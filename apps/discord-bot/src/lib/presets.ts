@@ -12,7 +12,7 @@ export const presets: PresetRadio[] = [
       "A community platform for mixes, podcasts, live recordings and releases by independent musicians, sound artists and collectives.",
     logoUrl: "https://f4.bcbits.com/img/0016171260_10.jpg",
     name: "Sygma Radio",
-    streamUrl: "https://radio.syg.ma/audio.ogg",
+    streamUrl: "https://radio.syg.ma/audio.mp3",
     websiteUrl: "https://radio.syg.ma",
   },
   {
@@ -37,7 +37,7 @@ export const presets: PresetRadio[] = [
     logoUrl:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/NTS_Radio_logo.svg/2048px-NTS_Radio_logo.svg.png",
     name: "NTS Radio | Channel 1",
-    streamUrl: "https://stream-relay-geo.ntslive.net/stream",
+    streamUrl: "https://streams.radiomast.io/nts1",
     websiteUrl: "https://www.nts.live",
   },
   {
@@ -45,7 +45,7 @@ export const presets: PresetRadio[] = [
     logoUrl:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/NTS_Radio_logo.svg/2048px-NTS_Radio_logo.svg.png",
     name: "NTS Radio | Channel 2",
-    streamUrl: "https://stream-relay-geo.ntslive.net/stream2",
+    streamUrl: "https://streams.radiomast.io/nts2",
     websiteUrl: "https://www.nts.live",
   },
   {

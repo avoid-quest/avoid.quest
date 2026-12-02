@@ -106,10 +106,9 @@ its listening API has no usable result; the bounded probe closes the stream
 and returns metadata, not playback audio (see
 [`retrieval.ts`](src/lib/metadata/retrieval.ts)). Static audio URLs and M3U/PLS
 playlists are resolved directly in the browser. Bandcamp's fresh, validated
-`bcbits.com` media URLs use the curated, release-tested public relay pool
-`seep.eu.org`,
-`proxy.cors.sh`, then `cors.zme.ink`; the browser range-probes the pool under one
-deadline before selecting the highest-priority working relay. YouTube tries the
+`bcbits.com` media URLs use the curated, release-tested public relay
+`seep.eu.org` (`proxy.cors.sh` and `cors.zme.ink` no longer resolve); the
+browser range-probes it under one deadline before playback. YouTube tries the
 curated providers `pipedapi.wireway.ch`, `yt.omada.cafe`,
 `invidious.nikkosphere.com`, `yt.chocolatemoo53.com`, then `y.com.sb`, with a
 five-second deadline per provider and a thirty-second deadline for the pool.

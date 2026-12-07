@@ -58,7 +58,7 @@ function PickerOption<TItem extends PickerItem>({
   return (
     <Card
       aria-selected={active}
-      className="cursor-pointer flex-row items-start gap-3 rounded-md p-3 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-ring data-active:bg-muted/40 data-active:ring-ring"
+      className="cursor-pointer flex-row items-start gap-3 rounded-md p-3 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:ring-ring"
       data-active={active || undefined}
       id={id}
       onClick={() => onSelect(item)}
@@ -187,12 +187,13 @@ export function PickerList<TItem extends PickerItem>({
   }
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}>
       <SearchField
         aria-activedescendant={activeId}
         aria-controls={filtered.length > 0 ? listId : undefined}
         aria-haspopup="listbox"
         autoFocus
+        className="shrink-0"
         onChange={updateSearchQuery}
         onKeyDown={handleSearchKeyDown}
         placeholder={placeholder}
@@ -206,7 +207,7 @@ export function PickerList<TItem extends PickerItem>({
       ) : (
         <div
           aria-label="Search results"
-          className="max-h-128 space-y-4 overflow-y-auto pr-1"
+          className="max-h-128 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1"
           id={listId}
           ref={list}
           role="listbox"
@@ -274,8 +275,8 @@ export function EffectPicker({
       })}
       open
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-3xl">
+        <DialogHeader className="shrink-0">
           <DialogTitle>Add effect</DialogTitle>
           <DialogDescription>
             Type to search. Use arrow keys to choose and Enter to add.

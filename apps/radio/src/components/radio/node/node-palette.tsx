@@ -421,7 +421,9 @@ export function NodePalette({
               {description}
             </SheetDescription>
           </SheetHeader>
-          <div className="min-h-0 px-4 pb-4">{body}</div>
+          <div className="flex max-h-[75dvh] min-h-0 flex-col px-4 pb-4">
+            {body}
+          </div>
         </SheetContent>
       </Sheet>
     );
@@ -429,8 +431,8 @@ export function NodePalette({
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-3xl">
+        <DialogHeader className="shrink-0">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>

@@ -79,6 +79,42 @@ describe("handleRadioBlackoutStreamRequest", () => {
     ]);
   });
 
+  test("falls back to Ogg with audio/ogg default when primary MP3 mounts stall or return HTML", async () => {
+    const response = await handleRadioBlackoutStreamRequest(
+      new Request("https://radio.example/api/radio-blackout-stream"),
+      (input, init) => {
+        const request = new Request(input, init);
+        if (request.url === "http://s.streampunk.cc/blackout.mp3") {
+          return Promise.resolve(
+            new Response("<html>error</html>", {
+              headers: { "Content-Type": "text/html; charset=utf-8" },
+              status: 200,
+            })
+          );
+        }
+        if (
+          request.url === "http://zeppelin.streampunk.cc/_stream/blackout.mp3"
+        ) {
+          return new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener(
+              "abort",
+              () => reject(new Error("aborted")),
+              { once: true }
+            );
+          });
+        }
+        return Promise.resolve(new Response(new Uint8Array([7, 8])));
+      },
+      { primaryTimeoutMs: 15 }
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("audio/ogg");
+    expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([
+      7, 8,
+    ]);
+  });
+
   test("answers HEAD without opening an upstream connection", async () => {
     let fetched = false;
     const response = await handleRadioBlackoutStreamRequest(

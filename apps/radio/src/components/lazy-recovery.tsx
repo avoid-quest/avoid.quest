@@ -126,12 +126,12 @@ function LoadFailed({
         </Button>
         {createPortal(
           <div
-            className="m-auto w-64 rounded-md border bg-popover p-3 text-popover-foreground text-sm shadow-md"
+            className="bg-popover text-popover-foreground m-auto w-64 rounded-md border p-3 text-sm shadow-md"
             id={popoverId}
             popover="auto"
           >
             <p className="mb-1 font-medium">{message}</p>
-            <p className="mb-3 text-muted-foreground text-xs">{hint}</p>
+            <p className="text-muted-foreground mb-3 text-xs">{hint}</p>
             <div className="flex justify-end gap-2">
               <Button onClick={reload} size="sm" type="button" variant="ghost">
                 Reload
@@ -151,7 +151,7 @@ function LoadFailed({
     return (
       <div
         className={cn(
-          "flex h-7 min-w-0 items-center gap-1 text-muted-foreground text-xs",
+          "text-muted-foreground flex h-7 min-w-0 items-center gap-1 text-xs",
           className
         )}
       >

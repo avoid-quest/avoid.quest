@@ -1,4 +1,5 @@
 import type { StorageApi, StorageEventApi } from "@tanstack/react-db";
+
 import { getBrowserStorage } from "@/lib/browser-storage";
 
 type StorageListener = (event: StorageEvent) => void;

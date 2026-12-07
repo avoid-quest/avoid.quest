@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, jest, mock, test } from "bun:test";
+
 import { installBrowser } from "../playback/fake-media-browser";
 import type { AudioState, PlaybackSource } from "../playback/index.js";
 import {

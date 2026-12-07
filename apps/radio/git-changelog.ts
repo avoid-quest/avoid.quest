@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+
 import type { Plugin } from "vite";
+
 import type { ChangelogEntry } from "./src/lib/changelog.ts";
 
 const VIRTUAL_ID = "virtual:changelog";

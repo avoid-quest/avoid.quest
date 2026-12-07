@@ -4,18 +4,16 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
   const { act, cleanup, render } = await import("@testing-library/react");
   // @ts-expect-error jsdom types are not installed in this workspace.
   const { JSDOM } = await import("jsdom");
-  const { initializeSettings, setMainDelayMs, setPlayerMode } = await import(
-    "@/lib/collections/settings"
-  );
+  const { initializeSettings, setMainDelayMs, setPlayerMode } =
+    await import("@/lib/collections/settings");
   const {
     addSessionRadio,
     removeSessionRadio,
     sessionRadiosCollection,
     toSessionRadio,
   } = await import("@/lib/collections/session-radios");
-  const { useSessionRadios, useSessionRadiosData } = await import(
-    "./use-session-radios"
-  );
+  const { useSessionRadios, useSessionRadiosData } =
+    await import("./use-session-radios");
   const {
     useAudioSettings,
     useDelaySettings,

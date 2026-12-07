@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { OfflineGraph, testProgram } from "./offline-graph";
 
 describe("OfflineGraph", () => {

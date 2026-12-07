@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { ValueMapping } from "@opendaw/lib-std";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import type { ModulationHost } from "@/lib/audio/manager/official-modulation-target";
+
 import { AudioContextManager } from "../audio/playback/audio-context";
 import {
   FakeAudioContext,

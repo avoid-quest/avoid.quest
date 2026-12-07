@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+
 import { AudioManager } from "@/lib/audio";
+
 import {
   getVisibleTrackProgress,
   subscribeTrackProgressRefresh,

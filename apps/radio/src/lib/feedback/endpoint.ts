@@ -3,8 +3,10 @@ import { Octokit as OctokitCore } from "@octokit/core";
 import { restEndpointMethods } from "@octokit/plugin-rest-endpoint-methods";
 import { createGitHubAdapter } from "git-feedback/github";
 import { createFeedbackEndpoint, type FeedbackItem } from "git-feedback/server";
+
 import { validateAuthAndRateLimit } from "@/lib/middleware/rate-limit";
 import { createSessionCookie } from "@/lib/middleware/session";
+
 import { FEEDBACK_CATEGORIES } from "./config";
 
 const FEEDBACK_REPOSITORY = "avoid-quest/avoid.quest";

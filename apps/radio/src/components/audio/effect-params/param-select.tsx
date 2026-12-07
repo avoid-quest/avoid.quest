@@ -39,7 +39,7 @@ export function ParamSelect({
 
   return (
     <div className={cn("w-40 space-y-1", className)}>
-      <Label className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider">
+      <Label className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
         {label}
       </Label>
       <Select

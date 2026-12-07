@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { Limiter } from "./limiter";
 
 describe("Limiter Effect", () => {

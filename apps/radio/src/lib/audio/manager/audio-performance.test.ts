@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { createAudioPerformanceDiagnostics } from "./audio-performance";
 
 describe("audio performance diagnostics", () => {

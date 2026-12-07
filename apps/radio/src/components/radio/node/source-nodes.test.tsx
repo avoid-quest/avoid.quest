@@ -10,10 +10,12 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { DEFAULT_MEDIA_STRIP } from "@/lib/node-graph/schema";
 import {
@@ -78,9 +80,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 // The real discovery over offline directories: only saved stations match.
 // Another suite replaces this module for the whole run, so pin it here.
-const { createStationDiscovery } = await import(
-  "@/lib/stations/station-discovery"
-);
+const { createStationDiscovery } =
+  await import("@/lib/stations/station-discovery");
 const offline = { search: async () => [] };
 mock.module("@/lib/stations/station-discovery-adapters", () => ({
   createProductionStationDiscovery: () =>
@@ -118,9 +119,8 @@ beforeEach(() => {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render, waitFor } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
 
 afterEach(() => {
   cleanup();
@@ -130,12 +130,12 @@ afterEach(() => {
   forgetLocalFileUrls();
 });
 
-let TrackNodeBody: typeof import("./track-node")["TrackNodeBody"];
-let FileNodeBody: typeof import("./file-node")["FileNodeBody"];
-let FileNodeContent: typeof import("./file-content")["FileNodeContent"];
-let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
-let beginSourceRequest: typeof import("./use-node-radio-management")["beginSourceRequest"];
-let StationNodeBody: typeof import("./station-node")["StationNodeBody"];
+let TrackNodeBody: (typeof import("./track-node"))["TrackNodeBody"];
+let FileNodeBody: (typeof import("./file-node"))["FileNodeBody"];
+let FileNodeContent: (typeof import("./file-content"))["FileNodeContent"];
+let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
+let beginSourceRequest: (typeof import("./use-node-radio-management"))["beginSourceRequest"];
+let StationNodeBody: (typeof import("./station-node"))["StationNodeBody"];
 
 beforeAll(async () => {
   platformItemLoader = await import("@/lib/platform-item-loader");

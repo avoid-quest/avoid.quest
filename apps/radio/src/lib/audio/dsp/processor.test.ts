@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { DSPProcessor, MessageType } from "./processor";
 
 describe("DSPProcessor effect path", () => {

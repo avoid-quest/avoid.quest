@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, expect, mock, test } from "bun:test";
+
 import {
   act,
   cleanup,
@@ -7,11 +8,12 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { Profiler } from "react";
+
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
 import { createDefaultEffectConfig } from "@/lib/audio";
 import { getMidiControl } from "@/lib/midi";
 
-let MidiControlWrapper: typeof import("./midi-control-wrapper")["MidiControlWrapper"];
+let MidiControlWrapper: (typeof import("./midi-control-wrapper"))["MidiControlWrapper"];
 beforeAll(async () => {
   const environment = installAnimationTestEnvironment();
   ({ MidiControlWrapper } = await import("./midi-control-wrapper"));

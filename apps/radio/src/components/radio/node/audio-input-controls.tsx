@@ -18,12 +18,14 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useId } from "react";
+
 import {
   buildChannelOptions,
   deserializeSelection,
   serializeSelection,
 } from "@/components/radio/dj/deck/deck-panel-sections";
 import type { ChannelSelection } from "@/lib/audio";
+
 import type { NodeDevice } from "./use-node-devices";
 
 /**
@@ -175,7 +177,7 @@ export function DeviceSelect({
       </Select>
       <Button
         aria-label="Refresh devices"
-        className="size-7 shrink-0 text-muted-foreground"
+        className="text-muted-foreground size-7 shrink-0"
         disabled={isLoading}
         onClick={onRefresh}
         size="icon"
@@ -201,7 +203,7 @@ export function InputChannelSelect({
   return (
     <div className="flex min-w-0 items-center gap-2">
       <label
-        className="w-14 shrink-0 text-muted-foreground text-xs"
+        className="text-muted-foreground w-14 shrink-0 text-xs"
         htmlFor={id}
         title="Browsers give at most 2 channels a device. For others, make an aggregate device in your system's audio settings."
       >
@@ -252,7 +254,7 @@ export function FeedbackGuard({
 }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-amber-700 text-xs dark:text-amber-400">
+    <div className="flex flex-col gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-400">
       <p className="flex items-center gap-1.5" role="status">
         <HeadphonesIcon aria-hidden="true" className="size-3.5 shrink-0" />
         Use headphones: a mic into speakers can howl

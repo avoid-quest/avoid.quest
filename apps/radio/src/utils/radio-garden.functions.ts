@@ -1,12 +1,14 @@
 import { type AppResult, runServerFn } from "@avoid.quest/error";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+
 import { workerMetadataCache } from "@/lib/metadata/edge-cache";
 import type { RadioGardenSearchResult } from "@/lib/platform-types";
 import {
   resolveRadioGardenStreamUrl,
   searchCachedRadioGarden,
 } from "@/lib/stations/directory-cache";
+
 import { rateLimitMiddleware } from "./middleware";
 import { validateServerInput } from "./server-input";
 
@@ -35,44 +37,41 @@ export type RadioGardenSearchResponse = AppResult<{
 export const radioGardenSearch = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("radio-garden-search")])
   .validator(validateServerInput(RadioGardenSearchSchema))
-  .handler(
-    ({ data }): Promise<RadioGardenSearchResponse> =>
-      runServerFn({
-        fallback: {
-          category: "dependency",
-          code: "RADIO_GARDEN_SEARCH_FAILED",
-          expected: false,
-          safeMessage: "Search failed",
-          status: 500,
-        },
-        operation: "radioGardenSearch",
-        run: async () => {
-          const results = await searchCachedRadioGarden(
-            workerMetadataCache,
-            data.query
-          );
-          const candidates = await Promise.all(
-            results.slice(0, RADIO_GARDEN_SEARCH_LIMIT).map(async (result) => {
-              try {
-                return {
-                  ...result,
-                  streamUrl: await resolveRadioGardenStreamUrl(
-                    result.channelId
-                  ),
-                };
-              } catch {
-                return null;
-              }
-            })
-          );
-          return {
-            results: candidates.filter(
-              (candidate): candidate is RadioGardenSearchCandidate =>
-                candidate !== null
-            ),
-          };
-        },
-      })
+  .handler(({ data }): Promise<RadioGardenSearchResponse> =>
+    runServerFn({
+      fallback: {
+        category: "dependency",
+        code: "RADIO_GARDEN_SEARCH_FAILED",
+        expected: false,
+        safeMessage: "Search failed",
+        status: 500,
+      },
+      operation: "radioGardenSearch",
+      run: async () => {
+        const results = await searchCachedRadioGarden(
+          workerMetadataCache,
+          data.query
+        );
+        const candidates = await Promise.all(
+          results.slice(0, RADIO_GARDEN_SEARCH_LIMIT).map(async (result) => {
+            try {
+              return {
+                ...result,
+                streamUrl: await resolveRadioGardenStreamUrl(result.channelId),
+              };
+            } catch {
+              return null;
+            }
+          })
+        );
+        return {
+          results: candidates.filter(
+            (candidate): candidate is RadioGardenSearchCandidate =>
+              candidate !== null
+          ),
+        };
+      },
+    })
   );
 
 export type RadioGardenStreamResponse = AppResult<{ streamUrl: string }>;
@@ -80,19 +79,18 @@ export type RadioGardenStreamResponse = AppResult<{ streamUrl: string }>;
 export const radioGardenStream = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("radio-garden-stream")])
   .validator(validateServerInput(RadioGardenStreamSchema))
-  .handler(
-    ({ data }): Promise<RadioGardenStreamResponse> =>
-      runServerFn({
-        fallback: {
-          category: "dependency",
-          code: "RADIO_GARDEN_STREAM_FAILED",
-          expected: false,
-          safeMessage: "Failed to resolve station stream",
-          status: 500,
-        },
-        operation: "radioGardenStream",
-        run: async () => ({
-          streamUrl: await resolveRadioGardenStreamUrl(data.channelId),
-        }),
-      })
+  .handler(({ data }): Promise<RadioGardenStreamResponse> =>
+    runServerFn({
+      fallback: {
+        category: "dependency",
+        code: "RADIO_GARDEN_STREAM_FAILED",
+        expected: false,
+        safeMessage: "Failed to resolve station stream",
+        status: 500,
+      },
+      operation: "radioGardenStream",
+      run: async () => ({
+        streamUrl: await resolveRadioGardenStreamUrl(data.channelId),
+      }),
+    })
   );

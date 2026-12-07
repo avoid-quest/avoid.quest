@@ -12,6 +12,7 @@ import {
   type SetStateAction,
   useState,
 } from "react";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import {
   createDefaultEffectConfig,
@@ -27,6 +28,7 @@ import {
   isEffectContainerType,
   MAX_EFFECT_TREE_DEPTH,
 } from "@/lib/audio/dsp/routing/effect-tree";
+
 import { EffectPicker } from "../effect-picker";
 import { EffectParams } from "./effect-params";
 import { ParamSelect } from "./param-select";
@@ -183,7 +185,7 @@ function NestedEffect({
   }
 
   return (
-    <div className="rounded-md border bg-background/70">
+    <div className="bg-background/70 rounded-md border">
       <div className="flex items-center gap-2 p-2">
         <Button
           aria-expanded={expanded}

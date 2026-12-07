@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { applyEffectConfig } from "../effect-processor-factory";
 import { createDefaultEffectConfig } from "./registry";
 import {

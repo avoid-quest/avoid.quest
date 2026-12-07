@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { formatParam } from "./param-definitions";
 
 describe("formatParam", () => {

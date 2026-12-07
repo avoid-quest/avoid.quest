@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { EffectSource } from "../processor-source";
 import { ContainerEffect } from "./container-effects";
 import { createDefaultEffectConfig } from "./registry";

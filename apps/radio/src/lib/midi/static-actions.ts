@@ -1,4 +1,5 @@
 import type { DjDeckModule } from "@/lib/dj-deck";
+
 import type { MidiAction } from "./types";
 
 type StaticMidiActionDependencies = {

@@ -13,6 +13,7 @@ import {
 import { CableIcon, ListMusicIcon, SwordsIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+
 import { DjWorkflowLoadError } from "@/lib/dj-workflow-load-error";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
@@ -53,9 +54,8 @@ export function ModeSelect({ className }: { className?: string }) {
 
     setRequestedMode(value);
     try {
-      const { modeLifecycleRequests } = await import(
-        "@/lib/mode-lifecycle-requests"
-      );
+      const { modeLifecycleRequests } =
+        await import("@/lib/mode-lifecycle-requests");
       await modeLifecycleRequests.requestMode(value);
     } catch (error) {
       if (!(error instanceof DjWorkflowLoadError)) {
@@ -103,7 +103,7 @@ export function ModeSelect({ className }: { className?: string }) {
               ) : (
                 <Icon className="size-3.5" />
               )}
-              <span className="hidden font-mono text-[10px] uppercase tracking-wider sm:block">
+              <span className="hidden font-mono text-[10px] tracking-wider uppercase sm:block">
                 {mode.label}
               </span>
             </ToggleGroupItem>

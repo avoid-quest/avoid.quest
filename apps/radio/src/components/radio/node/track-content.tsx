@@ -9,6 +9,7 @@ import {
 } from "@avoid.quest/ui";
 import { MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import {
   PLATFORM_SOURCE_DEFINITIONS,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/node-graph/schema";
 import { trackSubtitle } from "@/lib/node-graph/sources";
 import { loadSearchSource } from "@/lib/node-source-loaders";
+
 import { ExternalSearch } from "../dj/external-search";
 import { InlineError } from "../inline-error";
 import { platformSourceIcon } from "../platform-source-icon";
@@ -110,7 +112,7 @@ export function TrackCard({
     >
       <div className="flex items-center gap-2 py-2.5 pr-1.5 pl-3">
         <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-border/70"
+          className="border-border/70 flex size-10 shrink-0 items-center justify-center rounded-sm border"
           style={{ backgroundColor: `${color}1a` }}
         >
           <Icon aria-hidden="true" className="size-5" style={{ color }} />
@@ -130,7 +132,7 @@ export function TrackCard({
                 render={
                   <Button
                     aria-label={`Options for ${radio.name}`}
-                    className="size-7 text-muted-foreground"
+                    className="text-muted-foreground size-7"
                     size="icon"
                     variant="ghost"
                   />

@@ -4,6 +4,7 @@ import { request as requestHttps } from "node:https";
 import type { LookupFunction } from "node:net";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
+
 import { isPublicHost, publicSocketLookup } from "@avoid.quest/sources/node";
 import {
   fetchPublicHttpUrlWithValidatedRedirects,

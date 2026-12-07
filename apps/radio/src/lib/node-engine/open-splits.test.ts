@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Mixing, StereoMatrix } from "@opendaw/lib-dsp";
+
 import type { EffectChainConfig } from "@/lib/audio/dsp/effects/types";
 import {
   OfflineGraph,
@@ -11,6 +13,7 @@ import type { EffectsRuntimeOutcome } from "@/lib/channel-effects";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { compile, endpointKey } from "@/lib/node-graph/compile";
 import { type NodeGraphInput, nodeGraphSchema } from "@/lib/node-graph/schema";
+
 import { createParameters } from "./params";
 import { RoutingGraph } from "./routing";
 

@@ -15,6 +15,7 @@ import {
 } from "@avoid.quest/ui";
 import { CircleQuestionMarkIcon } from "lucide-react";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
+
 import {
   type ChangelogEntry,
   type ChangelogSeenAt,
@@ -108,7 +109,7 @@ export function Changelog({
         >
           <CircleQuestionMarkIcon className="size-3.5" />
           {hasUnseen ? (
-            <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary" />
+            <span className="bg-primary absolute top-1 right-1 size-1.5 rounded-full" />
           ) : null}
         </PopoverTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
@@ -132,9 +133,9 @@ export function Changelog({
                     {isNew ? <span className="sr-only">New: </span> : null}
                     {entry.text}
                   </span>
-                  <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+                  <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs tabular-nums">
                     {isNew ? (
-                      <span className="size-1.5 rounded-full bg-primary" />
+                      <span className="bg-primary size-1.5 rounded-full" />
                     ) : null}
                     <time dateTime={entry.date}>
                       {formatEntryDate(entry.date)}
@@ -145,12 +146,12 @@ export function Changelog({
             })}
           </ul>
         ) : (
-          <p className="px-3 pb-2.5 text-muted-foreground text-sm">
+          <p className="text-muted-foreground px-3 pb-2.5 text-sm">
             Nothing new yet.
           </p>
         )}
         {footer ? (
-          <div className="border-t px-3 py-1.5 font-mono text-[10px] text-muted-foreground">
+          <div className="text-muted-foreground border-t px-3 py-1.5 font-mono text-[10px]">
             {footer}
           </div>
         ) : null}

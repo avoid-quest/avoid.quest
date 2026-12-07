@@ -36,6 +36,7 @@ import {
   useRef,
   useState,
 } from "react";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 import { portsWithOutputs } from "@/lib/node-graph/branches";
@@ -48,6 +49,7 @@ import {
 import { portName } from "@/lib/node-graph/describe";
 import type { NodeType } from "@/lib/node-graph/schema";
 import type { Verdict } from "@/lib/node-graph/validate";
+
 import type { Position, useUpdateNodeInternals } from "./flow-adapter";
 
 /**
@@ -179,7 +181,7 @@ export function ModuleFrame({
   return (
     <div
       className={cn(
-        "rounded-md border bg-card text-card-foreground",
+        "bg-card text-card-foreground rounded-md border",
         on ? "border-primary/20" : "border-border/50",
         selected && "border-ring"
       )}
@@ -232,7 +234,7 @@ export function ModuleHeader({
       </span>
       <span
         className={cn(
-          "min-w-0 flex-1 truncate font-medium text-xs",
+          "min-w-0 flex-1 truncate text-xs font-medium",
           enabled === false && "text-muted-foreground"
         )}
         title={title}
@@ -258,7 +260,7 @@ export function ModuleHeader({
             render={
               <Button
                 aria-label={`Options for ${title}`}
-                className="size-6 text-muted-foreground"
+                className="text-muted-foreground size-6"
                 size="icon"
                 variant="ghost"
               />
@@ -317,7 +319,7 @@ export function ModuleControls({
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
-        "flex items-start gap-x-2 rounded-b-[inherit] border-border/50 border-t bg-muted/30 px-2 py-2",
+        "border-border/50 bg-muted/30 flex items-start gap-x-2 rounded-b-[inherit] border-t px-2 py-2",
         INTERACTIVE
       )}
       onKeyDown={keepControlKeys}
@@ -339,7 +341,7 @@ function ControlColumn({
   return (
     <div className="flex w-16 shrink-0 flex-col items-center gap-1">
       <span
-        className="w-full truncate text-center text-[10px] text-muted-foreground leading-none"
+        className="text-muted-foreground w-full truncate text-center text-[10px] leading-none"
         title={label}
       >
         {label}

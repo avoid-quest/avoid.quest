@@ -12,7 +12,7 @@ export function EmptyHint({
   return (
     <Empty className={cn("flex-none gap-3 p-6 md:p-6", className)}>
       {icon ? (
-        <EmptyMedia className="mb-0 text-muted-foreground/40 [&_svg:not([class*='size-'])]:size-8">
+        <EmptyMedia className="text-muted-foreground/40 mb-0 [&_svg:not([class*='size-'])]:size-8">
           {icon}
         </EmptyMedia>
       ) : null}

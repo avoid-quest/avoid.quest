@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");

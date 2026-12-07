@@ -4,6 +4,7 @@ import {
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/url-policy";
+
 import {
   type BrowserAudioFetch,
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
@@ -26,6 +27,7 @@ import {
   validateSoundCloudCdnUrl,
 } from "@/lib/platform-url-policy";
 import { resolveSpotifyItemStream } from "@/lib/spotify-mirror";
+
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 
 type BandcampRelayBaseUrl = (typeof BANDCAMP_RELAY_BASE_URLS)[number];
@@ -396,9 +398,8 @@ export async function resolvePlatformItem(
 }
 
 async function loadSpotifyMetadata(url: string) {
-  const { loadSpotifyMetadata: load } = await import(
-    "@/utils/platform.functions"
-  );
+  const { loadSpotifyMetadata: load } =
+    await import("@/utils/platform.functions");
   const result = await load({ data: { url } });
   if (!result.ok) {
     throw fromProblemError(result.error);

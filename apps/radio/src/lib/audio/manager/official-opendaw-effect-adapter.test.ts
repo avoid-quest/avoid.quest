@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { modulationParameters } from "@/lib/node-graph/modulation-parameters";
 import type { GraphNode } from "@/lib/node-graph/schema";
+
 import { OPENDAW_FACTORY_KEYS } from "../dsp/effects/official-opendaw-mapping.js";
 import { createDefaultEffectConfig } from "../dsp/effects/registry.js";
 import {
@@ -172,14 +174,12 @@ describe("official openDAW BoxGraph adapter", () => {
     );
     expect(value("autotune", "device", "key")).toBe(2);
     const reverb = groups.find((group) => group.config.type === "cheapReverb");
-    if (
-      !(
-        reverb?.signalTrim &&
-        reverb.wrapper &&
-        reverb.inputTrim &&
-        reverb.outputTrim
-      )
-    ) {
+    if (!(
+      reverb?.signalTrim &&
+      reverb.wrapper &&
+      reverb.inputTrim &&
+      reverb.outputTrim
+    )) {
       throw new Error("Missing reverb signal trim");
     }
     const sibling = groups.find((group) => group.config.type === "delay");

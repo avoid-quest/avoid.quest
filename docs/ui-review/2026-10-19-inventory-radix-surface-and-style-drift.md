@@ -5,7 +5,7 @@ Produced by a read-only GPT-6-Sol delegated task. Counts are source-text occurre
 ## Scope
 
 | Scope | Result |
-|---|---:|
+| --- | --: |
 | `packages/ui/src/components/*.tsx` | 47 files |
 | App imports of UI components | 235 import sites in 98 files |
 | App-local component and layout code | 213 files, 45,043 lines; includes 56 test files |
@@ -16,7 +16,7 @@ Produced by a read-only GPT-6-Sol delegated task. Counts are source-text occurre
 `U/` means `packages/ui/src/components/`; `R/` means `apps/radio/src/`.
 
 | Token | Total | File:line examples |
-|---|---:|---|
+| --- | --: | --- |
 | `asChild` | 44 | `U/button.tsx:41`, `R/components/radio/radio-now-playing.tsx:103` |
 | `data-[state=` | 96 | `U/context-menu.tsx:66`, `R/components/radio/node/source-strip.tsx:144` |
 | `data-state` | 7 | `U/accordion.tsx:40`, `R/components/settings/mode-select.tsx:65` |
@@ -49,7 +49,7 @@ Produced by a read-only GPT-6-Sol delegated task. Counts are source-text occurre
 | `inverted` | 3 | domain text only |
 
 | Dependency import | Sites | Every importing file |
-|---|---:|---|
+| --- | --: | --- |
 | `vaul` | 1 | `U/drawer.tsx:5` |
 | `embla-carousel-react` | 1 | `U/carousel.tsx:7` |
 | `react-resizable-panels` | 2 | `U/resizable.tsx:10,57` |
@@ -66,7 +66,7 @@ Radio app files with the most Radix-specific props: `feedback/app-feedback.tsx`,
 All 235 sites are in radio except `avoid-logo`, `github-icon`, and `legal-page`, which also occur in web.
 
 | Component | Sites |
-|---|---:|
+| --- | --: |
 | button | 54 |
 | select | 14 |
 | input | 13 |
@@ -94,7 +94,7 @@ Tests importing UI components directly (all under `apps/radio/src/components/`):
 ## 4. Style literals and utility histograms
 
 | Family | Occurrences | Top values or examples |
-|---|---:|---|
+| --- | --: | --- |
 | Arbitrary px/rem sizes | 102 in 60 files | `U/context-menu.tsx:86` `min-w-[8rem]`; `U/input.tsx:9` `ring-[3px]` |
 | Arbitrary literal colors in classes | 0 | — |
 | Arbitrary `z-[…]`, `shadow-[…]` | 0 | — |
@@ -111,7 +111,7 @@ Tests importing UI components directly (all under `apps/radio/src/components/`):
 | `size-{3..6}` icons | 164 | size-3 92; size-4 52; size-6 15; size-5 5 |
 
 | Non-semantic color family | Occurrences | Files |
-|---|---:|---|
+| --- | --: | --- |
 | `bg-zinc-*`, `text-neutral-*`, `*-green-*`, `border-white/*` | 0 | — |
 | `bg-white` | 2 | `U/slider.tsx:365` |
 | `text-black` | 1 | `U/avoid-logo.tsx:7` |
@@ -125,13 +125,13 @@ Hex literals live mostly in `apps/radio/src/styles/node-mode.css` (six declarati
 ## 5–7. CSS, theme, fonts
 
 | File | Custom properties | Notes |
-|---|---:|---|
+| --- | --: | --- |
 | `packages/ui/src/styles/globals.css` | 72 unique; 103 definitions | Semantic colors and radii; `--font-sans`/`--font-mono` reference Geist variables; literal `oklch()` palette; `.dark body` gradient; `.container`, `.line-clamp-2`, `.no-scrollbar` utilities |
 | `apps/radio/src/styles/node-mode.css` | 16 unique | 5 `--node-*` signal tokens and 11 `--xy-*` React Flow tokens; six hardcoded hex colors at lines 11–13, 18–20; no `@theme` |
 | `apps/web/src/styles/global.css` | 2 | Defines `--font-geist-sans` and `--font-geist-mono`; imports Geist via @fontsource |
 
 | Check | Result |
-|---|---|
+| --- | --- |
 | Shared CSS `@source "../../../apps/**/*.{ts,tsx}"` | Resolves to `<repo>/packages/apps/**`, which does not exist. The sibling `../../../components/**` resolves to `<repo>/packages/components/**`, which also does not exist. |
 | Radio theme | `root-shell.tsx:60`: next-themes with `attribute="class"`, `defaultTheme="system"`, `enableSystem`, `disableTransitionOnChange`. No explicit `color-scheme` rule. Static `theme-color` `#000000` at `routes/__root.tsx:93`. |
 | Web theme | No next-themes; `layouts/Layout.astro:33–47` inline script reads/stores `theme`, checks `prefers-color-scheme`, adds `.dark` before body. No `theme-color` meta or `color-scheme` rule. |
@@ -140,7 +140,7 @@ Hex literals live mostly in `apps/radio/src/styles/node-mode.css` (six declarati
 ## 8–10. Tooling, icons, export probe
 
 | Item | Inventory |
-|---|---|
+| --- | --- |
 | Biome UI rules | `nursery.useSortedClasses: "info"`; a11y rules inherited from ultracite presets; `*.astro` excluded from linting. |
 | Config package | `base.json`: strict NodeNext ES2022, declarations, `noUncheckedIndexedAccess`; `react-library.json`: React JSX. |
 | UI tsconfig | Extends `@avoid.quest/config/react-library.json`; maps `@avoid.quest/ui/*` to `./src/*`. |

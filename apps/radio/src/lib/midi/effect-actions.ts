@@ -1,4 +1,5 @@
 import { ValueMapping } from "@opendaw/lib-std";
+
 import { scaleMapping, sliderScale } from "@/lib/audio/dsp/effects/param-scale";
 import {
   getEffectMidiParamDefs,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/audio/dsp/routing/effect-tree";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import type { DeckId } from "@/lib/dj-deck";
+
 import type { MidiAction, MidiTargetId } from "./types";
 
 export type EffectChangeFactory = (

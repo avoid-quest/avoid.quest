@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import type { EffectConfig, EffectType } from "@/lib/audio/dsp/effects/types";
 import {
   FakeAudioContext,
@@ -19,6 +20,7 @@ import {
   type NodeType,
   nodeGraphSchema,
 } from "@/lib/node-graph/schema";
+
 import { createParameters } from "./params";
 import { RoutingGraph } from "./routing";
 

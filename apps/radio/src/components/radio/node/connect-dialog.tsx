@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@avoid.quest/ui";
 import { useState } from "react";
+
 import { nodeLabel } from "@/lib/node-graph/describe";
 import { connectNodes } from "@/lib/node-graph/graph-edits";
 import {
@@ -26,6 +27,7 @@ import {
 import { connectPorts } from "@/lib/node-graph/palette";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
+
 import { EmptyHint } from "../empty-hint";
 
 type ConnectDialogProps = {

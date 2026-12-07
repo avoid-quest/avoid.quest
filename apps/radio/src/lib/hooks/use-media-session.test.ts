@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import type { Radio } from "@/lib/audio";
 import {
   IDLE_RADIO_DOCUMENT_TITLE,
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
+
 import { sanitizeForBluetooth, useMediaSession } from "./use-media-session";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {

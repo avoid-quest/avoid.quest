@@ -7,6 +7,7 @@ import {
   TidalComputer,
 } from "@opendaw/lib-dsp";
 import { Curve, clampUnit, mod, ValueMapping } from "@opendaw/lib-std";
+
 import { createCurve } from "./modulation-curve";
 import { modulationFrequency, NATIVE_TYPES } from "./modulation-frequency";
 import type { ModulationData, ModulationSpec } from "./modulation-schema";

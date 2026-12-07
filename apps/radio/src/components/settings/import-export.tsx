@@ -8,6 +8,7 @@ import {
 } from "@avoid.quest/ui";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+
 import { ImportPatchPreview } from "@/components/import-patch-preview";
 import {
   copyShareUrlToClipboard,
@@ -201,7 +202,7 @@ export function ImportExport({
         <div className="space-y-3">
           <div className="grid gap-4 py-3 sm:grid-cols-2">
             <div className="space-y-3 border-b pb-4 sm:border-r sm:border-b-0 sm:pr-4 sm:pb-0">
-              <h3 className="font-medium text-sm">From URL</h3>
+              <h3 className="text-sm font-medium">From URL</h3>
               <div className="space-y-2">
                 <Label htmlFor="import-url">Share link</Label>
                 <form
@@ -236,7 +237,7 @@ export function ImportExport({
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-medium text-sm">From file</h3>
+              <h3 className="text-sm font-medium">From file</h3>
               <div className="space-y-2">
                 <Label htmlFor="import-file">Backup file</Label>
                 <Input
@@ -255,8 +256,8 @@ export function ImportExport({
             <div className="border-t pt-3">
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  <h4 className="font-medium text-sm">Preview</h4>
+                  <div className="bg-primary h-1.5 w-1.5 rounded-full" />
+                  <h4 className="text-sm font-medium">Preview</h4>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">

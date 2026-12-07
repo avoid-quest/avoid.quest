@@ -5,6 +5,7 @@ import {
 } from "@/lib/audio/dsp/effects/param-scale";
 import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+
 import { isEffectNodeType } from "./catalogue";
 import {
   type GraphEdge,

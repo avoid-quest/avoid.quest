@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { createLocalMidiMappingPersistence } from "./local-midi-mapping-persistence";
 import { createMidiControl, type MidiBrowserAdapter } from "./midi-control";
 

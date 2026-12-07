@@ -1,7 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
+
 import { AppError } from "@avoid.quest/error";
 // biome-ignore lint/performance/noNamespaceImport: observe reporting without sending telemetry
 import * as Sentry from "@sentry/core";
+
 import {
   capturePlaybackActionError,
   createPlaybackActionError,

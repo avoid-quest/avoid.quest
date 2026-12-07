@@ -1,4 +1,5 @@
 import { expect, mock, spyOn, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -37,19 +38,15 @@ if (scenario) {
   dom.window.matchMedia = globalThis.matchMedia;
   dom.window.scrollTo = () => undefined;
 
-  const { act, cleanup, fireEvent, render, waitFor, within } = await import(
-    "@testing-library/react"
-  );
+  const { act, cleanup, fireEvent, render, waitFor, within } =
+    await import("@testing-library/react");
   const { toast, Toaster } = await import("sonner");
-  const { createModeLifecycleRegistry, createModeManager } = await import(
-    "@/lib/mode-lifecycle-manager"
-  );
-  const { createModeLifecycleRequests } = await import(
-    "@/lib/mode-lifecycle-requests"
-  );
-  const { playbackSessionsCollection } = await import(
-    "@/lib/collections/playback-sessions"
-  );
+  const { createModeLifecycleRegistry, createModeManager } =
+    await import("@/lib/mode-lifecycle-manager");
+  const { createModeLifecycleRequests } =
+    await import("@/lib/mode-lifecycle-requests");
+  const { playbackSessionsCollection } =
+    await import("@/lib/collections/playback-sessions");
   const loadDjWorkflow = mock(() =>
     Promise.reject(new TypeError("Failed to fetch dynamically imported module"))
   );

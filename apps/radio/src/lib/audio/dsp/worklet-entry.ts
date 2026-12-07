@@ -5,9 +5,7 @@ import "./modulation-worklet";
  * This file is bundled separately and loaded as an AudioWorklet module.
  * It wraps the DSPProcessor in an AudioWorkletProcessor class.
  */
-
 /// <reference path="./worklet-env.d.ts" />
-
 import { DSPProcessor } from "./processor.js";
 
 /**

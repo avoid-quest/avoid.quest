@@ -1,10 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import { useDeckAState, useDeckBState } from "@/lib/hooks/use-deck-state";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 import { getPlaybackChannelMeterSource } from "@/lib/stores/playback-runtime-store";
+
 import { ChannelSlider } from "../shared/channel-slider";
 import {
   formatChannelFilter,
@@ -77,7 +79,7 @@ function ChannelBody({
 
   return (
     <div className="row-span-4 grid grid-rows-subgrid justify-items-center">
-      <span className="font-bold font-mono text-xs">{label}</span>
+      <span className="font-mono text-xs font-bold">{label}</span>
       <div className="grid grid-cols-2 gap-x-1 gap-y-1">
         <ChannelSlider
           ariaLabel={`Deck ${label} filter`}
@@ -156,7 +158,7 @@ function ChannelBody({
               value={[deck.volume]}
               variant="fader"
             />
-            <span className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider">
+            <span className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
               vol
             </span>
           </div>
@@ -168,9 +170,9 @@ function ChannelBody({
       <Button
         aria-pressed={cueEnabled}
         className={cn(
-          "h-8 w-full gap-1.5 self-end font-mono text-[10px] uppercase tracking-wider",
+          "h-8 w-full gap-1.5 self-end font-mono text-[10px] tracking-wider uppercase",
           cueEnabled &&
-            "ring-2 ring-foreground/30 ring-offset-1 ring-offset-background"
+            "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
         )}
         disabled={!isCueActive}
         onClick={handleCue}

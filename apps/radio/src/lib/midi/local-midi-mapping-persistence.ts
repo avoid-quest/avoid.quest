@@ -1,5 +1,7 @@
 import { captureError } from "@avoid.quest/error";
+
 import { getBrowserStorage } from "@/lib/browser-storage";
+
 import type {
   MidiMappingPersistence,
   PersistedMidiControl,
@@ -51,16 +53,14 @@ function parsePersistedMidiControl(
     return null;
   }
   const { state } = value;
-  if (
-    !(
-      typeof value.version === "number" &&
-      (state.activePresetId === null ||
-        typeof state.activePresetId === "string") &&
-      typeof state.enabled === "boolean" &&
-      Array.isArray(state.mappings) &&
-      state.mappings.every(value.version < 2 ? isRecord : isMidiMapping)
-    )
-  ) {
+  if (!(
+    typeof value.version === "number" &&
+    (state.activePresetId === null ||
+      typeof state.activePresetId === "string") &&
+    typeof state.enabled === "boolean" &&
+    Array.isArray(state.mappings) &&
+    state.mappings.every(value.version < 2 ? isRecord : isMidiMapping)
+  )) {
     return null;
   }
   if (value.version < 2) {

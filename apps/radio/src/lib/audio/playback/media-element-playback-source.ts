@@ -4,6 +4,7 @@ import {
   getMediaElementSourceNode,
 } from "@avoid.quest/audio/playback";
 import { Effect } from "effect";
+
 import {
   type FatalHlsEvent,
   MediaElementAttachment,

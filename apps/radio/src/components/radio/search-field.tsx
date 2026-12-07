@@ -18,7 +18,7 @@ export function SearchField({
     <div className={cn("relative", className)}>
       <SearchIcon
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground/50"
+        className="text-muted-foreground/50 pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
       />
       <Input
         aria-label={ariaLabel ?? placeholder.replace("…", "")}
@@ -32,7 +32,7 @@ export function SearchField({
         {...props}
       />
       {isSearching ? (
-        <Spinner className="absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-muted-foreground/50" />
+        <Spinner className="text-muted-foreground/50 absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2" />
       ) : null}
     </div>
   );

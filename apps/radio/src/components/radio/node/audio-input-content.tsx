@@ -9,6 +9,7 @@ import {
   Spinner,
 } from "@avoid.quest/ui";
 import { MicIcon, MoreHorizontalIcon, Trash2Icon } from "lucide-react";
+
 import { VolumeControl } from "@/components/audio/volume-control";
 import type { ChannelSelection } from "@/lib/audio";
 import { laneChannelId } from "@/lib/node-graph/compile";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/node-graph/node-store";
 import { getNodePlayback } from "@/lib/node-playback";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
+
 import { BrowserAudioHelp } from "../browser-audio-form";
 import { InlineError } from "../inline-error";
 import {
@@ -160,7 +162,7 @@ function InputSetup({
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn(
-          "flex flex-col gap-2 border-border/50 border-t bg-muted/30 px-2 py-2",
+          "border-border/50 bg-muted/30 flex flex-col gap-2 border-t px-2 py-2",
           embedded && "border-0 bg-transparent px-0 pt-0",
           INTERACTIVE
         )}
@@ -234,7 +236,7 @@ export function AudioInputNodeBody({
   return (
     <div
       className={cn(
-        "w-60 rounded-md border bg-card text-card-foreground",
+        "bg-card text-card-foreground w-60 rounded-md border",
         isLive ? "border-foreground/40" : "border-border/50",
         selected && "border-ring",
         embedded && "w-full border-0 bg-transparent"
@@ -257,7 +259,7 @@ export function AudioInputNodeBody({
           <MicIcon aria-hidden="true" className="size-3.5" />
         </span>
         <span
-          className="min-w-0 flex-1 truncate font-medium text-xs"
+          className="min-w-0 flex-1 truncate text-xs font-medium"
           title={title}
         >
           {title}
@@ -271,7 +273,7 @@ export function AudioInputNodeBody({
               render={
                 <Button
                   aria-label={`Options for ${title}`}
-                  className="size-6 text-muted-foreground"
+                  className="text-muted-foreground size-6"
                   size="icon"
                   variant="ghost"
                 />
@@ -300,7 +302,7 @@ export function AudioInputNodeBody({
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn(
-          "flex flex-col gap-1 rounded-b-[inherit] border-border/50 border-t px-2 py-1.5",
+          "border-border/50 flex flex-col gap-1 rounded-b-[inherit] border-t px-2 py-1.5",
           INTERACTIVE
         )}
         onKeyDown={keepControlKeys}
@@ -327,7 +329,7 @@ export function AudioInputNodeBody({
       </div>
       {embedded ? (
         <Button
-          className={cn("mt-2 text-destructive", INTERACTIVE)}
+          className={cn("text-destructive mt-2", INTERACTIVE)}
           onClick={onRemove}
           onKeyDown={keepControlKeys}
           size="sm"

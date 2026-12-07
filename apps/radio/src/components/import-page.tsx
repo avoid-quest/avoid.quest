@@ -16,6 +16,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { HomeIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+
 import { ImportPatchPreview } from "@/components/import-patch-preview";
 import {
   autoImportFromUrl,
@@ -107,8 +108,8 @@ export function ImportPage() {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
-          <h1 className="mb-2 font-semibold text-lg">Nothing to import</h1>
-          <p className="mb-6 text-muted-foreground text-sm">
+          <h1 className="mb-2 text-lg font-semibold">Nothing to import</h1>
+          <p className="text-muted-foreground mb-6 text-sm">
             This link doesn't contain stations to import.
           </p>
           <Button onClick={handleCancel} size="sm">
@@ -123,7 +124,7 @@ export function ImportPage() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 p-4">
       <div className="space-y-2 text-center">
-        <h1 className="font-semibold text-lg">Import configuration</h1>
+        <h1 className="text-lg font-semibold">Import configuration</h1>
         <p className="text-muted-foreground">
           Someone shared their radio configuration with you. Review the changes
           below and choose how to import them.

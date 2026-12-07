@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Label } from "@avoid.quest/ui";
 import { type ChangeEvent, useEffect, useState } from "react";
+
 import { InlineError } from "@/components/radio/inline-error";
 import type { EffectConfig } from "@/lib/audio";
 import {
@@ -121,7 +122,7 @@ export function Tone3000ModelParams({
         type="file"
       />
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-muted-foreground text-xs">
+        <p className="text-muted-foreground min-w-0 truncate text-xs">
           {effect.modelName ?? "No local model selected"}
         </p>
         {effect.modelId ? (

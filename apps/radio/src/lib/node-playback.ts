@@ -39,6 +39,7 @@
 
 import { deepEquals } from "@tanstack/react-db";
 import { toast } from "sonner";
+
 import type { Radio } from "@/lib/audio";
 import { fadeOut } from "@/lib/audio";
 import { createNodeDeviceSinks } from "@/lib/audio/routing/node-device-sinks";
@@ -80,6 +81,7 @@ import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { getOutputRouting } from "@/lib/output-routing.js";
 import { seekSound } from "@/lib/source-strip";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
+
 import {
   clearManagedPlaybackErrors,
   getReadyManagedPlaybackSession,
@@ -266,14 +268,12 @@ function createNodePlayback(
    */
   const commitTrack = (nodeId: string, from: Radio, radio: Radio) => {
     const source = findSource(store.state.graph, nodeId);
-    if (
-      !(
-        active &&
-        isRadioSourceNode(source) &&
-        source.data.radio === from &&
-        commitNodeGraph((graph) => setSourceRadio(graph, nodeId, radio), store)
-      )
-    ) {
+    if (!(
+      active &&
+      isRadioSourceNode(source) &&
+      source.data.radio === from &&
+      commitNodeGraph((graph) => setSourceRadio(graph, nodeId, radio), store)
+    )) {
       return false;
     }
     applyPendingCommit();

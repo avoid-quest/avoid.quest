@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { useStore } from "@tanstack/react-store";
 import type { ReactNode } from "react";
+
 import {
   EFFECT_LAYOUTS,
   shortLabel,
@@ -28,6 +29,7 @@ import {
 import { resetEffect } from "@/lib/node-graph/palette";
 import type { EffectNodeType } from "@/lib/node-graph/schema";
 import { type BackendBadge, nodeBackendBadges } from "@/lib/node-playback";
+
 import { BackendBadgeLabel } from "./backend-badge";
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import {
@@ -84,7 +86,7 @@ export function firstLayoutRow(type: EffectType): BodyControl[] {
       // As the effect rack decides it: a layout's list, or a centred range.
       bipolar: Boolean(
         layout?.bipolar?.includes(param.key) ??
-          (param.type === "slider" && param.min < 0 && param.max > 0)
+        (param.type === "slider" && param.min < 0 && param.max > 0)
       ),
       label: shortLabel(layout?.labels?.[param.key] ?? param.label),
       param,

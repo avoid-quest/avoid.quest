@@ -14,6 +14,7 @@ import {
 } from "@avoid.quest/ui";
 import { MicIcon, RefreshCwIcon, ShieldAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+
 import { useAudioDevices } from "@/lib/audio";
 
 type DeviceFormProps = {
@@ -118,7 +119,7 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
         </div>
       )}
 
-      <div className="mt-auto flex justify-end gap-2 border-border/50 border-t pt-2">
+      <div className="border-border/50 mt-auto flex justify-end gap-2 border-t pt-2">
         {onCancel ? (
           <Button
             className="h-7 text-xs"

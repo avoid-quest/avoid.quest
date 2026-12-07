@@ -16,7 +16,6 @@
     "@base-ui/react": "catalog:"
   },
   "devDependencies": {
-    "@avoid.quest/config": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "typescript": "catalog:"

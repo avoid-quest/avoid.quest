@@ -19,12 +19,14 @@ import {
   DialogTitle,
 } from "@avoid.quest/ui";
 import { type MouseEvent, useRef, useState, useSyncExternalStore } from "react";
+
 import {
   DEFAULT_TRANSFORM,
   getMidiControl,
   type MidiTargetId,
 } from "@/lib/midi";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
+
 import { MidiBadge } from "./midi-badge";
 import { MidiTransformEditor } from "./midi-transform-editor";
 
@@ -108,7 +110,7 @@ export function MidiControlWrapper({
         >
           {hasMidi && <MidiBadge />}
           {!!isThisLearning && (
-            <span className="pointer-events-none absolute inset-0 z-10 animate-pulse rounded border-2 border-primary border-dashed" />
+            <span className="border-primary pointer-events-none absolute inset-0 z-10 animate-pulse rounded border-2 border-dashed" />
           )}
           {children}
         </ContextMenuTrigger>

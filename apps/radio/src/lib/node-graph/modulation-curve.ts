@@ -1,4 +1,5 @@
 import { Curve, clampUnit, linear, ValueMapping } from "@opendaw/lib-std";
+
 import type { ModulationPoint } from "./modulation-schema";
 
 export function createCurve(points: readonly ModulationPoint[]) {

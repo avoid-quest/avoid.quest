@@ -5,7 +5,7 @@ State of the UI layer before introducing a real design system, and the mechanica
 Source reports in this folder:
 
 | File | Produced by | What it is |
-|---|---|---|
+| --- | --- | --- |
 | `2026-10-19-code-quality-review.md` | GPT-6.1-Sol, read-only code review | Architecture, shadcn drift, consumption quality, CSS, theming, accessibility, tooling, extraction readiness |
 | `2026-10-19-inventory-radix-surface-and-style-drift.md` | GPT-6-Sol, `rg` inventory | Counts: Radix API surface, import blast radius, style histograms, theme and font plumbing, export probe |
 | `2026-10-19-live-audit.md` and `-measurements.md` | GPT-6.1-Sol driving both dev apps in a browser | Per-route findings at 1440×900 and 390×844, light and dark, with 83 screenshots (14 kept in `images/`) |
@@ -26,7 +26,7 @@ What works: semantic colour tokens are used almost everywhere (zero `bg-zinc-*`,
 ## 2. What is broken (verified)
 
 | # | Severity | Finding | Evidence |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | Blocker for extraction | `packages/ui/package.json` exports `"./assets/*": "./src/assets/**/*.{png,...}"`. Node `exports` does not support globs; `import.meta.resolve("@avoid.quest/ui/assets/favicon/icon0.svg")` yields a malformed URL and `ERR_MODULE_NOT_FOUND`. | inventory §10 |
 | 2 | Blocker for extraction | `packages/ui/src/styles/globals.css:3-4` has `@source "../../../apps/**"` and `"../../../components/**"`, which resolve to `packages/apps` and `packages/components`. Neither exists. The apps are only styled today because each app's own Vite root is scanned automatically. | verified by `pwd` resolution |
 | 3 | Blocker for extraction | `apps/radio/tsconfig.json:22` and `apps/web/tsconfig.json:6` map `@avoid.quest/ui/*` to `../../packages/ui/src/*`, so TypeScript never exercises the package `exports` map. | inventory §8 |
@@ -43,7 +43,7 @@ What works: semantic colour tokens are used almost everywhere (zero `bg-zinc-*`,
 ### Live-app UX defects (independent of the primitive migration)
 
 | Severity | Finding | Screenshot |
-|---|---|---|
+| --- | --- | --- |
 | High | Node canvas not fitted on mobile: Track node starts at x≈211 with width 336 in a 390px viewport, Speakers at x≈667 fully off-screen; Tab reaches off-screen cable and Remove buttons with no visible focus and no auto-pan. | `images/radio-node-cold-mobile-dark.png`, `images/radio-node-mobile-dark-focus-10.png` |
 | High | Dense controls under 44px everywhere: 28px header buttons and mode switches, 32px inputs, 14px reorder handles, 16px checkboxes and volume thumbs, 20×36 crossfader, 28px link rows on web. 40 small targets on Single mobile, 79 on Settings. | `images/radio-settings-mobile-light.png` |
 | Medium | Station-row Details/Options are `opacity: 0` at rest (hover-only); Feedback and What's new disappear from the mobile header with no alternative entry point. | `images/radio-single-mobile-light.png` |
@@ -55,7 +55,7 @@ What works: semantic colour tokens are used almost everywhere (zero `bg-zinc-*`,
 ### Measured consistency (live, computed styles, light theme, desktop / mobile)
 
 | Surface | Unique font sizes | Unique radii | Unique colours | Unique backgrounds | DOM elements |
-|---|---:|---:|---:|---:|---:|
+| --- | --: | --: | --: | --: | --: |
 | radio Single | 6 / 6 | 8 / 8 | 8 / 8 | 9 / 9 | 406 |
 | radio Node | 4 / 4 | 8 / 8 | 9 / 9 | 11 / 10 | 226 / 189 |
 | radio DJ | 5 / 5 | 7 / 7 | 7 / 7 | 10 / 10 | 574 / 278 |
@@ -70,7 +70,7 @@ These numbers are not chaotic. The palette is coherent; the problem is that the 
 From the inventory, all counts are source occurrences across `packages/ui` and `apps/*`:
 
 | Radix construct | Count | Base UI replacement |
-|---|---:|---|
+| --- | --: | --- |
 | `asChild` | 44 (24 in apps) | `render={<Comp />}` prop; `useRender` for Button/Badge/Item polymorphism |
 | `data-[state=…]` selectors | 96 | `data-open`, `data-closed`, `data-checked`, `data-active`, `data-pressed`, `data-selected` |
 | `data-[side=…]` / `--radix-*` vars | 36 / 13 | `data-side` stays; `--transform-origin`, `--available-height`, `--anchor-width` |
@@ -127,19 +127,21 @@ Three tiers, all CSS variables, all in `packages/ui/src/styles/`. Split `globals
   --radius: var(--aq-ref-radius-2);
 
   /* tier 2: roles the inventory showed are missing */
-  --aq-sys-control-xs: 1.5rem;   /* 24px: today's h-6 overrides */
-  --aq-sys-control-sm: 1.75rem;  /* 28px: today's h-7 (47 uses) */
-  --aq-sys-control-md: 2rem;     /* 32px: today's h-8 (36 uses) */
-  --aq-sys-control-lg: 2.25rem;  /* 36px: shadcn default h-9 */
-  --aq-sys-touch-min: 2.75rem;   /* 44px */
+  --aq-sys-control-xs: 1.5rem; /* 24px: today's h-6 overrides */
+  --aq-sys-control-sm: 1.75rem; /* 28px: today's h-7 (47 uses) */
+  --aq-sys-control-md: 2rem; /* 32px: today's h-8 (36 uses) */
+  --aq-sys-control-lg: 2.25rem; /* 36px: shadcn default h-9 */
+  --aq-sys-touch-min: 2.75rem; /* 44px */
   --aq-sys-layer-header: 30;
   --aq-sys-layer-overlay: 50;
   --aq-sys-layer-toast: 60;
-  --aq-sys-status-warning: oklch(0.8 0.17 80);     /* replaces amber-* (10 uses) */
-  --aq-sys-status-success: oklch(0.72 0.17 160);   /* replaces emerald-* */
-  --aq-sys-signal-session: #00d084;                 /* replaces border-l-[#00d084] */
+  --aq-sys-status-warning: oklch(0.8 0.17 80); /* replaces amber-* (10 uses) */
+  --aq-sys-status-success: oklch(0.72 0.17 160); /* replaces emerald-* */
+  --aq-sys-signal-session: #00d084; /* replaces border-l-[#00d084] */
 }
-.dark { /* semantic overrides only */ }
+.dark {
+  /* semantic overrides only */
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -152,9 +154,9 @@ Three tiers, all CSS variables, all in `packages/ui/src/styles/`. Split `globals
   --spacing-control-md: var(--aq-sys-control-md);
   --spacing-control-lg: var(--aq-sys-control-lg);
   --spacing-touch: var(--aq-sys-touch-min);
-  --text-caption: 0.625rem;            /* 10px, 41 uses today */
+  --text-caption: 0.625rem; /* 10px, 41 uses today */
   --text-caption--line-height: 0.875rem;
-  --text-micro: 0.5625rem;             /* 9px, 12 uses today; audit before keeping */
+  --text-micro: 0.5625rem; /* 9px, 12 uses today; audit before keeping */
   --font-sans: var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif);
   --font-mono: var(--font-geist-mono, ui-monospace, monospace);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);

@@ -1,8 +1,10 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useState } from "react";
+
 import type { EffectConfig } from "@/lib/audio";
 import { MAX_EFFECT_TREE_DEPTH } from "@/lib/audio/dsp/routing/effect-tree";
 
@@ -56,9 +58,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 
 // Radix Select measures and scrolls, and knobs capture the pointer, which
 // JSDOM does not do.
@@ -75,21 +76,19 @@ for (const [key, value] of Object.entries({
   });
 }
 
-let EffectParams: typeof import("./effect-params")["EffectParams"];
-let ParamSlider: typeof import("./param-slider")["ParamSlider"];
-let createDefaultEffectConfig: typeof import("@/lib/audio/dsp/effects/registry")["createDefaultEffectConfig"];
-let effectConfigSchema: typeof import("@/lib/audio/dsp/effects/effect-config-schema")["effectConfigSchema"];
-let nodeEffectConfigSchema: typeof import("@/lib/audio/dsp/effects/effect-config-schema")["nodeEffectConfigSchema"];
+let EffectParams: (typeof import("./effect-params"))["EffectParams"];
+let ParamSlider: (typeof import("./param-slider"))["ParamSlider"];
+let createDefaultEffectConfig: (typeof import("@/lib/audio/dsp/effects/registry"))["createDefaultEffectConfig"];
+let effectConfigSchema: (typeof import("@/lib/audio/dsp/effects/effect-config-schema"))["effectConfigSchema"];
+let nodeEffectConfigSchema: (typeof import("@/lib/audio/dsp/effects/effect-config-schema"))["nodeEffectConfigSchema"];
 
 beforeAll(async () => {
   ({ EffectParams } = await import("./effect-params"));
   ({ ParamSlider } = await import("./param-slider"));
-  ({ createDefaultEffectConfig } = await import(
-    "@/lib/audio/dsp/effects/registry"
-  ));
-  ({ effectConfigSchema, nodeEffectConfigSchema } = await import(
-    "@/lib/audio/dsp/effects/effect-config-schema"
-  ));
+  ({ createDefaultEffectConfig } =
+    await import("@/lib/audio/dsp/effects/registry"));
+  ({ effectConfigSchema, nodeEffectConfigSchema } =
+    await import("@/lib/audio/dsp/effects/effect-config-schema"));
 });
 
 afterEach(cleanup);

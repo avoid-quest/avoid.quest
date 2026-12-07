@@ -9,8 +9,10 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import {
   DEFAULT_INPUT_STRIP,
   DEFAULT_MEDIA_STRIP,
@@ -72,9 +74,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 const { AudioManager } = await import("@/lib/audio");
 type StripModule = typeof import("./source-strip");
 let SourceStrip: StripModule["SourceStrip"];
@@ -91,9 +92,8 @@ const audioManager = spyOn(AudioManager, "getInstance").mockReturnValue({
 } as unknown as ReturnType<typeof AudioManager.getInstance>);
 
 beforeAll(async () => {
-  ({ CompactSourceStrip, SourceStrip, STRIP_CONTROLS } = await import(
-    "./source-strip"
-  ));
+  ({ CompactSourceStrip, SourceStrip, STRIP_CONTROLS } =
+    await import("./source-strip"));
 });
 
 afterEach(() => {

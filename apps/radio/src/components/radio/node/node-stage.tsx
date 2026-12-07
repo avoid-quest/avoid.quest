@@ -3,6 +3,7 @@ import {
   useNodeSources,
 } from "@/lib/hooks/use-node-session";
 import { getNodePlayback } from "@/lib/node-playback";
+
 import { EmptyHint } from "../empty-hint";
 import { inputFeedback } from "./flow-elements";
 import { NodeMasterControls } from "./node-master";
@@ -33,7 +34,7 @@ export function NodeStage({
 
   return (
     <div className="flex flex-col gap-2">
-      <NodeMasterControls className="rounded-lg border border-border/50 bg-card/50 p-2" />
+      <NodeMasterControls className="border-border/50 bg-card/50 rounded-lg border p-2" />
       {sources.length > 0 || repick.length > 0 ? (
         <ul aria-label="Sources" className="flex flex-col gap-1">
           {sources.map((source) => (

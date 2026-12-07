@@ -1,7 +1,7 @@
 Computed measurements from the live browser. See audit.md for definitions and limitations.
 
 | State | CSS viewport | Theme | Font sizes | Radii | Colors | BGs | Unnamed | data-state | <44px | Overflow | Elements |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| --- | --- | --- | --: | --: | --: | --: | --: | --: | --: | --- | --: |
 | radio-single | 1440×900 | light | 6 | 8 | 8 | 9 | 0 | 30 | 42 | False | 406 |
 | radio-single | 1440×900 | dark | 6 | 8 | 6 | 9 | 0 | 30 | 42 | False | 406 |
 | radio-single | 390×844 | light | 6 | 8 | 8 | 9 | 0 | 30 | 40 | False | 406 |

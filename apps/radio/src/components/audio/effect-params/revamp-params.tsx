@@ -1,8 +1,10 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn, Switch } from "@avoid.quest/ui";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectConfig, RevampConfig } from "@/lib/audio";
 import { getEffectDefaultConfig } from "@/lib/audio/dsp/effects/schema";
+
 import { ParamSelect } from "./param-select";
 import { ParamSlider } from "./param-slider";
 import { UniversalParams } from "./universal-params";
@@ -144,13 +146,13 @@ export function RevampParams({
           return (
             <div
               className={cn(
-                "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md border border-border/50 px-1 py-1.5",
+                "border-border/50 flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md border px-1 py-1.5",
                 !enabled && "opacity-50"
               )}
               key={band.prefix}
             >
               <span
-                className="whitespace-nowrap font-mono text-[9px] text-muted-foreground uppercase tracking-wider"
+                className="text-muted-foreground font-mono text-[9px] tracking-wider whitespace-nowrap uppercase"
                 title={BAND_TITLES[band.name]}
               >
                 {band.name}

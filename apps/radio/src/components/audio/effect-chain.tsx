@@ -25,6 +25,7 @@ import {
   type SetStateAction,
   useState,
 } from "react";
+
 import type { EffectConfig, EffectType } from "@/lib/audio";
 import {
   clampEffectTempo,
@@ -32,6 +33,7 @@ import {
   MIN_EFFECT_TEMPO,
 } from "@/lib/audio/dsp/effects/tempo";
 import { visitEffectTree } from "@/lib/audio/dsp/routing/effect-tree";
+
 import { EffectItem } from "./effect-item";
 import { EffectPicker } from "./effect-picker";
 
@@ -92,7 +94,7 @@ function EffectTempoControl({
   return (
     <div className="flex items-center justify-end gap-2">
       <Label
-        className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider"
+        className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase"
         htmlFor={`${deckId}-effects-tempo`}
       >
         Sync tempo
@@ -108,7 +110,7 @@ function EffectTempoControl({
         step={0.1}
         type="number"
       />
-      <span className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider">
+      <span className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
         bpm
       </span>
     </div>
@@ -215,7 +217,7 @@ export function EffectChain({
   return (
     <div className="w-full min-w-0 space-y-2">
       {Boolean(title?.trim()) && (
-        <div className="font-medium text-muted-foreground text-sm">{title}</div>
+        <div className="text-muted-foreground text-sm font-medium">{title}</div>
       )}
 
       {tempo !== undefined && onTempoChange !== undefined && usesTempo ? (
@@ -255,7 +257,7 @@ export function EffectChain({
           </div>
           <DragOverlay>
             {activeEffect ? (
-              <div className="scale-[1.02] rounded-lg shadow-lg ring-2 ring-primary/50">
+              <div className="ring-primary/50 scale-[1.02] rounded-lg shadow-lg ring-2">
                 <EffectItem
                   effect={activeEffect}
                   isExpanded={false}

@@ -1,4 +1,5 @@
 import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
+
 import {
   act,
   cleanup,
@@ -9,6 +10,7 @@ import {
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { toast } from "sonner";
+
 import type { SyncChanges } from "@/lib/collections/radios";
 // biome-ignore lint/performance/noNamespaceImport: spy on the dismissal write and restore it.
 import * as radios from "@/lib/collections/radios";
@@ -116,8 +118,8 @@ test("keeps the dialog open and prevents another apply until persistence succeed
 });
 
 test("shows a save error, keeps the dialog open and lets the listener retry", async () => {
-  const onApply = mock(
-    (): Promise<void> => Promise.reject(new Error("Storage full"))
+  const onApply = mock((): Promise<void> =>
+    Promise.reject(new Error("Storage full"))
   );
   const onOpenChange = mock((_open: boolean) => undefined);
   const errorToast = spyOn(toast, "error").mockImplementation(() => "toast-id");
@@ -239,8 +241,8 @@ function isChecked(view: ReturnType<typeof render>, label: RegExp) {
 }
 
 test("deferring an update also defers the new station that needs its stream", async () => {
-  const onApply = mock(
-    (_selected: SyncChanges): Promise<void> => Promise.resolve()
+  const onApply = mock((_selected: SyncChanges): Promise<void> =>
+    Promise.resolve()
   );
   const onOpenChange = mock((_open: boolean) => undefined);
   const dismiss = spyOn(radios, "addDismissedRadios").mockImplementation(
@@ -272,8 +274,8 @@ test("deferring an update also defers the new station that needs its stream", as
 });
 
 test("choosing a new station also selects the update it needs", async () => {
-  const onApply = mock(
-    (_selected: SyncChanges): Promise<void> => Promise.resolve()
+  const onApply = mock((_selected: SyncChanges): Promise<void> =>
+    Promise.resolve()
   );
   const onOpenChange = mock((_open: boolean) => undefined);
   const view = render(
@@ -296,8 +298,8 @@ test("choosing a new station also selects the update it needs", async () => {
 });
 
 test("skipping a new station while keeping its update remembers it", async () => {
-  const onApply = mock(
-    (_selected: SyncChanges): Promise<void> => Promise.resolve()
+  const onApply = mock((_selected: SyncChanges): Promise<void> =>
+    Promise.resolve()
   );
   const onOpenChange = mock((_open: boolean) => undefined);
   const dismiss = spyOn(radios, "addDismissedRadios").mockImplementation(

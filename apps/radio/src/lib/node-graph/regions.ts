@@ -47,6 +47,7 @@ import {
 } from "@/lib/audio/dsp/routing/effect-tree";
 import type { SplitEffect } from "@/lib/audio/routing/split-stage";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
+
 import { getNodeDefinition, isEffectNodeType } from "./catalogue";
 import type { GraphEdge, GraphNode } from "./schema";
 import { type IssueCode, liveAudioNodes, type WiredEdge } from "./validate";
@@ -511,7 +512,7 @@ export class RegionLowerer {
     // What keys an effect that plays is live too, though it reaches no
     // output, and so on back along every key and cable until nothing new.
     let live = liveAudioNodes(exits, inner);
-    for (let size = -1; size !== live.size; ) {
+    for (let size = -1; size !== live.size;) {
       ({ size } = live);
       const heard = live;
       live = liveAudioNodes(
@@ -769,26 +770,24 @@ export class RegionLowerer {
     return [
       ...this.outsOf(id)
         .filter(from)
-        .map(
-          ({ edge }): SegmentExit => ({
-            ids: [edge.id],
-            target: edge.target,
-            trim: addTrim(trim, edge),
-            ...(port === undefined
-              ? {}
-              : { pan: edge.pan ?? 0, solo: edge.solo === true }),
-          })
-        ),
-      ...(this.keys.get(id) ?? []).filter(from).map(
-        ({ edge }): SegmentExit => ({
+        .map(({ edge }): SegmentExit => ({
+          ids: [edge.id],
+          target: edge.target,
+          trim: addTrim(trim, edge),
+          ...(port === undefined
+            ? {}
+            : { pan: edge.pan ?? 0, solo: edge.solo === true }),
+        })),
+      ...(this.keys.get(id) ?? [])
+        .filter(from)
+        .map(({ edge }): SegmentExit => ({
           ids: [edge.id],
           ...(this.byId.get(edge.target)?.type === "follower"
             ? {}
             : { key: true as const }),
           target: edge.target,
           trim: addTrim(trim, edge),
-        })
-      ),
+        })),
     ];
   }
 
@@ -1263,12 +1262,10 @@ class SegmentLowerer {
     for (const [index, { cables }] of ports.entries()) {
       const siblings = cables.map(({ edge }) => edge.solo === true);
       for (const { edge } of cables) {
-        if (
-          !(
-            plays(solos[index] === true, solos) &&
-            (siblings.length < 2 || plays(edge.solo === true, siblings))
-          )
-        ) {
+        if (!(
+          plays(solos[index] === true, solos) &&
+          (siblings.length < 2 || plays(edge.solo === true, siblings))
+        )) {
           this.regions.soloedOut.add(edge.id);
         }
       }

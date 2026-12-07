@@ -1,5 +1,6 @@
 import { AvoidLogo, Skeleton } from "@avoid.quest/ui";
 import { Suspense, useSyncExternalStore } from "react";
+
 import { ClientOnly } from "../client-only";
 import { LazyBoundary, lazyWithRetry } from "../lazy-recovery";
 
@@ -70,13 +71,13 @@ function DesktopWidgets() {
 
 export function Header() {
   return (
-    <header className="fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between gap-3 border-border/50 border-b bg-background/80 px-3 backdrop-blur-xl backdrop-saturate-150 supports-backdrop-filter:bg-background/60 dark:bg-background/80">
+    <header className="border-border/50 bg-background/80 supports-backdrop-filter:bg-background/60 dark:bg-background/80 fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between gap-3 border-b px-3 backdrop-blur-xl backdrop-saturate-150">
       <a
-        className="flex shrink-0 items-center gap-1.5 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="focus-visible:ring-ring/50 flex shrink-0 items-center gap-1.5 rounded-md outline-none focus-visible:ring-[3px]"
         href="/"
       >
         <AvoidLogo className="size-7" />
-        <span className="hidden font-mono text-foreground/80 text-xs uppercase tracking-wider sm:block">
+        <span className="text-foreground/80 hidden font-mono text-xs tracking-wider uppercase sm:block">
           radio
         </span>
       </a>
@@ -94,7 +95,7 @@ export function Header() {
       </ClientOnly>
 
       {/* One look for every icon button: muted, lit on hover and while open. */}
-      <div className="flex shrink-0 items-center gap-1.5 [&_button]:size-7 [&_button]:text-muted-foreground [&_button]:text-xs [&_button]:aria-expanded:bg-accent [&_button]:aria-expanded:text-accent-foreground dark:[&_button]:aria-expanded:bg-accent/50 [&_button_svg]:size-3.5">
+      <div className="[&_button]:text-muted-foreground [&_button]:aria-expanded:bg-accent [&_button]:aria-expanded:text-accent-foreground dark:[&_button]:aria-expanded:bg-accent/50 flex shrink-0 items-center gap-1.5 [&_button]:size-7 [&_button]:text-xs [&_button_svg]:size-3.5">
         <div className="hidden sm:contents">
           <ClientOnly fallback={<DesktopWidgetsPlaceholder />}>
             <DesktopWidgets />

@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+
 import { captureMobileAudioDiagnostic, useAudioDevices } from "@/lib/audio";
 import { getAudioSettings, getDelaySettings } from "@/lib/collections";
 import {
@@ -267,7 +268,7 @@ export function AudioSettings() {
               step={1}
               value={[mainDelayMs]}
             />
-            <span className="w-10 text-right font-mono text-[10px] text-muted-foreground tabular-nums">
+            <span className="text-muted-foreground w-10 text-right font-mono text-[10px] tabular-nums">
               {mainDelayMs} ms
             </span>
             <Button
@@ -341,7 +342,7 @@ export function AudioSettings() {
                 step={1}
                 value={[cueDelayMs]}
               />
-              <span className="w-10 text-right font-mono text-[10px] text-muted-foreground tabular-nums">
+              <span className="text-muted-foreground w-10 text-right font-mono text-[10px] tabular-nums">
                 {cueDelayMs} ms
               </span>
             </div>
@@ -350,7 +351,7 @@ export function AudioSettings() {
       </div>
 
       <Collapsible>
-        <CollapsibleTrigger className="group flex items-center gap-1.5 rounded text-muted-foreground text-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <CollapsibleTrigger className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring flex items-center gap-1.5 rounded text-xs focus-visible:ring-2 focus-visible:outline-none">
           <ChevronDownIcon className="size-3.5 transition-transform group-data-panel-open:rotate-180" />
           Troubleshooting
         </CollapsibleTrigger>
@@ -384,7 +385,7 @@ function AudioSettingRow({
 }) {
   const heading = (
     <>
-      <Icon className="size-3.5 text-muted-foreground" />
+      <Icon className="text-muted-foreground size-3.5" />
       {title}
     </>
   );

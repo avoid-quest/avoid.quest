@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+
 import { getDjError } from "@/lib/stores/dj-runtime-store";
+
 import { clearDjErrorSurface, reportDjErrorSurface } from "./dj-error-surface";
 
 describe("dj-error-surface", () => {

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, expect, mock, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
@@ -44,7 +45,7 @@ mock.module("@/utils/search.functions", () => ({
   soundcloudSearch: pendingRequest,
 }));
 
-let useExternalSearch: typeof import("./use-external-search")["useExternalSearch"];
+let useExternalSearch: (typeof import("./use-external-search"))["useExternalSearch"];
 
 beforeAll(async () => {
   ({ useExternalSearch } = await import("./use-external-search"));

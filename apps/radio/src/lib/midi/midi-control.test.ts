@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio";
+
 import {
   createMidiControl,
   type MidiBrowserAccess,

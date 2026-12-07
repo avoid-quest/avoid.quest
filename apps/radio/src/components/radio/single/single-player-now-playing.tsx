@@ -1,9 +1,11 @@
 import { PlayPauseButton } from "@avoid.quest/ui";
 import { Music2Icon } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { VolumeControl } from "@/components/audio/volume-control";
 import type { Radio } from "@/lib/audio";
 import type { LiveStatus } from "@/lib/metadata/types";
+
 import { EmptyHint } from "../empty-hint";
 import { InlineError } from "../inline-error";
 import { RadioNowPlaying } from "../radio-now-playing";
@@ -37,7 +39,7 @@ export function MobileNowPlayingPanel({
   }
 
   return (
-    <div className="relative shrink-0 border-border/50 border-b px-4 py-4 sm:px-5 sm:py-5 lg:hidden [@media(max-height:600px)]:py-3 sm:[@media(max-height:600px)]:w-1/2 sm:[@media(max-height:600px)]:overflow-y-auto sm:[@media(max-height:600px)]:border-r sm:[@media(max-height:600px)]:border-b-0">
+    <div className="border-border/50 relative shrink-0 border-b px-4 py-4 sm:px-5 sm:py-5 lg:hidden [@media(max-height:600px)]:py-3 sm:[@media(max-height:600px)]:w-1/2 sm:[@media(max-height:600px)]:overflow-y-auto sm:[@media(max-height:600px)]:border-r sm:[@media(max-height:600px)]:border-b-0">
       <PlayerPanel {...playerProps} radio={radio} />
     </div>
   );
@@ -80,7 +82,7 @@ function PlayerPanel({
 
       {error?.trim() ? <InlineError>{error}</InlineError> : null}
 
-      <div className="flex items-center gap-3 border-border/50 border-t pt-3 sm:gap-4 sm:pt-4">
+      <div className="border-border/50 flex items-center gap-3 border-t pt-3 sm:gap-4 sm:pt-4">
         <PlayPauseButton
           allowCancelWhileLoading
           className="size-12 shrink-0"

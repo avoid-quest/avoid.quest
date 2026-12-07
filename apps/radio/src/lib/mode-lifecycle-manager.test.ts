@@ -7,7 +7,9 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { toast } from "sonner";
+
 import type { AudioEngineFacade, AudioManager } from "@/lib/audio";
 import {
   createDefaultChannel,
@@ -24,6 +26,7 @@ import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+
 import {
   createModeLifecycleRegistry,
   createModeManager,

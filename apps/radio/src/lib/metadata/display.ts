@@ -1,4 +1,5 @@
 import type { Radio } from "@/lib/audio";
+
 import type { LiveStatus } from "./types";
 
 export const IDLE_RADIO_DOCUMENT_TITLE = "radio — avoid.quest";

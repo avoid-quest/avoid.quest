@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio";
 import {
   createDefaultChannel,
   getPlaybackChannel,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
+
 import {
   createChannelEffects,
   type DesiredEffectsState,

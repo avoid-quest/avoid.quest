@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
+
 import {
   createNodeEffectConfig,
   findPort,

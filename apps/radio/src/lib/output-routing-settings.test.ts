@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -49,8 +50,8 @@ class TestAudioContext {
   }
 }
 
-let getAudioSettings: typeof import("./collections/settings")["getAudioSettings"];
-let getOutputRouting: typeof import("./output-routing")["getOutputRouting"];
+let getAudioSettings: (typeof import("./collections/settings"))["getAudioSettings"];
+let getOutputRouting: (typeof import("./output-routing"))["getOutputRouting"];
 const originalGlobals = new Map<string, PropertyDescriptor | undefined>();
 
 beforeAll(async () => {
@@ -88,9 +89,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   getOutputRouting().cleanup();
-  const { AudioContextManager } = await import(
-    "./audio/playback/audio-context"
-  );
+  const { AudioContextManager } =
+    await import("./audio/playback/audio-context");
   AudioContextManager.resetForTesting();
   for (const [key, descriptor] of originalGlobals) {
     if (descriptor) {

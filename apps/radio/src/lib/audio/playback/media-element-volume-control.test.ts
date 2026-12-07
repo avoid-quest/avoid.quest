@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+
 import { isMediaVolumeLocked } from "./media-element-volume-control.js";
 
 const originals = {

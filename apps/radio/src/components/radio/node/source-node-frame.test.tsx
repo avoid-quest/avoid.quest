@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, expect, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { laneChannelId } from "@/lib/node-graph/compile";
 import {
   resetAllPlaybackRuntime,
@@ -29,7 +31,7 @@ for (const [key, value] of Object.entries({
 }
 
 const { act, cleanup, renderHook } = await import("@testing-library/react");
-let useSourceLane: typeof import("./source-node-frame")["useSourceLane"];
+let useSourceLane: (typeof import("./source-node-frame"))["useSourceLane"];
 
 beforeAll(async () => {
   ({ useSourceLane } = await import("./source-node-frame"));

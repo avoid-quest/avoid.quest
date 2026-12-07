@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import type { SoundOutputConnector } from "../manager/audio-manager-types";
 import {
   createFakeFader,

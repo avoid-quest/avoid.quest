@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
+
 import { compile } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
 import { bindParam, mapParamValue } from "./param-binding";

@@ -14,6 +14,7 @@ import {
 import { PlusIcon, RefreshCwIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+
 import {
   addDismissedRadios,
   getAdditionDependencies,
@@ -92,7 +93,7 @@ function SyncAdditionRow({
       <Label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
         <div className="truncate font-medium">{radio.name}</div>
         {radio.description ? (
-          <div className="line-clamp-2 text-muted-foreground text-xs">
+          <div className="text-muted-foreground line-clamp-2 text-xs">
             {radio.description}
           </div>
         ) : null}
@@ -250,7 +251,7 @@ export function SyncDialog({
           <div className="space-y-4 pb-1">
             {changes.updates.length > 0 && (
               <div className="space-y-2">
-                <h4 className="flex items-center gap-2 font-medium text-sm">
+                <h4 className="flex items-center gap-2 text-sm font-medium">
                   <RefreshCwIcon className="size-4" />
                   Updated stations
                 </h4>
@@ -269,7 +270,7 @@ export function SyncDialog({
 
             {changes.additions.length > 0 && (
               <div className="space-y-2">
-                <h4 className="flex items-center gap-2 font-medium text-sm">
+                <h4 className="flex items-center gap-2 text-sm font-medium">
                   <PlusIcon className="size-4" />
                   New stations
                 </h4>

@@ -16,10 +16,7 @@ import {
 } from "./processor-protocol.js";
 import { ChannelStrip, EffectSource } from "./processor-source.js";
 
-export {
-  MessageType,
-  type WorkletErrorCode,
-} from "./processor-protocol.js";
+export { MessageType, type WorkletErrorCode } from "./processor-protocol.js";
 
 /**
  * Main DSP Processor for AudioWorklet

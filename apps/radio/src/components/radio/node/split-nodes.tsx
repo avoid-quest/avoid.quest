@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { useStore } from "@tanstack/react-store";
+
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { UniversalParams } from "@/components/audio/effect-params/universal-params";
 import type { EffectConfig, FrequencySplitConfig } from "@/lib/audio";
@@ -30,6 +31,7 @@ import {
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
 import { nodeBackendBadges } from "@/lib/node-playback";
+
 import { BranchControls } from "./branch-controls";
 import type { EffectFlowNode } from "./effect-node";
 import { EffectNodeBody } from "./effect-node";
@@ -224,7 +226,7 @@ export function SplitInspectorParams({
         </div>
       ) : null}
       <section aria-label="Branches" className="space-y-2">
-        <h3 className="font-medium text-xs">Branches</h3>
+        <h3 className="text-xs font-medium">Branches</h3>
         {cables.length === 0 ? (
           <p className="text-muted-foreground text-xs">
             Cable a port to start a branch.
@@ -235,7 +237,7 @@ export function SplitInspectorParams({
               const name = branchName(node, edge.sourceHandle);
               return (
                 <li
-                  className="space-y-1.5 rounded-md border border-border/50 p-2"
+                  className="border-border/50 space-y-1.5 rounded-md border p-2"
                   key={edge.id}
                 >
                   <p className="truncate text-xs">

@@ -118,11 +118,7 @@ export type {
   MidiControlChange,
   MidiControlSnapshot,
 } from "./midi-control";
-export {
-  getMidiPresetById,
-  MIDI_PRESETS,
-  type MidiPreset,
-} from "./presets";
+export { getMidiPresetById, MIDI_PRESETS, type MidiPreset } from "./presets";
 export {
   DEFAULT_TRANSFORM,
   type MidiDeviceInfo,

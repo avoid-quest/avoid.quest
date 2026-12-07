@@ -1,7 +1,9 @@
 import { cn } from "@avoid.quest/ui";
 import type { ReactNode } from "react";
+
 import { portHandleId } from "@/lib/node-graph/catalogue";
 import { portKey } from "@/lib/node-graph/palette";
+
 import { usePortHint } from "./connection-hints";
 import {
   Handle,

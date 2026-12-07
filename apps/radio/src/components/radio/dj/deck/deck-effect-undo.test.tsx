@@ -6,12 +6,14 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { toast } from "sonner";
+
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 
-let EffectChain: typeof import("@/components/audio/effect-chain")["EffectChain"];
-let createEffectResetPatch: typeof import("@/components/audio/effect-item")["createEffectResetPatch"];
+let EffectChain: (typeof import("@/components/audio/effect-chain"))["EffectChain"];
+let createEffectResetPatch: (typeof import("@/components/audio/effect-item"))["createEffectResetPatch"];
 let clock: ReturnType<typeof installAnimationTestEnvironment>;
 beforeAll(async () => {
   const environment = installAnimationTestEnvironment();
@@ -41,6 +43,7 @@ import {
   type PersistedMidiControl,
 } from "@/lib/midi/midi-control";
 import { DEFAULT_TRANSFORM, type MidiMapping } from "@/lib/midi/types";
+
 import { DjMidiEffects } from "../dj-midi-effects";
 import { changeDjEffectWithUndo } from "./deck-effect-undo";
 

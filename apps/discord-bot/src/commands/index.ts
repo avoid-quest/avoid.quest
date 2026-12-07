@@ -1,4 +1,5 @@
 import type { ChatInputCommandInteraction } from "discord.js";
+
 import { clear, pause, resume, stop, volume } from "./controls.js";
 import {
   data as nowplayingData,

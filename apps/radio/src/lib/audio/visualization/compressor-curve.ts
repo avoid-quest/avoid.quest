@@ -9,6 +9,7 @@
 
 import { dbToGain, gainToDb } from "@opendaw/lib-dsp";
 import { GainComputer } from "@opendaw/lib-dsp/ctagdrc";
+
 import type { CompressorConfig } from "../dsp/effects/types.js";
 
 /**

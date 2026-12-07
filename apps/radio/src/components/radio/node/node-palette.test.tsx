@@ -1,9 +1,11 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { LayoutTemplateIcon } from "lucide-react";
 import { useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -67,29 +69,26 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 
 afterEach(cleanup);
 
-let NodePalette: typeof import("./node-palette")["NodePalette"];
-let usePaletteShortcut: typeof import("./node-palette")["usePaletteShortcut"];
-let isCanvasKey: typeof import("./node-palette")["isCanvasKey"];
-let createNodeStore: typeof import("@/lib/node-graph/node-store")["createNodeStore"];
-let undoNodeGraph: typeof import("@/lib/node-graph/node-store")["undoNodeGraph"];
-let buildNodeGraphFromTemplate: typeof import("@/lib/node-graph/templates")["buildNodeGraphFromTemplate"];
-let createNodeEffectConfig: typeof import("@/lib/node-graph/catalogue")["createNodeEffectConfig"];
-let nativeNodeWidth: typeof import("./native-strip-nodes")["nativeNodeWidth"];
-let MERGE_WIDTH_PX: typeof import("./merge-node")["MERGE_WIDTH_PX"];
+let NodePalette: (typeof import("./node-palette"))["NodePalette"];
+let usePaletteShortcut: (typeof import("./node-palette"))["usePaletteShortcut"];
+let isCanvasKey: (typeof import("./node-palette"))["isCanvasKey"];
+let createNodeStore: (typeof import("@/lib/node-graph/node-store"))["createNodeStore"];
+let undoNodeGraph: (typeof import("@/lib/node-graph/node-store"))["undoNodeGraph"];
+let buildNodeGraphFromTemplate: (typeof import("@/lib/node-graph/templates"))["buildNodeGraphFromTemplate"];
+let createNodeEffectConfig: (typeof import("@/lib/node-graph/catalogue"))["createNodeEffectConfig"];
+let nativeNodeWidth: (typeof import("./native-strip-nodes"))["nativeNodeWidth"];
+let MERGE_WIDTH_PX: (typeof import("./merge-node"))["MERGE_WIDTH_PX"];
 
 beforeAll(async () => {
-  ({ NodePalette, isCanvasKey, usePaletteShortcut } = await import(
-    "./node-palette"
-  ));
-  ({ createNodeStore, undoNodeGraph } = await import(
-    "@/lib/node-graph/node-store"
-  ));
+  ({ NodePalette, isCanvasKey, usePaletteShortcut } =
+    await import("./node-palette"));
+  ({ createNodeStore, undoNodeGraph } =
+    await import("@/lib/node-graph/node-store"));
   ({ buildNodeGraphFromTemplate } = await import("@/lib/node-graph/templates"));
   ({ createNodeEffectConfig } = await import("@/lib/node-graph/catalogue"));
   ({ nativeNodeWidth } = await import("./native-strip-nodes"));

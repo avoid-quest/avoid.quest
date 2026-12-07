@@ -1,7 +1,10 @@
 import { describe, expect, spyOn, test } from "bun:test";
+
 // biome-ignore lint/performance/noNamespaceImport: observe reporting from the real directory workflow
 import * as Sentry from "@sentry/core";
+
 import type { Radio } from "@/lib/audio";
+
 import {
   createStationDiscovery,
   type StationDiscoveryCandidate,
@@ -87,8 +90,9 @@ describe("StationDiscovery", () => {
   });
 
   test("publishes a healthy provider before a deferred provider settles", async () => {
-    let resolveRadioBrowser: (value: StationDiscoveryCandidate[]) => void =
-      () => undefined;
+    let resolveRadioBrowser: (
+      value: StationDiscoveryCandidate[]
+    ) => void = () => undefined;
     const snapshots: StationDiscoverySnapshot[] = [];
     const discovery = createStationDiscovery({
       radioBrowser: {

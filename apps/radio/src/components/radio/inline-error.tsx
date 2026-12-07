@@ -11,7 +11,7 @@ export function InlineError({
   return (
     <p
       className={cn(
-        "rounded-md bg-destructive/10 px-2.5 py-1.5 text-destructive text-xs",
+        "bg-destructive/10 text-destructive rounded-md px-2.5 py-1.5 text-xs",
         className
       )}
       role="alert"

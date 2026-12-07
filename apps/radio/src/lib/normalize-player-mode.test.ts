@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { isPlayerMode, normalizePlayerMode } from "./normalize-player-mode";
 
 describe("normalizePlayerMode", () => {

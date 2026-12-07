@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+
 import {
   focusManager,
   QueryClient,
@@ -15,6 +16,7 @@ import {
 } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import type { Radio } from "@/lib/audio";
 import {
   radioMetadataKeys,
@@ -75,17 +77,16 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 afterEach(cleanup);
 
-let RadioNowPlaying: typeof import("./radio-now-playing")["RadioNowPlaying"];
-let RadioNowPlayingAnnouncement: typeof import("./radio-now-playing")["RadioNowPlayingAnnouncement"];
-let NowPlayingPanel: typeof import("./single/single-player-now-playing")["NowPlayingPanel"];
-let StationNodeBody: typeof import("./node/station-node")["StationNodeBody"];
-let StationList: typeof import("./single/single-player-station-list")["StationList"];
-let useRadioMetadata: typeof import("@/lib/hooks/use-radio-metadata")["useRadioMetadata"];
+let RadioNowPlaying: (typeof import("./radio-now-playing"))["RadioNowPlaying"];
+let RadioNowPlayingAnnouncement: (typeof import("./radio-now-playing"))["RadioNowPlayingAnnouncement"];
+let NowPlayingPanel: (typeof import("./single/single-player-now-playing"))["NowPlayingPanel"];
+let StationNodeBody: (typeof import("./node/station-node"))["StationNodeBody"];
+let StationList: (typeof import("./single/single-player-station-list"))["StationList"];
+let useRadioMetadata: (typeof import("@/lib/hooks/use-radio-metadata"))["useRadioMetadata"];
 
 beforeAll(async () => {
-  ({ RadioNowPlaying, RadioNowPlayingAnnouncement } = await import(
-    "./radio-now-playing"
-  ));
+  ({ RadioNowPlaying, RadioNowPlayingAnnouncement } =
+    await import("./radio-now-playing"));
   ({ NowPlayingPanel } = await import("./single/single-player-now-playing"));
   ({ StationNodeBody } = await import("./node/station-node"));
   ({ StationList } = await import("./single/single-player-station-list"));
@@ -1000,9 +1001,8 @@ test("logo and editable audio previews recover when their failed URLs are correc
 });
 
 test("viewport tracking keeps the entry latch while reporting current visibility", async () => {
-  const { useHasEnteredViewport } = await import(
-    "@/lib/hooks/use-has-entered-viewport"
-  );
+  const { useHasEnteredViewport } =
+    await import("@/lib/hooks/use-has-entered-viewport");
   const original = globalThis.IntersectionObserver;
   let notify:
     | ((entries: Pick<IntersectionObserverEntry, "isIntersecting">[]) => void)

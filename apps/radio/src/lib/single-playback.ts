@@ -1,4 +1,5 @@
 import PQueue from "p-queue";
+
 import { fadeOut, type Radio } from "@/lib/audio";
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
 import {
@@ -19,6 +20,7 @@ import {
   getPlaybackChannelRuntime,
   resetPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+
 import { flushPlaybackSessionWrites } from "./collections/node-session-persistence";
 import {
   clearManagedPlaybackErrors,
@@ -267,8 +269,8 @@ function isSelected(
 ): boolean {
   return Boolean(
     channel &&
-      isSameRadio(channel.radio, station) &&
-      getPlaybackChannelRuntime(channel.id).soundId
+    isSameRadio(channel.radio, station) &&
+    getPlaybackChannelRuntime(channel.id).soundId
   );
 }
 
@@ -438,12 +440,9 @@ async function fallBackFromFailedSwitch({
         mode: "single",
         radio: station,
       });
-  if (
-    !(
-      getPlaybackChannel("single", channelId)?.radio &&
-      selection.rollbackSoundId
-    )
-  ) {
+  if (!(
+    getPlaybackChannel("single", channelId)?.radio && selection.rollbackSoundId
+  )) {
     if (reportedError) {
       throw reportedError;
     }

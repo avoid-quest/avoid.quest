@@ -1,7 +1,9 @@
 import { cn } from "@avoid.quest/ui";
 import type { ReactNode } from "react";
+
 import type { Radio } from "@/lib/audio";
 import type { LiveStatus } from "@/lib/metadata/types";
+
 import { GenreBadges, splitGenres } from "./genre-badges";
 import { sameText } from "./radio-now-playing";
 
@@ -34,7 +36,7 @@ export function RadioListItemMetadata({
       title={`Now playing on ${radio.name}: ${identity}${genre ? `, ${genre}` : ""}`}
     >
       <p
-        className="min-w-0 truncate text-muted-foreground text-xs leading-snug"
+        className="text-muted-foreground min-w-0 truncate text-xs leading-snug"
         dir="auto"
       >
         {identity}

@@ -1,9 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
+
 import { act, cleanup, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
 import { resetDefaultPlaybackActionContext } from "@/lib/playback-action-context";
+
 import { useDeckAState } from "./use-deck-state";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {

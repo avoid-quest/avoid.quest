@@ -1,11 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, PlayPauseButton } from "@avoid.quest/ui";
 import { XIcon } from "lucide-react";
+
 import { VolumeControl } from "@/components/audio/volume-control";
 import { laneChannelId } from "@/lib/node-graph/compile";
 import { snapshotNodeGraph } from "@/lib/node-graph/node-store";
 import { getNodePlayback } from "@/lib/node-playback";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
+
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 
 /**
@@ -54,13 +56,13 @@ export function EmptySourceFrame({
       )}
     >
       <div className="flex h-8 items-center justify-between pr-1 pl-3">
-        <span className="font-medium text-muted-foreground text-xs">
+        <span className="text-muted-foreground text-xs font-medium">
           {title}
         </span>
         {onRemove ? (
           <Button
             aria-label={removeLabel}
-            className={cn("size-7 text-muted-foreground", INTERACTIVE)}
+            className={cn("text-muted-foreground size-7", INTERACTIVE)}
             onClick={onRemove}
             onKeyDown={keepControlKeys}
             size="icon"
@@ -117,7 +119,7 @@ export function SourceTransport({
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
-        "flex flex-col gap-1 border-border/50 border-t px-3 py-1.5",
+        "border-border/50 flex flex-col gap-1 border-t px-3 py-1.5",
         INTERACTIVE
       )}
       onKeyDown={keepControlKeys}

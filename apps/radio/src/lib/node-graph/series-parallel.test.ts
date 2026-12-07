@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { EffectType } from "@/lib/audio/dsp/effects/types";
+
 import { createNodeEffectConfig } from "./catalogue";
 import { compile } from "./compile";
 import {

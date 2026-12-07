@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import { createExternalPlatformSearchWorkflow } from "./external-platform-search-workflow";
 
 describe("createExternalPlatformSearchWorkflow", () => {

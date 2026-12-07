@@ -67,13 +67,11 @@ function selectRefreshedCollectionStream(
   if (!(currentMetadata && "tracks" in currentMetadata)) {
     return { streamUrl: resolvedStreamUrl };
   }
-  if (
-    !(
-      currentMetadata.tracks &&
-      "tracks" in resolvedMetadata &&
-      resolvedMetadata.tracks
-    )
-  ) {
+  if (!(
+    currentMetadata.tracks &&
+    "tracks" in resolvedMetadata &&
+    resolvedMetadata.tracks
+  )) {
     return { streamUrl: resolvedStreamUrl };
   }
   const currentIndex = currentMetadata.tracks.findIndex(

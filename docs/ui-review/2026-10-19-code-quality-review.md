@@ -20,7 +20,7 @@ The underlying structure is sensible: component subpath imports, CVA variants, a
 Paths in this table are under `packages/ui/src/`.
 
 | Severity | Location | Why | Fix |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **should-fix** | `components/knob.tsx:9` | The controlled numeric API is reusable, but it exposes nonstandard `ariaLabel`, permits an unnamed slider, lacks native attribute/ref forwarding, and offers no commit callback. | Keep it as an explicitly supported numeric-control component with a required accessible name, standard ARIA props, ref support, and documented change/commit semantics. |
 | **should-fix** | `components/play-pause-button.tsx:9`, `:90` | It manually duplicates Button’s variant types, cannot accept ordinary button props such as `type` or `aria-describedby`, and forces `size-16` whenever `inline` is false regardless of its `size` prop. | Derive its props from Button and separate transport size from optional surrounding layout. |
 | **should-fix** | `components/changelog.tsx:27`; `lib/changelog.ts:14` | This is a release-notification feature with persistence and unread-state policy, rather than a basic visual primitive, although its entries and storage key are correctly injected. | Move it into a documented feature subpath/package, or separate presentation from the storage controller. |
@@ -41,7 +41,7 @@ I fetched the current `new-york-v4` sources rather than relying solely on memory
 Local paths below are under `packages/ui/src/components/`.
 
 | Severity | Location | Verified difference and migration implication |
-|---|---|---|
+| --- | --- | --- |
 | **should-fix** | `button.tsx:7`, `:14`, `:22`, `:50` | Local Button adds `cursor-pointer` and shadows to filled variants; it lacks upstream’s extra-small/icon-size variants and emitted `data-size`/`data-variant`. **Fix:** decide which appearance and density choices are contractual before regeneration. [Upstream Button](https://raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/button.tsx) |
 | **blocker** | `dialog.tsx:56`, `:82`, `:102` | Local Dialog restores focus through a menu-trigger lookup and changes content from grid to a height-constrained flex column; upstream also has a footer-close option absent locally. **Fix:** preserve the focus behavior and scroll/layout contract through migration tests before replacing it. [Upstream Dialog](https://raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/dialog.tsx) |
 | **should-fix** | `select.tsx:42`, `:48`, `:66` | Local Select adds the application’s `xs` density and defaults positioning to `popper`, whereas current upstream defaults to `item-aligned`. **Fix:** retain the density and explicitly choose replacement positioning behavior. [Upstream Select](https://raw.githubusercontent.com/shadcn-ui/ui/main/apps/v4/registry/new-york-v4/ui/select.tsx) |
@@ -66,7 +66,7 @@ The Radio app consumes the package extensively: **284 import occurrences across 
 Counts cover production `.tsx`/`.astro` in the requested directories, excluding test files. They count source occurrences, not accessibility violations or necessarily bad code.
 
 | Pattern | Radio components | Web source |
-|---|---:|---:|
+| --- | --: | --: |
 | Arbitrary Tailwind bracket expressions, including selectors | 121 across 59 files | 7 across 3 files |
 | Arbitrary dimensions, typography, geometry, etc. | 71 | 4 |
 | Inline `style=` sites | 32 across 21 files | 0 |
@@ -82,7 +82,7 @@ These came from `rg -n -o` searches and file inventories. Arbitrary selectors, d
 ### Concrete findings
 
 | Severity | Location | Why | Fix |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **should-fix** | `apps/radio/src/components/radio/node/node-toolbar.tsx:90`, `:160`, `:171` | One toolbar combines 32 px small buttons, a default 36 px icon button, and icon buttons manually overridden to 32 px. | Add supported icon/density variants and use one toolbar density consistently. |
 | **should-fix** | `apps/radio/src/components/radio/node/source-strip.tsx:391`, `:613` | Consumers repeatedly turn `size="sm"` into distinct 28 px and 24 px controls using height, padding, font, and gap overrides. | Establish compact and extra-compact control variants instead of repeating their implementation. |
 | **should-fix** | `apps/radio/src/components/theme/header.tsx:47` | A descendant selector forces every nested button and SVG to a particular size and color, making component appearance depend on an ancestor’s implementation knowledge. | Pass explicit density/appearance props or use a documented toolbar context. |
@@ -100,7 +100,7 @@ The inline-style count is less concerning: graph positions, meter percentages, d
 ## 4. CSS ownership and duplication
 
 | Severity | Location | Why | Fix |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **blocker** | `packages/ui/src/styles/globals.css:3` | `../../../apps/**` resolves from this stylesheet to **`packages/apps/**`**, while the next line resolves to `packages/components/**`; both express incorrect repository assumptions. | Remove consumer-directory knowledge from package CSS and have consuming apps explicitly register their own and installed UI sources. |
 | **should-fix** | `packages/ui/src/styles/globals.css:9`, `:43`, `:52` | The package already has real semantic color/radius tokens, but lacks named density, typography, status, elevation, and layering contracts while introducing literal `darkest/darker/dark` palette values. | Extend the existing semantic foundation based on actual repeated roles instead of replacing it with an unrelated token scheme. |
 | **should-fix** | `packages/ui/src/styles/globals.css:128`; `apps/radio/src/components/root/root-shell.tsx:68` | The dark gradient is global package behavior and is duplicated on Radio’s application shell. | Make the gradient an app-owned surface treatment and keep the shared body background semantic. |
@@ -114,7 +114,7 @@ Tailwind documents `@source` paths as relative to the stylesheet and excludes de
 ## 5. Theming
 
 | Severity | Location | Why | Fix |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **should-fix** | `packages/ui/src/styles/globals.css:12`; `apps/web/src/styles/global.css:10`; `apps/radio/src/routes/__root.tsx:8` | Shared font utilities reference Geist variables that Web defines, but Radio neither defines nor loads, leaving its intended typography dependent on fallback behavior. | Supply valid shared fallback stacks and let each app explicitly load and select fonts. |
 | **should-fix** | `apps/web/src/layouts/Layout.astro:35`, `:46`; `apps/web/src/components/ThemeToggle.astro:62` | Storage access is unguarded, and resolving the initial system preference immediately persists it as an explicit light/dark choice. | Guard storage failures, preserve an unset/system preference, and react to system changes while that preference is active. |
 | **should-fix** | `apps/web/src/layouts/Layout.astro:43`; `apps/web/src/components/ThemeToggle.astro:60` | Web toggles `.dark` without setting `color-scheme`, allowing native browser controls and scrollbars to disagree with the page. | Update `color-scheme` alongside the resolved theme or provide corresponding root CSS rules. |
@@ -127,7 +127,7 @@ Web has a synchronous head script intended to avoid an initial theme flash, but 
 ## 6. Accessibility quick pass
 
 | Severity | Location | Why | Fix |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **should-fix** | `apps/radio/src/components/radio/dj/external-search/search-results.tsx:119`; `apps/radio/src/lib/dj-library-sources.ts:107`, `:125` | The 9 px white platform labels have calculated contrast of approximately **3.16:1 on Bandcamp’s color and 2.66:1 on SoundCloud’s**, below 4.5:1 for normal text. | Define tested foreground/background pairs for platform badges instead of always using white. |
 | **should-fix** | `apps/radio/src/components/radio/node/branch-edge.tsx:83` | Cable settings use a 16 px-high button without an expanded hit target, making an already precise canvas interaction harder to operate. | Expand its interactive target while preserving the compact visual label. |
 | **should-fix** | `packages/ui/src/components/slider.tsx:173`, `:361` | The wrapper gives every thumb the same label/value text and offers no per-thumb naming API, while other labeling attributes remain on the root. | Support thumb-specific accessible names and ensure labeling reaches each focusable thumb. |
@@ -149,7 +149,7 @@ These are source-level strengths; screen-reader behavior, touch target spacing, 
 ## 7. Tooling and React Compiler
 
 | Severity | Location | Why | Fix |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **blocker** | `packages/ui/package.json:14`; `apps/radio/src/components/audio/control-wheel.test.tsx:3`; `apps/radio/src/components/radio/dj/shared/knob.test.tsx:3` | UI has no test script or package-local tests/stories, while important tests of its controls live in Radio and would remain behind after extraction. | Move component-level behavior tests into UI and retain application integration tests in Radio before regeneration. |
 | **should-fix** | `biome.json:8`; `apps/web/package.json:15` | Astro files are excluded from Biome, and Web’s test only checks for a doctype after building. | Add an Astro-aware linting/formatting path and focused interaction checks for the theme controller. |
 | **should-fix** | `packages/ui/src/components/knob.tsx:1`; `apps/radio/vite.config.ts:385`; `apps/radio/src/components/radio/node/react-compiler.test.ts:23` | UI suppressions assume compiler-stabilized handlers, but the explicit compiler regression test only covers Node-mode files and an extracted package may be compiled differently. | Document compiler expectations and verify the shared package in both compiled and ordinary React consumption. |
@@ -163,7 +163,7 @@ Storybook should cover the risk-bearing states first: density variants, light/da
 ## 8. Extraction readiness
 
 | Severity | Location | Why | Fix |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **blocker** | `packages/ui/package.json:12` | The asset export uses glob/brace syntax that package exports do not interpret as filesystem globbing; a standard Node resolution probe failed for `@avoid.quest/ui/assets/favicon/icon0.svg`. | Use a valid mapping such as `"./assets/*": "./src/assets/*"` or explicit asset subpaths, then verify installed-package resolution. |
 | **blocker** | `apps/radio/tsconfig.json:22`; `apps/web/tsconfig.json:6` | Both apps resolve every UI subpath directly into `../../packages/ui/src/*`, bypassing the published package boundary and masking export problems. | Remove those aliases and typecheck consumers against the actual package exports. |
 | **blocker** | `packages/ui/package.json:44`, `:53`, `:58`; `packages/ui/tsconfig.json:2` | `catalog:` dependencies and the workspace-only config package depend on metadata outside the extracted directory. | Give the standalone repository its own dependency/version policy and portable TypeScript configuration. |

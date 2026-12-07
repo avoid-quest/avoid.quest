@@ -6,6 +6,7 @@
  */
 
 import { BiquadCoeff, gainToDb } from "@opendaw/lib-dsp";
+
 import type { RevampConfig } from "../dsp/effects/types.js";
 
 // Floor for silent bins, so the curve stays finite (-200 dB).

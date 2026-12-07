@@ -1,8 +1,10 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import {
   loadNodeGraph,
@@ -11,6 +13,7 @@ import {
 } from "@/lib/node-graph/node-store";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE } from "@/lib/node-graph/templates";
+
 import type { NodeActions } from "./node-actions";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -104,11 +107,10 @@ dom.window.HTMLElement.prototype.getBoundingClientRect = () => ({
   y: 0,
 });
 
-const { act, cleanup, fireEvent, render, waitFor } = await import(
-  "@testing-library/react"
-);
-let NodeCanvas: typeof import("./node-canvas")["default"];
-let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
+const { act, cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
+let NodeCanvas: (typeof import("./node-canvas"))["default"];
+let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
 beforeAll(async () => {
   ({ default: NodeCanvas } = await import("./node-canvas"));
   ({ NodeActionsProvider } = await import("./node-actions"));

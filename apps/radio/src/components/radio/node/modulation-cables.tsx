@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
+
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import {
   controlDepth,
@@ -22,6 +23,7 @@ import {
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
 import type { GraphEdge } from "@/lib/node-graph/schema";
+
 import { ModuleKnob, ModuleSwitch, useReleaseStep } from "./module-frame";
 
 export function ModulationCableControls({
@@ -84,8 +86,8 @@ export function ModulationCableControls({
   return (
     <div className="space-y-2" {...release}>
       {unapplied ? (
-        <p className="max-w-56 text-muted-foreground text-xs">
-          <span className="font-medium text-foreground">
+        <p className="text-muted-foreground max-w-56 text-xs">
+          <span className="text-foreground font-medium">
             {unapplied.partly ? "Partly applied." : "Not applied."}
           </span>{" "}
           {unapplied.why}.
@@ -157,7 +159,7 @@ export function ModulationCableControls({
           onChange={(enabled) => commit({ muted: !enabled }, true)}
         />
       </div>
-      <p className="max-w-56 text-[10px] text-muted-foreground">
+      <p className="text-muted-foreground max-w-56 text-[10px]">
         Depth adds a fraction of the parameter range to its saved value.
         Negative depth reverses it; multiple cables add together.
       </p>
@@ -203,7 +205,7 @@ export function ModulationAssignments({
   }
   return (
     <div className="mt-4 space-y-3 border-t pt-3">
-      <p className="font-medium text-xs">Modulation cables</p>
+      <p className="text-xs font-medium">Modulation cables</p>
       {edges.map((edge) => (
         <div className="space-y-2 rounded border p-2" key={edge.id}>
           <AssignmentName edge={edge} store={store} />

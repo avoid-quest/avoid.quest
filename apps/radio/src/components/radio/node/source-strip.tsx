@@ -7,6 +7,7 @@ import {
   SkipBackIcon,
 } from "lucide-react";
 import { useId, useRef } from "react";
+
 import type { ChannelSelection } from "@/lib/audio";
 import { usePeakLevel } from "@/lib/hooks/use-peak-level";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
@@ -18,6 +19,7 @@ import {
   STRIP_SPEED,
   STRIP_TRIM_DB,
 } from "@/lib/node-graph/schema";
+
 import { SeekableProgress } from "../dj/deck/deck-transport";
 import { ChannelSlider } from "../dj/shared/channel-slider";
 import { formatPan, formatSpeed, formatTime } from "../dj/shared/format-utils";
@@ -559,7 +561,7 @@ export function SourceStrip({
   return (
     <div className="flex flex-col gap-3" data-slot="source-strip">
       <div className="flex items-center gap-2">
-        <span className="w-10 shrink-0 text-muted-foreground text-xs">
+        <span className="text-muted-foreground w-10 shrink-0 text-xs">
           {kind === "deviceIn" ? "Input" : "Level"}
         </span>
         <StripMeter

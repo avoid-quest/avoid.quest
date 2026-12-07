@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import { AppError } from "@avoid.quest/error";
+
 import { createProxyRequestPolicy } from "./request-policy";
 
 const GENERATED_SESSION_ID = "a".repeat(64);

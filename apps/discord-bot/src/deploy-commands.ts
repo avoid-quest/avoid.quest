@@ -1,4 +1,5 @@
 import { REST, Routes } from "discord.js";
+
 import { commands } from "./commands/index.js";
 import { config } from "./config.js";
 

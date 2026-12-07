@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
+
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -49,7 +50,7 @@ export function ControlEdge(props: FlowEdgeProps<ControlFlowEdge>) {
                 <button
                   aria-label={`Edit ${label} modulation${unapplied ? `, ${unappliedTag(unapplied)}: ${unapplied.why}` : ""}`}
                   className={cn(
-                    "rounded border bg-background px-1.5 py-0.5 text-[10px] shadow-sm",
+                    "bg-background rounded border px-1.5 py-0.5 text-[10px] shadow-sm",
                     unapplied
                       ? "border-border text-muted-foreground"
                       : "border-primary/30 text-primary"

@@ -1,11 +1,12 @@
 import { afterEach, beforeAll, expect, mock, spyOn, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 const searchHook = await import("@/lib/hooks/use-external-search");
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
-let SearchInput: typeof import("./search-input")["SearchInput"];
+let SearchInput: (typeof import("./search-input"))["SearchInput"];
 for (const [key, value] of Object.entries({
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,

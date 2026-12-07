@@ -7,6 +7,7 @@ import {
   WavesIcon,
   ZapIcon,
 } from "lucide-react";
+
 import type { EffectType } from "@/lib/audio";
 
 export const EFFECT_ICONS: Record<EffectType, typeof FilterIcon> = {

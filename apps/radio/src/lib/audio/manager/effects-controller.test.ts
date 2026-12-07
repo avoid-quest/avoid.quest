@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type {
   DesiredEffectsState,
   EffectsRuntimeOutcome,
@@ -6,8 +7,8 @@ import type {
 import { createDefaultEffectConfig } from "../dsp/effects/registry.js";
 import type { EffectConfig } from "../dsp/effects/types.js";
 import type { WorkletManager } from "../playback/index.js";
-import type { AudioManager } from "./audio-manager.js";
 import type { SoundInstance } from "./audio-manager-types.js";
+import type { AudioManager } from "./audio-manager.js";
 import { EffectsController } from "./effects-controller.js";
 import {
   type EffectsGraphRuntime,

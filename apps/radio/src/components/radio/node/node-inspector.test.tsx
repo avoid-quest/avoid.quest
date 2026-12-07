@@ -8,10 +8,12 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { useStore } from "@tanstack/react-store";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { Profiler } from "react";
+
 import type { NodeStore } from "@/lib/node-graph/node-store";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -97,12 +99,10 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render, within } = await import(
-  "@testing-library/react"
-);
-const { QueryClient, QueryClientProvider } = await import(
-  "@tanstack/react-query"
-);
+const { act, cleanup, fireEvent, render, within } =
+  await import("@testing-library/react");
+const { QueryClient, QueryClientProvider } =
+  await import("@tanstack/react-query");
 
 // Radix Select measures and scrolls, which JSDOM does not do.
 Object.defineProperty(dom.window.HTMLElement.prototype, "scrollIntoView", {
@@ -114,42 +114,38 @@ type InspectorModule = typeof import("./node-inspector");
 let NodeInspector: InspectorModule["NodeInspector"];
 let isInspectable: InspectorModule["isInspectable"];
 let useNodeInspector: InspectorModule["useNodeInspector"];
-let NodeRack: typeof import("./node-rack")["NodeRack"];
-let StepsEditor: typeof import("./modulation-editors")["StepsEditor"];
-let ModulationCableControls: typeof import("./modulation-cables")["ModulationCableControls"];
-let unappliedModulation: typeof import("@/lib/node-graph/modulation-runtime")["unappliedModulation"];
-let CurveEditor: typeof import("./modulation-editors")["CurveEditor"];
-let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
-let useIsMobile: typeof import("@avoid.quest/ui")["useIsMobile"];
+let NodeRack: (typeof import("./node-rack"))["NodeRack"];
+let StepsEditor: (typeof import("./modulation-editors"))["StepsEditor"];
+let ModulationCableControls: (typeof import("./modulation-cables"))["ModulationCableControls"];
+let unappliedModulation: (typeof import("@/lib/node-graph/modulation-runtime"))["unappliedModulation"];
+let CurveEditor: (typeof import("./modulation-editors"))["CurveEditor"];
+let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
+let useIsMobile: (typeof import("@avoid.quest/ui"))["useIsMobile"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
-let nodeGraphSchema: typeof import("@/lib/node-graph/schema")["nodeGraphSchema"];
-let createNodeEffectConfig: typeof import("@/lib/node-graph/catalogue")["createNodeEffectConfig"];
+let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema"];
+let createNodeEffectConfig: (typeof import("@/lib/node-graph/catalogue"))["createNodeEffectConfig"];
 let templates: typeof import("@/lib/node-graph/templates");
-let EFFECT_LAYOUTS: typeof import("@/components/audio/effect-params/effect-layouts")["EFFECT_LAYOUTS"];
-let getEffectParamDefs: typeof import("@/lib/audio/dsp/effects/param-traversal")["getEffectParamDefs"];
+let EFFECT_LAYOUTS: (typeof import("@/components/audio/effect-params/effect-layouts"))["EFFECT_LAYOUTS"];
+let getEffectParamDefs: (typeof import("@/lib/audio/dsp/effects/param-traversal"))["getEffectParamDefs"];
 
 beforeAll(async () => {
-  ({ NodeInspector, isInspectable, useNodeInspector } = await import(
-    "./node-inspector"
-  ));
+  ({ NodeInspector, isInspectable, useNodeInspector } =
+    await import("./node-inspector"));
   ({ NodeRack } = await import("./node-rack"));
   ({ StepsEditor, CurveEditor } = await import("./modulation-editors"));
   ({ ModulationCableControls } = await import("./modulation-cables"));
-  ({ unappliedModulation } = await import(
-    "@/lib/node-graph/modulation-runtime"
-  ));
+  ({ unappliedModulation } =
+    await import("@/lib/node-graph/modulation-runtime"));
   ({ NodeActionsProvider } = await import("./node-actions"));
   ({ useIsMobile } = await import("@avoid.quest/ui"));
   nodeStoreModule = await import("@/lib/node-graph/node-store");
   ({ nodeGraphSchema } = await import("@/lib/node-graph/schema"));
   ({ createNodeEffectConfig } = await import("@/lib/node-graph/catalogue"));
   templates = await import("@/lib/node-graph/templates");
-  ({ EFFECT_LAYOUTS } = await import(
-    "@/components/audio/effect-params/effect-layouts"
-  ));
-  ({ getEffectParamDefs } = await import(
-    "@/lib/audio/dsp/effects/param-traversal"
-  ));
+  ({ EFFECT_LAYOUTS } =
+    await import("@/components/audio/effect-params/effect-layouts"));
+  ({ getEffectParamDefs } =
+    await import("@/lib/audio/dsp/effects/param-traversal"));
 });
 
 afterEach(() => {

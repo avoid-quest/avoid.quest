@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+
 import type { ModeTransitionSnapshot } from "./mode-lifecycle-manager";
 
 const INITIAL_SNAPSHOT: ModeTransitionSnapshot = {

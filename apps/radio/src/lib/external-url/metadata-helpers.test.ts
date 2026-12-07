@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { PlatformMetadata } from "@/lib/platform-types";
+
 import {
   getCurrentTrackIndex,
   isCollection,

@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Input } from "@avoid.quest/ui";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectConfig } from "@/lib/audio";
 import type {
@@ -10,6 +11,7 @@ import {
   getEffectParamDefs,
   parseSelectValue,
 } from "@/lib/audio/dsp/effects/schema";
+
 import {
   type EffectLayout,
   type LayoutRow,
@@ -118,7 +120,7 @@ function Control({
   return (
     <div className="basis-full space-y-1">
       <label
-        className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider"
+        className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase"
         htmlFor={id}
       >
         {label}

@@ -1,5 +1,6 @@
 import { canRouteThroughWebAudio } from "@avoid.quest/audio/playback";
 import { AppError } from "@avoid.quest/error";
+
 import { streamFormatOf } from "../../source-strip.js";
 import { MediaElementPlaybackSource } from "./media-element-playback-source.js";
 import type {

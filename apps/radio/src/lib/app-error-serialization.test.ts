@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+
 import {
   AppError,
   captureError,
@@ -11,6 +12,7 @@ import { CloudflareClient } from "@sentry/cloudflare";
 // biome-ignore lint/performance/noNamespaceImport: exercise the installed SDK with a local transport
 import * as Sentry from "@sentry/core";
 import { nodeStackLineParser } from "@sentry/core/server";
+
 import { appErrorSerialization } from "./app-error-serialization";
 
 test("serialization retains actual reporting ownership and safely reports framework-caught failures", async () => {

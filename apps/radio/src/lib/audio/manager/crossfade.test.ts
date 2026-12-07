@@ -7,6 +7,7 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { AudioManager } from "./audio-manager.js";
 
 const manager = {

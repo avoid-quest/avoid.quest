@@ -16,10 +16,12 @@ import {
 import { CheckCircleIcon, LinkIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+
 import type { RadioMetadata } from "@/lib/platform-types";
 import { stationIntake } from "@/lib/stations/external-station-workflow";
 import { createBrowserManualWebsiteImportWorkflow } from "@/lib/stations/manual-website-import-workflow";
 import { notifyStationSave } from "@/lib/stations/station-save-notification";
+
 import { InlineError } from "../radio/inline-error";
 import { RadioFieldPreview } from "./radio-field-preview";
 
@@ -77,7 +79,7 @@ function ScrapedStationEditor({
           <FieldLabel htmlFor="url-name">
             Name
             {(data.name?.length ?? 0) > 0 ? (
-              <span className="flex items-center gap-1 text-primary text-xs">
+              <span className="text-primary flex items-center gap-1 text-xs">
                 <CheckCircleIcon className="size-3" />
                 Found
               </span>
@@ -95,7 +97,7 @@ function ScrapedStationEditor({
           <FieldLabel htmlFor="url-stream">
             Stream URL
             {streamOptions.length > 0 ? (
-              <span className="flex items-center gap-1 text-primary text-xs">
+              <span className="text-primary flex items-center gap-1 text-xs">
                 <CheckCircleIcon className="size-3" />
                 Found{" "}
                 {streamOptions.length > 1
@@ -162,7 +164,7 @@ function ScrapedStationEditor({
       <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
         {logoUrl ? (
           <div className="space-y-1">
-            <div className="font-medium text-muted-foreground text-xs">
+            <div className="text-muted-foreground text-xs font-medium">
               Logo
             </div>
             <RadioFieldPreview
@@ -174,7 +176,7 @@ function ScrapedStationEditor({
         ) : null}
         {streamUrl ? (
           <div className="space-y-1">
-            <div className="font-medium text-muted-foreground text-xs">
+            <div className="text-muted-foreground text-xs font-medium">
               Stream
             </div>
             <RadioFieldPreview
@@ -336,7 +338,7 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
       {/* URL Input */}
       <form className="flex gap-2" onSubmit={handleSubmit}>
         <div className="relative flex-1">
-          <LinkIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <LinkIcon className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
             className="pl-9"
             disabled={isLoading}

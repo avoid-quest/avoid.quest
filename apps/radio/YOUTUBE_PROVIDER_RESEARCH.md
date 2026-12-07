@@ -10,9 +10,7 @@
 
 The earlier empty-allowlist conclusion was too pessimistic. The current official registries are not a complete picture of the public services that are alive today.
 
-Wireway passed the complete, unmodified avoid.quest DJ-mode path. Omada also
-played successfully after the public-URL length cap was raised from 2048 to the
-adopted 4096-character limit.
+Wireway passed the complete, unmodified avoid.quest DJ-mode path. Omada also played successfully after the public-URL length cap was raised from 2048 to the adopted 4096-character limit.
 
 The final product selection keeps every provider that passed current-video audio and browser-media checks, ordered by operational confidence:
 
@@ -38,14 +36,10 @@ The final product selection keeps every provider that passed current-video audio
     kind: "invidious",
     baseUrl: "https://y.com.sb",
   },
-]
+];
 ```
 
-**All four technically passing providers ship, with weaker/unproven instances
-last.** Because none is official or SLA-backed, the product prioritizes
-availability through a curated, release-tested failover pool. Supporting Omada
-and Nikkosphere requires the reviewed 4096-character URL safety cap documented
-below.
+**All four technically passing providers ship, with weaker/unproven instances last.** Because none is official or SLA-backed, the product prioritizes availability through a curated, release-tested failover pool. Supporting Omada and Nikkosphere requires the reviewed 4096-character URL safety cap documented below.
 
 - **Immediate technical verdict: Wireway can ship in the current code.** It resolved current and stable videos, passed the repository adapter unchanged, served ranged audio, supplied browser CORS, and played through the real DJ deck.
 - **Second provider: Omada with the reviewed 4096-character public-URL cap.** Omada's legitimate signed `/videoplayback` URL for the Chrome-selected 69:43 track exceeded the prior 2048-character `MAX_PUBLIC_HTTP_URL_LENGTH`, so that code rejected an otherwise valid media URL. Raising the cap to 4096 made the same deck workflow play successfully.
@@ -99,18 +93,9 @@ The final browser validation used the correct deck-local workflow rather than th
 
 The diagnostic edit was reverted after the browser run. The final integration subsequently adopts the reviewed 4096-character cap with boundary regression tests, so Omada's long signed URLs now pass while over-limit URLs still fail closed. Wireway remains usable unchanged.
 
-A final 12:35 CEST repository-adapter repeat searched `Four Tet`, resolved the
-first result, and tested each provider independently in parallel. All four
-passed: Wireway returned `pipedproxy.wireway.ch`; Omada returned
-`yt.omada.cafe`; Nikkosphere returned `invidious.nikkosphere.com`; and
-`y.com.sb` returned its local media host. Nikkosphere and `y.com.sb` did not
-receive separate Chrome deck runs, so their evidence remains adapter/media-level
-plus the earlier direct range probes.
+A final 12:35 CEST repository-adapter repeat searched `Four Tet`, resolved the first result, and tested each provider independently in parallel. All four passed: Wireway returned `pipedproxy.wireway.ch`; Omada returned `yt.omada.cafe`; Nikkosphere returned `invidious.nikkosphere.com`; and `y.com.sb` returned its local media host. Nikkosphere and `y.com.sb` did not receive separate Chrome deck runs, so their evidence remains adapter/media-level plus the earlier direct range probes.
 
-A later post-integration repeat produced one connection reset from `y.com.sb`,
-then an immediate independent repeat passed all four providers again. This is why
-`y.com.sb` remains the last reserve rather than being removed or promoted: it is
-playback-capable, but materially less dependable than the providers ahead of it.
+A later post-integration repeat produced one connection reset from `y.com.sb`, then an immediate independent repeat passed all four providers again. This is why `y.com.sb` remains the last reserve rather than being removed or promoted: it is playback-capable, but materially less dependable than the providers ahead of it.
 
 ## Discovery coverage
 
@@ -124,7 +109,7 @@ The sweep intentionally went beyond registry flags:
 First-stage live results:
 
 | Family | Candidates swept | Search/API survivors | Playback survivors |
-| --- | ---: | ---: | ---: |
+| --- | --: | --: | --: |
 | Piped | 131 | 3 | 1 |
 | Invidious | 104, plus the current official feed | 7 search-capable in the community snapshot | 4 returned audio for at least one fixture; 3 returned current audio; 2 are credible defaults |
 
@@ -164,12 +149,7 @@ Operational evidence is comparatively strong:
 - Piped's historical first-party wiki listed the instance and marked it CDN-backed.
 - Wireway's own site identifies Piped as one of its free privacy services, provides contact information, and says its infrastructure goal is safe, fast, reliable service ([Wireway](https://wireway.ch/)).
 - Its terms allow commercial use while reserving the right to revoke access for abuse ([terms](https://wireway.ch/terms)).
-- Wireway publishes operator-maintained forks of the
-  [Piped backend](https://git.eplg.services/obvtiger/Piped-Backend),
-  [media proxy](https://git.eplg.services/obvtiger/piped-proxy), and
-  [NewPipeExtractor](https://git.eplg.services/obvtiger/NewPipeExtractor). The
-  extractor package was updated on 2026-06-21, which is stronger maintenance
-  evidence than a responsive health endpoint alone.
+- Wireway publishes operator-maintained forks of the [Piped backend](https://git.eplg.services/obvtiger/Piped-Backend), [media proxy](https://git.eplg.services/obvtiger/piped-proxy), and [NewPipeExtractor](https://git.eplg.services/obvtiger/NewPipeExtractor). The extractor package was updated on 2026-06-21, which is stronger maintenance evidence than a responsive health endpoint alone.
 
 Caveats:
 
@@ -278,17 +258,9 @@ Verdict for both: metadata/search availability does not make them playback relay
 
 ## NewPipe and other alternative stacks
 
-NewPipe and PipePipe do not expose public relay URLs. Their extractor projects
-are embedded Java libraries: the host application supplies networking, and the
-extractor returns upstream media URLs. A browser port would still face upstream
-CORS, PO-token, IP-binding, and byte-relay requirements. Hosting either library
-inside avoid.quest would restore the server-side resolver responsibility this
-change removes ([NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor),
-[PipePipeExtractor](https://github.com/InfinityLoop1308/PipePipeExtractor)).
+NewPipe and PipePipe do not expose public relay URLs. Their extractor projects are embedded Java libraries: the host application supplies networking, and the extractor returns upstream media URLs. A browser port would still face upstream CORS, PO-token, IP-binding, and byte-relay requirements. Hosting either library inside avoid.quest would restore the server-side resolver responsibility this change removes ([NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), [PipePipeExtractor](https://github.com/InfinityLoop1308/PipePipeExtractor)).
 
-Piped is the practical hosted NewPipeExtractor stack. Wireway passed because its
-operator maintains the extractor, backend, and media proxy together; there is
-no useful third `newpipe` provider kind to add.
+Piped is the practical hosted NewPipeExtractor stack. Wireway passed because its operator maintains the extractor, backend, and media proxy together; there is no useful third `newpipe` provider kind to add.
 
 Other families did not improve the shortlist:
 
@@ -300,8 +272,7 @@ Other families did not improve the shortlist:
 | PokeTube / Materialious | Public endpoints were unavailable, origin-restricted, authentication-gated, or lacked media CORS. |
 | Hyprepipe / metadata frontends | Search and browse metadata only; playback still depends on Piped or another relay. |
 
-These alternatives remain self-hosting or negotiated-service options, not
-maintainable anonymous defaults.
+These alternatives remain self-hosting or negotiated-service options, not maintainable anonymous defaults.
 
 ## Current official registries
 

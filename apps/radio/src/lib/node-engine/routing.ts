@@ -61,8 +61,8 @@ import {
   type UnitPlan,
 } from "@/lib/node-graph/compile";
 import { effectsChange } from "@/lib/node-graph/reconcile";
-import { EffectsSlot } from "./effects-slot";
 
+import { EffectsSlot } from "./effects-slot";
 import { createParameters, type OwnerParameters } from "./params";
 
 export type RoutingHost = {
@@ -374,8 +374,8 @@ export class RoutingGraph {
     const point = this.points.get(endpointKey(from));
     return Boolean(
       point?.wanted &&
-        point.live &&
-        point.cables.some((cable) => cable.id === cableId)
+      point.live &&
+      point.cables.some((cable) => cable.id === cableId)
     );
   }
 

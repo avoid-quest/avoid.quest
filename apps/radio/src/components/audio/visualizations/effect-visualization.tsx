@@ -6,6 +6,7 @@
 
 import type { CompressorConfig, EffectConfig, RevampConfig } from "@/lib/audio";
 import { getEffectSchema } from "@/lib/audio/dsp/effects/schema";
+
 import { CompressorCanvas } from "./compressor-canvas";
 import { EQCanvas } from "./eq-canvas";
 

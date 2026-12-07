@@ -1,5 +1,6 @@
 import { initClientSentry } from "@avoid.quest/error/client";
 import { createRouter } from "@tanstack/react-router";
+
 import { CLIENT_SENTRY_TUNNEL, readClientSentryDsn } from "@/lib/sentry/tunnel";
 
 // Import the generated route tree

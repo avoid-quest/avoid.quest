@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
+
 import type {
   EffectType,
   FrequencySplitConfig,
   FxCompositeConfig,
 } from "@/lib/audio/dsp/effects/types";
+
 import {
   branchBaseGain,
   branchBasePan,

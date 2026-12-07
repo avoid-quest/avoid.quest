@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { platformMetadataSchema } from "./schemas";
 
 describe("platformMetadataSchema", () => {

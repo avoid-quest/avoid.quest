@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { calculateDjCrossfadeVolumes } from "./dj-crossfade";
 
 describe("DJ equal-power crossfade", () => {

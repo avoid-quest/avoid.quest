@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { convertEffectConfigToEngine } from "@/lib/audio/dsp/effects/engine-conversion";
 import { MAX_MONITORING_CHANNELS } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
 import type {
@@ -12,6 +13,7 @@ import {
   visitEffectTree,
 } from "@/lib/audio/dsp/routing/effect-tree";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
+
 import { setBandCount, setCrossover } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
 import {

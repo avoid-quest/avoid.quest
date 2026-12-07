@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { validatePublicStreamUrl } from "./url-policy";
 
 function expectInternalAddress(url: string): void {

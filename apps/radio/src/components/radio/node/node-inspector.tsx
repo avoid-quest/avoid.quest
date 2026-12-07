@@ -13,6 +13,7 @@ import { useStore } from "@tanstack/react-store";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+
 import { EffectParams } from "@/components/audio/effect-params/effect-params";
 import { EffectVisualization } from "@/components/audio/visualizations/effect-visualization";
 import type { EffectConfig, Radio } from "@/lib/audio";
@@ -48,6 +49,7 @@ import { isLocalFileGone } from "@/lib/node-graph/sources";
 import { getNodePlayback } from "@/lib/node-playback";
 import type { PlatformTrack } from "@/lib/platform-types";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
+
 import {
   calculateHasTracklist,
   isStreamingMetadata,
@@ -94,15 +96,13 @@ export function sourceTracklist(
     : null;
   const metadata = radio?.platformMetadata;
   // A folder picked on an earlier page has no playable tracks until repicked.
-  if (
-    !(
-      radio &&
-      !isLocalFileGone(radio) &&
-      metadata &&
-      calculateHasTracklist(metadata) &&
-      isStreamingMetadata(metadata)
-    )
-  ) {
+  if (!(
+    radio &&
+    !isLocalFileGone(radio) &&
+    metadata &&
+    calculateHasTracklist(metadata) &&
+    isStreamingMetadata(metadata)
+  )) {
     return null;
   }
   return {
@@ -118,14 +118,14 @@ export function sourceTracklist(
 export function isInspectable(node: GraphNode | undefined): boolean {
   return Boolean(
     node &&
-      (isEffectNodeType(node.type) ||
-        isModulationNode(node) ||
-        node.type === "filter" ||
-        node.type === "pan" ||
-        node.type === "gain" ||
-        isStripSource(node) ||
-        node.type === "deviceOut" ||
-        node.type === "speakers")
+    (isEffectNodeType(node.type) ||
+      isModulationNode(node) ||
+      node.type === "filter" ||
+      node.type === "pan" ||
+      node.type === "gain" ||
+      isStripSource(node) ||
+      node.type === "deviceOut" ||
+      node.type === "speakers")
   );
 }
 
@@ -382,7 +382,7 @@ function InspectorTitle({
       </span>
       <h2
         className={cn(
-          "min-w-0 flex-1 truncate font-medium text-xs",
+          "min-w-0 flex-1 truncate text-xs font-medium",
           effect?.enabled === false && "text-muted-foreground"
         )}
         id={headingId}
@@ -520,7 +520,7 @@ function InspectorPanel({
         <InspectorTitle headingId={headingId} node={node} store={store} />
         <Button
           aria-label="Close settings"
-          className="size-6 text-muted-foreground"
+          className="text-muted-foreground size-6"
           onClick={close}
           size="icon"
           title="Back to the Rack"

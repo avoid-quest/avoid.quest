@@ -1,5 +1,6 @@
 import type { EffectConfig, RevampConfig } from "@/lib/audio";
 import { getEffectSchema } from "@/lib/audio/dsp/effects/schema";
+
 import { ContainerParams } from "./container-params";
 import { DeclarativeParams } from "./declarative-params";
 import { EFFECT_LAYOUTS } from "./effect-layouts";

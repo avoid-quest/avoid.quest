@@ -1,4 +1,5 @@
 import { mock } from "bun:test";
+
 import type { MetadataCache } from "./cache";
 
 export function createMetadataCacheFixture() {

@@ -14,6 +14,7 @@
 
 import { type RefObject, useEffect } from "react";
 import { toast } from "sonner";
+
 import {
   duplicateNodes,
   insertNodeOnEdge,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/node-graph/node-store";
 import type { NodeGraph } from "@/lib/node-graph/schema";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
+
 import { isCanvasKey, type PaletteRequest } from "./node-palette";
 
 const DELETE_KEYS = ["Backspace", "Delete"];

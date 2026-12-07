@@ -1,8 +1,10 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioKnob, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import { masterPeakLevelSource } from "@/lib/hooks/use-master-peak-level";
+
 import { formatPercent } from "../shared/format-utils";
 import { PeakMeter } from "../shared/peak-meter";
 
@@ -46,7 +48,7 @@ export function MixerMaster({
                 title={`Cue volume: ${formatPercent(headphoneVolume)}`}
                 value={headphoneVolume}
               />
-              <HeadphonesIcon className="size-3 text-muted-foreground" />
+              <HeadphonesIcon className="text-muted-foreground size-3" />
             </div>
           </MidiControlWrapper>
         ) : null}
@@ -74,7 +76,7 @@ export function MixerMaster({
               value={[masterVolume * 100]}
               variant="fader"
             />
-            <span className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider">
+            <span className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
               out
             </span>
           </div>

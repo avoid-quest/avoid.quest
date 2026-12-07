@@ -77,7 +77,7 @@ export function GenreBadges({
       title={genres.join(", ")}
     >
       {shown.map((value) => (
-        <li className="flex min-w-0 max-w-full" key={value}>
+        <li className="flex max-w-full min-w-0" key={value}>
           <Badge className={badgeClassName} variant="outline">
             <span className="truncate">{value}</span>
           </Badge>

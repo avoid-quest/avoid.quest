@@ -8,9 +8,11 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import type { Radio } from "@/lib/audio";
 import {
   DECK_A_CHANNEL_ID,
@@ -108,9 +110,8 @@ afterAll(async () => {
 });
 
 // Input change detection must initialize after the DOM is available.
-const { act, cleanup, fireEvent, render, waitFor } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
 
 const SESSION_STATION: Radio = {
   id: "rb_deck-search-session-regression",
@@ -124,8 +125,8 @@ const STATION: Radio = {
   streamUrl: "https://radio.test/a.mp3",
 };
 
-let DeckPanel: typeof import("./deck-panel")["DeckPanel"];
-let realUseSessionRadios: typeof import("@/lib/hooks/use-session-radios")["useSessionRadios"];
+let DeckPanel: (typeof import("./deck-panel"))["DeckPanel"];
+let realUseSessionRadios: (typeof import("@/lib/hooks/use-session-radios"))["useSessionRadios"];
 let restoreSessionHook: () => void = () => undefined;
 
 beforeAll(async () => {

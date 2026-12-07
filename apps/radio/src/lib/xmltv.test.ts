@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
+
 import type { BroadcastProgramme } from "@avoid.quest/sources";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { radios } from "./const";
 import { getPublicKodiStations } from "./kodi-playlist";
 import { renderXmltv } from "./xmltv";

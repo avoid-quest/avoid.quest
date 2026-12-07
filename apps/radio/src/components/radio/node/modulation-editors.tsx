@@ -3,8 +3,10 @@
 import { Button, Input, AudioSlider as Slider } from "@avoid.quest/ui";
 import { useThrottler } from "@tanstack/react-pacer";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+
 import { curveAt } from "@/lib/node-graph/modulation-curve";
 import type { ModulationPoint } from "@/lib/node-graph/modulation-schema";
+
 import { ModuleKnob, ModuleSelect } from "./module-frame";
 
 /** Local pattern feedback; expensive patch writes share the knob's 32 ms cadence. */
@@ -170,7 +172,7 @@ export function StepsEditor({
       <div className="grid grid-cols-8 gap-1">
         {values.map((value, index) => (
           <div
-            className="flex flex-col gap-0.5 text-center text-[10px] text-muted-foreground"
+            className="text-muted-foreground flex flex-col gap-0.5 text-center text-[10px]"
             key={`step-${index + 1}`}
           >
             {index + 1}
@@ -233,7 +235,7 @@ export function CurveEditor({
     <div className="w-full space-y-2 px-2 pb-2" {...pattern.release}>
       <svg
         aria-label="Envelope curve; edit point values below"
-        className="w-full touch-none rounded border bg-muted/20 text-primary"
+        className="bg-muted/20 text-primary w-full touch-none rounded border"
         onLostPointerCapture={() => {
           dragging.current = null;
         }}

@@ -1,7 +1,8 @@
 /** biome-ignore-all lint/suspicious/useAwait: needed for server-only */
 
-import { env } from "cloudflare:workers";
 import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
+
 import { readClientSentryDsn } from "@/lib/sentry/tunnel";
 import { handleSentryTunnelRequest } from "@/lib/sentry/tunnel-service";
 

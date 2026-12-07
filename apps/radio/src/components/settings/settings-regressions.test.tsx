@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
+
 import { installSettingsTestDom } from "./settings-test-dom";
 
 if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
@@ -13,9 +14,8 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
     configurable: true,
     value: ResizeObserverStub,
   });
-  const { act, cleanup, fireEvent, render, waitFor } = await import(
-    "@testing-library/react"
-  );
+  const { act, cleanup, fireEvent, render, waitFor } =
+    await import("@testing-library/react");
   const { useState } = await import("react");
   const { AudioKnob: Knob, Sheet } = await import("@avoid.quest/ui");
   Object.defineProperty(window, "matchMedia", {

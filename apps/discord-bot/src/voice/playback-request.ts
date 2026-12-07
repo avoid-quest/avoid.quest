@@ -3,6 +3,7 @@ import type {
   StringSelectMenuInteraction,
 } from "discord.js";
 import { GuildMember } from "discord.js";
+
 import { nowPlayingEmbed } from "../lib/embeds.js";
 import { startGuildPlayback } from "./guild-player.js";
 import type { QueueTrack } from "./queue.js";

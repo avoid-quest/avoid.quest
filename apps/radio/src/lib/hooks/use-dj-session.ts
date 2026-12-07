@@ -1,4 +1,5 @@
 import { useRef, useSyncExternalStore } from "react";
+
 import {
   getPlaybackSession,
   type PlaybackSessionId,
@@ -49,12 +50,10 @@ export function usePlaybackSessionSelector<T>(
   };
   const serverSnapshot = () => {
     const value = select(undefined);
-    if (
-      !(
-        serverCache.current &&
-        equalSessionSelection(serverCache.current.value, value)
-      )
-    ) {
+    if (!(
+      serverCache.current &&
+      equalSessionSelection(serverCache.current.value, value)
+    )) {
       serverCache.current = { value };
     }
     return serverCache.current.value;

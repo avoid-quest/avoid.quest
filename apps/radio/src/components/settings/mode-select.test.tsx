@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, expect, mock, test } from "bun:test";
+
 import { cleanup, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
@@ -52,7 +53,7 @@ mock.module("@/lib/hooks/use-settings", () => ({
   }),
 }));
 
-let ModeSelect: typeof import("./mode-select")["ModeSelect"];
+let ModeSelect: (typeof import("./mode-select"))["ModeSelect"];
 
 beforeAll(async () => {
   ({ ModeSelect } = await import("./mode-select"));

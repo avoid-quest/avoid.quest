@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
+
 import {
   MAX_EFFECT_TEMPO,
   MIN_EFFECT_TEMPO,
 } from "@/lib/audio/dsp/effects/tempo";
 import { DEFAULT_EFFECT_TEMPO } from "@/lib/audio/dsp/routing/effect-tree";
+
 import { parsePlaybackSessionRecord } from "./playback-sessions";
 
 function channelWithEffects(effects: unknown[]) {

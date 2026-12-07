@@ -1,4 +1,5 @@
 import { AppError, captureError, problemResponse } from "@avoid.quest/error";
+
 import { getSessionId } from "@/lib/auth/session";
 import { logAuthFailure, logRateLimitViolation } from "@/lib/logger";
 import {
@@ -7,6 +8,7 @@ import {
   getClientIP as readClientIP,
   resolveRateLimitSubject,
 } from "@/lib/rate-limit";
+
 import { getCorsHeaders } from "./cors";
 
 /**
@@ -55,9 +57,8 @@ export async function validateAuthAndRateLimit(
   try {
     if (createSessionIfMissing) {
       // Get or create session (dynamic import to avoid bundling when not needed)
-      const { getOrCreateSessionFromRequest } = await import(
-        "./session-creation"
-      );
+      const { getOrCreateSessionFromRequest } =
+        await import("./session-creation");
       ({ sessionId, shouldSetCookie } =
         getOrCreateSessionFromRequest(cookieHeader));
     } else {

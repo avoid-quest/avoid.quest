@@ -14,6 +14,7 @@ import {
 import { LayoutTemplateIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
+
 import {
   type PickerItem,
   PickerList,
@@ -45,6 +46,7 @@ import {
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
+
 import { platformSourceIcon } from "../platform-source-icon";
 import { formatLocation } from "../station-row";
 import { CONTROL_NODE_WIDTH } from "./control-node";

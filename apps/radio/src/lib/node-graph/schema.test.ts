@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { createNodeEffectConfig } from "./catalogue";
 import {
   MODULATION_DATA_SCHEMAS,

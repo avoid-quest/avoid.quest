@@ -8,6 +8,7 @@
 
 import { Input, Label, Textarea } from "@avoid.quest/ui";
 import type { ChangeEvent } from "react";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectConfig } from "@/lib/audio";
 import {
@@ -20,6 +21,7 @@ import {
   type SliderParamDef,
   type TextParamDef,
 } from "@/lib/audio/dsp/effects/schema";
+
 import { ParamGroup } from "./param-group";
 import { ParamSelect } from "./param-select";
 import { ParamSlider } from "./param-slider";
@@ -176,7 +178,7 @@ function TextControl({
   return (
     <div className="basis-full space-y-1">
       <Label
-        className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider"
+        className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase"
         htmlFor={id}
       >
         {param.label}

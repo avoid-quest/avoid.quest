@@ -4,6 +4,7 @@ import { captureError } from "@avoid.quest/error";
 import { Button } from "@avoid.quest/ui";
 import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
+
 import appleIcon from "@/assets/favicon/apple-icon.png";
 import favicon from "@/assets/favicon/favicon.ico";
 import icon0 from "@/assets/favicon/icon0.svg";
@@ -13,6 +14,7 @@ import { RadioLoadingSkeleton } from "@/components/radio/radio-loading-skeleton"
 import { NotFoundView, RootErrorView } from "@/components/root/root-error-view";
 import { RootShell } from "@/components/root/root-shell";
 import type { SyncChanges } from "@/lib/collections/radios";
+
 import globalsCss from "../styles/app.css?url";
 
 const SyncDialog = lazyWithRetry(() =>
@@ -127,9 +129,8 @@ function RootContent() {
 
   const handleApplySyncChanges = async (changes: SyncChanges) => {
     try {
-      const { applyRootSyncChanges } = await import(
-        "@/lib/root/root-bootstrap"
-      );
+      const { applyRootSyncChanges } =
+        await import("@/lib/root/root-bootstrap");
       await applyRootSyncChanges(changes);
     } catch (error) {
       captureError(error, {
@@ -149,7 +150,7 @@ function RootContent() {
           frame={(failed) =>
             showSyncDialog ? (
               // The dialog chunk is what failed, so the notice stays inline.
-              <div className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border bg-popover pb-3 text-popover-foreground shadow-lg">
+              <div className="bg-popover text-popover-foreground fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border pb-3 shadow-lg">
                 {failed}
                 <div className="flex justify-center">
                   <Button

@@ -4,21 +4,20 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "main": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts"
   },
-  "main": "src/index.ts",
   "scripts": {
     "test": "bun test",
-    "typecheck": "tsc --noEmit && tsc --project tsconfig.test.json"
+    "typecheck": "tsc -p tsconfig.src.json --noEmit --composite false --incremental false && tsc -p tsconfig.test.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
     "@sentry/core": "11.8.0",
     "@sentry/react": "11.8.0"
   },
   "devDependencies": {
-    "@avoid.quest/config": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"

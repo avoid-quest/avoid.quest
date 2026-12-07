@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+
 import { InlineError } from "@/components/radio/inline-error";
 import type { EffectConfig } from "@/lib/audio";
 import {
@@ -19,6 +20,7 @@ import {
   getWerkstattRuntimeStatus,
   subscribeWerkstattRuntimeStatus,
 } from "@/lib/audio/dsp/effects/werkstatt-runtime-status";
+
 import { ParamGroup } from "./param-group";
 import { ParamSelect } from "./param-select";
 import { ParamSlider } from "./param-slider";
@@ -290,7 +292,7 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
           remain preserved, but cannot be edited or used here.
         </p>
         {declarations && declarations.samples.length > 0 && (
-          <p className="mt-1 text-muted-foreground">
+          <p className="text-muted-foreground mt-1">
             Declared slots: {declarations.samples.join(", ")}
           </p>
         )}

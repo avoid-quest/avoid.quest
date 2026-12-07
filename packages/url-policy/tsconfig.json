@@ -1,13 +1,7 @@
 {
-  "extends": "@avoid.quest/config/base.json",
-  "compilerOptions": {
-    "rootDir": "./src",
-    "noEmit": true,
-    "sourceMap": true,
-    "types": ["node"],
-    "module": "ESNext",
-    "moduleResolution": "bundler"
-  },
-  "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "src/**/*.test.ts"]
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.src.json" },
+    { "path": "./tsconfig.test.json" }
+  ]
 }

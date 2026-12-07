@@ -1,4 +1,5 @@
 import { isPublicHost } from "@avoid.quest/sources";
+
 import {
   type FetchLike,
   fetchWithValidatedRedirectResult,

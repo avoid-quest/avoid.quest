@@ -1,17 +1,14 @@
 import { describe, expect, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import {
   type EngineParamTarget,
   paramKey,
 } from "@/lib/node-engine/param-target";
 import { createParameters } from "@/lib/node-engine/params";
+
 import { compile } from "./compile";
 import { connectNodes } from "./graph-edits";
-import {
-  installModulationAudio,
-  ownModulation,
-  TestModulationWorklet,
-} from "./modulation.test-helpers";
 import {
   modulatedValue,
   modulationParameters,
@@ -28,6 +25,11 @@ import {
   MODULATION_NODE_TYPES,
   type ModulationNodeType,
 } from "./modulation-schema";
+import {
+  installModulationAudio,
+  ownModulation,
+  TestModulationWorklet,
+} from "./modulation.test-helpers";
 import { createNodeStore } from "./node-store";
 import { createPaletteNode } from "./palette";
 import { bindParam } from "./param-binding";

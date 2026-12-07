@@ -33,6 +33,7 @@ import type {
 import { MessageCircleMore } from "lucide-react";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
+
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import {
   type FEEDBACK_CATEGORIES,
@@ -119,7 +120,7 @@ function FeedbackMessageField({ viewModel }: FeedbackMessageFieldSlotProps) {
     <div className="grid gap-2">
       <Label htmlFor={viewModel.bodyId}>{viewModel.copy.messageLabel}</Label>
       <Textarea
-        className="min-h-32 resize-none bg-background/60"
+        className="bg-background/60 min-h-32 resize-none"
         disabled={viewModel.isSubmitting}
         id={viewModel.bodyId}
         onChange={handleBodyChange}

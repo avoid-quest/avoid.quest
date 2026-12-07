@@ -40,6 +40,7 @@ import {
   type NodeType,
 } from "@/lib/node-graph/schema";
 import { parseHandleId } from "@/lib/node-graph/validate";
+
 import type { FlowAriaLabelConfig, FlowEdge, FlowNode } from "./flow-adapter";
 
 type Point = { x: number; y: number };

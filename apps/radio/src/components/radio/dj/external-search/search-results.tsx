@@ -3,11 +3,13 @@
 import { cn, ScrollArea, Spinner } from "@avoid.quest/ui";
 import { MusicIcon, PlayIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { getPlatformSourceColor } from "@/lib/dj-library-sources";
 import { formatPlatformDuration } from "@/lib/external-url/utils";
 import { useDjTrackLoad } from "@/lib/hooks/use-dj-track-load";
 import type { SourceSearchResult as UnifiedSearchResult } from "@/lib/source-search-workflow";
+
 import { EmptyHint } from "../../empty-hint";
 import { InlineError } from "../../inline-error";
 import {
@@ -124,7 +126,7 @@ function ResultItem({
       onClick={handleClick}
       type="button"
     >
-      <div className="relative size-10 shrink-0 overflow-hidden rounded-sm border border-border/70 bg-muted">
+      <div className="border-border/70 bg-muted relative size-10 shrink-0 overflow-hidden rounded-sm border">
         {result.thumbnail ? (
           <img
             alt=""
@@ -137,11 +139,11 @@ function ResultItem({
           />
         ) : (
           <div className="flex size-full items-center justify-center">
-            <MusicIcon className="size-4 text-muted-foreground" />
+            <MusicIcon className="text-muted-foreground size-4" />
           </div>
         )}
         <div
-          className="absolute bottom-0 left-0 px-1 font-bold font-mono text-[9px] text-white"
+          className="absolute bottom-0 left-0 px-1 font-mono text-[9px] font-bold text-white"
           style={{ backgroundColor: platformColor }}
         >
           {platformLabel}
@@ -163,9 +165,9 @@ function ResultItem({
       </StationRowText>
 
       {showLoading ? (
-        <Spinner className="size-3.5 shrink-0 text-muted-foreground" />
+        <Spinner className="text-muted-foreground size-3.5 shrink-0" />
       ) : (
-        <PlayIcon className="size-3.5 shrink-0 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground" />
+        <PlayIcon className="text-muted-foreground/0 group-hover:text-muted-foreground size-3.5 shrink-0 transition-colors" />
       )}
     </button>
   );

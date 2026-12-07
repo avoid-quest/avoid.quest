@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn } from "@avoid.quest/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import type {
   ChannelSelection,
   EffectConfig,
@@ -22,6 +23,7 @@ import {
   isStaticAudioMetadata,
 } from "@/lib/platform-types";
 import { setDjError } from "@/lib/stores/dj-runtime-store";
+
 import { BrowserAudioForm } from "../../browser-audio-form";
 import { DeviceForm } from "../device-form";
 import { DjRadioList } from "../dj-radio-list";
@@ -505,7 +507,7 @@ function DeckPanelInner({
           <div className="min-h-0 flex-1">
             <DjRadioList deckId={deckId} radios={radios} />
           </div>
-          <div className="flex justify-end border-border/50 border-t pt-2">
+          <div className="border-border/50 flex justify-end border-t pt-2">
             <Button
               className="h-7 text-xs"
               onClick={handleCancelPickSource}
@@ -589,8 +591,8 @@ function DeckPanelInner({
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: DnD drop zone for native file drag
     <div
       className={cn(
-        "relative flex h-full min-h-0 w-full flex-col border-border/50 transition-colors",
-        isFileDragOver ? "bg-primary/5 ring-2 ring-primary/50" : "",
+        "border-border/50 relative flex h-full min-h-0 w-full flex-col transition-colors",
+        isFileDragOver ? "bg-primary/5 ring-primary/50 ring-2" : "",
         className
       )}
       onDragEnter={handleNativeDragEnter}

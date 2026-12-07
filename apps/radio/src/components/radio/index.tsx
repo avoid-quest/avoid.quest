@@ -1,4 +1,5 @@
 import { Suspense, useEffect } from "react";
+
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { useEnabledRadios } from "@/lib/hooks/use-radios";
@@ -6,6 +7,7 @@ import { usePlayerModeState } from "@/lib/hooks/use-settings";
 import { runModeLifecycleSynchronization } from "@/lib/mode-lifecycle-boot";
 import type { PlayerMode } from "@/lib/normalize-player-mode";
 import { useModeTransitionSnapshot } from "@/lib/use-mode-transition-snapshot";
+
 import { RadioLoadingSkeleton } from "./radio-loading-skeleton";
 import {
   loadDjPlayer,
@@ -50,9 +52,8 @@ export function Radios() {
     // replacement. Committing that could fail on the same stale record
     // the settings step could not rewrite and roll the mode back.
     runModeLifecycleSynchronization(mode, async () => {
-      const { modeLifecycleRequests } = await import(
-        "@/lib/mode-lifecycle-requests"
-      );
+      const { modeLifecycleRequests } =
+        await import("@/lib/mode-lifecycle-requests");
       return modeLifecycleRequests;
     }).catch((error: unknown) => {
       console.error("[radio] Failed to synchronize playback mode:", error);
@@ -65,7 +66,7 @@ export function Radios() {
 
   if (transition.error && transition.currentMode === null) {
     return (
-      <p className="p-4 text-center text-muted-foreground text-sm">
+      <p className="text-muted-foreground p-4 text-center text-sm">
         Choose another playback mode to keep listening.
       </p>
     );

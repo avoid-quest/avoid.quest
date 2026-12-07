@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, expect, mock, spyOn, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -17,9 +18,8 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
 
   const { playbackSessionsCollection, PLAYBACK_SESSIONS_STORAGE_KEY } =
     await import("./playback-sessions");
-  const { buildNodeSessionFromTemplate } = await import(
-    "@/lib/node-graph/template-sessions"
-  );
+  const { buildNodeSessionFromTemplate } =
+    await import("@/lib/node-graph/template-sessions");
   const {
     createNodeSessionPersistence,
     createPlaybackSessionPersistence,
@@ -136,9 +136,8 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     const { setCrossfadePosition, setMasterVolume, setHeadphoneVolume } =
       await import("@/lib/dj-actions");
     const { getOutputRouting } = await import("@/lib/output-routing");
-    const { setPlaybackChannelSoundId } = await import(
-      "@/lib/stores/playback-runtime-store"
-    );
+    const { setPlaybackChannelSoundId } =
+      await import("@/lib/stores/playback-runtime-store");
     await playbackSessionsCollection.insert({
       ...buildNodeSessionFromTemplate("starter"),
       channels: [

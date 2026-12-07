@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+
 import { renderToStaticMarkup } from "react-dom/server";
+
 import { ImportPatchPreview } from "./import-patch-preview";
 
 test("file preview explains patch and output-level replacement in both modes", () => {

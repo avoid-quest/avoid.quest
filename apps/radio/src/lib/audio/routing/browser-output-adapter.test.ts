@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { createBrowserOutputAdapter } from "./browser-output-adapter";
 
 class FakeAudioNode {

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { Platform, PlatformMetadata } from "@/lib/platform-types";
+
 import {
   calculateHasTracklist,
   getChangeSourceSearchPlatform,

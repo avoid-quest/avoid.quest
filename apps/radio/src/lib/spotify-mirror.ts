@@ -4,6 +4,7 @@ import {
   rankMirrorCandidates,
   SPOTIFY_MATCH_MIN_SCORE,
 } from "@avoid.quest/sources/spotify";
+
 import type {
   SpotifyMetadata,
   SpotifyTrackInfo,

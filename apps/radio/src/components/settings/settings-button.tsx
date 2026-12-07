@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
+
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 
 function preloadSettingsDrawer() {
@@ -144,7 +145,7 @@ export function SettingsButton({
             isOpen ? (
               // The drawer chunk is what failed, so the notice stays inline.
               <div
-                className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border bg-popover pb-3 text-popover-foreground shadow-lg"
+                className="bg-popover text-popover-foreground fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border pb-3 shadow-lg"
                 ref={failureRef}
               >
                 {failed}

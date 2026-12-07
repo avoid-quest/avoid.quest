@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+
 import {
   getMidiControl,
   type MidiControlSnapshot,

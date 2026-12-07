@@ -3,6 +3,7 @@ import { dbToGain } from "@opendaw/lib-dsp";
 import { ValueMapping } from "@opendaw/lib-std";
 import { Store } from "@tanstack/react-store";
 import { Effect } from "effect";
+
 import type { ModulationHost } from "@/lib/audio/manager/official-modulation-target";
 import {
   getAudioContext,
@@ -14,6 +15,7 @@ import {
   type EngineParamTarget,
   paramKey,
 } from "@/lib/node-engine/param-target";
+
 import type { EnginePlan } from "./compile";
 import type { ModulationMessage, ModulationProgram } from "./modulation-dsp";
 import { NATIVE_TYPES } from "./modulation-frequency";
@@ -226,7 +228,7 @@ export function createModulationRuntime(options: Options) {
   let pending: Promise<void> | null = null;
   let native: NativeModulationSession | null = null;
   let createNative:
-    | typeof import("./modulation-native")["createNativeModulationSession"]
+    | (typeof import("./modulation-native"))["createNativeModulationSession"]
     | null = null;
   let disposed = false;
   let taps: { source: AudioNode; input: number }[] = [];
@@ -342,22 +344,21 @@ export function createModulationRuntime(options: Options) {
     );
     specs = program.nodes
       .filter((spec) => isNativeModulation(spec) || bridgeIds.has(spec.id))
-      .map(
-        (spec): NativeModulationSpec =>
-          isNativeModulation(spec)
-            ? spec
-            : {
-                data: MODULATION_DATA_SCHEMAS.macro.parse({
-                  amount: 1,
-                  bipolar: true,
-                  enabled: spec.data.enabled,
-                  value: ValueMapping.bipolar().x(
-                    modulationReadouts.state.values[spec.id] ?? 0
-                  ),
-                }),
-                id: spec.id,
-                type: "macro",
-              }
+      .map((spec): NativeModulationSpec =>
+        isNativeModulation(spec)
+          ? spec
+          : {
+              data: MODULATION_DATA_SCHEMAS.macro.parse({
+                amount: 1,
+                bipolar: true,
+                enabled: spec.data.enabled,
+                value: ValueMapping.bipolar().x(
+                  modulationReadouts.state.values[spec.id] ?? 0
+                ),
+              }),
+              id: spec.id,
+              type: "macro",
+            }
       );
   };
   const configure = () => {

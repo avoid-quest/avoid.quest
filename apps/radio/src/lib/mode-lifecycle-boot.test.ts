@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+
 // biome-ignore lint/performance/noNamespaceImport: spy on captureError without replacing the module graph
 import * as errorSdk from "@avoid.quest/error";
+
 import {
   type PlaybackSessionId,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
+
 import { runModeLifecycleSynchronization } from "./mode-lifecycle-boot";
 import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
 

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+
 import { Store } from "@tanstack/react-store";
+
 import { MAX_CHAIN_GAIN } from "@/lib/audio/dsp/effects/effect-config-schema";
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
@@ -20,12 +22,12 @@ import {
   setEffectParams,
   setNativeParams,
 } from "@/lib/node-graph/graph-edits";
+import { createModulationRuntime } from "@/lib/node-graph/modulation-runtime";
 import {
   installModulationAudio,
   ownModulation,
   TestModulationWorklet,
 } from "@/lib/node-graph/modulation.test-helpers";
-import { createModulationRuntime } from "@/lib/node-graph/modulation-runtime";
 // biome-ignore lint/performance/noNamespaceImport: fail at the forbidden authored-store boundary
 import * as editor from "@/lib/node-graph/node-store";
 import { MAX_EDGE_GAIN, nodeGraphSchema } from "@/lib/node-graph/schema";
@@ -34,6 +36,7 @@ import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+
 import { createNodeEngine, type NodeEngine } from "./engine";
 import type { EngineParamTarget } from "./param-target";
 

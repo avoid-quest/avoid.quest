@@ -1,8 +1,6 @@
 # Shared radio metadata through a KV binding
 
-> Superseded on 2026-09-24. Production KV writes exceeded the free daily limit,
-> so the radio Worker now uses Cloudflare's Cache API for this expiring data.
-> See [the current cache behavior](../../apps/radio/README.md#shared-radio-metadata).
+> Superseded on 2026-09-24. Production KV writes exceeded the free daily limit, so the radio Worker now uses Cloudflare's Cache API for this expiring data. See [the current cache behavior](../../apps/radio/README.md#shared-radio-metadata).
 
 Revised 2026-09-04 following the request to follow YAGNI. This replaces the earlier recommendation for a separate metadata Worker and Durable Objects. The broader product research is retained below as reference, not an implementation plan.
 
@@ -24,11 +22,11 @@ Apply shared caching first to repeated episode/show descriptions, artwork URLs, 
 
 Proposed starting TTLs, subject to the provider's policy:
 
-| Record | TTL |
-| --- | --- |
-| Episode/show details and artwork URLs | 6 hours |
-| Station attributes | 24 hours |
-| Directory search results | 10 minutes |
+| Record                                | TTL        |
+| ------------------------------------- | ---------- |
+| Episode/show details and artwork URLs | 6 hours    |
+| Station attributes                    | 24 hours   |
+| Directory search results              | 10 minutes |
 
 Use a stable provider/resource ID for episode details and include query/filter/page options for searches. Cache shared public data only. Keep request IDs, cookies, and caller-specific fields in the existing route response. Retain current URL validation, rate limits, and timeout handling. An upstream failure must not be stored as a successful empty result. A cache-write failure should not discard successfully retrieved metadata.
 

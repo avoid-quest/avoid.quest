@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
 import { AudioSlider as Slider } from "@avoid.quest/ui";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 
 type MixerCrossfaderProps = {
@@ -21,7 +22,7 @@ export function MixerCrossfader({
         className="flex items-center gap-2"
         title="Crossfader. Double-click the handle to centre."
       >
-        <span className="w-3.5 shrink-0 text-center font-bold font-mono text-xs">
+        <span className="w-3.5 shrink-0 text-center font-mono text-xs font-bold">
           A
         </span>
         <div className="flex-1 py-2" style={{ touchAction: "none" }}>
@@ -39,7 +40,7 @@ export function MixerCrossfader({
             variant="fader"
           />
         </div>
-        <span className="w-9 shrink-0 text-right font-bold font-mono text-xs">
+        <span className="w-9 shrink-0 text-right font-mono text-xs font-bold">
           B
         </span>
       </div>

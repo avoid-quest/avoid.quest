@@ -1,4 +1,5 @@
 import { useIsMobile } from "@avoid.quest/ui";
+
 import type { Radio } from "@/lib/audio";
 import {
   setCrossfadePosition,
@@ -11,6 +12,7 @@ import { useDjMediaDeck, useMixer } from "@/lib/hooks/use-dj-state";
 import { useMediaSession } from "@/lib/hooks/use-media-session";
 import { useMidi } from "@/lib/hooks/use-midi";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
+
 import { DjConsole } from "./dj-console";
 import { DjConsoleMobile } from "./dj-console-mobile";
 import { DjMidiEffects } from "./dj-midi-effects";

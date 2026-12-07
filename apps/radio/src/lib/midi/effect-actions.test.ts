@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
+
 import {
   createEffectMidiActions,
   type EffectChangeFactory,

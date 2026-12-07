@@ -9,9 +9,11 @@ import {
 } from "@avoid.quest/ui";
 import { AudioLinesIcon, HeadphonesIcon, Volume2Icon } from "lucide-react";
 import { useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { useDeckA, useDeckB, useDjError } from "@/lib/hooks/use-dj-state";
 import { getPlaybackChannelMeterSource } from "@/lib/stores/playback-runtime-store";
+
 import { InlineError } from "../inline-error";
 import { DeckPanel } from "./deck/deck-panel";
 import { PeakMeter } from "./shared/peak-meter";
@@ -80,7 +82,7 @@ export function DjConsoleMobile({
   return (
     <div className="flex h-full min-h-0 flex-col gap-1.5 sm:gap-2">
       {/* Mini Mixer Bar */}
-      <div className="flex shrink-0 flex-col gap-2 rounded-lg border border-border/50 bg-card/50 p-2">
+      <div className="border-border/50 bg-card/50 flex shrink-0 flex-col gap-2 rounded-lg border p-2">
         {/* Meters line up over the crossfader track, A left, B right */}
         <MiniMixerMeters />
 
@@ -89,7 +91,7 @@ export function DjConsoleMobile({
           className="flex items-center gap-2 px-1"
           style={{ touchAction: "none" }}
         >
-          <span className="w-4 shrink-0 font-bold font-mono text-xs">A</span>
+          <span className="w-4 shrink-0 font-mono text-xs font-bold">A</span>
           <Slider
             aria-label="Crossfader"
             className="py-4"
@@ -104,7 +106,7 @@ export function DjConsoleMobile({
             value={[crossfadePosition * 100]}
             variant="fader"
           />
-          <span className="w-4 shrink-0 text-right font-bold font-mono text-xs">
+          <span className="w-4 shrink-0 text-right font-mono text-xs font-bold">
             B
           </span>
         </div>
@@ -116,9 +118,9 @@ export function DjConsoleMobile({
               aria-label="Cue deck A"
               aria-pressed={deckACueEnabled}
               className={cn(
-                "shrink-0 gap-1 font-mono text-[10px] uppercase tracking-wider",
+                "shrink-0 gap-1 font-mono text-[10px] tracking-wider uppercase",
                 deckACueEnabled &&
-                  "ring-2 ring-foreground/30 ring-offset-1 ring-offset-background"
+                  "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
               )}
               onClick={handleDeckACueChange}
               size="sm"
@@ -131,7 +133,7 @@ export function DjConsoleMobile({
             className="flex min-w-0 flex-1 items-center gap-2"
             style={{ touchAction: "none" }}
           >
-            <Volume2Icon className="size-3.5 shrink-0 text-muted-foreground" />
+            <Volume2Icon className="text-muted-foreground size-3.5 shrink-0" />
             <Slider
               aria-label="Master volume"
               className="py-2.5"
@@ -153,9 +155,9 @@ export function DjConsoleMobile({
               aria-label="Cue deck B"
               aria-pressed={deckBCueEnabled}
               className={cn(
-                "shrink-0 gap-1 font-mono text-[10px] uppercase tracking-wider",
+                "shrink-0 gap-1 font-mono text-[10px] tracking-wider uppercase",
                 deckBCueEnabled &&
-                  "ring-2 ring-foreground/30 ring-offset-1 ring-offset-background"
+                  "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
               )}
               onClick={handleDeckBCueChange}
               size="sm"
@@ -178,7 +180,7 @@ export function DjConsoleMobile({
             className="min-w-0 justify-start gap-1.5 text-xs"
             value="left"
           >
-            <span className="font-bold font-mono">A</span>
+            <span className="font-mono font-bold">A</span>
             <span className="truncate">{deckA?.radio?.name ?? "Empty"}</span>
             {deckA?.isPlaying && !deckA.isLoading ? (
               <AudioLinesIcon
@@ -191,7 +193,7 @@ export function DjConsoleMobile({
             className="min-w-0 justify-start gap-1.5 text-xs"
             value="right"
           >
-            <span className="font-bold font-mono">B</span>
+            <span className="font-mono font-bold">B</span>
             <span className="truncate">{deckB?.radio?.name ?? "Empty"}</span>
             {deckB?.isPlaying && !deckB.isLoading ? (
               <AudioLinesIcon

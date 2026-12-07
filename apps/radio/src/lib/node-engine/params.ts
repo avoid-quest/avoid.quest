@@ -13,6 +13,7 @@ import type { EffectWriteResult } from "@/lib/audio/manager/effects-graph-runtim
 import { isCoupledParameter } from "@/lib/audio/manager/official-modulation-target";
 import type { LanePlan } from "@/lib/node-graph/compile";
 import { FILTER_PARAM_BOUNDS } from "@/lib/node-graph/schema";
+
 import { laneBackendBadge } from "./effects-slot";
 import { clampParam, type EngineParamTarget, paramKey } from "./param-target";
 
@@ -128,15 +129,15 @@ export function createParameters(host: ParamHost) {
     const authored = readAuthored(host, target);
     return Boolean(
       authored &&
-        (!authored.effect ||
-          isCoupledParameter(
-            { config: authored.effect },
-            target as EffectTarget
-          ) ||
-          host.audio.hasEffectModulationField(
-            host.soundId,
-            target as EffectTarget
-          ))
+      (!authored.effect ||
+        isCoupledParameter(
+          { config: authored.effect },
+          target as EffectTarget
+        ) ||
+        host.audio.hasEffectModulationField(
+          host.soundId,
+          target as EffectTarget
+        ))
     );
   }
 

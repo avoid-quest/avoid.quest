@@ -6,9 +6,7 @@ The Kodi-compatible endpoint is a ten-station extended M3U. Rich programme metad
 
 Both local repositories matched their remote main branches when inspected. This is a research-only change: source inspection, live provider GETs, focused provider tests, and mocked Couch consumer probes; no application code was changed.
 
-**Implementation follow-up:** the audit below records the original baseline.
-Provider implementation was subsequently added in this worktree; see the
-follow-up at the end and the [current integration contract](../../apps/radio/README.md#m3u-and-xmltv-for-kodi-and-other-players).
+**Implementation follow-up:** the audit below records the original baseline. Provider implementation was subsequently added in this worktree; see the follow-up at the end and the [current integration contract](../../apps/radio/README.md#m3u-and-xmltv-for-kodi-and-other-players).
 
 ## What avoid radio publishes
 
@@ -41,7 +39,6 @@ For example, NTS 1 returned “MARTHA b2b Dub Athlete”, episode artwork, an NT
 The playlist uses the channel elements supported by Kodi's IPTV Simple client. Kodi documents `radio="true"`, the `tvg-*` attributes, and `group-title` for channel ingestion. Rich EPG information is supplied separately through **XMLTV**, matched to `tvg-id`; its programme fields include title, description, artwork, category, and start/stop. The M3U header can advertise it with `x-tvg-url`. [Official IPTV Simple documentation](https://github.com/kodi-pvr/pvr.iptvsimple/blob/Piers/README.md#supported-m3u-and-xmltv-elements), read 2026-10-23.
 
 Our header is just `#EXTM3U`; the route inventory has no XMLTV/EPG export. Therefore the playlist supports station listing/playback but does not connect stock IPTV Simple to our rich JSON now-playing API. A compatible player's own handling of upstream ICY/HLS metadata is separate from what our export publishes. No Kodi device playback was exercised during this audit.
-
 
 ## Couch consumer findings
 
@@ -80,7 +77,7 @@ Source: the complete radio parser and model [C1, C3]; the separate Radio Browser
 
 The importer requires an extended M3U starting with `#EXTM3U`, a title and exactly one URL per entry, at most **5,000 entries** and **2 MiB**, and no more than three redirects. It sends `User-Agent: Couch/0.1` and an M3U/text `Accept` header. URLs must be HTTP(S), without embedded credentials, whitespace/control characters, backslashes, or pipe header suffixes. [C3]
 
-**Kodi compatibility is a subset here.** `#KODIPROP`, `#EXTVLCOPT`, `#EXTHTTP`, `#WEBPROP`, and user-agent/referer/cookie/authorization attributes cause the import to fail, rather than being applied or silently ignored. `#EXT-X-*` rejects an HLS manifest used as the *station catalog*; an ordinary M3U station entry pointing at an HLS stream is supported. Adding otherwise valid Kodi-specific directives to a shared feed could therefore break Couch's catalog refresh. [C3, C14]
+**Kodi compatibility is a subset here.** `#KODIPROP`, `#EXTVLCOPT`, `#EXTHTTP`, `#WEBPROP`, and user-agent/referer/cookie/authorization attributes cause the import to fail, rather than being applied or silently ignored. `#EXT-X-*` rejects an HLS manifest used as the _station catalog_; an ordinary M3U station entry pointing at an HLS stream is supported. Adding otherwise valid Kodi-specific directives to a shared feed could therefore break Couch's catalog refresh. [C3, C14]
 
 ### Programme metadata request and field contract
 
@@ -143,7 +140,6 @@ These are code-derived findings, not claims about the live provider's missing fi
 6. **Discovery has bounded scale and no programme search.** Only the first 50 built-in stations are enriched in one browse request; batching plus the 30-second budget can yield a partial result with no per-station error explanation. Search matches station name/group despite showing rich show metadata. The importer permits far more stations than discovery enrichment covers. [C2, C3, C7, C9]
 7. **There is duplicated station data but no station-specific retrieval implementation.** Couch stores its SQLite catalog/favorites and has a tracked M3U snapshot; it does not duplicate the provider's station-specific metadata adapters in the examined path. Local metadata caching is a consumer cache layered on the provider cache, explicitly shared by discovery and playback. The unused snapshot should not be counted as resilience. [C2, C4, C18]
 
-
 ### Validation and limits
 
 - Read-only Git checks established the selected SHA and matching remote `main`; `rg` and numbered source reads traced the caller, validator, persistence, UI, and delivery paths. Repository-wide search found no use of the bundled M3U snapshot.
@@ -201,121 +197,39 @@ The Discord bot does not currently consume these public catalogs for its preset 
 
 ## Provider implementation follow-up
 
-Implemented in `research/kodi-couch-metadata`, without changing Couch, committing,
-publishing or deploying:
+Implemented in `research/kodi-couch-metadata`, without changing Couch, committing, publishing or deploying:
 
-- Default stations now have immutable, full `publicId` values preserving all ten
-  previously exported IDs. Unlike the earlier recommendation to populate `id`,
-  this deliberately leaves the app's generated local-storage identities and
-  name/URL-based seed/sync process untouched. A persisted-library regression
-  verifies no rewrites, migrations or duplicate stations.
-- `/playlist.m3u` adds only an absolute `x-tvg-url` header pointing to
-  `/guide.xml`. Every station line and playback URL matches the original
-  playlist byte for byte. XMLTV matches these same channel IDs.
-- The existing provider adapters publish a small normalized `RadioProgramme`
-  model through an optional callback. Guide retrieval reuses their dispatch,
-  enrichment cache and protected upstream fetch path. It skips ICY fallback,
-  bounds concurrency/time/bytes/request counts, coalesces concurrent guide
-  requests and caches complete or partial exports for five minutes.
-- Current/upcoming guide coverage: NTS 1/2, LYL calendar, HKCR schedule/current
-  replay, Airtime show blocks (Cashmere/Sygma/IPR), and Resonance. Alhara's track
-  duration and BlackOut's undated slot are deliberately not programme windows.
-  Upcoming HKCR/LYL details are limited to schedule fields. See the README for
-  timezones, the 24-hour start horizon and nullable coverage.
-- The JSON response is unchanged, including its envelope, timestamps, field
-  meanings, stream binding and middleware. In particular, no large schedule
-  array was added: Couch's existing validator reads at most 64 KiB per JSON
-  response, so even otherwise ignored additive fields could break compatibility.
-  The normalized schedule is exported separately as XMLTV. The catalog JSON
-  also retains its existing shape.
+- Default stations now have immutable, full `publicId` values preserving all ten previously exported IDs. Unlike the earlier recommendation to populate `id`, this deliberately leaves the app's generated local-storage identities and name/URL-based seed/sync process untouched. A persisted-library regression verifies no rewrites, migrations or duplicate stations.
+- `/playlist.m3u` adds only an absolute `x-tvg-url` header pointing to `/guide.xml`. Every station line and playback URL matches the original playlist byte for byte. XMLTV matches these same channel IDs.
+- The existing provider adapters publish a small normalized `RadioProgramme` model through an optional callback. Guide retrieval reuses their dispatch, enrichment cache and protected upstream fetch path. It skips ICY fallback, bounds concurrency/time/bytes/request counts, coalesces concurrent guide requests and caches complete or partial exports for five minutes.
+- Current/upcoming guide coverage: NTS 1/2, LYL calendar, HKCR schedule/current replay, Airtime show blocks (Cashmere/Sygma/IPR), and Resonance. Alhara's track duration and BlackOut's undated slot are deliberately not programme windows. Upcoming HKCR/LYL details are limited to schedule fields. See the README for timezones, the 24-hour start horizon and nullable coverage.
+- The JSON response is unchanged, including its envelope, timestamps, field meanings, stream binding and middleware. In particular, no large schedule array was added: Couch's existing validator reads at most 64 KiB per JSON response, so even otherwise ignored additive fields could break compatibility. The normalized schedule is exported separately as XMLTV. The catalog JSON also retains its existing shape.
 
 Implementation verification in this dependency-installed worktree:
 
 - `bun install --frozen-lockfile` succeeded; no lockfile or dependency changes.
 - `bun run check` passed. `bun run typecheck` passed all six workspaces.
-- `bun run --filter @avoid.quest/radio build` passed, including the lazy-chunk
-  checks. TanStack's normal build generated the new route-tree entry. No
-  Cloudflare binding/type change required `cf-typegen`.
-- Focused regression command: `bun run --filter @avoid.quest/radio test
-  src/lib/kodi-playlist.test.ts src/lib/xmltv.test.ts
-  src/lib/metadata/programmes.test.ts src/lib/metadata/guide.test.ts
-  src/lib/metadata/metadata-workflow.test.ts
-  src/lib/metadata/external-providers.test.ts
-  src/lib/metadata/lyl-provider.test.ts src/lib/collections/radios.test.ts`:
-  **183 passed**, including old JSON fields, immutable identity, persisted
-  library preservation, XML escaping, dated boundaries/DST, invalid entries,
-  provider failures, deadlines/concurrency, body-size cancellation and private
-  redirect rejection.
-- Full `bun run --filter @avoid.quest/radio test` was run twice. The final run
-  had **3533 passed, 1 failed**: the existing
-  `src/components/radio/dj/deck/deck-progress-isolation.test.tsx:100` assertion
-  expected transport render commits to increase but received 2 before and
-  after. That test passes alone and alongside `use-track-progress.test.tsx`
-  (four tests passed). The full-suite interaction remains unresolved; no DJ
-  production code or test was modified for this provider task.
-- A live source-level guide retrieval returned **10 channels and 52 real
-  programme slots across eight stations in 5.5 seconds**. This is one snapshot,
-  not an availability guarantee. The resulting document passed **libxml2 DTD
-  validation against the upstream XMLTV `xmltv.dtd`**. DOM tests additionally
-  cover escaped XML/control characters and channel/programme ID alignment.
-- A read-only mocked probe imported unmodified Couch `readRadioPlaylist` and
-  `createRadioMetadata` from the inspected checkout. The final generated M3U
-  parsed deep-equal to the original generated M3U: the same ten station
-  records, Couch IDs, tvgIds, names, order, logos and playback URLs. The actual
-  final provider JSON workflow response was accepted with its existing title,
-  description, genre and freshness timestamps; a mismatched stream still
-  returned no metadata. No Couch source/data was changed.
+- `bun run --filter @avoid.quest/radio build` passed, including the lazy-chunk checks. TanStack's normal build generated the new route-tree entry. No Cloudflare binding/type change required `cf-typegen`.
+- Focused regression command: `bun run --filter @avoid.quest/radio test src/lib/kodi-playlist.test.ts src/lib/xmltv.test.ts src/lib/metadata/programmes.test.ts src/lib/metadata/guide.test.ts src/lib/metadata/metadata-workflow.test.ts src/lib/metadata/external-providers.test.ts src/lib/metadata/lyl-provider.test.ts src/lib/collections/radios.test.ts`: **183 passed**, including old JSON fields, immutable identity, persisted library preservation, XML escaping, dated boundaries/DST, invalid entries, provider failures, deadlines/concurrency, body-size cancellation and private redirect rejection.
+- Full `bun run --filter @avoid.quest/radio test` was run twice. The final run had **3533 passed, 1 failed**: the existing `src/components/radio/dj/deck/deck-progress-isolation.test.tsx:100` assertion expected transport render commits to increase but received 2 before and after. That test passes alone and alongside `use-track-progress.test.tsx` (four tests passed). The full-suite interaction remains unresolved; no DJ production code or test was modified for this provider task.
+- A live source-level guide retrieval returned **10 channels and 52 real programme slots across eight stations in 5.5 seconds**. This is one snapshot, not an availability guarantee. The resulting document passed **libxml2 DTD validation against the upstream XMLTV `xmltv.dtd`**. DOM tests additionally cover escaped XML/control characters and channel/programme ID alignment.
+- A read-only mocked probe imported unmodified Couch `readRadioPlaylist` and `createRadioMetadata` from the inspected checkout. The final generated M3U parsed deep-equal to the original generated M3U: the same ten station records, Couch IDs, tvgIds, names, order, logos and playback URLs. The actual final provider JSON workflow response was accepted with its existing title, description, genre and freshness timestamps; a mismatched stream still returned no metadata. No Couch source/data was changed.
 
-No actual Kodi/device playback, installed Couch UI, deployed Worker behavior or
-Sentry source-map upload was tested. The build reported the existing missing
-Sentry upload credentials; local build success does not claim an upload.
+No actual Kodi/device playback, installed Couch UI, deployed Worker behavior or Sentry source-map upload was tested. The build reported the existing missing Sentry upload credentials; local build success does not claim an upload.
 
-Built Worker HTTP smoke verification also passed using local Vite/Cloudflare
-preview: `/playlist.m3u` and `/guide.xml` returned HTTP 200 with the expected
-MIME types and bounded cache headers, with no guide session cookie. The actual
-playlist route retained all station lines and advertised its absolute local
-`/guide.xml` URL. The guide contained **10 channels and 54 programmes** at this
-later sample and passed XMLTV DTD validation. A guide request containing an
-arbitrary `url` query parameter matched the subsequent parameter-free cached
-export exactly. The local preview was stopped after verification.
+Built Worker HTTP smoke verification also passed using local Vite/Cloudflare preview: `/playlist.m3u` and `/guide.xml` returned HTTP 200 with the expected MIME types and bounded cache headers, with no guide session cookie. The actual playlist route retained all station lines and advertised its absolute local `/guide.xml` URL. The guide contained **10 channels and 54 programmes** at this later sample and passed XMLTV DTD validation. A guide request containing an arbitrary `url` query parameter matched the subsequent parameter-free cached export exactly. The local preview was stopped after verification.
 
 Changed implementation files (relative to `apps/radio`):
 
-- Catalog identity/discovery: `src/lib/audio/playback/types.ts`,
-  `src/lib/const.ts`, `src/lib/kodi-playlist.ts`,
-  `src/routes/playlist[.]m3u.ts`.
-- Programme adapters/export: `src/lib/metadata/programmes.ts`,
-  `src/lib/metadata/external-providers.ts`, `src/lib/metadata/lyl-provider.ts`,
-  `src/lib/metadata/retrieval.ts`, `src/lib/metadata/guide.ts`,
-  `src/lib/xmltv.ts`, `src/routes/guide[.]xml.ts`, and the normally generated
-  `src/routeTree.gen.ts`.
-- Tests: `src/lib/kodi-playlist.test.ts`, `src/lib/xmltv.test.ts`,
-  `src/lib/collections/radios.test.ts`,
-  `src/lib/metadata/metadata-workflow.test.ts`,
-  `src/lib/metadata/programmes.test.ts`, `src/lib/metadata/guide.test.ts`.
+- Catalog identity/discovery: `src/lib/audio/playback/types.ts`, `src/lib/const.ts`, `src/lib/kodi-playlist.ts`, `src/routes/playlist[.]m3u.ts`.
+- Programme adapters/export: `src/lib/metadata/programmes.ts`, `src/lib/metadata/external-providers.ts`, `src/lib/metadata/lyl-provider.ts`, `src/lib/metadata/retrieval.ts`, `src/lib/metadata/guide.ts`, `src/lib/xmltv.ts`, `src/routes/guide[.]xml.ts`, and the normally generated `src/routeTree.gen.ts`.
+- Tests: `src/lib/kodi-playlist.test.ts`, `src/lib/xmltv.test.ts`, `src/lib/collections/radios.test.ts`, `src/lib/metadata/metadata-workflow.test.ts`, `src/lib/metadata/programmes.test.ts`, `src/lib/metadata/guide.test.ts`.
 - Documentation: `README.md` and this preserved/extended audit report.
 
 ## Parent review and baseline verification
 
-Reviewed the complete implementation diff, new guide/programme/XMLTV modules,
-provider adapters, compatibility regressions, and client documentation. No
-additional implementation blockers were found. The existing JSON interface
-and original station entries remain intact; the XMLTV export contains no
-Couch-specific behavior.
+Reviewed the complete implementation diff, new guide/programme/XMLTV modules, provider adapters, compatibility regressions, and client documentation. No additional implementation blockers were found. The existing JSON interface and original station entries remain intact; the XMLTV export contains no Couch-specific behavior.
 
-Re-ran `bun run --filter @avoid.quest/radio test` in this worktree: **3533
-passed, 1 failed**, with the same DJ progress-isolation assertion reported by
-the implementation agent. Then ran the identical command in the clean main
-checkout `/home/avoid/Code/avoid-quest/avoid.quest`, verified at the unchanged
-baseline `169d0960b08dc682c748c4ef0a7f4637cf621c96`: **3512 passed, 1 failed**.
-Both failures are `deck-progress-isolation.test.tsx:100`, expected transport
-render count greater than 2, received 2. The baseline remained clean. This
-establishes that the failing full-suite assertion predates this change; its
-underlying DJ suite interaction is outside this provider implementation and
-remains unresolved. The full suite is not reported as passing.
+Re-ran `bun run --filter @avoid.quest/radio test` in this worktree: **3533 passed, 1 failed**, with the same DJ progress-isolation assertion reported by the implementation agent. Then ran the identical command in the clean main checkout `/home/avoid/Code/avoid-quest/avoid.quest`, verified at the unchanged baseline `169d0960b08dc682c748c4ef0a7f4637cf621c96`: **3512 passed, 1 failed**. Both failures are `deck-progress-isolation.test.tsx:100`, expected transport render count greater than 2, received 2. The baseline remained clean. This establishes that the failing full-suite assertion predates this change; its underlying DJ suite interaction is outside this provider implementation and remains unresolved. The full suite is not reported as passing.
 
-Independently revalidated the saved live guide with system libxml2 against
-`xmltv.dtd`: **10 channels, 52 programmes, valid XMLTV**. `git diff --check`
-passed. Implementation-agent check/typecheck/build/focused-test and built
-Worker HTTP evidence above remains applicable; no implementation edits were
-made during parent review. Actual Kodi/Couch device playback remains untested.
+Independently revalidated the saved live guide with system libxml2 against `xmltv.dtd`: **10 channels, 52 programmes, valid XMLTV**. `git diff --check` passed. Implementation-agent check/typecheck/build/focused-test and built Worker HTTP evidence above remains applicable; no implementation edits were made during parent review. Actual Kodi/Couch device playback remains untested.

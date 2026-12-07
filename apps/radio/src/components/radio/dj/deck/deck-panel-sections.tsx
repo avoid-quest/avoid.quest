@@ -3,6 +3,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@avoid.quest/ui";
+
 import type { ChannelSelection } from "@/lib/audio";
 
 export function AccordionSection({
@@ -16,10 +17,10 @@ export function AccordionSection({
 }) {
   return (
     <AccordionItem
-      className="rounded-md border border-border/50 bg-muted/30"
+      className="border-border/50 bg-muted/30 rounded-md border"
       value={value}
     >
-      <AccordionTrigger className="px-2 py-2 font-medium text-xs hover:no-underline">
+      <AccordionTrigger className="px-2 py-2 text-xs font-medium hover:no-underline">
         {title}
       </AccordionTrigger>
       <AccordionContent className="px-2 pb-2">{children}</AccordionContent>

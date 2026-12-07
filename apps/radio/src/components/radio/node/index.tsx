@@ -10,6 +10,7 @@ import {
 } from "@avoid.quest/ui";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+
 import { ClientOnly } from "@/components/client-only";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
@@ -26,6 +27,7 @@ import {
 } from "@/lib/node-graph/node-store";
 import { templatePatch } from "@/lib/node-graph/palette";
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
+
 import { RadioDialog } from "../../settings/radio-dialog";
 import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { NodeCanvasSkeleton } from "../radio-loading-skeleton";
@@ -43,7 +45,6 @@ import { NodeRack } from "./node-rack";
 import { NodeToolbar, useUndoShortcuts } from "./node-toolbar";
 import { RewireDialog } from "./rewire-dialog";
 import { SourceSearchPopover } from "./source-search-popover";
-
 import {
   invalidateSourceRequests,
   useNodeRadioManagement,
@@ -255,7 +256,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
         {isPhone ? (
           <div className="min-h-0 flex-1">{canvas}</div>
         ) : (
-          <ResizablePanelGroup className="min-h-0 flex-1 border-border/50 border-t">
+          <ResizablePanelGroup className="border-border/50 min-h-0 flex-1 border-t">
             <ResizablePanel minSize="50">{canvas}</ResizablePanel>
             <ResizableHandle />
             <ResizablePanel
@@ -277,7 +278,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
                   </div>
                 ) : (
                   <div className="flex w-0 min-w-full flex-col gap-2 px-1.5 py-3">
-                    <h2 className="px-2.5 font-medium text-muted-foreground text-xs">
+                    <h2 className="text-muted-foreground px-2.5 text-xs font-medium">
                       Rack
                     </h2>
                     {rack}

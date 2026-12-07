@@ -1,4 +1,5 @@
 import type { VoiceState } from "discord.js";
+
 import { updateGuildVoiceOccupancy } from "../voice/guild-player.js";
 
 export function handleVoiceStateUpdate(

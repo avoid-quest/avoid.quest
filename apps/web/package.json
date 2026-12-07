@@ -22,8 +22,6 @@
     "@avoid.quest/brand": "workspace:*",
     "@avoid.quest/ui": "catalog:",
     "@base-ui/react": "catalog:",
-    "@fontsource/geist-mono": "^5.3.0",
-    "@fontsource/geist-sans": "^5.3.0",
     "astro": "^7.3.5",
     "react": "catalog:",
     "react-dom": "catalog:"

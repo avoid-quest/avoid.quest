@@ -1,6 +1,9 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Button,
   Select,
   SelectContent,
@@ -11,7 +14,6 @@ import {
 } from "@avoid.quest/ui";
 import { MicIcon, RefreshCwIcon, ShieldAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAudioDevices } from "@/lib/audio";
 
 type DeviceFormProps = {

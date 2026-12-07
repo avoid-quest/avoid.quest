@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import {
+  Accordion,
   Badge,
   Button,
   ScrollArea,
@@ -17,7 +18,6 @@ import {
 import { InfoIcon, MicIcon, MicOffIcon } from "lucide-react";
 import { useMemo } from "react";
 import { EffectChain } from "@/components/audio/effect-chain";
-import { Accordion } from "@/components/ui/accordion";
 import type { ChannelSelection } from "@/lib/audio";
 import { BrowserAudioHelp } from "../../browser-audio-form";
 import { DeckChannelStrip } from "./deck-channel-strip";

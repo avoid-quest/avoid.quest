@@ -1,12 +1,11 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, describe, expect, jest, test } from "bun:test";
-import { AudioKnob as Knob } from "@avoid.quest/ui";
+import { AudioKnob as Knob, AudioSlider as Slider } from "@avoid.quest/ui";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { createRef, useState } from "react";
 import { MixerCrossfader } from "@/components/radio/dj/mixer/mixer-crossfader";
 import { ChannelSlider } from "@/components/radio/dj/shared/channel-slider";
-import { Slider } from "@/components/ui/audio-slider";
 import { getEffectParamDefs } from "@/lib/audio/dsp/effects/schema";
 import { ParamSlider } from "./effect-params/param-slider";
 

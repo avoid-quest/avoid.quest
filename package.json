@@ -11,7 +11,7 @@
     "catalog": {
       "@avoid.quest/audio": "0.1.1-beta.6",
       "@avoid.quest/sources": "0.1.1-beta.8",
-      "@avoid.quest/ui": "0.1.1-beta.7",
+      "@avoid.quest/ui": "0.1.1-beta.8",
       "@base-ui/react": "^1.9.0",
       "effect": "^4.2.0",
       "react": "^19.3.0",

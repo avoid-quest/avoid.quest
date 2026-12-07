@@ -1,8 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { AudioKnob } from "@avoid.quest/ui";
+import { AudioKnob, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import { Slider } from "@/components/ui/audio-slider";
 import { masterPeakLevelSource } from "@/lib/hooks/use-master-peak-level";
 import { formatPercent } from "../shared/format-utils";
 import { PeakMeter } from "../shared/peak-meter";

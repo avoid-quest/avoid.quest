@@ -1,10 +1,9 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Controlled gesture harness updates state and records callbacks */
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { AudioKnob as Knob } from "@avoid.quest/ui";
+import { AudioKnob as Knob, AudioSlider as Slider } from "@avoid.quest/ui";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useState } from "react";
-import { Slider } from "@/components/ui/audio-slider";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,

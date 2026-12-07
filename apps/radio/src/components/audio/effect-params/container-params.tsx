@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, Input, Switch } from "@avoid.quest/ui";
+import { Button, Input, Switch, Toggle } from "@avoid.quest/ui";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -13,7 +13,6 @@ import {
   useState,
 } from "react";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import { Toggle } from "@/components/ui/toggle";
 import {
   createDefaultEffectConfig,
   type EffectChainConfig,

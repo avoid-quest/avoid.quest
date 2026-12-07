@@ -7,6 +7,11 @@
  */
 
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -14,13 +19,6 @@ import {
   DialogTitle,
 } from "@avoid.quest/ui";
 import { type MouseEvent, useRef, useState, useSyncExternalStore } from "react";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
 import {
   DEFAULT_TRANSFORM,
   getMidiControl,

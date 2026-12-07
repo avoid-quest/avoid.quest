@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { AudioKnob, Button, cn, Switch } from "@avoid.quest/ui";
+import { AudioKnob, Button, cn, Switch, Toggle } from "@avoid.quest/ui";
 import {
   HeadphonesIcon,
   MapPinIcon,
@@ -7,7 +7,6 @@ import {
   SkipBackIcon,
 } from "lucide-react";
 import { useId, useRef } from "react";
-import { Toggle } from "@/components/ui/toggle";
 import type { ChannelSelection } from "@/lib/audio";
 import { usePeakLevel } from "@/lib/hooks/use-peak-level";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";

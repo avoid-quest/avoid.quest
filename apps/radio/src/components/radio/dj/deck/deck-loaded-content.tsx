@@ -1,6 +1,5 @@
-import { ScrollArea, useIsMobile } from "@avoid.quest/ui";
+import { Accordion, ScrollArea, useIsMobile } from "@avoid.quest/ui";
 import { EffectChain } from "@/components/audio/effect-chain";
-import { Accordion } from "@/components/ui/accordion";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
 import { DeckChannelStrip } from "./deck-channel-strip";
 import { useDeckContext } from "./deck-context";

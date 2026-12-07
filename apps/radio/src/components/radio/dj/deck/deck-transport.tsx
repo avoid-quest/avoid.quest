@@ -1,10 +1,13 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { cn, PlayPauseButton } from "@avoid.quest/ui";
+import {
+  cn,
+  PlayPauseButton,
+  AudioSlider as Slider,
+  Toggle,
+} from "@avoid.quest/ui";
 import { ListMusicIcon, Music2Icon, Repeat1Icon } from "lucide-react";
 import { useState } from "react";
 import { RadioNowPlaying } from "@/components/radio/radio-now-playing";
-import { Slider } from "@/components/ui/audio-slider";
-import { Toggle } from "@/components/ui/toggle";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
 import type { LiveStatus } from "@/lib/metadata/types";
 import { formatTime } from "../shared/format-utils";

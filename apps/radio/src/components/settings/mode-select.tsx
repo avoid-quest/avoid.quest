@@ -4,6 +4,8 @@ import {
   cn,
   Skeleton,
   Spinner,
+  ToggleGroup,
+  ToggleGroupItem,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -11,7 +13,6 @@ import {
 import { CableIcon, ListMusicIcon, SwordsIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DjWorkflowLoadError } from "@/lib/dj-workflow-load-error";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
@@ -81,6 +82,7 @@ export function ModeSelect({ className }: { className?: string }) {
       aria-label="Playback mode"
       className={cn("w-full max-w-xs", className)}
       onValueChange={handleModeChange}
+      spacing={0}
       value={activeMode ? [activeMode] : []}
       variant="outline"
     >
@@ -91,7 +93,7 @@ export function ModeSelect({ className }: { className?: string }) {
             <ToggleGroupItem
               aria-busy={pendingMode === mode.value || undefined}
               aria-label={mode.label}
-              className="h-7 cursor-pointer gap-1.5 px-3 text-xs"
+              className="h-7 min-w-0 flex-1 cursor-pointer gap-1.5 px-3 text-xs"
               disabled={isTransitioning || requestedMode !== null}
               render={<TooltipTrigger />}
               value={mode.value}

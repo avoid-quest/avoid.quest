@@ -138,7 +138,7 @@ export function TrackCard({
               >
                 <MoreHorizontalIcon />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-auto">
+              <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onRemove} variant="destructive">
                   <Trash2Icon />
                   Remove {typeName}

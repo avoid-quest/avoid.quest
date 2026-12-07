@@ -10,10 +10,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  AudioSlider as Slider,
   Switch,
 } from "@avoid.quest/ui";
 import { useId } from "react";
-import { Slider } from "@/components/ui/audio-slider";
 import {
   DEFAULT_TRANSFORM,
   getMidiControl,

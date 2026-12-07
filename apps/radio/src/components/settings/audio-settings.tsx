@@ -2,6 +2,8 @@
 "use client";
 
 import {
+  Alert,
+  AlertDescription,
   Button,
   Collapsible,
   CollapsibleContent,
@@ -14,6 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  AudioSlider as Slider,
 } from "@avoid.quest/ui";
 import {
   ChevronDownIcon,
@@ -27,8 +30,6 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Slider } from "@/components/ui/audio-slider";
 import { captureMobileAudioDiagnostic, useAudioDevices } from "@/lib/audio";
 import { getAudioSettings, getDelaySettings } from "@/lib/collections";
 import {

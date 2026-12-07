@@ -13,7 +13,7 @@ import {
   youtubeCanonicalPlaylistUrl,
   youtubeCanonicalVideoUrl,
 } from "@avoid.quest/sources/youtube";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import type { HttpClient } from "effect/http";
 
 import type {
@@ -311,7 +311,7 @@ function toProviderError(
   }
 }
 
-function runProviderEffect<A>(
+async function runProviderEffect<A>(
   provider: CuratedYouTubeProvider,
   effect: Effect.Effect<A, SourceError, HttpClient.HttpClient>,
   options: {
@@ -325,21 +325,16 @@ function runProviderEffect<A>(
     Effect.provideService(SourceRequestConfig, {
       timeoutMs: options.timeoutMs,
     }),
-    Effect.catchTags({
-      Blocked: (e) => Effect.fail(toProviderError(provider, e)),
-      InvalidInput: (e) => Effect.fail(toProviderError(provider, e)),
-      NetworkError: (e) => Effect.fail(toProviderError(provider, e)),
-      NotFound: (e) => Effect.fail(toProviderError(provider, e)),
-      PlaybackUnavailable: (e) => Effect.fail(toProviderError(provider, e)),
-      RateLimited: (e) => Effect.fail(toProviderError(provider, e)),
-      SchemaDrift: (e) => Effect.fail(toProviderError(provider, e)),
-      Upstream: (e) => Effect.fail(toProviderError(provider, e)),
-    })
+    Effect.result
   );
-  return runSourceEffect(mapped, {
+  const result = await runSourceEffect(mapped, {
     fetch: createProviderApiFetch(options.fetchImpl),
     signal: options.signal,
   });
+  if (Result.isFailure(result)) {
+    throw toProviderError(provider, result.failure);
+  }
+  return result.success;
 }
 
 function extractVideoId(id: string): string {

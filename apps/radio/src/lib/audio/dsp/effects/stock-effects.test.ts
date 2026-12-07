@@ -19,22 +19,22 @@ describe("stock compatibility processors", () => {
   test("Vocoder reuses its filter channel views across render quanta", () => {
     const effect = new VocoderEffect(48_000);
     const internals = effect as unknown as {
-      carrierFilters: Array<{
+      carrierFilters: {
         process: (
           input: StereoChannels,
           output: StereoChannels,
           fromIndex: number,
           toIndex: number
         ) => void;
-      }>;
-      modulatorFilters: Array<{
+      }[];
+      modulatorFilters: {
         process: (
           input: StereoChannels,
           output: StereoChannels,
           fromIndex: number,
           toIndex: number
         ) => void;
-      }>;
+      }[];
     };
     const outputs: StereoChannels[] = [];
     for (const filter of [
@@ -176,12 +176,12 @@ describe("stock compatibility processors", () => {
       return output[0][64] ?? Number.NaN;
     };
     // Values from openDAW's curves: https://www.desmos.com/calculator/04tpdtpkfy
-    expect(shaped("cubicSoft", 0.75)).toBeCloseTo(0.914_062_5, 6);
+    expect(shaped("cubicSoft", 0.75)).toBeCloseTo(0.9140625, 6);
     expect(shaped("cubicSoft", 2)).toBeCloseTo(1, 6);
     expect(shaped("sigmoid", 0.75)).toBeCloseTo(1 - Math.exp(-0.75), 6);
     expect(shaped("asymmetric", 0.75)).toBeCloseTo(0.75 / 1.75, 6);
     expect(shaped("asymmetric", -0.5)).toBeCloseTo(-0.5, 6);
-    expect(shaped("asymmetric", -0.75)).toBeCloseTo(-0.765_625, 6);
+    expect(shaped("asymmetric", -0.75)).toBeCloseTo(-0.765625, 6);
     expect(shaped("hardClip", 1.5)).toBeCloseTo(1, 6);
   });
 });

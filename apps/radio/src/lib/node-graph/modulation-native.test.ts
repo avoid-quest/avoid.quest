@@ -14,10 +14,8 @@ import {
 } from "@/lib/audio/manager/official-opendaw-effect-adapter";
 
 import { modulationFrequency } from "./modulation-frequency";
-import {
-  createNativeModulationSession,
-  type NativeModulationSpec,
-} from "./modulation-native";
+import { createNativeModulationSession } from "./modulation-native";
+import type { NativeModulationSpec } from "./modulation-native";
 import { MODULATION_DATA_SCHEMAS } from "./modulation-schema";
 
 const originalWorklet = globalThis.AudioWorkletNode;

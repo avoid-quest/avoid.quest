@@ -1,6 +1,7 @@
 import { preloadRadioMode } from "@/components/radio/radio-mode-loader";
 import { initializeCriticalCollections } from "@/lib/collections/initialize";
-import { applySyncChanges, type SyncChanges } from "@/lib/collections/radios";
+import { applySyncChanges } from "@/lib/collections/radios";
+import type { SyncChanges } from "@/lib/collections/radios";
 import { getSettings } from "@/lib/collections/settings";
 
 export { createRootQueryClient } from "./root-query-client";

@@ -8,15 +8,13 @@
  * cable connect?" question goes through `connectionVerdict`.
  */
 
-import {
-  findPort,
-  getNodeDefinition,
-  isShipped,
-  type NodeDefinition,
-  type NodePort,
-  type PortDirection,
-  type PortKind,
-  type ShipLevel,
+import { findPort, getNodeDefinition, isShipped } from "./catalogue";
+import type {
+  NodeDefinition,
+  NodePort,
+  PortDirection,
+  PortKind,
+  ShipLevel,
 } from "./catalogue";
 import {
   connectionKey,
@@ -75,7 +73,12 @@ export type ParsedHandle = {
   name: string;
 };
 
-const PORT_KINDS: readonly string[] = ["audio", "sidechain", "control", "midi"];
+const PORT_KINDS: ReadonlySet<string> = new Set([
+  "audio",
+  "sidechain",
+  "control",
+  "midi",
+]);
 
 /** Parses a handle id `"<dir>:<kind>:<name>"`, e.g. `in:sidechain:key`. */
 export function parseHandleId(
@@ -84,7 +87,7 @@ export function parseHandleId(
   const [direction, kind, name, ...rest] = (handle ?? "").split(":");
   if (
     (direction !== "in" && direction !== "out") ||
-    !(kind && PORT_KINDS.includes(kind)) ||
+    !(kind && PORT_KINDS.has(kind)) ||
     !name ||
     rest.length > 0
   ) {

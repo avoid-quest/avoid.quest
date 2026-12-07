@@ -79,17 +79,17 @@ describe("useUnifiedRadioSearch", () => {
   test("restarts discovery only when inline station contents change", async () => {
     const view = render(createElement(TestHarness, { stationName: "Rome" }));
 
-    await act(async () => Promise.resolve());
+    await act(async () => {});
 
     expect(search).toHaveBeenCalledTimes(1);
 
     view.rerender(createElement(TestHarness, { stationName: "Rome" }));
-    await act(async () => Promise.resolve());
+    await act(async () => {});
 
     expect(search).toHaveBeenCalledTimes(1);
 
     view.rerender(createElement(TestHarness, { stationName: "Roma" }));
-    await act(async () => Promise.resolve());
+    await act(async () => {});
 
     expect(search).toHaveBeenCalledTimes(2);
     expect(inputs.at(-1)?.knownStations[0]?.name).toBe("Roma");
@@ -98,7 +98,7 @@ describe("useUnifiedRadioSearch", () => {
 
 test("buffering changes update the probe policy without restarting discovery", async () => {
   render(createElement(TestHarness, { stationName: "Rome" }));
-  await act(async () => Promise.resolve());
+  await act(async () => {});
   expect(search).toHaveBeenCalledTimes(1);
   await act(() => {
     setPlaybackChannelRuntime("test-buffering", () => ({
@@ -126,7 +126,7 @@ test("closing the surface cancels the current lifecycle and reopening starts a f
     return null;
   }
   const view = render(createElement(Surface, { enabled: true }));
-  await act(async () => Promise.resolve());
+  await act(async () => {});
   view.rerender(createElement(Surface, { enabled: false }));
   expect(cancel).toHaveBeenCalledTimes(1);
   expect(search).toHaveBeenCalledTimes(1);

@@ -1,25 +1,18 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import type { EffectConfig, EffectType } from "@/lib/audio/dsp/effects/types";
-import {
-  FakeAudioContext,
-  type FakeAudioParam,
-  type FakeFilterNode,
-  type FakeGainNode,
+import { FakeAudioContext } from "@/lib/audio/routing/fake-audio-nodes";
+import type {
+  FakeAudioParam,
+  FakeFilterNode,
+  FakeGainNode,
 } from "@/lib/audio/routing/fake-audio-nodes";
 import type { EffectsRuntimeOutcome } from "@/lib/channel-effects";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
-import {
-  compile,
-  type EnginePlan,
-  endpointKey,
-  type UnitPlan,
-} from "@/lib/node-graph/compile";
-import {
-  type NodeGraphInput,
-  type NodeType,
-  nodeGraphSchema,
-} from "@/lib/node-graph/schema";
+import { compile, endpointKey } from "@/lib/node-graph/compile";
+import type { EnginePlan, UnitPlan } from "@/lib/node-graph/compile";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraphInput, NodeType } from "@/lib/node-graph/schema";
 
 import { createParameters } from "./params";
 import { RoutingGraph } from "./routing";

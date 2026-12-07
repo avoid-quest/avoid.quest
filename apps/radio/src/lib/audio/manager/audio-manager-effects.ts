@@ -2,8 +2,8 @@ import { getCachedNamModel } from "../dsp/effects/nam-model-store.js";
 import {
   convertEffectConfigToEngine,
   convertPartialEffectConfigToEngine,
-  type EngineEffectConfig,
 } from "../dsp/effects/schema.js";
+import type { EngineEffectConfig } from "../dsp/effects/schema.js";
 import type { EffectConfig, EffectType } from "../dsp/effects/types.js";
 
 export type { EngineEffectConfig } from "../dsp/effects/schema.js";

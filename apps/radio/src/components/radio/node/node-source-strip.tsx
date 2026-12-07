@@ -10,17 +10,14 @@ import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { laneChannelId } from "@/lib/node-graph/compile";
 import { compiledPlan } from "@/lib/node-graph/compiled-plan";
-import {
-  type StripParams,
-  setDeviceParams,
-  setSourceStrip,
-} from "@/lib/node-graph/graph-edits";
+import { setDeviceParams, setSourceStrip } from "@/lib/node-graph/graph-edits";
+import type { StripParams } from "@/lib/node-graph/graph-edits";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import type {
   SourceStrip as SourceStripData,
   StripSourceNode,
@@ -31,11 +28,8 @@ import { streamFormatOf } from "@/lib/source-strip";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
 import { useReleaseStep } from "./module-frame";
-import {
-  CompactSourceStrip,
-  SourceStrip,
-  type StationDetails,
-} from "./source-strip";
+import { CompactSourceStrip, SourceStrip } from "./source-strip";
+import type { StationDetails } from "./source-strip";
 import { isUnplugged, useNodeDevices } from "./use-node-devices";
 
 /**

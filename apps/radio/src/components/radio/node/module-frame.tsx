@@ -16,25 +16,21 @@ import {
   Switch,
 } from "@avoid.quest/ui";
 import {
-  type LucideIcon,
   MoreHorizontalIcon,
   ReplaceIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
   Trash2Icon,
 } from "lucide-react";
-import {
-  type ComponentType,
-  type CSSProperties,
-  createContext,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  type SyntheticEvent,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
+import type { LucideIcon } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type {
+  ComponentType,
+  CSSProperties,
+  KeyboardEvent,
+  ReactNode,
+  RefObject,
+  SyntheticEvent,
 } from "react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
@@ -43,9 +39,9 @@ import { portsWithOutputs } from "@/lib/node-graph/branches";
 import {
   getNodeDefinition,
   isShipped,
-  type NodePort as PortDefinition,
   portHandleId,
 } from "@/lib/node-graph/catalogue";
+import type { NodePort as PortDefinition } from "@/lib/node-graph/catalogue";
 import { portName } from "@/lib/node-graph/describe";
 import type { NodeType } from "@/lib/node-graph/schema";
 import type { Verdict } from "@/lib/node-graph/validate";

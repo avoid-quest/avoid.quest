@@ -2,9 +2,11 @@ import { useRef, useSyncExternalStore } from "react";
 
 import {
   getPlaybackSession,
-  type PlaybackSessionId,
-  type PlaybackSessionRecord,
   playbackSessionsCollection,
+} from "@/lib/collections/playback-sessions";
+import type {
+  PlaybackSessionId,
+  PlaybackSessionRecord,
 } from "@/lib/collections/playback-sessions";
 
 /** Collection drafts may clone untouched nested fields too. */

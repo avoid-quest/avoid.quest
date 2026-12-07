@@ -1,5 +1,6 @@
 import { generateDependencyReport } from "@discordjs/voice";
-import { ActivityType, type Client, REST, Routes } from "discord.js";
+import { ActivityType, REST, Routes } from "discord.js";
+import type { Client } from "discord.js";
 
 import { commands } from "../commands/index.js";
 import { config } from "../config.js";

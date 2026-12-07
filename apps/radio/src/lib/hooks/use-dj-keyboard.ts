@@ -36,16 +36,19 @@ export function useDjKeyboard() {
       }
 
       switch (e.key.toLowerCase()) {
-        case "q":
+        case "q": {
           e.preventDefault();
           getDjDeckModule().deck("deck-a").change({ type: "cue" });
           break;
-        case "w":
+        }
+        case "w": {
           e.preventDefault();
           getDjDeckModule().deck("deck-b").change({ type: "cue" });
           break;
-        default:
+        }
+        default: {
           break;
+        }
       }
     };
 

@@ -1,4 +1,5 @@
 import { AppError, captureError } from "@avoid.quest/error";
+
 export type RateLimitResult = {
   allowed: boolean;
 };

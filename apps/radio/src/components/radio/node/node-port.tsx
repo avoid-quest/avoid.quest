@@ -14,12 +14,8 @@ import {
   useNodeId,
   useUpdateNodeInternals,
 } from "./flow-adapter";
-import {
-  type FlowPorts,
-  FlowPortsProvider,
-  type NodePortProps,
-  nodePortState,
-} from "./module-frame";
+import { FlowPortsProvider, nodePortState } from "./module-frame";
+import type { FlowPorts, NodePortProps } from "./module-frame";
 
 /**
  * Canvas Port

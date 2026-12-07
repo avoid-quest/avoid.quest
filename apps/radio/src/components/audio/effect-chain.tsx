@@ -19,12 +19,8 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { PlusIcon } from "lucide-react";
-import {
-  type Dispatch,
-  type FocusEvent,
-  type SetStateAction,
-  useState,
-} from "react";
+import { useState } from "react";
+import type { Dispatch, FocusEvent, SetStateAction } from "react";
 
 import type { EffectConfig, EffectType } from "@/lib/audio";
 import {

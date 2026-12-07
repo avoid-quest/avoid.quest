@@ -83,7 +83,7 @@ const failures: string[] = [];
 
 const serverScripts = listFiles(SERVER_DIR).filter(isScript);
 for (const file of serverScripts) {
-  const source = readFileSync(file, "utf8");
+  const source = readFileSync(file, "utf-8");
   if (hasXyflow(source)) {
     failures.push(
       `React Flow reached the Worker bundle: ${path.relative(DIST, file)}`
@@ -99,7 +99,10 @@ for (const file of serverScripts) {
 const chunks = new Map(
   readdirSync(CLIENT_ASSETS)
     .filter((name) => name.endsWith(".js"))
-    .map((name) => [name, readFileSync(path.join(CLIENT_ASSETS, name), "utf8")])
+    .map((name) => [
+      name,
+      readFileSync(path.join(CLIENT_ASSETS, name), "utf-8"),
+    ])
 );
 for (const [name, source] of chunks) {
   if (hasNodeSources(source)) {
@@ -138,7 +141,7 @@ const manifest = listFiles(SERVER_DIR).find((file) =>
 if (manifest) {
   // Everything the manifest names loads with the page; follow static imports.
   const eager = new Set<string>();
-  const queue = matches(readFileSync(manifest, "utf8"), MANIFEST_ASSET);
+  const queue = matches(readFileSync(manifest, "utf-8"), MANIFEST_ASSET);
   while (queue.length > 0) {
     const name = queue.pop() ?? "";
     if (eager.has(name) || !chunks.has(name)) {

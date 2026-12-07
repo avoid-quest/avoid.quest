@@ -5,11 +5,8 @@ import { Curve } from "@opendaw/lib-std";
 
 import { curveAt } from "./modulation-curve";
 import { ModulationDsp } from "./modulation-dsp";
-import {
-  MODULATION_DATA_SCHEMAS,
-  type ModulationNodeType,
-  type ModulationSpec,
-} from "./modulation-schema";
+import { MODULATION_DATA_SCHEMAS } from "./modulation-schema";
+import type { ModulationNodeType, ModulationSpec } from "./modulation-schema";
 
 function source(
   type: ModulationNodeType,

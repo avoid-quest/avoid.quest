@@ -1,4 +1,5 @@
-import { type AudioState, getAudioContext } from "../playback/index.js";
+import { getAudioContext } from "../playback/index.js";
+import type { AudioState } from "../playback/index.js";
 import { notifySoundState } from "./audio-manager-state.js";
 import type { SoundInstance } from "./audio-manager-types.js";
 

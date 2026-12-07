@@ -8,7 +8,7 @@ describe("EffectSource realtime allocations", () => {
     const source = new EffectSource("deck", 48_000);
     const inputs: StereoChannels[] = [];
     const outputs: StereoChannels[] = [];
-    const sidechains: Array<StereoChannels | null> = [];
+    const sidechains: (StereoChannels | null)[] = [];
     const effect: EffectProcessor = {
       process: (input, output, fromIndex, toIndex) => {
         inputs.push(input);

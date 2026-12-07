@@ -30,16 +30,10 @@ import { settingsCollection } from "@/lib/collections/settings";
 import type { PlatformStreamResolution } from "@/lib/dj-platform-stream-port";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { setEffectParams, setSourceRadio } from "@/lib/node-graph/graph-edits";
-import {
-  commitNodeGraph,
-  createNodeStore,
-  type NodeStore,
-} from "@/lib/node-graph/node-store";
-import {
-  type NodeGraph,
-  type NodeGraphInput,
-  nodeGraphSchema,
-} from "@/lib/node-graph/schema";
+import { commitNodeGraph, createNodeStore } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import {
   getPlaybackChannelRuntime,
   resetAllPlaybackRuntime,
@@ -47,11 +41,11 @@ import {
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
 
-import {
-  getNodePlayback,
-  type NodeBackendBadges,
-  type NodePlayback,
-  type NodeSinkStatuses,
+import { getNodePlayback } from "../node-playback";
+import type {
+  NodeBackendBadges,
+  NodePlayback,
+  NodeSinkStatuses,
 } from "../node-playback";
 import type { PlaybackActionContext } from "../playback-action-context";
 
@@ -189,10 +183,10 @@ function createWorld(directFields = false) {
   const heldFades: Held[] = [];
   const heldDucks: Held[] = [];
   const heldReconciles: Held[] = [];
-  const heldResolutions: Array<{
+  const heldResolutions: {
     videoId: string;
     resolve: (value: PlatformStreamResolution | null) => void;
-  }> = [];
+  }[] = [];
   const refreshes: string[] = [];
   /** Lanes with an output to duck: their sound was attached to play. */
   const connected = new Set<string>();
@@ -1105,10 +1099,10 @@ afterEach(async () => {
   activeWorld = null;
   await Promise.resolve();
   stopLegacyMultipleListeners();
-  for (const id of Array.from(playbackSessionsCollection.state.keys())) {
+  for (const id of [...playbackSessionsCollection.state.keys()]) {
     playbackSessionsCollection.delete(id);
   }
-  for (const id of Array.from(settingsCollection.state.keys())) {
+  for (const id of [...settingsCollection.state.keys()]) {
     settingsCollection.delete(id);
   }
   resetAllPlaybackRuntime();

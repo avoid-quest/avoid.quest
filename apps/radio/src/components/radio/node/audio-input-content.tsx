@@ -16,10 +16,10 @@ import { laneChannelId } from "@/lib/node-graph/compile";
 import { setDeviceParams } from "@/lib/node-graph/graph-edits";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { getNodePlayback } from "@/lib/node-playback";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
@@ -38,12 +38,8 @@ import type { AudioInputNodeData } from "./flow-elements";
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 import { useNodeActions } from "./node-actions";
 import { NodeCompactStrip } from "./node-source-strip";
-import {
-  isUnplugged,
-  type NodeDevice,
-  type NodeDevices,
-  useNodeDevices,
-} from "./use-node-devices";
+import { isUnplugged, useNodeDevices } from "./use-node-devices";
+import type { NodeDevice, NodeDevices } from "./use-node-devices";
 
 /**
  * Audio Input Node

@@ -1,8 +1,6 @@
 import type { Radio } from "@/lib/audio";
-import {
-  inferStreamFormat,
-  type StreamFormat,
-} from "@/lib/audio/playback/stream-format";
+import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
+import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { resolvePlatformItem } from "@/lib/platform-client";
 import { isSpotifyMetadata } from "@/lib/platform-types";
 import {
@@ -141,11 +139,12 @@ export async function resolveDjPlatformStreamUrl(
       )().resolveStream(input.videoId, input.signal);
       return resolvedStream(streamUrl);
     }
-    case "spotify":
+    case "spotify": {
       return await resolveSpotifyStream(
         input,
         dependencies.getYouTubeClient ?? getYouTubeClient
       );
+    }
     case "bandcamp":
     case "mixcloud":
     case "soundcloud": {
@@ -169,8 +168,9 @@ export async function resolveDjPlatformStreamUrl(
         return null;
       }
     }
-    default:
+    default: {
       return null;
+    }
   }
 }
 

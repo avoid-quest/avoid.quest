@@ -1,10 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-import {
-  getMidiControl,
-  type MidiControlSnapshot,
-  preloadMidiRuntime,
-} from "@/lib/midi";
+import { getMidiControl, preloadMidiRuntime } from "@/lib/midi";
+import type { MidiControlSnapshot } from "@/lib/midi";
 
 export function useMidiControlSnapshot(): MidiControlSnapshot {
   const control = getMidiControl();

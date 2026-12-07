@@ -2,7 +2,8 @@ import { AppError, captureError } from "@avoid.quest/error";
 import { Octokit as OctokitCore } from "@octokit/core";
 import { restEndpointMethods } from "@octokit/plugin-rest-endpoint-methods";
 import { createGitHubAdapter } from "git-feedback/github";
-import { createFeedbackEndpoint, type FeedbackItem } from "git-feedback/server";
+import { createFeedbackEndpoint } from "git-feedback/server";
+import type { FeedbackItem } from "git-feedback/server";
 
 import { validateAuthAndRateLimit } from "@/lib/middleware/rate-limit";
 import { createSessionCookie } from "@/lib/middleware/session";
@@ -65,7 +66,9 @@ function readStringMetadata(
 }
 
 function formatTableCell(value: string | undefined): string {
-  return (value || "Not provided").replaceAll("|", "\\|").replace(/\s+/g, " ");
+  return (value || "Not provided")
+    .replaceAll("|", "\\|")
+    .replaceAll(/\s+/g, " ");
 }
 
 function publicPageUrl(value: string | undefined): string | undefined {
@@ -122,7 +125,7 @@ function createRadioFeedbackEndpoint(token: string) {
     adapter: createGitHubAdapter({
       client: octokit,
       customizeIssueInput(input, { issue }) {
-        const labels = new Set(input.labels ?? []);
+        const labels = new Set(input.labels);
         const categoryLabel = issue.category
           ? FEEDBACK_LABELS_BY_CATEGORY[
               issue.category as (typeof FEEDBACK_CATEGORIES)[number]

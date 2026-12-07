@@ -22,16 +22,16 @@ export class TidalEffect {
   private readonly smoothGainL: Smooth;
   private readonly smoothGainR: Smooth;
 
-  private rate = 1.0; // LFO frequency in Hz (1.0 = 1 cycle per second)
+  private rate = 1; // LFO frequency in Hz (1.0 = 1 cycle per second)
   private tempo = 120;
   private tempoSync = false as boolean;
   private tempoDivision = "1/4";
-  private depth = 0.0;
-  private slope = 0.0;
-  private symmetry = 0.0;
-  private offset = 0.0; // Phase offset in cycles (0-1)
-  private channelOffset = 0.0; // Channel offset in cycles (0-1)
-  private phase = 0.0;
+  private depth = 0;
+  private slope = 0;
+  private symmetry = 0;
+  private offset = 0; // Phase offset in cycles (0-1)
+  private channelOffset = 0; // Channel offset in cycles (0-1)
+  private phase = 0;
   private needsUpdate = true as boolean;
 
   constructor(sampleRate: number) {
@@ -79,16 +79,16 @@ export class TidalEffect {
 
   setOffset(value: number): void {
     // Convert from degrees (0-360) to cycles (0-1)
-    this.offset = value / 360.0;
+    this.offset = value / 360;
   }
 
   setChannelOffset(value: number): void {
     // Convert from degrees (0-360) to cycles (0-1)
-    this.channelOffset = value / 360.0;
+    this.channelOffset = value / 360;
   }
 
   reset(): void {
-    this.phase = 0.0;
+    this.phase = 0;
     this.needsUpdate = true;
   }
 
@@ -129,7 +129,7 @@ export class TidalEffect {
 
     this.phase += (toIndex - fromIndex) * phaseIncrement;
     // Wrap phase to prevent overflow
-    if (this.phase > 1.0) {
+    if (this.phase > 1) {
       this.phase -= Math.floor(this.phase);
     }
   }

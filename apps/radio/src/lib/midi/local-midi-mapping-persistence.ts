@@ -6,11 +6,8 @@ import type {
   MidiMappingPersistence,
   PersistedMidiControl,
 } from "./midi-control";
-import {
-  DEFAULT_TRANSFORM,
-  type MidiMapping,
-  type MidiTransform,
-} from "./types";
+import { DEFAULT_TRANSFORM } from "./types";
+import type { MidiMapping, MidiTransform } from "./types";
 
 const MIDI_MAPPING_STORAGE_KEY = "radio-midi-mappings";
 

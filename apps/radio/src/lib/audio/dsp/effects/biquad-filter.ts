@@ -99,7 +99,7 @@ export class BiquadFilter {
     let a2: number;
 
     switch (this._type) {
-      case "lowpass":
+      case "lowpass": {
         b0 = (1 - cosW0) / 2;
         b1 = 1 - cosW0;
         b2 = (1 - cosW0) / 2;
@@ -107,8 +107,9 @@ export class BiquadFilter {
         a1 = -2 * cosW0;
         a2 = 1 - alpha;
         break;
+      }
 
-      case "highpass":
+      case "highpass": {
         b0 = (1 + cosW0) / 2;
         b1 = -(1 + cosW0);
         b2 = (1 + cosW0) / 2;
@@ -116,8 +117,9 @@ export class BiquadFilter {
         a1 = -2 * cosW0;
         a2 = 1 - alpha;
         break;
+      }
 
-      case "bandpass":
+      case "bandpass": {
         b0 = alpha;
         b1 = 0;
         b2 = -alpha;
@@ -125,8 +127,9 @@ export class BiquadFilter {
         a1 = -2 * cosW0;
         a2 = 1 - alpha;
         break;
+      }
 
-      case "notch":
+      case "notch": {
         b0 = 1;
         b1 = -2 * cosW0;
         b2 = 1;
@@ -134,8 +137,9 @@ export class BiquadFilter {
         a1 = -2 * cosW0;
         a2 = 1 - alpha;
         break;
+      }
 
-      case "allpass":
+      case "allpass": {
         b0 = 1 - alpha;
         b1 = -2 * cosW0;
         b2 = 1 + alpha;
@@ -143,8 +147,9 @@ export class BiquadFilter {
         a1 = -2 * cosW0;
         a2 = 1 - alpha;
         break;
+      }
 
-      case "peaking":
+      case "peaking": {
         b0 = 1 + alpha * A;
         b1 = -2 * cosW0;
         b2 = 1 - alpha * A;
@@ -152,6 +157,7 @@ export class BiquadFilter {
         a1 = -2 * cosW0;
         a2 = 1 - alpha / A;
         break;
+      }
 
       case "lowshelf": {
         const sqrtA = Math.sqrt(A);
@@ -177,7 +183,7 @@ export class BiquadFilter {
         break;
       }
 
-      default:
+      default: {
         // Bypass
         b0 = 1;
         b1 = 0;
@@ -185,6 +191,7 @@ export class BiquadFilter {
         a0 = 1;
         a1 = 0;
         a2 = 0;
+      }
     }
 
     // Normalize coefficients

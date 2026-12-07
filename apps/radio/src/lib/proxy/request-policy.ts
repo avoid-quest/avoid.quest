@@ -1,16 +1,12 @@
 import {
-  type AppError,
-  type AppErrorInit,
   createRequestId,
   problemResponse,
   runApiRoute,
 } from "@avoid.quest/error";
+import type { AppError, AppErrorInit } from "@avoid.quest/error";
 
-import {
-  type CorsHeaders,
-  getCorsHeaders,
-  getCorsOptionsHeaders,
-} from "@/lib/middleware/cors";
+import { getCorsHeaders, getCorsOptionsHeaders } from "@/lib/middleware/cors";
+import type { CorsHeaders } from "@/lib/middleware/cors";
 import { validateAuthAndRateLimit } from "@/lib/middleware/rate-limit";
 import { createSessionCookie } from "@/lib/middleware/session";
 

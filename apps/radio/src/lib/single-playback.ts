@@ -1,18 +1,19 @@
 import PQueue from "p-queue";
 
-import { fadeOut, type Radio } from "@/lib/audio";
+import { fadeOut } from "@/lib/audio";
+import type { Radio } from "@/lib/audio";
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
 import {
   createDefaultChannel,
   getPlaybackChannel,
   getPlaybackSession,
-  type PlaybackChannelRecord,
   SINGLE_ACTIVE_CHANNEL_ID,
   SINGLE_STANDBY_CHANNEL_ID,
   setPlaybackSessionActiveChannel,
   updatePlaybackChannel,
   upsertPlaybackChannel,
 } from "@/lib/collections/playback-sessions";
+import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
 import { shouldUseNativeSinglePlayback } from "@/lib/collections/settings";
 import { validateRadioForMode } from "@/lib/external-url/utils";
 import { isSameStation } from "@/lib/stations/external-station-workflow";
@@ -35,10 +36,8 @@ import {
   cleanupOrphanedSounds,
   getRuntimeSoundIds,
 } from "./mode-lifecycle-cleanup.js";
-import {
-  getDefaultPlaybackActionContext,
-  type PlaybackActionContext,
-} from "./playback-action-context.js";
+import { getDefaultPlaybackActionContext } from "./playback-action-context.js";
+import type { PlaybackActionContext } from "./playback-action-context.js";
 import { reportPlaybackActionError } from "./playback-action-errors.js";
 import {
   applySessionMasterVolume,
@@ -110,13 +109,13 @@ const SINGLE_CHANNEL_IDS = [
 const instances = new WeakMap<PlaybackActionContext, SinglePlayback>();
 
 function getSingleOwnedChannelIds(): string[] {
-  return Array.from(
-    new Set([
+  return [
+    ...new Set([
       ...SINGLE_CHANNEL_IDS,
       ...(getPlaybackSession("single")?.channels.map((channel) => channel.id) ??
         []),
-    ])
-  );
+    ]),
+  ];
 }
 
 function abortReason(signal: AbortSignal): unknown {

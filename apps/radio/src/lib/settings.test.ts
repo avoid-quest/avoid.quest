@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   createDefaultChannel,
   getPlaybackSession,
-  type PlaybackSessionId,
   playbackSessionsCollection,
   radiosCollection,
   sessionRadiosCollection,
   settingsCollection,
 } from "./collections";
+import type { PlaybackSessionId } from "./collections";
 import {
   LEGACY_MULTIPLE_SESSION_ID,
   writeLegacyRecord,
@@ -23,16 +23,16 @@ async function clearCollections() {
     sessionRadiosCollection.stateWhenReady(),
     settingsCollection.stateWhenReady(),
   ]);
-  for (const key of Array.from(playbackSessionsCollection.state.keys())) {
+  for (const key of [...playbackSessionsCollection.state.keys()]) {
     playbackSessionsCollection.delete(key);
   }
-  for (const key of Array.from(radiosCollection.state.keys())) {
+  for (const key of [...radiosCollection.state.keys()]) {
     radiosCollection.delete(key);
   }
-  for (const key of Array.from(sessionRadiosCollection.state.keys())) {
+  for (const key of [...sessionRadiosCollection.state.keys()]) {
     sessionRadiosCollection.delete(key);
   }
-  for (const key of Array.from(settingsCollection.state.keys())) {
+  for (const key of [...settingsCollection.state.keys()]) {
     settingsCollection.delete(key);
   }
 }

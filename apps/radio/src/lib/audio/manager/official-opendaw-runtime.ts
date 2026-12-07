@@ -17,17 +17,17 @@ import {
   updateEffectFieldsInTree,
 } from "../dsp/routing/effect-tree.js";
 import { safeDisconnectFrom } from "../utils.js";
-import {
-  type EffectsGraphRuntime,
-  type EffectsPerformanceSnapshot,
-  type EffectWriteResult,
-  MonitoringChannelsFullError,
-  type OfficialSoundSettings,
+import { MonitoringChannelsFullError } from "./effects-graph-runtime.js";
+import type {
+  EffectsGraphRuntime,
+  EffectsPerformanceSnapshot,
+  EffectWriteResult,
+  OfficialSoundSettings,
 } from "./effects-graph-runtime.js";
-import {
-  type EffectParamTarget,
-  type ModulationHost,
-  officialModulationField,
+import { officialModulationField } from "./official-modulation-target";
+import type {
+  EffectParamTarget,
+  ModulationHost,
 } from "./official-modulation-target";
 import {
   bindOfficialSidechain,
@@ -35,13 +35,15 @@ import {
   createOfficialEffectGroup,
   deleteOfficialEffectGroups,
   moveOfficialEffectGroup,
-  type OfficialEffectGroup,
-  type OfficialEffectHost,
   restoreWerkstattParameterValues,
   setMasterRackDryWet,
   syncOfficialEffectCells,
   updateOfficialEffectGroup,
   writeOfficialEffectFields,
+} from "./official-opendaw-effect-adapter.js";
+import type {
+  OfficialEffectGroup,
+  OfficialEffectHost,
 } from "./official-opendaw-effect-adapter.js";
 import { ensureOpenDawAudioWorklets } from "./opendaw-audio-worklets.js";
 

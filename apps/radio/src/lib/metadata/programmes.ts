@@ -26,7 +26,7 @@ function cleanText(value: unknown, limit: number): string | undefined {
   if (typeof value !== "string") {
     return undefined;
   }
-  const cleaned = value.replace(COLLAPSE_WHITESPACE_PATTERN, " ").trim();
+  const cleaned = value.replaceAll(COLLAPSE_WHITESPACE_PATTERN, " ").trim();
   return cleaned ? cleaned.slice(0, limit) : undefined;
 }
 

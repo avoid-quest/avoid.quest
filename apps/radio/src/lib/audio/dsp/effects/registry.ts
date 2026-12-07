@@ -5,18 +5,14 @@
  */
 
 import { isOfficialOpenDawEffectType } from "./official-opendaw-mapping.js";
-import {
-  EFFECT_DEFINITIONS,
-  type EffectDefinition,
-  getEffectDefinition,
-} from "./schema.js";
+import { EFFECT_DEFINITIONS, getEffectDefinition } from "./schema.js";
+import type { EffectDefinition } from "./schema.js";
 import {
   EFFECT_TYPES,
-  type EffectConfig,
-  type EffectType,
   OPENDAW_EFFECT_TYPES,
   RADIO_EFFECT_TYPES,
 } from "./types.js";
+import type { EffectConfig, EffectType } from "./types.js";
 
 export type EffectMetadata = Readonly<
   Pick<EffectDefinition, "type" | "name" | "description" | "defaultConfig">

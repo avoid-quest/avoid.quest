@@ -14,16 +14,16 @@ import {
   TooltipTrigger,
 } from "@avoid.quest/ui";
 import { CircleQuestionMarkIcon } from "lucide-react";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 
 import {
-  type ChangelogEntry,
-  type ChangelogSeenAt,
   getChangelogSeenAt,
   isChangelogEntryUnseen,
   markChangelogSeen,
   subscribeChangelogSeen,
 } from "@/lib/changelog";
+import type { ChangelogEntry, ChangelogSeenAt } from "@/lib/changelog";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 type ChangelogProps = {

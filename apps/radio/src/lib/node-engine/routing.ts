@@ -41,29 +41,28 @@ import {
   LANE_DROP_MS,
   LANE_DUCK_MS,
   rampGain,
-  type SendPlan,
   Sends,
   settleParam,
   delay as wait,
 } from "@/lib/audio/routing/sends";
-import {
-  createSplitStage,
-  type SplitStage,
-} from "@/lib/audio/routing/split-stage";
+import type { SendPlan } from "@/lib/audio/routing/sends";
+import { createSplitStage } from "@/lib/audio/routing/split-stage";
+import type { SplitStage } from "@/lib/audio/routing/split-stage";
 import { safeDisconnect, safeDisconnectFrom } from "@/lib/audio/utils";
 import type { EffectsRuntimeOutcome } from "@/lib/channel-effects";
-import {
-  type CablePlan,
-  type Endpoint,
-  type EnginePlan,
-  endpointKey,
-  type ModulePlan,
-  type UnitPlan,
+import { endpointKey } from "@/lib/node-graph/compile";
+import type {
+  CablePlan,
+  Endpoint,
+  EnginePlan,
+  ModulePlan,
+  UnitPlan,
 } from "@/lib/node-graph/compile";
 import { effectsChange } from "@/lib/node-graph/reconcile";
 
 import { EffectsSlot } from "./effects-slot";
-import { createParameters, type OwnerParameters } from "./params";
+import { createParameters } from "./params";
+import type { OwnerParameters } from "./params";
 
 export type RoutingHost = {
   /** Connects a cable into an output; `realtime` skips the main delay. */

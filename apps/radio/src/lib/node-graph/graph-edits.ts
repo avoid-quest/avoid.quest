@@ -39,12 +39,8 @@ import {
   isEffectNodeType,
   portHandleId,
 } from "./catalogue";
-import {
-  compile,
-  type EnginePlan,
-  isRadioSourceLive,
-  laneRoutes,
-} from "./compile";
+import { compile, isRadioSourceLive, laneRoutes } from "./compile";
+import type { EnginePlan } from "./compile";
 import { compiledPlan } from "./compiled-plan";
 import {
   connectionParameter,
@@ -52,17 +48,19 @@ import {
   modulationParameters,
 } from "./modulation-parameters";
 import {
-  type EffectNodeType,
-  type GraphEdge,
-  type GraphNode,
-  type InputStrip,
   isRadioSourceNode,
   isStripSource,
   MAX_EDGE_GAIN,
-  type MediaStrip,
-  type NodeGraph,
   stripForType,
-  type TrackSearchPlatform,
+} from "./schema";
+import type {
+  EffectNodeType,
+  GraphEdge,
+  GraphNode,
+  InputStrip,
+  MediaStrip,
+  NodeGraph,
+  TrackSearchPlatform,
 } from "./schema";
 import { isLocalFileGone, sourceTypeForRadio } from "./sources";
 import {
@@ -72,13 +70,15 @@ import {
   stationNodeId,
 } from "./templates";
 import {
-  type Connection,
-  type ConnectionAnalysis,
   connectionVerdict,
-  type Issue,
   parseHandleId,
   prepareConnectionAnalysis,
-  type ValidateOptions,
+} from "./validate";
+import type {
+  Connection,
+  ConnectionAnalysis,
+  Issue,
+  ValidateOptions,
 } from "./validate";
 
 type StationNode = Extract<GraphNode, { type: "station" }>;

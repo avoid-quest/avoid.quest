@@ -1,7 +1,7 @@
-import {
-  MODULATION_SYNC,
-  type ModulationNodeType,
-  type ModulationSpec,
+import { MODULATION_SYNC } from "@/lib/node-graph/modulation-schema";
+import type {
+  ModulationNodeType,
+  ModulationSpec,
 } from "@/lib/node-graph/modulation-schema";
 
 type Knob = {

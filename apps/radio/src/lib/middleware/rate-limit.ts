@@ -4,10 +4,10 @@ import { getSessionId } from "@/lib/auth/session";
 import { logAuthFailure, logRateLimitViolation } from "@/lib/logger";
 import {
   checkRateLimit,
-  type RateLimitEnv,
   getClientIP as readClientIP,
   resolveRateLimitSubject,
 } from "@/lib/rate-limit";
+import type { RateLimitEnv } from "@/lib/rate-limit";
 
 import { getCorsHeaders } from "./cors";
 

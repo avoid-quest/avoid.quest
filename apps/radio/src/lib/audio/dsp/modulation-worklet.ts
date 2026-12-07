@@ -1,8 +1,5 @@
-/// <reference path="./worklet-env.d.ts" />
-import {
-  ModulationDsp,
-  type ModulationMessage,
-} from "../../node-graph/modulation-dsp";
+import { ModulationDsp } from "../../node-graph/modulation-dsp";
+import type { ModulationMessage } from "../../node-graph/modulation-dsp";
 
 class NodeModulationProcessor extends AudioWorkletProcessor {
   private readonly dsp = new ModulationDsp(sampleRate);
@@ -14,26 +11,33 @@ class NodeModulationProcessor extends AudioWorkletProcessor {
     super();
     this.port.onmessage = ({ data }: MessageEvent<ModulationMessage>) => {
       switch (data.type) {
-        case "ack":
+        case "ack": {
           this.awaitingAck = false;
           break;
-        case "configure":
+        }
+        case "configure": {
           this.dsp.configure(data.program);
           break;
-        case "gate":
+        }
+        case "gate": {
           this.dsp.gate(data.id, data.on);
           break;
-        case "midi":
+        }
+        case "midi": {
           this.dsp.midi(data.bytes);
           break;
-        case "native-values":
+        }
+        case "native-values": {
           this.dsp.setNativeValues(data.values);
           break;
-        case "stop":
+        }
+        case "stop": {
           this.running = false;
           break;
-        default:
+        }
+        default: {
           break;
+        }
       }
     };
   }

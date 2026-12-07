@@ -1,14 +1,9 @@
-import {
-  type Collection,
-  type NonSingleResult,
-  useLiveQuery,
-} from "@tanstack/react-db";
+import { useLiveQuery } from "@tanstack/react-db";
+import type { Collection, NonSingleResult } from "@tanstack/react-db";
 import { useRef, useSyncExternalStore } from "react";
 
-import {
-  type SettingsRecord,
-  settingsCollection,
-} from "@/lib/collections/settings";
+import { settingsCollection } from "@/lib/collections/settings";
+import type { SettingsRecord } from "@/lib/collections/settings";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 
 const SETTINGS_ID = "app-settings";

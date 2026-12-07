@@ -70,7 +70,7 @@ describe("DSPProcessor effect path", () => {
 
   test("routes worklet messages through a real delay processor and supports bypass", () => {
     const processor = new DSPProcessor(44_100);
-    const messages: Array<{ type: string }> = [];
+    const messages: { type: string }[] = [];
     processor.setMessageCallback((message) => messages.push(message));
     processor.handleMessage({
       payload: { id: "deck-a" },

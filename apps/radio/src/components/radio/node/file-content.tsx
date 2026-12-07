@@ -12,13 +12,11 @@ import {
 } from "@/lib/node-source-loaders";
 
 import { FileForm } from "../dj/file-form";
-import { type NodeActions, useNodeActions } from "./node-actions";
+import { useNodeActions } from "./node-actions";
+import type { NodeActions } from "./node-actions";
 import { NodeCompactStrip } from "./node-source-strip";
-import {
-  EmptySourceFrame,
-  type SourceTransportProps,
-  useSourceLane,
-} from "./source-node-frame";
+import { EmptySourceFrame, useSourceLane } from "./source-node-frame";
+import type { SourceTransportProps } from "./source-node-frame";
 import { TrackCard } from "./track-content";
 import { beginSourceRequest } from "./use-node-radio-management";
 

@@ -62,7 +62,7 @@ export function FileForm({
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
+    const files = [...(event.target.files ?? [])];
     const [file] = files;
     // Let the same file be picked again after a failed load.
     event.target.value = "";
@@ -175,7 +175,7 @@ export function FileForm({
                 className="hidden"
                 multiple
                 onChange={(event) => {
-                  const files = Array.from(event.target.files ?? []);
+                  const files = [...(event.target.files ?? [])];
                   event.target.value = "";
                   if (files.length) {
                     load(onLoadFiles(files));

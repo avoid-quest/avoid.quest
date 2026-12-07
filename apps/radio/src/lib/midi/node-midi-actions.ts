@@ -18,26 +18,18 @@ import {
   getNodeDefinition,
   isEffectNodeType,
 } from "@/lib/node-graph/catalogue";
-import {
-  type NativeParams,
-  setEffectParams,
-  setNativeParams,
-} from "@/lib/node-graph/graph-edits";
+import { setEffectParams, setNativeParams } from "@/lib/node-graph/graph-edits";
+import type { NativeParams } from "@/lib/node-graph/graph-edits";
 import { modulationFields } from "@/lib/node-graph/modulation-fields";
 import {
   NATIVE_PARAM_RANGES,
   setModulatorParams,
 } from "@/lib/node-graph/modulation-parameters";
 import { isModulationType } from "@/lib/node-graph/modulation-schema";
-import {
-  commitNodeGraph,
-  type NodeCommitHistory,
-} from "@/lib/node-graph/node-store";
-import {
-  type GraphNode,
-  isModulationNode,
-  type NodeGraph,
-} from "@/lib/node-graph/schema";
+import { commitNodeGraph } from "@/lib/node-graph/node-store";
+import type { NodeCommitHistory } from "@/lib/node-graph/node-store";
+import { isModulationNode } from "@/lib/node-graph/schema";
+import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 
 import { NODE_TARGET_PREFIX } from "./midi-control";
 import type { MidiAction, MidiTargetId } from "./types";

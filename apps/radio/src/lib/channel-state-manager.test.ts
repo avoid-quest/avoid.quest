@@ -12,11 +12,8 @@ import {
 import * as Sentry from "@sentry/core";
 import { shallow } from "@tanstack/react-store";
 
-import {
-  AudioManager,
-  type AudioState,
-  createDefaultEffectConfig,
-} from "@/lib/audio";
+import { AudioManager, createDefaultEffectConfig } from "@/lib/audio";
+import type { AudioState } from "@/lib/audio";
 import {
   createDefaultChannel,
   getPlaybackChannel,

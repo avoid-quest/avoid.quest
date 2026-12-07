@@ -10,11 +10,8 @@
 
 import { Store, useStore } from "@tanstack/react-store";
 
-import {
-  getNodeGraphReadOnlyVersion,
-  type NodeGraph,
-  type NodeGraphMigration,
-} from "./schema";
+import { getNodeGraphReadOnlyVersion } from "./schema";
+import type { NodeGraph, NodeGraphMigration } from "./schema";
 
 export type NodeSelection = {
   nodes: readonly string[];

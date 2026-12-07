@@ -1,9 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import {
-  type DeviceInputAudio,
-  startDeviceInput,
-} from "./device-input-playback";
+import { startDeviceInput } from "./device-input-playback";
+import type { DeviceInputAudio } from "./device-input-playback";
 
 function createAudio(channelCount: number | null = 2) {
   const calls: string[] = [];

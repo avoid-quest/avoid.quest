@@ -10,7 +10,8 @@ import {
   redoNodeGraph,
   undoNodeGraph,
 } from "./node-store";
-import { type NodeGraph, nodeGraphSchema } from "./schema";
+import { nodeGraphSchema } from "./schema";
+import type { NodeGraph } from "./schema";
 import {
   forgetLocalFileUrls,
   isLocalFileGone,

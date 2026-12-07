@@ -3,9 +3,11 @@ import { describe, expect, mock, test } from "bun:test";
 import {
   fetchWithValidatedRedirectResult,
   fetchWithValidatedRedirects,
-  type UrlValidationResult,
   ValidatedRedirectError,
-  type ValidatedRedirectFailure,
+} from "./validated-redirects";
+import type {
+  UrlValidationResult,
+  ValidatedRedirectFailure,
 } from "./validated-redirects";
 
 type TestFetchUrlFailure = "invalid-url" | "invalid-domain";

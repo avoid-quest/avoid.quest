@@ -1,24 +1,20 @@
-import { fadeOut, type Radio } from "@/lib/audio";
+import { fadeOut } from "@/lib/audio";
+import type { Radio } from "@/lib/audio";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import {
   DECK_A_CHANNEL_ID,
   DECK_B_CHANNEL_ID,
   getPlaybackSession,
-  type PlaybackSessionRecord,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
+import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import { setCrossfadePosition, setMasterVolume } from "@/lib/dj-actions";
-import {
-  type DeckId,
-  type DjDeckModule,
-  getDjDeckModule,
-} from "@/lib/dj-deck.js";
+import { getDjDeckModule } from "@/lib/dj-deck.js";
+import type { DeckId, DjDeckModule } from "@/lib/dj-deck.js";
 import { clearDjErrorSurface } from "@/lib/dj/dj-error-surface";
 import { getOutputRouting } from "@/lib/output-routing.js";
-import {
-  getDefaultPlaybackActionContext,
-  type PlaybackActionContext,
-} from "@/lib/playback-action-context";
+import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
+import type { PlaybackActionContext } from "@/lib/playback-action-context";
 import {
   applySessionMasterVolume,
   ensureMainAudioSettingsApplied,
@@ -64,7 +60,7 @@ async function fadeOutSoundIds(
 function getDjRuntimeCleanupChannelIds(): string[] {
   const persistedChannelIds =
     getPlaybackSession("dj")?.channels.map((channel) => channel.id) ?? [];
-  return Array.from(new Set([...persistedChannelIds, ...DJ_DECK_CHANNEL_IDS]));
+  return [...new Set([...persistedChannelIds, ...DJ_DECK_CHANNEL_IDS])];
 }
 
 async function getReadyDjPlaybackSession(): Promise<PlaybackSessionRecord> {

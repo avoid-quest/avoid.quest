@@ -41,7 +41,7 @@ describe("handleRadioBlackoutStreamRequest", () => {
     expect(response.headers.get("Content-Type")).toBe("audio/mpeg");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
-    expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([
+    expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([
       1, 2, 3,
     ]);
   });
@@ -75,7 +75,7 @@ describe("handleRadioBlackoutStreamRequest", () => {
     ]);
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("audio/ogg");
-    expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([
+    expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([
       4, 5, 6,
     ]);
   });
@@ -111,9 +111,7 @@ describe("handleRadioBlackoutStreamRequest", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("audio/ogg");
-    expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([
-      7, 8,
-    ]);
+    expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([7, 8]);
   });
 
   test("answers HEAD without opening an upstream connection", async () => {

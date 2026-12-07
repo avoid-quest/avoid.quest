@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { LiveStatus } from "@/lib/metadata/types";
 
-import { type DeckContextValue, DeckProvider } from "./deck-context";
+import { DeckProvider } from "./deck-context";
+import type { DeckContextValue } from "./deck-context";
 import { DeckTransport } from "./deck-transport";
 
 const LONG_TITLE =

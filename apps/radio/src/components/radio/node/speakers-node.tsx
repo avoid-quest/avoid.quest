@@ -4,7 +4,8 @@ import { SpeakerIcon } from "lucide-react";
 import { findPort } from "@/lib/node-graph/catalogue";
 import type { GraphNode } from "@/lib/node-graph/schema";
 
-import { type FlowNode, type FlowNodeProps, Position } from "./flow-adapter";
+import { Position } from "./flow-adapter";
+import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import { keepControlKeys, NodePort } from "./module-frame";
 import { NodeMasterControls } from "./node-master";
 

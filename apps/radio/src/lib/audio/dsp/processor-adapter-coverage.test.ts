@@ -119,8 +119,8 @@ describe("worklet effect adapter", () => {
       openGate.addEffect("gate", "gate", { ...base, threshold: -80 }, 0)
     ).toBe(true);
 
-    let closed: Float32Array<ArrayBufferLike> = new Float32Array(BLOCK_SIZE);
-    let open: Float32Array<ArrayBufferLike> = new Float32Array(BLOCK_SIZE);
+    let closed: Float32Array = new Float32Array(BLOCK_SIZE);
+    let open: Float32Array = new Float32Array(BLOCK_SIZE);
     for (let block = 0; block < 20; block += 1) {
       closed = processBlock(closedGate, 0.5);
       open = processBlock(openGate, 0.5);

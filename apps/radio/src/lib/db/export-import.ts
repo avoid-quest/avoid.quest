@@ -7,11 +7,11 @@ import type { Radio } from "@/lib/audio";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import {
   getSettings,
-  type RadioRecord,
   radiosCollection,
   sessionRadiosCollection,
   settingsCollection,
 } from "@/lib/collections";
+import type { RadioRecord } from "@/lib/collections";
 import {
   buildNodeGraphFromMultipleRecord,
   createKeptRadioTest,
@@ -27,19 +27,14 @@ import {
   loadNodeGraph,
   nodeStore,
 } from "@/lib/node-graph/node-store";
-import {
-  type GraphNode,
-  isRadioSourceNode,
-  migrateNodeGraph,
-  type NodeGraph,
-} from "@/lib/node-graph/schema";
+import { isRadioSourceNode, migrateNodeGraph } from "@/lib/node-graph/schema";
+import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { validate } from "@/lib/node-graph/validate";
-import {
-  normalizePlayerMode,
-  type PlayerMode,
-} from "@/lib/normalize-player-mode";
+import { normalizePlayerMode } from "@/lib/normalize-player-mode";
+import type { PlayerMode } from "@/lib/normalize-player-mode";
 
-import { type DatabaseExport, generateId, type ImportPreview } from "../types";
+import { generateId } from "../types";
+import type { DatabaseExport, ImportPreview } from "../types";
 import {
   exportNamModels,
   hasLocalNamModels,
@@ -464,7 +459,7 @@ export const exportDatabase = async (): Promise<void> => {
     link.download = `radioproxy-config-${new Date().toISOString().split("T")[0]}.json`;
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
     URL.revokeObjectURL(url);
 
     // Store export timestamp
@@ -673,29 +668,15 @@ export const importFromUrl = (url: string): DatabaseExport => {
 /**
  * Import data from file
  */
-export const importFromFile = async (file: File): Promise<DatabaseExport> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = (e) => {
-      try {
-        const result = e.target?.result;
-        if (typeof result !== "string") {
-          throw new Error("Failed to read file");
-        }
-        const data = parseImportData(result);
-        resolve(data);
-      } catch (error) {
-        reject(error);
-      }
-    };
-
-    reader.onerror = () => {
-      reject(new Error("Failed to read file"));
-    };
-
-    reader.readAsText(file);
-  });
+export const importFromFile = async (file: File): Promise<DatabaseExport> => {
+  let content: string;
+  try {
+    content = await file.text();
+  } catch {
+    throw new Error("Failed to read file");
+  }
+  return parseImportData(content);
+};
 
 /**
  * Preview what changes would be made during import

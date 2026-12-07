@@ -26,10 +26,10 @@ import {
 } from "@/lib/audio/playback/display-audio";
 import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
-import {
-  type ChannelEffects,
-  type ChannelEffectsChange,
-  channelEffects,
+import { channelEffects } from "@/lib/channel-effects.js";
+import type {
+  ChannelEffects,
+  ChannelEffectsChange,
 } from "@/lib/channel-effects.js";
 import {
   flushPlaybackSessionWrites,
@@ -37,14 +37,12 @@ import {
 } from "@/lib/collections/node-session-persistence";
 import {
   getPlaybackChannel,
-  type PlaybackChannelRecord,
   updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
+import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
 import { getAudioSettings } from "@/lib/collections/settings";
-import {
-  type DeviceInputAudio,
-  startDeviceInput as startDeviceCapture,
-} from "@/lib/device-input-playback";
+import { startDeviceInput as startDeviceCapture } from "@/lib/device-input-playback";
+import type { DeviceInputAudio } from "@/lib/device-input-playback";
 import { findNextTrack } from "@/lib/dj-actions-playlist.js";
 import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
 import type {
@@ -52,10 +50,10 @@ import type {
   DeckSourceLoadResult,
 } from "@/lib/dj-library-sources.js";
 import { getDeckLibrarySourceIntent } from "@/lib/dj-library-sources.js";
-import {
-  type PlatformStreamResolution,
-  type PlatformStreamResolutionInput,
-  resolveDjPlatformStreamUrl,
+import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port.js";
+import type {
+  PlatformStreamResolution,
+  PlatformStreamResolutionInput,
 } from "@/lib/dj-platform-stream-port.js";
 import {
   captureDjError,
@@ -63,15 +61,16 @@ import {
   reportDjErrorSurface,
 } from "@/lib/dj/dj-error-surface";
 import { getMixer } from "@/lib/hooks/use-dj-state";
-import { getOutputRouting, type OutputRouting } from "@/lib/output-routing.js";
+import { getOutputRouting } from "@/lib/output-routing.js";
+import type { OutputRouting } from "@/lib/output-routing.js";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
 import {
   getRefreshRequest,
-  type LazyTrackRequest,
   lazyTrackRequest,
   refreshPlatformStream,
   withSpotifyTrackStream,
 } from "@/lib/platform-stream-refresh";
+import type { LazyTrackRequest } from "@/lib/platform-stream-refresh";
 import type { Platform } from "@/lib/platform-types";
 import {
   isDeviceInputMetadata,
@@ -79,10 +78,8 @@ import {
   isSpotifyMetadata,
   isYouTubeMetadata,
 } from "@/lib/platform-types";
-import {
-  getDefaultPlaybackActionContext,
-  type PlaybackActionContext,
-} from "@/lib/playback-action-context";
+import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
+import type { PlaybackActionContext } from "@/lib/playback-action-context";
 import {
   createPlaybackActionError,
   toRuntimeAudioError,
@@ -348,28 +345,34 @@ export function createBrowserAudioAdapter(
         return;
       }
       switch (change.type) {
-        case "channel-filter":
+        case "channel-filter": {
           context.audio.setChannelFilter(soundId, change.value);
           break;
-        case "filter":
+        }
+        case "filter": {
           context.audio.updateFilter(soundId, change.filter);
           break;
-        case "mute":
+        }
+        case "mute": {
           if (change.muted) {
             context.audio.muteSound(soundId);
           } else {
             context.audio.unmuteSound(soundId);
           }
           break;
-        case "pan":
+        }
+        case "pan": {
           context.audio.setPan(soundId, change.pan);
           break;
-        case "speed":
+        }
+        case "speed": {
           setPlaybackRate(context.audio, soundId, change.speed);
           break;
-        case "volume":
+        }
+        case "volume": {
           context.audioEngine.volume.setChannelVolume(soundId, change.volume);
           break;
+        }
         default: {
           const exhaustive: never = change;
           return exhaustive;
@@ -402,15 +405,18 @@ export function createBrowserAudioAdapter(
       ),
     async transport(soundId, intent) {
       switch (intent.type) {
-        case "pause":
+        case "pause": {
           context.audioEngine.playback.pause(soundId);
           return;
-        case "play":
+        }
+        case "play": {
           await context.audioEngine.playback.play(soundId, intent.volume);
           return;
-        case "seek":
+        }
+        case "seek": {
           seekSound(context.audioEngine.playback, soundId, intent.position);
           return;
+        }
         default: {
           const exhaustive: never = intent;
           return exhaustive;
@@ -1550,7 +1556,7 @@ export function createDjDeckModule(
     const loadGeneration = beginSourceLoad(deckId);
     try {
       switch (intent.type) {
-        case "radio":
+        case "radio": {
           // Restored/library shares return paused: the picker needs a gesture.
           await commitRadio(
             deckId,
@@ -1560,19 +1566,26 @@ export function createDjDeckModule(
             !isDisplayCapture(intent.radio)
           );
           return loaded();
-        case "device-input":
+        }
+        case "device-input": {
           return await loadDeviceIntent(deckId, loadGeneration, intent);
-        case "files":
+        }
+        case "files": {
           return await loadFilesIntent(deckId, loadGeneration, intent.files);
-        case "file":
+        }
+        case "file": {
           return await loadFileIntent(deckId, loadGeneration, intent.file);
-        case "static-audio-url":
+        }
+        case "static-audio-url": {
           return await loadStaticUrlIntent(deckId, loadGeneration, intent.url);
+        }
         case "track":
-        case "track-url":
+        case "track-url": {
           return await loadTrackIntent(deckId, loadGeneration, intent);
-        default:
+        }
+        default: {
           return intent satisfies never;
+        }
       }
     } finally {
       if (isLoadCurrent(deckId, loadGeneration)) {
@@ -1719,70 +1732,84 @@ export function createDjDeckModule(
         return;
       }
       switch (input.type) {
-        case "mute":
+        case "mute": {
           changeActiveSound(deckId, { muted: channel.muted, type: "mute" });
           break;
-        case "pan":
+        }
+        case "pan": {
           changeActiveSound(deckId, { pan: channel.pan, type: "pan" });
           break;
-        case "speed":
+        }
+        case "speed": {
           changeActiveSound(deckId, { speed: channel.speed, type: "speed" });
           break;
-        case "channel-filter":
+        }
+        case "channel-filter": {
           changeActiveSound(deckId, {
             type: "channel-filter",
             value: channel.channelFilter,
           });
           break;
-        case "filter":
+        }
+        case "filter": {
           changeActiveSound(deckId, { filter: channel.filter, type: "filter" });
           break;
-        default:
+        }
+        default: {
           break;
+        }
       }
     };
     switch (input.type) {
-      case "autoplay":
+      case "autoplay": {
         update((draft) => {
           draft.autoplay = input.enabled;
         });
         return;
-      case "repeat":
+      }
+      case "repeat": {
         update((draft) => {
           draft.repeat = input.enabled;
         });
         return;
-      case "volume":
+      }
+      case "volume": {
         update((draft) => {
           draft.volume = input.volume;
         }, applyCrossfade);
         return;
-      case "mute":
+      }
+      case "mute": {
         update((draft) => {
           draft.muted = input.muted;
         }, applyStrip);
         return;
-      case "pan":
+      }
+      case "pan": {
         update((draft) => {
           draft.pan = input.pan;
         }, applyStrip);
         return;
-      case "speed":
+      }
+      case "speed": {
         update((draft) => {
           draft.speed = input.speed;
         }, applyStrip);
         return;
-      case "channel-filter":
+      }
+      case "channel-filter": {
         update((draft) => {
           draft.channelFilter = input.value;
         }, applyStrip);
         return;
-      case "filter":
+      }
+      case "filter": {
         update((draft) => {
           draft.filter = input.filter;
         }, applyStrip);
         return;
-      case "effects-dry-wet":
+      }
+      case "effects-dry-wet": {
         options.effects
           .change(effectsRef(deckId), {
             type: "set-dry-wet",
@@ -1790,19 +1817,24 @@ export function createDjDeckModule(
           })
           .catch(reportEffectsError);
         return;
-      case "effect":
+      }
+      case "effect": {
         options.effects
           .change(effectsRef(deckId), input.change)
           .catch(reportEffectsError);
         return;
-      case "device-channel-selection":
+      }
+      case "device-channel-selection": {
         changeDeviceSelection(deckId, input.selection);
         return;
-      case "cue":
+      }
+      case "cue": {
         changeCue(deckId, input.enabled);
         return;
-      default:
+      }
+      default: {
         assertNever(input);
+      }
     }
   };
 

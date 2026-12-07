@@ -10,11 +10,8 @@ import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig, EffectType } from "@/lib/audio/dsp/effects/types";
 
-import {
-  EFFECT_NODE_TYPES,
-  type EffectNodeType,
-  type NodeType,
-} from "./schema";
+import { EFFECT_NODE_TYPES } from "./schema";
+import type { EffectNodeType, NodeType } from "./schema";
 
 export type PortKind = "audio" | "sidechain" | "control" | "midi";
 export type PortDirection = "in" | "out";
@@ -114,14 +111,18 @@ const CONTAINER_NAMES: Partial<Record<EffectType, string>> = {
 
 function containerOuts(type: EffectType): NodePort[] {
   switch (type) {
-    case "fxComposite":
+    case "fxComposite": {
       return numberedOuts("branch", "Branch", 2);
-    case "stereoSplit":
+    }
+    case "stereoSplit": {
       return [audioOut("left", "Left"), audioOut("right", "Right")];
-    case "frequencySplit":
+    }
+    case "frequencySplit": {
       return numberedOuts("band", "Band");
-    default:
+    }
+    default: {
       return [audioOut()];
+    }
   }
 }
 

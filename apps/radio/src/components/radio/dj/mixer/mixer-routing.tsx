@@ -2,7 +2,8 @@ import { HeadphonesIcon, Volume2Icon } from "lucide-react";
 import { useEffect } from "react";
 
 import { SettingsButton } from "@/components/settings/settings-button";
-import { type AudioDeviceInfo, useAudioDevices } from "@/lib/audio";
+import { useAudioDevices } from "@/lib/audio";
+import type { AudioDeviceInfo } from "@/lib/audio";
 import { useAudioSettings, useDelaySettings } from "@/lib/hooks/use-settings";
 import { getOutputRouting } from "@/lib/output-routing.js";
 

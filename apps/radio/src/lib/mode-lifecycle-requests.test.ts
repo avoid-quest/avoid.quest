@@ -4,20 +4,16 @@ import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import * as Sentry from "@sentry/core";
 import { toast } from "sonner";
 
-import {
-  type PlaybackSessionId,
-  playbackSessionsCollection,
-} from "@/lib/collections/playback-sessions";
-import {
-  type SettingsRecord,
-  settingsCollection,
-} from "@/lib/collections/settings";
+import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
+import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
+import { settingsCollection } from "@/lib/collections/settings";
+import type { SettingsRecord } from "@/lib/collections/settings";
 
 import {
   createModeLifecycleRegistry,
   createModeManager,
-  type ModeLifecycle,
 } from "./mode-lifecycle-manager";
+import type { ModeLifecycle } from "./mode-lifecycle-manager";
 import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
 import {
   capturePlaybackActionError,
@@ -27,7 +23,7 @@ import {
 async function resetPlaybackSessions() {
   await playbackSessionsCollection.stateWhenReady();
 
-  for (const sessionId of Array.from(playbackSessionsCollection.state.keys())) {
+  for (const sessionId of [...playbackSessionsCollection.state.keys()]) {
     playbackSessionsCollection.delete(sessionId);
   }
 }
@@ -35,7 +31,7 @@ async function resetPlaybackSessions() {
 async function resetSettings() {
   await settingsCollection.stateWhenReady();
 
-  for (const settingsId of Array.from(settingsCollection.state.keys())) {
+  for (const settingsId of [...settingsCollection.state.keys()]) {
     settingsCollection.delete(settingsId);
   }
 }

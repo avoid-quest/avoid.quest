@@ -144,7 +144,7 @@ export class WerkstattEffect {
     }
     if (source.includes("class Processor")) {
       try {
-        const Processor = Function(
+        const Processor = new Function(
           "sampleRate",
           `"use strict"; ${source}\nreturn Processor;`
         )(this.sampleRate) as new () => WerkstattBlockProcessor;
@@ -183,7 +183,7 @@ export class WerkstattEffect {
       return;
     }
     try {
-      const evaluate = Function(
+      const evaluate = new Function(
         "input",
         "channel",
         "sampleRate",
@@ -276,12 +276,13 @@ export class WerkstattEffect {
           this.phase = (this.phase + 0.0002 + this.parameterA * 0.05) % 1;
           break;
         }
-        case "rectify":
+        case "rectify": {
           output[0][i] =
             left * (1 - this.parameterA) + Math.abs(left) * this.parameterA;
           output[1][i] =
             right * (1 - this.parameterA) + Math.abs(right) * this.parameterA;
           break;
+        }
         case "sampleHold": {
           this.phase += 0.001 + this.parameterA * 0.2;
           if (this.phase >= 1) {
@@ -293,7 +294,7 @@ export class WerkstattEffect {
           output[1][i] = this.heldR * (0.25 + this.parameterB * 0.75);
           break;
         }
-        default:
+        default: {
           if (this.failed) {
             output[0][i] = left;
             output[1][i] = right;
@@ -307,6 +308,7 @@ export class WerkstattEffect {
             output[0][i] = left;
             output[1][i] = right;
           }
+        }
       }
     }
   }

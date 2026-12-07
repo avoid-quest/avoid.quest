@@ -8,7 +8,8 @@ import {
   saveNamModel,
 } from "@/lib/audio/dsp/effects/nam-model-store";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
-import { type NodeGraph, nodeGraphSchema } from "@/lib/node-graph/schema";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraph } from "@/lib/node-graph/schema";
 
 import {
   exportNamModels,

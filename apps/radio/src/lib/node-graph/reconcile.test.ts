@@ -3,9 +3,12 @@ import { describe, expect, test } from "bun:test";
 import type { EffectConfig, EffectType } from "@/lib/audio/dsp/effects/types";
 
 import { createNodeEffectConfig } from "./catalogue";
-import { compile, type EnginePlan } from "./compile";
-import { diff, effectsChange, type Op } from "./reconcile";
-import { type NodeGraphInput, type NodeType, nodeGraphSchema } from "./schema";
+import { compile } from "./compile";
+import type { EnginePlan } from "./compile";
+import { diff, effectsChange } from "./reconcile";
+import type { Op } from "./reconcile";
+import { nodeGraphSchema } from "./schema";
+import type { NodeGraphInput, NodeType } from "./schema";
 
 type NodeInput = NodeGraphInput["nodes"][number];
 type EdgeInput = NodeGraphInput["edges"][number];

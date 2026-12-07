@@ -6,11 +6,8 @@
  * Includes auto gain compensation to maintain consistent volume.
  */
 
-import {
-  RenderQuantum,
-  ResamplerStereo,
-  type StereoMatrix,
-} from "@opendaw/lib-dsp";
+import { RenderQuantum, ResamplerStereo } from "@opendaw/lib-dsp";
+import type { StereoMatrix } from "@opendaw/lib-dsp";
 
 export class Distortion {
   private readonly buffer: StereoMatrix.Channels;

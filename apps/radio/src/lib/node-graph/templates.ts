@@ -16,13 +16,8 @@
 import type { Radio } from "@/lib/audio/playback/types";
 
 import { createNodeEffectConfig } from "./catalogue";
-import {
-  type GraphEdge,
-  type GraphNode,
-  NODE_GRAPH_VERSION,
-  type NodeGraph,
-  stripForType,
-} from "./schema";
+import { NODE_GRAPH_VERSION, stripForType } from "./schema";
+import type { GraphEdge, GraphNode, NodeGraph } from "./schema";
 
 export const NODE_TEMPLATE_IDS = [
   "starter",
@@ -85,8 +80,8 @@ function slug(text: string): string {
   return (
     text
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "station"
+      .replaceAll(/[^a-z0-9]+/g, "-")
+      .replaceAll(/^-|-$/g, "") || "station"
   );
 }
 
@@ -321,19 +316,23 @@ export function buildNodeGraphFromTemplate(
   sources: NodeTemplateSources = {}
 ): NodeGraph {
   switch (template) {
-    case "starter":
+    case "starter": {
       return starter();
-    case "start-from-multiple":
+    }
+    case "start-from-multiple": {
       return startFromMultiple(sources);
-    case "duck":
+    }
+    case "duck": {
       return duck(sources);
-    case "blank":
+    }
+    case "blank": {
       return {
         edges: [],
         nodes: [speakersNode({ x: COLUMN_WIDTH + SPEAKERS_GAP, y: 0 })],
         version: NODE_GRAPH_VERSION,
         viewport: { x: 0, y: 0, zoom: 1 },
       };
+    }
     default: {
       const exhaustive: never = template;
       return exhaustive;

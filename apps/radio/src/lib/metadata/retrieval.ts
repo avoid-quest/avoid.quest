@@ -1,26 +1,22 @@
 import { captureError } from "@avoid.quest/error";
-import {
-  type LiveStatus,
-  runSourceEffect,
-  type SourceError,
-  SourceRequestConfig,
-} from "@avoid.quest/sources";
-import { Radio, type RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
+import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
+import type { LiveStatus, SourceError } from "@avoid.quest/sources";
+import { Radio } from "@avoid.quest/sources/radio";
+import type { RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
 import { Clock, Effect } from "effect";
 
 import type { StreamUrlValidationFailure } from "@/lib/proxy/url-policy";
 
-import { type MetadataCache, RADIO_METADATA_SUCCESS_TTL_MS } from "./cache";
+import { RADIO_METADATA_SUCCESS_TTL_MS } from "./cache";
+import type { MetadataCache } from "./cache";
 import type {
   RadioMetadataConfig,
   RadioMetadataErrorCode,
   RadioMetadataResponse,
   RadioNowPlaying,
 } from "./types";
-import {
-  type MetadataUpstreamFetch,
-  RadioMetadataValidationError,
-} from "./upstream-fetch";
+import { RadioMetadataValidationError } from "./upstream-fetch";
+import type { MetadataUpstreamFetch } from "./upstream-fetch";
 
 export type RadioMetadataRetrievalDependencies = {
   cache?: MetadataCache;
@@ -54,28 +50,32 @@ export function validationErrorForReason(
   reason: StreamUrlValidationFailure
 ): Extract<RadioMetadataResponse, { ok: false }> {
   switch (reason) {
-    case "required":
+    case "required": {
       return errorResponse(
         "RADIO_METADATA_URL_REQUIRED",
         "URL parameter is required"
       );
-    case "internal-address":
+    }
+    case "internal-address": {
       return errorResponse(
         "RADIO_METADATA_INTERNAL_ADDRESS",
         "Internal addresses are not allowed"
       );
-    case "hostname-resolution-failed":
+    }
+    case "hostname-resolution-failed": {
       return errorResponse(
         "RADIO_METADATA_HOSTNAME_RESOLUTION_FAILED",
         "Failed to resolve stream host"
       );
+    }
     case "invalid-url":
-    case "invalid-protocol":
+    case "invalid-protocol": {
       return errorResponse("RADIO_METADATA_INVALID_URL", "Invalid stream URL");
+    }
     default: {
       const exhaustive: never = reason;
       throw new Error(
-        `Unsupported stream URL validation reason: ${exhaustive}`
+        `Unsupported stream URL validation reason: ${String(exhaustive)}`
       );
     }
   }
@@ -269,9 +269,10 @@ function mapSourceErrorToResponse(
     );
   }
   switch (error._tag) {
-    case "InvalidInput":
+    case "InvalidInput": {
       return errorResponse("RADIO_METADATA_INVALID_URL", error.message);
-    case "Blocked":
+    }
+    case "Blocked": {
       return error.reason === "ssrf"
         ? errorResponse(
             "RADIO_METADATA_INTERNAL_ADDRESS",
@@ -281,15 +282,18 @@ function mapSourceErrorToResponse(
             "RADIO_METADATA_UPSTREAM_ERROR",
             "Metadata upstream returned an error"
           );
+    }
     case "Upstream":
     case "RateLimited":
-    case "NetworkError":
+    case "NetworkError": {
       return errorResponse(
         "RADIO_METADATA_UPSTREAM_ERROR",
         "Metadata upstream returned an error"
       );
-    default:
+    }
+    default: {
       return unsupportedMetadataResponse();
+    }
   }
 }
 
@@ -297,20 +301,27 @@ function curatedTargetForConfig(
   config: Exclude<RadioMetadataConfig, { kind: "none" }>
 ): string | null {
   switch (config.kind) {
-    case "nts-live-api":
+    case "nts-live-api": {
       return config.channel === "2" ? "nts-2" : "nts-1";
-    case "lyl-api":
+    }
+    case "lyl-api": {
       return "lyl";
-    case "hkcr-schedule":
+    }
+    case "hkcr-schedule": {
       return "hkcr";
-    case "radio-alhara-api":
+    }
+    case "radio-alhara-api": {
       return "alhara";
-    case "radio-blackout-api":
+    }
+    case "radio-blackout-api": {
       return "blackout";
-    case "resonance-extra-api":
+    }
+    case "resonance-extra-api": {
       return "resonance-extra";
-    default:
+    }
+    default: {
       return null;
+    }
   }
 }
 
@@ -539,8 +550,9 @@ export function createRadioMetadataRetrieval({
         return unsupportedMetadataResponse();
       }
 
-      default:
+      default: {
         return unsupportedMetadataResponse();
+      }
     }
   };
 

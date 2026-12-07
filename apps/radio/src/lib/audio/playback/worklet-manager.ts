@@ -15,15 +15,13 @@ import type {
   SourceErrorPayload,
   StreamReadyPayload,
 } from "./types.js";
-import {
-  type EventCallback,
-  WorkletEventEmitter,
-} from "./worklet-manager-events.js";
-import {
-  type ActiveSource,
-  type WorkletManagerEvents as ManagerEvents,
-  MessageType,
-  type WorkletPortMessage,
+import { WorkletEventEmitter } from "./worklet-manager-events.js";
+import type { EventCallback } from "./worklet-manager-events.js";
+import { MessageType } from "./worklet-manager-protocol.js";
+import type {
+  ActiveSource,
+  WorkletManagerEvents as ManagerEvents,
+  WorkletPortMessage,
 } from "./worklet-manager-protocol.js";
 
 export type { FilterType } from "../dsp/effects/types.js";
@@ -609,22 +607,25 @@ export class WorkletManager {
         break;
       }
 
-      case MessageType.SOURCE_ERROR:
+      case MessageType.SOURCE_ERROR: {
         this.eventEmitter.emit(
           "sourceError",
           message.payload as SourceErrorPayload
         );
         break;
+      }
 
-      case MessageType.STREAM_READY:
+      case MessageType.STREAM_READY: {
         this.eventEmitter.emit(
           "streamReady",
           message.payload as StreamReadyPayload
         );
         break;
+      }
 
-      default:
+      default: {
         console.warn("Unknown message from worklet:", message);
+      }
     }
   }
 

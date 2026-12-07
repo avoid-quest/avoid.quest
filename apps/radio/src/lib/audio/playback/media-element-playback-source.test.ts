@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, jest, mock, test } from "bun:test";
 
-import { type FakeAudioElement, installBrowser } from "./fake-media-browser";
+import { installBrowser } from "./fake-media-browser";
+import type { FakeAudioElement } from "./fake-media-browser";
 import { MediaElementPlaybackSource } from "./media-element-playback-source.js";
 import { toPlaybackInput } from "./playback-input.js";
 
@@ -10,7 +11,7 @@ test("native mute works when iOS ignores media volume writes", () => {
   const audio = browser.audio();
   Object.defineProperty(audio, "volume", {
     get: () => 1,
-    set: () => undefined,
+    set: () => {},
   });
   try {
     source.volume = 0;
@@ -50,12 +51,10 @@ function installHlsMock(): {
 } {
   const loadedSources: string[] = [];
   const restartedLoads: true[] = [];
-  const errorHandlers: Array<
-    (
-      event: string,
-      data: { details: string; fatal: boolean; type: string }
-    ) => void
-  > = [];
+  const errorHandlers: ((
+    event: string,
+    data: { details: string; fatal: boolean; type: string }
+  ) => void)[] = [];
 
   mock.module("hls.js", () => ({
     default: class MockHls {

@@ -15,7 +15,8 @@ import type { LanePlan } from "@/lib/node-graph/compile";
 import { FILTER_PARAM_BOUNDS } from "@/lib/node-graph/schema";
 
 import { laneBackendBadge } from "./effects-slot";
-import { clampParam, type EngineParamTarget, paramKey } from "./param-target";
+import { clampParam, paramKey } from "./param-target";
+import type { EngineParamTarget } from "./param-target";
 
 type EffectTarget = Extract<EngineParamTarget, { kind: "effect" | "chain" }>;
 type LaneParamTarget = Exclude<EngineParamTarget, { kind: "send" }>;

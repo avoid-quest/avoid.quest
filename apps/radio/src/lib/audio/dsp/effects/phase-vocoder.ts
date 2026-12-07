@@ -23,7 +23,7 @@
  */
 
 export class PhaseVocoder {
-  private pitchFactor = 1.0;
+  private pitchFactor = 1;
 
   // Buffer for resampling
   private readonly bufferSize = 4096;
@@ -38,7 +38,7 @@ export class PhaseVocoder {
   }
 
   setPitchFactor(value: number): void {
-    this.pitchFactor = Math.max(0.25, Math.min(4.0, value));
+    this.pitchFactor = Math.max(0.25, Math.min(4, value));
   }
 
   reset(): void {
@@ -58,7 +58,7 @@ export class PhaseVocoder {
     const [outputL, outputR] = output;
 
     // If pitch factor is 1.0, pass through
-    if (Math.abs(this.pitchFactor - 1.0) < 0.001) {
+    if (Math.abs(this.pitchFactor - 1) < 0.001) {
       for (let i = fromIndex; i < toIndex; i += 1) {
         outputL[i] = inputL[i] ?? 0;
         outputR[i] = inputR[i] ?? 0;

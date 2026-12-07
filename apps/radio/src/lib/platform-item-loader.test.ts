@@ -2,10 +2,10 @@ import { describe, expect, mock, test } from "bun:test";
 
 import type { SpotifyMetadata } from "@/lib/platform-types";
 import {
-  type YouTubeClient,
   YouTubeProviderAggregateError,
   YouTubeProviderError,
 } from "@/lib/youtube";
+import type { YouTubeClient } from "@/lib/youtube";
 
 import { resolveSpotifyItem as matchSpotifyItem } from "./platform-client";
 import { createPlatformItemLoader } from "./platform-item-loader";

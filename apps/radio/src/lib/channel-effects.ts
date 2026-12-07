@@ -17,9 +17,9 @@ import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-pe
 import {
   getPlaybackChannel,
   getPlaybackSession,
-  type PlaybackSessionId,
   setPlaybackSessionTempo,
 } from "@/lib/collections/playback-sessions";
+import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 
 export type ChannelEffectsRef = {
   sessionId: PlaybackSessionId;
@@ -209,14 +209,15 @@ export function createChannelEffects({
             return;
           }
           switch (change.type) {
-            case "add":
+            case "add": {
               draft.effects = appendEffectToTree(
                 draft.effects,
                 change.effect,
                 change.chainId ?? null
               );
               break;
-            case "update":
+            }
+            case "update": {
               if (findEffectInTree(draft.effects, change.effectId)) {
                 draft.effects = normalizeEffectTree(
                   updateEffectInTree(
@@ -227,6 +228,7 @@ export function createChannelEffects({
                 );
               }
               break;
+            }
             case "update-chain": {
               const effect = findEffectInTree(draft.effects, change.effectId);
               if (!(effect && isEffectContainer(effect))) {
@@ -253,25 +255,29 @@ export function createChannelEffects({
               );
               break;
             }
-            case "remove":
+            case "remove": {
               draft.effects = removeEffectFromTree(
                 draft.effects,
                 change.effectId
               );
               break;
-            case "reorder":
+            }
+            case "reorder": {
               draft.effects = reorderEffectTreeChain(
                 draft.effects,
                 change.effectIds,
                 change.chainId ?? null
               );
               break;
-            case "replace":
+            }
+            case "replace": {
               draft.effects = normalizeEffectTree(change.tree);
               break;
-            case "set-dry-wet":
+            }
+            case "set-dry-wet": {
               draft.effectsDryWet = Math.max(0, Math.min(1, change.value));
               break;
+            }
             default: {
               const exhaustive: never = change;
               return exhaustive;

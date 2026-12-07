@@ -160,31 +160,37 @@ export function createExternalPlatformSearchWorkflow({
     signal?: AbortSignal
   ): Promise<UnifiedSearchResult[]> {
     switch (platform) {
-      case "bandcamp":
+      case "bandcamp": {
         return transformBandcampResults(
           await adapters.bandcamp.search(query, bandcampFilter, signal)
         );
-      case "mixcloud":
+      }
+      case "mixcloud": {
         if (!adapters.mixcloud) {
           throw new Error("Mixcloud search adapter is not configured");
         }
         return transformMixcloudResults(
           await adapters.mixcloud.search(query, signal)
         );
-      case "radiogarden":
+      }
+      case "radiogarden": {
         return transformRadioGardenResults(
           await adapters.radiogarden.search(query, signal)
         );
-      case "soundcloud":
+      }
+      case "soundcloud": {
         return transformSoundCloudResults(
           await adapters.soundcloud.search(query, signal)
         );
-      case "youtube":
+      }
+      case "youtube": {
         return transformYouTubeResults(
           await adapters.youtube.search(query, youtubeFilter, signal)
         );
-      default:
+      }
+      default: {
         throw new Error(`Unsupported platform: ${String(platform)}`);
+      }
     }
   }
 

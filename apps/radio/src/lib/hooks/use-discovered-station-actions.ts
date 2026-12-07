@@ -4,7 +4,7 @@ import type { Radio } from "@/lib/audio";
 import { stationIntake } from "@/lib/stations/external-station-workflow";
 import { notifyStationSave } from "@/lib/stations/station-save-notification";
 
-export function useDiscoveredStationActions(
+export function createDiscoveredStationActions(
   onSelected: (radio: Radio) => void | Promise<void>
 ) {
   /** `onPicked` overrides `onSelected` for this pick, e.g. one Station slot. */

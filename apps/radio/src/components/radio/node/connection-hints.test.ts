@@ -9,15 +9,15 @@ import {
   connectableHandles,
   connectPorts,
   dropOnNode,
-  type PaletteFrom,
   paletteEntries,
 } from "@/lib/node-graph/palette";
+import type { PaletteFrom } from "@/lib/node-graph/palette";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import {
-  type Connection,
   connectionVerdict,
   SAME_SIDE_MESSAGE,
 } from "@/lib/node-graph/validate";
+import type { Connection } from "@/lib/node-graph/validate";
 
 import {
   canConnect,

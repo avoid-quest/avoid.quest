@@ -38,19 +38,22 @@ function applyCurve(
   direction: CurveDirection
 ): number {
   switch (curve) {
-    case "equalPower":
+    case "equalPower": {
       // Incoming sine and outgoing cosine keep the sum of squared gains at 1.
       // createVolumeCurve interpolates start -> end, so an outgoing cosine
       // needs the complementary interpolation progress (1 - cosine).
       return direction === "in"
         ? Math.sin((progress * Math.PI) / 2)
         : 1 - Math.cos((progress * Math.PI) / 2);
-    case "exponential":
+    }
+    case "exponential": {
       // Exponential curve for more dramatic transitions
       return progress * progress;
-    default:
+    }
+    default: {
       // Linear (default)
       return progress;
+    }
   }
 }
 

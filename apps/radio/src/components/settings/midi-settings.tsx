@@ -32,12 +32,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { useMidiControlSnapshot } from "@/lib/hooks/use-midi";
 import { usePlayerMode } from "@/lib/hooks/use-settings";
-import {
-  getMidiControl,
-  MIDI_PRESETS,
-  type MidiActionDescriptor,
-  type MidiMapping,
-} from "@/lib/midi";
+import { getMidiControl, MIDI_PRESETS } from "@/lib/midi";
+import type { MidiActionDescriptor, MidiMapping } from "@/lib/midi";
 
 /** Same row layout as the Playback tab's AudioSettingRow. */
 const SETTING_ROW_CLASS =

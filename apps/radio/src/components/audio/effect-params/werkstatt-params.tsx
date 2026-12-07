@@ -1,19 +1,17 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Label, Textarea } from "@avoid.quest/ui";
-import {
-  type ChangeEvent,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { ChangeEvent } from "react";
 
 import { InlineError } from "@/components/radio/inline-error";
 import type { EffectConfig } from "@/lib/audio";
 import {
   parseWerkstattDeclarations,
   reconcileWerkstattParameters,
-  type WerkstattDeclarations,
-  type WerkstattParamDeclaration,
+} from "@/lib/audio/dsp/effects/werkstatt-declarations";
+import type {
+  WerkstattDeclarations,
+  WerkstattParamDeclaration,
 } from "@/lib/audio/dsp/effects/werkstatt-declarations";
 import { WERKSTATT_PRESETS } from "@/lib/audio/dsp/effects/werkstatt-presets";
 import {
@@ -88,7 +86,7 @@ function DynamicControl({
       step={
         declaration.mapping === "int"
           ? 1
-          : Math.max((declaration.max - declaration.min) / 1000, 0.000_001)
+          : Math.max((declaration.max - declaration.min) / 1000, 0.000001)
       }
       value={value}
       wheelStep={declaration.mapping === "int" ? 1 : undefined}

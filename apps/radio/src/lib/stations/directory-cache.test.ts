@@ -67,7 +67,7 @@ test("Radio Garden shares station attributes but resolves playback on every requ
   expect(attributes).toBe(1);
   expect(streams).toBe(2);
   expect(put.mock.calls[0]?.[2]).toEqual({ expirationTtl: 86_400 });
-  expect([...entries.values()].join()).not.toContain("token=");
+  expect([...entries.values()].join(",")).not.toContain("token=");
 });
 
 test("Radio Garden caches empty searches but retries upstream failures", async () => {
@@ -246,7 +246,7 @@ test("Radio Browser caches mixed searches and refreshes query-bearing playback o
   expect(lookups.filter((id) => id === UUID_ATTRIBUTED)).toHaveLength(2);
   expect(put).toHaveBeenCalledTimes(1);
 
-  const persisted = [...entries.values()].join();
+  const persisted = [...entries.values()].join(",");
   expect(persisted).toContain("Attributed");
   expect(persisted).not.toContain("token=");
   expect(persisted).not.toContain("utm_source=");

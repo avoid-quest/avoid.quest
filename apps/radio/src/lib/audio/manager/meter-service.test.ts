@@ -1,10 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import {
-  type FallbackMeterFactory,
-  type MeterNodeFactory,
-  MeterService,
-  type OpenDawMeterNode,
+import { MeterService } from "./meter-service";
+import type {
+  FallbackMeterFactory,
+  MeterNodeFactory,
+  OpenDawMeterNode,
 } from "./meter-service";
 
 type MeterValues = {
@@ -74,7 +74,7 @@ describe("MeterService", () => {
   test("uses one stereo openDAW meter as an engine-independent post-fader tap", async () => {
     const { factory, meters, service } = createHarness();
     const source = new FakeAudioNode();
-    const levels: Array<{ left: number; right: number }> = [];
+    const levels: { left: number; right: number }[] = [];
 
     service.subscribeMeter("deck-a", (level) => levels.push(level));
     await service.setSoundSource("deck-a", source as unknown as AudioNode);
@@ -116,7 +116,7 @@ describe("MeterService", () => {
   test("clears a sound meter without dropping its live UI subscription", async () => {
     const { meters, service } = createHarness();
     const source = new FakeAudioNode();
-    const levels: Array<{ left: number; right: number }> = [];
+    const levels: { left: number; right: number }[] = [];
     service.subscribeMeter("deck-a", (level) => levels.push(level));
 
     await service.setSoundSource("deck-a", source as unknown as AudioNode);
@@ -129,7 +129,7 @@ describe("MeterService", () => {
   test("starts the master meter when its subscriber mounts before the graph", async () => {
     const { factory, meters, service } = createHarness();
     const source = new FakeAudioNode();
-    const levels: Array<{ left: number; right: number }> = [];
+    const levels: { left: number; right: number }[] = [];
 
     service.subscribeMasterMeter((level) => levels.push(level));
     expect(factory).not.toHaveBeenCalled();
@@ -192,7 +192,7 @@ describe("MeterService", () => {
       () => Promise.reject(new Error("meter assets unavailable")),
       fallbackFactory
     );
-    const levels: Array<{ left: number; right: number }> = [];
+    const levels: { left: number; right: number }[] = [];
     const originalWarn = console.warn;
     console.warn = mock(() => undefined);
 
@@ -233,8 +233,8 @@ describe("MeterService", () => {
       () => Promise.reject(new Error("meter assets unavailable")),
       fallbackFactory
     );
-    const first: Array<{ left: number; right: number }> = [];
-    const second: Array<{ left: number; right: number }> = [];
+    const first: { left: number; right: number }[] = [];
+    const second: { left: number; right: number }[] = [];
     const originalWarn = console.warn;
     console.warn = mock(() => undefined);
 

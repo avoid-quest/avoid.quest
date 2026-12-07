@@ -1,15 +1,11 @@
 import {
-  type AudioEngineFacade,
   AudioManager,
   createAudioEngineFacade,
-  type Radio,
   resumeAudioContext,
 } from "@/lib/audio";
+import type { AudioEngineFacade, Radio } from "@/lib/audio";
 import {
   activateChannel,
-  type ChannelActivationOptions,
-  type ChannelOutputMode,
-  type ChannelRuntimeSubscriptionOptions,
   deactivateAllChannels,
   deactivateChannel,
   getChannelOutputMode,
@@ -19,13 +15,17 @@ import {
   setChannelVolume,
   subscribeChannelRuntime,
 } from "@/lib/channel-state-manager";
+import type {
+  ChannelActivationOptions,
+  ChannelOutputMode,
+  ChannelRuntimeSubscriptionOptions,
+} from "@/lib/channel-state-manager";
 import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
-import { getOutputRouting, type OutputRouting } from "@/lib/output-routing.js";
+import { getOutputRouting } from "@/lib/output-routing.js";
+import type { OutputRouting } from "@/lib/output-routing.js";
 
-import {
-  capturePlaybackActionError,
-  type PlaybackActionErrorReporter,
-} from "./playback-action-errors.js";
+import { capturePlaybackActionError } from "./playback-action-errors.js";
+import type { PlaybackActionErrorReporter } from "./playback-action-errors.js";
 
 type MainOutputRouter = OutputRouting | null;
 

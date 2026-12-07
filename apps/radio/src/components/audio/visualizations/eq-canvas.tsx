@@ -8,10 +8,8 @@ import { cn } from "@avoid.quest/ui";
 import { memo, useMemo } from "react";
 
 import type { RevampConfig } from "@/lib/audio/dsp/effects/types";
-import {
-  computeEQCurve,
-  type EQCurveResult,
-} from "@/lib/audio/visualization/eq-curve";
+import { computeEQCurve } from "@/lib/audio/visualization/eq-curve";
+import type { EQCurveResult } from "@/lib/audio/visualization/eq-curve";
 import {
   generateLogFrequencies,
   LinearScale,
@@ -173,7 +171,7 @@ function drawBandCurves(dc: DrawContext, bands: EQCurveResult["bands"]): void {
   }
 }
 
-export const EQCanvas = memo(function EQCanvasComponent({
+function EQCanvasInner({
   config,
   className,
   sampleRate = 48_000,
@@ -226,4 +224,6 @@ export const EQCanvas = memo(function EQCanvasComponent({
       ref={canvasRef}
     />
   );
-});
+}
+
+export const EQCanvas = memo(EQCanvasInner);

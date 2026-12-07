@@ -4,10 +4,10 @@ import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
-  type ResizablePanelHandle,
   ScrollArea,
   useIsMobile,
 } from "@avoid.quest/ui";
+import type { ResizablePanelHandle } from "@avoid.quest/ui";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -33,14 +33,12 @@ import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { NodeCanvasSkeleton } from "../radio-loading-skeleton";
 import { NodeCanvasHint } from "./canvas-hint";
 import { ConnectDialog } from "./connect-dialog";
-import { type NodeActions, NodeActionsProvider } from "./node-actions";
+import { NodeActionsProvider } from "./node-actions";
+import type { NodeActions } from "./node-actions";
 import type { PortDrop } from "./node-canvas";
 import { NodeInspector, useNodeInspector } from "./node-inspector";
-import {
-  NodePalette,
-  type PaletteRequest,
-  usePaletteShortcut,
-} from "./node-palette";
+import { NodePalette, usePaletteShortcut } from "./node-palette";
+import type { PaletteRequest } from "./node-palette";
 import { NodeRack } from "./node-rack";
 import { NodeToolbar, useUndoShortcuts } from "./node-toolbar";
 import { RewireDialog } from "./rewire-dialog";

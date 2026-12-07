@@ -24,21 +24,26 @@ function convertBoolean(value: unknown): number | undefined {
 function convertEffectParamValue(
   param: EffectParamDef,
   value: unknown
-): EngineEffectParamValue | undefined {
+): EngineEffectParamValue {
   switch (param.type) {
-    case "checkbox":
+    case "checkbox": {
       return convertBoolean(value);
-    case "slider":
+    }
+    case "slider": {
       return typeof value === "number" ? value : undefined;
-    case "select":
+    }
+    case "select": {
       if (param.valueType === "number") {
         return typeof value === "number" ? value : undefined;
       }
       return typeof value === "string" ? value : undefined;
-    case "text":
+    }
+    case "text": {
       return typeof value === "string" ? value : undefined;
-    default:
-      return;
+    }
+    default: {
+      break;
+    }
   }
 }
 

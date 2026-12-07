@@ -8,15 +8,8 @@ import {
 } from "@avoid.quest/ui";
 import { useRender } from "@base-ui/react/use-render";
 import { Settings2Icon } from "lucide-react";
-import {
-  type MouseEvent,
-  type ReactElement,
-  Suspense,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
+import type { MouseEvent, ReactElement } from "react";
 
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 

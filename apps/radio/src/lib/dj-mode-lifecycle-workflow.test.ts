@@ -29,7 +29,7 @@ type ChannelActivationSoundIdOption = string | { soundId?: string };
 async function resetPlaybackSessions() {
   await playbackSessionsCollection.stateWhenReady();
 
-  for (const sessionId of Array.from(playbackSessionsCollection.state.keys())) {
+  for (const sessionId of [...playbackSessionsCollection.state.keys()]) {
     playbackSessionsCollection.delete(sessionId);
   }
 }

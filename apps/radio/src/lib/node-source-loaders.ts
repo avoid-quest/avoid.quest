@@ -10,10 +10,8 @@
  */
 
 import type { Radio } from "@/lib/audio";
-import {
-  extractFileMetadata,
-  type FileAudioMetadata,
-} from "@/lib/audio/file-metadata";
+import { extractFileMetadata } from "@/lib/audio/file-metadata";
+import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
 import {
   loadLocalAudioPlaylist,
   localAudioUrls,
@@ -24,14 +22,10 @@ import {
   localFileRadio,
   sourceTypeForRadio,
 } from "@/lib/node-graph/sources";
-import {
-  type LoadPlatformItemResult,
-  loadPlatformItem,
-} from "@/lib/platform-item-loader";
-import {
-  type ResolvePlatformStream,
-  radioOnTrack,
-} from "@/lib/platform-stream-refresh";
+import { loadPlatformItem } from "@/lib/platform-item-loader";
+import type { LoadPlatformItemResult } from "@/lib/platform-item-loader";
+import { radioOnTrack } from "@/lib/platform-stream-refresh";
+import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
 import {
   findLiveStation,
   stationIntake,

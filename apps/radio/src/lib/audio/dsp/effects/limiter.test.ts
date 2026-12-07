@@ -20,8 +20,8 @@ describe("Limiter Effect", () => {
     // Use enough samples for envelope to respond
     const blockSize = 128;
     const input: [Float32Array, Float32Array] = [
-      new Float32Array(blockSize).fill(1.0),
-      new Float32Array(blockSize).fill(1.0),
+      new Float32Array(blockSize).fill(1),
+      new Float32Array(blockSize).fill(1),
     ];
     const output: [Float32Array, Float32Array] = [
       new Float32Array(blockSize),
@@ -62,8 +62,8 @@ describe("Limiter Effect", () => {
     // Create a longer signal to allow envelope to respond
     const blockSize = 128;
     const input: [Float32Array, Float32Array] = [
-      new Float32Array(blockSize).fill(1.0), // 0dB signal
-      new Float32Array(blockSize).fill(1.0),
+      new Float32Array(blockSize).fill(1), // 0dB signal
+      new Float32Array(blockSize).fill(1),
     ];
     const output: [Float32Array, Float32Array] = [
       new Float32Array(blockSize),
@@ -75,7 +75,7 @@ describe("Limiter Effect", () => {
     // Output should be reduced (limiting active)
     // After attack time, output should approach threshold
     const lastSample = output[0][blockSize - 1];
-    expect(lastSample).toBeLessThan(1.0);
+    expect(lastSample).toBeLessThan(1);
     expect(lastSample).toBeGreaterThan(0);
 
     // Gain reduction should be negative (in dB)
@@ -106,8 +106,8 @@ describe("Limiter Effect", () => {
 
     // Process loud signal to build up envelope
     const input: [Float32Array, Float32Array] = [
-      new Float32Array(128).fill(1.0),
-      new Float32Array(128).fill(1.0),
+      new Float32Array(128).fill(1),
+      new Float32Array(128).fill(1),
     ];
     const output: [Float32Array, Float32Array] = [
       new Float32Array(128),
@@ -129,8 +129,8 @@ describe("Limiter Effect", () => {
 
     // Process signal to update envelope
     const input: [Float32Array, Float32Array] = [
-      new Float32Array([0.8, 0.9, 1.0]),
-      new Float32Array([0.8, 0.9, 1.0]),
+      new Float32Array([0.8, 0.9, 1]),
+      new Float32Array([0.8, 0.9, 1]),
     ];
     const output: [Float32Array, Float32Array] = [
       new Float32Array(3),
@@ -148,7 +148,7 @@ describe("Limiter Effect", () => {
 
     // Left channel loud, right channel quiet
     const input: [Float32Array, Float32Array] = [
-      new Float32Array(64).fill(1.0), // Loud
+      new Float32Array(64).fill(1), // Loud
       new Float32Array(64).fill(0.1), // Quiet
     ];
     const output: [Float32Array, Float32Array] = [
@@ -164,7 +164,7 @@ describe("Limiter Effect", () => {
     const lastL = outputL.at(-1);
     const lastR = outputR.at(-1);
 
-    expect(lastL).toBeLessThan(1.0); // Limited
+    expect(lastL).toBeLessThan(1); // Limited
     expect(lastR).toBeLessThan(0.1); // Also reduced due to shared gain
   });
 
@@ -208,8 +208,8 @@ describe("Limiter Effect", () => {
     limiter.setThreshold(-20);
 
     const input: [Float32Array, Float32Array] = [
-      new Float32Array(128).fill(2.0), // Clipping level signal
-      new Float32Array(128).fill(2.0),
+      new Float32Array(128).fill(2), // Clipping level signal
+      new Float32Array(128).fill(2),
     ];
     const output: [Float32Array, Float32Array] = [
       new Float32Array(128),

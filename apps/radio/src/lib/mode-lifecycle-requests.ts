@@ -1,20 +1,21 @@
 import { captureError } from "@avoid.quest/error";
 import { toast } from "sonner";
 
-import {
-  PLAYBACK_SESSION_IDS,
-  type PlaybackSessionId,
-} from "@/lib/collections/playback-sessions";
-import { getSettings, type SettingsRecord } from "@/lib/collections/settings";
+import { PLAYBACK_SESSION_IDS } from "@/lib/collections/playback-sessions";
+import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
+import { getSettings } from "@/lib/collections/settings";
+import type { SettingsRecord } from "@/lib/collections/settings";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 
 import { DjWorkflowLoadError } from "./dj-workflow-load-error";
 import {
-  type ModeManager,
-  type ModeTransitionSnapshot,
   modeManager,
   resetPlaybackLifecycleState,
   waitForPlaybackSession,
+} from "./mode-lifecycle-manager";
+import type {
+  ModeManager,
+  ModeTransitionSnapshot,
 } from "./mode-lifecycle-manager";
 import type { PlaybackActionContext } from "./playback-action-context";
 import { isPlaybackActionError } from "./playback-action-errors";

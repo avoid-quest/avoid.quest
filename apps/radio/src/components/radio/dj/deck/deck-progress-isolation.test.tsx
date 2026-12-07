@@ -7,7 +7,8 @@ import { AudioManager } from "@/lib/audio";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { DeckChannelStrip } from "./deck-channel-strip";
-import { type DeckContextValue, DeckProvider } from "./deck-context";
+import { DeckProvider } from "./deck-context";
+import type { DeckContextValue } from "./deck-context";
 import { DeckTracklist } from "./deck-tracklist";
 import { DeckTransport } from "./deck-transport";
 

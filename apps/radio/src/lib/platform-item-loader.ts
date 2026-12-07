@@ -8,11 +8,8 @@ import {
   browserAudioRadio,
   detectBrowserAudioSource,
 } from "@/lib/browser-audio-links";
-import {
-  type PlatformItem,
-  resolvePlatformItem,
-  resolveSpotifyItem,
-} from "@/lib/platform-client";
+import { resolvePlatformItem, resolveSpotifyItem } from "@/lib/platform-client";
+import type { PlatformItem } from "@/lib/platform-client";
 import {
   detectPlayablePlatformFromUrl,
   isMixcloudShowUrl,
@@ -21,7 +18,8 @@ import {
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
 import { resolvePlatformStation } from "@/lib/stations/external-station-workflow";
-import { getYouTubeClient, type YouTubeClient } from "@/lib/youtube";
+import { getYouTubeClient } from "@/lib/youtube";
+import type { YouTubeClient } from "@/lib/youtube";
 
 type PlatformItemPayloadResult =
   | { data: PlatformItem; ok: true }

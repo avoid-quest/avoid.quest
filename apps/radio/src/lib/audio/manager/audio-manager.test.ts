@@ -2,10 +2,8 @@ import { afterEach, describe, expect, jest, mock, test } from "bun:test";
 
 import { installBrowser } from "../playback/fake-media-browser";
 import type { AudioState, PlaybackSource } from "../playback/index.js";
-import {
-  FakeAudioContext,
-  type FakeAudioParam,
-} from "../routing/fake-audio-nodes";
+import { FakeAudioContext } from "../routing/fake-audio-nodes";
+import type { FakeAudioParam } from "../routing/fake-audio-nodes";
 import type {
   AudioNodes,
   MainOutputConnect,
@@ -21,6 +19,7 @@ import type { SoundRegistry } from "./sound-registry";
 // Other test files replace this module with mock.module, which leaks across
 // files in one `bun test` process. The query suffix loads a real instance.
 const { AudioManager } = (await import(
+  // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- dynamic template prevents TypeScript from resolving Bun's cache-busting query suffix
   `./audio-manager.ts?${"unmocked"}`
 )) as typeof import("./audio-manager");
 

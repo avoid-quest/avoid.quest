@@ -9,11 +9,8 @@
 
 import { Limiter } from "./effects/limiter.js";
 import type { EffectType } from "./effects/types.js";
-import {
-  generateWorkletErrorId,
-  MessageType,
-  type WorkletErrorCode,
-} from "./processor-protocol.js";
+import { generateWorkletErrorId, MessageType } from "./processor-protocol.js";
+import type { WorkletErrorCode } from "./processor-protocol.js";
 import { ChannelStrip, EffectSource } from "./processor-source.js";
 
 export { MessageType, type WorkletErrorCode } from "./processor-protocol.js";
@@ -57,29 +54,35 @@ export class DSPProcessor {
     const { payload, type: messageType } = message;
 
     switch (messageType) {
-      case MessageType.CREATE_SOURCE:
+      case MessageType.CREATE_SOURCE: {
         this.createSource((payload as { id: string }).id);
         break;
+      }
 
-      case MessageType.REMOVE_SOURCE:
+      case MessageType.REMOVE_SOURCE: {
         this.removeSource((payload as { sourceId: string }).sourceId);
         break;
+      }
 
-      case MessageType.START_SOURCE:
+      case MessageType.START_SOURCE: {
         this.startSource((payload as { sourceId: string }).sourceId);
         break;
+      }
 
-      case MessageType.STOP_SOURCE:
+      case MessageType.STOP_SOURCE: {
         this.stopSource((payload as { sourceId: string }).sourceId);
         break;
+      }
 
-      case MessageType.PAUSE_SOURCE:
+      case MessageType.PAUSE_SOURCE: {
         this.pauseSource((payload as { sourceId: string }).sourceId);
         break;
+      }
 
-      case MessageType.RESUME_SOURCE:
+      case MessageType.RESUME_SOURCE: {
         this.resumeSource((payload as { sourceId: string }).sourceId);
         break;
+      }
 
       case MessageType.SET_SOURCE_VOLUME: {
         const { sourceId, volume } = payload as {
@@ -160,11 +163,12 @@ export class DSPProcessor {
         break;
       }
 
-      default:
+      default: {
         // Log unknown message types for debugging version mismatches
         // Note: console.warn in AudioWorklet goes to browser console
         console.warn(`[DSPProcessor] Unknown message type: ${messageType}`);
         break;
+      }
     }
   }
 

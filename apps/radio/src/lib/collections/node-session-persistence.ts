@@ -1,13 +1,14 @@
 import { captureError } from "@avoid.quest/error";
-import { createPacedMutations, type Transaction } from "@tanstack/react-db";
+import { createPacedMutations } from "@tanstack/react-db";
+import type { Transaction } from "@tanstack/react-db";
 import { Throttler } from "@tanstack/react-pacer";
 import { toast } from "sonner";
 
 import {
-  type PlaybackSessionId,
   playbackSessionsCollection,
   updatePlaybackSession,
 } from "./playback-sessions";
+import type { PlaybackSessionId } from "./playback-sessions";
 
 /** Keep live edits optimistic; write at most every 250 ms and flush on release. */
 export function createPlaybackSessionPersistence(

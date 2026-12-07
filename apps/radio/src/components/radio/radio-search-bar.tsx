@@ -4,10 +4,8 @@ import { BookmarkPlusIcon, CheckIcon, LinkIcon, PlayIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
-import {
-  type UnifiedRadioSearchResult,
-  useUnifiedRadioSearch,
-} from "@/lib/hooks/use-unified-radio-search";
+import { useUnifiedRadioSearch } from "@/lib/hooks/use-unified-radio-search";
+import type { UnifiedRadioSearchResult } from "@/lib/hooks/use-unified-radio-search";
 
 import { EmptyHint } from "./empty-hint";
 import { InlineError } from "./inline-error";
@@ -423,17 +421,21 @@ export function RadioSearchBar({
   const selectResult = (result: UnifiedRadioSearchResult) => {
     link.cancel();
     switch (result.action.type) {
-      case "local":
+      case "local": {
         onSelectLocal(result.action.radio);
         break;
-      case "radio-browser":
+      }
+      case "radio-browser": {
         onSelectDiscovered(result.action.radio);
         break;
-      case "radio-garden":
+      }
+      case "radio-garden": {
         onSelectDiscovered(result.action.radio);
         break;
-      default:
+      }
+      default: {
         assertNever(result.action);
+      }
     }
     resetSearch();
   };

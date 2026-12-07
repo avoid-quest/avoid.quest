@@ -3,20 +3,17 @@
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
-import {
-  type NativeParams,
-  setNativeParams,
-} from "@/lib/node-graph/graph-edits";
-import {
-  NATIVE_PARAM_RANGES,
-  type NativeParamRange,
-} from "@/lib/node-graph/modulation-parameters";
+import { setNativeParams } from "@/lib/node-graph/graph-edits";
+import type { NativeParams } from "@/lib/node-graph/graph-edits";
+import { NATIVE_PARAM_RANGES } from "@/lib/node-graph/modulation-parameters";
+import type { NativeParamRange } from "@/lib/node-graph/modulation-parameters";
 import {
   commitNodeGraph,
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
-import { type GraphNode, graphNodeSchema } from "@/lib/node-graph/schema";
+import { graphNodeSchema } from "@/lib/node-graph/schema";
+import type { GraphNode } from "@/lib/node-graph/schema";
 
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import {

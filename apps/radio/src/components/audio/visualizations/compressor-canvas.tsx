@@ -29,7 +29,7 @@ const UNITY_LINE_COLOR = "rgba(128, 128, 128, 0.4)";
 const THRESHOLD_COLOR = "rgba(239, 68, 68, 0.6)";
 const GR_METER_COLOR = "rgba(34, 197, 94, 0.8)";
 
-export const CompressorCanvas = memo(function CompressorCanvasComponent({
+function CompressorCanvasInner({
   config,
   className,
   gainReduction = 0,
@@ -147,4 +147,6 @@ export const CompressorCanvas = memo(function CompressorCanvasComponent({
       ref={canvasRef}
     />
   );
-});
+}
+
+export const CompressorCanvas = memo(CompressorCanvasInner);

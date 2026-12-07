@@ -7,7 +7,7 @@ import path from "node:path";
 import { gitChangelogPlugin, readGitChangelog } from "./git-changelog";
 
 /** Runs the enclosing `describe` against a fresh repository built by `setup`. */
-function useRepo(setup: () => void) {
+function withRepo(setup: () => void) {
   let repo = "";
   let commitCount = 0;
 
@@ -27,7 +27,7 @@ function useRepo(setup: () => void) {
       ],
       {
         cwd: repo,
-        encoding: "utf8",
+        encoding: "utf-8",
         env: { ...process.env, ...env },
       }
     ).trim();
@@ -72,7 +72,7 @@ function useRepo(setup: () => void) {
 }
 
 describe("readGitChangelog", () => {
-  const { commit, git, nextCommitDate, root } = useRepo(() => {
+  const { commit, git, nextCommitDate, root } = withRepo(() => {
     commit("chore: scaffold");
     commit("feat(radio): preview metadata before playback (#311)");
     commit("fix(radio): reduce metadata polling");
@@ -143,7 +143,7 @@ describe("readGitChangelog", () => {
 });
 
 describe("squash merges under a plain title", () => {
-  const { commit, readTexts } = useRepo(() => {
+  const { commit, readTexts } = withRepo(() => {
     commit(
       "Cache shared radio metadata in Workers KV (#308)\n\n* feat(radio): share public radio metadata\n\n* fix(radio): close shared metadata cache gaps"
     );
@@ -163,7 +163,7 @@ describe("squash merges under a plain title", () => {
 describe("several Changelog lines in one commit", () => {
   let hash = "";
 
-  const { commit, root } = useRepo(() => {
+  const { commit, root } = withRepo(() => {
     commit("feat(radio): add an old feature");
     commit(
       "fix(radio): tidy the settings (#360)\n\nChangelog: tidier settings\n\n* fix(radio): tidy settings\n\nChangelog: Not this one"
@@ -201,7 +201,7 @@ const RELEASE_NOTE =
   "Changelog: Mix stations in Node mode.\nChangelog: Play Mixcloud shows.\nChangelog-Since: ";
 
 describe("a release note landed by squash merges", () => {
-  const { commit, readTexts } = useRepo(() => {
+  const { commit, readTexts } = withRepo(() => {
     commit("feat(radio): preview metadata before playback (#311)");
     const since = commit("feat(radio): add the base feature (#328)");
     commit("feat(radio): add node mode (#330)");
@@ -226,7 +226,7 @@ describe("a release note landed by squash merges", () => {
 });
 
 describe("a release note landed with its commits by a merge commit", () => {
-  const { commit, git, nextCommitDate, root } = useRepo(() => {
+  const { commit, git, nextCommitDate, root } = withRepo(() => {
     commit("feat(radio): preview metadata before playback");
     const since = commit("feat(radio): add the base feature");
     git(["switch", "--quiet", "-c", "stack"]);
@@ -265,7 +265,7 @@ describe("a release note landed with its commits by a merge commit", () => {
 });
 
 describe("a release note whose Since matches no commit", () => {
-  const { commit, readTexts } = useRepo(() => {
+  const { commit, readTexts } = withRepo(() => {
     commit("feat(radio): add an old feature");
     commit(`feat(radio): summarize the release\n\n${RELEASE_NOTE}deadbeef`);
     commit("feat(radio): add a later feature");
@@ -282,7 +282,7 @@ describe("a release note whose Since matches no commit", () => {
 });
 
 describe("a release note whose boundary changed only another app", () => {
-  const { commit, root } = useRepo(() => {
+  const { commit, root } = withRepo(() => {
     commit("feat(radio): add an old feature");
     const since = commit("feat(web): update the homepage", "web");
     commit("feat(radio): add node mode");
@@ -301,7 +301,7 @@ describe("a release note whose boundary changed only another app", () => {
 });
 
 describe("hidden and unlisted release notes", () => {
-  const { commit, readTexts } = useRepo(() => {
+  const { commit, readTexts } = withRepo(() => {
     const since = commit("chore: scaffold");
     commit("feat(radio): add an old feature");
     commit(
@@ -316,7 +316,7 @@ describe("hidden and unlisted release notes", () => {
 });
 
 describe("a release note whose boundary is not its ancestor", () => {
-  const { commit, git, readTexts } = useRepo(() => {
+  const { commit, git, readTexts } = withRepo(() => {
     commit("feat(radio): add an old feature");
     git(["switch", "--quiet", "-c", "other"]);
     const since = commit("feat(web): update the homepage", "web");
@@ -334,7 +334,7 @@ describe("a release note whose boundary is not its ancestor", () => {
 });
 
 describe("a reverted release note", () => {
-  const { commit, git, nextCommitDate, readTexts } = useRepo(() => {
+  const { commit, git, nextCommitDate, readTexts } = withRepo(() => {
     const since = commit("chore: scaffold");
     commit("feat(radio): add node mode");
     const note = commit(

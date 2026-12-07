@@ -22,7 +22,8 @@ import {
 } from "@/lib/external-url/metadata-helpers";
 
 import { getRetainedNodeGraphs, nodeStore } from "./node-store";
-import { isRadioSourceNode, type RadioSourceNodeType } from "./schema";
+import { isRadioSourceNode } from "./schema";
+import type { RadioSourceNodeType } from "./schema";
 
 /** Platforms a Track plays; each stream URL expires and must be refreshed. */
 const TRACK_PLATFORMS: ReadonlySet<string> = new Set([

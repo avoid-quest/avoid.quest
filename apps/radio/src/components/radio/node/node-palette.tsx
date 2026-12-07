@@ -15,34 +15,31 @@ import { LayoutTemplateIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import {
-  type PickerItem,
-  PickerList,
-  type PickerSection,
+import { PickerList } from "@/components/audio/effect-picker";
+import type {
+  PickerItem,
+  PickerSection,
 } from "@/components/audio/effect-picker";
-import { getEffectMetadata, type Radio } from "@/lib/audio";
+import { getEffectMetadata } from "@/lib/audio";
+import type { Radio } from "@/lib/audio";
 import { isMediaElementSinkIdSupported } from "@/lib/audio/utils";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import { swapEffect } from "@/lib/node-graph/graph-edits";
 import { isModulationType } from "@/lib/node-graph/modulation-schema";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   useNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import {
   addPaletteNode,
-  type PaletteEntry,
-  type PaletteFrom,
   paletteEntries,
   trackChip,
 } from "@/lib/node-graph/palette";
-import {
-  NATIVE_NODE_TYPES,
-  type NodeGraph,
-  type NodeType,
-} from "@/lib/node-graph/schema";
+import type { PaletteEntry, PaletteFrom } from "@/lib/node-graph/palette";
+import { NATIVE_NODE_TYPES } from "@/lib/node-graph/schema";
+import type { NodeGraph, NodeType } from "@/lib/node-graph/schema";
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
@@ -52,7 +49,8 @@ import { formatLocation } from "../station-row";
 import { CONTROL_NODE_WIDTH } from "./control-node";
 import { effectNodeWidth } from "./effect-node";
 import { MERGE_WIDTH_PX } from "./merge-node";
-import { type NativeNodeType, nativeNodeWidth } from "./native-strip-nodes";
+import { nativeNodeWidth } from "./native-strip-nodes";
+import type { NativeNodeType } from "./native-strip-nodes";
 import { nodeIcon } from "./node-icons";
 import { useNodeDevices } from "./use-node-devices";
 

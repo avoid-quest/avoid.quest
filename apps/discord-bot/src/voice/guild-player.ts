@@ -1,21 +1,21 @@
 import {
-  type AudioPlayer,
-  type AudioPlayerState,
   AudioPlayerStatus,
-  type AudioResource,
   createAudioPlayer,
   createAudioResource,
   entersState,
   joinVoiceChannel,
-  type VoiceConnection,
   VoiceConnectionStatus,
+} from "@discordjs/voice";
+import type {
+  AudioPlayer,
+  AudioPlayerState,
+  AudioResource,
+  VoiceConnection,
 } from "@discordjs/voice";
 import type { VoiceBasedChannel } from "discord.js";
 
-import {
-  type DirectAudioStream,
-  fetchDirectAudioStream,
-} from "./direct-audio.js";
+import { fetchDirectAudioStream } from "./direct-audio.js";
+import type { DirectAudioStream } from "./direct-audio.js";
 import type { QueueTrack } from "./queue.js";
 import { TrackQueue } from "./queue.js";
 import {

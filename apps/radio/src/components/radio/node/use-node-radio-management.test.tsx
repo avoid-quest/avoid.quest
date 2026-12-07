@@ -27,10 +27,10 @@ import {
   commitNodeGraph,
   createNodeStore,
   loadNodeGraph,
-  type NodeStore,
   redoNodeGraph,
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { templatePatch } from "@/lib/node-graph/palette";
 import type { GraphNode } from "@/lib/node-graph/schema";
 import { DEFAULT_STATION_STRIP } from "@/lib/node-graph/schema";
@@ -81,7 +81,7 @@ mock.module("@/lib/hooks/use-session-radios", () => ({
 const saveDiscoveredStation = mock((_radio: Radio) => undefined);
 
 mock.module("@/lib/hooks/use-discovered-station-actions", () => ({
-  useDiscoveredStationActions: () => ({
+  createDiscoveredStationActions: () => ({
     saveDiscoveredStation,
     selectDiscoveredStation: mock((_radio: Radio) => undefined),
   }),
@@ -138,7 +138,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetAllPlaybackRuntime();
-  for (const id of Array.from(radiosCollection.state.keys())) {
+  for (const id of [...radiosCollection.state.keys()]) {
     radiosCollection.delete(id);
   }
   localStorage.clear();

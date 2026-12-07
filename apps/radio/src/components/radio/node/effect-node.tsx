@@ -10,10 +10,8 @@ import { formatParam } from "@/components/audio/effect-params/param-definitions"
 import type { EffectConfig, EffectType } from "@/lib/audio";
 import { sliderScale } from "@/lib/audio/dsp/effects/param-scale";
 import { getEffectParamDefs } from "@/lib/audio/dsp/effects/param-traversal";
-import {
-  type EffectParamDef,
-  parseSelectValue,
-} from "@/lib/audio/dsp/effects/param-types";
+import { parseSelectValue } from "@/lib/audio/dsp/effects/param-types";
+import type { EffectParamDef } from "@/lib/audio/dsp/effects/param-types";
 import {
   getEffectDefaultConfig,
   UNIVERSAL_EFFECT_PARAM_DEFS,
@@ -28,7 +26,8 @@ import {
 } from "@/lib/node-graph/node-store";
 import { resetEffect } from "@/lib/node-graph/palette";
 import type { EffectNodeType } from "@/lib/node-graph/schema";
-import { type BackendBadge, nodeBackendBadges } from "@/lib/node-playback";
+import { nodeBackendBadges } from "@/lib/node-playback";
+import type { BackendBadge } from "@/lib/node-playback";
 
 import { BackendBadgeLabel } from "./backend-badge";
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";

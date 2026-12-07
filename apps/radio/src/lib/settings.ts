@@ -4,17 +4,17 @@ import {
   initializePlaybackSessions,
   initializeRadios,
   initializeSettings,
-  type PlaybackSessionId,
   radiosCollection,
   settingsCollection,
 } from "./collections";
+import type { PlaybackSessionId } from "./collections";
 import { LEGACY_MULTIPLE_SESSION_ID } from "./collections/migrations/legacy-records";
 
 const SETTINGS_ID = "app-settings";
 
 export const resetAllSettings = async (): Promise<void> => {
   // Clear all radios
-  const radios = Array.from(radiosCollection.state.values());
+  const radios = [...radiosCollection.state.values()];
   for (const radio of radios) {
     radiosCollection.delete(radio.id);
   }

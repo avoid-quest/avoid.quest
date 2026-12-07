@@ -4,26 +4,18 @@ import type { EffectType } from "@/lib/audio/dsp/effects/types";
 
 import { withBandCount } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
-import {
-  graphEdgeSchema,
-  graphNodeSchema,
-  type NodeGraph,
-  type NodeGraphInput,
-  type NodeType,
-} from "./schema";
+import { graphEdgeSchema, graphNodeSchema } from "./schema";
+import type { NodeGraph, NodeGraphInput, NodeType } from "./schema";
 import {
   analyseGraph,
-  type Connection,
   connectionVerdict,
   findCycles,
-  type Issue,
-  type IssueCode,
   parseHandleId,
   SAME_SIDE_MESSAGE,
-  type ValidateOptions,
   validate,
   validateConnection,
 } from "./validate";
+import type { Connection, Issue, IssueCode, ValidateOptions } from "./validate";
 
 type NodeInput = NodeGraphInput["nodes"][number];
 type EdgeInput = NodeGraphInput["edges"][number];

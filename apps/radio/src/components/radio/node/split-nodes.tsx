@@ -7,7 +7,6 @@ import type { EffectConfig, FrequencySplitConfig } from "@/lib/audio";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import {
   BAND_COUNTS,
-  type BandCount,
   bandCountOf,
   branchBaseGain,
   branchBasePan,
@@ -16,20 +15,23 @@ import {
   DEFAULT_CROSSOVERS,
   MAX_CROSSOVER_HZ,
   MIN_CROSSOVER_HZ,
-  type SplitNode as SplitGraphNode,
   setBandCount,
   setCrossover,
   splitPortIds,
+} from "@/lib/node-graph/branches";
+import type {
+  BandCount,
+  SplitNode as SplitGraphNode,
 } from "@/lib/node-graph/branches";
 import { getNodeDefinition, portHandleId } from "@/lib/node-graph/catalogue";
 import { nodeLabel } from "@/lib/node-graph/describe";
 import { setEffectParams } from "@/lib/node-graph/graph-edits";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { nodeBackendBadges } from "@/lib/node-playback";
 
 import { BranchControls } from "./branch-controls";

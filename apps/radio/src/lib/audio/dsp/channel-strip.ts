@@ -6,12 +6,12 @@ function stereoBalanceGains(volume: number, pan: number): [number, number] {
  * Channel strip for volume and panning with smoothing
  */
 export class ChannelStrip {
-  volume = 1.0;
-  pan = 0.0;
-  private targetLeftGain = 1.0;
-  private targetRightGain = 1.0;
-  private currentLeftGain = 1.0;
-  private currentRightGain = 1.0;
+  volume = 1;
+  pan = 0;
+  private targetLeftGain = 1;
+  private targetRightGain = 1;
+  private currentLeftGain = 1;
+  private currentRightGain = 1;
 
   private static readonly GAIN_SMOOTH_COEFF = 0.1;
 

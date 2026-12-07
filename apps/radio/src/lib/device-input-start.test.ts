@@ -13,6 +13,7 @@ import { startDeviceInput } from "./device-input-playback";
 
 // Other test files mock this module globally. Keep this composed regression real.
 const { AudioManager } = (await import(
+  // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- dynamic template prevents TypeScript from resolving Bun's cache-busting query suffix
   `./audio/manager/audio-manager.ts?${"device-input-start"}`
 )) as typeof import("./audio/manager/audio-manager");
 

@@ -11,10 +11,8 @@ import {
 } from "@/lib/audio/playback/audio-context";
 import { subscribeModulationMidi } from "@/lib/midi/modulation-input";
 import type { NodeEngine } from "@/lib/node-engine/engine";
-import {
-  type EngineParamTarget,
-  paramKey,
-} from "@/lib/node-engine/param-target";
+import { paramKey } from "@/lib/node-engine/param-target";
+import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
 import type { EnginePlan } from "./compile";
 import type { ModulationMessage, ModulationProgram } from "./modulation-dsp";
@@ -34,18 +32,15 @@ function isNativeModulation(
 
 import {
   controlDepth,
-  type ModulationParameter,
   modulatedValue,
   modulationParameters,
 } from "./modulation-parameters";
+import type { ModulationParameter } from "./modulation-parameters";
 import { MODULATION_DATA_SCHEMAS } from "./modulation-schema";
-import { bindParam, mapParamValue, type ParamBinding } from "./param-binding";
-import {
-  type GraphEdge,
-  type GraphNode,
-  isModulationNode,
-  type NodeGraph,
-} from "./schema";
+import { bindParam, mapParamValue } from "./param-binding";
+import type { ParamBinding } from "./param-binding";
+import { isModulationNode } from "./schema";
+import type { GraphEdge, GraphNode, NodeGraph } from "./schema";
 
 const idle = () => ({
   backends: {} as Record<string, "openDAW" | "DSP" | "unavailable">,
@@ -641,7 +636,7 @@ export function createModulationRuntime(options: Options) {
   };
   commands.add(send);
   const stopMidi = subscribeModulationMidi((bytes) =>
-    send({ bytes: Array.from(bytes), type: "midi" })
+    send({ bytes: [...bytes], type: "midi" })
   );
   const refresh = () => {
     refreshParameters();

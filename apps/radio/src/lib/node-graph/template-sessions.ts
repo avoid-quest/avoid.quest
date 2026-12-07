@@ -1,14 +1,12 @@
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 
-import { type CompileEnv, compile } from "./compile";
+import { compile } from "./compile";
+import type { CompileEnv } from "./compile";
 import type { NodeGraph } from "./schema";
 import { deriveNodeChannels } from "./session-channels";
 import { nodeSessionRecord } from "./session-record";
-import {
-  buildNodeGraphFromTemplate,
-  type NodeTemplateId,
-  type NodeTemplateSources,
-} from "./templates";
+import { buildNodeGraphFromTemplate } from "./templates";
+import type { NodeTemplateId, NodeTemplateSources } from "./templates";
 
 /** The `"node"` playback session for a template, lane channels included. */
 export function buildNodeSessionFromTemplate(

@@ -12,7 +12,8 @@ import {
 import type { EffectsRuntimeOutcome } from "@/lib/channel-effects";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { compile, endpointKey } from "@/lib/node-graph/compile";
-import { type NodeGraphInput, nodeGraphSchema } from "@/lib/node-graph/schema";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraphInput } from "@/lib/node-graph/schema";
 
 import { createParameters } from "./params";
 import { RoutingGraph } from "./routing";

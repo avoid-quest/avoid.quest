@@ -6,13 +6,10 @@
  * the canvas, the dialog and their tests share one wording.
  */
 
-import { findPort, getNodeDefinition, type NodePort } from "./catalogue";
-import {
-  type GraphEdge,
-  type GraphNode,
-  isRadioSourceNode,
-  type NodeGraph,
-} from "./schema";
+import { findPort, getNodeDefinition } from "./catalogue";
+import type { NodePort } from "./catalogue";
+import { isRadioSourceNode } from "./schema";
+import type { GraphEdge, GraphNode, NodeGraph } from "./schema";
 import { parseHandleId } from "./validate";
 
 /**

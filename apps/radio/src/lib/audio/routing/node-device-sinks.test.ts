@@ -1,10 +1,9 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { FakeAudioContext, type FakeGainNode } from "./fake-audio-nodes";
-import {
-  createNodeDeviceSinks,
-  type NodeOutputPlan,
-} from "./node-device-sinks";
+import { FakeAudioContext } from "./fake-audio-nodes";
+import type { FakeGainNode } from "./fake-audio-nodes";
+import { createNodeDeviceSinks } from "./node-device-sinks";
+import type { NodeOutputPlan } from "./node-device-sinks";
 
 /** An `<audio>` element that records its sink and whether it plays. */
 class FakeAudioElement {

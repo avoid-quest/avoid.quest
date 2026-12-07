@@ -2,14 +2,14 @@ import { describe, expect, mock, test } from "bun:test";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
 
-import {
-  createMidiControl,
-  type MidiBrowserAccess,
-  type MidiBrowserAdapter,
-  type MidiBrowserInput,
-  type MidiControlChange,
-  type MidiMappingPersistence,
-  type PersistedMidiControl,
+import { createMidiControl } from "./midi-control";
+import type {
+  MidiBrowserAccess,
+  MidiBrowserAdapter,
+  MidiBrowserInput,
+  MidiControlChange,
+  MidiMappingPersistence,
+  PersistedMidiControl,
 } from "./midi-control";
 import { subscribeModulationMidi } from "./modulation-input";
 import { createStaticMidiActions } from "./static-actions";
@@ -34,7 +34,7 @@ test("MIDI learn publishes a held note's release to Node modulation", async () =
   });
   const received: number[][] = [];
   const unsubscribe = subscribeModulationMidi((bytes) =>
-    received.push(Array.from(bytes))
+    received.push([...bytes])
   );
   try {
     control.activateNode();
@@ -228,7 +228,7 @@ class DeferredMidiAccess implements MidiBrowserAccess {
 }
 
 class DeferredBrowser implements MidiBrowserAdapter {
-  private readonly accessResolvers: Array<(access: MidiBrowserAccess) => void> =
+  private readonly accessResolvers: ((access: MidiBrowserAccess) => void)[] =
     [];
 
   cancelFrame(): void {

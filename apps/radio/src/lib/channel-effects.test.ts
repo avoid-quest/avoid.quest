@@ -7,10 +7,10 @@ import {
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
 
-import {
-  createChannelEffects,
-  type DesiredEffectsState,
-  type EffectsRuntimeOutcome,
+import { createChannelEffects } from "./channel-effects";
+import type {
+  DesiredEffectsState,
+  EffectsRuntimeOutcome,
 } from "./channel-effects";
 import { flushPlaybackSessionWrites } from "./collections/node-session-persistence";
 

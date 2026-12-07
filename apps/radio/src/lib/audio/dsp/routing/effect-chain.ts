@@ -217,7 +217,7 @@ export class EffectChain {
         effect.config.inputGain * (effect.config.signalGain ?? 1);
 
       // Apply input gain
-      if (inputGain !== 1.0) {
+      if (inputGain !== 1) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           targetL[i] = (currentL[i] ?? 0) * inputGain;
           targetR[i] = (currentR[i] ?? 0) * inputGain;
@@ -226,7 +226,7 @@ export class EffectChain {
       }
 
       // Store dry signal before effect processing for dry/wet mix
-      const needsDryMix = dryWet < 1.0;
+      const needsDryMix = dryWet < 1;
       if (needsDryMix) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           this.dryL[i] = current[0][i] ?? 0;
@@ -239,7 +239,7 @@ export class EffectChain {
 
       // Apply dry/wet mix using saved dry signal
       if (needsDryMix) {
-        const dryAmount = 1.0 - dryWet;
+        const dryAmount = 1 - dryWet;
         for (let i = fromIndex; i < toIndex; i += 1) {
           targetL[i] = this.dryL[i] * dryAmount + (targetL[i] ?? 0) * dryWet;
           targetR[i] = this.dryR[i] * dryAmount + (targetR[i] ?? 0) * dryWet;
@@ -247,7 +247,7 @@ export class EffectChain {
       }
 
       // Apply output gain
-      if (outputGain !== 1.0) {
+      if (outputGain !== 1) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           targetL[i] = (targetL[i] ?? 0) * outputGain;
           targetR[i] = (targetR[i] ?? 0) * outputGain;

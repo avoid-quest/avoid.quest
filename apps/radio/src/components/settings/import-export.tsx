@@ -6,7 +6,8 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@avoid.quest/ui";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ImportPatchPreview } from "@/components/import-patch-preview";

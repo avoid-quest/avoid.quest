@@ -49,13 +49,14 @@ import {
   getNodeSessionReadOnlyVersion,
   getPlaybackSession,
   hydrateNodeGraphNamModels,
-  type PlaybackSessionRecord,
   subscribeToOtherTabSessionWrites,
   takeOtherTabNodeGraph,
   updatePlaybackSession,
 } from "@/lib/collections/playback-sessions";
+import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port";
-import { type EnginePlan, laneChannelId } from "@/lib/node-graph/compile";
+import { laneChannelId } from "@/lib/node-graph/compile";
+import type { EnginePlan } from "@/lib/node-graph/compile";
 import { compiledPlan } from "@/lib/node-graph/compiled-plan";
 import {
   setSourceRadio,
@@ -67,15 +68,11 @@ import {
   adoptNodeGraph,
   commitNodeGraph,
   loadNodeGraphMigration,
-  type NodeStore,
   nodeStore,
 } from "@/lib/node-graph/node-store";
-import {
-  type GraphNode,
-  isRadioSourceNode,
-  migrateNodeGraph,
-  type NodeGraph,
-} from "@/lib/node-graph/schema";
+import type { NodeStore } from "@/lib/node-graph/node-store";
+import { isRadioSourceNode, migrateNodeGraph } from "@/lib/node-graph/schema";
+import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { deriveNodeChannels } from "@/lib/node-graph/session-channels";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { getOutputRouting } from "@/lib/output-routing.js";
@@ -88,16 +85,13 @@ import {
 } from "./managed-playback-internals.js";
 import {
   createNodeEngine,
-  type NodeEngine,
-  type NodeEngineOptions,
   nodeBackendBadges,
   nodeSinkStatuses,
 } from "./node-engine/engine.js";
+import type { NodeEngine, NodeEngineOptions } from "./node-engine/engine.js";
 import { reportNodeFailure } from "./node-engine/lane.js";
-import {
-  getDefaultPlaybackActionContext,
-  type PlaybackActionContext,
-} from "./playback-action-context.js";
+import { getDefaultPlaybackActionContext } from "./playback-action-context.js";
+import type { PlaybackActionContext } from "./playback-action-context.js";
 import { applySessionMasterVolume } from "./playback-actions-shared.js";
 
 export {
@@ -175,7 +169,7 @@ const instances = new WeakMap<PlaybackActionContext, NodePlayback>();
 
 /** openDAW needs cross-origin isolation, read once by the caller. */
 export function detectNodePlaybackEnv(): NodePlaybackEnv {
-  return { crossOriginIsolated: globalThis.crossOriginIsolated === true };
+  return { crossOriginIsolated: globalThis.crossOriginIsolated };
 }
 
 /** Whether two values store as the same JSON, in any key order. */

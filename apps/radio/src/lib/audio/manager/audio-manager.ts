@@ -20,24 +20,27 @@ import type {
   DesiredEffectsState,
   EffectsRuntimeOutcome,
 } from "../../channel-effects.js";
-import { getOutputRouting, type OutputRouting } from "../../output-routing.js";
+import { getOutputRouting } from "../../output-routing.js";
+import type { OutputRouting } from "../../output-routing.js";
 import {
-  type AudioState,
-  type AudioStateCallback,
   assertSupportedRadioGraph,
-  type ChannelSelection,
   createDeviceSource,
   createPlaybackSource,
-  type DeviceAudioConstraints,
-  type DeviceSource,
   getAudioContext,
   getAudioContextManager,
   initialAudioState,
-  type PlaybackSource,
-  type Radio,
   resumeAudioContext,
   toPlaybackInput,
-  type Unsubscribe,
+} from "../playback/index.js";
+import type {
+  AudioState,
+  AudioStateCallback,
+  ChannelSelection,
+  DeviceAudioConstraints,
+  DeviceSource,
+  PlaybackSource,
+  Radio,
+  Unsubscribe,
 } from "../playback/index.js";
 import type { RadioSourceKind } from "../playback/playback-source-factory.js";
 import { inferStreamFormat } from "../playback/stream-format.js";
@@ -51,17 +54,15 @@ import {
   createPlaybackSourceCallbacks,
 } from "./audio-manager-source-callbacks.js";
 import { notifySoundError, notifySoundState } from "./audio-manager-state.js";
-import {
-  type FilterConfig as AudioManagerFilterConfig,
-  createAudioNodes,
-  type SoundInstance,
-  type SoundOutputConnector,
-  type SoundOutputMode,
+import { createAudioNodes } from "./audio-manager-types.js";
+import type {
+  FilterConfig as AudioManagerFilterConfig,
+  SoundInstance,
+  SoundOutputConnector,
+  SoundOutputMode,
 } from "./audio-manager-types.js";
-import {
-  type AudioPerformanceDiagnostics,
-  createAudioPerformanceDiagnostics,
-} from "./audio-performance.js";
+import { createAudioPerformanceDiagnostics } from "./audio-performance.js";
+import type { AudioPerformanceDiagnostics } from "./audio-performance.js";
 import { EffectsController } from "./effects-controller.js";
 import { MeterService } from "./meter-service.js";
 import { SoundRegistry } from "./sound-registry.js";
@@ -721,7 +722,7 @@ export class AudioManager {
       return;
     }
 
-    const clampedRate = Math.max(0.5, Math.min(2.0, rate));
+    const clampedRate = Math.max(0.5, Math.min(2, rate));
     instance.playbackSource.setPlaybackRate(clampedRate);
   }
 
@@ -784,22 +785,21 @@ export class AudioManager {
       return;
     }
 
+    let freq: number;
     if (clampedValue < 0) {
       // Negative: Lowpass sweep (lower value = lower cutoff)
       // Logarithmic mapping -1→0 : 80Hz→20kHz — evenly distributed on perceptual scale
       filter.type = "lowpass";
       const t = 1 + clampedValue; // 0..1
-      const freq = 80 * (20_000 / 80) ** t;
-      filter.frequency.setTargetAtTime(freq, now, 0.05);
-      filter.Q.setTargetAtTime(1.0, now, 0.05);
+      freq = 80 * (20_000 / 80) ** t;
     } else {
       // Positive: Highpass sweep (higher value = higher cutoff)
       // Logarithmic mapping 0→1 : 20Hz→18kHz — evenly distributed on perceptual scale
       filter.type = "highpass";
-      const freq = 20 * (18_000 / 20) ** clampedValue;
-      filter.frequency.setTargetAtTime(freq, now, 0.05);
-      filter.Q.setTargetAtTime(1.0, now, 0.05);
+      freq = 20 * (18_000 / 20) ** clampedValue;
     }
+    filter.frequency.setTargetAtTime(freq, now, 0.05);
+    filter.Q.setTargetAtTime(1, now, 0.05);
   }
 
   /**

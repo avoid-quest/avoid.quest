@@ -1,15 +1,12 @@
-import {
-  type ChannelSelection,
-  generateErrorId,
-  type WorkletManager,
-  type WorkletManagerEvents,
+import { generateErrorId } from "../playback/index.js";
+import type {
+  ChannelSelection,
+  WorkletManager,
+  WorkletManagerEvents,
 } from "../playback/index.js";
 import { safeDisconnect, safeDisconnectFrom } from "../utils.js";
-import {
-  type NotifySoundListeners,
-  notifySoundError,
-  notifySoundState,
-} from "./audio-manager-state.js";
+import { notifySoundError, notifySoundState } from "./audio-manager-state.js";
+import type { NotifySoundListeners } from "./audio-manager-state.js";
 import type { SoundInstance } from "./audio-manager-types.js";
 
 type ConnectAudioGraphParams = {

@@ -5,7 +5,6 @@ import {
   ClockIcon,
   FileAudioIcon,
   FilterIcon,
-  type LucideIcon,
   MergeIcon,
   MicIcon,
   MonitorSpeakerIcon,
@@ -20,6 +19,7 @@ import {
   Volume2Icon,
   WavesIcon,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import { EFFECT_ICONS } from "@/components/audio/effect-constants";
 import type { EffectType } from "@/lib/audio";

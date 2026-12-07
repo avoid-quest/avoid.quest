@@ -1,8 +1,6 @@
 import type { Radio } from "@/lib/audio";
-import {
-  inferStreamFormat,
-  type StreamFormat,
-} from "@/lib/audio/playback/stream-format";
+import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
+import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import { isCollectionItem } from "@/lib/external-url/metadata-helpers";
 

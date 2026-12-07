@@ -12,7 +12,8 @@
  * Flow imports, so it is testable without them.
  */
 
-import { type RefObject, useEffect } from "react";
+import { useEffect } from "react";
+import type { RefObject } from "react";
 import { toast } from "sonner";
 
 import {
@@ -24,16 +25,17 @@ import {
 } from "@/lib/node-graph/graph-edits";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   setNodeSelection,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import type { NodeGraph } from "@/lib/node-graph/schema";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
 
-import { isCanvasKey, type PaletteRequest } from "./node-palette";
+import { isCanvasKey } from "./node-palette";
+import type { PaletteRequest } from "./node-palette";
 
-const DELETE_KEYS = ["Backspace", "Delete"];
+const DELETE_KEYS = new Set(["Backspace", "Delete"]);
 
 /** Halfway between a cable's two nodes, where a node picked for it lands. */
 function cableMidpoint(
@@ -166,7 +168,7 @@ function surgeryFor(event: KeyboardEvent): SurgeryKey | null {
   if (event.metaKey || event.ctrlKey) {
     return key === "d" && !event.shiftKey ? duplicate : null;
   }
-  if (DELETE_KEYS.includes(event.key)) {
+  if (DELETE_KEYS.has(event.key)) {
     return remove;
   }
   if (event.repeat) {

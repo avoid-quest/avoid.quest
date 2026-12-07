@@ -11,12 +11,14 @@ import {
   Textarea,
 } from "@avoid.quest/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { type Control, useController, useForm } from "react-hook-form";
+import { useController, useForm } from "react-hook-form";
+import type { Control } from "react-hook-form";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
 import { updateRadio } from "@/lib/hooks/use-radios";
-import { type RadioFormData, radioSchema } from "@/lib/schemas/radio-schema";
+import { radioSchema } from "@/lib/schemas/radio-schema";
+import type { RadioFormData } from "@/lib/schemas/radio-schema";
 import { stationIntake } from "@/lib/stations/external-station-workflow";
 import { notifyStationSave } from "@/lib/stations/station-save-notification";
 

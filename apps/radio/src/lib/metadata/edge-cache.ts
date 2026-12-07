@@ -1,6 +1,7 @@
 import { waitUntil } from "cloudflare:workers";
 
-import { edgeMetadataCache, type MetadataCache } from "./cache";
+import { edgeMetadataCache } from "./cache";
+import type { MetadataCache } from "./cache";
 
 // Timed-out writes remain alive after the response returns.
 export const workerMetadataCache: MetadataCache = {

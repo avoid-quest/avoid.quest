@@ -285,7 +285,7 @@ export class ModulationDsp {
       }
     }
     for (let frame = 0; frame < frames; frame += 1) {
-      // biome-ignore lint/style/useForOf: avoid iterator allocation in the audio sample loop.
+      // oxlint-disable-next-line typescript/prefer-for-of -- avoid iterator allocation in the audio sample loop
       for (let index = 0; index < this.ordered.length; index += 1) {
         this.processVoice(this.ordered[index] as Voice, audio, frame);
       }
@@ -311,7 +311,7 @@ export class ModulationDsp {
     const { spec } = voice;
     const dt = 1 / this.sampleRate;
     let input = 0;
-    // biome-ignore lint/style/useForOf: avoid iterator allocation in the audio sample loop.
+    // oxlint-disable-next-line typescript/prefer-for-of -- avoid iterator allocation in the audio sample loop
     for (let index = 0; index < voice.inputs.length; index += 1) {
       const link = voice.inputs[index] as ControlLink;
       input += (this.values[link.source] ?? 0) * link.depth;
@@ -375,7 +375,7 @@ export class ModulationDsp {
         voice.midiGateTriggered = false;
         return midiGateTriggered ? 1 : voice.midiValue;
       }
-      case "clock":
+      case "clock": {
         voice.clock.fill(
           voice.envelopeBuffer,
           ClassicWaveform.square,
@@ -384,29 +384,37 @@ export class ModulationDsp {
           1
         );
         return ValueMapping.bipolar().x(voice.envelopeBuffer[0] ?? 0);
-      case "shapedLfo":
+      }
+      case "shapedLfo": {
         return voice.tidal.compute(mod(voice.phase + spec.data.phase, 1));
-      case "envelope":
+      }
+      case "envelope": {
         voice.adsr.process(voice.envelopeBuffer, 0, 1);
         return voice.envelopeBuffer[0] ?? 0;
-      case "follower":
+      }
+      case "follower": {
         return followerValue(
           voice,
           spec.data,
           audio[voice.followerInput],
           frame
         );
-      case "slew":
+      }
+      case "slew": {
         voice.value = voice.smooth.process(
           spec.data.bipolar ? ValueMapping.bipolar().x(input) : input
         );
         return clampUnit(voice.value);
-      case "curve":
+      }
+      case "curve": {
         return curveValue(voice, spec.data);
-      case "multiEnvelope":
+      }
+      case "multiEnvelope": {
         return multiEnvelopeValue(voice, spec.data, dt);
-      default:
+      }
+      default: {
         return 0;
+      }
     }
   }
 }

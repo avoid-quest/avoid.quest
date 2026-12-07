@@ -4,7 +4,8 @@ import { AudioKnob } from "@avoid.quest/ui";
 import { sliderScale } from "@/lib/audio/dsp/effects/param-scale";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 
-import { formatParam, type ParamFormatter } from "./param-definitions";
+import { formatParam } from "./param-definitions";
+import type { ParamFormatter } from "./param-definitions";
 
 type ParamSliderProps = {
   label: string;

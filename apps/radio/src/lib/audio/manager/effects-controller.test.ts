@@ -10,11 +10,11 @@ import type { WorkletManager } from "../playback/index.js";
 import type { SoundInstance } from "./audio-manager-types.js";
 import type { AudioManager } from "./audio-manager.js";
 import { EffectsController } from "./effects-controller.js";
-import {
-  type EffectsGraphRuntime,
-  type EffectWriteResult,
-  MonitoringChannelsFullError,
-  type OfficialSoundSettings,
+import { MonitoringChannelsFullError } from "./effects-graph-runtime.js";
+import type {
+  EffectsGraphRuntime,
+  EffectWriteResult,
+  OfficialSoundSettings,
 } from "./effects-graph-runtime.js";
 
 class TestAudioParam {
@@ -291,6 +291,7 @@ function createCapacityHarness(ids: string[]) {
      * once all that came before has run, until nothing waits.
      */
     async settle() {
+      // oxlint-disable-next-line avoid/no-polling-loop-in-tests -- drains mocked openDAW registration and fade queues one macrotask at a time
       for (;;) {
         // biome-ignore lint/performance/noAwaitInLoops: each step lands after the last has run
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -2228,10 +2229,10 @@ describe("EffectsController", () => {
     const originalFilter = new TestAudioNode(context);
     const replacementFilter = new TestAudioNode(context);
     const target = sound("target", originalFilter);
-    const pendingConnections: Array<{
+    const pendingConnections: {
       reject: (reason: unknown) => void;
       resolve: (connected: boolean) => void;
-    }> = [];
+    }[] = [];
     const runtime = createRuntime();
     runtime.connectSound.mockImplementation(
       () =>
@@ -2330,7 +2331,7 @@ describe("EffectsController", () => {
     const context = new TestAudioContext();
     const filter = new TestAudioNode(context);
     const runtime = createRuntime();
-    const pendingConnections: Array<(connected: boolean) => void> = [];
+    const pendingConnections: ((connected: boolean) => void)[] = [];
     runtime.connectSound.mockImplementation(
       () =>
         new Promise<boolean>((resolve) => {

@@ -3,13 +3,14 @@
 import { Toggle } from "@avoid.quest/ui";
 
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
-import { type BranchParams, setBranchParams } from "@/lib/node-graph/branches";
+import { setBranchParams } from "@/lib/node-graph/branches";
+import type { BranchParams } from "@/lib/node-graph/branches";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { MAX_EDGE_GAIN } from "@/lib/node-graph/schema";
 
 import type { BranchEdgeData } from "./flow-elements";

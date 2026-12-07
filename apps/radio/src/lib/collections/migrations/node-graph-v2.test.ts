@@ -6,8 +6,8 @@ import type { playbackSessionsCollection } from "../playback-sessions";
 import {
   migrateNodeGraphSession,
   NODE_GRAPH_BACKUP_STORAGE_KEY,
-  type NodeGraphBackup,
 } from "./node-graph-v2";
+import type { NodeGraphBackup } from "./node-graph-v2";
 
 /** A v1 patch this release cannot read: its node list is not a list. */
 const unreadable = { edges: [], nodes: "garbage", version: 1 };

@@ -6,6 +6,7 @@ import type { MainOutputConnect } from "./audio-manager-types";
 
 // Isolate the real manager from mock.module replacements in other suites.
 const { AudioManager } = (await import(
+  // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- dynamic template prevents TypeScript from resolving Bun's cache-busting query suffix
   `./audio-manager.ts?${"unmocked"}`
 )) as typeof import("./audio-manager");
 

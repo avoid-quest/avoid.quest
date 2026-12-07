@@ -18,13 +18,8 @@ import {
 import { getEffectParamDefs } from "./param-traversal.js";
 import type { EffectParamDef } from "./param-types.js";
 import { createDefaultEffectConfig } from "./registry.js";
-import {
-  EFFECT_TYPES,
-  type EffectChainConfig,
-  type EffectConfig,
-  type EffectType,
-  OPENDAW_TIDAL_FRACTIONS,
-} from "./types.js";
+import { EFFECT_TYPES, OPENDAW_TIDAL_FRACTIONS } from "./types.js";
+import type { EffectChainConfig, EffectConfig, EffectType } from "./types.js";
 import { UNIVERSAL_EFFECT_PARAM_DEFS } from "./universal-params.js";
 
 const effectSidechainSchema = z.object({
@@ -34,21 +29,19 @@ const effectSidechainSchema = z.object({
 function closestTidalDivision(rate: number): string {
   const period = 1 / Math.max(0.001, rate);
   const secondsPerBeat = 60 / DEFAULT_EFFECT_TEMPO;
-  return OPENDAW_TIDAL_FRACTIONS.reduce(
-    (best, division) => {
-      const [numerator = 1, denominator = 4] = division.split("/").map(Number);
-      const [bestNumerator = 1, bestDenominator = 4] = best
-        .split("/")
-        .map(Number);
-      const duration = secondsPerBeat * 4 * (numerator / denominator);
-      const bestDuration =
-        secondsPerBeat * 4 * (bestNumerator / bestDenominator);
-      return Math.abs(duration - period) < Math.abs(bestDuration - period)
-        ? division
-        : best;
-    },
-    "1/4" as (typeof OPENDAW_TIDAL_FRACTIONS)[number]
-  );
+  return OPENDAW_TIDAL_FRACTIONS.reduce<
+    (typeof OPENDAW_TIDAL_FRACTIONS)[number]
+  >((best, division) => {
+    const [numerator = 1, denominator = 4] = division.split("/").map(Number);
+    const [bestNumerator = 1, bestDenominator = 4] = best
+      .split("/")
+      .map(Number);
+    const duration = secondsPerBeat * 4 * (numerator / denominator);
+    const bestDuration = secondsPerBeat * 4 * (bestNumerator / bestDenominator);
+    return Math.abs(duration - period) < Math.abs(bestDuration - period)
+      ? division
+      : best;
+  }, "1/4");
 }
 
 function migrateLegacyDelay(config: Record<string, unknown>): void {
@@ -116,18 +109,23 @@ function migrateLegacyEffectConfig(value: unknown): unknown {
 /** Whether `value` has the type the engine reads for `param`. */
 function isParamValue(param: EffectParamDef, value: unknown): boolean {
   switch (param.type) {
-    case "checkbox":
+    case "checkbox": {
       return typeof value === "boolean" || Number.isFinite(value);
-    case "slider":
+    }
+    case "slider": {
       return Number.isFinite(value);
-    case "select":
+    }
+    case "select": {
       return param.valueType === "number"
         ? Number.isFinite(value)
         : typeof value === "string";
-    case "text":
+    }
+    case "text": {
       return typeof value === "string";
-    default:
+    }
+    default: {
       return false;
+    }
   }
 }
 

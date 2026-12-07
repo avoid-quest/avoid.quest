@@ -11,11 +11,8 @@ import {
 // biome-ignore lint/performance/noNamespaceImport: observe the production reporter
 import * as Sentry from "@sentry/core";
 
-import {
-  type AudioState,
-  createDefaultEffectConfig,
-  type Radio,
-} from "@/lib/audio";
+import { createDefaultEffectConfig } from "@/lib/audio";
+import type { AudioState, Radio } from "@/lib/audio";
 import {
   createDefaultChannel,
   getPlaybackChannel,
@@ -31,18 +28,18 @@ import {
 import { getDjError } from "@/lib/stores/dj-runtime-store";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
-import {
-  type ChannelEffects,
-  type ChannelEffectsChange,
-  type ChannelEffectsRef,
-  createChannelEffects,
+import { createChannelEffects } from "./channel-effects";
+import type {
+  ChannelEffects,
+  ChannelEffectsChange,
+  ChannelEffectsRef,
 } from "./channel-effects";
 import { flushPlaybackSessionWrites } from "./collections/node-session-persistence";
-import {
-  createDjDeckModule,
-  type DjDeckAudioAdapter,
-  type DjDeckHandle,
-  type DjDeckPlatformAdapter,
+import { createDjDeckModule } from "./dj-deck";
+import type {
+  DjDeckAudioAdapter,
+  DjDeckHandle,
+  DjDeckPlatformAdapter,
 } from "./dj-deck";
 import {
   BANDCAMP_PLATFORM_ID,
@@ -208,15 +205,14 @@ function createReportingOutput(): {
 } {
   let listener: ((error: Error) => void) | null = null;
   return {
-    output: {
-      ...createOutput(),
+    output: Object.assign(createOutput(), {
       subscribeErrors: mock((next) => {
         listener = next;
         return () => {
           listener = null;
         };
       }),
-    } as unknown as OutputRouting,
+    }) as unknown as OutputRouting,
     reportError(error) {
       listener?.(error);
     },
@@ -2209,6 +2205,7 @@ describe("DjDeckModule", () => {
         if (outcome === "load-failed") {
           // Exercise the real refresh callback and rejection together.
           const { AudioManager } = await import(
+            // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- dynamic template prevents TypeScript from resolving Bun's cache-busting query suffix
             `./audio/manager/audio-manager.ts?${"unmocked"}`
           );
           audio.refresh = mock(

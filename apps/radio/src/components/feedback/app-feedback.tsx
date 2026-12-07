@@ -35,10 +35,8 @@ import { Suspense, useState } from "react";
 import { toast } from "sonner";
 
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import {
-  type FEEDBACK_CATEGORIES,
-  FEEDBACK_ENDPOINT,
-} from "@/lib/feedback/config";
+import { FEEDBACK_ENDPOINT } from "@/lib/feedback/config";
+import type { FEEDBACK_CATEGORIES } from "@/lib/feedback/config";
 import { usePlayerMode } from "@/lib/hooks/use-settings";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 

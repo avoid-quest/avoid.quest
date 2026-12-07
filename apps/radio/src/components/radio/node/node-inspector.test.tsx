@@ -433,7 +433,7 @@ describe("modulation pattern editors", () => {
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith([
         ...values,
-        ...new Array(8).fill(0),
+        ...Array.from({ length: 8 }, () => 0),
       ]);
       fireEvent.blur(count);
       expect(onChange).toHaveBeenCalledTimes(1);

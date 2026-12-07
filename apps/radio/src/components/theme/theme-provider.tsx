@@ -1,6 +1,7 @@
 import { TooltipProvider } from "@avoid.quest/ui";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
-import { type ComponentProps, useEffect } from "react";
+import { useEffect } from "react";
+import type { ComponentProps } from "react";
 
 function BrowserThemeColor() {
   const { resolvedTheme } = useTheme();

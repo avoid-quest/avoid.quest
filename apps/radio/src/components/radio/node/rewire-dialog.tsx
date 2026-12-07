@@ -20,10 +20,10 @@ import { edgeLabel } from "@/lib/node-graph/describe";
 import { reconnectEdge } from "@/lib/node-graph/graph-edits";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   useNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { rewireTargets } from "@/lib/node-graph/palette";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
 import { ignoreToastDismiss } from "@/lib/toast-layer";

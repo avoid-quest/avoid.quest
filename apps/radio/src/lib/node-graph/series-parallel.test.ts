@@ -10,12 +10,8 @@ import {
   redoNodeGraph,
   undoNodeGraph,
 } from "./node-store";
-import {
-  type GraphEdge,
-  type NodeGraph,
-  type NodeGraphInput,
-  nodeGraphSchema,
-} from "./schema";
+import { nodeGraphSchema } from "./schema";
+import type { GraphEdge, NodeGraph, NodeGraphInput } from "./schema";
 import { parallelToSeries, seriesToParallel } from "./series-parallel";
 
 type NodeInput = NodeGraphInput["nodes"][number];

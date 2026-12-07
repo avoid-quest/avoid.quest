@@ -1,11 +1,7 @@
-import {
-  getOutputRouting,
-  type OutputRoutingSnapshot,
-} from "../../output-routing.js";
-import {
-  type AudioContextPerformanceSnapshot,
-  getAudioContextManager,
-} from "../playback/audio-context.js";
+import { getOutputRouting } from "../../output-routing.js";
+import type { OutputRoutingSnapshot } from "../../output-routing.js";
+import { getAudioContextManager } from "../playback/audio-context.js";
+import type { AudioContextPerformanceSnapshot } from "../playback/audio-context.js";
 import type { DeviceSourceDiagnostics } from "../playback/device-source.js";
 import { AudioManager } from "./audio-manager.js";
 import type { AudioPerformanceDiagnostics } from "./audio-performance.js";

@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 
-import { type EffectConfig, getEffectMetadata } from "@/lib/audio";
+import { getEffectMetadata } from "@/lib/audio";
+import type { EffectConfig } from "@/lib/audio";
 import {
   appendEffectToTree,
   findEffectChain,
@@ -13,8 +14,10 @@ import {
 } from "@/lib/audio/dsp/routing/effect-tree";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import { getPlaybackChannel } from "@/lib/collections/playback-sessions";
-import { type DeckId, getDjDeckModule } from "@/lib/dj-deck";
-import { getMidiControl, type MidiMapping } from "@/lib/midi";
+import { getDjDeckModule } from "@/lib/dj-deck";
+import type { DeckId } from "@/lib/dj-deck";
+import { getMidiControl } from "@/lib/midi";
+import type { MidiMapping } from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions";
 
 type Position = { chainId: string | null; index: number; siblings: string[] };

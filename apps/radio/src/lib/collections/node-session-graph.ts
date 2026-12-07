@@ -5,10 +5,10 @@ import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 
 import {
   getNodeSessionReadOnlyVersion,
-  type PlaybackSessionRecord,
   persistPreparedNodeSession,
   playbackSessionsCollection,
 } from "./playback-sessions";
+import type { PlaybackSessionRecord } from "./playback-sessions";
 
 /** Prepares and validates the entire session without writing or collecting models. */
 export function prepareNodeSessionGraph(

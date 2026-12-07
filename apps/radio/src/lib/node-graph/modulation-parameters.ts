@@ -1,21 +1,13 @@
-import {
-  type ParamScale,
-  scaleMapping,
-  sliderScale,
-} from "@/lib/audio/dsp/effects/param-scale";
+import { scaleMapping, sliderScale } from "@/lib/audio/dsp/effects/param-scale";
+import type { ParamScale } from "@/lib/audio/dsp/effects/param-scale";
 import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 
 import { isEffectNodeType } from "./catalogue";
-import {
-  type GraphEdge,
-  type GraphNode,
-  graphNodeSchema,
-  isModulationNode,
-  isStripSource,
-  type NodeGraph,
-} from "./schema";
-import { analyseGraph, type Connection } from "./validate";
+import { graphNodeSchema, isModulationNode, isStripSource } from "./schema";
+import type { GraphEdge, GraphNode, NodeGraph } from "./schema";
+import { analyseGraph } from "./validate";
+import type { Connection } from "./validate";
 
 export const controlDepth = (edge: GraphEdge): number =>
   edge.depth ?? (edge.targetHandle === "in:control:parameter" ? 0.25 : 1);
@@ -56,21 +48,25 @@ export const NATIVE_PARAM_RANGES: Record<
 /** Only numeric, in-place controls: structural switches cannot be modulated. */
 export function modulationParameters(node: GraphNode): ModulationParameter[] {
   switch (node.type) {
-    case "filter":
+    case "filter": {
       return NATIVE_PARAM_RANGES.filter.map((range) => ({
         ...range,
         label: range.key === "Q" ? "Resonance" : range.label,
       }));
-    case "pan":
+    }
+    case "pan": {
       return [...NATIVE_PARAM_RANGES.pan];
-    case "gain":
+    }
+    case "gain": {
       // Gain has no schema floor: include a quieter authored value in its travel.
       return NATIVE_PARAM_RANGES.gain.map((range) => ({
         ...range,
         min: Math.min(range.min, node.data.gainDb),
       }));
-    default:
+    }
+    default: {
       break;
+    }
   }
   if (isStripSource(node)) {
     return [

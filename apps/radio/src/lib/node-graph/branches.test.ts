@@ -15,14 +15,15 @@ import {
   crossoverRange,
   isSplitNode,
   resizeCrossovers,
-  type SplitNode,
   setBandCount,
   setBranchParams,
   setCrossover,
   splitPortIds,
 } from "./branches";
+import type { SplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
-import { type NodeGraph, type NodeGraphInput, nodeGraphSchema } from "./schema";
+import { nodeGraphSchema } from "./schema";
+import type { NodeGraph, NodeGraphInput } from "./schema";
 
 type NodeInput = NodeGraphInput["nodes"][number];
 

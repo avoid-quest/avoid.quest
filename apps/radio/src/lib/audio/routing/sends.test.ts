@@ -1,7 +1,9 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { FakeAudioContext, type FakeGainNode } from "./fake-audio-nodes";
-import { RENDER_QUANTUM_FRAMES, type SendPlan, Sends } from "./sends";
+import { FakeAudioContext } from "./fake-audio-nodes";
+import type { FakeGainNode } from "./fake-audio-nodes";
+import { RENDER_QUANTUM_FRAMES, Sends } from "./sends";
+import type { SendPlan } from "./sends";
 
 function createHarness() {
   const context = new FakeAudioContext();

@@ -12,11 +12,8 @@ import {
   parseSelectValue,
 } from "@/lib/audio/dsp/effects/schema";
 
-import {
-  type EffectLayout,
-  type LayoutRow,
-  shortLabel,
-} from "./effect-layouts";
+import { shortLabel } from "./effect-layouts";
+import type { EffectLayout, LayoutRow } from "./effect-layouts";
 import { ParamGroup } from "./param-group";
 import { ParamSelect } from "./param-select";
 import { ParamSlider } from "./param-slider";

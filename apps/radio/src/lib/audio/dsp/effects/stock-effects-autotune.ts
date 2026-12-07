@@ -1,6 +1,7 @@
 import { PhaseVocoder } from "./phase-vocoder.js";
 import { clamp } from "./stock-effect-utils.js";
-import { AUTOTUNE_KEYS, type StereoChannels } from "./types.js";
+import { AUTOTUNE_KEYS } from "./types.js";
+import type { StereoChannels } from "./types.js";
 
 const SCALE_INTERVALS: Record<string, readonly number[]> = {
   blues: [0, 3, 5, 6, 7, 10],
@@ -96,7 +97,7 @@ export class AutotuneEffect {
     const index = AUTOTUNE_KEYS.indexOf(
       value as (typeof AUTOTUNE_KEYS)[number]
     );
-    this.key = index >= 0 ? index : 0;
+    this.key = index === -1 ? 0 : index;
   }
 
   setScale(value: string): void {

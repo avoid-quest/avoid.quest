@@ -11,15 +11,15 @@ import type { ChangeEvent } from "react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectConfig } from "@/lib/audio";
-import {
-  type CheckboxParamDef,
-  type EffectSchema,
-  type GroupParamDef,
-  type ParamDef,
-  parseSelectValue,
-  type SelectParamDef,
-  type SliderParamDef,
-  type TextParamDef,
+import { parseSelectValue } from "@/lib/audio/dsp/effects/schema";
+import type {
+  CheckboxParamDef,
+  EffectSchema,
+  GroupParamDef,
+  ParamDef,
+  SelectParamDef,
+  SliderParamDef,
+  TextParamDef,
 } from "@/lib/audio/dsp/effects/schema";
 
 import { ParamGroup } from "./param-group";
@@ -246,18 +246,24 @@ function ParamControl({
   ctx: RenderParamContext;
 }) {
   switch (param.type) {
-    case "slider":
+    case "slider": {
       return <SliderControl ctx={ctx} param={param} />;
-    case "select":
+    }
+    case "select": {
       return <SelectControl ctx={ctx} param={param} />;
-    case "checkbox":
+    }
+    case "checkbox": {
       return <CheckboxControl ctx={ctx} param={param} />;
-    case "text":
+    }
+    case "text": {
       return <TextControl ctx={ctx} param={param} />;
-    case "group":
+    }
+    case "group": {
       return <GroupControl ctx={ctx} param={param} />;
-    default:
+    }
+    default: {
       return null;
+    }
   }
 }
 

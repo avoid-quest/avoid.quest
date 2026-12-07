@@ -23,12 +23,12 @@ import {
 import { useEffect } from "react";
 
 import {
-  type NodeStore,
   nodeStore,
   redoNodeGraph,
   undoNodeGraph,
   useNodeHistory,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { PALETTE_TEMPLATES } from "@/lib/node-graph/palette";
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
 

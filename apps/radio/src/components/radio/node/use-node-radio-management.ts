@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
 import { detectPlatformFromUrl } from "@/lib/external-url/detect";
-import { useDiscoveredStationActions } from "@/lib/hooks/use-discovered-station-actions";
+import { createDiscoveredStationActions } from "@/lib/hooks/use-discovered-station-actions";
 import { deleteRadio } from "@/lib/hooks/use-radios";
 import {
   isSessionRadio,
@@ -23,16 +23,15 @@ import {
 import {
   commitNodeGraph,
   getRetainedNodeGraphs,
-  type NodeStore,
   nodeStore,
 } from "@/lib/node-graph/node-store";
-import { type GraphNode, isRadioSourceNode } from "@/lib/node-graph/schema";
-import { getNodePlayback, type NodePlayback } from "@/lib/node-playback";
-import {
-  loadSourceUrl,
-  loadStreamStation,
-  type NodeSourceLoaderDependencies,
-} from "@/lib/node-source-loaders";
+import type { NodeStore } from "@/lib/node-graph/node-store";
+import { isRadioSourceNode } from "@/lib/node-graph/schema";
+import type { GraphNode } from "@/lib/node-graph/schema";
+import { getNodePlayback } from "@/lib/node-playback";
+import type { NodePlayback } from "@/lib/node-playback";
+import { loadSourceUrl, loadStreamStation } from "@/lib/node-source-loaders";
+import type { NodeSourceLoaderDependencies } from "@/lib/node-source-loaders";
 import { findLiveStation } from "@/lib/stations/external-station-workflow";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
@@ -79,7 +78,7 @@ function requestsFor(store: NodeStore): SourceRequests {
     const next = store.state;
     if (next.graph !== previous.graph) {
       const retained = new Set(
-        previous.graph?.nodes.flatMap((node) => [node, node.data]) ?? []
+        previous.graph?.nodes.flatMap((node) => [node, node.data])
       );
       if (
         next.graph?.nodes.some(
@@ -290,7 +289,7 @@ export function useNodeRadioManagement({
   };
 
   const { saveDiscoveredStation, selectDiscoveredStation } =
-    useDiscoveredStationActions(async (radio) => {
+    createDiscoveredStationActions(async (radio) => {
       await addStation(radio);
     });
 

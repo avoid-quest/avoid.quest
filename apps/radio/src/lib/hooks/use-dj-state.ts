@@ -8,8 +8,8 @@ import {
   DECK_B_CHANNEL_ID,
   getPlaybackChannel,
   getPlaybackSession,
-  type PlaybackChannelRecord,
 } from "@/lib/collections/playback-sessions";
+import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
 import { usePlaybackSessionSelector } from "@/lib/hooks/use-dj-session";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
 

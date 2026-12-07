@@ -7,12 +7,8 @@
  * 7-band parametric EQ with highpass, lowpass, shelving, and peaking filters.
  */
 
-import {
-  BiquadCoeff,
-  BiquadMono,
-  type BiquadProcessor,
-  BiquadStack,
-} from "@opendaw/lib-dsp";
+import { BiquadCoeff, BiquadMono, BiquadStack } from "@opendaw/lib-dsp";
+import type { BiquadProcessor } from "@opendaw/lib-dsp";
 import { Arrays } from "@opendaw/lib-std";
 
 export class RevampEffect {
@@ -20,9 +16,10 @@ export class RevampEffect {
   private readonly biquadCoeff: readonly BiquadCoeff[];
   private readonly biquadLowPassProcessors: [BiquadStack, BiquadStack];
   private readonly biquadHighPassProcessors: [BiquadStack, BiquadStack];
-  private readonly biquadProcessors: Array<
-    [BiquadProcessor, BiquadProcessor] | [BiquadStack, BiquadStack]
-  >;
+  private readonly biquadProcessors: (
+    | [BiquadProcessor, BiquadProcessor]
+    | [BiquadStack, BiquadStack]
+  )[];
   private readonly enabled: boolean[];
 
   // Highpass
@@ -309,7 +306,7 @@ export class RevampEffect {
     const [inputL, inputR] = input;
     const [outputL, outputR] = output;
 
-    if (this.enabled.some((enabled) => enabled)) {
+    if (this.enabled.some(Boolean)) {
       let inpL = inputL;
       let inpR = inputR;
       for (const [index, coeff] of this.biquadCoeff.entries()) {

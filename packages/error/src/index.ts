@@ -235,7 +235,7 @@ export function makeSentryOptions(config: {
     environment: config.environment,
     maxBreadcrumbs: 50,
     release: config.release,
-    sampleRate: 1.0,
+    sampleRate: 1,
     tracesSampleRate: 0,
   } as const satisfies Sentry.Options;
 }
@@ -479,7 +479,7 @@ export function problemResponse(
   headers.set("content-type", "application/json");
   headers.set("x-request-id", requestId);
 
-  return new Response(JSON.stringify(payload), {
+  return Response.json(payload, {
     headers,
     status: payload.status,
   });

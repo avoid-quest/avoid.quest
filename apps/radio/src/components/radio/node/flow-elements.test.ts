@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { compile, idleKeys } from "@/lib/node-graph/compile";
-import { type NodeGraph, nodeGraphSchema } from "@/lib/node-graph/schema";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraph } from "@/lib/node-graph/schema";
 import {
   buildNodeGraphFromTemplate,
   DUCK_NODE_ID,

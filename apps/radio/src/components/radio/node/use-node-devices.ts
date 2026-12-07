@@ -1,4 +1,5 @@
-import { type AudioDeviceInfo, useAudioDevices } from "@/lib/audio";
+import { useAudioDevices } from "@/lib/audio";
+import type { AudioDeviceInfo } from "@/lib/audio";
 
 /** A device as Node mode lists it: a real name, or "Input 1" until allowed. */
 export type NodeDevice = { deviceId: string; label: string };

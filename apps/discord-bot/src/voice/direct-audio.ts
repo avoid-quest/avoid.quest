@@ -1,5 +1,6 @@
 import type { LookupAddress, LookupOptions } from "node:dns";
-import { type IncomingMessage, request as requestHttp } from "node:http";
+import { request as requestHttp } from "node:http";
+import type { IncomingMessage } from "node:http";
 import { request as requestHttps } from "node:https";
 import type { LookupFunction } from "node:net";
 import { Readable } from "node:stream";
@@ -8,9 +9,11 @@ import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { isPublicHost, publicSocketLookup } from "@avoid.quest/sources/node";
 import {
   fetchPublicHttpUrlWithValidatedRedirects,
-  type PublicHostnameResolver,
-  type PublicHttpRedirectFailure,
   resolvePublicHostnameWithDoh,
+} from "@avoid.quest/url-policy";
+import type {
+  PublicHostnameResolver,
+  PublicHttpRedirectFailure,
 } from "@avoid.quest/url-policy";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

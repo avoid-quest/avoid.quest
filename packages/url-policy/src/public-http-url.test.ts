@@ -2,11 +2,11 @@ import { describe, expect, mock, test } from "bun:test";
 
 import {
   fetchPublicHttpUrlWithValidatedRedirects,
-  type PublicHostnameResolver,
   validatePublicHttpUrl,
   validatePublicHttpUrlParam,
   validateResolvedPublicHttpUrl,
 } from "./public-http-url";
+import type { PublicHostnameResolver } from "./public-http-url";
 
 function expectInternalAddress(url: string): void {
   expect(validatePublicHttpUrl(url)).toEqual({

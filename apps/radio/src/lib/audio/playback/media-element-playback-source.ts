@@ -6,10 +6,10 @@ import {
 import { Effect } from "effect";
 
 import {
-  type FatalHlsEvent,
   MediaElementAttachment,
   mediaElementError,
 } from "./media-element-attachment.js";
+import type { FatalHlsEvent } from "./media-element-attachment.js";
 import { MediaPlaybackRecovery } from "./media-playback-recovery.js";
 import type {
   PlaybackInput,
@@ -68,8 +68,7 @@ export class MediaElementPlaybackSource implements PlaybackSource {
         generation: this.generation,
         input: this.currentInput,
         isBuffering: this._isBuffering,
-        isOffline:
-          typeof navigator !== "undefined" && navigator.onLine === false,
+        isOffline: typeof navigator !== "undefined" && !navigator.onLine,
         paused: this.audio.paused,
         readyState: this.audio.readyState,
         shouldResume: this.shouldResumeAfterLoad,

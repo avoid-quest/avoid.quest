@@ -13,11 +13,8 @@ import {
   selectOfficialEffects,
 } from "./official-opendaw-mapping";
 import { createDefaultEffectConfig } from "./registry";
-import {
-  type EffectConfig,
-  OPENDAW_EFFECT_TYPES,
-  RADIO_EFFECT_TYPES,
-} from "./types";
+import { OPENDAW_EFFECT_TYPES, RADIO_EFFECT_TYPES } from "./types";
+import type { EffectConfig } from "./types";
 
 const effect = (
   type: EffectConfig["type"],
@@ -41,7 +38,7 @@ describe("official openDAW runtime selection", () => {
     );
     const router = readFileSync(
       path.join(path.dirname(coreEntry), "MonitoringRouter.js"),
-      "utf8"
+      "utf-8"
     );
     expect(router).toContain(
       `const MAX_MONITORING_CHANNELS = ${MAX_MONITORING_CHANNELS};`

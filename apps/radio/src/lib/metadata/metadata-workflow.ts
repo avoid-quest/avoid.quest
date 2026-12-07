@@ -2,20 +2,18 @@ import { captureError } from "@avoid.quest/error";
 
 import { radios } from "@/lib/const";
 import { findPublicRadio } from "@/lib/kodi-playlist";
-import {
-  type StreamUrlValidationResult,
-  validatePublicStreamUrl,
-} from "@/lib/proxy/url-policy";
+import { validatePublicStreamUrl } from "@/lib/proxy/url-policy";
+import type { StreamUrlValidationResult } from "@/lib/proxy/url-policy";
 
 import {
   cacheMetadata,
   getOrSetCachedRadioMetadata,
   getRadioMetadataCacheKey,
-  type MetadataCache,
   RADIO_METADATA_FAILURE_TTL_MS,
   RADIO_METADATA_SUCCESS_TTL_MS,
   RADIO_METADATA_UNSUPPORTED_TTL_MS,
 } from "./cache";
+import type { MetadataCache } from "./cache";
 import {
   createRadioMetadataRetrieval,
   validationErrorForReason,
@@ -83,16 +81,21 @@ function statusForError(code: RadioMetadataErrorCode): number {
     case "RADIO_METADATA_URL_REQUIRED":
     case "RADIO_METADATA_INVALID_URL":
     case "RADIO_METADATA_INTERNAL_ADDRESS":
-    case "RADIO_METADATA_HOSTNAME_RESOLUTION_FAILED":
+    case "RADIO_METADATA_HOSTNAME_RESOLUTION_FAILED": {
       return 400;
-    case "RADIO_METADATA_TIMEOUT":
+    }
+    case "RADIO_METADATA_TIMEOUT": {
       return 504;
-    case "RADIO_METADATA_UPSTREAM_ERROR":
+    }
+    case "RADIO_METADATA_UPSTREAM_ERROR": {
       return 502;
-    case "RADIO_METADATA_UNSUPPORTED":
+    }
+    case "RADIO_METADATA_UNSUPPORTED": {
       return 200;
-    default:
+    }
+    default: {
       return 500;
+    }
   }
 }
 
@@ -185,14 +188,18 @@ function unsupportedConfigResponse(): MetadataConfigResult {
 function parseMetadataConfig(params: URLSearchParams): MetadataConfigResult {
   const kind = params.get("kind");
   switch (kind) {
-    case "icecast-status":
+    case "icecast-status": {
       return parseMetadataUrlConfig(kind, params);
-    case "airtime-live-info":
+    }
+    case "airtime-live-info": {
       return parseAirtimeConfig(params);
-    case "azuracast-now-playing":
+    }
+    case "azuracast-now-playing": {
       return parseMetadataUrlConfig(kind, params);
-    case "shoutcast-status":
+    }
+    case "shoutcast-status": {
       return parseShoutcastConfig(params);
+    }
     case "nts-live-api": {
       const channel = params.get("channel");
       if (channel !== "1" && channel !== "2") {
@@ -200,20 +207,25 @@ function parseMetadataConfig(params: URLSearchParams): MetadataConfigResult {
       }
       return { config: { channel, kind }, ok: true };
     }
-    case "radio-blackout-api":
+    case "radio-blackout-api": {
       return parseMetadataUrlConfig(kind, params);
+    }
     case "hkcr-schedule":
     case "lyl-api":
     case "radio-alhara-api":
-    case "resonance-extra-api":
+    case "resonance-extra-api": {
       return { config: { kind }, ok: true };
-    case "icy":
+    }
+    case "icy": {
       return { config: { kind }, ok: true };
+    }
     case "none":
-    case null:
+    case null: {
       return unsupportedConfigResponse();
-    default:
+    }
+    default: {
       return invalidConfigResponse("Unsupported metadata source");
+    }
   }
 }
 

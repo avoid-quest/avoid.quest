@@ -50,6 +50,9 @@ export function InstallPrompt() {
       (window.navigator as { standalone?: boolean }).standalone === true;
 
     setIsStandalone(isStandaloneMode);
+    if (isStandaloneMode) {
+      return;
+    }
 
     snoozedUntil.current = readInstallSnooze();
     const refreshSnooze = () => {

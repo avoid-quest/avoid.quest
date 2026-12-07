@@ -179,7 +179,7 @@ export function SettingsForm({
               const Icon = section.icon;
               return (
                 <TabsTrigger
-                  className="min-w-0 gap-1.5 px-1 text-xs md:justify-start md:px-3 md:py-1.5 md:data-active:bg-muted md:data-active:shadow-none"
+                  className="min-w-0 gap-1.5 px-1 text-xs md:justify-start md:px-3 md:py-1.5 md:data-active:bg-muted! md:data-active:shadow-none!"
                   key={section.key}
                   value={section.key}
                 >

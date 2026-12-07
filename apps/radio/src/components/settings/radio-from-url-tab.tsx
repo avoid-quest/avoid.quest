@@ -117,7 +117,7 @@ function ScrapedStationEditor({
               }}
               value={streamUrl || null}
             >
-              <SelectTrigger id="url-stream">
+              <SelectTrigger className="w-full" id="url-stream">
                 <SelectValue placeholder="Select a stream URL" />
               </SelectTrigger>
               <SelectContent>

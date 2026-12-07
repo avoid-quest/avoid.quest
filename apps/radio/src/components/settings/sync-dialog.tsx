@@ -240,7 +240,7 @@ export function SyncDialog({
       })}
       open={open}
     >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-md overflow-hidden p-4 sm:p-6">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-4 sm:max-w-md">
         <DialogHeader className="shrink-0 pr-8 sm:pr-0">
           <DialogTitle>Station updates</DialogTitle>
           <DialogDescription>{getDescription(changes)}</DialogDescription>

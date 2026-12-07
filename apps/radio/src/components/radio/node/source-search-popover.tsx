@@ -89,7 +89,7 @@ export function SourceSearchPopover({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="flex h-[min(70vh,22rem)] w-96 max-w-[calc(100vw-24px)] flex-col"
+        className="flex max-h-[min(70vh,24rem)] w-96 max-w-[calc(100vw-24px)] flex-col"
       >
         <ExternalSearch
           mode="node"

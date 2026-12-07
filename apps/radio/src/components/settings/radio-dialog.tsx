@@ -84,7 +84,7 @@ export function RadioDialog({
 
   return (
     <Dialog onOpenChange={ignoreToastDismiss(onOpenChange)} open={open}>
-      <DialogContent className="max-h-[90vh] w-full max-w-2xl">
+      <DialogContent className="flex max-h-[90vh] w-full flex-col sm:max-w-2xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>{isEdit ? "Edit station" : "Add station"}</DialogTitle>
           <DialogDescription>
@@ -109,6 +109,7 @@ export function RadioDialog({
             <Tabs defaultValue="radiogarden">
               <TabsList className="w-full">
                 <TabsTrigger
+                  className="flex-1"
                   onFocus={() => prefetchTab(preloadRadioGarden)}
                   onPointerEnter={() => prefetchTab(preloadRadioGarden)}
                   value="radiogarden"
@@ -116,6 +117,7 @@ export function RadioDialog({
                   Radio Garden
                 </TabsTrigger>
                 <TabsTrigger
+                  className="flex-1"
                   onFocus={() => prefetchTab(preloadRadioFromUrl)}
                   onPointerEnter={() => prefetchTab(preloadRadioFromUrl)}
                   value="from-url"
@@ -123,6 +125,7 @@ export function RadioDialog({
                   From URL
                 </TabsTrigger>
                 <TabsTrigger
+                  className="flex-1"
                   onFocus={() => prefetchTab(preloadRadioForm)}
                   onPointerEnter={() => prefetchTab(preloadRadioForm)}
                   value="manual"

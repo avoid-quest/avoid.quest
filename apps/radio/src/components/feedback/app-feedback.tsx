@@ -91,7 +91,7 @@ function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
 
 function FeedbackForm({ children, viewModel }: FeedbackFormSlotProps) {
   return (
-    <form className="grid gap-4 p-5" onSubmit={viewModel.submit}>
+    <form className="grid gap-4 p-4" onSubmit={viewModel.submit}>
       {children}
     </form>
   );

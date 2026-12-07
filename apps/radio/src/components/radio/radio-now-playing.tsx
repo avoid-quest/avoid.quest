@@ -390,7 +390,7 @@ function NowPlayingDetails({
 
   return (
     <DialogContent
-      className="gap-0 overflow-hidden p-0 sm:max-w-3xl"
+      className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
       showCloseButton={false}
     >
       <div className="flex shrink-0 items-center justify-between border-border/50 border-b px-5 py-3 sm:px-8">
@@ -410,7 +410,7 @@ function NowPlayingDetails({
           <XIcon aria-hidden="true" className="size-4" />
         </DialogClose>
       </div>
-      <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-8 sm:p-8">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-8 sm:p-8">
         <div className="grid min-w-0 items-center gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
           <Artwork
             className="mx-auto size-56 max-w-full rounded-xl md:size-60"

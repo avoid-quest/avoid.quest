@@ -164,7 +164,8 @@ describe("InstallPrompt", () => {
   test("does not display an install offer in standalone mode", () => {
     standalone = true;
     const view = render(<InstallPrompt />);
-    offerInstall();
+    const { event } = offerInstall();
+    expect(event.defaultPrevented).toBe(false);
     expect(view.queryByText("Install radio as an app")).toBeNull();
   });
 

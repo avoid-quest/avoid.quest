@@ -241,7 +241,7 @@ function ExternalSearchContent({
     <div
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden py-2",
-        mode === "node" && results.length > 0 && "h-80 flex-none"
+        mode === "node" && results.length > 0 && "h-80 flex-initial"
       )}
     >
       <SearchInput

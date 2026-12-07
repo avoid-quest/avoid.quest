@@ -209,7 +209,7 @@ export function RadioForm({
         </div>
       ) : null}
 
-      <DialogFooter>
+      <DialogFooter className="mx-0 mb-0 rounded-none bg-transparent px-0 pt-4 pb-0">
         <Button onClick={onCancel} size="sm" type="button" variant="outline">
           Cancel
         </Button>

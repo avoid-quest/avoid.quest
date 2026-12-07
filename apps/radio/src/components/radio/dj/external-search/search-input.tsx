@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import {
+  Button,
   Select,
   SelectContent,
   SelectGroup,
@@ -285,20 +286,30 @@ export function SearchInput({
   );
 
   return (
-    <form className="flex shrink-0 flex-col gap-2" onSubmit={handleSubmit}>
-      <div className="flex flex-col gap-2">
-        {showPlatform ? platformControl : null}
+    <div className="flex shrink-0 flex-col gap-2">
+      {showPlatform ? platformControl : null}
 
+      <form className="flex items-center gap-1.5" onSubmit={handleSubmit}>
         <SearchField
           aria-label="Search or paste a link"
           className="min-w-0 flex-1"
+          enterKeyHint="search"
           isSearching={isPending}
           maxLength={2048}
           onChange={handleQueryChange}
           placeholder="Search, or paste a link"
           value={query}
         />
-      </div>
+        <Button
+          className="h-8 shrink-0 px-2.5 text-xs"
+          disabled={isPending || !query.trim()}
+          size="sm"
+          type="submit"
+          variant="secondary"
+        >
+          Search
+        </Button>
+      </form>
 
       {/* Platform hint */}
       <p className="text-muted-foreground text-xs">
@@ -352,6 +363,6 @@ export function SearchInput({
           </Select>
         </div>
       )}
-    </form>
+    </div>
   );
 }

@@ -209,12 +209,13 @@ describe("EffectNodeBody", () => {
       onStep,
     });
 
-    fireEvent.keyDown(
-      view.getByRole("combobox", { name: endsWith("Oversample") }),
-      { key: "Enter" }
+    fireEvent.click(
+      view.getByRole("combobox", { name: endsWith("Oversample") })
     );
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    fireEvent.click(view.getByRole("option", { name: "8x" }));
+    const option = view.getByRole("option", { name: "8x" });
+    fireEvent.pointerDown(option);
+    fireEvent.click(option);
 
     expect(onStep).toHaveBeenCalledWith({ oversample: 8 });
   });
@@ -226,9 +227,7 @@ describe("EffectNodeBody", () => {
     });
 
     act(() => {
-      fireEvent.keyDown(view.getByRole("button", { name: OPTIONS_BUTTON }), {
-        key: "Enter",
-      });
+      fireEvent.click(view.getByRole("button", { name: OPTIONS_BUTTON }));
     });
     act(() => {
       fireEvent.click(view.getByRole("menuitem", { name: "Swap effect…" }));
@@ -239,9 +238,7 @@ describe("EffectNodeBody", () => {
 
     const plain = renderBody(createDefaultEffectConfig("delay", "d1", 0));
     act(() => {
-      fireEvent.keyDown(plain.getByRole("button", { name: OPTIONS_BUTTON }), {
-        key: "Enter",
-      });
+      fireEvent.click(plain.getByRole("button", { name: OPTIONS_BUTTON }));
     });
     expect(plain.queryByRole("menuitem", { name: "Swap effect…" })).toBeNull();
   });
@@ -291,7 +288,7 @@ describe("EffectNodeBody", () => {
         new dom.window.WheelEvent("wheel", {
           bubbles: true,
           cancelable: true,
-          deltaY: -1,
+          deltaY: -120,
         })
       );
     });
@@ -508,7 +505,7 @@ describe("EffectNode on the canvas", () => {
     // The menu portals out of the node, but its keys bubble through React.
     const trigger = byLabel('[aria-label="Options for Compressor"]');
     act(() => {
-      fireEvent.keyDown(trigger, { key: "Enter" });
+      fireEvent.click(trigger);
     });
     const menu = document.querySelector('[role="menu"]') as HTMLElement | null;
     expect(menu).toBeTruthy();
@@ -677,7 +674,9 @@ describe("ModuleKnob", () => {
     expect(cutoff.getAttribute("aria-valuemin")).toBe("5");
     expect(cutoff.getAttribute("aria-valuenow")).toBe("5");
     fireEvent.keyDown(cutoff, { key: "ArrowUp" });
-    expect(onChange).toHaveBeenLastCalledWith({ frequency: 6 });
+    expect(onChange).toHaveBeenLastCalledWith({
+      frequency: Number((5 * (20_000 / 5) ** 0.01).toPrecision(12)),
+    });
     cleanup();
 
     const node = (gainDb: number) => ({

@@ -1,0 +1,28 @@
+{
+  "name": "@avoid.quest/brand",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./github-icon": "./src/github-icon.tsx",
+    "./legal-page": "./src/legal-page.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@avoid.quest/ui": "catalog:",
+    "@base-ui/react": "catalog:"
+  },
+  "devDependencies": {
+    "@avoid.quest/config": "workspace:*",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}

@@ -1,12 +1,13 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
+
 import {
+  cn,
+  ScrollArea,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@avoid.quest/ui/components/tabs";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
 import { useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { getDjDeckModule } from "@/lib/dj-deck";

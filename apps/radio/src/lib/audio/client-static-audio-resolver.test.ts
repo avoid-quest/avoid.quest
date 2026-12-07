@@ -270,7 +270,7 @@ Length1=11`,
           )
         ),
         resolveHostname: async (hostname) =>
-          hostname === "media.example" ? ["10.0.0.8"] : ["203.0.113.8"],
+          hostname === "media.example" ? ["10.0.0.8"] : ["93.184.216.34"],
       })
     ).rejects.toThrow("private resource URL");
   });
@@ -301,7 +301,7 @@ Length1=11`,
         fetchImpl: mock(() =>
           Promise.resolve(playlistResponse(`#EXTM3U\n${tracks}`))
         ),
-        resolveHostname: async () => ["203.0.113.8"],
+        resolveHostname: async () => ["93.184.216.34"],
       })
     ).rejects.toThrow("too many resources");
   });

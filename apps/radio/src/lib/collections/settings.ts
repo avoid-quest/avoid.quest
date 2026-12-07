@@ -1,12 +1,9 @@
 import {
-  getChangelogSeenAt,
-  markChangelogSeen,
-} from "@avoid.quest/ui/lib/changelog";
-import {
   createCollection,
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
 import { z } from "zod";
+import { getChangelogSeenAt, markChangelogSeen } from "@/lib/changelog";
 import { CHANGELOG_STORAGE_KEY, settings as defaultSettings } from "../const";
 import { normalizePlayerMode } from "../normalize-player-mode";
 import { generateId } from "../types";

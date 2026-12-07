@@ -2,7 +2,7 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@avoid.quest/ui/components/accordion";
+} from "@/components/ui/accordion";
 import type { ChannelSelection } from "@/lib/audio";
 
 export function AccordionSection({

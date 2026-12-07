@@ -1,10 +1,9 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
 /** biome-ignore-all lint/suspicious/noArrayIndexKey: points and steps are fixed indexed slots, without child state */
-import { Button } from "@avoid.quest/ui/components/button";
-import { Input } from "@avoid.quest/ui/components/input";
-import { Slider } from "@avoid.quest/ui/components/slider";
+import { Button, Input } from "@avoid.quest/ui";
 import { useThrottler } from "@tanstack/react-pacer";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { Slider } from "@/components/ui/audio-slider";
 import { curveAt } from "@/lib/node-graph/modulation-curve";
 import type { ModulationPoint } from "@/lib/node-graph/modulation-schema";
 import { ModuleKnob, ModuleSelect } from "./module-frame";

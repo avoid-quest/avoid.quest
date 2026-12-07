@@ -1,15 +1,17 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { parseHttpUrl } from "@avoid.quest/platforms/url-policy";
-import { Button } from "@avoid.quest/ui/components/button";
+
 import {
+  Button,
+  buttonVariants,
+  cn,
   Dialog,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "@avoid.quest/ui/components/dialog";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
+import { parseHttpUrl } from "@avoid.quest/url-policy";
 import {
   ArrowUpRightIcon,
   ChevronDownIcon,
@@ -18,14 +20,14 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Radio } from "@/lib/audio";
-import type { RadioNowPlaying as RadioNowPlayingMetadata } from "@/lib/metadata/types";
+import type { LiveStatus } from "@/lib/metadata/types";
 import { GenreBadges } from "./genre-badges";
 import { RadioLogo } from "./radio-logo";
 import { formatLocation } from "./station-row";
 
 type RadioNowPlayingProps = {
   radio: Radio;
-  metadata?: RadioNowPlayingMetadata | null;
+  metadata?: LiveStatus | null;
   isLoading?: boolean;
   isBuffering?: boolean;
   /**
@@ -44,7 +46,7 @@ function Artwork({
   className,
 }: Pick<RadioNowPlayingProps, "radio" | "metadata" | "className">) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const artworkUrl = metadata?.artworkUrl;
+  const artworkUrl = metadata?.images?.[0]?.url;
   const handleError = () => setFailedUrl(artworkUrl ?? null);
 
   if (!artworkUrl || artworkUrl === failedUrl) {
@@ -83,10 +85,7 @@ export function sameText(
   );
 }
 
-function getIdentity(
-  radio: Radio,
-  metadata: RadioNowPlayingMetadata | null | undefined
-) {
+function getIdentity(radio: Radio, metadata: LiveStatus | null | undefined) {
   const title = metadata?.title || metadata?.artist || radio.name;
   const hasNowPlaying = Boolean(metadata?.title || metadata?.artist);
   const artist =
@@ -107,16 +106,18 @@ export function RadioNowPlayingDetailsButton({
 
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          aria-label={`Details for ${identity.title}`}
-          className={cn("size-7 text-muted-foreground", className)}
-          size="icon"
-          title={`View details for ${identity.title}`}
-          variant="ghost"
-        >
-          <InfoIcon aria-hidden="true" className="size-3.5" />
-        </Button>
+      <DialogTrigger
+        render={
+          <Button
+            aria-label={`Details for ${identity.title}`}
+            className={cn("size-7 text-muted-foreground", className)}
+            size="icon"
+            title={`View details for ${identity.title}`}
+            variant="ghost"
+          />
+        }
+      >
+        <InfoIcon aria-hidden="true" className="size-3.5" />
       </DialogTrigger>
       <NowPlayingDetails
         identity={identity}
@@ -195,26 +196,28 @@ export function RadioNowPlaying({
           )}
         >
           <div className="relative shrink-0">
-            <DialogTrigger asChild>
-              <button
-                aria-label={`Details for ${title}`}
-                className={cn(
-                  "block shrink-0 cursor-pointer rounded-md transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  featured && "rounded-xl lg:rounded-2xl"
-                )}
-                title={`View details for ${title}`}
-                type="button"
-              >
-                <Artwork
-                  className={
-                    featured
-                      ? "size-20 rounded-xl sm:size-28 lg:size-[clamp(15rem,36vh,22rem)] lg:rounded-2xl"
-                      : "size-16 rounded-lg"
-                  }
-                  metadata={metadata}
-                  radio={radio}
+            <DialogTrigger
+              render={
+                <button
+                  aria-label={`Details for ${title}`}
+                  className={cn(
+                    "block shrink-0 cursor-pointer rounded-md transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    featured && "rounded-xl lg:rounded-2xl"
+                  )}
+                  title={`View details for ${title}`}
+                  type="button"
                 />
-              </button>
+              }
+            >
+              <Artwork
+                className={
+                  featured
+                    ? "size-20 rounded-xl sm:size-28 lg:size-[clamp(15rem,36vh,22rem)] lg:rounded-2xl"
+                    : "size-16 rounded-lg"
+                }
+                metadata={metadata}
+                radio={radio}
+              />
             </DialogTrigger>
           </div>
           <div
@@ -367,7 +370,7 @@ function NowPlayingDetails({
 }: Pick<RadioNowPlayingProps, "radio" | "metadata"> & {
   identity: ReturnType<typeof getIdentity>;
 }) {
-  const description = metadata?.stationDescription?.trim();
+  const description = metadata?.description?.trim();
   const stationDescription = radio.description?.trim();
   const hasSeparateDescription = Boolean(
     description && description !== stationDescription
@@ -376,10 +379,9 @@ function NowPlayingDetails({
     ["Stream", radio.streamUrl],
     ["Format", radio.streamFormat?.toUpperCase()],
     ["Bitrate", metadata?.bitrate ? `${metadata.bitrate} kbps` : null],
-    ["Station name", metadata?.stationName],
-    ["Original title", metadata?.rawTitle],
-    ["Metadata source", metadata?.source],
-    ["Metadata URL", metadata?.resolvedUrl],
+    ["Station name", metadata?.channelName],
+    ["Metadata source", metadata?.metadataSource],
+    ["Channel URL", metadata?.channelUrl],
     [
       "Last checked",
       metadata ? new Date(metadata.sampledAt).toLocaleString() : null,
@@ -395,15 +397,17 @@ function NowPlayingDetails({
         <DialogDescription className="font-medium text-xs">
           {hasNowPlaying ? "Show & station" : "Station details"}
         </DialogDescription>
-        <DialogClose asChild>
-          <Button
-            aria-label="Close"
-            className="size-7 text-muted-foreground"
-            size="icon"
-            variant="ghost"
-          >
-            <XIcon aria-hidden="true" className="size-4" />
-          </Button>
+        <DialogClose
+          render={
+            <Button
+              aria-label="Close"
+              className="size-7 text-muted-foreground"
+              size="icon"
+              variant="ghost"
+            />
+          }
+        >
+          <XIcon aria-hidden="true" className="size-4" />
         </DialogClose>
       </div>
       <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-8 sm:p-8">
@@ -446,16 +450,18 @@ function NowPlayingDetails({
               genre={metadata?.genre}
             />
             {metadata?.itemUrl ? (
-              <Button asChild className="text-xs" size="sm" variant="outline">
-                <a
-                  href={metadata.itemUrl}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  Open source page
-                  <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-                </a>
-              </Button>
+              <a
+                className={cn(
+                  buttonVariants({ size: "sm", variant: "outline" }),
+                  "text-xs"
+                )}
+                href={metadata.itemUrl}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Open source page
+                <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+              </a>
             ) : null}
           </div>
         </div>

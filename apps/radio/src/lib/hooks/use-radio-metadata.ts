@@ -4,9 +4,9 @@ import type { Radio } from "@/lib/audio";
 import { getRadioMetadataConfig } from "@/lib/metadata/radio-config";
 import { decodeRadioMetadataResponse } from "@/lib/metadata/response-decoder";
 import type {
+  LiveStatus,
   RadioMetadataConfig,
   RadioMetadataResponse,
-  RadioNowPlaying,
 } from "@/lib/metadata/types";
 
 const POLL_INTERVAL_MS = 30_000;
@@ -158,7 +158,7 @@ export function useRadioMetadata({
   enabled?: boolean;
   visible?: boolean;
 }): {
-  metadata: RadioNowPlaying | null;
+  metadata: LiveStatus | null;
   isLoading: boolean;
   isSupported: boolean | null;
   error: string | null;

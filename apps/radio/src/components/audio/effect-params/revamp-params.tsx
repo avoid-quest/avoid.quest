@@ -1,6 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Switch } from "@avoid.quest/ui/components/switch";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn, Switch } from "@avoid.quest/ui";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectConfig, RevampConfig } from "@/lib/audio";
 import { getEffectDefaultConfig } from "@/lib/audio/dsp/effects/schema";

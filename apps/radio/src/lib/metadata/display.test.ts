@@ -5,24 +5,17 @@ import {
   formatRadioDocumentTitle,
   getMediaSessionText,
 } from "./display";
-import type { RadioNowPlaying } from "./types";
+import type { LiveStatus } from "./types";
 
 function nowPlaying(
-  metadata: Pick<RadioNowPlaying, "artist" | "title">
-): RadioNowPlaying {
+  metadata: Partial<Pick<LiveStatus, "artist" | "title">>
+): LiveStatus {
   return {
-    album: null,
-    artworkUrl: null,
-    bitrate: null,
+    channelUrl: "https://example.com/radio.mp3",
     expiresAt: 2,
-    genre: null,
-    itemUrl: null,
-    rawTitle: null,
+    isLive: true,
+    metadataSource: "icy",
     sampledAt: 1,
-    source: "icy",
-    stationDescription: null,
-    stationName: null,
-    streamUrl: "https://example.com/radio.mp3",
     ...metadata,
   };
 }
@@ -35,12 +28,8 @@ describe("metadata display formatting", () => {
   });
 
   test("renders title-only and artist-only metadata", () => {
-    expect(formatNowPlaying(nowPlaying({ artist: null, title: "Title" }))).toBe(
-      "Title"
-    );
-    expect(
-      formatNowPlaying(nowPlaying({ artist: "Artist", title: null }))
-    ).toBe("Artist");
+    expect(formatNowPlaying(nowPlaying({ title: "Title" }))).toBe("Title");
+    expect(formatNowPlaying(nowPlaying({ artist: "Artist" }))).toBe("Artist");
   });
 
   test("falls back from empty metadata title to the station name", () => {
@@ -58,7 +47,7 @@ describe("metadata display formatting", () => {
     ).toBe("Station — radio.avoid.quest");
     expect(
       getMediaSessionText({
-        metadata: nowPlaying({ artist: null, title: "" }),
+        metadata: nowPlaying({ title: "" }),
         radio,
       }).title
     ).toBe("Station");
@@ -87,7 +76,7 @@ describe("metadata display formatting", () => {
 
     expect(
       getMediaSessionText({
-        metadata: nowPlaying({ artist: null, title: "GUESTS 113" }),
+        metadata: nowPlaying({ title: "GUESTS 113" }),
         radio,
       })
     ).toEqual({ artist: "Sygma Radio", title: "GUESTS 113" });

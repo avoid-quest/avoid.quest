@@ -1,24 +1,12 @@
-import { cleanMetadataText } from "./title-parser";
+import type { BroadcastProgramme, MediaImage } from "@avoid.quest/sources";
 
-/** A scheduled broadcast, never a track or a metadata cache lifetime. */
-export type RadioProgramme = {
-  title: string;
-  description: string | null;
-  artworkUrl: string | null;
-  categories: string[];
-  start: number;
-  end: number;
-};
-
-export type ProgrammePublisher = {
-  sampledAt: number;
-  onProgrammes?: (programmes: RadioProgramme[]) => void;
-};
+export type { BroadcastProgramme } from "@avoid.quest/sources";
 
 export const PROGRAMME_HORIZON_MS = 24 * 60 * 60_000;
 export const MAX_PROGRAMMES_PER_CHANNEL = 48;
 const ISO_TIMESTAMP =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const COLLAPSE_WHITESPACE_PATTERN = /\s+/g;
 
 /** Reject local/ambiguous times and calendar rollover such as February 30. */
 export function programmeTimestamp(value: unknown): number | null {
@@ -34,33 +22,46 @@ export function programmeTimestamp(value: unknown): number | null {
     : null;
 }
 
-function text(value: unknown, limit: number): string | null {
-  return typeof value === "string"
-    ? cleanMetadataText(value).slice(0, limit) || null
-    : null;
+function cleanText(value: unknown, limit: number): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const cleaned = value.replace(COLLAPSE_WHITESPACE_PATTERN, " ").trim();
+  return cleaned ? cleaned.slice(0, limit) : undefined;
 }
 
-function artwork(value: unknown): string | null {
-  if (typeof value !== "string" || value.length > 2048) {
-    return null;
+function sanitizeImages(
+  images: readonly MediaImage[] | undefined
+): MediaImage[] | undefined {
+  if (!images || images.length === 0) {
+    return undefined;
   }
-  try {
-    const url = new URL(value);
-    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
+  const valid: MediaImage[] = [];
+  for (const image of images) {
+    if (image.url.length > 2048) {
+      continue;
+    }
+    try {
+      const parsed = new URL(image.url);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        valid.push({ ...image, url: parsed.href });
+      }
+    } catch {
+      // Drop malformed URLs
+    }
   }
+  return valid.length > 0 ? valid : undefined;
 }
 
-/** Shared validity, horizon and size limits for normalized provider schedules. */
+/** Shared validity, horizon and size limits for normalized broadcast programmes. */
 export function normalizeProgrammes(
-  candidates: readonly Partial<RadioProgramme>[],
+  candidates: readonly Partial<BroadcastProgramme>[],
   now: number
-): RadioProgramme[] {
-  const programmes = new Map<string, RadioProgramme>();
+): BroadcastProgramme[] {
+  const programmes = new Map<string, BroadcastProgramme>();
   for (const candidate of candidates.slice(0, 512)) {
     const { start, end } = candidate;
-    const title = text(candidate.title, 512);
+    const title = cleanText(candidate.title, 512);
     if (
       !(
         title &&
@@ -77,26 +78,23 @@ export function normalizeProgrammes(
     ) {
       continue;
     }
+    const categories = (candidate.categories ?? [])
+      .slice(0, 10)
+      .map((category) => cleanText(category, 100))
+      .filter((category): category is string => category !== undefined);
+    const description = cleanText(candidate.description, 8000);
+    const images = sanitizeImages(candidate.images);
     programmes.set(`${start}:${end}`, {
-      artworkUrl: artwork(candidate.artworkUrl),
-      categories: (candidate.categories ?? [])
-        .slice(0, 10)
-        .map((category) => text(category, 100))
-        .filter((category): category is string => !!category),
-      description: text(candidate.description, 8000),
+      ...(categories.length > 0 ? { categories } : {}),
+      ...(candidate.channelId ? { channelId: candidate.channelId } : {}),
+      ...(description ? { description } : {}),
       end,
+      ...(images ? { images } : {}),
       start,
       title,
     });
   }
   return [...programmes.values()]
-    .sort((a, b) => a.start - b.start)
+    .sort((a, b) => (a.start ?? 0) - (b.start ?? 0))
     .slice(0, MAX_PROGRAMMES_PER_CHANNEL);
-}
-
-export function publishProgrammes(
-  input: ProgrammePublisher,
-  candidates: () => readonly Partial<RadioProgramme>[]
-): void {
-  input.onProgrammes?.(normalizeProgrammes(candidates(), input.sampledAt));
 }

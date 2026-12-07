@@ -6,9 +6,7 @@
  * Single component that handles all effect types.
  */
 
-import { Input } from "@avoid.quest/ui/components/input";
-import { Label } from "@avoid.quest/ui/components/label";
-import { Textarea } from "@avoid.quest/ui/components/textarea";
+import { Input, Label, Textarea } from "@avoid.quest/ui";
 import type { ChangeEvent } from "react";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectConfig } from "@/lib/audio";
@@ -43,6 +41,7 @@ function getEffectValue(effect: EffectConfig, key: string): unknown {
 
 function getDefaultValue(
   defaultConfig: Omit<EffectConfig, "id" | "order"> | undefined,
+
   key: string
 ): number | undefined {
   if (!defaultConfig) {

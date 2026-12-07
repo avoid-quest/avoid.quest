@@ -38,6 +38,8 @@ export function installAnimationTestEnvironment() {
   const frames = new Map<number, FrameRequestCallback>();
   const originalGlobals = new Map<string, PropertyDescriptor | undefined>();
   for (const [key, value] of Object.entries({
+    AbortController: dom.window.AbortController,
+    AbortSignal: dom.window.AbortSignal,
     CSS: { escape: (identifier: string) => identifier.replaceAll(":", "\\:") },
     CustomEvent: dom.window.CustomEvent,
     cancelAnimationFrame: (id: number) => frames.delete(id),

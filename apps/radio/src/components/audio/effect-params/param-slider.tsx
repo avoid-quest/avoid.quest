@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Knob } from "@avoid.quest/ui/components/knob";
+import { AudioKnob } from "@avoid.quest/ui";
 import { sliderScale } from "@/lib/audio/dsp/effects/param-scale";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 import { formatParam, type ParamFormatter } from "./param-definitions";
@@ -47,7 +47,7 @@ export function ParamSlider({
   const scale = sliderScale({ formatKey, min });
 
   return (
-    <Knob
+    <AudioKnob
       bipolar={fillFromDefault}
       defaultValue={defaultValue}
       disabled={disabled}

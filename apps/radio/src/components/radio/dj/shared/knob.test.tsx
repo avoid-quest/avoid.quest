@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Controlled test harness records changes and updates React state */
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { Knob } from "@avoid.quest/ui/components/knob";
+import { AudioKnob as Knob } from "@avoid.quest/ui";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";

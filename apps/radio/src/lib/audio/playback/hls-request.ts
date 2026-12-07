@@ -3,7 +3,7 @@ import {
   type PublicHostnameResolver,
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
-} from "@avoid.quest/platforms/url-policy";
+} from "@avoid.quest/url-policy";
 
 type HlsLoaderContext = { url: string };
 

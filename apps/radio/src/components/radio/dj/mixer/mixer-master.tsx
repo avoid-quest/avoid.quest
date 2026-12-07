@@ -1,8 +1,8 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Knob } from "@avoid.quest/ui/components/knob";
-import { Slider } from "@avoid.quest/ui/components/slider";
+import { AudioKnob } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
+import { Slider } from "@/components/ui/audio-slider";
 import { masterPeakLevelSource } from "@/lib/hooks/use-master-peak-level";
 import { formatPercent } from "../shared/format-utils";
 import { PeakMeter } from "../shared/peak-meter";
@@ -36,7 +36,7 @@ export function MixerMaster({
         {isCueActive ? (
           <MidiControlWrapper targetId="mixer:headphone-volume">
             <div className="flex flex-col items-center">
-              <Knob
+              <AudioKnob
                 defaultValue={1}
                 format={formatPercent}
                 label="cue"

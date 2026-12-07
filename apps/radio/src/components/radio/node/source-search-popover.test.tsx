@@ -30,6 +30,7 @@ class ObserverStub {
 }
 
 for (const [key, value] of Object.entries({
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   CustomEvent: dom.window.CustomEvent,
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,
@@ -43,6 +44,7 @@ for (const [key, value] of Object.entries({
   Node: dom.window.Node,
   NodeFilter: dom.window.NodeFilter,
   navigator: dom.window.navigator,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   ResizeObserver: ObserverStub,
   window: dom.window,
 })) {

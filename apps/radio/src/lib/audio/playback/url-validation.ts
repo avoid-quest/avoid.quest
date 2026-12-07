@@ -1,4 +1,4 @@
-import { parseSpotifyTrackPlaceholder } from "@avoid.quest/platforms/spotify/detect";
+import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
 
 const RESERVED_STREAM_TOKENS = new Set(["left", "right", "deck-a", "deck-b"]);
 const YOUTUBE_LAZY_PREFIX = "yt:";

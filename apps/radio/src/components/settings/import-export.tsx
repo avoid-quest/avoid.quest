@@ -1,14 +1,9 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { Input } from "@avoid.quest/ui/components/input";
-import { Label } from "@avoid.quest/ui/components/label";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@avoid.quest/ui/components/radio-group";
+import { Button, Input, Label } from "@avoid.quest/ui";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { ImportPatchPreview } from "@/components/import-patch-preview";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   copyShareUrlToClipboard,
   exportDatabase,
@@ -47,6 +42,7 @@ export function ImportExport({
 
   const handleExportFile = async () => {
     setIsExporting(true);
+
     setExportKind("file");
     try {
       await exportDatabase();

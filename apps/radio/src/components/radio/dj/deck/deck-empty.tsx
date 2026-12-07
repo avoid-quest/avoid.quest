@@ -1,4 +1,4 @@
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { EffectChain } from "@/components/audio/effect-chain";
 import type { EffectConfig, EffectType, Radio } from "@/lib/audio";
 import { DjRadioList } from "../dj-radio-list";

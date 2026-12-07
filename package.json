@@ -9,12 +9,17 @@
       "packages/*"
     ],
     "catalog": {
+      "@avoid.quest/audio": "0.1.1-beta.6",
+      "@avoid.quest/sources": "0.1.1-beta.8",
+      "@avoid.quest/ui": "0.1.1-beta.6",
+      "@base-ui/react": "^1.9.0",
+      "effect": "^4.2.0",
       "react": "^19.3.0",
       "react-dom": "^19.3.0",
       "next-themes": "^0.4.6",
       "zod": "~4.4.3",
       "sonner": "^2.0.8",
-      "lucide-react": "^1.49.0",
+      "lucide-react": "^1.84.0",
       "tailwindcss": "^4.3.3",
       "@tailwindcss/vite": "^4.3.3",
       "typescript": "^6.0.3",
@@ -42,8 +47,7 @@
     "secrets:setup": "doppler setup",
     "secrets:status": "doppler configure --scope .",
     "test": "turbo test",
-    "typecheck": "tsc -p tsconfig.json && turbo typecheck",
-    "ui": "bun --filter @avoid.quest/ui ui"
+    "typecheck": "tsc -p tsconfig.json && turbo typecheck"
   },
   "overrides": {
     "brace-expansion": "^5.0.12",

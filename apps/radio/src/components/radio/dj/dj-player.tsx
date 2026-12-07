@@ -1,4 +1,4 @@
-import { useIsMobile } from "@avoid.quest/ui/hooks/use-mobile";
+import { useIsMobile } from "@avoid.quest/ui";
 import type { Radio } from "@/lib/audio";
 import {
   setCrossfadePosition,

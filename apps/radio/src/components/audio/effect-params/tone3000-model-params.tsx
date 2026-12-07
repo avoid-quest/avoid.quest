@@ -1,7 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { Input } from "@avoid.quest/ui/components/input";
-import { Label } from "@avoid.quest/ui/components/label";
+import { Button, Input, Label } from "@avoid.quest/ui";
 import { type ChangeEvent, useEffect, useState } from "react";
 import { InlineError } from "@/components/radio/inline-error";
 import type { EffectConfig } from "@/lib/audio";

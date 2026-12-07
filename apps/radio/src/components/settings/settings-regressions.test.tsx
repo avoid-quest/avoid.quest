@@ -17,8 +17,7 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
     "@testing-library/react"
   );
   const { useState } = await import("react");
-  const { Knob } = await import("@avoid.quest/ui/components/knob");
-  const { Drawer } = await import("@avoid.quest/ui/components/drawer");
+  const { AudioKnob: Knob, Sheet } = await import("@avoid.quest/ui");
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: () => ({
@@ -161,9 +160,9 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
 
   test("every settings tab controls a labelled panel and Data retains its draft", async () => {
     const view = render(
-      <Drawer>
+      <Sheet open>
         <SettingsForm defaultTab="import" />
-      </Drawer>
+      </Sheet>
     );
     const draft = await view.findByRole("button", { name: "import draft 0" });
     for (const tab of view.getAllByRole("tab")) {
@@ -174,17 +173,11 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
       expect(panel?.getAttribute("aria-labelledby")).toBe(tab.id);
     }
     fireEvent.click(draft);
-    fireEvent.mouseDown(view.getByRole("tab", { name: "Export" }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    fireEvent.click(view.getByRole("tab", { name: "Export" }));
     expect(
       await view.findByRole("button", { name: "export draft 1" })
     ).toBeTruthy();
-    fireEvent.mouseDown(view.getByRole("tab", { name: "Import" }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    fireEvent.click(view.getByRole("tab", { name: "Import" }));
     expect(
       await view.findByRole("button", { name: "import draft 1" })
     ).toBeTruthy();
@@ -202,11 +195,11 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   for (const result of ["commit", "rollback"]) {
     test(`mode request is busy immediately, delays its spinner, and ${result}s selection`, async () => {
       const view = render(<ModeSelect />);
-      const dj = view.getByRole("radio", { name: "DJ" });
+      const dj = view.getByRole("button", { name: "DJ" });
       fireEvent.click(dj);
       expect(dj.getAttribute("aria-busy")).toBe("true");
       expect(
-        view.getByRole("radio", { name: "Node" }).getAttribute("aria-checked")
+        view.getByRole("button", { name: "Node" }).getAttribute("aria-pressed")
       ).toBe("true");
       expect(view.queryByRole("status")).toBeNull();
       await view.findByRole("status", { name: "Loading" });
@@ -223,8 +216,8 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
       expect(dj.hasAttribute("aria-busy")).toBe(false);
       expect(
         view
-          .getByRole("radio", { name: result === "commit" ? "DJ" : "Node" })
-          .getAttribute("aria-checked")
+          .getByRole("button", { name: result === "commit" ? "DJ" : "Node" })
+          .getAttribute("aria-pressed")
       ).toBe("true");
     });
   }
@@ -281,14 +274,14 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
 
   test("tooltips delay hover, share the skip delay, and show keyboard descriptions promptly", async () => {
     const { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } =
-      await import("@avoid.quest/ui/components/tooltip");
+      await import("@avoid.quest/ui");
     const view = render(
-      <TooltipProvider disableHoverableContent>
-        <Tooltip>
+      <TooltipProvider delay={300}>
+        <Tooltip disableHoverablePopup>
           <TooltipTrigger>First</TooltipTrigger>
           <TooltipContent>First description</TooltipContent>
         </Tooltip>
-        <Tooltip>
+        <Tooltip disableHoverablePopup>
           <TooltipTrigger>Second</TooltipTrigger>
           <TooltipContent>Second description</TooltipContent>
         </Tooltip>
@@ -296,22 +289,25 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
     );
     const first = view.getByRole("button", { name: "First" });
     const second = view.getByRole("button", { name: "Second" });
-    fireEvent.pointerMove(first, { pointerType: "mouse" });
+    fireEvent.pointerEnter(first, { pointerType: "mouse" });
+    fireEvent(first, new dom.window.MouseEvent("mouseenter"));
+    fireEvent.mouseMove(first);
     expect(view.queryByRole("tooltip")).toBeNull();
-    expect(await view.findByRole("tooltip")).toBeTruthy();
-    fireEvent.pointerLeave(first, { pointerType: "mouse" });
-    fireEvent.pointerMove(document.body, {
-      clientX: 100,
-      clientY: 100,
-      pointerType: "mouse",
-    });
-    fireEvent.pointerMove(second, { pointerType: "mouse" });
+    await waitFor(() =>
+      expect(view.getByRole("tooltip").textContent).toBe("First description")
+    );
+    fireEvent(first, new dom.window.MouseEvent("mouseleave"));
+    fireEvent.pointerEnter(second, { pointerType: "mouse" });
+    fireEvent(second, new dom.window.MouseEvent("mouseenter"));
+    fireEvent.mouseMove(second);
     await waitFor(
       () =>
         expect(view.getByRole("tooltip").textContent).toBe(
           "Second description"
         ),
-      { timeout: 150 }
+      {
+        timeout: 150,
+      }
     );
     view.unmount();
     const fallback = render(
@@ -321,7 +317,6 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
       </Tooltip>
     );
     const trigger = fallback.getByRole("button", { name: "Outside provider" });
-    // JSDOM does not track keyboard modality after the hover gestures above.
     const matches = spyOn(trigger, "matches").mockReturnValue(true);
     await act(async () => {
       trigger.focus();

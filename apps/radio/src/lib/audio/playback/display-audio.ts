@@ -1,3 +1,7 @@
+import type { AudioCaptureError } from "@avoid.quest/audio";
+import { requestDisplayAudio as kitRequestDisplayAudio } from "@avoid.quest/audio/playback";
+import { Effect } from "effect";
+
 export const BROWSER_AUDIO_SOURCES = [
   { id: "browser-audio", name: "Browser tab audio", url: "" },
   { id: "radio-shows", name: "Radio episodes / shows", url: "" },
@@ -22,17 +26,31 @@ export function isDisplayAudioCancel(error: unknown): boolean {
   return error instanceof DisplayAudioError && error.cancelled;
 }
 
-function pickerError(error: unknown): unknown {
-  const name = error instanceof Error ? error.name : null;
-  if (name === "NotAllowedError") {
+function mapCaptureError(error: AudioCaptureError): Error {
+  if (error.cancelled || error.code === "NotAllowedError") {
     return new DisplayAudioError("Sharing was cancelled.", { cancelled: true });
   }
-  if (name === "InvalidStateError") {
+  if (error.code === "InvalidStateError") {
     return new DisplayAudioError(
       "Tab audio sharing must start from a click. Try again."
     );
   }
-  return error;
+  if (error.code === "UNSUPPORTED") {
+    return new DisplayAudioError(
+      "Tab audio sharing is unavailable. Use desktop Chrome or Edge, or an audio input device."
+    );
+  }
+  if (error.code === "INVALID_SURFACE") {
+    return new DisplayAudioError(
+      "Share a browser tab. Screen and window audio can include this mixer and feed back into it."
+    );
+  }
+  if (error.code === "NO_AUDIO_TRACK") {
+    return new DisplayAudioError(
+      "No audio was shared. Choose a tab and enable Share tab audio."
+    );
+  }
+  return new Error(error.message);
 }
 
 export function stopCapturedAudio(stream: MediaStream): void {
@@ -51,52 +69,13 @@ export function stopCapturedAudio(stream: MediaStream): void {
  * Must run before awaiting engine setup, while the user's gesture is active.
  */
 export async function requestDisplayAudio(): Promise<MediaStream> {
-  if (!navigator.mediaDevices?.getDisplayMedia) {
-    throw new DisplayAudioError(
-      "Tab audio sharing is unavailable. Use desktop Chrome or Edge, or an audio input device."
-    );
-  }
-  const options: DisplayMediaStreamOptions & {
-    monitorTypeSurfaces: "exclude";
-    selfBrowserSurface: "exclude";
-    surfaceSwitching: "exclude";
-    systemAudio: "exclude";
-    windowAudio: "exclude";
-  } = {
-    audio: {
-      autoGainControl: false,
-      echoCancellation: false,
-      noiseSuppression: false,
-      restrictOwnAudio: true,
-      suppressLocalAudioPlayback: true,
-    } as MediaTrackConstraints,
-    monitorTypeSurfaces: "exclude",
-    selfBrowserSurface: "exclude",
-    surfaceSwitching: "exclude",
-    systemAudio: "exclude",
-    video: { displaySurface: "browser", frameRate: 1 },
-    windowAudio: "exclude",
-  };
-  let stream: MediaStream;
-  try {
-    stream = await navigator.mediaDevices.getDisplayMedia(options);
-  } catch (error) {
-    throw pickerError(error);
-  }
-  const surface = stream.getVideoTracks?.()[0]?.getSettings?.().displaySurface;
-  if (surface !== "browser") {
-    stopCapturedAudio(stream);
-    throw new DisplayAudioError(
-      "Share a browser tab. Screen and window audio can include this mixer and feed back into it."
-    );
-  }
-  if (!stream.getAudioTracks().some((track) => track.readyState === "live")) {
-    stopCapturedAudio(stream);
-    throw new DisplayAudioError(
-      "No audio was shared. Choose a tab and enable Share tab audio."
-    );
-  }
   // Video is required by the browser's picker and remains owned until sharing
   // ends. Only audio is connected to Web Audio; nothing is recorded or uploaded.
-  return stream;
+  return await Effect.runPromise(
+    kitRequestDisplayAudio({ requireBrowserTab: true }).pipe(
+      Effect.catchTag("AudioCaptureError", (error) =>
+        Effect.fail(mapCaptureError(error))
+      )
+    )
+  );
 }

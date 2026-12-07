@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { getChangelogSeenAt } from "@avoid.quest/ui/lib/changelog";
+import { getChangelogSeenAt } from "@/lib/changelog";
 import { CHANGELOG_STORAGE_KEY } from "../const";
 import {
   getSettings,

@@ -1,3 +1,5 @@
+import { isHlsUrl } from "@avoid.quest/audio/playback";
+
 export type StreamFormat = "hls" | "progressive";
 
 export function inferStreamFormat(url: string, depth = 0): StreamFormat {
@@ -7,7 +9,7 @@ export function inferStreamFormat(url: string, depth = 0): StreamFormat {
         ? "https://playback.invalid"
         : location.origin;
     const parsed = new URL(url, base);
-    if (parsed.pathname.toLowerCase().endsWith(".m3u8")) {
+    if (isHlsUrl(parsed.href)) {
       return "hls";
     }
 

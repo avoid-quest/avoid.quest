@@ -1,13 +1,12 @@
-// Import from subpath to avoid pulling in incompatible deps (cheerio etc.)
 import { type AppResult, runServerFn } from "@avoid.quest/error";
-import {
-  type RadioGardenSearchResult,
-  resolveRadioGardenStream,
-} from "@avoid.quest/platforms/radiogarden/search";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { workerMetadataCache } from "@/lib/metadata/edge-cache";
-import { searchCachedRadioGarden } from "@/lib/stations/directory-cache";
+import type { RadioGardenSearchResult } from "@/lib/platform-types";
+import {
+  resolveRadioGardenStreamUrl,
+  searchCachedRadioGarden,
+} from "@/lib/stations/directory-cache";
 import { rateLimitMiddleware } from "./middleware";
 import { validateServerInput } from "./server-input";
 
@@ -57,7 +56,9 @@ export const radioGardenSearch = createServerFn({ method: "POST" })
               try {
                 return {
                   ...result,
-                  streamUrl: await resolveRadioGardenStream(result.channelId),
+                  streamUrl: await resolveRadioGardenStreamUrl(
+                    result.channelId
+                  ),
                 };
               } catch {
                 return null;
@@ -91,7 +92,7 @@ export const radioGardenStream = createServerFn({ method: "POST" })
         },
         operation: "radioGardenStream",
         run: async () => ({
-          streamUrl: await resolveRadioGardenStream(data.channelId),
+          streamUrl: await resolveRadioGardenStreamUrl(data.channelId),
         }),
       })
   );

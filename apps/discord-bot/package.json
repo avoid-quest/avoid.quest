@@ -13,10 +13,13 @@
     "typecheck": "tsc --noEmit && tsc --project tsconfig.test.json"
   },
   "dependencies": {
-    "@avoid.quest/platforms": "workspace:*",
+    "@avoid.quest/audio": "catalog:",
+    "@avoid.quest/sources": "catalog:",
+    "@avoid.quest/url-policy": "workspace:*",
     "@discordjs/opus": "^0.10.0",
     "@discordjs/voice": "^0.19.2",
     "discord.js": "^14.27.0",
+    "effect": "catalog:",
     "sodium-native": "^5.1.0"
   },
   "devDependencies": {

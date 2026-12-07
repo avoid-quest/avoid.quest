@@ -1,3 +1,5 @@
+import { detectSinkIdCapabilities } from "@avoid.quest/audio/routing";
+
 /**
  * Audio Utilities
  *
@@ -9,10 +11,7 @@
  * setSinkId allows routing audio to specific output devices
  */
 export function isSinkIdSupported(): boolean {
-  if (typeof AudioContext === "undefined") {
-    return false;
-  }
-  return "setSinkId" in AudioContext.prototype;
+  return detectSinkIdCapabilities().audioContextSetSinkId;
 }
 
 /**
@@ -21,10 +20,7 @@ export function isSinkIdSupported(): boolean {
  * `AudioContext.setSinkId`: Firefox has only this one.
  */
 export function isMediaElementSinkIdSupported(): boolean {
-  if (typeof HTMLMediaElement === "undefined") {
-    return false;
-  }
-  return "setSinkId" in HTMLMediaElement.prototype;
+  return detectSinkIdCapabilities().mediaElementSetSinkId;
 }
 
 /**

@@ -1,7 +1,7 @@
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import type { ReactNode } from "react";
 import type { Radio } from "@/lib/audio";
-import type { RadioNowPlaying } from "@/lib/metadata/types";
+import type { LiveStatus } from "@/lib/metadata/types";
 import { GenreBadges, splitGenres } from "./genre-badges";
 import { sameText } from "./radio-now-playing";
 
@@ -12,7 +12,7 @@ export function RadioListItemMetadata({
   className,
 }: {
   radio: Radio;
-  metadata?: RadioNowPlaying | null;
+  metadata?: LiveStatus | null;
   fallback?: ReactNode;
   className?: string;
 }) {

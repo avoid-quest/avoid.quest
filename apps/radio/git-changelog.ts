@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import type { ChangelogEntry } from "@avoid.quest/ui/lib/changelog";
 import type { Plugin } from "vite";
+import type { ChangelogEntry } from "./src/lib/changelog.ts";
 
 const VIRTUAL_ID = "virtual:changelog";
 /** Build-time global: the newest entry's date, or null with no entries. */

@@ -1,12 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avoid.quest/ui/components/dropdown-menu";
+} from "@avoid.quest/ui";
 import {
   BookmarkPlusIcon,
   CopyIcon,
@@ -126,17 +126,19 @@ export function RadioItemActions({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          aria-label={`Options for ${radio.name}`}
-          className="size-7"
-          disabled={disabled || isUpdating}
-          onClick={handleStopPropagation}
-          size="icon"
-          variant="ghost"
-        >
-          <MoreHorizontalIcon />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            aria-label={`Options for ${radio.name}`}
+            className="size-7"
+            disabled={disabled || isUpdating}
+            onClick={handleStopPropagation}
+            size="icon"
+            variant="ghost"
+          />
+        }
+      >
+        <MoreHorizontalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {isSession && onSave ? (

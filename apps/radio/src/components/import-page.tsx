@@ -1,18 +1,11 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { Card } from "@avoid.quest/ui/components/card";
-import { Label } from "@avoid.quest/ui/components/label";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@avoid.quest/ui/components/radio-group";
-import { Separator } from "@avoid.quest/ui/components/separator";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
+import { Button, Card, Label, Separator, Spinner } from "@avoid.quest/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { HomeIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ImportPatchPreview } from "@/components/import-patch-preview";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   autoImportFromUrl,
   hasImportDataInUrl,

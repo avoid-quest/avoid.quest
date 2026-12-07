@@ -1,16 +1,16 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avoid.quest/ui/components/popover";
-import { Skeleton } from "@avoid.quest/ui/components/skeleton";
-import {
+  Skeleton,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avoid.quest/ui/components/tooltip";
+} from "@avoid.quest/ui";
+import { CircleQuestionMarkIcon } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   type ChangelogEntry,
   type ChangelogSeenAt,
@@ -18,11 +18,10 @@ import {
   isChangelogEntryUnseen,
   markChangelogSeen,
   subscribeChangelogSeen,
-} from "@avoid.quest/ui/lib/changelog";
-import { CircleQuestionMarkIcon } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+} from "@/lib/changelog";
 import { CHANGELOG_STORAGE_KEY } from "@/lib/const";
 import { useSettings } from "@/lib/hooks/use-settings";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 // Unknown on the server, so nothing renders as new before hydration.
 const getServerSeenAt = (): ChangelogSeenAt => undefined;
@@ -82,14 +81,14 @@ export function WhatsNew() {
     setIsHintOpen(open && !isOpen);
   };
 
-  const handleOpenChange = (open: boolean) => {
+  const handleOpenChange = ignoreToastDismiss((open) => {
     setIsOpen(open);
     if (!open) {
       return;
     }
     setSeenBeforeOpen(seenAt);
     loadEntries();
-  };
+  });
 
   useEffect(() => {
     if (isOpen && entries && newestDate && hasUnseen) {
@@ -105,23 +104,26 @@ export function WhatsNew() {
     <Popover onOpenChange={handleOpenChange} open={isOpen}>
       {/* The hint stays out of the way of the open list. */}
       <Tooltip onOpenChange={handleHintOpenChange} open={isHintOpen && !isOpen}>
-        {/* Popover outside the tooltip, so its data-state is the one kept. */}
-        <PopoverTrigger asChild>
-          <TooltipTrigger asChild>
-            <Button
-              aria-label={hasUnseen ? "What's new (unread)" : "What's new"}
-              className="relative size-7"
-              onFocus={loadEntries}
-              onPointerEnter={loadEntries}
-              size="icon"
-              variant="ghost"
-            >
-              <CircleQuestionMarkIcon className="size-3.5" />
-              {hasUnseen ? (
-                <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary" />
-              ) : null}
-            </Button>
-          </TooltipTrigger>
+        <PopoverTrigger
+          render={
+            <TooltipTrigger
+              render={
+                <Button
+                  aria-label={hasUnseen ? "What's new (unread)" : "What's new"}
+                  className="relative size-7"
+                  onFocus={loadEntries}
+                  onPointerEnter={loadEntries}
+                  size="icon"
+                  variant="ghost"
+                />
+              }
+            />
+          }
+        >
+          <CircleQuestionMarkIcon className="size-3.5" />
+          {hasUnseen ? (
+            <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary" />
+          ) : null}
         </PopoverTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
           What's new

@@ -1,13 +1,14 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Card } from "@avoid.quest/ui/components/card";
+
 import {
+  Card,
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
 import { FilterIcon, type LucideIcon } from "lucide-react";
 import {
   type ChangeEvent,
@@ -20,6 +21,7 @@ import {
 import { SearchField } from "@/components/radio/search-field";
 import { AVAILABLE_EFFECTS, type EffectType } from "@/lib/audio";
 import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 import { EFFECT_ICONS } from "./effect-constants";
 
 /** One card in a picker: an effect here, a node in the Node palette. */
@@ -263,7 +265,14 @@ export function EffectPicker({
   }));
 
   return (
-    <Dialog onOpenChange={onClose} open>
+    <Dialog
+      onOpenChange={ignoreToastDismiss((open) => {
+        if (!open) {
+          onClose();
+        }
+      })}
+      open
+    >
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>Add effect</DialogTitle>

@@ -1,17 +1,18 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import { captureError } from "@avoid.quest/error";
-import { Button } from "@avoid.quest/ui/components/button";
-import { Field, FieldLabel } from "@avoid.quest/ui/components/field";
-import { Input } from "@avoid.quest/ui/components/input";
 import {
+  Button,
+  Field,
+  FieldLabel,
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
+  Spinner,
+} from "@avoid.quest/ui";
 import { CheckCircleIcon, LinkIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -43,6 +44,7 @@ type ScrapedStationEditorProps = {
   logoUrl: string;
   name: string;
   onAdd: () => void;
+
   onDescriptionChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onLogoUrlChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onNameChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -103,7 +105,18 @@ function ScrapedStationEditor({
             ) : null}
           </FieldLabel>
           {hasMultipleStreams ? (
-            <Select onValueChange={setStreamUrl} value={streamUrl}>
+            <Select
+              items={streamOptions.map((option) => ({
+                label: option.label || option.value,
+                value: option.value,
+              }))}
+              onValueChange={(value) => {
+                if (value !== null) {
+                  setStreamUrl(value);
+                }
+              }}
+              value={streamUrl || null}
+            >
               <SelectTrigger id="url-stream">
                 <SelectValue placeholder="Select a stream URL" />
               </SelectTrigger>

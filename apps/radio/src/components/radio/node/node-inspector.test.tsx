@@ -46,7 +46,7 @@ Object.defineProperty(dom.window, "matchMedia", {
   value: (query: string) => ({
     addEventListener: () => undefined,
     addListener: () => undefined,
-    matches: false,
+    matches: query.includes("768") ? dom.window.innerWidth < 768 : false,
     media: query,
     removeEventListener: () => undefined,
     removeListener: () => undefined,
@@ -120,7 +120,7 @@ let ModulationCableControls: typeof import("./modulation-cables")["ModulationCab
 let unappliedModulation: typeof import("@/lib/node-graph/modulation-runtime")["unappliedModulation"];
 let CurveEditor: typeof import("./modulation-editors")["CurveEditor"];
 let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
-let useIsMobile: typeof import("@avoid.quest/ui/hooks/use-mobile")["useIsMobile"];
+let useIsMobile: typeof import("@avoid.quest/ui")["useIsMobile"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
 let nodeGraphSchema: typeof import("@/lib/node-graph/schema")["nodeGraphSchema"];
 let createNodeEffectConfig: typeof import("@/lib/node-graph/catalogue")["createNodeEffectConfig"];
@@ -139,7 +139,7 @@ beforeAll(async () => {
     "@/lib/node-graph/modulation-runtime"
   ));
   ({ NodeActionsProvider } = await import("./node-actions"));
-  ({ useIsMobile } = await import("@avoid.quest/ui/hooks/use-mobile"));
+  ({ useIsMobile } = await import("@avoid.quest/ui"));
   nodeStoreModule = await import("@/lib/node-graph/node-store");
   ({ nodeGraphSchema } = await import("@/lib/node-graph/schema"));
   ({ createNodeEffectConfig } = await import("@/lib/node-graph/catalogue"));
@@ -196,7 +196,7 @@ describe("modulation cable availability", () => {
     const trigger = view.getByRole("combobox", {
       name: "Modulation target parameter",
     });
-    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    fireEvent.click(trigger);
     const cutoff = await view.findByRole("option", { name: "Cutoff" });
     expect(cutoff.getAttribute("aria-disabled")).toBe("true");
     expect(
@@ -207,6 +207,7 @@ describe("modulation cable availability", () => {
     fireEvent.click(cutoff);
     expect(store.state.graph).toEqual(graph);
     fireEvent.keyDown(cutoff, { key: "Escape" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     act(() =>
       nodeStoreModule.commitNodeGraph(
         (current) => ({
@@ -217,9 +218,11 @@ describe("modulation cable availability", () => {
         "snapshot"
       )
     );
-    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    fireEvent.click(trigger);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     const freed = await view.findByRole("option", { name: "Cutoff" });
     expect(freed.getAttribute("aria-disabled")).not.toBe("true");
+    fireEvent.pointerDown(freed);
     fireEvent.click(freed);
     expect(store.state.graph?.edges[0]?.parameter).toBe("frequency");
     expect(
@@ -1039,7 +1042,7 @@ describe("NodeInspector", () => {
     fireEvent.click(view.getByRole("button", { name: "Compressor settings" }));
 
     const drawer = view.getByRole("dialog", { name: "Compressor settings" });
-    expect(drawer.getAttribute("data-slot")).toBe("drawer-content");
+    expect(drawer.getAttribute("data-slot")).toBe("sheet-content");
     expect(drawer.hasAttribute("data-node-inspector")).toBe(true);
     expect(midiTargets(drawer)).toContain("node:comp:threshold");
     expect(within(drawer).getByRole("switch", { name: "Compressor on" }));

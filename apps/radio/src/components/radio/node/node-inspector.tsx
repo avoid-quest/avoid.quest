@@ -1,14 +1,14 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@avoid.quest/ui/components/drawer";
-import { Switch } from "@avoid.quest/ui/components/switch";
-import { cn } from "@avoid.quest/ui/lib/utils";
+  Button,
+  cn,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  Switch,
+} from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -47,6 +47,7 @@ import {
 import { isLocalFileGone } from "@/lib/node-graph/sources";
 import { getNodePlayback } from "@/lib/node-playback";
 import type { PlatformTrack } from "@/lib/platform-types";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 import {
   calculateHasTracklist,
   isStreamingMetadata,
@@ -346,7 +347,7 @@ function InspectorParams({
     );
   }
   return (
-    <div className={INSPECTOR_BODY} data-vaul-no-drag {...release}>
+    <div className={INSPECTOR_BODY} {...release}>
       {params}
       <ModulationAssignments nodeId={node.id} store={store} />
     </div>
@@ -435,20 +436,19 @@ export function NodeInspector({
   if (isPhone) {
     const title = inspected ? inspectorTitle(inspected) : "";
     return (
-      <Drawer
-        handleOnly
-        onOpenChange={(next) => {
+      <Sheet
+        onOpenChange={ignoreToastDismiss((next) => {
           if (!next) {
             onClose();
           }
-        }}
+        })}
         open={open && inspected !== undefined}
       >
-        <DrawerContent data-node-inspector>
-          <DrawerHeader className="sr-only">
-            <DrawerTitle>{title} settings</DrawerTitle>
-            <DrawerDescription>Every setting of this node.</DrawerDescription>
-          </DrawerHeader>
+        <SheetContent data-node-inspector showCloseButton={false} side="bottom">
+          <SheetHeader className="sr-only">
+            <SheetTitle>{title} settings</SheetTitle>
+            <SheetDescription>Every setting of this node.</SheetDescription>
+          </SheetHeader>
           {inspected ? (
             <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-6">
               <div className="flex h-8 items-center gap-1.5">
@@ -457,8 +457,8 @@ export function NodeInspector({
               <InspectorParams node={inspected} store={store} />
             </div>
           ) : null}
-        </DrawerContent>
-      </Drawer>
+        </SheetContent>
+      </Sheet>
     );
   }
 

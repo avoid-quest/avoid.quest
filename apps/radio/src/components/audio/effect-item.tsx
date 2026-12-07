@@ -1,13 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@avoid.quest/ui/components/card";
-import { Switch } from "@avoid.quest/ui/components/switch";
-import { cn } from "@avoid.quest/ui/lib/utils";
+  cn,
+  Switch,
+} from "@avoid.quest/ui";
 import type {
   DraggableAttributes,
   DraggableSyntheticListeners,

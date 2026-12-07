@@ -1,13 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Controlled gesture harness updates state and records callbacks */
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { Knob } from "@avoid.quest/ui/components/knob";
-import { Slider } from "@avoid.quest/ui/components/slider";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { AudioKnob as Knob } from "@avoid.quest/ui";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useState } from "react";
+import { Slider } from "@/components/ui/audio-slider";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+  pretendToBeVisual: true,
   url: "https://radio.test",
 });
 
@@ -24,10 +24,19 @@ class ObserverStub {
 }
 
 for (const [key, value] of Object.entries({
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  CustomEvent: dom.window.CustomEvent,
   document: dom.window.document,
+  Element: dom.window.Element,
+  Event: dom.window.Event,
+  getComputedStyle: dom.window.getComputedStyle,
   HTMLElement: dom.window.HTMLElement,
   HTMLFormElement: dom.window.HTMLFormElement,
+  HTMLInputElement: dom.window.HTMLInputElement,
+  MutationObserver: dom.window.MutationObserver,
+  Node: dom.window.Node,
   navigator: dom.window.navigator,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   ResizeObserver: ObserverStub,
   window: dom.window,
 })) {
@@ -43,6 +52,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   value: true,
   writable: true,
 });
+
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 
 afterEach(cleanup);
 
@@ -82,8 +93,14 @@ function renderControl(kind: "knob" | "slider", disabled = false) {
   const view = render(<Harness />);
   const control = view.getByRole("slider", { name: "Level" });
   const root = control.closest('[data-slot="slider"]');
+  const sliderControl = root?.querySelector('[data-slot="slider-control"]');
   if (root) {
     Object.defineProperty(root, "getBoundingClientRect", {
+      value: () => ({ height: 100, left: 0, top: 0, width: 100 }),
+    });
+  }
+  if (sliderControl) {
+    Object.defineProperty(sliderControl, "getBoundingClientRect", {
       value: () => ({ height: 100, left: 0, top: 0, width: 100 }),
     });
   }
@@ -91,15 +108,20 @@ function renderControl(kind: "knob" | "slider", disabled = false) {
   const setPointerCapture = mock((id: number) => {
     captured = id;
   });
-  Object.defineProperties(control, {
-    hasPointerCapture: { value: (id: number) => captured === id },
-    releasePointerCapture: {
-      value: () => {
-        captured = null;
+  for (const target of [control, sliderControl]) {
+    if (!target) {
+      continue;
+    }
+    Object.defineProperties(target, {
+      hasPointerCapture: { value: (id: number) => captured === id },
+      releasePointerCapture: {
+        value: () => {
+          captured = null;
+        },
       },
-    },
-    setPointerCapture: { value: setPointerCapture },
-  });
+      setPointerCapture: { value: setPointerCapture },
+    });
+  }
   return { control, onChange, onCommit, setPointerCapture };
 }
 

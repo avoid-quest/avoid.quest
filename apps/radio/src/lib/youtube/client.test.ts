@@ -134,6 +134,7 @@ describe("curated YouTube client", () => {
       "invidious.nikkosphere.com",
       "yt.chocolatemoo53.com",
       "yt.chocolatemoo53.com",
+      "yt.chocolatemoo53.com",
     ]);
   });
 
@@ -163,7 +164,7 @@ describe("curated YouTube client", () => {
   test("gives every provider a turn during two-stage resolution", async () => {
     const requests: string[] = [];
     const providers = [1, 2, 3, 4, 5].map((index) => ({
-      baseUrl: `https://provider-${index}.example`,
+      baseUrl: `https://api.provider-${index}.example`,
       id: `provider-${index}`,
       kind: "piped" as const,
     }));
@@ -181,7 +182,7 @@ describe("curated YouTube client", () => {
                   bitrate: 128_000,
                   codec: "opus",
                   mimeType: "audio/webm",
-                  url: `https://media-${providerIndex}.example.com/audio.webm`,
+                  url: `https://media.provider-${providerIndex}.example/audio.webm`,
                 },
               ],
               duration: 125,
@@ -205,7 +206,9 @@ describe("curated YouTube client", () => {
       "Every configured YouTube provider failed"
     );
     expect(requests.filter((url) => url.includes("/streams/"))).toHaveLength(5);
-    expect(requests.filter((url) => url.includes("media-"))).toHaveLength(5);
+    expect(
+      requests.filter((url) => url.includes("media.provider-"))
+    ).toHaveLength(5);
   });
 
   test("rejects an invalid pool timeout", () => {
@@ -288,12 +291,12 @@ describe("curated YouTube client", () => {
                 bitrate: 128_000,
                 codec: "opus",
                 mimeType: "audio/webm",
-                url: "https://media.example/audio.webm",
+                url: "https://proxy.piped.example/audio.webm",
               },
             ],
             duration: 125,
             livestream: false,
-            thumbnailUrl: "https://media.example/thumb.jpg",
+            thumbnailUrl: "https://proxy.piped.example/thumb.jpg",
             title: "Browser Track",
             uploader: "Browser Artist",
           })
@@ -302,13 +305,13 @@ describe("curated YouTube client", () => {
       return Promise.reject(new Error(`Unexpected provider request: ${url}`));
     });
     const client = createCuratedYouTubeClient(
-      [{ baseUrl: "https://piped.example", id: "piped", kind: "piped" }],
+      [{ baseUrl: "https://api.piped.example", id: "piped", kind: "piped" }],
       { fetchImpl: fetchImpl as unknown as typeof fetch, verifyMedia: false }
     );
 
     await expect(client.search("ambient", "songs")).resolves.toHaveLength(1);
     await expect(client.resolveStream("abcdefghijk")).resolves.toBe(
-      "https://media.example/audio.webm"
+      "https://proxy.piped.example/audio.webm"
     );
   });
 });

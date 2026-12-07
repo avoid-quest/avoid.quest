@@ -1,9 +1,9 @@
-import { PlayPauseButton } from "@avoid.quest/ui/components/play-pause-button";
+import { PlayPauseButton } from "@avoid.quest/ui";
 import { Music2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { VolumeControl } from "@/components/audio/volume-control";
 import type { Radio } from "@/lib/audio";
-import type { RadioNowPlaying as RadioNowPlayingMetadata } from "@/lib/metadata/types";
+import type { LiveStatus } from "@/lib/metadata/types";
 import { EmptyHint } from "../empty-hint";
 import { InlineError } from "../inline-error";
 import { RadioNowPlaying } from "../radio-now-playing";
@@ -17,7 +17,7 @@ type SharedPanelProps = {
   volume: number;
   isMuted: boolean;
   deviceVolume?: boolean;
-  metadata?: RadioNowPlayingMetadata | null;
+  metadata?: LiveStatus | null;
   actions?: ReactNode;
   onPlayPause: () => void;
   onVolumeChange: (volume: number) => void;

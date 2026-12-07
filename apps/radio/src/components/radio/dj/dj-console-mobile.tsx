@@ -1,10 +1,8 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { Slider } from "@avoid.quest/ui/components/slider";
-import { Tabs, TabsList, TabsTrigger } from "@avoid.quest/ui/components/tabs";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn, Tabs, TabsList, TabsTrigger } from "@avoid.quest/ui";
 import { AudioLinesIcon, HeadphonesIcon, Volume2Icon } from "lucide-react";
 import { useState } from "react";
+import { Slider } from "@/components/ui/audio-slider";
 import type { Radio } from "@/lib/audio";
 import { useDeckA, useDeckB, useDjError } from "@/lib/hooks/use-dj-state";
 import { getPlaybackChannelMeterSource } from "@/lib/stores/playback-runtime-store";

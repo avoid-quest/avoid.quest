@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
+import { Button } from "@avoid.quest/ui";
 import { DownloadIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

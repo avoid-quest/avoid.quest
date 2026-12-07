@@ -5,7 +5,7 @@ describe("createValidatedHlsFetchSetup", () => {
   test("preserves range requests while forcing safe fetch policy", async () => {
     const fetchSetup = createValidatedHlsFetchSetup({
       credentials: "omit",
-      resolveHostname: async () => ["203.0.113.8"],
+      resolveHostname: async () => ["93.184.216.34"],
     });
     const { signal } = new AbortController();
     const request = await fetchSetup(
@@ -36,7 +36,7 @@ describe("createValidatedHlsFetchSetup", () => {
   });
 
   test("reuses one host resolution across playlist and segment requests", async () => {
-    const resolveHostname = mock(async () => ["203.0.113.8"]);
+    const resolveHostname = mock(async () => ["93.184.216.34"]);
     const fetchSetup = createValidatedHlsFetchSetup({ resolveHostname });
 
     await fetchSetup(
@@ -54,7 +54,7 @@ describe("createValidatedHlsFetchSetup", () => {
   test("retries hostname resolution after an aborted lookup", async () => {
     const resolveHostname = mock()
       .mockRejectedValueOnce(new DOMException("Aborted", "AbortError"))
-      .mockResolvedValueOnce(["203.0.113.8"]);
+      .mockResolvedValueOnce(["93.184.216.34"]);
     const fetchSetup = createValidatedHlsFetchSetup({ resolveHostname });
 
     await expect(

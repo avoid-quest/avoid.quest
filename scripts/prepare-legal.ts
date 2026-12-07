@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -125,12 +126,25 @@ if (app === "radio") {
   }
   // Archives contain tracked source only, never local credentials or dependencies.
   // An extracted source archive can be rebuilt without a Git checkout.
-  const files = process.env.SOURCE_REVISION
+  const rawFiles = process.env.SOURCE_REVISION
     ? readFileSync(path.join(root, "SOURCE_FILES.txt"), "utf8")
     : execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" });
+  const fileList = rawFiles
+    .trim()
+    .split("\n")
+    .filter((file) => {
+      if (!file) {
+        return false;
+      }
+      if (process.env.SOURCE_REVISION) {
+        return true;
+      }
+      return existsSync(path.join(root, file));
+    });
+  const files = `${fileList.join("\n")}\n`;
   const staging = mkdtempSync(path.join(tmpdir(), "avoid-source-"));
   try {
-    for (const file of files.trim().split("\n")) {
+    for (const file of fileList) {
       const target = path.join(staging, file);
       mkdirSync(path.dirname(target), { recursive: true });
       cpSync(path.join(root, file), target);

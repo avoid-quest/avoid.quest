@@ -1,24 +1,25 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { Checkbox } from "@avoid.quest/ui/components/checkbox";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
-import { Label } from "@avoid.quest/ui/components/label";
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
+  Label,
+  ScrollArea,
+} from "@avoid.quest/ui";
 import { PlusIcon, RefreshCwIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   addDismissedRadios,
   getAdditionDependencies,
   type SyncChanges,
 } from "@/lib/collections/radios";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 type SyncDialogProps = {
   changes: SyncChanges;
@@ -38,21 +39,15 @@ function SyncUpdateRow({
   checked: boolean;
   onToggle: (id: string) => void;
 }) {
+  const id = useId();
   const handleToggle = () => {
     onToggle(existing.id);
   };
 
   return (
     <div className="flex items-start gap-3 rounded-lg border p-3">
-      <Checkbox
-        checked={checked}
-        id={`update-${existing.id}`}
-        onCheckedChange={handleToggle}
-      />
-      <Label
-        className="min-w-0 flex-1 cursor-pointer"
-        htmlFor={`update-${existing.id}`}
-      >
+      <Checkbox checked={checked} id={id} onCheckedChange={handleToggle} />
+      <Label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
         <div className="truncate font-medium">{existing.name}</div>
         <div className="text-muted-foreground text-xs">
           {existing.streamUrl === incoming.streamUrl ? null : (
@@ -86,21 +81,15 @@ function SyncAdditionRow({
   checked: boolean;
   onToggle: (name: string) => void;
 }) {
+  const id = useId();
   const handleToggle = () => {
     onToggle(radio.name);
   };
 
   return (
     <div className="flex items-start gap-3 rounded-lg border p-3">
-      <Checkbox
-        checked={checked}
-        id={`add-${radio.name}`}
-        onCheckedChange={handleToggle}
-      />
-      <Label
-        className="min-w-0 flex-1 cursor-pointer"
-        htmlFor={`add-${radio.name}`}
-      >
+      <Checkbox checked={checked} id={id} onCheckedChange={handleToggle} />
+      <Label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
         <div className="truncate font-medium">{radio.name}</div>
         {radio.description ? (
           <div className="line-clamp-2 text-muted-foreground text-xs">
@@ -244,11 +233,11 @@ export function SyncDialog({
 
   return (
     <Dialog
-      onOpenChange={(nextOpen) => {
+      onOpenChange={ignoreToastDismiss((nextOpen) => {
         if (!isApplying) {
           onOpenChange(nextOpen);
         }
-      }}
+      })}
       open={open}
     >
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-md overflow-hidden p-4 sm:p-6">

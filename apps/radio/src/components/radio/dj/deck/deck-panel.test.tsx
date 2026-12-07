@@ -318,11 +318,15 @@ describe("DeckPanel source picker", () => {
       if (surface === "change loaded source") {
         fireEvent.click(view.getByRole("button", { name: CHANGE_SOURCE }));
       }
-      const provider = view.container.querySelector("select");
-      if (!provider) {
-        throw new Error("Missing provider selector");
+      fireEvent.click(view.getByRole("combobox", { name: "Platform" }));
+      const stationLibrary = view
+        .getAllByRole("option")
+        .find((option) => option.textContent?.trim() === "Station library");
+      if (!stationLibrary) {
+        throw new Error("Missing Station library option");
       }
-      fireEvent.change(provider, { target: { value: "local" } });
+      fireEvent.pointerDown(stationLibrary);
+      fireEvent.click(stationLibrary);
       const input = view.getByRole("searchbox", {
         name: "Search or paste a link",
       });

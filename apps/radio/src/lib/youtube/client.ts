@@ -1,13 +1,38 @@
 import {
-  createBrowserInvidiousAdapter,
-  createPipedAdapter,
-  createYouTubeClient,
-  type YouTubeClient,
-  type YouTubeProviderAdapter,
-  type YouTubeProviderAdapterOptions,
-  YouTubeProviderError,
-  type YouTubeProviderKind,
-} from "@avoid.quest/platforms/youtube";
+  type MediaDelivery,
+  runSourceEffect,
+  type SourceError,
+  type SourceItem,
+  SourceRequestConfig,
+  type StreamFormat,
+} from "@avoid.quest/sources";
+import {
+  parseYouTubeUrl,
+  YouTube,
+  type YouTubeInstance,
+  youtubeCanonicalPlaylistUrl,
+  youtubeCanonicalVideoUrl,
+} from "@avoid.quest/sources/youtube";
+import { Effect } from "effect";
+import type { HttpClient } from "effect/http";
+import type {
+  YouTubeMetadata,
+  YouTubeSearchFilter,
+  YouTubeSearchResult,
+  YouTubeTrackInfo,
+} from "@/lib/platform-types";
+import { isWebAudioCapableFormat } from "@/lib/platform-url-policy";
+
+export type YouTubeProviderKind = "invidious" | "piped";
+
+export type YouTubeProviderErrorCode =
+  | "http"
+  | "invalid-response"
+  | "media-unplayable"
+  | "network-or-cors"
+  | "not-found"
+  | "timeout"
+  | "unsupported";
 
 export type CuratedYouTubeProvider = {
   baseUrl: string;
@@ -16,43 +41,66 @@ export type CuratedYouTubeProvider = {
   mediaRedirectOrigins?: readonly string[];
 };
 
+export type YouTubeItemResult = {
+  success: true;
+  metadata: YouTubeMetadata;
+  streamUrl: string;
+};
+
+export type YouTubeClient = {
+  providers: readonly Pick<CuratedYouTubeProvider, "id" | "kind">[];
+  resolveItem: (
+    url: string,
+    signal?: AbortSignal
+  ) => Promise<YouTubeItemResult>;
+  resolveStream: (videoId: string, signal?: AbortSignal) => Promise<string>;
+  search: (
+    query: string,
+    filter?: YouTubeSearchFilter,
+    signal?: AbortSignal
+  ) => Promise<YouTubeSearchResult[]>;
+};
+
+export type YouTubeClientFetch = (
+  input: string | URL | Request,
+  init?: RequestInit
+) => Promise<Response>;
+
+type YouTubeClientOptions = {
+  fetchImpl?: YouTubeClientFetch;
+  operationTimeoutMs?: number;
+  timeoutMs?: number;
+  verifyMedia?: boolean;
+};
+
+const CURATED_PROVIDER_IDS: Readonly<Record<string, string>> = {
+  "https://invidious.nikkosphere.com": "invidious-nikkosphere",
+  "https://pipedapi.wireway.ch": "piped-wireway",
+  "https://y.com.sb": "invidious-y-com-sb",
+  "https://yt.chocolatemoo53.com": "invidious-chocolatemoo",
+  "https://yt.omada.cafe": "invidious-omada",
+};
+
+function fromYouTubeInstance(
+  instance: YouTubeInstance
+): CuratedYouTubeProvider {
+  const parsed = new URL(instance.url);
+  const mediaRedirectOrigins = instance.proxyHosts?.length
+    ? [parsed.origin, ...instance.proxyHosts.map((host) => `https://${host}`)]
+    : undefined;
+  return {
+    baseUrl: instance.url,
+    id:
+      CURATED_PROVIDER_IDS[instance.url] ??
+      `${instance.kind}-${parsed.hostname}`,
+    kind: instance.kind,
+    ...(mediaRedirectOrigins ? { mediaRedirectOrigins } : {}),
+  };
+}
+
 // See YOUTUBE_PROVIDER_RESEARCH.md.
-export const CURATED_YOUTUBE_PROVIDERS: readonly CuratedYouTubeProvider[] = [
-  {
-    baseUrl: "https://pipedapi.wireway.ch",
-    id: "piped-wireway",
-    kind: "piped",
-  },
-  {
-    baseUrl: "https://yt.omada.cafe",
-    id: "invidious-omada",
-    kind: "invidious",
-  },
-  {
-    baseUrl: "https://invidious.nikkosphere.com",
-    id: "invidious-nikkosphere",
-    kind: "invidious",
-  },
-  {
-    baseUrl: "https://yt.chocolatemoo53.com",
-    id: "invidious-chocolatemoo",
-    kind: "invidious",
-    mediaRedirectOrigins: [
-      "https://yt.chocolatemoo53.com",
-      "https://yt-comp1.chocolatemoo53.com",
-      "https://yt-comp2.chocolatemoo53.com",
-      "https://yt-comp3.chocolatemoo53.com",
-      "https://yt-comp4.chocolatemoo53.com",
-      "https://yt-comp5.chocolatemoo53.com",
-      "https://yt-comp6.chocolatemoo53.com",
-    ],
-  },
-  {
-    baseUrl: "https://y.com.sb",
-    id: "invidious-y-com-sb",
-    kind: "invidious",
-  },
-];
+export const CURATED_YOUTUBE_PROVIDERS: readonly CuratedYouTubeProvider[] =
+  YouTube.DEFAULT_SERVERS.map(fromYouTubeInstance);
 
 export class YouTubeProviderUnavailableError extends Error {
   constructor() {
@@ -61,16 +109,47 @@ export class YouTubeProviderUnavailableError extends Error {
   }
 }
 
-type YouTubeClientOptions = Pick<
-  YouTubeProviderAdapterOptions,
-  "fetchImpl" | "timeoutMs" | "verifyMedia"
-> & {
-  operationTimeoutMs?: number;
-};
+export class YouTubeProviderError extends Error {
+  readonly code: YouTubeProviderErrorCode;
+  readonly kind: YouTubeProviderKind;
+  readonly providerId: string;
+  readonly status?: number;
+
+  constructor(
+    message: string,
+    options: {
+      cause?: unknown;
+      code: YouTubeProviderErrorCode;
+      kind: YouTubeProviderKind;
+      providerId: string;
+      status?: number;
+    }
+  ) {
+    super(message, { cause: options.cause });
+    this.name = "YouTubeProviderError";
+    this.code = options.code;
+    this.kind = options.kind;
+    this.providerId = options.providerId;
+    this.status = options.status;
+  }
+}
+
+export class YouTubeProviderAggregateError extends Error {
+  readonly errors: readonly YouTubeProviderError[];
+
+  constructor(errors: readonly YouTubeProviderError[]) {
+    super("Every configured YouTube provider failed", {
+      cause: errors.at(-1),
+    });
+    this.name = "YouTubeProviderAggregateError";
+    this.errors = errors;
+  }
+}
 
 const DEFAULT_PROVIDER_TIMEOUT_MS = 5000;
 // Five providers get a full five-second attempt, plus time for pool overhead.
 const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
+const YOUTUBE_PREFIX = "youtube:";
 
 type DeadlineSignal = {
   cleanup: () => void;
@@ -130,70 +209,342 @@ async function withOperationDeadline<T>(
   }
 }
 
-async function withProviderDeadline<T>(
-  provider: YouTubeProviderAdapter,
-  operation: (signal: AbortSignal) => Promise<T>,
-  parentSignal: AbortSignal | undefined,
-  timeoutMs: number
-): Promise<T> {
-  const deadline = createDeadlineSignal(
-    parentSignal,
-    timeoutMs,
-    "YouTube provider operation timed out"
-  );
-  try {
-    return await operation(deadline.signal);
-  } catch (error) {
-    if (deadline.didTimeOut()) {
-      throw new YouTubeProviderError("YouTube provider operation timed out", {
+function toYouTubeInstance(provider: CuratedYouTubeProvider): YouTubeInstance {
+  const proxyHosts = provider.mediaRedirectOrigins
+    ?.map((origin) => {
+      try {
+        return new URL(origin).hostname;
+      } catch {
+        return null;
+      }
+    })
+    .filter((host): host is string => host !== null);
+  return {
+    kind: provider.kind,
+    ...(proxyHosts && proxyHosts.length > 0 ? { proxyHosts } : {}),
+    url: provider.baseUrl,
+  };
+}
+
+function createProviderApiFetch(
+  fetchImpl: YouTubeClientFetch
+): YouTubeClientFetch {
+  return (input, init) =>
+    fetchImpl(input, {
+      ...init,
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+    });
+}
+
+function toProviderError(
+  provider: CuratedYouTubeProvider,
+  error: SourceError
+): YouTubeProviderError {
+  switch (error._tag) {
+    case "Upstream":
+      return new YouTubeProviderError(error.message, {
         cause: error,
-        code: "timeout",
+        code: "http",
+        kind: provider.kind,
+        providerId: provider.id,
+        status: error.status,
+      });
+    case "RateLimited":
+      return new YouTubeProviderError(error.message, {
+        cause: error,
+        code: "http",
+        kind: provider.kind,
+        providerId: provider.id,
+        status: 429,
+      });
+    case "Blocked":
+      return new YouTubeProviderError(error.message, {
+        cause: error,
+        code: "http",
+        kind: provider.kind,
+        providerId: provider.id,
+        status: 403,
+      });
+    case "NotFound":
+      return new YouTubeProviderError(error.message, {
+        cause: error,
+        code: "not-found",
+        kind: provider.kind,
+        providerId: provider.id,
+        status: 404,
+      });
+    case "NetworkError":
+      return new YouTubeProviderError(error.message, {
+        cause: error,
+        code: error.status === undefined ? "network-or-cors" : "http",
+        kind: provider.kind,
+        providerId: provider.id,
+        status: error.status,
+      });
+    case "SchemaDrift":
+      return new YouTubeProviderError(error.message, {
+        cause: error,
+        code: "invalid-response",
         kind: provider.kind,
         providerId: provider.id,
       });
-    }
-    throw error;
-  } finally {
-    deadline.cleanup();
+    case "PlaybackUnavailable":
+      return new YouTubeProviderError(error.message, {
+        cause: error,
+        code: "media-unplayable",
+        kind: provider.kind,
+        providerId: provider.id,
+      });
+    default:
+      return new YouTubeProviderError(error.message, {
+        cause: error,
+        code: "unsupported",
+        kind: provider.kind,
+        providerId: provider.id,
+      });
   }
 }
 
-function applyProviderDeadline(
-  provider: YouTubeProviderAdapter,
-  timeoutMs: number
-): YouTubeProviderAdapter {
-  return {
-    id: provider.id,
-    kind: provider.kind,
-    probe: (signal) =>
-      withProviderDeadline(
-        provider,
-        (deadlineSignal) => provider.probe(deadlineSignal),
-        signal,
-        timeoutMs
-      ),
-    resolveItem: (url, signal) =>
-      withProviderDeadline(
-        provider,
-        (deadlineSignal) => provider.resolveItem(url, deadlineSignal),
-        signal,
-        timeoutMs
-      ),
-    resolveStream: (videoId, signal) =>
-      withProviderDeadline(
-        provider,
-        (deadlineSignal) => provider.resolveStream(videoId, deadlineSignal),
-        signal,
-        timeoutMs
-      ),
-    search: (query, filter, signal) =>
-      withProviderDeadline(
-        provider,
-        (deadlineSignal) => provider.search(query, filter, deadlineSignal),
-        signal,
-        timeoutMs
-      ),
+function runProviderEffect<A>(
+  provider: CuratedYouTubeProvider,
+  effect: Effect.Effect<A, SourceError, HttpClient.HttpClient>,
+  options: {
+    fetchImpl: YouTubeClientFetch;
+    signal: AbortSignal;
+    timeoutMs: number;
+  }
+): Promise<A> {
+  const mapped = effect.pipe(
+    Effect.provideService(YouTube.Servers, [toYouTubeInstance(provider)]),
+    Effect.provideService(SourceRequestConfig, {
+      timeoutMs: options.timeoutMs,
+    }),
+    Effect.catchTags({
+      Blocked: (e) => Effect.fail(toProviderError(provider, e)),
+      InvalidInput: (e) => Effect.fail(toProviderError(provider, e)),
+      NetworkError: (e) => Effect.fail(toProviderError(provider, e)),
+      NotFound: (e) => Effect.fail(toProviderError(provider, e)),
+      PlaybackUnavailable: (e) => Effect.fail(toProviderError(provider, e)),
+      RateLimited: (e) => Effect.fail(toProviderError(provider, e)),
+      SchemaDrift: (e) => Effect.fail(toProviderError(provider, e)),
+      Upstream: (e) => Effect.fail(toProviderError(provider, e)),
+    })
+  );
+  return runSourceEffect(mapped, {
+    fetch: createProviderApiFetch(options.fetchImpl),
+    signal: options.signal,
+  });
+}
+
+function extractVideoId(id: string): string {
+  return id.startsWith(YOUTUBE_PREFIX) ? id.slice(YOUTUBE_PREFIX.length) : id;
+}
+
+function selectWebAudioCandidateFormats(
+  delivery: MediaDelivery
+): readonly StreamFormat[] {
+  const candidates: StreamFormat[] = [];
+  const seen = new Set<string>();
+  const add = (format: StreamFormat | undefined) => {
+    if (!format || seen.has(format.url)) {
+      return;
+    }
+    if (!isWebAudioCapableFormat(format)) {
+      return;
+    }
+    seen.add(format.url);
+    candidates.push(format);
   };
+  add(delivery.primary);
+  for (const format of delivery.audio ?? []) {
+    add(format);
+  }
+  return candidates;
+}
+
+async function verifyMediaStreamUrl(
+  provider: CuratedYouTubeProvider,
+  url: string,
+  fetchImpl: YouTubeClientFetch,
+  signal: AbortSignal
+): Promise<string | null> {
+  const allowedRedirectOrigins = provider.mediaRedirectOrigins
+    ? new Set(provider.mediaRedirectOrigins)
+    : null;
+  let response: Response | undefined;
+  try {
+    response = await fetchImpl(url, {
+      cache: "no-store",
+      credentials: "omit",
+      headers: {
+        Accept: "audio/*, application/octet-stream;q=0.8, */*;q=0.1",
+        Range: "bytes=0-0",
+      },
+      method: "GET",
+      redirect: allowedRedirectOrigins ? "follow" : "error",
+      referrerPolicy: "no-referrer",
+      signal,
+    });
+    if (response.status !== 200 && response.status !== 206) {
+      return null;
+    }
+    const contentType =
+      response.headers.get("content-type")?.toLowerCase() ?? "";
+    if (
+      contentType &&
+      !contentType.startsWith("audio/") &&
+      !contentType.startsWith("video/") &&
+      !contentType.includes("octet-stream") &&
+      !contentType.includes("mpegurl")
+    ) {
+      return null;
+    }
+    const finalUrl = response.url || url;
+    if (allowedRedirectOrigins) {
+      const { origin } = new URL(finalUrl);
+      if (!allowedRedirectOrigins.has(origin)) {
+        return null;
+      }
+    }
+    return finalUrl;
+  } catch (error) {
+    if (signal.aborted) {
+      throw error;
+    }
+    return null;
+  } finally {
+    await response?.body?.cancel().catch(() => undefined);
+  }
+}
+
+async function resolveProviderStreamUrl(
+  provider: CuratedYouTubeProvider,
+  videoId: string,
+  options: {
+    fetchImpl: YouTubeClientFetch;
+    signal: AbortSignal;
+    timeoutMs: number;
+    verifyMedia: boolean;
+  }
+): Promise<string> {
+  const delivery = await runProviderEffect(
+    provider,
+    YouTube.getMedia(videoId),
+    options
+  );
+  const candidates = selectWebAudioCandidateFormats(delivery);
+  if (candidates.length === 0) {
+    throw new YouTubeProviderError(
+      "YouTube provider returned no browser-playable audio stream",
+      {
+        code: "media-unplayable",
+        kind: provider.kind,
+        providerId: provider.id,
+      }
+    );
+  }
+  if (!options.verifyMedia) {
+    return candidates[0].url;
+  }
+  for (const candidate of candidates) {
+    options.signal.throwIfAborted();
+    // biome-ignore lint/performance/noAwaitInLoops: verify candidates in priority order
+    const verified = await verifyMediaStreamUrl(
+      provider,
+      candidate.url,
+      options.fetchImpl,
+      options.signal
+    );
+    if (verified) {
+      return verified;
+    }
+  }
+  throw new YouTubeProviderError(
+    "YouTube audio stream failed browser CORS verification",
+    {
+      code: "media-unplayable",
+      kind: provider.kind,
+      providerId: provider.id,
+    }
+  );
+}
+
+function mapVideoItem(
+  item: SourceItem,
+  videoId: string,
+  streamUrl: string
+): YouTubeItemResult {
+  const metadata: YouTubeMetadata = {
+    ...(item.creator?.name ? { artist: item.creator.name } : {}),
+    ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
+    itemType: "video",
+    name: item.title,
+    platform: "youtube",
+    streamUrl,
+    url: youtubeCanonicalVideoUrl(videoId),
+    videoId,
+  };
+  return { metadata, streamUrl, success: true };
+}
+
+async function runWithProviderFailover<T>(
+  providers: readonly CuratedYouTubeProvider[],
+  parentSignal: AbortSignal,
+  timeoutMs: number,
+  operation: (
+    provider: CuratedYouTubeProvider,
+    signal: AbortSignal
+  ) => Promise<T>
+): Promise<T> {
+  const errors: YouTubeProviderError[] = [];
+  for (const provider of providers) {
+    parentSignal.throwIfAborted();
+    const deadline = createDeadlineSignal(
+      parentSignal,
+      timeoutMs,
+      "YouTube provider operation timed out"
+    );
+    try {
+      // biome-ignore lint/performance/noAwaitInLoops: fail over strictly in curated provider order
+      return await operation(provider, deadline.signal);
+    } catch (error) {
+      if (parentSignal.aborted) {
+        throw parentSignal.reason ?? error;
+      }
+      if (deadline.didTimeOut()) {
+        errors.push(
+          new YouTubeProviderError("YouTube provider operation timed out", {
+            cause: error,
+            code: "timeout",
+            kind: provider.kind,
+            providerId: provider.id,
+          })
+        );
+        continue;
+      }
+      if (error instanceof YouTubeProviderError) {
+        errors.push(error);
+        continue;
+      }
+      errors.push(
+        new YouTubeProviderError(
+          error instanceof Error ? error.message : "YouTube provider failed",
+          {
+            cause: error,
+            code: "network-or-cors",
+            kind: provider.kind,
+            providerId: provider.id,
+          }
+        )
+      );
+    } finally {
+      deadline.cleanup();
+    }
+  }
+  throw new YouTubeProviderAggregateError(errors);
 }
 
 export function createCuratedYouTubeClient(
@@ -201,48 +552,208 @@ export function createCuratedYouTubeClient(
   options: YouTubeClientOptions = {}
 ): YouTubeClient {
   const {
+    fetchImpl = fetch,
     operationTimeoutMs = DEFAULT_OPERATION_TIMEOUT_MS,
     timeoutMs = DEFAULT_PROVIDER_TIMEOUT_MS,
-    ...providerOptions
+    verifyMedia = true,
   } = options;
   if (!Number.isFinite(operationTimeoutMs) || operationTimeoutMs <= 0) {
     throw new TypeError("YouTube provider pool timeout is invalid");
   }
-  const adapters = providers.map((provider) => {
-    const adapterOptions = {
-      ...providerOptions,
-      baseUrl: provider.baseUrl,
-      id: provider.id,
-      mediaRedirectOrigins: provider.mediaRedirectOrigins,
-      timeoutMs,
-    };
-    const adapter =
-      provider.kind === "invidious"
-        ? createBrowserInvidiousAdapter(adapterOptions)
-        : createPipedAdapter(adapterOptions);
-    return applyProviderDeadline(adapter, timeoutMs);
-  });
-  if (adapters.length === 0) {
+  if (providers.length === 0) {
     throw new YouTubeProviderUnavailableError();
   }
-  const client = createYouTubeClient(adapters);
+
   return {
-    providers: client.providers,
+    providers: providers.map(({ id, kind }) => ({ id, kind })),
     resolveItem: (url, signal) =>
       withOperationDeadline(
-        (deadlineSignal) => client.resolveItem(url, deadlineSignal),
+        (operationSignal) => {
+          const parsed = parseYouTubeUrl(url);
+          if (!parsed || parsed.kind === "channel") {
+            return Promise.reject(
+              new Error(
+                "Unsupported YouTube URL. Expected a video or playlist."
+              )
+            );
+          }
+
+          const loadPlaylistWithProvider = async (
+            provider: CuratedYouTubeProvider,
+            playlistId: string,
+            playlistUrl: string,
+            callOptions: {
+              fetchImpl: YouTubeClientFetch;
+              signal: AbortSignal;
+              timeoutMs: number;
+            }
+          ): Promise<YouTubeItemResult> => {
+            const item = await runProviderEffect(
+              provider,
+              YouTube.get(playlistUrl),
+              callOptions
+            );
+            if (item.type !== "collection") {
+              throw new YouTubeProviderError(
+                "Expected YouTube playlist collection",
+                {
+                  code: "invalid-response",
+                  kind: provider.kind,
+                  providerId: provider.id,
+                }
+              );
+            }
+            const mediaItems = (item.items ?? []).filter(
+              (entry) => entry.type === "media"
+            );
+            const [firstItem] = mediaItems;
+            if (!firstItem) {
+              throw new YouTubeProviderError(
+                "YouTube playlist contains no tracks",
+                {
+                  code: "not-found",
+                  kind: provider.kind,
+                  providerId: provider.id,
+                }
+              );
+            }
+            const firstVideoId = extractVideoId(firstItem.id);
+            const firstStreamUrl = await resolveProviderStreamUrl(
+              provider,
+              firstVideoId,
+              { ...callOptions, verifyMedia }
+            );
+            const tracks: YouTubeTrackInfo[] = mediaItems.map(
+              (entry, index) => {
+                const vid = extractVideoId(entry.id);
+                return {
+                  ...(entry.durationSec === undefined
+                    ? {}
+                    : { duration: entry.durationSec }),
+                  name: entry.title,
+                  streamUrl: index === 0 ? firstStreamUrl : `yt:${vid}`,
+                  ...(entry.images?.[0]?.url
+                    ? { thumbnail: entry.images[0].url }
+                    : {}),
+                  videoId: vid,
+                };
+              }
+            );
+            const metadata: YouTubeMetadata = {
+              ...(item.creator?.name ? { artist: item.creator.name } : {}),
+              ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+              itemType: "playlist",
+              name: item.title,
+              platform: "youtube",
+              playlistId,
+              streamUrl: firstStreamUrl,
+              trackCount: item.count ?? tracks.length,
+              tracks,
+              url: youtubeCanonicalPlaylistUrl(playlistId),
+            };
+            return {
+              metadata,
+              streamUrl: firstStreamUrl,
+              success: true,
+            };
+          };
+
+          return runWithProviderFailover(
+            providers,
+            operationSignal,
+            timeoutMs,
+            async (provider, providerSignal) => {
+              const callOptions = {
+                fetchImpl,
+                signal: providerSignal,
+                timeoutMs,
+              };
+              if (parsed.kind === "video") {
+                const item = await runProviderEffect(
+                  provider,
+                  YouTube.get(parsed.url),
+                  callOptions
+                );
+                const streamUrl = await resolveProviderStreamUrl(
+                  provider,
+                  parsed.videoId,
+                  { ...callOptions, verifyMedia }
+                );
+                return mapVideoItem(item, parsed.videoId, streamUrl);
+              }
+
+              return await loadPlaylistWithProvider(
+                provider,
+                parsed.playlistId,
+                parsed.url,
+                callOptions
+              );
+            }
+          );
+        },
         signal,
         operationTimeoutMs
       ),
+
     resolveStream: (videoId, signal) =>
       withOperationDeadline(
-        (deadlineSignal) => client.resolveStream(videoId, deadlineSignal),
+        (operationSignal) =>
+          runWithProviderFailover(
+            providers,
+            operationSignal,
+            timeoutMs,
+            (provider, providerSignal) =>
+              resolveProviderStreamUrl(provider, videoId, {
+                fetchImpl,
+                signal: providerSignal,
+                timeoutMs,
+                verifyMedia,
+              })
+          ),
         signal,
         operationTimeoutMs
       ),
+
     search: (query, filter, signal) =>
       withOperationDeadline(
-        (deadlineSignal) => client.search(query, filter, deadlineSignal),
+        (operationSignal) => {
+          const kitFilter =
+            (filter ?? "songs") === "songs" ? "music_songs" : "videos";
+          const capable =
+            kitFilter === "music_songs"
+              ? providers.filter((p) => p.kind === "piped")
+              : providers;
+          const orderedProviders = capable.length > 0 ? capable : providers;
+          const effectiveFilter =
+            capable.length > 0 ? kitFilter : ("videos" as const);
+
+          return runWithProviderFailover(
+            orderedProviders,
+            operationSignal,
+            timeoutMs,
+            async (provider, providerSignal) => {
+              const page = await runProviderEffect(
+                provider,
+                YouTube.search(query, {
+                  filter:
+                    provider.kind === "piped" ? effectiveFilter : "videos",
+                }),
+                { fetchImpl, signal: providerSignal, timeoutMs }
+              );
+              return page.items.map((item) => ({
+                author: item.creator?.name ?? "",
+                ...(item.durationSec === undefined
+                  ? {}
+                  : { duration: item.durationSec }),
+                ...(item.images?.[0]?.url
+                  ? { thumbnail: item.images[0].url }
+                  : {}),
+                title: item.title,
+                videoId: extractVideoId(item.id),
+              }));
+            }
+          );
+        },
         signal,
         operationTimeoutMs
       ),

@@ -1,8 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
-import { Badge } from "@avoid.quest/ui/components/badge";
-import { Button } from "@avoid.quest/ui/components/button";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Badge, Button, cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { KeyRoundIcon, ListMusicIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -230,30 +228,30 @@ function LaneChain({
         const keyedBy = keyers.get(node.id);
         return (
           <Badge
-            asChild
             className="cursor-pointer font-normal text-[10px] hover:bg-accent hover:text-accent-foreground"
             key={node.id}
+            render={
+              <button
+                aria-label={
+                  keyedBy
+                    ? `${name} settings, keyed by ${keyedBy}`
+                    : `${name} settings`
+                }
+                data-inspect-node={node.id}
+                onClick={() => actions.inspectNode(node.id)}
+                title={keyedBy ? `Keyed by ${keyedBy}` : undefined}
+                type="button"
+              />
+            }
             variant="outline"
           >
-            <button
-              aria-label={
-                keyedBy
-                  ? `${name} settings, keyed by ${keyedBy}`
-                  : `${name} settings`
-              }
-              data-inspect-node={node.id}
-              onClick={() => actions.inspectNode(node.id)}
-              title={keyedBy ? `Keyed by ${keyedBy}` : undefined}
-              type="button"
-            >
-              {name}
-              {keyedBy ? (
-                <span className="flex min-w-0 items-center gap-0.5 text-muted-foreground">
-                  <KeyRoundIcon aria-hidden className="size-2.5" />
-                  <span className="max-w-24 truncate">{keyedBy}</span>
-                </span>
-              ) : null}
-            </button>
+            {name}
+            {keyedBy ? (
+              <span className="flex min-w-0 items-center gap-0.5 text-muted-foreground">
+                <KeyRoundIcon aria-hidden className="size-2.5" />
+                <span className="max-w-24 truncate">{keyedBy}</span>
+              </span>
+            ) : null}
           </Badge>
         );
       })}

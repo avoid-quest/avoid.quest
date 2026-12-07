@@ -3,4 +3,4 @@ export {
   isAudioUrl,
   isPlaylistUrl,
   isStaticAudioUrl,
-} from "@avoid.quest/platforms/detect";
+} from "@avoid.quest/url-policy/static-audio";

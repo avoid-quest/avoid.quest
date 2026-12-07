@@ -386,7 +386,7 @@ describe("preparePlatformItem", () => {
     expect(
       await preparePlatformItem(requestUrl, publicItem, {
         fetchImpl: mock(async () => rangedAudioResponse()),
-        resolveHostname: async () => ["203.0.113.8"],
+        resolveHostname: async () => ["93.184.216.34"],
       })
     ).toBe(publicItem);
 
@@ -440,7 +440,7 @@ describe("preparePlatformItem", () => {
     await expect(
       preparePlatformItem(requestUrl, item, {
         fetchImpl: mock(() => Promise.reject(new TypeError("CORS blocked"))),
-        resolveHostname: async () => ["203.0.113.8"],
+        resolveHostname: async () => ["93.184.216.34"],
       })
     ).rejects.toThrow("unplayable media URL");
   });

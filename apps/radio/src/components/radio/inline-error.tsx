@@ -1,4 +1,4 @@
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 
 /** The one way an inline error looks anywhere in the app. */
 export function InlineError({

@@ -1,9 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { Knob } from "@avoid.quest/ui/components/knob";
-import { Switch } from "@avoid.quest/ui/components/switch";
-import { Toggle } from "@avoid.quest/ui/components/toggle";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { AudioKnob, Button, cn, Switch } from "@avoid.quest/ui";
 import {
   HeadphonesIcon,
   MapPinIcon,
@@ -11,6 +7,7 @@ import {
   SkipBackIcon,
 } from "lucide-react";
 import { useId, useRef } from "react";
+import { Toggle } from "@/components/ui/toggle";
 import type { ChannelSelection } from "@/lib/audio";
 import { usePeakLevel } from "@/lib/hooks/use-peak-level";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
@@ -144,7 +141,7 @@ export function StripMeter({
 }
 
 const STRIP_TOGGLE =
-  "h-6 min-w-6 px-0 font-medium text-[11px] text-muted-foreground data-[state=on]:text-foreground";
+  "h-6 min-w-6 px-0 font-medium text-[11px] text-muted-foreground data-pressed:text-foreground";
 
 /** M and S: the source's mute, and its solo on the lane. */
 export function StripMuteSolo({
@@ -171,7 +168,7 @@ export function StripMuteSolo({
       {showMute ? (
         <Toggle
           aria-label={`Mute channel ${target}`}
-          className={cn(STRIP_TOGGLE, "data-[state=on]:bg-destructive/15")}
+          className={cn(STRIP_TOGGLE, "data-pressed:bg-destructive/15")}
           onPressedChange={onToggleMute}
           pressed={muted}
           size="sm"
@@ -184,7 +181,7 @@ export function StripMuteSolo({
         aria-label={`Solo ${target}`}
         className={cn(
           STRIP_TOGGLE,
-          "data-[state=on]:bg-amber-500/20",
+          "data-pressed:bg-amber-500/20",
           soloedOut && "ring-1 ring-amber-500/40 ring-inset"
         )}
         data-soloed-out={soloedOut || undefined}
@@ -287,7 +284,7 @@ export function CompactSourceStrip({
         soloedOut={soloedOut}
         target={target}
       />
-      <Knob
+      <AudioKnob
         ariaLabel={`Pan ${target}`}
         bipolar
         className="w-auto flex-row gap-1 [&>span:last-child]:w-7 [&>span:last-child]:text-left"
@@ -503,7 +500,7 @@ function InputStripControls({
         <Switch
           checked={input.echoCancellation}
           id={echoId}
-          onCheckedChange={input.onEchoCancellationChange}
+          onCheckedChange={(checked) => input.onEchoCancellationChange(checked)}
         />
       </div>
     </div>

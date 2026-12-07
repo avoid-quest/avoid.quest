@@ -1,8 +1,6 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn, ScrollArea, Spinner } from "@avoid.quest/ui";
 import { MusicIcon, PlayIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Radio } from "@/lib/audio";
@@ -44,6 +42,7 @@ function ResultItem({
   result,
   onLoad,
   onPick,
+
   isCurrentPick,
   onError,
   isDisabled,

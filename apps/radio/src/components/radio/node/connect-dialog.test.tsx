@@ -26,6 +26,7 @@ class ObserverStub {
 }
 
 for (const [key, value] of Object.entries({
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   CustomEvent: dom.window.CustomEvent,
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,
@@ -43,6 +44,7 @@ for (const [key, value] of Object.entries({
   NodeFilter: dom.window.NodeFilter,
   navigator: dom.window.navigator,
   PointerEvent: dom.window.PointerEvent,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   ResizeObserver: ObserverStub,
   window: dom.window,
 })) {
@@ -184,6 +186,7 @@ describe("selected cable rewiring", () => {
       pointerId: 1,
       pointerType: "touch",
     });
+    fireEvent.mouseDown(trigger, { button: 0 });
     fireEvent.click(trigger);
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     const invalid = view
@@ -223,7 +226,7 @@ describe("selected cable rewiring", () => {
     await openSelect(view.getByRole("combobox", { name: "Cable end" }));
     const source = view.getByRole("option", { name: "Source" });
     act(() => source.focus());
-    fireEvent.keyDown(source, { key: "Enter" });
+    fireEvent.click(source);
     await openSelect(view.getByRole("combobox", { name: "New port" }));
     const occupied = view.getByRole("option", { name: OCCUPIED_SOURCE });
     expect(occupied.getAttribute("aria-disabled")).toBe("true");
@@ -235,7 +238,7 @@ describe("selected cable rewiring", () => {
     ).toBe(true);
     const replacement = view.getByRole("option", { name: "BBC 4 audio" });
     act(() => replacement.focus());
-    fireEvent.keyDown(replacement, { key: "Enter" });
+    fireEvent.click(replacement);
     const submit = view.getByRole("button", { name: "Rewire" });
     submit.focus();
     fireEvent.submit(submit.closest("form") as HTMLFormElement);
@@ -273,9 +276,9 @@ function seededStore() {
   });
 }
 
-/** Opens a Radix Select, then lets its positioning frames settle. */
+/** Opens a Base UI Select, then lets its positioning frames settle. */
 async function openSelect(trigger: HTMLElement) {
-  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(trigger);
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 }
 

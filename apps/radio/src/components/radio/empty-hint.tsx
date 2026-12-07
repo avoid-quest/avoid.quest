@@ -1,9 +1,5 @@
-import {
-  Empty,
-  EmptyDescription,
-  EmptyMedia,
-} from "@avoid.quest/ui/components/empty";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
+import { Empty, EmptyDescription, EmptyMedia } from "@/components/ui/empty";
 
 /** The compact empty state: an optional faint icon over one line of direction. */
 export function EmptyHint({

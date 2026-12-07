@@ -23,15 +23,24 @@ const CLIENT_ASSETS = path.join(DIST, "client", "assets");
 
 /** Strings only React Flow's runtime carries. */
 const XYFLOW_MARKERS = ["react-flow__renderer", "@xyflow/"];
+/** Strings that must never enter browser or Worker bundles. */
+const NODE_SOURCES_MARKERS = [
+  "@avoid.quest/sources/node",
+  "createNodePinnedFetch",
+  "NodePinnedHttpLayer",
+  "node:dns",
+];
 /** Strings only these vendors carry; each must stay out of eager chunks. */
 const LAZY_VENDORS = [
   // Node mode's resizable shell.
   { markers: ['"data-separator"'], name: "react-resizable-panels" },
   // Node mode's branch edges and the What's new popover.
-  { markers: ["PopoverTrigger"], name: "Radix Popover" },
+  { markers: ['"popover-content"'], name: "Base UI Popover" },
   // Audio effects load the Studio runtime on demand.
   { markers: ["WasmEngine.ensureReady must succeed"], name: "openDAW Studio" },
 ];
+const SETTINGS_DRAWER_MARKER =
+  "Manage your radio stations and player settings.";
 const NODE_ENGINE_MARKERS = [
   "Sending a Split's branches to different places",
   '"replaceLaneEffects"',
@@ -62,19 +71,29 @@ function hasXyflow(source: string): boolean {
   return XYFLOW_MARKERS.some((marker) => source.includes(marker));
 }
 
+function hasNodeSources(source: string): boolean {
+  return NODE_SOURCES_MARKERS.some((marker) => source.includes(marker));
+}
+
 function matches(source: string, pattern: RegExp): string[] {
   return [...source.matchAll(pattern)].map((match) => match[1] ?? "");
 }
 
 const failures: string[] = [];
 
-const serverHits = listFiles(SERVER_DIR)
-  .filter(isScript)
-  .filter((file) => hasXyflow(readFileSync(file, "utf8")));
-for (const file of serverHits) {
-  failures.push(
-    `React Flow reached the Worker bundle: ${path.relative(DIST, file)}`
-  );
+const serverScripts = listFiles(SERVER_DIR).filter(isScript);
+for (const file of serverScripts) {
+  const source = readFileSync(file, "utf8");
+  if (hasXyflow(source)) {
+    failures.push(
+      `React Flow reached the Worker bundle: ${path.relative(DIST, file)}`
+    );
+  }
+  if (hasNodeSources(source)) {
+    failures.push(
+      `Node-only sources reached the Worker bundle: ${path.relative(DIST, file)}`
+    );
+  }
 }
 
 const chunks = new Map(
@@ -82,6 +101,11 @@ const chunks = new Map(
     .filter((name) => name.endsWith(".js"))
     .map((name) => [name, readFileSync(path.join(CLIENT_ASSETS, name), "utf8")])
 );
+for (const [name, source] of chunks) {
+  if (hasNodeSources(source)) {
+    failures.push(`Node-only sources reached client chunk ${name}`);
+  }
+}
 const flowChunks = [...chunks].filter(([, source]) => hasXyflow(source));
 if (flowChunks.length === 0) {
   failures.push("No client chunk holds React Flow");
@@ -135,8 +159,8 @@ if (manifest) {
       failures.push(`Node graph engine in ${name} loads with Single/DJ`);
     }
     // The header mounts its lazy settings trigger immediately. Only intent or
-    // an open request should load Vaul, including through Single/DJ imports.
-    if (source.includes("data-vaul-drawer")) {
+    // an open request should load SettingsDrawer, including through Single/DJ imports.
+    if (source.includes(SETTINGS_DRAWER_MARKER)) {
       failures.push(`Settings drawer in ${name} loads with Single/DJ`);
     }
     homeQueue.push(...matches(source, STATIC_IMPORT));

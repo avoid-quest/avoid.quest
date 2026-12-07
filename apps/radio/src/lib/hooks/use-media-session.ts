@@ -1,3 +1,9 @@
+import {
+  createMediaSessionController,
+  sanitizeForBluetooth as kitSanitizeForBluetooth,
+  type MediaSessionMetadataInput,
+} from "@avoid.quest/audio/playback";
+import { Effect, Exit, Scope } from "effect";
 import { useEffect } from "react";
 import type { Radio } from "@/lib/audio";
 import {
@@ -6,15 +12,7 @@ import {
   IDLE_RADIO_DOCUMENT_TITLE,
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
-import type { RadioNowPlaying } from "@/lib/metadata/types";
-
-const ASCII_PUNCTUATION: [RegExp, string][] = [
-  [/[\u2010-\u2015\u2212]/g, "-"],
-  [/[\u2018\u2019\u201A\u2032]/g, "'"],
-  [/[\u201C\u201D\u201E\u00AB\u00BB\u2033]/g, '"'],
-  [/\u2026/g, "..."],
-  [/[\u00B7\u2022]/g, "-"],
-];
+import type { LiveStatus } from "@/lib/metadata/types";
 
 /**
  * Sanitizes a string for safe use in AVRCP/Bluetooth metadata.
@@ -23,22 +21,7 @@ const ASCII_PUNCTUATION: [RegExp, string][] = [
  * whitespace, falls back to "Radio".
  */
 export function sanitizeForBluetooth(str: string): string {
-  if (!str || str.trim().length === 0) {
-    return "Radio";
-  }
-
-  let ascii = str.normalize("NFKD").replace(/\p{M}/gu, "");
-  for (const [pattern, replacement] of ASCII_PUNCTUATION) {
-    ascii = ascii.replace(pattern, replacement);
-  }
-
-  // Keep only ASCII letters, numbers, and basic punctuation/spaces
-  const sanitized = ascii.replace(/[^\x20-\x7E]/g, "").trim();
-
-  // Collapse multiple spaces into one
-  const collapsed = sanitized.replace(/\s+/g, " ");
-
-  return collapsed.length > 0 ? collapsed : "Radio";
+  return kitSanitizeForBluetooth(str, "Radio");
 }
 
 type MediaSessionOptions =
@@ -46,7 +29,7 @@ type MediaSessionOptions =
       mode: "single";
       radio: Radio | null;
       isPlaying: boolean;
-      metadata?: RadioNowPlaying | null;
+      metadata?: LiveStatus | null;
     }
   | { mode: "node"; radios: Radio[]; playingCount: number }
   | {
@@ -101,7 +84,9 @@ function buildDjDeckInfo(
   return null;
 }
 
-function buildMetadata(options: MediaSessionOptions): MediaMetadata | null {
+function buildMetadataInput(
+  options: MediaSessionOptions
+): MediaSessionMetadataInput | null {
   if (options.mode === "single") {
     if (!options.radio) {
       return null;
@@ -110,31 +95,26 @@ function buildMetadata(options: MediaSessionOptions): MediaMetadata | null {
       metadata: options.metadata,
       radio: options.radio,
     });
-    const metadata: MediaMetadataInit = {
-      artist: sanitizeForBluetooth(text.artist),
-      title: sanitizeForBluetooth(text.title),
+    return {
+      ...(options.metadata?.album ? { album: options.metadata.album } : {}),
+      artist: text.artist,
+      title: text.title,
     };
-    if (options.metadata?.album) {
-      metadata.album = sanitizeForBluetooth(options.metadata.album);
-    }
-    return new MediaMetadata(metadata);
   }
   if (options.mode === "node") {
-    return new MediaMetadata(
-      options.playingCount > 0
-        ? {
-            artist: formatPlayingCount(options.playingCount),
-            title: NODE_PATCH_TITLE,
-          }
-        : { title: NODE_PATCH_TITLE }
-    );
+    return options.playingCount > 0
+      ? {
+          artist: formatPlayingCount(options.playingCount),
+          title: NODE_PATCH_TITLE,
+        }
+      : { title: NODE_PATCH_TITLE };
   }
   // dj
   const deckInfo = buildDjDeckInfo(options.deckA, options.deckB);
   if (!deckInfo) {
     return null;
   }
-  return new MediaMetadata({ title: sanitizeForBluetooth(deckInfo) });
+  return { title: deckInfo };
 }
 
 function isAnyPlaying(options: MediaSessionOptions): boolean {
@@ -142,25 +122,6 @@ function isAnyPlaying(options: MediaSessionOptions): boolean {
     return options.playingCount > 0;
   }
   return options.isPlaying;
-}
-
-function setMediaSession(options: MediaSessionOptions): void {
-  if (typeof navigator === "undefined" || !("mediaSession" in navigator)) {
-    return;
-  }
-  navigator.mediaSession.playbackState = isAnyPlaying(options)
-    ? "playing"
-    : "paused";
-  const metadata = buildMetadata(options);
-  if (metadata) {
-    navigator.mediaSession.metadata = metadata;
-  }
-}
-
-function clearMediaSession(): void {
-  if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
-    navigator.mediaSession.metadata = null;
-  }
 }
 
 /**
@@ -171,10 +132,22 @@ function clearMediaSession(): void {
 export function useMediaSession(options: MediaSessionOptions): void {
   useEffect(() => {
     document.title = buildTitle(options);
-    setMediaSession(options);
+    const scope = Effect.runSync(Scope.make());
+    const controller = Effect.runSync(
+      createMediaSessionController({
+        avrcpFallback: "Radio",
+        enableKeepAlive: false,
+        sanitizeAvrcp: true,
+      }).pipe(Scope.provide(scope))
+    );
+    controller.setPlaybackState(isAnyPlaying(options) ? "playing" : "paused");
+    const metadata = buildMetadataInput(options);
+    if (metadata) {
+      controller.setMetadata(metadata);
+    }
     return () => {
       document.title = IDLE_RADIO_DOCUMENT_TITLE;
-      clearMediaSession();
+      Effect.runSync(Scope.close(scope, Exit.void));
     };
   }, [options]);
 }

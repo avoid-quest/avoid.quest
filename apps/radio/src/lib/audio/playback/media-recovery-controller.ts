@@ -1,13 +1,9 @@
+import { computeStallBackoffMs } from "@avoid.quest/audio/playback";
+
 export const MAX_RECONNECT_DELAY_MS = 30_000;
 
 export function reconnectDelayMs(attempt: number): number {
-  if (attempt <= 0) {
-    return 0;
-  }
-  return Math.min(
-    1000 * 2 ** Math.min(attempt - 1, 10),
-    MAX_RECONNECT_DELAY_MS
-  );
+  return computeStallBackoffMs(attempt, 1000, MAX_RECONNECT_DELAY_MS);
 }
 
 /** Owns the one timer and recovery epoch shared by watchdog and retry phases. */

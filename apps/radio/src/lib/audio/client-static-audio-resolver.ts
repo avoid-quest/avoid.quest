@@ -1,17 +1,17 @@
 import { AppError } from "@avoid.quest/error";
+import { type ParsedPlaylist, parsePlaylist } from "@avoid.quest/sources";
 import {
   cachePublicHostnameResolver,
   isPublicHttpUrl,
   type PublicHostnameResolver,
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
-} from "@avoid.quest/platforms/url-policy";
+} from "@avoid.quest/url-policy";
 import type {
   StaticAudioMetadata,
   StaticAudioTrack,
 } from "@/lib/platform-types";
 import { inferStreamFormat } from "./playback/stream-format.js";
-import { type ParsedPlaylist, parsePlaylist } from "./playlist-parser.js";
 import { getFilenameFromUrl, isAudioUrl, isPlaylistUrl } from "./remote-url.js";
 
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -151,11 +151,11 @@ function playlistMetadata(
   url: string,
   playlist: ParsedPlaylist
 ): StaticAudioMetadata {
-  const tracks: StaticAudioTrack[] = playlist.tracks.map((track) => ({
-    duration: track.duration,
-    format: inferStreamFormat(track.url),
-    streamUrl: track.url,
-    title: track.title,
+  const tracks: StaticAudioTrack[] = playlist.entries.map((entry) => ({
+    duration: entry.durationSeconds,
+    format: inferStreamFormat(entry.url),
+    streamUrl: entry.url,
+    title: entry.title || getFilenameFromUrl(entry.url) || "Unknown Track",
   }));
   const [firstTrack] = tracks;
   if (!firstTrack) {
@@ -217,12 +217,12 @@ async function validateTrackUrls(
   resolveHostname: PublicHostnameResolver | false,
   signal: AbortSignal
 ): Promise<void> {
-  if (playlist.tracks.length > MAX_PLAYLIST_RESOURCES) {
+  if (playlist.entries.length > MAX_PLAYLIST_RESOURCES) {
     throw new PlaylistError("Playlist contains too many resources");
   }
-  for (const track of playlist.tracks) {
+  for (const entry of playlist.entries) {
     // biome-ignore lint/performance/noAwaitInLoops: bound hostname lookups and fail at the first unsafe URL
-    await validatePlaylistResourceUrl(track.url, resolveHostname, signal);
+    await validatePlaylistResourceUrl(entry.url, resolveHostname, signal);
   }
 }
 

@@ -12,8 +12,6 @@
  * next track, or a first pick, resolves through the same port.
  */
 
-import { parseSpotifyTrackPlaceholder } from "@avoid.quest/platforms/spotify/detect";
-
 import type { Radio } from "@/lib/audio";
 import {
   inferStreamFormat,
@@ -29,6 +27,7 @@ import {
   isYouTubeMetadata,
   type SpotifyMetadata,
 } from "@/lib/platform-types";
+import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
 
 export type StreamRefreshRequest = {
   failureCode: string;

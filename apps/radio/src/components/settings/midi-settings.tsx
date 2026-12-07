@@ -6,25 +6,18 @@
  */
 
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@avoid.quest/ui/components/alert";
-import { Button } from "@avoid.quest/ui/components/button";
-import {
+  Button,
+  cn,
   Field,
   FieldLabel,
   FieldTitle,
-} from "@avoid.quest/ui/components/field";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import { Switch } from "@avoid.quest/ui/components/switch";
-import { cn } from "@avoid.quest/ui/lib/utils";
+  Switch,
+} from "@avoid.quest/ui";
 import {
   CircleIcon,
   InfoIcon,
@@ -33,6 +26,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useMidiControlSnapshot } from "@/lib/hooks/use-midi";
 import { usePlayerMode } from "@/lib/hooks/use-settings";
 import {
@@ -51,6 +45,7 @@ function formatMapping(mapping: MidiMapping | undefined): string {
     return "Not mapped";
   }
   const typeLabel = mapping.type === "cc" ? "CC" : "Note";
+
   const transformInfo = mapping.transform
     ? ` ${mapping.transform.invert ? "INV " : ""}${mapping.transform.curve === "linear" ? "" : mapping.transform.curve}`
     : "";
@@ -268,8 +263,10 @@ export function MidiSettings() {
   const handleEnabledChange = (nextEnabled: boolean) => {
     control.change({ enabled: nextEnabled, type: "set-enabled" });
   };
-  const handlePresetChange = (presetId: string) => {
-    control.change({ presetId, type: "load-preset" });
+  const handlePresetChange = (presetId: string | null) => {
+    if (presetId !== null) {
+      control.change({ presetId, type: "load-preset" });
+    }
   };
   const [confirmClear, setConfirmClear] = useState(false);
   useEffect(() => {
@@ -406,8 +403,19 @@ export function MidiSettings() {
         <Field className={SETTING_ROW_CLASS} orientation="horizontal">
           <FieldLabel htmlFor="midi-preset">Preset</FieldLabel>
           <Select
+            items={MIDI_PRESETS.map((preset) => ({
+              label: (
+                <>
+                  {preset.name}
+                  <span className="ml-1 text-muted-foreground text-xs">
+                    ({preset.vendor})
+                  </span>
+                </>
+              ),
+              value: preset.id,
+            }))}
             onValueChange={handlePresetChange}
-            value={activePresetId ?? undefined}
+            value={activePresetId}
           >
             <SelectTrigger className="w-full" id="midi-preset">
               <SelectValue placeholder="Select a preset…" />

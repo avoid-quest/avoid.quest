@@ -1,7 +1,3 @@
-import {
-  resolveSpotifyTrackStream,
-  toSpotifyMatchTrack,
-} from "@avoid.quest/platforms/spotify/mirror";
 import type { Radio } from "@/lib/audio";
 import {
   inferStreamFormat,
@@ -9,6 +5,10 @@ import {
 } from "@/lib/audio/playback/stream-format";
 import { resolvePlatformItem } from "@/lib/platform-client";
 import { isSpotifyMetadata } from "@/lib/platform-types";
+import {
+  resolveSpotifyTrackStream,
+  toSpotifyMatchTrack,
+} from "@/lib/spotify-mirror";
 import { getYouTubeClient } from "@/lib/youtube";
 
 type StreamResolutionReason =
@@ -103,14 +103,21 @@ async function resolveSpotifyStream(
     metadata.itemType === "track" && metadata.spotifyId === input.spotifyId
       ? metadata
       : metadata.tracks?.find((item) => item.spotifyId === input.spotifyId);
-  if (!track) {
+  if (!track?.name) {
     return null;
   }
   try {
-    const stream = await resolveSpotifyTrackStream(toSpotifyMatchTrack(track), {
-      signal: input.signal,
-      youtube: getClient(),
-    });
+    const stream = await resolveSpotifyTrackStream(
+      toSpotifyMatchTrack({
+        artist: track.artist ?? "",
+        duration: track.duration,
+        name: track.name,
+      }),
+      {
+        signal: input.signal,
+        youtube: getClient(),
+      }
+    );
     return stream.success
       ? {
           ...resolvedStream(stream.streamUrl),

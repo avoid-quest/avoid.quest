@@ -5,7 +5,9 @@
  * This is a simplified version focused on streaming audio for radio playback.
  */
 
+import { loadAudioWorklet } from "@avoid.quest/audio";
 import { AppError, captureError } from "@avoid.quest/error";
+import { Effect } from "effect";
 import type { EffectType as WorkletEffectType } from "../dsp/effects/types.js";
 import type {
   SourceEndedPayload,
@@ -40,7 +42,6 @@ export type WorkletEffectConfig = Record<string, unknown>;
  * Use the outputNode getter to get the final output for external routing.
  */
 export class WorkletManager {
-  private static readonly loadedContexts = new WeakSet<AudioContext>();
   private readonly context: AudioContext;
   private workletNode: AudioWorkletNode | null = null;
   private masterGainNode: GainNode | null = null;
@@ -513,10 +514,13 @@ export class WorkletManager {
    * Perform the actual initialization work
    */
   private async performInit(nativeContext: AudioContext): Promise<void> {
-    if (!WorkletManager.loadedContexts.has(nativeContext)) {
-      await this.context.audioWorklet.addModule(this.processorUrl);
-      WorkletManager.loadedContexts.add(nativeContext);
-    }
+    await Effect.runPromise(
+      loadAudioWorklet(this.context, {
+        fallbackToBlob: false,
+        moduleUrl: this.processorUrl,
+        processorName: "cacophony-processor",
+      })
+    );
 
     // Create the worklet node
     this.workletNode = new AudioWorkletNode(

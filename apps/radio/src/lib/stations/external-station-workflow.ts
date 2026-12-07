@@ -1,4 +1,3 @@
-import type { RadioBrowserStation } from "@avoid.quest/platforms/radiobrowser";
 import type { Radio } from "@/lib/audio";
 import { type RadioRecord, radiosCollection } from "@/lib/collections";
 import {
@@ -9,6 +8,7 @@ import {
 import { createPlatformRadio } from "@/lib/external-url/utils";
 import type {
   PlatformMetadata,
+  RadioBrowserStation,
   RadioGardenSearchResult,
 } from "@/lib/platform-types";
 import { generateId } from "@/lib/types";

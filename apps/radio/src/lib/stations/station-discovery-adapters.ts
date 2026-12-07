@@ -1,10 +1,10 @@
 import { fromProblemError } from "@avoid.quest/error";
-import type { RadioBrowserStation } from "@avoid.quest/platforms/radiobrowser";
 import { probeBrowserReadableAudio } from "@/lib/audio/playback/browser-audio-probe";
 import {
   prepareRadioGardenSearchCandidate,
   type RadioGardenSearchCandidate,
 } from "@/lib/platform-client";
+import type { RadioBrowserStation } from "@/lib/platform-types";
 import { stationIntake } from "./external-station-workflow";
 import {
   createStationDiscovery,

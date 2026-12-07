@@ -1,8 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { isPublicHttpUrl } from "@avoid.quest/platforms/url-policy";
-import { Button } from "@avoid.quest/ui/components/button";
-import { Input } from "@avoid.quest/ui/components/input";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
+
+import { Button, buttonVariants, cn, Input, Spinner } from "@avoid.quest/ui";
+import { isPublicHttpUrl } from "@avoid.quest/url-policy";
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
 import { useState } from "react";
 import {
@@ -43,29 +42,27 @@ export function BrowserAudioHelp({
         placeholder="Paste a radio show or other page link"
         value={link}
       />
-      <Button
-        asChild
-        className="h-7 w-full text-xs"
-        size="sm"
-        variant="outline"
+      <a
+        aria-disabled={!valid}
+        className={cn(
+          buttonVariants({ size: "sm", variant: "outline" }),
+          "h-7 w-full text-xs",
+          !valid && "pointer-events-none opacity-50"
+        )}
+        href={valid ? link.trim() : undefined}
+        onClick={(event) => {
+          if (!valid) {
+            event.preventDefault();
+            return;
+          }
+          onUrlChange?.(link.trim());
+        }}
+        rel="noopener noreferrer"
+        target="_blank"
       >
-        <a
-          aria-disabled={!valid}
-          href={valid ? link.trim() : undefined}
-          onClick={(event) => {
-            if (!valid) {
-              event.preventDefault();
-              return;
-            }
-            onUrlChange?.(link.trim());
-          }}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          <ExternalLinkIcon />
-          Open source tab
-        </a>
-      </Button>
+        <ExternalLinkIcon />
+        Open source tab
+      </a>
       {showRadios ? (
         <details>
           <summary className="cursor-pointer text-muted-foreground">

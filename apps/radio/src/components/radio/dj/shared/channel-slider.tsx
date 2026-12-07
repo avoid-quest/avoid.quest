@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Knob } from "@avoid.quest/ui/components/knob";
+import { AudioKnob } from "@avoid.quest/ui";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 
 type ChannelSliderProps = {
@@ -33,7 +33,7 @@ export function ChannelSlider({
   scale,
 }: ChannelSliderProps) {
   const knob = (
-    <Knob
+    <AudioKnob
       ariaLabel={ariaLabel}
       bipolar={fillFromDefault}
       defaultValue={defaultValue}

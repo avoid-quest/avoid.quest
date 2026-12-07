@@ -1,0 +1,27 @@
+{
+  "name": "@avoid.quest/url-policy",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./static-audio": "./src/static-audio.ts",
+    "./redirects": "./src/validated-redirects.ts"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit && tsc --project tsconfig.test.json"
+  },
+  "dependencies": {
+    "@avoid.quest/sources": "catalog:"
+  },
+  "devDependencies": {
+    "@avoid.quest/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

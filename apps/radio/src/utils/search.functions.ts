@@ -1,22 +1,60 @@
-// Import directly from search modules to avoid pulling in cheerio (not compatible with CF Workers)
 import { type AppResult, runServerFn } from "@avoid.quest/error";
-import {
-  type BandcampSearchResult,
-  searchBandcamp,
-} from "@avoid.quest/platforms/bandcamp/search";
-import {
-  type MixcloudSearchResult,
-  searchMixcloud,
-} from "@avoid.quest/platforms/mixcloud/search";
-import { fetchClientID } from "@avoid.quest/platforms/soundcloud/fetch-client";
-import {
-  type SoundCloudSearchResult,
-  searchSoundCloud,
-} from "@avoid.quest/platforms/soundcloud/search";
+import { runSourceEffect, type SourceItem } from "@avoid.quest/sources";
+import { Bandcamp } from "@avoid.quest/sources/bandcamp";
+import { Mixcloud } from "@avoid.quest/sources/mixcloud";
+import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type {
+  BandcampSearchFilter,
+  BandcampSearchResult,
+  MixcloudSearchResult,
+  SoundCloudSearchResult,
+} from "@/lib/platform-types";
 import { rateLimitMiddleware } from "./middleware";
 import { validateServerInput } from "./server-input";
+
+const BANDCAMP_FILTER_MAP: Record<
+  Exclude<BandcampSearchFilter, "">,
+  "track" | "album" | "artist"
+> = {
+  a: "album",
+  b: "artist",
+  t: "track",
+};
+
+function resolveBandcampResultType(
+  item: SourceItem
+): BandcampSearchResult["type"] | null {
+  if (item.type === "media") {
+    return "track";
+  }
+  if (item.kind === "album") {
+    return "album";
+  }
+  if (item.kind === "artist") {
+    return "artist";
+  }
+  return null;
+}
+
+function mapBandcampSearchItem(item: SourceItem): BandcampSearchResult | null {
+  const type = resolveBandcampResultType(item);
+  if (!type) {
+    return null;
+  }
+  return {
+    ...(item.type === "media" && item.parent?.title
+      ? { albumTitle: item.parent.title }
+      : {}),
+    artist: item.creator?.name ?? "",
+    id: item.id,
+    ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
+    title: item.title,
+    type,
+    url: item.url,
+  };
+}
 
 const BandcampSearchSchema = z.object({
   filter: z.enum(["", "t", "a", "b"]).optional().default(""),
@@ -42,7 +80,14 @@ export const bandcampSearch = createServerFn({ method: "POST" })
         },
         operation: "bandcampSearch",
         run: async () => {
-          const results = await searchBandcamp(data.query, data.filter);
+          const filter =
+            data.filter === "" ? undefined : BANDCAMP_FILTER_MAP[data.filter];
+          const page = await runSourceEffect(
+            Bandcamp.search(data.query, filter ? { filter } : undefined)
+          );
+          const results = page.items
+            .map(mapBandcampSearchItem)
+            .filter((entry): entry is BandcampSearchResult => entry !== null);
           return { results };
         },
       })
@@ -55,27 +100,6 @@ const SoundCloudSearchSchema = z.object({
 export type SoundCloudSearchResponse = AppResult<{
   results: SoundCloudSearchResult[];
 }>;
-
-let soundcloudClientId: string | null = null;
-let clientIdPromise: Promise<string> | null = null;
-
-function getSoundCloudClientId(): Promise<string> {
-  if (soundcloudClientId) {
-    return Promise.resolve(soundcloudClientId);
-  }
-  if (!clientIdPromise) {
-    clientIdPromise = fetchClientID()
-      .then((id) => {
-        soundcloudClientId = id;
-        return id;
-      })
-      .catch((error) => {
-        clientIdPromise = null;
-        throw error;
-      });
-  }
-  return clientIdPromise;
-}
 
 export const soundcloudSearch = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("soundcloud-search")])
@@ -92,8 +116,15 @@ export const soundcloudSearch = createServerFn({ method: "POST" })
         },
         operation: "soundcloudSearch",
         run: async () => {
-          const clientId = await getSoundCloudClientId();
-          const results = await searchSoundCloud(data.query, clientId);
+          const page = await runSourceEffect(SoundCloud.search(data.query));
+          const results: SoundCloudSearchResult[] = page.items.map((item) => ({
+            artist: item.creator?.name ?? "",
+            duration: item.durationSec ?? 0,
+            id: item.id,
+            ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
+            title: item.title,
+            url: item.url,
+          }));
           return { results };
         },
       })
@@ -122,7 +153,17 @@ export const mixcloudSearch = createServerFn({ method: "POST" })
         },
         operation: "mixcloudSearch",
         run: async () => {
-          const results = await searchMixcloud(data.query);
+          const page = await runSourceEffect(Mixcloud.search(data.query));
+          const results: MixcloudSearchResult[] = page.items.map((item) => ({
+            artist: item.creator?.name ?? "",
+            ...(item.durationSec === undefined
+              ? {}
+              : { duration: item.durationSec }),
+            id: item.id,
+            ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
+            title: item.title,
+            url: item.url,
+          }));
           return { results };
         },
       })

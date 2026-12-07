@@ -1,26 +1,26 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@avoid.quest/ui/components/drawer";
-import { Skeleton } from "@avoid.quest/ui/components/skeleton";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  Skeleton,
+} from "@avoid.quest/ui";
 import { type RefObject, Suspense } from "react";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
+import { isToastInteraction } from "@/lib/toast-layer";
 
 const SettingsForm = lazyWithRetry(() =>
   import("./settings-form").then((module) => ({ default: module.SettingsForm }))
 );
 
-/** Escape during a keyboard reorder cancels the drag, not the whole drawer. */
-function keepOpenWhileReordering(event: KeyboardEvent) {
-  if (
-    document.querySelector("[aria-roledescription=sortable][aria-pressed=true]")
-  ) {
-    event.preventDefault();
-  }
+function isKeyboardReordering(): boolean {
+  return (
+    document.querySelector(
+      "[aria-roledescription=sortable][aria-pressed=true]"
+    ) !== null
+  );
 }
 
 type SettingsDrawerProps = {
@@ -39,22 +39,39 @@ export function SettingsDrawer({
   triggerRef,
 }: SettingsDrawerProps) {
   return (
-    <Drawer handleOnly={true} onOpenChange={onOpenChange} open={open}>
-      <DrawerContent
+    <Sheet
+      onOpenChange={(nextOpen, eventDetails) => {
+        if (!nextOpen) {
+          // Escape during a keyboard reorder cancels the drag, not the sheet.
+          if (eventDetails.reason === "escape-key" && isKeyboardReordering()) {
+            eventDetails.cancel();
+            return;
+          }
+          if (
+            eventDetails.reason === "outside-press" &&
+            isToastInteraction(eventDetails.event)
+          ) {
+            eventDetails.cancel();
+            return;
+          }
+        }
+        onOpenChange(nextOpen);
+      }}
+      open={open}
+    >
+      <SheetContent
+        finalFocus={triggerRef}
         id={id}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          triggerRef.current?.focus();
-        }}
-        onEscapeKeyDown={keepOpenWhileReordering}
+        showCloseButton={false}
+        side="bottom"
       >
         <div className="mx-auto w-full max-w-6xl">
-          <DrawerHeader className="pb-2">
-            <DrawerTitle>Settings</DrawerTitle>
-            <DrawerDescription className="sr-only">
+          <SheetHeader className="pb-2">
+            <SheetTitle>Settings</SheetTitle>
+            <SheetDescription className="sr-only">
               Manage your radio stations and player settings.
-            </DrawerDescription>
-          </DrawerHeader>
+            </SheetDescription>
+          </SheetHeader>
           <div className="px-3 pb-3 sm:px-4 sm:pb-4">
             <LazyBoundary className="h-[70vh]" label="settings">
               <Suspense fallback={<Skeleton className="h-[70vh] w-full" />}>
@@ -63,7 +80,7 @@ export function SettingsDrawer({
             </LazyBoundary>
           </div>
         </div>
-      </DrawerContent>
-    </Drawer>
+      </SheetContent>
+    </Sheet>
   );
 }

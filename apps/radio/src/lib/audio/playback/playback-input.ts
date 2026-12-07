@@ -1,8 +1,8 @@
-import { validateMixcloudStreamUrl } from "@avoid.quest/platforms/mixcloud/url-policy";
 import {
   isSoundCloudCorsAllowedCdnHostname,
+  validateMixcloudStreamUrl,
   validateSoundCloudCdnUrl,
-} from "@avoid.quest/platforms/soundcloud/url-policy";
+} from "@/lib/platform-url-policy";
 import type { PlaybackInput } from "./playback-source.js";
 import {
   isRadioBlackoutStreamUrl,

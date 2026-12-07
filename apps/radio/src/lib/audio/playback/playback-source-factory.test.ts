@@ -33,7 +33,11 @@ const playlist: Radio = {
 
 test.each([
   [safari, station, true],
-  ["AppleWebKit/605.1.15 CriOS/139.0 Mobile/15E148", station, true],
+  [
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/139.0 Mobile/15E148",
+    station,
+    true,
+  ],
   ["AppleWebKit/537.36 Chrome/139.0", station, false],
   ["Gecko/20100101 Firefox/140.0", station, false],
   [safari, { ...file, streamFormat: "hls" }, true],

@@ -26,6 +26,7 @@ class ObserverStub {
 }
 
 for (const [key, value] of Object.entries({
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   CustomEvent: dom.window.CustomEvent,
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,
@@ -40,6 +41,7 @@ for (const [key, value] of Object.entries({
   Node: dom.window.Node,
   NodeFilter: dom.window.NodeFilter,
   navigator: dom.window.navigator,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   ResizeObserver: ObserverStub,
   window: dom.window,
 })) {
@@ -230,9 +232,7 @@ test("a filled Station removes its own node separately from the station library 
   const onRemove = mock(() => undefined);
   const onDelete = mock(() => undefined);
   const view = renderBody({ onDelete, onRemove, radio: kexp });
-  fireEvent.keyDown(view.getByRole("button", { name: "Options for KEXP" }), {
-    key: "Enter",
-  });
+  fireEvent.click(view.getByRole("button", { name: "Options for KEXP" }));
   expect(view.getByRole("menuitem", { name: "Delete" })).toBeTruthy();
   fireEvent.click(view.getByRole("menuitem", { name: "Remove node" }));
   expect(onRemove).toHaveBeenCalledTimes(1);

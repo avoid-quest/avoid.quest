@@ -1,5 +1,4 @@
-import { Toaster } from "@avoid.quest/ui/components/sonner";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
@@ -9,6 +8,7 @@ import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { SWRegister } from "@/components/pwa/sw-register";
 import { Header } from "@/components/theme/header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { createRootQueryClient } from "@/lib/root/root-query-client";
 
 const RootClientEffects = lazyWithRetry(() =>

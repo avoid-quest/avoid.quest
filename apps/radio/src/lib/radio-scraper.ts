@@ -1,20 +1,10 @@
-import type { RadioMetadata, ScrapedOption } from "@/lib/platform-types"; // 10 seconds
+import { extractStreamsFromHtml } from "@avoid.quest/sources";
+import type { RadioMetadata, ScrapedOption } from "@/lib/platform-types";
 
 const LARGE_FAVICON_SIZE = 64;
 const SMALL_IMAGE_SIZE = 50;
 const FIRST_PARAGRAPH_MIN_LENGTH = 20;
 const FIRST_PARAGRAPH_MAX_LENGTH = 500;
-
-// Common radio platform patterns
-const STREAM_PATTERN = /\/stream/i;
-const LIVE_PATTERN = /\/live/i;
-const RADIO_PATTERN = /\/radio/i;
-const AUDIO_PATTERN = /\/audio/i;
-const ICECAST_PATTERN = /icecast/i;
-const SHOUTCAST_PATTERN = /shoutcast/i;
-const AZURACAST_PATTERN = /azuracast/i;
-const RADIO_CO_PATTERN = /radio\.co/i;
-const RADIOKING_PATTERN = /radioking/i;
 
 export function parseRadioMetadataFromDocument(
   doc: Document,
@@ -124,286 +114,19 @@ function extractNameOptions(doc: Document): ScrapedOption[] {
     .sort((a, b) => b.confidence - a.confidence);
 }
 
-function extractAudioElements(doc: Document, baseUrl: string): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-
-  // Extract different types of audio elements
-  options.push(...extractDirectAudioElements(doc, baseUrl));
-  options.push(...extractAudioSourceElements(doc, baseUrl));
-  options.push(...extractCommentedAudioElements(doc, baseUrl));
-
-  return options;
-}
-
-function extractDirectAudioElements(
-  doc: Document,
-  baseUrl: string
-): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-  const audioElements = doc.querySelectorAll("audio[src]");
-
-  for (const audio of audioElements) {
-    const src = audio.getAttribute("src");
-    if (src && isValidAudioUrl(src)) {
-      const label =
-        audio.getAttribute("title") ||
-        audio.getAttribute("aria-label") ||
-        "Audio Stream";
-      options.push({
-        confidence: 0.95,
-        label: `Audio Element: ${label}`,
-        value: resolveUrl(src, baseUrl),
-      });
-    }
-  }
-
-  return options;
-}
-
-function extractAudioSourceElements(
-  doc: Document,
-  baseUrl: string
-): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-
-  // Look for <source> elements inside <audio> tags
-  const sourceElements = doc.querySelectorAll("audio source[src]");
-  for (const source of sourceElements) {
-    const src = source.getAttribute("src");
-    if (src && isValidAudioUrl(src)) {
-      const type = source.getAttribute("type") || "audio";
-      const audioParent = source.closest("audio");
-      const label =
-        audioParent?.getAttribute("title") ||
-        audioParent?.getAttribute("aria-label") ||
-        `${type} stream`;
-
-      options.push({
-        confidence: 0.9,
-        label: `Audio Source: ${label}`,
-        value: resolveUrl(src, baseUrl),
-      });
-    }
-  }
-
-  // Look for <source> elements with audio types
-  const allSources = doc.querySelectorAll("source[src]");
-  for (const source of allSources) {
-    const src = source.getAttribute("src");
-    const type = source.getAttribute("type");
-    if (src && type?.startsWith("audio/") && isValidAudioUrl(src)) {
-      options.push({
-        confidence: 0.85,
-        label: `Audio Source: ${type}`,
-        value: resolveUrl(src, baseUrl),
-      });
-    }
-  }
-
-  return options;
-}
-
-function extractCommentedAudioElements(
-  doc: Document,
-  baseUrl: string
-): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-
-  // Look for commented audio elements in HTML content
-  const htmlContent = doc.documentElement.outerHTML;
-
-  // Multiple patterns to catch different comment formats
-  const commentedAudioPatterns = [
-    /<!--\s*<audio[^>]*src\s*=\s*["']([^"']+)["'][^>]*>/gi,
-    /<!--\s*<audio[^>]*src\s*=\s*["']([^"']+)["'][^>]*-->/gi,
-    /<!--\s*<audio[^>]*src\s*=\s*["']([^"']+)["'][^>]*\s*-->/gi,
-  ];
-
-  for (const pattern of commentedAudioPatterns) {
-    const matches = htmlContent.matchAll(pattern);
-    for (const match of matches) {
-      const [, src] = match;
-      if (src && isValidAudioUrl(src)) {
-        options.push({
-          confidence: 0.8,
-          label: "Commented Audio Element",
-          value: resolveUrl(src, baseUrl),
-        });
-      }
-    }
-  }
-
-  return options;
-}
-
-function extractAudioLinks(doc: Document, baseUrl: string): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-
-  // Look for links with audio URLs
-  options.push(...extractAudioLinksFromAnchors(doc, baseUrl));
-
-  // Look for buttons with audio URLs in onclick handlers
-  options.push(...extractAudioLinksFromButtons(doc, baseUrl));
-
-  return options;
-}
-
-function extractAudioLinksFromAnchors(
-  doc: Document,
-  baseUrl: string
-): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-  const audioLinks = doc.querySelectorAll("a[href]");
-
-  for (const link of audioLinks) {
-    const href = link.getAttribute("href");
-    if (href && isValidAudioUrl(href)) {
-      const label = createAudioLinkLabel(link);
-      options.push({
-        confidence: 0.8,
-        label,
-        value: resolveUrl(href, baseUrl),
-      });
-    }
-  }
-
-  return options;
-}
-
-function createAudioLinkLabel(link: Element): string {
-  const text = link.textContent?.trim() || "";
-  const title = link.getAttribute("title") || "";
-  const ariaLabel = link.getAttribute("aria-label") || "";
-  const download = link.getAttribute("download");
-
-  if (text) {
-    return `Audio Link: ${text}`;
-  }
-  if (title) {
-    return `Audio Link: ${title}`;
-  }
-  if (ariaLabel) {
-    return `Audio Link: ${ariaLabel}`;
-  }
-  if (download) {
-    return `Audio Download: ${download}`;
-  }
-  return "Audio Link";
-}
-
-function extractAudioLinksFromButtons(
-  doc: Document,
-  baseUrl: string
-): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-  const audioButtons = doc.querySelectorAll("button[onclick], input[onclick]");
-
-  for (const button of audioButtons) {
-    const onclick = button.getAttribute("onclick");
-    if (onclick) {
-      // Extract URLs from onclick handlers
-      const urlMatch = onclick.match(AUDIO_URL_PATTERN);
-      if (urlMatch) {
-        const [url] = urlMatch;
-        const text =
-          button.textContent?.trim() ||
-          button.getAttribute("value") ||
-          "Audio Button";
-        options.push({
-          confidence: 0.7,
-          label: `Audio Button: ${text}`,
-          value: resolveUrl(url, baseUrl),
-        });
-      }
-    }
-  }
-
-  return options;
-}
-
-function extractRadioPlatformLinks(
-  doc: Document,
-  baseUrl: string
-): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-  const audioLinks = doc.querySelectorAll("a[href]");
-
-  const radioPatterns = [
-    STREAM_PATTERN,
-    LIVE_PATTERN,
-    RADIO_PATTERN,
-    AUDIO_PATTERN,
-    ICECAST_PATTERN,
-    SHOUTCAST_PATTERN,
-    AZURACAST_PATTERN,
-    RADIO_CO_PATTERN,
-    RADIOKING_PATTERN,
-  ];
-
-  for (const link of audioLinks) {
-    const href = link.getAttribute("href");
-    if (href) {
-      const fullUrl = resolveUrl(href, baseUrl);
-      const hasRadioPattern = radioPatterns.some((pattern) =>
-        pattern.test(fullUrl)
-      );
-
-      // Only include if it's a valid audio URL and not a navigation link
-      if (
-        hasRadioPattern &&
-        isValidAudioUrl(fullUrl) &&
-        !options.some((opt) => opt.value === fullUrl)
-      ) {
-        const text = link.textContent?.trim() || "";
-        const label = text
-          ? `Radio Platform: ${text}`
-          : `Radio Platform: ${href}`;
-
-        options.push({
-          confidence: 0.6,
-          label,
-          value: fullUrl,
-        });
-      }
-    }
-  }
-
-  return options;
-}
-
-function extractJsonLdAudio(doc: Document, baseUrl: string): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-  const jsonLdScripts = doc.querySelectorAll(
-    'script[type="application/ld+json"]'
-  );
-
-  for (const script of jsonLdScripts) {
-    try {
-      const data = JSON.parse(script.textContent || "{}");
-      if (data["@type"] === "AudioObject" && data.contentUrl) {
-        options.push({
-          confidence: 0.8,
-          label: `JSON-LD Audio: ${data.contentUrl}`,
-          value: resolveUrl(data.contentUrl, baseUrl),
-        });
-      }
-    } catch {
-      // Ignore invalid JSON
-    }
-  }
-
-  return options;
-}
-
 function extractStreamOptions(doc: Document, baseUrl: string): ScrapedOption[] {
-  const options = [
-    ...extractAudioElements(doc, baseUrl),
-    ...extractAudioLinks(doc, baseUrl),
-    ...extractRadioPlatformLinks(doc, baseUrl),
-    ...extractJsonLdAudio(doc, baseUrl),
-    ...extractDataAttributes(doc, baseUrl),
-    ...extractJavaScriptAudio(doc, baseUrl),
-  ];
+  const html = doc.documentElement?.outerHTML ?? "";
+  const options: ScrapedOption[] = extractStreamsFromHtml(html, baseUrl).map(
+    (stream) => ({
+      confidence: stream.kind === "stream" ? 0.9 : 0.8,
+      label:
+        stream.mimeType ??
+        (stream.kind === "playlist"
+          ? `Playlist (${stream.protocol.toUpperCase()})`
+          : `Audio Stream (${stream.protocol.toUpperCase()})`),
+      value: stream.url,
+    })
+  );
 
   return options
     .filter(
@@ -411,99 +134,6 @@ function extractStreamOptions(doc: Document, baseUrl: string): ScrapedOption[] {
         index === self.findIndex((o) => o.value === option.value)
     )
     .sort((a, b) => b.confidence - a.confidence);
-}
-
-function extractDataAttributes(
-  doc: Document,
-  baseUrl: string
-): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-
-  // Look for elements with data-audio, data-src, data-stream attributes
-  const dataSelectors = [
-    "[data-audio]",
-    "[data-src]",
-    "[data-stream]",
-    "[data-url]",
-    "[data-audio-src]",
-    "[data-stream-url]",
-  ];
-
-  for (const selector of dataSelectors) {
-    const elements = doc.querySelectorAll(selector);
-    for (const element of elements) {
-      const dataAudio = element.getAttribute("data-audio");
-      const dataSrc = element.getAttribute("data-src");
-      const dataStream = element.getAttribute("data-stream");
-      const dataUrl = element.getAttribute("data-url");
-      const dataAudioSrc = element.getAttribute("data-audio-src");
-      const dataStreamUrl = element.getAttribute("data-stream-url");
-
-      const urls = [
-        dataAudio,
-        dataSrc,
-        dataStream,
-        dataUrl,
-        dataAudioSrc,
-        dataStreamUrl,
-      ].filter(Boolean);
-
-      for (const url of urls) {
-        if (url && isValidAudioUrl(url)) {
-          const tagName = element.tagName.toLowerCase();
-          const className = element.getAttribute("class") || "";
-          const id = element.getAttribute("id") || "";
-          const label = className || id || `${tagName} element`;
-
-          options.push({
-            confidence: 0.75,
-            label: `Data Attribute: ${label}`,
-            value: resolveUrl(url, baseUrl),
-          });
-        }
-      }
-    }
-  }
-
-  return options;
-}
-
-function extractJavaScriptAudio(
-  doc: Document,
-  baseUrl: string
-): ScrapedOption[] {
-  const options: ScrapedOption[] = [];
-
-  // Look for script tags with audio URLs
-  const scripts = doc.querySelectorAll("script");
-  for (const script of scripts) {
-    const content = script.textContent || "";
-
-    // Look for common audio URL patterns in JavaScript
-    const audioUrlPatterns = [
-      /https?:\/\/[^\s'"]+\.(mp3|ogg|aac|m4a|wav|flac|m3u8|pls|m3u)/gi,
-      /['"`]([^'"`]*\.(mp3|ogg|aac|m4a|wav|flac|m3u8|pls|m3u))['"`]/gi,
-      /streamUrl\s*[:=]\s*['"`]([^'"`]+)['"`]/gi,
-      /audioUrl\s*[:=]\s*['"`]([^'"`]+)['"`]/gi,
-      /src\s*[:=]\s*['"`]([^'"`]*\.(mp3|ogg|aac|m4a|wav|flac|m3u8|pls|m3u))['"`]/gi,
-    ];
-
-    for (const pattern of audioUrlPatterns) {
-      const matches = content.matchAll(pattern);
-      for (const match of matches) {
-        const url = match[1] || match[0];
-        if (url && isValidAudioUrl(url)) {
-          options.push({
-            confidence: 0.6,
-            label: "JavaScript Audio URL",
-            value: resolveUrl(url, baseUrl),
-          });
-        }
-      }
-    }
-  }
-
-  return options;
 }
 
 function extractLogoOptions(doc: Document, baseUrl: string): ScrapedOption[] {
@@ -926,27 +556,6 @@ const LOGO_FILENAME_PATTERNS = [
   /watermark/i,
 ];
 
-const AUDIO_URL_PATTERN =
-  /https?:\/\/[^\s'"]+\.(mp3|ogg|aac|m4a|wav|flac|m3u8|pls|m3u)/i;
-
-const EXCLUDE_PATTERNS = [
-  /\/index\.html?$/i,
-  /\/schedule\/?$/i,
-  /\/shows\/?$/i,
-  /\/events\/?$/i,
-  /\/info\/?$/i,
-  /\/donate\/?$/i,
-  /\/contact\/?$/i,
-  /\/about\/?$/i,
-  /\/privacy\/?$/i,
-  /\/terms\/?$/i,
-  /\/help\/?$/i,
-  /\/support\/?$/i,
-  /cdn-cgi\/l\/email-protection/i,
-  /\.html?$/i,
-  /\/#/i,
-];
-
 function isFavicon(url: string): boolean {
   return FAVICON_PATTERNS.some((pattern) => pattern.test(url));
 }
@@ -1048,39 +657,6 @@ function extractDescriptionOptions(doc: Document): ScrapedOption[] {
         index === self.findIndex((o) => o.value === option.value)
     )
     .sort((a, b) => b.confidence - a.confidence);
-}
-
-const M3U8_PATTERN = /\.m3u8?$/i;
-const PLS_PATTERN = /\.pls$/i;
-const STREAM_URL_PATTERN = /stream/i;
-const LIVE_URL_PATTERN = /live/i;
-const RADIO_STREAM_PATTERN = /:\d{4,5}\/[^/\s]+$/i; // Port number followed by path (e.g., :8009/fango)
-const RADIO_HOST_PATTERN = /\.(ovh|radio|stream|cast|ice|shout)/i; // Radio-related domains
-const RADIO_PORT_PATTERN = /:\d{4,5}\//i; // Any port number (8000-99999)
-
-function isValidAudioUrl(url: string): boolean {
-  // Check if URL should be excluded
-  if (EXCLUDE_PATTERNS.some((pattern) => pattern.test(url))) {
-    return false;
-  }
-
-  const audioExtensions = [".mp3", ".ogg", ".aac", ".m4a", ".wav", ".flac"];
-  const audioMimeTypes = ["audio/", "application/ogg"];
-  const streamPatterns = [
-    M3U8_PATTERN,
-    PLS_PATTERN,
-    STREAM_URL_PATTERN,
-    LIVE_URL_PATTERN,
-    RADIO_STREAM_PATTERN,
-    RADIO_HOST_PATTERN,
-    RADIO_PORT_PATTERN,
-  ];
-
-  return (
-    audioExtensions.some((ext) => url.toLowerCase().includes(ext)) ||
-    audioMimeTypes.some((type) => url.includes(type)) ||
-    streamPatterns.some((pattern) => pattern.test(url))
-  );
 }
 
 function resolveUrl(url: string, baseUrl: string): string {

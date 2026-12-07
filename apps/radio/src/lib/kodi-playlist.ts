@@ -1,3 +1,4 @@
+import { getCuratedStation } from "@avoid.quest/sources/radio";
 import type { Radio } from "./types";
 
 export const KODI_DEFAULT_GROUP_TITLE = "avoid radio";
@@ -108,7 +109,15 @@ export function findPublicRadio(
   radios: Radio[],
   stationId: string
 ): Radio | undefined {
-  return radios.find((radio) => toKodiStation(radio)?.id === stationId);
+  const direct = radios.find((radio) => toKodiStation(radio)?.id === stationId);
+  if (direct) {
+    return direct;
+  }
+  const curated = getCuratedStation(stationId);
+  if (!curated) {
+    return undefined;
+  }
+  return radios.find((radio) => toKodiStation(radio)?.id === curated.publicId);
 }
 
 export function getPublicKodiStations(

@@ -1,31 +1,31 @@
 import { fromProblemError } from "@avoid.quest/error";
-import type {
-  BandcampSearchFilter,
-  BandcampSearchResult,
-} from "@avoid.quest/platforms/bandcamp";
-import { validateBandcampCdnUrl } from "@avoid.quest/platforms/bandcamp/url-policy";
-import { detectPlayablePlatformFromUrl } from "@avoid.quest/platforms/detect";
-import type { MixcloudSearchResult } from "@avoid.quest/platforms/mixcloud/search";
-import { validateMixcloudStreamUrl } from "@avoid.quest/platforms/mixcloud/url-policy";
-import type { RadioGardenSearchResult } from "@avoid.quest/platforms/radiogarden";
-import type { SoundCloudSearchResult } from "@avoid.quest/platforms/soundcloud";
-import {
-  isSoundCloudCorsAllowedCdnHostname,
-  validateSoundCloudCdnUrl,
-} from "@avoid.quest/platforms/soundcloud/url-policy";
-import type { SpotifyYouTubeSource } from "@avoid.quest/platforms/spotify";
-import { resolveSpotifyItemStream } from "@avoid.quest/platforms/spotify/mirror";
 import {
   type PublicHostnameResolver,
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
-} from "@avoid.quest/platforms/url-policy";
+} from "@avoid.quest/url-policy";
 import {
   type BrowserAudioFetch,
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
   probeBrowserReadableAudio,
 } from "@/lib/audio/playback/browser-audio-probe";
-import type { PlatformMetadata } from "@/lib/platform-types";
+import type {
+  BandcampSearchFilter,
+  BandcampSearchResult,
+  MixcloudSearchResult,
+  PlatformMetadata,
+  RadioGardenSearchResult,
+  SoundCloudSearchResult,
+  SpotifyYouTubeSource,
+} from "@/lib/platform-types";
+import {
+  detectPlayablePlatformFromUrl,
+  isSoundCloudCorsAllowedCdnHostname,
+  validateBandcampCdnUrl,
+  validateMixcloudStreamUrl,
+  validateSoundCloudCdnUrl,
+} from "@/lib/platform-url-policy";
+import { resolveSpotifyItemStream } from "@/lib/spotify-mirror";
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 
 type BandcampRelayBaseUrl = (typeof BANDCAMP_RELAY_BASE_URLS)[number];

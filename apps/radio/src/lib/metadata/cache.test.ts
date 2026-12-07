@@ -12,19 +12,11 @@ import type { RadioMetadataResponse } from "./types";
 
 const success: RadioMetadataResponse = {
   data: {
-    album: null,
-    artist: null,
-    artworkUrl: null,
-    bitrate: null,
+    channelUrl: "https://radio.example/live",
     expiresAt: 2000,
-    genre: null,
-    itemUrl: null,
-    rawTitle: "Title",
+    isLive: true,
+    metadataSource: "icy",
     sampledAt: 1000,
-    source: "icy",
-    stationDescription: null,
-    stationName: null,
-    streamUrl: "https://radio.example/live",
     title: "Title",
   },
   ok: true,

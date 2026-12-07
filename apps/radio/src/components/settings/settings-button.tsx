@@ -1,14 +1,22 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { Slot } from "@avoid.quest/ui/components/slot";
 import {
+  Button,
+  cn,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avoid.quest/ui/components/tooltip";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
+import { useRender } from "@base-ui/react/use-render";
 import { Settings2Icon } from "lucide-react";
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  type ReactElement,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 
 function preloadSettingsDrawer() {
@@ -27,8 +35,25 @@ type SettingsButtonProps = {
   defaultTab?: string;
   className?: string;
   /** Custom trigger instead of the gear icon. */
-  trigger?: React.ReactNode;
+  trigger?: ReactElement;
 };
+
+function CustomSettingsTrigger({
+  trigger,
+  props,
+  triggerRef,
+}: {
+  trigger: ReactElement;
+  props: Record<string, unknown>;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  return useRender({
+    defaultTagName: "button",
+    props,
+    ref: triggerRef,
+    render: trigger,
+  });
+}
 
 export function SettingsButton({
   defaultTab,
@@ -63,47 +88,48 @@ export function SettingsButton({
     return () => document.removeEventListener("keydown", cancelPendingOpen);
   }, [isOpen]);
 
-  const triggerButton = (
-    <Slot
-      aria-controls={hasOpened ? drawerId : undefined}
-      aria-expanded={isOpen}
-      aria-haspopup="dialog"
-      data-state={isOpen ? "open" : "closed"}
-      onClick={(event) => {
-        if (event.defaultPrevented) {
-          return;
-        }
-        setHasOpened(true);
-        // A second activation before the drawer arrives cancels the request.
-        setIsOpen((open) => !open);
-      }}
-      onFocus={prefetchSettingsDrawerOnIntent}
-      onPointerEnter={prefetchSettingsDrawerOnIntent}
-      ref={triggerRef}
-    >
-      {trigger ? (
-        trigger
-      ) : (
-        <Button
-          aria-label="Open settings"
-          className={cn("size-7", className)}
-          size="icon"
-          type="button"
-          variant="ghost"
-        >
-          <Settings2Icon className="size-3.5" />
-        </Button>
-      )}
-    </Slot>
-  );
+  const sharedTriggerProps = {
+    "aria-controls": hasOpened ? drawerId : undefined,
+    "aria-expanded": isOpen,
+    "aria-haspopup": "dialog" as const,
+    "data-state": isOpen ? "open" : "closed",
+    onClick: (event: MouseEvent<HTMLButtonElement>) => {
+      if (event.defaultPrevented) {
+        return;
+      }
+      setHasOpened(true);
+      // A second activation before the drawer arrives cancels the request.
+      setIsOpen((open) => !open);
+    },
+    onFocus: prefetchSettingsDrawerOnIntent,
+    onPointerEnter: prefetchSettingsDrawerOnIntent,
+  };
 
   return (
     <>
       {trigger ? (
-        triggerButton
+        <CustomSettingsTrigger
+          props={sharedTriggerProps}
+          trigger={trigger}
+          triggerRef={triggerRef}
+        />
       ) : (
         <Tooltip>
-          <TooltipTrigger asChild>{triggerButton}</TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <Button
+                aria-label="Open settings"
+                className={cn("size-7", className)}
+                ref={triggerRef}
+                size="icon"
+                type="button"
+                variant="ghost"
+                {...sharedTriggerProps}
+              />
+            }
+          >
+            <Settings2Icon className="size-3.5" />
+          </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={6}>
             Settings
           </TooltipContent>

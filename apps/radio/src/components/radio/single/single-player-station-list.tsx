@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
-import { cn } from "@avoid.quest/ui/lib/utils";
+
+import { cn, ScrollArea } from "@avoid.quest/ui";
 import { AudioLinesIcon } from "lucide-react";
 import type { Radio } from "@/lib/audio";
 import { useHasEnteredViewport } from "@/lib/hooks/use-has-entered-viewport";

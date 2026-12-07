@@ -1,20 +1,17 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
+
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@avoid.quest/ui/components/alert";
-import { Button } from "@avoid.quest/ui/components/button";
-import {
+  Button,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
+  Spinner,
+} from "@avoid.quest/ui";
 import { MicIcon, RefreshCwIcon, ShieldAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAudioDevices } from "@/lib/audio";
 
 type DeviceFormProps = {
@@ -84,13 +81,17 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
         <div className="flex items-center gap-2">
           <Select
             disabled={isLoading}
-            onValueChange={setSelectedDeviceId}
-            value={selectedDeviceId ?? ""}
+            items={validDevices.map((device) => ({
+              label: device.label,
+              value: device.deviceId,
+            }))}
+            onValueChange={(next) => setSelectedDeviceId(next)}
+            value={selectedDeviceId}
           >
             <SelectTrigger
               aria-label="Audio input"
-              className="min-w-0 flex-1"
-              size="xs"
+              className="h-6 min-w-0 flex-1 px-2 text-xs data-[size=sm]:h-6"
+              size="sm"
             >
               <SelectValue placeholder="Choose an input" />
             </SelectTrigger>

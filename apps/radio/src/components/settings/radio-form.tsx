@@ -1,15 +1,15 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { DialogFooter } from "@avoid.quest/ui/components/dialog";
 import {
+  Button,
+  DialogFooter,
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from "@avoid.quest/ui/components/field";
-import { Input } from "@avoid.quest/ui/components/input";
-import { Textarea } from "@avoid.quest/ui/components/textarea";
+  Input,
+  Textarea,
+} from "@avoid.quest/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Control, useController, useForm } from "react-hook-form";
 import { toast } from "sonner";

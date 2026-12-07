@@ -4,6 +4,6 @@ declare const __SENTRY_RELEASE__: string;
 declare const __CHANGELOG_NEWEST_DATE__: string | null;
 
 declare module "virtual:changelog" {
-  const entries: import("@avoid.quest/ui/lib/changelog").ChangelogEntry[];
+  const entries: import("./src/lib/changelog").ChangelogEntry[];
   export default entries;
 }

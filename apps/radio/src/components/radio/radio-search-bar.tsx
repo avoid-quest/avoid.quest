@@ -1,7 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn, ScrollArea } from "@avoid.quest/ui";
 import { BookmarkPlusIcon, CheckIcon, LinkIcon, PlayIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Radio } from "@/lib/audio";
@@ -44,6 +42,7 @@ const PASTED_URL = /^https?:\/\/\S+$/i;
 /** The pasted link's row: Enter or a click loads it. */
 function LinkRow({
   id,
+
   url,
   isLoading,
   onSelect,

@@ -527,7 +527,7 @@ describe("AudioManager", () => {
       try {
         const { manager, browser, effects } = harness;
         Object.defineProperty(navigator, "userAgent", {
-          value: "AppleWebKit/605.1.15",
+          value: "AppleWebKit/605.1.15 Version/27.0 Safari/605.1.15",
         });
         effects.connectGraph = mock(async () => true);
         const soundId = manager.createSound(providerTrack, "track", mode);
@@ -594,7 +594,7 @@ describe("AudioManager", () => {
     try {
       const { manager, browser, effects } = harness;
       Object.defineProperty(navigator, "userAgent", {
-        value: "AppleWebKit/605.1.15",
+        value: "AppleWebKit/605.1.15 Version/27.0 Safari/605.1.15",
       });
       effects.connectGraph = mock(async () => true);
       const soundId = manager.createSound(providerTrack, "track");

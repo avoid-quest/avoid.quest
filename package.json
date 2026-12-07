@@ -52,7 +52,7 @@
     "typecheck": "tsc -p tsconfig.json && turbo typecheck"
   },
   "devDependencies": {
-    "@avoid.quest/config": "^0.1.0-beta.0",
+    "@avoid.quest/config": "^0.1.0-beta.1",
     "@effect/tsgo": "^0.74.2",
     "@types/bun": "^1.4.3",
     "@types/node": "^26.6.5",

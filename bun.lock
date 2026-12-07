@@ -5,7 +5,7 @@
     "": {
       "name": "avoid.quest",
       "devDependencies": {
-        "@avoid.quest/config": "^0.1.0-beta.0",
+        "@avoid.quest/config": "^0.1.0-beta.1",
         "@effect/tsgo": "^0.74.2",
         "@types/bun": "^1.4.3",
         "@types/node": "^26.6.5",
@@ -261,7 +261,7 @@
 
     "@avoid.quest/brand": ["@avoid.quest/brand@workspace:packages/brand"],
 
-    "@avoid.quest/config": ["@avoid.quest/config@0.1.0-beta.0", "", { "dependencies": { "@oxlint/plugins": "^1.97.0", "@shadcn/lint": "^0.2.5", "ultracite": "^8.3.2" }, "peerDependencies": { "@effect/tsgo": ">=0.70.0", "oxfmt": ">=0.80.0", "oxlint": ">=1.94.0", "tsrs": ">=7.1.0-beta.tsrs2", "typescript": ">=7.0.0" }, "optionalPeers": ["@effect/tsgo", "oxfmt", "tsrs", "typescript"] }, "sha512-zXq7ibDDPAbvsH3ij/vdVRaKic35tQbOoprqfjoxQt+3bEaeTPbpoSuVqZE3nLhi/Kkkz8DEJ5n6RqmgeJh//w=="],
+    "@avoid.quest/config": ["@avoid.quest/config@0.1.0-beta.1", "", { "dependencies": { "@oxlint/plugins": "^1.97.0", "@shadcn/lint": "^0.2.5", "ultracite": "^8.3.2" }, "peerDependencies": { "@effect/tsgo": ">=0.70.0", "oxfmt": ">=0.80.0", "oxlint": ">=1.94.0", "tsrs": ">=7.1.0-beta.tsrs2", "typescript": ">=7.0.0" }, "optionalPeers": ["@effect/tsgo", "oxfmt", "tsrs", "typescript"] }, "sha512-UtpSsSM7q72BaxTqkKC5aitRj8oPk6MUWNv/BamfArTXhqW1tvkh7KW6e5dNZLxWlevLdhpxyAmJtncGzvOWIw=="],
 
     "@avoid.quest/discord-bot": ["@avoid.quest/discord-bot@workspace:apps/discord-bot"],
 

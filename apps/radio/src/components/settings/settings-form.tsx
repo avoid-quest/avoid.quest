@@ -155,14 +155,9 @@ export function SettingsForm({
   // The section list is a column from md up: arrow keys follow its layout.
   const isMobile = useIsMobile();
   const handleSectionChange = (value: string) => {
-    if (
-      value === "general" ||
-      value === "radios" ||
-      value === "playback" ||
-      value === "midi" ||
-      value === "data"
-    ) {
-      setActive(value);
+    const matched = SETTINGS_SECTIONS.find((section) => section.key === value);
+    if (matched) {
+      setActive(matched.key);
     }
   };
 

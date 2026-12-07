@@ -52,14 +52,20 @@ describe("createRadioMetadataWorkflow", () => {
       { ok: true }
     >;
     expect(payload.data).toMatchObject({
+      artworkUrl: null,
       channelName: "NTS Radio | Channel 1",
       channelUrl: "https://streams.radiomast.io/nts1",
       endsAt: Date.parse("2026-10-23T13:00:00Z"),
       expiresAt: now + 900_000,
       isLive: true,
       metadataSource: "nts-live-api",
+      rawTitle: "Broadcast",
       sampledAt: now,
+      source: "nts-live-api",
       startedAt: Date.parse("2026-10-23T12:00:00Z"),
+      stationDescription: null,
+      stationName: "NTS Radio | Channel 1",
+      streamUrl: "https://streams.radiomast.io/nts1",
       title: "Broadcast",
     });
     expect(payload.ok).toBe(true);

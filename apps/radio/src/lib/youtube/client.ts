@@ -364,6 +364,31 @@ function selectWebAudioCandidateFormats(
   return candidates;
 }
 
+async function readFirstChunk(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  signal: AbortSignal
+): ReturnType<ReadableStreamDefaultReader<Uint8Array>["read"]> {
+  signal.throwIfAborted();
+  let onAbort: (() => void) | undefined;
+  const abortPromise = new Promise<never>((_resolve, reject) => {
+    onAbort = () => {
+      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    const readPromise = reader.read();
+    // Avoid unhandled rejection if abortPromise settles first and cancelling
+    // the reader later rejects readPromise.
+    readPromise.catch(() => undefined);
+    return await Promise.race([readPromise, abortPromise]);
+  } finally {
+    if (onAbort) {
+      signal.removeEventListener("abort", onAbort);
+    }
+  }
+}
+
 async function verifyMediaStreamUrl(
   provider: CuratedYouTubeProvider,
   url: string,
@@ -374,6 +399,7 @@ async function verifyMediaStreamUrl(
     ? new Set(provider.mediaRedirectOrigins)
     : null;
   let response: Response | undefined;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {
     response = await fetchImpl(url, {
       cache: "no-store",
@@ -408,6 +434,14 @@ async function verifyMediaStreamUrl(
         return null;
       }
     }
+    if (!response.body) {
+      return null;
+    }
+    reader = response.body.getReader();
+    const { done, value } = await readFirstChunk(reader, signal);
+    if (done || !value?.byteLength) {
+      return null;
+    }
     return finalUrl;
   } catch (error) {
     if (signal.aborted) {
@@ -415,7 +449,12 @@ async function verifyMediaStreamUrl(
     }
     return null;
   } finally {
-    await response?.body?.cancel().catch(() => undefined);
+    if (reader) {
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    } else {
+      await response?.body?.cancel().catch(() => undefined);
+    }
   }
 }
 
@@ -719,13 +758,13 @@ export function createCuratedYouTubeClient(
         (operationSignal) => {
           const kitFilter =
             (filter ?? "songs") === "songs" ? "music_songs" : "videos";
-          const capable =
+          const orderedProviders =
             kitFilter === "music_songs"
-              ? providers.filter((p) => p.kind === "piped")
+              ? [
+                  ...providers.filter((p) => p.kind === "piped"),
+                  ...providers.filter((p) => p.kind !== "piped"),
+                ]
               : providers;
-          const orderedProviders = capable.length > 0 ? capable : providers;
-          const effectiveFilter =
-            capable.length > 0 ? kitFilter : ("videos" as const);
 
           return runWithProviderFailover(
             orderedProviders,
@@ -735,8 +774,7 @@ export function createCuratedYouTubeClient(
               const page = await runProviderEffect(
                 provider,
                 YouTube.search(query, {
-                  filter:
-                    provider.kind === "piped" ? effectiveFilter : "videos",
+                  filter: provider.kind === "piped" ? kitFilter : "videos",
                 }),
                 { fetchImpl, signal: providerSignal, timeoutMs }
               );

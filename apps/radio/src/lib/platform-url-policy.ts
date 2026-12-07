@@ -45,7 +45,12 @@ const SOUNDCLOUD_CORS_ALLOWED_HOSTS = new Set([
   "cf-hls-media.sndcdn.com",
   "playback.media-streaming.soundcloud.cloud",
 ]);
-const MIXCLOUD_STREAM_HOST_PATTERN = /^stream\d+\.mixcloud\.com$/;
+const MAX_MIXCLOUD_STREAM_URL_LENGTH = 2048;
+// `dl` serves progressive M4A, `aod` serves HLS and DASH.
+const MIXCLOUD_STREAM_HOSTNAMES = new Set([
+  "dl.mixcloud.stream",
+  "aod.mixcloud.stream",
+]);
 const SOUNDCLOUD_CDN_SUFFIXES = [
   ".sndcdn.com",
   ".soundcloud.com",
@@ -165,17 +170,17 @@ export function validateBandcampCdnUrl(url: string): ValidatedPlatformUrl {
 }
 
 export function validateMixcloudStreamUrl(url: string): ValidatedPlatformUrl {
+  if (url.length > MAX_MIXCLOUD_STREAM_URL_LENGTH) {
+    return { ok: false, reason: "invalid-url" };
+  }
   const base = parseHttpsUrlNoCreds(url);
   if (!base.ok) {
     return base;
   }
   const host = normalizePlatformHostname(base.parsed.hostname);
-  const allowed =
-    host === "mixcloud.stream" ||
-    host.endsWith(".mixcloud.stream") ||
-    (MIXCLOUD_STREAM_HOST_PATTERN.test(host) &&
-      base.parsed.pathname.includes("/"));
-  return allowed ? base : { ok: false, reason: "disallowed-host" };
+  return MIXCLOUD_STREAM_HOSTNAMES.has(host)
+    ? base
+    : { ok: false, reason: "disallowed-host" };
 }
 
 export function isSoundCloudCorsAllowedCdnHostname(hostname: string): boolean {

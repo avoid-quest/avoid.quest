@@ -50,7 +50,10 @@ function mapCaptureError(error: AudioCaptureError): Error {
       "No audio was shared. Choose a tab and enable Share tab audio."
     );
   }
-  return new Error(error.message);
+  if (typeof DOMException !== "undefined" && error.code?.endsWith("Error")) {
+    return new DOMException(error.message, error.code);
+  }
+  return new Error(error.message, { cause: error });
 }
 
 export function stopCapturedAudio(stream: MediaStream): void {

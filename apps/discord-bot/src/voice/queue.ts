@@ -67,7 +67,13 @@ export class TrackQueue {
   /** Replace entire queue. */
   replace(tracks: QueueTrack[]): void {
     Effect.runSync(
-      this.queue.load(tracks.map(toQueueEntry), "replace").pipe(Effect.ignore)
+      this.queue.load(tracks.map(toQueueEntry), "replace").pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => {
+            console.error("[TrackQueue] Failed to replace queue:", error);
+          })
+        )
+      )
     );
   }
 

@@ -3,6 +3,7 @@ import { type IncomingMessage, request as requestHttp } from "node:http";
 import { request as requestHttps } from "node:https";
 import type { LookupFunction } from "node:net";
 import { Readable } from "node:stream";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { isPublicHost, publicSocketLookup } from "@avoid.quest/sources/node";
 import {
   fetchPublicHttpUrlWithValidatedRedirects,
@@ -232,29 +233,6 @@ function incomingMessageToWebStream(
   });
 }
 
-async function* iterateWebStream(
-  stream: ReadableStream<Uint8Array>
-): AsyncGenerator<Uint8Array> {
-  const reader = stream.getReader();
-  let completed = false;
-  try {
-    while (!completed) {
-      // biome-ignore lint/performance/noAwaitInLoops: stream chunks must be yielded sequentially in order
-      const { done, value } = await reader.read();
-      if (done) {
-        completed = true;
-        return;
-      }
-      yield value;
-    }
-  } finally {
-    if (!completed) {
-      await reader.cancel().catch(() => undefined);
-    }
-    reader.releaseLock();
-  }
-}
-
 function createDirectAudioNodeFetch(
   resolveSocketAddresses?: SocketAddressResolver
 ): FetchLike {
@@ -349,6 +327,8 @@ export async function fetchDirectAudioStream(
 
   return {
     resolvedUrl: redirectResult.resolvedUrl,
-    stream: Readable.from(iterateWebStream(redirectResult.response.body)),
+    stream: Readable.fromWeb(
+      redirectResult.response.body as unknown as NodeReadableStream<Uint8Array>
+    ),
   };
 }

@@ -126,17 +126,23 @@ function transformYouTubeResults(
   }));
 }
 
+const MAX_INTERLEAVE_ROUNDS = 8;
+
 function interleaveGroups(
   groups: readonly (readonly UnifiedSearchResult[])[]
 ): UnifiedSearchResult[] {
-  const maxLength = Math.max(0, ...groups.map((group) => group.length));
   const combined: UnifiedSearchResult[] = [];
-  for (let index = 0; index < maxLength; index += 1) {
+  for (let index = 0; index < MAX_INTERLEAVE_ROUNDS; index += 1) {
     for (const group of groups) {
       const entry = group[index];
       if (entry) {
         combined.push(entry);
       }
+    }
+  }
+  for (const group of groups) {
+    if (group.length > MAX_INTERLEAVE_ROUNDS) {
+      combined.push(...group.slice(MAX_INTERLEAVE_ROUNDS));
     }
   }
   return combined;
@@ -187,19 +193,30 @@ export function createExternalPlatformSearchWorkflow({
       params: ExternalPlatformSearchParams,
       signal?: AbortSignal
     ): Promise<UnifiedSearchResult[]> {
+      if (signal?.aborted) {
+        throw signal.reason;
+      }
       const query = params.query.trim();
       if (!query) {
         return [];
       }
 
       if (params.platform !== "all") {
-        return await searchSingle(
-          params.platform,
-          query,
-          params.bandcampFilter ?? "",
-          params.youtubeFilter ?? "songs",
-          signal
-        );
+        try {
+          return await searchSingle(
+            params.platform,
+            query,
+            params.bandcampFilter ?? "",
+            params.youtubeFilter ?? "songs",
+            signal
+          );
+        } catch (error) {
+          if (signal?.aborted) {
+            throw signal.reason;
+          }
+          reportProviderError?.(params.platform, error);
+          throw error;
+        }
       }
 
       const providers: SearchablePlatform[] = [
@@ -216,13 +233,14 @@ export function createExternalPlatformSearchWorkflow({
             return await searchSingle(provider, query, "t", "songs", signal);
           } catch (error) {
             if (signal?.aborted) {
-              throw error;
+              throw signal.reason;
             }
             reportProviderError?.(provider, error);
             return [];
           }
         })
       );
+      signal?.throwIfAborted();
 
       return interleaveGroups(groups);
     },

@@ -117,15 +117,19 @@ function extractNameOptions(doc: Document): ScrapedOption[] {
 function extractStreamOptions(doc: Document, baseUrl: string): ScrapedOption[] {
   const html = doc.documentElement?.outerHTML ?? "";
   const options: ScrapedOption[] = extractStreamsFromHtml(html, baseUrl).map(
-    (stream) => ({
-      confidence: stream.kind === "stream" ? 0.9 : 0.8,
-      label:
-        stream.mimeType ??
-        (stream.kind === "playlist"
+    (stream) => {
+      const baseLabel =
+        stream.kind === "playlist"
           ? `Playlist (${stream.protocol.toUpperCase()})`
-          : `Audio Stream (${stream.protocol.toUpperCase()})`),
-      value: stream.url,
-    })
+          : `Audio Stream (${stream.protocol.toUpperCase()})`;
+      return {
+        confidence: stream.kind === "stream" ? 0.9 : 0.8,
+        label: stream.mimeType
+          ? `${baseLabel} · ${stream.mimeType}`
+          : baseLabel,
+        value: stream.url,
+      };
+    }
   );
 
   return options

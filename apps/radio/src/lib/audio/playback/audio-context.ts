@@ -289,8 +289,9 @@ class AudioContextManager {
     };
 
     // On mobile, set up user interaction resume
+    this.detachGestureUnlock?.();
+    this.detachGestureUnlock = null;
     if (context.state === "suspended" && typeof document !== "undefined") {
-      this.detachGestureUnlock?.();
       this.detachGestureUnlock = attachGestureUnlock(context, document);
     }
 

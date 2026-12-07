@@ -21,7 +21,7 @@ import {
   radioMetadataPreviewRefreshInterval,
   radioMetadataRefreshInterval,
 } from "@/lib/hooks/use-radio-metadata";
-import type { LiveStatus } from "@/lib/metadata/types";
+import type { RadioNowPlaying as RadioNowPlayingMetadata } from "@/lib/metadata/types";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -92,9 +92,10 @@ beforeAll(async () => {
   ({ useRadioMetadata } = await import("@/lib/hooks/use-radio-metadata"));
 });
 
-const metadata: LiveStatus = {
+const metadata: RadioNowPlayingMetadata = {
   album: "Series Name",
   artist: "Host Name",
+  artworkUrl: "https://radio.example/current-show.jpg",
   channelName: "Example Radio",
   channelUrl: "https://radio.example/live",
   description: "Current show description.",
@@ -104,7 +105,12 @@ const metadata: LiveStatus = {
   isLive: true,
   itemUrl: "https://radio.example/shows/current-show",
   metadataSource: "airtime-live-info",
+  rawTitle: "Host Name - Current Show",
   sampledAt: 1000,
+  source: "airtime-live-info",
+  stationDescription: "Current show description.",
+  stationName: "Example Radio",
+  streamUrl: "https://radio.example/live",
   title: "Current Show",
 };
 

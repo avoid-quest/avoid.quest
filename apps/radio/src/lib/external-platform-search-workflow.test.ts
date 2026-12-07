@@ -198,4 +198,39 @@ describe("createExternalPlatformSearchWorkflow", () => {
       platform: "bandcamp",
     });
   });
+
+  test("reports single-platform provider failures and short-circuits pre-aborted searches", async () => {
+    const reportProviderError = mock(() => undefined);
+    const youtubeSearch = mock(() =>
+      Promise.reject(new Error("YouTube outage"))
+    );
+    const workflow = createExternalPlatformSearchWorkflow({
+      adapters: {
+        bandcamp: { search: mock(async () => []) },
+        radiogarden: { search: mock(async () => []) },
+        soundcloud: { search: mock(async () => []) },
+        youtube: { search: youtubeSearch },
+      },
+      reportProviderError,
+    });
+
+    await expect(
+      workflow.search({ platform: "youtube", query: "ambient" })
+    ).rejects.toThrow("YouTube outage");
+    expect(reportProviderError).toHaveBeenCalledWith(
+      "youtube",
+      expect.any(Error)
+    );
+
+    youtubeSearch.mockClear();
+    const controller = new AbortController();
+    controller.abort(new Error("cancelled"));
+    await expect(
+      workflow.search(
+        { platform: "youtube", query: "ambient" },
+        controller.signal
+      )
+    ).rejects.toThrow("cancelled");
+    expect(youtubeSearch).not.toHaveBeenCalled();
+  });
 });

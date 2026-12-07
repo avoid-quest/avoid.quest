@@ -15,8 +15,17 @@ export type RadioMetadataErrorCode =
   | "RADIO_METADATA_TIMEOUT"
   | "RADIO_METADATA_UPSTREAM_ERROR";
 
+export type RadioNowPlaying = LiveStatus & {
+  streamUrl: string;
+  source: string;
+  artworkUrl: string | null;
+  rawTitle: string | null;
+  stationName: string | null;
+  stationDescription: string | null;
+};
+
 export type RadioMetadataResponse =
-  | { ok: true; data: LiveStatus; refreshAfterMs?: number }
+  | { ok: true; data: RadioNowPlaying; refreshAfterMs?: number }
   | {
       ok: false;
       error: {

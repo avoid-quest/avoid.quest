@@ -1,10 +1,11 @@
 import {
   createMediaSessionController,
   sanitizeForBluetooth as kitSanitizeForBluetooth,
+  type MediaSessionController,
   type MediaSessionMetadataInput,
 } from "@avoid.quest/audio/playback";
 import { Effect, Exit, Scope } from "effect";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { Radio } from "@/lib/audio";
 import {
   formatRadioDocumentTitle,
@@ -130,8 +131,9 @@ function isAnyPlaying(options: MediaSessionOptions): boolean {
  * existing behavior — does not modify any playback logic.
  */
 export function useMediaSession(options: MediaSessionOptions): void {
+  const controllerRef = useRef<MediaSessionController | null>(null);
+
   useEffect(() => {
-    document.title = buildTitle(options);
     const scope = Effect.runSync(Scope.make());
     const controller = Effect.runSync(
       createMediaSessionController({
@@ -140,14 +142,38 @@ export function useMediaSession(options: MediaSessionOptions): void {
         sanitizeAvrcp: true,
       }).pipe(Scope.provide(scope))
     );
-    controller.setPlaybackState(isAnyPlaying(options) ? "playing" : "paused");
-    const metadata = buildMetadataInput(options);
-    if (metadata) {
-      controller.setMetadata(metadata);
-    }
+    controllerRef.current = controller;
     return () => {
+      controllerRef.current = null;
       document.title = IDLE_RADIO_DOCUMENT_TITLE;
       Effect.runSync(Scope.close(scope, Exit.void));
     };
-  }, [options]);
+  }, []);
+
+  const documentTitle = buildTitle(options);
+  const playbackState: MediaSessionPlaybackState = isAnyPlaying(options)
+    ? "playing"
+    : "paused";
+  const metadata = buildMetadataInput(options);
+  const metaTitle = metadata?.title ?? null;
+  const metaArtist = metadata?.artist ?? null;
+  const metaAlbum = metadata?.album ?? null;
+
+  useEffect(() => {
+    document.title = documentTitle;
+    const controller = controllerRef.current;
+    if (!controller) {
+      return;
+    }
+    controller.setPlaybackState(playbackState);
+    if (metaTitle !== null) {
+      controller.setMetadata({
+        ...(metaAlbum ? { album: metaAlbum } : {}),
+        ...(metaArtist ? { artist: metaArtist } : {}),
+        title: metaTitle,
+      });
+    } else if (typeof navigator !== "undefined" && navigator.mediaSession) {
+      navigator.mediaSession.metadata = null;
+    }
+  }, [documentTitle, metaAlbum, metaArtist, metaTitle, playbackState]);
 }

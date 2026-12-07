@@ -176,4 +176,30 @@ describe("fetchDirectAudioStream", () => {
     expect(headerSignal?.aborted).toBe(false);
     await expect(readStream(result.stream)).resolves.toBe("audio-bytes");
   });
+
+  test("returns a byte-mode stream and cancels the response body if destroyed before reading", async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      cancel() {
+        cancelled = true;
+      },
+      start() {
+        // Keep stream open until destroyed.
+      },
+    });
+    const fetchImpl = mock(() => Promise.resolve(new Response(body)));
+
+    const result = await fetchDirectAudioStream(
+      "https://audio.example/live.mp3",
+      {
+        fetchImpl,
+        resolveHostname: async () => ["93.184.216.34"],
+      }
+    );
+
+    expect(result.stream.readableObjectMode).toBe(false);
+    result.stream.destroy();
+    await delay(5);
+    expect(cancelled).toBe(true);
+  });
 });

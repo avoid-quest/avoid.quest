@@ -43,6 +43,20 @@ export type CachedRadioGardenItemResult =
   | { success: true; metadata: RadioGardenMetadata; streamUrl: string }
   | { success: false; error: string };
 
+function asSafePublicHttpUrl(value: string | undefined): string {
+  if (!value) {
+    return "";
+  }
+  const validation = validatePublicHttpUrl(value);
+  if (!validation.ok) {
+    return "";
+  }
+  if (validation.parsed.username || validation.parsed.password) {
+    return "";
+  }
+  return validation.url;
+}
+
 function hasPublicPlaybackUrl(value: string): boolean {
   if (!value) {
     return true;
@@ -200,7 +214,7 @@ async function resolveRadioBrowserMediaList(
       bitrate: bitrateKbps,
       codec: primary.codec ?? "",
       country,
-      favicon: entry.item.images?.[0]?.url ?? "",
+      favicon: asSafePublicHttpUrl(entry.item.images?.[0]?.url),
       hls: primary.protocol === "hls",
       homepage: "",
       lastCheckOk: true,

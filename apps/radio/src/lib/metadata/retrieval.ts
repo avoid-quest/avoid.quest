@@ -13,6 +13,7 @@ import type {
   RadioMetadataConfig,
   RadioMetadataErrorCode,
   RadioMetadataResponse,
+  RadioNowPlaying,
 } from "./types";
 import {
   type MetadataUpstreamFetch,
@@ -312,6 +313,26 @@ function curatedTargetForConfig(
   }
 }
 
+function toRadioNowPlaying(
+  streamUrl: string,
+  status: LiveStatus,
+  fallbackSource: string
+): RadioNowPlaying {
+  const rawTitle =
+    status.artist && status.title
+      ? `${status.artist} - ${status.title}`
+      : (status.title ?? null);
+  return {
+    ...status,
+    artworkUrl: status.images?.[0]?.url ?? null,
+    rawTitle,
+    source: status.metadataSource ?? fallbackSource,
+    stationDescription: status.description ?? null,
+    stationName: status.channelName ?? null,
+    streamUrl,
+  };
+}
+
 export function createRadioMetadataRetrieval({
   captureError: captureErrorImpl = captureError,
   fetchFollowingPublicRedirects,
@@ -335,7 +356,7 @@ export function createRadioMetadataRetrieval({
     );
     if (outcome.kind === "status") {
       return {
-        data: outcome.status,
+        data: toRadioNowPlaying(streamUrl, outcome.status, "icy"),
         ok: true,
       };
     }
@@ -466,7 +487,14 @@ export function createRadioMetadataRetrieval({
           }
         );
         if (outcome.kind === "status") {
-          return { data: outcome.status, ok: true };
+          return {
+            data: toRadioNowPlaying(
+              streamUrl,
+              outcome.status,
+              "icecast-status-json"
+            ),
+            ok: true,
+          };
         }
         return unsupportedMetadataResponse();
       }
@@ -487,7 +515,14 @@ export function createRadioMetadataRetrieval({
       case "resonance-extra-api": {
         const externalOutcome = await tryExternal(streamUrl, config, signal);
         if (externalOutcome.kind === "status") {
-          return { data: externalOutcome.status, ok: true };
+          return {
+            data: toRadioNowPlaying(
+              streamUrl,
+              externalOutcome.status,
+              config.kind
+            ),
+            ok: true,
+          };
         }
 
         const icyResult = await tryIcy(streamUrl, signal, ICY_FALLBACK_TTL_MS);
@@ -537,9 +572,9 @@ export function createRadioMetadataRetrieval({
         );
       }
       captureErrorImpl(error, {
-        operation: "retrieveRadioMetadata",
+        operation: "radio-metadata.resolve",
         surface: "api-route",
-        tags: { metadataKind: config.kind },
+        tags: { endpoint: "radio-metadata", metadataKind: config.kind },
       });
       return errorResponse(
         "RADIO_METADATA_UPSTREAM_ERROR",

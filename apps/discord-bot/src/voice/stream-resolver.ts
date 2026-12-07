@@ -167,7 +167,7 @@ function resolveMediaDelivery(source: string, url: string) {
 function formatSourceError(error: SourceError): string {
   switch (error._tag) {
     case "InvalidInput":
-      return "Unsupported URL. Supported: Bandcamp, SoundCloud, Mixcloud, YouTube, Radio Garden, or direct audio file URLs.";
+      return "Unsupported URL. Supported: Bandcamp, SoundCloud, Mixcloud, YouTube, Radio Garden, Radio, or direct audio file URLs.";
     case "NotFound":
       return error.message;
     case "RateLimited":
@@ -282,7 +282,7 @@ export async function resolveTrack(
       };
     }
     throw new Error(
-      "Unsupported URL. Supported: Bandcamp, SoundCloud, Mixcloud, YouTube, Radio Garden, or direct audio file URLs."
+      "Unsupported URL. Supported: Bandcamp, SoundCloud, Mixcloud, YouTube, Radio Garden, Radio, or direct audio file URLs."
     );
   }
 
@@ -319,7 +319,24 @@ export function resolveYouTubeStreamUrl(
   const program = YouTube.getMedia(videoId).pipe(
     Effect.provideService(YouTube.Servers, getBotYouTubeServers()),
     Effect.map((delivery) => pickAudioUrl(delivery) ?? null),
-    Effect.catch(() => Effect.succeed(null))
+    Effect.catchTags({
+      Blocked: (e) =>
+        Effect.fail(new Error(formatSourceError(e), { cause: e })),
+      InvalidInput: (e) =>
+        Effect.fail(new Error(formatSourceError(e), { cause: e })),
+      NetworkError: (e) =>
+        Effect.fail(new Error(formatSourceError(e), { cause: e })),
+      NotFound: (e) =>
+        Effect.fail(new Error(formatSourceError(e), { cause: e })),
+      PlaybackUnavailable: (e) =>
+        Effect.fail(new Error(formatSourceError(e), { cause: e })),
+      RateLimited: (e) =>
+        Effect.fail(new Error(formatSourceError(e), { cause: e })),
+      SchemaDrift: (e) =>
+        Effect.fail(new Error(formatSourceError(e), { cause: e })),
+      Upstream: (e) =>
+        Effect.fail(new Error(formatSourceError(e), { cause: e })),
+    })
   );
   return runSourceEffect(program, { fetch: getBotSourceFetch() });
 }

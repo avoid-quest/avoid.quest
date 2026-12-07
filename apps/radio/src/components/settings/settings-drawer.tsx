@@ -9,7 +9,7 @@ import {
 } from "@avoid.quest/ui";
 import { type RefObject, Suspense } from "react";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import { isToastInteraction } from "@/lib/toast-layer";
+import { shouldIgnoreToastDismiss } from "@/lib/toast-layer";
 
 const SettingsForm = lazyWithRetry(() =>
   import("./settings-form").then((module) => ({ default: module.SettingsForm }))
@@ -47,11 +47,7 @@ export function SettingsDrawer({
             eventDetails.cancel();
             return;
           }
-          if (
-            eventDetails.reason === "outside-press" &&
-            isToastInteraction(eventDetails.event)
-          ) {
-            eventDetails.cancel();
+          if (shouldIgnoreToastDismiss(nextOpen, eventDetails)) {
             return;
           }
         }

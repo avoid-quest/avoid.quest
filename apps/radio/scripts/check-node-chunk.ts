@@ -33,9 +33,9 @@ const NODE_SOURCES_MARKERS = [
 /** Strings only these vendors carry; each must stay out of eager chunks. */
 const LAZY_VENDORS = [
   // Node mode's resizable shell.
-  { markers: ['"data-separator"'], name: "react-resizable-panels" },
+  { markers: ["data-separator"], name: "react-resizable-panels" },
   // Node mode's branch edges and the What's new popover.
-  { markers: ['"popover-content"'], name: "Base UI Popover" },
+  { markers: ["popover-content"], name: "Base UI Popover" },
   // Audio effects load the Studio runtime on demand.
   { markers: ["WasmEngine.ensureReady must succeed"], name: "openDAW Studio" },
 ];
@@ -43,7 +43,7 @@ const SETTINGS_DRAWER_MARKER =
   "Manage your radio stations and player settings.";
 const NODE_ENGINE_MARKERS = [
   "Sending a Split's branches to different places",
-  '"replaceLaneEffects"',
+  "replaceLaneEffects",
 ];
 const DJ_WORKFLOW_MARKER = "DJ playback session is not ready";
 const STATIC_IMPORT =
@@ -109,6 +109,27 @@ for (const [name, source] of chunks) {
 const flowChunks = [...chunks].filter(([, source]) => hasXyflow(source));
 if (flowChunks.length === 0) {
   failures.push("No client chunk holds React Flow");
+}
+const allClientSources = [...chunks.values()];
+for (const vendor of LAZY_VENDORS) {
+  const present = allClientSources.some((source) =>
+    vendor.markers.some((marker) => source.includes(marker))
+  );
+  if (!present) {
+    failures.push(`No client chunk holds expected marker for ${vendor.name}`);
+  }
+}
+if (
+  !allClientSources.some((source) => source.includes(SETTINGS_DRAWER_MARKER))
+) {
+  failures.push("No client chunk holds SettingsDrawer marker");
+}
+if (
+  !allClientSources.some((source) =>
+    NODE_ENGINE_MARKERS.some((marker) => source.includes(marker))
+  )
+) {
+  failures.push("No client chunk holds Node engine marker");
 }
 
 const manifest = listFiles(SERVER_DIR).find((file) =>

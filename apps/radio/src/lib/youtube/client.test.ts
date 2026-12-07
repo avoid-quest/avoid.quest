@@ -314,4 +314,121 @@ describe("curated YouTube client", () => {
       "https://proxy.piped.example/audio.webm"
     );
   });
+
+  test("fails over song search from Piped to Invidious providers", async () => {
+    const requests: string[] = [];
+    const fetchImpl = mock((input: RequestInfo | URL) => {
+      const url = String(input);
+      requests.push(url);
+      if (url.includes("api.piped.example")) {
+        return Promise.resolve(new Response("unavailable", { status: 503 }));
+      }
+      return Promise.resolve(
+        Response.json([
+          {
+            author: "Invidious Artist",
+            lengthSeconds: 210,
+            title: "Fallback Song",
+            type: "video",
+            videoId: "abcdefghijk",
+            videoThumbnails: [{ url: "https://media.example/thumb.jpg" }],
+          },
+        ])
+      );
+    });
+    const client = createCuratedYouTubeClient(
+      [
+        {
+          baseUrl: "https://invidious.example",
+          id: "invidious-1",
+          kind: "invidious",
+        },
+        { baseUrl: "https://api.piped.example", id: "piped-1", kind: "piped" },
+      ],
+      { fetchImpl: fetchImpl as unknown as typeof fetch, verifyMedia: false }
+    );
+
+    await expect(client.search("ambient", "songs")).resolves.toEqual([
+      {
+        author: "Invidious Artist",
+        duration: 210,
+        thumbnail: "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
+        title: "Fallback Song",
+        videoId: "abcdefghijk",
+      },
+    ]);
+    expect(requests.map((url) => new URL(url).host)).toEqual([
+      "api.piped.example",
+      "invidious.example",
+    ]);
+  });
+
+  test("fails over when a stream probe returns an empty or stalled body", async () => {
+    const fetchImpl = mock((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/streams/")) {
+        const { host } = new URL(url);
+        return Promise.resolve(
+          Response.json({
+            audioStreams: [
+              {
+                bitrate: 128_000,
+                codec: "opus",
+                mimeType: "audio/webm",
+                url: `https://media.${host}/audio.webm`,
+              },
+            ],
+            duration: 125,
+            livestream: false,
+            thumbnailUrl: "https://i.ytimg.com/vi/abcdefghijk/default.jpg",
+            title: "Track",
+            uploader: "Artist",
+          })
+        );
+      }
+      if (url === "https://media.empty.example/audio.webm") {
+        return Promise.resolve(
+          new Response(null, {
+            headers: { "Content-Type": "audio/webm" },
+            status: 206,
+          })
+        );
+      }
+      if (url === "https://media.stalled.example/audio.webm") {
+        const stalledBody = new ReadableStream<Uint8Array>({
+          start() {
+            // Intentionally never enqueues bytes.
+          },
+        });
+        return Promise.resolve(
+          new Response(stalledBody, {
+            headers: { "Content-Type": "audio/webm" },
+            status: 206,
+          })
+        );
+      }
+      return Promise.resolve(
+        new Response(new Uint8Array([1]), {
+          headers: { "Content-Type": "audio/webm" },
+          status: 206,
+        })
+      );
+    });
+    const client = createCuratedYouTubeClient(
+      [
+        { baseUrl: "https://empty.example", id: "empty", kind: "piped" },
+        { baseUrl: "https://stalled.example", id: "stalled", kind: "piped" },
+        { baseUrl: "https://healthy.example", id: "healthy", kind: "piped" },
+      ],
+      {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        operationTimeoutMs: 500,
+        timeoutMs: 25,
+      }
+    );
+
+    await expect(client.resolveStream("abcdefghijk")).resolves.toBe(
+      "https://media.healthy.example/audio.webm"
+    );
+  });
 });

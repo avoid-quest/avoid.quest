@@ -13,6 +13,9 @@ import type {
 } from "@/lib/platform-types";
 import { getSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
 
+const MAX_STREAM_ATTEMPTS = 2;
+const DEFAULT_FIRST_TRACK_ATTEMPTS = 3;
+
 export const SPOTIFY_NO_MATCH_ERROR =
   "Could not find a matching YouTube upload for this Spotify track.";
 
@@ -28,6 +31,16 @@ type SpotifyTrackStreamOptions = {
   signal?: AbortSignal;
   youtube: SpotifyYouTubeSource;
 };
+
+type SpotifyItemStreamOptions = SpotifyTrackStreamOptions & {
+  firstTrackAttempts?: number;
+};
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : "Unknown error occurred";
+}
 
 type SpotifyTrackStreamResponse =
   | { success: true; streamUrl: string; match: SpotifyYouTubeMatch }
@@ -112,18 +125,30 @@ async function searchYouTubeCandidates(
     if (signal?.aborted) {
       throw error;
     }
-    return [];
+    throw new Error(`YouTube search failed: ${errorMessage(error)}`, {
+      cause: error,
+    });
   }
 }
 
+type StreamAttemptResult =
+  | { success: true; streamUrl: string; match: SpotifyYouTubeMatch }
+  | { success: false; error?: unknown };
+
 async function resolveFirstPlayableMatch(
   ranked: ReturnType<typeof rankMirrorCandidates>,
+  tried: Set<string>,
   youtube: SpotifyTrackStreamOptions["youtube"],
   signal?: AbortSignal
-): Promise<SpotifyTrackStreamResponse> {
-  for (const scored of ranked) {
+): Promise<StreamAttemptResult> {
+  let lastError: unknown;
+  const untried = ranked.filter(
+    (scored) => !tried.has(extractVideoId(scored.candidate))
+  );
+  for (const scored of untried.slice(0, MAX_STREAM_ATTEMPTS)) {
     signal?.throwIfAborted();
     const videoId = extractVideoId(scored.candidate);
+    tried.add(videoId);
     try {
       // biome-ignore lint/performance/noAwaitInLoops: try highest-ranked mirror candidates in priority order
       const streamUrl = await youtube.resolveStream(videoId, signal);
@@ -145,13 +170,15 @@ async function resolveFirstPlayableMatch(
           success: true,
         };
       }
+      lastError = new Error("Empty YouTube stream URL");
     } catch (error) {
       if (signal?.aborted) {
         throw error;
       }
+      lastError = error;
     }
   }
-  return { error: SPOTIFY_NO_MATCH_ERROR, success: false };
+  return { error: lastError, success: false };
 }
 
 export async function resolveSpotifyTrackStream(
@@ -169,44 +196,77 @@ export async function resolveSpotifyTrackStream(
     return { error: SPOTIFY_NO_MATCH_ERROR, success: false };
   }
 
-  const candidateList: SpotifyYouTubeCandidate[] = [];
-  const seen = new Set<string>();
-  const addCandidates = (items: readonly SpotifyYouTubeCandidate[]) => {
-    for (const item of items) {
-      if (!seen.has(item.videoId)) {
-        seen.add(item.videoId);
-        candidateList.push(item);
-      }
-    }
-  };
+  const tried = new Set<string>();
+  let matched = false;
+  let streamError: unknown;
 
-  addCandidates(await searchYouTubeCandidates(youtube, query, "songs", signal));
-  signal?.throwIfAborted();
-
-  let ranked = rankMirrorCandidates(
-    trackMedia,
-    candidateList.map(candidateToMedia),
-    minScore
-  );
-
-  if (ranked.length === 0) {
-    addCandidates(
-      await searchYouTubeCandidates(youtube, query, "videos", signal)
+  try {
+    const songs = await searchYouTubeCandidates(
+      youtube,
+      query,
+      "songs",
+      signal
     );
     signal?.throwIfAborted();
-    ranked = rankMirrorCandidates(
+    const songMatches = rankMirrorCandidates(
       trackMedia,
-      candidateList.map(candidateToMedia),
+      songs.map(candidateToMedia),
       minScore
     );
+    matched = songMatches.length > 0;
+    const fromSongs = await resolveFirstPlayableMatch(
+      songMatches,
+      tried,
+      youtube,
+      signal
+    );
+    if (fromSongs.success) {
+      return fromSongs;
+    }
+    streamError = fromSongs.error;
+    signal?.throwIfAborted();
+
+    const videos = await searchYouTubeCandidates(
+      youtube,
+      query,
+      "videos",
+      signal
+    );
+    signal?.throwIfAborted();
+    const videoMatches = rankMirrorCandidates(
+      trackMedia,
+      videos.map(candidateToMedia),
+      minScore
+    );
+    matched ||= videoMatches.length > 0;
+    const fromVideos = await resolveFirstPlayableMatch(
+      videoMatches,
+      tried,
+      youtube,
+      signal
+    );
+    if (fromVideos.success) {
+      return fromVideos;
+    }
+    streamError = fromVideos.error ?? streamError;
+  } catch (error) {
+    if (signal?.aborted) {
+      throw error;
+    }
+    return { error: errorMessage(error), success: false };
   }
 
-  return resolveFirstPlayableMatch(ranked, youtube, signal);
+  return {
+    error: matched
+      ? `Matched YouTube video could not be streamed: ${errorMessage(streamError)}`
+      : SPOTIFY_NO_MATCH_ERROR,
+    success: false,
+  };
 }
 
 export async function resolveSpotifyItemStream(
   metadata: SpotifyMetadata,
-  options: SpotifyTrackStreamOptions
+  options: SpotifyItemStreamOptions
 ): Promise<SpotifyItemStreamResponse> {
   if (metadata.itemType === "track") {
     const matchTrack = toSpotifyMatchTrack({
@@ -239,7 +299,12 @@ export async function resolveSpotifyItemStream(
     };
   }
 
-  for (const [index, track] of tracks.entries()) {
+  const attempts = Math.max(
+    1,
+    options.firstTrackAttempts ?? DEFAULT_FIRST_TRACK_ATTEMPTS
+  );
+  let firstError: string | undefined;
+  for (const [index, track] of tracks.slice(0, attempts).entries()) {
     options.signal?.throwIfAborted();
     // biome-ignore lint/performance/noAwaitInLoops: match the first playable track in order
     const matched = await resolveSpotifyTrackStream(
@@ -272,10 +337,11 @@ export async function resolveSpotifyItemStream(
         success: true,
       };
     }
+    firstError ??= matched.error;
   }
 
   return {
-    error: `No playable track found in this Spotify ${metadata.itemType}`,
+    error: `No playable track found in this Spotify ${metadata.itemType}: ${firstError ?? SPOTIFY_NO_MATCH_ERROR}`,
     success: false,
   };
 }

@@ -6,6 +6,8 @@ import {
   cn,
   Popover,
   PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
   PopoverTrigger,
   Tooltip,
   TooltipContent,
@@ -96,8 +98,8 @@ export function Changelog({
               render={
                 <Button
                   aria-label={hasUnseen ? "What's new (unread)" : "What's new"}
-                  className={cn("relative size-7", className)}
-                  size="icon"
+                  className={cn("relative", className)}
+                  size="icon-sm"
                   variant="ghost"
                 />
               }
@@ -113,8 +115,10 @@ export function Changelog({
           What&apos;s new
         </TooltipContent>
       </Tooltip>
-      <PopoverContent align="end" className="w-80 p-0">
-        <p className="px-3 pt-2.5 pb-1 font-medium text-xs">What&apos;s new</p>
+      <PopoverContent align="end" className="w-80 gap-0 overflow-hidden p-0">
+        <PopoverHeader className="px-3 pt-2.5 pb-1">
+          <PopoverTitle className="text-xs">What&apos;s new</PopoverTitle>
+        </PopoverHeader>
         {entries.length > 0 ? (
           <ul className="max-h-80 overflow-y-auto px-3 pb-2">
             {entries.map((entry) => {

@@ -201,7 +201,7 @@ export function OutputDeviceNodeBody({
             >
               <MoreHorizontalIcon />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-auto">
               <DropdownMenuItem onClick={onRemove} variant="destructive">
                 <Trash2Icon />
                 Remove

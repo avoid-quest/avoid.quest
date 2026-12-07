@@ -1,10 +1,9 @@
-import { cn } from "@avoid.quest/ui";
+import { cn, InstallPrompt } from "@avoid.quest/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
 import { ClientOnly } from "@/components/client-only";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { SWRegister } from "@/components/pwa/sw-register";
 import { Header } from "@/components/theme/header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
@@ -68,7 +67,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
             enableSystem
           >
             <SWRegister />
-            <InstallPrompt />
+            <InstallPrompt appName="Radio" />
             <div className="relative flex h-dvh flex-col bg-background dark:bg-linear-to-br dark:from-darkest dark:via-darker dark:to-dark">
               <Header />
               <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden pt-12">

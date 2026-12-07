@@ -287,24 +287,23 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
         </Tooltip>
       </TooltipProvider>
     );
+    const tooltipContent = () =>
+      document.querySelector('[data-slot="tooltip-content"]');
     const first = view.getByRole("button", { name: "First" });
     const second = view.getByRole("button", { name: "Second" });
     fireEvent.pointerEnter(first, { pointerType: "mouse" });
     fireEvent(first, new dom.window.MouseEvent("mouseenter"));
     fireEvent.mouseMove(first);
-    expect(view.queryByRole("tooltip")).toBeNull();
+    expect(tooltipContent()).toBeNull();
     await waitFor(() =>
-      expect(view.getByRole("tooltip").textContent).toBe("First description")
+      expect(tooltipContent()?.textContent).toBe("First description")
     );
     fireEvent(first, new dom.window.MouseEvent("mouseleave"));
     fireEvent.pointerEnter(second, { pointerType: "mouse" });
     fireEvent(second, new dom.window.MouseEvent("mouseenter"));
     fireEvent.mouseMove(second);
     await waitFor(
-      () =>
-        expect(view.getByRole("tooltip").textContent).toBe(
-          "Second description"
-        ),
+      () => expect(tooltipContent()?.textContent).toBe("Second description"),
       {
         timeout: 150,
       }
@@ -323,9 +322,7 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
       await Promise.resolve();
     });
     matches.mockRestore();
-    expect(fallback.getByRole("tooltip").textContent).toBe(
-      "Keyboard description"
-    );
+    expect(tooltipContent()?.textContent).toBe("Keyboard description");
   });
 
   test("browser chrome follows resolved light/dark/system theme changes", async () => {

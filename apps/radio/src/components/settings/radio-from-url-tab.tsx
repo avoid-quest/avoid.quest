@@ -348,7 +348,7 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
         <Button disabled={isLoading || !url.trim()} type="submit">
           {isLoading ? (
             <>
-              <Spinner className="mr-2 size-4" />
+              <Spinner />
               Fetching…
             </>
           ) : (

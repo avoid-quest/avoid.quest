@@ -294,7 +294,9 @@ describe("ConnectDialog", () => {
 
     expect(view.getByRole("dialog", { name: "Connect Speakers" })).toBeTruthy();
     expect(
-      view.getByRole("combobox", { name: "Speakers port" }).textContent
+      view
+        .getByRole("combobox", { name: "Speakers port" })
+        .querySelector('[data-slot="select-value"]')?.textContent
     ).toBe("Input");
     const target = view.getByRole("combobox", { name: "Connect to" });
     await openSelect(target);
@@ -318,9 +320,11 @@ describe("ConnectDialog", () => {
       />
     );
 
-    expect(view.getByRole("combobox", { name: "BBC 4 port" }).textContent).toBe(
-      "Audio out"
-    );
+    expect(
+      view
+        .getByRole("combobox", { name: "BBC 4 port" })
+        .querySelector('[data-slot="select-value"]')?.textContent
+    ).toBe("Audio out");
     await openSelect(view.getByRole("combobox", { name: "Connect to" }));
     fireEvent.click(view.getByRole("option", { name: "Speakers input" }));
     fireEvent.click(view.getByRole("button", { name: "Connect" }));

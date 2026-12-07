@@ -14,6 +14,7 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
 });
+dom.window.Element.prototype.getAnimations = () => [];
 
 class ObserverStub {
   disconnect() {

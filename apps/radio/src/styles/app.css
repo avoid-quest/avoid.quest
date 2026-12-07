@@ -1,6 +1,5 @@
 @import "tailwindcss" source(none);
 @import "@avoid.quest/ui/theme.css";
-@import "tw-animate-css";
 
 @source "../../";
 @source "../../../../packages/brand/src/**/*.{ts,tsx}";
@@ -12,12 +11,6 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
   .dark body {
     @apply bg-gradient-to-br from-darkest via-darker to-dark;
   }
@@ -32,15 +25,5 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-@layer utilities {
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-      display: none;
-    }
   }
 }

@@ -215,10 +215,10 @@ export function DjRadioList({
         value={activeTab}
       >
         <TabsList className="mb-2 w-full shrink-0">
-          <TabsTrigger className="flex-1 text-xs" value="stations">
+          <TabsTrigger className="text-xs" value="stations">
             Stations
           </TabsTrigger>
-          <TabsTrigger className="flex-1 text-xs" value="sources">
+          <TabsTrigger className="text-xs" value="sources">
             Other sources
           </TabsTrigger>
         </TabsList>

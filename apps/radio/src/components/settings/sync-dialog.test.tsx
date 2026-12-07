@@ -18,6 +18,7 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
 });
+dom.window.Element.prototype.getAnimations = () => [];
 
 const globals = {
   cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),

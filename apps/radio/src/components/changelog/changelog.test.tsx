@@ -154,31 +154,35 @@ if (process.env.AVOID_QUEST_CHANGELOG_TEST) {
     });
 
     test("names itself on keyboard focus, not on focus handed back after a click", async () => {
-      const { queryByRole, trigger } = renderChangelog();
+      const { trigger } = renderChangelog();
+      const tooltipContent = () =>
+        document.querySelector('[data-slot="tooltip-content"]');
 
       act(() => trigger.focus());
       await settle();
-      expect(queryByRole("tooltip")).toBeNull();
+      expect(tooltipContent()).toBeNull();
 
       act(() => trigger.blur());
       focusByKeyboard(trigger);
       await settle();
-      expect(queryByRole("tooltip")?.textContent).toBe("What's new");
+      expect(tooltipContent()?.textContent).toBe("What's new");
     });
 
     test("keeps its tooltip hidden while the list is open and after it closes", async () => {
-      const { queryByRole, trigger } = renderChangelog();
+      const { trigger } = renderChangelog();
+      const tooltipContent = () =>
+        document.querySelector('[data-slot="tooltip-content"]');
       fireEvent.click(trigger);
 
       fireEvent.pointerMove(trigger, { pointerType: "mouse" });
       await settle();
-      expect(queryByRole("tooltip")).toBeNull();
+      expect(tooltipContent()).toBeNull();
 
       fireEvent.pointerLeave(trigger, { pointerType: "mouse" });
       fireEvent.keyDown(document.body, { key: "Escape" });
       await settle();
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(queryByRole("tooltip")).toBeNull();
+      expect(tooltipContent()).toBeNull();
     });
   });
 } else {

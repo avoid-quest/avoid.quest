@@ -174,12 +174,15 @@ export function SettingsForm({
         value={active}
       >
         <div className="flex shrink-0 flex-col md:w-40">
-          <TabsList className="grid h-auto w-full grid-cols-5 md:flex md:flex-col md:items-stretch md:bg-transparent md:p-0">
+          <TabsList
+            className="grid h-auto w-full grid-cols-5 md:flex md:w-full md:flex-col md:items-stretch md:p-0"
+            variant={isMobile ? "default" : "line"}
+          >
             {SETTINGS_SECTIONS.map((section) => {
               const Icon = section.icon;
               return (
                 <TabsTrigger
-                  className="min-w-0 gap-1.5 px-1 text-xs md:justify-start md:px-3 md:py-1.5 md:data-active:bg-muted! md:data-active:shadow-none!"
+                  className="min-w-0 gap-1.5 px-1 text-xs md:px-3 md:py-1.5"
                   key={section.key}
                   value={section.key}
                 >
@@ -284,7 +287,7 @@ function SectionContent({
   return (
     <div className="space-y-3">
       <Tabs onValueChange={handleDataPanelChange} value={dataPanel}>
-        <TabsList className="h-8">
+        <TabsList>
           {DATA_PANELS.map((panel) => (
             <TabsTrigger
               className="px-3 text-xs"

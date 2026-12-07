@@ -140,7 +140,7 @@ export function RadioItemActions({
       >
         <MoreHorizontalIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-auto">
         {isSession && onSave ? (
           <>
             <DropdownMenuItem onClick={handleSave}>

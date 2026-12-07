@@ -1,5 +1,15 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, Card, Label, Separator, Spinner } from "@avoid.quest/ui";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Label,
+  Separator,
+  Spinner,
+} from "@avoid.quest/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { HomeIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -119,10 +129,11 @@ export function ImportPage() {
         </p>
       </div>
 
-      <Card className="p-6">
-        <div className="space-y-4">
-          <h3 className="font-medium">Preview</h3>
-
+      <Card>
+        <CardHeader>
+          <CardTitle>Preview</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4 text-sm tabular-nums">
             <div>
               <span className="text-muted-foreground">New:</span>
@@ -150,18 +161,17 @@ export function ImportPage() {
             </div>
           </div>
           <ImportPatchPreview patch={importPreview.nodePatch} />
-        </div>
+        </CardContent>
       </Card>
 
-      <Card className="p-6">
-        <div className="space-y-4">
-          <div>
-            <h3 className="mb-2 font-medium">Mode</h3>
-            <p className="mb-4 text-muted-foreground text-sm">
-              Choose how you want to import this configuration:
-            </p>
-          </div>
-
+      <Card>
+        <CardHeader>
+          <CardTitle>Mode</CardTitle>
+          <CardDescription>
+            Choose how you want to import this configuration:
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <RadioGroup onValueChange={handleImportModeChange} value={importMode}>
             <div className="space-y-3">
               <div className="flex items-start space-x-3 rounded-lg border p-3">
@@ -208,7 +218,7 @@ export function ImportPage() {
               Cancel
             </Button>
           </div>
-        </div>
+        </CardContent>
       </Card>
     </div>
   );

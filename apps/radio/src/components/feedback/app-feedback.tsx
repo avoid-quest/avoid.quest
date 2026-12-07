@@ -81,7 +81,7 @@ function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
       <DialogContent
         aria-describedby={viewModel.statusId}
         aria-labelledby={viewModel.titleId}
-        className="gap-0 overflow-hidden p-0 sm:max-w-md"
+        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden p-0 sm:max-w-md"
       >
         {children}
       </DialogContent>

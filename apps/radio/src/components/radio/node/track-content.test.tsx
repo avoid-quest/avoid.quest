@@ -223,7 +223,8 @@ function selectPlatform(container: HTMLElement, provider: string) {
 function selectedPlatformLabel(container: HTMLElement) {
   return within(container)
     .getByRole("combobox", { name: "Platform" })
-    .textContent?.trim();
+    .querySelector('[data-slot="select-value"]')
+    ?.textContent?.trim();
 }
 
 describe("TrackNodeContent", () => {

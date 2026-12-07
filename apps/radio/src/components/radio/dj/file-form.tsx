@@ -138,11 +138,11 @@ export function FileForm({
 
       <Tabs onValueChange={handleTabChange} value={activeTab}>
         <TabsList className="w-full">
-          <TabsTrigger className="flex-1 text-xs" value="file">
+          <TabsTrigger className="text-xs" value="file">
             <FileAudioIcon />
             Local file
           </TabsTrigger>
-          <TabsTrigger className="flex-1 text-xs" value="url">
+          <TabsTrigger className="text-xs" value="url">
             <GlobeIcon />
             Remote URL
           </TabsTrigger>

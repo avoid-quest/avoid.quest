@@ -58,11 +58,12 @@ function PickerOption<TItem extends PickerItem>({
   return (
     <Card
       aria-selected={active}
-      className="cursor-pointer flex-row items-start gap-3 rounded-md border-border/50 p-3 shadow-none outline-none transition-colors hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[active]:border-ring data-[active]:bg-muted/40"
+      className="cursor-pointer flex-row items-start gap-3 rounded-md p-3 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-ring data-active:bg-muted/40 data-active:ring-ring"
       data-active={active || undefined}
       id={id}
       onClick={() => onSelect(item)}
       role="option"
+      size="sm"
       tabIndex={-1}
     >
       <div
@@ -273,7 +274,7 @@ export function EffectPicker({
       })}
       open
     >
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Add effect</DialogTitle>
           <DialogDescription>

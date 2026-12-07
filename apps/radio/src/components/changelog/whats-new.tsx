@@ -3,6 +3,8 @@ import {
   Button,
   Popover,
   PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
   PopoverTrigger,
   Skeleton,
   Tooltip,
@@ -110,10 +112,10 @@ export function WhatsNew() {
               render={
                 <Button
                   aria-label={hasUnseen ? "What's new (unread)" : "What's new"}
-                  className="relative size-7"
+                  className="relative"
                   onFocus={loadEntries}
                   onPointerEnter={loadEntries}
-                  size="icon"
+                  size="icon-sm"
                   variant="ghost"
                 />
               }
@@ -129,8 +131,10 @@ export function WhatsNew() {
           What's new
         </TooltipContent>
       </Tooltip>
-      <PopoverContent align="end" className="w-80 p-0">
-        <p className="px-3 pt-2.5 pb-1 font-medium text-xs">What's new</p>
+      <PopoverContent align="end" className="w-80 gap-0 overflow-hidden p-0">
+        <PopoverHeader className="px-3 pt-2.5 pb-1">
+          <PopoverTitle className="text-xs">What&apos;s new</PopoverTitle>
+        </PopoverHeader>
         {entries === null ? (
           <p
             className="min-h-24 px-3 pb-2.5 text-muted-foreground text-sm"

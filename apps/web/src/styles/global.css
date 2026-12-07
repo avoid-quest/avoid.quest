@@ -22,12 +22,6 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
   .dark body {
     @apply bg-gradient-to-br from-darkest via-darker to-dark;
   }

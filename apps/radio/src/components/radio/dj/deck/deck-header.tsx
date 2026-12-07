@@ -81,7 +81,10 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
         <MoreHorizontalIcon />
       </DropdownMenuTrigger>
       {radio ? (
-        <DropdownMenuContent align={deckId === "deck-b" ? "start" : "end"}>
+        <DropdownMenuContent
+          align={deckId === "deck-b" ? "start" : "end"}
+          className="w-auto"
+        >
           <DropdownMenuItem onClick={handleCopyStreamLink}>
             <CopyIcon />
             Copy stream URL

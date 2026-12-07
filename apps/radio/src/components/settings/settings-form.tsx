@@ -377,7 +377,7 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
       <SettingRow
         control={
           <Switch
-            checked={settings.player.restoreStateOnLoad}
+            checked={settings.player.restoreStateOnLoad !== false}
             id="restore-state"
             onCheckedChange={handleRestoreStateToggle}
           />

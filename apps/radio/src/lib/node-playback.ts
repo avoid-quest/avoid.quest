@@ -169,7 +169,7 @@ const instances = new WeakMap<PlaybackActionContext, NodePlayback>();
 
 /** openDAW needs cross-origin isolation, read once by the caller. */
 export function detectNodePlaybackEnv(): NodePlaybackEnv {
-  return { crossOriginIsolated: globalThis.crossOriginIsolated };
+  return { crossOriginIsolated: globalThis.crossOriginIsolated === true };
 }
 
 /** Whether two values store as the same JSON, in any key order. */

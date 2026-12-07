@@ -342,7 +342,10 @@ class EffectsController {
   }
 
   async getModulationHost() {
-    if (this.officialRuntimeUnavailable || !globalThis.crossOriginIsolated) {
+    if (
+      this.officialRuntimeUnavailable ||
+      globalThis.crossOriginIsolated !== true
+    ) {
       return null;
     }
     this.officialRuntime ??= this.createOfficialRuntime(getAudioContext());
@@ -1040,7 +1043,7 @@ class EffectsController {
     if (this.officialRuntimeUnavailable) {
       return "not-isolated";
     }
-    if (!globalThis.crossOriginIsolated) {
+    if (globalThis.crossOriginIsolated !== true) {
       this.officialRuntimeUnavailable = true;
       this.reportOfficialRuntimeFailure(
         new Error("Cross-origin isolation is unavailable")

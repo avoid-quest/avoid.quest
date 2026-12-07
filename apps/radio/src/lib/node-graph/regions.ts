@@ -1224,7 +1224,7 @@ class SegmentLowerer {
           // several cables on the port each keeps its own in the nested
           // fan-out, and a soloed one also solos its branch over the rest.
           pan: clampPan(chain.pan + (cable?.pan ?? 0)),
-          solo: solos[index],
+          solo: solos[index] === true,
         },
       ];
     });
@@ -1272,7 +1272,7 @@ class SegmentLowerer {
       const siblings = cables.map(({ edge }) => edge.solo === true);
       for (const { edge } of cables) {
         if (!(
-          plays(solos[index], solos) &&
+          plays(solos[index] === true, solos) &&
           (siblings.length < 2 || plays(edge.solo === true, siblings))
         )) {
           this.regions.soloedOut.add(edge.id);

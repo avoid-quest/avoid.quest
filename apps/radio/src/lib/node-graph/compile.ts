@@ -1007,7 +1007,7 @@ class PlanBuilder {
       gain,
       id,
       kind,
-      muted: muted || soloed,
+      muted: muted === true || soloed,
       reenters: false,
       to,
       ...(balance ? { balance } : {}),

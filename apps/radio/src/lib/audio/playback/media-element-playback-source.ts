@@ -68,7 +68,8 @@ export class MediaElementPlaybackSource implements PlaybackSource {
         generation: this.generation,
         input: this.currentInput,
         isBuffering: this._isBuffering,
-        isOffline: typeof navigator !== "undefined" && !navigator.onLine,
+        isOffline:
+          typeof navigator !== "undefined" && navigator.onLine === false,
         paused: this.audio.paused,
         readyState: this.audio.readyState,
         shouldResume: this.shouldResumeAfterLoad,

@@ -130,6 +130,8 @@ export default defineConfig({
     "typescript/no-invalid-void-type": "off",
     "typescript/no-misused-promises": "off",
     "typescript/no-this-alias": "off",
+    // Keep off until apps/radio enables noUncheckedIndexedAccess and normalizes runtime-optional settings/DOM globals.
+    "typescript/no-unnecessary-boolean-literal-compare": "off",
     "typescript/no-unnecessary-type-assertion": "off",
     "typescript/no-unnecessary-type-conversion": "off",
     "typescript/no-unnecessary-type-parameters": "off",

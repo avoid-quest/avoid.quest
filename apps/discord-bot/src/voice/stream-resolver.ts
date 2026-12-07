@@ -25,7 +25,7 @@ import {
   type PublicStaticAudioUrlFailure,
   validatePublicStaticAudioUrl,
 } from "@avoid.quest/url-policy/static-audio";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 
 import { config } from "../config.js";
 import type { QueueTrack } from "./queue.js";
@@ -242,7 +242,7 @@ const resolveCollectionTracks = Effect.fn("DiscordBot.resolveCollectionTracks")(
       mediaItems,
       (item) =>
         resolveMediaTrack(item, requestedBy).pipe(
-          Effect.catch(() => Effect.succeed(undefined))
+          Effect.orElseSucceed(() => undefined)
         ),
       { concurrency: 4 }
     );
@@ -292,19 +292,18 @@ export async function resolveTrack(
     return yield* resolveSourceItemToTracks(item, requestedBy);
   }).pipe(
     Effect.provideService(YouTube.Servers, getBotYouTubeServers()),
-    Effect.catchTags({
-      Blocked: (e) => Effect.fail(new Error(formatSourceError(e))),
-      InvalidInput: (e) => Effect.fail(new Error(formatSourceError(e))),
-      NetworkError: (e) => Effect.fail(new Error(formatSourceError(e))),
-      NotFound: (e) => Effect.fail(new Error(formatSourceError(e))),
-      PlaybackUnavailable: (e) => Effect.fail(new Error(formatSourceError(e))),
-      RateLimited: (e) => Effect.fail(new Error(formatSourceError(e))),
-      SchemaDrift: (e) => Effect.fail(new Error(formatSourceError(e))),
-      Upstream: (e) => Effect.fail(new Error(formatSourceError(e))),
-    })
+    Effect.result
   );
 
-  const tracks = await runSourceEffect(program, { fetch: getBotSourceFetch() });
+  const result = await runSourceEffect(program, { fetch: getBotSourceFetch() });
+  if (Result.isFailure(result)) {
+    throw new Error(
+      result.failure
+        ? formatSourceError(result.failure)
+        : "No playable streams found for this URL."
+    );
+  }
+  const tracks = result.success;
   if (tracks.length === 0) {
     throw new Error("No playable streams found for this URL.");
   }
@@ -314,30 +313,19 @@ export async function resolveTrack(
   return tracks;
 }
 
-export function resolveYouTubeStreamUrl(
+export async function resolveYouTubeStreamUrl(
   videoId: string
 ): Promise<string | null> {
   const program = YouTube.getMedia(videoId).pipe(
     Effect.provideService(YouTube.Servers, getBotYouTubeServers()),
     Effect.map((delivery) => pickAudioUrl(delivery) ?? null),
-    Effect.catchTags({
-      Blocked: (e) =>
-        Effect.fail(new Error(formatSourceError(e), { cause: e })),
-      InvalidInput: (e) =>
-        Effect.fail(new Error(formatSourceError(e), { cause: e })),
-      NetworkError: (e) =>
-        Effect.fail(new Error(formatSourceError(e), { cause: e })),
-      NotFound: (e) =>
-        Effect.fail(new Error(formatSourceError(e), { cause: e })),
-      PlaybackUnavailable: (e) =>
-        Effect.fail(new Error(formatSourceError(e), { cause: e })),
-      RateLimited: (e) =>
-        Effect.fail(new Error(formatSourceError(e), { cause: e })),
-      SchemaDrift: (e) =>
-        Effect.fail(new Error(formatSourceError(e), { cause: e })),
-      Upstream: (e) =>
-        Effect.fail(new Error(formatSourceError(e), { cause: e })),
-    })
+    Effect.result
   );
-  return runSourceEffect(program, { fetch: getBotSourceFetch() });
+  const result = await runSourceEffect(program, { fetch: getBotSourceFetch() });
+  if (Result.isFailure(result)) {
+    throw new Error(formatSourceError(result.failure), {
+      cause: result.failure,
+    });
+  }
+  return result.success;
 }

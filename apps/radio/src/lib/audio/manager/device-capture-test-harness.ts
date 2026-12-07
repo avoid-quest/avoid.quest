@@ -48,13 +48,13 @@ export function createDeviceCaptureHarness() {
       return Promise.resolve();
     }
 
-    createStereoPanner(): StereoPannerNode {
+    override createStereoPanner(): StereoPannerNode {
       return Object.assign(this.createGain(), {
         pan: new FakeAudioParam(0),
       }) as unknown as StereoPannerNode;
     }
 
-    createBiquadFilter(): BiquadFilterNode {
+    override createBiquadFilter(): BiquadFilterNode {
       return Object.assign(this.createGain(), {
         frequency: new FakeAudioParam(0),
         Q: new FakeAudioParam(0),

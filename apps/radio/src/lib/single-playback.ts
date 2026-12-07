@@ -663,7 +663,8 @@ function createSinglePlayback(
         return Promise.resolve();
       });
     },
-    async selectStation(station, { onSwitchFailed, play = false } = {}) {
+    async selectStation(station, options) {
+      const { onSwitchFailed, play = false } = options ?? {};
       const channel = getSelectionChannel();
       if (channel && isSelected(channel, station)) {
         if (play && !getPlaybackChannelRuntime(channel.id).isPlaying) {

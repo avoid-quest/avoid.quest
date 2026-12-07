@@ -4,7 +4,7 @@ import {
   type MidiMessageEventLike,
   requestMidiAccess,
 } from "@avoid.quest/audio/midi";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 
 import type {
   MidiBrowserAccess,
@@ -68,14 +68,13 @@ export function createBrowserMidiAdapter(): MidiBrowserAdapter {
       typeof navigator.requestMIDIAccess === "function",
     now: () => performance.now(),
     async requestAccess() {
-      const access = await Effect.runPromise(
-        requestMidiAccess({ sysex: false }).pipe(
-          Effect.catchTag("AudioMidiError", (error) =>
-            Effect.fail(new Error(error.message))
-          )
-        )
+      const result = await Effect.runPromise(
+        Effect.result(requestMidiAccess({ sysex: false }))
       );
-      return wrapAccess(access);
+      if (Result.isFailure(result)) {
+        throw new Error(result.failure.message);
+      }
+      return wrapAccess(result.success);
     },
     requestFrame(callback) {
       if (typeof requestAnimationFrame === "function") {

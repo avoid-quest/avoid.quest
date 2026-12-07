@@ -31,7 +31,7 @@ class CacophonyProcessor extends AudioWorkletProcessor {
     };
   }
 
-  process(
+  override process(
     inputs: Float32Array[][],
     outputs: Float32Array[][],
     _parameters: Record<string, Float32Array>

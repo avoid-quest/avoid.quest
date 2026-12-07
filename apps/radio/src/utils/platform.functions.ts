@@ -328,7 +328,7 @@ const resolveBandcampEffect = Effect.fn("radio.resolveBandcamp")(function* (
             ? toBandcampCollectionTrack(track, index, chosen)
             : null;
         }),
-        Effect.catch(() => Effect.succeed(null))
+        Effect.orElseSucceed(() => null)
       ),
     { concurrency: COLLECTION_TRACK_CONCURRENCY }
   );
@@ -460,7 +460,7 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
             streamUrl: chosen.url,
           };
         }),
-        Effect.catch(() => Effect.succeed(null))
+        Effect.orElseSucceed(() => null)
       ),
     { concurrency: COLLECTION_TRACK_CONCURRENCY }
   );

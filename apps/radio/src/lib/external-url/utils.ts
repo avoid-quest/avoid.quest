@@ -241,6 +241,7 @@ export function formatPlatformDuration(seconds?: number): string {
 /**
  * Platform radio mode restriction error
  */
+// @effect-diagnostics-next-line extendsNativeError:off -- synchronous UI playback mode validation error outside Effect
 export class PlatformModeError extends Error {
   readonly platform: string;
   readonly mode: string;

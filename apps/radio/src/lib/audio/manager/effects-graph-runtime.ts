@@ -8,6 +8,7 @@ import type {
 export type EffectWriteResult = "applied" | "structural" | "unavailable";
 
 /** openDAW's monitoring inputs can't take another registration. */
+// @effect-diagnostics-next-line extendsNativeError:off -- synchronous openDAW monitoring-slot error thrown outside Effect
 export class MonitoringChannelsFullError extends Error {}
 
 export type EffectsPerformanceSnapshot = {

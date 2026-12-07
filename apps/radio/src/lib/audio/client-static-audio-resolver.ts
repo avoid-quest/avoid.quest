@@ -66,6 +66,7 @@ export type ClientStaticAudioResolverDependencies = {
   timeoutMs?: number;
 };
 
+// @effect-diagnostics-next-line extendsNativeError:off -- internal plain async playlist parser error outside Effect
 class PlaylistError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);

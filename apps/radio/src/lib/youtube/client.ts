@@ -103,6 +103,7 @@ function fromYouTubeInstance(
 export const CURATED_YOUTUBE_PROVIDERS: readonly CuratedYouTubeProvider[] =
   YouTube.DEFAULT_SERVERS.map(fromYouTubeInstance);
 
+// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube provider pool error outside Effect
 export class YouTubeProviderUnavailableError extends Error {
   constructor() {
     super("No playback-capable public YouTube provider is currently available");
@@ -110,6 +111,7 @@ export class YouTubeProviderUnavailableError extends Error {
   }
 }
 
+// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube provider error outside Effect
 export class YouTubeProviderError extends Error {
   readonly code: YouTubeProviderErrorCode;
   readonly kind: YouTubeProviderKind;
@@ -135,6 +137,7 @@ export class YouTubeProviderError extends Error {
   }
 }
 
+// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube aggregate error outside Effect
 export class YouTubeProviderAggregateError extends Error {
   readonly errors: readonly YouTubeProviderError[];
 

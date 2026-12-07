@@ -222,6 +222,7 @@ function placeTrim(
   };
 }
 
+// @effect-diagnostics-next-line extendsNativeError:off -- synchronous node-graph compiler error outside Effect
 export class LoweringError extends Error {
   readonly nodeId: string;
   readonly code: IssueCode;

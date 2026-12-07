@@ -9,6 +9,7 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 const MAX_REDIRECTS = 5;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
+// @effect-diagnostics-next-line extendsNativeError:off -- plain async fetch policy error outside Effect
 export class RadioMetadataValidationError extends Error {
   readonly reason: StreamUrlValidationFailure;
 

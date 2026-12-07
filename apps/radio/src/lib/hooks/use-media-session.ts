@@ -135,7 +135,7 @@ export function useMediaSession(options: MediaSessionOptions): void {
   const controllerRef = useRef<MediaSessionController | null>(null);
 
   useEffect(() => {
-    const scope = Effect.runSync(Scope.make());
+    const scope = Scope.makeUnsafe();
     const controller = Effect.runSync(
       createMediaSessionController({
         avrcpFallback: "Radio",

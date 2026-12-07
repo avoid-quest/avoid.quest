@@ -49,7 +49,7 @@
     "secrets:setup": "doppler setup",
     "secrets:status": "doppler configure --scope .",
     "test": "turbo test",
-    "typecheck": "tsc -p tsconfig.json && turbo typecheck"
+    "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit && turbo typecheck"
   },
   "devDependencies": {
     "@avoid.quest/config": "^0.1.0-beta.1",

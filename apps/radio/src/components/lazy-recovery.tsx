@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 
 /** A lazy chunk that could not load: offline, or replaced by a deploy. */
+// @effect-diagnostics-next-line extendsNativeError:off -- React lazy-import Error subclass caught by React ErrorBoundary
 class LazyLoadError extends Error {
   /** Lets the next render import the chunk again. */
   readonly reset: () => void;
@@ -222,13 +223,13 @@ export class LazyBoundary extends Component<
   LazyBoundaryProps,
   { error: unknown }
 > {
-  state = { error: null as unknown };
+  override state = { error: null as unknown };
 
   static getDerivedStateFromError(error: unknown) {
     return { error };
   }
 
-  componentDidCatch(error: unknown, _info: ErrorInfo) {
+  override componentDidCatch(error: unknown, _info: ErrorInfo) {
     if (error instanceof LazyLoadError && !error.reported) {
       error.reported = true;
       captureError(error, {
@@ -247,7 +248,7 @@ export class LazyBoundary extends Component<
     this.setState({ error: null });
   };
 
-  render() {
+  override render() {
     const { error } = this.state;
     if (error === null) {
       return this.props.children;

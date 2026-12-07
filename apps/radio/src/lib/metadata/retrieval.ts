@@ -321,7 +321,7 @@ function toRadioNowPlaying(
   const rawTitle =
     status.artist && status.title
       ? `${status.artist} - ${status.title}`
-      : (status.title ?? null);
+      : (status.title ?? status.artist ?? null);
   return {
     ...status,
     artworkUrl: status.images?.[0]?.url ?? null,

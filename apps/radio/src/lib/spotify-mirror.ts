@@ -142,9 +142,15 @@ async function resolveFirstPlayableMatch(
   signal?: AbortSignal
 ): Promise<StreamAttemptResult> {
   let lastError: unknown;
-  const untried = ranked.filter(
-    (scored) => !tried.has(extractVideoId(scored.candidate))
-  );
+  const seen = new Set(tried);
+  const untried = ranked.filter((scored) => {
+    const videoId = extractVideoId(scored.candidate);
+    if (seen.has(videoId)) {
+      return false;
+    }
+    seen.add(videoId);
+    return true;
+  });
   for (const scored of untried.slice(0, MAX_STREAM_ATTEMPTS)) {
     signal?.throwIfAborted();
     const videoId = extractVideoId(scored.candidate);

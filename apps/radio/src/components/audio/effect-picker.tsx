@@ -56,7 +56,7 @@ function PickerOption<TItem extends PickerItem>({
   return (
     <Card
       aria-selected={active}
-      className="hover:bg-muted/40 focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:ring-ring cursor-pointer flex-row items-start gap-3 rounded-md p-3 transition-colors outline-none focus-visible:ring-3"
+      className="hover:bg-muted/40 focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:border-ring cursor-pointer flex-row items-start gap-3 rounded-md p-3 transition-colors outline-none focus-visible:ring-3"
       data-active={active || undefined}
       id={id}
       onClick={() => onSelect(item)}
@@ -210,7 +210,7 @@ export function PickerList<TItem extends PickerItem>({
       ) : (
         <div
           aria-label="Search results"
-          className="-mx-1 max-h-128 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-px"
+          className="max-h-128 min-h-0 flex-1 space-y-4 overflow-y-auto"
           id={listId}
           ref={list}
           role="listbox"

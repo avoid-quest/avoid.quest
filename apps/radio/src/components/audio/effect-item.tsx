@@ -89,7 +89,7 @@ export function EffectItem({
       className={cn(
         "w-full gap-0 rounded-md py-0 transition-all duration-200",
         isDragging && "scale-[0.98] opacity-50 shadow-lg",
-        effect.enabled && "bg-primary/5 ring-primary/25"
+        effect.enabled && "bg-primary/5 border-primary/25"
       )}
       size="sm"
     >

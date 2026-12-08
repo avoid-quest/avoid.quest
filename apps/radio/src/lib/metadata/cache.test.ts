@@ -37,31 +37,40 @@ describe("radio metadata cache", () => {
     expect(getCachedRadioMetadata("a", 1100)).toBeNull();
   });
 
-  test("deduplicates in-flight retrievals", async () => {
+  test("caches resolved retrievals without sharing cross-request in-flight promises", async () => {
     clearRadioMetadataCache();
     let calls = 0;
     const retrieve = async () => {
       calls += 1;
       await Promise.resolve();
+      if (calls === 1) {
+        throw new Error("cancelled request");
+      }
       return success;
     };
 
-    const [first, second] = await Promise.all([
+    await expect(
       getOrSetCachedRadioMetadata("same", {
         now: () => 1000,
         retrieve,
         ttlForResponse: () => 1000,
-      }),
-      getOrSetCachedRadioMetadata("same", {
-        now: () => 1000,
-        retrieve,
-        ttlForResponse: () => 1000,
-      }),
-    ]);
+      })
+    ).rejects.toThrow("cancelled request");
+
+    const first = await getOrSetCachedRadioMetadata("same", {
+      now: () => 1000,
+      retrieve,
+      ttlForResponse: () => 1000,
+    });
+    const second = await getOrSetCachedRadioMetadata("same", {
+      now: () => 1000,
+      retrieve,
+      ttlForResponse: () => 1000,
+    });
 
     expect(first).toEqual(success);
     expect(second).toEqual(success);
-    expect(calls).toBe(1);
+    expect(calls).toBe(2);
   });
 });
 

@@ -7,7 +7,6 @@ type CacheEntry = {
 
 const MAX_CACHE_ENTRIES = 256;
 const radioMetadataCache = new Map<string, CacheEntry>();
-const inFlight = new Map<string, Promise<RadioMetadataResponse>>();
 
 export const RADIO_METADATA_SUCCESS_TTL_MS = 15 * 60_000;
 export const RADIO_METADATA_UNSUPPORTED_TTL_MS = 10_000;
@@ -165,7 +164,7 @@ export function setCachedRadioMetadata(
   });
 }
 
-export function getOrSetCachedRadioMetadata(
+export async function getOrSetCachedRadioMetadata(
   key: string,
   options: {
     now?: () => number;
@@ -176,34 +175,21 @@ export function getOrSetCachedRadioMetadata(
   const now = options.now ?? Date.now;
   const cached = getCachedRadioMetadata(key, now());
   if (cached) {
-    return Promise.resolve(cached);
+    return cached;
   }
 
-  const existing = inFlight.get(key);
-  if (existing) {
-    return existing;
-  }
-
-  const pending = options
-    .retrieve()
-    .then((response) => {
-      setCachedRadioMetadata(
-        key,
-        response,
-        options.ttlForResponse(response),
-        now()
-      );
-      return response;
-    })
-    .finally(() => {
-      inFlight.delete(key);
-    });
-
-  inFlight.set(key, pending);
-  return pending;
+  // Never share in-flight I/O Promises across requests: Cloudflare Workers
+  // forbids awaiting another request's I/O context and aborts can wedge them.
+  const response = await options.retrieve();
+  setCachedRadioMetadata(
+    key,
+    response,
+    options.ttlForResponse(response),
+    now()
+  );
+  return response;
 }
 
 export function clearRadioMetadataCache(): void {
   radioMetadataCache.clear();
-  inFlight.clear();
 }

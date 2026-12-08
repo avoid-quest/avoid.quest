@@ -105,7 +105,6 @@ export function createRadioGuide({
 }: GuideDependencies = {}) {
   const stations = getPublicKodiStations(radios);
   let cached: GuideSnapshot | undefined;
-  let inFlight: Promise<GuideSnapshot> | undefined;
 
   async function channelProgrammes(
     stationId: string,
@@ -207,29 +206,20 @@ export function createRadioGuide({
     }
   }
 
-  function getSnapshot(): Promise<GuideSnapshot> {
+  async function getSnapshot(): Promise<GuideSnapshot> {
     if (cached && cached.expiresAt > now()) {
-      return Promise.resolve(cached);
+      return cached;
     }
-    if (inFlight) {
-      return inFlight;
-    }
-    inFlight = cacheMetadata({
+    const snapshot = await cacheMetadata({
       cache,
-      expiresAt: (snapshot) => snapshot.expiresAt,
+      expiresAt: (entry) => entry.expiresAt,
       key: ["xmltv-v2", stations, radios.map((radio) => radio.metadataConfig)],
       now,
       retrieve,
       ttl: GUIDE_TTL_SECONDS,
-    })
-      .then((snapshot) => {
-        cached = snapshot;
-        return snapshot;
-      })
-      .finally(() => {
-        inFlight = undefined;
-      });
-    return inFlight;
+    });
+    cached = snapshot;
+    return snapshot;
   }
 
   return {

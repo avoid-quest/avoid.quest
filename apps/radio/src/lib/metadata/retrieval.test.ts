@@ -98,6 +98,64 @@ describe("radio metadata retrieval", () => {
     expect(calls).toEqual(["https://metadata.example/live-info"]);
   });
 
+  test("routes curated Airtime stations through brand enrichment", async () => {
+    const calls: string[] = [];
+    const retrieval = createRadioMetadataRetrieval({
+      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+        const href = String(url);
+        calls.push(href);
+        if (href === "https://radio.syg.ma/stats-icecast.json") {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: {
+                current: {
+                  metadata: {
+                    info_url: "sygma-ep-1",
+                    track_title: "Show Title",
+                  },
+                  name: "Show Title",
+                },
+              },
+            })
+          );
+        }
+        if (href === "https://backend.radio.syg.ma/episodes/sygma-ep-1.json") {
+          return Promise.resolve(
+            jsonResponse({
+              description: "Curated description",
+              picture: { url: "https://radio-cdn.syg.ma/ep1.jpg" },
+              slug: "sygma-ep-1",
+              title: "Show Title",
+            })
+          );
+        }
+        return Promise.resolve(new Response(null, { status: 404 }));
+      }),
+      now: () => 1000,
+    });
+
+    const response = await retrieval.retrieve(
+      "https://radio.syg.ma/audio.mp3",
+      {
+        kind: "airtime-live-info",
+        urls: ["https://radio.syg.ma/stats-icecast.json"],
+      }
+    );
+
+    expect(response).toMatchObject({
+      data: {
+        artworkUrl: "https://radio-cdn.syg.ma/ep1.jpg",
+        itemUrl: "https://radio.syg.ma/episodes/sygma-ep-1",
+        stationDescription: "Curated description",
+        title: "Show Title",
+      },
+      ok: true,
+    });
+    expect(calls).toContain(
+      "https://backend.radio.syg.ma/episodes/sygma-ep-1.json"
+    );
+  });
+
   test("uses configured AzuraCast endpoint without probing alternatives", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({

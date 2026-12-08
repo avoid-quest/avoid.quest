@@ -30,6 +30,7 @@ export function ParamSwitch({
         disabled={disabled}
         id={id}
         onCheckedChange={(next) => onChange(next)}
+        size="sm"
       />
       {label}
     </label>

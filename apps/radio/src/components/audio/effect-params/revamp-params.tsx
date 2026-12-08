@@ -163,6 +163,7 @@ export function RevampParams({
                 onCheckedChange={(checked) =>
                   onUpdate({ [enabledKey]: checked } as Partial<EffectConfig>)
                 }
+                size="sm"
               />
               {knob(`${band.prefix}Frequency`, "Freq", {
                 formatKey: "frequency",

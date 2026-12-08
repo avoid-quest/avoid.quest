@@ -7,6 +7,7 @@
 
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
   Button,
@@ -330,8 +331,9 @@ export function MidiSettings() {
           <AlertDescription className="text-xs">
             Grant MIDI permission to detect controllers and receive MIDI
             messages.
+          </AlertDescription>
+          <AlertAction>
             <Button
-              className="mt-1"
               disabled={isLoading}
               onClick={handleConnect}
               size="sm"
@@ -339,7 +341,7 @@ export function MidiSettings() {
             >
               {isLoading ? "Requesting…" : "Grant MIDI permission"}
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 

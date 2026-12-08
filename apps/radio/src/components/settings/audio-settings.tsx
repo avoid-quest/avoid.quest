@@ -3,6 +3,7 @@
 
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   Button,
   Collapsible,
@@ -181,8 +182,9 @@ export function AudioSettings() {
           <AlertDescription className="text-xs">
             Grant microphone permission to see device names and select audio
             devices.
+          </AlertDescription>
+          <AlertAction>
             <Button
-              className="mt-1"
               disabled={isLoading}
               onClick={requestPermission}
               size="sm"
@@ -190,7 +192,7 @@ export function AudioSettings() {
             >
               {isLoading ? "Requesting…" : "Grant permission"}
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 
@@ -305,7 +307,10 @@ export function AudioSettings() {
               onValueChange={handleCueOutputChange}
               value={cueOutputId ?? "none"}
             >
-              <SelectTrigger className="min-w-0 flex-1" id="cue-output">
+              <SelectTrigger
+                className="min-w-0 flex-1 sm:w-full"
+                id="cue-output"
+              >
                 <SelectValue placeholder="Select CUE output" />
               </SelectTrigger>
               <SelectContent>

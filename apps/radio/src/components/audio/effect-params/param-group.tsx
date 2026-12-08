@@ -58,10 +58,7 @@ export function ParamGroup({
 
   return (
     <div
-      className={cn(
-        "border-border-subtle min-w-[9rem] flex-1 border-t pt-2",
-        className
-      )}
+      className={cn("border-border-subtle basis-full border-t pt-2", className)}
     >
       {title?.trim() ? <div className={titleClassName}>{title}</div> : null}
       <div className={cn(rowClassName, title?.trim() && "pt-2")}>

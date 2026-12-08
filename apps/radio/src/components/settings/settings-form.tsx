@@ -13,7 +13,6 @@ import {
   AlertDialogTrigger,
   Button,
   buttonVariants,
-  cn,
   DrawerClose,
   Field,
   FieldLabel,
@@ -51,7 +50,6 @@ import { resetAllSettings } from "@/lib/settings";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { LoadingFallback, RadioManagement } from "./radio-management";
-import { SETTINGS_PANEL_HEIGHT } from "./settings-layout";
 
 const ImportExport = lazyWithRetry(() =>
   import("./import-export").then((mod) => ({ default: mod.ImportExport }))
@@ -174,7 +172,7 @@ export function SettingsForm({
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-col gap-3", SETTINGS_PANEL_HEIGHT)}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <Tabs
         className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row"
         onValueChange={handleSectionChange}
@@ -394,10 +392,14 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
         }
         title="Version"
       />
-      <div className="text-muted-foreground flex flex-wrap items-center gap-3 py-3 text-xs">
+      <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 py-3 text-xs">
         <a
           aria-label="avoid.quest on GitHub"
-          className={buttonVariants({ size: "icon", variant: "ghost" })}
+          className={buttonVariants({
+            className: "-ml-1.5",
+            size: "icon-sm",
+            variant: "ghost",
+          })}
           href="https://github.com/avoid-quest/avoid.quest"
           title="GitHub"
         >

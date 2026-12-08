@@ -1,6 +1,5 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
-  cn,
   Drawer,
   DrawerContent,
   DrawerDescription,
@@ -13,8 +12,6 @@ import type { RefObject } from "react";
 
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import { shouldIgnoreToastDismiss } from "@/lib/toast-layer";
-
-import { SETTINGS_PANEL_HEIGHT } from "./settings-layout";
 
 const SettingsForm = lazyWithRetry(() =>
   import("./settings-form").then((module) => ({ default: module.SettingsForm }))
@@ -61,7 +58,12 @@ export function SettingsDrawer({
       open={open}
       showSwipeHandle
     >
-      <DrawerContent finalFocus={triggerRef} id={id} initialFocus>
+      <DrawerContent
+        className="h-[75dvh]"
+        finalFocus={triggerRef}
+        id={id}
+        initialFocus
+      >
         <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">
           <DrawerHeader className="pb-2">
             <DrawerTitle>Settings</DrawerTitle>
@@ -70,11 +72,9 @@ export function SettingsDrawer({
             </DrawerDescription>
           </DrawerHeader>
           <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
-            <LazyBoundary className={SETTINGS_PANEL_HEIGHT} label="settings">
+            <LazyBoundary className="min-h-0 flex-1" label="settings">
               <Suspense
-                fallback={
-                  <Skeleton className={cn(SETTINGS_PANEL_HEIGHT, "w-full")} />
-                }
+                fallback={<Skeleton className="min-h-0 w-full flex-1" />}
               >
                 <SettingsForm defaultTab={defaultTab} />
               </Suspense>

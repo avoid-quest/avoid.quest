@@ -95,7 +95,7 @@ export function Header() {
       </ClientOnly>
 
       {/* One look for every icon button: muted, lit on hover and while open. */}
-      <div className="[&_button]:text-muted-foreground flex shrink-0 items-center gap-1.5">
+      <div className="[&_button]:text-muted-foreground [&_button]:aria-expanded:bg-accent [&_button]:aria-expanded:text-accent-foreground dark:[&_button]:aria-expanded:bg-accent/50 flex shrink-0 items-center gap-1.5">
         <div className="hidden sm:contents">
           <ClientOnly fallback={<DesktopWidgetsPlaceholder />}>
             <DesktopWidgets />

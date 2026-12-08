@@ -20,7 +20,6 @@
       "name": "@avoid.quest/discord-bot",
       "version": "0.1.0",
       "dependencies": {
-        "@avoid.quest/audio": "catalog:",
         "@avoid.quest/sources": "catalog:",
         "@avoid.quest/url-policy": "workspace:*",
         "@discordjs/opus": "^0.10.0",

@@ -135,7 +135,7 @@ export function FileForm({
     setUrlInput(event.target.value);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-2">
+    <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 py-2">
       {error ? <InlineError>{error}</InlineError> : null}
 
       <Tabs onValueChange={handleTabChange} value={activeTab}>
@@ -160,7 +160,7 @@ export function FileForm({
             type="file"
           />
           <Button
-            className="h-7 w-full text-xs"
+            className="w-full"
             disabled={isLoading}
             onClick={handleBrowse}
             size="sm"
@@ -190,7 +190,7 @@ export function FileForm({
                 type="file"
               />
               <Button
-                className="h-7 w-full text-xs"
+                className="w-full"
                 disabled={isLoading}
                 onClick={() => folderRef.current?.click()}
                 size="sm"
@@ -220,7 +220,7 @@ export function FileForm({
             value={urlInput}
           />
           <Button
-            className="h-7 w-full text-xs"
+            className="w-full"
             disabled={isLoading || !urlInput.trim()}
             onClick={handleUrlSubmit}
             size="sm"
@@ -236,9 +236,8 @@ export function FileForm({
       </Tabs>
 
       {onCancel ? (
-        <div className="border-border/50 mt-auto flex justify-end border-t pt-2">
+        <div className="border-border-subtle mt-auto flex justify-end border-t pt-2">
           <Button
-            className="h-7 text-xs"
             disabled={isLoading}
             onClick={onCancel}
             size="sm"

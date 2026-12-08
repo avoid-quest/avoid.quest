@@ -2,11 +2,11 @@
 import {
   Button,
   cn,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
   Switch,
 } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
@@ -203,7 +203,7 @@ export function useNodeInspector({
  * chrome is sans (§12 q7 option c), so here they read as sans labels.
  */
 const INSPECTOR_BODY =
-  "space-y-4 [&_.uppercase]:font-sans [&_.uppercase]:text-[10px] [&_.uppercase]:normal-case [&_.uppercase]:tracking-normal";
+  "space-y-4 [&_.uppercase]:font-sans [&_.uppercase]:text-2xs [&_.uppercase]:normal-case [&_.uppercase]:tracking-normal";
 
 /** Loaded sources show their settings; empty sources keep their picker. */
 function SourceInspectorParams({
@@ -431,34 +431,30 @@ export function NodeInspector({
   if (isPhone) {
     const title = inspected ? inspectorTitle(inspected) : "";
     return (
-      <Sheet
+      <Drawer
         onOpenChange={ignoreToastDismiss((next) => {
           if (!next) {
             onClose();
           }
         })}
         open={open && inspected !== undefined}
+        showSwipeHandle
       >
-        <SheetContent
-          className="max-h-[calc(100dvh-4rem)] rounded-t-xl"
-          data-node-inspector
-          showCloseButton={false}
-          side="bottom"
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>{title} settings</SheetTitle>
-            <SheetDescription>Every setting of this node.</SheetDescription>
-          </SheetHeader>
+        <DrawerContent data-node-inspector>
+          <DrawerHeader className="sr-only">
+            <DrawerTitle>{title} settings</DrawerTitle>
+            <DrawerDescription>Every setting of this node.</DrawerDescription>
+          </DrawerHeader>
           {inspected ? (
-            <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-6">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-6">
               <div className="flex h-8 items-center gap-1.5">
                 <InspectorTitle node={inspected} store={store} />
               </div>
               <InspectorParams node={inspected} store={store} />
             </div>
           ) : null}
-        </SheetContent>
-      </Sheet>
+        </DrawerContent>
+      </Drawer>
     );
   }
 
@@ -515,9 +511,9 @@ function InspectorPanel({
         <InspectorTitle headingId={headingId} node={node} store={store} />
         <Button
           aria-label="Close settings"
-          className="text-muted-foreground size-6"
+          className="text-muted-foreground"
           onClick={close}
-          size="icon"
+          size="icon-xs"
           title="Back to the Rack"
           variant="ghost"
         >

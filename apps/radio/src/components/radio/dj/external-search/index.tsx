@@ -278,19 +278,14 @@ function ExternalSearchContent({
         />
       )}
 
-      <div className="border-border/50 text-muted-foreground flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs">
+      <div className="border-border-subtle text-muted-foreground flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs">
         <span>
           {isLoadingLink || isLoadingStream
             ? "Loading link…"
             : "Paste Spotify links or direct audio URLs too."}
         </span>
         {onCancel ? (
-          <Button
-            className="h-7 text-xs"
-            onClick={onCancel}
-            size="sm"
-            variant="ghost"
-          >
+          <Button onClick={onCancel} size="sm" variant="ghost">
             Cancel
           </Button>
         ) : null}

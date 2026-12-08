@@ -82,7 +82,7 @@ export function DjConsoleMobile({
   return (
     <div className="flex h-full min-h-0 flex-col gap-1.5 sm:gap-2">
       {/* Mini Mixer Bar */}
-      <div className="border-border/50 bg-card/50 flex shrink-0 flex-col gap-2 rounded-lg border p-2">
+      <div className="border-border-subtle bg-card/50 flex shrink-0 flex-col gap-2 rounded-lg border p-2">
         {/* Meters line up over the crossfader track, A left, B right */}
         <MiniMixerMeters />
 
@@ -118,7 +118,7 @@ export function DjConsoleMobile({
               aria-label="Cue deck A"
               aria-pressed={deckACueEnabled}
               className={cn(
-                "shrink-0 gap-1 font-mono text-[10px] tracking-wider uppercase",
+                "text-2xs shrink-0 gap-1 font-mono tracking-wider uppercase",
                 deckACueEnabled &&
                   "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
               )}
@@ -146,7 +146,7 @@ export function DjConsoleMobile({
               value={[masterVolume * 100]}
               variant="fader"
             />
-            <span className="w-9 shrink-0 text-right font-mono text-[10px] tabular-nums">
+            <span className="text-2xs w-9 shrink-0 text-right font-mono tabular-nums">
               {Math.round(masterVolume * 100)}%
             </span>
           </div>
@@ -155,7 +155,7 @@ export function DjConsoleMobile({
               aria-label="Cue deck B"
               aria-pressed={deckBCueEnabled}
               className={cn(
-                "shrink-0 gap-1 font-mono text-[10px] tracking-wider uppercase",
+                "text-2xs shrink-0 gap-1 font-mono tracking-wider uppercase",
                 deckBCueEnabled &&
                   "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
               )}

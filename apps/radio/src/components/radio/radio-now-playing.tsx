@@ -112,8 +112,8 @@ export function RadioNowPlayingDetailsButton({
         render={
           <Button
             aria-label={`Details for ${identity.title}`}
-            className={cn("text-muted-foreground size-7", className)}
-            size="icon"
+            className={cn("text-muted-foreground", className)}
+            size="icon-sm"
             title={`View details for ${identity.title}`}
             variant="ghost"
           />
@@ -203,7 +203,7 @@ export function RadioNowPlaying({
                 <button
                   aria-label={`Details for ${title}`}
                   className={cn(
-                    "focus-visible:ring-ring block shrink-0 cursor-pointer rounded-md transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none",
+                    "focus-visible:ring-ring/50 block shrink-0 rounded-md transition-opacity outline-none hover:opacity-90 focus-visible:ring-3",
                     featured && "rounded-xl lg:rounded-2xl"
                   )}
                   title={`View details for ${title}`}
@@ -249,7 +249,7 @@ export function RadioNowPlaying({
               {metadata?.itemUrl ? (
                 <a
                   className={cn(
-                    "group hover:text-primary focus-visible:ring-ring flex min-w-0 items-start gap-1 rounded-sm focus-visible:ring-2 focus-visible:outline-none",
+                    "group hover:text-primary focus-visible:ring-ring/50 flex min-w-0 items-start gap-1 rounded-sm outline-none focus-visible:ring-3",
                     featured && "lg:justify-center"
                   )}
                   href={metadata.itemUrl}
@@ -331,7 +331,7 @@ function StationInformation({
   }
 
   return (
-    <section className="border-border/50 space-y-3 border-t pt-6">
+    <section className="border-border-subtle space-y-3 border-t pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h3 className="text-sm font-medium">
@@ -343,7 +343,7 @@ function StationInformation({
         </div>
         {websiteUrl ? (
           <a
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-sm text-xs underline underline-offset-4 outline-none focus-visible:ring-3"
             href={websiteUrl}
             rel="noopener noreferrer"
             target="_blank"
@@ -392,10 +392,10 @@ function NowPlayingDetails({
 
   return (
     <DialogContent
-      className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
+      className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
       showCloseButton={false}
     >
-      <div className="border-border/50 flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
+      <div className="border-border-subtle flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
         <DialogDescription className="text-xs font-medium">
           {hasNowPlaying ? "Show & station" : "Station details"}
         </DialogDescription>
@@ -403,8 +403,8 @@ function NowPlayingDetails({
           render={
             <Button
               aria-label="Close"
-              className="text-muted-foreground size-7"
-              size="icon"
+              className="text-muted-foreground"
+              size="icon-sm"
               variant="ghost"
             />
           }
@@ -453,10 +453,7 @@ function NowPlayingDetails({
             />
             {metadata?.itemUrl ? (
               <a
-                className={cn(
-                  buttonVariants({ size: "sm", variant: "outline" }),
-                  "text-xs"
-                )}
+                className={buttonVariants({ size: "sm", variant: "outline" })}
                 href={metadata.itemUrl}
                 rel="noopener noreferrer"
                 target="_blank"
@@ -483,8 +480,8 @@ function NowPlayingDetails({
           location={location}
           radio={radio}
         />
-        <details className="group border-border/50 border-t pt-5">
-          <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-xs focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <details className="group border-border-subtle border-t pt-5">
+          <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-xs outline-none focus-visible:ring-3 [&::-webkit-details-marker]:hidden">
             Stream information
             <ChevronDownIcon
               aria-hidden="true"

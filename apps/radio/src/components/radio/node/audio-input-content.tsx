@@ -93,7 +93,7 @@ function InputState({
   if (devices.permissionState !== "granted") {
     return (
       <Button
-        className="h-7 w-full text-xs"
+        className="w-full"
         disabled={devices.isLoading}
         onClick={() => {
           devices.requestPermission();
@@ -158,7 +158,7 @@ function InputSetup({
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn(
-          "border-border/50 bg-muted/30 flex flex-col gap-2 border-t px-2 py-2",
+          "border-border-subtle bg-muted/30 flex flex-col gap-2 border-t px-2 py-2",
           embedded && "border-0 bg-transparent px-0 pt-0",
           INTERACTIVE
         )}
@@ -233,7 +233,7 @@ export function AudioInputNodeBody({
     <div
       className={cn(
         "bg-card text-card-foreground w-60 rounded-md border",
-        isLive ? "border-foreground/40" : "border-border/50",
+        isLive ? "border-foreground/40" : "border-border",
         selected && "border-ring",
         embedded && "w-full border-0 bg-transparent"
       )}
@@ -269,8 +269,8 @@ export function AudioInputNodeBody({
               render={
                 <Button
                   aria-label={`Options for ${title}`}
-                  className="text-muted-foreground size-6"
-                  size="icon"
+                  className="text-muted-foreground"
+                  size="icon-xs"
                   variant="ghost"
                 />
               }
@@ -298,7 +298,7 @@ export function AudioInputNodeBody({
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn(
-          "border-border/50 flex flex-col gap-1 rounded-b-[inherit] border-t px-2 py-1.5",
+          "border-border-subtle flex flex-col gap-1 rounded-b-[inherit] border-t px-2 py-1.5",
           INTERACTIVE
         )}
         onKeyDown={keepControlKeys}

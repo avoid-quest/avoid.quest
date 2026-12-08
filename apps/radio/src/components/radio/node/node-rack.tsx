@@ -210,7 +210,7 @@ function LaneChain({
         if (!isInspectable(node)) {
           return (
             <Badge
-              className="text-[10px] font-normal"
+              className="text-2xs font-normal"
               key={node.id}
               variant="outline"
             >
@@ -221,7 +221,7 @@ function LaneChain({
         const keyedBy = keyers.get(node.id);
         return (
           <Badge
-            className="hover:bg-accent hover:text-accent-foreground cursor-pointer text-[10px] font-normal"
+            className="hover:bg-accent hover:text-accent-foreground text-2xs font-normal"
             key={node.id}
             render={
               <button
@@ -259,10 +259,10 @@ function TracksButton({ nodeId, name }: { nodeId: string; name: string }) {
   return (
     <Button
       aria-label={`Tracks of ${name}`}
-      className="text-muted-foreground size-7 shrink-0"
+      className="text-muted-foreground shrink-0"
       data-inspect-node={nodeId}
       onClick={() => actions.inspectNode(nodeId)}
-      size="icon"
+      size="icon-sm"
       title="Tracks"
       variant="ghost"
     >
@@ -279,7 +279,7 @@ function HiddenStationRow({ radio, nodeId }: { radio: Radio; nodeId: string }) {
       className={cn(
         stationRowClassName,
         "opacity-60",
-        isSessionRadio(radio) && "border-l-2 border-l-[#00d084]/40"
+        isSessionRadio(radio) && "border-l-session/40 border-l-2"
       )}
     >
       <StationRowText title={radio.name}>

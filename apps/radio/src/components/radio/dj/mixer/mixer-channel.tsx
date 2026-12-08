@@ -141,7 +141,7 @@ function ChannelBody({
             style={{ touchAction: "none" }}
             title="Volume. Double-click the handle for 100%."
           >
-            <span className="w-8 shrink-0 text-center font-mono text-[10px] tabular-nums">
+            <span className="text-2xs w-8 shrink-0 text-center font-mono tabular-nums">
               {formatPercent(deck.volume)}
             </span>
             <Slider
@@ -158,7 +158,7 @@ function ChannelBody({
               value={[deck.volume]}
               variant="fader"
             />
-            <span className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
+            <span className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
               vol
             </span>
           </div>
@@ -170,13 +170,12 @@ function ChannelBody({
       <Button
         aria-pressed={cueEnabled}
         className={cn(
-          "h-8 w-full gap-1.5 self-end font-mono text-[10px] tracking-wider uppercase",
+          "text-2xs w-full self-end font-mono tracking-wider uppercase",
           cueEnabled &&
             "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
         )}
         disabled={!isCueActive}
         onClick={handleCue}
-        size="sm"
         title={
           isCueActive
             ? `Cue ${label} in headphones (${deckId === "deck-a" ? "Q" : "W"})`

@@ -162,7 +162,7 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
             {results.map((result) => (
               <div key={result.channelId}>
                 <button
-                  className="hover:bg-accent focus-visible:ring-ring/50 data-[selected=true]:bg-accent flex w-full items-center gap-3 rounded-md p-2.5 text-left transition-colors outline-none focus-visible:ring-[3px]"
+                  className="hover:bg-accent focus-visible:ring-ring/50 data-[selected=true]:bg-accent flex w-full items-center gap-3 rounded-md p-2.5 text-left transition-colors outline-none focus-visible:ring-3"
                   data-channel-id={result.channelId}
                   data-selected={selectedId === result.channelId}
                   onClick={handleSelect}
@@ -194,7 +194,7 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
                     </Field>
                     {result.website ? (
                       <a
-                        className="text-primary focus-visible:ring-ring/50 flex items-center gap-1 rounded-sm text-xs outline-none hover:underline focus-visible:ring-[3px]"
+                        className="text-primary focus-visible:ring-ring/50 flex items-center gap-1 rounded-sm text-xs outline-none hover:underline focus-visible:ring-3"
                         href={result.website}
                         rel="noopener noreferrer"
                         target="_blank"

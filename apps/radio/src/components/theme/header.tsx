@@ -71,9 +71,9 @@ function DesktopWidgets() {
 
 export function Header() {
   return (
-    <header className="border-border/50 bg-background/80 supports-backdrop-filter:bg-background/60 dark:bg-background/80 fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between gap-3 border-b px-3 backdrop-blur-xl backdrop-saturate-150">
+    <header className="border-border bg-background/80 supports-backdrop-filter:bg-background/60 dark:bg-background/80 fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between gap-3 border-b px-3 backdrop-blur-xl backdrop-saturate-150">
       <a
-        className="focus-visible:ring-ring/50 flex shrink-0 items-center gap-1.5 rounded-md outline-none focus-visible:ring-[3px]"
+        className="focus-visible:ring-ring/50 flex shrink-0 items-center gap-1.5 rounded-md outline-none focus-visible:ring-3"
         href="/"
       >
         <AvoidLogo className="size-7" />
@@ -95,7 +95,7 @@ export function Header() {
       </ClientOnly>
 
       {/* One look for every icon button: muted, lit on hover and while open. */}
-      <div className="[&_button]:text-muted-foreground [&_button]:aria-expanded:bg-accent [&_button]:aria-expanded:text-accent-foreground dark:[&_button]:aria-expanded:bg-accent/50 flex shrink-0 items-center gap-1.5 [&_button]:size-7 [&_button]:text-xs [&_button_svg]:size-3.5">
+      <div className="[&_button]:text-muted-foreground flex shrink-0 items-center gap-1.5">
         <div className="hidden sm:contents">
           <ClientOnly fallback={<DesktopWidgetsPlaceholder />}>
             <DesktopWidgets />

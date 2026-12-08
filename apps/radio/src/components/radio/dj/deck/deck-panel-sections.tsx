@@ -17,7 +17,7 @@ export function AccordionSection({
 }) {
   return (
     <AccordionItem
-      className="border-border/50 bg-muted/30 rounded-md border"
+      className="border-border-subtle bg-muted/30 rounded-md border"
       value={value}
     >
       <AccordionTrigger className="px-2 py-2 text-xs font-medium hover:no-underline">

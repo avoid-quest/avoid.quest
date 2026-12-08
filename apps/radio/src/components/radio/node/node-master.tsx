@@ -80,7 +80,7 @@ export function NodeMasterControls({ className }: { className?: string }) {
       {isAnyPlaying ? <MasterMeter /> : null}
       {needsResume ? (
         <Button
-          className="w-full text-xs"
+          className="w-full"
           onClick={handleResume}
           size="sm"
           variant="secondary"

@@ -121,7 +121,7 @@ function StationRow({
         isActive && "bg-muted/40",
         showSessionMarker &&
           isSessionRadio(radio) &&
-          "border-l-2 border-l-[#00d084]/40"
+          "border-l-session/40 border-l-2"
       )}
       onClick={handleLoad}
       ref={elementRef}

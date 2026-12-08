@@ -1,5 +1,9 @@
 @import "tailwindcss" source(none);
 @import "@avoid.quest/ui/theme.css";
 
-@source "../../";
+@source "../";
 @source "../../../../packages/brand/src/**/*.{ts,tsx}";
+
+@theme inline {
+  --color-session: oklch(0.756 0.176 158.289);
+}

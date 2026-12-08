@@ -48,7 +48,7 @@ export function BrowserAudioHelp({
         aria-disabled={!valid}
         className={cn(
           buttonVariants({ size: "sm", variant: "outline" }),
-          "h-7 w-full text-xs",
+          "w-full",
           !valid && "pointer-events-none opacity-50"
         )}
         href={valid ? link.trim() : undefined}
@@ -114,7 +114,7 @@ export function BrowserAudioForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="space-y-3 overflow-y-auto py-2">
+    <div className="-mx-1 space-y-3 overflow-y-auto px-1 py-2">
       <p className="text-sm font-medium">{definition.name}</p>
       <BrowserAudioHelp
         onUrlChange={setUrl}
@@ -123,7 +123,7 @@ export function BrowserAudioForm({
       />
       {error ? <InlineError>{error}</InlineError> : null}
       <Button
-        className="h-8 w-full text-xs"
+        className="w-full"
         disabled={loading}
         onClick={() => {
           setError(null);
@@ -140,7 +140,6 @@ export function BrowserAudioForm({
             })
             .finally(() => setLoading(false));
         }}
-        size="sm"
       >
         {loading ? <Spinner /> : <MonitorIcon />}Share tab audio
       </Button>

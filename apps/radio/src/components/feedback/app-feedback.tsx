@@ -80,7 +80,7 @@ function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
       <DialogContent
         aria-describedby={viewModel.statusId}
         aria-labelledby={viewModel.titleId}
-        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-md"
+        className="gap-0 p-0 sm:max-w-md"
       >
         {children}
       </DialogContent>
@@ -252,7 +252,7 @@ export function AppFeedback() {
               onClick={handleOpen}
               onFocus={preloadFeedback}
               onPointerEnter={preloadFeedback}
-              size="icon"
+              size="icon-sm"
               type="button"
               variant="ghost"
             />

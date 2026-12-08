@@ -159,7 +159,7 @@ export function ModulationCableControls({
           onChange={(enabled) => commit({ muted: !enabled }, true)}
         />
       </div>
-      <p className="text-muted-foreground max-w-56 text-[10px]">
+      <p className="text-muted-foreground text-2xs max-w-56">
         Depth adds a fraction of the parameter range to its saved value.
         Negative depth reverses it; multiple cables add together.
       </p>

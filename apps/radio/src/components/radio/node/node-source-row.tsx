@@ -228,7 +228,7 @@ function StationSourceRow({
         stationRowClassName,
         "flex-col items-stretch gap-1.5",
         isLive && "bg-muted/40",
-        isSessionRadio(radio) && "border-l-2 border-l-[#00d084]/40"
+        isSessionRadio(radio) && "border-l-session/40 border-l-2"
       )}
       data-node-id={nodeId}
       ref={elementRef}

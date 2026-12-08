@@ -239,7 +239,7 @@ export function SplitInspectorParams({
               const name = branchName(node, edge.sourceHandle);
               return (
                 <li
-                  className="border-border/50 space-y-1.5 rounded-md border p-2"
+                  className="border-border-subtle space-y-1.5 rounded-md border p-2"
                   key={edge.id}
                 >
                   <p className="truncate text-xs">

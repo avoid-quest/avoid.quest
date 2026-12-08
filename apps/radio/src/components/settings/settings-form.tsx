@@ -2,19 +2,22 @@
 
 import GitHubIcon from "@avoid.quest/brand/github-icon";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
   Button,
   buttonVariants,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  cn,
+  DrawerClose,
   Field,
   FieldLabel,
   FieldTitle,
-  SheetClose,
   Switch,
   Tabs,
   TabsContent,
@@ -48,6 +51,7 @@ import { resetAllSettings } from "@/lib/settings";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { LoadingFallback, RadioManagement } from "./radio-management";
+import { SETTINGS_PANEL_HEIGHT } from "./settings-layout";
 
 const ImportExport = lazyWithRetry(() =>
   import("./import-export").then((mod) => ({ default: mod.ImportExport }))
@@ -170,7 +174,7 @@ export function SettingsForm({
   }
 
   return (
-    <div className="flex h-[72vh] max-h-[calc(100dvh-10rem)] min-h-0 flex-col gap-3">
+    <div className={cn("flex min-h-0 flex-col gap-3", SETTINGS_PANEL_HEIGHT)}>
       <Tabs
         className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row"
         onValueChange={handleSectionChange}
@@ -198,7 +202,7 @@ export function SettingsForm({
           </TabsList>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-4">
+        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto border-t px-1 pt-3 md:mx-0 md:border-t-0 md:border-l md:pt-0 md:pr-1 md:pl-4">
           {SETTINGS_SECTIONS.filter((section) => section.key !== active).map(
             (section) => (
               <TabsContent
@@ -209,7 +213,7 @@ export function SettingsForm({
               />
             )
           )}
-          <TabsContent className="mt-0" value={active}>
+          <TabsContent value={active}>
             <SectionContent
               dataPanel={dataPanel}
               isResetting={isResetting}
@@ -225,7 +229,7 @@ export function SettingsForm({
       </Tabs>
 
       <div className="flex items-center gap-3">
-        <SheetClose
+        <DrawerClose
           render={
             <Button
               className="flex-1 md:ml-auto md:flex-none"
@@ -235,7 +239,7 @@ export function SettingsForm({
           }
         >
           Close
-        </SheetClose>
+        </DrawerClose>
       </div>
     </div>
   );
@@ -356,16 +360,13 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
           <ToggleGroup
             aria-label="Theme"
             onValueChange={handleThemeChange}
+            size="sm"
             spacing={0}
             value={[theme ?? "system"]}
             variant="outline"
           >
             {THEMES.map(({ icon: Icon, label, value }) => (
-              <ToggleGroupItem
-                className="h-7 cursor-pointer gap-1.5 px-2.5 text-xs"
-                key={value}
-                value={value}
-              >
+              <ToggleGroupItem className="gap-1.5" key={value} value={value}>
                 <Icon className="size-3.5" />
                 {label}
               </ToggleGroupItem>
@@ -403,7 +404,7 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
           <GitHubIcon className="size-4" />
         </a>
         <a
-          className="focus-visible:ring-ring/50 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]"
+          className="focus-visible:ring-ring/50 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3"
           href="/legal/"
         >
           Source and licenses
@@ -455,50 +456,41 @@ function ResetSettings({
   SectionContentProps,
   "isResetting" | "showResetDialog" | "onResetDialogChange" | "onReset"
 >) {
-  const handleCancel = () => {
-    onResetDialogChange(false);
-  };
-
   return (
     <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
       <span className="text-sm">
         Reset stations and playback settings to defaults
       </span>
-      <Dialog
+      <AlertDialog
         onOpenChange={ignoreToastDismiss(onResetDialogChange)}
         open={showResetDialog}
       >
-        <DialogTrigger render={<Button size="sm" variant="destructive" />}>
+        <AlertDialogTrigger render={<Button size="sm" variant="destructive" />}>
           <RotateCcwIcon /> Reset
-        </DialogTrigger>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Reset stations and playback?</DialogTitle>
-            <DialogDescription>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset stations and playback?</AlertDialogTitle>
+            <AlertDialogDescription>
               Stations, playback settings, and saved sessions will return to
               their defaults. MIDI mappings are kept. This can&apos;t be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              disabled={isResetting}
-              onClick={handleCancel}
-              size="sm"
-              variant="outline"
-            >
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isResetting} size="sm">
               Cancel
-            </Button>
-            <Button
+            </AlertDialogCancel>
+            <AlertDialogAction
               disabled={isResetting}
               onClick={onReset}
               size="sm"
               variant="destructive"
             >
               {isResetting ? "Resetting…" : "Reset"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

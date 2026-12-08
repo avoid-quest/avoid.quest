@@ -30,7 +30,7 @@ export function NodeStage({
 
   return (
     <div className="flex flex-col gap-2">
-      <NodeMasterControls className="border-border/50 bg-card/50 rounded-lg border p-2" />
+      <NodeMasterControls className="border-border-subtle bg-card/50 rounded-lg border p-2" />
       {sources.length > 0 || repick.length > 0 ? (
         <ul aria-label="Sources" className="flex flex-col gap-1">
           {sources.map((source) => (

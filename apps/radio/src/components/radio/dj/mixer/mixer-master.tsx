@@ -60,7 +60,7 @@ export function MixerMaster({
           title="Master volume. Double-click the handle for 100%."
         >
           <div className="flex h-full min-h-0 flex-col items-center gap-1">
-            <span className="w-8 shrink-0 text-center font-mono text-[10px] tabular-nums">
+            <span className="text-2xs w-8 shrink-0 text-center font-mono tabular-nums">
               {formatPercent(masterVolume)}
             </span>
             <Slider
@@ -76,7 +76,7 @@ export function MixerMaster({
               value={[masterVolume * 100]}
               variant="fader"
             />
-            <span className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
+            <span className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
               out
             </span>
           </div>

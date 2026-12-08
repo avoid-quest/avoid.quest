@@ -3,9 +3,9 @@ import { useEffect, useRef } from "react";
 
 import type { PeakLevelSource } from "@/lib/stores/playback-runtime-store";
 
-const COLOR_GREEN = "#34d399";
-const COLOR_AMBER = "#fbbf24";
-const COLOR_RED = "#ef4444";
+const COLOR_GREEN = "var(--meter-safe)";
+const COLOR_AMBER = "var(--meter-warn)";
+const COLOR_RED = "var(--meter-clip)";
 const AMBER_AT = 0.7;
 const RED_AT = 0.9;
 const FRAME_MS = 1000 / 60;
@@ -149,7 +149,7 @@ function MeterBar({
             />
           </div>
           <div
-            className="absolute rounded-full bg-red-500"
+            className="bg-meter-clip absolute rounded-full"
             data-meter-clip=""
             style={
               isVertical

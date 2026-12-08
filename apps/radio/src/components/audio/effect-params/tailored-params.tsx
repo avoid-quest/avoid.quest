@@ -117,7 +117,7 @@ function Control({
   return (
     <div className="basis-full space-y-1">
       <label
-        className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase"
+        className="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
         htmlFor={id}
       >
         {label}

@@ -51,7 +51,7 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-2">
+    <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 py-2">
       {permissionState === "denied" && (
         <Alert variant="destructive">
           <ShieldAlertIcon />
@@ -67,7 +67,6 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
           <AlertDescription>
             <p>Grant microphone access to see your input devices by name.</p>
             <Button
-              className="h-7 text-xs"
               disabled={isLoading}
               onClick={requestPermission}
               size="sm"
@@ -93,8 +92,8 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
           >
             <SelectTrigger
               aria-label="Audio input"
-              className="h-6 min-w-0 flex-1 px-2 text-xs data-[size=sm]:h-6"
-              size="sm"
+              className="min-w-0 flex-1"
+              size="xs"
             >
               <SelectValue placeholder="Choose an input" />
             </SelectTrigger>
@@ -108,10 +107,9 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
           </Select>
           <Button
             aria-label="Refresh devices"
-            className="size-7"
             disabled={isLoading}
             onClick={refreshDevices}
-            size="icon"
+            size="icon-sm"
             variant="ghost"
           >
             <RefreshCwIcon className={isLoading ? "animate-spin" : undefined} />
@@ -119,10 +117,9 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
         </div>
       )}
 
-      <div className="border-border/50 mt-auto flex justify-end gap-2 border-t pt-2">
+      <div className="border-border-subtle mt-auto flex justify-end gap-2 border-t pt-2">
         {onCancel ? (
           <Button
-            className="h-7 text-xs"
             disabled={isLoading}
             onClick={onCancel}
             size="sm"
@@ -133,7 +130,6 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
         ) : null}
         {validDevices.length > 0 && (
           <Button
-            className="h-7 text-xs"
             disabled={isLoading || !selectedDeviceId}
             onClick={handleLoad}
             size="sm"

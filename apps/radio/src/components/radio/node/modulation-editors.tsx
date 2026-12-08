@@ -173,7 +173,7 @@ export function StepsEditor({
       <div className="grid grid-cols-8 gap-1">
         {values.map((value, index) => (
           <div
-            className="text-muted-foreground flex flex-col gap-0.5 text-center text-[10px]"
+            className="text-muted-foreground text-2xs flex flex-col gap-0.5 text-center"
             key={`step-${index + 1}`}
           >
             {index + 1}

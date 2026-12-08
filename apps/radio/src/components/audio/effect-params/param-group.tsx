@@ -18,7 +18,7 @@ type ParamGroupProps = {
 };
 
 const titleClassName =
-  "font-mono text-[10px] text-muted-foreground uppercase tracking-wider";
+  "font-mono text-2xs text-muted-foreground uppercase tracking-wider";
 const rowClassName = "flex flex-wrap items-start gap-x-2 gap-y-3";
 
 export function ParamGroup({
@@ -33,11 +33,14 @@ export function ParamGroup({
   if (collapsible && title?.trim()) {
     return (
       <Collapsible
-        className={cn("border-border/50 basis-full border-t pt-2", className)}
+        className={cn(
+          "border-border-subtle basis-full border-t pt-2",
+          className
+        )}
         onOpenChange={setOpen}
         open={open}
       >
-        <CollapsibleTrigger className="focus-visible:ring-ring flex w-full items-center justify-between rounded focus-visible:ring-2 focus-visible:outline-none">
+        <CollapsibleTrigger className="focus-visible:ring-ring/50 flex w-full items-center justify-between rounded outline-none focus-visible:ring-3">
           <span className={titleClassName}>{title}</span>
           <ChevronDownIcon
             className={cn(
@@ -56,7 +59,7 @@ export function ParamGroup({
   return (
     <div
       className={cn(
-        "border-border/50 min-w-[9rem] flex-1 border-t pt-2",
+        "border-border-subtle min-w-[9rem] flex-1 border-t pt-2",
         className
       )}
     >

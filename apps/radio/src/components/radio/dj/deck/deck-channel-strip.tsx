@@ -39,7 +39,7 @@ export function DeckChannelStrip({ className }: { className?: string }) {
     <div className={className}>
       <MidiControlWrapper targetId={`${prefix}volume`}>
         <div className="flex h-7 items-center gap-2 [@media(pointer:coarse)]:h-10">
-          <span className="text-muted-foreground w-8 shrink-0 font-mono text-[9px] tracking-wider uppercase">
+          <span className="text-muted-foreground text-2xs w-8 shrink-0 font-mono tracking-wider uppercase">
             vol
           </span>
           <div className="min-w-0 flex-1" style={{ touchAction: "none" }}>
@@ -56,7 +56,7 @@ export function DeckChannelStrip({ className }: { className?: string }) {
               variant="fader"
             />
           </div>
-          <span className="w-12 shrink-0 text-right font-mono text-[10px] tabular-nums">
+          <span className="text-2xs w-12 shrink-0 text-right font-mono tabular-nums">
             {formatPercent(volume)}
           </span>
         </div>

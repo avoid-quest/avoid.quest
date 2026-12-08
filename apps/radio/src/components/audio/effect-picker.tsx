@@ -56,7 +56,7 @@ function PickerOption<TItem extends PickerItem>({
   return (
     <Card
       aria-selected={active}
-      className="hover:bg-muted/40 focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:ring-ring cursor-pointer flex-row items-start gap-3 rounded-md p-3 transition-colors outline-none focus-visible:ring-[3px]"
+      className="hover:bg-muted/40 focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:ring-ring cursor-pointer flex-row items-start gap-3 rounded-md p-3 transition-colors outline-none focus-visible:ring-3"
       data-active={active || undefined}
       id={id}
       onClick={() => onSelect(item)}
@@ -82,7 +82,7 @@ function PickerOption<TItem extends PickerItem>({
           {item.name}
         </h3>
         {item.badge ? (
-          <span className="bg-muted text-muted-foreground mt-1 inline-flex rounded px-1.5 py-0.5 text-[10px] font-medium">
+          <span className="bg-muted text-muted-foreground text-2xs mt-1 inline-flex rounded px-1.5 py-0.5 font-medium">
             {item.badge}
           </span>
         ) : null}
@@ -210,7 +210,7 @@ export function PickerList<TItem extends PickerItem>({
       ) : (
         <div
           aria-label="Search results"
-          className="max-h-128 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1"
+          className="-mx-1 max-h-128 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-px"
           id={listId}
           ref={list}
           role="listbox"
@@ -278,7 +278,7 @@ export function EffectPicker({
       })}
       open
     >
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-3xl">
+      <DialogContent className="flex flex-col overflow-hidden sm:max-w-3xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>Add effect</DialogTitle>
           <DialogDescription>

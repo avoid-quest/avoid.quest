@@ -181,7 +181,7 @@ function NestedEffect({
       <div className="flex items-center gap-2 p-2">
         <Button
           aria-expanded={expanded}
-          className="h-7 flex-1 justify-start px-2 text-xs"
+          className="flex-1 justify-start px-2"
           onClick={toggleExpanded}
           size="sm"
           variant="ghost"
@@ -200,9 +200,8 @@ function NestedEffect({
         />
         <Button
           aria-label={`Remove ${effectName}`}
-          className="size-7"
           onClick={onRemove}
-          size="icon"
+          size="icon-sm"
           variant="ghost"
         >
           <XIcon className="size-3.5" />
@@ -426,9 +425,8 @@ function ChainEditor({
         {effect.type === "fxComposite" && effect.chains.length > 1 ? (
           <Button
             aria-label={`Remove ${chain.name || "chain"}`}
-            className="size-7"
             onClick={removeChain}
-            size="icon"
+            size="icon-sm"
             variant="ghost"
           >
             <XIcon className="size-3.5" />
@@ -479,7 +477,7 @@ function ChainEditor({
           ))}
         {depth < MAX_EFFECT_TREE_DEPTH ? (
           <Button
-            className="h-7 w-full text-xs"
+            className="w-full"
             onClick={openPicker}
             size="sm"
             variant="outline"
@@ -600,7 +598,7 @@ export function ContainerParams({
 
       {effect.type === "fxComposite" && (
         <Button
-          className="h-7 w-full text-xs"
+          className="w-full"
           onClick={addChain}
           size="sm"
           variant="outline"

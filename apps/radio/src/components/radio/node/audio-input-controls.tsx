@@ -56,7 +56,7 @@ export function DeviceNote({
       className={cn(
         "rounded-md px-2.5 py-1.5 text-xs",
         tone === "warning"
-          ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+          ? "bg-warning/10 text-warning"
           : "bg-muted/50 text-muted-foreground",
         className
       )}
@@ -79,7 +79,7 @@ export function InputLiveBadge({
   const label = isLoading ? "Starting" : settled;
   return (
     <Badge
-      className="shrink-0 px-1.5 py-0 text-[10px]"
+      className="text-2xs shrink-0 px-1.5 py-0"
       variant={isLive ? "default" : "secondary"}
     >
       {label}
@@ -112,10 +112,10 @@ export function InputLiveButton({
   return (
     <Button
       aria-label={name}
-      className={cn(compact ? "size-7 shrink-0" : "h-7 shrink-0 text-xs")}
+      className="shrink-0"
       disabled={disabled || isLoading}
       onClick={onToggle}
-      size={compact ? "icon" : "sm"}
+      size={compact ? "icon-sm" : "sm"}
       title={isPlaying ? "Pause input audio" : "Play input audio"}
       variant={isPlaying ? "outline" : "default"}
     >
@@ -161,11 +161,7 @@ export function DeviceSelect({
         }}
         value={known && value ? value : null}
       >
-        <SelectTrigger
-          aria-label={label}
-          className="h-6 min-w-0 flex-1 px-2 text-xs data-[size=sm]:h-6"
-          size="sm"
-        >
+        <SelectTrigger aria-label={label} className="min-w-0 flex-1" size="xs">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
@@ -178,10 +174,10 @@ export function DeviceSelect({
       </Select>
       <Button
         aria-label="Refresh devices"
-        className="text-muted-foreground size-7 shrink-0"
+        className="text-muted-foreground shrink-0"
         disabled={isLoading}
         onClick={onRefresh}
-        size="icon"
+        size="icon-sm"
         title="Refresh devices"
         variant="ghost"
       >
@@ -224,9 +220,9 @@ export function InputChannelSelect({
       >
         <SelectTrigger
           aria-label="Input channels"
-          className="h-6 min-w-0 flex-1 px-2 text-xs data-[size=sm]:h-6"
+          className="min-w-0 flex-1"
           id={id}
-          size="sm"
+          size="xs"
         >
           <SelectValue />
         </SelectTrigger>
@@ -255,7 +251,7 @@ export function FeedbackGuard({
 }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-400">
+    <div className="bg-warning/10 text-warning flex flex-col gap-1.5 rounded-md px-2.5 py-1.5 text-xs">
       <p className="flex items-center gap-1.5" role="status">
         <HeadphonesIcon aria-hidden="true" className="size-3.5 shrink-0" />
         Use headphones: a mic into speakers can howl

@@ -120,7 +120,7 @@ export function TracklistView({
         onPlay={playUrl}
         tracks={tracks}
       />
-      <ScrollArea className="border-border/50 h-40 rounded-md border">
+      <ScrollArea className="border-border-subtle h-40 rounded-md border">
         <div className="space-y-0.5 p-1">
           {tracks.map((track, index) => (
             <TrackRow
@@ -162,20 +162,20 @@ function TracklistNavigation({
     <div className="flex items-center gap-1">
       <Button
         aria-label="Previous track"
-        className="size-7 [@media(pointer:coarse)]:size-9"
+        className="[@media(pointer:coarse)]:size-9"
         disabled={!previousUrl}
         onClick={handlePrevious}
-        size="icon"
+        size="icon-sm"
         variant="ghost"
       >
         <ChevronLeftIcon className="size-3.5" />
       </Button>
       <Button
         aria-label="Next track"
-        className="size-7 [@media(pointer:coarse)]:size-9"
+        className="[@media(pointer:coarse)]:size-9"
         disabled={!nextUrl}
         onClick={handleNext}
-        size="icon"
+        size="icon-sm"
         variant="ghost"
       >
         <ChevronRightIcon className="size-3.5" />
@@ -203,7 +203,7 @@ function TrackRow({
     <button
       aria-busy={isPending}
       className={cn(
-        "hover:bg-muted/40 focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        "hover:bg-muted/40 focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors outline-none focus-visible:ring-3",
         isCurrent && "bg-muted/40 font-medium"
       )}
       onClick={handlePlay}
@@ -217,7 +217,7 @@ function TrackRow({
           <PlayIcon aria-label="Current track" className="size-2.5" />
         )}
         {!(isPending || isCurrent) && (
-          <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
+          <span className="text-muted-foreground text-2xs font-mono tabular-nums">
             {index + 1}
           </span>
         )}
@@ -228,7 +228,7 @@ function TrackRow({
         </div>
       </div>
       {track.duration ? (
-        <span className="text-muted-foreground shrink-0 font-mono text-[10px] tabular-nums">
+        <span className="text-muted-foreground text-2xs shrink-0 font-mono tabular-nums">
           {formatPlatformDuration(track.duration)}
         </span>
       ) : null}

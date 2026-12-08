@@ -82,6 +82,7 @@ export function ModeSelect({ className }: { className?: string }) {
       aria-label="Playback mode"
       className={cn("w-full max-w-xs", className)}
       onValueChange={handleModeChange}
+      size="sm"
       spacing={0}
       value={activeMode ? [activeMode] : []}
       variant="outline"
@@ -93,7 +94,7 @@ export function ModeSelect({ className }: { className?: string }) {
             <ToggleGroupItem
               aria-busy={pendingMode === mode.value || undefined}
               aria-label={mode.label}
-              className="h-7 min-w-0 flex-1 cursor-pointer gap-1.5 px-3 text-xs"
+              className="min-w-0 flex-1 gap-1.5"
               disabled={isTransitioning || requestedMode !== null}
               render={<TooltipTrigger />}
               value={mode.value}
@@ -103,7 +104,7 @@ export function ModeSelect({ className }: { className?: string }) {
               ) : (
                 <Icon className="size-3.5" />
               )}
-              <span className="hidden font-mono text-[10px] tracking-wider uppercase sm:block">
+              <span className="text-2xs hidden font-mono tracking-wider uppercase sm:block">
                 {mode.label}
               </span>
             </ToggleGroupItem>

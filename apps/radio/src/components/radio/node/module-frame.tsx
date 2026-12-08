@@ -178,7 +178,7 @@ export function ModuleFrame({
     <div
       className={cn(
         "bg-card text-card-foreground rounded-md border",
-        on ? "border-primary/20" : "border-border/50",
+        on ? "border-primary/20" : "border-border",
         selected && "border-ring"
       )}
       style={{ minHeight, width }}
@@ -256,8 +256,8 @@ export function ModuleHeader({
             render={
               <Button
                 aria-label={`Options for ${title}`}
-                className="text-muted-foreground size-6"
-                size="icon"
+                className="text-muted-foreground"
+                size="icon-xs"
                 variant="ghost"
               />
             }
@@ -315,7 +315,7 @@ export function ModuleControls({
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
-        "border-border/50 bg-muted/30 flex items-start gap-x-2 rounded-b-[inherit] border-t px-2 py-2",
+        "border-border-subtle bg-muted/30 flex items-start gap-x-2 rounded-b-[inherit] border-t px-2 py-2",
         INTERACTIVE
       )}
       onKeyDown={keepControlKeys}
@@ -337,7 +337,7 @@ function ControlColumn({
   return (
     <div className="flex w-16 shrink-0 flex-col items-center gap-1">
       <span
-        className="text-muted-foreground w-full truncate text-center text-[10px] leading-none"
+        className="text-muted-foreground text-2xs w-full truncate text-center leading-none"
         title={label}
       >
         {label}
@@ -459,8 +459,8 @@ export function ModuleSelect({
       >
         <SelectTrigger
           aria-label={name}
-          className="h-6 w-full gap-1 px-1.5 text-[10px] data-[size=sm]:h-6 [&_svg:not([class*='size-'])]:size-3"
-          size="sm"
+          className="data-[size=xs]:text-2xs w-full data-[size=xs]:px-1.5 data-[size=xs]:[&_svg:not([class*='size-'])]:size-3"
+          size="xs"
           title={selected?.label}
         >
           <SelectValue>{selected?.short ?? selected?.label}</SelectValue>

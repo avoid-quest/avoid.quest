@@ -1,4 +1,4 @@
-import { cn, InstallPrompt } from "@avoid.quest/ui";
+import { InstallPrompt } from "@avoid.quest/ui";
 import { Toaster } from "@avoid.quest/ui/sonner";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HeadContent, Scripts } from "@tanstack/react-router";
@@ -52,7 +52,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
           src="/u/script.js"
         />
       </head>
-      <body className={cn("bg-background min-h-dvh antialiased")}>
+      <body className="bg-background min-h-dvh antialiased">
         <ClientOnly>
           <LazyBoundary frame={hideFailedEffects} label="MIDI controls">
             <Suspense fallback={null}>
@@ -69,7 +69,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
           >
             <SWRegister />
             <InstallPrompt appName="Radio" />
-            <div className="bg-background relative flex h-dvh flex-col">
+            <div className="relative flex h-dvh flex-col">
               <Header />
               <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden pt-12">
                 {children}

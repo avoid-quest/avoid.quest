@@ -99,7 +99,7 @@ export function EffectItem({
           <button
             aria-label={`Reorder ${effectName}`}
             className={cn(
-              "text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring cursor-grab touch-manipulation rounded-md p-1.5 transition-all focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing",
+              "text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring/50 cursor-grab touch-manipulation rounded-md p-1.5 transition-all outline-none focus-visible:ring-3 active:cursor-grabbing",
               isDragging && "bg-primary/20 text-primary"
             )}
             ref={dragHandleRef}
@@ -137,7 +137,7 @@ export function EffectItem({
           >
             <button
               aria-expanded={isExpanded}
-              className="hover:text-foreground focus-visible:ring-ring block w-full truncate text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:text-foreground focus-visible:ring-ring/50 block w-full truncate text-left transition-colors outline-none focus-visible:ring-3"
               onClick={onExpand}
               type="button"
             >
@@ -182,7 +182,7 @@ export function EffectItem({
       </CardHeader>
 
       {isExpanded ? (
-        <CardContent className="border-border/50 bg-muted/30 space-y-4 border-t pt-4 pb-4">
+        <CardContent className="border-border-subtle bg-muted/30 space-y-4 border-t pt-4 pb-4">
           <EffectVisualization effect={effect} />
           <EffectParams
             deckId={deckId}

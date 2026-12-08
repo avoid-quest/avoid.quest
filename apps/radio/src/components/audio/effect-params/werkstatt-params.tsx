@@ -221,7 +221,6 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
           />
           <div className="flex flex-wrap gap-2">
             <Button
-              className="h-7 text-xs"
               disabled={draft === appliedSource || declarationError !== null}
               onClick={compileDraft}
               size="sm"
@@ -230,7 +229,6 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
               Compile source
             </Button>
             <Button
-              className="h-7 text-xs"
               disabled={!declarations}
               onClick={resetParameters}
               size="sm"

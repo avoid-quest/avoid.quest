@@ -33,7 +33,7 @@ export function SpeakersNode({ selected }: FlowNodeProps<SpeakersFlowNode>) {
       <div
         className={cn(
           "bg-card text-card-foreground w-50 rounded-md border",
-          selected ? "border-ring" : "border-border/50"
+          selected ? "border-ring" : "border-border"
         )}
       >
         <div className="flex h-8 items-center gap-2 px-2">
@@ -45,7 +45,7 @@ export function SpeakersNode({ selected }: FlowNodeProps<SpeakersFlowNode>) {
         {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
         {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
         <div onKeyDown={keepControlKeys}>
-          <NodeMasterControls className="nodrag nopan nowheel border-border/50 bg-muted/30 border-t p-2" />
+          <NodeMasterControls className="nodrag nopan nowheel border-border-subtle bg-muted/30 border-t p-2" />
         </div>
       </div>
     </>

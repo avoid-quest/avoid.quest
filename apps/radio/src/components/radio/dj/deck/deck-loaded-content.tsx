@@ -63,7 +63,7 @@ export function LoadedDeckContent({
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
           <div className="flex w-full max-w-full min-w-0 flex-col gap-1.5 pr-0 sm:gap-2 sm:pr-3">
             <DeckTransport nowPlaying={metadata} />
-            <div className="border-border/50 bg-muted/30 rounded-md border px-2 py-2">
+            <div className="border-border-subtle bg-muted/30 rounded-md border px-2 py-2">
               <DeckChannelStrip />
             </div>
             <Accordion

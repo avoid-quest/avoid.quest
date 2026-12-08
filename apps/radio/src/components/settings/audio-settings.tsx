@@ -269,7 +269,7 @@ export function AudioSettings() {
               step={1}
               value={[mainDelayMs]}
             />
-            <span className="text-muted-foreground w-10 text-right font-mono text-[10px] tabular-nums">
+            <span className="text-muted-foreground text-2xs w-10 text-right font-mono tabular-nums">
               {mainDelayMs} ms
             </span>
             <Button
@@ -343,7 +343,7 @@ export function AudioSettings() {
                 step={1}
                 value={[cueDelayMs]}
               />
-              <span className="text-muted-foreground w-10 text-right font-mono text-[10px] tabular-nums">
+              <span className="text-muted-foreground text-2xs w-10 text-right font-mono tabular-nums">
                 {cueDelayMs} ms
               </span>
             </div>
@@ -352,7 +352,7 @@ export function AudioSettings() {
       </div>
 
       <Collapsible>
-        <CollapsibleTrigger className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring flex items-center gap-1.5 rounded text-xs focus-visible:ring-2 focus-visible:outline-none">
+        <CollapsibleTrigger className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex items-center gap-1.5 rounded text-xs outline-none focus-visible:ring-3">
           <ChevronDownIcon className="size-3.5 transition-transform group-data-panel-open:rotate-180" />
           Troubleshooting
         </CollapsibleTrigger>

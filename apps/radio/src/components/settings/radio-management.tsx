@@ -86,7 +86,7 @@ function SortableRadioItem({
     >
       <button
         aria-label={`Reorder ${radio.name}`}
-        className="text-muted-foreground/50 focus-visible:ring-ring flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm select-none focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing [@media(pointer:coarse)]:size-11"
+        className="text-muted-foreground/50 focus-visible:ring-ring/50 flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm outline-none select-none focus-visible:ring-3 active:cursor-grabbing [@media(pointer:coarse)]:size-11"
         type="button"
         {...attributes}
         {...listeners}

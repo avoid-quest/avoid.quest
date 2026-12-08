@@ -90,7 +90,7 @@ function EffectTempoControl({
   return (
     <div className="flex items-center justify-end gap-2">
       <Label
-        className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase"
+        className="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
         htmlFor={`${deckId}-effects-tempo`}
       >
         Sync tempo
@@ -106,7 +106,7 @@ function EffectTempoControl({
         step={0.1}
         type="number"
       />
-      <span className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
+      <span className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
         bpm
       </span>
     </div>
@@ -270,7 +270,7 @@ export function EffectChain({
       {showAddButton ? (
         <>
           <Button
-            className="h-7 w-full text-xs"
+            className="w-full"
             onClick={openPicker}
             size="sm"
             variant="outline"

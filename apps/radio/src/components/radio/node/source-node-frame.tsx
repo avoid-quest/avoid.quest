@@ -62,10 +62,10 @@ export function EmptySourceFrame({
         {onRemove ? (
           <Button
             aria-label={removeLabel}
-            className={cn("text-muted-foreground size-7", INTERACTIVE)}
+            className={cn("text-muted-foreground", INTERACTIVE)}
             onClick={onRemove}
             onKeyDown={keepControlKeys}
-            size="icon"
+            size="icon-sm"
             variant="ghost"
           >
             <XIcon className="size-3.5" />
@@ -119,7 +119,7 @@ export function SourceTransport({
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
-        "border-border/50 flex flex-col gap-1 border-t px-3 py-1.5",
+        "border-border-subtle flex flex-col gap-1 border-t px-3 py-1.5",
         INTERACTIVE
       )}
       onKeyDown={keepControlKeys}

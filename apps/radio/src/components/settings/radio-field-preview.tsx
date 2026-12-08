@@ -80,7 +80,7 @@ export function RadioFieldPreview({
           <div className="space-y-1">
             <div className="bg-muted rounded-md p-2">
               <a
-                className="text-primary focus-visible:ring-ring/50 rounded-sm text-xs break-all outline-none hover:underline focus-visible:ring-[3px]"
+                className="text-primary focus-visible:ring-ring/50 rounded-sm text-xs break-all outline-none hover:underline focus-visible:ring-3"
                 href={value}
                 rel="noopener noreferrer"
                 target="_blank"

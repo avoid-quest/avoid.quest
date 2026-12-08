@@ -91,7 +91,7 @@ export async function cacheMetadata<T>({
     "SHA-256",
     new TextEncoder().encode(JSON.stringify(key))
   );
-  const cacheKey = `metadata:v1:${Array.from(new Uint8Array(digest), (byte) =>
+  const cacheKey = `metadata:v2:${Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0")
   ).join("")}`;
   try {
@@ -149,9 +149,6 @@ export function setCachedRadioMetadata(
 ): void {
   const expiresAt = now + ttlMs;
   const existing = radioMetadataCache.get(key);
-  if (existing && existing.expiresAt > expiresAt) {
-    return;
-  }
   if (radioMetadataCache.size >= MAX_CACHE_ENTRIES && !existing) {
     const oldestKey = radioMetadataCache.keys().next().value as
       | string

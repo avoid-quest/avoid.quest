@@ -37,7 +37,7 @@ describe("radio metadata cache", () => {
     expect(getCachedRadioMetadata("a", 1100)).toBeNull();
   });
 
-  test("runs concurrent requests independently and keeps monotonic cache entries", async () => {
+  test("runs concurrent requests independently without cross-request in-flight sharing", async () => {
     clearRadioMetadataCache();
     let calls = 0;
     const gate = Promise.withResolvers<void>();
@@ -81,13 +81,13 @@ describe("radio metadata cache", () => {
     expect(cached).toEqual(success);
     expect(calls).toBe(2);
 
-    // Older/shorter-expiry concurrent write must not overwrite a newer cache entry.
-    const stale: RadioMetadataResponse = {
+    // A newer shorter-TTL write (e.g. 60 s retry on a new show) replaces an older entry.
+    const newer: RadioMetadataResponse = {
       ...success,
-      data: { ...success.data, title: "Stale" },
+      data: { ...success.data, title: "New Show" },
     };
-    setCachedRadioMetadata("same", stale, 500, 1000);
-    expect(getCachedRadioMetadata("same", 1000)).toEqual(success);
+    setCachedRadioMetadata("same", newer, 500, 1000);
+    expect(getCachedRadioMetadata("same", 1000)).toEqual(newer);
   });
 });
 

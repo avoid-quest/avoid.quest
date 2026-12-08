@@ -421,12 +421,7 @@ export function createRadioMetadataRetrieval({
   ): Promise<ProviderCallOutcome> => {
     if (config.kind === "airtime-live-info") {
       const curated = getCuratedStation(streamUrl);
-      if (
-        curated &&
-        curated.metadataKind === "airtime-live-info" &&
-        curated.metadataUrls?.length === config.urls.length &&
-        curated.metadataUrls.every((url, index) => url === config.urls[index])
-      ) {
+      if (curated?.metadataKind === "airtime-live-info") {
         return await runLiveStatusProbe(
           curated.id,
           { ttlMs: RADIO_METADATA_SUCCESS_TTL_MS },

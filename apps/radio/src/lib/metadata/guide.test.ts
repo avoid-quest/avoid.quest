@@ -51,7 +51,8 @@ test("public guide tolerates partial failures and caches without sessions", asyn
   expect(dom.window.document.querySelectorAll("channel")).toHaveLength(10);
   expect(dom.window.document.querySelectorAll("programme")).toHaveLength(2);
   const coldRequests = requests;
-  expect(coldRequests).toBeLessThanOrEqual(8);
+  // 8 schedule-enabled stations + Cashmere /api/live-info fallback + HKCR speculative replay probe on 503.
+  expect(coldRequests).toBeLessThanOrEqual(10);
   await guide.handle();
   expect(requests).toBe(coldRequests);
   time += 299_000;

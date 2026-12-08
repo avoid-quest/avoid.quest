@@ -37,40 +37,57 @@ describe("radio metadata cache", () => {
     expect(getCachedRadioMetadata("a", 1100)).toBeNull();
   });
 
-  test("caches resolved retrievals without sharing cross-request in-flight promises", async () => {
+  test("runs concurrent requests independently and keeps monotonic cache entries", async () => {
     clearRadioMetadataCache();
     let calls = 0;
+    const gate = Promise.withResolvers<void>();
     const retrieve = async () => {
       calls += 1;
-      await Promise.resolve();
-      if (calls === 1) {
+      const attempt = calls;
+      await gate.promise;
+      if (attempt === 1) {
         throw new Error("cancelled request");
       }
       return success;
     };
 
-    await expect(
-      getOrSetCachedRadioMetadata("same", {
-        now: () => 1000,
-        retrieve,
-        ttlForResponse: () => 1000,
-      })
-    ).rejects.toThrow("cancelled request");
-
-    const first = await getOrSetCachedRadioMetadata("same", {
+    // Start two same-key calls concurrently before awaiting either.
+    const firstPromise = getOrSetCachedRadioMetadata("same", {
       now: () => 1000,
       retrieve,
       ttlForResponse: () => 1000,
     });
-    const second = await getOrSetCachedRadioMetadata("same", {
+    const secondPromise = getOrSetCachedRadioMetadata("same", {
       now: () => 1000,
       retrieve,
       ttlForResponse: () => 1000,
     });
+    gate.resolve();
 
-    expect(first).toEqual(success);
-    expect(second).toEqual(success);
+    const [firstResult, secondResult] = await Promise.allSettled([
+      firstPromise,
+      secondPromise,
+    ]);
+    expect(firstResult.status).toBe("rejected");
+    expect(secondResult).toEqual({ status: "fulfilled", value: success });
     expect(calls).toBe(2);
+
+    // Subsequent lookup hits the cached resolved response without calling retrieve.
+    const cached = await getOrSetCachedRadioMetadata("same", {
+      now: () => 1000,
+      retrieve,
+      ttlForResponse: () => 1000,
+    });
+    expect(cached).toEqual(success);
+    expect(calls).toBe(2);
+
+    // Older/shorter-expiry concurrent write must not overwrite a newer cache entry.
+    const stale: RadioMetadataResponse = {
+      ...success,
+      data: { ...success.data, title: "Stale" },
+    };
+    setCachedRadioMetadata("same", stale, 500, 1000);
+    expect(getCachedRadioMetadata("same", 1000)).toEqual(success);
   });
 });
 

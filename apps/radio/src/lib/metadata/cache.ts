@@ -147,10 +147,12 @@ export function setCachedRadioMetadata(
   ttlMs: number,
   now = Date.now()
 ): void {
-  if (
-    radioMetadataCache.size >= MAX_CACHE_ENTRIES &&
-    !radioMetadataCache.has(key)
-  ) {
+  const expiresAt = now + ttlMs;
+  const existing = radioMetadataCache.get(key);
+  if (existing && existing.expiresAt > expiresAt) {
+    return;
+  }
+  if (radioMetadataCache.size >= MAX_CACHE_ENTRIES && !existing) {
     const oldestKey = radioMetadataCache.keys().next().value as
       | string
       | undefined;
@@ -159,7 +161,7 @@ export function setCachedRadioMetadata(
     }
   }
   radioMetadataCache.set(key, {
-    expiresAt: now + ttlMs,
+    expiresAt,
     response,
   });
 }

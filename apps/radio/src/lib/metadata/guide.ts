@@ -218,7 +218,9 @@ export function createRadioGuide({
       retrieve,
       ttl: GUIDE_TTL_SECONDS,
     });
-    cached = snapshot;
+    if (!cached || snapshot.expiresAt >= cached.expiresAt) {
+      cached = snapshot;
+    }
     return snapshot;
   }
 

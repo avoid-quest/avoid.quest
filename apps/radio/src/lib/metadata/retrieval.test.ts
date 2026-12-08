@@ -146,11 +146,17 @@ describe("radio metadata retrieval", () => {
       data: {
         artworkUrl: "https://radio-cdn.syg.ma/ep1.jpg",
         itemUrl: "https://radio.syg.ma/episodes/sygma-ep-1",
+        metadataSource: "airtime-live-info",
+        rawTitle: "Show Title",
+        source: "airtime-live-info",
         stationDescription: "Curated description",
+        stationName: "Sygma Radio",
+        streamUrl: "https://radio.syg.ma/audio.mp3",
         title: "Show Title",
       },
       ok: true,
     });
+    expect(response.ok && "stationName" in response.data).toBe(true);
     expect(calls).toContain(
       "https://backend.radio.syg.ma/episodes/sygma-ep-1.json"
     );

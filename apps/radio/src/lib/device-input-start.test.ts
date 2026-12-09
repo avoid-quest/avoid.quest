@@ -38,14 +38,14 @@ class CaptureContext extends FakeAudioContext {
     return node as unknown as ChannelSplitterNode;
   }
 
-  createStereoPanner(): StereoPannerNode {
+  override createStereoPanner(): StereoPannerNode {
     const node = new FakeGainNode(this);
     return Object.assign(node, {
       pan: new FakeAudioParam(0),
     }) as unknown as StereoPannerNode;
   }
 
-  createBiquadFilter(): BiquadFilterNode {
+  override createBiquadFilter(): BiquadFilterNode {
     const node = new FakeGainNode(this);
     return Object.assign(node, {
       frequency: new FakeAudioParam(0),

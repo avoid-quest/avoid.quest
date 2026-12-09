@@ -66,13 +66,13 @@ export class TrackQueue {
   /** Replace entire queue. */
   replace(tracks: QueueTrack[]): void {
     Effect.runSync(
-      this.queue.load(tracks.map(toQueueEntry), "replace").pipe(
-        Effect.catch((error) =>
-          Effect.sync(() => {
-            console.error("[TrackQueue] Failed to replace queue:", error);
-          })
+      this.queue
+        .load(tracks.map(toQueueEntry), "replace")
+        .pipe(
+          Effect.catch((error) =>
+            Effect.logError("[TrackQueue] Failed to replace queue:", error)
+          )
         )
-      )
     );
   }
 
@@ -86,7 +86,7 @@ export class TrackQueue {
   /** Advance past the current track and return the new current track. */
   next(): QueueTrack | null {
     const advanced = Effect.runSync(
-      this.queue.next().pipe(Effect.catch(() => Effect.succeed(undefined)))
+      this.queue.next().pipe(Effect.orElseSucceed(() => undefined))
     );
     if (!advanced) {
       this.clear();
@@ -102,9 +102,7 @@ export class TrackQueue {
       return null;
     }
     const removed = Effect.runSync(
-      this.queue
-        .remove([target.id])
-        .pipe(Effect.catch(() => Effect.succeed(undefined)))
+      this.queue.remove([target.id]).pipe(Effect.orElseSucceed(() => undefined))
     );
     return removed?.removed[0]?.meta ?? null;
   }

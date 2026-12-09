@@ -2,8 +2,6 @@
   "extends": "@avoid.quest/config/tsconfig/browser.json",
   "include": ["**/*.ts", "**/*.tsx"],
   "compilerOptions": {
-    "erasableSyntaxOnly": false,
-    "noImplicitOverride": false,
     "noUncheckedIndexedAccess": false,
     "noUncheckedSideEffectImports": true,
     "paths": {

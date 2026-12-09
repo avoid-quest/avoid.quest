@@ -9,7 +9,7 @@
     "./legal-page": "./src/legal-page.tsx"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
     "@avoid.quest/ui": "catalog:",

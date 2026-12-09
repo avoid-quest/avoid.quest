@@ -10,6 +10,7 @@ export const BROWSER_AUDIO_SOURCES = [
 export type BrowserAudioSource = (typeof BROWSER_AUDIO_SOURCES)[number]["id"];
 
 /** A sharing failure whose message is written for the user as it is. */
+// @effect-diagnostics-next-line extendsNativeError:off -- UI display-audio error thrown across Promise boundary outside Effect
 export class DisplayAudioError extends Error {
   /** The user closed the picker or declined to share. */
   readonly cancelled: boolean;

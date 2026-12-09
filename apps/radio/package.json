@@ -15,7 +15,7 @@
     "dev": "vite dev --port 3000",
     "preview": "vite preview",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
     "@avoid.quest/audio": "catalog:",

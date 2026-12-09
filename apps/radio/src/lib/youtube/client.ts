@@ -13,7 +13,7 @@ import {
   youtubeCanonicalPlaylistUrl,
   youtubeCanonicalVideoUrl,
 } from "@avoid.quest/sources/youtube";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import type { HttpClient } from "effect/http";
 
 import type {
@@ -103,6 +103,7 @@ function fromYouTubeInstance(
 export const CURATED_YOUTUBE_PROVIDERS: readonly CuratedYouTubeProvider[] =
   YouTube.DEFAULT_SERVERS.map(fromYouTubeInstance);
 
+// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube provider pool error outside Effect
 export class YouTubeProviderUnavailableError extends Error {
   constructor() {
     super("No playback-capable public YouTube provider is currently available");
@@ -110,6 +111,7 @@ export class YouTubeProviderUnavailableError extends Error {
   }
 }
 
+// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube provider error outside Effect
 export class YouTubeProviderError extends Error {
   readonly code: YouTubeProviderErrorCode;
   readonly kind: YouTubeProviderKind;
@@ -135,6 +137,7 @@ export class YouTubeProviderError extends Error {
   }
 }
 
+// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube aggregate error outside Effect
 export class YouTubeProviderAggregateError extends Error {
   readonly errors: readonly YouTubeProviderError[];
 
@@ -308,7 +311,7 @@ function toProviderError(
   }
 }
 
-function runProviderEffect<A>(
+async function runProviderEffect<A>(
   provider: CuratedYouTubeProvider,
   effect: Effect.Effect<A, SourceError, HttpClient.HttpClient>,
   options: {
@@ -322,21 +325,16 @@ function runProviderEffect<A>(
     Effect.provideService(SourceRequestConfig, {
       timeoutMs: options.timeoutMs,
     }),
-    Effect.catchTags({
-      Blocked: (e) => Effect.fail(toProviderError(provider, e)),
-      InvalidInput: (e) => Effect.fail(toProviderError(provider, e)),
-      NetworkError: (e) => Effect.fail(toProviderError(provider, e)),
-      NotFound: (e) => Effect.fail(toProviderError(provider, e)),
-      PlaybackUnavailable: (e) => Effect.fail(toProviderError(provider, e)),
-      RateLimited: (e) => Effect.fail(toProviderError(provider, e)),
-      SchemaDrift: (e) => Effect.fail(toProviderError(provider, e)),
-      Upstream: (e) => Effect.fail(toProviderError(provider, e)),
-    })
+    Effect.result
   );
-  return runSourceEffect(mapped, {
+  const result = await runSourceEffect(mapped, {
     fetch: createProviderApiFetch(options.fetchImpl),
     signal: options.signal,
   });
+  if (Result.isFailure(result)) {
+    throw toProviderError(provider, result.failure);
+  }
+  return result.success;
 }
 
 function extractVideoId(id: string): string {

@@ -45,6 +45,7 @@ const DIRECT_AUDIO_ERROR_MESSAGES = {
   "too-many-redirects": "Too many direct audio redirects.",
 } as const satisfies Record<PublicHttpRedirectFailure, string>;
 
+// @effect-diagnostics-next-line extendsNativeError:off -- thrown across plain async fetch/redirect boundary outside Effect
 export class DirectAudioFetchError extends Error {
   readonly reason: PublicHttpRedirectFailure;
   readonly url: string;
@@ -57,6 +58,7 @@ export class DirectAudioFetchError extends Error {
   }
 }
 
+// @effect-diagnostics-next-line extendsNativeError:off -- passed as AbortController reason outside Effect
 export class DirectAudioHeaderTimeoutError extends Error {
   constructor() {
     super("Direct audio header fetch timed out.");

@@ -11,7 +11,7 @@
   },
   "scripts": {
     "test": "bun test",
-    "typecheck": "tsc -p tsconfig.src.json --noEmit --composite false --incremental false && tsc -p tsconfig.test.json --noEmit --composite false --incremental false"
+    "typecheck": "effect-tsgo tsrs -p tsconfig.src.json --noEmit --composite false --incremental false && effect-tsgo tsrs -p tsconfig.test.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
     "@sentry/core": "11.8.0",

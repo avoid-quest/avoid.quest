@@ -86,6 +86,7 @@ const DEFAULT_STATUS_BY_CATEGORY: Record<ErrorCategory, number> = {
 
 let currentApp = "unknown";
 
+// @effect-diagnostics-next-line extendsNativeError:off -- framework-agnostic error package without an Effect dependency
 export class AppError extends Error {
   readonly code: string;
   readonly safeMessage: string;

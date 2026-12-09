@@ -178,7 +178,8 @@ export function createPlatformItemLoader({
   url: string,
   options?: PlatformItemLoadOptions
 ) => Promise<LoadPlatformItemResult> {
-  return async (url, { signal } = {}) => {
+  return async (url, options) => {
+    const signal = options?.signal;
     if (detectBrowserAudioSource(url)) {
       return { radio: browserAudioRadio(url), success: true };
     }
@@ -227,8 +228,11 @@ export function createPlatformItemLoader({
 export const loadPlatformItem = createPlatformItemLoader({
   getYouTubeClient,
   resolvePlatformItem,
-  resolveSpotifyItem: (url, { signal } = {}) =>
-    resolveSpotifyItem(url, { signal, youtube: getYouTubeClient() }),
+  resolveSpotifyItem: (url, options) =>
+    resolveSpotifyItem(url, {
+      signal: options?.signal,
+      youtube: getYouTubeClient(),
+    }),
   resolveStaticAudio: async (url) => {
     const resolved = await resolveClientStaticAudio(url);
     return {

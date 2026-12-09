@@ -27,6 +27,7 @@ export type ValidatedRedirectResult<Failure extends string> =
   | ({ ok: true } & ValidatedRedirectSuccess)
   | { failure: ValidatedRedirectFailureDetails<Failure>; ok: false };
 
+// @effect-diagnostics-next-line extendsNativeError:off -- framework-agnostic URL policy package exposes a standard Error subclass
 export class ValidatedRedirectError<
   Reason extends string = string,
 > extends Error {

@@ -88,13 +88,13 @@ class OuterBoundary extends Component<
   { children: ReactNode },
   { error: Error | null }
 > {
-  state = { error: null as Error | null };
+  override state = { error: null as Error | null };
 
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
 
-  render() {
+  override render() {
     return this.state.error ? (
       <p>Outer caught {this.state.error.message}</p>
     ) : (

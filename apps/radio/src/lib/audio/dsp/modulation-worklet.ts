@@ -38,7 +38,10 @@ class NodeModulationProcessor extends AudioWorkletProcessor {
     };
   }
 
-  process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+  override process(
+    inputs: Float32Array[][],
+    outputs: Float32Array[][]
+  ): boolean {
     if (!this.running) {
       return false;
     }

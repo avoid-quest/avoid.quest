@@ -14,7 +14,7 @@
     "dev": "doppler run -- astro dev --port 3000",
     "preview": "astro preview",
     "test": "bun run build && grep -qF '<!DOCTYPE html>' dist/client/index.html",
-    "typecheck": "astro check && tsc --noEmit"
+    "typecheck": "astro check && effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.3.3",

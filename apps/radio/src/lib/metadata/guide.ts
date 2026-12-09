@@ -152,9 +152,7 @@ export function createRadioGuide({
               cacheTtlMs: 0,
               timeoutMs: providerTimeoutMs,
             }),
-            Effect.catch(() =>
-              Effect.succeed<readonly BroadcastProgramme[]>([])
-            )
+            Effect.orElseSucceed((): readonly BroadcastProgramme[] => [])
           ),
           now
         ),

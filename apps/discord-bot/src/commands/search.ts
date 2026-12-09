@@ -75,6 +75,17 @@ function selectSources(platform: string): readonly SearchableSource[] {
   }
 }
 
+/** Round-robin by source so the 25-option cut includes every provider. */
+export function interleaveBySource<T extends { source: string }>(
+  items: readonly T[]
+): T[] {
+  const groups = [...Map.groupBy(items, (item) => item.source).values()];
+  const longest = Math.max(0, ...groups.map((group) => group.length));
+  return Array.from({ length: longest }, (_, rank) =>
+    groups.flatMap((group) => group.slice(rank, rank + 1))
+  ).flat();
+}
+
 function toSearchResult(item: SourceItem): DiscordSearchResult {
   return {
     artist: item.creator?.name ?? item.subtitle ?? "",
@@ -189,7 +200,7 @@ async function searchPlatforms(
     const { items } = await runSourceEffect(program, {
       fetch: getBotSourceFetch(),
     });
-    return items.map(toSearchResult);
+    return interleaveBySource(items).map(toSearchResult);
   } catch {
     return [];
   }

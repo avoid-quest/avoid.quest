@@ -37,31 +37,57 @@ describe("radio metadata cache", () => {
     expect(getCachedRadioMetadata("a", 1100)).toBeNull();
   });
 
-  test("deduplicates in-flight retrievals", async () => {
+  test("runs concurrent requests independently without cross-request in-flight sharing", async () => {
     clearRadioMetadataCache();
     let calls = 0;
+    const gate = Promise.withResolvers<void>();
     const retrieve = async () => {
       calls += 1;
-      await Promise.resolve();
+      const attempt = calls;
+      await gate.promise;
+      if (attempt === 1) {
+        throw new Error("cancelled request");
+      }
       return success;
     };
 
-    const [first, second] = await Promise.all([
-      getOrSetCachedRadioMetadata("same", {
-        now: () => 1000,
-        retrieve,
-        ttlForResponse: () => 1000,
-      }),
-      getOrSetCachedRadioMetadata("same", {
-        now: () => 1000,
-        retrieve,
-        ttlForResponse: () => 1000,
-      }),
-    ]);
+    // Start two same-key calls concurrently before awaiting either.
+    const firstPromise = getOrSetCachedRadioMetadata("same", {
+      now: () => 1000,
+      retrieve,
+      ttlForResponse: () => 1000,
+    });
+    const secondPromise = getOrSetCachedRadioMetadata("same", {
+      now: () => 1000,
+      retrieve,
+      ttlForResponse: () => 1000,
+    });
+    gate.resolve();
 
-    expect(first).toEqual(success);
-    expect(second).toEqual(success);
-    expect(calls).toBe(1);
+    const [firstResult, secondResult] = await Promise.allSettled([
+      firstPromise,
+      secondPromise,
+    ]);
+    expect(firstResult.status).toBe("rejected");
+    expect(secondResult).toEqual({ status: "fulfilled", value: success });
+    expect(calls).toBe(2);
+
+    // Subsequent lookup hits the cached resolved response without calling retrieve.
+    const cached = await getOrSetCachedRadioMetadata("same", {
+      now: () => 1000,
+      retrieve,
+      ttlForResponse: () => 1000,
+    });
+    expect(cached).toEqual(success);
+    expect(calls).toBe(2);
+
+    // A newer shorter-TTL write (e.g. 60 s retry on a new show) replaces an older entry.
+    const newer: RadioMetadataResponse = {
+      ...success,
+      data: { ...success.data, title: "New Show" },
+    };
+    setCachedRadioMetadata("same", newer, 500, 1000);
+    expect(getCachedRadioMetadata("same", 1000)).toEqual(newer);
   });
 });
 

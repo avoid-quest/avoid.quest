@@ -1,12 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@avoid.quest/ui";
 
 import type { Radio } from "@/lib/audio";
@@ -30,21 +31,27 @@ export function ConfirmDeleteDialog({
   });
 
   return (
-    <Dialog onOpenChange={handleOpenChange} open={Boolean(radio)}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Delete &ldquo;{radio?.name}&rdquo;?</DialogTitle>
-          <DialogDescription>This can&apos;t be undone.</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button onClick={onCancel} size="sm" variant="outline">
-            Cancel
-          </Button>
-          <Button onClick={onConfirm} size="sm" variant="destructive">
+    <AlertDialog onOpenChange={handleOpenChange} open={Boolean(radio)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            Delete &ldquo;{radio?.name}&rdquo;?
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            This can&apos;t be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel size="sm">Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            size="sm"
+            variant="destructive"
+          >
             Delete
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

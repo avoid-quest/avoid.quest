@@ -1,7 +1,6 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
-  cn,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -113,9 +112,9 @@ export function SettingsButton({
             render={
               <Button
                 aria-label="Open settings"
-                className={cn("size-7", className)}
+                className={className}
                 ref={triggerRef}
-                size="icon"
+                size="icon-sm"
                 type="button"
                 variant="ghost"
                 {...sharedTriggerProps}

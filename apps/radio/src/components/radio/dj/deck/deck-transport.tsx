@@ -195,7 +195,7 @@ export function DeckTransport({
     <div className={cn("flex w-full min-w-0 flex-col gap-1.5", className)}>
       <div
         className={cn(
-          "border-border/50 bg-muted/30 flex w-full min-w-0 items-center gap-2.5 rounded-md border p-2 transition-colors",
+          "border-border-subtle bg-muted/30 flex w-full min-w-0 items-center gap-2.5 rounded-md border p-2 transition-colors",
           isRadioSource && isPlaying && !isLoading && "border-foreground/40"
         )}
       >
@@ -217,7 +217,7 @@ export function DeckTransport({
 
         <div className="flex shrink-0 flex-col-reverse items-center gap-1 lg:flex-row lg:gap-2.5">
           {liveTime === null ? null : (
-            <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
+            <span className="text-muted-foreground text-2xs font-mono tabular-nums">
               {formatTime(liveTime)}
             </span>
           )}
@@ -283,7 +283,7 @@ function TransportProgress({
 
   if (isLiveStream) {
     return (
-      <div className="text-muted-foreground font-mono text-[10px] tabular-nums">
+      <div className="text-muted-foreground text-2xs font-mono tabular-nums">
         {formatTime(trackProgress.position)}
       </div>
     );
@@ -333,7 +333,7 @@ export function SeekableProgress({
         step={1}
         value={[shownPosition]}
       />
-      <div className="text-muted-foreground flex justify-between font-mono text-[10px] tabular-nums">
+      <div className="text-muted-foreground text-2xs flex justify-between font-mono tabular-nums">
         <span>{formatTime(shownPosition)}</span>
         <span>{formatTime(duration)}</span>
       </div>

@@ -5,11 +5,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
 } from "@avoid.quest/ui";
 import { LayoutTemplateIcon } from "lucide-react";
 import { useEffect } from "react";
@@ -413,25 +413,23 @@ export function NodePalette({
 
   if (isPhone) {
     return (
-      <Sheet onOpenChange={handleOpenChange} open={open}>
-        <SheetContent showCloseButton={false} side="bottom">
-          <SheetHeader className="pb-2">
-            <SheetTitle>{title}</SheetTitle>
-            <SheetDescription className="sr-only">
+      <Drawer onOpenChange={handleOpenChange} open={open} showSwipeHandle>
+        <DrawerContent>
+          <DrawerHeader className="pb-2">
+            <DrawerTitle>{title}</DrawerTitle>
+            <DrawerDescription className="sr-only">
               {description}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex max-h-[75dvh] min-h-0 flex-col px-4 pb-4">
-            {body}
-          </div>
-        </SheetContent>
-      </Sheet>
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">{body}</div>
+        </DrawerContent>
+      </Drawer>
     );
   }
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-3xl">
+      <DialogContent className="flex flex-col overflow-hidden sm:max-w-3xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

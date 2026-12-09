@@ -19,7 +19,7 @@ export function BackendBadgeLabel({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 rounded px-1 py-0.5 text-[10px] leading-none font-medium",
+        "text-2xs inline-flex shrink-0 rounded px-1 py-0.5 leading-none font-medium",
         badge.kind === "bypassed"
           ? "bg-destructive/10 text-destructive"
           : "bg-muted text-muted-foreground",

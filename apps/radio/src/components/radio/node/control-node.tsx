@@ -85,7 +85,7 @@ function ModulationMonitor({ id, bipolar }: { id: string; bipolar: boolean }) {
   }, [value, bipolar, visible]);
   return (
     <div className="w-full px-2 pb-2" ref={ref}>
-      <div className="text-muted-foreground flex items-center justify-between text-[10px]">
+      <div className="text-muted-foreground text-2xs flex items-center justify-between">
         <span>
           Output{" "}
           <output
@@ -127,7 +127,7 @@ function ModulationMonitor({ id, bipolar }: { id: string; bipolar: boolean }) {
         <p className="text-destructive mt-1 text-xs break-words">{error}</p>
       ) : null}
       {backend === "unavailable" ? (
-        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-warning mt-1 text-xs">
           {nativeWarning ?? "This modulator is unavailable in this browser."}
         </p>
       ) : null}
@@ -163,7 +163,7 @@ function ModulationGate({ id, hold }: { id: string; hold: boolean }) {
       >
         {hold ? "Hold gate" : "Trigger / reset"}
       </Button>
-      <span className="text-muted-foreground text-[10px]">
+      <span className="text-muted-foreground text-2xs">
         or connect Clock / MIDI gate
       </span>
     </div>
@@ -267,19 +267,19 @@ export function ModulationControls({
           >
             Connect MIDI
           </Button>
-          <p className="text-muted-foreground mt-1 text-[10px]">
+          <p className="text-muted-foreground text-2xs mt-1">
             Channels are 0–15. MIDI settings must be enabled.
           </p>
         </div>
       ) : null}
       {node.type === "follower" ? (
-        <p className="text-muted-foreground px-2 pb-2 text-[10px]">
+        <p className="text-muted-foreground text-2xs px-2 pb-2">
           Connect audio to In. Detects stereo energy at the connected routing
           tap.
         </p>
       ) : null}
       {"sync" in node.data ? (
-        <details className="text-muted-foreground px-2 pb-2 text-[10px]">
+        <details className="text-muted-foreground text-2xs px-2 pb-2">
           <summary className="focus-visible:outline-ring cursor-pointer rounded-sm focus-visible:outline">
             Timing help
           </summary>

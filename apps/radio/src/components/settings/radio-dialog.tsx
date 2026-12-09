@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -85,7 +86,7 @@ export function RadioDialog({
 
   return (
     <Dialog onOpenChange={ignoreToastDismiss(onOpenChange)} open={open}>
-      <DialogContent className="flex max-h-[90vh] w-full flex-col sm:max-w-2xl">
+      <DialogContent className="flex flex-col overflow-hidden sm:max-w-2xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>{isEdit ? "Edit station" : "Add station"}</DialogTitle>
           <DialogDescription>
@@ -94,7 +95,7 @@ export function RadioDialog({
               : "Search Radio Garden, fetch from a URL, or enter details manually."}
           </DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <DialogBody>
           {isEdit ? (
             <LazyBoundary label="station details">
               <Suspense fallback={<LoadingStationForm />}>
@@ -158,7 +159,7 @@ export function RadioDialog({
               </TabsContent>
             </Tabs>
           )}
-        </div>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

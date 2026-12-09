@@ -8,16 +8,16 @@
 
 :root {
   --node-wire: var(--muted-foreground);
-  --node-mod: #2563eb;
-  --node-key: #b45309;
-  --node-live: #047857;
+  --node-mod: oklch(0.546 0.215 262.881);
+  --node-key: oklch(0.555 0.146 48.998);
+  --node-live: oklch(0.508 0.105 165.612);
   --node-clip: var(--destructive);
 }
 
 .dark {
-  --node-mod: #3b82f6;
-  --node-key: #fbbf24;
-  --node-live: #34d399;
+  --node-mod: oklch(0.623 0.188 259.815);
+  --node-key: oklch(0.837 0.164 84.429);
+  --node-live: var(--meter-safe);
 }
 
 .react-flow {

@@ -1,3 +1,4 @@
+import { EDGE_CHIP } from "./edge-chip";
 import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
 import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { KeyEdgeData } from "./flow-elements";
@@ -48,17 +49,16 @@ export function KeyEdge({
       />
       {idle ? (
         <EdgeLabelRenderer>
-          <span
-            aria-hidden
-            className="nodrag nopan border-border/50 bg-card text-muted-foreground absolute rounded-sm border px-1 text-[10px] leading-4"
+          <div
+            className="nodrag nopan pointer-events-auto absolute"
             style={{
-              pointerEvents: "all",
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
             }}
-            title={idle}
           >
-            idle
-          </span>
+            <span aria-hidden className={EDGE_CHIP} title={idle}>
+              idle
+            </span>
+          </div>
         </EdgeLabelRenderer>
       ) : null}
     </>

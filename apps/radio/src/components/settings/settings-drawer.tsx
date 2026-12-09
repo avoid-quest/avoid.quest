@@ -1,10 +1,10 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
   Skeleton,
 } from "@avoid.quest/ui";
 import { Suspense } from "react";
@@ -41,10 +41,10 @@ export function SettingsDrawer({
   triggerRef,
 }: SettingsDrawerProps) {
   return (
-    <Sheet
+    <Drawer
       onOpenChange={(nextOpen, eventDetails) => {
         if (!nextOpen) {
-          // Escape during a keyboard reorder cancels the drag, not the sheet.
+          // Escape during a keyboard reorder cancels the drag, not the drawer.
           if (eventDetails.reason === "escape-key" && isKeyboardReordering()) {
             eventDetails.cancel();
             return;
@@ -56,29 +56,32 @@ export function SettingsDrawer({
         onOpenChange(nextOpen);
       }}
       open={open}
+      showSwipeHandle
     >
-      <SheetContent
+      <DrawerContent
+        className="h-[75dvh]"
         finalFocus={triggerRef}
         id={id}
-        showCloseButton={false}
-        side="bottom"
+        initialFocus
       >
-        <div className="mx-auto w-full max-w-6xl">
-          <SheetHeader className="pb-2">
-            <SheetTitle>Settings</SheetTitle>
-            <SheetDescription className="sr-only">
+        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">
+          <DrawerHeader className="pb-2">
+            <DrawerTitle>Settings</DrawerTitle>
+            <DrawerDescription className="sr-only">
               Manage your radio stations and player settings.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="px-3 pb-3 sm:px-4 sm:pb-4">
-            <LazyBoundary className="h-[70vh]" label="settings">
-              <Suspense fallback={<Skeleton className="h-[70vh] w-full" />}>
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
+            <LazyBoundary className="min-h-0 flex-1" label="settings">
+              <Suspense
+                fallback={<Skeleton className="min-h-0 w-full flex-1" />}
+              >
                 <SettingsForm defaultTab={defaultTab} />
               </Suspense>
             </LazyBoundary>
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }

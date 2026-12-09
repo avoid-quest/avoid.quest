@@ -191,7 +191,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
         onFocusCapture={prefetchStationDialogOnIntent}
         onPointerOverCapture={prefetchStationDialogOnIntent}
       >
-        <div className="border-border/50 bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border lg:flex-row sm:[@media(max-height:600px)]:flex-row">
+        <div className="border-border-subtle bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border lg:flex-row sm:[@media(max-height:600px)]:flex-row">
           <MobileNowPlayingPanel
             actions={currentRadioActions}
             deviceVolume={deviceVolume}

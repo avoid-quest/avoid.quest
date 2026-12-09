@@ -1038,7 +1038,7 @@ describe("NodeInspector", () => {
     fireEvent.click(view.getByRole("button", { name: "Compressor settings" }));
 
     const drawer = view.getByRole("dialog", { name: "Compressor settings" });
-    expect(drawer.getAttribute("data-slot")).toBe("sheet-content");
+    expect(drawer.getAttribute("data-slot")).toBe("drawer-popup");
     expect(drawer.hasAttribute("data-node-inspector")).toBe(true);
     expect(midiTargets(drawer)).toContain("node:comp:threshold");
     expect(within(drawer).getByRole("switch", { name: "Compressor on" }));

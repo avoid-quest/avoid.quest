@@ -17,7 +17,7 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
   const { useState } = await import("react");
-  const { AudioKnob: Knob, Sheet } = await import("@avoid.quest/ui");
+  const { AudioKnob: Knob, Drawer } = await import("@avoid.quest/ui");
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: () => ({
@@ -160,9 +160,9 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
 
   test("every settings tab controls a labelled panel and Data retains its draft", async () => {
     const view = render(
-      <Sheet open>
+      <Drawer open>
         <SettingsForm defaultTab="import" />
-      </Sheet>
+      </Drawer>
     );
     const draft = await view.findByRole("button", { name: "import draft 0" });
     for (const tab of view.getAllByRole("tab")) {

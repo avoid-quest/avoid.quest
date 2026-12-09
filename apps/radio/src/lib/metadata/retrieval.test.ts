@@ -98,6 +98,225 @@ describe("radio metadata retrieval", () => {
     expect(calls).toEqual(["https://metadata.example/live-info"]);
   });
 
+  test("routes curated Airtime stations through brand enrichment", async () => {
+    const calls: string[] = [];
+    const retrieval = createRadioMetadataRetrieval({
+      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+        const href = String(url);
+        calls.push(href);
+        if (href === "https://radio.syg.ma/stats-icecast.json") {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: {
+                current: {
+                  metadata: {
+                    info_url: "sygma-ep-1",
+                    track_title: "Show Title",
+                  },
+                  name: "Show Title",
+                },
+              },
+            })
+          );
+        }
+        if (href === "https://backend.radio.syg.ma/episodes/sygma-ep-1.json") {
+          return Promise.resolve(
+            jsonResponse({
+              description: "Curated description",
+              picture: { url: "https://radio-cdn.syg.ma/ep1.jpg" },
+              slug: "sygma-ep-1",
+              title: "Show Title",
+            })
+          );
+        }
+        return Promise.resolve(new Response(null, { status: 404 }));
+      }),
+      now: () => 1000,
+    });
+
+    const response = await retrieval.retrieve(
+      "https://radio.syg.ma/audio.mp3",
+      {
+        kind: "airtime-live-info",
+        urls: ["https://radio.syg.ma/stats-icecast.json"],
+      }
+    );
+
+    expect(response).toMatchObject({
+      data: {
+        artworkUrl: "https://radio-cdn.syg.ma/ep1.jpg",
+        channelId: "avoid-radio-sygma-radio",
+        itemUrl: "https://radio.syg.ma/episodes/sygma-ep-1",
+        metadataSource: "airtime-live-info",
+        rawTitle: "Show Title",
+        source: "airtime-live-info",
+        stationDescription: "Curated description",
+        stationName: "Sygma Radio",
+        streamUrl: "https://radio.syg.ma/audio.mp3",
+        title: "Show Title",
+      },
+      ok: true,
+    });
+    expect(response.ok && "stationName" in response.data).toBe(true);
+    expect(calls).toContain(
+      "https://backend.radio.syg.ma/episodes/sygma-ep-1.json"
+    );
+
+    // Persisted or alternate Airtime URL configs still route curated stations through their brand.
+    const fallbackConfigResponse = await retrieval.retrieve(
+      "https://radio.syg.ma/audio.mp3",
+      {
+        kind: "airtime-live-info",
+        urls: ["https://radio.syg.ma/api/live-info-v2"],
+      }
+    );
+    expect(fallbackConfigResponse).toMatchObject({
+      data: {
+        artworkUrl: "https://radio-cdn.syg.ma/ep1.jpg",
+        channelId: "avoid-radio-sygma-radio",
+        itemUrl: "https://radio.syg.ma/episodes/sygma-ep-1",
+        stationDescription: "Curated description",
+      },
+      ok: true,
+    });
+  });
+
+  test("enriches Cashmere and HKCR curated stations end-to-end with artwork, links, genres, and descriptions", async () => {
+    const showId = "65f1a2b3c4d5e6f7a8b9c0d1";
+    const sampledAt = Date.UTC(2026, 8, 29, 21, 30, 0);
+    const retrieval = createRadioMetadataRetrieval({
+      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+        const href = String(url);
+        if (href === "https://cashmereradio.airtime.pro/api/live-info-v2") {
+          return Promise.resolve(
+            jsonResponse({
+              shows: {
+                current: {
+                  name: "Estades",
+                  url: "https://cashmereradio.com/shows/estades/",
+                },
+              },
+              station: { timezone: "Europe/Berlin" },
+              tracks: {
+                current: {
+                  metadata: {
+                    artist_name: "Estades",
+                    track_title: "Equilibrio Hecho del Cuerpo",
+                  },
+                },
+              },
+            })
+          );
+        }
+        if (
+          href.startsWith(
+            "https://backstage.cashmereradio.com/wp-json/wp/v2/pages?"
+          )
+        ) {
+          return Promise.resolve(
+            jsonResponse([
+              {
+                _embedded: {
+                  "wp:featuredmedia": [
+                    {
+                      source_url:
+                        "https://media.cashmereradio.com/wp-content/uploads/Estades.jpg",
+                    },
+                  ],
+                },
+                content: { rendered: "<p>Madrid collective broadcast.</p>" },
+                link: "https://backstage.cashmereradio.com/shows/estades/",
+                slug: "estades",
+                title: { rendered: "Estades" },
+              },
+            ])
+          );
+        }
+        if (href.startsWith("https://cms.hkcr.live/schedule/range?")) {
+          return Promise.resolve(
+            jsonResponse([
+              {
+                date: "2026-09-30",
+                endTime: "06:00",
+                show: showId,
+                startTime: "05:00",
+                title: "417hz w/ Ana Roman",
+              },
+            ])
+          );
+        }
+        if (href.startsWith("https://cms.hkcr.live/replay-slots/range?")) {
+          return Promise.resolve(jsonResponse({ slots: [] }));
+        }
+        if (href === `https://cms.hkcr.live/shows/${showId}`) {
+          return Promise.resolve(
+            jsonResponse({
+              _id: showId,
+              content: "<p>Healing frequencies &amp; modular experiments.</p>",
+              picture: { url: "https://cdn.hkcr.live/originals/ana.jpg" },
+              resident: { name: "Ana Roman", slug: "ana-roman" },
+              slug: "417hz-w-ana-roman-24-03-2023",
+              tags: [
+                { name: "417hz" },
+                { name: "Ana Roman" },
+                { name: "Techno" },
+                { name: "Experimental" },
+              ],
+              title: "417hz w/ Ana Roman",
+            })
+          );
+        }
+        return Promise.resolve(new Response(null, { status: 404 }));
+      }),
+      now: () => sampledAt,
+    });
+
+    const cashmere = await retrieval.retrieve(
+      "https://cashmereradio.out.airtime.pro/cashmereradio_b",
+      {
+        kind: "airtime-live-info",
+        urls: ["https://cashmereradio.airtime.pro/api/live-info-v2"],
+      }
+    );
+    expect(cashmere).toMatchObject({
+      data: {
+        artist: "Estades",
+        artworkUrl:
+          "https://media.cashmereradio.com/wp-content/uploads/Estades.jpg",
+        channelId: "avoid-radio-cashmere-radio",
+        description: "Madrid collective broadcast.",
+        images: [
+          {
+            url: "https://media.cashmereradio.com/wp-content/uploads/Estades.jpg",
+          },
+        ],
+        itemUrl: "https://cashmereradio.com/shows/estades/",
+        stationDescription: "Madrid collective broadcast.",
+        title: "Equilibrio Hecho del Cuerpo",
+      },
+      ok: true,
+    });
+
+    const hkcr = await retrieval.retrieve(
+      "https://stream-test.hkcr.live/hls/main.m3u8",
+      { kind: "hkcr-schedule" }
+    );
+    expect(hkcr).toMatchObject({
+      data: {
+        artist: "Ana Roman",
+        artworkUrl: "https://cdn.hkcr.live/originals/ana.jpg",
+        channelId: "avoid-radio-hkcr",
+        description: "Healing frequencies & modular experiments.",
+        genre: "Techno, Experimental",
+        images: [{ url: "https://cdn.hkcr.live/originals/ana.jpg" }],
+        itemUrl: "https://hkcr.live/shows/417hz-w-ana-roman-24-03-2023",
+        stationDescription: "Healing frequencies & modular experiments.",
+        title: "417hz w/ Ana Roman",
+      },
+      ok: true,
+    });
+  });
+
   test("uses configured AzuraCast endpoint without probing alternatives", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({

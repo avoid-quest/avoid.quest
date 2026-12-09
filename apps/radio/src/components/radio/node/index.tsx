@@ -254,7 +254,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
         {isPhone ? (
           <div className="min-h-0 flex-1">{canvas}</div>
         ) : (
-          <ResizablePanelGroup className="border-border/50 min-h-0 flex-1 border-t">
+          <ResizablePanelGroup className="border-border min-h-0 flex-1 border-t">
             <ResizablePanel minSize="50">{canvas}</ResizablePanel>
             <ResizableHandle />
             <ResizablePanel

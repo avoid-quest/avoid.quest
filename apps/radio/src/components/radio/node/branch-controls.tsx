@@ -115,20 +115,20 @@ export function BranchControls({
         <div className="flex flex-col gap-1 pt-3">
           <Toggle
             aria-label={`Mute ${data.name}`}
-            className="h-6 min-w-12 px-2 text-xs"
+            className="min-w-12"
             onPressedChange={(muted) => commit({ muted }, true)}
             pressed={data.muted}
-            size="sm"
+            size="xs"
             variant="outline"
           >
             Mute
           </Toggle>
           <Toggle
             aria-label={`Solo ${data.name}`}
-            className="h-6 min-w-12 px-2 text-xs"
+            className="min-w-12"
             onPressedChange={(solo) => commit({ solo }, true)}
             pressed={data.solo}
-            size="sm"
+            size="xs"
             variant="outline"
           >
             Solo

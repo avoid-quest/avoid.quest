@@ -26,10 +26,10 @@ export function DeckFooter({
   const ChangeIcon = isFileSource ? FileAudioIcon : Link2Icon;
 
   return (
-    <div className="border-border/50 flex gap-1 border-t pt-1.5">
+    <div className="border-border-subtle flex gap-1 border-t pt-1.5">
       {changeHandler ? (
         <Button
-          className="h-7 flex-1 text-xs"
+          className="flex-1"
           onClick={changeHandler}
           size="sm"
           variant="ghost"
@@ -39,7 +39,7 @@ export function DeckFooter({
         </Button>
       ) : null}
       <Button
-        className="hover:bg-destructive/10 hover:text-destructive h-7 flex-1 text-xs"
+        className="hover:bg-destructive/10 hover:text-destructive flex-1"
         onClick={onClear}
         size="sm"
         title="Remove the source. Effects and channel settings stay."

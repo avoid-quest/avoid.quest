@@ -88,7 +88,7 @@ export function DeviceInputContent({
 
   const sharedControls = (
     <>
-      <div className="border-border/50 bg-muted/30 flex items-center gap-2 rounded-md border p-2">
+      <div className="border-border-subtle bg-muted/30 flex items-center gap-2 rounded-md border p-2">
         <MicIcon className="text-muted-foreground size-4 shrink-0" />
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">
           {deviceLabel}
@@ -134,8 +134,8 @@ export function DeviceInputContent({
         >
           <SelectTrigger
             aria-label="Input channels"
-            className="h-6 flex-1 text-xs data-[size=sm]:h-6"
-            size="sm"
+            className="flex-1"
+            size="xs"
           >
             <SelectValue>{selectedLabel}</SelectValue>
           </SelectTrigger>
@@ -149,7 +149,7 @@ export function DeviceInputContent({
         </Select>
       </div>
       <Button
-        className="h-7 w-full text-xs"
+        className="w-full"
         disabled={isLoading}
         onClick={onToggleMute}
         size="sm"
@@ -199,7 +199,7 @@ export function DeviceInputContent({
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
           <div className="flex w-full max-w-full min-w-0 flex-col gap-1.5 sm:gap-2">
             {sharedControls}
-            <div className="border-border/50 bg-muted/30 rounded-md border px-2 py-2">
+            <div className="border-border-subtle bg-muted/30 rounded-md border px-2 py-2">
               <DeckChannelStrip />
             </div>
             {effectsPanel}

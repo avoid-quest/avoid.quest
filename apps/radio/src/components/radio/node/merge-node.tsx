@@ -31,7 +31,7 @@ const ROLE_HINTS: Record<MergeRole, string> = {
 export function MergeRoleBadge({ role }: { role: MergeRole }) {
   return (
     <span
-      className="bg-muted text-muted-foreground inline-flex shrink-0 rounded px-1 py-0.5 text-[10px] leading-none font-medium"
+      className="bg-muted text-muted-foreground text-2xs inline-flex shrink-0 rounded px-1 py-0.5 leading-none font-medium"
       title={ROLE_HINTS[role]}
     >
       {role}
@@ -58,7 +58,7 @@ export function MergeNodeBody({
         onRemove={onRemove}
         title={title}
       />
-      <p className="border-border/50 bg-muted/30 text-muted-foreground rounded-b-[inherit] border-t px-2 py-1.5 text-[10px] tabular-nums">
+      <p className="border-border-subtle bg-muted/30 text-muted-foreground text-2xs rounded-b-[inherit] border-t px-2 py-1.5 tabular-nums">
         {data.inputs === 0
           ? "Cable a split's branches here"
           : `${data.inputs} ${data.inputs === 1 ? "input" : "inputs"}`}

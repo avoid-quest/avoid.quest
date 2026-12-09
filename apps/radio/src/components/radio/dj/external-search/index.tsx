@@ -278,23 +278,21 @@ function ExternalSearchContent({
         />
       )}
 
-      <div className="border-border/50 text-muted-foreground flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs">
-        <span>
-          {isLoadingLink || isLoadingStream
-            ? "Loading link…"
-            : "Paste Spotify links or direct audio URLs too."}
-        </span>
-        {onCancel ? (
-          <Button
-            className="h-7 text-xs"
-            onClick={onCancel}
-            size="sm"
-            variant="ghost"
-          >
-            Cancel
-          </Button>
-        ) : null}
-      </div>
+      {isLoadingLink || isLoadingStream || onCancel ? (
+        <div className="border-border-subtle text-muted-foreground flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs">
+          {isLoadingLink || isLoadingStream ? <span>Loading link…</span> : null}
+          {onCancel ? (
+            <Button
+              className="ml-auto"
+              onClick={onCancel}
+              size="sm"
+              variant="ghost"
+            >
+              Cancel
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

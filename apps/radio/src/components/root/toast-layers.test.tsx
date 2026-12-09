@@ -28,12 +28,12 @@ if (scenario) {
     Dialog,
     DialogContent,
     DialogTitle,
+    Drawer,
+    DrawerContent,
+    DrawerTitle,
     Popover,
     PopoverContent,
     PopoverTrigger,
-    Sheet,
-    SheetContent,
-    SheetTitle,
   } = await import("@avoid.quest/ui");
   const { ignoreToastDismiss } = await import("@/lib/toast-layer");
 
@@ -46,11 +46,11 @@ if (scenario) {
       </Dialog>
     ),
     drawer: (onOpenChange: (open: boolean) => void) => (
-      <Sheet onOpenChange={ignoreToastDismiss(onOpenChange)} open={true}>
-        <SheetContent aria-describedby={undefined} side="bottom">
-          <SheetTitle>Layer</SheetTitle>
-        </SheetContent>
-      </Sheet>
+      <Drawer onOpenChange={ignoreToastDismiss(onOpenChange)} open={true}>
+        <DrawerContent aria-describedby={undefined}>
+          <DrawerTitle>Layer</DrawerTitle>
+        </DrawerContent>
+      </Drawer>
     ),
     popover: (onOpenChange: (open: boolean) => void) => (
       <Popover onOpenChange={ignoreToastDismiss(onOpenChange)} open={true}>

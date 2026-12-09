@@ -10,12 +10,12 @@ export const stationRowClassName =
   "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted/40 has-[[data-state=open]]:bg-muted/40";
 
 export const stationRowButtonClassName =
-  "flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** A row that is one button end to end, with no trailing actions. */
 export const stationRowButtonOnlyClassName = cn(
   stationRowClassName,
-  "focus-visible:ring-ring gap-3 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+  "focus-visible:ring-ring/50 gap-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-inset"
 );
 
 /** "Place, Country", without repeating a place that is its own country. */

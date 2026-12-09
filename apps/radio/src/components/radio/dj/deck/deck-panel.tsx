@@ -508,13 +508,8 @@ function DeckPanelInner({
           <div className="min-h-0 flex-1">
             <DjRadioList deckId={deckId} radios={radios} />
           </div>
-          <div className="border-border/50 flex justify-end border-t pt-2">
-            <Button
-              className="h-7 text-xs"
-              onClick={handleCancelPickSource}
-              size="sm"
-              variant="ghost"
-            >
+          <div className="border-border-subtle flex justify-end border-t pt-2">
+            <Button onClick={handleCancelPickSource} size="sm" variant="ghost">
               Cancel
             </Button>
           </div>
@@ -592,7 +587,7 @@ function DeckPanelInner({
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: DnD drop zone for native file drag
     <div
       className={cn(
-        "border-border/50 relative flex h-full min-h-0 w-full flex-col transition-colors",
+        "border-border-subtle relative flex h-full min-h-0 w-full flex-col transition-colors",
         isFileDragOver ? "bg-primary/5 ring-primary/50 ring-2" : "",
         className
       )}

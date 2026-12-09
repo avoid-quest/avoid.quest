@@ -100,7 +100,7 @@ function OutputState({
         </span>
         <Button
           aria-label="Retry output device"
-          className="mt-1 h-7 w-full text-xs"
+          className="mt-1 w-full"
           onClick={onRetry}
           size="sm"
           variant="outline"
@@ -145,7 +145,7 @@ export function OutputDeviceNodeBody({
         embedded
           ? "w-full"
           : "bg-card text-card-foreground w-56 rounded-md border",
-        selected ? "border-ring" : "border-border/50"
+        selected ? "border-ring" : "border-border"
       )}
     >
       <div
@@ -175,9 +175,9 @@ export function OutputDeviceNodeBody({
           <Button
             aria-label={`${muteAction} ${title}`}
             aria-pressed={data.muted}
-            className="text-muted-foreground size-6"
+            className="text-muted-foreground"
             onClick={onToggleMute}
-            size="icon"
+            size="icon-xs"
             title={muteAction}
             variant="ghost"
           >
@@ -188,8 +188,8 @@ export function OutputDeviceNodeBody({
               render={
                 <Button
                   aria-label={`Options for ${title}`}
-                  className="text-muted-foreground size-6"
-                  size="icon"
+                  className="text-muted-foreground"
+                  size="icon-xs"
                   variant="ghost"
                 />
               }
@@ -211,7 +211,7 @@ export function OutputDeviceNodeBody({
         className={cn(
           embedded
             ? "flex flex-col gap-2"
-            : "border-border/50 bg-muted/30 flex flex-col gap-2 rounded-b-[inherit] border-t px-2 py-2",
+            : "border-border-subtle bg-muted/30 flex flex-col gap-2 rounded-b-[inherit] border-t px-2 py-2",
           INTERACTIVE
         )}
         onKeyDown={keepControlKeys}
@@ -240,7 +240,7 @@ export function OutputDeviceNodeBody({
           <>
             {devices.permissionState === "granted" ? null : (
               <Button
-                className="h-auto min-h-7 w-full text-xs whitespace-normal"
+                className="h-auto min-h-7 w-full whitespace-normal"
                 disabled={devices.isLoading}
                 onClick={() => {
                   devices.requestPermission();

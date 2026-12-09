@@ -1,7 +1,7 @@
 import { captureError } from "@avoid.quest/error";
 import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
 import type { LiveStatus, SourceError } from "@avoid.quest/sources";
-import { Radio } from "@avoid.quest/sources/radio";
+import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import type { RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
 import { Clock, Effect } from "effect";
 
@@ -420,6 +420,19 @@ export function createRadioMetadataRetrieval({
     signal: AbortSignal
   ): Promise<ProviderCallOutcome> => {
     if (config.kind === "airtime-live-info") {
+      const curated = getCuratedStation(streamUrl);
+      if (curated?.metadataKind === "airtime-live-info") {
+        return await runLiveStatusProbe(
+          curated.id,
+          { ttlMs: RADIO_METADATA_SUCCESS_TTL_MS },
+          {
+            fetchFollowingPublicRedirects,
+            now,
+            signal,
+            timeoutMs,
+          }
+        );
+      }
       return await probeAirtimeEndpoints(config.urls, signal);
     }
 

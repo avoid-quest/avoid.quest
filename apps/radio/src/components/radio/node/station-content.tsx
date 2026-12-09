@@ -162,10 +162,10 @@ export function StationNodeBody({
     <div
       className={cn(
         SOURCE_NODE_FRAME,
-        "border-border/50 relative",
+        "border-border relative",
         isLive && "border-foreground/40",
         selected && "border-ring",
-        isSession && "border-l-2 border-l-[#00d084]/40",
+        isSession && "border-l-session/40 border-l-2",
         disabled && "opacity-60"
       )}
       data-radio-id={String(radio.id ?? radio.name)}
@@ -200,7 +200,7 @@ export function StationNodeBody({
       ) : null}
 
       {disabled ? (
-        <p className="border-border/50 text-muted-foreground border-t px-3 py-2 text-xs">
+        <p className="border-border-subtle text-muted-foreground border-t px-3 py-2 text-xs">
           Hidden. Show it to play here.
         </p>
       ) : (

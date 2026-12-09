@@ -133,10 +133,10 @@ export function NodeCompactStrip({
       {onInspect ? (
         <Button
           aria-label={`Channel strip of ${target}`}
-          className="text-muted-foreground size-6 shrink-0"
+          className="text-muted-foreground shrink-0"
           data-inspect-node={nodeId}
           onClick={onInspect}
-          size="icon"
+          size="icon-xs"
           title="Channel strip: trim, speed, seek and more"
           variant="ghost"
         >

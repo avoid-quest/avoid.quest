@@ -134,9 +134,9 @@ function SearchResultRow({
     action = (
       <Button
         aria-label={`Save ${result.name} to collection`}
-        className="size-7 shrink-0"
+        className="shrink-0"
         onClick={handleSave}
-        size="icon"
+        size="icon-sm"
         variant="ghost"
       >
         <BookmarkPlusIcon className="size-3.5" />
@@ -568,11 +568,11 @@ export function RadioSearchBar({
       {showDropdown ? (
         <div
           className={cn(
-            "border-border/50 bg-popover absolute right-0 left-0 z-50 mt-1 overflow-hidden rounded-lg border shadow-lg",
+            "bg-popover text-popover-foreground ring-foreground/10 absolute right-0 left-0 z-50 mt-1 overflow-hidden rounded-lg shadow-md ring-1",
             dropdownClassName
           )}
         >
-          <ScrollArea className="max-h-72 overflow-hidden">
+          <ScrollArea className="max-h-72">
             {pastedUrl ? (
               <PastedLinkList
                 link={{ ...link, url: pastedUrl }}

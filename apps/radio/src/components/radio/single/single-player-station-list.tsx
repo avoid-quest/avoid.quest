@@ -65,7 +65,7 @@ function StationRow({
         stationRowClassName,
         "[contain-intrinsic-size:auto_40px] [content-visibility:auto] focus-within:[content-visibility:visible]",
         isCurrent && "bg-muted/40",
-        isSession && "border-l-2 border-l-[#00d084]/40"
+        isSession && "border-l-session/40 border-l-2"
       )}
       ref={elementRef}
     >
@@ -159,7 +159,7 @@ export function StationList({
   ];
 
   return (
-    <div className="border-border/50 flex min-h-0 w-full min-w-0 flex-1 flex-col lg:w-80 lg:flex-none lg:border-r xl:w-96">
+    <div className="border-border-subtle flex min-h-0 w-full min-w-0 flex-1 flex-col lg:w-80 lg:flex-none lg:border-r xl:w-96">
       <div className="px-3 py-2">{searchBar}</div>
 
       <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-x-hidden">

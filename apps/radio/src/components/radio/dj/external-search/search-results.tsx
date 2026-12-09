@@ -143,7 +143,7 @@ function ResultItem({
           </div>
         )}
         <div
-          className="absolute bottom-0 left-0 px-1 font-mono text-[9px] font-bold text-white"
+          className="text-2xs absolute bottom-0 left-0 px-1 font-mono font-bold text-white"
           style={{ backgroundColor: platformColor }}
         >
           {platformLabel}

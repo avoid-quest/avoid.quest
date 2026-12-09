@@ -146,13 +146,13 @@ export function RevampParams({
           return (
             <div
               className={cn(
-                "border-border/50 flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md border px-1 py-1.5",
+                "border-border-subtle flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md border px-1 py-1.5",
                 !enabled && "opacity-50"
               )}
               key={band.prefix}
             >
               <span
-                className="text-muted-foreground font-mono text-[9px] tracking-wider whitespace-nowrap uppercase"
+                className="text-muted-foreground text-2xs font-mono tracking-wider whitespace-nowrap uppercase"
                 title={BAND_TITLES[band.name]}
               >
                 {band.name}
@@ -163,6 +163,7 @@ export function RevampParams({
                 onCheckedChange={(checked) =>
                   onUpdate({ [enabledKey]: checked } as Partial<EffectConfig>)
                 }
+                size="sm"
               />
               {knob(`${band.prefix}Frequency`, "Freq", {
                 formatKey: "frequency",
@@ -191,7 +192,7 @@ export function RevampParams({
                 <ParamSelect
                   // A band column is 31-43px wide: fill it, drop the chevron and
                   // size the value like the knob values so "24 dB" still fits.
-                  className="w-full [&_button]:w-full [&_button]:justify-center [&_button]:px-0! [&_button]:text-[10px]! [&_button_svg]:hidden"
+                  className="[&_button]:text-2xs! w-full [&_button]:w-full [&_button]:justify-center [&_button]:px-0! [&_button_svg]:hidden"
                   label="Slope"
                   onChange={(next) =>
                     onUpdate({

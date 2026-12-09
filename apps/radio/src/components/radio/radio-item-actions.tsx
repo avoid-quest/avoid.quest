@@ -131,10 +131,9 @@ export function RadioItemActions({
         render={
           <Button
             aria-label={`Options for ${radio.name}`}
-            className="size-7"
             disabled={disabled || isUpdating}
             onClick={handleStopPropagation}
-            size="icon"
+            size="icon-sm"
             variant="ghost"
           />
         }

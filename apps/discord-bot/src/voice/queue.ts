@@ -1,7 +1,3 @@
-import { createAudioQueue } from "@avoid.quest/audio/queue";
-import type { AudioQueue, QueueEntry } from "@avoid.quest/audio/queue";
-import { Effect } from "effect";
-
 export type QueueTrack = {
   title: string;
   artist: string;
@@ -14,97 +10,51 @@ export type QueueTrack = {
   isLiveStream: boolean;
 };
 
-let nextEntryId = 0;
-
-function toQueueEntry(track: QueueTrack): QueueEntry<QueueTrack> {
-  nextEntryId += 1;
-  return {
-    durationSeconds: track.duration,
-    id: `track-${nextEntryId}`,
-    meta: track,
-    title: track.title,
-    url: track.streamUrl,
-  };
-}
-
-function activeEntries(
-  queue: AudioQueue<QueueTrack>
-): readonly QueueEntry<QueueTrack>[] {
-  const state = Effect.runSync(queue.getState);
-  if (state.cursor < 0) {
-    return [];
-  }
-  return state.entries.slice(state.cursor);
-}
-
 export class TrackQueue {
-  private readonly queue: AudioQueue<QueueTrack> =
-    Effect.runSync(createAudioQueue<QueueTrack>());
+  private tracks: QueueTrack[] = [];
 
-  /** Currently playing track (first active entry in queue). */
+  /** Currently playing track (first in queue) */
   get current(): QueueTrack | null {
-    return Effect.runSync(this.queue.currentEntry)?.meta ?? null;
+    return this.tracks[0] ?? null;
   }
 
   get length(): number {
-    return activeEntries(this.queue).length;
+    return this.tracks.length;
   }
 
   get items(): readonly QueueTrack[] {
-    return activeEntries(this.queue).flatMap((entry) =>
-      entry.meta ? [entry.meta] : []
-    );
+    return this.tracks;
   }
 
   get isEmpty(): boolean {
-    return this.length === 0;
+    return this.tracks.length === 0;
   }
 
-  /** Replace entire queue. */
+  /** Replace entire queue */
   replace(tracks: QueueTrack[]): void {
-    Effect.runSync(
-      this.queue
-        .load(tracks.map(toQueueEntry), "replace")
-        .pipe(
-          Effect.catch((error) =>
-            Effect.logError("[TrackQueue] Failed to replace queue:", error)
-          )
-        )
-    );
+    this.tracks = [...tracks];
   }
 
-  /** Add track to end of queue. */
+  /** Add track(s) to end of queue */
   add(track: QueueTrack): void {
-    Effect.runSync(
-      this.queue.enqueue([toQueueEntry(track)], "end").pipe(Effect.ignore)
-    );
+    this.tracks.push(track);
   }
 
-  /** Advance past the current track and return the new current track. */
+  /** Remove finished current track, return new current (next track) */
   next(): QueueTrack | null {
-    const advanced = Effect.runSync(
-      this.queue.next().pipe(Effect.orElseSucceed(() => undefined))
-    );
-    if (!advanced) {
-      this.clear();
-      return null;
-    }
-    return advanced.meta ?? null;
+    this.tracks.shift();
+    return this.current;
   }
 
   remove(index: number): QueueTrack | null {
-    const active = activeEntries(this.queue);
-    const target = active[index];
-    if (!target) {
+    if (index < 0 || index >= this.tracks.length) {
       return null;
     }
-    const removed = Effect.runSync(
-      this.queue.remove([target.id]).pipe(Effect.orElseSucceed(() => undefined))
-    );
-    return removed?.removed[0]?.meta ?? null;
+    const [removed] = this.tracks.splice(index, 1);
+    return removed ?? null;
   }
 
   clear(): void {
-    Effect.runSync(this.queue.load([], "replace").pipe(Effect.ignore));
+    this.tracks = [];
   }
 }

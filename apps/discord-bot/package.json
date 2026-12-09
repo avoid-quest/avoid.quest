@@ -13,7 +13,6 @@
     "typecheck": "effect-tsgo tsrs -p tsconfig.src.json --noEmit --composite false --incremental false && effect-tsgo tsrs -p tsconfig.test.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
-    "@avoid.quest/audio": "catalog:",
     "@avoid.quest/sources": "catalog:",
     "@avoid.quest/url-policy": "workspace:*",
     "@discordjs/opus": "^0.10.0",

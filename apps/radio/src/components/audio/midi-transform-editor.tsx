@@ -122,11 +122,7 @@ export function MidiTransformEditor({
           onValueChange={updateCurve}
           value={transform.curve}
         >
-          <SelectTrigger
-            aria-label="Curve"
-            className="h-6 px-2 text-xs data-[size=sm]:h-6"
-            size="sm"
-          >
+          <SelectTrigger aria-label="Curve" size="xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -139,7 +135,7 @@ export function MidiTransformEditor({
 
       {/* Reset */}
       <Button
-        className="text-muted-foreground h-7 w-full text-xs"
+        className="text-muted-foreground w-full"
         onClick={resetTransform}
         size="sm"
         variant="outline"

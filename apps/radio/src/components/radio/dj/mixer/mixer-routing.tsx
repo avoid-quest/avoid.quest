@@ -55,7 +55,7 @@ export function MixerRouting() {
       defaultTab="audio"
       trigger={
         <button
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex w-full items-center gap-3 rounded-sm text-xs focus-visible:ring-2 focus-visible:outline-none"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-sm text-xs outline-none focus-visible:ring-3"
           title={`${delays}. Click to change outputs.`}
           type="button"
         >

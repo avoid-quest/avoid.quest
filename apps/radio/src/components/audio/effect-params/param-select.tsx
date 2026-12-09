@@ -39,7 +39,7 @@ export function ParamSelect({
 
   return (
     <div className={cn("w-40 space-y-1", className)}>
-      <Label className="text-muted-foreground font-mono text-[9px] tracking-wider uppercase">
+      <Label className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
         {label}
       </Label>
       <Select
@@ -48,11 +48,7 @@ export function ParamSelect({
         onValueChange={handleValueChange}
         value={value}
       >
-        <SelectTrigger
-          aria-label={label}
-          className="h-6 px-2 text-xs data-[size=sm]:h-6"
-          size="sm"
-        >
+        <SelectTrigger aria-label={label} size="xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

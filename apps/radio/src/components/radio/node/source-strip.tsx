@@ -141,7 +141,7 @@ export function StripMeter({
 }
 
 const STRIP_TOGGLE =
-  "h-6 min-w-6 px-0 font-medium text-[11px] text-muted-foreground data-pressed:text-foreground";
+  "px-0 font-medium text-2xs text-muted-foreground data-pressed:text-foreground";
 
 /** M and S: the source's mute, and its solo on the lane. */
 export function StripMuteSolo({
@@ -171,7 +171,7 @@ export function StripMuteSolo({
           className={cn(STRIP_TOGGLE, "data-pressed:bg-destructive/15")}
           onPressedChange={onToggleMute}
           pressed={muted}
-          size="sm"
+          size="xs"
           title="Mute"
         >
           M
@@ -181,13 +181,13 @@ export function StripMuteSolo({
         aria-label={`Solo ${target}`}
         className={cn(
           STRIP_TOGGLE,
-          "data-pressed:bg-amber-500/20",
-          soloedOut && "ring-1 ring-amber-500/40 ring-inset"
+          "data-pressed:bg-warning/20",
+          soloedOut && "ring-warning/40 ring-1 ring-inset"
         )}
         data-soloed-out={soloedOut || undefined}
         onPressedChange={onToggleSolo}
         pressed={solo}
-        size="sm"
+        size="xs"
         title={soloedOut ? SOLOED_OUT_HINT : SOLO_HINT}
       >
         S
@@ -388,7 +388,7 @@ function MediaTransport({
       <div className="flex flex-wrap items-center gap-1">
         <Toggle
           aria-label={`Loop ${target}`}
-          className="h-7 gap-1 px-2 text-xs"
+          className="px-2"
           onPressedChange={(loop) => onStripChange({ loop })}
           pressed={strip.loop}
           size="sm"
@@ -399,7 +399,7 @@ function MediaTransport({
           Loop
         </Toggle>
         <Button
-          className="h-7 gap-1 px-2 text-xs"
+          className="px-2"
           disabled={!seekable}
           onClick={onSetCue}
           size="sm"
@@ -413,7 +413,7 @@ function MediaTransport({
           aria-label={
             strip.cue === null ? "Cue" : `Cue: jump to ${formatTime(strip.cue)}`
           }
-          className="h-7 gap-1 px-2 text-xs"
+          className="px-2"
           disabled={strip.cue === null || !seekable}
           onClick={onJumpToCue}
           size="sm"
@@ -431,7 +431,7 @@ function MediaTransport({
         {canCueListen ? (
           <Toggle
             aria-label={`Cue listen ${target}`}
-            className="h-7 gap-1 px-2 text-xs"
+            className="px-2"
             onPressedChange={(cueListen) => onStripChange({ cueListen })}
             pressed={strip.cueListen}
             size="sm"
@@ -610,10 +610,10 @@ export function SourceStrip({
             />
             <Toggle
               aria-label={`Key lock ${target}`}
-              className="h-6 px-1.5 text-[10px]"
+              className="text-2xs px-1.5"
               onPressedChange={(keyLock) => onStripChange({ keyLock })}
               pressed={speed.keyLock}
-              size="sm"
+              size="xs"
               title="Key lock: keep the pitch while the speed changes"
               variant="outline"
             >

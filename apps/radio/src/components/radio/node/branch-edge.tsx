@@ -2,6 +2,7 @@
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
 import { BranchControls, branchSummary } from "./branch-controls";
+import { EDGE_CHIP } from "./edge-chip";
 import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
 import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { BranchEdgeData } from "./flow-elements";
@@ -72,7 +73,8 @@ export function BranchEdge({
                 <button
                   aria-label={`${described}: branch settings`}
                   className={cn(
-                    "border-border/50 bg-card text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-4 items-center gap-1 rounded-sm border px-1 text-[10px] leading-none tabular-nums focus-visible:ring-2 focus-visible:outline-none",
+                    EDGE_CHIP,
+                    "hover:text-foreground",
                     data.muted && "opacity-60",
                     data.solo && "border-primary/40 text-primary"
                   )}

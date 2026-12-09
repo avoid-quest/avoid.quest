@@ -127,13 +127,7 @@ export function Tone3000ModelParams({
           {effect.modelName ?? "No local model selected"}
         </p>
         {effect.modelId ? (
-          <Button
-            className="h-7 text-xs"
-            onClick={clearModel}
-            size="sm"
-            type="button"
-            variant="ghost"
-          >
+          <Button onClick={clearModel} size="sm" type="button" variant="ghost">
             Clear
           </Button>
         ) : null}

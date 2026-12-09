@@ -19,8 +19,8 @@ test("default public identities survive display and internal ID changes", () => 
     "resonance-extra",
     "internet-public-radio",
     "hkcr",
-    "alhara",
-    "blackout",
+    "radio-alhara",
+    "radio-blackout",
   ].map((id) => `avoid-radio-${id}`);
   expect(
     getPublicKodiStations(defaultRadios).map((station) => station.id)
@@ -37,13 +37,13 @@ test("default public identities survive display and internal ID changes", () => 
   expect(findPublicRadio(renamed, ids[0] ?? "")?.streamUrl).toBe(
     defaultRadios[0]?.streamUrl
   );
-  // Legacy aliases still resolve via getCuratedStation.
-  expect(
-    findPublicRadio(defaultRadios, "avoid-radio-radio-blackout")?.publicId
-  ).toBe("avoid-radio-blackout");
-  expect(
-    findPublicRadio(defaultRadios, "avoid-radio-radio-alhara")?.publicId
-  ).toBe("avoid-radio-alhara");
+  // Short aliases still resolve via getCuratedStation.
+  expect(findPublicRadio(defaultRadios, "avoid-radio-blackout")?.publicId).toBe(
+    "avoid-radio-radio-blackout"
+  );
+  expect(findPublicRadio(defaultRadios, "avoid-radio-alhara")?.publicId).toBe(
+    "avoid-radio-radio-alhara"
+  );
 });
 
 test("guide discovery changes only the M3U header", () => {

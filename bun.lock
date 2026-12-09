@@ -20,7 +20,6 @@
       "name": "@avoid.quest/discord-bot",
       "version": "0.1.0",
       "dependencies": {
-        "@avoid.quest/audio": "catalog:",
         "@avoid.quest/sources": "catalog:",
         "@avoid.quest/url-policy": "workspace:*",
         "@discordjs/opus": "^0.10.0",
@@ -183,9 +182,9 @@
     "yaml": "^2.9.1",
   },
   "catalog": {
-    "@avoid.quest/audio": "0.1.1-beta.6",
-    "@avoid.quest/sources": "0.1.1-beta.8",
-    "@avoid.quest/ui": "0.1.1-beta.8",
+    "@avoid.quest/audio": "0.1.1-beta.7",
+    "@avoid.quest/sources": "0.1.1-beta.13",
+    "@avoid.quest/ui": "0.1.1-beta.13",
     "@base-ui/react": "^1.9.0",
     "@cloudflare/workers-types": "^5.20261021.1",
     "@tailwindcss/vite": "^4.3.3",
@@ -257,7 +256,7 @@
 
     "@astrojs/yaml2ts": ["@astrojs/yaml2ts@0.2.4", "", { "dependencies": { "yaml": "^2.8.3" } }, "sha512-8oddpOae35pJsXPQXhTkM0ypfKPskVsh2bCxRtbf7e+/Epw2nReakFYpLKjZMEr75CsoF203PMnCocpfz0s69A=="],
 
-    "@avoid.quest/audio": ["@avoid.quest/audio@0.1.1-beta.6", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "effect": "^4.2.0", "hls.js": "^1.7.0" }, "optionalPeers": ["hls.js"] }, "sha512-4meXOknMS/2A0wzTwHiwZPZuYl7uhLkk33bg2mAr2BEeKF0NRcSMcHOHj3ZDm2kMVg8iyMxdEnPMvjXpTLG5pw=="],
+    "@avoid.quest/audio": ["@avoid.quest/audio@0.1.1-beta.7", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "effect": "^4.2.0", "hls.js": "^1.7.0" }, "optionalPeers": ["hls.js"] }, "sha512-qySt5v4muc1IuNQB+7VDxBbEAVzA9H6DJU1zNQ7nuBT6CFE9B1JMnjQdMCkdbppH/7XV9nbhnh8PBF7dYCqS0g=="],
 
     "@avoid.quest/brand": ["@avoid.quest/brand@workspace:packages/brand"],
 
@@ -269,9 +268,9 @@
 
     "@avoid.quest/radio": ["@avoid.quest/radio@workspace:apps/radio"],
 
-    "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.8", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-0QLVv0Pq3eA10URHvEmdARDvaUrsYcEdiQAiTFedaLq2z+u16EMPFQibPq1TdlCWMrXBDYqyKuDMTpIVfhyemg=="],
+    "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.13", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "^4.2.0" } }, "sha512-OQ10q4xXBE3OyxNNfuOAsGBpODhGssR5SlC9errT6UD3lbZM9h+VISZ9wCPYJXloaZjvOsc8ve/gCH39pPXKig=="],
 
-    "@avoid.quest/ui": ["@avoid.quest/ui@0.1.1-beta.8", "", { "dependencies": { "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.88.0", "react-resizable-panels": "^4.27.1", "tailwind-merge": "^3.7.3", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "@base-ui/react": "^1.0.0", "react": "^19.0.0", "react-dom": "^19.0.0", "sonner": "^2.0.0" }, "optionalPeers": ["sonner"] }, "sha512-2ZbQHv4xSRx+Tu8Qm1GDtkKIl/mNk7sLwExadxzM1OfvFFHbwwXAIMc3y/D3vT2tPH1dcoinYXN/GACoXf0juQ=="],
+    "@avoid.quest/ui": ["@avoid.quest/ui@0.1.1-beta.13", "", { "dependencies": { "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.88.0", "react-resizable-panels": "^4.27.1", "tailwind-merge": "^3.7.3", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "@base-ui/react": "^1.0.0", "react": "^19.0.0", "react-dom": "^19.0.0", "sonner": "^2.0.0" }, "optionalPeers": ["sonner"] }, "sha512-1WjzdJQctI70WvtPNW9bFIcs+4N2KAB7Ylg1ahac9GVTyV04kVL5yRmOMekcw+kkTGlEuc8TJcEsqx6dqjBDbw=="],
 
     "@avoid.quest/url-policy": ["@avoid.quest/url-policy@workspace:packages/url-policy"],
 

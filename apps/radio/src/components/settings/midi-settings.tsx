@@ -7,6 +7,7 @@
 
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
   Button,
@@ -106,7 +107,7 @@ function MappingRow({
       {isLearningTarget ? (
         <Button
           aria-label={`Cancel learning ${target}`}
-          className="h-7 w-14 animate-pulse text-xs"
+          className="w-14 animate-pulse"
           onClick={onStopLearn}
           size="sm"
           variant="destructive"
@@ -116,7 +117,7 @@ function MappingRow({
       ) : (
         <Button
           aria-label={`Learn ${target}`}
-          className="h-7 w-14 text-xs"
+          className="w-14"
           disabled={isLearning}
           onClick={handleStartLearn}
           size="sm"
@@ -127,10 +128,9 @@ function MappingRow({
       )}
       <Button
         aria-label={`Remove mapping for ${target}`}
-        className="size-7"
         disabled={!mapping || isLearning}
         onClick={handleRemove}
-        size="icon"
+        size="icon-sm"
         variant="ghost"
       >
         <XIcon className="size-3.5" />
@@ -331,8 +331,9 @@ export function MidiSettings() {
           <AlertDescription className="text-xs">
             Grant MIDI permission to detect controllers and receive MIDI
             messages.
+          </AlertDescription>
+          <AlertAction>
             <Button
-              className="mt-1"
               disabled={isLoading}
               onClick={handleConnect}
               size="sm"
@@ -340,7 +341,7 @@ export function MidiSettings() {
             >
               {isLoading ? "Requesting…" : "Grant MIDI permission"}
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 
@@ -368,7 +369,7 @@ export function MidiSettings() {
                     className="flex min-w-0 items-center gap-2 py-2 first:pt-0 last:pb-0"
                     key={device.id}
                   >
-                    <CircleIcon className="size-2 shrink-0 fill-emerald-500 text-emerald-500" />
+                    <CircleIcon className="fill-success text-success size-2 shrink-0" />
                     <span className="min-w-0 truncate text-sm">
                       {device.name}
                       {device.manufacturer ? (
@@ -438,7 +439,6 @@ export function MidiSettings() {
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-medium">Mappings</h4>
           <Button
-            className="h-7 text-xs"
             disabled={mappings.length === 0 || isLearning}
             onClick={handleClearAllClick}
             size="sm"

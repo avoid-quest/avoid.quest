@@ -174,7 +174,7 @@ export function WhatsNew() {
           </p>
         ) : null}
         {footer ? (
-          <div className="text-muted-foreground border-t px-3 py-1.5 font-mono text-[10px]">
+          <div className="text-muted-foreground text-2xs border-t px-3 py-1.5 font-mono">
             {footer}
           </div>
         ) : null}

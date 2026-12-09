@@ -117,7 +117,7 @@ function LoadFailed({
           aria-label={`${message} Show options`}
           className={className}
           popoverTarget={popoverId}
-          size="icon"
+          size="icon-sm"
           type="button"
           variant="ghost"
         >
@@ -158,7 +158,7 @@ function LoadFailed({
           {message}
         </p>
         <Button
-          className="h-7 px-2 text-xs"
+          className="px-2"
           onClick={onRetry}
           size="sm"
           type="button"
@@ -167,7 +167,7 @@ function LoadFailed({
           Retry
         </Button>
         <Button
-          className="h-7 px-2 text-xs"
+          className="px-2"
           onClick={reload}
           size="sm"
           type="button"

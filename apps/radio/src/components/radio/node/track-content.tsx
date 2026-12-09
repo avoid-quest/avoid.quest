@@ -98,7 +98,7 @@ export function TrackCard({
     <div
       className={cn(
         SOURCE_NODE_FRAME,
-        "border-border/50",
+        "border-border",
         isLive && "border-foreground/40",
         selected && "border-ring"
       )}
@@ -126,8 +126,8 @@ export function TrackCard({
                 render={
                   <Button
                     aria-label={`Options for ${radio.name}`}
-                    className="text-muted-foreground size-7"
-                    size="icon"
+                    className="text-muted-foreground"
+                    size="icon-sm"
                     variant="ghost"
                   />
                 }

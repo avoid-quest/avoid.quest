@@ -303,9 +303,8 @@ export function SearchInput({
           value={query}
         />
         <Button
-          className="h-8 shrink-0 px-2.5 text-xs"
+          className="shrink-0"
           disabled={isPending || !query.trim()}
-          size="sm"
           type="submit"
           variant="secondary"
         >
@@ -329,8 +328,8 @@ export function SearchInput({
           >
             <SelectTrigger
               aria-label="Result type"
-              className="h-6 w-[90px] px-2 text-xs data-[size=sm]:h-6"
-              size="sm"
+              className="w-[90px]"
+              size="xs"
             >
               <SelectValue />
             </SelectTrigger>
@@ -353,8 +352,8 @@ export function SearchInput({
           >
             <SelectTrigger
               aria-label="Result type"
-              className="h-6 w-[90px] px-2 text-xs data-[size=sm]:h-6"
-              size="sm"
+              className="w-[90px]"
+              size="xs"
             >
               <SelectValue />
             </SelectTrigger>

@@ -23,7 +23,10 @@ import type {
   RadioMetadataErrorCode,
   RadioMetadataResponse,
 } from "./types";
-import { createMetadataUpstreamFetch } from "./upstream-fetch";
+import {
+  createMetadataUpstreamFetch,
+  metadataUpstreamFetch,
+} from "./upstream-fetch";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -147,7 +150,7 @@ function parseAirtimeConfig(params: URLSearchParams): MetadataConfigResult {
 }
 
 function parseMetadataUrlConfig(
-  kind: "azuracast-now-playing" | "icecast-status" | "radio-blackout-api",
+  kind: "azuracast-now-playing" | "icecast-status",
   params: URLSearchParams
 ): MetadataConfigResult {
   const metadataUrl = validateOptionalPublicUrl(params.get("metadataUrl"));
@@ -207,12 +210,10 @@ function parseMetadataConfig(params: URLSearchParams): MetadataConfigResult {
       }
       return { config: { channel, kind }, ok: true };
     }
-    case "radio-blackout-api": {
-      return parseMetadataUrlConfig(kind, params);
-    }
     case "hkcr-schedule":
     case "lyl-api":
     case "radio-alhara-api":
+    case "radio-blackout-api":
     case "resonance-extra-api": {
       return { config: { kind }, ok: true };
     }
@@ -232,14 +233,16 @@ function parseMetadataConfig(params: URLSearchParams): MetadataConfigResult {
 export function createRadioMetadataWorkflow({
   cache,
   captureError: captureErrorImpl = captureError,
-  fetchImpl = fetch,
+  fetchImpl,
   now = Date.now,
   timeoutMs,
 }: RadioMetadataWorkflowDependencies = {}) {
   const retrieval = createRadioMetadataRetrieval({
     cache,
     captureError: captureErrorImpl,
-    fetchFollowingPublicRedirects: createMetadataUpstreamFetch(fetchImpl),
+    fetchFollowingPublicRedirects: fetchImpl
+      ? createMetadataUpstreamFetch(fetchImpl)
+      : metadataUpstreamFetch,
     now,
     timeoutMs,
   });

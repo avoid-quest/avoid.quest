@@ -37,11 +37,12 @@ export function createMetadataUpstreamFetch(
     ? undefined
     : false
 ) {
+  // Effect's HTTP client passes a URL and `init`; a Request's own fields aren't read.
   return async function fetchFollowingPublicRedirects(
-    url: string,
-    init: RequestInit,
-    signal: AbortSignal
+    input: string | URL | Request,
+    init: RequestInit = {}
   ): Promise<Response> {
+    const signal = init.signal ?? undefined;
     const fetchRedirect = async (
       currentUrl: string,
       redirects: number
@@ -61,7 +62,6 @@ export function createMetadataUpstreamFetch(
       const response = await fetchImpl(validatedUrl, {
         ...init,
         redirect: "manual",
-        signal,
       });
 
       if (!REDIRECT_STATUSES.has(response.status)) {
@@ -88,9 +88,15 @@ export function createMetadataUpstreamFetch(
       return await fetchRedirect(validation.url, redirects + 1);
     };
 
-    return await fetchRedirect(url, 0);
+    return await fetchRedirect(
+      input instanceof Request ? input.url : String(input),
+      0
+    );
   };
 }
+
+/** One per isolate: kit calls share cached responses only through one fetch. */
+export const metadataUpstreamFetch = createMetadataUpstreamFetch(fetch);
 
 export type MetadataUpstreamFetch = ReturnType<
   typeof createMetadataUpstreamFetch

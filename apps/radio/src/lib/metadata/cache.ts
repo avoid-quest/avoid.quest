@@ -11,7 +11,6 @@ const radioMetadataCache = new Map<string, CacheEntry>();
 export const RADIO_METADATA_SUCCESS_TTL_MS = 15 * 60_000;
 export const RADIO_METADATA_UNSUPPORTED_TTL_MS = 10_000;
 export const RADIO_METADATA_FAILURE_TTL_MS = 5000;
-export const EPISODE_METADATA_TTL = 6 * 60 * 60;
 export const STATION_METADATA_TTL = 24 * 60 * 60;
 export const DIRECTORY_SEARCH_TTL = 10 * 60;
 

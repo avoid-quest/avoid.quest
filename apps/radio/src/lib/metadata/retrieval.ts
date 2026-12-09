@@ -15,7 +15,6 @@ import type {
   RadioMetadataResponse,
   RadioNowPlaying,
 } from "./types";
-import { RadioMetadataValidationError } from "./upstream-fetch";
 import type { MetadataUpstreamFetch } from "./upstream-fetch";
 
 export type RadioMetadataRetrievalDependencies = {
@@ -111,79 +110,6 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
-function findValidationError(
-  error: unknown
-): RadioMetadataValidationError | null {
-  let current: unknown = error;
-  for (let depth = 0; depth < 6 && current !== undefined; depth += 1) {
-    if (current instanceof RadioMetadataValidationError) {
-      return current;
-    }
-    if (typeof current === "object" && current !== null && "cause" in current) {
-      current = current.cause;
-      continue;
-    }
-    break;
-  }
-  return null;
-}
-
-function toUrlString(input: string | URL | Request): string {
-  if (typeof input === "string") {
-    return input;
-  }
-  if (input instanceof URL) {
-    return input.href;
-  }
-  return input.url;
-}
-
-function createSourceFetch(
-  fetchFollowingPublicRedirects: MetadataUpstreamFetch,
-  signal: AbortSignal,
-  rewriteEndpointUrl?: string
-): {
-  fetch: (
-    input: string | URL | Request,
-    init?: RequestInit
-  ) => Promise<Response>;
-  getValidationError: () => RadioMetadataValidationError | null;
-} {
-  let validationError: RadioMetadataValidationError | null = null;
-  let rewroteOnce = false;
-  return {
-    fetch: async (
-      input: string | URL | Request,
-      init?: RequestInit
-    ): Promise<Response> => {
-      const rawUrl = toUrlString(input);
-      const targetUrl =
-        rewriteEndpointUrl && !rewroteOnce
-          ? (() => {
-              rewroteOnce = true;
-              return rewriteEndpointUrl;
-            })()
-          : rawUrl;
-      const effectiveSignal = init?.signal
-        ? AbortSignal.any([signal, init.signal])
-        : signal;
-      try {
-        return await fetchFollowingPublicRedirects(
-          targetUrl,
-          init ?? {},
-          effectiveSignal
-        );
-      } catch (error) {
-        if (error instanceof RadioMetadataValidationError) {
-          validationError = error;
-        }
-        throw error;
-      }
-    },
-    getValidationError: () => validationError,
-  };
-}
-
 const TIMEOUT_ERROR_PATTERN = /timed?\s*out|abort/i;
 
 function isTimeoutSourceError(error: SourceError): boolean {
@@ -203,23 +129,16 @@ function runLiveStatusProbe(
   context: {
     fetchFollowingPublicRedirects: MetadataUpstreamFetch;
     now: () => number;
-    rewriteEndpointUrl?: string;
     signal: AbortSignal;
     timeoutMs: number;
   }
 ): Promise<ProviderCallOutcome> {
-  const sourceFetch = createSourceFetch(
-    context.fetchFollowingPublicRedirects,
-    context.signal,
-    context.rewriteEndpointUrl
-  );
   const effect = withWallClock(
     Radio.getLiveStatus(target, {
       ...options,
       timeoutMs: context.timeoutMs,
     }).pipe(
       Effect.provideService(SourceRequestConfig, {
-        cacheTtlMs: 0,
         timeoutMs: context.timeoutMs,
       }),
       Effect.map((status): ProviderCallOutcome =>
@@ -248,14 +167,8 @@ function runLiveStatusProbe(
   );
 
   return runSourceEffect(effect, {
-    fetch: sourceFetch.fetch,
+    fetch: context.fetchFollowingPublicRedirects,
     signal: context.signal,
-  }).then((outcome) => {
-    const validation = sourceFetch.getValidationError();
-    if (validation) {
-      throw validation;
-    }
-    return outcome;
   });
 }
 
@@ -392,6 +305,7 @@ export function createRadioMetadataRetrieval({
   };
 
   const probeAirtimeEndpoints = async (
+    streamUrl: string,
     urls: readonly string[],
     signal: AbortSignal
   ): Promise<ProviderCallOutcome> => {
@@ -399,8 +313,9 @@ export function createRadioMetadataRetrieval({
     for (const endpointUrl of urls) {
       // biome-ignore lint/performance/noAwaitInLoops: probe Airtime endpoints in configured order
       const outcome = await runLiveStatusProbe(
-        endpointUrl,
+        streamUrl,
         {
+          endpoint: endpointUrl,
           protocol: "airtime-live-info",
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
@@ -444,7 +359,7 @@ export function createRadioMetadataRetrieval({
           }
         );
       }
-      return await probeAirtimeEndpoints(config.urls, signal);
+      return await probeAirtimeEndpoints(streamUrl, config.urls, signal);
     }
 
     const curatedId = curatedTargetForConfig(config);
@@ -455,8 +370,6 @@ export function createRadioMetadataRetrieval({
         {
           fetchFollowingPublicRedirects,
           now,
-          rewriteEndpointUrl:
-            config.kind === "radio-blackout-api" ? config.url : undefined,
           signal,
           timeoutMs,
         }
@@ -467,13 +380,13 @@ export function createRadioMetadataRetrieval({
       return await runLiveStatusProbe(
         streamUrl,
         {
+          ...(config.url ? { endpoint: config.url } : {}),
           protocol: "azuracast-now-playing",
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
         {
           fetchFollowingPublicRedirects,
           now,
-          rewriteEndpointUrl: config.url,
           signal,
           timeoutMs,
         }
@@ -484,6 +397,7 @@ export function createRadioMetadataRetrieval({
       return await runLiveStatusProbe(
         streamUrl,
         {
+          ...(config.url ? { endpoint: config.url } : {}),
           protocol: "shoutcast-status",
           ...(config.sid ? { sid: config.sid } : {}),
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
@@ -491,7 +405,6 @@ export function createRadioMetadataRetrieval({
         {
           fetchFollowingPublicRedirects,
           now,
-          rewriteEndpointUrl: config.url,
           signal,
           timeoutMs,
         }
@@ -511,13 +424,13 @@ export function createRadioMetadataRetrieval({
         const outcome = await runLiveStatusProbe(
           streamUrl,
           {
+            ...(config.url ? { endpoint: config.url } : {}),
             protocol: "icecast-status",
             ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
           },
           {
             fetchFollowingPublicRedirects,
             now,
-            rewriteEndpointUrl: config.url,
             signal,
             timeoutMs,
           }
@@ -532,7 +445,9 @@ export function createRadioMetadataRetrieval({
             ok: true,
           };
         }
-        return unsupportedMetadataResponse();
+        return outcome.kind === "error"
+          ? mapSourceErrorToResponse(outcome.error)
+          : unsupportedMetadataResponse();
       }
 
       case "icy": {
@@ -598,10 +513,6 @@ export function createRadioMetadataRetrieval({
     try {
       return await retrieveWithSignal(streamUrl, config, controller.signal);
     } catch (error) {
-      const validation = findValidationError(error);
-      if (validation) {
-        return validationErrorForReason(validation.reason);
-      }
       if (controller.signal.aborted || isAbortError(error)) {
         return errorResponse(
           "RADIO_METADATA_TIMEOUT",

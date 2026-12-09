@@ -23,10 +23,7 @@ export const radioMetadataConfigSchema = z.discriminatedUnion("kind", [
     channel: z.enum(["1", "2"]),
     kind: z.literal("nts-live-api"),
   }),
-  z.object({
-    kind: z.literal("radio-blackout-api"),
-    url: z.string().optional(),
-  }),
+  z.object({ kind: z.literal("radio-blackout-api") }),
   z.object({ kind: z.literal("hkcr-schedule") }),
   z.object({ kind: z.literal("lyl-api") }),
   z.object({ kind: z.literal("radio-alhara-api") }),

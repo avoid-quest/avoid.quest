@@ -20,6 +20,8 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  ToggleGroup,
+  ToggleGroupItem,
   useIsMobile,
 } from "@avoid.quest/ui";
 import {
@@ -38,7 +40,6 @@ import { useTheme } from "next-themes";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type SettingsRecord, setRestoreStateOnLoad } from "@/lib/collections";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { resetAllSettings } from "@/lib/settings";
@@ -352,6 +353,7 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
           <ToggleGroup
             aria-label="Theme"
             onValueChange={handleThemeChange}
+            spacing={0}
             value={[theme ?? "system"]}
             variant="outline"
           >

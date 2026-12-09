@@ -266,7 +266,7 @@ export function ModuleHeader({
           >
             <MoreHorizontalIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-auto">
+          <DropdownMenuContent align="end">
             {onInspect ? (
               <DropdownMenuItem onClick={onInspect}>
                 <SlidersHorizontalIcon />

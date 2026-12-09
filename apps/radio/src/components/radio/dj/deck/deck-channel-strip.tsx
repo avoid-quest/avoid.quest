@@ -1,7 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
+import { AudioSlider as Slider } from "@avoid.quest/ui";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import { Slider } from "@/components/ui/audio-slider";
 import { StripPanKnob, StripSpeedKnob } from "../../node/source-strip";
 import { ChannelSlider } from "../shared/channel-slider";
 import { formatChannelFilter, formatPercent } from "../shared/format-utils";

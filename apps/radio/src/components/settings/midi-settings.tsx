@@ -6,6 +6,9 @@
  */
 
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Button,
   cn,
   Field,
@@ -26,7 +29,6 @@ import {
   XIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useMidiControlSnapshot } from "@/lib/hooks/use-midi";
 import { usePlayerMode } from "@/lib/hooks/use-settings";
 import {

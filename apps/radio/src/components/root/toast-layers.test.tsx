@@ -23,7 +23,7 @@ if (scenario) {
     "@testing-library/react"
   );
   const { toast } = await import("sonner");
-  const { Toaster } = await import("@/components/ui/sonner");
+  const { Toaster } = await import("@avoid.quest/ui/sonner");
   const {
     Dialog,
     DialogContent,

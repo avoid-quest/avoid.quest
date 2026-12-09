@@ -1,8 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, cn } from "@avoid.quest/ui";
+import { Button, cn, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import { Slider } from "@/components/ui/audio-slider";
 import { useDeckAState, useDeckBState } from "@/lib/hooks/use-deck-state";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 import { getPlaybackChannelMeterSource } from "@/lib/stores/playback-runtime-store";

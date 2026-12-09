@@ -444,7 +444,12 @@ export function NodeInspector({
         })}
         open={open && inspected !== undefined}
       >
-        <SheetContent data-node-inspector showCloseButton={false} side="bottom">
+        <SheetContent
+          className="max-h-[calc(100dvh-4rem)] rounded-t-xl"
+          data-node-inspector
+          showCloseButton={false}
+          side="bottom"
+        >
           <SheetHeader className="sr-only">
             <SheetTitle>{title} settings</SheetTitle>
             <SheetDescription>Every setting of this node.</SheetDescription>

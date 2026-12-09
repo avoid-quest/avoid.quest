@@ -1,39 +1,5 @@
-@import "@fontsource/geist-sans/400.css";
-@import "@fontsource/geist-sans/500.css";
-@import "@fontsource/geist-sans/600.css";
-@import "@fontsource/geist-mono/400.css";
 @import "tailwindcss" source(none);
 @import "@avoid.quest/ui/theme.css";
 
 @source "../";
 @source "../../../../packages/brand/src/**/*.{ts,tsx}";
-
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-darkest: oklch(0.18 0.005 285.823);
-  --color-darker: oklch(0.13 0.005 285.823);
-  --color-dark: oklch(0.08 0.005 285.823);
-}
-
-:root {
-  --font-geist-sans: "Geist Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-geist-mono: "Geist Mono", ui-monospace, monospace;
-}
-
-@layer base {
-  .dark body {
-    @apply bg-gradient-to-br from-darkest via-darker to-dark;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}

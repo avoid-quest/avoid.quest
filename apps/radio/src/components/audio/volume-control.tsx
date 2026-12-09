@@ -1,7 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, cn } from "@avoid.quest/ui";
+import { Button, cn, AudioSlider as Slider } from "@avoid.quest/ui";
 import { Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
-import { Slider } from "@/components/ui/audio-slider";
 
 const QUIET_VOLUME = 0.5;
 

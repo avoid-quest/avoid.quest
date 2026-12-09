@@ -281,7 +281,9 @@ export async function resolvePublicHostnameWithDoh(
   { signal }: PublicHostnameResolutionOptions = {}
 ): Promise<readonly string[]> {
   const normalized = normalizeHostname(hostname);
-  const cached = getCachedHostnameResolution(normalized, Date.now());
+  // An answer's TTL runs from when it was asked for, not when both arrived.
+  const startedAt = Date.now();
+  const cached = getCachedHostnameResolution(normalized, startedAt);
   if (cached) {
     return cached;
   }
@@ -301,7 +303,7 @@ export async function resolvePublicHostnameWithDoh(
   );
   const ttlSeconds = ttls.length > 0 ? Math.min(...ttls) : 0;
   if (addresses.length > 0 && ttlSeconds > 0) {
-    setCachedHostnameResolution(normalized, addresses, ttlSeconds, Date.now());
+    setCachedHostnameResolution(normalized, addresses, ttlSeconds, startedAt);
   }
   return addresses;
 }

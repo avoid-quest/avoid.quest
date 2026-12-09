@@ -197,9 +197,10 @@ describe("validateResolvedPublicHttpUrl", () => {
 
 describe("resolvePublicHostnameWithDoh", () => {
   const originalFetch = globalThis.fetch;
-  let answers: Record<string, { data: string; TTL: number }[]>;
+  let answers: Record<string, { data: string; TTL?: number }[]>;
   let dohStatus: number;
   let dohQueries: string[];
+  let queryDelayMs: number;
 
   beforeEach(() => {
     clearPublicHostnameResolutionCache();
@@ -207,6 +208,7 @@ describe("resolvePublicHostnameWithDoh", () => {
     answers = {};
     dohStatus = 200;
     dohQueries = [];
+    queryDelayMs = 0;
     globalThis.fetch = Object.assign(
       async (input: string | URL | Request) => {
         await Promise.resolve();
@@ -214,6 +216,9 @@ describe("resolvePublicHostnameWithDoh", () => {
         const name = url.searchParams.get("name") ?? "";
         const type = url.searchParams.get("type") ?? "";
         dohQueries.push(`${name} ${type}`);
+        if (queryDelayMs > 0) {
+          setSystemTime(new Date(Date.now() + queryDelayMs));
+        }
         if (dohStatus !== 200) {
           return new Response(null, { status: dohStatus });
         }
@@ -289,6 +294,34 @@ describe("resolvePublicHostnameWithDoh", () => {
       "93.184.216.34",
     ]);
     expect(dohQueries).toHaveLength(4);
+  });
+
+  test("counts an answer's TTL from when the lookup started", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 60 }];
+    queryDelayMs = 20_000;
+
+    await resolvePublicHostnameWithDoh("radio.example");
+    queryDelayMs = 0;
+    setSystemTime(new Date("2026-01-01T00:00:59Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(2);
+
+    setSystemTime(new Date("2026-01-01T00:01:00Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("does not cache answers with a zero or missing TTL", async () => {
+    answers["zero.example"] = [{ data: "93.184.216.34", TTL: 0 }];
+    answers["none.example"] = [{ data: "93.184.216.35" }];
+
+    for (const hostname of ["zero.example", "none.example"]) {
+      // biome-ignore lint/performance/noAwaitInLoops: each lookup must settle before the repeat
+      await resolvePublicHostnameWithDoh(hostname);
+      await resolvePublicHostnameWithDoh(hostname);
+    }
+
+    expect(dohQueries).toHaveLength(8);
   });
 
   test("does not cache lookups without addresses", async () => {

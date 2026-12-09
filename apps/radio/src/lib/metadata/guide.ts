@@ -90,13 +90,35 @@ export function createRadioGuide({
     const schedules = new Map<string, BroadcastProgramme[]>();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    // Group multi-channel brands (NTS 1 & 2) onto one worker so the second
+    // channel reuses the feed cached by the first instead of racing cold.
+    const groupsByBrand = new Map<string, typeof stations>();
+    for (const station of stations) {
+      const curated = getCuratedStation(station.id);
+      if (!curated?.supportsProgrammes) {
+        continue;
+      }
+      const group = groupsByBrand.get(curated.brandId);
+      if (group) {
+        group.push(station);
+      } else {
+        groupsByBrand.set(curated.brandId, [station]);
+      }
+    }
+    const groups = [...groupsByBrand.values()];
     let cursor = 0;
     async function worker(): Promise<void> {
-      while (cursor < stations.length && !controller.signal.aborted) {
-        const station = stations[cursor];
+      while (cursor < groups.length && !controller.signal.aborted) {
+        const group = groups[cursor];
         cursor += 1;
-        if (station) {
-          // biome-ignore lint/performance/noAwaitInLoops: Each of three workers handles one provider at a time to bound upstream concurrency.
+        if (!group) {
+          continue;
+        }
+        for (const station of group) {
+          if (controller.signal.aborted) {
+            break;
+          }
+          // biome-ignore lint/performance/noAwaitInLoops: Each of three workers handles one brand at a time to bound upstream concurrency and share per-brand feeds.
           const programmes = await channelProgrammes(
             station.id,
             sampledAt,

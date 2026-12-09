@@ -201,6 +201,34 @@ describe("createRadioMetadataWorkflow", () => {
 
     expect(response.status).toBe(400);
   });
+
+  test("returns HTTP 400 RADIO_METADATA_INTERNAL_ADDRESS when a custom status URL redirects to a private address", async () => {
+    clearRadioMetadataCache();
+    const workflow = createRadioMetadataWorkflow({
+      captureError: () => undefined,
+      fetchImpl: () =>
+        Promise.resolve(
+          new Response(null, {
+            headers: { location: "http://127.0.0.1/private" },
+            status: 302,
+          })
+        ),
+      now: () => 1000,
+    });
+
+    const response = await workflow.handle({
+      origin: "https://app.example",
+      request: createRequest(["https://metadata.example/live-info"]),
+      requestId: "ssrf-redirect",
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "RADIO_METADATA_INTERNAL_ADDRESS" },
+      ok: false,
+    });
+    clearRadioMetadataCache();
+  });
 });
 
 test("station-ID lookup reuses configured retrieval and cache without accepting caller overrides", async () => {

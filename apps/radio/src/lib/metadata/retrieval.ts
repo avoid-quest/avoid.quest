@@ -15,6 +15,7 @@ import type {
   RadioMetadataResponse,
   RadioNowPlaying,
 } from "./types";
+import { RadioMetadataValidationError } from "./upstream-fetch";
 import type { MetadataUpstreamFetch } from "./upstream-fetch";
 
 export type RadioMetadataRetrievalDependencies = {
@@ -121,9 +122,28 @@ function isTimeoutSourceError(error: SourceError): boolean {
 type ProviderCallOutcome =
   | { kind: "status"; status: LiveStatus }
   | { kind: "empty" }
+  | { kind: "validation-error"; reason: StreamUrlValidationFailure }
   | { kind: "error"; error: SourceError };
 
-function runLiveStatusProbe(
+function isFailClosedValidationOutcome(outcome: ProviderCallOutcome): boolean {
+  return (
+    outcome.kind === "validation-error" ||
+    (outcome.kind === "error" &&
+      outcome.error._tag === "Blocked" &&
+      outcome.error.reason === "ssrf")
+  );
+}
+
+function isValidationErrorCode(code: RadioMetadataErrorCode): boolean {
+  return (
+    code === "RADIO_METADATA_INTERNAL_ADDRESS" ||
+    code === "RADIO_METADATA_HOSTNAME_RESOLUTION_FAILED" ||
+    code === "RADIO_METADATA_INVALID_URL" ||
+    code === "RADIO_METADATA_URL_REQUIRED"
+  );
+}
+
+async function runLiveStatusProbe(
   target: string,
   options: RadioLiveStatusOptions,
   context: {
@@ -133,6 +153,26 @@ function runLiveStatusProbe(
     timeoutMs: number;
   }
 ): Promise<ProviderCallOutcome> {
+  let validationFailure: StreamUrlValidationFailure | undefined;
+  // Curated brand lookups pass the unwrapped isolate fetch so kit shares its
+  // per-fetch response cache across requests. Explicit protocol probes are
+  // never cached by kit, so wrapping them preserves redirect/DNS rejections.
+  const probeFetch: MetadataUpstreamFetch = options.protocol
+    ? async (input, init) => {
+        if (validationFailure) {
+          throw new RadioMetadataValidationError(validationFailure);
+        }
+        try {
+          return await context.fetchFollowingPublicRedirects(input, init);
+        } catch (error) {
+          if (error instanceof RadioMetadataValidationError) {
+            validationFailure ??= error.reason;
+          }
+          throw error;
+        }
+      }
+    : context.fetchFollowingPublicRedirects;
+
   const effect = withWallClock(
     Radio.getLiveStatus(target, {
       ...options,
@@ -166,10 +206,13 @@ function runLiveStatusProbe(
     context.now
   );
 
-  return runSourceEffect(effect, {
-    fetch: context.fetchFollowingPublicRedirects,
+  const outcome = await runSourceEffect(effect, {
+    fetch: probeFetch,
     signal: context.signal,
   });
+  return validationFailure
+    ? { kind: "validation-error", reason: validationFailure }
+    : outcome;
 }
 
 function mapSourceErrorToResponse(
@@ -293,11 +336,15 @@ export function createRadioMetadataRetrieval({
         ok: true,
       };
     }
+    if (outcome.kind === "validation-error") {
+      return validationErrorForReason(outcome.reason);
+    }
     if (
       outcome.kind === "error" &&
       (outcome.error._tag === "Upstream" ||
         outcome.error._tag === "RateLimited" ||
-        outcome.error._tag === "NetworkError")
+        outcome.error._tag === "NetworkError" ||
+        (outcome.error._tag === "Blocked" && outcome.error.reason === "ssrf"))
     ) {
       return mapSourceErrorToResponse(outcome.error);
     }
@@ -326,7 +373,7 @@ export function createRadioMetadataRetrieval({
           timeoutMs,
         }
       );
-      if (outcome.kind === "status") {
+      if (outcome.kind === "status" || isFailClosedValidationOutcome(outcome)) {
         return outcome;
       }
       lastOutcome = outcome;
@@ -445,6 +492,9 @@ export function createRadioMetadataRetrieval({
             ok: true,
           };
         }
+        if (outcome.kind === "validation-error") {
+          return validationErrorForReason(outcome.reason);
+        }
         return outcome.kind === "error"
           ? mapSourceErrorToResponse(outcome.error)
           : unsupportedMetadataResponse();
@@ -475,11 +525,21 @@ export function createRadioMetadataRetrieval({
             ok: true,
           };
         }
+        if (externalOutcome.kind === "validation-error") {
+          return validationErrorForReason(externalOutcome.reason);
+        }
+        if (isFailClosedValidationOutcome(externalOutcome)) {
+          return externalOutcome.kind === "error"
+            ? mapSourceErrorToResponse(externalOutcome.error)
+            : unsupportedMetadataResponse();
+        }
 
         const icyResult = await tryIcy(streamUrl, signal, ICY_FALLBACK_TTL_MS);
         if (
           icyResult?.ok ||
-          icyResult?.error.code === "RADIO_METADATA_UPSTREAM_ERROR"
+          (icyResult &&
+            (icyResult.error.code === "RADIO_METADATA_UPSTREAM_ERROR" ||
+              isValidationErrorCode(icyResult.error.code)))
         ) {
           return icyResult;
         }

@@ -43,22 +43,21 @@ export function createMetadataUpstreamFetch(
     init: RequestInit = {}
   ): Promise<Response> {
     const signal = init.signal ?? undefined;
+    const validateUrl = async (url: string): Promise<string> => {
+      const validation = await validateResolvedPublicStreamUrl(url, {
+        resolveHostname,
+        signal,
+      });
+      if (!validation.ok) {
+        throw new RadioMetadataValidationError(validation.reason);
+      }
+      return validation.url;
+    };
+
     const fetchRedirect = async (
-      currentUrl: string,
+      validatedUrl: string,
       redirects: number
     ): Promise<Response> => {
-      const currentValidation = await validateResolvedPublicStreamUrl(
-        currentUrl,
-        {
-          resolveHostname,
-          signal,
-        }
-      );
-      if (!currentValidation.ok) {
-        throw new RadioMetadataValidationError(currentValidation.reason);
-      }
-      const validatedUrl = currentValidation.url;
-
       const response = await fetchImpl(validatedUrl, {
         ...init,
         redirect: "manual",
@@ -74,24 +73,19 @@ export function createMetadataUpstreamFetch(
       }
 
       await cancelResponseBody(response);
-      const nextUrl = new URL(location, validatedUrl).toString();
-      const validation = await validateResolvedPublicStreamUrl(nextUrl, {
-        resolveHostname,
-        signal,
-      });
-      if (!validation.ok) {
-        throw new RadioMetadataValidationError(validation.reason);
-      }
+      const nextUrl = await validateUrl(
+        new URL(location, validatedUrl).toString()
+      );
       if (redirects >= MAX_REDIRECTS) {
         throw new Error("Radio metadata upstream exceeded redirect limit");
       }
-      return await fetchRedirect(validation.url, redirects + 1);
+      return await fetchRedirect(nextUrl, redirects + 1);
     };
 
-    return await fetchRedirect(
-      input instanceof Request ? input.url : String(input),
-      0
+    const initialUrl = await validateUrl(
+      input instanceof Request ? input.url : String(input)
     );
+    return await fetchRedirect(initialUrl, 0);
   };
 }
 

@@ -1,6 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn } from "@avoid.quest/ui";
 import { useEffect, useState } from "react";
 import { VolumeControl } from "@/components/audio/volume-control";
 import {

@@ -25,6 +25,7 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
 });
+dom.window.Element.prototype.getAnimations = () => [];
 
 class ObserverStub {
   disconnect() {
@@ -42,7 +43,7 @@ class ObserverStub {
 
 for (const [key, value] of Object.entries({
   CustomEvent: dom.window.CustomEvent,
-  cancelAnimationFrame: dom.window.cancelAnimationFrame,
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,
   Element: dom.window.Element,
@@ -59,7 +60,7 @@ for (const [key, value] of Object.entries({
   navigator: dom.window.navigator,
   ResizeObserver: ObserverStub,
   // Radix Tabs (DJ's file form) schedules on animation frames.
-  requestAnimationFrame: dom.window.requestAnimationFrame,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   window: dom.window,
 })) {
   Object.defineProperty(globalThis, key, {
@@ -164,7 +165,7 @@ const video: Radio = {
   platformMetadata: {
     itemType: "video",
     platform: "youtube",
-    url: "https://www.youtube.com/watch?v=abc",
+    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
     videoId: "abc",
   },
   streamUrl: "https://media.example/abc.m4a",
@@ -228,18 +229,24 @@ describe("TrackNodeBody", () => {
       )
     );
 
-    expect(view.getByRole("combobox", { name: "Platform" })).toBeTruthy();
+    const platformSelect = view.getByRole("combobox", { name: "Platform" });
+    expect(platformSelect).toBeTruthy();
     expect(
       view.getByRole("searchbox", { name: "Search or paste a link" })
     ).toBeTruthy();
-    const select = view.container.querySelector("select");
-    if (!select) {
-      throw new Error("Missing source selector");
-    }
-    expect(Array.from(select.options).map((option) => option.text)).toContain(
+    fireEvent.click(platformSelect);
+    const options = view.getAllByRole("option");
+    expect(options.map((option) => option.textContent?.trim())).toContain(
       "Radio Browser"
     );
-    fireEvent.change(select, { target: { value: "soundcloud" } });
+    const soundcloud = options.find(
+      (option) => option.textContent?.trim() === "SoundCloud"
+    );
+    if (!soundcloud) {
+      throw new Error("Missing SoundCloud option");
+    }
+    fireEvent.pointerDown(soundcloud);
+    fireEvent.click(soundcloud);
     expect(onSearchPlatformChange).toHaveBeenCalledWith("soundcloud");
   });
 
@@ -282,12 +289,14 @@ describe("TrackNodeBody", () => {
     const field = pasteLink(
       view,
       "Search or paste a link",
-      "https://www.youtube.com/watch?v=abc"
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     );
     fireEvent.submit(field.closest("form") as HTMLFormElement);
 
     await waitFor(() => expect(onFill).toHaveBeenCalledWith(video));
-    expect(platformLoads).toEqual(["https://www.youtube.com/watch?v=abc"]);
+    expect(platformLoads).toEqual([
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    ]);
     expect(view.getByRole("button", { name: "Play A video" })).toBeTruthy();
     expect(view.getByText("YouTube")).toBeTruthy();
   });

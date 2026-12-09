@@ -1,7 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { PlayPauseButton } from "@avoid.quest/ui/components/play-pause-button";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn, PlayPauseButton } from "@avoid.quest/ui";
 import { XIcon } from "lucide-react";
 import { VolumeControl } from "@/components/audio/volume-control";
 import { laneChannelId } from "@/lib/node-graph/compile";

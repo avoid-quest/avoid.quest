@@ -1,14 +1,15 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@avoid.quest/ui/components/popover";
+} from "@avoid.quest/ui";
 import { SearchIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { loadSearchSource } from "@/lib/node-source-loaders";
+import { shouldIgnoreToastDismiss } from "@/lib/toast-layer";
 import { ExternalSearch } from "../dj/external-search";
 import { InlineError } from "../inline-error";
 
@@ -34,7 +35,15 @@ export function SourceSearchPopover({
     setError(null);
     return () => current === generation.current;
   };
-  const handleOpenChange = (nextOpen: boolean) => {
+  const handleOpenChange = (
+    nextOpen: boolean,
+    eventDetails?: Parameters<
+      NonNullable<ComponentProps<typeof Popover>["onOpenChange"]>
+    >[1]
+  ) => {
+    if (shouldIgnoreToastDismiss(nextOpen, eventDetails)) {
+      return;
+    }
     invalidate();
     setOpen(nextOpen);
   };
@@ -66,19 +75,21 @@ export function SourceSearchPopover({
   };
   return (
     <Popover onOpenChange={handleOpenChange} open={open}>
-      <PopoverTrigger asChild>
-        <Button
-          className="min-w-0 max-w-md flex-1 justify-start text-muted-foreground"
-          size="sm"
-          variant="outline"
-        >
-          <SearchIcon className="size-3.5" />
-          Search sources
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            className="min-w-0 max-w-md flex-1 justify-start text-muted-foreground"
+            size="sm"
+            variant="outline"
+          />
+        }
+      >
+        <SearchIcon className="size-3.5" />
+        Search sources
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="flex h-[min(70vh,22rem)] w-96 max-w-[calc(100vw-24px)] flex-col"
+        className="flex max-h-[min(70vh,24rem)] w-96 max-w-[calc(100vw-24px)] flex-col overflow-hidden"
       >
         <ExternalSearch
           mode="node"

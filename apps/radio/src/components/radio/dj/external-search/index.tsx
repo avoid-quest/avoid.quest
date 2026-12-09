@@ -1,7 +1,6 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
-import { Button } from "@avoid.quest/ui/components/button";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn } from "@avoid.quest/ui";
 import { useEffect, useRef, useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { detectPlatformFromUrl } from "@/lib/external-url/detect";
@@ -242,7 +241,7 @@ function ExternalSearchContent({
     <div
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden py-2",
-        mode === "node" && results.length > 0 && "h-80 flex-none"
+        mode === "node" && results.length > 0 && "h-80 flex-initial"
       )}
     >
       <SearchInput

@@ -1,13 +1,13 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { Input } from "@avoid.quest/ui/components/input";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
 import {
+  Button,
+  Input,
+  Spinner,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@avoid.quest/ui/components/tabs";
+} from "@avoid.quest/ui";
 import { FileAudioIcon, FolderOpenIcon, GlobeIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { isAudioFile } from "@/lib/audio/file-metadata";

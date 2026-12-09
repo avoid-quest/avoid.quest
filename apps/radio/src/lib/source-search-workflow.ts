@@ -1,9 +1,9 @@
+import type { Radio } from "@/lib/audio";
 import type {
   ExternalPlatformSearchParams,
   SearchPlatform,
   UnifiedSearchResult,
-} from "@avoid.quest/platforms";
-import type { Radio } from "@/lib/audio";
+} from "@/lib/platform-types";
 import type {
   StationDiscovery,
   StationDiscoveryResult,

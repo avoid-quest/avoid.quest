@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { RadioIcon } from "lucide-react";
 import { useState } from "react";
 

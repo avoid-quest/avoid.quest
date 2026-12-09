@@ -1,13 +1,12 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { PlayPauseButton } from "@avoid.quest/ui/components/play-pause-button";
-import { Slider } from "@avoid.quest/ui/components/slider";
-import { Toggle } from "@avoid.quest/ui/components/toggle";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn, PlayPauseButton } from "@avoid.quest/ui";
 import { ListMusicIcon, Music2Icon, Repeat1Icon } from "lucide-react";
 import { useState } from "react";
 import { RadioNowPlaying } from "@/components/radio/radio-now-playing";
+import { Slider } from "@/components/ui/audio-slider";
+import { Toggle } from "@/components/ui/toggle";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
-import type { RadioNowPlaying as RadioNowPlayingMetadata } from "@/lib/metadata/types";
+import type { LiveStatus } from "@/lib/metadata/types";
 import { formatTime } from "../shared/format-utils";
 import { useDeckContext } from "./deck-context";
 import { DeckMenu } from "./deck-header";
@@ -135,7 +134,7 @@ export function DeckTransport({
   nowPlaying,
 }: {
   className?: string;
-  nowPlaying?: RadioNowPlayingMetadata | null;
+  nowPlaying?: LiveStatus | null;
 }) {
   const {
     radio,

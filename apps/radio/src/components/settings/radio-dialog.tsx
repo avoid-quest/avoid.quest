@@ -5,16 +5,15 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
-import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@avoid.quest/ui/components/tabs";
+} from "@avoid.quest/ui";
 import { Suspense } from "react";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 function preloadRadioForm() {
   return import("./radio-form");
@@ -84,8 +83,8 @@ export function RadioDialog({
   const isEdit = mode === "edit";
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="max-h-[90vh] w-full max-w-2xl">
+    <Dialog onOpenChange={ignoreToastDismiss(onOpenChange)} open={open}>
+      <DialogContent className="flex max-h-[90vh] w-full flex-col sm:max-w-2xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>{isEdit ? "Edit station" : "Add station"}</DialogTitle>
           <DialogDescription>

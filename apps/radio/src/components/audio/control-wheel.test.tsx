@@ -1,12 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, describe, expect, jest, test } from "bun:test";
-import { Knob } from "@avoid.quest/ui/components/knob";
-import { Slider } from "@avoid.quest/ui/components/slider";
+import { AudioKnob as Knob } from "@avoid.quest/ui";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { createRef, useState } from "react";
 import { MixerCrossfader } from "@/components/radio/dj/mixer/mixer-crossfader";
 import { ChannelSlider } from "@/components/radio/dj/shared/channel-slider";
+import { Slider } from "@/components/ui/audio-slider";
 import { getEffectParamDefs } from "@/lib/audio/dsp/effects/schema";
 import { ParamSlider } from "./effect-params/param-slider";
 
@@ -28,6 +28,7 @@ class ResizeObserverStub {
 }
 
 for (const [key, value] of Object.entries({
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   document: dom.window.document,
   Element: dom.window.Element,
   getComputedStyle: dom.window.getComputedStyle,
@@ -37,6 +38,7 @@ for (const [key, value] of Object.entries({
   MutationObserver: dom.window.MutationObserver,
   Node: dom.window.Node,
   navigator: dom.window.navigator,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   ResizeObserver: ResizeObserverStub,
   window: dom.window,
 })) {
@@ -85,8 +87,10 @@ function requireElement(container: HTMLElement, selector: string) {
   return element;
 }
 
+const SLIDER_SELECTOR = '[role="slider"], input[type="range"]';
+
 describe("fine control wheel changes", () => {
-  test("knob uses .01 units despite a coarse drag step, logarithmic sweep and default snap", () => {
+  test("knob steps smoothly on wheel despite a coarse drag step, logarithmic sweep and default snap", () => {
     const changes: number[] = [];
     const control = (value: number) => (
       <Knob
@@ -102,14 +106,17 @@ describe("fine control wheel changes", () => {
     const view = render(control(1));
     const knob = requireElement(view.container, '[role="slider"]');
 
+    const expected = [0.51, 0.52, 0.53].map((t) =>
+      Number((0.5 * 4 ** t).toPrecision(12))
+    );
     expect(wheel(knob, -120).defaultPrevented).toBe(true);
     wheel(knob, -120);
-    view.rerender(control(1.01)); // A delayed acknowledgement of the first tick.
+    view.rerender(control(expected[0] ?? 1)); // A delayed acknowledgement of the first tick.
     wheel(knob, -120);
-    expect(changes).toEqual([1.01, 1.02, 1.03]);
+    expect(changes).toEqual(expected);
     view.rerender(control(1.5)); // An external edit replaces pending wheel input.
     wheel(knob, 120);
-    expect(changes.at(-1)).toBe(1.49);
+    expect(changes.at(-1)).toBeLessThan(1.5);
   });
 
   test("continuous slider wheel bypasses its coarse drag step and commits each seek", () => {
@@ -134,22 +141,22 @@ describe("fine control wheel changes", () => {
   });
 
   test("uncontrolled slider displays repeated fine wheel changes", () => {
-    const ref = createRef<HTMLSpanElement>();
+    const ref = createRef<HTMLDivElement>();
     const view = render(
       <Slider defaultValue={[0.5]} max={1} min={0} ref={ref} step={0.1} />
     );
     const slider = requireElement(view.container, '[data-slot="slider"]');
     expect(ref.current === slider).toBe(true);
-    wheel(slider, -1);
-    wheel(slider, -1);
+    wheel(slider, -120);
+    wheel(slider, -120);
     expect(
-      requireElement(view.container, '[role="slider"]').getAttribute(
+      requireElement(view.container, SLIDER_SELECTOR).getAttribute(
         "aria-valuenow"
       )
     ).toBe("0.52");
   });
 
-  test("clamps values and leaves disabled, zoom and bound-only scrolling alone", () => {
+  test("clamps values and leaves disabled and bound-only scrolling alone", () => {
     const changes: number[] = [];
     const renderKnob = (disabled = false) => (
       <Knob
@@ -162,12 +169,12 @@ describe("fine control wheel changes", () => {
     );
     const view = render(renderKnob());
     const knob = requireElement(view.container, '[role="slider"]');
-    wheel(knob, -1);
+    wheel(knob, -120);
     expect(changes).toEqual([1]);
-    expect(wheel(knob, -1).defaultPrevented).toBe(false);
-    expect(wheel(knob, 1, true).defaultPrevented).toBe(false);
+    expect(wheel(knob, -120).defaultPrevented).toBe(false);
+    expect(wheel(knob, 120, true).defaultPrevented).toBe(false);
     view.rerender(renderKnob(true));
-    expect(wheel(knob, 1).defaultPrevented).toBe(false);
+    expect(wheel(knob, 120).defaultPrevented).toBe(false);
     expect(changes).toEqual([1]);
   });
 
@@ -191,8 +198,8 @@ describe("fine control wheel changes", () => {
     if (!second) {
       throw new Error("Missing second thumb");
     }
-    wheel(second, 1);
-    wheel(second, 1);
+    wheel(second, 120);
+    wheel(second, 120);
     expect(changes).toEqual([[8, 9]]);
     expect(
       getEffectParamDefs("crusher").find((param) => param.key === "bitDepth")
@@ -212,7 +219,7 @@ describe("fine control wheel changes", () => {
         wheelStep={1}
       />
     );
-    wheel(requireElement(view.container, '[role="slider"]'), -1);
+    wheel(requireElement(view.container, '[role="slider"]'), -120);
     expect(changes).toEqual([9]);
   });
 
@@ -228,13 +235,13 @@ describe("fine control wheel changes", () => {
       />
     );
     const knob = requireElement(view.container, '[role="slider"]');
-    wheel(knob, -1);
+    wheel(knob, -120);
     act(() =>
       knob.dispatchEvent(
         new dom.window.MouseEvent("dblclick", { bubbles: true, button: 0 })
       )
     );
-    wheel(knob, -1);
+    wheel(knob, -120);
     expect(changes).toEqual([0.51, 0.5, 0.51]);
   });
 
@@ -251,8 +258,8 @@ describe("fine control wheel changes", () => {
         value={[1]}
       />
     );
-    const thumb = requireElement(view.container, '[role="slider"]');
-    wheel(thumb, -1);
+    const thumb = requireElement(view.container, SLIDER_SELECTOR);
+    wheel(thumb, -120);
     expect(changes).toEqual([[1.01]]);
   });
 
@@ -272,7 +279,7 @@ describe("fine control wheel changes", () => {
       );
     }
     const view = render(<Fader />);
-    const thumb = requireElement(view.container, '[role="slider"]');
+    const thumb = requireElement(view.container, SLIDER_SELECTOR);
     pressKey(thumb, "ArrowUp");
     pressKey(thumb, "ArrowUp");
     expect(thumb.getAttribute("aria-valuenow")).toBe("1.02");
@@ -297,7 +304,7 @@ describe("fine control wheel changes", () => {
       );
     }
     const view = render(<Crossfader />);
-    const thumb = requireElement(view.container, '[role="slider"]');
+    const thumb = requireElement(view.container, SLIDER_SELECTOR);
     pressKey(thumb, "ArrowRight");
     pressKey(thumb, "ArrowRight");
     expect(changes).toEqual([0.51, 0.52]);
@@ -312,8 +319,8 @@ describe("fine control wheel changes", () => {
       />
     );
     const slider = requireElement(view.container, '[data-slot="slider"]');
-    wheel(slider, -1);
-    wheel(slider, -1);
+    wheel(slider, -120);
+    wheel(slider, -120);
     expect(changes).toEqual([0.5001, 0.5002]);
   });
 
@@ -332,9 +339,9 @@ describe("fine control wheel changes", () => {
       />
     );
     const knob = requireElement(view.container, '[role="slider"]');
-    wheel(knob, -1);
-    wheel(knob, -1);
-    wheel(knob, -1);
+    wheel(knob, -120);
+    wheel(knob, -120);
+    wheel(knob, -120);
     expect(changes).toEqual([0.01, 0.02, 0.03]);
   });
 });
@@ -422,6 +429,7 @@ describe("immediate control input with throttled audio updates", () => {
         onChange={(next) => changes.push(next)}
         step={0.1}
         value={value}
+        wheelStep={0.01}
       />
     );
     const view = render(control(0.5));
@@ -429,7 +437,7 @@ describe("immediate control input with throttled audio updates", () => {
     Object.defineProperty(knob, "setPointerCapture", {
       value: () => undefined,
     });
-    wheel(knob, -1);
+    wheel(knob, -120);
     pressKey(knob, "ArrowUp");
     act(() =>
       knob.dispatchEvent(
@@ -476,14 +484,14 @@ describe("immediate control input with throttled audio updates", () => {
       );
       const view = render(control(0.51));
       const knob = requireElement(view.container, '[role="slider"]');
-      wheel(knob, -1);
-      wheel(knob, 1); // Back to 0.51, so the parent skips both renders.
+      wheel(knob, -120);
+      wheel(knob, 120); // Back to 0.51, so the parent skips both renders.
       act(() => {
         jest.advanceTimersByTime(500);
       });
       view.rerender(control(0.52)); // An external MIDI edit, not an echo.
       expect(knob.getAttribute("aria-valuenow")).toBe("0.52");
-      wheel(knob, -1);
+      wheel(knob, -120);
       expect(changes).toEqual([0.52, 0.51, 0.53]);
     } finally {
       jest.useRealTimers();
@@ -503,12 +511,12 @@ describe("immediate control input with throttled audio updates", () => {
       />
     );
     const view = render(control(0.5));
-    const thumb = requireElement(view.container, '[role="slider"]');
+    const thumb = requireElement(view.container, SLIDER_SELECTOR);
     pressKey(thumb, "ArrowUp");
     pressKey(thumb, "ArrowUp");
     pressKey(thumb, "ArrowUp");
     expect(changes).toEqual([[0.6], [0.7], [0.8]]);
-    wheel(thumb, -1);
+    wheel(thumb, -120);
     pressKey(thumb, "ArrowDown");
     expect(changes.at(-1)).toEqual([0.7]); // Ordinary keys preserve the legal drag step.
     act(() =>

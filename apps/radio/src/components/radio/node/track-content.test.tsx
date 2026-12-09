@@ -36,6 +36,7 @@ class ObserverStub {
 }
 
 for (const [key, value] of Object.entries({
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   CustomEvent: dom.window.CustomEvent,
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,
@@ -49,6 +50,7 @@ for (const [key, value] of Object.entries({
   Node: dom.window.Node,
   NodeFilter: dom.window.NodeFilter,
   navigator: dom.window.navigator,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   ResizeObserver: ObserverStub,
   window: dom.window,
 })) {
@@ -81,7 +83,7 @@ mock.module("@/lib/stations/station-discovery-adapters", () => ({
 }));
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } = await import(
+const { act, cleanup, fireEvent, render, within } = await import(
   "@testing-library/react"
 );
 
@@ -193,6 +195,38 @@ function pasteStreamLink(view: HTMLElement) {
   fireEvent.submit(field.closest("form") as HTMLFormElement);
 }
 
+const PROVIDER_LABELS: Record<string, string> = {
+  all: "All sources",
+  local: "Station library",
+  "radio-browser": "Radio Browser",
+  radiogarden: "Radio Garden",
+  soundcloud: "SoundCloud",
+};
+
+function selectPlatform(container: HTMLElement, provider: string) {
+  const combobox = within(container).getByRole("combobox", {
+    name: "Platform",
+  });
+  fireEvent.click(combobox);
+  const label = PROVIDER_LABELS[provider] ?? provider;
+  const options = document.querySelectorAll('[role="option"]');
+  const option = Array.from(options).find(
+    (entry) => entry.textContent?.trim() === label
+  );
+  if (!option) {
+    throw new Error(`missing platform option ${label}`);
+  }
+  fireEvent.pointerDown(option);
+  fireEvent.click(option);
+}
+
+function selectedPlatformLabel(container: HTMLElement) {
+  return within(container)
+    .getByRole("combobox", { name: "Platform" })
+    .querySelector('[data-slot="select-value"]')
+    ?.textContent?.trim();
+}
+
 describe("TrackNodeContent", () => {
   test("a stream link submitted in one view yields to a newer action in the other", async () => {
     const { inspector, patch, streamCalls } = renderBothViews();
@@ -202,11 +236,7 @@ describe("TrackNodeContent", () => {
     expect(stream?.isCurrent()).toBe(true);
 
     // Choosing a platform in the inspector supersedes the patch's request.
-    const select = inspector.querySelector("select") as HTMLElement | null;
-    if (!select) {
-      throw new Error("missing source selector");
-    }
-    fireEvent.change(select, { target: { value: "soundcloud" } });
+    selectPlatform(inspector, "soundcloud");
     expect(stream?.isCurrent()).toBe(false);
 
     await act(async () => {
@@ -254,7 +284,7 @@ test("a platform link pending in one view cannot report a stale failure after th
       'input[type="search"]'
     ) as HTMLInputElement;
     fireEvent.change(input, {
-      target: { value: "https://youtube.com/watch?v=old" },
+      target: { value: "https://youtube.com/watch?v=dQw4w9WgXcQ" },
     });
     await act(async () => {
       fireEvent.submit(input.closest("form") as HTMLFormElement);
@@ -276,32 +306,20 @@ for (const provider of ["radio-browser", "radiogarden", "local"]) {
   test(`Track ${provider} filter syncs both views and survives stored remount`, () => {
     const { patch, inspector, store, view, client, actions } =
       renderBothViews();
-    const select = inspector.querySelector("select") as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: provider } });
+    const expectedLabel = PROVIDER_LABELS[provider];
+    selectPlatform(inspector, provider);
     expect(store.state.graph?.nodes[0]?.data).toMatchObject({
       searchPlatform: provider,
     });
-    expect((patch.querySelector("select") as HTMLSelectElement).value).toBe(
-      provider
-    );
-    expect((inspector.querySelector("select") as HTMLSelectElement).value).toBe(
-      provider
-    );
-    fireEvent.change(patch.querySelector("select") as HTMLSelectElement, {
-      target: { value: "all" },
-    });
-    expect((inspector.querySelector("select") as HTMLSelectElement).value).toBe(
-      "all"
-    );
+    expect(selectedPlatformLabel(patch)).toBe(expectedLabel);
+    expect(selectedPlatformLabel(inspector)).toBe(expectedLabel);
+    selectPlatform(patch, "all");
+    expect(selectedPlatformLabel(inspector)).toBe("All sources");
     expect(store.state.graph?.nodes[0]?.data).toMatchObject({
       searchPlatform: undefined,
     });
-    fireEvent.change(patch.querySelector("select") as HTMLSelectElement, {
-      target: { value: provider },
-    });
-    expect((inspector.querySelector("select") as HTMLSelectElement).value).toBe(
-      provider
-    );
+    selectPlatform(patch, provider);
+    expect(selectedPlatformLabel(inspector)).toBe(expectedLabel);
     const saved = nodeGraphSchema.parse(
       JSON.parse(JSON.stringify(store.state.graph))
     );
@@ -321,8 +339,6 @@ for (const provider of ["radio-browser", "radiogarden", "local"]) {
         </NodeActionsProvider>
       </QueryClientProvider>
     );
-    expect(
-      (reopened.container.querySelector("select") as HTMLSelectElement).value
-    ).toBe(provider);
+    expect(selectedPlatformLabel(reopened.container)).toBe(expectedLabel);
   });
 }

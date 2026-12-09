@@ -1,4 +1,4 @@
-import { isWebKitBrowser } from "./browser-support.js";
+import { shouldUseNativeHls } from "@avoid.quest/audio/playback";
 import { createValidatedHlsFetchSetup } from "./hls-request.js";
 import type { PlaybackInput } from "./playback-source.js";
 
@@ -129,11 +129,7 @@ export class MediaElementAttachment {
 
     // #283 introduced native-first HLS. Chrome now advertises native HLS but
     // rejects SoundCloud MP3 segments, so keep its playback on hls.js.
-    if (
-      input.allowNativeHls &&
-      isWebKitBrowser() &&
-      this.audio.canPlayType("application/vnd.apple.mpegurl")
-    ) {
+    if (shouldUseNativeHls(this.audio, input.allowNativeHls === true)) {
       this.attachUrl(input.src);
       return;
     }

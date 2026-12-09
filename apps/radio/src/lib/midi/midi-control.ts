@@ -1,3 +1,7 @@
+import {
+  formatMidiBindingKey,
+  parseMidiMessage as parseKitMidiMessage,
+} from "@avoid.quest/audio/midi";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import { isEffectContainer } from "@/lib/audio/dsp/routing/effect-tree";
 import type { ChannelEffects } from "@/lib/channel-effects";
@@ -11,6 +15,7 @@ import { publishModulationMidi, resetModulationMidi } from "./modulation-input";
 import { getMidiPresetById } from "./presets";
 import {
   applyTransform,
+  DEFAULT_TRANSFORM,
   type MidiAction,
   type MidiDeviceInfo,
   type MidiMapping,
@@ -146,12 +151,14 @@ type ActionSource = { actions: readonly MidiAction[] };
 
 /** Node mode's targets: `node:<nodeId>:<paramKey>`. */
 export const NODE_TARGET_PREFIX = "node:";
+const MIDI_BUTTON_DEBOUNCE_MS = 50;
+const MIDI_CONTINUOUS_COALESCE_MS = 33;
 
 type ParsedMidiMessage = {
   channel: number;
   control: number;
+  isNoteOff: boolean;
   rawValue: number;
-  statusType: number;
   type: MidiMapping["type"];
 };
 
@@ -184,32 +191,29 @@ function effectStructure(tree: readonly EffectConfig[]): unknown {
 }
 
 function parseMidiMessage(data: Uint8Array): ParsedMidiMessage | null {
-  if (data.length < 3) {
+  const parsed = parseKitMidiMessage(data);
+  if (!parsed) {
     return null;
   }
-  const statusByte = data[0] ?? 0;
-  // biome-ignore lint/suspicious/noBitwiseOperators: MIDI protocol encodes the message kind in the high nibble.
-  const statusType = statusByte & 0xf0;
-  if (!(statusType === 0xb0 || statusType === 0x90 || statusType === 0x80)) {
-    return null;
-  }
-  // biome-ignore lint/suspicious/noBitwiseOperators: MIDI protocol encodes the channel in the low nibble.
-  const channel = statusByte & 0x0f;
   return {
-    channel,
-    control: data[1] ?? 0,
-    rawValue: data[2] ?? 0,
-    statusType,
-    type: statusType === 0xb0 ? "cc" : "note",
+    channel: parsed.channel,
+    control: parsed.control,
+    isNoteOff: parsed.type === "note-off",
+    rawValue: parsed.rawValue,
+    type: parsed.type === "cc" ? "cc" : "note",
   };
 }
 
-function mappingKey({
-  channel,
-  control,
-  type,
-}: Pick<MidiMapping, "channel" | "control" | "type">) {
-  return `${channel}:${control}:${type}`;
+function bindingKey(
+  scope: MidiScope,
+  { channel, control, type }: Pick<MidiMapping, "channel" | "control" | "type">
+) {
+  return formatMidiBindingKey(
+    scope,
+    channel,
+    control,
+    type === "cc" ? "cc" : "note-on"
+  );
 }
 
 type MidiScope = "dj" | "node";
@@ -230,10 +234,7 @@ function indexMappingsByKey(
   return new Map(
     mappings.map(
       (mapping) =>
-        [
-          `${mappingScope(mapping.targetId)}:${mappingKey(mapping)}`,
-          mapping,
-        ] as const
+        [bindingKey(mappingScope(mapping.targetId), mapping), mapping] as const
     )
   );
 }
@@ -520,7 +521,7 @@ export function createMidiControl({
   const dispatchPending = () => {
     frameId = null;
     const now = browser.now();
-    if (now - lastCcDispatchTime < 33) {
+    if (now - lastCcDispatchTime < MIDI_CONTINUOUS_COALESCE_MS) {
       if (pendingValues.size > 0) {
         frameId = browser.requestFrame(dispatchPending);
       }
@@ -547,15 +548,12 @@ export function createMidiControl({
     // One target per control per mode: the control's previous target in
     // this mode loses it rather than lingering shadowed.
     const scope = mappingScope(learningTarget);
-    const key = mappingKey(learned);
+    const key = bindingKey(scope, learned);
     mappings = [
       ...mappings.filter(
         (mapping) =>
           mapping.targetId !== learningTarget &&
-          !(
-            mappingScope(mapping.targetId) === scope &&
-            mappingKey(mapping) === key
-          )
+          bindingKey(mappingScope(mapping.targetId), mapping) !== key
       ),
       learned,
     ];
@@ -576,12 +574,12 @@ export function createMidiControl({
     if (action.type !== "button") {
       return false;
     }
-    if (message.statusType === 0x80 || message.rawValue === 0) {
+    if (message.isNoteOff || message.rawValue === 0) {
       return true;
     }
     const now = browser.now();
     const last = lastButtonDispatch.get(targetId);
-    if (last === undefined || now - last > 50) {
+    if (last === undefined || now - last > MIDI_BUTTON_DEBOUNCE_MS) {
       lastButtonDispatch.set(targetId, now);
       action.dispatch(value);
     }
@@ -593,13 +591,12 @@ export function createMidiControl({
    * every other target only while DJ mode is.
    */
   const activeMappings = (message: ParsedMidiMessage): MidiMapping[] => {
-    const key = mappingKey(message);
     const scopes: MidiScope[] = [
       ...(djActive ? (["dj"] as const) : []),
       ...(nodeActive ? (["node"] as const) : []),
     ];
     return scopes.flatMap((scope) => {
-      const mapping = mappingsByKey.get(`${scope}:${key}`);
+      const mapping = mappingsByKey.get(bindingKey(scope, message));
       return mapping ? [mapping] : [];
     });
   };
@@ -820,7 +817,7 @@ export function createMidiControl({
               !(
                 mappingsByTarget.has(mapping.targetId) ||
                 mappingsByKey.has(
-                  `${mappingScope(mapping.targetId)}:${mappingKey(mapping)}`
+                  bindingKey(mappingScope(mapping.targetId), mapping)
                 )
               )
           );
@@ -842,9 +839,10 @@ export function createMidiControl({
           ? {
               ...mapping,
               transform: {
+                ...DEFAULT_TRANSFORM,
                 ...mapping.transform,
                 ...change.patch,
-              } as MidiTransform,
+              },
             }
           : mapping
       );

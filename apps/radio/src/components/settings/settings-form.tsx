@@ -1,7 +1,9 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
-import { Button } from "@avoid.quest/ui/components/button";
+import GitHubIcon from "@avoid.quest/brand/github-icon";
 import {
+  Button,
+  buttonVariants,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -9,26 +11,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@avoid.quest/ui/components/dialog";
-import { DrawerClose } from "@avoid.quest/ui/components/drawer";
-import {
   Field,
   FieldLabel,
   FieldTitle,
-} from "@avoid.quest/ui/components/field";
-import GitHubIcon from "@avoid.quest/ui/components/github-icon";
-import { Switch } from "@avoid.quest/ui/components/switch";
-import {
+  SheetClose,
+  Switch,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@avoid.quest/ui/components/tabs";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@avoid.quest/ui/components/toggle-group";
-import { useIsMobile } from "@avoid.quest/ui/hooks/use-mobile";
+  useIsMobile,
+} from "@avoid.quest/ui";
 import {
   DatabaseIcon,
   type LucideIcon,
@@ -45,9 +38,11 @@ import { useTheme } from "next-themes";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type SettingsRecord, setRestoreStateOnLoad } from "@/lib/collections";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { resetAllSettings } from "@/lib/settings";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 import { LoadingFallback, RadioManagement } from "./radio-management";
 
 const ImportExport = lazyWithRetry(() =>
@@ -160,7 +155,10 @@ export function SettingsForm({
   // The section list is a column from md up: arrow keys follow its layout.
   const isMobile = useIsMobile();
   const handleSectionChange = (value: string) => {
-    setActive(value as SettingsSection);
+    const matched = SETTINGS_SECTIONS.find((section) => section.key === value);
+    if (matched) {
+      setActive(matched.key);
+    }
   };
 
   if (!settings) {
@@ -176,12 +174,15 @@ export function SettingsForm({
         value={active}
       >
         <div className="flex shrink-0 flex-col md:w-40">
-          <TabsList className="grid h-auto w-full grid-cols-5 md:flex md:flex-col md:items-stretch md:bg-transparent md:p-0">
+          <TabsList
+            className="grid h-auto w-full grid-cols-5 md:flex md:w-full md:flex-col md:items-stretch md:p-0"
+            variant={isMobile ? "default" : "line"}
+          >
             {SETTINGS_SECTIONS.map((section) => {
               const Icon = section.icon;
               return (
                 <TabsTrigger
-                  className="min-w-0 gap-1.5 px-1 text-xs md:justify-start md:px-3 md:py-1.5 md:data-[state=active]:bg-muted md:data-[state=active]:shadow-none"
+                  className="min-w-0 gap-1.5 px-1 text-xs md:px-3 md:py-1.5"
                   key={section.key}
                   value={section.key}
                 >
@@ -197,8 +198,8 @@ export function SettingsForm({
           {SETTINGS_SECTIONS.filter((section) => section.key !== active).map(
             (section) => (
               <TabsContent
-                forceMount
                 hidden
+                keepMounted
                 key={section.key}
                 value={section.key}
               />
@@ -220,15 +221,17 @@ export function SettingsForm({
       </Tabs>
 
       <div className="flex items-center gap-3">
-        <DrawerClose asChild>
-          <Button
-            className="flex-1 md:ml-auto md:flex-none"
-            size="sm"
-            variant="outline"
-          >
-            Close
-          </Button>
-        </DrawerClose>
+        <SheetClose
+          render={
+            <Button
+              className="flex-1 md:ml-auto md:flex-none"
+              size="sm"
+              variant="outline"
+            />
+          }
+        >
+          Close
+        </SheetClose>
       </div>
     </div>
   );
@@ -276,13 +279,15 @@ function SectionContent({
     );
   }
   const handleDataPanelChange = (value: string) => {
-    onDataPanelChange(value as DataPanel);
+    if (value === "export" || value === "import" || value === "reset") {
+      onDataPanelChange(value);
+    }
   };
 
   return (
     <div className="space-y-3">
       <Tabs onValueChange={handleDataPanelChange} value={dataPanel}>
-        <TabsList className="h-8">
+        <TabsList>
           {DATA_PANELS.map((panel) => (
             <TabsTrigger
               className="px-3 text-xs"
@@ -296,8 +301,8 @@ function SectionContent({
         {DATA_PANELS.filter((panel) => panel.value !== dataPanel).map(
           (panel) => (
             <TabsContent
-              forceMount
               hidden
+              keepMounted
               key={panel.value}
               value={panel.value}
             />
@@ -325,8 +330,9 @@ function SectionContent({
 
 function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
   const { theme, setTheme } = useTheme();
-  const handleThemeChange = (value: string) => {
+  const handleThemeChange = (values: string[]) => {
     // Pressing the selected item again would otherwise clear the choice.
+    const [value] = values;
     if (value) {
       setTheme(value);
     }
@@ -346,8 +352,7 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
           <ToggleGroup
             aria-label="Theme"
             onValueChange={handleThemeChange}
-            type="single"
-            value={theme ?? "system"}
+            value={[theme ?? "system"]}
             variant="outline"
           >
             {THEMES.map(({ icon: Icon, label, value }) => (
@@ -384,15 +389,14 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
         title="Version"
       />
       <div className="flex flex-wrap items-center gap-3 py-3 text-muted-foreground text-xs">
-        <Button asChild size="icon" variant="ghost">
-          <a
-            aria-label="avoid.quest on GitHub"
-            href="https://github.com/avoid-quest/avoid.quest"
-            title="GitHub"
-          >
-            <GitHubIcon className="size-4" />
-          </a>
-        </Button>
+        <a
+          aria-label="avoid.quest on GitHub"
+          className={buttonVariants({ size: "icon", variant: "ghost" })}
+          href="https://github.com/avoid-quest/avoid.quest"
+          title="GitHub"
+        >
+          <GitHubIcon className="size-4" />
+        </a>
         <a
           className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
           href="/legal/"
@@ -455,11 +459,12 @@ function ResetSettings({
       <span className="text-sm">
         Reset stations and playback settings to defaults
       </span>
-      <Dialog onOpenChange={onResetDialogChange} open={showResetDialog}>
-        <DialogTrigger asChild>
-          <Button size="sm" variant="destructive">
-            <RotateCcwIcon /> Reset
-          </Button>
+      <Dialog
+        onOpenChange={ignoreToastDismiss(onResetDialogChange)}
+        open={showResetDialog}
+      >
+        <DialogTrigger render={<Button size="sm" variant="destructive" />}>
+          <RotateCcwIcon /> Reset
         </DialogTrigger>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>

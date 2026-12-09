@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { RadioNowPlaying } from "@/lib/metadata/types";
+import type { LiveStatus } from "@/lib/metadata/types";
 import { type DeckContextValue, DeckProvider } from "./deck-context";
 import { DeckTransport } from "./deck-transport";
 
@@ -55,7 +55,7 @@ const deckContextMock: DeckContextValue = {
 };
 
 // A module mock would replace useDeckContext for other tests in this process.
-function renderTransport(nowPlaying?: RadioNowPlaying): string {
+function renderTransport(nowPlaying?: LiveStatus): string {
   return renderToStaticMarkup(
     <DeckProvider value={deckContextMock}>
       <DeckTransport nowPlaying={nowPlaying} />
@@ -133,20 +133,18 @@ describe("DeckTransport", () => {
   for (const side of ["left", "right"] as const) {
     test(`shows current radio metadata inside the ${side} transport`, () => {
       deckContextMock.deckSide = side;
-      const nowPlaying: RadioNowPlaying = {
-        album: null,
+      const nowPlaying: LiveStatus = {
         artist: "Current Host",
-        artworkUrl: "https://example.com/show.jpg",
-        bitrate: null,
+        channelName: LONG_TITLE,
+        channelUrl: STREAM_URL,
+        description: "Current description",
         expiresAt: 2000,
         genre: "Ambient",
+        images: [{ url: "https://example.com/show.jpg" }],
+        isLive: true,
         itemUrl: "https://example.com/show",
-        rawTitle: "Current Host - Current Show",
+        metadataSource: "icy",
         sampledAt: 1000,
-        source: "icy",
-        stationDescription: "Current description",
-        stationName: LONG_TITLE,
-        streamUrl: STREAM_URL,
         title: "Current Show",
       };
       const html = renderTransport(nowPlaying);

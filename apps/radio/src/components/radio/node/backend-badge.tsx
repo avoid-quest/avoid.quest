@@ -1,4 +1,4 @@
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { describeFallback } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
 import {

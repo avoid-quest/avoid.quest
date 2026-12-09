@@ -1,6 +1,31 @@
-import { Badge } from "@avoid.quest/ui/components/badge";
-import { cn } from "@avoid.quest/ui/lib/utils";
-import { isPlaceholderMetadataValue } from "@/lib/metadata/title-parser";
+import { Badge, cn } from "@avoid.quest/ui";
+
+const PLACEHOLDER_GENRE_VALUES = new Set([
+  "",
+  "-",
+  "various",
+  "misc",
+  "other",
+  "unknown",
+  "n/a",
+  "none",
+  "null",
+  "undefined",
+  "radio",
+  "libretime!",
+]);
+
+const GENERATED_SLUG_PATTERN = /^(?=[a-z\d]*[a-z])(?=[a-z\d]*\d)[a-z\d]{10,}$/;
+const MOUNT_PATH_PATTERN = /^\/[\w.-]*$/;
+
+function isPlaceholderMetadataValue(value: string): boolean {
+  const text = value.trim();
+  return (
+    PLACEHOLDER_GENRE_VALUES.has(text.toLowerCase()) ||
+    GENERATED_SLUG_PATTERN.test(text) ||
+    MOUNT_PATH_PATTERN.test(text)
+  );
+}
 
 const GENRE_SEPARATOR_PATTERN = /[,;|]/;
 // "Rock/Pop" is two genres; a spaced "R&B / Soul" stays one label.

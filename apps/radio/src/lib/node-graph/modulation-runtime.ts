@@ -1,6 +1,8 @@
+import { loadAudioWorklet } from "@avoid.quest/audio";
 import { dbToGain } from "@opendaw/lib-dsp";
 import { ValueMapping } from "@opendaw/lib-std";
 import { Store } from "@tanstack/react-store";
+import { Effect } from "effect";
 import type { ModulationHost } from "@/lib/audio/manager/official-modulation-target";
 import {
   getAudioContext,
@@ -84,7 +86,6 @@ export function gateModulator(id: string, on: boolean): void {
   }
 }
 
-const modules = new WeakMap<AudioContext, Promise<void>>();
 type Packet = {
   type: "values";
   values: Record<string, number>;
@@ -482,13 +483,13 @@ export function createModulationRuntime(options: Options) {
       nativeWarning: null,
       status: "starting",
     }));
-    let loaded = modules.get(audio);
-    if (!loaded) {
-      loaded = audio.audioWorklet.addModule(getWorkletProcessorUrl());
-      modules.set(audio, loaded);
-      loaded.catch(() => modules.delete(audio));
-    }
-    await loaded;
+    await Effect.runPromise(
+      loadAudioWorklet(audio, {
+        fallbackToBlob: false,
+        moduleUrl: getWorkletProcessorUrl(),
+        processorName: "node-modulation-processor",
+      })
+    );
     if (disposed || program.nodes.length === 0) {
       return;
     }

@@ -1,8 +1,6 @@
+import type { BroadcastProgramme } from "@avoid.quest/sources";
 import type { PublicStation } from "./kodi-playlist";
-import {
-  normalizeProgrammes,
-  type RadioProgramme,
-} from "./metadata/programmes";
+import { normalizeProgrammes } from "./metadata/programmes";
 
 const INVALID_XML_CHARACTER =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 forbids these characters even when escaped.
@@ -22,10 +20,35 @@ function timestamp(value: number): string {
   return `${new Date(value).toISOString().slice(0, 19).replaceAll(/[-:T]/g, "")} +0000`;
 }
 
+function appendProgrammeLines(
+  lines: string[],
+  stationId: string,
+  programme: BroadcastProgramme
+) {
+  if (programme.start === undefined || programme.end === undefined) {
+    return;
+  }
+  lines.push(
+    `<programme start="${timestamp(programme.start)}" stop="${timestamp(programme.end)}" channel="${xml(stationId)}">`,
+    `<title>${xml(programme.title)}</title>`
+  );
+  if (programme.description) {
+    lines.push(`<desc>${xml(programme.description)}</desc>`);
+  }
+  for (const category of programme.categories ?? []) {
+    lines.push(`<category>${xml(category)}</category>`);
+  }
+  const artworkUrl = programme.images?.[0]?.url;
+  if (artworkUrl) {
+    lines.push(`<icon src="${xml(artworkUrl)}"/>`);
+  }
+  lines.push("</programme>");
+}
+
 /** XMLTV element order follows xmltv.dtd; all instants are explicit UTC. */
 export function renderXmltv(
   stations: PublicStation[],
-  schedules: ReadonlyMap<string, RadioProgramme[]>,
+  schedules: ReadonlyMap<string, readonly BroadcastProgramme[]>,
   now: number
 ): string {
   const lines = [
@@ -42,20 +65,7 @@ export function renderXmltv(
       schedules.get(station.id) ?? [],
       now
     )) {
-      lines.push(
-        `<programme start="${timestamp(programme.start)}" stop="${timestamp(programme.end)}" channel="${xml(station.id)}">`,
-        `<title>${xml(programme.title)}</title>`
-      );
-      if (programme.description) {
-        lines.push(`<desc>${xml(programme.description)}</desc>`);
-      }
-      for (const category of programme.categories) {
-        lines.push(`<category>${xml(category)}</category>`);
-      }
-      if (programme.artworkUrl) {
-        lines.push(`<icon src="${xml(programme.artworkUrl)}"/>`);
-      }
-      lines.push("</programme>");
+      appendProgrammeLines(lines, station.id, programme);
     }
   }
   return `${lines.join("\n")}\n</tv>\n`;

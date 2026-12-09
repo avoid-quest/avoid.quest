@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Toggle } from "@avoid.quest/ui/components/toggle";
+
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
+import { Toggle } from "@/components/ui/toggle";
 import { type BranchParams, setBranchParams } from "@/lib/node-graph/branches";
 import {
   commitNodeGraph,

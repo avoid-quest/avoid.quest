@@ -9,8 +9,11 @@ let SearchInput: typeof import("./search-input")["SearchInput"];
 for (const [key, value] of Object.entries({
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,
+  Element: dom.window.Element,
   HTMLElement: dom.window.HTMLElement,
   HTMLFormElement: dom.window.HTMLFormElement,
+  HTMLInputElement: dom.window.HTMLInputElement,
+  Node: dom.window.Node,
   navigator: dom.window.navigator,
   window: dom.window,
 })) {
@@ -112,4 +115,47 @@ test("editing a query invalidates late results, progress and errors from the pre
   callbacks.onError(new Error("late error"));
   expect(onResults).not.toHaveBeenCalled();
   expect(onError).not.toHaveBeenCalled();
+});
+
+test("keeps platform and filter selects out of the search form and provides an enabled submit button", () => {
+  const search = mock(() => undefined);
+  spyOn(searchHook, "useExternalSearch").mockReturnValue({
+    isPending: false,
+    mutate: search,
+    reset: mock(() => undefined),
+  } as unknown as ReturnType<typeof searchHook.useExternalSearch>);
+  const noop = () => undefined;
+  const view = render(
+    <SearchInput
+      bandcampFilter="t"
+      onBandcampFilterChange={noop}
+      onClearResults={noop}
+      onError={noop}
+      onPlatformChange={noop}
+      onResults={noop}
+      onYoutubeFilterChange={noop}
+      platform="bandcamp"
+      searchContextKey="bandcamp"
+      showPlatform={true}
+      youtubeFilter="songs"
+    />
+  );
+
+  const input = view.getByRole("searchbox");
+  const form = input.closest("form");
+  if (!form) {
+    throw new Error("Expected search form");
+  }
+
+  // Base UI Select renders hidden text inputs; keeping them outside the form
+  // plus providing an explicit submit button ensures Enter always submits.
+  expect(form.querySelectorAll("input")).toHaveLength(1);
+  const submitButton = view.getByRole("button", { name: "Search" });
+  expect(submitButton.getAttribute("type")).toBe("submit");
+  expect((submitButton as HTMLButtonElement).disabled).toBe(true);
+
+  fireEvent.change(input, { target: { value: "daft punk" } });
+  expect((submitButton as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.submit(form);
+  expect(search).toHaveBeenCalledTimes(1);
 });

@@ -1,4 +1,4 @@
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { useDjError } from "@/lib/hooks/use-dj-state";
 import { InlineError } from "../../inline-error";
 import { MixerChannel } from "./mixer-channel";

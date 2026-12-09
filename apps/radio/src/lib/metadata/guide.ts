@@ -1,13 +1,16 @@
+import {
+  type BroadcastProgramme,
+  runSourceEffect,
+  SourceRequestConfig,
+} from "@avoid.quest/sources";
+import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
+import { Effect } from "effect";
 import { radios } from "@/lib/const";
-import { findPublicRadio, getPublicKodiStations } from "@/lib/kodi-playlist";
+import { getPublicKodiStations } from "@/lib/kodi-playlist";
 import { renderXmltv } from "@/lib/xmltv";
 import { cacheMetadata, type MetadataCache } from "./cache";
-import { normalizeProgrammes, type RadioProgramme } from "./programmes";
-import {
-  type ExternalRadioMetadataConfig,
-  retrieveExternalResult,
-} from "./retrieval";
-import type { RadioMetadataConfig } from "./types";
+import { normalizeProgrammes } from "./programmes";
+import { withWallClock } from "./retrieval";
 import { createMetadataUpstreamFetch } from "./upstream-fetch";
 
 const GUIDE_TTL_SECONDS = 300;
@@ -26,7 +29,7 @@ async function boundedResponse(
 ): Promise<{ response: Response; bytes: number }> {
   const reader = response.body?.getReader();
   if (!reader) {
-    return { response, bytes: 0 };
+    return { bytes: 0, response };
   }
   const cancel = () => {
     reader.cancel().catch(() => undefined);
@@ -64,7 +67,7 @@ async function boundedResponse(
     });
     // Providers use response.url for provenance, never for playback.
     Object.defineProperty(buffered, "url", { value: response.url });
-    return { response: buffered, bytes: length };
+    return { bytes: length, response: buffered };
   } finally {
     signal.removeEventListener("abort", cancel);
     cancel();
@@ -82,43 +85,14 @@ type GuideDependencies = {
 
 type GuideSnapshot = { xml: string; expiresAt: number };
 
-function supportsProgrammes(
-  config: RadioMetadataConfig | undefined
-): config is ExternalRadioMetadataConfig {
-  return (
-    !!config &&
-    [
-      "airtime-live-info",
-      "nts-live-api",
-      "hkcr-schedule",
-      "lyl-api",
-      "resonance-extra-api",
-    ].includes(config.kind)
-  );
-}
-
-async function untilAborted(
-  task: Promise<unknown>,
-  signal: AbortSignal
-): Promise<void> {
-  let stop: (() => void) | undefined;
-  try {
-    await Promise.race([
-      task,
-      new Promise<void>((resolve) => {
-        stop = () => resolve();
-        if (signal.aborted) {
-          resolve();
-        } else {
-          signal.addEventListener("abort", stop, { once: true });
-        }
-      }),
-    ]);
-  } finally {
-    if (stop) {
-      signal.removeEventListener("abort", stop);
-    }
+function toUrlString(input: string | URL | Request): string {
+  if (typeof input === "string") {
+    return input;
   }
+  if (input instanceof URL) {
+    return input.href;
+  }
+  return input.url;
 }
 
 /** A fixed catalog export: request parameters cannot select a provider or URL. */
@@ -137,9 +111,9 @@ export function createRadioGuide({
     stationId: string,
     sampledAt: number,
     deadline: AbortSignal
-  ): Promise<RadioProgramme[]> {
-    const radio = findPublicRadio(radios, stationId);
-    if (!(radio && supportsProgrammes(radio.metadataConfig))) {
+  ): Promise<BroadcastProgramme[]> {
+    const curated = getCuratedStation(stationId);
+    if (!curated?.supportsProgrammes) {
       return [];
     }
     const controller = new AbortController();
@@ -164,39 +138,47 @@ export function createRadioGuide({
       },
       fetchImpl === globalThis.fetch ? undefined : false
     );
-    const entries: RadioProgramme[] = [];
+
     try {
-      await untilAborted(
-        retrieveExternalResult(
-          {
-            cache,
-            expiresAt: sampledAt + GUIDE_TTL_SECONDS * 1000,
-            fetchImpl: (url, init = {}) => upstream(url, init, signal),
-            now,
-            onProgrammes: (items) => {
-              if (!signal.aborted) {
-                entries.push(...items);
-              }
-            },
-            sampledAt,
-            streamUrl: radio.streamUrl,
-          },
-          radio.metadataConfig
+      const programmes = await runSourceEffect(
+        withWallClock(
+          Radio.getSchedule(curated.id, {
+            timeoutMs: providerTimeoutMs,
+            ttlMs: GUIDE_TTL_SECONDS * 1000,
+          }).pipe(
+            Effect.provideService(SourceRequestConfig, {
+              cacheTtlMs: 0,
+              timeoutMs: providerTimeoutMs,
+            }),
+            Effect.catch(() =>
+              Effect.succeed<readonly BroadcastProgramme[]>([])
+            )
+          ),
+          now
         ),
-        signal
+        {
+          fetch: (input, init) => {
+            const effectiveSignal = init?.signal
+              ? AbortSignal.any([signal, init.signal])
+              : signal;
+            return upstream(toUrlString(input), init ?? {}, effectiveSignal);
+          },
+          signal,
+        }
       );
+      return normalizeProgrammes(programmes, sampledAt);
     } catch {
-      // A source failure leaves its channel and any already parsed slots intact.
+      // A source failure leaves its channel intact with no programmes.
+      return [];
     } finally {
       clearTimeout(timer);
       controller.abort();
     }
-    return normalizeProgrammes(entries, sampledAt);
   }
 
   async function retrieve(): Promise<GuideSnapshot> {
     const sampledAt = now();
-    const schedules = new Map<string, RadioProgramme[]>();
+    const schedules = new Map<string, BroadcastProgramme[]>();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let cursor = 0;
@@ -237,7 +219,7 @@ export function createRadioGuide({
     inFlight = cacheMetadata({
       cache,
       expiresAt: (snapshot) => snapshot.expiresAt,
-      key: ["xmltv-v1", stations, radios.map((radio) => radio.metadataConfig)],
+      key: ["xmltv-v2", stations, radios.map((radio) => radio.metadataConfig)],
       now,
       retrieve,
       ttl: GUIDE_TTL_SECONDS,

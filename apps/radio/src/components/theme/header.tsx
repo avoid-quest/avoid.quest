@@ -1,5 +1,4 @@
-import AvoidLogo from "@avoid.quest/ui/components/avoid-logo";
-import { Skeleton } from "@avoid.quest/ui/components/skeleton";
+import { AvoidLogo, Skeleton } from "@avoid.quest/ui";
 import { Suspense, useSyncExternalStore } from "react";
 import { ClientOnly } from "../client-only";
 import { LazyBoundary, lazyWithRetry } from "../lazy-recovery";

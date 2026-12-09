@@ -1,4 +1,4 @@
-import { LegalPage } from "@avoid.quest/ui/components/legal-page";
+import { LegalPage } from "@avoid.quest/brand/legal-page";
 import { createFileRoute } from "@tanstack/react-router";
 
 const SOURCE_REVISION = /^[a-f0-9]{40}$/;

@@ -9,6 +9,7 @@ export function installSettingsTestDom() {
       url: "https://radio.test",
     }
   );
+  dom.window.Element.prototype.getAnimations = () => [];
   for (const key of [
     "requestAnimationFrame",
     "cancelAnimationFrame",

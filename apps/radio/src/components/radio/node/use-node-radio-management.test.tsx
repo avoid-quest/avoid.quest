@@ -160,7 +160,7 @@ const loaders = {
       platformMetadata: {
         itemType: "video" as const,
         platform: "youtube" as const,
-        url: "https://www.youtube.com/watch?v=abc",
+        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         videoId: "abc",
       },
       streamUrl: "https://media.example/abc.m4a",
@@ -466,11 +466,14 @@ describe("useNodeRadioManagement", () => {
     await act(async () => {
       await hook
         .current()
-        .fillStationFromUrl(slotId, "https://www.youtube.com/watch?v=abc");
+        .fillStationFromUrl(
+          slotId,
+          "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        );
     });
 
     expect(loaders.loadItem).toHaveBeenCalledWith(
-      "https://www.youtube.com/watch?v=abc"
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     );
     expect(
       store.state.graph?.nodes.find((node) => node.id === slotId)

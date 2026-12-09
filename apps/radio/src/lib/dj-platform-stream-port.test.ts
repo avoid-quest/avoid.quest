@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
-import type { YouTubeClient } from "@avoid.quest/platforms/youtube";
 import type { Radio } from "@/lib/audio";
+import type { YouTubeClient } from "@/lib/youtube";
 import { resolveDjPlatformStreamUrl } from "./dj-platform-stream-port";
 
 const radio: Radio = {

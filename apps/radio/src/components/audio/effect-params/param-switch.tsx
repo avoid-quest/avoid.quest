@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Switch } from "@avoid.quest/ui/components/switch";
+import { Switch } from "@avoid.quest/ui";
 
 type ParamSwitchProps = {
   id: string;
@@ -29,7 +29,7 @@ export function ParamSwitch({
         checked={checked}
         disabled={disabled}
         id={id}
-        onCheckedChange={onChange}
+        onCheckedChange={(next) => onChange(next)}
       />
       {label}
     </label>

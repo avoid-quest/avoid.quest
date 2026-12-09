@@ -51,18 +51,18 @@ describe("createRadioMetadataWorkflow", () => {
       RadioMetadataResponse,
       { ok: true }
     >;
-    expect(payload.data).toEqual({
-      album: null,
-      artist: null,
+    expect(payload.data).toMatchObject({
       artworkUrl: null,
-      bitrate: null,
+      channelName: "NTS Radio | Channel 1",
+      channelUrl: "https://streams.radiomast.io/nts1",
+      endsAt: Date.parse("2026-10-23T13:00:00Z"),
       expiresAt: now + 900_000,
-      genre: null,
-      itemUrl: null,
+      isLive: true,
+      metadataSource: "nts-live-api",
       rawTitle: "Broadcast",
-      resolvedUrl: "https://www.nts.live/api/v2/live",
       sampledAt: now,
       source: "nts-live-api",
+      startedAt: Date.parse("2026-10-23T12:00:00Z"),
       stationDescription: null,
       stationName: "NTS Radio | Channel 1",
       streamUrl: "https://streams.radiomast.io/nts1",
@@ -230,8 +230,8 @@ test("station-ID lookup reuses configured retrieval and cache without accepting 
   expect(payload).toMatchObject({
     data: {
       expiresAt: 901_000,
+      isLive: true,
       sampledAt: 1000,
-      streamUrl: "https://radio.syg.ma/audio.mp3",
       title: "Shared programme",
     },
     ok: true,

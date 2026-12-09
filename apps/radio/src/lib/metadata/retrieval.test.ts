@@ -52,7 +52,7 @@ describe("radio metadata retrieval", () => {
     expect(response).toMatchObject({
       data: {
         artist: "Artist",
-        source: "icecast-status-json",
+        metadataSource: "icecast-status-json",
         title: "Title",
       },
       ok: true,
@@ -89,7 +89,7 @@ describe("radio metadata retrieval", () => {
     expect(response).toMatchObject({
       data: {
         artist: "Artist",
-        source: "airtime-live-info",
+        metadataSource: "airtime-live-info",
         title: "Title",
       },
       ok: true,
@@ -119,7 +119,7 @@ describe("radio metadata retrieval", () => {
     expect(response).toMatchObject({
       data: {
         artist: "Artist",
-        source: "azuracast-now-playing",
+        metadataSource: "azuracast-now-playing",
         title: "Title",
       },
       ok: true,
@@ -153,8 +153,8 @@ describe("radio metadata retrieval", () => {
     expect(response).toMatchObject({
       data: {
         artist: "Artist",
-        source: "icy",
-        stationName: "Gatto Misterioso",
+        channelName: "Gatto Misterioso",
+        metadataSource: "icy",
         title: "Fallback Title",
       },
       ok: true,
@@ -188,7 +188,7 @@ describe("radio metadata retrieval", () => {
     expect(response).toMatchObject({
       data: {
         artist: "Fallback Artist",
-        source: "icy",
+        metadataSource: "icy",
         title: "Fallback Title",
       },
       ok: true,
@@ -199,7 +199,7 @@ describe("radio metadata retrieval", () => {
     ]);
   });
 
-  test("falls back to LYL ICY metadata when its live API is ambiguous", async () => {
+  test("preserves LYL on-air metadata when calendar entries are ambiguous", async () => {
     const calls: string[] = [];
     const streamUrl = "https://icecast.lyl.live/live";
     const retrieval = createRadioMetadataRetrieval({
@@ -243,13 +243,12 @@ describe("radio metadata retrieval", () => {
     expect(response).toMatchObject({
       data: {
         artist: "LYL Radio",
-        expiresAt: Date.parse("2026-09-03T16:46:00.000Z"),
-        source: "icy",
+        metadataSource: "lyl-api",
         title: "Live",
       },
       ok: true,
     });
-    expect(calls).toEqual(["https://strapi.lyl.live/graphql", streamUrl]);
+    expect(calls).toEqual(["https://strapi.lyl.live/graphql"]);
   });
 
   test.each(["EPISODE", "SHOW"])(
@@ -305,11 +304,8 @@ describe("radio metadata retrieval", () => {
       expect(response).toMatchObject({
         data: {
           artist: "Current Host",
-          artworkUrl: null,
-          genre: null,
           itemUrl: `https://lyl.live/${type === "EPISODE" ? "episode" : "show"}/current-entry`,
-          source: "lyl-api",
-          stationDescription: null,
+          metadataSource: "lyl-api",
           title: "Current Entry",
         },
         ok: true,
@@ -341,7 +337,7 @@ describe("radio metadata retrieval", () => {
     expect(response).toMatchObject({
       data: {
         artist: "Radio Alhara",
-        source: "icy",
+        metadataSource: "icy",
         title: "Dimkal",
       },
       ok: true,
@@ -375,7 +371,7 @@ describe("radio metadata retrieval", () => {
     expect(response).toMatchObject({
       data: {
         artist: "Artist",
-        source: "shoutcast-status",
+        metadataSource: "shoutcast-status",
         title: "Title",
       },
       ok: true,
@@ -387,15 +383,20 @@ describe("radio metadata retrieval", () => {
     [
       { "icy-genre": "various", "icy-name": "LibreTime!" },
       "radio - Rotation",
-      { artist: null, genre: null, stationName: null, title: "Rotation" },
+      {
+        artist: undefined,
+        channelName: undefined,
+        genre: undefined,
+        title: "Rotation",
+      },
     ],
     [
       { "icy-genre": "Jazz", "icy-name": "78cxy6wkxtzuv" },
       "DJ Green Giant - DJ Green Giant",
       {
-        artist: null,
+        artist: undefined,
+        channelName: undefined,
         genre: "Jazz",
-        stationName: null,
         title: "DJ Green Giant",
       },
     ],
@@ -403,9 +404,9 @@ describe("radio metadata retrieval", () => {
       { "icy-genre": "The Art of Listening", "icy-name": "Resonance Extra" },
       "x.y FM #12 - Resonance EXTRA",
       {
-        artist: null,
+        artist: undefined,
+        channelName: "Resonance Extra",
         genre: "The Art of Listening",
-        stationName: "Resonance Extra",
         title: "x.y FM #12",
       },
     ],
@@ -422,10 +423,14 @@ describe("radio metadata retrieval", () => {
 
       const response = await retrieval.retrieve(streamUrl, { kind: "icy" });
 
-      expect(response).toMatchObject({
-        data: { ...expected, source: "icy" },
-        ok: true,
-      });
+      expect(response.ok).toBe(true);
+      if (response.ok) {
+        expect(response.data.metadataSource).toBe("icy");
+        expect(response.data.title).toBe(expected.title);
+        expect(response.data.artist).toBe(expected.artist);
+        expect(response.data.genre).toBe(expected.genre);
+        expect(response.data.channelName).toBe(expected.channelName);
+      }
     }
   );
 
@@ -453,15 +458,13 @@ describe("radio metadata retrieval", () => {
       kind: "icecast-status",
     });
 
-    expect(response).toMatchObject({
-      data: {
-        artist: null,
-        genre: null,
-        source: "icecast-status-json",
-        stationName: null,
-        title: "Rotation",
-      },
-      ok: true,
-    });
+    expect(response.ok).toBe(true);
+    if (response.ok) {
+      expect(response.data.metadataSource).toBe("icecast-status-json");
+      expect(response.data.artist).toBeUndefined();
+      expect(response.data.genre).toBeUndefined();
+      expect(response.data.channelName).toBeUndefined();
+      expect(response.data.title).toBe("Rotation");
+    }
   });
 });

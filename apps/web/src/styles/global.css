@@ -2,16 +2,38 @@
 @import "@fontsource/geist-sans/500.css";
 @import "@fontsource/geist-sans/600.css";
 @import "@fontsource/geist-mono/400.css";
-@import "@avoid.quest/ui/globals.css";
+@import "tailwindcss" source(none);
+@import "@avoid.quest/ui/theme.css";
 
 @source "../";
-/* List each shared component the site renders: globbing packages/ui triples this CSS. */
-@source "../../../../packages/ui/src/components/avoid-logo.tsx";
-@source "../../../../packages/ui/src/components/button.tsx";
-@source "../../../../packages/ui/src/components/github-icon.tsx";
-@source "../../../../packages/ui/src/components/legal-page.tsx";
+@source "../../../../packages/brand/src/**/*.{ts,tsx}";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-darkest: oklch(0.18 0.005 285.823);
+  --color-darker: oklch(0.13 0.005 285.823);
+  --color-dark: oklch(0.08 0.005 285.823);
+}
 
 :root {
   --font-geist-sans: "Geist Sans", ui-sans-serif, system-ui, sans-serif;
   --font-geist-mono: "Geist Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  .dark body {
+    @apply bg-gradient-to-br from-darkest via-darker to-dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

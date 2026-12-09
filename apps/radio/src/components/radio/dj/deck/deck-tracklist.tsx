@@ -1,8 +1,5 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn, ScrollArea, Spinner } from "@avoid.quest/ui";
 import { ChevronLeftIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
@@ -45,6 +42,7 @@ export function findTrackPlayUrlInDirection(
     }
     targetIndex += direction;
   }
+
   return "";
 }
 

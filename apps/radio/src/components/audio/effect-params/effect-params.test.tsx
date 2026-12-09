@@ -188,11 +188,11 @@ describe("EffectParams selects", () => {
       const effect = createDefaultEffectConfig(type, "fx", 0);
       const view = render(<EffectParams effect={effect} onUpdate={onUpdate} />);
 
-      fireEvent.keyDown(view.getByRole("combobox", { name: label }), {
-        key: "Enter",
-      });
+      fireEvent.click(view.getByRole("combobox", { name: label }));
       await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-      fireEvent.click(view.getByRole("option", { name: option }));
+      const item = view.getByRole("option", { name: option });
+      fireEvent.pointerDown(item);
+      fireEvent.click(item);
 
       expect(onUpdate).toHaveBeenCalledWith(expected);
       const updated = { ...effect, ...expected };
@@ -340,11 +340,11 @@ describe("shared root and nested controls", () => {
       threshold: (compressor as { threshold: number }).threshold + 0.5,
     });
     expect(updated.chains[0]?.effects[1]).toEqual(gate);
-    fireEvent.keyDown(view.getByRole("combobox", { name: "Sidechain input" }), {
-      key: "Enter",
-    });
+    fireEvent.click(view.getByRole("combobox", { name: "Sidechain input" }));
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    fireEvent.click(view.getByRole("option", { name: "Deck B" }));
+    const deckB = view.getByRole("option", { name: "Deck B" });
+    fireEvent.pointerDown(deckB);
+    fireEvent.click(deckB);
     expect(lastInner().chains[0]?.effects[0]).toMatchObject({
       sidechain: { channelId: "deck-b" },
     });

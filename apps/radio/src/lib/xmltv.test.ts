@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
+import type { BroadcastProgramme } from "@avoid.quest/sources";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { radios } from "./const";
 import { getPublicKodiStations } from "./kodi-playlist";
-import type { RadioProgramme } from "./metadata/programmes";
 import { renderXmltv } from "./xmltv";
 
 test("XMLTV escapes XML 1.0 text/attributes and aligns channel IDs with M3U", () => {
@@ -19,10 +19,10 @@ test("XMLTV escapes XML 1.0 text/attributes and aligns channel IDs with M3U", ()
     name: "Name & <station>",
     logoUrl: 'https://example.com/logo?a=1&b="2"',
   };
-  const programme: RadioProgramme = {
+  const programme: BroadcastProgramme = {
     title: 'Show & <title> "quoted" 🎧\u0001\ud800',
     description: "A & B <live>",
-    artworkUrl: "https://example.com/art?a=1&b=2",
+    images: [{ url: "https://example.com/art?a=1&b=2" }],
     categories: ["Jazz & Soul"],
     start: now - 30 * 60_000,
     end: now + 30 * 60_000,
@@ -50,7 +50,7 @@ test("XMLTV escapes XML 1.0 text/attributes and aligns channel IDs with M3U", ()
   );
   expect(slot?.querySelector("desc")?.textContent).toBe("A & B <live>");
   expect(slot?.querySelector("icon")?.getAttribute("src")).toBe(
-    programme.artworkUrl
+    programme.images?.[0]?.url ?? null
   );
   dom.window.close();
 });

@@ -2,8 +2,8 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@avoid.quest/ui/components/collapsible";
-import { cn } from "@avoid.quest/ui/lib/utils";
+  cn,
+} from "@avoid.quest/ui";
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 

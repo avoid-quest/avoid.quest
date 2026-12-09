@@ -3,17 +3,17 @@
  * Editor for MIDI mapping transforms (invert, min/max, curve).
  */
 
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import { Slider } from "@avoid.quest/ui/components/slider";
-import { Switch } from "@avoid.quest/ui/components/switch";
+  Switch,
+} from "@avoid.quest/ui";
 import { useId } from "react";
+import { Slider } from "@/components/ui/audio-slider";
 import {
   DEFAULT_TRANSFORM,
   getMidiControl,
@@ -24,6 +24,12 @@ import {
 type MidiTransformEditorProps = {
   targetId: MidiTargetId;
   transform: MidiTransform;
+};
+
+const CURVE_LABELS: Record<MidiTransform["curve"], string> = {
+  exp: "Exponential",
+  linear: "Linear",
+  log: "Logarithmic",
 };
 
 export function MidiTransformEditor({
@@ -51,8 +57,10 @@ export function MidiTransformEditor({
     updateMappingTransform({ max });
   }
 
-  function updateCurve(curve: MidiTransform["curve"]) {
-    updateMappingTransform({ curve });
+  function updateCurve(curve: MidiTransform["curve"] | null) {
+    if (curve !== null) {
+      updateMappingTransform({ curve });
+    }
   }
 
   function resetTransform() {
@@ -112,8 +120,16 @@ export function MidiTransformEditor({
       {/* Curve */}
       <div className="space-y-0.5">
         <span className="text-muted-foreground text-xs">Curve</span>
-        <Select onValueChange={updateCurve} value={transform.curve}>
-          <SelectTrigger aria-label="Curve" size="xs">
+        <Select
+          items={CURVE_LABELS}
+          onValueChange={updateCurve}
+          value={transform.curve}
+        >
+          <SelectTrigger
+            aria-label="Curve"
+            className="h-6 px-2 text-xs data-[size=sm]:h-6"
+            size="sm"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

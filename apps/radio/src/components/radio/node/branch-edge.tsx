@@ -1,10 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@avoid.quest/ui/components/popover";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 import { BranchControls, branchSummary } from "./branch-controls";
 import {
   BaseEdge,
@@ -76,26 +71,28 @@ export function BranchEdge({
           }}
         >
           <Popover>
-            <PopoverTrigger asChild>
-              <button
-                aria-label={`${described}: branch settings`}
-                className={cn(
-                  "flex h-4 items-center gap-1 rounded-sm border border-border/50 bg-card px-1 text-[10px] text-muted-foreground tabular-nums leading-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  data.muted && "opacity-60",
-                  data.solo && "border-primary/40 text-primary"
-                )}
-                title={`${described}. Level is base + cable trim. Click for cable trim, pan, mute and solo`}
-                type="button"
-              >
-                <span className={cn(data.muted && "line-through")}>
-                  {data.tag}
+            <PopoverTrigger
+              render={
+                <button
+                  aria-label={`${described}: branch settings`}
+                  className={cn(
+                    "flex h-4 items-center gap-1 rounded-sm border border-border/50 bg-card px-1 text-[10px] text-muted-foreground tabular-nums leading-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    data.muted && "opacity-60",
+                    data.solo && "border-primary/40 text-primary"
+                  )}
+                  title={`${described}. Level is base + cable trim. Click for cable trim, pan, mute and solo`}
+                  type="button"
+                />
+              }
+            >
+              <span className={cn(data.muted && "line-through")}>
+                {data.tag}
+              </span>
+              {summary.length > 0 ? (
+                <span className="text-muted-foreground">
+                  {summary.join(" · ")}
                 </span>
-                {summary.length > 0 ? (
-                  <span className="text-muted-foreground">
-                    {summary.join(" · ")}
-                  </span>
-                ) : null}
-              </button>
+              ) : null}
             </PopoverTrigger>
             <PopoverContent
               align="center"

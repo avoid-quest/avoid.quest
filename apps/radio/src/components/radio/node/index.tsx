@@ -1,12 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
+
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
   type ResizablePanelHandle,
-} from "@avoid.quest/ui/components/resizable";
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
-import { useIsMobile } from "@avoid.quest/ui/hooks/use-mobile";
+  ScrollArea,
+  useIsMobile,
+} from "@avoid.quest/ui";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ClientOnly } from "@/components/client-only";
@@ -42,6 +43,7 @@ import { NodeRack } from "./node-rack";
 import { NodeToolbar, useUndoShortcuts } from "./node-toolbar";
 import { RewireDialog } from "./rewire-dialog";
 import { SourceSearchPopover } from "./source-search-popover";
+
 import {
   invalidateSourceRequests,
   useNodeRadioManagement,

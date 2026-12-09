@@ -1,4 +1,29 @@
-@import "@avoid.quest/ui/globals.css";
+@import "tailwindcss" source(none);
+@import "@avoid.quest/ui/theme.css";
 
 @source "../../";
-@source "../../../../packages/ui/src/**/*.{ts,tsx}";
+@source "../../../../packages/brand/src/**/*.{ts,tsx}";
+
+@theme inline {
+  --color-darkest: oklch(0.18 0.005 285.823);
+  --color-darker: oklch(0.13 0.005 285.823);
+  --color-dark: oklch(0.08 0.005 285.823);
+}
+
+@layer base {
+  .dark body {
+    @apply bg-gradient-to-br from-darkest via-darker to-dark;
+  }
+}
+
+/* Respect reduced motion: no looping pulses, near-instant enter/exit. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

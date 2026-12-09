@@ -1,3 +1,4 @@
+import { computePeakAndRms } from "@avoid.quest/audio/routing";
 import type { Unsubscribe } from "../playback/index.js";
 import { ensureOpenDawAudioWorklets } from "./opendaw-audio-worklets.js";
 
@@ -47,20 +48,15 @@ const createOpenDawMeterNode: MeterNodeFactory = async (context) => {
   return worklets.createMeter(2);
 };
 
-const peak = (samples: Float32Array): number => {
-  let value = 0;
-  for (const sample of samples) {
-    value = Math.max(value, Math.abs(sample));
-  }
-  return value;
-};
+const FALLBACK_ANALYSER_FFT_SIZE = 256;
+const FALLBACK_METER_INTERVAL_MS = 50;
 
 const createNativeFallbackMeter: FallbackMeterFactory = (context, observer) => {
   const splitter = context.createChannelSplitter(2);
   const left = context.createAnalyser();
   const right = context.createAnalyser();
-  left.fftSize = 256;
-  right.fftSize = 256;
+  left.fftSize = FALLBACK_ANALYSER_FFT_SIZE;
+  right.fftSize = FALLBACK_ANALYSER_FFT_SIZE;
   splitter.connect(left, 0);
   splitter.connect(right, 1);
   const leftSamples = new Float32Array(left.fftSize);
@@ -68,8 +64,11 @@ const createNativeFallbackMeter: FallbackMeterFactory = (context, observer) => {
   const interval = globalThis.setInterval(() => {
     left.getFloatTimeDomainData(leftSamples);
     right.getFloatTimeDomainData(rightSamples);
-    observer({ left: peak(leftSamples), right: peak(rightSamples) });
-  }, 50);
+    observer({
+      left: computePeakAndRms(leftSamples).peak,
+      right: computePeakAndRms(rightSamples).peak,
+    });
+  }, FALLBACK_METER_INTERVAL_MS);
   return {
     input: splitter,
     terminate: () => {

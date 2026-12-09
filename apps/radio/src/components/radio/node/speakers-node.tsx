@@ -1,4 +1,4 @@
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { SpeakerIcon } from "lucide-react";
 import { findPort } from "@/lib/node-graph/catalogue";
 import type { GraphNode } from "@/lib/node-graph/schema";

@@ -1,16 +1,16 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Badge } from "@avoid.quest/ui/components/badge";
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Badge,
+  Button,
+  cn,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
-import { Switch } from "@avoid.quest/ui/components/switch";
-import { cn } from "@avoid.quest/ui/lib/utils";
+  Spinner,
+  Switch,
+} from "@avoid.quest/ui";
 import {
   HeadphonesIcon,
   MicIcon,
@@ -146,15 +146,23 @@ export function DeviceSelect({
     <div className="flex min-w-0 items-center gap-1.5">
       <Select
         disabled={isLoading || devices.length === 0}
+        items={devices.map((device) => ({
+          label: device.label,
+          value: device.deviceId,
+        }))}
         onValueChange={(deviceId) => {
           const device = devices.find((entry) => entry.deviceId === deviceId);
           if (device) {
             onChange(device);
           }
         }}
-        value={known && value ? value : ""}
+        value={known && value ? value : null}
       >
-        <SelectTrigger aria-label={label} className="min-w-0 flex-1" size="xs">
+        <SelectTrigger
+          aria-label={label}
+          className="h-6 min-w-0 flex-1 px-2 text-xs data-[size=sm]:h-6"
+          size="sm"
+        >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
@@ -200,14 +208,22 @@ export function InputChannelSelect({
         Channel
       </label>
       <Select
-        onValueChange={(key) => onChange(deserializeSelection(key))}
+        items={options.map((option) => ({
+          label: option.label,
+          value: option.key,
+        }))}
+        onValueChange={(key) => {
+          if (key !== null) {
+            onChange(deserializeSelection(key));
+          }
+        }}
         value={serializeSelection(value)}
       >
         <SelectTrigger
           aria-label="Input channels"
-          className="min-w-0 flex-1"
+          className="h-6 min-w-0 flex-1 px-2 text-xs data-[size=sm]:h-6"
           id={id}
-          size="xs"
+          size="sm"
         >
           <SelectValue />
         </SelectTrigger>
@@ -253,7 +269,7 @@ export function FeedbackGuard({
           <Switch
             checked={echoCancellation}
             id={id}
-            onCheckedChange={onEchoCancellationChange}
+            onCheckedChange={(checked) => onEchoCancellationChange(checked)}
           />
         </div>
       ) : null}

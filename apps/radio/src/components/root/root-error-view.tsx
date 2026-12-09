@@ -1,5 +1,5 @@
 import { AppError, captureError } from "@avoid.quest/error";
-import { Button } from "@avoid.quest/ui/components/button";
+import { Button } from "@avoid.quest/ui";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { HomeIcon } from "lucide-react";

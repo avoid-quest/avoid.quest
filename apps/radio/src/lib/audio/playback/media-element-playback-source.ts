@@ -1,4 +1,10 @@
 import {
+  applyPreservesPitch,
+  clampPlaybackRate,
+  getMediaElementSourceNode,
+} from "@avoid.quest/audio/playback";
+import { Effect } from "effect";
+import {
   type FatalHlsEvent,
   MediaElementAttachment,
   mediaElementError,
@@ -95,8 +101,13 @@ export class MediaElementPlaybackSource implements PlaybackSource {
       },
     });
 
-    this.mediaSourceNode =
-      context?.createMediaElementSource(this.audio) ?? null;
+    this.mediaSourceNode = context
+      ? Effect.runSync(
+          getMediaElementSourceNode(context, this.audio, {
+            connectToDestination: false,
+          })
+        )
+      : null;
     this.outputNode = context?.createGain() ?? null;
     if (this.mediaSourceNode && this.outputNode) {
       this.outputNode.gain.value = 1;
@@ -323,7 +334,7 @@ export class MediaElementPlaybackSource implements PlaybackSource {
   }
 
   setPlaybackRate(rate: number): void {
-    const clampedRate = Math.max(0.5, Math.min(2, rate));
+    const clampedRate = clampPlaybackRate(rate);
     this.playbackRate = clampedRate;
     // A load resets the rate to the default one; keep them together.
     this.audio.defaultPlaybackRate = clampedRate;
@@ -335,11 +346,7 @@ export class MediaElementPlaybackSource implements PlaybackSource {
    * before 17) only reads the prefixed property.
    */
   setPreservesPitch(preservesPitch: boolean): void {
-    this.audio.preservesPitch = preservesPitch;
-    const webkit = this.audio as { webkitPreservesPitch?: boolean };
-    if ("webkitPreservesPitch" in webkit) {
-      webkit.webkitPreservesPitch = preservesPitch;
-    }
+    applyPreservesPitch(this.audio, preservesPitch);
   }
 
   getPlaybackRate(): number {

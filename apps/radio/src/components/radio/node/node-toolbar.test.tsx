@@ -85,9 +85,7 @@ const kexp = {
 
 function openTemplates(view: ReturnType<typeof render>) {
   act(() => {
-    fireEvent.keyDown(view.getByRole("button", { name: "Templates" }), {
-      key: "Enter",
-    });
+    fireEvent.click(view.getByRole("button", { name: "Templates" }));
   });
 }
 
@@ -117,9 +115,7 @@ describe("NodeToolbar templates", () => {
     );
     const openActions = () => {
       act(() => {
-        fireEvent.keyDown(view.getByRole("button", { name: "Patch actions" }), {
-          key: "Enter",
-        });
+        fireEvent.click(view.getByRole("button", { name: "Patch actions" }));
       });
     };
 

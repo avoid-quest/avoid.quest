@@ -91,10 +91,7 @@ describe("DjConsoleMobile", () => {
     const draft = view.getByLabelText("deck-a draft") as HTMLTextAreaElement;
     fireEvent.input(query, { target: { value: "ambient" } });
     fireEvent.input(draft, { target: { value: "unapplied processor" } });
-    fireEvent.mouseDown(view.getByRole("tab", { name: DECK_B_TAB }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
     expect(
       view.getByLabelText("deck-a query").closest("[hidden]")
     ).toBeTruthy();
@@ -102,10 +99,7 @@ describe("DjConsoleMobile", () => {
     fireEvent.input(view.getByLabelText("deck-b query"), {
       target: { value: "jazz" },
     });
-    fireEvent.mouseDown(view.getByRole("tab", { name: DECK_A_TAB }), {
-      button: 0,
-      ctrlKey: false,
-    });
+    fireEvent.click(view.getByRole("tab", { name: DECK_A_TAB }));
     expect(view.getByLabelText("deck-a query")).toBe(query);
     expect(query.value).toBe("ambient");
     expect(draft.value).toBe("unapplied processor");

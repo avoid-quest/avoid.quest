@@ -1,6 +1,6 @@
+import { canRouteThroughWebAudio } from "@avoid.quest/audio/playback";
 import { AppError } from "@avoid.quest/error";
 import { streamFormatOf } from "../../source-strip.js";
-import { isWebKitBrowser } from "./browser-support.js";
 import { MediaElementPlaybackSource } from "./media-element-playback-source.js";
 import type {
   PlaybackSource,
@@ -19,13 +19,11 @@ function assertSupportedRadioGraph(
   radio: Radio,
   sourceKind?: RadioSourceKind
 ): void {
-  if (!isWebKitBrowser()) {
-    return;
-  }
-  if (
-    isLiveRadioSource(radio, sourceKind) ||
-    streamFormatOf(radio, radio.streamUrl) === "hls"
-  ) {
+  const canRoute = canRouteThroughWebAudio({
+    live: isLiveRadioSource(radio, sourceKind),
+    protocol: streamFormatOf(radio, radio.streamUrl),
+  });
+  if (!canRoute) {
     throw new AppError({
       category: "validation",
       code: "UNSUPPORTED_RADIO_GRAPH",

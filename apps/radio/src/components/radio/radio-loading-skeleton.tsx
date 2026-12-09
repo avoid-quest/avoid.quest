@@ -1,4 +1,4 @@
-import { Skeleton } from "@avoid.quest/ui/components/skeleton";
+import { Skeleton } from "@avoid.quest/ui";
 import type { SettingsRecord } from "@/lib/collections/settings";
 
 type RadioMode = SettingsRecord["player"]["mode"];

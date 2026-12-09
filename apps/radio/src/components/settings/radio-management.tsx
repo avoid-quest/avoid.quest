@@ -1,6 +1,5 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { Checkbox } from "@avoid.quest/ui/components/checkbox";
+import { Button } from "@avoid.quest/ui";
 import type {
   Announcements,
   DragEndEvent,
@@ -25,6 +24,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVerticalIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { Radio } from "@/lib/audio";
 import {
   deleteRadio,

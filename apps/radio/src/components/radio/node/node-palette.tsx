@@ -5,14 +5,12 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@avoid.quest/ui/components/drawer";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@avoid.quest/ui";
 import { LayoutTemplateIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -46,6 +44,7 @@ import {
 } from "@/lib/node-graph/schema";
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 import { platformSourceIcon } from "../platform-source-icon";
 import { formatLocation } from "../station-row";
 import { CONTROL_NODE_WIDTH } from "./control-node";
@@ -396,11 +395,11 @@ export function NodePalette({
       onAdded?.(added, current);
     }
   };
-  const handleOpenChange = (next: boolean) => {
+  const handleOpenChange = ignoreToastDismiss((next) => {
     if (!next) {
       onClose();
     }
-  };
+  });
 
   const { description, empty, placeholder, title } = paletteCopy(request);
   const body = (
@@ -414,24 +413,26 @@ export function NodePalette({
 
   if (isPhone) {
     return (
-      <Drawer onOpenChange={handleOpenChange} open={open}>
-        <DrawerContent>
-          <DrawerHeader className="pb-2">
-            <DrawerTitle>{title}</DrawerTitle>
-            <DrawerDescription className="sr-only">
+      <Sheet onOpenChange={handleOpenChange} open={open}>
+        <SheetContent showCloseButton={false} side="bottom">
+          <SheetHeader className="pb-2">
+            <SheetTitle>{title}</SheetTitle>
+            <SheetDescription className="sr-only">
               {description}
-            </DrawerDescription>
-          </DrawerHeader>
-          <div className="min-h-0 px-4 pb-4">{body}</div>
-        </DrawerContent>
-      </Drawer>
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex max-h-[75dvh] min-h-0 flex-col px-4 pb-4">
+            {body}
+          </div>
+        </SheetContent>
+      </Sheet>
     );
   }
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-3xl">
+        <DialogHeader className="shrink-0">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>

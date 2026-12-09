@@ -23,35 +23,38 @@ if (scenario) {
     "@testing-library/react"
   );
   const { toast } = await import("sonner");
-  const { Toaster } = await import("@avoid.quest/ui/components/sonner");
-  const { Dialog, DialogContent, DialogTitle } = await import(
-    "@avoid.quest/ui/components/dialog"
-  );
-  const { Drawer, DrawerContent, DrawerTitle } = await import(
-    "@avoid.quest/ui/components/drawer"
-  );
-  const { Popover, PopoverAnchor, PopoverContent } = await import(
-    "@avoid.quest/ui/components/popover"
-  );
+  const { Toaster } = await import("@/components/ui/sonner");
+  const {
+    Dialog,
+    DialogContent,
+    DialogTitle,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+    Sheet,
+    SheetContent,
+    SheetTitle,
+  } = await import("@avoid.quest/ui");
+  const { ignoreToastDismiss } = await import("@/lib/toast-layer");
 
   const layers = {
     dialog: (onOpenChange: (open: boolean) => void) => (
-      <Dialog onOpenChange={onOpenChange} open={true}>
+      <Dialog onOpenChange={ignoreToastDismiss(onOpenChange)} open={true}>
         <DialogContent aria-describedby={undefined}>
           <DialogTitle>Layer</DialogTitle>
         </DialogContent>
       </Dialog>
     ),
     drawer: (onOpenChange: (open: boolean) => void) => (
-      <Drawer onOpenChange={onOpenChange} open={true}>
-        <DrawerContent aria-describedby={undefined}>
-          <DrawerTitle>Layer</DrawerTitle>
-        </DrawerContent>
-      </Drawer>
+      <Sheet onOpenChange={ignoreToastDismiss(onOpenChange)} open={true}>
+        <SheetContent aria-describedby={undefined} side="bottom">
+          <SheetTitle>Layer</SheetTitle>
+        </SheetContent>
+      </Sheet>
     ),
     popover: (onOpenChange: (open: boolean) => void) => (
-      <Popover onOpenChange={onOpenChange} open={true}>
-        <PopoverAnchor />
+      <Popover onOpenChange={ignoreToastDismiss(onOpenChange)} open={true}>
+        <PopoverTrigger>Open</PopoverTrigger>
         <PopoverContent>Layer</PopoverContent>
       </Popover>
     ),
@@ -80,7 +83,6 @@ if (scenario) {
           .closest("[data-sonner-toaster]")
           ?.classList.contains("pointer-events-auto")
       ).toBe(true);
-      // Radix starts listening for outside presses a tick after opening.
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
       fireEvent.pointerDown(action);
@@ -91,7 +93,9 @@ if (scenario) {
 
       fireEvent.pointerDown(document.body);
       fireEvent.click(document.body);
-      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      await waitFor(() =>
+        expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(false)
+      );
     } finally {
       cleanup();
     }

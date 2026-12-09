@@ -1,13 +1,13 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avoid.quest/ui/components/dropdown-menu";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
 import {
   CopyIcon,
   ExternalLinkIcon,
@@ -62,24 +62,29 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          aria-label={`Deck ${label} options`}
-          className={cn(
-            "size-7 shrink-0 [@media(pointer:coarse)]:size-9",
-            className
-          )}
-          disabled={!radio}
-          onClick={handleStopPropagation}
-          size="icon"
-          style={{ visibility: radio ? "visible" : "hidden" }}
-          variant="ghost"
-        >
-          <MoreHorizontalIcon />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            aria-label={`Deck ${label} options`}
+            className={cn(
+              "size-7 shrink-0 [@media(pointer:coarse)]:size-9",
+              className
+            )}
+            disabled={!radio}
+            onClick={handleStopPropagation}
+            size="icon"
+            style={{ visibility: radio ? "visible" : "hidden" }}
+            variant="ghost"
+          />
+        }
+      >
+        <MoreHorizontalIcon />
       </DropdownMenuTrigger>
       {radio ? (
-        <DropdownMenuContent align={deckId === "deck-b" ? "start" : "end"}>
+        <DropdownMenuContent
+          align={deckId === "deck-b" ? "start" : "end"}
+          className="w-auto"
+        >
           <DropdownMenuItem onClick={handleCopyStreamLink}>
             <CopyIcon />
             Copy stream URL

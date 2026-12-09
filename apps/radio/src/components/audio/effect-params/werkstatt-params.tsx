@@ -1,7 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { Label } from "@avoid.quest/ui/components/label";
-import { Textarea } from "@avoid.quest/ui/components/textarea";
+import { Button, Label, Textarea } from "@avoid.quest/ui";
 import {
   type ChangeEvent,
   useEffect,
@@ -43,6 +41,7 @@ function unitFormatter(unit: string): (value: number) => string {
 
 function DynamicControl({
   declaration,
+
   effect,
   onUpdate,
 }: {

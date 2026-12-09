@@ -1,3 +1,4 @@
+import { clampOutputDelayMs } from "@avoid.quest/audio/routing";
 import type {
   OutputBrowserAdapter,
   OutputBrowserGraph,
@@ -11,6 +12,7 @@ import {
 } from "../utils.js";
 
 const MAX_OUTPUT_DELAY_SECONDS = 0.5;
+const DELAY_RAMP_TIME_CONSTANT_S = 0.02;
 
 class BrowserOutputGraph implements OutputBrowserGraph {
   readonly context: AudioContext;
@@ -69,9 +71,9 @@ class BrowserOutputGraph implements OutputBrowserGraph {
 
   setCueDelay(delayMs: number): void {
     this.cueDelay.delayTime.setTargetAtTime(
-      delayMs / 1000,
+      clampOutputDelayMs(delayMs) / 1000,
       this.context.currentTime,
-      0.02
+      DELAY_RAMP_TIME_CONSTANT_S
     );
   }
 
@@ -79,22 +81,22 @@ class BrowserOutputGraph implements OutputBrowserGraph {
     this.headphoneGain.gain.setTargetAtTime(
       volume,
       this.context.currentTime,
-      0.02
+      DELAY_RAMP_TIME_CONSTANT_S
     );
   }
 
   setMainDelay(delayMs: number): void {
     this.mainDelay.delayTime.setTargetAtTime(
-      delayMs / 1000,
+      clampOutputDelayMs(delayMs) / 1000,
       this.context.currentTime,
-      0.02
+      DELAY_RAMP_TIME_CONSTANT_S
     );
   }
 }
 
 class BrowserCueSink implements OutputCueSink {
   readonly deviceId: string;
-  private disposed = false as boolean;
+  private state: "active" | "disposed" = "active";
   private readonly destination: MediaStreamAudioDestinationNode;
   private readonly element: HTMLAudioElement;
   private readonly graph: BrowserOutputGraph;
@@ -112,10 +114,10 @@ class BrowserCueSink implements OutputCueSink {
   }
 
   dispose(): void {
-    if (this.disposed) {
+    if (this.state === "disposed") {
       return;
     }
-    this.disposed = true;
+    this.state = "disposed";
     safeDisconnectFrom(
       this.graph.headphoneGain,
       this.destination,

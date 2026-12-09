@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import {
+  Button,
   Select,
   SelectContent,
   SelectGroup,
@@ -8,7 +9,7 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
+} from "@avoid.quest/ui";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { getPlatformSourceColor } from "@/lib/dj-library-sources";
@@ -74,6 +75,21 @@ const PLATFORM_OPTIONS = [
   "soundcloud",
   "youtube",
 ] as const satisfies SearchPlatform[];
+
+const BANDCAMP_FILTER_LABELS: Record<"all" | "t" | "a", string> = {
+  a: "Albums",
+  all: "All",
+  t: "Tracks",
+};
+
+const YOUTUBE_FILTER_LABELS: Record<"songs" | "videos", string> = {
+  songs: "Songs",
+  videos: "Videos",
+};
+
+function isSearchPlatform(value: string): value is SearchPlatform {
+  return value in PLATFORM_LABELS;
+}
 
 function PlatformDot({ platform }: { platform: SearchPlatform }) {
   return (
@@ -161,18 +177,75 @@ export function SearchInput({
       }
     );
   };
-  const handlePlatformChange = (value: string) =>
-    onPlatformChange(value as SearchPlatform);
+  const handlePlatformChange = (value: string | null) => {
+    if (value !== null && isSearchPlatform(value)) {
+      onPlatformChange(value);
+    }
+  };
   const handleQueryChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     requestGuard.invalidate();
     reset();
     onClearResults();
     setQuery(event.target.value);
   };
-  const handleBandcampFilterChange = (value: string) =>
-    onBandcampFilterChange(value === "all" ? "" : (value as "t" | "a"));
-  const handleYoutubeFilterChange = (value: string) =>
-    onYoutubeFilterChange(value as "songs" | "videos");
+  const handleBandcampFilterChange = (value: string | null) => {
+    if (value === "all") {
+      onBandcampFilterChange("");
+    } else if (value === "t" || value === "a") {
+      onBandcampFilterChange(value);
+    }
+  };
+  const handleYoutubeFilterChange = (value: string | null) => {
+    if (value === "songs" || value === "videos") {
+      onYoutubeFilterChange(value);
+    }
+  };
+
+  const platformItems: Record<SearchPlatform, React.ReactNode> = {
+    all: PLATFORM_LABELS.all,
+    bandcamp: (
+      <span className="flex items-center gap-1.5">
+        <PlatformDot platform="bandcamp" />
+        {PLATFORM_LABELS.bandcamp}
+      </span>
+    ),
+    local: (
+      <span className="flex items-center gap-1.5">
+        <PlatformDot platform="local" />
+        {PLATFORM_LABELS.local}
+      </span>
+    ),
+    mixcloud: (
+      <span className="flex items-center gap-1.5">
+        <PlatformDot platform="mixcloud" />
+        {PLATFORM_LABELS.mixcloud}
+      </span>
+    ),
+    "radio-browser": (
+      <span className="flex items-center gap-1.5">
+        <PlatformDot platform="radio-browser" />
+        {PLATFORM_LABELS["radio-browser"]}
+      </span>
+    ),
+    radiogarden: (
+      <span className="flex items-center gap-1.5">
+        <PlatformDot platform="radiogarden" />
+        {PLATFORM_LABELS.radiogarden}
+      </span>
+    ),
+    soundcloud: (
+      <span className="flex items-center gap-1.5">
+        <PlatformDot platform="soundcloud" />
+        {PLATFORM_LABELS.soundcloud}
+      </span>
+    ),
+    youtube: (
+      <span className="flex items-center gap-1.5">
+        <PlatformDot platform="youtube" />
+        {PLATFORM_LABELS.youtube}
+      </span>
+    ),
+  };
 
   const platformControl = locked ? (
     <div className="flex h-8 w-[120px] shrink-0 items-center gap-1.5 rounded-md border border-input px-3 text-xs dark:bg-input/30">
@@ -180,7 +253,11 @@ export function SearchInput({
       <span className="truncate">{PLATFORM_LABELS[platform]}</span>
     </div>
   ) : (
-    <Select onValueChange={handlePlatformChange} value={platform}>
+    <Select
+      items={platformItems}
+      onValueChange={handlePlatformChange}
+      value={platform}
+    >
       <SelectTrigger
         aria-label="Platform"
         className="w-full shrink-0 text-xs"
@@ -209,20 +286,30 @@ export function SearchInput({
   );
 
   return (
-    <form className="flex shrink-0 flex-col gap-2" onSubmit={handleSubmit}>
-      <div className="flex flex-col gap-2">
-        {showPlatform ? platformControl : null}
+    <div className="flex shrink-0 flex-col gap-2">
+      {showPlatform ? platformControl : null}
 
+      <form className="flex items-center gap-1.5" onSubmit={handleSubmit}>
         <SearchField
           aria-label="Search or paste a link"
           className="min-w-0 flex-1"
+          enterKeyHint="search"
           isSearching={isPending}
           maxLength={2048}
           onChange={handleQueryChange}
           placeholder="Search, or paste a link"
           value={query}
         />
-      </div>
+        <Button
+          className="h-8 shrink-0 px-2.5 text-xs"
+          disabled={isPending || !query.trim()}
+          size="sm"
+          type="submit"
+          variant="secondary"
+        >
+          Search
+        </Button>
+      </form>
 
       {/* Platform hint */}
       <p className="text-muted-foreground text-xs">
@@ -234,13 +321,14 @@ export function SearchInput({
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground text-xs">Type</span>
           <Select
+            items={BANDCAMP_FILTER_LABELS}
             onValueChange={handleBandcampFilterChange}
             value={bandcampFilter === "" ? "all" : bandcampFilter}
           >
             <SelectTrigger
               aria-label="Result type"
-              className="w-[90px]"
-              size="xs"
+              className="h-6 w-[90px] px-2 text-xs data-[size=sm]:h-6"
+              size="sm"
             >
               <SelectValue />
             </SelectTrigger>
@@ -257,13 +345,14 @@ export function SearchInput({
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground text-xs">Type</span>
           <Select
+            items={YOUTUBE_FILTER_LABELS}
             onValueChange={handleYoutubeFilterChange}
             value={youtubeFilter}
           >
             <SelectTrigger
               aria-label="Result type"
-              className="w-[90px]"
-              size="xs"
+              className="h-6 w-[90px] px-2 text-xs data-[size=sm]:h-6"
+              size="sm"
             >
               <SelectValue />
             </SelectTrigger>
@@ -274,6 +363,6 @@ export function SearchInput({
           </Select>
         </div>
       )}
-    </form>
+    </div>
   );
 }

@@ -1,15 +1,15 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button } from "@avoid.quest/ui/components/button";
-import { DialogFooter } from "@avoid.quest/ui/components/dialog";
 import {
+  Button,
+  DialogFooter,
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldSet,
-} from "@avoid.quest/ui/components/field";
-import { Input } from "@avoid.quest/ui/components/input";
-import { Textarea } from "@avoid.quest/ui/components/textarea";
+  Input,
+  Textarea,
+} from "@avoid.quest/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Control, useController, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -209,7 +209,7 @@ export function RadioForm({
         </div>
       ) : null}
 
-      <DialogFooter>
+      <DialogFooter className="mx-0 mb-0 rounded-none bg-transparent px-0 pt-4 pb-0">
         <Button onClick={onCancel} size="sm" type="button" variant="outline">
           Cancel
         </Button>

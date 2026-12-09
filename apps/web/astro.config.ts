@@ -9,6 +9,7 @@ export default defineConfig({
     prerenderEnvironment: "node",
   }),
   integrations: [react()],
+  session: false,
   vite: {
     build: {
       assetsInlineLimit: 0,

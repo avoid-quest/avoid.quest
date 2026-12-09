@@ -147,7 +147,7 @@ describe("useMediaSession in node mode", () => {
     expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
     expect(mediaSession.playbackState).toBe("paused");
     expect(mediaSession.metadata?.title).toBe("Node patch");
-    expect(mediaSession.metadata?.artist).toBeUndefined();
+    expect(mediaSession.metadata?.artist).toBe("");
 
     view.unmount();
     expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);

@@ -1,15 +1,5 @@
 import { AppError } from "@avoid.quest/error";
-import {
-  detectPlayablePlatformFromUrl,
-  isMixcloudShowUrl,
-  MIXCLOUD_UNSUPPORTED_LINK_MESSAGE,
-} from "@avoid.quest/platforms/detect";
-import {
-  needsSpotifyResolution,
-  parseSpotifyRef,
-  SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
-} from "@avoid.quest/platforms/spotify/detect";
-import type { YouTubeClient } from "@avoid.quest/platforms/youtube";
+import { isSpotifyShortLink } from "@avoid.quest/sources/spotify";
 import type { Radio } from "@/lib/audio";
 import { resolveClientStaticAudio } from "@/lib/audio/client-static-audio-resolver";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
@@ -22,8 +12,15 @@ import {
   resolvePlatformItem,
   resolveSpotifyItem,
 } from "@/lib/platform-client";
+import {
+  detectPlayablePlatformFromUrl,
+  isMixcloudShowUrl,
+  isPlayableSpotifyRef,
+  MIXCLOUD_UNSUPPORTED_LINK_MESSAGE,
+  SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
+} from "@/lib/platform-url-policy";
 import { resolvePlatformStation } from "@/lib/stations/external-station-workflow";
-import { getYouTubeClient } from "@/lib/youtube";
+import { getYouTubeClient, type YouTubeClient } from "@/lib/youtube";
 
 type PlatformItemPayloadResult =
   | { data: PlatformItem; ok: true }
@@ -162,7 +159,7 @@ function unsupportedPlatform(
 function unplayablePageMessage(platform: string | null, url: string) {
   if (
     platform === "spotify" &&
-    !(parseSpotifyRef(url) || needsSpotifyResolution(url))
+    !(isPlayableSpotifyRef(url) || isSpotifyShortLink(url))
   ) {
     return SPOTIFY_UNSUPPORTED_LINK_MESSAGE;
   }

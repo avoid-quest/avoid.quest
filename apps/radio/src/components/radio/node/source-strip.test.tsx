@@ -322,7 +322,7 @@ describe("SourceStrip", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
     expect(onStripChange.mock.calls).toEqual([
       [{ trimDb: 0.5 }],
-      [{ pan: 0.01, speed: 1.01 }],
+      [{ pan: 0.01, speed: Number((0.5 * 4 ** 0.51).toPrecision(12)) }],
     ]);
   });
 

@@ -1,6 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";

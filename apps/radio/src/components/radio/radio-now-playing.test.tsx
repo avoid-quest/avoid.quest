@@ -43,6 +43,7 @@ class ResizeObserverStub {
 }
 
 for (const [key, value] of Object.entries({
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   CustomEvent: dom.window.CustomEvent,
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,
@@ -55,6 +56,7 @@ for (const [key, value] of Object.entries({
   Node: dom.window.Node,
   NodeFilter: dom.window.NodeFilter,
   navigator: dom.window.navigator,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   ResizeObserver: ResizeObserverStub,
   window: dom.window,
 })) {
@@ -94,12 +96,16 @@ const metadata: RadioNowPlayingMetadata = {
   album: "Series Name",
   artist: "Host Name",
   artworkUrl: "https://radio.example/current-show.jpg",
-  bitrate: null,
+  channelName: "Example Radio",
+  channelUrl: "https://radio.example/live",
+  description: "Current show description.",
   expiresAt: 2000,
   genre: "Ambient",
+  images: [{ url: "https://radio.example/current-show.jpg" }],
+  isLive: true,
   itemUrl: "https://radio.example/shows/current-show",
+  metadataSource: "airtime-live-info",
   rawTitle: "Host Name - Current Show",
-  resolvedUrl: "https://radio.example/api/now-playing",
   sampledAt: 1000,
   source: "airtime-live-info",
   stationDescription: "Current show description.",
@@ -363,7 +369,7 @@ describe("RadioNowPlaying", () => {
     });
   }
 
-  for (const genre of [null, "", " , , "]) {
+  for (const genre of [undefined, "", " , , "]) {
     test(`omits empty genre rows for ${JSON.stringify(genre)}`, () => {
       const view = render(
         <RadioNowPlaying
@@ -405,7 +411,7 @@ describe("RadioNowPlaying", () => {
       expect(view.queryByText("Current show description.")).toBeNull();
       expect(
         view.getByRole("link", { name: "Current Show" }).getAttribute("href")
-      ).toBe(metadata.itemUrl);
+      ).toBe(metadata.itemUrl ?? null);
 
       fireEvent.click(
         view.getByRole("button", { name: "Details for Current Show" })
@@ -420,7 +426,7 @@ describe("RadioNowPlaying", () => {
         details
           .getByRole("link", { name: "Open source page" })
           .getAttribute("href")
-      ).toBe(metadata.itemUrl);
+      ).toBe(metadata.itemUrl ?? null);
     });
   }
 
@@ -504,12 +510,8 @@ describe("RadioNowPlaying", () => {
     ).toBe(false);
     expect(details.getByText("192 kbps")).toBeTruthy();
     expect(details.getByText("HLS")).toBeTruthy();
-    expect(details.getByText("Host Name - Current Show")).toBeTruthy();
-    expect(details.getByText(metadata.streamUrl)).toBeTruthy();
-    expect(
-      details.getByText("https://radio.example/api/now-playing")
-    ).toBeTruthy();
-    expect(details.getByText(metadata.source)).toBeTruthy();
+    expect(details.getAllByText(radio.streamUrl).length).toBeGreaterThan(0);
+    expect(details.getByText("airtime-live-info")).toBeTruthy();
     expect(
       details.getByText(new Date(metadata.sampledAt).toLocaleString())
     ).toBeTruthy();
@@ -517,8 +519,8 @@ describe("RadioNowPlaying", () => {
 
   for (const identity of [
     { artist: "Track Artist", title: "Track Title" },
-    { artist: "Track Artist", title: null },
-    { artist: null, title: null },
+    { artist: "Track Artist", title: undefined },
+    { artist: undefined, title: undefined },
   ]) {
     test(`labels provider station copy neutrally with identity ${JSON.stringify(identity)}`, () => {
       const description = "Independent community radio broadcasting worldwide.";
@@ -527,7 +529,7 @@ describe("RadioNowPlaying", () => {
           metadata={{
             ...metadata,
             ...identity,
-            stationDescription: description,
+            description,
           }}
           radio={radio}
         />
@@ -549,11 +551,11 @@ describe("RadioNowPlaying", () => {
     });
   }
 
-  for (const description of [null, "", " \n "]) {
+  for (const description of [undefined, "", " \n "]) {
     test(`omits empty provider description ${JSON.stringify(description)}`, () => {
       const view = render(
         <RadioNowPlaying
-          metadata={{ ...metadata, stationDescription: description }}
+          metadata={{ ...metadata, description }}
           radio={radio}
         />
       );
@@ -573,7 +575,7 @@ describe("RadioNowPlaying", () => {
       <RadioNowPlaying
         metadata={{
           ...metadata,
-          stationDescription: "  Static station description. \n",
+          description: "  Static station description. \n",
         }}
         radio={{ ...radio, websiteUrl: "javascript:alert(1)" }}
       />
@@ -595,7 +597,10 @@ describe("RadioNowPlaying", () => {
     ).toBe(radio.logoUrl ?? null);
     view.rerender(
       <RadioNowPlaying
-        metadata={{ ...metadata, artworkUrl: "https://radio.example/next.jpg" }}
+        metadata={{
+          ...metadata,
+          images: [{ url: "https://radio.example/next.jpg" }],
+        }}
         radio={radio}
       />
     );
@@ -629,9 +634,9 @@ describe("RadioNowPlaying", () => {
       <RadioNowPlaying
         metadata={{
           ...metadata,
-          artworkUrl: null,
-          itemUrl: null,
-          stationDescription: description,
+          description,
+          images: undefined,
+          itemUrl: undefined,
           title,
         }}
         radio={radio}
@@ -927,9 +932,7 @@ test("Single shows buffering distinctly and its connecting transport remains can
   fireEvent.click(view.getByRole("button", { name: "Pause" }));
   expect(clicks).toBe(2);
   expect(view.container.querySelector('[aria-live="polite"]')).toBeNull();
-  const { PlayPauseButton } = await import(
-    "@avoid.quest/ui/components/play-pause-button"
-  );
+  const { PlayPauseButton } = await import("@avoid.quest/ui");
   view.rerender(
     <PlayPauseButton isLoading isPlaying={false} onClick={props.onPlayPause} />
   );

@@ -1,13 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
 import { captureError } from "@avoid.quest/error";
-import appleIcon from "@avoid.quest/ui/assets/favicon/apple-icon.png";
-import favicon from "@avoid.quest/ui/assets/favicon/favicon.ico";
-import icon0 from "@avoid.quest/ui/assets/favicon/icon0.svg";
-import icon1 from "@avoid.quest/ui/assets/favicon/icon1.png";
-import { Button } from "@avoid.quest/ui/components/button";
+import { Button } from "@avoid.quest/ui";
 import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
+import appleIcon from "@/assets/favicon/apple-icon.png";
+import favicon from "@/assets/favicon/favicon.ico";
+import icon0 from "@/assets/favicon/icon0.svg";
+import icon1 from "@/assets/favicon/icon1.png";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import { RadioLoadingSkeleton } from "@/components/radio/radio-loading-skeleton";
 import { NotFoundView, RootErrorView } from "@/components/root/root-error-view";

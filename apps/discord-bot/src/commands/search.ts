@@ -1,12 +1,13 @@
-import { searchBandcamp } from "@avoid.quest/platforms/bandcamp/search";
-import { searchRadioGarden } from "@avoid.quest/platforms/radiogarden/search";
-import type {
-  SearchPlatform,
-  UnifiedSearchResult,
-} from "@avoid.quest/platforms/search";
-import { createExternalPlatformSearchWorkflow } from "@avoid.quest/platforms/search";
-import { searchSoundCloud } from "@avoid.quest/platforms/soundcloud/search";
-import { searchYouTubeMusic } from "@avoid.quest/platforms/youtube/search";
+import {
+  runSourceEffect,
+  type SearchableSource,
+  type SourceItem,
+  searchAll,
+} from "@avoid.quest/sources";
+import { Bandcamp } from "@avoid.quest/sources/bandcamp";
+import { RadioGarden } from "@avoid.quest/sources/radio-garden";
+import { SoundCloud } from "@avoid.quest/sources/soundcloud";
+import { YouTube } from "@avoid.quest/sources/youtube";
 import type {
   ChatInputCommandInteraction,
   StringSelectMenuInteraction,
@@ -17,12 +18,20 @@ import {
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from "discord.js";
+import { Effect } from "effect";
 import { requestPlayback } from "../voice/playback-request.js";
 import {
-  getInvidiousOptions,
-  getSoundCloudClientId,
+  getBotSourceFetch,
+  getBotYouTubeServers,
   resolveTrack,
 } from "../voice/stream-resolver.js";
+
+type DiscordSearchResult = {
+  artist: string;
+  platform: string;
+  title: string;
+  url: string;
+};
 
 export const data = new SlashCommandBuilder()
   .setName("search")
@@ -47,31 +56,31 @@ export const data = new SlashCommandBuilder()
       )
   );
 
-const pendingSearches = new Map<string, UnifiedSearchResult[]>();
+const pendingSearches = new Map<string, DiscordSearchResult[]>();
 
-const externalPlatformSearchWorkflow = createExternalPlatformSearchWorkflow({
-  adapters: {
-    bandcamp: {
-      search: (query, filter) => searchBandcamp(query, filter),
-    },
-    radiogarden: {
-      search: (query) => searchRadioGarden(query),
-    },
-    soundcloud: {
-      search: async (query) =>
-        searchSoundCloud(query, await getSoundCloudClientId()),
-    },
-    youtube: {
-      search: (query, filter) =>
-        searchYouTubeMusic(query, filter, getInvidiousOptions()),
-    },
-  },
-  allProviderResultsMode: "append-by-completion",
-  allProviderSearchParams: {
-    bandcamp: { bandcampFilter: "" },
-    youtube: { youtubeFilter: "songs" },
-  },
-});
+function selectSources(platform: string): readonly SearchableSource[] {
+  switch (platform) {
+    case "youtube":
+      return [YouTube];
+    case "soundcloud":
+      return [SoundCloud];
+    case "bandcamp":
+      return [Bandcamp];
+    case "radiogarden":
+      return [RadioGarden];
+    default:
+      return [YouTube, SoundCloud, Bandcamp, RadioGarden];
+  }
+}
+
+function toSearchResult(item: SourceItem): DiscordSearchResult {
+  return {
+    artist: item.creator?.name ?? item.subtitle ?? "",
+    platform: item.source === "radio-garden" ? "radiogarden" : item.source,
+    title: item.title,
+    url: item.url,
+  };
+}
 
 export async function execute(
   interaction: ChatInputCommandInteraction
@@ -167,13 +176,18 @@ export async function handleSelection(
 async function searchPlatforms(
   query: string,
   platform: string
-): Promise<UnifiedSearchResult[]> {
+): Promise<DiscordSearchResult[]> {
   try {
-    return await externalPlatformSearchWorkflow.search({
-      platform: platform as SearchPlatform,
-      query,
-      youtubeFilter: "songs",
+    const sources = selectSources(platform);
+    const program = searchAll(query, sources, {
+      limit: 10,
+      timeoutMs: 10_000,
+    }).pipe(Effect.provideService(YouTube.Servers, getBotYouTubeServers()));
+
+    const { items } = await runSourceEffect(program, {
+      fetch: getBotSourceFetch(),
     });
+    return items.map(toSearchResult);
   } catch {
     return [];
   }

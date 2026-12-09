@@ -1,4 +1,4 @@
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { useEffect, useRef } from "react";
 import type { PeakLevelSource } from "@/lib/stores/playback-runtime-store";
 

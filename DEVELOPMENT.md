@@ -198,6 +198,4 @@ deployment or modify Cloudflare account settings.
 
 ## UI components
 
-```bash
-bun run ui add <component-name>
-```
+Shared UI primitives come from `@avoid.quest/ui` (published from `avoid-quest/kit`). Radio-only UI primitives live under `apps/radio/src/components/ui/`.

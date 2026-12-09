@@ -15,10 +15,13 @@ import * as radios from "@/lib/collections/radios";
 import { applyRootSyncChanges } from "@/lib/root/root-bootstrap";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+  pretendToBeVisual: true,
   url: "https://radio.test",
 });
+dom.window.Element.prototype.getAnimations = () => [];
 
 const globals = {
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   CustomEvent: dom.window.CustomEvent,
   DocumentFragment: dom.window.DocumentFragment,
   document: dom.window.document,
@@ -30,6 +33,7 @@ const globals = {
   MutationObserver: dom.window.MutationObserver,
   Node: dom.window.Node,
   NodeFilter: dom.window.NodeFilter,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   window: dom.window,
 };
 const originalGlobals = new Map(
@@ -170,7 +174,7 @@ test("closes after a saved apply even when skipped stations can't be remembered"
     />
   );
 
-  fireEvent.click(view.getByLabelText(OTHER_STATION));
+  fireEvent.click(view.getByRole("checkbox", { name: OTHER_STATION }));
   fireEvent.click(view.getByRole("button", { name: "Apply (1)" }));
   await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   expect(onApply).toHaveBeenCalledTimes(1);
@@ -228,7 +232,10 @@ const MOVED_LABEL = /^Moved station/;
 const ADOPTING_LABEL = /^Adopting station/;
 
 function isChecked(view: ReturnType<typeof render>, label: RegExp) {
-  return view.getByLabelText(label).getAttribute("aria-checked") === "true";
+  return (
+    view.getByRole("checkbox", { name: label }).getAttribute("aria-checked") ===
+    "true"
+  );
 }
 
 test("deferring an update also defers the new station that needs its stream", async () => {
@@ -249,7 +256,7 @@ test("deferring an update also defers the new station that needs its stream", as
   );
   expect(view.getByText("Needs the Moved station update")).toBeDefined();
 
-  fireEvent.click(view.getByLabelText(MOVED_LABEL));
+  fireEvent.click(view.getByRole("checkbox", { name: MOVED_LABEL }));
   expect(isChecked(view, MOVED_LABEL)).toBe(false);
   expect(isChecked(view, ADOPTING_LABEL)).toBe(false);
   fireEvent.click(view.getByRole("button", { name: "Apply (1)" }));
@@ -278,8 +285,8 @@ test("choosing a new station also selects the update it needs", async () => {
     />
   );
 
-  fireEvent.click(view.getByLabelText(MOVED_LABEL));
-  fireEvent.click(view.getByLabelText(ADOPTING_LABEL));
+  fireEvent.click(view.getByRole("checkbox", { name: MOVED_LABEL }));
+  fireEvent.click(view.getByRole("checkbox", { name: ADOPTING_LABEL }));
   expect(isChecked(view, MOVED_LABEL)).toBe(true);
   expect(isChecked(view, ADOPTING_LABEL)).toBe(true);
   fireEvent.click(view.getByRole("button", { name: "Apply (3)" }));
@@ -305,7 +312,7 @@ test("skipping a new station while keeping its update remembers it", async () =>
     />
   );
 
-  fireEvent.click(view.getByLabelText(ADOPTING_LABEL));
+  fireEvent.click(view.getByRole("checkbox", { name: ADOPTING_LABEL }));
   expect(isChecked(view, MOVED_LABEL)).toBe(true);
   fireEvent.click(view.getByRole("button", { name: "Apply (2)" }));
 

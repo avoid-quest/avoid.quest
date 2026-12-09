@@ -1,26 +1,20 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 "use client";
 
-import { Alert, AlertDescription } from "@avoid.quest/ui/components/alert";
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@avoid.quest/ui/components/collapsible";
-import {
   Field,
   FieldLabel,
   FieldTitle,
-} from "@avoid.quest/ui/components/field";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import { Slider } from "@avoid.quest/ui/components/slider";
+} from "@avoid.quest/ui";
 import {
   ChevronDownIcon,
   ClockIcon,
@@ -33,6 +27,8 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Slider } from "@/components/ui/audio-slider";
 import { captureMobileAudioDiagnostic, useAudioDevices } from "@/lib/audio";
 import { getAudioSettings, getDelaySettings } from "@/lib/collections";
 import {
@@ -47,6 +43,7 @@ import { getOutputRouting } from "@/lib/output-routing.js";
 /**
  * Audio settings panel for the main settings form.
  * Manages input/output device selection with persistence.
+
  */
 export function AudioSettings() {
   const sinkIdSupported =
@@ -76,7 +73,10 @@ export function AudioSettings() {
   const [diagnostic, setDiagnostic] = useState<string | null>(null);
   const [isCapturingDiagnostic, setIsCapturingDiagnostic] = useState(false);
 
-  const handleMainOutputChange = async (value: string) => {
+  const handleMainOutputChange = async (value: string | null) => {
+    if (value === null) {
+      return;
+    }
     try {
       await applyMainOutputDevice(value);
       const applied = getAudioSettings();
@@ -90,7 +90,10 @@ export function AudioSettings() {
     }
   };
 
-  const handleCueOutputChange = async (value: string) => {
+  const handleCueOutputChange = async (value: string | null) => {
+    if (value === null) {
+      return;
+    }
     const newValue = value === "none" ? null : value;
     try {
       await applyCueOutputDevice(newValue);
@@ -197,6 +200,18 @@ export function AudioSettings() {
           {sinkIdSupported ? (
             <div className="flex min-w-0 gap-2">
               <Select
+                items={[
+                  { label: "System default", value: "default" },
+                  ...outputDevices
+                    .filter(
+                      (device) =>
+                        device.deviceId && device.deviceId !== "default"
+                    )
+                    .map((device) => ({
+                      label: device.label,
+                      value: device.deviceId,
+                    })),
+                ]}
                 onValueChange={handleMainOutputChange}
                 value={mainOutputId}
               >
@@ -272,6 +287,18 @@ export function AudioSettings() {
         >
           {sinkIdSupported ? (
             <Select
+              items={[
+                { label: "Off", value: "none" },
+                ...outputDevices
+                  .filter(
+                    (device) =>
+                      device.deviceId && device.deviceId !== mainOutputId
+                  )
+                  .map((device) => ({
+                    label: device.label,
+                    value: device.deviceId,
+                  })),
+              ]}
               onValueChange={handleCueOutputChange}
               value={cueOutputId ?? "none"}
             >
@@ -323,7 +350,7 @@ export function AudioSettings() {
 
       <Collapsible>
         <CollapsibleTrigger className="group flex items-center gap-1.5 rounded text-muted-foreground text-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <ChevronDownIcon className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
+          <ChevronDownIcon className="size-3.5 transition-transform group-data-panel-open:rotate-180" />
           Troubleshooting
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">

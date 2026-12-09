@@ -4,7 +4,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
+} from "@avoid.quest/ui";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/hooks/use-session-radios";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { useSingleSession } from "@/lib/hooks/use-single-session";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 import {
   prefetchStationDialogOnIntent,
   RadioDialog,
@@ -256,7 +257,14 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
       {deleteConfirm ? (
         <LazyBoundary
           frame={(failed) => (
-            <Dialog onOpenChange={handleCancelDelete} open>
+            <Dialog
+              onOpenChange={ignoreToastDismiss((open) => {
+                if (!open) {
+                  handleCancelDelete();
+                }
+              })}
+              open
+            >
               <DialogContent
                 aria-describedby={undefined}
                 className="sm:max-w-sm"

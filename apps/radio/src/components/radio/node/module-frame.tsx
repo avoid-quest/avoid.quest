@@ -1,22 +1,20 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  AudioKnob,
+  Button,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@avoid.quest/ui/components/dropdown-menu";
-import { Knob } from "@avoid.quest/ui/components/knob";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import { Switch } from "@avoid.quest/ui/components/switch";
-import { cn } from "@avoid.quest/ui/lib/utils";
+  Switch,
+} from "@avoid.quest/ui";
 import {
   type LucideIcon,
   MoreHorizontalIcon,
@@ -252,21 +250,23 @@ export function ModuleHeader({
           <Switch
             aria-label={`${title} on`}
             checked={enabled}
-            onCheckedChange={onEnabledChange}
+            onCheckedChange={(checked) => onEnabledChange?.(checked)}
           />
         ) : null}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label={`Options for ${title}`}
-              className="size-6 text-muted-foreground"
-              size="icon"
-              variant="ghost"
-            >
-              <MoreHorizontalIcon />
-            </Button>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                aria-label={`Options for ${title}`}
+                className="size-6 text-muted-foreground"
+                size="icon"
+                variant="ghost"
+              />
+            }
+          >
+            <MoreHorizontalIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="w-auto">
             {onInspect ? (
               <DropdownMenuItem onClick={onInspect}>
                 <SlidersHorizontalIcon />
@@ -407,7 +407,7 @@ export function ModuleKnob({
     setStray({ high, low });
   }
   const knob = (
-    <Knob
+    <AudioKnob
       ariaLabel={name}
       bipolar={bipolar ?? (defaultValue !== undefined && min < 0 && max > 0)}
       defaultValue={defaultValue}
@@ -451,11 +451,18 @@ export function ModuleSelect({
   const selected = options.find((option) => option.value === value);
   return (
     <ControlColumn label={label}>
-      <Select onValueChange={onChange} value={value}>
+      <Select
+        onValueChange={(next) => {
+          if (next !== null) {
+            onChange(next);
+          }
+        }}
+        value={value}
+      >
         <SelectTrigger
           aria-label={name}
-          className="w-full gap-1 px-1.5 text-[10px] data-[size=xs]:px-1.5 data-[size=xs]:text-[10px] [&_svg:not([class*='size-'])]:size-3"
-          size="xs"
+          className="h-6 w-full gap-1 px-1.5 text-[10px] data-[size=sm]:h-6 [&_svg:not([class*='size-'])]:size-3"
+          size="sm"
           title={selected?.label}
         >
           <SelectValue>{selected?.short ?? selected?.label}</SelectValue>
@@ -491,7 +498,7 @@ export function ModuleSwitch({
         <Switch
           aria-label={name}
           checked={checked}
-          onCheckedChange={onChange}
+          onCheckedChange={(next) => onChange(next)}
         />
       </div>
     </ControlColumn>

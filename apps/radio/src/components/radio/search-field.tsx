@@ -1,6 +1,4 @@
-import { Input } from "@avoid.quest/ui/components/input";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn, Input, Spinner } from "@avoid.quest/ui";
 import { SearchIcon } from "lucide-react";
 
 type SearchFieldProps = Omit<React.ComponentProps<typeof Input>, "type"> & {

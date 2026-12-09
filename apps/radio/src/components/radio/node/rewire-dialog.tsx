@@ -1,21 +1,19 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
-import { Label } from "@avoid.quest/ui/components/label";
-import {
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
+} from "@avoid.quest/ui";
 import { useState } from "react";
 import { edgeLabel } from "@/lib/node-graph/describe";
 import { reconnectEdge } from "@/lib/node-graph/graph-edits";
@@ -27,6 +25,12 @@ import {
 } from "@/lib/node-graph/node-store";
 import { rewireTargets } from "@/lib/node-graph/palette";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
+
+const REWIRE_END_LABELS: Record<"source" | "target", string> = {
+  source: "Source",
+  target: "Destination",
+};
 
 /** A cable can be rewired with taps or a keyboard, without dragging its ends. */
 export function RewireDialog({
@@ -73,7 +77,14 @@ export function RewireDialog({
   };
 
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(edge)}>
+    <Dialog
+      onOpenChange={ignoreToastDismiss((open) => {
+        if (!open) {
+          onClose();
+        }
+      })}
+      open={Boolean(edge)}
+    >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Rewire cable</DialogTitle>
@@ -86,6 +97,7 @@ export function RewireDialog({
           <div className="grid gap-2">
             <Label htmlFor="node-rewire-end">Cable end</Label>
             <Select
+              items={REWIRE_END_LABELS}
               onValueChange={(value) => {
                 if (value === "source" || value === "target") {
                   setEnd(value);
@@ -111,11 +123,17 @@ export function RewireDialog({
           <div className="grid gap-2">
             <Label htmlFor="node-rewire-port">New port</Label>
             <Select
+              items={targets.map((entry) => ({
+                label: entry.reason
+                  ? `${entry.label} — ${entry.reason}`
+                  : entry.label,
+                value: entry.key,
+              }))}
               onValueChange={(value) => {
                 setTargetKey(value);
                 setRefusal(null);
               }}
-              value={target?.key ?? ""}
+              value={target?.key ?? null}
             >
               <SelectTrigger
                 aria-label="New port"

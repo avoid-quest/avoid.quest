@@ -5,7 +5,7 @@
  * Shows threshold, ratio, knee, and optional gain reduction meter.
  */
 
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { memo } from "react";
 import type { CompressorConfig } from "@/lib/audio/dsp/effects/types";
 import { computeCompressorCurve } from "@/lib/audio/visualization/compressor-curve";

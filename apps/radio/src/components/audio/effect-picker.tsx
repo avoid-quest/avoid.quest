@@ -1,13 +1,14 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Card } from "@avoid.quest/ui/components/card";
+
 import {
+  Card,
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
 import { FilterIcon, type LucideIcon } from "lucide-react";
 import {
   type ChangeEvent,
@@ -20,6 +21,7 @@ import {
 import { SearchField } from "@/components/radio/search-field";
 import { AVAILABLE_EFFECTS, type EffectType } from "@/lib/audio";
 import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 import { EFFECT_ICONS } from "./effect-constants";
 
 /** One card in a picker: an effect here, a node in the Node palette. */
@@ -56,11 +58,12 @@ function PickerOption<TItem extends PickerItem>({
   return (
     <Card
       aria-selected={active}
-      className="cursor-pointer flex-row items-start gap-3 rounded-md border-border/50 p-3 shadow-none outline-none transition-colors hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[active]:border-ring data-[active]:bg-muted/40"
+      className="cursor-pointer flex-row items-start gap-3 rounded-md p-3 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:ring-ring"
       data-active={active || undefined}
       id={id}
       onClick={() => onSelect(item)}
       role="option"
+      size="sm"
       tabIndex={-1}
     >
       <div
@@ -184,12 +187,13 @@ export function PickerList<TItem extends PickerItem>({
   }
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}>
       <SearchField
         aria-activedescendant={activeId}
         aria-controls={filtered.length > 0 ? listId : undefined}
         aria-haspopup="listbox"
         autoFocus
+        className="shrink-0"
         onChange={updateSearchQuery}
         onKeyDown={handleSearchKeyDown}
         placeholder={placeholder}
@@ -203,7 +207,7 @@ export function PickerList<TItem extends PickerItem>({
       ) : (
         <div
           aria-label="Search results"
-          className="max-h-128 space-y-4 overflow-y-auto pr-1"
+          className="max-h-128 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1"
           id={listId}
           ref={list}
           role="listbox"
@@ -263,9 +267,16 @@ export function EffectPicker({
   }));
 
   return (
-    <Dialog onOpenChange={onClose} open>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+    <Dialog
+      onOpenChange={ignoreToastDismiss((open) => {
+        if (!open) {
+          onClose();
+        }
+      })}
+      open
+    >
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-3xl">
+        <DialogHeader className="shrink-0">
           <DialogTitle>Add effect</DialogTitle>
           <DialogDescription>
             Type to search. Use arrow keys to choose and Enter to add.

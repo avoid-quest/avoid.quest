@@ -1,12 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avoid.quest/ui/components/dropdown-menu";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
 import { MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import type { Radio } from "@/lib/audio";
@@ -126,17 +126,19 @@ export function TrackCard({
             onKeyDown={keepControlKeys}
           >
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  aria-label={`Options for ${radio.name}`}
-                  className="size-7 text-muted-foreground"
-                  size="icon"
-                  variant="ghost"
-                >
-                  <MoreHorizontalIcon />
-                </Button>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    aria-label={`Options for ${radio.name}`}
+                    className="size-7 text-muted-foreground"
+                    size="icon"
+                    variant="ghost"
+                  />
+                }
+              >
+                <MoreHorizontalIcon />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-auto">
                 <DropdownMenuItem onClick={onRemove} variant="destructive">
                   <Trash2Icon />
                   Remove {typeName}

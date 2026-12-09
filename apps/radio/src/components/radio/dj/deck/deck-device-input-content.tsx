@@ -1,24 +1,23 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Accordion } from "@avoid.quest/ui/components/accordion";
-import { Badge } from "@avoid.quest/ui/components/badge";
-import { Button } from "@avoid.quest/ui/components/button";
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
+
 import {
+  Badge,
+  Button,
+  ScrollArea,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avoid.quest/ui/components/tooltip";
-import { useIsMobile } from "@avoid.quest/ui/hooks/use-mobile";
+  useIsMobile,
+} from "@avoid.quest/ui";
 import { InfoIcon, MicIcon, MicOffIcon } from "lucide-react";
 import { useMemo } from "react";
 import { EffectChain } from "@/components/audio/effect-chain";
+import { Accordion } from "@/components/ui/accordion";
 import type { ChannelSelection } from "@/lib/audio";
 import { BrowserAudioHelp } from "../../browser-audio-form";
 import { DeckChannelStrip } from "./deck-channel-strip";
@@ -76,8 +75,14 @@ export function DeviceInputContent({
     [channelCount]
   );
   const selectedKey = serializeSelection(channelSelection);
-  const handleChannelSelectionChange = (value: string) =>
-    onChannelSelectionChange(deserializeSelection(value));
+  const selectedLabel =
+    channelOptions.find((option) => option.key === selectedKey)?.label ??
+    selectedKey;
+  const handleChannelSelectionChange = (value: string | null) => {
+    if (value !== null) {
+      onChannelSelectionChange(deserializeSelection(value));
+    }
+  };
 
   const sharedControls = (
     <>
@@ -108,8 +113,10 @@ export function DeviceInputContent({
           Channel
           {channelCount <= 2 && (
             <Tooltip>
-              <TooltipTrigger asChild>
-                <InfoIcon className="size-3 cursor-help" />
+              <TooltipTrigger
+                render={<span className="inline-flex cursor-help" />}
+              >
+                <InfoIcon className="size-3" />
               </TooltipTrigger>
               <TooltipContent className="max-w-56" side="top">
                 Browsers limit audio input to 2 channels per device. To route
@@ -125,10 +132,10 @@ export function DeviceInputContent({
         >
           <SelectTrigger
             aria-label="Input channels"
-            className="flex-1"
-            size="xs"
+            className="h-6 flex-1 text-xs data-[size=sm]:h-6"
+            size="sm"
           >
-            <SelectValue />
+            <SelectValue>{selectedLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {channelOptions.map((option) => (
@@ -163,11 +170,7 @@ export function DeviceInputContent({
 
   // Same effects section as a loaded deck.
   const effectsPanel = (
-    <Accordion
-      className="w-full min-w-0"
-      defaultValue={["effects"]}
-      type="multiple"
-    >
+    <Accordion className="w-full min-w-0" defaultValue={["effects"]} multiple>
       <AccordionSection
         title={`Effects${effects.length > 0 ? ` (${effects.length})` : ""}`}
         value="effects"

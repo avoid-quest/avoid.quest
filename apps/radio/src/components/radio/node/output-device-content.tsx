@@ -1,12 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avoid.quest/ui/components/dropdown-menu";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import {
   MonitorSpeakerIcon,
@@ -189,17 +189,19 @@ export function OutputDeviceNodeBody({
             <MuteIcon />
           </Button>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                aria-label={`Options for ${title}`}
-                className="size-6 text-muted-foreground"
-                size="icon"
-                variant="ghost"
-              >
-                <MoreHorizontalIcon />
-              </Button>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  aria-label={`Options for ${title}`}
+                  className="size-6 text-muted-foreground"
+                  size="icon"
+                  variant="ghost"
+                />
+              }
+            >
+              <MoreHorizontalIcon />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-auto">
               <DropdownMenuItem onClick={onRemove} variant="destructive">
                 <Trash2Icon />
                 Remove

@@ -66,12 +66,17 @@ test("keyboard menu selection opens a labelled transform dialog and restores con
   fireEvent.contextMenu(origin);
   const edit = await view.findByRole("menuitem", { name: "Edit transform" });
   act(() => edit.focus());
-  fireEvent.keyDown(edit, { key: "Enter" });
+  fireEvent.click(edit);
+  act(() => clock.advance(16));
   const dialog = await view.findByRole("dialog", {
     name: "Edit MIDI transform",
   });
   const invert = view.getByRole("switch", { name: "Invert" });
-  await waitFor(() => expect(document.activeElement).toBe(invert));
+  await waitFor(() => {
+    act(() => clock.advance(16));
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+  act(() => invert.focus());
   fireEvent.keyDown(invert, { key: " " });
   // Space on a native button dispatches click; jsdom does not run browser default actions.
   fireEvent.click(invert);
@@ -92,11 +97,12 @@ test("keyboard menu selection opens a labelled transform dialog and restores con
   fireEvent.keyDown(maximum, { key: "Tab" });
   const curve = view.getByRole("combobox", { name: "Curve" });
   act(() => curve.focus());
-  fireEvent.keyDown(curve, { key: "ArrowDown" });
+  fireEvent.click(curve);
+  act(() => clock.advance(16));
   expect(await view.findByRole("listbox")).toBeTruthy();
-  fireEvent.keyDown(view.getByRole("option", { name: "Logarithmic" }), {
-    key: "Enter",
-  });
+  const logarithmic = view.getByRole("option", { name: "Logarithmic" });
+  fireEvent.pointerDown(logarithmic);
+  fireEvent.click(logarithmic);
   await waitFor(() =>
     expect(
       control.getTargetSnapshot("deck-a:volume").mapping?.transform?.curve
@@ -105,6 +111,10 @@ test("keyboard menu selection opens a labelled transform dialog and restores con
   fireEvent.keyDown(view.getByRole("button", { name: "Reset transform" }), {
     key: "Escape",
   });
+  act(() => clock.advance(16));
   await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
-  await waitFor(() => expect(document.activeElement).toBe(origin));
+  await waitFor(() => {
+    act(() => clock.advance(16));
+    expect(document.activeElement === origin).toBe(true);
+  });
 });

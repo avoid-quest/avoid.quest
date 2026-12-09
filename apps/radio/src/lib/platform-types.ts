@@ -1,26 +1,273 @@
-import type {
-  BandcampMetadata,
-  BandcampTrackInfo,
-  MixcloudMetadata,
-  RadioGardenMetadata,
-  SoundCloudMetadata,
-  SoundCloudTrackInfo,
-  SpotifyMetadata,
-  SpotifyTrackInfo,
-  YouTubeMetadata,
-  YouTubeTrackInfo,
-} from "@avoid.quest/platforms";
-
-// Re-export platform types from @avoid.quest/platforms
-export type {
-  BandcampMetadata,
-  RadioGardenSearchResult,
-  SoundCloudMetadata,
-  SpotifyMetadata,
-  YouTubeMetadata,
-} from "@avoid.quest/platforms";
-
 import type { ChannelSelection } from "@/lib/audio";
+
+export type PlatformStreamFormat = "hls" | "progressive";
+
+export type BandcampItemType =
+  | "album"
+  | "track"
+  | "artist"
+  | "label"
+  | "collection";
+
+export type BandcampTrackInfo = {
+  format?: PlatformStreamFormat;
+  name: string;
+  streamUrl: string;
+  duration?: number;
+  trackNumber?: number;
+};
+
+export type BandcampMetadata = {
+  platform: "bandcamp";
+  itemType: BandcampItemType;
+  url: string;
+  name?: string;
+  artist?: string;
+  artwork?: string;
+  albumName?: string;
+  trackNumber?: number;
+  duration?: number;
+  trackCount?: number;
+  tracks?: BandcampTrackInfo[];
+  streamUrl?: string;
+};
+
+export type BandcampSearchFilter = "" | "t" | "a" | "b";
+
+export type BandcampSearchResult = {
+  id: string;
+  type: "track" | "album" | "artist";
+  title: string;
+  artist: string;
+  thumbnail?: string;
+  url: string;
+  albumTitle?: string;
+};
+
+export type MixcloudItemType = "show";
+
+export type MixcloudMetadata = {
+  platform: "mixcloud";
+  itemType: MixcloudItemType;
+  url: string;
+  name?: string;
+  artist?: string;
+  artwork?: string;
+  duration?: number;
+  streamUrl?: string;
+};
+
+export type MixcloudSearchResult = {
+  id: string;
+  title: string;
+  artist: string;
+  thumbnail?: string;
+  url: string;
+  duration?: number;
+};
+
+export type RadioGardenMetadata = {
+  platform: "radiogarden";
+  itemType: "channel";
+  url: string;
+  channelId: string;
+  name?: string;
+  subtitle?: string;
+  website?: string;
+  placeId?: string;
+  placeTitle?: string;
+  countryTitle?: string;
+};
+
+export type RadioGardenSearchResult = {
+  channelId: string;
+  title: string;
+  subtitle: string;
+  url: string;
+  website?: string;
+  placeTitle: string;
+  countryTitle: string;
+};
+
+export type RadioBrowserStation = {
+  stationUuid: string;
+  name: string;
+  url: string;
+  urlResolved: string;
+  homepage: string;
+  favicon: string;
+  country: string;
+  state: string;
+  tags: string[];
+  codec: string;
+  bitrate: number;
+  hls: boolean;
+  lastCheckOk: boolean;
+  lastCheckTime: string;
+};
+
+export type SoundCloudItemType = "track" | "playlist" | "user";
+
+export type SoundCloudTrackInfo = {
+  format?: PlatformStreamFormat;
+  name: string;
+  streamUrl: string;
+  duration?: number;
+};
+
+export type SoundCloudMetadata = {
+  platform: "soundcloud";
+  itemType: SoundCloudItemType;
+  url: string;
+  name?: string;
+  artist?: string;
+  artwork?: string;
+  albumName?: string;
+  duration?: number;
+  trackCount?: number;
+  tracks?: SoundCloudTrackInfo[];
+  streamUrl?: string;
+};
+
+export type SoundCloudSearchResult = {
+  id: string;
+  title: string;
+  artist: string;
+  thumbnail?: string;
+  url: string;
+  duration: number;
+};
+
+export type SpotifyItemType = "track" | "album" | "playlist";
+
+export type SpotifyYouTubeMatch = {
+  videoId: string;
+  title: string;
+  author: string;
+  duration?: number;
+  durationDelta?: number;
+  score: number;
+};
+
+export type SpotifyTrackInfo = {
+  name: string;
+  artist: string;
+  album?: string;
+  duration?: number;
+  spotifyId: string;
+  url: string;
+  streamUrl: string;
+  thumbnail?: string;
+  youtubeVideoId?: string;
+  youtubeMatch?: SpotifyYouTubeMatch;
+};
+
+export type SpotifyMetadata = {
+  platform: "spotify";
+  itemType: SpotifyItemType;
+  url: string;
+  spotifyId: string;
+  name?: string;
+  artist?: string;
+  artists?: string[];
+  album?: string;
+  artwork?: string;
+  duration?: number;
+  trackCount?: number;
+  tracks?: SpotifyTrackInfo[];
+  currentTrackIndex?: number;
+  streamUrl?: string;
+  youtubeVideoId?: string;
+  youtubeMatch?: SpotifyYouTubeMatch;
+};
+
+export type SpotifyYouTubeCandidate = Pick<
+  YouTubeSearchResult,
+  "author" | "duration" | "title" | "videoId"
+>;
+
+export type SpotifyYouTubeSource = {
+  search: (
+    query: string,
+    filter?: "songs" | "videos",
+    signal?: AbortSignal
+  ) => Promise<readonly SpotifyYouTubeCandidate[]>;
+  resolveStream: (videoId: string, signal?: AbortSignal) => Promise<string>;
+};
+
+export type YouTubeItemType = "video" | "playlist";
+
+export type YouTubeTrackInfo = {
+  name: string;
+  streamUrl: string;
+  duration?: number;
+  videoId: string;
+  thumbnail?: string;
+};
+
+export type YouTubeMetadata = {
+  platform: "youtube";
+  itemType: YouTubeItemType;
+  url: string;
+  name?: string;
+  artist?: string;
+  artwork?: string;
+  videoId?: string;
+  playlistId?: string;
+  duration?: number;
+  trackCount?: number;
+  tracks?: YouTubeTrackInfo[];
+  streamUrl?: string;
+};
+
+export type YouTubeSearchResult = {
+  videoId: string;
+  title: string;
+  author: string;
+  duration?: number;
+  thumbnail?: string;
+  views?: string;
+};
+
+export type SearchPlatform =
+  | "all"
+  | "bandcamp"
+  | "mixcloud"
+  | "radiogarden"
+  | "soundcloud"
+  | "youtube";
+
+export type SearchResultType =
+  | "track"
+  | "album"
+  | "video"
+  | "playlist"
+  | "artist"
+  | "station"
+  | "show";
+
+export type UnifiedSearchResult = {
+  id: string;
+  platform: "bandcamp" | "mixcloud" | "radiogarden" | "soundcloud" | "youtube";
+  type: SearchResultType;
+  title: string;
+  artist: string;
+  thumbnail?: string;
+  duration?: number;
+  url: string;
+  albumTitle?: string;
+};
+
+export type SearchablePlatform = Exclude<SearchPlatform, "all">;
+
+export type YouTubeSearchFilter = "songs" | "videos";
+
+export type ExternalPlatformSearchParams = {
+  query: string;
+  platform: SearchPlatform;
+  bandcampFilter?: BandcampSearchFilter;
+  youtubeFilter?: YouTubeSearchFilter;
+};
 
 // Device input metadata
 export type DeviceInputMetadata = {
@@ -145,6 +392,7 @@ export type Platform =
   | "radio-shows"
   | "external"
   | "local-file"; // deprecated, use "static-audio"
+
 export type PlatformMetadata =
   | BandcampMetadata
   | MixcloudMetadata
@@ -156,6 +404,7 @@ export type PlatformMetadata =
   | DeviceInputMetadata
   | StaticAudioMetadata
   | FileMetadata;
+
 export type PlatformTrack =
   | BandcampTrackInfo
   | SoundCloudTrackInfo

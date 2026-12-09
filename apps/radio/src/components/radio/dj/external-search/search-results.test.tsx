@@ -9,7 +9,6 @@ import {
   test,
 } from "bun:test";
 import { AppError, fromProblemError } from "@avoid.quest/error";
-import type { UnifiedSearchResult } from "@avoid.quest/platforms";
 // biome-ignore lint/performance/noNamespaceImport: exercise the real reporting pipeline with a transport spy
 import * as Sentry from "@sentry/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,15 +18,24 @@ import { JSDOM } from "jsdom";
 import { act, type ReactNode } from "react";
 import type { Radio } from "@/lib/audio";
 import type { LoadPlatformItemResult } from "@/lib/platform-item-loader";
+import type { UnifiedSearchResult } from "@/lib/platform-types";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+  pretendToBeVisual: true,
   url: "https://radio.test",
 });
+dom.window.Element.prototype.getAnimations = () => [];
 
 for (const [key, value] of Object.entries({
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   document: dom.window.document,
+  Element: dom.window.Element,
+  getComputedStyle: dom.window.getComputedStyle,
   HTMLElement: dom.window.HTMLElement,
+  MutationObserver: dom.window.MutationObserver,
+  Node: dom.window.Node,
   navigator: dom.window.navigator,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   window: dom.window,
 })) {
   Object.defineProperty(globalThis, key, {
@@ -116,16 +124,6 @@ function QueryProvider({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 }
-
-mock.module("@avoid.quest/ui/components/scroll-area", () => ({
-  ScrollArea: ({
-    children,
-    className,
-  }: {
-    children: ReactNode;
-    className?: string;
-  }) => <div className={className}>{children}</div>,
-}));
 
 let SearchResults: typeof import("./search-results")["SearchResults"];
 

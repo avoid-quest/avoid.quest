@@ -1,13 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@avoid.quest/ui/components/card";
-import { Switch } from "@avoid.quest/ui/components/switch";
-import { cn } from "@avoid.quest/ui/lib/utils";
+  cn,
+  Switch,
+} from "@avoid.quest/ui";
 import type {
   DraggableAttributes,
   DraggableSyntheticListeners,
@@ -88,12 +88,13 @@ export function EffectItem({
   return (
     <Card
       className={cn(
-        "w-full gap-0 rounded-md border-border/50 py-0 shadow-none transition-all duration-200",
+        "w-full gap-0 rounded-md py-0 transition-all duration-200",
         isDragging && "scale-[0.98] opacity-50 shadow-lg",
-        effect.enabled && "border-primary/20 bg-primary/5"
+        effect.enabled && "bg-primary/5 ring-primary/25"
       )}
+      size="sm"
     >
-      <CardHeader className="flex! items-center! justify-between! flex-row! gap-2 py-2">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {/* Drag Handle */}
           <button
@@ -161,9 +162,9 @@ export function EffectItem({
           />
           <Button
             aria-label={`Reset ${effectName}`}
-            className="size-7 text-muted-foreground"
+            className="text-muted-foreground"
             onClick={handleReset}
-            size="icon"
+            size="icon-sm"
             title="Reset to defaults"
             variant="ghost"
           >
@@ -171,9 +172,9 @@ export function EffectItem({
           </Button>
           <Button
             aria-label={`Remove ${effectName}`}
-            className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             onClick={onRemove}
-            size="icon"
+            size="icon-sm"
             variant="ghost"
           >
             <XIcon className="size-3.5" />

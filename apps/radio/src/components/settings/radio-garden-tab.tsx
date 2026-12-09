@@ -1,11 +1,14 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import { captureError } from "@avoid.quest/error";
-import { Button } from "@avoid.quest/ui/components/button";
-import { Field, FieldLabel } from "@avoid.quest/ui/components/field";
-import { Input } from "@avoid.quest/ui/components/input";
-import { ScrollArea } from "@avoid.quest/ui/components/scroll-area";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
+import {
+  Button,
+  Field,
+  FieldLabel,
+  Input,
+  ScrollArea,
+  Spinner,
+} from "@avoid.quest/ui";
 import {
   ExternalLinkIcon,
   MapPinIcon,

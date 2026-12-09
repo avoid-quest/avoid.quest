@@ -1,12 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
+} from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import {
@@ -95,8 +95,16 @@ export function ModulationCableControls({
         <div className="space-y-1 text-xs">
           <p>Target parameter</p>
           <Select
-            onValueChange={(parameter) => commit({ parameter }, true)}
-            value={selected}
+            items={parameters.map((parameter) => ({
+              label: parameter.label,
+              value: parameter.key,
+            }))}
+            onValueChange={(parameter) => {
+              if (parameter !== null) {
+                commit({ parameter }, true);
+              }
+            }}
+            value={selected ?? null}
           >
             <SelectTrigger
               aria-label="Modulation target parameter"

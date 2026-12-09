@@ -1,17 +1,16 @@
 import type { LookupAddress, LookupOptions } from "node:dns";
-import { lookup as lookupHostname } from "node:dns/promises";
-import { request as requestHttp } from "node:http";
+import { type IncomingMessage, request as requestHttp } from "node:http";
 import { request as requestHttps } from "node:https";
 import type { LookupFunction } from "node:net";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
+import { isPublicHost, publicSocketLookup } from "@avoid.quest/sources/node";
 import {
   fetchPublicHttpUrlWithValidatedRedirects,
-  isBlockedPublicHttpHostname,
   type PublicHostnameResolver,
   type PublicHttpRedirectFailure,
   resolvePublicHostnameWithDoh,
-} from "@avoid.quest/platforms/url-policy";
+} from "@avoid.quest/url-policy";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 type SocketAddressResolver = (
@@ -104,27 +103,48 @@ function createHeaderFetchSignal(
   };
 }
 
-function resolveSocketAddressesWithDns(
-  hostname: string,
-  options: LookupOptions
-): Promise<readonly LookupAddress[]> {
-  return lookupHostname(hostname, {
-    all: true,
-    family: options.family,
-    hints: options.hints,
-  });
+function isNonPublicSocketError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "ERR_NON_PUBLIC_ADDRESS"
+  );
 }
 
 function createPublicSocketLookup(
   url: string,
-  resolveSocketAddresses: SocketAddressResolver
+  resolveSocketAddresses?: SocketAddressResolver
 ): LookupFunction {
+  if (!resolveSocketAddresses) {
+    return (hostname, options, callback) => {
+      publicSocketLookup(hostname, options, (error, address, family) => {
+        if (error) {
+          callback(
+            new DirectAudioFetchError(
+              isNonPublicSocketError(error)
+                ? "internal-address"
+                : "hostname-resolution-failed",
+              url
+            ),
+            "",
+            0
+          );
+          return;
+        }
+        if (Array.isArray(address)) {
+          callback(null, address);
+          return;
+        }
+        callback(null, address, family ?? 4);
+      });
+    };
+  }
+
   return (hostname, options, callback) => {
     resolveSocketAddresses(hostname, options)
       .then((addresses) => {
         const publicAddresses = addresses.filter(
-          ({ address: candidateAddress }) =>
-            !isBlockedPublicHttpHostname(candidateAddress)
+          ({ address: candidateAddress }) => isPublicHost(candidateAddress)
         );
 
         if (publicAddresses.length === 0) {
@@ -189,8 +209,32 @@ function incomingHeadersToHeaders(
   return responseHeaders;
 }
 
+function incomingMessageToWebStream(
+  res: IncomingMessage
+): ReadableStream<Uint8Array> {
+  const iterator = res[Symbol.asyncIterator]();
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await iterator.next();
+      if (done) {
+        controller.close();
+        return;
+      }
+      if (typeof value === "string") {
+        controller.enqueue(new TextEncoder().encode(value));
+      } else if (value instanceof Uint8Array) {
+        controller.enqueue(value);
+      }
+    },
+    async cancel() {
+      res.destroy();
+      await iterator.return?.();
+    },
+  });
+}
+
 function createDirectAudioNodeFetch(
-  resolveSocketAddresses: SocketAddressResolver
+  resolveSocketAddresses?: SocketAddressResolver
 ): FetchLike {
   return (input, init = {}) =>
     new Promise<Response>((resolve, reject) => {
@@ -205,11 +249,8 @@ function createDirectAudioNodeFetch(
           signal: init.signal ?? undefined,
         },
         (res) => {
-          const body = Readable.toWeb(
-            res
-          ) as unknown as ReadableStream<Uint8Array>;
           resolve(
-            new Response(body, {
+            new Response(incomingMessageToWebStream(res), {
               headers: incomingHeadersToHeaders(res.headers),
               status: res.statusCode ?? 500,
               statusText: res.statusMessage,
@@ -229,7 +270,7 @@ export async function fetchDirectAudioStream(
     fetchImpl,
     headerFetchTimeoutMs = DIRECT_AUDIO_HEADER_FETCH_TIMEOUT_MS,
     resolveHostname,
-    resolveSocketAddresses = resolveSocketAddressesWithDns,
+    resolveSocketAddresses,
     signal,
   }: FetchDirectAudioStreamOptions = {}
 ): Promise<DirectAudioStream> {

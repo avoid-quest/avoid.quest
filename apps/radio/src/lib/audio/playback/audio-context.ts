@@ -1,3 +1,9 @@
+import {
+  attachGestureUnlock,
+  createAudioContextOptions,
+  snapshotAudioContext as kitSnapshotAudioContext,
+  normalizeAudioContextState,
+} from "@avoid.quest/audio/playback";
 import { captureError } from "@avoid.quest/error";
 
 /**
@@ -14,7 +20,6 @@ import { captureError } from "@avoid.quest/error";
  */
 type NormalizedContextState = "suspended" | "running" | "closed";
 const MOBILE_USER_AGENT = /(android|iphone|ipad|ipod|mobile)/;
-const MOBILE_LATENCY_HINT_SECONDS = 128 / 48_000;
 
 /**
  * Callback for context state changes
@@ -25,34 +30,27 @@ type ContextStateCallback = (state: NormalizedContextState) => void;
 export function getAudioContextOptions(): AudioContextOptions {
   const userAgent =
     typeof navigator === "undefined" ? "" : navigator.userAgent.toLowerCase();
-  const isFirefox = userAgent.includes("firefox");
-  const isMobile = MOBILE_USER_AGENT.test(userAgent);
-  return {
-    latencyHint: isMobile ? MOBILE_LATENCY_HINT_SECONDS : 0,
-    ...(isFirefox ? {} : { sampleRate: 48_000 }),
-  };
+  return createAudioContextOptions({
+    isFirefox: userAgent.includes("firefox"),
+    isMobile: MOBILE_USER_AGENT.test(userAgent),
+  });
 }
 
-type NativePlaybackStats = {
-  averageLatency: number;
-  maximumLatency: number;
-  minimumLatency: number;
-  resetLatency?: () => void;
-  totalDuration: number;
-  underrunDuration: number;
-  underrunEvents: number;
-};
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
 
 export function resetAudioContextPlaybackLatency(
   context: AudioContext
 ): boolean {
-  const { playbackStats } = context as AudioContext & {
-    playbackStats?: NativePlaybackStats;
-  };
-  if (typeof playbackStats?.resetLatency !== "function") {
+  if (!("playbackStats" in context)) {
     return false;
   }
-  playbackStats.resetLatency();
+  const candidate: unknown = context.playbackStats;
+  if (!isRecord(candidate) || typeof candidate.resetLatency !== "function") {
+    return false;
+  }
+  candidate.resetLatency();
   return true;
 }
 
@@ -75,18 +73,12 @@ export type AudioContextPerformanceSnapshot = {
 export function snapshotAudioContext(
   context: AudioContext
 ): AudioContextPerformanceSnapshot {
-  const { renderQuantumSize } = context as AudioContext & {
-    renderQuantumSize?: number;
-  };
-  const { playbackStats: stats } = context as AudioContext & {
-    playbackStats?: NativePlaybackStats;
-  };
+  const base = kitSnapshotAudioContext(context);
+  const stats = base.playbackStats;
   return {
-    baseLatencyMs: context.baseLatency * 1000,
+    baseLatencyMs: (base.baseLatency ?? 0) * 1000,
     outputLatencyMs:
-      typeof context.outputLatency === "number"
-        ? context.outputLatency * 1000
-        : null,
+      base.outputLatency === undefined ? null : base.outputLatency * 1000,
     playbackStats: stats
       ? {
           averageLatencyMs: stats.averageLatency * 1000,
@@ -97,25 +89,10 @@ export function snapshotAudioContext(
           underrunEvents: stats.underrunEvents,
         }
       : null,
-    renderQuantumSize:
-      typeof renderQuantumSize === "number" ? renderQuantumSize : null,
-    sampleRate: context.sampleRate,
+    renderQuantumSize: base.renderQuantumSize ?? null,
+    sampleRate: base.sampleRate,
     state: context.state,
   };
-}
-
-/**
- * Normalize the native AudioContext state to our simplified type
- */
-function normalizeState(state: AudioContextState): NormalizedContextState {
-  // "interrupted" (iOS) is treated as "suspended"
-  if (state === "running") {
-    return "running";
-  }
-  if (state === "closed") {
-    return "closed";
-  }
-  return "suspended";
 }
 
 /**
@@ -129,7 +106,7 @@ class AudioContextManager {
   private context: AudioContext | null = null;
   private readonly stateListeners = new Set<ContextStateCallback>();
   private resumePromise: Promise<void> | null = null;
-  private userInteractionBound = false as boolean;
+  private detachGestureUnlock: (() => void) | null = null;
 
   private constructor() {}
 
@@ -167,7 +144,7 @@ class AudioContextManager {
    * Get current context state
    */
   get state(): NormalizedContextState {
-    return normalizeState(this.context?.state ?? "suspended");
+    return normalizeAudioContextState(this.context?.state ?? "suspended");
   }
 
   /**
@@ -224,6 +201,9 @@ class AudioContextManager {
    * Releases all resources. A new context will be created on next getContext().
    */
   async close(): Promise<void> {
+    this.detachGestureUnlock?.();
+    this.detachGestureUnlock = null;
+
     if (!this.context) {
       return;
     }
@@ -255,28 +235,15 @@ class AudioContextManager {
    * the audio context. This is required for iOS Safari.
    */
   setupUserInteractionResume(): void {
-    if (this.userInteractionBound || typeof document === "undefined") {
+    if (
+      this.detachGestureUnlock ||
+      !this.context ||
+      typeof document === "undefined"
+    ) {
       return;
     }
 
-    const resumeOnInteraction = () => {
-      this.resume().catch((error) => {
-        console.warn(
-          "Failed to resume audio context on user interaction:",
-          error
-        );
-      });
-    };
-
-    // Use once option for automatic cleanup after first interaction
-    const options = { once: true, passive: true };
-
-    document.addEventListener("touchstart", resumeOnInteraction, options);
-    document.addEventListener("touchend", resumeOnInteraction, options);
-    document.addEventListener("click", resumeOnInteraction, options);
-    document.addEventListener("keydown", resumeOnInteraction, options);
-
-    this.userInteractionBound = true;
+    this.detachGestureUnlock = attachGestureUnlock(this.context, document);
   }
 
   /**
@@ -318,12 +285,14 @@ class AudioContextManager {
 
     // Set up state change listener
     context.onstatechange = () => {
-      this.notifyListeners(normalizeState(context.state));
+      this.notifyListeners(normalizeAudioContextState(context.state));
     };
 
     // On mobile, set up user interaction resume
-    if (context.state === "suspended") {
-      this.setupUserInteractionResume();
+    this.detachGestureUnlock?.();
+    this.detachGestureUnlock = null;
+    if (context.state === "suspended" && typeof document !== "undefined") {
+      this.detachGestureUnlock = attachGestureUnlock(context, document);
     }
 
     return context;
@@ -373,6 +342,7 @@ class AudioContextManager {
    * Reset the singleton (for testing purposes)
    */
   static resetForTesting(): void {
+    AudioContextManager.instance?.detachGestureUnlock?.();
     if (AudioContextManager.instance?.context) {
       // Intentionally ignoring close errors during test cleanup
       AudioContextManager.instance.context.close().catch(() => undefined);

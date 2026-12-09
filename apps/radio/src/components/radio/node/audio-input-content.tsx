@@ -1,13 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@avoid.quest/ui/components/dropdown-menu";
-import { Spinner } from "@avoid.quest/ui/components/spinner";
-import { cn } from "@avoid.quest/ui/lib/utils";
+  Spinner,
+} from "@avoid.quest/ui";
 import { MicIcon, MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 import { VolumeControl } from "@/components/audio/volume-control";
 import type { ChannelSelection } from "@/lib/audio";
@@ -267,17 +267,19 @@ export function AudioInputNodeBody({
         {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
         <div className={INTERACTIVE} onKeyDown={keepControlKeys}>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                aria-label={`Options for ${title}`}
-                className="size-6 text-muted-foreground"
-                size="icon"
-                variant="ghost"
-              >
-                <MoreHorizontalIcon />
-              </Button>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  aria-label={`Options for ${title}`}
+                  className="size-6 text-muted-foreground"
+                  size="icon"
+                  variant="ghost"
+                />
+              }
+            >
+              <MoreHorizontalIcon />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-auto">
               <DropdownMenuItem onClick={onRemove} variant="destructive">
                 <Trash2Icon />
                 Remove

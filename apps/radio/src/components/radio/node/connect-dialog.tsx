@@ -1,21 +1,19 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
-import { Label } from "@avoid.quest/ui/components/label";
-import {
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
+} from "@avoid.quest/ui";
 import { useState } from "react";
 import { nodeLabel } from "@/lib/node-graph/describe";
 import { connectNodes } from "@/lib/node-graph/graph-edits";
@@ -27,6 +25,7 @@ import {
 } from "@/lib/node-graph/node-store";
 import { connectPorts } from "@/lib/node-graph/palette";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 import { EmptyHint } from "../empty-hint";
 
 type ConnectDialogProps = {
@@ -44,6 +43,7 @@ type ConnectDialogProps = {
  */
 export function ConnectDialog({
   nodeId,
+
   onClose,
   validateOptions,
   store = nodeStore,
@@ -67,14 +67,16 @@ export function ConnectDialog({
     setTargetKey(null);
     onClose();
   };
-  const handleOpenChange = (open: boolean) => {
+  const handleOpenChange = ignoreToastDismiss((open: boolean) => {
     if (!open) {
       close();
     }
-  };
-  const handlePortChange = (handle: string) => {
-    setPortHandle(handle);
-    setTargetKey(null);
+  });
+  const handlePortChange = (handle: string | null) => {
+    if (handle !== null) {
+      setPortHandle(handle);
+      setTargetKey(null);
+    }
   };
   const handleConnect = (event: React.FormEvent) => {
     event.preventDefault();
@@ -104,7 +106,14 @@ export function ConnectDialog({
               <Label className="text-xs" htmlFor="node-connect-port">
                 Port
               </Label>
-              <Select onValueChange={handlePortChange} value={port.handle}>
+              <Select
+                items={ports.map((entry) => ({
+                  label: entry.label,
+                  value: entry.handle,
+                }))}
+                onValueChange={handlePortChange}
+                value={port.handle}
+              >
                 <SelectTrigger
                   aria-label={`${name} port`}
                   className="w-full"
@@ -126,7 +135,14 @@ export function ConnectDialog({
               <Label className="text-xs" htmlFor="node-connect-target">
                 Connect to
               </Label>
-              <Select onValueChange={setTargetKey} value={target?.key ?? ""}>
+              <Select
+                items={port.targets.map((entry) => ({
+                  label: entry.label,
+                  value: entry.key,
+                }))}
+                onValueChange={setTargetKey}
+                value={target?.key ?? null}
+              >
                 <SelectTrigger
                   aria-label="Connect to"
                   className="w-full"

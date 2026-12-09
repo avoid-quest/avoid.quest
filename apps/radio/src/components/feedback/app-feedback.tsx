@@ -1,28 +1,24 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
+  cn,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
-import { Label } from "@avoid.quest/ui/components/label";
-import {
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@avoid.quest/ui/components/select";
-import { Textarea } from "@avoid.quest/ui/components/textarea";
-import {
+  Textarea,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@avoid.quest/ui/components/tooltip";
-import { cn } from "@avoid.quest/ui/lib/utils";
+} from "@avoid.quest/ui";
 import type {
   FeedbackActionsSlotProps,
   FeedbackCancelActionSlotProps,
@@ -43,6 +39,7 @@ import {
   FEEDBACK_ENDPOINT,
 } from "@/lib/feedback/config";
 import { usePlayerMode } from "@/lib/hooks/use-settings";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 const feedbackCategoryLabels: Record<
   (typeof FEEDBACK_CATEGORIES)[number],
@@ -75,15 +72,16 @@ function preloadFeedback() {
 }
 
 function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
-  const handleOpenChange = (open: boolean) =>
-    open ? viewModel.show() : viewModel.close();
+  const handleOpenChange = ignoreToastDismiss((open) =>
+    open ? viewModel.show() : viewModel.close()
+  );
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={viewModel.open}>
       <DialogContent
         aria-describedby={viewModel.statusId}
         aria-labelledby={viewModel.titleId}
-        className="gap-0 overflow-hidden p-0 sm:max-w-md"
+        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-md"
       >
         {children}
       </DialogContent>
@@ -93,7 +91,7 @@ function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
 
 function FeedbackForm({ children, viewModel }: FeedbackFormSlotProps) {
   return (
-    <form className="grid gap-4 p-5" onSubmit={viewModel.submit}>
+    <form className="grid gap-4 p-4" onSubmit={viewModel.submit}>
       {children}
     </form>
   );
@@ -138,6 +136,11 @@ function FeedbackCategoryField({ viewModel }: FeedbackCategoryFieldSlotProps) {
     return null;
   }
 
+  const selectedLabel =
+    feedbackCategoryLabels[
+      viewModel.category as (typeof FEEDBACK_CATEGORIES)[number]
+    ] ?? viewModel.category;
+
   return (
     <div className="grid gap-2">
       <Label htmlFor={viewModel.categoryId}>
@@ -145,11 +148,15 @@ function FeedbackCategoryField({ viewModel }: FeedbackCategoryFieldSlotProps) {
       </Label>
       <Select
         disabled={viewModel.isSubmitting}
-        onValueChange={viewModel.setCategory}
+        onValueChange={(next) => {
+          if (next !== null) {
+            viewModel.setCategory(next);
+          }
+        }}
         value={viewModel.category}
       >
         <SelectTrigger className="w-full" id={viewModel.categoryId}>
-          <SelectValue />
+          <SelectValue>{selectedLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {viewModel.categories.map((category) => (
@@ -238,19 +245,21 @@ export function AppFeedback() {
   return (
     <>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            aria-expanded={open}
-            aria-label={feedbackCopy.triggerLabel}
-            onClick={handleOpen}
-            onFocus={preloadFeedback}
-            onPointerEnter={preloadFeedback}
-            size="icon"
-            type="button"
-            variant="ghost"
-          >
-            <MessageCircleMore className="size-3.5" />
-          </Button>
+        <TooltipTrigger
+          render={
+            <Button
+              aria-expanded={open}
+              aria-label={feedbackCopy.triggerLabel}
+              onClick={handleOpen}
+              onFocus={preloadFeedback}
+              onPointerEnter={preloadFeedback}
+              size="icon"
+              type="button"
+              variant="ghost"
+            />
+          }
+        >
+          <MessageCircleMore className="size-3.5" />
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
           {feedbackCopy.triggerLabel}

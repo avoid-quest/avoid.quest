@@ -7,25 +7,26 @@
  */
 
 import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "@avoid.quest/ui/components/context-menu";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
+} from "@avoid.quest/ui";
 import { type MouseEvent, useRef, useState, useSyncExternalStore } from "react";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import {
   DEFAULT_TRANSFORM,
   getMidiControl,
   type MidiTargetId,
 } from "@/lib/midi";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 import { MidiBadge } from "./midi-badge";
 import { MidiTransformEditor } from "./midi-transform-editor";
 
@@ -72,17 +73,12 @@ export function MidiControlWrapper({
     openingDialogRef.current = true;
     setTransformOpen(true);
   }
-  function closeMenu(event: Event) {
+  function resolveMenuFinalFocus() {
     if (openingDialogRef.current) {
-      event.preventDefault();
       openingDialogRef.current = false;
+      return false;
     }
-  }
-  function returnToControl(event: Event) {
-    event.preventDefault();
-    if (returnFocusRef.current?.isConnected) {
-      returnFocusRef.current.focus();
-    }
+    return true;
   }
   function stopLearning() {
     control.change({ type: "stop-learn" });
@@ -97,23 +93,28 @@ export function MidiControlWrapper({
   }
 
   return (
-    <Dialog onOpenChange={setTransformOpen} open={transformOpen}>
+    <Dialog
+      onOpenChange={ignoreToastDismiss(setTransformOpen)}
+      open={transformOpen}
+    >
       <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <div
-            className="relative"
-            data-midi-target={targetId}
-            onContextMenuCapture={rememberControl}
-            tabIndex={-1}
-          >
-            {hasMidi && <MidiBadge />}
-            {!!isThisLearning && (
-              <span className="pointer-events-none absolute inset-0 z-10 animate-pulse rounded border-2 border-primary border-dashed" />
-            )}
-            {children}
-          </div>
+        <ContextMenuTrigger
+          render={
+            <div
+              className="relative"
+              data-midi-target={targetId}
+              onContextMenuCapture={rememberControl}
+              tabIndex={-1}
+            />
+          }
+        >
+          {hasMidi && <MidiBadge />}
+          {!!isThisLearning && (
+            <span className="pointer-events-none absolute inset-0 z-10 animate-pulse rounded border-2 border-primary border-dashed" />
+          )}
+          {children}
         </ContextMenuTrigger>
-        <ContextMenuContent className="w-52" onCloseAutoFocus={closeMenu}>
+        <ContextMenuContent className="w-52" finalFocus={resolveMenuFinalFocus}>
           {isThisLearning ? (
             <ContextMenuItem onClick={stopLearning}>
               Cancel learn
@@ -126,7 +127,7 @@ export function MidiControlWrapper({
 
           {hasMidi && (
             <>
-              <ContextMenuItem onSelect={openTransform}>
+              <ContextMenuItem onClick={openTransform}>
                 Edit transform
               </ContextMenuItem>
 
@@ -142,7 +143,7 @@ export function MidiControlWrapper({
           )}
         </ContextMenuContent>
       </ContextMenu>
-      <DialogContent className="sm:max-w-sm" onCloseAutoFocus={returnToControl}>
+      <DialogContent className="sm:max-w-sm" finalFocus={returnFocusRef}>
         <DialogHeader>
           <DialogTitle>Edit MIDI transform</DialogTitle>
           <DialogDescription>

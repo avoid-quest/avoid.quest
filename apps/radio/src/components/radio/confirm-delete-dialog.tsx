@@ -1,14 +1,15 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@avoid.quest/ui/components/dialog";
+} from "@avoid.quest/ui";
 import type { Radio } from "@/lib/audio";
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 type ConfirmDeleteDialogProps = {
   radio: Radio | null;
@@ -21,11 +22,11 @@ export function ConfirmDeleteDialog({
   onCancel,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
-  const handleOpenChange = (open: boolean) => {
+  const handleOpenChange = ignoreToastDismiss((open: boolean) => {
     if (!open) {
       onCancel();
     }
-  };
+  });
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={Boolean(radio)}>

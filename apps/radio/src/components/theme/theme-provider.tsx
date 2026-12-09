@@ -1,4 +1,4 @@
-import { TooltipProvider } from "@avoid.quest/ui/components/tooltip";
+import { TooltipProvider } from "@avoid.quest/ui";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import { type ComponentProps, useEffect } from "react";
 

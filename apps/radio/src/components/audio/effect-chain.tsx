@@ -1,8 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button } from "@avoid.quest/ui/components/button";
-import { Input } from "@avoid.quest/ui/components/input";
-import { Label } from "@avoid.quest/ui/components/label";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn, Input, Label } from "@avoid.quest/ui";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import {
   closestCenter,
@@ -45,6 +42,7 @@ type EffectChainProps = {
   onRemoveEffect: (effectId: string) => void;
   onResetEffect?: (effectId: string, config: Partial<EffectConfig>) => void;
   onReorderEffects: (effectIds: string[]) => void;
+
   title?: string;
   showAddButton?: boolean;
   showEffectsList?: boolean;

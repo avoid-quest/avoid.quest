@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
-import { Button } from "@avoid.quest/ui/components/button";
+import { Button } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import { getMidiControl } from "@/lib/midi";

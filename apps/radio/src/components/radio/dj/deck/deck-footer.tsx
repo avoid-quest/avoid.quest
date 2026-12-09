@@ -1,4 +1,4 @@
-import { Button } from "@avoid.quest/ui/components/button";
+import { Button } from "@avoid.quest/ui";
 import { FileAudioIcon, Link2Icon, XIcon } from "lucide-react";
 
 type DeckFooterProps = {

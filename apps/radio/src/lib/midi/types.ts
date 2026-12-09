@@ -1,3 +1,5 @@
+import { applyMidiTransform } from "@avoid.quest/audio/midi";
+
 /**
  * MIDI System Types
  *
@@ -29,35 +31,7 @@ export function applyTransform(
   transform: Partial<MidiTransform>
 ): number {
   const t: MidiTransform = { ...DEFAULT_TRANSFORM, ...transform };
-  let v = normalized;
-
-  // Invert
-  if (t.invert) {
-    v = 1 - v;
-  }
-
-  // Curve
-  switch (t.curve) {
-    case "log":
-      // Log curve (0->0, 1->1 with logarithmic response)
-      v = v <= 0 ? 0 : Math.log1p(v * (Math.E - 1));
-      break;
-    case "exp":
-      // Exponential curve (0->0, 1->1 with exp response)
-      v = (Math.exp(v) - 1) / (Math.E - 1);
-      break;
-    default:
-      // "linear" — no transform
-      break;
-  }
-
-  // Range mapping: 0-1 -> min-max
-  v = t.min + v * (t.max - t.min);
-
-  // Clamp
-  const lo = Math.min(t.min, t.max);
-  const hi = Math.max(t.min, t.max);
-  return Math.max(lo, Math.min(hi, v));
+  return applyMidiTransform(normalized * 127, t);
 }
 
 export type MidiMapping = {

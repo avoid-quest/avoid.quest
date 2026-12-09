@@ -1,12 +1,12 @@
 import type { Radio } from "@/lib/audio";
-import type { RadioNowPlaying } from "./types";
+import type { LiveStatus } from "./types";
 
 export const IDLE_RADIO_DOCUMENT_TITLE = "radio — avoid.quest";
 export const RADIO_DOCUMENT_TITLE_SUFFIX = " — radio.avoid.quest";
 const MAX_DOCUMENT_TITLE_LENGTH = 120;
 
 export function formatNowPlaying(
-  metadata: RadioNowPlaying | null | undefined
+  metadata: LiveStatus | null | undefined
 ): string | null {
   if (!metadata) {
     return null;
@@ -27,7 +27,7 @@ function truncateTitle(value: string): string {
 export function formatRadioDocumentTitle(input: {
   radio: Radio | null;
   isPlaying: boolean;
-  metadata?: RadioNowPlaying | null;
+  metadata?: LiveStatus | null;
 }): string {
   if (!(input.radio && input.isPlaying)) {
     return IDLE_RADIO_DOCUMENT_TITLE;
@@ -38,7 +38,7 @@ export function formatRadioDocumentTitle(input: {
 
 export function getMediaSessionText(input: {
   radio: Radio;
-  metadata?: RadioNowPlaying | null;
+  metadata?: LiveStatus | null;
 }): { title: string; artist: string } {
   const title = input.metadata?.title || input.radio.name;
   const artist = input.metadata?.artist?.trim();

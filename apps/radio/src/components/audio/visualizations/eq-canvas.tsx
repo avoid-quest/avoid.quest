@@ -4,7 +4,7 @@
  * Visualizes the 7-band EQ frequency response curve.
  */
 
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { cn } from "@avoid.quest/ui";
 import { memo, useMemo } from "react";
 import type { RevampConfig } from "@/lib/audio/dsp/effects/types";
 import {

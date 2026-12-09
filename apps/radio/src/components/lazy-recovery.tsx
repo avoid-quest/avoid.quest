@@ -1,6 +1,5 @@
 import { captureError } from "@avoid.quest/error";
-import { Button } from "@avoid.quest/ui/components/button";
-import { cn } from "@avoid.quest/ui/lib/utils";
+import { Button, cn } from "@avoid.quest/ui";
 import { TriangleAlertIcon } from "lucide-react";
 import {
   Component,

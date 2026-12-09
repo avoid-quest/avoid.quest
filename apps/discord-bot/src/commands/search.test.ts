@@ -14,15 +14,12 @@ describe("interleaveBySource", () => {
     expect(new Set(displayed.map((item) => item.source))).toEqual(
       new Set(sources)
     );
-    expect(displayed.slice(0, 8)).toEqual([
-      { rank: 0, source: "youtube" },
-      { rank: 0, source: "soundcloud" },
-      { rank: 0, source: "bandcamp" },
-      { rank: 0, source: "radio-garden" },
-      { rank: 1, source: "youtube" },
-      { rank: 1, source: "soundcloud" },
-      { rank: 1, source: "bandcamp" },
-      { rank: 1, source: "radio-garden" },
-    ]);
+    expect(displayed).toEqual(
+      Array.from({ length: 7 }, (_, rank) =>
+        sources.map((source) => ({ rank, source }))
+      )
+        .flat()
+        .slice(0, 25)
+    );
   });
 });

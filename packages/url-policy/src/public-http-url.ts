@@ -18,6 +18,8 @@ const DNS_RECORD_TYPES = {
 } as const;
 const DNS_SUCCESS_STATUS = 0;
 const DNS_NAME_NOT_FOUND_STATUS = 3;
+const MAX_DNS_CACHE_TTL_SECONDS = 300;
+const MAX_DNS_CACHE_ENTRIES = 256;
 
 export type PublicHttpUrlFailure =
   | "invalid-url"
@@ -85,6 +87,7 @@ type DnsJsonRecordType = keyof typeof DNS_RECORD_TYPES;
 
 type DnsJsonAnswer = {
   data?: unknown;
+  TTL?: unknown;
   type?: unknown;
 };
 
@@ -146,15 +149,44 @@ function getResolvedAddressFailure(
   return null;
 }
 
+type DnsJsonAddresses = {
+  addresses: readonly string[];
+  /** Smallest answer TTL in seconds, or null when the answer has none. */
+  ttlSeconds: number | null;
+};
+
+type CachedHostnameResolution = {
+  addresses: readonly string[];
+  expiresAt: number;
+};
+
+// Settled results only: an in-flight lookup belongs to one request, and
+// Cloudflare Workers forbids awaiting another request's I/O.
+const resolvedHostnames = new Map<string, CachedHostnameResolution>();
+
 function isDnsJsonResponse(value: unknown): value is DnsJsonResponse {
   return typeof value === "object" && value !== null;
+}
+
+function minAnswerTtlSeconds(answers: DnsJsonAnswer[]): number | null {
+  let min: number | null = null;
+  for (const answer of answers) {
+    if (
+      typeof answer.TTL === "number" &&
+      Number.isFinite(answer.TTL) &&
+      (min === null || answer.TTL < min)
+    ) {
+      min = answer.TTL;
+    }
+  }
+  return min;
 }
 
 async function queryDnsJsonAddresses(
   hostname: string,
   recordType: DnsJsonRecordType,
   signal?: AbortSignal
-): Promise<readonly string[] | null> {
+): Promise<DnsJsonAddresses | null> {
   const endpoint = new URL(PUBLIC_DNS_JSON_ENDPOINT);
   endpoint.searchParams.set("name", hostname);
   endpoint.searchParams.set("type", recordType);
@@ -202,7 +234,46 @@ async function queryDnsJsonAddresses(
       result.push(answer.data);
     }
   }
-  return result;
+  return { addresses: result, ttlSeconds: minAnswerTtlSeconds(answers) };
+}
+
+function getCachedHostnameResolution(
+  hostname: string,
+  now: number
+): readonly string[] | null {
+  const cached = resolvedHostnames.get(hostname);
+  if (!cached) {
+    return null;
+  }
+  if (cached.expiresAt <= now) {
+    resolvedHostnames.delete(hostname);
+    return null;
+  }
+  return cached.addresses;
+}
+
+function setCachedHostnameResolution(
+  hostname: string,
+  addresses: readonly string[],
+  ttlSeconds: number,
+  now: number
+): void {
+  resolvedHostnames.delete(hostname);
+  if (resolvedHostnames.size >= MAX_DNS_CACHE_ENTRIES) {
+    const oldest = resolvedHostnames.keys().next().value;
+    if (oldest !== undefined) {
+      resolvedHostnames.delete(oldest);
+    }
+  }
+  resolvedHostnames.set(hostname, {
+    addresses,
+    expiresAt: now + Math.min(ttlSeconds, MAX_DNS_CACHE_TTL_SECONDS) * 1000,
+  });
+}
+
+/** Test hook: forget every cached DNS-over-HTTPS resolution. */
+export function clearPublicHostnameResolutionCache(): void {
+  resolvedHostnames.clear();
 }
 
 export async function resolvePublicHostnameWithDoh(
@@ -210,16 +281,29 @@ export async function resolvePublicHostnameWithDoh(
   { signal }: PublicHostnameResolutionOptions = {}
 ): Promise<readonly string[]> {
   const normalized = normalizeHostname(hostname);
-  const [ipv4Addresses, ipv6Addresses] = await Promise.all([
+  const cached = getCachedHostnameResolution(normalized, Date.now());
+  if (cached) {
+    return cached;
+  }
+
+  const [ipv4, ipv6] = await Promise.all([
     queryDnsJsonAddresses(normalized, "A", signal),
     queryDnsJsonAddresses(normalized, "AAAA", signal),
   ]);
 
-  if (!(ipv4Addresses && ipv6Addresses)) {
+  if (!(ipv4 && ipv6)) {
     throw new Error("Failed to resolve public hostname");
   }
 
-  return [...ipv4Addresses, ...ipv6Addresses];
+  const addresses = Object.freeze([...ipv4.addresses, ...ipv6.addresses]);
+  const ttls = [ipv4.ttlSeconds, ipv6.ttlSeconds].filter(
+    (ttl): ttl is number => ttl !== null
+  );
+  const ttlSeconds = ttls.length > 0 ? Math.min(...ttls) : 0;
+  if (addresses.length > 0 && ttlSeconds > 0) {
+    setCachedHostnameResolution(normalized, addresses, ttlSeconds, Date.now());
+  }
+  return addresses;
 }
 
 export function validatePublicHttpUrl(url: string): PublicHttpUrlResult {

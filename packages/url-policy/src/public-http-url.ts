@@ -93,6 +93,7 @@ type DnsJsonAnswer = {
 
 type DnsJsonResponse = {
   Answer?: DnsJsonAnswer[];
+  Authority?: DnsJsonAnswer[];
   Status?: unknown;
 };
 
@@ -151,7 +152,7 @@ function getResolvedAddressFailure(
 
 type DnsJsonAddresses = {
   addresses: readonly string[];
-  /** Smallest answer TTL in seconds, or null when the answer has none. */
+  /** Smallest answer or authority TTL in seconds, or null when there is none. */
   ttlSeconds: number | null;
 };
 
@@ -168,9 +169,9 @@ function isDnsJsonResponse(value: unknown): value is DnsJsonResponse {
   return typeof value === "object" && value !== null;
 }
 
-function minAnswerTtlSeconds(answers: DnsJsonAnswer[]): number | null {
+function minRecordTtlSeconds(records: DnsJsonAnswer[]): number | null {
   let min: number | null = null;
-  for (const answer of answers) {
+  for (const answer of records) {
     if (
       typeof answer.TTL === "number" &&
       Number.isFinite(answer.TTL) &&
@@ -234,7 +235,13 @@ async function queryDnsJsonAddresses(
       result.push(answer.data);
     }
   }
-  return { addresses: result, ttlSeconds: minAnswerTtlSeconds(answers) };
+  // A family with no address answers is NODATA: its SOA in Authority carries
+  // the negative TTL, which bounds how long "no addresses" may be trusted.
+  const authority = Array.isArray(payload.Authority) ? payload.Authority : [];
+  return {
+    addresses: result,
+    ttlSeconds: minRecordTtlSeconds([...answers, ...authority]),
+  };
 }
 
 function getCachedHostnameResolution(
@@ -298,10 +305,11 @@ export async function resolvePublicHostnameWithDoh(
   }
 
   const addresses = Object.freeze([...ipv4.addresses, ...ipv6.addresses]);
-  const ttls = [ipv4.ttlSeconds, ipv6.ttlSeconds].filter(
-    (ttl): ttl is number => ttl !== null
-  );
-  const ttlSeconds = ttls.length > 0 ? Math.min(...ttls) : 0;
+  // Both families must say how long they hold, or the pair isn't cached.
+  const ttlSeconds =
+    ipv4.ttlSeconds === null || ipv6.ttlSeconds === null
+      ? 0
+      : Math.min(ipv4.ttlSeconds, ipv6.ttlSeconds);
   if (addresses.length > 0 && ttlSeconds > 0) {
     setCachedHostnameResolution(normalized, addresses, ttlSeconds, startedAt);
   }

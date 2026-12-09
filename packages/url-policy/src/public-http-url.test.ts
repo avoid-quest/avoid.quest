@@ -201,6 +201,7 @@ describe("resolvePublicHostnameWithDoh", () => {
   let dohStatus: number;
   let dohQueries: string[];
   let queryDelayMs: number;
+  let negativeTtl: number | null;
 
   beforeEach(() => {
     clearPublicHostnameResolutionCache();
@@ -209,6 +210,7 @@ describe("resolvePublicHostnameWithDoh", () => {
     dohStatus = 200;
     dohQueries = [];
     queryDelayMs = 0;
+    negativeTtl = 3600;
     globalThis.fetch = Object.assign(
       async (input: string | URL | Request) => {
         await Promise.resolve();
@@ -223,10 +225,15 @@ describe("resolvePublicHostnameWithDoh", () => {
           return new Response(null, { status: dohStatus });
         }
         const typeCode = type === "A" ? 1 : 28;
+        const matching = (answers[name] ?? [])
+          .filter((answer) => answer.data.includes(":") === (typeCode === 28))
+          .map((answer) => ({ ...answer, type: typeCode }));
+        // NODATA carries the zone's SOA, whose TTL is the negative TTL.
         return Response.json({
-          Answer: (answers[name] ?? [])
-            .filter((answer) => answer.data.includes(":") === (typeCode === 28))
-            .map((answer) => ({ ...answer, type: typeCode })),
+          Answer: matching,
+          ...(matching.length === 0 && negativeTtl !== null
+            ? { Authority: [{ TTL: negativeTtl, type: 6 }] }
+            : {}),
           Status: 0,
         });
       },
@@ -322,6 +329,30 @@ describe("resolvePublicHostnameWithDoh", () => {
     }
 
     expect(dohQueries).toHaveLength(8);
+  });
+
+  test("keeps an answer no longer than a missing family's negative TTL", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 300 }];
+    negativeTtl = 30;
+
+    await resolvePublicHostnameWithDoh("radio.example");
+    setSystemTime(new Date("2026-01-01T00:00:29Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(2);
+
+    setSystemTime(new Date("2026-01-01T00:00:30Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("does not cache when a family's lifetime is unknown", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 300 }];
+    negativeTtl = null;
+
+    await resolvePublicHostnameWithDoh("radio.example");
+    await resolvePublicHostnameWithDoh("radio.example");
+
+    expect(dohQueries).toHaveLength(4);
   });
 
   test("does not cache lookups without addresses", async () => {

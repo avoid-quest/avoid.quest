@@ -47,9 +47,161 @@ describe("radio metadata retrieval", () => {
 
     expect(calls).toEqual(["https://status.example/status-json.xsl"]);
     expect(response).toMatchObject({
-      error: { code: "RADIO_METADATA_UPSTREAM_ERROR" },
+      error: { code: "RADIO_METADATA_INTERNAL_ADDRESS" },
       ok: false,
     });
+  });
+
+  test("fails closed on private redirects for custom Airtime, AzuraCast, and SHOUTcast endpoints without falling back to ICY", async () => {
+    const cases = [
+      {
+        config: {
+          kind: "airtime-live-info" as const,
+          urls: [
+            "https://status.example/live-info-1",
+            "https://status.example/live-info-2",
+          ],
+        },
+        firstUrl: "https://status.example/live-info-1",
+      },
+      {
+        config: {
+          kind: "azuracast-now-playing" as const,
+          url: "https://status.example/api/nowplaying/main",
+        },
+        firstUrl: "https://status.example/api/nowplaying/main",
+      },
+      {
+        config: {
+          kind: "shoutcast-status" as const,
+          url: "https://status.example/stats?sid=1&json=1",
+        },
+        firstUrl: "https://status.example/stats?sid=1&json=1",
+      },
+    ];
+
+    for (const entry of cases) {
+      const calls: string[] = [];
+      const streamUrl = "https://radio.example/live.mp3";
+      const retrieval = createRadioMetadataRetrieval({
+        captureError: () => undefined,
+        fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+          calls.push(String(url));
+          if (String(url) === streamUrl) {
+            return Promise.resolve(icyResponse("Should Not - Fallback"));
+          }
+          return Promise.resolve(
+            new Response(null, {
+              headers: { location: "http://127.0.0.1/private" },
+              status: 302,
+            })
+          );
+        }),
+        now: () => 1000,
+      });
+
+      // biome-ignore lint/performance/noAwaitInLoops: Check each protocol sequentially for isolated call tracking.
+      const response = await retrieval.retrieve(streamUrl, entry.config);
+      expect(calls).toEqual([entry.firstUrl]);
+      expect(response).toMatchObject({
+        error: { code: "RADIO_METADATA_INTERNAL_ADDRESS" },
+        ok: false,
+      });
+    }
+  });
+
+  test("fails closed with RADIO_METADATA_HOSTNAME_RESOLUTION_FAILED when DNS resolution fails", async () => {
+    const calls: string[] = [];
+    const streamUrl = "https://radio.example/live.mp3";
+    const retrieval = createRadioMetadataRetrieval({
+      captureError: () => undefined,
+      fetchFollowingPublicRedirects: createMetadataUpstreamFetch(
+        (url) => {
+          calls.push(String(url));
+          return Promise.resolve(icyResponse("Should Not - Fallback"));
+        },
+        () => Promise.resolve([])
+      ),
+      now: () => 1000,
+    });
+
+    const response = await retrieval.retrieve(streamUrl, {
+      kind: "airtime-live-info",
+      urls: ["https://unresolved.example/live-info"],
+    });
+
+    expect(calls).toEqual([]);
+    expect(response).toMatchObject({
+      error: { code: "RADIO_METADATA_HOSTNAME_RESOLUTION_FAILED" },
+      ok: false,
+    });
+  });
+
+  test("validates each redirect target hostname once per hop", async () => {
+    const resolvedHosts: string[] = [];
+    const upstream = createMetadataUpstreamFetch(
+      (url) => {
+        if (url === "https://start.example/live") {
+          return Promise.resolve(
+            new Response(null, {
+              headers: { location: "https://dest.example/final" },
+              status: 302,
+            })
+          );
+        }
+        return Promise.resolve(new Response("ok", { status: 200 }));
+      },
+      (hostname) => {
+        resolvedHosts.push(hostname);
+        return Promise.resolve(["93.184.216.34"]);
+      }
+    );
+
+    const response = await upstream("https://start.example/live");
+    expect(response.status).toBe(200);
+    expect(resolvedHosts).toEqual(["start.example", "dest.example"]);
+  });
+
+  test("shares kit's per-fetch cache across curated NTS channels", async () => {
+    const calls: string[] = [];
+    const now = Date.parse("2026-10-23T12:30:00Z");
+    const retrieval = createRadioMetadataRetrieval({
+      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+        calls.push(String(url));
+        return Promise.resolve(
+          jsonResponse({
+            results: ["1", "2"].map((channel_name) => ({
+              channel_name,
+              now: {
+                broadcast_title: `NTS ${channel_name}`,
+                end_timestamp: "2026-10-23T13:00:00Z",
+                start_timestamp: "2026-10-23T12:00:00Z",
+              },
+            })),
+          })
+        );
+      }),
+      now: () => now,
+    });
+
+    const first = await retrieval.retrieve(
+      "https://streams.radiomast.io/nts1",
+      {
+        channel: "1",
+        kind: "nts-live-api",
+      }
+    );
+    const second = await retrieval.retrieve(
+      "https://streams.radiomast.io/nts2",
+      {
+        channel: "2",
+        kind: "nts-live-api",
+      }
+    );
+
+    expect(first).toMatchObject({ data: { title: "NTS 1" }, ok: true });
+    expect(second).toMatchObject({ data: { title: "NTS 2" }, ok: true });
+    expect(calls).toEqual(["https://www.nts.live/api/v2/live"]);
   });
 
   test("uses configured Icecast status without opening the live audio stream", async () => {

@@ -23,7 +23,10 @@ import type {
   RadioMetadataErrorCode,
   RadioMetadataResponse,
 } from "./types";
-import { createMetadataUpstreamFetch } from "./upstream-fetch";
+import {
+  createMetadataUpstreamFetch,
+  metadataUpstreamFetch,
+} from "./upstream-fetch";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -232,14 +235,16 @@ function parseMetadataConfig(params: URLSearchParams): MetadataConfigResult {
 export function createRadioMetadataWorkflow({
   cache,
   captureError: captureErrorImpl = captureError,
-  fetchImpl = fetch,
+  fetchImpl,
   now = Date.now,
   timeoutMs,
 }: RadioMetadataWorkflowDependencies = {}) {
   const retrieval = createRadioMetadataRetrieval({
     cache,
     captureError: captureErrorImpl,
-    fetchFollowingPublicRedirects: createMetadataUpstreamFetch(fetchImpl),
+    fetchFollowingPublicRedirects: fetchImpl
+      ? createMetadataUpstreamFetch(fetchImpl)
+      : metadataUpstreamFetch,
     now,
     timeoutMs,
   });

@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
@@ -106,20 +107,19 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 
 afterEach(() => {
   cleanup();
   elementUnderPointer = null;
 });
 
-let NodeCanvas: typeof import("./node-canvas")["default"];
-let phoneFitViewport: typeof import("./node-canvas")["phoneFitViewport"];
-let NUDGE_SETTLE_MS: typeof import("./node-canvas")["NUDGE_SETTLE_MS"];
-let NodeCanvasHint: typeof import("./canvas-hint")["NodeCanvasHint"];
-let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
+let NodeCanvas: (typeof import("./node-canvas"))["default"];
+let phoneFitViewport: (typeof import("./node-canvas"))["phoneFitViewport"];
+let NUDGE_SETTLE_MS: (typeof import("./node-canvas"))["NUDGE_SETTLE_MS"];
+let NodeCanvasHint: (typeof import("./canvas-hint"))["NodeCanvasHint"];
+let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
 let nodeActionsModule: typeof import("./node-actions");
 let graphEdits: typeof import("@/lib/node-graph/graph-edits");
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
@@ -128,8 +128,8 @@ let validateModule: typeof import("@/lib/node-graph/validate");
 let sonner: typeof import("sonner");
 let catalogue: typeof import("@/lib/node-graph/catalogue");
 let schema: typeof import("@/lib/node-graph/schema");
-let nodeBackendBadges: typeof import("@/lib/node-playback")["nodeBackendBadges"];
-let unappliedModulation: typeof import("@/lib/node-graph/modulation-runtime")["unappliedModulation"];
+let nodeBackendBadges: (typeof import("@/lib/node-playback"))["nodeBackendBadges"];
+let unappliedModulation: (typeof import("@/lib/node-graph/modulation-runtime"))["unappliedModulation"];
 
 beforeAll(async () => {
   ({
@@ -148,9 +148,8 @@ beforeAll(async () => {
   catalogue = await import("@/lib/node-graph/catalogue");
   schema = await import("@/lib/node-graph/schema");
   ({ nodeBackendBadges } = await import("@/lib/node-playback"));
-  ({ unappliedModulation } = await import(
-    "@/lib/node-graph/modulation-runtime"
-  ));
+  ({ unappliedModulation } =
+    await import("@/lib/node-graph/modulation-runtime"));
 });
 
 const noop = () => undefined;

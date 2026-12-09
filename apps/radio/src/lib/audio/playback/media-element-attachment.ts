@@ -1,4 +1,5 @@
 import { shouldUseNativeHls } from "@avoid.quest/audio/playback";
+
 import { createValidatedHlsFetchSetup } from "./hls-request.js";
 import type { PlaybackInput } from "./playback-source.js";
 

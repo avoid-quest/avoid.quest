@@ -10,7 +10,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import { Store } from "@tanstack/react-store";
+
 import type {
   AudioEngineFacade,
   AudioManager,
@@ -44,6 +46,7 @@ import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+
 import {
   getNodePlayback,
   type NodeBackendBadges,
@@ -240,13 +243,11 @@ function createWorld(directFields = false) {
   const context: PlaybackActionContext = {
     audio: {
       cleanupSound: mock(() => undefined),
-      getEffectsRuntimeOutcome: mock(
-        (): EffectsRuntimeOutcome => ({
-          backend: null,
-          ready: false,
-          status: "inactive",
-        })
-      ),
+      getEffectsRuntimeOutcome: mock((): EffectsRuntimeOutcome => ({
+        backend: null,
+        ready: false,
+        status: "inactive",
+      })),
       getPreFaderNode: mock((soundId: string) => ({ soundId })),
       getTrackProgress: mock(() => null),
       hasEffectModulationField: () => true,
@@ -901,32 +902,30 @@ const transitions: Row[] = [
       ["superseded", "has a knob turned", threshold(-12), "[comp@-12]"],
       ["rejected", "is undone", () => patch([station("a")]), "[]"],
     ] as const
-  ).map(
-    ([status, edit, next, tree]): Row => ({
-      directFields: true,
-      expected(world) {
-        // The graph may hold neither layout, so the next change swaps too.
-        expect(world.log).toEqual([
-          "duck a",
-          `reconcile ${sound("a")} [comp@${DEFAULT_THRESHOLD}]`,
-          "unduck a",
-          "duck a",
-          `reconcile ${sound("a")} ${tree}`,
-          "unduck a",
-        ]);
-      },
-      initial: patch([station("a")]),
-      async run(world) {
-        await playedOnce(world, "a");
-        world.options.reconcileStatus = status;
-        commit(world, () => compressed());
-        await world.playback.whenSettled();
-        world.options.reconcileStatus = "inactive";
-        commit(world, next);
-      },
-      when: `a new FX layout whose reconcile ${status} swaps again, ducked, when it ${edit}`,
-    })
-  ),
+  ).map(([status, edit, next, tree]): Row => ({
+    directFields: true,
+    expected(world) {
+      // The graph may hold neither layout, so the next change swaps too.
+      expect(world.log).toEqual([
+        "duck a",
+        `reconcile ${sound("a")} [comp@${DEFAULT_THRESHOLD}]`,
+        "unduck a",
+        "duck a",
+        `reconcile ${sound("a")} ${tree}`,
+        "unduck a",
+      ]);
+    },
+    initial: patch([station("a")]),
+    async run(world) {
+      await playedOnce(world, "a");
+      world.options.reconcileStatus = status;
+      commit(world, () => compressed());
+      await world.playback.whenSettled();
+      world.options.reconcileStatus = "inactive";
+      commit(world, next);
+    },
+    when: `a new FX layout whose reconcile ${status} swaps again, ducked, when it ${edit}`,
+  })),
   {
     expected(world) {
       expect(world.live).toEqual(new Set([soundOf("a")]));

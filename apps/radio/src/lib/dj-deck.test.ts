@@ -7,8 +7,10 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 // biome-ignore lint/performance/noNamespaceImport: observe the production reporter
 import * as Sentry from "@sentry/core";
+
 import {
   type AudioState,
   createDefaultEffectConfig,
@@ -21,13 +23,14 @@ import {
   updatePlaybackChannel,
   updatePlaybackSession,
 } from "@/lib/collections/playback-sessions";
+import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade";
 import {
   clearDjErrorSurface,
   reportDjErrorSurface,
 } from "@/lib/dj/dj-error-surface";
-import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade";
 import { getDjError } from "@/lib/stores/dj-runtime-store";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
+
 import {
   type ChannelEffects,
   type ChannelEffectsChange,

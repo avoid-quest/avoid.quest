@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+
 import { rewriteOpenDawEngineWorklet } from "./opendaw-assets";
 
 const UPSTREAM_URL = 'new URL("@opendaw/nam-wasm/nam.wasm", import.meta.url)';

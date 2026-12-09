@@ -2,11 +2,13 @@
 import { Button, cn, ScrollArea } from "@avoid.quest/ui";
 import { BookmarkPlusIcon, CheckIcon, LinkIcon, PlayIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import {
   type UnifiedRadioSearchResult,
   useUnifiedRadioSearch,
 } from "@/lib/hooks/use-unified-radio-search";
+
 import { EmptyHint } from "./empty-hint";
 import { InlineError } from "./inline-error";
 import { RadioLogo } from "./radio-logo";
@@ -66,7 +68,7 @@ function LinkRow({
           onClick={onSelect}
           type="button"
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
+          <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-sm">
             <LinkIcon className="size-3.5" />
           </span>
           <StationRowText
@@ -124,7 +126,7 @@ function SearchResultRow({
     action = (
       <span
         aria-label="In your collection"
-        className="flex size-7 shrink-0 items-center justify-center text-muted-foreground"
+        className="text-muted-foreground flex size-7 shrink-0 items-center justify-center"
         role="img"
       >
         <CheckIcon className="size-3.5" />
@@ -169,7 +171,7 @@ function SearchResultRow({
           <StationRowText title={result.name}>
             <StationRowSubtitle>{details}</StationRowSubtitle>
           </StationRowText>
-          <PlayIcon className="size-3.5 shrink-0 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground/50" />
+          <PlayIcon className="text-muted-foreground/0 group-hover:text-muted-foreground/50 size-3.5 shrink-0 transition-colors" />
         </button>
       </td>
       {action ? <td>{action}</td> : null}
@@ -319,7 +321,7 @@ function DirectoryFailure({
     return null;
   }
   return (
-    <div className="flex items-center justify-between gap-2 px-3 py-2 text-muted-foreground text-xs">
+    <div className="text-muted-foreground flex items-center justify-between gap-2 px-3 py-2 text-xs">
       {hasResults ? <span>Couldn’t reach the station directory.</span> : null}
       <Button onClick={retry} size="sm" variant="ghost">
         Retry station search
@@ -564,7 +566,7 @@ export function RadioSearchBar({
       {showDropdown ? (
         <div
           className={cn(
-            "absolute right-0 left-0 z-50 mt-1 overflow-hidden rounded-lg border border-border/50 bg-popover shadow-lg",
+            "border-border/50 bg-popover absolute right-0 left-0 z-50 mt-1 overflow-hidden rounded-lg border shadow-lg",
             dropdownClassName
           )}
         >

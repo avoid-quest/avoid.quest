@@ -11,10 +11,10 @@ import {
   createAudioEngineFacade,
   getAudioContext,
 } from "@/lib/audio";
-import { reportDjErrorSurface } from "@/lib/dj/dj-error-surface";
 import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
 import { type DeckId, getDjDeckModule } from "@/lib/dj-deck.js";
 import { createDjOutputDeviceActions } from "@/lib/dj-output-device-actions.js";
+import { reportDjErrorSurface } from "@/lib/dj/dj-error-surface";
 import {
   getDeckA,
   getDeckB,

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+
 import { asInstanceOf, UUID } from "@opendaw/lib-std";
 import type {
   CompressorDeviceBox,
@@ -9,8 +10,10 @@ import type { EffectBox, Project, RestartWorklet } from "@opendaw/studio-core";
 import * as Sentry from "@sentry/core";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { createNativeModulationSession } from "@/lib/node-graph/modulation-native";
 import { MODULATION_DATA_SCHEMAS } from "@/lib/node-graph/modulation-schema";
+
 import { OPENDAW_FACTORY_KEYS } from "../dsp/effects/official-opendaw-mapping.js";
 import { createDefaultEffectConfig } from "../dsp/effects/registry.js";
 import type { EffectConfig, OpenDawEffectType } from "../dsp/effects/types.js";

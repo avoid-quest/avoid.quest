@@ -16,6 +16,7 @@
 
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { migrateNodeGraph, NODE_GRAPH_VERSION } from "@/lib/node-graph/schema";
+
 import type { playbackSessionsCollection } from "../playback-sessions";
 
 /** localStorage key holding every unreadable patch this step dropped. */

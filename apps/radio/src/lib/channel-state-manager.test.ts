@@ -7,9 +7,11 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 // biome-ignore lint/performance/noNamespaceImport: observe the real reporting pipeline
 import * as Sentry from "@sentry/core";
 import { shallow } from "@tanstack/react-store";
+
 import {
   AudioManager,
   type AudioState,
@@ -24,6 +26,7 @@ import {
   initialChannelRuntimeState,
   setPlaybackChannelSoundId,
 } from "@/lib/stores/playback-runtime-store";
+
 import type { DesiredEffectsState } from "./channel-effects";
 import {
   activateChannel,

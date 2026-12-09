@@ -19,11 +19,13 @@ import {
   XIcon,
 } from "lucide-react";
 import type { SyntheticEvent } from "react";
+
 import {
   createDefaultEffectConfig,
   type EffectConfig,
   getEffectMetadata,
 } from "@/lib/audio";
+
 import { EFFECT_ICONS } from "./effect-constants";
 import { EffectParams } from "./effect-params/effect-params";
 import { EffectVisualization } from "./visualizations/effect-visualization";
@@ -100,7 +102,7 @@ export function EffectItem({
           <button
             aria-label={`Reorder ${effectName}`}
             className={cn(
-              "cursor-grab touch-manipulation rounded-md p-1.5 text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing",
+              "text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring cursor-grab touch-manipulation rounded-md p-1.5 transition-all focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing",
               isDragging && "bg-primary/20 text-primary"
             )}
             ref={dragHandleRef}
@@ -132,13 +134,13 @@ export function EffectItem({
           {/* Title */}
           <CardTitle
             className={cn(
-              "min-w-0 flex-1 font-medium text-sm",
+              "min-w-0 flex-1 text-sm font-medium",
               !effect.enabled && "text-muted-foreground"
             )}
           >
             <button
               aria-expanded={isExpanded}
-              className="block w-full truncate text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="hover:text-foreground focus-visible:ring-ring block w-full truncate text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
               onClick={onExpand}
               type="button"
             >
@@ -183,7 +185,7 @@ export function EffectItem({
       </CardHeader>
 
       {isExpanded ? (
-        <CardContent className="space-y-4 border-border/50 border-t bg-muted/30 pt-4 pb-4">
+        <CardContent className="border-border/50 bg-muted/30 space-y-4 border-t pt-4 pb-4">
           <EffectVisualization effect={effect} />
           <EffectParams
             deckId={deckId}

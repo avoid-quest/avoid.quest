@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+
 import { createParameters } from "./params";
 
 function parameters() {

@@ -1,4 +1,5 @@
 import { cn } from "@avoid.quest/ui";
+
 import type { Radio } from "@/lib/audio";
 
 /**
@@ -14,7 +15,7 @@ export const stationRowButtonClassName =
 /** A row that is one button end to end, with no trailing actions. */
 export const stationRowButtonOnlyClassName = cn(
   stationRowClassName,
-  "gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+  "focus-visible:ring-ring gap-3 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
 );
 
 /** "Place, Country", without repeating a place that is its own country. */
@@ -78,7 +79,7 @@ export function StationRowSubtitle({
   }
   return (
     <p
-      className="mt-0.5 truncate text-muted-foreground text-xs leading-snug"
+      className="text-muted-foreground mt-0.5 truncate text-xs leading-snug"
       dir="auto"
     >
       {children}

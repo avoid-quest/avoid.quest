@@ -10,8 +10,10 @@ import {
 } from "@avoid.quest/ui";
 import { FileAudioIcon, FolderOpenIcon, GlobeIcon } from "lucide-react";
 import { useRef, useState } from "react";
+
 import { isAudioFile } from "@/lib/audio/file-metadata";
 import { isStaticAudioUrl } from "@/lib/audio/remote-url";
+
 import { InlineError } from "../inline-error";
 import { describeFileLoadFailure } from "./file-load-failure";
 
@@ -196,13 +198,13 @@ export function FileForm({
               >
                 <FolderOpenIcon /> Browse folder
               </Button>
-              <p className="text-center text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-center text-xs">
                 Includes subfolders. Playable files become a playlist in
                 filename order. Pick again after reloading.
               </p>
             </>
           ) : null}
-          <p className="text-center text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-center text-xs">
             MP3, WAV, FLAC, OGG, AAC, M4A, WebM
           </p>
         </TabsContent>
@@ -227,14 +229,14 @@ export function FileForm({
             {isLoading ? <Spinner /> : <GlobeIcon />}
             {isLoading ? "Loading…" : "Load URL"}
           </Button>
-          <p className="text-center text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-center text-xs">
             MP3, WAV, OGG, FLAC, M4A + M3U/PLS playlists
           </p>
         </TabsContent>
       </Tabs>
 
       {onCancel ? (
-        <div className="mt-auto flex justify-end border-border/50 border-t pt-2">
+        <div className="border-border/50 mt-auto flex justify-end border-t pt-2">
           <Button
             className="h-7 text-xs"
             disabled={isLoading}

@@ -2,10 +2,12 @@
 
 import { cn, ScrollArea } from "@avoid.quest/ui";
 import { AudioLinesIcon } from "lucide-react";
+
 import type { Radio } from "@/lib/audio";
 import { useHasEnteredViewport } from "@/lib/hooks/use-has-entered-viewport";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
+
 import { EmptyHint } from "../empty-hint";
 import { RadioItemActions } from "../radio-item-actions";
 import { RadioListItemMetadata } from "../radio-list-item-metadata";
@@ -157,7 +159,7 @@ export function StationList({
   ];
 
   return (
-    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col border-border/50 lg:w-80 lg:flex-none lg:border-r xl:w-96">
+    <div className="border-border/50 flex min-h-0 w-full min-w-0 flex-1 flex-col lg:w-80 lg:flex-none lg:border-r xl:w-96">
       <div className="px-3 py-2">{searchBar}</div>
 
       <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-x-hidden">

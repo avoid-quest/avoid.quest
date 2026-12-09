@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+
 import { AutotunePitchDetector } from "./stock-effects-autotune";
 
 const DETECTOR_SIZE = 2048;

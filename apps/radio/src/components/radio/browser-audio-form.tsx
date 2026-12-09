@@ -4,12 +4,14 @@ import { Button, buttonVariants, cn, Input, Spinner } from "@avoid.quest/ui";
 import { isPublicHttpUrl } from "@avoid.quest/url-policy";
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
 import { useState } from "react";
+
 import {
   BROWSER_AUDIO_SOURCES,
   type BrowserAudioSource,
   isDisplayAudioCancel,
 } from "@/lib/audio/playback/display-audio";
 import { radios } from "@/lib/const";
+
 import { InlineError } from "./inline-error";
 
 export function BrowserAudioHelp({
@@ -65,7 +67,7 @@ export function BrowserAudioHelp({
       </a>
       {showRadios ? (
         <details>
-          <summary className="cursor-pointer text-muted-foreground">
+          <summary className="text-muted-foreground cursor-pointer">
             Browse supported radio archives
           </summary>
           <div className="flex flex-wrap gap-x-3 gap-y-1 pt-2">
@@ -113,7 +115,7 @@ export function BrowserAudioForm({
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="space-y-3 overflow-y-auto py-2">
-      <p className="font-medium text-sm">{definition.name}</p>
+      <p className="text-sm font-medium">{definition.name}</p>
       <BrowserAudioHelp
         onUrlChange={setUrl}
         showRadios={source === "radio-shows"}

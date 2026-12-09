@@ -24,6 +24,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVerticalIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+
 import type { Radio } from "@/lib/audio";
 import {
   deleteRadio,
@@ -31,12 +32,12 @@ import {
   updateRadio,
   useAllRadios,
 } from "@/lib/hooks/use-radios";
+
 import { ConfirmDeleteDialog } from "../radio/confirm-delete-dialog";
 import { RadioItemActions } from "../radio/radio-item-actions";
 import { RadioLogo } from "../radio/radio-logo";
 import { SearchField } from "../radio/search-field";
 import { stationFallbackSubtitle } from "../radio/station-row";
-
 import { RadioDialog } from "./radio-dialog";
 
 type SortableRadioItemProps = {
@@ -85,7 +86,7 @@ function SortableRadioItem({
     >
       <button
         aria-label={`Reorder ${radio.name}`}
-        className="flex size-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-sm text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing [@media(pointer:coarse)]:size-11"
+        className="text-muted-foreground/50 focus-visible:ring-ring flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm select-none focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing [@media(pointer:coarse)]:size-11"
         type="button"
         {...attributes}
         {...listeners}
@@ -102,12 +103,12 @@ function SortableRadioItem({
         <div className="flex items-center gap-2">
           <span className="truncate text-sm">{radio.name}</span>
           {radio.enabled === false ? (
-            <span className="shrink-0 text-muted-foreground text-xs">
+            <span className="text-muted-foreground shrink-0 text-xs">
               Hidden
             </span>
           ) : null}
         </div>
-        <p className="truncate text-muted-foreground text-xs">
+        <p className="text-muted-foreground truncate text-xs">
           {stationFallbackSubtitle(radio)}
         </p>
       </div>
@@ -325,7 +326,7 @@ export function RadioManagement() {
                 ))}
               </div>
             ) : (
-              <p className="py-8 text-center text-muted-foreground text-xs">
+              <p className="text-muted-foreground py-8 text-center text-xs">
                 No stations found
               </p>
             )}
@@ -351,6 +352,6 @@ export function RadioManagement() {
 
 export function LoadingFallback() {
   return (
-    <p className="py-8 text-center text-muted-foreground text-xs">Loading…</p>
+    <p className="text-muted-foreground py-8 text-center text-xs">Loading…</p>
   );
 }

@@ -1,8 +1,10 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { cleanup, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
+
 import type { Radio } from "@/lib/audio";
 import type {
   StationDiscoveryInput,
@@ -49,7 +51,7 @@ mock.module("@/lib/stations/station-discovery-adapters", () => ({
   createProductionStationDiscovery: () => ({ search }),
 }));
 
-let useUnifiedRadioSearch: typeof import("./use-unified-radio-search")["useUnifiedRadioSearch"];
+let useUnifiedRadioSearch: (typeof import("./use-unified-radio-search"))["useUnifiedRadioSearch"];
 
 beforeAll(async () => {
   ({ useUnifiedRadioSearch } = await import("./use-unified-radio-search"));

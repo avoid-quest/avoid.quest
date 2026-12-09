@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { ImageIcon, Volume2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
+
 import { RadioLogo } from "../radio/radio-logo";
 
 type RadioFieldPreviewProps = {
@@ -33,10 +34,10 @@ export function RadioFieldPreview({
     switch (field) {
       case "logoUrl":
         return (
-          <div className="flex items-center justify-center rounded-md bg-muted p-2">
+          <div className="bg-muted flex items-center justify-center rounded-md p-2">
             <RadioLogo
               fallbackIcon={
-                <ImageIcon className="size-4 text-muted-foreground" />
+                <ImageIcon className="text-muted-foreground size-4" />
               }
               logoUrl={previewUrl}
               name={radioName}
@@ -49,14 +50,14 @@ export function RadioFieldPreview({
         return (
           <div className="space-y-1">
             {audioError ? (
-              <div className="flex items-center justify-center rounded-md border border-destructive/20 bg-destructive/10 p-2">
+              <div className="border-destructive/20 bg-destructive/10 flex items-center justify-center rounded-md border p-2">
                 <div className="text-center">
-                  <Volume2Icon className="mx-auto mb-1 size-4 text-destructive" />
+                  <Volume2Icon className="text-destructive mx-auto mb-1 size-4" />
                   <p className="text-destructive text-xs">Couldn't load</p>
                 </div>
               </div>
             ) : (
-              <div className="rounded-md bg-muted p-1">
+              <div className="bg-muted rounded-md p-1">
                 <audio
                   className="h-8 w-full"
                   controls
@@ -75,9 +76,9 @@ export function RadioFieldPreview({
       case "websiteUrl":
         return (
           <div className="space-y-1">
-            <div className="rounded-md bg-muted p-2">
+            <div className="bg-muted rounded-md p-2">
               <a
-                className="break-all rounded-sm text-primary text-xs outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="text-primary focus-visible:ring-ring/50 rounded-sm text-xs break-all outline-none hover:underline focus-visible:ring-[3px]"
                 href={value}
                 rel="noopener noreferrer"
                 target="_blank"

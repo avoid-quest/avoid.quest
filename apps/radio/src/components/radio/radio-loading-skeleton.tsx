@@ -1,4 +1,5 @@
 import { Skeleton } from "@avoid.quest/ui";
+
 import type { SettingsRecord } from "@/lib/collections/settings";
 
 type RadioMode = SettingsRecord["player"]["mode"];
@@ -47,8 +48,8 @@ function StationRowSkeleton() {
 function SingleRadioLoadingSkeleton() {
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl px-3 py-3">
-      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-border/50 bg-card/50 lg:flex-row sm:[@media(max-height:600px)]:flex-row">
-        <section className="relative shrink-0 border-border/50 border-b px-4 py-4 sm:px-5 sm:py-5 lg:hidden [@media(max-height:600px)]:py-3 sm:[@media(max-height:600px)]:w-1/2 sm:[@media(max-height:600px)]:overflow-y-auto sm:[@media(max-height:600px)]:border-r sm:[@media(max-height:600px)]:border-b-0">
+      <div className="border-border/50 bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border lg:flex-row sm:[@media(max-height:600px)]:flex-row">
+        <section className="border-border/50 relative shrink-0 border-b px-4 py-4 sm:px-5 sm:py-5 lg:hidden [@media(max-height:600px)]:py-3 sm:[@media(max-height:600px)]:w-1/2 sm:[@media(max-height:600px)]:overflow-y-auto sm:[@media(max-height:600px)]:border-r sm:[@media(max-height:600px)]:border-b-0">
           <div className="mx-auto flex w-full max-w-lg flex-col gap-4 sm:gap-5">
             <div className="flex items-center gap-3 sm:gap-4">
               <Skeleton className="size-20 shrink-0 rounded-xl sm:size-28" />
@@ -58,14 +59,14 @@ function SingleRadioLoadingSkeleton() {
                 <Skeleton className="h-3 w-1/2" />
               </div>
             </div>
-            <div className="flex items-center gap-3 border-border/50 border-t pt-3 sm:gap-4 sm:pt-4">
+            <div className="border-border/50 flex items-center gap-3 border-t pt-3 sm:gap-4 sm:pt-4">
               <Skeleton className="size-12 shrink-0 rounded-full" />
               <Skeleton className="size-7 shrink-0" />
               <Skeleton className="h-1.5 flex-1" />
             </div>
           </div>
         </section>
-        <section className="flex min-h-0 w-full flex-1 flex-col border-border/50 lg:w-80 lg:flex-none lg:shrink-0 lg:border-r xl:w-96">
+        <section className="border-border/50 flex min-h-0 w-full flex-1 flex-col lg:w-80 lg:flex-none lg:shrink-0 lg:border-r xl:w-96">
           <div className="px-3 py-2">
             <Skeleton className="h-8 w-full" />
           </div>
@@ -82,7 +83,7 @@ function SingleRadioLoadingSkeleton() {
               <Skeleton className="h-3 w-24" />
               <Skeleton className="h-7 w-56" />
             </div>
-            <div className="flex w-full items-center gap-4 border-border/50 border-t pt-4">
+            <div className="border-border/50 flex w-full items-center gap-4 border-t pt-4">
               <Skeleton className="size-12 shrink-0 rounded-full" />
               <Skeleton className="size-7 shrink-0" />
               <Skeleton className="h-1.5 flex-1" />
@@ -101,7 +102,7 @@ export function NodeCanvasSkeleton() {
       <div className="flex flex-col gap-4">
         {STATION_NODES.map((node) => (
           <section
-            className="w-60 rounded-md border border-border/50 bg-card"
+            className="border-border/50 bg-card w-60 rounded-md border"
             key={node}
           >
             <div className="flex items-center gap-3 p-2.5">
@@ -111,7 +112,7 @@ export function NodeCanvasSkeleton() {
                 <Skeleton className="h-3 w-3/4" />
               </div>
             </div>
-            <div className="flex items-center gap-2 border-border/50 border-t px-3 py-1.5">
+            <div className="border-border/50 flex items-center gap-2 border-t px-3 py-1.5">
               <Skeleton className="size-7 shrink-0 rounded-full" />
               <Skeleton className="size-7 shrink-0" />
               <Skeleton className="h-1.5 flex-1" />
@@ -119,12 +120,12 @@ export function NodeCanvasSkeleton() {
           </section>
         ))}
       </div>
-      <section className="hidden w-50 rounded-md border border-border/50 bg-card sm:block">
+      <section className="border-border/50 bg-card hidden w-50 rounded-md border sm:block">
         <div className="flex h-8 items-center gap-2 px-2">
           <Skeleton className="size-6 rounded-sm" />
           <Skeleton className="h-3 w-16" />
         </div>
-        <div className="flex flex-col gap-2 border-border/50 border-t p-2">
+        <div className="border-border/50 flex flex-col gap-2 border-t p-2">
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-7 w-full" />
         </div>
@@ -166,14 +167,14 @@ function DeckSkeleton({ className }: { className?: string }) {
 function DjRadioLoadingSkeleton() {
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-2 p-2">
-      <div className="h-24 shrink-0 rounded-lg border border-border/50 bg-card/50 p-2 lg:hidden">
+      <div className="border-border/50 bg-card/50 h-24 shrink-0 rounded-lg border p-2 lg:hidden">
         <Skeleton className="h-full w-full" />
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-lg border border-border/50 bg-card/50 lg:grid-cols-[1fr_21rem_1fr]">
+      <div className="border-border/50 bg-card/50 grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-lg border lg:grid-cols-[1fr_21rem_1fr]">
         <DeckSkeleton />
-        <section className="hidden flex-col gap-3 border-border/50 border-x p-3 lg:flex">
+        <section className="border-border/50 hidden flex-col gap-3 border-x p-3 lg:flex">
           <Skeleton className="h-6 w-full" />
-          <div className="grid flex-1 grid-cols-3 gap-3 border-border/50 border-t pt-3">
+          <div className="border-border/50 grid flex-1 grid-cols-3 gap-3 border-t pt-3">
             {["a", "master", "b"].map((column) => (
               <div className="flex flex-col items-center gap-2" key={column}>
                 <Skeleton className="size-9 rounded-full" />

@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@avoid.quest/ui";
 import { useLayoutEffect, useRef, useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { getPlatformSourceColor } from "@/lib/dj-library-sources";
 import { useExternalSearch } from "@/lib/hooks/use-external-search";
@@ -18,6 +19,7 @@ import type {
   SourceSearchPlatform as SearchPlatform,
   SourceSearchResult as UnifiedSearchResult,
 } from "@/lib/source-search-workflow";
+
 import { SearchField } from "../../search-field";
 import { createSearchRequestGuard } from "./search-request-guard";
 
@@ -248,7 +250,7 @@ export function SearchInput({
   };
 
   const platformControl = locked ? (
-    <div className="flex h-8 w-[120px] shrink-0 items-center gap-1.5 rounded-md border border-input px-3 text-xs dark:bg-input/30">
+    <div className="border-input dark:bg-input/30 flex h-8 w-[120px] shrink-0 items-center gap-1.5 rounded-md border px-3 text-xs">
       <PlatformDot platform={platform} />
       <span className="truncate">{PLATFORM_LABELS[platform]}</span>
     </div>

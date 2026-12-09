@@ -1,5 +1,6 @@
 import { cn } from "@avoid.quest/ui";
 import { useEffect, useRef } from "react";
+
 import type { PeakLevelSource } from "@/lib/stores/playback-runtime-store";
 
 const COLOR_GREEN = "#34d399";
@@ -108,7 +109,7 @@ function MeterBar({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-sm bg-muted",
+        "bg-muted relative overflow-hidden rounded-sm",
         isVertical
           ? "h-full min-h-0 min-w-0 flex-1"
           : `${compact ? "h-1" : "h-1.5"} w-full`

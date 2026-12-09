@@ -7,8 +7,10 @@
 
 import { cn } from "@avoid.quest/ui";
 import { memo } from "react";
+
 import type { CompressorConfig } from "@/lib/audio/dsp/effects/types";
 import { computeCompressorCurve } from "@/lib/audio/visualization/compressor-curve";
+
 import { useCanvasDraw } from "./use-canvas-draw";
 
 type CompressorCanvasProps = {
@@ -139,7 +141,7 @@ export const CompressorCanvas = memo(function CompressorCanvasComponent({
   return (
     <canvas
       className={cn(
-        "h-24 w-full rounded bg-background/50 text-foreground",
+        "bg-background/50 text-foreground h-24 w-full rounded",
         className
       )}
       ref={canvasRef}

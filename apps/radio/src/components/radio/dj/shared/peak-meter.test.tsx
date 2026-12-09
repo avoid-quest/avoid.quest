@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import { act, cleanup, render } from "@testing-library/react";
 import { Profiler } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+
 import {
   getPlaybackChannelMeterSource,
   setPlaybackChannelPeakLevel,
 } from "@/lib/stores/playback-runtime-store";
+
 import { installAnimationTestEnvironment } from "./animation-test-utils";
 import { PeakMeter } from "./peak-meter";
 

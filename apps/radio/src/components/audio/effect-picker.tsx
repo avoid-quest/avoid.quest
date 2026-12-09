@@ -18,10 +18,12 @@ import {
   useRef,
   useState,
 } from "react";
+
 import { SearchField } from "@/components/radio/search-field";
 import { AVAILABLE_EFFECTS, type EffectType } from "@/lib/audio";
 import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
+
 import { EFFECT_ICONS } from "./effect-constants";
 
 /** One card in a picker: an effect here, a node in the Node palette. */
@@ -58,7 +60,7 @@ function PickerOption<TItem extends PickerItem>({
   return (
     <Card
       aria-selected={active}
-      className="cursor-pointer flex-row items-start gap-3 rounded-md p-3 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:ring-ring"
+      className="hover:bg-muted/40 focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:ring-ring cursor-pointer flex-row items-start gap-3 rounded-md p-3 transition-colors outline-none focus-visible:ring-[3px]"
       data-active={active || undefined}
       id={id}
       onClick={() => onSelect(item)}
@@ -67,7 +69,7 @@ function PickerOption<TItem extends PickerItem>({
       tabIndex={-1}
     >
       <div
-        className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-muted"
+        className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-sm"
         style={
           item.iconColor
             ? { backgroundColor: `${item.iconColor}1a` }
@@ -80,16 +82,16 @@ function PickerOption<TItem extends PickerItem>({
         />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="truncate font-medium text-sm leading-tight">
+        <h3 className="truncate text-sm leading-tight font-medium">
           {item.name}
         </h3>
         {item.badge ? (
-          <span className="mt-1 inline-flex rounded bg-muted px-1.5 py-0.5 font-medium text-[10px] text-muted-foreground">
+          <span className="bg-muted text-muted-foreground mt-1 inline-flex rounded px-1.5 py-0.5 text-[10px] font-medium">
             {item.badge}
           </span>
         ) : null}
         {item.description ? (
-          <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
+          <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
             {item.description}
           </p>
         ) : null}
@@ -201,7 +203,7 @@ export function PickerList<TItem extends PickerItem>({
       />
 
       {filtered.length === 0 ? (
-        <p className="py-6 text-center text-muted-foreground text-xs">
+        <p className="text-muted-foreground py-6 text-center text-xs">
           {emptyText}
         </p>
       ) : (
@@ -219,7 +221,7 @@ export function PickerList<TItem extends PickerItem>({
               key={section.title ?? "items"}
             >
               {section.title ? (
-                <h3 className="font-medium text-muted-foreground text-xs">
+                <h3 className="text-muted-foreground text-xs font-medium">
                   {section.title}
                 </h3>
               ) : null}

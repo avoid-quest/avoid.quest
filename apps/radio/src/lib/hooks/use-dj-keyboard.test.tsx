@@ -1,9 +1,12 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
+
 import { cleanup, fireEvent, renderHook } from "@testing-library/react";
+
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
 // biome-ignore lint/performance/noNamespaceImport: spy on the settings read at the keyboard boundary.
 import * as collections from "@/lib/collections";
 import { getDjDeckModule } from "@/lib/dj-deck";
+
 import { useDjKeyboard } from "./use-dj-keyboard";
 
 afterEach(cleanup);

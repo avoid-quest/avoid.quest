@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { Delay } from "./delay";
 
 describe("Delay Effect", () => {

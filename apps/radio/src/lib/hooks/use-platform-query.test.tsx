@@ -7,11 +7,13 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import type { ReactNode } from "react";
+
 import type { LoadPlatformItemResult } from "@/lib/platform-item-loader";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -38,7 +40,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 let platformItemLoader: typeof import("@/lib/platform-item-loader");
-let usePlatformLoad: typeof import("./use-platform-query")["usePlatformLoad"];
+let usePlatformLoad: (typeof import("./use-platform-query"))["usePlatformLoad"];
 let loadPlatformItemMock: ReturnType<
   typeof spyOn<typeof platformItemLoader, "loadPlatformItem">
 >;

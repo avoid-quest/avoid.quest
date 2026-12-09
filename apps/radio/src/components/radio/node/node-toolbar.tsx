@@ -21,6 +21,7 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import { useEffect } from "react";
+
 import {
   type NodeStore,
   nodeStore,
@@ -156,7 +157,7 @@ export function NodeToolbar({
           ) : null}
           <DropdownMenuGroup>
             {isPhone ? <DropdownMenuLabel>Templates</DropdownMenuLabel> : null}
-            <p className="px-2 py-1.5 text-muted-foreground text-xs">
+            <p className="text-muted-foreground px-2 py-1.5 text-xs">
               Replaces this patch. Undo restores it.
             </p>
             {PALETTE_TEMPLATES.map((template) => (
@@ -189,7 +190,7 @@ export function NodeToolbar({
         <Button
           aria-keyshortcuts="Meta+Z Control+Z"
           aria-label="Undo"
-          className="size-8 text-muted-foreground"
+          className="text-muted-foreground size-8"
           disabled={!canUndo}
           onClick={() => undoNodeGraph(store)}
           size="icon"
@@ -203,7 +204,7 @@ export function NodeToolbar({
         <Button
           aria-keyshortcuts="Shift+Meta+Z Shift+Control+Z"
           aria-label="Redo"
-          className="size-8 text-muted-foreground"
+          className="text-muted-foreground size-8"
           disabled={!canRedo}
           onClick={() => redoNodeGraph(store)}
           size="icon"

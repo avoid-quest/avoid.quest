@@ -1,6 +1,8 @@
 import { expect, mock, spyOn, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
+
 import { createDefaultEffectConfig } from "@/lib/audio";
 import {
   initializePlaybackSessions,
@@ -12,6 +14,7 @@ import {
   createMidiControl,
   type MidiBrowserAdapter,
 } from "@/lib/midi/midi-control";
+
 import { DjConsoleMobile } from "./dj-console-mobile";
 import { DjMidiEffects } from "./dj-midi-effects";
 import { installAnimationTestEnvironment } from "./shared/animation-test-utils";

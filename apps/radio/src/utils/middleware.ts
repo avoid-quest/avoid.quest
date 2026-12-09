@@ -1,7 +1,8 @@
-import { env } from "cloudflare:workers";
 import { AppError } from "@avoid.quest/error";
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
+import { env } from "cloudflare:workers";
+
 import { getSessionId } from "@/lib/auth/session";
 import { logAuthFailure, logRateLimitViolation } from "@/lib/logger";
 import {
@@ -15,9 +16,8 @@ async function getOrCreateSession(
   createIfMissing: boolean
 ): Promise<{ sessionId: string | null; shouldSetCookie: boolean }> {
   if (createIfMissing) {
-    const { getOrCreateSessionFromRequest } = await import(
-      "@/lib/middleware/session-creation"
-    );
+    const { getOrCreateSessionFromRequest } =
+      await import("@/lib/middleware/session-creation");
     return getOrCreateSessionFromRequest(cookieHeader);
   }
   return { sessionId: getSessionId(cookieHeader), shouldSetCookie: false };

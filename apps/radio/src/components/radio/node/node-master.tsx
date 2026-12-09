@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn } from "@avoid.quest/ui";
 import { useEffect, useState } from "react";
+
 import { VolumeControl } from "@/components/audio/volume-control";
 import {
   getAudioContextManager,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/audio/playback/audio-context";
 import { useMasterPeakLevel } from "@/lib/hooks/use-master-peak-level";
 import { useNodeMaster } from "@/lib/hooks/use-node-session";
+
 import { PeakMeter } from "../dj/shared/peak-meter";
 
 /** The raw context state; iOS reports "interrupted" after a call or Siri. */

@@ -6,6 +6,7 @@
 
 import { cn } from "@avoid.quest/ui";
 import { memo, useMemo } from "react";
+
 import type { RevampConfig } from "@/lib/audio/dsp/effects/types";
 import {
   computeEQCurve,
@@ -219,7 +220,7 @@ export const EQCanvas = memo(function EQCanvasComponent({
   return (
     <canvas
       className={cn(
-        "h-24 w-full rounded bg-background/50 text-foreground",
+        "bg-background/50 text-foreground h-24 w-full rounded",
         className
       )}
       ref={canvasRef}

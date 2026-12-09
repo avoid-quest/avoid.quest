@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+
 import type { EffectConfig } from "@/lib/audio";
 import type { DeckId } from "@/lib/dj-deck";
 import { getMidiControl } from "@/lib/midi";

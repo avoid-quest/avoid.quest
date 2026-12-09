@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/param-traversal";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { removeNodes, setEffectParams } from "@/lib/node-graph/graph-edits";
@@ -16,6 +17,7 @@ import {
   nodeGraphSchema,
 } from "@/lib/node-graph/schema";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
+
 import {
   createMidiControl,
   type MidiBrowserAccess,

@@ -7,7 +7,9 @@ import {
 } from "@avoid.quest/sources";
 import { Radio, type RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
 import { Clock, Effect } from "effect";
+
 import type { StreamUrlValidationFailure } from "@/lib/proxy/url-policy";
+
 import { type MetadataCache, RADIO_METADATA_SUCCESS_TTL_MS } from "./cache";
 import type {
   RadioMetadataConfig,
@@ -220,9 +222,8 @@ function runLiveStatusProbe(
         cacheTtlMs: 0,
         timeoutMs: context.timeoutMs,
       }),
-      Effect.map(
-        (status): ProviderCallOutcome =>
-          status ? { kind: "status", status } : { kind: "empty" }
+      Effect.map((status): ProviderCallOutcome =>
+        status ? { kind: "status", status } : { kind: "empty" }
       ),
       Effect.catchTags({
         Blocked: (error) =>

@@ -1,24 +1,15 @@
 {
+  "extends": "@avoid.quest/config/tsconfig/browser.json",
   "include": ["**/*.ts", "**/*.tsx"],
   "compilerOptions": {
-    "target": "ES2022",
-    "jsx": "react-jsx",
-    "module": "ESNext",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "@types/bun"],
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
+    "erasableSyntaxOnly": false,
+    "noImplicitOverride": false,
+    "noUncheckedIndexedAccess": false,
     "noUncheckedSideEffectImports": true,
     "paths": {
       "*": ["./*"],
       "@/*": ["./src/*"]
-    }
+    },
+    "types": ["vite/client", "@types/bun"]
   }
 }

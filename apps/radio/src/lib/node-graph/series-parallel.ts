@@ -14,6 +14,7 @@
  */
 
 import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
+
 import { branchIndex } from "./branches";
 import { isEffectNodeType } from "./catalogue";
 import { freshNodeId, newIssue, uniqueId } from "./graph-edits";
@@ -49,8 +50,8 @@ function branchHandle(index: number): string {
 function isSeriesFx(node: GraphNode | undefined): node is GraphNode {
   return Boolean(
     node &&
-      (node.type === "gain" ||
-        (isEffectNodeType(node.type) && !isEffectContainerType(node.type)))
+    (node.type === "gain" ||
+      (isEffectNodeType(node.type) && !isEffectContainerType(node.type)))
   );
 }
 

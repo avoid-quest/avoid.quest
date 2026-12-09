@@ -22,8 +22,8 @@ export function RootErrorView({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center p-8">
       <div className="text-center">
-        <h1 className="mb-2 font-semibold text-lg">Something went wrong</h1>
-        <p className="mb-6 text-muted-foreground text-sm">{safeMessage}</p>
+        <h1 className="mb-2 text-lg font-semibold">Something went wrong</h1>
+        <p className="text-muted-foreground mb-6 text-sm">{safeMessage}</p>
         <div className="flex justify-center gap-3">
           <Button onClick={reset} size="sm">
             Try again
@@ -44,8 +44,8 @@ export function NotFoundView() {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center p-8">
       <div className="text-center">
-        <h1 className="mb-2 font-semibold text-lg">Page not found</h1>
-        <p className="mb-6 text-muted-foreground text-sm">
+        <h1 className="mb-2 text-lg font-semibold">Page not found</h1>
+        <p className="text-muted-foreground mb-6 text-sm">
           This page doesn't exist or has moved.
         </p>
         <Link to="/">

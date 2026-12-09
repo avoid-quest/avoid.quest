@@ -1,5 +1,7 @@
 import { cn } from "@avoid.quest/ui";
+
 import { useDjError } from "@/lib/hooks/use-dj-state";
+
 import { InlineError } from "../../inline-error";
 import { MixerChannel } from "./mixer-channel";
 import { MixerCrossfader } from "./mixer-crossfader";
@@ -40,7 +42,7 @@ export function MixerPanel({
   return (
     <div
       className={cn(
-        "flex h-full min-h-0 w-full flex-col gap-3 border-border/50 border-x p-3",
+        "border-border/50 flex h-full min-h-0 w-full flex-col gap-3 border-x p-3",
         className
       )}
     >
@@ -50,7 +52,7 @@ export function MixerPanel({
       />
 
       {/* A | master | B, rows aligned: label, knobs, fader+meter, cue */}
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_auto_1fr] grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-border/50 border-t pt-3">
+      <div className="border-border/50 grid min-h-0 flex-1 grid-cols-[1fr_auto_1fr] grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-t pt-3">
         <MixerChannel
           cueEnabled={deckACueEnabled}
           deckId="deck-a"

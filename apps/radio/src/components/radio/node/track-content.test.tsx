@@ -8,12 +8,15 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-store";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { createNodeStore } from "@/lib/node-graph/node-store";
 import { DEFAULT_MEDIA_STRIP, nodeGraphSchema } from "@/lib/node-graph/schema";
+
 import type { NodeActions } from "./node-actions";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -69,9 +72,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 // The real discovery over offline directories: only saved stations match.
 // Another suite replaces this module for the whole run, so pin it here.
-const { createStationDiscovery } = await import(
-  "@/lib/stations/station-discovery"
-);
+const { createStationDiscovery } =
+  await import("@/lib/stations/station-discovery");
 const offline = { search: async () => [] };
 mock.module("@/lib/stations/station-discovery-adapters", () => ({
   createProductionStationDiscovery: () =>
@@ -83,14 +85,13 @@ mock.module("@/lib/stations/station-discovery-adapters", () => ({
 }));
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render, within } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render, within } =
+  await import("@testing-library/react");
 
 afterEach(cleanup);
 
-let TrackNodeContent: typeof import("./track-content")["TrackNodeContent"];
-let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
+let TrackNodeContent: (typeof import("./track-content"))["TrackNodeContent"];
+let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
 
 beforeAll(async () => {
   ({ TrackNodeContent } = await import("./track-content"));

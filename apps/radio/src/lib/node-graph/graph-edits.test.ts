@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
+
 import {
   MAX_CONTROL_COLUMNS,
   moduleWidth,
 } from "@/components/radio/node/module-frame";
 import type { Radio } from "@/lib/audio/playback/types";
+
 import { isSplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
 import { compile } from "./compile";

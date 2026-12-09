@@ -11,6 +11,7 @@
  */
 
 import { z } from "zod";
+
 import { nodeEffectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
 import { EFFECT_TYPES, type EffectConfig } from "@/lib/audio/dsp/effects/types";
 import {
@@ -18,6 +19,7 @@ import {
   isEffectContainer,
 } from "@/lib/audio/dsp/routing/effect-tree";
 import type { MidiTransform } from "@/lib/midi/types";
+
 import {
   isModulationType,
   MODULATION_DATA_SCHEMAS,

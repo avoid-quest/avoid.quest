@@ -7,6 +7,7 @@ import {
   mock,
   test,
 } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
@@ -61,33 +62,29 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { cleanup, fireEvent, render, waitFor, within } = await import(
-  "@testing-library/react"
-);
+const { cleanup, fireEvent, render, waitFor, within } =
+  await import("@testing-library/react");
 
-let NodeStage: typeof import("./node-stage")["NodeStage"];
-let compile: typeof import("@/lib/node-graph/compile")["compile"];
-let deriveNodeChannels: typeof import("@/lib/node-graph/session-channels")["deriveNodeChannels"];
-let nodeGraphSchema: typeof import("@/lib/node-graph/schema")["nodeGraphSchema"];
-let buildNodeSessionFromTemplate: typeof import("@/lib/node-graph/template-sessions")["buildNodeSessionFromTemplate"];
-let playbackSessionsCollection: typeof import("@/lib/collections/playback-sessions")["playbackSessionsCollection"];
-let resetAllPlaybackRuntime: typeof import("@/lib/stores/playback-runtime-store")["resetAllPlaybackRuntime"];
-let setPlaybackChannelRuntime: typeof import("@/lib/stores/playback-runtime-store")["setPlaybackChannelRuntime"];
+let NodeStage: (typeof import("./node-stage"))["NodeStage"];
+let compile: (typeof import("@/lib/node-graph/compile"))["compile"];
+let deriveNodeChannels: (typeof import("@/lib/node-graph/session-channels"))["deriveNodeChannels"];
+let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema"];
+let buildNodeSessionFromTemplate: (typeof import("@/lib/node-graph/template-sessions"))["buildNodeSessionFromTemplate"];
+let playbackSessionsCollection: (typeof import("@/lib/collections/playback-sessions"))["playbackSessionsCollection"];
+let resetAllPlaybackRuntime: (typeof import("@/lib/stores/playback-runtime-store"))["resetAllPlaybackRuntime"];
+let setPlaybackChannelRuntime: (typeof import("@/lib/stores/playback-runtime-store"))["setPlaybackChannelRuntime"];
 
 beforeAll(async () => {
   ({ NodeStage } = await import("./node-stage"));
   ({ compile } = await import("@/lib/node-graph/compile"));
   ({ deriveNodeChannels } = await import("@/lib/node-graph/session-channels"));
   ({ nodeGraphSchema } = await import("@/lib/node-graph/schema"));
-  ({ buildNodeSessionFromTemplate } = await import(
-    "@/lib/node-graph/template-sessions"
-  ));
-  ({ playbackSessionsCollection } = await import(
-    "@/lib/collections/playback-sessions"
-  ));
-  ({ resetAllPlaybackRuntime, setPlaybackChannelRuntime } = await import(
-    "@/lib/stores/playback-runtime-store"
-  ));
+  ({ buildNodeSessionFromTemplate } =
+    await import("@/lib/node-graph/template-sessions"));
+  ({ playbackSessionsCollection } =
+    await import("@/lib/collections/playback-sessions"));
+  ({ resetAllPlaybackRuntime, setPlaybackChannelRuntime } =
+    await import("@/lib/stores/playback-runtime-store"));
 });
 
 beforeEach(async () => {
@@ -305,12 +302,10 @@ describe("NodeStage", () => {
 
   test("a File to pick again after a reload shows, and opens its File", async () => {
     const { NodeActionsProvider } = await import("./node-actions");
-    const { buildNodeSessionFromGraph } = await import(
-      "@/lib/node-graph/template-sessions"
-    );
-    const { forgetLocalFileUrls, localFileRadio } = await import(
-      "@/lib/node-graph/sources"
-    );
+    const { buildNodeSessionFromGraph } =
+      await import("@/lib/node-graph/template-sessions");
+    const { forgetLocalFileUrls, localFileRadio } =
+      await import("@/lib/node-graph/sources");
     const radio = localFileRadio("tone", {
       displayName: "tone",
       duration: 10,

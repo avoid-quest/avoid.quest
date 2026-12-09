@@ -1,4 +1,5 @@
 import { captureError } from "@avoid.quest/error";
+
 import type {
   AudioErrorCode,
   AudioState,
@@ -44,11 +45,6 @@ import {
   type DeviceInputAudio,
   startDeviceInput as startDeviceCapture,
 } from "@/lib/device-input-playback";
-import {
-  captureDjError,
-  clearDjErrorSurface,
-  reportDjErrorSurface,
-} from "@/lib/dj/dj-error-surface";
 import { findNextTrack } from "@/lib/dj-actions-playlist.js";
 import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
 import type {
@@ -61,6 +57,11 @@ import {
   type PlatformStreamResolutionInput,
   resolveDjPlatformStreamUrl,
 } from "@/lib/dj-platform-stream-port.js";
+import {
+  captureDjError,
+  clearDjErrorSurface,
+  reportDjErrorSurface,
+} from "@/lib/dj/dj-error-surface";
 import { getMixer } from "@/lib/hooks/use-dj-state";
 import { getOutputRouting, type OutputRouting } from "@/lib/output-routing.js";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
@@ -101,6 +102,7 @@ import {
   setPlaybackChannelSoundId,
 } from "@/lib/stores/playback-runtime-store";
 import { generateId } from "@/lib/types";
+
 import { refreshTrackProgress } from "./hooks/track-progress-state";
 
 /** Whether a device source captures on load; a stream was already acquired. */
@@ -1237,9 +1239,9 @@ export function createDjDeckModule(
     soundId: string
   ): Promise<void> {
     const channel = getPlaybackChannel("dj", deckId);
-    if (
-      !(channel?.radio && isContinuationCurrent(deckId, generation, soundId))
-    ) {
+    if (!(
+      channel?.radio && isContinuationCurrent(deckId, generation, soundId)
+    )) {
       return;
     }
     if (channel.repeat) {

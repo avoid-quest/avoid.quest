@@ -41,9 +41,8 @@ function activeEntries(
 }
 
 export class TrackQueue {
-  private readonly queue: AudioQueue<QueueTrack> = Effect.runSync(
-    createAudioQueue<QueueTrack>()
-  );
+  private readonly queue: AudioQueue<QueueTrack> =
+    Effect.runSync(createAudioQueue<QueueTrack>());
 
   /** Currently playing track (first active entry in queue). */
   get current(): QueueTrack | null {

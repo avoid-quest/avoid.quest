@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { EffectConfig, EffectProcessor } from "../effects/types";
 import { EffectChain } from "./effect-chain";
 

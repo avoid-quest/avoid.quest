@@ -1,4 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
+
 import { CTAGCompressor } from "./effects/ctag-compressor";
 import { Delay } from "./effects/delay";
 import { createDefaultEffectConfig } from "./effects/registry";

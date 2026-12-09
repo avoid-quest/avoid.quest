@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Harness provides changing canvas draw inputs. */
 import { expect, mock, test } from "bun:test";
+
 import { installSettingsTestDom } from "../../settings/settings-test-dom";
 
 if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {

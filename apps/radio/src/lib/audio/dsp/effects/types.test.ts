@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { EFFECT_TYPES, isEffectType } from "./types";
 
 describe("Effect Types", () => {

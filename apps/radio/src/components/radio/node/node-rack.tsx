@@ -4,6 +4,7 @@ import { Badge, Button, cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { KeyRoundIcon, ListMusicIcon } from "lucide-react";
 import { useId, useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
@@ -31,6 +32,7 @@ import {
   nodeBackendBadges,
 } from "@/lib/node-playback";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
+
 import { EmptyHint } from "../empty-hint";
 import { InlineError } from "../inline-error";
 import { RadioItemActions } from "../radio-item-actions";
@@ -103,7 +105,7 @@ function RackSection({
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-2.5">
-        <h3 className="font-medium text-xs" id={headingId}>
+        <h3 className="text-xs font-medium" id={headingId}>
           {title}
         </h3>
         {hint ? (
@@ -217,7 +219,7 @@ function LaneChain({
         if (!isInspectable(node)) {
           return (
             <Badge
-              className="font-normal text-[10px]"
+              className="text-[10px] font-normal"
               key={node.id}
               variant="outline"
             >
@@ -228,7 +230,7 @@ function LaneChain({
         const keyedBy = keyers.get(node.id);
         return (
           <Badge
-            className="cursor-pointer font-normal text-[10px] hover:bg-accent hover:text-accent-foreground"
+            className="hover:bg-accent hover:text-accent-foreground cursor-pointer text-[10px] font-normal"
             key={node.id}
             render={
               <button
@@ -247,7 +249,7 @@ function LaneChain({
           >
             {name}
             {keyedBy ? (
-              <span className="flex min-w-0 items-center gap-0.5 text-muted-foreground">
+              <span className="text-muted-foreground flex min-w-0 items-center gap-0.5">
                 <KeyRoundIcon aria-hidden className="size-2.5" />
                 <span className="max-w-24 truncate">{keyedBy}</span>
               </span>
@@ -266,7 +268,7 @@ function TracksButton({ nodeId, name }: { nodeId: string; name: string }) {
   return (
     <Button
       aria-label={`Tracks of ${name}`}
-      className="size-7 shrink-0 text-muted-foreground"
+      className="text-muted-foreground size-7 shrink-0"
       data-inspect-node={nodeId}
       onClick={() => actions.inspectNode(nodeId)}
       size="icon"

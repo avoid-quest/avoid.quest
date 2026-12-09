@@ -14,6 +14,7 @@
  */
 
 import type { Radio } from "@/lib/audio/playback/types";
+
 import { createNodeEffectConfig } from "./catalogue";
 import {
   type GraphEdge,
@@ -179,17 +180,15 @@ export function buildStationPatch(seeds: readonly StationSeed[]): NodeGraph {
       type: "station",
     })
   );
-  const edges = stations.map(
-    (station): GraphEdge => ({
-      gain: 1,
-      id: `${station.id}->${SPEAKERS_NODE_ID}`,
-      muted: false,
-      source: station.id,
-      sourceHandle: AUDIO_OUT_HANDLE,
-      target: SPEAKERS_NODE_ID,
-      targetHandle: AUDIO_IN_HANDLE,
-    })
-  );
+  const edges = stations.map((station): GraphEdge => ({
+    gain: 1,
+    id: `${station.id}->${SPEAKERS_NODE_ID}`,
+    muted: false,
+    source: station.id,
+    sourceHandle: AUDIO_OUT_HANDLE,
+    target: SPEAKERS_NODE_ID,
+    targetHandle: AUDIO_IN_HANDLE,
+  }));
   return {
     edges,
     nodes: [

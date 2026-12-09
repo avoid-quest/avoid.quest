@@ -1,4 +1,5 @@
 import { expect, mock, spyOn, test } from "bun:test";
+
 // biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
 // @ts-expect-error jsdom types are not installed in this workspace.
@@ -54,9 +55,8 @@ if (mode) {
     loadSingleRadio: load,
   }));
 
-  const { act, cleanup, fireEvent, render, waitFor } = await import(
-    "@testing-library/react"
-  );
+  const { act, cleanup, fireEvent, render, waitFor } =
+    await import("@testing-library/react");
   const { Radios } = await import("./index");
   const labels: Record<string, string> = {
     dj: "DJ mode",

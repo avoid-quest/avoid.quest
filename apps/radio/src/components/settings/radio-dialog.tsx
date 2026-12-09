@@ -11,6 +11,7 @@ import {
   TabsTrigger,
 } from "@avoid.quest/ui";
 import { Suspense } from "react";
+
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
@@ -55,7 +56,7 @@ function prefetchTab(load: () => Promise<unknown>) {
 function LoadingStationForm() {
   return (
     <div
-      className="flex min-h-48 items-center justify-center text-muted-foreground text-sm"
+      className="text-muted-foreground flex min-h-48 items-center justify-center text-sm"
       role="status"
     >
       Loading station details…

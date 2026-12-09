@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { createSearchRequestGuard } from "./search-request-guard";
 
 describe("search request guard", () => {

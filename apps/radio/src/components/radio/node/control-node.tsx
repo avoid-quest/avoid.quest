@@ -2,6 +2,7 @@
 import { Button } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { type KeyboardEvent, useEffect, useRef } from "react";
+
 import { getMidiControl } from "@/lib/midi";
 import { findPort, getNodeDefinition } from "@/lib/node-graph/catalogue";
 import { modulationFields } from "@/lib/node-graph/modulation-fields";
@@ -22,6 +23,7 @@ import {
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
+
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import { CurveEditor, StepsEditor } from "./modulation-editors";
 import {
@@ -82,12 +84,12 @@ function ModulationMonitor({ id, bipolar }: { id: string; bipolar: boolean }) {
   }, [value, bipolar, visible]);
   return (
     <div className="w-full px-2 pb-2" ref={ref}>
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+      <div className="text-muted-foreground flex items-center justify-between text-[10px]">
         <span>
           Output{" "}
           <output
             aria-label="Modulation output"
-            className="font-mono text-foreground"
+            className="text-foreground font-mono"
             title={backend ? `Engine: ${backend}` : undefined}
           >
             {value.toFixed(3)}
@@ -103,7 +105,7 @@ function ModulationMonitor({ id, bipolar }: { id: string; bipolar: boolean }) {
       </div>
       <svg
         aria-label="Live modulation trace"
-        className="h-10 w-full rounded bg-muted/30 text-primary"
+        className="bg-muted/30 text-primary h-10 w-full rounded"
         role="img"
         viewBox="0 0 288 40"
       >
@@ -121,10 +123,10 @@ function ModulationMonitor({ id, bipolar }: { id: string; bipolar: boolean }) {
         />
       </svg>
       {error ? (
-        <p className="mt-1 break-words text-destructive text-xs">{error}</p>
+        <p className="text-destructive mt-1 text-xs break-words">{error}</p>
       ) : null}
       {backend === "unavailable" ? (
-        <p className="mt-1 text-amber-700 text-xs dark:text-amber-400">
+        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
           {nativeWarning ?? "This modulator is unavailable in this browser."}
         </p>
       ) : null}
@@ -160,7 +162,7 @@ function ModulationGate({ id, hold }: { id: string; hold: boolean }) {
       >
         {hold ? "Hold gate" : "Trigger / reset"}
       </Button>
-      <span className="text-[10px] text-muted-foreground">
+      <span className="text-muted-foreground text-[10px]">
         or connect Clock / MIDI gate
       </span>
     </div>
@@ -264,20 +266,20 @@ export function ModulationControls({
           >
             Connect MIDI
           </Button>
-          <p className="mt-1 text-[10px] text-muted-foreground">
+          <p className="text-muted-foreground mt-1 text-[10px]">
             Channels are 0–15. MIDI settings must be enabled.
           </p>
         </div>
       ) : null}
       {node.type === "follower" ? (
-        <p className="px-2 pb-2 text-[10px] text-muted-foreground">
+        <p className="text-muted-foreground px-2 pb-2 text-[10px]">
           Connect audio to In. Detects stereo energy at the connected routing
           tap.
         </p>
       ) : null}
       {"sync" in node.data ? (
-        <details className="px-2 pb-2 text-[10px] text-muted-foreground">
-          <summary className="cursor-pointer rounded-sm focus-visible:outline focus-visible:outline-ring">
+        <details className="text-muted-foreground px-2 pb-2 text-[10px]">
+          <summary className="focus-visible:outline-ring cursor-pointer rounded-sm focus-visible:outline">
             Timing help
           </summary>
           <p className="pt-1">

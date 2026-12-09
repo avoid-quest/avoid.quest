@@ -17,11 +17,13 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+
 import { searchRadioGarden } from "@/lib/platform-client";
 import type { RadioGardenSearchResult } from "@/lib/platform-types";
 import { createBrowserStationIntake } from "@/lib/stations/external-station-workflow";
 import { resolveRadioGardenStreamForWorkflow } from "@/lib/stations/radio-garden-resolve-adapter";
 import { notifyStationSave } from "@/lib/stations/station-save-notification";
+
 import { EmptyHint } from "../radio/empty-hint";
 import { InlineError } from "../radio/inline-error";
 import { SearchField } from "../radio/search-field";
@@ -160,20 +162,20 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
             {results.map((result) => (
               <div key={result.channelId}>
                 <button
-                  className="flex w-full items-center gap-3 rounded-md p-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[selected=true]:bg-accent"
+                  className="hover:bg-accent focus-visible:ring-ring/50 data-[selected=true]:bg-accent flex w-full items-center gap-3 rounded-md p-2.5 text-left transition-colors outline-none focus-visible:ring-[3px]"
                   data-channel-id={result.channelId}
                   data-selected={selectedId === result.channelId}
                   onClick={handleSelect}
                   type="button"
                 >
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
-                    <RadioIcon className="size-4 text-muted-foreground" />
+                  <div className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-md">
+                    <RadioIcon className="text-muted-foreground size-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-sm">
+                    <p className="truncate text-sm font-medium">
                       {result.title}
                     </p>
-                    <p className="flex items-center gap-1 truncate text-muted-foreground text-xs">
+                    <p className="text-muted-foreground flex items-center gap-1 truncate text-xs">
                       <MapPinIcon className="size-3 shrink-0" />
                       {result.placeTitle}, {result.countryTitle}
                     </p>
@@ -181,7 +183,7 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
                 </button>
 
                 {selectedId === result.channelId && selected ? (
-                  <div className="mx-2 mb-2 space-y-3 rounded-md border bg-muted/30 p-3">
+                  <div className="bg-muted/30 mx-2 mb-2 space-y-3 rounded-md border p-3">
                     <Field className="gap-1.5">
                       <FieldLabel htmlFor="rg-station-name">Name</FieldLabel>
                       <Input
@@ -192,7 +194,7 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
                     </Field>
                     {result.website ? (
                       <a
-                        className="flex items-center gap-1 rounded-sm text-primary text-xs outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="text-primary focus-visible:ring-ring/50 flex items-center gap-1 rounded-sm text-xs outline-none hover:underline focus-visible:ring-[3px]"
                         href={result.website}
                         rel="noopener noreferrer"
                         target="_blank"

@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+
 import { type EffectConfig, getEffectMetadata } from "@/lib/audio";
 import {
   appendEffectToTree,

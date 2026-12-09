@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio";
 import {
   createLocalNamModelId,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromTemplate } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
+
 import {
   LEGACY_MULTIPLE_SESSION_ID,
   writeLegacyRecord,
@@ -1163,9 +1165,8 @@ describe("session persistence and init", () => {
       id: "node",
       masterVolume: 1,
     });
-    const namModelStore = await import(
-      "@/lib/audio/dsp/effects/nam-model-store"
-    );
+    const namModelStore =
+      await import("@/lib/audio/dsp/effects/nam-model-store");
     const load = spyOn(namModelStore, "getNamModel");
 
     try {

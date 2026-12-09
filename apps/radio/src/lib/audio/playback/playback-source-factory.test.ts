@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+
 import type { StaticAudioMetadata } from "@/lib/platform-types";
+
 import { installBrowser } from "./fake-media-browser.js";
 import { assertSupportedRadioGraph } from "./playback-source-factory.js";
 import type { Radio } from "./types.js";

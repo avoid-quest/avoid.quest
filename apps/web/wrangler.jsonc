@@ -8,14 +8,14 @@
   "preview_urls": true,
   "previews": {
     "observability": {
-      "enabled": true
-    }
+      "enabled": true,
+    },
   },
   "assets": {
     "binding": "ASSETS",
-    "directory": "./dist"
+    "directory": "./dist",
   },
   "observability": {
-    "enabled": true
-  }
+    "enabled": true,
+  },
 }

@@ -21,8 +21,8 @@
  * and ramps to its level.
  */
 
-import type { AudioManager } from "../manager/audio-manager.js";
 import type { SoundOutputConnector } from "../manager/audio-manager-types.js";
+import type { AudioManager } from "../manager/audio-manager.js";
 import { safeDisconnect, safeDisconnectFrom } from "../utils.js";
 import {
   delay,

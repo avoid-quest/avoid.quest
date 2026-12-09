@@ -20,10 +20,7 @@ export {
   radiosCollection,
   type SyncChanges,
 } from "./radios";
-export {
-  addSessionRadio,
-  sessionRadiosCollection,
-} from "./session-radios";
+export { addSessionRadio, sessionRadiosCollection } from "./session-radios";
 export {
   getAudioSettings,
   getDelaySettings,

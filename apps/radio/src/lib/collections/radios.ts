@@ -5,6 +5,7 @@ import {
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
 import { z } from "zod";
+
 import type { Radio } from "../audio";
 import { radios as defaultRadios } from "../const";
 import { radioMetadataConfigSchema } from "../metadata/schema";
@@ -195,13 +196,11 @@ export function getSyncChanges(): SyncChanges {
 
   // Check for additions: not in storage, not dismissed
   for (const defaultRadio of defaultRadios) {
-    if (
-      !(
-        existingByName.has(defaultRadio.name) ||
-        dismissed.has(defaultRadio.name) ||
-        urls.has(defaultRadio.streamUrl)
-      )
-    ) {
+    if (!(
+      existingByName.has(defaultRadio.name) ||
+      dismissed.has(defaultRadio.name) ||
+      urls.has(defaultRadio.streamUrl)
+    )) {
       urls.add(defaultRadio.streamUrl);
       additions.push(defaultRadio);
     }

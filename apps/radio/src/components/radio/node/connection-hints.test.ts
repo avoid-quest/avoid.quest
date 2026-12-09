@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+
 import {
   createNodeEffectConfig,
   NODE_DEFINITIONS,
@@ -17,6 +18,7 @@ import {
   connectionVerdict,
   SAME_SIDE_MESSAGE,
 } from "@/lib/node-graph/validate";
+
 import {
   canConnect,
   clearConnectionHints,

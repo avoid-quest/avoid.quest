@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { Adsr, Smooth } from "@opendaw/lib-dsp";
 import { Curve } from "@opendaw/lib-std";
+
 import { curveAt } from "./modulation-curve";
 import { ModulationDsp } from "./modulation-dsp";
 import {

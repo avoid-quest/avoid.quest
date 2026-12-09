@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
+
 // biome-ignore lint/performance/noNamespaceImport: observe the production SDK capture boundary
 import * as Sentry from "@sentry/core";
 
@@ -13,9 +14,9 @@ mock.module("@/lib/logger", () => ({
 const VALID_SESSION_ID =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-let checkRateLimit: typeof import("../rate-limit")["checkRateLimit"];
-let getClientIP: typeof import("./rate-limit")["getClientIP"];
-let validateAuthAndRateLimit: typeof import("./rate-limit")["validateAuthAndRateLimit"];
+let checkRateLimit: (typeof import("../rate-limit"))["checkRateLimit"];
+let getClientIP: (typeof import("./rate-limit"))["getClientIP"];
+let validateAuthAndRateLimit: (typeof import("./rate-limit"))["validateAuthAndRateLimit"];
 
 beforeAll(async () => {
   ({ getClientIP, validateAuthAndRateLimit } = await import("./rate-limit"));

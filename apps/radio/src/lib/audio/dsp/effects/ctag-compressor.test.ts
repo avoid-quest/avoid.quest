@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { CTAGCompressor, DEFAULT_CTAG_CONFIG } from "./ctag-compressor";
 
 describe("CTAGCompressor", () => {

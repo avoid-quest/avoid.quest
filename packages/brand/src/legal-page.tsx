@@ -1,4 +1,5 @@
 import { buttonVariants, cn } from "@avoid.quest/ui";
+
 import GitHubIcon from "./github-icon.js";
 
 export function LegalPage({ sourceRevision }: { sourceRevision?: string }) {
@@ -22,7 +23,7 @@ export function LegalPage({ sourceRevision }: { sourceRevision?: string }) {
       </nav>
 
       <header className="space-y-3">
-        <h1 className="font-semibold text-2xl tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight">
           Source and licenses
         </h1>
         <p className="text-muted-foreground leading-relaxed">
@@ -48,7 +49,7 @@ export function LegalPage({ sourceRevision }: { sourceRevision?: string }) {
             <a
               className={cn(
                 buttonVariants({ variant: "link" }),
-                "h-auto px-0 py-1 font-mono text-muted-foreground text-xs"
+                "text-muted-foreground h-auto px-0 py-1 font-mono text-xs"
               )}
               href={`https://github.com/avoid-quest/avoid.quest/tree/${sourceRevision}`}
               title={`Source revision ${sourceRevision}`}
@@ -75,7 +76,7 @@ export function LegalPage({ sourceRevision }: { sourceRevision?: string }) {
             <a
               className={cn(
                 buttonVariants({ variant: "link" }),
-                "h-auto whitespace-normal px-0 py-1 text-left"
+                "h-auto px-0 py-1 text-left whitespace-normal"
               )}
               href={href}
             >

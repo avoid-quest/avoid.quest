@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import type { MergeRole } from "@/lib/node-graph/compile";
+
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import type { MergeNodeData } from "./flow-elements";
 import { ModuleFrame, ModuleHeader, ModulePorts } from "./module-frame";
@@ -30,7 +31,7 @@ const ROLE_HINTS: Record<MergeRole, string> = {
 export function MergeRoleBadge({ role }: { role: MergeRole }) {
   return (
     <span
-      className="inline-flex shrink-0 rounded bg-muted px-1 py-0.5 font-medium text-[10px] text-muted-foreground leading-none"
+      className="bg-muted text-muted-foreground inline-flex shrink-0 rounded px-1 py-0.5 text-[10px] leading-none font-medium"
       title={ROLE_HINTS[role]}
     >
       {role}
@@ -57,7 +58,7 @@ export function MergeNodeBody({
         onRemove={onRemove}
         title={title}
       />
-      <p className="rounded-b-[inherit] border-border/50 border-t bg-muted/30 px-2 py-1.5 text-[10px] text-muted-foreground tabular-nums">
+      <p className="border-border/50 bg-muted/30 text-muted-foreground rounded-b-[inherit] border-t px-2 py-1.5 text-[10px] tabular-nums">
         {data.inputs === 0
           ? "Cable a split's branches here"
           : `${data.inputs} ${data.inputs === 1 ? "input" : "inputs"}`}

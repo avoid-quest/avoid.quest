@@ -1,4 +1,5 @@
 import { ValueMapping } from "@opendaw/lib-std";
+
 import type { SliderParamDef } from "./param-types.js";
 
 /** How a knob spreads its range over its travel. */

@@ -1,8 +1,10 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { type CompileEnv, compile } from "@/lib/node-graph/compile";
 import {
@@ -22,6 +24,7 @@ import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+
 import type { NodeActions } from "./node-actions";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -72,12 +75,11 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { cleanup, fireEvent, render, within } = await import(
-  "@testing-library/react"
-);
+const { cleanup, fireEvent, render, within } =
+  await import("@testing-library/react");
 
-let NodeRack: typeof import("./node-rack")["NodeRack"];
-let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
+let NodeRack: (typeof import("./node-rack"))["NodeRack"];
+let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
 
 beforeAll(async () => {
   ({ NodeRack } = await import("./node-rack"));

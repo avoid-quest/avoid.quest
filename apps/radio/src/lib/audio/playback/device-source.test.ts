@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { DeviceSource } from "./device-source";
 
 const originalNavigator = globalThis.navigator;

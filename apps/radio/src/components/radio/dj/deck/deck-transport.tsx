@@ -7,9 +7,11 @@ import {
 } from "@avoid.quest/ui";
 import { ListMusicIcon, Music2Icon, Repeat1Icon } from "lucide-react";
 import { useState } from "react";
+
 import { RadioNowPlaying } from "@/components/radio/radio-now-playing";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
 import type { LiveStatus } from "@/lib/metadata/types";
+
 import { formatTime } from "../shared/format-utils";
 import { useDeckContext } from "./deck-context";
 import { DeckMenu } from "./deck-header";
@@ -26,7 +28,7 @@ function TransportArtwork({
   isPlaying: boolean;
 }) {
   return (
-    <div className="relative size-11 shrink-0 overflow-hidden rounded-sm border border-border/70 bg-muted">
+    <div className="border-border/70 bg-muted relative size-11 shrink-0 overflow-hidden rounded-sm border">
       {artworkUrl ? (
         <img
           alt={title}
@@ -37,11 +39,11 @@ function TransportArtwork({
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center">
-          <Music2Icon className="size-4 text-muted-foreground/40" />
+          <Music2Icon className="text-muted-foreground/40 size-4" />
         </div>
       )}
       {isBuffering && isPlaying ? (
-        <div className="absolute inset-0 animate-pulse bg-muted-foreground/10" />
+        <div className="bg-muted-foreground/10 absolute inset-0 animate-pulse" />
       ) : null}
     </div>
   );
@@ -74,7 +76,7 @@ function TransportPlayButton({
         variant={isPlaying && !isLoading ? "outline" : "default"}
       />
       {isBuffering && isPlaying ? (
-        <span className="pointer-events-none absolute inset-0 animate-pulse rounded-full ring-2 ring-muted-foreground/40" />
+        <span className="ring-muted-foreground/40 pointer-events-none absolute inset-0 animate-pulse rounded-full ring-2" />
       ) : null}
     </span>
   );
@@ -193,7 +195,7 @@ export function DeckTransport({
     <div className={cn("flex w-full min-w-0 flex-col gap-1.5", className)}>
       <div
         className={cn(
-          "flex w-full min-w-0 items-center gap-2.5 rounded-md border border-border/50 bg-muted/30 p-2 transition-colors",
+          "border-border/50 bg-muted/30 flex w-full min-w-0 items-center gap-2.5 rounded-md border p-2 transition-colors",
           isRadioSource && isPlaying && !isLoading && "border-foreground/40"
         )}
       >
@@ -215,7 +217,7 @@ export function DeckTransport({
 
         <div className="flex shrink-0 flex-col-reverse items-center gap-1 lg:flex-row lg:gap-2.5">
           {liveTime === null ? null : (
-            <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+            <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
               {formatTime(liveTime)}
             </span>
           )}
@@ -242,7 +244,7 @@ export function DeckTransport({
         {!isRadioSource && (
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden">
             <span
-              className="block w-full truncate font-semibold text-sm leading-tight"
+              className="block w-full truncate text-sm leading-tight font-semibold"
               title={title}
             >
               {title}
@@ -281,7 +283,7 @@ function TransportProgress({
 
   if (isLiveStream) {
     return (
-      <div className="font-mono text-[10px] text-muted-foreground tabular-nums">
+      <div className="text-muted-foreground font-mono text-[10px] tabular-nums">
         {formatTime(trackProgress.position)}
       </div>
     );
@@ -331,7 +333,7 @@ export function SeekableProgress({
         step={1}
         value={[shownPosition]}
       />
-      <div className="flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
+      <div className="text-muted-foreground flex justify-between font-mono text-[10px] tabular-nums">
         <span>{formatTime(shownPosition)}</span>
         <span>{formatTime(duration)}</span>
       </div>

@@ -2,6 +2,7 @@
 
 import { Button, cn } from "@avoid.quest/ui";
 import { useEffect, useRef, useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { detectPlatformFromUrl } from "@/lib/external-url/detect";
 import { useDjTrackLoad } from "@/lib/hooks/use-dj-track-load";
@@ -10,6 +11,7 @@ import type {
   SourceSearchPlatform as SearchPlatform,
   SourceSearchResult as UnifiedSearchResult,
 } from "@/lib/source-search-workflow";
+
 import { SearchInput } from "./search-input";
 import { SearchResults } from "./search-results";
 
@@ -276,7 +278,7 @@ function ExternalSearchContent({
         />
       )}
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-border/50 border-t pt-2 text-muted-foreground text-xs">
+      <div className="border-border/50 text-muted-foreground flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs">
         <span>
           {isLoadingLink || isLoadingStream
             ? "Loading link…"

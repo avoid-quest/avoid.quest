@@ -1,10 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn } from "@avoid.quest/ui";
+
 import type { Radio } from "@/lib/audio";
 import { useHasEnteredViewport } from "@/lib/hooks/use-has-entered-viewport";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
 import type { GraphNode } from "@/lib/node-graph/schema";
+
 import { InlineError } from "../inline-error";
 import { RadioItemActions } from "../radio-item-actions";
 import { RadioNowPlaying } from "../radio-now-playing";
@@ -160,7 +162,7 @@ export function StationNodeBody({
     <div
       className={cn(
         SOURCE_NODE_FRAME,
-        "relative border-border/50",
+        "border-border/50 relative",
         isLive && "border-foreground/40",
         selected && "border-ring",
         isSession && "border-l-2 border-l-[#00d084]/40",
@@ -198,7 +200,7 @@ export function StationNodeBody({
       ) : null}
 
       {disabled ? (
-        <p className="border-border/50 border-t px-3 py-2 text-muted-foreground text-xs">
+        <p className="border-border/50 text-muted-foreground border-t px-3 py-2 text-xs">
           Hidden. Show it to play here.
         </p>
       ) : (

@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -77,20 +78,19 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render, within } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render, within } =
+  await import("@testing-library/react");
 
-let MergeNodeBody: typeof import("./merge-node")["MergeNodeBody"];
-let SplitNode: typeof import("./split-nodes")["SplitNode"];
-let SplitInspectorParams: typeof import("./split-nodes")["SplitInspectorParams"];
-let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
-let branchSummary: typeof import("./branch-controls")["branchSummary"];
-let BranchControls: typeof import("./branch-controls")["BranchControls"];
+let MergeNodeBody: (typeof import("./merge-node"))["MergeNodeBody"];
+let SplitNode: (typeof import("./split-nodes"))["SplitNode"];
+let SplitInspectorParams: (typeof import("./split-nodes"))["SplitInspectorParams"];
+let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
+let branchSummary: (typeof import("./branch-controls"))["branchSummary"];
+let BranchControls: (typeof import("./branch-controls"))["BranchControls"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
-let nodeGraphSchema: typeof import("@/lib/node-graph/schema")["nodeGraphSchema"];
-let createNodeEffectConfig: typeof import("@/lib/node-graph/catalogue")["createNodeEffectConfig"];
-let setBandCount: typeof import("@/lib/node-graph/branches")["setBandCount"];
+let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema"];
+let createNodeEffectConfig: (typeof import("@/lib/node-graph/catalogue"))["createNodeEffectConfig"];
+let setBandCount: (typeof import("@/lib/node-graph/branches"))["setBandCount"];
 let moduleFrame: typeof import("./module-frame");
 
 beforeAll(async () => {

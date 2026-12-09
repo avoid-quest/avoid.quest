@@ -8,6 +8,7 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 // biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
 // @ts-expect-error jsdom types are not installed in this workspace.
@@ -33,9 +34,8 @@ for (const [key, value] of Object.entries({
   });
 }
 
-const { cleanup, fireEvent, render, waitFor } = await import(
-  "@testing-library/react"
-);
+const { cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
 const { LazyBoundary, lazyWithRetry } = await import("./lazy-recovery");
 
 let captureError: ReturnType<typeof spyOn<typeof errorSdk, "captureError">>;

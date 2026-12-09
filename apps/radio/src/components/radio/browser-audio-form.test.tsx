@@ -1,9 +1,12 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: test handlers
 import { afterEach, expect, mock, test } from "bun:test";
+
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { DisplayAudioError } from "@/lib/audio/playback/display-audio";
+
 import { BrowserAudioForm } from "./browser-audio-form";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {

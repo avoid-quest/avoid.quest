@@ -7,12 +7,14 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { makeSentryOptions } from "@avoid.quest/error";
 // biome-ignore lint/performance/noNamespaceImport: observe the production reporter
 import * as Sentry from "@sentry/core";
 import { close, flush, init } from "@sentry/tanstackstart-react";
 import { Store } from "@tanstack/react-store";
 import { toast } from "sonner";
+
 import {
   type AudioEngineFacade,
   AudioManager,
@@ -105,6 +107,7 @@ import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+
 import {
   createChannelEffects,
   type DesiredEffectsState,
@@ -6387,23 +6390,19 @@ describe("Node Playback: channel strips", () => {
       backendBadges: new Store<NodeBackendBadges>({}),
       ctx: context,
       effects: {
-        attachEffectsInsert: mock(
-          async (): Promise<EffectsRuntimeOutcome> => ({
-            backend: null,
-            ready: false,
-            status: "inactive",
-          })
-        ),
+        attachEffectsInsert: mock(async (): Promise<EffectsRuntimeOutcome> => ({
+          backend: null,
+          ready: false,
+          status: "inactive",
+        })),
         connectEffectsKey: mock(() => undefined),
         detachEffectsInsert: mock(() => undefined),
         discardFailedEffectsRuntime: () => undefined,
-        reconcileEffects: mock(
-          async (): Promise<EffectsRuntimeOutcome> => ({
-            backend: null,
-            ready: false,
-            status: "inactive",
-          })
-        ),
+        reconcileEffects: mock(async (): Promise<EffectsRuntimeOutcome> => ({
+          backend: null,
+          ready: false,
+          status: "inactive",
+        })),
         releaseEffectsKey: mock(() => undefined),
         setEffectFields: () => "structural",
         subscribeEffectsCapacityFreed: () => () => undefined,

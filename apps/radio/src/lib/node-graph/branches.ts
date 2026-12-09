@@ -17,6 +17,7 @@ import {
   isEffectContainer,
   isEffectContainerType,
 } from "@/lib/audio/dsp/routing/effect-tree";
+
 import { findPort, getNodeDefinition, type NodePort } from "./catalogue";
 import { defaultChainGain, MAX_BANDS } from "./compile";
 import type {
@@ -304,20 +305,18 @@ export function withBandCount(
   );
   return {
     ...effect,
-    chains: BAND_NAMES[count].map(
-      (name, order): EffectChainConfig => ({
-        ...(chains[order] ?? {
-          effects: [],
-          gain: 1,
-          id: `${effect.id}:band-${order + 1}`,
-          muted: false,
-          pan: 0,
-          solo: false,
-        }),
-        name,
-        order,
-      })
-    ),
+    chains: BAND_NAMES[count].map((name, order): EffectChainConfig => ({
+      ...(chains[order] ?? {
+        effects: [],
+        gain: 1,
+        id: `${effect.id}:band-${order + 1}`,
+        muted: false,
+        pan: 0,
+        solo: false,
+      }),
+      name,
+      order,
+    })),
     crossoverFrequencies: resizeCrossovers(effect.crossoverFrequencies, count),
     frequencyBandCount: count,
   };

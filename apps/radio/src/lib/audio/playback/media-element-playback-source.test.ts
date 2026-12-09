@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, jest, mock, test } from "bun:test";
+
 import { type FakeAudioElement, installBrowser } from "./fake-media-browser";
 import { MediaElementPlaybackSource } from "./media-element-playback-source.js";
 import { toPlaybackInput } from "./playback-input.js";

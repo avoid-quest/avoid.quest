@@ -9,6 +9,7 @@
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig, EffectType } from "@/lib/audio/dsp/effects/types";
+
 import {
   EFFECT_NODE_TYPES,
   type EffectNodeType,

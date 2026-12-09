@@ -9,6 +9,7 @@
  */
 
 import { ValueMapping } from "@opendaw/lib-std";
+
 import { scaleMapping, sliderScale } from "@/lib/audio/dsp/effects/param-scale";
 import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
@@ -37,6 +38,7 @@ import {
   isModulationNode,
   type NodeGraph,
 } from "@/lib/node-graph/schema";
+
 import { NODE_TARGET_PREFIX } from "./midi-control";
 import type { MidiAction, MidiTargetId } from "./types";
 
@@ -173,13 +175,11 @@ function nodeMidiGroups(graph: NodeGraph): Map<string, string> {
   const groups = new Map<string, string>();
   const seen = new Map<string, number>();
   for (const node of graph.nodes) {
-    if (
-      !(
-        isEffectNodeType(node.type) ||
-        isNativeNode(node) ||
-        isModulationType(node.type)
-      )
-    ) {
+    if (!(
+      isEffectNodeType(node.type) ||
+      isNativeNode(node) ||
+      isModulationType(node.type)
+    )) {
       continue;
     }
     const title = getNodeDefinition(node.type).name;

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { handleUmamiRequest, MAX_UMAMI_EVENT_BYTES } from "./umami-proxy";
 
 const ORIGIN = "https://radio.avoid.quest";

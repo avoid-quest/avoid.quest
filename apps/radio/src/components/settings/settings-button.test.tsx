@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
 import { afterEach, expect, mock, test } from "bun:test";
+
 import { installSettingsTestDom } from "./settings-test-dom";
 
 const scenario = process.env.AVOID_QUEST_SETTINGS_BUTTON_REGRESSION;
@@ -39,9 +40,8 @@ if (scenario === "drawer-fails") {
       throw new TypeError("Failed to fetch dynamically imported module");
     },
   }));
-  const { cleanup, fireEvent, render, waitFor } = await import(
-    "@testing-library/react"
-  );
+  const { cleanup, fireEvent, render, waitFor } =
+    await import("@testing-library/react");
   const { SettingsButton } = await import("./settings-button");
 
   afterEach(cleanup);
@@ -95,9 +95,8 @@ if (scenario === "drawer-fails") {
       ) : null;
     },
   }));
-  const { act, cleanup, fireEvent, render } = await import(
-    "@testing-library/react"
-  );
+  const { act, cleanup, fireEvent, render } =
+    await import("@testing-library/react");
   const { SettingsButton } = await import("./settings-button");
 
   afterEach(cleanup);
@@ -134,9 +133,8 @@ if (scenario === "drawer-fails") {
       </label>
     ),
   }));
-  const { act, cleanup, fireEvent, render, waitFor } = await import(
-    "@testing-library/react"
-  );
+  const { act, cleanup, fireEvent, render, waitFor } =
+    await import("@testing-library/react");
   const { SettingsButton } = await import("./settings-button");
 
   afterEach(cleanup);

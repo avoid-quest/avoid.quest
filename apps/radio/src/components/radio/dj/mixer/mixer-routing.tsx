@@ -1,5 +1,6 @@
 import { HeadphonesIcon, Volume2Icon } from "lucide-react";
 import { useEffect } from "react";
+
 import { SettingsButton } from "@/components/settings/settings-button";
 import { type AudioDeviceInfo, useAudioDevices } from "@/lib/audio";
 import { useAudioSettings, useDelaySettings } from "@/lib/hooks/use-settings";
@@ -53,7 +54,7 @@ export function MixerRouting() {
       defaultTab="audio"
       trigger={
         <button
-          className="flex w-full items-center gap-3 rounded-sm text-muted-foreground text-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex w-full items-center gap-3 rounded-sm text-xs focus-visible:ring-2 focus-visible:outline-none"
           title={`${delays}. Click to change outputs.`}
           type="button"
         >

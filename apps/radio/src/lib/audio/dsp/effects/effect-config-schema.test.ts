@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { MAX_EFFECT_TREE_DEPTH } from "../routing/effect-tree";
 import {
   effectConfigSchema,

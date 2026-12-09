@@ -1,9 +1,11 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -61,9 +63,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 // The real discovery over offline directories: only saved stations match.
 // Another suite replaces this module for the whole run, so pin it here.
-const { createStationDiscovery } = await import(
-  "@/lib/stations/station-discovery"
-);
+const { createStationDiscovery } =
+  await import("@/lib/stations/station-discovery");
 const offline = { search: async () => [] };
 mock.module("@/lib/stations/station-discovery-adapters", () => ({
   createProductionStationDiscovery: () =>
@@ -75,13 +76,12 @@ mock.module("@/lib/stations/station-discovery-adapters", () => ({
 }));
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { cleanup, fireEvent, render, waitFor } = await import(
-  "@testing-library/react"
-);
+const { cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
 
 afterEach(cleanup);
 
-let StationNodeBody: typeof import("./station-node")["StationNodeBody"];
+let StationNodeBody: (typeof import("./station-node"))["StationNodeBody"];
 
 beforeAll(async () => {
   ({ StationNodeBody } = await import("./station-node"));

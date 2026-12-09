@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+
 import { renderToStaticMarkup } from "react-dom/server";
+
 import type { LiveStatus } from "@/lib/metadata/types";
+
 import { type DeckContextValue, DeckProvider } from "./deck-context";
 import { DeckTransport } from "./deck-transport";
 

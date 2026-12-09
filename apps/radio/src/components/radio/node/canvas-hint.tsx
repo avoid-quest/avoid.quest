@@ -3,6 +3,7 @@ import {
   isStripSource,
   type NodeGraph,
 } from "@/lib/node-graph/schema";
+
 import { EmptyHint } from "../empty-hint";
 
 /** Whether some source in the patch holds something to play. */
@@ -56,7 +57,7 @@ export function NodeCanvasHint({
     );
   }
   return (
-    <p className="pointer-events-none absolute inset-x-3 bottom-2 z-10 text-muted-foreground text-xs">
+    <p className="text-muted-foreground pointer-events-none absolute inset-x-3 bottom-2 z-10 text-xs">
       {isPhone
         ? "Drag between ports to connect nodes"
         : "Drag between ports to connect, or to empty space to add a node"}

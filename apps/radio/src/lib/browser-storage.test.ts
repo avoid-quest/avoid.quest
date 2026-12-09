@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+
 import { getBrowserStorage } from "./browser-storage";
 
 test("returns the scope's storage area", () => {

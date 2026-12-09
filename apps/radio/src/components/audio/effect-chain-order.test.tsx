@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+
 // biome-ignore lint/performance/noNamespaceImport: intercept the DnD boundary while rendering the real context.
 import * as dnd from "@dnd-kit/core";
 import { act, cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
+
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
 import { createDefaultEffectConfig } from "@/lib/audio";
+
 import { EffectChain } from "./effect-chain";
 
 let clock: ReturnType<typeof installAnimationTestEnvironment>;

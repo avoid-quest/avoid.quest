@@ -39,11 +39,13 @@ import {
 import { useTheme } from "next-themes";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
+
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import { type SettingsRecord, setRestoreStateOnLoad } from "@/lib/collections";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { resetAllSettings } from "@/lib/settings";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
+
 import { LoadingFallback, RadioManagement } from "./radio-management";
 
 const ImportExport = lazyWithRetry(() =>
@@ -384,13 +386,13 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
       />
       <SettingRow
         control={
-          <span className="font-mono text-muted-foreground text-xs">
+          <span className="text-muted-foreground font-mono text-xs">
             v{__APP_VERSION__}
           </span>
         }
         title="Version"
       />
-      <div className="flex flex-wrap items-center gap-3 py-3 text-muted-foreground text-xs">
+      <div className="text-muted-foreground flex flex-wrap items-center gap-3 py-3 text-xs">
         <a
           aria-label="avoid.quest on GitHub"
           className={buttonVariants({ size: "icon", variant: "ghost" })}
@@ -400,7 +402,7 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
           <GitHubIcon className="size-4" />
         </a>
         <a
-          className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="focus-visible:ring-ring/50 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]"
           href="/legal/"
         >
           Source and licenses
@@ -425,7 +427,7 @@ function SettingRow({
 }) {
   const content = (
     <>
-      {Icon ? <Icon className="size-3.5 text-muted-foreground" /> : null}
+      {Icon ? <Icon className="text-muted-foreground size-3.5" /> : null}
       {title}
     </>
   );

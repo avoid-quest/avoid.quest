@@ -8,8 +8,10 @@ import {
   mock,
   test,
 } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import type { EffectConfig } from "@/lib/audio";
 import type { NodeBackendBadges } from "@/lib/node-playback";
 
@@ -68,9 +70,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 
 afterEach(cleanup);
 
@@ -91,33 +92,30 @@ type EffectNodeModule = typeof import("./effect-node");
 let EffectNode: EffectNodeModule["EffectNode"];
 let EffectNodeBody: EffectNodeModule["EffectNodeBody"];
 let firstLayoutRow: EffectNodeModule["firstLayoutRow"];
-let BackendBadge: typeof import("./backend-badge")["BackendBadge"];
-let NativeNodeBody: typeof import("./native-strip-nodes")["NativeNodeBody"];
-let createDefaultEffectConfig: typeof import("@/lib/audio/dsp/effects/registry")["createDefaultEffectConfig"];
-let EFFECT_TYPES: typeof import("@/lib/audio/dsp/effects/types")["EFFECT_TYPES"];
-let EFFECT_LAYOUTS: typeof import("@/components/audio/effect-params/effect-layouts")["EFFECT_LAYOUTS"];
+let BackendBadge: (typeof import("./backend-badge"))["BackendBadge"];
+let NativeNodeBody: (typeof import("./native-strip-nodes"))["NativeNodeBody"];
+let createDefaultEffectConfig: (typeof import("@/lib/audio/dsp/effects/registry"))["createDefaultEffectConfig"];
+let EFFECT_TYPES: (typeof import("@/lib/audio/dsp/effects/types"))["EFFECT_TYPES"];
+let EFFECT_LAYOUTS: (typeof import("@/components/audio/effect-params/effect-layouts"))["EFFECT_LAYOUTS"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
-let nodeGraphSchema: typeof import("@/lib/node-graph/schema")["nodeGraphSchema"];
-let Store: typeof import("@tanstack/react-store")["Store"];
+let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema"];
+let Store: (typeof import("@tanstack/react-store"))["Store"];
 let flow: typeof import("./flow-adapter");
-let NodeActionsProvider: typeof import("./node-actions")["NodeActionsProvider"];
+let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
 let moduleFrame: typeof import("./module-frame");
 let catalogue: typeof import("@/lib/node-graph/catalogue");
 let nodePort: typeof import("./node-port");
 
 beforeAll(async () => {
-  ({ EffectNode, EffectNodeBody, firstLayoutRow } = await import(
-    "./effect-node"
-  ));
+  ({ EffectNode, EffectNodeBody, firstLayoutRow } =
+    await import("./effect-node"));
   ({ BackendBadge } = await import("./backend-badge"));
   ({ NativeNodeBody } = await import("./native-strip-nodes"));
-  ({ createDefaultEffectConfig } = await import(
-    "@/lib/audio/dsp/effects/registry"
-  ));
+  ({ createDefaultEffectConfig } =
+    await import("@/lib/audio/dsp/effects/registry"));
   ({ EFFECT_TYPES } = await import("@/lib/audio/dsp/effects/types"));
-  ({ EFFECT_LAYOUTS } = await import(
-    "@/components/audio/effect-params/effect-layouts"
-  ));
+  ({ EFFECT_LAYOUTS } =
+    await import("@/components/audio/effect-params/effect-layouts"));
   nodeStoreModule = await import("@/lib/node-graph/node-store");
   ({ nodeGraphSchema } = await import("@/lib/node-graph/schema"));
   ({ Store } = await import("@tanstack/react-store"));

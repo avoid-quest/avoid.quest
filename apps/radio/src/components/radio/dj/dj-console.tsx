@@ -1,4 +1,5 @@
 import type { Radio } from "@/lib/audio";
+
 import { DeckPanel } from "./deck/deck-panel";
 import { MixerPanel } from "./mixer/mixer-panel";
 
@@ -32,7 +33,7 @@ export function DjConsole({
   onDeckBCueChange,
 }: DjConsoleProps) {
   return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-border/50 bg-card/50">
+    <div className="border-border/50 bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border">
       {/* Deck A | VU A | Mixer | VU B | Deck B */}
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_21rem_1fr]">
         {/* Deck A */}

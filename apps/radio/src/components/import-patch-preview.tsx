@@ -9,7 +9,7 @@ export function ImportPatchPreview({
     return null;
   }
   return (
-    <div className="space-y-1 text-muted-foreground text-xs">
+    <div className="text-muted-foreground space-y-1 text-xs">
       <p>
         Merge and Replace both replace your current Node patch and set Speakers
         level to {Number((patch.masterVolume * 100).toFixed(2))}%.

@@ -29,6 +29,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+
 import { useMidiControlSnapshot } from "@/lib/hooks/use-midi";
 import { usePlayerMode } from "@/lib/hooks/use-settings";
 import {
@@ -171,7 +172,7 @@ function MappingGroup({
 
   return (
     <div className="space-y-1">
-      <h4 className="font-medium text-sm">{title}</h4>
+      <h4 className="text-sm font-medium">{title}</h4>
       <div className="divide-y border-y">
         {targetIds.map((id) => {
           const action = actions.find((a) => a.targetId === id);
@@ -361,7 +362,7 @@ export function MidiSettings() {
           <FieldTitle>Connected devices</FieldTitle>
           <div className="flex min-w-0 items-start gap-2">
             {connectedDevices.length === 0 ? (
-              <p className="min-w-0 flex-1 text-muted-foreground text-xs">
+              <p className="text-muted-foreground min-w-0 flex-1 text-xs">
                 No MIDI devices detected.
               </p>
             ) : (
@@ -375,7 +376,7 @@ export function MidiSettings() {
                     <span className="min-w-0 truncate text-sm">
                       {device.name}
                       {device.manufacturer ? (
-                        <span className="ml-1 text-muted-foreground text-xs">
+                        <span className="text-muted-foreground ml-1 text-xs">
                           ({device.manufacturer})
                         </span>
                       ) : null}
@@ -409,7 +410,7 @@ export function MidiSettings() {
               label: (
                 <>
                   {preset.name}
-                  <span className="ml-1 text-muted-foreground text-xs">
+                  <span className="text-muted-foreground ml-1 text-xs">
                     ({preset.vendor})
                   </span>
                 </>
@@ -426,7 +427,7 @@ export function MidiSettings() {
               {MIDI_PRESETS.map((preset) => (
                 <SelectItem key={preset.id} value={preset.id}>
                   {preset.name}
-                  <span className="ml-1 text-muted-foreground text-xs">
+                  <span className="text-muted-foreground ml-1 text-xs">
                     ({preset.vendor})
                   </span>
                 </SelectItem>
@@ -439,7 +440,7 @@ export function MidiSettings() {
       {/* Mapping table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="font-medium text-sm">Mappings</h4>
+          <h4 className="text-sm font-medium">Mappings</h4>
           <Button
             className="h-7 text-xs"
             disabled={mappings.length === 0 || isLearning}

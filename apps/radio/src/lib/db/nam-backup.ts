@@ -35,14 +35,12 @@ function graphNamModels(graph: NodeGraph | null): NeuralAmpConfig[] {
     return models;
   }
   for (const node of nodes) {
-    if (
-      !(
-        isRecord(node) &&
-        EFFECT_NODE_TYPES.some((type) => type === node.type) &&
-        isRecord(node.data) &&
-        isRecord(node.data.effect)
-      )
-    ) {
+    if (!(
+      isRecord(node) &&
+      EFFECT_NODE_TYPES.some((type) => type === node.type) &&
+      isRecord(node.data) &&
+      isRecord(node.data.effect)
+    )) {
       continue;
     }
     try {
@@ -133,12 +131,10 @@ export function validateMissingNamModels(
     return undefined;
   }
   const referenced = new Set(localModels(graph).map((model) => model.modelId));
-  if (
-    !(
-      Array.isArray(raw) &&
-      raw.every((id) => typeof id === "string" && referenced.has(id))
-    )
-  ) {
+  if (!(
+    Array.isArray(raw) &&
+    raw.every((id) => typeof id === "string" && referenced.has(id))
+  )) {
     throw new Error("Invalid missing NAM model list");
   }
   return raw.length > 0 ? [...new Set(raw as string[])] : undefined;

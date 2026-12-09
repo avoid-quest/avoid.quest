@@ -2,8 +2,7 @@
 
 ## Prerequisites
 
-- **Node.js 24** — matches the Docker runtime and build target. The installed
-  `@discordjs/voice@0.19.2` requires at least Node 22.12.0.
+- **Node.js 24** — matches the Docker runtime and build target. The installed `@discordjs/voice@0.19.2` requires at least Node 22.12.0.
 - **Bun** (package manager)
 - **ffmpeg** — required for audio transcoding
 
@@ -65,8 +64,7 @@ sudo apt install ffmpeg
 
 ## 6. Configure Development Secrets
 
-Local development secrets are managed through Doppler. From the monorepo root,
-install the Doppler CLI if needed, run `doppler login`, then run:
+Local development secrets are managed through Doppler. From the monorepo root, install the Doppler CLI if needed, run `doppler login`, then run:
 
 ```sh
 bun run secrets:setup
@@ -82,8 +80,7 @@ INVIDIOUS_INSTANCE_URL=https://yt.avoid.quest
 INVIDIOUS_AUTH=...
 ```
 
-`INVIDIOUS_AUTH` format is `username:password` (HTTP Basic Auth). Omit it if your instance has no auth.
-Do not commit plaintext `.env` files, service tokens, or downloaded secret files.
+`INVIDIOUS_AUTH` format is `username:password` (HTTP Basic Auth). Omit it if your instance has no auth. Do not commit plaintext `.env` files, service tokens, or downloaded secret files.
 
 ---
 
@@ -120,9 +117,7 @@ bun run --filter @avoid.quest/discord-bot build
 bun run --filter @avoid.quest/discord-bot start
 ```
 
-`dev` and `deploy-commands` use Doppler; `start` runs Node directly and expects
-the required variables in its environment. See [package scripts](package.json)
-and the [Docker runtime](Dockerfile).
+`dev` and `deploy-commands` use Doppler; `start` runs Node directly and expects the required variables in its environment. See [package scripts](package.json) and the [Docker runtime](Dockerfile).
 
 ---
 
@@ -138,7 +133,7 @@ and the [Docker runtime](Dockerfile).
 ## Commands
 
 | Command | Description |
-|---------|-------------|
+| --- | --- |
 | `/play <url>` | Play from Bandcamp, SoundCloud, YouTube, Radio Garden, or direct audio URL |
 | `/radio [name]` | List preset stations or play one by name |
 | `/search <query> [platform]` | Search across platforms, select from results |
@@ -156,16 +151,20 @@ and the [Docker runtime](Dockerfile).
 ## Troubleshooting
 
 **Commands don't appear**
+
 - Run `deploy-commands` again
 - Verify `DISCORD_GUILD_ID` is correct
 
 **No audio / silence**
+
 - Check ffmpeg is installed: `ffmpeg -version`
 - Check console for stream resolution errors
 
 **"Failed to connect to voice channel"**
+
 - Verify the bot has `Connect` and `Speak` permissions in the voice channel
 
 **YouTube playback fails**
+
 - Verify `INVIDIOUS_INSTANCE_URL` is reachable
 - Check `INVIDIOUS_AUTH` is correct (format: `username:password`)

@@ -3,6 +3,7 @@ import {
   sentryGlobalRequestMiddleware,
 } from "@sentry/tanstackstart-react";
 import { createCsrfMiddleware, createStart } from "@tanstack/react-start";
+
 import { appErrorSerialization } from "@/lib/app-error-serialization";
 
 export const startInstance = createStart(() => ({

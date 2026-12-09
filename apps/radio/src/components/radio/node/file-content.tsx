@@ -10,6 +10,7 @@ import {
   loadLocalFiles,
   loadSourceUrl,
 } from "@/lib/node-source-loaders";
+
 import { FileForm } from "../dj/file-form";
 import { type NodeActions, useNodeActions } from "./node-actions";
 import { NodeCompactStrip } from "./node-source-strip";
@@ -79,7 +80,7 @@ export function FileNodeBody({
       title={radio?.name ?? "File"}
     >
       {radio ? (
-        <p className="px-1 pt-1 text-muted-foreground text-xs">
+        <p className="text-muted-foreground px-1 pt-1 text-xs">
           Pick the file again
         </p>
       ) : null}

@@ -98,7 +98,7 @@ Evidence: `/tmp/ui-audit/web-legal-{desktop,mobile}-{light,dark}.png`; [keyboard
 Each cell lists desktop / mobile, using the light capture. Dark values and every full row are in measurements.md. Font/radius/color/background figures count unique computed strings; all rows have zero unnamed candidates and no document overflow.
 
 | State | Elements D/M | Font sizes D/M | Radii D/M | Colors D/M | BGs D/M | data-state D/M | <44px D/M |
-|---|---:|---:|---:|---:|---:|---:|---:|
+| --- | --: | --: | --: | --: | --: | --: | --: |
 | radio-single | 406 / 406 | 6 / 6 | 8 / 8 | 8 / 8 | 9 / 9 | 30 / 30 | 42 / 40 |
 | radio-node | 226 / 189 | 4 / 4 | 8 / 8 | 9 / 9 | 11 / 10 | 9 / 9 | 22 / 15 |
 | radio-dj | 574 / 278 | 5 / 5 | 7 / 7 | 7 / 7 | 10 / 10 | 31 / 14 | 35 / 17 |

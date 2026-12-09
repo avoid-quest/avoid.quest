@@ -2,10 +2,12 @@
 import { Button, cn, ScrollArea, Spinner } from "@avoid.quest/ui";
 import { ChevronLeftIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
+
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import { formatPlatformDuration } from "@/lib/external-url/utils";
 import type { PlatformTrack } from "@/lib/platform-types";
+
 import { useDeckContext } from "./deck-context";
 
 export function getTrackPlayUrl(track: PlatformTrack): string {
@@ -118,7 +120,7 @@ export function TracklistView({
         onPlay={playUrl}
         tracks={tracks}
       />
-      <ScrollArea className="h-40 rounded-md border border-border/50">
+      <ScrollArea className="border-border/50 h-40 rounded-md border">
         <div className="space-y-0.5 p-1">
           {tracks.map((track, index) => (
             <TrackRow
@@ -201,7 +203,7 @@ function TrackRow({
     <button
       aria-busy={isPending}
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "hover:bg-muted/40 focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
         isCurrent && "bg-muted/40 font-medium"
       )}
       onClick={handlePlay}
@@ -215,7 +217,7 @@ function TrackRow({
           <PlayIcon aria-label="Current track" className="size-2.5" />
         )}
         {!(isPending || isCurrent) && (
-          <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+          <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
             {index + 1}
           </span>
         )}
@@ -226,7 +228,7 @@ function TrackRow({
         </div>
       </div>
       {track.duration ? (
-        <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground shrink-0 font-mono text-[10px] tabular-nums">
           {formatPlatformDuration(track.duration)}
         </span>
       ) : null}

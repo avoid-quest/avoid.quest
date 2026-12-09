@@ -9,6 +9,7 @@ import {
   TabsTrigger,
 } from "@avoid.quest/ui";
 import { useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import {
@@ -24,6 +25,7 @@ import {
   isSessionRadio,
   useSessionRadios,
 } from "@/lib/hooks/use-session-radios";
+
 import { EmptyHint } from "../empty-hint";
 import { platformSourceIcon } from "../platform-source-icon";
 import { RadioListItemMetadata } from "../radio-list-item-metadata";
@@ -57,7 +59,7 @@ function PlatformTile({ radio }: { radio: Radio }) {
   );
   return (
     <div
-      className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-border/70"
+      className="border-border/70 flex size-10 shrink-0 items-center justify-center rounded-sm border"
       style={{ backgroundColor: `${platformColor}1a` }}
     >
       <PlatformIcon radio={radio} />

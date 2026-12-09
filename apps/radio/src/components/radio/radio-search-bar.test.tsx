@@ -8,9 +8,11 @@ import {
   mock,
   test,
 } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import type { Radio } from "@/lib/audio";
 import type {
   StationDirectoryAdapter,
@@ -68,9 +70,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 // The real discovery over offline directories: only saved stations match.
 // Another suite replaces this module for the whole run, so pin it here.
-const { createStationDiscovery } = await import(
-  "@/lib/stations/station-discovery"
-);
+const { createStationDiscovery } =
+  await import("@/lib/stations/station-discovery");
 const offline = { search: async () => [] };
 let browserSearch: StationDirectoryAdapter["search"] = offline.search;
 let gardenSearch: StationDirectoryAdapter["search"] = offline.search;
@@ -90,13 +91,12 @@ mock.module("@/lib/stations/station-discovery-adapters", () => ({
 }));
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render, waitFor } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
 
 afterEach(cleanup);
 
-let RadioSearchBar: typeof import("./radio-search-bar")["RadioSearchBar"];
+let RadioSearchBar: (typeof import("./radio-search-bar"))["RadioSearchBar"];
 
 beforeAll(async () => {
   ({ RadioSearchBar } = await import("./radio-search-bar"));

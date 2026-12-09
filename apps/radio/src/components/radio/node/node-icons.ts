@@ -20,6 +20,7 @@ import {
   Volume2Icon,
   WavesIcon,
 } from "lucide-react";
+
 import { EFFECT_ICONS } from "@/components/audio/effect-constants";
 import type { EffectType } from "@/lib/audio";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";

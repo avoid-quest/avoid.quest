@@ -15,7 +15,9 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+
 import type { Radio } from "@/lib/audio";
+
 import { copyStreamUrl, openStationWebsite } from "../../radio-item-actions";
 
 type DeckId = "deck-a" | "deck-b";
@@ -129,10 +131,10 @@ export function DeckHeader({
           isRight && "flex-row-reverse"
         )}
       >
-        <span className="font-bold font-mono text-foreground text-xs uppercase tracking-wider">
+        <span className="text-foreground font-mono text-xs font-bold tracking-wider uppercase">
           {deckId === "deck-a" ? "A" : "B"}
         </span>
-        <div className="h-px w-6 bg-border" />
+        <div className="bg-border h-px w-6" />
       </div>
 
       <div className="flex-1" />

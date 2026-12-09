@@ -8,13 +8,16 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { AudioManager } from "@/lib/audio";
 import { initializePlaybackSessions } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import { setPlaybackChannelPeakLevel } from "@/lib/stores/playback-runtime-store";
+
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { MixerMaster } from "./mixer-master";
 
@@ -64,7 +67,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-let MixerChannel: typeof import("./mixer-channel")["MixerChannel"];
+let MixerChannel: (typeof import("./mixer-channel"))["MixerChannel"];
 let formatUtils: typeof import("../shared/format-utils");
 
 beforeAll(async () => {

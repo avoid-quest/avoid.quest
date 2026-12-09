@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+
 import { act, cleanup, renderHook } from "@testing-library/react";
+
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
 import { AudioManager } from "@/lib/audio";
+
 import { refreshTrackProgress } from "./track-progress-state";
 import { useTrackProgress } from "./use-track-progress";
 

@@ -14,6 +14,7 @@ import {
   Switch,
 } from "@avoid.quest/ui";
 import { useId } from "react";
+
 import {
   DEFAULT_TRANSFORM,
   getMidiControl,
@@ -83,7 +84,7 @@ export function MidiTransformEditor({
       <div className="space-y-0.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs">Min</span>
-          <span className="font-mono text-muted-foreground text-xs">
+          <span className="text-muted-foreground font-mono text-xs">
             {transform.min.toFixed(2)}
           </span>
         </div>
@@ -102,7 +103,7 @@ export function MidiTransformEditor({
       <div className="space-y-0.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs">Max</span>
-          <span className="font-mono text-muted-foreground text-xs">
+          <span className="text-muted-foreground font-mono text-xs">
             {transform.max.toFixed(2)}
           </span>
         </div>
@@ -142,7 +143,7 @@ export function MidiTransformEditor({
 
       {/* Reset */}
       <Button
-        className="h-7 w-full text-muted-foreground text-xs"
+        className="text-muted-foreground h-7 w-full text-xs"
         onClick={resetTransform}
         size="sm"
         variant="outline"

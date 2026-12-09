@@ -10,6 +10,7 @@ import type {
   StereoToolDeviceBox,
 } from "@opendaw/studio-boxes";
 import type { EffectBox, Project } from "@opendaw/studio-core";
+
 import { getCachedNamModel } from "../dsp/effects/nam-model-store.js";
 import {
   isOfficialOpenDawEffect,
@@ -669,13 +670,11 @@ export function bindOfficialSidechain(
   target: AudioUnitBox | null
 ): void {
   const { device } = group;
-  if (
-    !(
-      device instanceof context.boxes.CompressorDeviceBox ||
-      device instanceof context.boxes.GateDeviceBox ||
-      device instanceof context.boxes.VocoderDeviceBox
-    )
-  ) {
+  if (!(
+    device instanceof context.boxes.CompressorDeviceBox ||
+    device instanceof context.boxes.GateDeviceBox ||
+    device instanceof context.boxes.VocoderDeviceBox
+  )) {
     return;
   }
   if (target === null) {

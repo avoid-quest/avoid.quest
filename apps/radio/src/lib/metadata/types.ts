@@ -1,5 +1,6 @@
 import type { LiveStatus } from "@avoid.quest/sources";
 import type { z } from "zod";
+
 import type { radioMetadataConfigSchema } from "./schema";
 
 export type { BroadcastProgramme, LiveStatus } from "@avoid.quest/sources";

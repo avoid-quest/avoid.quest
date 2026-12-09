@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -58,16 +59,15 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 
 afterEach(cleanup);
 
-let NodeToolbar: typeof import("./node-toolbar")["NodeToolbar"];
+let NodeToolbar: (typeof import("./node-toolbar"))["NodeToolbar"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
 let templates: typeof import("@/lib/node-graph/templates");
-let templatePatch: typeof import("@/lib/node-graph/palette")["templatePatch"];
+let templatePatch: (typeof import("@/lib/node-graph/palette"))["templatePatch"];
 
 beforeAll(async () => {
   ({ NodeToolbar } = await import("./node-toolbar"));

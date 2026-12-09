@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { isLoopbackHostname, isLoopbackHttpUrl } from "./hostname";
 
 describe("loopback hostname policy", () => {

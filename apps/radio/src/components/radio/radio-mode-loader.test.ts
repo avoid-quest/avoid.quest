@@ -1,4 +1,5 @@
 import { expect, mock, spyOn, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -32,20 +33,17 @@ if (scenario) {
 
   const sessions = await import("@/lib/collections/playback-sessions");
   const settings = await import("@/lib/collections/settings");
-  const { preparePlaybackSessions } = await import(
-    "@/lib/collections/initialize"
-  );
+  const { preparePlaybackSessions } =
+    await import("@/lib/collections/initialize");
   const { initializeCollections } = await import("@/lib/collections");
   const { resetAllSettings } = await import("@/lib/settings");
   const { createDefaultEffectConfig } = await import("@/lib/audio");
   const { createLocalNamModelId, saveNamModel, getCachedNamModel } =
     await import("@/lib/audio/dsp/effects/nam-model-store");
-  const { buildNodeSessionFromTemplate } = await import(
-    "@/lib/node-graph/template-sessions"
-  );
-  const { loadSingleRadio, loadNodeRadios, loadDjPlayer } = await import(
-    "./radio-mode-loader"
-  );
+  const { buildNodeSessionFromTemplate } =
+    await import("@/lib/node-graph/template-sessions");
+  const { loadSingleRadio, loadNodeRadios, loadDjPlayer } =
+    await import("./radio-mode-loader");
   const loaders = {
     dj: loadDjPlayer,
     node: loadNodeRadios,
@@ -144,9 +142,8 @@ if (scenario) {
       await sessions.playbackSessionsCollection.insert(seeds).isPersisted
         .promise;
       const store = await import("@/lib/audio/dsp/effects/nam-model-store");
-      const { writeLegacyRecord, LEGACY_MULTIPLE_SESSION_ID } = await import(
-        "@/lib/collections/migrations/legacy-records"
-      );
+      const { writeLegacyRecord, LEGACY_MULTIPLE_SESSION_ID } =
+        await import("@/lib/collections/migrations/legacy-records");
       const started = Promise.withResolvers<void>();
       const gate = Promise.withResolvers<void>();
       const save = spyOn(store, "saveNamModel").mockImplementation(async () => {

@@ -9,9 +9,11 @@ import {
   mock,
   test,
 } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { act } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { radiosCollection } from "@/lib/collections/radios";
 import { compile, laneChannelId } from "@/lib/node-graph/compile";
@@ -85,9 +87,9 @@ mock.module("@/lib/hooks/use-discovered-station-actions", () => ({
   }),
 }));
 
-let useNodeRadioManagement: typeof import("./use-node-radio-management")["useNodeRadioManagement"];
-let invalidateSourceRequests: typeof import("./use-node-radio-management")["invalidateSourceRequests"];
-let beginSourceRequest: typeof import("./use-node-radio-management")["beginSourceRequest"];
+let useNodeRadioManagement: (typeof import("./use-node-radio-management"))["useNodeRadioManagement"];
+let invalidateSourceRequests: (typeof import("./use-node-radio-management"))["invalidateSourceRequests"];
+let beginSourceRequest: (typeof import("./use-node-radio-management"))["beginSourceRequest"];
 
 beforeAll(async () => {
   ({ beginSourceRequest, invalidateSourceRequests, useNodeRadioManagement } =

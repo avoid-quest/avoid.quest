@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import type { ChangelogEntry } from "@/lib/changelog";
 
 if (process.env.AVOID_QUEST_CHANGELOG_TEST) {
@@ -73,9 +75,8 @@ if (process.env.AVOID_QUEST_CHANGELOG_TEST) {
   };
 
   // Base UI picks its layout effect when it loads, so it loads after the DOM.
-  const { act, cleanup, fireEvent, render } = await import(
-    "@testing-library/react"
-  );
+  const { act, cleanup, fireEvent, render } =
+    await import("@testing-library/react");
   const { Changelog } = await import("./changelog");
 
   const KEY = "test-changelog-seen";

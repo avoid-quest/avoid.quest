@@ -33,15 +33,15 @@ export function ParamGroup({
   if (collapsible && title?.trim()) {
     return (
       <Collapsible
-        className={cn("basis-full border-border/50 border-t pt-2", className)}
+        className={cn("border-border/50 basis-full border-t pt-2", className)}
         onOpenChange={setOpen}
         open={open}
       >
-        <CollapsibleTrigger className="flex w-full items-center justify-between rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <CollapsibleTrigger className="focus-visible:ring-ring flex w-full items-center justify-between rounded focus-visible:ring-2 focus-visible:outline-none">
           <span className={titleClassName}>{title}</span>
           <ChevronDownIcon
             className={cn(
-              "size-3.5 text-muted-foreground transition-transform",
+              "text-muted-foreground size-3.5 transition-transform",
               open && "rotate-180"
             )}
           />
@@ -56,7 +56,7 @@ export function ParamGroup({
   return (
     <div
       className={cn(
-        "min-w-[9rem] flex-1 border-border/50 border-t pt-2",
+        "border-border/50 min-w-[9rem] flex-1 border-t pt-2",
         className
       )}
     >

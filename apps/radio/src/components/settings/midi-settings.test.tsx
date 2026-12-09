@@ -8,8 +8,10 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 // biome-ignore lint/performance/noNamespaceImport: restore the hook spy without replacing the shared module.
 import * as settingsHooks from "@/lib/hooks/use-settings";
 
@@ -61,12 +63,11 @@ function installGlobals() {
 installGlobals();
 
 // React DOM caches input-event support when it first loads.
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 
-let MidiSettings: typeof import("./midi-settings")["MidiSettings"];
-let getMidiControl: typeof import("@/lib/midi")["getMidiControl"];
+let MidiSettings: (typeof import("./midi-settings"))["MidiSettings"];
+let getMidiControl: (typeof import("@/lib/midi"))["getMidiControl"];
 
 beforeAll(async () => {
   ({ MidiSettings } = await import("./midi-settings"));

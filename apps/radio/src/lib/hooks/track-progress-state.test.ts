@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { getVisibleTrackProgress } from "./track-progress-state";
 
 describe("getVisibleTrackProgress", () => {

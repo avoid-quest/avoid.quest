@@ -1,10 +1,12 @@
 import { Readable } from "node:stream";
+
 import { createAudioResource, StreamType } from "@discordjs/voice";
 import {
   type ChatInputCommandInteraction,
   GuildMember,
   SlashCommandBuilder,
 } from "discord.js";
+
 import { playGuildDiagnosticResource } from "../voice/guild-player.js";
 import { configureStereoEncoder } from "../voice/stereo-patch.js";
 

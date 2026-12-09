@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
+
 import { BranchControls, branchSummary } from "./branch-controls";
 import {
   BaseEdge,
@@ -76,7 +77,7 @@ export function BranchEdge({
                 <button
                   aria-label={`${described}: branch settings`}
                   className={cn(
-                    "flex h-4 items-center gap-1 rounded-sm border border-border/50 bg-card px-1 text-[10px] text-muted-foreground tabular-nums leading-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "border-border/50 bg-card text-muted-foreground hover:text-foreground focus-visible:ring-ring flex h-4 items-center gap-1 rounded-sm border px-1 text-[10px] leading-none tabular-nums focus-visible:ring-2 focus-visible:outline-none",
                     data.muted && "opacity-60",
                     data.solo && "border-primary/40 text-primary"
                   )}
@@ -100,7 +101,7 @@ export function BranchEdge({
               onKeyDown={keepControlKeys}
               side="top"
             >
-              <p className="mb-1.5 font-medium text-xs">{data.name}</p>
+              <p className="mb-1.5 text-xs font-medium">{data.name}</p>
               <BranchControls data={data} edgeId={id} />
             </PopoverContent>
           </Popover>

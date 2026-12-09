@@ -1,7 +1,9 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
 import { AudioSlider as Slider } from "@avoid.quest/ui";
+
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
+
 import { StripPanKnob, StripSpeedKnob } from "../../node/source-strip";
 import { ChannelSlider } from "../shared/channel-slider";
 import { formatChannelFilter, formatPercent } from "../shared/format-utils";
@@ -37,7 +39,7 @@ export function DeckChannelStrip({ className }: { className?: string }) {
     <div className={className}>
       <MidiControlWrapper targetId={`${prefix}volume`}>
         <div className="flex h-7 items-center gap-2 [@media(pointer:coarse)]:h-10">
-          <span className="w-8 shrink-0 font-mono text-[9px] text-muted-foreground uppercase tracking-wider">
+          <span className="text-muted-foreground w-8 shrink-0 font-mono text-[9px] tracking-wider uppercase">
             vol
           </span>
           <div className="min-w-0 flex-1" style={{ touchAction: "none" }}>

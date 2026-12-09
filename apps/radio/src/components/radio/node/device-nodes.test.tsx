@@ -9,8 +9,10 @@ import {
   mock,
   test,
 } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { DEFAULT_INPUT_STRIP } from "@/lib/node-graph/schema";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -65,9 +67,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 
 afterEach(cleanup);
 
@@ -106,13 +107,13 @@ const MIC = { deviceId: "mic", kind: "audioinput", label: "Desk mic" };
 const LINE = { deviceId: "line", kind: "audioinput", label: "Line in" };
 const USB = { deviceId: "usb", kind: "audiooutput", label: "USB interface" };
 
-let AudioInputNodeBody: typeof import("./audio-input-node")["AudioInputNodeBody"];
-let OutputDeviceNodeBody: typeof import("./output-device-node")["OutputDeviceNodeBody"];
-let NodeSourceRow: typeof import("./node-source-row")["NodeSourceRow"];
-let useNodeDevices: typeof import("./use-node-devices")["useNodeDevices"];
-let deviceInputRadio: typeof import("@/lib/node-graph/compile")["deviceInputRadio"];
-let setPlaybackChannelRuntime: typeof import("@/lib/stores/playback-runtime-store")["setPlaybackChannelRuntime"];
-let resetAllPlaybackRuntime: typeof import("@/lib/stores/playback-runtime-store")["resetAllPlaybackRuntime"];
+let AudioInputNodeBody: (typeof import("./audio-input-node"))["AudioInputNodeBody"];
+let OutputDeviceNodeBody: (typeof import("./output-device-node"))["OutputDeviceNodeBody"];
+let NodeSourceRow: (typeof import("./node-source-row"))["NodeSourceRow"];
+let useNodeDevices: (typeof import("./use-node-devices"))["useNodeDevices"];
+let deviceInputRadio: (typeof import("@/lib/node-graph/compile"))["deviceInputRadio"];
+let setPlaybackChannelRuntime: (typeof import("@/lib/stores/playback-runtime-store"))["setPlaybackChannelRuntime"];
+let resetAllPlaybackRuntime: (typeof import("@/lib/stores/playback-runtime-store"))["resetAllPlaybackRuntime"];
 
 beforeAll(async () => {
   Object.defineProperty(dom.window.navigator, "mediaDevices", {
@@ -153,9 +154,8 @@ beforeAll(async () => {
   ({ NodeSourceRow } = await import("./node-source-row"));
   ({ useNodeDevices } = await import("./use-node-devices"));
   ({ deviceInputRadio } = await import("@/lib/node-graph/compile"));
-  ({ resetAllPlaybackRuntime, setPlaybackChannelRuntime } = await import(
-    "@/lib/stores/playback-runtime-store"
-  ));
+  ({ resetAllPlaybackRuntime, setPlaybackChannelRuntime } =
+    await import("@/lib/stores/playback-runtime-store"));
 });
 
 beforeEach(() => {

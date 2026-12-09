@@ -10,7 +10,7 @@
     "dev": "doppler run -- tsx --watch src/index.ts",
     "start": "node dist/index.cjs",
     "test": "bun test",
-    "typecheck": "tsc --noEmit && tsc --project tsconfig.test.json"
+    "typecheck": "tsc -p tsconfig.src.json --noEmit --composite false --incremental false && tsc -p tsconfig.test.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
     "@avoid.quest/audio": "catalog:",
@@ -23,7 +23,6 @@
     "sodium-native": "^5.1.0"
   },
   "devDependencies": {
-    "@avoid.quest/config": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "tsup": "^8.5.1",

@@ -24,6 +24,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
 import type { HttpClient } from "effect/http";
 import { z } from "zod";
+
 import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
 import { workerMetadataCache } from "@/lib/metadata/edge-cache";
 import type {
@@ -44,6 +45,7 @@ import {
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
 import { getCachedRadioGardenItem } from "@/lib/stations/directory-cache";
+
 import { rateLimitMiddleware } from "./middleware";
 import { validateServerInput } from "./server-input";
 
@@ -658,51 +660,50 @@ function resolvePlatformItem(url: string): Promise<ResolvedPlatformItem> {
 export const loadPlatformItem = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("load-platform-item")])
   .validator(validateServerInput(LoadPlatformItemSchema))
-  .handler(
-    ({ data }): Promise<LoadPlatformItemResponse> =>
-      runServerFn({
-        fallback: {
-          category: "dependency",
-          code: "PLATFORM_ITEM_LOAD_FAILED",
-          expected: false,
-          safeMessage: "Failed to load platform item",
-          status: 500,
-        },
-        operation: "loadPlatformItem",
-        run: async () => {
-          const item = await resolvePlatformItem(data.url);
+  .handler(({ data }): Promise<LoadPlatformItemResponse> =>
+    runServerFn({
+      fallback: {
+        category: "dependency",
+        code: "PLATFORM_ITEM_LOAD_FAILED",
+        expected: false,
+        safeMessage: "Failed to load platform item",
+        status: 500,
+      },
+      operation: "loadPlatformItem",
+      run: async () => {
+        const item = await resolvePlatformItem(data.url);
 
-          if (!item.streamUrl.trim()) {
-            throw new AppError({
-              category: "dependency",
-              code: "PLATFORM_EMPTY_STREAM_URL",
-              expected: false,
-              safeMessage: "Platform returned no playable stream URL",
-              status: 500,
-            });
+        if (!item.streamUrl.trim()) {
+          throw new AppError({
+            category: "dependency",
+            code: "PLATFORM_EMPTY_STREAM_URL",
+            expected: false,
+            safeMessage: "Platform returned no playable stream URL",
+            status: 500,
+          });
+        }
+
+        try {
+          const streamUrl = new URL(item.streamUrl);
+          if (
+            streamUrl.protocol !== "http:" &&
+            streamUrl.protocol !== "https:"
+          ) {
+            throw new TypeError("Unsupported stream URL protocol");
           }
+        } catch (error) {
+          throw appErrorFromCause(error, {
+            category: "dependency",
+            code: "PLATFORM_INVALID_STREAM_URL",
+            expected: false,
+            safeMessage: "Platform returned an invalid stream URL",
+            status: 500,
+          });
+        }
 
-          try {
-            const streamUrl = new URL(item.streamUrl);
-            if (
-              streamUrl.protocol !== "http:" &&
-              streamUrl.protocol !== "https:"
-            ) {
-              throw new TypeError("Unsupported stream URL protocol");
-            }
-          } catch (error) {
-            throw appErrorFromCause(error, {
-              category: "dependency",
-              code: "PLATFORM_INVALID_STREAM_URL",
-              expected: false,
-              safeMessage: "Platform returned an invalid stream URL",
-              status: 500,
-            });
-          }
-
-          return item;
-        },
-      })
+        return item;
+      },
+    })
   );
 
 const LoadSpotifyMetadataSchema = z.object({
@@ -808,23 +809,19 @@ function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
 export const loadSpotifyMetadata = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("load-spotify-metadata")])
   .validator(validateServerInput(LoadSpotifyMetadataSchema))
-  .handler(
-    ({ data }): Promise<LoadSpotifyMetadataResponse> =>
-      runServerFn({
-        fallback: {
-          category: "dependency",
-          code: "SPOTIFY_METADATA_LOAD_FAILED",
-          expected: false,
-          safeMessage: "Failed to load Spotify item",
-          status: 500,
-        },
-        operation: "loadSpotifyMetadata",
-        run: async () => {
-          const item = await runPlatformEffect(
-            "spotify",
-            Spotify.get(data.url)
-          );
-          return { metadata: mapSpotifyItemToMetadata(item) };
-        },
-      })
+  .handler(({ data }): Promise<LoadSpotifyMetadataResponse> =>
+    runServerFn({
+      fallback: {
+        category: "dependency",
+        code: "SPOTIFY_METADATA_LOAD_FAILED",
+        expected: false,
+        safeMessage: "Failed to load Spotify item",
+        status: 500,
+      },
+      operation: "loadSpotifyMetadata",
+      run: async () => {
+        const item = await runPlatformEffect("spotify", Spotify.get(data.url));
+        return { metadata: mapSpotifyItemToMetadata(item) };
+      },
+    })
   );

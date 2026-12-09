@@ -1,7 +1,9 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import type { Radio } from "@/lib/audio";
 
 const OCCUPIED_SOURCE = /NTS 1 audio/;
@@ -62,9 +64,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render, within } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render, within } =
+  await import("@testing-library/react");
 
 afterEach(cleanup);
 
@@ -81,13 +82,13 @@ for (const [key, value] of Object.entries({
   });
 }
 
-let ConnectDialog: typeof import("./connect-dialog")["ConnectDialog"];
-let RewireDialog: typeof import("./rewire-dialog")["RewireDialog"];
-let NodeToolbar: typeof import("./node-toolbar")["NodeToolbar"];
+let ConnectDialog: (typeof import("./connect-dialog"))["ConnectDialog"];
+let RewireDialog: (typeof import("./rewire-dialog"))["RewireDialog"];
+let NodeToolbar: (typeof import("./node-toolbar"))["NodeToolbar"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
-let createPaletteNode: typeof import("@/lib/node-graph/palette")["createPaletteNode"];
-let createNodeStore: typeof import("@/lib/node-graph/node-store")["createNodeStore"];
-let buildNodeGraphFromTemplate: typeof import("@/lib/node-graph/templates")["buildNodeGraphFromTemplate"];
+let createPaletteNode: (typeof import("@/lib/node-graph/palette"))["createPaletteNode"];
+let createNodeStore: (typeof import("@/lib/node-graph/node-store"))["createNodeStore"];
+let buildNodeGraphFromTemplate: (typeof import("@/lib/node-graph/templates"))["buildNodeGraphFromTemplate"];
 
 beforeAll(async () => {
   ({ ConnectDialog } = await import("./connect-dialog"));

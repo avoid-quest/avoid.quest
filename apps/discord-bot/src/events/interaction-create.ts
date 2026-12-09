@@ -1,4 +1,5 @@
 import type { Interaction } from "discord.js";
+
 import { commands, handleSearchSelection } from "../commands/index.js";
 
 export async function handleInteractionCreate(

@@ -1,14 +1,13 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { compiledPlan } from "@/lib/node-graph/compiled-plan";
-import { unappliedModulation } from "@/lib/node-graph/modulation-runtime";
-import { MODULATION_NODE_TYPES } from "@/lib/node-graph/modulation-schema";
-import "@/styles/node-mode.css";
 import { useStore } from "@tanstack/react-store";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+
+import "@/styles/node-mode.css";
 import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import { idleKeys, mergeRoles } from "@/lib/node-graph/compile";
+/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
+import { compiledPlan } from "@/lib/node-graph/compiled-plan";
 import {
   connectNodes,
   insertNodeOnEdge,
@@ -20,6 +19,8 @@ import {
   removeNodesHealed,
   setViewport as setGraphViewport,
 } from "@/lib/node-graph/graph-edits";
+import { unappliedModulation } from "@/lib/node-graph/modulation-runtime";
+import { MODULATION_NODE_TYPES } from "@/lib/node-graph/modulation-schema";
 import {
   commitNodeGraph,
   nodeStore,
@@ -41,6 +42,7 @@ import { STATION_ROW_HEIGHT } from "@/lib/node-graph/templates";
 import type { Connection } from "@/lib/node-graph/validate";
 import { detectNodePlaybackEnv, nodeBackendBadges } from "@/lib/node-playback";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
+
 import { AudioInputNode } from "./audio-input-node";
 import { BranchEdge } from "./branch-edge";
 import { useCableSurgeryShortcuts } from "./cable-surgery";

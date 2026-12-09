@@ -1,4 +1,5 @@
 import type { GraphNode } from "@/lib/node-graph/schema";
+
 import { FileNodeContent } from "./file-content";
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import { useSourceLane } from "./source-node-frame";

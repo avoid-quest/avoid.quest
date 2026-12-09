@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { EffectChainConfig, EffectConfig } from "../effects/types";
 import {
   appendEffectToTree,

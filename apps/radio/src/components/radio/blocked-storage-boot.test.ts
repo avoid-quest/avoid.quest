@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -52,12 +53,10 @@ if (scenario) {
     const sessions = await import("@/lib/collections/playback-sessions");
     const { resetAllSettings } = await import("@/lib/settings");
     const { getLastExportDate } = await import("@/lib/db/export-import");
-    const { createLocalMidiMappingPersistence } = await import(
-      "@/lib/midi/local-midi-mapping-persistence"
-    );
-    const { loadDjPlayer, loadNodeRadios, loadSingleRadio } = await import(
-      "./radio-mode-loader"
-    );
+    const { createLocalMidiMappingPersistence } =
+      await import("@/lib/midi/local-midi-mapping-persistence");
+    const { loadDjPlayer, loadNodeRadios, loadSingleRadio } =
+      await import("./radio-mode-loader");
 
     await loadRootSyncChanges();
     expect(radios.getAllRadios().length).toBeGreaterThan(0);

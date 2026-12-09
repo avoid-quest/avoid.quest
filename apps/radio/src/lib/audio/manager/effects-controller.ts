@@ -1,4 +1,5 @@
 import { captureError } from "@avoid.quest/error";
+
 import type {
   DesiredEffectsState,
   EffectsRuntimeOutcome,
@@ -1085,19 +1086,17 @@ class EffectsController {
           tempo: state.tempo,
         }
       );
-      if (
-        !(
-          connected &&
-          this.isCurrentOfficialAttempt(
-            soundId,
-            state,
-            generation,
-            graph,
-            runtime,
-            runtimeGeneration
-          )
+      if (!(
+        connected &&
+        this.isCurrentOfficialAttempt(
+          soundId,
+          state,
+          generation,
+          graph,
+          runtime,
+          runtimeGeneration
         )
-      ) {
+      )) {
         if (connected && state.officialConnectingGeneration === generation) {
           this.releaseOfficialSound(soundId, state, runtime, runtimeGeneration);
         }

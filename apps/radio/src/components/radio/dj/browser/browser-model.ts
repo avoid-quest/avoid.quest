@@ -1,5 +1,6 @@
 import type { Radio } from "@/lib/audio";
 import type { UnifiedRadioSearchResult } from "@/lib/hooks/use-unified-radio-search";
+
 import { formatLocation } from "../../station-row";
 
 export function toDjBrowserRadio(result: UnifiedRadioSearchResult): Radio {

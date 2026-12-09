@@ -6,6 +6,7 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -70,24 +71,19 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-const { act, cleanup, fireEvent, render, waitFor } = await import(
-  "@testing-library/react"
-);
-const { QueryClient, QueryClientProvider } = await import(
-  "@tanstack/react-query"
-);
+const { act, cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
+const { QueryClient, QueryClientProvider } =
+  await import("@tanstack/react-query");
 const { ReactFlow } = await import("@xyflow/react");
-const { playbackSessionsCollection } = await import(
-  "@/lib/collections/playback-sessions"
-);
-const { buildNodeSessionFromTemplate } = await import(
-  "@/lib/node-graph/template-sessions"
-);
+const { playbackSessionsCollection } =
+  await import("@/lib/collections/playback-sessions");
+const { buildNodeSessionFromTemplate } =
+  await import("@/lib/node-graph/template-sessions");
 const { loadNodeGraph } = await import("@/lib/node-graph/node-store");
 const { getNodePlayback } = await import("@/lib/node-playback");
-const { resetAllPlaybackRuntime, setPlaybackChannelRuntime } = await import(
-  "@/lib/stores/playback-runtime-store"
-);
+const { resetAllPlaybackRuntime, setPlaybackChannelRuntime } =
+  await import("@/lib/stores/playback-runtime-store");
 const { NodeRadios } = await import("./index");
 const playback = getNodePlayback();
 

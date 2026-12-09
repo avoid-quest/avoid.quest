@@ -1,8 +1,10 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useRef } from "react";
+
 import type { Radio } from "@/lib/audio";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -67,9 +69,8 @@ const { seriesToParallel } = await import("@/lib/node-graph/series-parallel");
 const { createNodeStore } = await import("@/lib/node-graph/node-store");
 const { createPaletteNode } = await import("@/lib/node-graph/palette");
 const { diff } = await import("@/lib/node-graph/reconcile");
-const { buildNodeGraphFromTemplate } = await import(
-  "@/lib/node-graph/templates"
-);
+const { buildNodeGraphFromTemplate } =
+  await import("@/lib/node-graph/templates");
 
 type NodeGraph = import("@/lib/node-graph/schema").NodeGraph;
 type NodeStore = import("@/lib/node-graph/node-store").NodeStore;

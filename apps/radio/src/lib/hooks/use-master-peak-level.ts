@@ -1,5 +1,6 @@
 import { useThrottledCallback } from "@tanstack/react-pacer";
 import { useEffect, useState } from "react";
+
 import { AudioManager } from "@/lib/audio";
 
 type PeakLevel = { left: number; right: number };

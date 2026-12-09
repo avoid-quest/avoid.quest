@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
 import { expect, mock, test } from "bun:test";
+
 import { installSettingsTestDom } from "../settings/settings-test-dom";
 
 const scenario = process.env.AVOID_QUEST_TOAST_LAYER_TEST;
@@ -19,9 +20,8 @@ if (scenario) {
   window.scrollTo = () => undefined;
   // Toasts capture the pointer to track swipes; JSDOM has no pointer capture.
   Element.prototype.setPointerCapture = () => undefined;
-  const { act, cleanup, fireEvent, render, waitFor } = await import(
-    "@testing-library/react"
-  );
+  const { act, cleanup, fireEvent, render, waitFor } =
+    await import("@testing-library/react");
   const { toast } = await import("sonner");
   const { Toaster } = await import("@avoid.quest/ui/sonner");
   const {

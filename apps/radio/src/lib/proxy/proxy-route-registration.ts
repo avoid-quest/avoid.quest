@@ -1,4 +1,5 @@
 import type { AppErrorInit } from "@avoid.quest/error";
+
 import { createProxyRequestPolicy } from "./request-policy";
 
 type ProxyRequestPolicy = ReturnType<typeof createProxyRequestPolicy>;

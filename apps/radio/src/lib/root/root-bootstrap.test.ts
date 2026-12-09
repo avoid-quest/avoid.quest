@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import type { SyncChanges } from "@/lib/collections";
+
 import {
   applyRootSyncChanges,
   createRootQueryClient,

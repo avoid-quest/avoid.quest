@@ -5,7 +5,7 @@ This report is based on read-only repository inspection, official documentation,
 Versions verified today:
 
 | Tool | Version inspected |
-|---|---|
+| --- | --- |
 | shadcn CLI | **4.22.1** |
 | Base UI | **1.9.0**, released 9 October 2026 |
 | Tailwind CSS | **4.3.3** |
@@ -82,7 +82,7 @@ Today, `bunx --bun shadcn@latest add …` in a Base-configured project generates
 I fetched all **38** requested names from `https://ui.shadcn.com/r/styles/base-nova/<name>.json`: **37 exist; `knob` returns 404**.
 
 | Components | Current Base-registry implementation / recommended treatment |
-|---|---|
+| --- | --- |
 | button, select, input, slider, switch, dialog, scroll-area, tabs, tooltip, toggle, popover, accordion, collapsible, checkbox, separator, avatar, progress | Base UI primitives. |
 | dropdown-menu | Base UI `Menu`. |
 | context-menu | Base UI `ContextMenu`. |
@@ -108,7 +108,7 @@ Base UI Drawer became stable in **1.3.0**. Keeping Vaul temporarily is reasonabl
 These are primitive-level changes. Your wrappers can preserve selected old public props through explicit adapters.
 
 | Area | Radix → Base UI mapping | Consumer impact |
-|---|---|---|
+| --- | --- | --- |
 | Composition | `asChild` → `render={<Element />}` or render callback | Move the composed element into `render`; forward props/ref. A button rendered as a link may need `nativeButton={false}`. |
 | Slot | Radix `Slot` → `useRender` + `mergeProps` | Use the actual Base UI Button primitive for buttons; reserve `useRender` for custom polymorphic components. [useRender](https://base-ui.com/react/utils/use-render) |
 | Dialog anatomy | `Content` → `Popup`; `Overlay` → `Backdrop` | Typical structure: `Root > Portal > Backdrop + Popup`. Your public `DialogContent` name can remain. [Dialog](https://base-ui.com/react/components/dialog) |
@@ -140,7 +140,7 @@ Additional migration references: [consumer-prop inventory](https://github.com/sh
 State selectors and CSS variables also change:
 
 | Radix selector / variable | Base UI counterpart |
-|---|---|
+| --- | --- |
 | `data-[state=open]`, `data-[state=closed]` | `data-open`, `data-closed` |
 | `data-[state=checked]`, `data-[state=unchecked]` | `data-checked`, `data-unchecked` |
 | `data-[state=indeterminate]` | `data-indeterminate` |
@@ -163,7 +163,7 @@ Apply equivalent changes to `group-*` and `peer-*` variants. `data-side` remains
 Distinguish **open reports**, **fixed bugs**, and **unverified compatibility**:
 
 | Evidence | Relevance |
-|---|---|
+| --- | --- |
 | Open [#5296](https://github.com/mui/base-ui/issues/5296): VoiceOver cursor navigation can announce a slider’s previous value | Test actual macOS VoiceOver interaction, not only Tab navigation or axe. |
 | Open [#5237](https://github.com/mui/base-ui/issues/5237), reported against 1.6: focus guards exposed as unnamed buttons in WebKit | Exercise dialogs/drawers in WebKit. **UNVERIFIED:** reproduction against 1.9. |
 | Open [#5597](https://github.com/mui/base-ui/issues/5597), reported against 1.7: incomplete radio-group labeling/tab order in server HTML | Particularly relevant to TanStack Start and delayed Astro hydration. **UNVERIFIED:** reproduction against 1.9. |
@@ -231,7 +231,7 @@ There is now an **official migration skill**, but the CLI’s documented migrati
 Use DTCG JSON when there is a concrete need for design-tool synchronization, multiple output platforms, substantial brand/mode combinations, or machine-readable token metadata.
 
 | Approach | Benefits | Costs |
-|---|---|---|
+| --- | --- | --- |
 | CSS variables + `@theme` | Native dark mode/cascade; no token build; easy package distribution; fits existing shadcn code | Less structured metadata; harder native-platform generation and design-tool round trips |
 | DTCG JSON + Style Dictionary | Typed token interchange, aliases, multiple outputs, mature transformation ecosystem | Build/configuration ownership; mode and alias handling; generated-file discipline |
 | DTCG JSON + Terrazzo | DTCG-focused tooling, token validation/linting, CSS and JS/TS plugins | Smaller ecosystem; assess required plugin coverage |
@@ -244,7 +244,7 @@ DTCG **2025.10** is a published community-group specification; it should not be 
 Suggested naming:
 
 | Tier | CSS examples | Responsibility |
-|---|---|---|
+| --- | --- | --- |
 | Primitive/reference | `--aq-ref-neutral-950`, `--aq-ref-space-2`, `--aq-ref-radius-2` | Raw palette and scales |
 | Semantic/alias | Existing `--background`, `--foreground`, `--primary`, `--radius`; new `--aq-sys-control-height`, `--aq-sys-layer-overlay` | Theme-dependent roles |
 | Component | `--aq-comp-slider-track-height`, `--aq-comp-button-radius` | Only values that need component-specific control |
@@ -311,7 +311,7 @@ Tailwind namespaces include `--spacing-*`, `--radius-*`, `--shadow-*`, `--font-*
 **Z-index and duration:** do not invent automatic `--z-index-*` or `--duration-*` theme namespaces. Use ordinary variables with:
 
 ```tsx
-className="z-(--aq-sys-layer-overlay) duration-(--aq-ref-duration-fast)"
+className = "z-(--aq-sys-layer-overlay) duration-(--aq-ref-duration-fast)";
 ```
 
 Or define named `@utility` rules. Motion tokens should also include reduced-motion behavior. [Z-index utilities](https://tailwindcss.com/docs/z-index), [duration utilities](https://tailwindcss.com/docs/transition-duration).
@@ -355,11 +355,13 @@ export default {
     css: {
       transformGroup: "css",
       buildPath: "packages/ui/src/styles/generated/",
-      files: [{
-        destination: "tokens.css",
-        format: "css/variables",
-        options: { outputReferences: true }
-      }]
+      files: [
+        {
+          destination: "tokens.css",
+          format: "css/variables",
+          options: { outputReferences: true },
+        },
+      ],
     },
     js: {
       transformGroup: "js",
@@ -368,11 +370,11 @@ export default {
         { destination: "tokens.js", format: "javascript/es6" },
         {
           destination: "tokens.d.ts",
-          format: "typescript/es6-declarations"
-        }
-      ]
-    }
-  }
+          format: "typescript/es6-declarations",
+        },
+      ],
+    },
+  },
 };
 ```
 
@@ -441,13 +443,13 @@ const config: StorybookConfig = {
     "@storybook/addon-docs",
     "@storybook/addon-a11y",
     "@storybook/addon-themes",
-    "@storybook/addon-vitest"
+    "@storybook/addon-vitest",
   ],
   async viteFinal(config) {
     return mergeConfig(config, {
-      plugins: [tailwindcss()]
+      plugins: [tailwindcss()],
     });
-  }
+  },
 };
 
 export default config;
@@ -458,20 +460,21 @@ Use a dedicated UI Storybook configuration rather than importing radio’s full 
 `packages/ui/.storybook/preview.tsx`:
 
 ```tsx
-import type { Preview, Renderer } from "@storybook/react-vite";
 import { withThemeByClassName } from "@storybook/addon-themes";
+import type { Preview, Renderer } from "@storybook/react-vite";
 import { ThemeProvider } from "next-themes";
+
 import "../src/styles/globals.css";
 
 const preview: Preview = {
   tags: ["autodocs"],
   parameters: {
-    a11y: { test: "error" }
+    a11y: { test: "error" },
   },
   decorators: [
     withThemeByClassName<Renderer>({
       themes: { light: "", dark: "dark" },
-      defaultTheme: "light"
+      defaultTheme: "light",
     }),
     (Story, context) => (
       <ThemeProvider
@@ -481,8 +484,8 @@ const preview: Preview = {
       >
         <Story />
       </ThemeProvider>
-    )
-  ]
+    ),
+  ],
 };
 
 export default preview;
@@ -523,33 +526,36 @@ A minimal `packages/ui/vitest.config.ts`:
 
 ```ts
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
-import { playwright } from "@vitest/browser-playwright";
+
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { playwright } from "@vitest/browser-playwright";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    projects: [{
-      plugins: [
-        storybookTest({
-          configDir: fileURLToPath(new URL("./.storybook", import.meta.url))
-        })
-      ],
-      test: {
-        name: "storybook",
-        browser: {
-          enabled: true,
-          headless: true,
-          provider: playwright(),
-          instances: [
-            { browser: "chromium" },
-            { browser: "firefox" },
-            { browser: "webkit" }
-          ]
-        }
-      }
-    }]
-  }
+    projects: [
+      {
+        plugins: [
+          storybookTest({
+            configDir: fileURLToPath(new URL("./.storybook", import.meta.url)),
+          }),
+        ],
+        test: {
+          name: "storybook",
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [
+              { browser: "chromium" },
+              { browser: "firefox" },
+              { browser: "webkit" },
+            ],
+          },
+        },
+      },
+    ],
+  },
 });
 ```
 
@@ -572,7 +578,7 @@ For this app, include stories for disabled controls, focus-visible states, open 
 Historical Bun/Storybook reports include dependency-hoisting and module-resolution problems, but reports about Bun 1.0 and older Storybook versions do not establish a current Bun 1.4 blocker. **UNVERIFIED:** a reproducible Bun 1.4.2 + Storybook 10.6.2 incompatibility. Keep dependencies declared in the UI workspace and use the Node runtime for tooling. [Historical report](https://github.com/storybookjs/storybook/discussions/30922).
 
 | Option | Current cost / trade-off |
-|---|---|
+| --- | --- |
 | Chromatic Free | **$0/month**, 5,000 billed snapshots; Chrome coverage |
 | Chromatic Starter | **$179/month**, 35,000 billed snapshots; additional browsers; excess snapshots $0.008 |
 | Chromatic Pro | **$399/month**, 85,000 billed snapshots |
@@ -585,7 +591,7 @@ Chromatic offers managed baselines, review workflow, and hosting. Self-hosting o
 ### Distribution options
 
 | Option | Advantages | Disadvantages / fit |
-|---|---|---|
+| --- | --- | --- |
 | **Versioned npm/GitHub package** | One implementation; semver; reproducible lockfiles; centrally shipped fixes and tokens | Requires releases and consumer upgrades. **Recommended default.** |
 | **Private shadcn registry** | Consumers own/edit source; good for templates and product-specific compositions | Copies drift; fixes do not propagate automatically; updating customized files requires reconciliation |
 | **Git submodule/subtree** | Source available in each checkout; commit-level pinning | More Git workflow overhead; dependency/build wiring remains; awkward multi-repo upgrades |
@@ -602,14 +608,18 @@ A minimal registry example:
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "org",
   "homepage": "https://ui.example.com",
-  "items": [{
-    "name": "button",
-    "type": "registry:ui",
-    "files": [{
-      "path": "src/components/button.tsx",
-      "type": "registry:ui"
-    }]
-  }]
+  "items": [
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    }
+  ]
 }
 ```
 
@@ -656,7 +666,7 @@ export default defineConfig({
     "src/lib/*.ts",
     "!src/**/*.stories.tsx",
     "!src/**/*.test.ts",
-    "!src/**/*.test.tsx"
+    "!src/**/*.test.tsx",
   ],
   root: "src",
   outDir: "dist",
@@ -668,8 +678,8 @@ export default defineConfig({
   outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
   copy: [
     { from: "src/styles", to: "dist/styles" },
-    { from: "src/assets", to: "dist/assets" }
-  ]
+    { from: "src/assets", to: "dist/assets" },
+  ],
 });
 ```
 

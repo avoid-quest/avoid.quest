@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { renderToStaticMarkup } from "react-dom/server";
+
 import { ChannelSlider } from "./channel-slider";
 
 const formatValue = (value: number) => `${value}`;

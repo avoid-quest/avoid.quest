@@ -1,7 +1,10 @@
 import { expect, mock, spyOn, test } from "bun:test";
+
 import { act, cleanup, render } from "@testing-library/react";
 import { Profiler } from "react";
+
 import { AudioManager } from "@/lib/audio";
+
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { DeckChannelStrip } from "./deck-channel-strip";
 import { type DeckContextValue, DeckProvider } from "./deck-context";

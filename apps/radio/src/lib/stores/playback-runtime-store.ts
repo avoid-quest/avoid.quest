@@ -1,5 +1,6 @@
 import { Store, shallow, useStore } from "@tanstack/react-store";
 import { useSyncExternalStore } from "react";
+
 import type { AudioError } from "@/lib/audio";
 
 export type RuntimePeakLevel = { left: number; right: number };

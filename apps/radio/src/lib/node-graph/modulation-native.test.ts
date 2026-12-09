@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
+
 import { Option, Terminable, ValueMapping } from "@opendaw/lib-std";
 import type { ModulationBox } from "@opendaw/studio-boxes";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { officialModulationField } from "@/lib/audio/manager/official-modulation-target";
 import {
@@ -10,6 +12,7 @@ import {
   createOfficialEffectGroup,
   deleteOfficialEffectGroups,
 } from "@/lib/audio/manager/official-opendaw-effect-adapter";
+
 import { modulationFrequency } from "./modulation-frequency";
 import {
   createNativeModulationSession,

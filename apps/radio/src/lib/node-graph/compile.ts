@@ -24,6 +24,7 @@
  */
 
 import { Mixing, StereoMatrix } from "@opendaw/lib-dsp";
+
 import {
   type EffectsFallbackCause,
   hasEnabledEffects,
@@ -43,6 +44,7 @@ import {
 } from "@/lib/audio/dsp/routing/effect-tree";
 import type { SplitStageConfig } from "@/lib/audio/routing/split-stage";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
+
 import { getNodeDefinition, isEffectNodeType } from "./catalogue";
 import { laneChannelId, laneSoundId } from "./identifiers";
 import { parameterCables } from "./modulation-parameters";
@@ -567,14 +569,12 @@ function refuse(graph: CompileGraph): Issue[] {
 
 /** Keys inside a Split whose branches meet again. */
 function refuseEnclosedKeys(regions: RegionLowerer): Issue[] {
-  return regions.keysInsideRegions().map(
-    (id): Issue => ({
-      code: "key-enclosed",
-      id,
-      message: ENCLOSED_KEY_MESSAGE,
-      target: "edge",
-    })
-  );
+  return regions.keysInsideRegions().map((id): Issue => ({
+    code: "key-enclosed",
+    id,
+    message: ENCLOSED_KEY_MESSAGE,
+    target: "edge",
+  }));
 }
 
 /**

@@ -18,6 +18,7 @@ import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import { BROWSER_AUDIO_SOURCES } from "@/lib/audio/playback/display-audio";
 import type { Radio } from "@/lib/audio/playback/types";
 import { PLATFORM_SOURCE_DEFINITIONS } from "@/lib/dj-library-sources";
+
 import { bandCountOf, nodePorts, withBandCount } from "./branches";
 import {
   createNodeEffectConfig,
@@ -800,15 +801,13 @@ function swapEntries(
   }
   return nodeTypesOnOffer(graph, release)
     .filter((type) => isSwappableType(type) && type !== node.type)
-    .map(
-      (type): PaletteNodeEntry => ({
-        id: type,
-        kind: "node",
-        name: getNodeDefinition(type).name,
-        section: "fx",
-        type,
-      })
-    );
+    .map((type): PaletteNodeEntry => ({
+      id: type,
+      kind: "node",
+      name: getNodeDefinition(type).name,
+      section: "fx",
+      type,
+    }));
 }
 
 /** Right of the rightmost node, for a node with nowhere better to go. */

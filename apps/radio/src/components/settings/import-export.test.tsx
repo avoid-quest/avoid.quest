@@ -1,11 +1,11 @@
 import { afterEach, expect, mock, test } from "bun:test";
+
 import { installSettingsTestDom } from "./settings-test-dom";
 
 if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
   installSettingsTestDom();
-  const { cleanup, fireEvent, render, waitFor } = await import(
-    "@testing-library/react"
-  );
+  const { cleanup, fireEvent, render, waitFor } =
+    await import("@testing-library/react");
   const merge = mock(async (_data: unknown) => undefined);
   const replace = mock(async (_data: unknown) => undefined);
   let failPreview = false;

@@ -4,6 +4,7 @@ import {
   useLiveQuery,
 } from "@tanstack/react-db";
 import { useRef, useSyncExternalStore } from "react";
+
 import {
   type SettingsRecord,
   settingsCollection,

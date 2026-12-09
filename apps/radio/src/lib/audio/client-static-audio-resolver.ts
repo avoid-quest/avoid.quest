@@ -7,10 +7,12 @@ import {
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/url-policy";
+
 import type {
   StaticAudioMetadata,
   StaticAudioTrack,
 } from "@/lib/platform-types";
+
 import { inferStreamFormat } from "./playback/stream-format.js";
 import { getFilenameFromUrl, isAudioUrl, isPlaylistUrl } from "./remote-url.js";
 

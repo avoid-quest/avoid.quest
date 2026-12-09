@@ -3,6 +3,7 @@ import { Button, cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { isSinkIdSupported } from "@/lib/audio/utils";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
@@ -28,6 +29,7 @@ import { detectNodePlaybackEnv, getNodePlayback } from "@/lib/node-playback";
 import { isRadioBrowserMetadata } from "@/lib/platform-types";
 import { streamFormatOf } from "@/lib/source-strip";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
+
 import { useReleaseStep } from "./module-frame";
 import {
   CompactSourceStrip,
@@ -137,7 +139,7 @@ export function NodeCompactStrip({
       {onInspect ? (
         <Button
           aria-label={`Channel strip of ${target}`}
-          className="size-6 shrink-0 text-muted-foreground"
+          className="text-muted-foreground size-6 shrink-0"
           data-inspect-node={nodeId}
           onClick={onInspect}
           size="icon"

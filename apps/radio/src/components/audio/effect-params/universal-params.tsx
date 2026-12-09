@@ -5,6 +5,7 @@ import {
   getEffectDefaultConfig,
   UNIVERSAL_EFFECT_PARAM_DEFS,
 } from "@/lib/audio/dsp/effects/schema";
+
 import { ParamGroup, ParamSlider } from "./";
 
 type UniversalParamsProps = {

@@ -25,6 +25,7 @@ import {
   type StationSeed,
 } from "@/lib/node-graph/templates";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
+
 import {
   createDefaultChannel,
   normalizeRadio,
@@ -84,13 +85,11 @@ function clampUnit(value: unknown, fallback: number): number {
  * its id, name and stream, so the insert cannot fail on it.
  */
 export function readLegacyRadio(value: unknown): Radio | null {
-  if (
-    !(
-      isRecord(value) &&
-      typeof value.name === "string" &&
-      typeof value.streamUrl === "string"
-    )
-  ) {
+  if (!(
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    typeof value.streamUrl === "string"
+  )) {
     return null;
   }
   const radio = normalizeRadio(value);
@@ -329,9 +328,8 @@ type LegacyWriteListeners = MultipleToNodeCollections & {
 };
 
 async function requestModeFromLifecycle(mode: string): Promise<void> {
-  const { modeLifecycleRequests } = await import(
-    "@/lib/mode-lifecycle-requests"
-  );
+  const { modeLifecycleRequests } =
+    await import("@/lib/mode-lifecycle-requests");
   await modeLifecycleRequests.requestMode(mode);
 }
 

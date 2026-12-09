@@ -29,7 +29,7 @@ mock.module("@/lib/logger", () => ({
 const VALID_SESSION_ID =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-let handleFeedbackRequest: typeof import("./endpoint")["handleFeedbackRequest"];
+let handleFeedbackRequest: (typeof import("./endpoint"))["handleFeedbackRequest"];
 
 beforeAll(async () => {
   ({ handleFeedbackRequest } = await import("./endpoint"));

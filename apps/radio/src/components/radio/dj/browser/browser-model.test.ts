@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
+
 import { toDjBrowserRadio } from "./browser-model";
 
 describe("DJ browser model", () => {

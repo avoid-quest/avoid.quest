@@ -15,6 +15,7 @@ import {
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
+
 import type { DeviceSinkStatus } from "@/lib/audio/routing/node-device-sinks";
 import { isMediaElementSinkIdSupported } from "@/lib/audio/utils";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
@@ -25,6 +26,7 @@ import {
   nodeStore,
 } from "@/lib/node-graph/node-store";
 import { getNodePlayback, nodeSinkStatuses } from "@/lib/node-playback";
+
 import { InlineError } from "../inline-error";
 import { DeviceNote, DeviceSelect } from "./audio-input-controls";
 import type { OutputDeviceNodeData } from "./flow-elements";
@@ -149,7 +151,7 @@ export function OutputDeviceNodeBody({
       className={cn(
         embedded
           ? "w-full"
-          : "w-56 rounded-md border bg-card text-card-foreground",
+          : "bg-card text-card-foreground w-56 rounded-md border",
         selected ? "border-ring" : "border-border/50"
       )}
     >
@@ -159,12 +161,12 @@ export function OutputDeviceNodeBody({
           embedded && "hidden"
         )}
       >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
+        <span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-sm">
           <MonitorSpeakerIcon aria-hidden="true" className="size-3.5" />
         </span>
         <span
           className={cn(
-            "min-w-0 flex-1 truncate font-medium text-xs",
+            "min-w-0 flex-1 truncate text-xs font-medium",
             data.muted && "text-muted-foreground"
           )}
           title={title}
@@ -180,7 +182,7 @@ export function OutputDeviceNodeBody({
           <Button
             aria-label={`${muteAction} ${title}`}
             aria-pressed={data.muted}
-            className="size-6 text-muted-foreground"
+            className="text-muted-foreground size-6"
             onClick={onToggleMute}
             size="icon"
             title={muteAction}
@@ -193,7 +195,7 @@ export function OutputDeviceNodeBody({
               render={
                 <Button
                   aria-label={`Options for ${title}`}
-                  className="size-6 text-muted-foreground"
+                  className="text-muted-foreground size-6"
                   size="icon"
                   variant="ghost"
                 />
@@ -216,7 +218,7 @@ export function OutputDeviceNodeBody({
         className={cn(
           embedded
             ? "flex flex-col gap-2"
-            : "flex flex-col gap-2 rounded-b-[inherit] border-border/50 border-t bg-muted/30 px-2 py-2",
+            : "border-border/50 bg-muted/30 flex flex-col gap-2 rounded-b-[inherit] border-t px-2 py-2",
           INTERACTIVE
         )}
         onKeyDown={keepControlKeys}
@@ -245,7 +247,7 @@ export function OutputDeviceNodeBody({
           <>
             {devices.permissionState === "granted" ? null : (
               <Button
-                className="h-auto min-h-7 w-full whitespace-normal text-xs"
+                className="h-auto min-h-7 w-full text-xs whitespace-normal"
                 disabled={devices.isLoading}
                 onClick={() => {
                   devices.requestPermission();
@@ -276,7 +278,7 @@ export function OutputDeviceNodeBody({
       </div>
       {embedded ? (
         <Button
-          className={cn("mt-2 text-destructive", INTERACTIVE)}
+          className={cn("text-destructive mt-2", INTERACTIVE)}
           onClick={onRemove}
           onKeyDown={keepControlKeys}
           size="sm"

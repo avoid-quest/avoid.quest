@@ -1,10 +1,12 @@
 import { fromProblemError } from "@avoid.quest/error";
+
 import { probeBrowserReadableAudio } from "@/lib/audio/playback/browser-audio-probe";
 import {
   prepareRadioGardenSearchCandidate,
   type RadioGardenSearchCandidate,
 } from "@/lib/platform-client";
 import type { RadioBrowserStation } from "@/lib/platform-types";
+
 import { stationIntake } from "./external-station-workflow";
 import {
   createStationDiscovery,
@@ -80,9 +82,8 @@ const productionStationDiscoveryAdapters: StationDiscoveryAdapters = {
   radioBrowser: {
     search: async (query, { limit, signal }) => {
       signal.throwIfAborted();
-      const { radioBrowserSearch } = await import(
-        "@/utils/radio-browser.functions"
-      );
+      const { radioBrowserSearch } =
+        await import("@/utils/radio-browser.functions");
       signal.throwIfAborted();
       const result = await radioBrowserSearch({
         data: { limit, query },
@@ -104,9 +105,8 @@ const productionStationDiscoveryAdapters: StationDiscoveryAdapters = {
   radioGarden: {
     search: async (query, { limit, signal }) => {
       signal.throwIfAborted();
-      const { radioGardenSearch } = await import(
-        "@/utils/radio-garden.functions"
-      );
+      const { radioGardenSearch } =
+        await import("@/utils/radio-garden.functions");
       signal.throwIfAborted();
       const result = await radioGardenSearch({ data: { query }, signal });
       signal.throwIfAborted();

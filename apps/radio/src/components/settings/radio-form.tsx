@@ -13,11 +13,13 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type Control, useController, useForm } from "react-hook-form";
 import { toast } from "sonner";
+
 import type { Radio } from "@/lib/audio";
 import { updateRadio } from "@/lib/hooks/use-radios";
 import { type RadioFormData, radioSchema } from "@/lib/schemas/radio-schema";
 import { stationIntake } from "@/lib/stations/external-station-workflow";
 import { notifyStationSave } from "@/lib/stations/station-save-notification";
+
 import { RadioFieldPreview } from "./radio-field-preview";
 
 type RadioFormProps = {
@@ -178,11 +180,11 @@ export function RadioForm({
       </FieldSet>
       {showPreviews ? (
         <div className="space-y-3 border-t pt-4">
-          <h4 className="font-medium text-sm">Preview</h4>
+          <h4 className="text-sm font-medium">Preview</h4>
           <div className="grid gap-3 sm:grid-cols-2">
             {watchedLogoUrl ? (
               <div className="space-y-1">
-                <div className="font-medium text-muted-foreground text-xs">
+                <div className="text-muted-foreground text-xs font-medium">
                   Logo
                 </div>
                 <RadioFieldPreview
@@ -195,7 +197,7 @@ export function RadioForm({
 
             {watchedStreamUrl ? (
               <div className="space-y-1">
-                <div className="font-medium text-muted-foreground text-xs">
+                <div className="text-muted-foreground text-xs font-medium">
                   Stream
                 </div>
                 <RadioFieldPreview

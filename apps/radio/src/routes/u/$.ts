@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+
 import { handleUmamiRequest } from "@/lib/umami-proxy";
 
 export const Route = createFileRoute("/u/$")({

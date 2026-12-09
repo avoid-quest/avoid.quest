@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
+
 import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
 import { Radio } from "@avoid.quest/sources/radio";
 import { Effect } from "effect";
+
 import {
   MAX_PROGRAMMES_PER_CHANNEL,
   normalizeProgrammes,

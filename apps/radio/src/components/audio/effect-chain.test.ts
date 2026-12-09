@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { createDefaultEffectConfig } from "@/lib/audio";
+
 import { effectsUseTempo } from "./effect-chain";
 
 describe("effectsUseTempo", () => {

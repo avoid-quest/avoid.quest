@@ -8,9 +8,11 @@ import {
   mock,
   test,
 } from "bun:test";
+
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+
 import { installAnimationTestEnvironment } from "./shared/animation-test-utils";
 
 const renderedDeckIds: string[] = [];
@@ -45,7 +47,7 @@ mock.module("@/components/settings/settings-button", () => ({
   SettingsButton: () => <button type="button">settings</button>,
 }));
 
-let DjConsoleMobile: typeof import("./dj-console-mobile")["DjConsoleMobile"];
+let DjConsoleMobile: (typeof import("./dj-console-mobile"))["DjConsoleMobile"];
 let clock: ReturnType<typeof installAnimationTestEnvironment>;
 beforeAll(async () => {
   ({ DjConsoleMobile } = await import("./dj-console-mobile"));

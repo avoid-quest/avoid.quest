@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
 import { Toggle } from "@avoid.quest/ui";
+
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { type BranchParams, setBranchParams } from "@/lib/node-graph/branches";
 import {
@@ -10,6 +11,7 @@ import {
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
 import { MAX_EDGE_GAIN } from "@/lib/node-graph/schema";
+
 import type { BranchEdgeData } from "./flow-elements";
 import { keepControlKeys, ModuleKnob, useReleaseStep } from "./module-frame";
 

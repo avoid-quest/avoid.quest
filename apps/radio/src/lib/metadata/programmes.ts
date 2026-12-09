@@ -62,20 +62,18 @@ export function normalizeProgrammes(
   for (const candidate of candidates.slice(0, 512)) {
     const { start, end } = candidate;
     const title = cleanText(candidate.title, 512);
-    if (
-      !(
-        title &&
-        typeof start === "number" &&
-        typeof end === "number" &&
-        Number.isFinite(start) &&
-        Number.isFinite(end) &&
-        end > start &&
-        end - start <= PROGRAMME_HORIZON_MS &&
-        end > now &&
-        start >= now - PROGRAMME_HORIZON_MS &&
-        start < now + PROGRAMME_HORIZON_MS
-      )
-    ) {
+    if (!(
+      title &&
+      typeof start === "number" &&
+      typeof end === "number" &&
+      Number.isFinite(start) &&
+      Number.isFinite(end) &&
+      end > start &&
+      end - start <= PROGRAMME_HORIZON_MS &&
+      end > now &&
+      start >= now - PROGRAMME_HORIZON_MS &&
+      start < now + PROGRAMME_HORIZON_MS
+    )) {
       continue;
     }
     const categories = (candidate.categories ?? [])

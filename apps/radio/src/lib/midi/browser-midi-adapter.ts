@@ -5,6 +5,7 @@ import {
   requestMidiAccess,
 } from "@avoid.quest/audio/midi";
 import { Effect } from "effect";
+
 import type {
   MidiBrowserAccess,
   MidiBrowserAdapter,

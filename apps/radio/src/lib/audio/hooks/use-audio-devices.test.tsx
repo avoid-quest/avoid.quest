@@ -1,7 +1,9 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
+
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { act } from "react";
+
 import { DeviceSource } from "../playback/device-source";
 import { useAudioDevices } from "./use-audio-devices";
 

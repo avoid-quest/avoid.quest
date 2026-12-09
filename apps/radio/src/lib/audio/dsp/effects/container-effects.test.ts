@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import { ContainerEffect } from "./container-effects";
 import { createDefaultEffectConfig } from "./registry";
 import type { EffectConfig, StereoChannels } from "./types";

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { PlatformTrack } from "@/lib/platform-types";
+
 import { findTrackPlayUrlInDirection, getTrackPlayUrl } from "./deck-tracklist";
 
 describe("getTrackPlayUrl", () => {

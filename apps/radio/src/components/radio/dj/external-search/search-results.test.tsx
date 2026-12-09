@@ -8,6 +8,7 @@ import {
   spyOn,
   test,
 } from "bun:test";
+
 import { AppError, fromProblemError } from "@avoid.quest/error";
 // biome-ignore lint/performance/noNamespaceImport: exercise the real reporting pipeline with a transport spy
 import * as Sentry from "@sentry/core";
@@ -16,6 +17,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { act, type ReactNode } from "react";
+
 import type { Radio } from "@/lib/audio";
 import type { LoadPlatformItemResult } from "@/lib/platform-item-loader";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
@@ -125,7 +127,7 @@ function QueryProvider({ children }: { children: ReactNode }) {
   );
 }
 
-let SearchResults: typeof import("./search-results")["SearchResults"];
+let SearchResults: (typeof import("./search-results"))["SearchResults"];
 
 beforeAll(async () => {
   platformItemLoader = await import("@/lib/platform-item-loader");

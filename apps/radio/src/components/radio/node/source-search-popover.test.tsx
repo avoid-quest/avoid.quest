@@ -1,7 +1,9 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+
 import type { Radio } from "@/lib/audio";
 import type { SourceLoad } from "@/lib/node-source-loaders";
 import type { SourceSearchResult } from "@/lib/source-search-workflow";
@@ -62,9 +64,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-const { act, cleanup, fireEvent, render } = await import(
-  "@testing-library/react"
-);
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
 const { SourceSearchPopover } = await import("./source-search-popover");
 const { ExternalSearch } = await import("../dj/external-search");
 const searchHook = await import("@/lib/hooks/use-external-search");
@@ -291,9 +292,8 @@ test("station library search respects the supplied visible collection instead of
   const { renderHook } = await import("@testing-library/react");
   const { radios } = await import("@/lib/const");
   const adapters = await import("@/lib/stations/station-discovery-adapters");
-  const { createStationDiscovery } = await import(
-    "@/lib/stations/station-discovery"
-  );
+  const { createStationDiscovery } =
+    await import("@/lib/stations/station-discovery");
   const offline = { search: async () => [] };
   spyOn(adapters, "createProductionStationDiscovery").mockImplementation(() =>
     createStationDiscovery({

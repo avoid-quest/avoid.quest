@@ -2,7 +2,6 @@
   "name": "avoid.quest",
   "private": true,
   "license": "MIT",
-  "type": "module",
   "workspaces": {
     "packages": [
       "apps/*",
@@ -33,6 +32,7 @@
       "@vitejs/plugin-react": "^6.1.2"
     }
   },
+  "type": "module",
   "scripts": {
     "build": "turbo build",
     "cf-build": "turbo cf-build",
@@ -40,14 +40,27 @@
     "cf-preview": "turbo cf-preview",
     "cf-typegen": "turbo cf-typegen",
     "cf-upload": "turbo cf-upload",
-    "check": "ultracite check",
+    "check": "oxlint && oxfmt --check",
     "dev": "turbo dev",
-    "fix": "ultracite fix",
+    "fix": "oxlint --fix && oxfmt",
+    "format": "oxfmt",
+    "lint": "oxlint",
     "preview": "turbo preview",
     "secrets:setup": "doppler setup",
     "secrets:status": "doppler configure --scope .",
     "test": "turbo test",
     "typecheck": "tsc -p tsconfig.json && turbo typecheck"
+  },
+  "devDependencies": {
+    "@avoid.quest/config": "^0.1.0-beta.1",
+    "@effect/tsgo": "^0.74.2",
+    "@types/bun": "^1.4.3",
+    "@types/node": "^26.6.5",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "tsrs": "^7.1.0-rc.1",
+    "turbo": "^2.11.10",
+    "typescript": "catalog:"
   },
   "overrides": {
     "brace-expansion": "^5.0.12",
@@ -58,14 +71,6 @@
     "undici": "^7.30.0",
     "ws": "^8.22.0",
     "yaml": "^2.9.1"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "@types/bun": "^1.4.3",
-    "@types/node": "^26.6.5",
-    "turbo": "^2.11.10",
-    "typescript": "catalog:",
-    "ultracite": "^8.0.1"
   },
   "packageManager": "bun@1.4.3"
 }

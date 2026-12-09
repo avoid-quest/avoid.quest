@@ -11,6 +11,7 @@ import {
   VoiceConnectionStatus,
 } from "@discordjs/voice";
 import type { VoiceBasedChannel } from "discord.js";
+
 import {
   type DirectAudioStream,
   fetchDirectAudioStream,

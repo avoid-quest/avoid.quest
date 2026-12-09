@@ -19,8 +19,10 @@ import {
   XIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import type { LiveStatus } from "@/lib/metadata/types";
+
 import { GenreBadges } from "./genre-badges";
 import { RadioLogo } from "./radio-logo";
 import { formatLocation } from "./station-row";
@@ -65,7 +67,7 @@ function Artwork({
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError provides the station artwork fallback.
     <img
       alt={`${metadata.title || radio.name} artwork`}
-      className={cn("shrink-0 bg-muted object-cover", className)}
+      className={cn("bg-muted shrink-0 object-cover", className)}
       height={384}
       onError={handleError}
       src={artworkUrl}
@@ -110,7 +112,7 @@ export function RadioNowPlayingDetailsButton({
         render={
           <Button
             aria-label={`Details for ${identity.title}`}
-            className={cn("size-7 text-muted-foreground", className)}
+            className={cn("text-muted-foreground size-7", className)}
             size="icon"
             title={`View details for ${identity.title}`}
             variant="ghost"
@@ -201,7 +203,7 @@ export function RadioNowPlaying({
                 <button
                   aria-label={`Details for ${title}`}
                   className={cn(
-                    "block shrink-0 cursor-pointer rounded-md transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "focus-visible:ring-ring block shrink-0 cursor-pointer rounded-md transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none",
                     featured && "rounded-xl lg:rounded-2xl"
                   )}
                   title={`View details for ${title}`}
@@ -229,7 +231,7 @@ export function RadioNowPlaying({
             {hasNowPlaying ? (
               <p
                 className={cn(
-                  "mb-0.5 truncate text-muted-foreground text-xs",
+                  "text-muted-foreground mb-0.5 truncate text-xs",
                   featured && "mb-1.5"
                 )}
                 dir="auto"
@@ -239,7 +241,7 @@ export function RadioNowPlaying({
             ) : null}
             <Heading
               className={cn(
-                "min-w-0 font-semibold text-sm leading-snug",
+                "min-w-0 text-sm leading-snug font-semibold",
                 featured &&
                   "text-lg leading-tight tracking-tight sm:text-xl lg:text-3xl"
               )}
@@ -247,7 +249,7 @@ export function RadioNowPlaying({
               {metadata?.itemUrl ? (
                 <a
                   className={cn(
-                    "group flex min-w-0 items-start gap-1 rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "group hover:text-primary focus-visible:ring-ring flex min-w-0 items-start gap-1 rounded-sm focus-visible:ring-2 focus-visible:outline-none",
                     featured && "lg:justify-center"
                   )}
                   href={metadata.itemUrl}
@@ -267,7 +269,7 @@ export function RadioNowPlaying({
                   </span>
                   <ArrowUpRightIcon
                     aria-hidden="true"
-                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+                    className="text-muted-foreground group-hover:text-primary mt-0.5 size-3.5 shrink-0 transition-colors"
                   />
                 </a>
               ) : (
@@ -287,7 +289,7 @@ export function RadioNowPlaying({
             {subtitle ? (
               <p
                 className={cn(
-                  "mt-0.5 truncate text-muted-foreground text-xs",
+                  "text-muted-foreground mt-0.5 truncate text-xs",
                   featured && "mt-2 text-sm lg:text-base"
                 )}
                 dir="auto"
@@ -329,10 +331,10 @@ function StationInformation({
   }
 
   return (
-    <section className="space-y-3 border-border/50 border-t pt-6">
+    <section className="border-border/50 space-y-3 border-t pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h3 className="font-medium text-sm">
+          <h3 className="text-sm font-medium">
             {hasNowPlaying ? radio.name : "About the station"}
           </h3>
           {hasNowPlaying && location ? (
@@ -341,7 +343,7 @@ function StationInformation({
         </div>
         {websiteUrl ? (
           <a
-            className="inline-flex items-center gap-1 rounded-sm text-muted-foreground text-xs underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
             href={websiteUrl}
             rel="noopener noreferrer"
             target="_blank"
@@ -353,7 +355,7 @@ function StationInformation({
       </div>
       {description ? (
         <p
-          className="whitespace-pre-line break-words text-muted-foreground text-sm leading-relaxed"
+          className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line"
           dir="auto"
         >
           {description}
@@ -393,15 +395,15 @@ function NowPlayingDetails({
       className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
       showCloseButton={false}
     >
-      <div className="flex shrink-0 items-center justify-between border-border/50 border-b px-5 py-3 sm:px-8">
-        <DialogDescription className="font-medium text-xs">
+      <div className="border-border/50 flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
+        <DialogDescription className="text-xs font-medium">
           {hasNowPlaying ? "Show & station" : "Station details"}
         </DialogDescription>
         <DialogClose
           render={
             <Button
               aria-label="Close"
-              className="size-7 text-muted-foreground"
+              className="text-muted-foreground size-7"
               size="icon"
               variant="ghost"
             />
@@ -423,14 +425,14 @@ function NowPlayingDetails({
                 <p className="text-muted-foreground text-xs">{radio.name}</p>
               ) : null}
               <DialogTitle
-                className="break-words text-2xl leading-tight tracking-tight sm:text-3xl"
+                className="text-2xl leading-tight tracking-tight break-words sm:text-3xl"
                 dir="auto"
               >
                 {title}
               </DialogTitle>
               {subtitle ? (
                 <p
-                  className="break-words text-base text-muted-foreground"
+                  className="text-muted-foreground text-base break-words"
                   dir="auto"
                 >
                   {subtitle}
@@ -467,9 +469,9 @@ function NowPlayingDetails({
         </div>
         {hasSeparateDescription ? (
           <section className="space-y-2">
-            <h3 className="font-medium text-sm">Description</h3>
+            <h3 className="text-sm font-medium">Description</h3>
             <p
-              className="whitespace-pre-line break-words text-muted-foreground text-sm leading-relaxed"
+              className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line"
               dir="auto"
             >
               {description}
@@ -482,7 +484,7 @@ function NowPlayingDetails({
           radio={radio}
         />
         <details className="group border-border/50 border-t pt-5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-muted-foreground text-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-xs focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             Stream information
             <ChevronDownIcon
               aria-hidden="true"
@@ -496,7 +498,7 @@ function NowPlayingDetails({
                 key={label}
               >
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]">
+                <dd className="min-w-0 leading-relaxed [overflow-wrap:anywhere] break-words">
                   {value}
                 </dd>
               </div>

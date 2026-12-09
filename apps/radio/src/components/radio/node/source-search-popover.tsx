@@ -7,9 +7,11 @@ import {
 } from "@avoid.quest/ui";
 import { SearchIcon } from "lucide-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
+
 import type { Radio } from "@/lib/audio";
 import { loadSearchSource } from "@/lib/node-source-loaders";
 import { shouldIgnoreToastDismiss } from "@/lib/toast-layer";
+
 import { ExternalSearch } from "../dj/external-search";
 import { InlineError } from "../inline-error";
 
@@ -78,7 +80,7 @@ export function SourceSearchPopover({
       <PopoverTrigger
         render={
           <Button
-            className="min-w-0 max-w-md flex-1 justify-start text-muted-foreground"
+            className="text-muted-foreground max-w-md min-w-0 flex-1 justify-start"
             size="sm"
             variant="outline"
           />

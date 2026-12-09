@@ -81,7 +81,7 @@ export function RadioLogo({
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-sm border border-border/70 bg-muted",
+          "border-border/70 bg-muted flex items-center justify-center rounded-sm border",
           sizeMap[size],
           className
         )}
@@ -98,7 +98,7 @@ export function RadioLogo({
   return (
     <div
       className={cn(
-        "relative flex items-center justify-center overflow-hidden rounded-sm border border-border/70 bg-muted",
+        "border-border/70 bg-muted relative flex items-center justify-center overflow-hidden rounded-sm border",
         sizeMap[size],
         className
       )}
@@ -121,11 +121,11 @@ export function RadioLogo({
       />
       {/* Loading state */}
       {!(imageLoaded || imageError) && (
-        <div className="absolute inset-0 flex items-center justify-center rounded-sm bg-muted">
+        <div className="bg-muted absolute inset-0 flex items-center justify-center rounded-sm">
           <RadioIcon
             className={cn(
               iconSizeMap[size],
-              "animate-pulse text-muted-foreground"
+              "text-muted-foreground animate-pulse"
             )}
           />
         </div>

@@ -7,6 +7,7 @@ import {
 } from "@avoid.quest/ui";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
+
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { isMediaVolumeLocked } from "@/lib/audio/playback/media-element-volume-control";
@@ -23,6 +24,7 @@ import {
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { useSingleSession } from "@/lib/hooks/use-single-session";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
+
 import {
   prefetchStationDialogOnIntent,
   RadioDialog,
@@ -189,7 +191,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
         onFocusCapture={prefetchStationDialogOnIntent}
         onPointerOverCapture={prefetchStationDialogOnIntent}
       >
-        <div className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-border/50 bg-card/50 lg:flex-row sm:[@media(max-height:600px)]:flex-row">
+        <div className="border-border/50 bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border lg:flex-row sm:[@media(max-height:600px)]:flex-row">
           <MobileNowPlayingPanel
             actions={currentRadioActions}
             deviceVolume={deviceVolume}

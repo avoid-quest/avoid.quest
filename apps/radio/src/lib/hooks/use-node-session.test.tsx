@@ -6,6 +6,7 @@ import {
   expect,
   test,
 } from "bun:test";
+
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
@@ -31,21 +32,19 @@ for (const [key, value] of Object.entries({
   });
 }
 
-let buildNodeSessionFromTemplate: typeof import("@/lib/node-graph/template-sessions")["buildNodeSessionFromTemplate"];
-let playbackSessionsCollection: typeof import("@/lib/collections/playback-sessions")["playbackSessionsCollection"];
-let resetAllPlaybackRuntime: typeof import("@/lib/stores/playback-runtime-store")["resetAllPlaybackRuntime"];
-let setPlaybackChannelRuntime: typeof import("@/lib/stores/playback-runtime-store")["setPlaybackChannelRuntime"];
-let setPlaybackChannelPeakLevel: typeof import("@/lib/stores/playback-runtime-store")["setPlaybackChannelPeakLevel"];
-let playbackRuntimeStore: typeof import("@/lib/stores/playback-runtime-store")["playbackRuntimeStore"];
-let useNodeSession: typeof import("./use-node-session")["useNodeSession"];
+let buildNodeSessionFromTemplate: (typeof import("@/lib/node-graph/template-sessions"))["buildNodeSessionFromTemplate"];
+let playbackSessionsCollection: (typeof import("@/lib/collections/playback-sessions"))["playbackSessionsCollection"];
+let resetAllPlaybackRuntime: (typeof import("@/lib/stores/playback-runtime-store"))["resetAllPlaybackRuntime"];
+let setPlaybackChannelRuntime: (typeof import("@/lib/stores/playback-runtime-store"))["setPlaybackChannelRuntime"];
+let setPlaybackChannelPeakLevel: (typeof import("@/lib/stores/playback-runtime-store"))["setPlaybackChannelPeakLevel"];
+let playbackRuntimeStore: (typeof import("@/lib/stores/playback-runtime-store"))["playbackRuntimeStore"];
+let useNodeSession: (typeof import("./use-node-session"))["useNodeSession"];
 
 beforeAll(async () => {
-  ({ buildNodeSessionFromTemplate } = await import(
-    "@/lib/node-graph/template-sessions"
-  ));
-  ({ playbackSessionsCollection } = await import(
-    "@/lib/collections/playback-sessions"
-  ));
+  ({ buildNodeSessionFromTemplate } =
+    await import("@/lib/node-graph/template-sessions"));
+  ({ playbackSessionsCollection } =
+    await import("@/lib/collections/playback-sessions"));
   ({
     resetAllPlaybackRuntime,
     setPlaybackChannelRuntime,
@@ -260,12 +259,10 @@ describe("useNodeSession", () => {
 });
 
 test("DJ selectors isolate channel strips, mixer fields, media, and tempo", async () => {
-  const { createDefaultChannel } = await import(
-    "@/lib/collections/playback-sessions"
-  );
-  const { useDeckA, useDeckB, useMixer, useDjMediaDeck } = await import(
-    "./use-dj-state"
-  );
+  const { createDefaultChannel } =
+    await import("@/lib/collections/playback-sessions");
+  const { useDeckA, useDeckB, useMixer, useDjMediaDeck } =
+    await import("./use-dj-state");
   const { useDjTempo } = await import("./use-dj-session");
   await playbackSessionsCollection.insert({
     activeChannelId: null,

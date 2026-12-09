@@ -1,9 +1,19 @@
-import { describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  test,
+} from "bun:test";
 
 import {
+  clearPublicHostnameResolutionCache,
   fetchPublicHttpUrlWithValidatedRedirects,
   validatePublicHttpUrl,
   validatePublicHttpUrlParam,
+  resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
 } from "./public-http-url";
 import type { PublicHostnameResolver } from "./public-http-url";
@@ -182,5 +192,202 @@ describe("validateResolvedPublicHttpUrl", () => {
     );
 
     expect(result.ok).toBeTrue();
+  });
+});
+
+describe("resolvePublicHostnameWithDoh", () => {
+  const originalFetch = globalThis.fetch;
+  let answers: Record<string, { data: string; TTL?: number }[]>;
+  let dohStatus: number;
+  let dohQueries: string[];
+  let queryDelayMs: number;
+  let negativeTtl: number | null;
+
+  beforeEach(() => {
+    clearPublicHostnameResolutionCache();
+    setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    answers = {};
+    dohStatus = 200;
+    dohQueries = [];
+    queryDelayMs = 0;
+    negativeTtl = 3600;
+    globalThis.fetch = Object.assign(
+      async (input: string | URL | Request) => {
+        await Promise.resolve();
+        const url = new URL(input instanceof Request ? input.url : input);
+        const name = url.searchParams.get("name") ?? "";
+        const type = url.searchParams.get("type") ?? "";
+        dohQueries.push(`${name} ${type}`);
+        if (queryDelayMs > 0) {
+          setSystemTime(new Date(Date.now() + queryDelayMs));
+        }
+        if (dohStatus !== 200) {
+          return new Response(null, { status: dohStatus });
+        }
+        const typeCode = type === "A" ? 1 : 28;
+        const matching = (answers[name] ?? [])
+          .filter((answer) => answer.data.includes(":") === (typeCode === 28))
+          .map((answer) => ({ ...answer, type: typeCode }));
+        // NODATA carries the zone's SOA, whose TTL is the negative TTL.
+        return Response.json({
+          Answer: matching,
+          ...(matching.length === 0 && negativeTtl !== null
+            ? { Authority: [{ TTL: negativeTtl, type: 6 }] }
+            : {}),
+          Status: 0,
+        });
+      },
+      { preconnect: originalFetch.preconnect }
+    );
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    setSystemTime();
+    clearPublicHostnameResolutionCache();
+  });
+
+  test("answers repeat lookups from the cache without another query", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 60 }];
+
+    expect(await resolvePublicHostnameWithDoh("radio.example")).toEqual([
+      "93.184.216.34",
+    ]);
+    expect(await resolvePublicHostnameWithDoh("RADIO.example.")).toEqual([
+      "93.184.216.34",
+    ]);
+    expect(dohQueries).toEqual(["radio.example A", "radio.example AAAA"]);
+  });
+
+  test("expires entries after the smallest answer TTL", async () => {
+    answers["radio.example"] = [
+      { data: "93.184.216.34", TTL: 60 },
+      { data: "2606:2800:220:1::1", TTL: 30 },
+    ];
+
+    await resolvePublicHostnameWithDoh("radio.example");
+    setSystemTime(new Date("2026-01-01T00:00:29Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(2);
+
+    setSystemTime(new Date("2026-01-01T00:00:30Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("caps cache lifetime at five minutes", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 86_400 }];
+
+    await resolvePublicHostnameWithDoh("radio.example");
+    setSystemTime(new Date("2026-01-01T00:04:59Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(2);
+
+    setSystemTime(new Date("2026-01-01T00:05:00Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("does not cache failed lookups", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 60 }];
+    dohStatus = 503;
+
+    await expect(
+      resolvePublicHostnameWithDoh("radio.example")
+    ).rejects.toThrow();
+
+    dohStatus = 200;
+    expect(await resolvePublicHostnameWithDoh("radio.example")).toEqual([
+      "93.184.216.34",
+    ]);
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("counts an answer's TTL from when the lookup started", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 60 }];
+    queryDelayMs = 20_000;
+
+    await resolvePublicHostnameWithDoh("radio.example");
+    queryDelayMs = 0;
+    setSystemTime(new Date("2026-01-01T00:00:59Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(2);
+
+    setSystemTime(new Date("2026-01-01T00:01:00Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("does not cache answers with a zero or missing TTL", async () => {
+    answers["zero.example"] = [{ data: "93.184.216.34", TTL: 0 }];
+    answers["none.example"] = [{ data: "93.184.216.35" }];
+
+    for (const hostname of ["zero.example", "none.example"]) {
+      // biome-ignore lint/performance/noAwaitInLoops: each lookup must settle before the repeat
+      await resolvePublicHostnameWithDoh(hostname);
+      await resolvePublicHostnameWithDoh(hostname);
+    }
+
+    expect(dohQueries).toHaveLength(8);
+  });
+
+  test("keeps an answer no longer than a missing family's negative TTL", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 300 }];
+    negativeTtl = 30;
+
+    await resolvePublicHostnameWithDoh("radio.example");
+    setSystemTime(new Date("2026-01-01T00:00:29Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(2);
+
+    setSystemTime(new Date("2026-01-01T00:00:30Z"));
+    await resolvePublicHostnameWithDoh("radio.example");
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("does not cache when a family's lifetime is unknown", async () => {
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 300 }];
+    negativeTtl = null;
+
+    await resolvePublicHostnameWithDoh("radio.example");
+    await resolvePublicHostnameWithDoh("radio.example");
+
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("does not cache lookups without addresses", async () => {
+    await resolvePublicHostnameWithDoh("radio.example");
+    await resolvePublicHostnameWithDoh("radio.example");
+
+    expect(dohQueries).toHaveLength(4);
+  });
+
+  test("keeps a private-address answer rejected while cached", async () => {
+    answers["radio.example"] = [{ data: "10.0.0.1", TTL: 60 }];
+    const expected = { ok: false, reason: "internal-address" } as const;
+
+    expect(
+      await validateResolvedPublicHttpUrl("https://radio.example/live.mp3")
+    ).toEqual(expected);
+    answers["radio.example"] = [{ data: "93.184.216.34", TTL: 60 }];
+    expect(
+      await validateResolvedPublicHttpUrl("https://radio.example/live.mp3")
+    ).toEqual(expected);
+    expect(dohQueries).toHaveLength(2);
+  });
+
+  test("evicts the oldest entry once 256 hostnames are cached", async () => {
+    for (let index = 0; index <= 256; index += 1) {
+      answers[`host-${index}.example`] = [{ data: "93.184.216.34", TTL: 60 }];
+      await resolvePublicHostnameWithDoh(`host-${index}.example`);
+    }
+    expect(dohQueries).toHaveLength(514);
+
+    await resolvePublicHostnameWithDoh("host-256.example");
+    await resolvePublicHostnameWithDoh("host-1.example");
+    expect(dohQueries).toHaveLength(514);
+
+    await resolvePublicHostnameWithDoh("host-0.example");
+    expect(dohQueries).toHaveLength(516);
   });
 });

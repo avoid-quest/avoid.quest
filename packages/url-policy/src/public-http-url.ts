@@ -18,6 +18,8 @@ const DNS_RECORD_TYPES = {
 } as const;
 const DNS_SUCCESS_STATUS = 0;
 const DNS_NAME_NOT_FOUND_STATUS = 3;
+const MAX_DNS_CACHE_TTL_SECONDS = 300;
+const MAX_DNS_CACHE_ENTRIES = 256;
 
 export type PublicHttpUrlFailure =
   | "invalid-url"
@@ -85,11 +87,13 @@ type DnsJsonRecordType = keyof typeof DNS_RECORD_TYPES;
 
 type DnsJsonAnswer = {
   data?: unknown;
+  TTL?: unknown;
   type?: unknown;
 };
 
 type DnsJsonResponse = {
   Answer?: DnsJsonAnswer[];
+  Authority?: DnsJsonAnswer[];
   Status?: unknown;
 };
 
@@ -146,15 +150,44 @@ function getResolvedAddressFailure(
   return null;
 }
 
+type DnsJsonAddresses = {
+  addresses: readonly string[];
+  /** Smallest answer or authority TTL in seconds, or null when there is none. */
+  ttlSeconds: number | null;
+};
+
+type CachedHostnameResolution = {
+  addresses: readonly string[];
+  expiresAt: number;
+};
+
+// Settled results only: an in-flight lookup belongs to one request, and
+// Cloudflare Workers forbids awaiting another request's I/O.
+const resolvedHostnames = new Map<string, CachedHostnameResolution>();
+
 function isDnsJsonResponse(value: unknown): value is DnsJsonResponse {
   return typeof value === "object" && value !== null;
+}
+
+function minRecordTtlSeconds(records: DnsJsonAnswer[]): number | null {
+  let min: number | null = null;
+  for (const answer of records) {
+    if (
+      typeof answer.TTL === "number" &&
+      Number.isFinite(answer.TTL) &&
+      (min === null || answer.TTL < min)
+    ) {
+      min = answer.TTL;
+    }
+  }
+  return min;
 }
 
 async function queryDnsJsonAddresses(
   hostname: string,
   recordType: DnsJsonRecordType,
   signal?: AbortSignal
-): Promise<readonly string[] | null> {
+): Promise<DnsJsonAddresses | null> {
   const endpoint = new URL(PUBLIC_DNS_JSON_ENDPOINT);
   endpoint.searchParams.set("name", hostname);
   endpoint.searchParams.set("type", recordType);
@@ -202,7 +235,52 @@ async function queryDnsJsonAddresses(
       result.push(answer.data);
     }
   }
-  return result;
+  // A family with no address answers is NODATA: its SOA in Authority carries
+  // the negative TTL, which bounds how long "no addresses" may be trusted.
+  const authority = Array.isArray(payload.Authority) ? payload.Authority : [];
+  return {
+    addresses: result,
+    ttlSeconds: minRecordTtlSeconds([...answers, ...authority]),
+  };
+}
+
+function getCachedHostnameResolution(
+  hostname: string,
+  now: number
+): readonly string[] | null {
+  const cached = resolvedHostnames.get(hostname);
+  if (!cached) {
+    return null;
+  }
+  if (cached.expiresAt <= now) {
+    resolvedHostnames.delete(hostname);
+    return null;
+  }
+  return cached.addresses;
+}
+
+function setCachedHostnameResolution(
+  hostname: string,
+  addresses: readonly string[],
+  ttlSeconds: number,
+  now: number
+): void {
+  resolvedHostnames.delete(hostname);
+  if (resolvedHostnames.size >= MAX_DNS_CACHE_ENTRIES) {
+    const oldest = resolvedHostnames.keys().next().value;
+    if (oldest !== undefined) {
+      resolvedHostnames.delete(oldest);
+    }
+  }
+  resolvedHostnames.set(hostname, {
+    addresses,
+    expiresAt: now + Math.min(ttlSeconds, MAX_DNS_CACHE_TTL_SECONDS) * 1000,
+  });
+}
+
+/** Test hook: forget every cached DNS-over-HTTPS resolution. */
+export function clearPublicHostnameResolutionCache(): void {
+  resolvedHostnames.clear();
 }
 
 export async function resolvePublicHostnameWithDoh(
@@ -210,16 +288,32 @@ export async function resolvePublicHostnameWithDoh(
   { signal }: PublicHostnameResolutionOptions = {}
 ): Promise<readonly string[]> {
   const normalized = normalizeHostname(hostname);
-  const [ipv4Addresses, ipv6Addresses] = await Promise.all([
+  // An answer's TTL runs from when it was asked for, not when both arrived.
+  const startedAt = Date.now();
+  const cached = getCachedHostnameResolution(normalized, startedAt);
+  if (cached) {
+    return cached;
+  }
+
+  const [ipv4, ipv6] = await Promise.all([
     queryDnsJsonAddresses(normalized, "A", signal),
     queryDnsJsonAddresses(normalized, "AAAA", signal),
   ]);
 
-  if (!(ipv4Addresses && ipv6Addresses)) {
+  if (!(ipv4 && ipv6)) {
     throw new Error("Failed to resolve public hostname");
   }
 
-  return [...ipv4Addresses, ...ipv6Addresses];
+  const addresses = Object.freeze([...ipv4.addresses, ...ipv6.addresses]);
+  // Both families must say how long they hold, or the pair isn't cached.
+  const ttlSeconds =
+    ipv4.ttlSeconds === null || ipv6.ttlSeconds === null
+      ? 0
+      : Math.min(ipv4.ttlSeconds, ipv6.ttlSeconds);
+  if (addresses.length > 0 && ttlSeconds > 0) {
+    setCachedHostnameResolution(normalized, addresses, ttlSeconds, startedAt);
+  }
+  return addresses;
 }
 
 export function validatePublicHttpUrl(url: string): PublicHttpUrlResult {

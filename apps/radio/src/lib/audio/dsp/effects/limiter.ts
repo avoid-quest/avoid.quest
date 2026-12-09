@@ -19,15 +19,15 @@ const RELEASE_SECONDS = 0.02; // 20ms release
 export class Limiter {
   readonly #envelopeAttack: number;
   readonly #envelopeRelease: number;
-  #envelope = 0.0;
-  #threshold = 1.0; // Linear threshold (default 0dB = 1.0)
+  #envelope = 0;
+  #threshold = 1; // Linear threshold (default 0dB = 1.0)
 
   constructor(sampleRate: number) {
     // Calculate envelope coefficients
     // The formula 0.01 ** (1.0 / (time * sampleRate)) gives a smooth
     // exponential decay/attack to 1% in the given time
-    this.#envelopeAttack = 0.01 ** (1.0 / (ATTACK_SECONDS * sampleRate));
-    this.#envelopeRelease = 0.01 ** (1.0 / (RELEASE_SECONDS * sampleRate));
+    this.#envelopeAttack = 0.01 ** (1 / (ATTACK_SECONDS * sampleRate));
+    this.#envelopeRelease = 0.01 ** (1 / (RELEASE_SECONDS * sampleRate));
   }
 
   /**
@@ -41,7 +41,7 @@ export class Limiter {
   }
 
   reset(): void {
-    this.#envelope = 0.0;
+    this.#envelope = 0;
   }
 
   /**
@@ -103,7 +103,7 @@ export class Limiter {
    */
   getGainReductionDb(): number {
     if (this.#envelope <= this.#threshold) {
-      return 0.0;
+      return 0;
     }
     return 20 * Math.log10(this.#threshold / this.#envelope);
   }

@@ -15,10 +15,10 @@ import {
   createDefaultChannel,
   DECK_A_CHANNEL_ID,
   DECK_B_CHANNEL_ID,
-  type PlaybackSessionId,
   playbackSessionsCollection,
   SINGLE_ACTIVE_CHANNEL_ID,
 } from "@/lib/collections/playback-sessions";
+import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 import { settingsCollection } from "@/lib/collections/settings";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import {
@@ -30,9 +30,9 @@ import {
 import {
   createModeLifecycleRegistry,
   createModeManager,
-  type ModeLifecycle,
   resetPlaybackLifecycleState,
 } from "./mode-lifecycle-manager";
+import type { ModeLifecycle } from "./mode-lifecycle-manager";
 import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
 import { getNodePlayback } from "./node-playback";
 import type { OutputRouting } from "./output-routing";
@@ -41,7 +41,7 @@ import type { PlaybackActionContext } from "./playback-action-context";
 async function resetPlaybackSessions() {
   await playbackSessionsCollection.stateWhenReady();
 
-  for (const sessionId of Array.from(playbackSessionsCollection.state.keys())) {
+  for (const sessionId of [...playbackSessionsCollection.state.keys()]) {
     playbackSessionsCollection.delete(sessionId);
   }
 }
@@ -49,7 +49,7 @@ async function resetPlaybackSessions() {
 async function resetSettings() {
   await settingsCollection.stateWhenReady();
 
-  for (const settingsId of Array.from(settingsCollection.state.keys())) {
+  for (const settingsId of [...settingsCollection.state.keys()]) {
     settingsCollection.delete(settingsId);
   }
 }

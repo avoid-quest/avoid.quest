@@ -7,10 +7,8 @@ import type {
   PlaybackSource,
   PlaybackSourceCallbacks,
 } from "./playback-source.js";
-import {
-  isLiveRadioSource,
-  type RadioSourceKind,
-} from "./radio-source-kind.js";
+import { isLiveRadioSource } from "./radio-source-kind.js";
+import type { RadioSourceKind } from "./radio-source-kind.js";
 import type { Radio } from "./types.js";
 
 export type { RadioSourceKind } from "./radio-source-kind.js";

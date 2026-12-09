@@ -7,10 +7,10 @@ import type { EffectsPerformanceSnapshot } from "./effects-graph-runtime.js";
 export type AudioPerformanceDiagnostics = {
   context: AudioContextPerformanceSnapshot | null;
   effects: EffectsPerformanceSnapshot | null;
-  inputs: Array<{
+  inputs: {
     diagnostics: NonNullable<ReturnType<DeviceSource["getDiagnostics"]>>;
     soundId: string;
-  }>;
+  }[];
   topology: {
     bypassSounds: number;
     compatibilityWorklets: number;
@@ -26,7 +26,7 @@ type AudioPerformanceInputs = Pick<
   AudioPerformanceDiagnostics,
   "context" | "effects" | "inputs"
 > & {
-  backends: ReadonlyArray<"bypass" | "compatibility" | "official" | null>;
+  backends: readonly ("bypass" | "compatibility" | "official" | null)[];
   meter: {
     activeFallbackMeters: number;
     activeOpenDawMeters: number;

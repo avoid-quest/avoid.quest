@@ -7,9 +7,9 @@ import { useState } from "react";
 
 import {
   BROWSER_AUDIO_SOURCES,
-  type BrowserAudioSource,
   isDisplayAudioCancel,
 } from "@/lib/audio/playback/display-audio";
+import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
 import { radios } from "@/lib/const";
 
 import { InlineError } from "./inline-error";

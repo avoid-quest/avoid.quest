@@ -16,16 +16,10 @@ import {
   SPOTIFY_SOURCE_STYLE,
 } from "@/lib/dj-library-sources";
 import { setTrackSearchPlatform } from "@/lib/node-graph/graph-edits";
-import {
-  commitNodeGraph,
-  type NodeStore,
-  nodeStore,
-} from "@/lib/node-graph/node-store";
-import {
-  type GraphNode,
-  TRACK_SEARCH_PROVIDERS,
-  type TrackSearchPlatform,
-} from "@/lib/node-graph/schema";
+import { commitNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
+import { TRACK_SEARCH_PROVIDERS } from "@/lib/node-graph/schema";
+import type { GraphNode, TrackSearchPlatform } from "@/lib/node-graph/schema";
 import { trackSubtitle } from "@/lib/node-graph/sources";
 import { loadSearchSource } from "@/lib/node-source-loaders";
 
@@ -40,9 +34,9 @@ import {
   EmptySourceFrame,
   SOURCE_NODE_FRAME,
   SourceTransport,
-  type SourceTransportProps,
   useSourceLane,
 } from "./source-node-frame";
+import type { SourceTransportProps } from "./source-node-frame";
 import { beginSourceRequest } from "./use-node-radio-management";
 
 /**

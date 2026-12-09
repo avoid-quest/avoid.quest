@@ -97,7 +97,7 @@ function preferredAudioProbeConcurrency(): number {
     : MAX_CONCURRENT_AUDIO_PROBES;
 }
 
-const pendingAudioProbes: Array<() => void> = [];
+const pendingAudioProbes: (() => void)[] = [];
 let activeAudioProbeCount = 0;
 /** While playback is loading or buffering, probe one stream at a time. */
 let audioProbeThrottled = false;
@@ -135,6 +135,7 @@ function stopWaitingOnAbort<T>(
 
 function drainAudioProbeQueue(): void {
   const concurrency = preferredAudioProbeConcurrency();
+  // oxlint-disable-next-line no-unmodified-loop-condition -- invoked probe starter synchronously increments activeAudioProbeCount
   while (activeAudioProbeCount < concurrency && pendingAudioProbes.length > 0) {
     pendingAudioProbes.shift()?.();
   }
@@ -220,9 +221,9 @@ function normalizeSearchText(value: string | undefined): string {
   return (
     value
       ?.normalize("NFKD")
-      .replace(/\p{M}/gu, "")
+      .replaceAll(/\p{M}/gu, "")
       .toLocaleLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
       .trim() ?? ""
   );
 }

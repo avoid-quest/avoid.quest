@@ -13,7 +13,8 @@
 import { z } from "zod";
 
 import { nodeEffectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
-import { EFFECT_TYPES, type EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { EFFECT_TYPES } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import {
   findEffectInTree,
   isEffectContainer,
@@ -24,9 +25,9 @@ import {
   isModulationType,
   MODULATION_DATA_SCHEMAS,
   MODULATION_NODE_TYPES,
-  type ModulationNodeType,
   normalizeModulationData,
 } from "./modulation-schema";
+import type { ModulationNodeType } from "./modulation-schema";
 
 export const NODE_GRAPH_VERSION = 2;
 

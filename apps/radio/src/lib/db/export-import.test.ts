@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import LZString from "lz-string";
 import { toast } from "sonner";
 
-import { AudioManager, type Radio } from "@/lib/audio";
+import { AudioManager } from "@/lib/audio";
+import type { Radio } from "@/lib/audio";
 import {
   createLocalNamModelId,
   deleteNamModel,
@@ -15,12 +16,12 @@ import {
   createDefaultChannel,
   getPlaybackSession,
   getSettings,
-  type PlaybackSessionId,
   playbackSessionsCollection,
   radiosCollection,
   sessionRadiosCollection,
   settingsCollection,
 } from "@/lib/collections";
+import type { PlaybackSessionId } from "@/lib/collections";
 import {
   LEGACY_MULTIPLE_SESSION_ID,
   writeLegacyRecord,
@@ -34,12 +35,8 @@ import {
   nodeStore,
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
-import {
-  migrateNodeGraph,
-  type NodeGraph,
-  type NodeGraphInput,
-  nodeGraphSchema,
-} from "@/lib/node-graph/schema";
+import { migrateNodeGraph, nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import type { DatabaseExport } from "@/lib/types";
@@ -69,7 +66,7 @@ async function resetCollections() {
     sessionRadiosCollection,
     settingsCollection,
   ] as const) {
-    for (const key of Array.from(collection.state.keys())) {
+    for (const key of [...collection.state.keys()]) {
       collection.delete(key as never);
     }
   }
@@ -678,9 +675,8 @@ describe("mergeImportedData", () => {
 
     expect(radiosCollection.state.get("radio-1")?.streamFormat).toBe("hls");
     expect(
-      Array.from(radiosCollection.state.values()).find(
-        (radio) => radio.name === "New"
-      )?.streamFormat
+      [...radiosCollection.state.values()].find((radio) => radio.name === "New")
+        ?.streamFormat
     ).toBe("hls");
   });
 

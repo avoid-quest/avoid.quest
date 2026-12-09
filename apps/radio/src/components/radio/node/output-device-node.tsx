@@ -1,6 +1,7 @@
 import { findPort } from "@/lib/node-graph/catalogue";
 
-import { type FlowNode, type FlowNodeProps, Position } from "./flow-adapter";
+import { Position } from "./flow-adapter";
+import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import type { OutputDeviceNodeData } from "./flow-elements";
 import { NodePort } from "./module-frame";
 import {

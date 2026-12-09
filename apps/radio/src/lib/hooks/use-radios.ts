@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import {
   addDismissedRadio,
   reorderRadios as persistRadioOrder,
-  type RadioRecord,
   radiosCollection,
 } from "@/lib/collections/radios";
+import type { RadioRecord } from "@/lib/collections/radios";
 
 /**
  * Get all enabled radios sorted by order.

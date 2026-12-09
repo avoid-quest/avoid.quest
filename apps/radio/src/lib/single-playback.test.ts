@@ -30,11 +30,8 @@ import {
   getPlaybackSessionPersistence,
 } from "./collections/node-session-persistence";
 import type { PlaybackActionContext } from "./playback-action-context";
-import {
-  getSinglePlayback,
-  type SinglePlayback,
-  type SingleSelectionFailure,
-} from "./single-playback";
+import { getSinglePlayback } from "./single-playback";
+import type { SinglePlayback, SingleSelectionFailure } from "./single-playback";
 
 function station(id: string): Radio {
   return {
@@ -64,10 +61,10 @@ async function resetPlaybackSessions(): Promise<void> {
     playbackSessionsCollection.stateWhenReady(),
     settingsCollection.stateWhenReady(),
   ]);
-  for (const sessionId of Array.from(playbackSessionsCollection.state.keys())) {
+  for (const sessionId of [...playbackSessionsCollection.state.keys()]) {
     playbackSessionsCollection.delete(sessionId);
   }
-  for (const settingsId of Array.from(settingsCollection.state.keys())) {
+  for (const settingsId of [...settingsCollection.state.keys()]) {
     settingsCollection.delete(settingsId);
   }
 }

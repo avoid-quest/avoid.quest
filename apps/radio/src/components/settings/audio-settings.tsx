@@ -24,11 +24,12 @@ import {
   CopyIcon,
   HeadphonesIcon,
   InfoIcon,
-  type LucideIcon,
   RefreshCwIcon,
   Volume2Icon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { captureMobileAudioDiagnostic, useAudioDevices } from "@/lib/audio";

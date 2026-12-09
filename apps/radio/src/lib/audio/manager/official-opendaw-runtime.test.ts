@@ -179,20 +179,18 @@ async function createHarness(engineReady: Promise<void> = Promise.resolve()) {
   } as unknown as AudioContext;
   // Exercise the installed router too: its teardown leaves input edges behind.
   const { MonitoringRouter } = await import(
-    new URL(
-      "./MonitoringRouter.js",
-      import.meta.resolve("@opendaw/studio-core")
-    ).href
+    new URL("MonitoringRouter.js", import.meta.resolve("@opendaw/studio-core"))
+      .href
   );
   const commands = { updateMonitoringMap: () => undefined };
   let router = new MonitoringRouter(worklet, commands);
   let activeWorklet = worklet;
   const initializing = deferred();
-  const subscriptions: Array<{
+  const subscriptions: {
     deviceId: string;
     listener: (message: string) => void;
     terminate: ReturnType<typeof mock>;
-  }> = [];
+  }[] = [];
   const engine = {
     isReady: () => {
       initializing.resolve();
@@ -1291,7 +1289,7 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
     async (type) => {
       const h = await createHarness();
       await h.runtime.connectSound("deck", h.source, h.destination);
-      const baseline = h.project.boxGraph.boxes().slice();
+      const baseline = new Set(h.project.boxGraph.boxes().slice());
       const config = {
         ...createDefaultEffectConfig(type, type, 0),
         dryWet: 1,
@@ -1305,7 +1303,7 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
         .boxes()
         .find(
           (box) =>
-            !baseline.includes(box) &&
+            !baseline.has(box) &&
             box.name ===
               core.EffectFactories.AudioNamed[OPENDAW_FACTORY_KEYS[type]]
                 .boxName &&
@@ -1478,7 +1476,7 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
           .find((box) => box instanceof h.boxes.CompressorDeviceBox),
         h.boxes.CompressorDeviceBox
       );
-      const updates: Array<{ field: unknown; value: unknown }> = [];
+      const updates: { field: unknown; value: unknown }[] = [];
       const transactions: boolean[] = [];
       const fields = h.project.boxGraph.subscribeToAllUpdates({
         onUpdate: (update) => {
@@ -1528,7 +1526,7 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
     const device = scriptDevice(h);
     const wrapper = wrapperForDevice(h, device);
     const amount = parameter(h, device);
-    const committed: Array<{ amount: number; wet: number }> = [];
+    const committed: { amount: number; wet: number }[] = [];
     const subscription = h.project.boxGraph.subscribeTransaction({
       onBeginTransaction: () => undefined,
       onEndTransaction: (aborted) => {

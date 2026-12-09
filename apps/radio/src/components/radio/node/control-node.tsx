@@ -1,7 +1,8 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
 import { Button } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { KeyboardEvent } from "react";
 
 import { getMidiControl } from "@/lib/midi";
 import { findPort, getNodeDefinition } from "@/lib/node-graph/catalogue";
@@ -12,17 +13,17 @@ import {
   modulationReadouts,
   runModulation,
 } from "@/lib/node-graph/modulation-runtime";
-import {
-  MODULATION_DATA_SCHEMAS,
-  type ModulationNodeType,
-  type ModulationSpec,
+import { MODULATION_DATA_SCHEMAS } from "@/lib/node-graph/modulation-schema";
+import type {
+  ModulationNodeType,
+  ModulationSpec,
 } from "@/lib/node-graph/modulation-schema";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import { CurveEditor, StepsEditor } from "./modulation-editors";

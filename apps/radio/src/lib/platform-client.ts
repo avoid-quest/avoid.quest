@@ -1,15 +1,15 @@
 import { fromProblemError } from "@avoid.quest/error";
 import {
-  type PublicHostnameResolver,
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/url-policy";
+import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
 
 import {
-  type BrowserAudioFetch,
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
   probeBrowserReadableAudio,
 } from "@/lib/audio/playback/browser-audio-probe";
+import type { BrowserAudioFetch } from "@/lib/audio/playback/browser-audio-probe";
 import type {
   BandcampSearchFilter,
   BandcampSearchResult,
@@ -353,13 +353,16 @@ export async function preparePlatformItem(
   }
 
   switch (platform) {
-    case "bandcamp":
+    case "bandcamp": {
       return relayBandcampItem(item, bandcampRelayBaseUrl);
-    case "mixcloud":
+    }
+    case "mixcloud": {
       return validateMixcloudItem(item);
-    case "soundcloud":
+    }
+    case "soundcloud": {
       return validateSoundCloudItem(item);
-    case "radiogarden":
+    }
+    case "radiogarden": {
       return await validateRadioGardenItem(
         item,
         fetchImpl,
@@ -367,8 +370,10 @@ export async function preparePlatformItem(
         signal,
         timeoutMs
       );
-    default:
+    }
+    default: {
       throw new Error("Platform returned mismatched metadata");
+    }
   }
 }
 

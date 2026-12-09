@@ -9,7 +9,7 @@ import {
 async function readStream(stream: NodeJS.ReadableStream): Promise<string> {
   let output = "";
   for await (const chunk of stream) {
-    output += Buffer.from(chunk as Uint8Array).toString("utf8");
+    output += Buffer.from(chunk as Uint8Array).toString("utf-8");
   }
   return output;
 }
@@ -100,7 +100,7 @@ describe("fetchDirectAudioStream", () => {
 
   test("streams allowed public URLs after validated redirect resolution", async () => {
     const requestedUrls: string[] = [];
-    const forwardedUserAgents: Array<string | null> = [];
+    const forwardedUserAgents: (string | null)[] = [];
     const initialUrl = "https://audio.example/live.mp3";
     const finalUrl = "https://cdn.example/live.mp3";
     const fetchImpl = mock(async (url: string, init?: RequestInit) => {

@@ -1,9 +1,5 @@
-import {
-  runSourceEffect,
-  type SearchableSource,
-  type SourceItem,
-  searchAll,
-} from "@avoid.quest/sources";
+import { runSourceEffect, searchAll } from "@avoid.quest/sources";
+import type { SearchableSource, SourceItem } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
@@ -61,16 +57,21 @@ const pendingSearches = new Map<string, DiscordSearchResult[]>();
 
 function selectSources(platform: string): readonly SearchableSource[] {
   switch (platform) {
-    case "youtube":
+    case "youtube": {
       return [YouTube];
-    case "soundcloud":
+    }
+    case "soundcloud": {
       return [SoundCloud];
-    case "bandcamp":
+    }
+    case "bandcamp": {
       return [Bandcamp];
-    case "radiogarden":
+    }
+    case "radiogarden": {
       return [RadioGarden];
-    default:
+    }
+    default: {
       return [YouTube, SoundCloud, Bandcamp, RadioGarden];
+    }
   }
 }
 
@@ -103,7 +104,7 @@ export async function execute(
     pendingSearches.set(interaction.id, displayed);
 
     const options = displayed.map((r, i) => {
-      const label = `${r.title}`.slice(0, 100);
+      const label = r.title.slice(0, 100);
       const description = `${r.artist} [${r.platform}]`.slice(0, 100);
       return new StringSelectMenuOptionBuilder()
         .setLabel(label)

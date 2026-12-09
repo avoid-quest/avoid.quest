@@ -9,10 +9,8 @@ import {
   isRadioBlackoutStreamUrl,
   RADIO_BLACKOUT_STREAM_URL,
 } from "./radio-blackout.js";
-import {
-  isLiveRadioSource,
-  type RadioSourceKind,
-} from "./radio-source-kind.js";
+import { isLiveRadioSource } from "./radio-source-kind.js";
+import type { RadioSourceKind } from "./radio-source-kind.js";
 import { inferStreamFormat } from "./stream-format.js";
 import type { Radio } from "./types.js";
 import { isSameOriginPlaybackPath } from "./url-validation.js";

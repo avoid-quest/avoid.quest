@@ -12,12 +12,11 @@ import type { ChannelSelection } from "@/lib/audio";
 import { usePeakLevel } from "@/lib/hooks/use-peak-level";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
-import {
-  type InputStrip,
-  type MediaStrip,
-  type SourceStrip as SourceStripData,
-  STRIP_SPEED,
-  STRIP_TRIM_DB,
+import { STRIP_SPEED, STRIP_TRIM_DB } from "@/lib/node-graph/schema";
+import type {
+  InputStrip,
+  MediaStrip,
+  SourceStrip as SourceStripData,
 } from "@/lib/node-graph/schema";
 
 import { SeekableProgress } from "../dj/deck/deck-transport";

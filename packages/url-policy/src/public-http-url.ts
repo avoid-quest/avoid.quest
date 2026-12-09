@@ -1,10 +1,10 @@
 import { isPublicHost } from "@avoid.quest/sources";
 
-import {
-  type FetchLike,
-  fetchWithValidatedRedirectResult,
-  type ValidatedRedirectFailure,
-  type ValidatedRedirectResult,
+import { fetchWithValidatedRedirectResult } from "./validated-redirects.js";
+import type {
+  FetchLike,
+  ValidatedRedirectFailure,
+  ValidatedRedirectResult,
 } from "./validated-redirects.js";
 
 const MAX_PUBLIC_HTTP_URL_LENGTH = 4096;

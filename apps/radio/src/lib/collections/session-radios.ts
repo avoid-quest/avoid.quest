@@ -170,7 +170,7 @@ export function isSessionRadio(radio: Radio): boolean {
 }
 
 function getOrderedSessionRadioRecords(): SessionRadioRecord[] {
-  return Array.from(sessionRadiosCollection.state.values()).sort(
+  return [...sessionRadiosCollection.state.values()].sort(
     (a, b) => b.addedAt - a.addedAt
   );
 }

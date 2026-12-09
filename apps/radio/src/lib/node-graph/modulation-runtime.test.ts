@@ -12,7 +12,8 @@ import {
 } from "../audio/routing/fake-audio-nodes";
 import { publishModulationMidi } from "../midi/modulation-input";
 import { compile } from "./compile";
-import { ModulationDsp, type ModulationMessage } from "./modulation-dsp";
+import { ModulationDsp } from "./modulation-dsp";
+import type { ModulationMessage } from "./modulation-dsp";
 import {
   createModulationRuntime,
   gateModulator,
@@ -20,7 +21,8 @@ import {
   runModulation,
 } from "./modulation-runtime";
 import type { createPaletteNode } from "./palette";
-import { graphNodeSchema, type NodeGraph, nodeGraphSchema } from "./schema";
+import { graphNodeSchema, nodeGraphSchema } from "./schema";
+import type { NodeGraph } from "./schema";
 
 class ModulationContext extends FakeAudioContext {
   readonly state = "running";

@@ -9,10 +9,8 @@
  * externalisation keep working on it unchanged.
  */
 
-import {
-  createDefaultChannel,
-  type PlaybackChannelRecord,
-} from "@/lib/collections/playback-sessions";
+import { createDefaultChannel } from "@/lib/collections/playback-sessions";
+import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
 
 import type { EnginePlan } from "./compile";
 

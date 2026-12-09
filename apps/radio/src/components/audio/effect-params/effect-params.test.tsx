@@ -105,7 +105,7 @@ function midiTargets(
   );
   const targets = [...view.container.querySelectorAll("[data-midi-target]")]
     .map((element) => element.getAttribute("data-midi-target") ?? "")
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
   cleanup();
   return targets;
 }

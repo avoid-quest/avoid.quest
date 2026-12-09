@@ -1,4 +1,5 @@
-import { type AppResult, runServerFn } from "@avoid.quest/error";
+import { runServerFn } from "@avoid.quest/error";
+import type { AppResult } from "@avoid.quest/error";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 

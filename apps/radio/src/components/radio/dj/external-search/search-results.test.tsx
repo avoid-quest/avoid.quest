@@ -16,7 +16,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
-import { act, type ReactNode } from "react";
+import { act } from "react";
+import type { ReactNode } from "react";
 
 import type { Radio } from "@/lib/audio";
 import type { LoadPlatformItemResult } from "@/lib/platform-item-loader";

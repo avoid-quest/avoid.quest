@@ -22,7 +22,8 @@ beforeAll(async () => {
   environment.restore();
 });
 
-import { createDefaultEffectConfig, type EffectConfig } from "@/lib/audio";
+import { createDefaultEffectConfig } from "@/lib/audio";
+import type { EffectConfig } from "@/lib/audio";
 import {
   findEffectInTree,
   isEffectContainer,
@@ -38,11 +39,10 @@ import { getDjDeckModule } from "@/lib/dj-deck";
 // biome-ignore lint/performance/noNamespaceImport: swap the MIDI control while the deck binding reconciles for real.
 import * as midi from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions";
-import {
-  createMidiControl,
-  type PersistedMidiControl,
-} from "@/lib/midi/midi-control";
-import { DEFAULT_TRANSFORM, type MidiMapping } from "@/lib/midi/types";
+import { createMidiControl } from "@/lib/midi/midi-control";
+import type { PersistedMidiControl } from "@/lib/midi/midi-control";
+import { DEFAULT_TRANSFORM } from "@/lib/midi/types";
+import type { MidiMapping } from "@/lib/midi/types";
 
 import { DjMidiEffects } from "../dj-midi-effects";
 import { changeDjEffectWithUndo } from "./deck-effect-undo";

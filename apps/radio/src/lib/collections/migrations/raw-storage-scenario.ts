@@ -137,7 +137,7 @@ function createMemoryStorage(): MemoryStorage {
 
 /** A stored collection value, keyed the way TanStack DB's local storage is. */
 function storedRecords(
-  records: ReadonlyArray<{ id: string } & Record<string, unknown>>
+  records: readonly ({ id: string } & Record<string, unknown>)[]
 ): string {
   return JSON.stringify(
     Object.fromEntries(
@@ -312,7 +312,7 @@ async function runScenario({
   for (const id of ["single", "node", "dj"] as const) {
     attempt(() =>
       collections.updatePlaybackSession(id, (draft) => {
-        draft.masterVolume = draft.masterVolume ?? 1;
+        draft.masterVolume ??= 1;
       })
     );
   }

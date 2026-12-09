@@ -8,29 +8,24 @@ import { useId, useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
-import {
-  type CompileEnv,
-  type Endpoint,
-  type EnginePlan,
-  endpointKey,
-  idleKeys,
-  type LanePlan,
-  laneRoutes,
+import { endpointKey, idleKeys, laneRoutes } from "@/lib/node-graph/compile";
+import type {
+  CompileEnv,
+  Endpoint,
+  EnginePlan,
+  LanePlan,
 } from "@/lib/node-graph/compile";
 import { compiledPlan } from "@/lib/node-graph/compiled-plan";
 import { nodeLabel } from "@/lib/node-graph/describe";
-import {
-  type GraphNode,
-  isStripSource,
-  type NodeGraph,
-} from "@/lib/node-graph/schema";
+import { isStripSource } from "@/lib/node-graph/schema";
+import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { isTrackRadio } from "@/lib/node-graph/sources";
 import {
   detectNodePlaybackEnv,
   getNodePlayback,
-  type NodeBackendBadges,
   nodeBackendBadges,
 } from "@/lib/node-playback";
+import type { NodeBackendBadges } from "@/lib/node-playback";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 
 import { EmptyHint } from "../empty-hint";
@@ -45,12 +40,8 @@ import { BackendBadge } from "./backend-badge";
 import { inputFeedback } from "./flow-elements";
 import { useNodeActions } from "./node-actions";
 import { isInspectable, sourceTracklist } from "./node-inspector";
-import {
-  type NodeLaneControls,
-  NodeSourceRow,
-  RepickFileRow,
-  repickFiles,
-} from "./node-source-row";
+import { NodeSourceRow, RepickFileRow, repickFiles } from "./node-source-row";
+import type { NodeLaneControls } from "./node-source-row";
 import { NodeCompactStrip } from "./node-source-strip";
 
 type RackGroup = { key: string; title: string; lanes: LanePlan[] };

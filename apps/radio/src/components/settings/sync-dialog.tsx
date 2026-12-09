@@ -18,8 +18,8 @@ import { toast } from "sonner";
 import {
   addDismissedRadios,
   getAdditionDependencies,
-  type SyncChanges,
 } from "@/lib/collections/radios";
+import type { SyncChanges } from "@/lib/collections/radios";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 type SyncDialogProps = {

@@ -1,10 +1,5 @@
-import {
-  BaseEdge,
-  EdgeLabelRenderer,
-  type FlowEdge,
-  type FlowEdgeProps,
-  getBezierPath,
-} from "./flow-adapter";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
+import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { KeyEdgeData } from "./flow-elements";
 
 /**

@@ -1,15 +1,11 @@
 import { expect, mock, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio";
-import {
-  createStationDiscovery,
-  type StationDiscoveryCandidate,
-} from "@/lib/stations/station-discovery";
+import { createStationDiscovery } from "@/lib/stations/station-discovery";
+import type { StationDiscoveryCandidate } from "@/lib/stations/station-discovery";
 
-import {
-  createSourceSearchWorkflow,
-  type SourceSearchResult,
-} from "./source-search-workflow";
+import { createSourceSearchWorkflow } from "./source-search-workflow";
+import type { SourceSearchResult } from "./source-search-workflow";
 
 const radio = (name: string): Radio => ({
   enabled: true,

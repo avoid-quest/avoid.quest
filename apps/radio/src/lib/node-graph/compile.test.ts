@@ -17,18 +17,16 @@ import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions"
 import { setBandCount, setCrossover } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
 import {
-  type CompileEnv,
   compile,
-  type EnginePlan,
   endpointKey,
   idleKeys,
   isSoloActive,
   isSourceLive,
-  type LanePlan,
   laneChannelId,
   layoutSignature,
   mergeRoles,
 } from "./compile";
+import type { CompileEnv, EnginePlan, LanePlan } from "./compile";
 import mainFixtures from "./compile-main-fixtures.json";
 import {
   connectNodes,
@@ -42,13 +40,8 @@ import {
   redoNodeGraph,
   undoNodeGraph,
 } from "./node-store";
-import {
-  type GraphEdge,
-  type NodeGraph,
-  type NodeGraphInput,
-  type NodeType,
-  nodeGraphSchema,
-} from "./schema";
+import { nodeGraphSchema } from "./schema";
+import type { GraphEdge, NodeGraph, NodeGraphInput, NodeType } from "./schema";
 import { deriveNodeChannels } from "./session-channels";
 import { forgetLocalFileUrls, keepLocalFileUrl } from "./sources";
 import { validate, validateConnection } from "./validate";
@@ -170,7 +163,7 @@ function fingerprint(value: unknown): string {
   const modulus = 2n ** 61n - 1n;
   let hash = 0n;
   for (let index = 0; index < text.length; index += 1) {
-    hash = (hash * 131n + BigInt(text.charCodeAt(index))) % modulus;
+    hash = (hash * 131n + BigInt(text.codePointAt(index) ?? 0)) % modulus;
   }
   return hash.toString(36);
 }
@@ -2247,9 +2240,7 @@ describe("compile: series-parallel regions", () => {
         }),
         audio(`f${level}`, `m${level}`, {
           from: explicit ? "branch-2" : "main",
-        })
-      );
-      edges.push(
+        }),
         level === levels
           ? audio(`f${level + 1}`, `m${level}`)
           : audio(`m${level + 1}`, `m${level}`)

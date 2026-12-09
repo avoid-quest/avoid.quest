@@ -27,16 +27,19 @@ export function EffectVisualization({
   }
 
   switch (visualization) {
-    case "eq-curve":
+    case "eq-curve": {
       return <EQCanvas className={className} config={effect as RevampConfig} />;
-    case "compressor-curve":
+    }
+    case "compressor-curve": {
       return (
         <CompressorCanvas
           className={className}
           config={effect as CompressorConfig}
         />
       );
-    default:
+    }
+    default: {
       return null;
+    }
   }
 }

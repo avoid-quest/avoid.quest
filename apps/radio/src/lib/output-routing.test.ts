@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  createOutputRouting,
-  type OutputBrowserAdapter,
-  type OutputBrowserGraph,
-  type OutputRoutingSettings,
-  type OutputSettingsAdapter,
+import { createOutputRouting } from "./output-routing";
+import type {
+  OutputBrowserAdapter,
+  OutputBrowserGraph,
+  OutputRoutingSettings,
+  OutputSettingsAdapter,
 } from "./output-routing";
 
 type TestNode = AudioNode & { id: string };
@@ -70,19 +70,19 @@ class InMemoryGraph implements OutputBrowserGraph {
 }
 
 class InMemoryBrowserAdapter implements OutputBrowserAdapter {
-  readonly cueSinkDeferrals: Array<{
+  readonly cueSinkDeferrals: {
     promise: Promise<void>;
     resolve: () => void;
-  }> = [];
+  }[] = [];
   readonly cueSinkCreations: string[] = [];
   readonly cueSinkDisposals: string[] = [];
   readonly graphs: InMemoryGraph[] = [];
   readonly mainSinkChanges: string[] = [];
   readonly mainSinkErrors = new Map<string, Error>();
-  readonly mainSinkDeferrals: Array<{
+  readonly mainSinkDeferrals: {
     promise: Promise<void>;
     resolve: () => void;
-  }> = [];
+  }[] = [];
   context = { id: "context-1" } as unknown as AudioContext;
   cueSinkError: Error | null = null;
   supported = true;

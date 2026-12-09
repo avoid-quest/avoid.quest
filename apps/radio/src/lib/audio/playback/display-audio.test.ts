@@ -147,11 +147,11 @@ describe("browser audio capture", () => {
     const states: boolean[] = [];
     const seen: string[] = [];
     browser(() => {
-      seen.push(`picker ${states.join()}`);
+      seen.push(`picker ${states.join(",")}`);
       return Promise.resolve(stream);
     });
     const startDevice = mock(() => {
-      seen.push(`engine ${states.join()}`);
+      seen.push(`engine ${states.join(",")}`);
       return Promise.resolve();
     });
     const audio = { getDeviceChannelCount: () => 2, startDevice };

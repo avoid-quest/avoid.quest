@@ -21,7 +21,7 @@ export class CrusherEffect {
 
   setCrush(value: number): void {
     // Crusher expects 1.0 - crush rate (inverted)
-    this.dsp.setCrush(1.0 - value);
+    this.dsp.setCrush(1 - value);
   }
 
   setBitDepth(value: number): void {

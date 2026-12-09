@@ -12,16 +12,16 @@ import { useStore } from "@tanstack/react-store";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import {
   controlDepth,
-  type ModulationParameter,
   modulationParameters,
 } from "@/lib/node-graph/modulation-parameters";
+import type { ModulationParameter } from "@/lib/node-graph/modulation-parameters";
 import { unappliedModulation } from "@/lib/node-graph/modulation-runtime";
 import {
   commitNodeGraph,
-  type NodeStore,
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import type { GraphEdge } from "@/lib/node-graph/schema";
 
 import { ModuleKnob, ModuleSwitch, useReleaseStep } from "./module-frame";

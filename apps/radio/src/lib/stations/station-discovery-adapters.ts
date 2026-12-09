@@ -1,17 +1,15 @@
 import { fromProblemError } from "@avoid.quest/error";
 
 import { probeBrowserReadableAudio } from "@/lib/audio/playback/browser-audio-probe";
-import {
-  prepareRadioGardenSearchCandidate,
-  type RadioGardenSearchCandidate,
-} from "@/lib/platform-client";
+import { prepareRadioGardenSearchCandidate } from "@/lib/platform-client";
+import type { RadioGardenSearchCandidate } from "@/lib/platform-client";
 import type { RadioBrowserStation } from "@/lib/platform-types";
 
 import { stationIntake } from "./external-station-workflow";
-import {
-  createStationDiscovery,
-  type StationDiscoveryAdapters,
-  type StationDiscoveryCandidate,
+import { createStationDiscovery } from "./station-discovery";
+import type {
+  StationDiscoveryAdapters,
+  StationDiscoveryCandidate,
 } from "./station-discovery";
 
 async function toRadioBrowserCandidate(

@@ -2,7 +2,8 @@
 /** biome-ignore-all lint/suspicious/noArrayIndexKey: points and steps are fixed indexed slots, without child state */
 import { Button, Input, AudioSlider as Slider } from "@avoid.quest/ui";
 import { useThrottler } from "@tanstack/react-pacer";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 
 import { curveAt } from "@/lib/node-graph/modulation-curve";
 import type { ModulationPoint } from "@/lib/node-graph/modulation-schema";

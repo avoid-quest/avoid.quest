@@ -211,7 +211,7 @@ function selectPlatform(container: HTMLElement, provider: string) {
   fireEvent.click(combobox);
   const label = PROVIDER_LABELS[provider] ?? provider;
   const options = document.querySelectorAll('[role="option"]');
-  const option = Array.from(options).find(
+  const option = [...options].find(
     (entry) => entry.textContent?.trim() === label
   );
   if (!option) {

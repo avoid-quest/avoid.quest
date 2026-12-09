@@ -293,7 +293,7 @@ describe("compatibility effect containers", () => {
       string,
       ReturnType<typeof mock<(input: StereoChannels | null) => void>>
     >();
-    let factory: (config: EffectConfig) => {
+    const factory: (config: EffectConfig) => {
       process: (
         input: StereoChannels,
         output: StereoChannels,
@@ -302,8 +302,7 @@ describe("compatibility effect containers", () => {
       ) => void;
       reset: () => void;
       setSidechainInput?: (input: StereoChannels | null) => void;
-    };
-    factory = (config) => {
+    } = (config) => {
       if (
         config.type === "fxComposite" ||
         config.type === "stereoSplit" ||

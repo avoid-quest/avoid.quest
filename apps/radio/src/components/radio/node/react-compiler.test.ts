@@ -36,7 +36,7 @@ function compileErrors(file: string): string[] {
       errors.push(`${file}:${event.fnLoc?.start.line}: ${event.data}`);
     }
   };
-  babel.transformSync(readFileSync(path.join(nodeDir, file), "utf8"), {
+  babel.transformSync(readFileSync(path.join(nodeDir, file), "utf-8"), {
     babelrc: false,
     configFile: false,
     filename: file,

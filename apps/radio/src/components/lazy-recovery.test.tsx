@@ -13,7 +13,8 @@ import {
 import * as errorSdk from "@avoid.quest/error";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
-import { Component, type ReactNode, Suspense } from "react";
+import { Component, Suspense } from "react";
+import type { ReactNode } from "react";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://radio.test",

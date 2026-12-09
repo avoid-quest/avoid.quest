@@ -45,12 +45,11 @@ import type {
 import type { SendPlan } from "@/lib/audio/routing/sends";
 import { findSidechainChannelId } from "@/lib/channel-effects";
 import type { CablePlan, Endpoint, EnginePlan } from "@/lib/node-graph/compile";
-import { diff, type Op } from "@/lib/node-graph/reconcile";
+import { diff } from "@/lib/node-graph/reconcile";
+import type { Op } from "@/lib/node-graph/reconcile";
 import type { OutputRouting } from "@/lib/output-routing.js";
-import {
-  type ResolvePlatformStream,
-  radioOnTrack,
-} from "@/lib/platform-stream-refresh";
+import { radioOnTrack } from "@/lib/platform-stream-refresh";
+import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
 import {
   getPlaybackChannelRuntime,
   getPlaybackRuntimeChannelIds,
@@ -66,14 +65,12 @@ import {
   cleanupManagedChannel,
   runWithConcurrency,
 } from "../playback-actions-shared.js";
-import { type BackendBadge, laneBackendBadge } from "./effects-slot.js";
-import {
-  type LaneHost,
-  LaneSlot,
-  reportNodeFailure,
-  type StartResult,
-} from "./lane.js";
-import { clampParam, type EngineParamTarget } from "./param-target.js";
+import { laneBackendBadge } from "./effects-slot.js";
+import type { BackendBadge } from "./effects-slot.js";
+import { LaneSlot, reportNodeFailure } from "./lane.js";
+import type { LaneHost, StartResult } from "./lane.js";
+import { clampParam } from "./param-target.js";
+import type { EngineParamTarget } from "./param-target.js";
 import { createParameters, NOT_RUNNING } from "./params.js";
 import { RoutingGraph, sendPlan } from "./routing.js";
 
@@ -446,13 +443,14 @@ export function createNodeEngine(options: NodeEngineOptions) {
     switch (op.param) {
       // On the lane's live sound only: a sound fading out keeps its level,
       // and its successor takes the plan's as it is made.
-      case "volume":
+      case "volume": {
         // A muted sound's gain is its mute; the cache already holds the value.
         if (instance && !lane.muted) {
           ctx.channels.setVolume("node", channelId, op.value);
         }
         break;
-      case "muted":
+      }
+      case "muted": {
         if (!instance) {
           break;
         }
@@ -463,23 +461,28 @@ export function createNodeEngine(options: NodeEngineOptions) {
           ctx.channels.setVolume("node", channelId, lane.volume);
         }
         break;
+      }
       case "pan":
-      case "filter":
+      case "filter": {
         // On the sound's nodes, paused too, so a resume starts on it.
         instance?.applyStrip();
         break;
-      case "cueListen":
+      }
+      case "cueListen": {
         // The tap lives on the sound's nodes, which exist once it plays.
         if (getPlaybackChannelRuntime(channelId).isPlaying) {
           instance?.syncCueTap();
         }
         break;
-      case "transport":
+      }
+      case "transport": {
         instance?.applyTransport();
         break;
-      case "channelSelection":
+      }
+      case "channelSelection": {
         instance?.applyChannels();
         break;
+      }
       default: {
         const exhaustive: never = op;
         return exhaustive;
@@ -491,19 +494,23 @@ export function createNodeEngine(options: NodeEngineOptions) {
     switch (op.type) {
       // Lanes took their plans before their ops apply.
       case "addLane":
-      case "removeLane":
+      case "removeLane": {
         break;
+      }
       // A new layout swaps, ducked, as the lane's driver reconciles it.
       case "setLaneEffects":
-      case "replaceLaneEffects":
+      case "replaceLaneEffects": {
         slots.get(op.laneId)?.effectsChanged();
         break;
-      case "setEffectFields":
+      }
+      case "setEffectFields": {
         slots.get(op.laneId)?.setEffectFields(op.effectId);
         break;
-      case "setParam":
+      }
+      case "setParam": {
         applyParam(op);
         break;
+      }
       default: {
         const exhaustive: never = op;
         return exhaustive;

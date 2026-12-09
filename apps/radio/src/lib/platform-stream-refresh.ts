@@ -13,20 +13,15 @@
  */
 
 import type { Radio } from "@/lib/audio";
-import {
-  inferStreamFormat,
-  type StreamFormat,
-} from "@/lib/audio/playback/stream-format";
+import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
+import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import type {
   PlatformStreamResolution,
   PlatformStreamResolutionInput,
 } from "@/lib/dj-platform-stream-port";
-import {
-  isSpotifyMetadata,
-  isYouTubeMetadata,
-  type SpotifyMetadata,
-} from "@/lib/platform-types";
+import { isSpotifyMetadata, isYouTubeMetadata } from "@/lib/platform-types";
+import type { SpotifyMetadata } from "@/lib/platform-types";
 import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
 
 export type StreamRefreshRequest = {

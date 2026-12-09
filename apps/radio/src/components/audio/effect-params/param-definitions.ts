@@ -7,7 +7,7 @@ export const paramFormatters: Record<string, ParamFormatter> = {
   db: (value: number) => `${value.toFixed(1)} dB`,
   default: (value: number) => value.toFixed(2),
   degrees: (value: number) => `${Math.round(value)}°`,
-  distance: (value: number) => `${value.toFixed(1)}`,
+  distance: (value: number) => value.toFixed(1),
   frequency: (freq: number) => {
     if (freq >= 1000) {
       return `${(freq / 1000).toFixed(1)} kHz`;

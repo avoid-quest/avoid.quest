@@ -16,12 +16,8 @@ import {
   isSplitNode,
 } from "@/lib/node-graph/branches";
 import { getNodeDefinition, isShipped } from "@/lib/node-graph/catalogue";
-import {
-  type Endpoint,
-  type EnginePlan,
-  laneChannelId,
-  type MergeRole,
-} from "@/lib/node-graph/compile";
+import { laneChannelId } from "@/lib/node-graph/compile";
+import type { Endpoint, EnginePlan, MergeRole } from "@/lib/node-graph/compile";
 import { edgeLabel, nodeLabel } from "@/lib/node-graph/describe";
 import {
   controlDepth,
@@ -32,12 +28,14 @@ import { MODULATION_NODE_TYPES } from "@/lib/node-graph/modulation-schema";
 import type { NodeSelection } from "@/lib/node-graph/node-store";
 import {
   EFFECT_NODE_TYPES,
-  type GraphEdge,
-  type GraphNode,
   isRadioSourceNode,
   NATIVE_NODE_TYPES,
-  type NodeGraph,
-  type NodeType,
+} from "@/lib/node-graph/schema";
+import type {
+  GraphEdge,
+  GraphNode,
+  NodeGraph,
+  NodeType,
 } from "@/lib/node-graph/schema";
 import { parseHandleId } from "@/lib/node-graph/validate";
 

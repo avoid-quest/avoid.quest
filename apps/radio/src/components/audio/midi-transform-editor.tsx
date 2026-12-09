@@ -15,12 +15,8 @@ import {
 } from "@avoid.quest/ui";
 import { useId } from "react";
 
-import {
-  DEFAULT_TRANSFORM,
-  getMidiControl,
-  type MidiTargetId,
-  type MidiTransform,
-} from "@/lib/midi";
+import { DEFAULT_TRANSFORM, getMidiControl } from "@/lib/midi";
+import type { MidiTargetId, MidiTransform } from "@/lib/midi";
 
 type MidiTransformEditorProps = {
   targetId: MidiTargetId;

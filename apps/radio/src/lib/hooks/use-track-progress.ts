@@ -5,9 +5,8 @@ import { AudioManager } from "@/lib/audio";
 import {
   getVisibleTrackProgress,
   subscribeTrackProgressRefresh,
-  type TrackProgress,
-  type TrackProgressState,
 } from "./track-progress-state";
+import type { TrackProgress, TrackProgressState } from "./track-progress-state";
 
 /** Samples only the visible, running transport; paused seeks refresh explicitly. */
 export function useTrackProgress(

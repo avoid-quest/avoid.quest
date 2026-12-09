@@ -25,26 +25,21 @@ import {
   isEffectNodeType,
 } from "@/lib/node-graph/catalogue";
 import { nodeLabel } from "@/lib/node-graph/describe";
-import {
-  type NativeParams,
-  setEffectParams,
-  setNativeParams,
-} from "@/lib/node-graph/graph-edits";
+import { setEffectParams, setNativeParams } from "@/lib/node-graph/graph-edits";
+import type { NativeParams } from "@/lib/node-graph/graph-edits";
 import {
   commitNodeGraph,
-  type NodeStore,
-  type NodeStoreState,
   nodeStore,
   setNodeSelection,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore, NodeStoreState } from "@/lib/node-graph/node-store";
 import {
-  type GraphNode,
   isModulationNode,
   isRadioSourceNode,
   isStripSource,
-  type StripSourceNode,
 } from "@/lib/node-graph/schema";
+import type { GraphNode, StripSourceNode } from "@/lib/node-graph/schema";
 import { isLocalFileGone } from "@/lib/node-graph/sources";
 import { getNodePlayback } from "@/lib/node-playback";
 import type { PlatformTrack } from "@/lib/platform-types";

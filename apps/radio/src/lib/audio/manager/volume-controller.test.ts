@@ -72,7 +72,7 @@ describe("VolumeController", () => {
 
     expect(gain.cancelScheduledValues).toHaveBeenLastCalledWith(0.5);
     expect(gain.setValueAtTime).toHaveBeenCalledTimes(1);
-    expect(gain.setValueAtTime.mock.calls[0]?.[0]).toBeCloseTo(0.500_05, 5);
+    expect(gain.setValueAtTime.mock.calls[0]?.[0]).toBeCloseTo(0.50005, 5);
     expect(gain.setValueAtTime.mock.calls[0]?.[1]).toBe(0.5);
     expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0.25, 0.5, 0.02);
   });

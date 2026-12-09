@@ -10,9 +10,9 @@ import {
   dbToGain,
   RenderQuantum,
   ResamplerStereo,
-  type StereoMatrix,
   wavefold,
 } from "@opendaw/lib-dsp";
+import type { StereoMatrix } from "@opendaw/lib-dsp";
 
 const maxOversampleFactor = 8 as const;
 
@@ -20,10 +20,10 @@ export class FoldEffect {
   private readonly buffer: StereoMatrix.Channels;
   private resampler: ResamplerStereo;
   private oversamplingFactor = 2;
-  private smoothInputGain = 1.0;
-  private smoothOutputGain = 1.0;
-  private targetInputGain = 1.0;
-  private targetOutputGain = 1.0;
+  private smoothInputGain = 1;
+  private smoothOutputGain = 1;
+  private targetInputGain = 1;
+  private targetOutputGain = 1;
   private autoGain = true as boolean;
 
   constructor(_sampleRate: number) {

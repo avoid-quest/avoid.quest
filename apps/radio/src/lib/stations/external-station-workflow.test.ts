@@ -7,8 +7,8 @@ import {
   createStationIntake,
   findLiveStation,
   isSameStation,
-  type StationIntakeDependencies,
 } from "./external-station-workflow";
+import type { StationIntakeDependencies } from "./external-station-workflow";
 
 function createHarness(options?: {
   adapters?: StationIntakeDependencies["adapters"];

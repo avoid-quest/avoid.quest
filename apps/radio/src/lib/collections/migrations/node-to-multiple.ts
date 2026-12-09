@@ -17,10 +17,12 @@ import { laneChannelId } from "@/lib/node-graph/identifiers";
 
 import {
   createDefaultChannel,
-  type PlaybackChannelRecord,
-  type PlaybackSessionRecord,
   parsePlaybackSessionRecord,
-  type playbackSessionsCollection,
+} from "../playback-sessions";
+import type {
+  PlaybackChannelRecord,
+  PlaybackSessionRecord,
+  playbackSessionsCollection,
 } from "../playback-sessions";
 import type { settingsCollection } from "../settings";
 import {
@@ -29,9 +31,9 @@ import {
 } from "./legacy-records";
 import {
   MULTIPLE_BACKUP_STORAGE_KEY,
-  type MultipleBackup,
   readLegacyRadio,
 } from "./multiple-to-node";
+import type { MultipleBackup } from "./multiple-to-node";
 
 const SETTINGS_ID = "app-settings";
 

@@ -2,12 +2,12 @@ import { describe, expect, mock, test } from "bun:test";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 import {
-  type PlatformItem,
   preparePlatformItem,
   resolvePlatformItem,
   resolveSpotifyItem,
   selectBandcampRelayBaseUrl,
 } from "./platform-client";
+import type { PlatformItem } from "./platform-client";
 
 const BANDCAMP_URL = "https://artist.bandcamp.com/album/release";
 const BANDCAMP_STREAM = "https://t4.bcbits.com/stream/track-one";

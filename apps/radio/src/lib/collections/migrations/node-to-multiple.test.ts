@@ -58,7 +58,7 @@ async function reset() {
     radiosCollection,
     settingsCollection,
   ] as const) {
-    for (const key of Array.from(collection.state.keys())) {
+    for (const key of [...collection.state.keys()]) {
       collection.delete(key as never);
     }
   }

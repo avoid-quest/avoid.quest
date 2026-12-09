@@ -202,8 +202,8 @@ describe("Delay Effect", () => {
       new Float32Array(blockSize),
       new Float32Array(blockSize),
     ];
-    input[0][0] = 1.0; // Impulse
-    input[1][0] = 1.0;
+    input[0][0] = 1; // Impulse
+    input[1][0] = 1;
 
     const output: [Float32Array, Float32Array] = [
       new Float32Array(blockSize),
@@ -217,7 +217,7 @@ describe("Delay Effect", () => {
 
     // Delayed impulse should appear after delaySamples
     // The delay reads from buffer, so the impulse appears at delaySamples
-    expect(output[0][delaySamples]).toBe(1.0);
+    expect(output[0][delaySamples]).toBe(1);
   });
 
   test("buffer wraparound works correctly", () => {
@@ -302,7 +302,7 @@ describe("Delay Effect", () => {
       new Float32Array(blockSize),
       new Float32Array(blockSize),
     ];
-    input[0][0] = 1.0; // Left impulse
+    input[0][0] = 1; // Left impulse
     input[1][0] = 0.5; // Right impulse (different amplitude)
 
     const output: [Float32Array, Float32Array] = [
@@ -313,7 +313,7 @@ describe("Delay Effect", () => {
     delay.process(input, output, 0, blockSize);
 
     // Delayed outputs should match their respective inputs
-    expect(output[0][delaySamples]).toBeCloseTo(1.0);
+    expect(output[0][delaySamples]).toBeCloseTo(1);
     expect(output[1][delaySamples]).toBeCloseTo(0.5);
   });
 
@@ -352,8 +352,8 @@ describe("Delay Effect", () => {
       new Float32Array(blockSize),
       new Float32Array(blockSize),
     ];
-    input[0][0] = 1.0;
-    input[1][0] = 1.0;
+    input[0][0] = 1;
+    input[1][0] = 1;
 
     const output: [Float32Array, Float32Array] = [
       new Float32Array(blockSize),
@@ -363,7 +363,7 @@ describe("Delay Effect", () => {
     delay.process(input, output, 0, blockSize);
 
     // First echo
-    expect(output[0][delaySamples]).toBeCloseTo(1.0);
+    expect(output[0][delaySamples]).toBeCloseTo(1);
     // Second echo is reduced by feedback and the feedback-path low-pass filter.
     const secondEcho = output[0][delaySamples * 2] ?? 0;
     expect(secondEcho).toBeGreaterThan(0.35);

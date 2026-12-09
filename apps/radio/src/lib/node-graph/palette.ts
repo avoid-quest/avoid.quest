@@ -26,11 +26,9 @@ import {
   isEffectNodeType,
   isShipped,
   NODE_DEFINITIONS,
-  type NodeDefinition,
-  type NodePort,
-  type PortKind,
   portHandleId,
 } from "./catalogue";
+import type { NodeDefinition, NodePort, PortKind } from "./catalogue";
 import { compiledPlan } from "./compiled-plan";
 import { endLabel, portName } from "./describe";
 import {
@@ -49,37 +47,37 @@ import {
   withFxColumn,
 } from "./graph-edits";
 import {
-  type EffectNodeType,
-  type GraphEdge,
-  type GraphNode,
   graphNodeSchema,
   isRadioSourceNode,
   NATIVE_NODE_TYPES,
-  type NodeGraph,
-  type NodeType,
   OUTPUT_NODE_TYPES,
   RADIO_SOURCE_NODE_TYPES,
   stripForType,
   TRACK_SEARCH_PLATFORMS,
-  type TrackSearchPlatform,
 } from "./schema";
+import type {
+  EffectNodeType,
+  GraphEdge,
+  GraphNode,
+  NodeGraph,
+  NodeType,
+  TrackSearchPlatform,
+} from "./schema";
+import { buildNodeGraphFromTemplate, SPEAKERS_NODE_ID } from "./templates";
+import type { NodeTemplateId, NodeTemplateSources } from "./templates";
 import {
-  buildNodeGraphFromTemplate,
-  type NodeTemplateId,
-  type NodeTemplateSources,
-  SPEAKERS_NODE_ID,
-} from "./templates";
-import {
-  type Connection,
-  type ConnectionAnalysis,
   connectionBaseline,
   connectionVerdict,
   kindsPatch,
   parseHandleId,
   prepareConnectionAnalysis,
-  type ValidateOptions,
-  type Verdict,
   withConnectionProbe,
+} from "./validate";
+import type {
+  Connection,
+  ConnectionAnalysis,
+  ValidateOptions,
+  Verdict,
 } from "./validate";
 
 type Position = GraphNode["position"];

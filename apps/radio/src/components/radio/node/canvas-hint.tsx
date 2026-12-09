@@ -1,8 +1,5 @@
-import {
-  isRadioSourceNode,
-  isStripSource,
-  type NodeGraph,
-} from "@/lib/node-graph/schema";
+import { isRadioSourceNode, isStripSource } from "@/lib/node-graph/schema";
+import type { NodeGraph } from "@/lib/node-graph/schema";
 
 import { EmptyHint } from "../empty-hint";
 

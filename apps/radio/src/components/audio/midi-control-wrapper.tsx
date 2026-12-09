@@ -18,13 +18,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@avoid.quest/ui";
-import { type MouseEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import type { MouseEvent } from "react";
 
-import {
-  DEFAULT_TRANSFORM,
-  getMidiControl,
-  type MidiTargetId,
-} from "@/lib/midi";
+import { DEFAULT_TRANSFORM, getMidiControl } from "@/lib/midi";
+import type { MidiTargetId } from "@/lib/midi";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { MidiBadge } from "./midi-badge";

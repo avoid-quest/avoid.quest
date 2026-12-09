@@ -28,7 +28,7 @@ describe("rewriteOpenDawEngineWorklet", () => {
     const coreEntry = moduleRequire.resolve("@opendaw/studio-core");
     const worklet = readFileSync(
       path.join(path.dirname(coreEntry), "EngineWorklet.js"),
-      "utf8"
+      "utf-8"
     );
 
     expect(rewriteOpenDawEngineWorklet(worklet)).toContain(

@@ -1,14 +1,15 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Label } from "@avoid.quest/ui";
-import { type ChangeEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ChangeEvent } from "react";
 
 import { InlineError } from "@/components/radio/inline-error";
 import type { EffectConfig } from "@/lib/audio";
 import {
   deleteNamModel,
   ingestLocalNamModel,
-  type LocalNamModelMetadata,
 } from "@/lib/audio/dsp/effects/nam-model-store";
+import type { LocalNamModelMetadata } from "@/lib/audio/dsp/effects/nam-model-store";
 
 export { parseNamModel } from "@/lib/audio/dsp/effects/nam-model-store";
 

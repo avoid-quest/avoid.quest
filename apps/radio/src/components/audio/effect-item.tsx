@@ -20,11 +20,8 @@ import {
 } from "lucide-react";
 import type { SyntheticEvent } from "react";
 
-import {
-  createDefaultEffectConfig,
-  type EffectConfig,
-  getEffectMetadata,
-} from "@/lib/audio";
+import { createDefaultEffectConfig, getEffectMetadata } from "@/lib/audio";
+import type { EffectConfig } from "@/lib/audio";
 
 import { EFFECT_ICONS } from "./effect-constants";
 import { EffectParams } from "./effect-params/effect-params";

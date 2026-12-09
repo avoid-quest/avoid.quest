@@ -26,18 +26,22 @@ function logSecurityEvent(
   // In production, you might want to send this to a logging service
   // For now, we'll use console
   switch (level) {
-    case "error":
+    case "error": {
       console.error("[SECURITY]", JSON.stringify(logEntry));
       break;
-    case "warn":
+    }
+    case "warn": {
       console.warn("[SECURITY]", JSON.stringify(logEntry));
       break;
-    case "info":
+    }
+    case "info": {
       console.info("[SECURITY]", JSON.stringify(logEntry));
       break;
-    default:
+    }
+    default: {
       console.info("[SECURITY]", JSON.stringify(logEntry));
       break;
+    }
   }
 }
 

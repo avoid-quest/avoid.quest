@@ -19,12 +19,14 @@ import {
 import {
   AUTOTUNE_KEYS,
   AUTOTUNE_SCALES,
-  type EffectChainConfig,
-  type EffectConfig,
   OPENDAW_DELAY_FRACTIONS,
   OPENDAW_TIDAL_FRACTIONS,
   TEMPO_DIVISIONS,
-  type TempoDivision,
+} from "../dsp/effects/types.js";
+import type {
+  EffectChainConfig,
+  EffectConfig,
+  TempoDivision,
 } from "../dsp/effects/types.js";
 import { usesDirectEffectLayout } from "../dsp/routing/effect-tree.js";
 
@@ -60,7 +62,7 @@ function optionIndex(
   fractions: readonly string[]
 ): number {
   const index = fractions.indexOf(division ?? "1/4");
-  return index < 0 ? 0 : index;
+  return index === -1 ? 0 : index;
 }
 
 function configureRevamp(
@@ -138,9 +140,10 @@ function configureDevice(
       device.overSampling.setValue({ 2: 0, 4: 1, 8: 2 }[config.oversample]);
       break;
     }
-    case "revamp":
+    case "revamp": {
       configureRevamp(asInstanceOf(box, boxes.RevampDeviceBox), config);
       break;
+    }
     case "delay": {
       const device = asInstanceOf(box, boxes.DelayDeviceBox);
       device.delayMusical.setValue(
@@ -198,16 +201,20 @@ function configureDevice(
     case "tidal": {
       const device = asInstanceOf(box, boxes.TidalDeviceBox);
       const secondsPerBeat = 60 / Math.max(30, bpm);
-      const closestDivision = TEMPO_DIVISIONS.reduce((best, division) => {
-        const [numerator, denominator] = division.split("/").map(Number);
-        const duration = secondsPerBeat * 4 * (numerator / denominator);
-        const bestParts = best.split("/").map(Number);
-        const bestDuration = secondsPerBeat * 4 * (bestParts[0] / bestParts[1]);
-        return Math.abs(duration - 1 / config.rate) <
-          Math.abs(bestDuration - 1 / config.rate)
-          ? division
-          : best;
-      }, "1/4" as TempoDivision);
+      const closestDivision = TEMPO_DIVISIONS.reduce<TempoDivision>(
+        (best, division) => {
+          const [numerator, denominator] = division.split("/").map(Number);
+          const duration = secondsPerBeat * 4 * (numerator / denominator);
+          const bestParts = best.split("/").map(Number);
+          const bestDuration =
+            secondsPerBeat * 4 * (bestParts[0] / bestParts[1]);
+          return Math.abs(duration - 1 / config.rate) <
+            Math.abs(bestDuration - 1 / config.rate)
+            ? division
+            : best;
+        },
+        "1/4"
+      );
       device.rate.setValue(
         optionIndex(
           config.rateDivision ?? closestDivision,
@@ -285,9 +292,10 @@ function configureDevice(
       device.mix.setValue(config.mix ?? 1);
       break;
     }
-    case "werkstatt":
+    case "werkstatt": {
       // ScriptCompiler.compile owns code headers and declaration boxes.
       break;
+    }
     case "autotune": {
       const device = asInstanceOf(box, boxes.AutotuneDeviceBox);
       device.key.setValue(optionIndex(config.key, AUTOTUNE_KEYS));
@@ -321,8 +329,9 @@ function configureDevice(
       }
       break;
     }
-    default:
+    default: {
       throw new Error(`Unsupported official openDAW effect: ${config.type}`);
+    }
   }
 }
 

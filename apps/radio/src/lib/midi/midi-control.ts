@@ -8,21 +8,17 @@ import { isEffectContainer } from "@/lib/audio/dsp/routing/effect-tree";
 import type { ChannelEffects } from "@/lib/channel-effects";
 import type { DeckId } from "@/lib/dj-deck";
 
-import {
-  collectEffectIds,
-  createEffectMidiActions,
-  type EffectChangeFactory,
-} from "./effect-actions";
+import { collectEffectIds, createEffectMidiActions } from "./effect-actions";
+import type { EffectChangeFactory } from "./effect-actions";
 import { publishModulationMidi, resetModulationMidi } from "./modulation-input";
 import { getMidiPresetById } from "./presets";
-import {
-  applyTransform,
-  DEFAULT_TRANSFORM,
-  type MidiAction,
-  type MidiDeviceInfo,
-  type MidiMapping,
-  type MidiTargetId,
-  type MidiTransform,
+import { applyTransform, DEFAULT_TRANSFORM } from "./types";
+import type {
+  MidiAction,
+  MidiDeviceInfo,
+  MidiMapping,
+  MidiTargetId,
+  MidiTransform,
 } from "./types";
 
 type PersistedMidiControlState = {
@@ -757,15 +753,17 @@ export function createMidiControl({
     },
     change(change: MidiControlChange): void {
       switch (change.type) {
-        case "start-learn":
+        case "start-learn": {
           learningTarget = change.targetId;
           notify();
           return;
-        case "stop-learn":
+        }
+        case "stop-learn": {
           learningTarget = null;
           notify();
           return;
-        case "set-enabled":
+        }
+        case "set-enabled": {
           if (!change.enabled) {
             cancelPendingDispatch();
             resetModulationMidi();
@@ -774,6 +772,7 @@ export function createMidiControl({
           persist();
           notify();
           return;
+        }
         case "load-preset": {
           const preset = getMidiPresetById(change.presetId);
           if (!preset) {
@@ -793,7 +792,7 @@ export function createMidiControl({
           notify();
           return;
         }
-        case "remove-mapping":
+        case "remove-mapping": {
           cancelPendingDispatch();
           mappings = mappings.filter(
             (mapping) => mapping.targetId !== change.targetId
@@ -803,7 +802,8 @@ export function createMidiControl({
           persist();
           notify();
           return;
-        case "clear-mappings":
+        }
+        case "clear-mappings": {
           cancelPendingDispatch();
           mappings = [];
           persisted.activePresetId = null;
@@ -811,6 +811,7 @@ export function createMidiControl({
           persist();
           notify();
           return;
+        }
         case "restore-mappings": {
           // A target or control learned since the removal keeps its newer
           // mapping.
@@ -832,8 +833,9 @@ export function createMidiControl({
           notify();
           return;
         }
-        default:
+        default: {
           break;
+        }
       }
       cancelPendingDispatch();
       mappings = mappings.map((mapping) =>

@@ -19,11 +19,8 @@ import {
   setNodeSelection,
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
-import {
-  type NodeGraph,
-  type NodeGraphInput,
-  nodeGraphSchema,
-} from "@/lib/node-graph/schema";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromTemplate } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 
@@ -79,7 +76,7 @@ function createMemoryStorage(): Storage {
       return state.get(key) ?? null;
     },
     key(index) {
-      return Array.from(state.keys())[index] ?? null;
+      return [...state.keys()][index] ?? null;
     },
     get length() {
       return state.size;
@@ -109,19 +106,19 @@ async function resetPlaybackState() {
     sessionRadiosCollection.stateWhenReady(),
   ]);
 
-  for (const sessionId of Array.from(playbackSessionsCollection.state.keys())) {
+  for (const sessionId of [...playbackSessionsCollection.state.keys()]) {
     playbackSessionsCollection.delete(sessionId);
   }
 
-  for (const radioId of Array.from(radiosCollection.state.keys())) {
+  for (const radioId of [...radiosCollection.state.keys()]) {
     radiosCollection.delete(radioId);
   }
 
-  for (const settingsId of Array.from(settingsCollection.state.keys())) {
+  for (const settingsId of [...settingsCollection.state.keys()]) {
     settingsCollection.delete(settingsId);
   }
 
-  for (const radioId of Array.from(sessionRadiosCollection.state.keys())) {
+  for (const radioId of [...sessionRadiosCollection.state.keys()]) {
     sessionRadiosCollection.delete(radioId);
   }
 

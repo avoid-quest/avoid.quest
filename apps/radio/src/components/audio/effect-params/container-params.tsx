@@ -6,20 +6,12 @@ import {
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import {
-  type ChangeEvent,
-  type Dispatch,
-  type SetStateAction,
-  useState,
-} from "react";
+import { useState } from "react";
+import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import {
-  createDefaultEffectConfig,
-  type EffectChainConfig,
-  type EffectConfig,
-  getEffectMetadata,
-} from "@/lib/audio";
+import { createDefaultEffectConfig, getEffectMetadata } from "@/lib/audio";
+import type { EffectChainConfig, EffectConfig } from "@/lib/audio";
 import {
   EFFECT_DEFINITIONS,
   getEffectSchema,

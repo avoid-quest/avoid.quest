@@ -7,10 +7,8 @@ import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import { effectFieldsAreStructural } from "@/lib/audio/dsp/routing/effect-tree";
 import type { AudioManager } from "@/lib/audio/manager/audio-manager";
-import {
-  FakeAudioContext,
-  type FakeGainNode,
-} from "@/lib/audio/routing/fake-audio-nodes";
+import { FakeAudioContext } from "@/lib/audio/routing/fake-audio-nodes";
+import type { FakeGainNode } from "@/lib/audio/routing/fake-audio-nodes";
 import type { EffectsRuntimeOutcome } from "@/lib/channel-effects";
 // biome-ignore lint/performance/noNamespaceImport: fail at the forbidden persistence boundary
 import * as sessions from "@/lib/collections/playback-sessions";
@@ -37,7 +35,8 @@ import {
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
 
-import { createNodeEngine, type NodeEngine } from "./engine";
+import { createNodeEngine } from "./engine";
+import type { NodeEngine } from "./engine";
 import type { EngineParamTarget } from "./param-target";
 
 const engines: NodeEngine[] = [];

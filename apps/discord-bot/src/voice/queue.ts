@@ -1,8 +1,5 @@
-import {
-  type AudioQueue,
-  createAudioQueue,
-  type QueueEntry,
-} from "@avoid.quest/audio/queue";
+import { createAudioQueue } from "@avoid.quest/audio/queue";
+import type { AudioQueue, QueueEntry } from "@avoid.quest/audio/queue";
 import { Effect } from "effect";
 
 export type QueueTrack = {

@@ -10,10 +10,8 @@ import {
 } from "@/lib/collections/playback-sessions";
 // biome-ignore lint/performance/noNamespaceImport: swap only the MIDI adapter while exercising real deck subscriptions.
 import * as midi from "@/lib/midi";
-import {
-  createMidiControl,
-  type MidiBrowserAdapter,
-} from "@/lib/midi/midi-control";
+import { createMidiControl } from "@/lib/midi/midi-control";
+import type { MidiBrowserAdapter } from "@/lib/midi/midi-control";
 
 import { DjConsoleMobile } from "./dj-console-mobile";
 import { DjMidiEffects } from "./dj-midi-effects";

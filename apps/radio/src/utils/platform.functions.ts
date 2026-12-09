@@ -1,16 +1,12 @@
-import {
-  AppError,
-  type AppErrorInit,
-  type AppResult,
-  runServerFn,
-} from "@avoid.quest/error";
-import {
-  type Media,
-  type MediaDelivery,
-  runSourceEffect,
-  type SourceError,
-  type SourceItem,
-  type StreamFormat,
+import { AppError, runServerFn } from "@avoid.quest/error";
+import type { AppErrorInit, AppResult } from "@avoid.quest/error";
+import { runSourceEffect } from "@avoid.quest/sources";
+import type {
+  Media,
+  MediaDelivery,
+  SourceError,
+  SourceItem,
+  StreamFormat,
 } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
@@ -118,41 +114,46 @@ function mapSourceErrorToAppError(
   error: SourceError
 ): AppError {
   switch (error._tag) {
-    case "InvalidInput":
+    case "InvalidInput": {
       return providerError(platform, error.message, {
         category: "validation",
         cause: error,
         expected: true,
         status: 400,
       });
-    case "NotFound":
+    }
+    case "NotFound": {
       return providerError(platform, error.message, {
         category: "validation",
         cause: error,
         expected: true,
         status: 404,
       });
-    case "Blocked":
+    }
+    case "Blocked": {
       return providerError(platform, error.message, {
         category: error.reason === "ssrf" ? "security" : "dependency",
         cause: error,
         expected: false,
         status: error.reason === "ssrf" ? 403 : 502,
       });
-    case "RateLimited":
+    }
+    case "RateLimited": {
       return providerError(platform, error.message, {
         category: "dependency",
         cause: error,
         expected: false,
         status: 429,
       });
-    default:
+    }
+    default: {
       return providerError(platform, error.message, {
         category: "dependency",
         cause: error,
         expected: false,
         status: 502,
       });
+    }
   }
 }
 

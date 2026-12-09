@@ -1,8 +1,5 @@
-import {
-  type BroadcastProgramme,
-  runSourceEffect,
-  SourceRequestConfig,
-} from "@avoid.quest/sources";
+import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
+import type { BroadcastProgramme } from "@avoid.quest/sources";
 import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import { Effect } from "effect";
 
@@ -10,7 +7,8 @@ import { radios } from "@/lib/const";
 import { getPublicKodiStations } from "@/lib/kodi-playlist";
 import { renderXmltv } from "@/lib/xmltv";
 
-import { cacheMetadata, type MetadataCache } from "./cache";
+import { cacheMetadata } from "./cache";
+import type { MetadataCache } from "./cache";
 import { normalizeProgrammes } from "./programmes";
 import { withWallClock } from "./retrieval";
 import { createMetadataUpstreamFetch } from "./upstream-fetch";

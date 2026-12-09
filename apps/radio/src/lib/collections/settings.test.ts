@@ -16,7 +16,7 @@ const SETTINGS_ID = "app-settings";
 
 async function clearSettings() {
   await settingsCollection.stateWhenReady();
-  for (const settingsId of Array.from(settingsCollection.state.keys())) {
+  for (const settingsId of [...settingsCollection.state.keys()]) {
     settingsCollection.delete(settingsId);
   }
 }

@@ -50,7 +50,8 @@ import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
 import { getNodeDefinition, isEffectNodeType } from "./catalogue";
 import type { GraphEdge, GraphNode } from "./schema";
-import { type IssueCode, liveAudioNodes, type WiredEdge } from "./validate";
+import { liveAudioNodes } from "./validate";
+import type { IssueCode, WiredEdge } from "./validate";
 
 /** openDAW FrequencySplitBox exposes three crossovers, hence at most four bands. */
 export const MAX_BANDS = 4;
@@ -341,14 +342,16 @@ function splitPorts(
   outs: readonly WiredEdge[]
 ): string[] | null {
   switch (effect.type) {
-    case "fxComposite":
+    case "fxComposite": {
       return [...new Set(outs.map(({ edge }) => edge.sourceHandle))].sort(
         (left, right) =>
           Number(portName(left).slice("branch-".length)) -
           Number(portName(right).slice("branch-".length))
       );
-    case "stereoSplit":
+    }
+    case "stereoSplit": {
       return ["out:audio:left", "out:audio:right"];
+    }
     case "frequencySplit": {
       const crossovers = effect.crossoverFrequencies;
       const bands = crossovers.length + 1;
@@ -367,8 +370,9 @@ function splitPorts(
       }
       return range(bands).map((index) => `out:audio:band-${index}`);
     }
-    default:
+    default: {
       return null;
+    }
   }
 }
 
@@ -1073,17 +1077,19 @@ class SegmentLowerer {
     this.nodes.push(id);
     let config = effectOf(node);
     switch (node.type) {
-      case "gain":
+      case "gain": {
         return {
           ...trim,
           gain: trim.gain * dbToGain(node.data.gainDb),
           sources: [...(trim.sources ?? []), id],
         };
-      case "pan":
+      }
+      case "pan": {
         // Any other Pan is a module, a point no segment runs through.
         this.lowerNative(node);
         return trim;
-      case "filter":
+      }
+      case "filter": {
         if (this.regions.isLeading(id)) {
           this.lowerNative(node);
           return trim;
@@ -1091,8 +1097,10 @@ class SegmentLowerer {
         // Between FX: Revamp's pass filter does the same.
         config = revampFilter(node, effects.length);
         break;
-      default:
+      }
+      default: {
         break;
+      }
     }
     if (!config || isEffectContainer(config)) {
       // Sources and Merges pass through; containers lower as a region.

@@ -31,12 +31,12 @@ export class EffectSource {
   readonly id: string;
   private readonly sampleRate: number;
 
-  volume = 1.0;
-  pan = 0.0;
-  private targetLeftGain = 1.0;
-  private targetRightGain = 1.0;
-  private currentLeftGain = 1.0;
-  private currentRightGain = 1.0;
+  volume = 1;
+  pan = 0;
+  private targetLeftGain = 1;
+  private targetRightGain = 1;
+  private currentLeftGain = 1;
+  private currentRightGain = 1;
 
   private static readonly GAIN_SMOOTH_COEFF = 0.1;
 
@@ -57,7 +57,7 @@ export class EffectSource {
 
   private playing = false as boolean;
   private paused = false as boolean;
-  private masterEffectsDryWet = 1.0;
+  private masterEffectsDryWet = 1;
   private tempo = 120;
 
   constructor(id: string, sampleRate: number) {
@@ -156,12 +156,11 @@ export class EffectSource {
     this.effects.set(effectId, processor);
     this.effectTypes.set(effectId, type);
     this.effectConfigs.set(effectId, {
-      dryWet: typeof config.dryWet === "number" ? config.dryWet : 1.0,
+      dryWet: typeof config.dryWet === "number" ? config.dryWet : 1,
       enabled: !!config.enabled,
-      inputGain: typeof config.inputGain === "number" ? config.inputGain : 1.0,
+      inputGain: typeof config.inputGain === "number" ? config.inputGain : 1,
       order,
-      outputGain:
-        typeof config.outputGain === "number" ? config.outputGain : 1.0,
+      outputGain: typeof config.outputGain === "number" ? config.outputGain : 1,
       raw: { ...fullConfig },
       signalGain: typeof config.signalGain === "number" ? config.signalGain : 1,
     });
@@ -288,7 +287,7 @@ export class EffectSource {
         }
       }
 
-      const needsDryMix = config.dryWet < 1.0;
+      const needsDryMix = config.dryWet < 1;
       if (needsDryMix) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           this.dryL[i] = current[0][i] ?? 0;
@@ -296,7 +295,7 @@ export class EffectSource {
         }
       }
 
-      if (config.inputGain !== 1.0) {
+      if (config.inputGain !== 1) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           current[0][i] = (current[0][i] ?? 0) * config.inputGain;
           current[1][i] = (current[1][i] ?? 0) * config.inputGain;
@@ -308,7 +307,7 @@ export class EffectSource {
       current = target;
 
       if (needsDryMix) {
-        const dry = 1.0 - config.dryWet;
+        const dry = 1 - config.dryWet;
         for (let i = fromIndex; i < toIndex; i += 1) {
           current[0][i] =
             (this.dryL[i] ?? 0) * dry + (current[0][i] ?? 0) * config.dryWet;
@@ -317,7 +316,7 @@ export class EffectSource {
         }
       }
 
-      if (config.outputGain !== 1.0) {
+      if (config.outputGain !== 1) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           current[0][i] = (current[0][i] ?? 0) * config.outputGain;
           current[1][i] = (current[1][i] ?? 0) * config.outputGain;
@@ -332,9 +331,9 @@ export class EffectSource {
       }
     }
 
-    if (this.masterEffectsDryWet < 1.0 && this.effectOrder.length > 0) {
+    if (this.masterEffectsDryWet < 1 && this.effectOrder.length > 0) {
       const wet = this.masterEffectsDryWet;
-      const dry = 1.0 - wet;
+      const dry = 1 - wet;
       for (let i = fromIndex; i < toIndex; i += 1) {
         outputL[i] = (this.originalL[i] ?? 0) * dry + (outputL[i] ?? 0) * wet;
         outputR[i] = (this.originalR[i] ?? 0) * dry + (outputR[i] ?? 0) * wet;

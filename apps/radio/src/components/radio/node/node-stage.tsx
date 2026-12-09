@@ -7,12 +7,8 @@ import { getNodePlayback } from "@/lib/node-playback";
 import { EmptyHint } from "../empty-hint";
 import { inputFeedback } from "./flow-elements";
 import { NodeMasterControls } from "./node-master";
-import {
-  type NodeLaneControls,
-  NodeSourceRow,
-  RepickFileRow,
-  repickFiles,
-} from "./node-source-row";
+import { NodeSourceRow, RepickFileRow, repickFiles } from "./node-source-row";
+import type { NodeLaneControls } from "./node-source-row";
 
 /**
  * The performance surface on a phone: the master first, then every source

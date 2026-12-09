@@ -30,9 +30,7 @@ type LegacyWritableCollection = {
   id: string;
   state: ReadonlyMap<unknown, unknown>;
   utils: {
-    acceptMutations: (transaction: {
-      mutations: PendingMutation<Record<string, unknown>>[];
-    }) => void;
+    acceptMutations: (transaction: { mutations: PendingMutation[] }) => void;
   };
 };
 
@@ -60,8 +58,6 @@ export function writeLegacyRecord(
     type: original === undefined ? "insert" : "update",
   };
   collection.utils.acceptMutations({
-    mutations: [
-      mutation as unknown as PendingMutation<Record<string, unknown>>,
-    ],
+    mutations: [mutation as unknown as PendingMutation],
   });
 }

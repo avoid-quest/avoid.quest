@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
-import {
-  type EngineParamTarget,
-  paramKey,
-} from "@/lib/node-engine/param-target";
+import { paramKey } from "@/lib/node-engine/param-target";
+import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 import { createParameters } from "@/lib/node-engine/params";
 
 import { compile } from "./compile";
@@ -21,10 +19,8 @@ import {
   createModulationRuntime,
   unappliedModulation,
 } from "./modulation-runtime";
-import {
-  MODULATION_NODE_TYPES,
-  type ModulationNodeType,
-} from "./modulation-schema";
+import { MODULATION_NODE_TYPES } from "./modulation-schema";
+import type { ModulationNodeType } from "./modulation-schema";
 import {
   installModulationAudio,
   ownModulation,
@@ -33,7 +29,8 @@ import {
 import { createNodeStore } from "./node-store";
 import { createPaletteNode } from "./palette";
 import { bindParam } from "./param-binding";
-import { type NodeGraph, nodeGraphSchema } from "./schema";
+import { nodeGraphSchema } from "./schema";
+import type { NodeGraph } from "./schema";
 import { connectionVerdict, validate } from "./validate";
 
 const position = { x: 0, y: 0 };

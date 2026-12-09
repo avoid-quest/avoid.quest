@@ -9,18 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@avoid.quest/ui";
-import { FilterIcon, type LucideIcon } from "lucide-react";
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { FilterIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { ChangeEvent, KeyboardEvent } from "react";
 
 import { SearchField } from "@/components/radio/search-field";
-import { AVAILABLE_EFFECTS, type EffectType } from "@/lib/audio";
+import { AVAILABLE_EFFECTS } from "@/lib/audio";
+import type { EffectType } from "@/lib/audio";
 import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
@@ -169,20 +165,25 @@ export function PickerList<TItem extends PickerItem>({
     }
     let next: number;
     switch (event.key) {
-      case "ArrowDown":
+      case "ArrowDown": {
         next = (activeIndex + 1) % items.length;
         break;
-      case "ArrowUp":
+      }
+      case "ArrowUp": {
         next = (activeIndex - 1 + items.length) % items.length;
         break;
-      case "Home":
+      }
+      case "Home": {
         next = 0;
         break;
-      case "End":
+      }
+      case "End": {
         next = items.length - 1;
         break;
-      default:
+      }
+      default: {
         return;
+      }
     }
     event.preventDefault();
     setActiveItemId(items[next]?.id ?? null);

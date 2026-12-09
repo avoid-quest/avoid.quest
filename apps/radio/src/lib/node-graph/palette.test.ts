@@ -14,14 +14,13 @@ import {
   dropOnNode,
   dropRefusal,
   PALETTE_TEMPLATES,
-  type PaletteFrom,
-  type PaletteNodeEntry,
   paletteEntries,
   portKey,
   resetEffect,
   rewireTargets,
   templatePatch,
 } from "./palette";
+import type { PaletteFrom, PaletteNodeEntry } from "./palette";
 import { nodeGraphSchema } from "./schema";
 import {
   AUDIO_IN_HANDLE,

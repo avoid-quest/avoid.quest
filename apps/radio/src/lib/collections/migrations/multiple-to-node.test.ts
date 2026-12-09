@@ -32,10 +32,10 @@ import {
   buildNodeGraphFromMultipleRecord,
   buildNodeSessionFromMultipleRecord,
   MULTIPLE_BACKUP_STORAGE_KEY,
-  type MultipleBackup,
   migrateMultipleSession,
   watchLegacyMultipleWrites,
 } from "./multiple-to-node";
+import type { MultipleBackup } from "./multiple-to-node";
 import { parseMultipleSessionRecord } from "./node-to-multiple";
 import { runRawStorageScenario } from "./raw-storage-scenario";
 
@@ -215,7 +215,7 @@ async function reset() {
     settingsCollection,
     sessionRadiosCollection,
   ] as const) {
-    for (const key of Array.from(collection.state.keys())) {
+    for (const key of [...collection.state.keys()]) {
       collection.delete(key as never);
     }
   }

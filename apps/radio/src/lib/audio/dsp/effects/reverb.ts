@@ -16,10 +16,10 @@ export class DattorroReverb {
   private readonly preDelayLength: number;
   private readonly preDelay: Float32Array;
   private preDelayWrite = 0;
-  private lp1 = 0.0;
-  private lp2 = 0.0;
-  private lp3 = 0.0;
-  private excPhase = 0.0;
+  private lp1 = 0;
+  private lp2 = 0;
+  private lp3 = 0;
+  private excPhase = 0;
   private readonly taps: Int16Array;
   private readonly sampleRate: number;
 
@@ -46,9 +46,9 @@ export class DattorroReverb {
 
     // Initialize delay lines with specified lengths (in seconds)
     const delayLengths = [
-      0.004_771_345, 0.003_595_309, 0.012_734_787, 0.009_307_483, 0.022_579_886,
-      0.149_625_349, 0.060_481_839, 0.124_995_8, 0.030_509_727, 0.141_695_508,
-      0.089_244_313, 0.106_280_031,
+      0.004771345, 0.003595309, 0.012734787, 0.009307483, 0.022579886,
+      0.149625349, 0.060481839, 0.1249958, 0.030509727, 0.141695508,
+      0.089244313, 0.106280031,
     ];
     for (const length of delayLengths) {
       this.makeDelay(length);
@@ -57,10 +57,9 @@ export class DattorroReverb {
     // Initialize tap positions (in seconds) for stereo output
     this.taps = Int16Array.from(
       [
-        0.008_937_872, 0.099_929_438, 0.064_278_754, 0.067_067_639,
-        0.066_866_033, 0.006_283_391, 0.035_818_689, 0.011_861_161,
-        0.121_870_905, 0.041_262_054, 0.089_815_53, 0.070_931_756,
-        0.011_256_342, 0.004_065_724,
+        0.008937872, 0.099929438, 0.064278754, 0.067067639, 0.066866033,
+        0.006283391, 0.035818689, 0.011861161, 0.121870905, 0.041262054,
+        0.08981553, 0.070931756, 0.011256342, 0.004065724,
       ],
       (length) => Math.round(length * sampleRate)
     );
@@ -149,11 +148,11 @@ export class DattorroReverb {
   }
 
   setDecayDiffusion1(value: number): void {
-    this.decayDiffusion1 = Math.max(0, Math.min(0.999_999, value));
+    this.decayDiffusion1 = Math.max(0, Math.min(0.999999, value));
   }
 
   setDecayDiffusion2(value: number): void {
-    this.decayDiffusion2 = Math.max(0, Math.min(0.999_999, value));
+    this.decayDiffusion2 = Math.max(0, Math.min(0.999999, value));
   }
 
   setDamping(value: number): void {
@@ -179,10 +178,10 @@ export class DattorroReverb {
   reset(): void {
     this.preDelay.fill(0);
     this.preDelayWrite = 0;
-    this.lp1 = 0.0;
-    this.lp2 = 0.0;
-    this.lp3 = 0.0;
-    this.excPhase = 0.0;
+    this.lp1 = 0;
+    this.lp2 = 0;
+    this.lp3 = 0;
+    this.excPhase = 0;
     for (const delay of this.delays) {
       delay[0].fill(0);
       delay[1] = delay[0].length - 1;
@@ -226,8 +225,8 @@ export class DattorroReverb {
 
     // Process reverb
     for (let i = fromIndex; i < toIndex; i += 1) {
-      let lo = 0.0;
-      let ro = 0.0;
+      let lo = 0;
+      let ro = 0;
 
       const sampleOffset = i - fromIndex;
 

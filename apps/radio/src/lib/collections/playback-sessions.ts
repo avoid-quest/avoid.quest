@@ -24,18 +24,15 @@ import {
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { radioMetadataConfigSchema } from "@/lib/metadata/schema";
-import {
-  getRetainedNodeGraphs,
-  type NodeStoreState,
-  nodeStore,
-} from "@/lib/node-graph/node-store";
+import { getRetainedNodeGraphs, nodeStore } from "@/lib/node-graph/node-store";
+import type { NodeStoreState } from "@/lib/node-graph/node-store";
 import {
   EFFECT_NODE_TYPES,
   getNodeGraphReadOnlyVersion,
   isRadioSourceNode,
-  type NodeGraph,
   nodeGraphSchema,
 } from "@/lib/node-graph/schema";
+import type { NodeGraph } from "@/lib/node-graph/schema";
 import { nodeSessionRecord } from "@/lib/node-graph/session-record";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
@@ -245,9 +242,7 @@ function isSessionOnlyRadio(radio: Radio | null): boolean {
 
 function readStoredSessionRadioIds(): Set<string> {
   return new Set(
-    Array.from(sessionRadiosCollection.state.values()).map((radio) =>
-      String(radio.id)
-    )
+    [...sessionRadiosCollection.state.values()].map((radio) => String(radio.id))
   );
 }
 
@@ -294,7 +289,7 @@ function readLegacySingleState():
     }
   | undefined {
   const legacySingleValues = readLegacyCollectionState<{
-    state?: { values?: Array<{ radio?: unknown; volume?: number }> };
+    state?: { values?: { radio?: unknown; volume?: number }[] };
   }>(LEGACY_SINGLE_STATE_KEY);
   return legacySingleValues[0] as
     | { radio?: unknown; volume?: number }
@@ -377,7 +372,7 @@ function readLegacyDjState(): {
 } {
   const legacyDecks = readLegacyCollectionState<{
     state?: {
-      values?: Array<{
+      values?: {
         id?: string;
         radio?: unknown;
         volume?: number;
@@ -390,19 +385,19 @@ function readLegacyDjState(): {
         effectsDryWet?: number;
         repeat?: boolean;
         autoplay?: boolean;
-      }>;
+      }[];
     };
   }>(LEGACY_DJ_DECKS_KEY);
 
   const legacyMixerValues = readLegacyCollectionState<{
     state?: {
-      values?: Array<{
+      values?: {
         crossfadePosition?: number;
         masterVolume?: number;
         headphoneVolume?: number;
         deckACueEnabled?: boolean;
         deckBCueEnabled?: boolean;
-      }>;
+      }[];
     };
   }>(LEGACY_DJ_MIXER_KEY);
 
@@ -1005,7 +1000,7 @@ export async function initializePlaybackSessions(): Promise<void> {
     if (activeSession) {
       try {
         updatePlaybackSessionRecord(activeMode, (draft) => {
-          draft.masterVolume = draft.masterVolume ?? 1;
+          draft.masterVolume ??= 1;
         });
       } catch (error) {
         // A patch the v2 step kept unread, for want of a backup, fails it.
@@ -1098,7 +1093,7 @@ export function upsertPlaybackChannel(
     const existingIndex = draft.channels.findIndex(
       (entry) => entry.id === channel.id
     );
-    if (existingIndex >= 0) {
+    if (existingIndex !== -1) {
       draft.channels[existingIndex] = channel;
       return;
     }

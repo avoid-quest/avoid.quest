@@ -6,12 +6,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
 
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
-import { type CompileEnv, compile } from "@/lib/node-graph/compile";
-import {
-  type NodeGraph,
-  type NodeGraphInput,
-  nodeGraphSchema,
-} from "@/lib/node-graph/schema";
+import { compile } from "@/lib/node-graph/compile";
+import type { CompileEnv } from "@/lib/node-graph/compile";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { forgetLocalFileUrls, localFileRadio } from "@/lib/node-graph/sources";
 import {
   AUDIO_IN_HANDLE,

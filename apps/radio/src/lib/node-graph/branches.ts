@@ -18,7 +18,8 @@ import {
   isEffectContainerType,
 } from "@/lib/audio/dsp/routing/effect-tree";
 
-import { findPort, getNodeDefinition, type NodePort } from "./catalogue";
+import { findPort, getNodeDefinition } from "./catalogue";
+import type { NodePort } from "./catalogue";
 import { defaultChainGain, MAX_BANDS } from "./compile";
 import type {
   EffectNodeType,

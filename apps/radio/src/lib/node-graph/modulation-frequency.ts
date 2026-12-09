@@ -1,4 +1,5 @@
 import { PPQN } from "@opendaw/lib-dsp";
+
 export const NATIVE_TYPES = new Set(["lfo", "steps", "randomiser", "macro"]);
 
 export function modulationFrequency(data: {

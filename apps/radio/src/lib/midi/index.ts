@@ -1,6 +1,7 @@
 import { createBrowserMidiAdapter } from "./browser-midi-adapter";
 import { createLocalMidiMappingPersistence } from "./local-midi-mapping-persistence";
-import { createMidiControl, type MidiControl } from "./midi-control";
+import { createMidiControl } from "./midi-control";
+import type { MidiControl } from "./midi-control";
 import { createStaticMidiActions } from "./static-actions";
 
 let defaultMidiControl: MidiControl | null = null;

@@ -22,7 +22,7 @@ test("XMLTV escapes XML 1.0 text/attributes and aligns channel IDs with M3U", ()
     logoUrl: 'https://example.com/logo?a=1&b="2"',
   };
   const programme: BroadcastProgramme = {
-    title: 'Show & <title> "quoted" 🎧\u0001\ud800',
+    title: 'Show & <title> "quoted" 🎧\u0001\uD800',
     description: "A & B <live>",
     images: [{ url: "https://example.com/art?a=1&b=2" }],
     categories: ["Jazz & Soul"],

@@ -77,9 +77,9 @@ export async function requestDisplayAudio(): Promise<MediaStream> {
   // ends. Only audio is connected to Web Audio; nothing is recorded or uploaded.
   return await Effect.runPromise(
     kitRequestDisplayAudio({ requireBrowserTab: true }).pipe(
-      Effect.catchTag("AudioCaptureError", (error) =>
-        Effect.fail(mapCaptureError(error))
-      )
+      Effect.catchTags({
+        AudioCaptureError: (error) => Effect.fail(mapCaptureError(error)),
+      })
     )
   );
 }

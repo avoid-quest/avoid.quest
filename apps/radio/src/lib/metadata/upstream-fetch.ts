@@ -1,7 +1,7 @@
-import {
-  type StreamHostnameResolver,
-  type StreamUrlValidationFailure,
-  validateResolvedPublicStreamUrl,
+import { validateResolvedPublicStreamUrl } from "@/lib/proxy/url-policy";
+import type {
+  StreamHostnameResolver,
+  StreamUrlValidationFailure,
 } from "@/lib/proxy/url-policy";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

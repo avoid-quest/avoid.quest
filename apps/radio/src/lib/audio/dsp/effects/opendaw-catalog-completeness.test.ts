@@ -10,10 +10,10 @@ import {
 import { EFFECT_DEFINITIONS } from "./schema";
 import {
   EFFECT_TYPES,
-  type EffectConfig,
   OPENDAW_EFFECT_TYPES,
   RADIO_EFFECT_TYPES,
 } from "./types";
+import type { EffectConfig } from "./types";
 
 const EXPECTED_OPENDAW_EFFECT_TYPES = [
   "plateReverb",

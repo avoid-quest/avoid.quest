@@ -222,10 +222,10 @@ describe("GuildPlayer direct audio invalidation", () => {
 
   test("new playback aborts stale direct-audio fetches and only plays the replacement", async () => {
     const guildId = "guild-replace-pending";
-    const fetches: Array<{
+    const fetches: {
       deferred: Deferred<{ resolvedUrl: string; stream: Readable }>;
       signal?: AbortSignal;
-    }> = [];
+    }[] = [];
     fetchDirectAudioStreamMock.mockImplementation((_url, options) => {
       const deferred = createDeferred<{
         resolvedUrl: string;
@@ -278,10 +278,10 @@ describe("GuildPlayer direct audio invalidation", () => {
 
   test("skip aborts a pending direct-audio fetch and starts the next track", async () => {
     const guildId = "guild-skip-pending";
-    const fetches: Array<{
+    const fetches: {
       deferred: Deferred<{ resolvedUrl: string; stream: Readable }>;
       signal?: AbortSignal;
-    }> = [];
+    }[] = [];
     fetchDirectAudioStreamMock.mockImplementation((_url, options) => {
       const deferred = createDeferred<{
         resolvedUrl: string;

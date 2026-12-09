@@ -32,7 +32,7 @@ export function RadioFieldPreview({
 
   const renderPreview = () => {
     switch (field) {
-      case "logoUrl":
+      case "logoUrl": {
         return (
           <div className="bg-muted flex items-center justify-center rounded-md p-2">
             <RadioLogo
@@ -45,8 +45,9 @@ export function RadioFieldPreview({
             />
           </div>
         );
+      }
 
-      case "streamUrl":
+      case "streamUrl": {
         return (
           <div className="space-y-1">
             {audioError ? (
@@ -72,8 +73,9 @@ export function RadioFieldPreview({
             )}
           </div>
         );
+      }
 
-      case "websiteUrl":
+      case "websiteUrl": {
         return (
           <div className="space-y-1">
             <div className="bg-muted rounded-md p-2">
@@ -88,9 +90,11 @@ export function RadioFieldPreview({
             </div>
           </div>
         );
+      }
 
-      default:
+      default: {
         return null;
+      }
     }
   };
 

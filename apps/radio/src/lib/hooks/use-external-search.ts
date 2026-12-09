@@ -9,10 +9,8 @@ import {
   searchRadioGarden,
   searchSoundCloud,
 } from "@/lib/platform-client";
-import {
-  createSourceSearchWorkflow,
-  type SourceSearchParams,
-} from "@/lib/source-search-workflow";
+import { createSourceSearchWorkflow } from "@/lib/source-search-workflow";
+import type { SourceSearchParams } from "@/lib/source-search-workflow";
 import { createProductionStationDiscovery } from "@/lib/stations/station-discovery-adapters";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
 import { getYouTubeClient } from "@/lib/youtube";

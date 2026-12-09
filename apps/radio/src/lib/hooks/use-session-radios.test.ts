@@ -21,7 +21,7 @@ function createMemoryStorage(): Storage {
       return state.get(key) ?? null;
     },
     key(index) {
-      return Array.from(state.keys())[index] ?? null;
+      return [...state.keys()][index] ?? null;
     },
     get length() {
       return state.size;
@@ -45,7 +45,7 @@ if (typeof sessionStorage === "undefined") {
 async function resetSessionRadios() {
   await sessionRadiosCollection.stateWhenReady();
 
-  for (const radioId of Array.from(sessionRadiosCollection.state.keys())) {
+  for (const radioId of [...sessionRadiosCollection.state.keys()]) {
     sessionRadiosCollection.delete(radioId);
   }
   sessionStorage.clear();

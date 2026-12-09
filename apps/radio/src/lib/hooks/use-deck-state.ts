@@ -1,14 +1,15 @@
 import { useMemo, useSyncExternalStore } from "react";
 
-import {
-  type DeckId,
-  type DjDeckHandle,
-  type DjDeckLoadIntent,
-  type DjDeckLoadResult,
-  type DjDeckModule,
-  getDjDeckModule,
+import { getDjDeckModule } from "@/lib/dj-deck";
+import type {
+  DeckId,
+  DjDeckHandle,
+  DjDeckLoadIntent,
+  DjDeckLoadResult,
+  DjDeckModule,
 } from "@/lib/dj-deck";
-import { type DeckState, useDeckA, useDeckB } from "@/lib/hooks/use-dj-state";
+import { useDeckA, useDeckB } from "@/lib/hooks/use-dj-state";
+import type { DeckState } from "@/lib/hooks/use-dj-state";
 import type { Platform } from "@/lib/platform-types";
 
 const DEFAULT_FILTER = {

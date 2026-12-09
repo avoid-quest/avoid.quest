@@ -2,10 +2,10 @@ import { cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 
 import { describeFallback } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
-import {
-  type BackendBadge as BackendBadgeValue,
-  type NodeBackendBadgeStore,
-  nodeBackendBadges,
+import { nodeBackendBadges } from "@/lib/node-playback";
+import type {
+  BackendBadge as BackendBadgeValue,
+  NodeBackendBadgeStore,
 } from "@/lib/node-playback";
 
 /** A lowercase sans tag, `compat` or `bypassed`, titled with why. */

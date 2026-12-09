@@ -9,8 +9,8 @@ const VIRTUAL_ID = "virtual:changelog";
 /** Build-time global: the newest entry's date, or null with no entries. */
 const NEWEST_DATE_GLOBAL = "__CHANGELOG_NEWEST_DATE__";
 const RESOLVED_VIRTUAL_ID = `\0${VIRTUAL_ID}`;
-const FIELD_SEPARATOR = "\x1f";
-const RECORD_SEPARATOR = "\x1e";
+const FIELD_SEPARATOR = "\u001F";
+const RECORD_SEPARATOR = "\u001E";
 const GIT_LOG_FORMAT = "%H%x1f%cI%x1f%s%x1f%b%x1e";
 // Commits read per build; far more than `limit` so filtering still fills it.
 const SCAN_COUNT = 400;
@@ -237,7 +237,7 @@ function parseGitChangelog(
 function git(cwd: string, args: string[]) {
   return execFileSync("git", args, {
     cwd,
-    encoding: "utf8",
+    encoding: "utf-8",
     maxBuffer: 16 * 1024 * 1024,
     stdio: ["ignore", "pipe", "ignore"],
   });

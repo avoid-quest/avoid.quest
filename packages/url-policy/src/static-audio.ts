@@ -1,8 +1,8 @@
-import {
-  type PublicHostnameResolver,
-  type PublicHttpUrlFailure,
-  type PublicHttpUrlResult,
-  validateResolvedPublicHttpUrl,
+import { validateResolvedPublicHttpUrl } from "./public-http-url.js";
+import type {
+  PublicHostnameResolver,
+  PublicHttpUrlFailure,
+  PublicHttpUrlResult,
 } from "./public-http-url.js";
 
 export const AUDIO_EXTENSIONS: readonly string[] = [
@@ -53,7 +53,7 @@ export function getFilenameFromUrl(url: string): string {
       lastSlash === -1 ? pathname : pathname.slice(lastSlash + 1);
     const lastDot = filename.lastIndexOf(".");
     const name = lastDot === -1 ? filename : filename.slice(0, lastDot);
-    return decodeURIComponent(name).replace(/[_-]+/g, " ").trim();
+    return decodeURIComponent(name).replaceAll(/[_-]+/g, " ").trim();
   } catch {
     return "Unknown";
   }

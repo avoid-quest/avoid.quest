@@ -26,11 +26,11 @@
 import { Mixing, StereoMatrix } from "@opendaw/lib-dsp";
 
 import {
-  type EffectsFallbackCause,
   hasEnabledEffects,
   MAX_MONITORING_CHANNELS,
   radioOnlyFallback,
 } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
+import type { EffectsFallbackCause } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
 import type {
   EffectChainConfig,
   EffectConfig,
@@ -56,33 +56,27 @@ import {
   effectOf,
   FreshIds,
   LoweringError,
-  type NativeFilterPlan,
   RegionLowerer,
-  type Segment,
-  type SegmentExit,
-  type Trim,
   UNITY,
 } from "./regions";
+import type { NativeFilterPlan, Segment, SegmentExit, Trim } from "./regions";
 import {
-  type GraphEdge,
-  type GraphNode,
   isMediaSourceType,
   isModulationNode,
   isRadioSourceNode,
   isStripSource,
-  type NodeGraph,
-  type NodeType,
-  type RadioSourceNode,
-  type SourceStrip,
+} from "./schema";
+import type {
+  GraphEdge,
+  GraphNode,
+  NodeGraph,
+  NodeType,
+  RadioSourceNode,
+  SourceStrip,
 } from "./schema";
 import { isLocalFileGone } from "./sources";
-import {
-  analyseGraph,
-  type Issue,
-  parseHandleId,
-  type ValidateOptions,
-  type WiredEdge,
-} from "./validate";
+import { analyseGraph, parseHandleId } from "./validate";
+import type { Issue, ValidateOptions, WiredEdge } from "./validate";
 
 export type { NativeFilterPlan } from "./regions";
 export { defaultChainGain, MAX_BANDS } from "./regions";
@@ -455,7 +449,7 @@ function hash(text: string): string {
   const modulus = 2 ** 45;
   let value = 0;
   for (let index = 0; index < text.length; index += 1) {
-    value = (value * 131 + text.charCodeAt(index)) % modulus;
+    value = (value * 131 + (text.codePointAt(index) ?? 0)) % modulus;
   }
   return value.toString(36);
 }
@@ -1376,7 +1370,7 @@ class PlanBuilder {
           (cable.gain > 0 || (provenance.get(cable.id)?.factor ?? 0) > 0)
       );
       const mine = byHeard(cables, hear);
-      const heard = mine.map(hear).join();
+      const heard = mine.map(hear).join(",");
       const groups = shared.get(heard) ?? [];
       // A key and its FX's audio arrive together, so FX one of which
       // feeds the other can't share one.

@@ -24,13 +24,8 @@
 import type { SoundOutputConnector } from "../manager/audio-manager-types.js";
 import type { AudioManager } from "../manager/audio-manager.js";
 import { safeDisconnect, safeDisconnectFrom } from "../utils.js";
-import {
-  delay,
-  LANE_DUCK_MS,
-  rampGain,
-  type SendPlan,
-  Sends,
-} from "./sends.js";
+import { delay, LANE_DUCK_MS, rampGain, Sends } from "./sends.js";
+import type { SendPlan } from "./sends.js";
 
 type LaneOutputHost = Pick<AudioManager, "setSoundOutputConnector">;
 

@@ -133,12 +133,14 @@ beforeAll(async () => {
   // The Node-management suite replaces the session hook globally. Keep the
   // real collection-backed hook available without adding another module mock.
   ({ useSessionRadios: realUseSessionRadios } = (await import(
+    // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- dynamic template prevents TypeScript from resolving Bun's cache-busting query suffix
     `../../../../lib/hooks/use-session-radios.ts?${"deck-real-sessions"}`
   )) as typeof import("@/lib/hooks/use-session-radios"));
   // The mobile console test replaces this module with mock.module, which
   // leaks across files in one `bun test` process. The query suffix loads a
   // real instance.
   ({ DeckPanel } = (await import(
+    // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- dynamic template prevents TypeScript from resolving Bun's cache-busting query suffix
     `./deck-panel.tsx?${"unmocked"}`
   )) as typeof import("./deck-panel"));
 });

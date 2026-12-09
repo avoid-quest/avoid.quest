@@ -1,11 +1,11 @@
 import {
   FileAudioIcon,
   GlobeIcon,
-  type LucideIcon,
   MicIcon,
   RadioTowerIcon,
   SearchIcon,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import type {
   PLATFORM_SOURCE_DEFINITIONS,
@@ -23,15 +23,20 @@ export type PlatformSourceIcon =
  */
 export function platformSourceIcon(icon: PlatformSourceIcon): LucideIcon {
   switch (icon) {
-    case "audio-input":
+    case "audio-input": {
       return MicIcon;
-    case "static-audio":
+    }
+    case "static-audio": {
       return FileAudioIcon;
-    case "radio-garden":
+    }
+    case "radio-garden": {
       return RadioTowerIcon;
-    case "search":
+    }
+    case "search": {
       return SearchIcon;
-    default:
+    }
+    default: {
       return GlobeIcon;
+    }
   }
 }

@@ -2,11 +2,8 @@ import type { Radio } from "@/lib/audio";
 import type { StaticAudioMetadata } from "@/lib/platform-types";
 import { generateId } from "@/lib/types";
 
-import {
-  extractFileMetadata,
-  type FileAudioMetadata,
-  isAudioFile,
-} from "./file-metadata";
+import { extractFileMetadata, isAudioFile } from "./file-metadata";
+import type { FileAudioMetadata } from "./file-metadata";
 
 function isUrl(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;

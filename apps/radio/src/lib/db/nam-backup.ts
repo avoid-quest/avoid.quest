@@ -13,8 +13,8 @@ import { visitEffectTree } from "@/lib/audio/dsp/routing/effect-tree";
 import {
   EFFECT_NODE_TYPES,
   getNodeGraphReadOnlyVersion,
-  type NodeGraph,
 } from "@/lib/node-graph/schema";
+import type { NodeGraph } from "@/lib/node-graph/schema";
 
 export type NamModelBackup = Record<string, string>;
 

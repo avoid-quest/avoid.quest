@@ -15,13 +15,12 @@ import { CircleQuestionMarkIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import {
-  type ChangelogEntry,
-  type ChangelogSeenAt,
   getChangelogSeenAt,
   isChangelogEntryUnseen,
   markChangelogSeen,
   subscribeChangelogSeen,
 } from "@/lib/changelog";
+import type { ChangelogEntry, ChangelogSeenAt } from "@/lib/changelog";
 import { CHANGELOG_STORAGE_KEY } from "@/lib/const";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { ignoreToastDismiss } from "@/lib/toast-layer";

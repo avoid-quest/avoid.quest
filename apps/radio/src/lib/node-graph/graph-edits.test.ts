@@ -16,7 +16,6 @@ import {
   duplicateNodes,
   findStationNode,
   freshNodeId,
-  type GraphEdit,
   insertNodeOnEdge,
   moveNodes,
   nextFxPosition,
@@ -37,16 +36,12 @@ import {
   syncStationSnapshots,
   toggleBypass,
 } from "./graph-edits";
+import type { GraphEdit } from "./graph-edits";
 import { commitNodeGraph, createNodeStore, undoNodeGraph } from "./node-store";
 import { addPaletteNode, createPaletteNode } from "./palette";
 import { diff } from "./reconcile";
-import {
-  DEFAULT_INPUT_STRIP,
-  type EffectNodeType,
-  type NodeGraph,
-  type NodeType,
-  nodeGraphSchema,
-} from "./schema";
+import { DEFAULT_INPUT_STRIP, nodeGraphSchema } from "./schema";
+import type { EffectNodeType, NodeGraph, NodeType } from "./schema";
 import { seriesToParallel } from "./series-parallel";
 import { forgetLocalFileUrls, localFileRadio } from "./sources";
 import {

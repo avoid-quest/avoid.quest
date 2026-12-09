@@ -1,10 +1,7 @@
 import type { Radio } from "../playback/index.js";
 import type { RadioSourceKind } from "../playback/playback-source-factory.js";
-import {
-  createSoundInstance,
-  type SoundInstance,
-  type SoundOutputMode,
-} from "./audio-manager-types.js";
+import { createSoundInstance } from "./audio-manager-types.js";
+import type { SoundInstance, SoundOutputMode } from "./audio-manager-types.js";
 
 type CleanupExistingSound = (soundId: string) => void;
 

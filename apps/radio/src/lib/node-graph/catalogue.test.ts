@@ -12,7 +12,8 @@ import {
   SIDECHAIN_EFFECT_TYPES,
 } from "./catalogue";
 import { MODULATION_NODE_TYPES } from "./modulation-schema";
-import { NODE_TYPES, type NodeType, nodeGraphSchema } from "./schema";
+import { NODE_TYPES, nodeGraphSchema } from "./schema";
+import type { NodeType } from "./schema";
 import { validate } from "./validate";
 
 const definitions = Object.values(NODE_DEFINITIONS);

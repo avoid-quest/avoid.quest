@@ -8,7 +8,8 @@ import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 import { isEffectNodeType } from "./catalogue";
 import type { EnginePlan } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
-import { type GraphNode, isStripSource, type NodeGraph } from "./schema";
+import { isStripSource } from "./schema";
+import type { GraphNode, NodeGraph } from "./schema";
 
 export type ParamBinding = {
   target: EngineParamTarget;

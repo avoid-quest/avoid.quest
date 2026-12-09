@@ -11,17 +11,14 @@
 
 import { Store, useStore } from "@tanstack/react-store";
 
-import {
-  connectableHandles,
-  type PaletteFrom,
-  portKey,
-} from "@/lib/node-graph/palette";
+import { connectableHandles, portKey } from "@/lib/node-graph/palette";
+import type { PaletteFrom } from "@/lib/node-graph/palette";
 import type { GraphEdge, NodeGraph } from "@/lib/node-graph/schema";
-import {
-  type Connection,
-  connectionVerdict,
-  type ValidateOptions,
-  type Verdict,
+import { connectionVerdict } from "@/lib/node-graph/validate";
+import type {
+  Connection,
+  ValidateOptions,
+  Verdict,
 } from "@/lib/node-graph/validate";
 
 export type ConnectionHints = {

@@ -5,10 +5,10 @@ import * as Sentry from "@sentry/core";
 
 import type { Radio } from "@/lib/audio";
 
-import {
-  createStationDiscovery,
-  type StationDiscoveryCandidate,
-  type StationDiscoverySnapshot,
+import { createStationDiscovery } from "./station-discovery";
+import type {
+  StationDiscoveryCandidate,
+  StationDiscoverySnapshot,
 } from "./station-discovery";
 
 const SEARCH_DELAY_MS = 320;
@@ -472,7 +472,7 @@ describe("StationDiscovery", () => {
   });
 
   test("keeps non-cooperative canceled probes inside the physical concurrency limit", async () => {
-    const finishOlderProbes: Array<() => void> = [];
+    const finishOlderProbes: (() => void)[] = [];
     let activePhysicalProbes = 0;
     let peakPhysicalProbes = 0;
     let newerProbeStarted = false;

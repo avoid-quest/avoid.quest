@@ -145,10 +145,12 @@ function extractLogoOptions(doc: Document, baseUrl: string): ScrapedOption[] {
   const options: ScrapedOption[] = [];
 
   // Extract different types of logos with different priorities
-  options.push(...extractExplicitLogos(doc, baseUrl));
-  options.push(...extractHeaderLogos(doc, baseUrl));
-  options.push(...extractMetaLogos(doc, baseUrl));
-  options.push(...extractLargeFavicons(doc, baseUrl));
+  options.push(
+    ...extractExplicitLogos(doc, baseUrl),
+    ...extractHeaderLogos(doc, baseUrl),
+    ...extractMetaLogos(doc, baseUrl),
+    ...extractLargeFavicons(doc, baseUrl)
+  );
   options.push(...extractModernImageFormats(doc, baseUrl));
 
   return options
@@ -177,9 +179,11 @@ function extractLogosByAttributes(
 ): ScrapedOption[] {
   const options: ScrapedOption[] = [];
 
-  options.push(...extractImageLogos(doc, baseUrl));
-  options.push(...extractSvgLogos(doc, baseUrl));
-  options.push(...extractContainerLogos(doc, baseUrl));
+  options.push(
+    ...extractImageLogos(doc, baseUrl),
+    ...extractSvgLogos(doc, baseUrl),
+    ...extractContainerLogos(doc, baseUrl)
+  );
 
   return options;
 }
@@ -423,8 +427,10 @@ function extractModernImageFormats(
 ): ScrapedOption[] {
   const options: ScrapedOption[] = [];
 
-  options.push(...extractModernLinkImages(doc, baseUrl));
-  options.push(...extractModernMetaImages(doc, baseUrl));
+  options.push(
+    ...extractModernLinkImages(doc, baseUrl),
+    ...extractModernMetaImages(doc, baseUrl)
+  );
 
   return options;
 }
@@ -580,7 +586,7 @@ function isLargeFavicon(sizes: string | null): boolean {
   if (!sizes) {
     return false;
   }
-  const sizeMatch = sizes.match(SIZE_PATTERN);
+  const sizeMatch = SIZE_PATTERN.exec(sizes);
   if (sizeMatch) {
     const size = Math.max(
       Number.parseInt(sizeMatch[1] ?? "0", 10),

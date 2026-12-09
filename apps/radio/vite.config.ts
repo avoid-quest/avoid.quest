@@ -14,7 +14,8 @@ import { sentryTanstackStart } from "@sentry/tanstackstart-react/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { build, defineConfig, type Plugin } from "vite";
+import { build, defineConfig } from "vite";
+import type { Plugin } from "vite";
 
 import { gitChangelogPlugin } from "./git-changelog.ts";
 import { rewriteOpenDawEngineWorklet } from "./opendaw-assets.ts";
@@ -56,10 +57,10 @@ if (
   );
 }
 
-const VENDOR_CHUNK_GROUPS: Array<{
+const VENDOR_CHUNK_GROUPS: {
   name: string;
   match: (normalizedId: string) => boolean;
-}> = [
+}[] = [
   {
     match: (id) => id.includes("/node_modules/hls.js/"),
     name: "vendor-hls",
@@ -131,6 +132,7 @@ function manualVendorChunks(id: string): string | undefined {
   }
   const normalizedId = id.replaceAll(path.sep, "/");
   for (const group of VENDOR_CHUNK_GROUPS) {
+    // oxlint-disable-next-line unicorn/prefer-regexp-test -- group.match is a custom chunk predicate, not String#match
     if (group.match(normalizedId)) {
       return group.name;
     }
@@ -258,7 +260,7 @@ function readOpenDawAsset(source: string): Buffer | string {
   if (!source.endsWith(".js")) {
     return readFileSync(source);
   }
-  return readFileSync(source, "utf8").replace(SOURCE_MAP_DIRECTIVE, "");
+  return readFileSync(source, "utf-8").replace(SOURCE_MAP_DIRECTIVE, "");
 }
 
 /**

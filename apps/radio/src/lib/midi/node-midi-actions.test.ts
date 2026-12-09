@@ -7,29 +7,23 @@ import { setModulatorParams } from "@/lib/node-graph/modulation-parameters";
 import {
   commitNodeGraph,
   createNodeStore,
-  type NodeStore,
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { addPaletteNode } from "@/lib/node-graph/palette";
-import {
-  type NodeGraph,
-  type NodeGraphInput,
-  nodeGraphSchema,
-} from "@/lib/node-graph/schema";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 
-import {
-  createMidiControl,
-  type MidiBrowserAccess,
-  type MidiBrowserAdapter,
-  type MidiMappingPersistence,
-  type PersistedMidiControl,
+import { createMidiControl } from "./midi-control";
+import type {
+  MidiBrowserAccess,
+  MidiBrowserAdapter,
+  MidiMappingPersistence,
+  PersistedMidiControl,
 } from "./midi-control";
-import {
-  createNodeMidiActions,
-  type NodeMidiCommit,
-  nodeMidiSignature,
-} from "./node-midi-actions";
+import { createNodeMidiActions, nodeMidiSignature } from "./node-midi-actions";
+import type { NodeMidiCommit } from "./node-midi-actions";
 import type { MidiAction } from "./types";
 
 const position = { x: 0, y: 0 };

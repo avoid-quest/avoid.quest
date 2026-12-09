@@ -1,5 +1,6 @@
 import type { Radio } from "@/lib/audio";
-import { type RadioRecord, radiosCollection } from "@/lib/collections";
+import { radiosCollection } from "@/lib/collections";
+import type { RadioRecord } from "@/lib/collections";
 import {
   addSessionRadio,
   getSessionRadios,
@@ -295,7 +296,7 @@ export function findLiveStation<T extends Radio>(
   stations: Iterable<T>,
   radio: Radio
 ): T | undefined {
-  const candidates = Array.from(stations);
+  const candidates = [...stations];
   if (radio.id !== undefined) {
     const sameId = candidates.find(
       (station) =>

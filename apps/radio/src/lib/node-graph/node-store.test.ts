@@ -13,13 +13,14 @@ import {
   loadNodeGraph,
   loadNodeGraphMigration,
   NODE_HISTORY_LIMIT,
-  type NodeStore,
   redoNodeGraph,
   setNodeSelection,
   snapshotNodeGraph,
   undoNodeGraph,
 } from "./node-store";
-import { migrateNodeGraph, type NodeGraph } from "./schema";
+import type { NodeStore } from "./node-store";
+import { migrateNodeGraph } from "./schema";
+import type { NodeGraph } from "./schema";
 import {
   AUDIO_IN_HANDLE,
   AUDIO_OUT_HANDLE,

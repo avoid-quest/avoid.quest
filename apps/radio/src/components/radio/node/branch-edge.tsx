@@ -2,13 +2,8 @@
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
 import { BranchControls, branchSummary } from "./branch-controls";
-import {
-  BaseEdge,
-  EdgeLabelRenderer,
-  type FlowEdge,
-  type FlowEdgeProps,
-  getBezierPath,
-} from "./flow-adapter";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
+import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { BranchEdgeData } from "./flow-elements";
 import { keepControlKeys } from "./module-frame";
 

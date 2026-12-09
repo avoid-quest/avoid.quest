@@ -1,14 +1,10 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
-import {
-  BaseEdge,
-  EdgeLabelRenderer,
-  type FlowEdge,
-  type FlowEdgeProps,
-  getBezierPath,
-} from "./flow-adapter";
-import { type ControlEdgeData, unappliedTag } from "./flow-elements";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
+import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
+import { unappliedTag } from "./flow-elements";
+import type { ControlEdgeData } from "./flow-elements";
 import { ModulationCableControls } from "./modulation-cables";
 import { keepControlKeys } from "./module-frame";
 

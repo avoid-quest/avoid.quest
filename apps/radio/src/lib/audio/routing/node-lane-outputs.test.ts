@@ -1,12 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import type { SoundOutputConnector } from "../manager/audio-manager-types";
-import {
-  createFakeFader,
-  FakeAudioContext,
-  type FakeGainNode,
-} from "./fake-audio-nodes";
-import { createNodeLaneOutputs, type LaneSinkRoute } from "./node-lane-outputs";
+import { createFakeFader, FakeAudioContext } from "./fake-audio-nodes";
+import type { FakeGainNode } from "./fake-audio-nodes";
+import { createNodeLaneOutputs } from "./node-lane-outputs";
+import type { LaneSinkRoute } from "./node-lane-outputs";
 import { LANE_DUCK_MS, LANE_LEVEL_TIME_CONSTANT_S } from "./sends";
 
 type Deferred = { promise: Promise<void>; resolve: () => void };

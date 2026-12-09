@@ -1,9 +1,7 @@
-import { type Subscription, ValueMapping } from "@opendaw/lib-std";
-import {
-  LfoShape,
-  type ModulatorBox,
-  StepsDirection,
-} from "@opendaw/studio-adapters";
+import { ValueMapping } from "@opendaw/lib-std";
+import type { Subscription } from "@opendaw/lib-std";
+import { LfoShape, StepsDirection } from "@opendaw/studio-adapters";
+import type { ModulatorBox } from "@opendaw/studio-adapters";
 import type { ModulationBox } from "@opendaw/studio-boxes";
 import type { Project } from "@opendaw/studio-core";
 
@@ -288,14 +286,18 @@ function createSource(
   spec: NativeModulationSpec
 ): ModulatorBox {
   switch (spec.type) {
-    case "lfo":
+    case "lfo": {
       return project.api.modulation.createLfo(spec.id);
-    case "steps":
+    }
+    case "steps": {
       return project.api.modulation.createSteps(spec.id);
-    case "randomiser":
+    }
+    case "randomiser": {
       return project.api.modulation.createRandom(spec.id);
-    case "macro":
+    }
+    case "macro": {
       return project.api.modulation.createMacro(spec.id);
+    }
     default: {
       const exhaustive: never = spec;
       throw new Error(`Unknown modulator ${String(exhaustive)}`);
@@ -323,13 +325,14 @@ function updateSource(
     box.amount.setValue(spec.data.amount);
   }
   switch (spec.type) {
-    case "macro":
+    case "macro": {
       box.accept({
         visitMacroModulatorBox: (macro) =>
           macro.value.setValue(spec.data.value),
       });
       break;
-    case "lfo":
+    }
+    case "lfo": {
       box.accept({
         visitLfoModulatorBox: (lfo) => {
           lfo.rateSync.setValue(0);
@@ -342,7 +345,8 @@ function updateSource(
         },
       });
       break;
-    case "steps":
+    }
+    case "steps": {
       box.accept({
         visitStepsModulatorBox: (steps) => {
           steps.rateSync.setValue(0);
@@ -361,7 +365,8 @@ function updateSource(
         },
       });
       break;
-    case "randomiser":
+    }
+    case "randomiser": {
       box.accept({
         visitRandomModulatorBox: (random) => {
           random.rateSync.setValue(0);
@@ -374,6 +379,7 @@ function updateSource(
         },
       });
       break;
+    }
     default: {
       const exhaustive: never = spec;
       throw new Error(`Unknown modulator ${String(exhaustive)}`);

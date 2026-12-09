@@ -6,13 +6,11 @@
  * TanStack Store for runtime state.
  */
 
-import {
-  type AudioManager,
-  createAudioEngineFacade,
-  getAudioContext,
-} from "@/lib/audio";
+import { createAudioEngineFacade, getAudioContext } from "@/lib/audio";
+import type { AudioManager } from "@/lib/audio";
 import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
-import { type DeckId, getDjDeckModule } from "@/lib/dj-deck.js";
+import { getDjDeckModule } from "@/lib/dj-deck.js";
+import type { DeckId } from "@/lib/dj-deck.js";
 import { createDjOutputDeviceActions } from "@/lib/dj-output-device-actions.js";
 import { reportDjErrorSurface } from "@/lib/dj/dj-error-surface";
 import {
@@ -21,15 +19,13 @@ import {
   getMixer,
   updateMixer,
 } from "@/lib/hooks/use-dj-state";
-import {
-  getOutputRouting,
-  type MainOutputRoutingSettings,
-  type OutputRoutingSettings,
+import { getOutputRouting } from "@/lib/output-routing.js";
+import type {
+  MainOutputRoutingSettings,
+  OutputRoutingSettings,
 } from "@/lib/output-routing.js";
-import {
-  getDefaultPlaybackActionContext,
-  type PlaybackActionContext,
-} from "@/lib/playback-action-context";
+import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
+import type { PlaybackActionContext } from "@/lib/playback-action-context";
 import { getSinglePlayback } from "@/lib/single-playback";
 import {
   getDeckARuntime,

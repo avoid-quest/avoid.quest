@@ -1,5 +1,6 @@
 import { useStore } from "@tanstack/react-store";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { toast } from "sonner";
 
 import "@/styles/node-mode.css";
@@ -28,11 +29,8 @@ import {
   useNodeGraph,
   useNodeSelection,
 } from "@/lib/node-graph/node-store";
-import {
-  dropOnNode,
-  type PaletteFrom,
-  paletteEntries,
-} from "@/lib/node-graph/palette";
+import { dropOnNode, paletteEntries } from "@/lib/node-graph/palette";
+import type { PaletteFrom } from "@/lib/node-graph/palette";
 import type { NodeGraph } from "@/lib/node-graph/schema";
 import {
   parallelToSeries,
@@ -57,21 +55,23 @@ import { EffectNode } from "./effect-node";
 import { FileNode } from "./file-node";
 import {
   ConnectionMode,
-  type FlowConnection,
-  type FlowConnectionEnd,
-  type FlowConnectStart,
-  type FlowEdge,
-  type FlowEdgeChange,
-  type FlowEdgeTypes,
-  type FlowNodeChange,
-  type FlowNodeTypes,
-  type FlowRect,
-  type FlowViewport,
   getViewportForBounds,
   ReactFlow,
   ReactFlowProvider,
   useNodesInitialized,
   useReactFlow,
+} from "./flow-adapter";
+import type {
+  FlowConnection,
+  FlowConnectionEnd,
+  FlowConnectStart,
+  FlowEdge,
+  FlowEdgeChange,
+  FlowEdgeTypes,
+  FlowNodeChange,
+  FlowNodeTypes,
+  FlowRect,
+  FlowViewport,
 } from "./flow-adapter";
 import {
   DRAWN_NODE_TYPES,
@@ -86,11 +86,8 @@ import {
 import { KeyEdge } from "./key-edge";
 import { MergeNode } from "./merge-node";
 import { NativeStripNode } from "./native-strip-nodes";
-import {
-  isCanvasKey,
-  isShortcutIgnored,
-  type PaletteRequest,
-} from "./node-palette";
+import { isCanvasKey, isShortcutIgnored } from "./node-palette";
+import type { PaletteRequest } from "./node-palette";
 import { FlowPortsRoot } from "./node-port";
 import { OutputDeviceNode } from "./output-device-node";
 import { SpeakersNode } from "./speakers-node";
@@ -386,7 +383,7 @@ function nudgeNodes(
 
 function foldNodeChange(batch: NodeChangeBatch, change: FlowNodeChange) {
   switch (change.type) {
-    case "position":
+    case "position": {
       if (!change.position) {
         return;
       }
@@ -397,23 +394,28 @@ function foldNodeChange(batch: NodeChangeBatch, change: FlowNodeChange) {
       batch.dragging.delete(change.id);
       batch.dropped.set(change.id, change.position);
       return;
-    case "dimensions":
+    }
+    case "dimensions": {
       if (change.dimensions) {
         batch.sizes.set(change.id, change.dimensions);
       }
       return;
-    case "select":
+    }
+    case "select": {
       if (change.selected) {
         batch.selected.add(change.id);
       } else {
         batch.selected.delete(change.id);
       }
       return;
-    case "remove":
+    }
+    case "remove": {
       batch.removed.push(change.id);
-      return;
-    default:
-      return;
+      break;
+    }
+    default: {
+      break;
+    }
   }
 }
 

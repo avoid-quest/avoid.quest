@@ -213,15 +213,14 @@ export class MediaElementAttachment {
   }
 
   private getFetchSetup(
-    credentials: RequestCredentials | undefined
+    credentials: RequestCredentials = "omit"
   ): HlsFetchSetup {
-    const key = credentials ?? "omit";
-    const existing = this.hlsFetchSetups.get(key);
+    const existing = this.hlsFetchSetups.get(credentials);
     if (existing) {
       return existing;
     }
-    const fetchSetup = createValidatedHlsFetchSetup({ credentials: key });
-    this.hlsFetchSetups.set(key, fetchSetup);
+    const fetchSetup = createValidatedHlsFetchSetup({ credentials });
+    this.hlsFetchSetups.set(credentials, fetchSetup);
     return fetchSetup;
   }
 

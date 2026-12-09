@@ -1,17 +1,19 @@
 import { captureError } from "@avoid.quest/error";
 
-import { AudioManager, type AudioState, type FilterConfig } from "@/lib/audio";
+import { AudioManager } from "@/lib/audio";
+import type { AudioState, FilterConfig } from "@/lib/audio";
 import type { RadioSourceKind } from "@/lib/audio/playback/playback-source-factory";
 import {
   getPlaybackChannel,
   PLAYBACK_SESSION_IDS,
-  type PlaybackChannelRecord,
-  type PlaybackSessionId,
   updatePlaybackChannel,
+} from "@/lib/collections/playback-sessions";
+import type {
+  PlaybackChannelRecord,
+  PlaybackSessionId,
 } from "@/lib/collections/playback-sessions";
 import { shouldUseNativeSinglePlayback } from "@/lib/collections/settings";
 import {
-  type ChannelRuntimeView,
   getPlaybackChannelRuntime,
   getPlaybackRuntimeChannelIds,
   resetPlaybackChannelRuntime,
@@ -20,6 +22,7 @@ import {
   setPlaybackChannelSoundId,
   usePlaybackChannelRuntimeView,
 } from "@/lib/stores/playback-runtime-store";
+import type { ChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
 import { channelEffects } from "./channel-effects.js";
 import {
@@ -97,30 +100,37 @@ function syncChannelAudioField(
   field: ChannelAudioField
 ): void {
   switch (field) {
-    case "volume":
+    case "volume": {
       manager.setVolume(soundId, channel.volume);
       break;
-    case "muted":
+    }
+    case "muted": {
       if (channel.muted) {
         manager.muteSound(soundId);
       } else {
         manager.unmuteSound(soundId);
       }
       break;
-    case "pan":
+    }
+    case "pan": {
       manager.setPan(soundId, channel.pan);
       break;
-    case "speed":
+    }
+    case "speed": {
       manager.setPlaybackRate(soundId, channel.speed);
       break;
-    case "channelFilter":
+    }
+    case "channelFilter": {
       manager.setChannelFilter(soundId, channel.channelFilter);
       break;
-    case "filter":
+    }
+    case "filter": {
       manager.updateFilter(soundId, channel.filter as FilterConfig);
       break;
-    default:
+    }
+    default: {
       break;
+    }
   }
 }
 

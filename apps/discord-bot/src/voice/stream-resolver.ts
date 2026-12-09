@@ -1,11 +1,10 @@
-import {
-  type Collection,
-  type Media,
-  type MediaDelivery,
-  resolveAny,
-  runSourceEffect,
-  type SourceError,
-  type SourceItem,
+import { resolveAny, runSourceEffect } from "@avoid.quest/sources";
+import type {
+  Collection,
+  Media,
+  MediaDelivery,
+  SourceError,
+  SourceItem,
 } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
@@ -13,18 +12,15 @@ import { createNodePinnedFetch } from "@avoid.quest/sources/node";
 import { Radio } from "@avoid.quest/sources/radio";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
-import {
-  parseYouTubeUrl,
-  YouTube,
-  type YouTubeInstance,
-} from "@avoid.quest/sources/youtube";
+import { parseYouTubeUrl, YouTube } from "@avoid.quest/sources/youtube";
+import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import {
   getFilenameFromUrl,
   isPlaylistUrl,
   isStaticAudioUrl,
-  type PublicStaticAudioUrlFailure,
   validatePublicStaticAudioUrl,
 } from "@avoid.quest/url-policy/static-audio";
+import type { PublicStaticAudioUrlFailure } from "@avoid.quest/url-policy/static-audio";
 import { Effect, Result } from "effect";
 
 import { config } from "../config.js";
@@ -148,37 +144,50 @@ function pickAudioUrl(delivery: MediaDelivery): string | undefined {
 
 function resolveMediaDelivery(source: string, url: string) {
   switch (source) {
-    case "bandcamp":
+    case "bandcamp": {
       return Bandcamp.getMedia(url);
-    case "soundcloud":
+    }
+    case "soundcloud": {
       return SoundCloud.getMedia(url, { protocols: ["progressive", "hls"] });
-    case "mixcloud":
+    }
+    case "mixcloud": {
       return Mixcloud.getMedia(url, { protocols: ["progressive", "hls"] });
-    case "youtube":
+    }
+    case "youtube": {
       return YouTube.getMedia(url);
-    case "radio-garden":
+    }
+    case "radio-garden": {
       return RadioGarden.getMedia(url);
-    case "radio":
+    }
+    case "radio": {
       return Radio.getMedia(url);
-    default:
+    }
+    default: {
       return Effect.fail(undefined);
+    }
   }
 }
 
 function formatSourceError(error: SourceError): string {
   switch (error._tag) {
-    case "InvalidInput":
+    case "InvalidInput": {
       return "Unsupported URL. Supported: Bandcamp, SoundCloud, Mixcloud, YouTube, Radio Garden, Radio, or direct audio file URLs.";
-    case "NotFound":
+    }
+    case "NotFound": {
       return error.message;
-    case "RateLimited":
+    }
+    case "RateLimited": {
       return `Rate limited by source: ${error.message}`;
-    case "Blocked":
+    }
+    case "Blocked": {
       return `Source blocked (${error.reason}): ${error.message}`;
-    case "PlaybackUnavailable":
+    }
+    case "PlaybackUnavailable": {
       return error.message;
-    default:
+    }
+    default: {
       return error.message;
+    }
   }
 }
 

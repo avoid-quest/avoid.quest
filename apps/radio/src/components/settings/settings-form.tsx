@@ -26,7 +26,6 @@ import {
 } from "@avoid.quest/ui";
 import {
   DatabaseIcon,
-  type LucideIcon,
   MonitorIcon,
   MoonIcon,
   RadioIcon,
@@ -36,12 +35,14 @@ import {
   SlidersHorizontalIcon,
   SunIcon,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
 
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import { type SettingsRecord, setRestoreStateOnLoad } from "@/lib/collections";
+import { setRestoreStateOnLoad } from "@/lib/collections";
+import type { SettingsRecord } from "@/lib/collections";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { resetAllSettings } from "@/lib/settings";
 import { ignoreToastDismiss } from "@/lib/toast-layer";

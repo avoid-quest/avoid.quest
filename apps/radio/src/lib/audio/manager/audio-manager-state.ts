@@ -1,8 +1,5 @@
-import {
-  type AudioErrorCode,
-  type AudioState,
-  generateErrorId,
-} from "../playback/index.js";
+import { generateErrorId } from "../playback/index.js";
+import type { AudioErrorCode, AudioState } from "../playback/index.js";
 import type { SoundInstance } from "./audio-manager-types.js";
 
 type AudioStateOverride = Partial<AudioState>;

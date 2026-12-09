@@ -48,7 +48,7 @@ function collect(directory: string) {
   }
   visited.add(resolved);
   const manifest: Manifest = JSON.parse(
-    readFileSync(path.join(resolved, "package.json"), "utf8")
+    readFileSync(path.join(resolved, "package.json"), "utf-8")
   );
   if (!manifest.name.startsWith("@avoid.quest/")) {
     const texts = ["*", "licenses/*", "LICENSES/*", "dist/**/LICENSE*"]
@@ -58,7 +58,7 @@ function collect(directory: string) {
       .filter((file) => licensePattern.test(path.basename(file)))
       .sort()
       .map(
-        (file) => `${file}\n${readFileSync(path.join(resolved, file), "utf8")}`
+        (file) => `${file}\n${readFileSync(path.join(resolved, file), "utf-8")}`
       );
     if (texts.length === 0) {
       // Some packages place the license text in their README instead.
@@ -69,13 +69,13 @@ function collect(directory: string) {
         }),
       ];
       for (const file of readme) {
-        texts.push(readFileSync(path.join(resolved, file), "utf8"));
+        texts.push(readFileSync(path.join(resolved, file), "utf-8"));
       }
     }
     if (texts.length === 0) {
       if (manifest.name.startsWith("@ffmpeg/")) {
         texts.push(
-          readFileSync(path.join(root, "LICENSES/ffmpeg-wasm.txt"), "utf8")
+          readFileSync(path.join(root, "LICENSES/ffmpeg-wasm.txt"), "utf-8")
         );
       } else {
         throw new Error(`Missing license/README for ${manifest.name}`);
@@ -118,7 +118,7 @@ if (app === "radio") {
     process.env.SOURCE_REVISION ??
     execFileSync("git", ["rev-parse", "HEAD"], {
       cwd: root,
-      encoding: "utf8",
+      encoding: "utf-8",
     }).trim();
   if (!/^[a-f0-9]{40}$/.test(revision)) {
     throw new Error("SOURCE_REVISION must be a full git commit hash");
@@ -126,8 +126,8 @@ if (app === "radio") {
   // Archives contain tracked source only, never local credentials or dependencies.
   // An extracted source archive can be rebuilt without a Git checkout.
   const files = process.env.SOURCE_REVISION
-    ? readFileSync(path.join(root, "SOURCE_FILES.txt"), "utf8")
-    : execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" });
+    ? readFileSync(path.join(root, "SOURCE_FILES.txt"), "utf-8")
+    : execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf-8" });
   const staging = mkdtempSync(path.join(tmpdir(), "avoid-source-"));
   try {
     for (const file of files.trim().split("\n")) {

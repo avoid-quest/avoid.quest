@@ -2,10 +2,10 @@ import { useStore } from "@tanstack/react-store";
 import { useEffect, useRef, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
-import {
-  type StationDiscoveryResult,
-  type StationDiscoverySnapshot,
-  setStationDiscoveryPlaybackNeedsNetwork,
+import { setStationDiscoveryPlaybackNeedsNetwork } from "@/lib/stations/station-discovery";
+import type {
+  StationDiscoveryResult,
+  StationDiscoverySnapshot,
 } from "@/lib/stations/station-discovery";
 import { createProductionStationDiscovery } from "@/lib/stations/station-discovery-adapters";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";

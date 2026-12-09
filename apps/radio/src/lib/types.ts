@@ -1,8 +1,7 @@
-// biome-ignore lint/style/noExportedImports: needed for local use and re-export
 import type { Radio } from "@/lib/audio";
 
 // Re-export Radio type for use in app
-export type { Radio };
+export type { Radio } from "@/lib/audio";
 
 export type Settings = {
   id?: number;

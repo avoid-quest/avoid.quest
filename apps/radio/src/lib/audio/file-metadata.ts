@@ -64,7 +64,7 @@ const SEPARATOR_RE = /[_-]+/g;
 function getDisplayName(fileName: string): string {
   return fileName
     .replace(FILE_EXTENSION_RE, "")
-    .replace(SEPARATOR_RE, " ")
+    .replaceAll(SEPARATOR_RE, " ")
     .trim();
 }
 

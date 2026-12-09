@@ -5,7 +5,8 @@ import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { compile } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
 import { bindParam, mapParamValue } from "./param-binding";
-import { type NodeGraphInput, nodeGraphSchema } from "./schema";
+import { nodeGraphSchema } from "./schema";
+import type { NodeGraphInput } from "./schema";
 
 const position = { x: 0, y: 0 };
 const env = { crossOriginIsolated: true };

@@ -17,7 +17,8 @@ import {
   PauseIcon,
   RefreshCwIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId } from "react";
+import { useEffect, useId } from "react";
+import type { ReactNode } from "react";
 
 import {
   buildChannelOptions,

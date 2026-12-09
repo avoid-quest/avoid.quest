@@ -3,10 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 
-import {
-  createEffectMidiActions,
-  type EffectChangeFactory,
-} from "./effect-actions";
+import { createEffectMidiActions } from "./effect-actions";
+import type { EffectChangeFactory } from "./effect-actions";
 
 const eq = createDefaultEffectConfig("revamp", "eq", 0);
 

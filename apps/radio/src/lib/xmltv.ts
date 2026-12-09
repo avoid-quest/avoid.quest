@@ -5,11 +5,11 @@ import { normalizeProgrammes } from "./metadata/programmes";
 
 const INVALID_XML_CHARACTER =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 forbids these characters even when escaped.
-  /[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu;
+  /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
 function xml(value: string): string {
   return value
-    .replace(INVALID_XML_CHARACTER, "")
+    .replaceAll(INVALID_XML_CHARACTER, "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")

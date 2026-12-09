@@ -20,11 +20,8 @@ import type { DeviceSinkStatus } from "@/lib/audio/routing/node-device-sinks";
 import { isMediaElementSinkIdSupported } from "@/lib/audio/utils";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { setDeviceParams } from "@/lib/node-graph/graph-edits";
-import {
-  commitNodeGraph,
-  type NodeStore,
-  nodeStore,
-} from "@/lib/node-graph/node-store";
+import { commitNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { getNodePlayback, nodeSinkStatuses } from "@/lib/node-playback";
 
 import { InlineError } from "../inline-error";
@@ -32,12 +29,8 @@ import { DeviceNote, DeviceSelect } from "./audio-input-controls";
 import type { OutputDeviceNodeData } from "./flow-elements";
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 import { useNodeActions } from "./node-actions";
-import {
-  isUnplugged,
-  type NodeDevice,
-  type NodeDevices,
-  useNodeDevices,
-} from "./use-node-devices";
+import { isUnplugged, useNodeDevices } from "./use-node-devices";
+import type { NodeDevice, NodeDevices } from "./use-node-devices";
 
 /**
  * Output Device Node

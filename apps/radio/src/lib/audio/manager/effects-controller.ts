@@ -6,12 +6,12 @@ import type {
 } from "../../channel-effects.js";
 import {
   canUseOfficialOpenDawRuntime,
-  type EffectsFallbackCause,
   hasEnabledEffects,
   isOfficialOpenDawEffect,
   radioOnlyFallback,
   selectOfficialEffects,
 } from "../dsp/effects/official-opendaw-mapping.js";
+import type { EffectsFallbackCause } from "../dsp/effects/official-opendaw-mapping.js";
 import { clampEffectTempo } from "../dsp/effects/tempo.js";
 import type { EffectConfig } from "../dsp/effects/types.js";
 import {
@@ -21,26 +21,21 @@ import {
   updateEffectFieldsInTree,
   withCompatibilityKey,
 } from "../dsp/routing/effect-tree.js";
-import {
-  type AudioState,
-  getAudioContext,
-  WorkletManager,
-} from "../playback/index.js";
+import { getAudioContext, WorkletManager } from "../playback/index.js";
+import type { AudioState } from "../playback/index.js";
 import {
   convertEffectConfig,
   toPlainEffectConfig,
 } from "./audio-manager-effects.js";
 import { attachWorkletManagerListeners } from "./audio-manager-graph.js";
 import type { SoundInstance } from "./audio-manager-types.js";
-import {
-  type EffectsBackend,
-  EffectsBackendRouter,
-} from "./effects-backend-router.js";
-import {
-  type EffectsGraphRuntime,
-  type EffectsPerformanceSnapshot,
-  type EffectWriteResult,
-  MonitoringChannelsFullError,
+import { EffectsBackendRouter } from "./effects-backend-router.js";
+import type { EffectsBackend } from "./effects-backend-router.js";
+import { MonitoringChannelsFullError } from "./effects-graph-runtime.js";
+import type {
+  EffectsGraphRuntime,
+  EffectsPerformanceSnapshot,
+  EffectWriteResult,
 } from "./effects-graph-runtime.js";
 import { OfficialOpenDawRuntime } from "./official-opendaw-runtime.js";
 
@@ -665,8 +660,7 @@ class EffectsController {
       context,
       this.workletProcessorUrl()
     );
-    let managerPromise: Promise<WorkletManager>;
-    managerPromise = manager.init().then(() => {
+    const managerPromise: Promise<WorkletManager> = manager.init().then(() => {
       if (state.managerPromise !== managerPromise) {
         manager.cleanup();
         throw new Error(

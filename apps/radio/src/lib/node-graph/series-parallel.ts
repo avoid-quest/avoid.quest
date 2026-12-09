@@ -22,7 +22,8 @@ import type { NodeSelection } from "./node-store";
 import { createPaletteNode } from "./palette";
 import type { GraphEdge, GraphNode, NodeGraph } from "./schema";
 import { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE } from "./templates";
-import { parseHandleId, type ValidateOptions } from "./validate";
+import { parseHandleId } from "./validate";
+import type { ValidateOptions } from "./validate";
 
 export type SeriesParallelEdit =
   | { ok: true; graph: NodeGraph; selection: NodeSelection }

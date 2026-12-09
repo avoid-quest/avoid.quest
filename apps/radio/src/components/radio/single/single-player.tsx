@@ -12,7 +12,7 @@ import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { isMediaVolumeLocked } from "@/lib/audio/playback/media-element-volume-control";
 import { shouldUseNativeSinglePlayback } from "@/lib/collections/settings";
-import { useDiscoveredStationActions } from "@/lib/hooks/use-discovered-station-actions";
+import { createDiscoveredStationActions } from "@/lib/hooks/use-discovered-station-actions";
 import { useMediaSession } from "@/lib/hooks/use-media-session";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
 import { deleteRadio } from "@/lib/hooks/use-radios";
@@ -93,7 +93,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   const sessionRadios = useSessionRadiosData();
   // A search pick means "listen to it", so it plays even when paused.
   const { saveDiscoveredStation, selectDiscoveredStation } =
-    useDiscoveredStationActions(playRadio);
+    createDiscoveredStationActions(playRadio);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");

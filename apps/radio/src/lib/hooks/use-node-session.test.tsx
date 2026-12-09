@@ -56,7 +56,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await playbackSessionsCollection.stateWhenReady();
-  for (const sessionId of Array.from(playbackSessionsCollection.state.keys())) {
+  for (const sessionId of [...playbackSessionsCollection.state.keys()]) {
     playbackSessionsCollection.delete(sessionId);
   }
   resetAllPlaybackRuntime();

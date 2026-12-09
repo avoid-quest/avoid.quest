@@ -8,11 +8,8 @@ import {
 } from "./effect-config-schema";
 import { getEffectMidiParamDefs } from "./param-traversal";
 import { createDefaultEffectConfig } from "./registry";
-import {
-  EFFECT_TYPES,
-  type EffectConfig,
-  type FxCompositeConfig,
-} from "./types";
+import { EFFECT_TYPES } from "./types";
+import type { EffectConfig, FxCompositeConfig } from "./types";
 
 const SCHEMAS = { node: nodeEffectConfigSchema, stored: effectConfigSchema };
 

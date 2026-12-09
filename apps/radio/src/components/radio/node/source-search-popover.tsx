@@ -6,7 +6,8 @@ import {
   PopoverTrigger,
 } from "@avoid.quest/ui";
 import { SearchIcon } from "lucide-react";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { loadSearchSource } from "@/lib/node-source-loaders";

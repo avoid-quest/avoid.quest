@@ -6,10 +6,10 @@ import {
 import { Effect } from "effect";
 
 import {
-  type FatalHlsEvent,
   MediaElementAttachment,
   mediaElementError,
 } from "./media-element-attachment.js";
+import type { FatalHlsEvent } from "./media-element-attachment.js";
 import { MediaPlaybackRecovery } from "./media-playback-recovery.js";
 import type {
   PlaybackInput,

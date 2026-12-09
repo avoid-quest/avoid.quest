@@ -1,10 +1,8 @@
 import { isPublicHttpUrl } from "@avoid.quest/url-policy";
 
 import type { Radio } from "@/lib/audio";
-import {
-  BROWSER_AUDIO_SOURCES,
-  type BrowserAudioSource,
-} from "@/lib/audio/playback/display-audio";
+import { BROWSER_AUDIO_SOURCES } from "@/lib/audio/playback/display-audio";
+import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
 import { isStaticAudioUrl } from "@/lib/audio/remote-url";
 import { radios } from "@/lib/const";
 

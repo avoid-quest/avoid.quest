@@ -1,12 +1,13 @@
 import { AppError } from "@avoid.quest/error";
-import { type ParsedPlaylist, parsePlaylist } from "@avoid.quest/sources";
+import { parsePlaylist } from "@avoid.quest/sources";
+import type { ParsedPlaylist } from "@avoid.quest/sources";
 import {
   cachePublicHostnameResolver,
   isPublicHttpUrl,
-  type PublicHostnameResolver,
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/url-policy";
+import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
 
 import type {
   StaticAudioMetadata,
@@ -119,7 +120,7 @@ function parseUrl(value: string): URL {
 function extension(url: URL): string {
   const filename = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
   const dot = filename.lastIndexOf(".");
-  return dot < 0 ? "" : filename.slice(dot).toLowerCase();
+  return dot === -1 ? "" : filename.slice(dot).toLowerCase();
 }
 
 function trackMetadata(url: string, mimeType: string): StaticAudioMetadata {

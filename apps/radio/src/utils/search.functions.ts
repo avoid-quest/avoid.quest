@@ -1,5 +1,7 @@
-import { type AppResult, runServerFn } from "@avoid.quest/error";
-import { runSourceEffect, type SourceItem } from "@avoid.quest/sources";
+import { runServerFn } from "@avoid.quest/error";
+import type { AppResult } from "@avoid.quest/error";
+import { runSourceEffect } from "@avoid.quest/sources";
+import type { SourceItem } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";

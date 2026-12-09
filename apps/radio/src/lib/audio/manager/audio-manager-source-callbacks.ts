@@ -2,11 +2,8 @@ import type {
   DeviceSourceCallbacks,
   PlaybackSourceCallbacks,
 } from "../playback/index.js";
-import {
-  type NotifySoundListeners,
-  notifySoundError,
-  notifySoundState,
-} from "./audio-manager-state.js";
+import { notifySoundError, notifySoundState } from "./audio-manager-state.js";
+import type { NotifySoundListeners } from "./audio-manager-state.js";
 import type { SoundInstance } from "./audio-manager-types.js";
 
 type SourceCallbackParams = {

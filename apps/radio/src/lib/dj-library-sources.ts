@@ -1,8 +1,6 @@
 import type { Radio } from "@/lib/audio";
-import {
-  BROWSER_AUDIO_SOURCES,
-  type BrowserAudioSource,
-} from "@/lib/audio/playback/display-audio";
+import { BROWSER_AUDIO_SOURCES } from "@/lib/audio/playback/display-audio";
+import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
 import type { Platform } from "@/lib/platform-types";
 
 const AUDIO_INPUT_PLATFORM_ID = -3;

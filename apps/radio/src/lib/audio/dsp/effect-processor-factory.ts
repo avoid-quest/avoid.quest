@@ -64,47 +64,66 @@ export function createEffectProcessor(
   config?: EffectConfig
 ): EffectProcessor | null {
   switch (type) {
-    case "plateReverb":
+    case "plateReverb": {
       return new DattorroReverb(sampleRate);
-    case "pitchShifter":
+    }
+    case "pitchShifter": {
       return new PhaseVocoder();
-    case "limiter":
+    }
+    case "limiter": {
       return new Limiter(sampleRate);
-    case "distortion":
+    }
+    case "distortion": {
       return new Distortion(sampleRate);
-    case "compressor":
+    }
+    case "compressor": {
       return new CTAGCompressor(sampleRate);
-    case "crusher":
+    }
+    case "crusher": {
       return new CrusherEffect(sampleRate);
-    case "fold":
+    }
+    case "fold": {
       return new FoldEffect(sampleRate);
-    case "stereoTool":
+    }
+    case "stereoTool": {
       return new StereoToolEffect(sampleRate);
-    case "revamp":
+    }
+    case "revamp": {
       return new RevampEffect(sampleRate);
-    case "tidal":
+    }
+    case "tidal": {
       return new TidalEffect(sampleRate);
-    case "delay":
+    }
+    case "delay": {
       return new Delay(sampleRate);
-    case "cheapReverb":
+    }
+    case "cheapReverb": {
       return new CheapReverbEffect(sampleRate);
-    case "gate":
+    }
+    case "gate": {
       return new GateEffect(sampleRate);
-    case "waveshaper":
+    }
+    case "waveshaper": {
       return new WaveshaperEffect();
-    case "maximizer":
+    }
+    case "maximizer": {
       return new MaximizerEffect(sampleRate);
-    case "vocoder":
+    }
+    case "vocoder": {
       return new VocoderEffect(sampleRate);
-    case "neuralAmp":
+    }
+    case "neuralAmp": {
       return new NeuralAmpEffect(sampleRate);
-    case "werkstatt":
+    }
+    case "werkstatt": {
       return new WerkstattEffect(sampleRate);
-    case "autotune":
+    }
+    case "autotune": {
       return new AutotuneEffect(sampleRate);
+    }
     case "fxComposite":
     case "stereoSplit":
-    case "frequencySplit":
+    case "frequencySplit": {
       return config
         ? new ContainerEffect(
             type,
@@ -137,8 +156,10 @@ export function createEffectProcessor(
             }
           )
         : null;
-    default:
+    }
+    default: {
       return null;
+    }
   }
 }
 
@@ -723,7 +744,8 @@ export function applyEffectConfig(
       }
       break;
     }
-    default:
+    default: {
       break;
+    }
   }
 }

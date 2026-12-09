@@ -1,15 +1,13 @@
 import { captureError } from "@avoid.quest/error";
 import { Button, cn } from "@avoid.quest/ui";
 import { TriangleAlertIcon } from "lucide-react";
-import {
-  Component,
-  type ComponentProps,
-  type ComponentType,
-  type ErrorInfo,
-  type LazyExoticComponent,
-  lazy,
-  type ReactNode,
-  useId,
+import { Component, lazy, useId } from "react";
+import type {
+  ComponentProps,
+  ComponentType,
+  ErrorInfo,
+  LazyExoticComponent,
+  ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 

@@ -1,34 +1,36 @@
-import {
-  CURATED_STATIONS,
-  type CuratedStation,
-} from "@avoid.quest/sources/radio";
+import { CURATED_STATIONS } from "@avoid.quest/sources/radio";
+import type { CuratedStation } from "@avoid.quest/sources/radio";
 
 import type { RadioMetadataConfig } from "./metadata/types";
 import type { Radio, Settings } from "./types";
 
 function toMetadataConfig(station: CuratedStation): RadioMetadataConfig {
   switch (station.metadataKind) {
-    case "airtime-live-info":
+    case "airtime-live-info": {
       return {
         kind: "airtime-live-info",
         urls: [...(station.metadataUrls ?? [])],
       };
-    case "nts-live-api":
+    }
+    case "nts-live-api": {
       return {
         channel: station.channel ?? "1",
         kind: "nts-live-api",
       };
+    }
     case "lyl-api":
     case "hkcr-schedule":
     case "radio-alhara-api":
     case "resonance-extra-api":
-    case "icy":
+    case "icy": {
       return { kind: station.metadataKind };
-    default:
+    }
+    default: {
       return {
         kind: station.metadataKind,
         ...(station.metadataUrls?.[0] ? { url: station.metadataUrls[0] } : {}),
       };
+    }
   }
 }
 

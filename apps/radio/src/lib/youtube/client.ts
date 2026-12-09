@@ -1,18 +1,17 @@
-import {
-  type MediaDelivery,
-  runSourceEffect,
-  type SourceError,
-  type SourceItem,
-  SourceRequestConfig,
-  type StreamFormat,
+import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
+import type {
+  MediaDelivery,
+  SourceError,
+  SourceItem,
+  StreamFormat,
 } from "@avoid.quest/sources";
 import {
   parseYouTubeUrl,
   YouTube,
-  type YouTubeInstance,
   youtubeCanonicalPlaylistUrl,
   youtubeCanonicalVideoUrl,
 } from "@avoid.quest/sources/youtube";
+import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import { Effect, Result } from "effect";
 import type { HttpClient } from "effect/http";
 
@@ -247,7 +246,7 @@ function toProviderError(
   error: SourceError
 ): YouTubeProviderError {
   switch (error._tag) {
-    case "Upstream":
+    case "Upstream": {
       return new YouTubeProviderError(error.message, {
         cause: error,
         code: "http",
@@ -255,7 +254,8 @@ function toProviderError(
         providerId: provider.id,
         status: error.status,
       });
-    case "RateLimited":
+    }
+    case "RateLimited": {
       return new YouTubeProviderError(error.message, {
         cause: error,
         code: "http",
@@ -263,7 +263,8 @@ function toProviderError(
         providerId: provider.id,
         status: 429,
       });
-    case "Blocked":
+    }
+    case "Blocked": {
       return new YouTubeProviderError(error.message, {
         cause: error,
         code: "http",
@@ -271,7 +272,8 @@ function toProviderError(
         providerId: provider.id,
         status: 403,
       });
-    case "NotFound":
+    }
+    case "NotFound": {
       return new YouTubeProviderError(error.message, {
         cause: error,
         code: "not-found",
@@ -279,7 +281,8 @@ function toProviderError(
         providerId: provider.id,
         status: 404,
       });
-    case "NetworkError":
+    }
+    case "NetworkError": {
       return new YouTubeProviderError(error.message, {
         cause: error,
         code: error.status === undefined ? "network-or-cors" : "http",
@@ -287,27 +290,31 @@ function toProviderError(
         providerId: provider.id,
         status: error.status,
       });
-    case "SchemaDrift":
+    }
+    case "SchemaDrift": {
       return new YouTubeProviderError(error.message, {
         cause: error,
         code: "invalid-response",
         kind: provider.kind,
         providerId: provider.id,
       });
-    case "PlaybackUnavailable":
+    }
+    case "PlaybackUnavailable": {
       return new YouTubeProviderError(error.message, {
         cause: error,
         code: "media-unplayable",
         kind: provider.kind,
         providerId: provider.id,
       });
-    default:
+    }
+    default: {
       return new YouTubeProviderError(error.message, {
         cause: error,
         code: "unsupported",
         kind: provider.kind,
         providerId: provider.id,
       });
+    }
   }
 }
 

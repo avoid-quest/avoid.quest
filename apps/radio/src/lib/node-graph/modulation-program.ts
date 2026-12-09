@@ -1,7 +1,9 @@
 import type { ControlLink, ModulationProgram } from "./modulation-dsp";
 import { controlDepth } from "./modulation-parameters";
-import { isModulationNode, type NodeGraph } from "./schema";
+import { isModulationNode } from "./schema";
+import type { NodeGraph } from "./schema";
 import { analyseGraph } from "./validate";
+
 export function modulationProgram(
   graph: Pick<NodeGraph, "nodes" | "edges">,
   analysis = analyseGraph(graph)

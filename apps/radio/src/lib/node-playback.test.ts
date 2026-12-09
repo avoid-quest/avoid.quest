@@ -15,12 +15,8 @@ import { close, flush, init } from "@sentry/tanstackstart-react";
 import { Store } from "@tanstack/react-store";
 import { toast } from "sonner";
 
-import {
-  type AudioEngineFacade,
-  AudioManager,
-  type AudioState,
-  type Radio,
-} from "@/lib/audio";
+import { AudioManager } from "@/lib/audio";
+import type { AudioEngineFacade, AudioState, Radio } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import { updateEffectInTree } from "@/lib/audio/dsp/routing/effect-tree";
 import { createPlaybackSourceCallbacks } from "@/lib/audio/manager/audio-manager-source-callbacks";
@@ -36,14 +32,12 @@ import type { EffectWriteResult } from "@/lib/audio/manager/effects-graph-runtim
 import {
   createFakeFader,
   FakeAudioContext,
-  type FakeGainNode,
   FakePannerNode,
 } from "@/lib/audio/routing/fake-audio-nodes";
+import type { FakeGainNode } from "@/lib/audio/routing/fake-audio-nodes";
 import { createNodeDeviceSinks } from "@/lib/audio/routing/node-device-sinks";
-import {
-  createNodeLaneOutputs,
-  type NodeLaneOutputsOptions,
-} from "@/lib/audio/routing/node-lane-outputs";
+import { createNodeLaneOutputs } from "@/lib/audio/routing/node-lane-outputs";
+import type { NodeLaneOutputsOptions } from "@/lib/audio/routing/node-lane-outputs";
 import {
   LANE_DROP_MS,
   LANE_DUCK_MS,
@@ -83,15 +77,12 @@ import {
   commitNodeGraph,
   createNodeStore,
   loadNodeGraph,
-  type NodeStore,
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
+import type { NodeStore } from "@/lib/node-graph/node-store";
 import { diff } from "@/lib/node-graph/reconcile";
-import {
-  type NodeGraph,
-  type NodeGraphInput,
-  nodeGraphSchema,
-} from "@/lib/node-graph/schema";
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { deriveNodeChannels } from "@/lib/node-graph/session-channels";
 import {
   forgetLocalFileUrls,
@@ -108,24 +99,23 @@ import {
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
 
-import {
-  createChannelEffects,
-  type DesiredEffectsState,
-  type EffectsRuntimeOutcome,
+import { createChannelEffects } from "./channel-effects";
+import type {
+  DesiredEffectsState,
+  EffectsRuntimeOutcome,
 } from "./channel-effects";
 import {
   installModulationAudio,
   ownModulation,
   TestModulationWorklet,
 } from "./node-graph/modulation.test-helpers";
-import {
-  type GetNodePlaybackOptions,
-  getNodePlayback,
-  laneBackendBadge,
-  type NodeBackendBadgeStore,
-  type NodeBackendBadges,
-  type NodePlayback,
-  type NodeSinkStatuses,
+import { getNodePlayback, laneBackendBadge } from "./node-playback";
+import type {
+  GetNodePlaybackOptions,
+  NodeBackendBadgeStore,
+  NodeBackendBadges,
+  NodePlayback,
+  NodeSinkStatuses,
 } from "./node-playback";
 import type { OutputRouting, OutputRoutingSnapshot } from "./output-routing";
 import type { PlaybackActionContext } from "./playback-action-context";
@@ -600,7 +590,7 @@ function reportPlaying(soundId: string): void {
 
 /** playSound mock whose starts wait for a release each. */
 function heldStarts(context: PlaybackActionContext) {
-  const releases: Array<() => void> = [];
+  const releases: (() => void)[] = [];
   const started: string[] = [];
   context.audio.playSound = mock(
     (soundId: string) =>
@@ -1241,7 +1231,7 @@ describe("Node Playback starts", () => {
     );
     let active = 0;
     let maximumActive = 0;
-    const releases: Array<() => void> = [];
+    const releases: (() => void)[] = [];
     const harness = createHarness();
     harness.context.audio.playSound = mock(
       () =>
@@ -2565,10 +2555,10 @@ describe("Node Playback lane outputs", () => {
 
   test("an FX param change while the swap replaces keeps the duck until the latest tree is in", async () => {
     insertNodeSession(patch([station("a")]));
-    const replaces: Array<{
+    const replaces: {
       tree: readonly EffectConfig[];
       done: () => void;
-    }> = [];
+    }[] = [];
     const ready: EffectsRuntimeOutcome = {
       backend: "compatibility",
       ready: true,
@@ -2639,10 +2629,10 @@ describe("Node Playback lane outputs", () => {
 
   test("a layout change during a swap is applied before the duck lifts", async () => {
     insertNodeSession(patch([station("a")]));
-    const replaces: Array<{
+    const replaces: {
       tree: readonly EffectConfig[];
       done: () => void;
-    }> = [];
+    }[] = [];
     const ready: EffectsRuntimeOutcome = {
       backend: "compatibility",
       ready: true,
@@ -5491,6 +5481,7 @@ describe("Node Playback: Track and File sources", () => {
         if (outcome === "load-failed") {
           // Exercise the real refresh callback and rejection together.
           const { AudioManager: RefreshManager } = await import(
+            // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- dynamic template prevents TypeScript from resolving Bun's cache-busting query suffix
             `./audio/manager/audio-manager.ts?${"unmocked"}`
           );
           harness.context.audioEngine.playback.refreshStreamUrl = mock(
@@ -6859,8 +6850,8 @@ test("layout commits persist and undo without compile, engine apply or modulatio
   const harness = createHarness();
   const createEngine = nodeEngineModule.createNodeEngine;
   const createModulation = modulationRuntime.createModulationRuntime;
-  let apply: ReturnType<typeof spyOn> | undefined;
-  let sync: ReturnType<typeof spyOn> | undefined;
+  let apply: ReturnType<typeof spyOn>;
+  let sync: ReturnType<typeof spyOn>;
   const engineSpy = spyOn(
     nodeEngineModule,
     "createNodeEngine"

@@ -16,7 +16,7 @@ type ProcessorUpdater = (
 
 type ChainRuntime = {
   config: EffectChainConfig;
-  processors: Array<{ config: EffectConfig; processor: EffectProcessor }>;
+  processors: { config: EffectConfig; processor: EffectProcessor }[];
   first: StereoChannels;
   second: StereoChannels;
   dry: StereoChannels;

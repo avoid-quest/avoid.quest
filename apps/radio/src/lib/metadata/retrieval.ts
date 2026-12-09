@@ -297,6 +297,14 @@ function mapSourceErrorToResponse(
   }
 }
 
+// Custom Airtime endpoints on a curated stream are probed as configured.
+function usesCuratedAirtimeUrls(
+  urls: readonly string[],
+  curatedUrls: readonly string[] = []
+): boolean {
+  return urls.every((url) => curatedUrls.includes(url));
+}
+
 function curatedTargetForConfig(
   config: Exclude<RadioMetadataConfig, { kind: "none" }>
 ): string | null {
@@ -421,7 +429,10 @@ export function createRadioMetadataRetrieval({
   ): Promise<ProviderCallOutcome> => {
     if (config.kind === "airtime-live-info") {
       const curated = getCuratedStation(streamUrl);
-      if (curated?.metadataKind === "airtime-live-info") {
+      if (
+        curated?.metadataKind === "airtime-live-info" &&
+        usesCuratedAirtimeUrls(config.urls, curated.metadataUrls)
+      ) {
         return await runLiveStatusProbe(
           curated.id,
           { ttlMs: RADIO_METADATA_SUCCESS_TTL_MS },

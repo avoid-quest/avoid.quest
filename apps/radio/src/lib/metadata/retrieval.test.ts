@@ -162,15 +162,12 @@ describe("radio metadata retrieval", () => {
       "https://backend.radio.syg.ma/episodes/sygma-ep-1.json"
     );
 
-    // Persisted or alternate Airtime URL configs still route curated stations through their brand.
-    const fallbackConfigResponse = await retrieval.retrieve(
+    // An Airtime config without its own URLs still routes curated stations through their brand.
+    const emptyConfigResponse = await retrieval.retrieve(
       "https://radio.syg.ma/audio.mp3",
-      {
-        kind: "airtime-live-info",
-        urls: ["https://radio.syg.ma/api/live-info-v2"],
-      }
+      { kind: "airtime-live-info", urls: [] }
     );
-    expect(fallbackConfigResponse).toMatchObject({
+    expect(emptyConfigResponse).toMatchObject({
       data: {
         artworkUrl: "https://radio-cdn.syg.ma/ep1.jpg",
         channelId: "avoid-radio-sygma-radio",
@@ -179,6 +176,46 @@ describe("radio metadata retrieval", () => {
       },
       ok: true,
     });
+  });
+
+  test("uses custom Airtime endpoints on a curated stream", async () => {
+    const calls: string[] = [];
+    const retrieval = createRadioMetadataRetrieval({
+      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+        calls.push(String(url));
+        return Promise.resolve(
+          jsonResponse({
+            tracks: {
+              current: {
+                metadata: {
+                  artist_name: "Custom Artist",
+                  track_title: "Custom Title",
+                },
+              },
+            },
+          })
+        );
+      }),
+      now: () => 1000,
+    });
+
+    const response = await retrieval.retrieve(
+      "https://radio.syg.ma/audio.mp3",
+      {
+        kind: "airtime-live-info",
+        urls: ["https://metadata.example/live-info"],
+      }
+    );
+
+    expect(response).toMatchObject({
+      data: {
+        artist: "Custom Artist",
+        metadataSource: "airtime-live-info",
+        title: "Custom Title",
+      },
+      ok: true,
+    });
+    expect(calls).toEqual(["https://metadata.example/live-info"]);
   });
 
   test("enriches Cashmere and HKCR curated stations end-to-end with artwork, links, genres, and descriptions", async () => {

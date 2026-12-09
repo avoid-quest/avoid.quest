@@ -126,6 +126,28 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
         )
       );
     }
+    if (url.includes("x.resonance.fm")) {
+      // No Content-Length: the limit has to hold while the body streams.
+      let sent = false;
+      return Promise.resolve(
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              if (sent) {
+                controller.enqueue(new Uint8Array(1));
+                controller.close();
+                return;
+              }
+              sent = true;
+              controller.enqueue(new Uint8Array(1024 * 1024 + 1));
+            },
+            cancel() {
+              cancelled += 1;
+            },
+          })
+        )
+      );
+    }
     if (url.includes("strapi.lyl.live")) {
       return Promise.resolve(
         new Response(
@@ -147,7 +169,7 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
       timeoutMs: 200,
     }).handle()
   ).text();
-  expect(cancelled).toBe(2);
+  expect(cancelled).toBe(3);
   expect(xml.match(/<programme /g)).toHaveLength(2);
 });
 

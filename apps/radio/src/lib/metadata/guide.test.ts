@@ -116,11 +116,13 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
           new ReadableStream({
             start(controller) {
               controller.enqueue(new Uint8Array(1024 * 1024 + 1));
+              controller.close();
             },
             cancel() {
               cancelled += 1;
             },
-          })
+          }),
+          { headers: { "content-length": String(1024 * 1024 + 1) } }
         )
       );
     }

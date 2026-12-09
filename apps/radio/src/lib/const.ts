@@ -21,6 +21,7 @@ function toMetadataConfig(station: CuratedStation): RadioMetadataConfig {
     case "lyl-api":
     case "hkcr-schedule":
     case "radio-alhara-api":
+    case "radio-blackout-api":
     case "resonance-extra-api":
     case "icy": {
       return { kind: station.metadataKind };

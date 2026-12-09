@@ -20,6 +20,7 @@ const GUIDE_TTL_SECONDS = 300;
 const GUIDE_TIMEOUT_MS = 10_000;
 const PROVIDER_TIMEOUT_MS = 5000;
 const CONCURRENCY = 3;
+const MAX_RESPONSE_BYTES = 1024 * 1024;
 type GuideDependencies = {
   cache?: MetadataCache;
   fetchImpl?: typeof fetch;
@@ -65,6 +66,7 @@ export function createRadioGuide({
             ttlMs: GUIDE_TTL_SECONDS * 1000,
           }).pipe(
             Effect.provideService(SourceRequestConfig, {
+              maxBytes: MAX_RESPONSE_BYTES,
               timeoutMs: providerTimeoutMs,
             }),
             Effect.orElseSucceed((): readonly BroadcastProgramme[] => [])

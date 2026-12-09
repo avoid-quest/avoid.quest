@@ -150,7 +150,7 @@ function parseAirtimeConfig(params: URLSearchParams): MetadataConfigResult {
 }
 
 function parseMetadataUrlConfig(
-  kind: "azuracast-now-playing" | "icecast-status" | "radio-blackout-api",
+  kind: "azuracast-now-playing" | "icecast-status",
   params: URLSearchParams
 ): MetadataConfigResult {
   const metadataUrl = validateOptionalPublicUrl(params.get("metadataUrl"));
@@ -210,12 +210,10 @@ function parseMetadataConfig(params: URLSearchParams): MetadataConfigResult {
       }
       return { config: { channel, kind }, ok: true };
     }
-    case "radio-blackout-api": {
-      return parseMetadataUrlConfig(kind, params);
-    }
     case "hkcr-schedule":
     case "lyl-api":
     case "radio-alhara-api":
+    case "radio-blackout-api":
     case "resonance-extra-api": {
       return { config: { kind }, ok: true };
     }

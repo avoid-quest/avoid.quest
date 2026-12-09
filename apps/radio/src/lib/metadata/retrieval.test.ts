@@ -24,6 +24,34 @@ function icyResponse(
 }
 
 describe("radio metadata retrieval", () => {
+  test("blocks a custom status URL that redirects to a private address", async () => {
+    const calls: string[] = [];
+    const retrieval = createRadioMetadataRetrieval({
+      captureError: () => undefined,
+      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+        calls.push(String(url));
+        return Promise.resolve(
+          new Response(null, {
+            headers: { location: "http://127.0.0.1/status-json.xsl" },
+            status: 302,
+          })
+        );
+      }),
+      now: () => 1000,
+    });
+
+    const response = await retrieval.retrieve("https://radio.example/live", {
+      kind: "icecast-status",
+      url: "https://status.example/status-json.xsl",
+    });
+
+    expect(calls).toEqual(["https://status.example/status-json.xsl"]);
+    expect(response).toMatchObject({
+      error: { code: "RADIO_METADATA_UPSTREAM_ERROR" },
+      ok: false,
+    });
+  });
+
   test("uses configured Icecast status without opening the live audio stream", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({

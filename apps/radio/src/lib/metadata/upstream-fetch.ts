@@ -37,6 +37,7 @@ export function createMetadataUpstreamFetch(
     ? undefined
     : false
 ) {
+  // Effect's HTTP client passes a URL and `init`; a Request's own fields aren't read.
   return async function fetchFollowingPublicRedirects(
     input: string | URL | Request,
     init: RequestInit = {}

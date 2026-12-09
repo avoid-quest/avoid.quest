@@ -305,6 +305,7 @@ export function createRadioMetadataRetrieval({
   };
 
   const probeAirtimeEndpoints = async (
+    streamUrl: string,
     urls: readonly string[],
     signal: AbortSignal
   ): Promise<ProviderCallOutcome> => {
@@ -312,8 +313,9 @@ export function createRadioMetadataRetrieval({
     for (const endpointUrl of urls) {
       // biome-ignore lint/performance/noAwaitInLoops: probe Airtime endpoints in configured order
       const outcome = await runLiveStatusProbe(
-        endpointUrl,
+        streamUrl,
         {
+          endpoint: endpointUrl,
           protocol: "airtime-live-info",
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
@@ -357,7 +359,7 @@ export function createRadioMetadataRetrieval({
           }
         );
       }
-      return await probeAirtimeEndpoints(config.urls, signal);
+      return await probeAirtimeEndpoints(streamUrl, config.urls, signal);
     }
 
     const curatedId = curatedTargetForConfig(config);
@@ -443,7 +445,9 @@ export function createRadioMetadataRetrieval({
             ok: true,
           };
         }
-        return unsupportedMetadataResponse();
+        return outcome.kind === "error"
+          ? mapSourceErrorToResponse(outcome.error)
+          : unsupportedMetadataResponse();
       }
 
       case "icy": {

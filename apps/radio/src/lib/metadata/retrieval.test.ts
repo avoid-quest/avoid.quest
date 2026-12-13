@@ -480,7 +480,18 @@ describe("radio metadata retrieval", () => {
       ok: true,
       data: { title: "Acoustic Ecology" },
     });
+    now = end - 1000;
+    expect(await read()).toMatchObject({
+      ok: true,
+      data: { title: "Acoustic Ecology" },
+    });
+    expect(calls).toBe(1);
     now = end + 5000;
+    expect(await read()).toMatchObject({
+      ok: true,
+      data: { title: "Night Music" },
+    });
+    now = end + 10_000;
     expect(await read()).toMatchObject({
       ok: true,
       data: { title: "Night Music" },

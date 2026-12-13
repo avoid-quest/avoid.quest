@@ -138,21 +138,6 @@ function runLiveStatusProbe(
       ...options,
       timeoutMs: context.timeoutMs,
     }).pipe(
-      // A shared feed can outlive a programme. Refresh that sample once,
-      // keeping fresh responses reusable across channels on the same feed.
-      Effect.filterOrElse(
-        (status) => !status || status.expiresAt > context.now(),
-        () =>
-          Radio.getLiveStatus(target, {
-            ...options,
-            timeoutMs: context.timeoutMs,
-          }).pipe(
-            Effect.updateService(SourceRequestConfig, (config) => ({
-              ...config,
-              cacheTtlMs: 0,
-            }))
-          )
-      ),
       Effect.provideService(SourceRequestConfig, {
         timeoutMs: context.timeoutMs,
       }),

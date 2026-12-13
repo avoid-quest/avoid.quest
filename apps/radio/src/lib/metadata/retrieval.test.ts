@@ -451,6 +451,54 @@ describe("radio metadata retrieval", () => {
     ]);
   });
 
+  test("refreshes the upstream sample when a show ends before the HTTP TTL", async () => {
+    const end = Date.UTC(2026, 8, 29, 22);
+    let now = end - 5000;
+    let calls = 0;
+    const retrieval = createRadioMetadataRetrieval({
+      fetchFollowingPublicRedirects: createMetadataUpstreamFetch(() => {
+        calls += 1;
+        return Promise.resolve(
+          jsonResponse({
+            now: {
+              name: now < end ? "Acoustic Ecology" : "Night Music",
+              starts_ends:
+                now < end
+                  ? "Tuesday 29th September 2026 22:30 - 23:00 BST"
+                  : "Tuesday 29th September 2026 23:00 - 23:30 BST",
+            },
+          })
+        );
+      }),
+      now: () => now,
+    });
+    const read = () =>
+      retrieval.retrieve("https://stream.resonance.fm/resonance-extra", {
+        kind: "resonance-extra-api",
+      });
+    expect(await read()).toMatchObject({
+      ok: true,
+      data: { title: "Acoustic Ecology" },
+    });
+    now = end - 1000;
+    expect(await read()).toMatchObject({
+      ok: true,
+      data: { title: "Acoustic Ecology" },
+    });
+    expect(calls).toBe(1);
+    now = end + 5000;
+    expect(await read()).toMatchObject({
+      ok: true,
+      data: { title: "Night Music" },
+    });
+    now = end + 10_000;
+    expect(await read()).toMatchObject({
+      ok: true,
+      data: { title: "Night Music" },
+    });
+    expect(calls).toBe(2);
+  });
+
   test("falls back to Resonance Extra ICY metadata when its schedule API is unavailable", async () => {
     const calls: string[] = [];
     const streamUrl = "https://stream.resonance.fm/resonance-extra";

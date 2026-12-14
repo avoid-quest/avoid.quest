@@ -40,11 +40,11 @@ export function createRadioGuide({
   const stations = getPublicKodiStations(radios);
   let cached: GuideSnapshot | undefined;
 
-  /** A channel's programmes; a failed or slow source leaves it with none. */
-  function channelProgrammes(stationId: string) {
+  /** A channel's programmes; a failed, slow or broken source leaves it with none. */
+  function channelProgrammes(stationId: string, sampledAt: number) {
     const curated = getCuratedStation(stationId);
     if (!curated?.supportsProgrammes) {
-      return Effect.succeed<readonly BroadcastProgramme[]>([]);
+      return Effect.succeed<BroadcastProgramme[]>([]);
     }
     return Radio.Radio.use((radio) =>
       radio.getSchedule(curated.id, {
@@ -57,7 +57,10 @@ export function createRadioGuide({
         timeoutMs: providerTimeoutMs,
       }),
       Effect.timeout(providerTimeoutMs),
-      Effect.orElseSucceed((): readonly BroadcastProgramme[] => [])
+      Effect.map((programmes) => normalizeProgrammes(programmes, sampledAt)),
+      Effect.orElseSucceed((): BroadcastProgramme[] => []),
+      // A defect in one source must not fail the other channels.
+      Effect.catchDefect(() => Effect.succeed<BroadcastProgramme[]>([]))
     );
   }
 
@@ -69,11 +72,8 @@ export function createRadioGuide({
       Effect.forEach(
         stations,
         (station) =>
-          Effect.map(channelProgrammes(station.id), (programmes) => {
-            schedules.set(
-              station.id,
-              normalizeProgrammes(programmes, sampledAt)
-            );
+          Effect.map(channelProgrammes(station.id, sampledAt), (programmes) => {
+            schedules.set(station.id, programmes);
           }),
         { concurrency: CONCURRENCY, discard: true }
       ).pipe(Effect.timeout(timeoutMs), Effect.ignore)

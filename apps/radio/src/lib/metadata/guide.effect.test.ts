@@ -175,6 +175,30 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
   expect(xml.match(/<programme /g)).toHaveLength(2);
 });
 
+test("a source that breaks leaves only its own channel without programmes", async () => {
+  const fetchImpl = (input: string | URL | Request) => {
+    if (String(input).includes("nts.live")) {
+      return Promise.resolve(Response.json(nts));
+    }
+    // A defect, not a failure: the other sources' answers throw when read.
+    const broken = new Response(null);
+    Object.defineProperty(broken, "status", {
+      get: () => {
+        throw new Error("broken source");
+      },
+    });
+    return Promise.resolve(broken);
+  };
+  const xml = await (
+    await createRadioGuide({
+      runtime: createMetadataRuntime(fetchImpl),
+      now: () => now,
+    }).handle()
+  ).text();
+  expect(xml.match(/<channel /g)).toHaveLength(10);
+  expect(xml.match(/<programme /g)).toHaveLength(2);
+});
+
 test("guide retrieval still blocks private redirects", async () => {
   const requests: string[] = [];
   const fetchImpl = (input: string | URL | Request) => {

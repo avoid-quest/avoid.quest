@@ -1,34 +1,25 @@
-import {
-  cachePublicHostnameResolver,
-  resolvePublicHostnameWithDoh,
-  validateResolvedPublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
+import { PublicDns } from "@avoid.quest/sources";
+
+import { runtime } from "@/lib/runtime";
 
 type HlsLoaderContext = { url: string };
 
-type HlsFetchSetupOptions = {
-  credentials?: RequestCredentials;
-  resolveHostname?: PublicHostnameResolver | false;
-};
-
+/** Each HLS request goes only to a host Kit's `PublicDns` finds public. */
 export function createValidatedHlsFetchSetup({
   credentials = "omit",
-  resolveHostname = resolvePublicHostnameWithDoh,
-}: HlsFetchSetupOptions = {}) {
-  const cachedResolveHostname: PublicHostnameResolver | false =
-    resolveHostname === false
-      ? false
-      : cachePublicHostnameResolver(resolveHostname);
-
+}: { credentials?: RequestCredentials } = {}) {
   return async (
     context: HlsLoaderContext,
     init: RequestInit
   ): Promise<Request> => {
-    const validation = await validateResolvedPublicHttpUrl(context.url, {
-      resolveHostname: cachedResolveHostname,
-      signal: init.signal ?? undefined,
-    });
+    const validation = await runtime
+      .runPromise(
+        PublicDns.PublicDns.use((dns) => dns.validate(context.url)),
+        {
+          signal: init.signal ?? undefined,
+        }
+      )
+      .catch(() => ({ ok: false }) as const);
     if (!validation.ok) {
       throw new Error("HLS contains an unsafe HLS resource URL");
     }

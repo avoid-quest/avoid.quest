@@ -1,8 +1,9 @@
 import {
-  NetworkError,
   PlaybackUnavailable,
+  PublicDns,
   SourceErrorSchema,
   SourceRequestConfig,
+  validatePublicHttpUrl,
 } from "@avoid.quest/sources";
 import type { Media, SourceError } from "@avoid.quest/sources";
 import {
@@ -13,13 +14,6 @@ import {
   parseRadioGardenChannelId,
   RadioGarden,
 } from "@avoid.quest/sources/radio-garden";
-import {
-  cachePublicHostnameResolver,
-  resolvePublicHostnameWithDoh,
-  validatePublicHttpUrl,
-  validateResolvedPublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
 import { Effect, Schema } from "effect";
 
 import {
@@ -124,10 +118,10 @@ function extractRadioGardenId(media: Media): string {
   return parseRadioGardenChannelId(stripped) ?? stripped;
 }
 
-function validatePublicHttpsStreamUrl(
-  streamUrl: string,
-  resolveHostname: PublicHostnameResolver | false
-): Effect.Effect<string | null, NetworkError> {
+/** `streamUrl` when it is HTTPS and its host resolves only to public addresses. */
+const validatePublicHttpsStreamUrl = Effect.fnUntraced(function* (
+  streamUrl: string
+) {
   const base = validatePublicHttpUrl(streamUrl);
   if (
     !base.ok ||
@@ -135,38 +129,16 @@ function validatePublicHttpsStreamUrl(
     base.parsed.username ||
     base.parsed.password
   ) {
-    return Effect.succeed(null);
+    return null;
   }
-  return Effect.tryPromise({
-    catch: () =>
-      new NetworkError({
-        message: "Radio Browser DNS lookup failed",
-        source: "radio-browser",
-      }),
-    try: async (signal) => {
-      let resolutionError: unknown;
-      const validation = await validateResolvedPublicHttpUrl(streamUrl, {
-        resolveHostname:
-          resolveHostname === false
-            ? false
-            : async (...args) => {
-                try {
-                  return await resolveHostname(...args);
-                } catch (cause) {
-                  resolutionError = cause;
-                  throw cause;
-                }
-              },
-        signal,
-      });
-      // An unavailable resolver must not turn a partial search into a cacheable one.
-      if (resolutionError !== undefined) {
-        throw resolutionError;
-      }
-      return validation.ok ? validation.url : null;
-    },
-  });
-}
+  const dns = yield* PublicDns.PublicDns;
+  const checked = yield* dns.validate(streamUrl);
+  if (!checked.ok && checked.reason === "hostname-resolution-failed") {
+    // Fails when the resolver is down, so a partial search is never cached.
+    yield* dns.resolve(base.parsed.hostname);
+  }
+  return checked.ok ? checked.url : null;
+});
 
 /** `cacheMetadata` around an Effect, retrieved with the caller's services. */
 function cached<T, R>({
@@ -209,14 +181,8 @@ function getStationDeliveries(uuids: readonly string[]) {
 }
 
 const resolveRadioBrowserMediaList = Effect.fnUntraced(function* (
-  items: readonly Media[],
-  resolveHostname: PublicHostnameResolver | false
+  items: readonly Media[]
 ) {
-  const cachedResolver: PublicHostnameResolver | false =
-    resolveHostname === false
-      ? false
-      : cachePublicHostnameResolver(resolveHostname);
-
   const deliveries = yield* getStationDeliveries(
     items.map(extractRadioBrowserUuid)
   );
@@ -232,10 +198,7 @@ const resolveRadioBrowserMediaList = Effect.fnUntraced(function* (
       continue;
     }
     // One at a time: a DNS outage fails the search before anything is cached.
-    const safeUrl = yield* validatePublicHttpsStreamUrl(
-      primary.url,
-      cachedResolver
-    );
+    const safeUrl = yield* validatePublicHttpsStreamUrl(primary.url);
     if (!safeUrl) {
       continue;
     }
@@ -267,8 +230,7 @@ const resolveRadioBrowserMediaList = Effect.fnUntraced(function* (
 export const searchCachedRadioBrowser = Effect.fnUntraced(function* (
   cache: MetadataCache,
   query: string,
-  limit: number,
-  resolveHostname: PublicHostnameResolver | false = resolvePublicHostnameWithDoh
+  limit: number
 ) {
   let retrieved: RadioBrowserStation[] | undefined;
   const stations = yield* cached({
@@ -278,10 +240,7 @@ export const searchCachedRadioBrowser = Effect.fnUntraced(function* (
       const page = yield* RadioBrowser.RadioBrowser.use((radioBrowser) =>
         radioBrowser.search(query, { httpsOnly: true, limit })
       ).pipe(Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 }));
-      retrieved = yield* resolveRadioBrowserMediaList(
-        page.items,
-        resolveHostname
-      );
+      retrieved = yield* resolveRadioBrowserMediaList(page.items);
       return retrieved.map((station) =>
         hasPublicPlaybackUrl(station.url) &&
         hasPublicPlaybackUrl(station.urlResolved)
@@ -301,10 +260,6 @@ export const searchCachedRadioBrowser = Effect.fnUntraced(function* (
     return stations;
   }
   // Keep search metadata shared without persisting expiring/session URLs.
-  const cachedResolver: PublicHostnameResolver | false =
-    resolveHostname === false
-      ? false
-      : cachePublicHostnameResolver(resolveHostname);
   const refreshedEntries = yield* getStationDeliveries(
     refresh.map((station) => station.stationUuid)
   );
@@ -314,10 +269,7 @@ export const searchCachedRadioBrowser = Effect.fnUntraced(function* (
     if (!(entry && streamUrl)) {
       continue;
     }
-    const safeUrl = yield* validatePublicHttpsStreamUrl(
-      streamUrl,
-      cachedResolver
-    );
+    const safeUrl = yield* validatePublicHttpsStreamUrl(streamUrl);
     if (safeUrl) {
       freshUrls.set(entry.uuid, safeUrl);
     }

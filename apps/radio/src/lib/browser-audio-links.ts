@@ -1,9 +1,8 @@
-import { isPublicHttpUrl } from "@avoid.quest/url-policy";
+import { isStaticAudioUrl, validatePublicHttpUrl } from "@avoid.quest/sources";
 
 import type { Radio } from "@/lib/audio";
 import { BROWSER_AUDIO_SOURCES } from "@/lib/audio/playback/display-audio";
 import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
-import { isStaticAudioUrl } from "@/lib/audio/remote-url";
 import { radios } from "@/lib/const";
 
 const WWW_PREFIX = /^www\./;
@@ -33,7 +32,7 @@ const streamHosts = new Set(
 export function detectBrowserAudioSource(
   value: string
 ): BrowserAudioSource | null {
-  if (!isPublicHttpUrl(value) || isStaticAudioUrl(value)) {
+  if (!validatePublicHttpUrl(value).ok || isStaticAudioUrl(value)) {
     return null;
   }
   const { hostname, href, username, password } = new URL(value);

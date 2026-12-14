@@ -1,3 +1,4 @@
+import { PublicDns } from "@avoid.quest/sources";
 import { RadioBrowser } from "@avoid.quest/sources/radio-browser";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { expect, it } from "@effect/vitest";
@@ -16,6 +17,7 @@ import {
 
 /** Fresh source sessions per test, fetching through the spied `globalThis.fetch`. */
 const DirectorySources = Layer.mergeAll(
+  PublicDns.layer,
   RadioBrowser.layer,
   RadioGarden.layer
 ).pipe(Layer.provide(FetchHttpClient.layer));

@@ -1,21 +1,34 @@
 import { Layer, ManagedRuntime } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 import { vi } from "vitest";
 
+import { answerDns } from "@/lib/public-dns-fixture";
 import { metadataLayer } from "@/lib/worker-runtime";
 
 import type { MetadataCache } from "./cache";
-import { createMetadataUpstreamFetch } from "./upstream-fetch";
 
 /**
  * A Radio runtime of its own, so a test's responses are never cached for
  * another; at `time`, on a `TestClock` stopped there, when one is given.
  */
 export function createMetadataRuntime(
-  fetchImpl: Parameters<typeof createMetadataUpstreamFetch>[0],
+  fetchImpl: (url: string, init?: RequestInit) => Promise<Response>,
   time?: number
 ) {
-  const layer = metadataLayer(createMetadataUpstreamFetch(fetchImpl));
+  const fetch = (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    // Every made-up host resolves to a public address.
+    return answerDns(url, init) ?? fetchImpl(url, init);
+  };
+  const layer = metadataLayer.pipe(
+    Layer.provide(
+      Layer.succeed(
+        FetchHttpClient.Fetch,
+        Object.assign(fetch, { preconnect: () => undefined })
+      )
+    )
+  );
   return ManagedRuntime.make(
     time === undefined
       ? layer

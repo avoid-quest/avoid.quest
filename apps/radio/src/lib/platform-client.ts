@@ -1,9 +1,4 @@
-import {
-  resolvePublicHostnameWithDoh,
-  validateResolvedPublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
-import { Effect } from "effect";
+import { PublicDns } from "@avoid.quest/sources";
 
 import {
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
@@ -26,6 +21,7 @@ import {
   validateMixcloudStreamUrl,
   validateSoundCloudCdnUrl,
 } from "@/lib/platform-url-policy";
+import { runtime } from "@/lib/runtime";
 import { resolveSpotifyItemStream } from "@/lib/spotify-mirror";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
@@ -41,7 +37,6 @@ type BandcampRelaySelectionOptions = {
 type PlatformItemPreparationOptions = {
   bandcampRelayBaseUrl?: BandcampRelayBaseUrl;
   fetchImpl?: BrowserAudioFetch;
-  resolveHostname?: PublicHostnameResolver | false;
   signal?: AbortSignal;
   timeoutMs?: number;
 };
@@ -231,38 +226,34 @@ function validateMixcloudItem(item: PlatformItem): PlatformItem {
 async function validateRadioGardenItem(
   item: PlatformItem,
   fetchImpl: BrowserAudioFetch,
-  resolveHostname: PublicHostnameResolver | false,
   signal: AbortSignal | undefined,
   timeoutMs: number
 ): Promise<PlatformItem> {
   signal?.throwIfAborted();
+  // One deadline covers the DNS check and the playback probe.
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
-    // One deadline covers the DNS check and the playback probe.
-    await Effect.runPromise(
-      Effect.promise(async (deadline) => {
-        const validation = await validateResolvedPublicHttpUrl(item.streamUrl, {
-          resolveHostname,
-          signal: deadline,
-        });
-        if (
-          item.metadata.platform !== "radiogarden" ||
-          !validation.ok ||
-          validation.parsed.protocol !== "https:"
-        ) {
-          throw new Error("Radio Garden returned an unsafe media URL");
-        }
-        const playable = await probeBrowserReadableAudio(validation.url, {
-          accept: "audio/*",
-          fetchImpl,
-          signal: deadline,
-          timeoutMs,
-        });
-        if (!playable) {
-          throw new Error("Radio Garden returned an unplayable media URL");
-        }
-      }).pipe(Effect.timeout(timeoutMs)),
-      { signal }
+    const validation = await runtime.runPromise(
+      PublicDns.PublicDns.use((dns) => dns.validate(item.streamUrl)),
+      { signal: deadline }
     );
+    if (
+      item.metadata.platform !== "radiogarden" ||
+      !validation.ok ||
+      validation.parsed.protocol !== "https:"
+    ) {
+      throw new Error("Radio Garden returned an unsafe media URL");
+    }
+    const playable = await probeBrowserReadableAudio(validation.url, {
+      accept: "audio/*",
+      fetchImpl,
+      signal: deadline,
+      timeoutMs,
+    });
+    if (!playable) {
+      throw new Error("Radio Garden returned an unplayable media URL");
+    }
     return item;
   } catch (error) {
     signal?.throwIfAborted();
@@ -281,7 +272,6 @@ export async function preparePlatformItem(
   {
     bandcampRelayBaseUrl = BANDCAMP_RELAY_BASE_URLS[0],
     fetchImpl = fetch,
-    resolveHostname = resolvePublicHostnameWithDoh,
     signal,
     timeoutMs = DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
   }: PlatformItemPreparationOptions = {}
@@ -308,13 +298,7 @@ export async function preparePlatformItem(
       return validateSoundCloudItem(item);
     }
     case "radiogarden": {
-      return await validateRadioGardenItem(
-        item,
-        fetchImpl,
-        resolveHostname,
-        signal,
-        timeoutMs
-      );
+      return await validateRadioGardenItem(item, fetchImpl, signal, timeoutMs);
     }
     default: {
       throw new Error("Platform returned mismatched metadata");

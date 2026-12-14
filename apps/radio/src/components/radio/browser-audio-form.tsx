@@ -1,5 +1,5 @@
+import { validatePublicHttpUrl } from "@avoid.quest/sources";
 import { Button, buttonVariants, cn, Input, Spinner } from "@avoid.quest/ui";
-import { isPublicHttpUrl } from "@avoid.quest/url-policy";
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -22,10 +22,9 @@ export function BrowserAudioHelp({
   showRadios?: boolean;
 }) {
   const [link, setLink] = useState(url);
+  const checked = validatePublicHttpUrl(link.trim());
   const valid =
-    isPublicHttpUrl(link.trim()) &&
-    !new URL(link.trim()).username &&
-    !new URL(link.trim()).password;
+    checked.ok && !checked.parsed.username && !checked.parsed.password;
   return (
     <div className="space-y-2 text-xs">
       <p className="text-muted-foreground">

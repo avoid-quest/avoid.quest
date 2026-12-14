@@ -1,9 +1,19 @@
-import { describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+import { answerDns } from "@/lib/public-dns-fixture";
 
 import {
   ClientStaticAudioResolverError,
   resolveClientStaticAudio,
 } from "./client-static-audio-resolver";
+
+/** How a host resolves for Kit's `PublicDns`; any other host is public. */
+const hosts = new Map<string, readonly string[] | "stall">();
+// One stub for the file: the browser runtime keeps the first `fetch` it sees.
+vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) =>
+  answerDns(String(input), init, (host) => hosts.get(host))
+);
+beforeEach(() => hosts.clear());
 
 function playlistResponse(
   body: BodyInit,
@@ -23,7 +33,7 @@ describe("resolveClientStaticAudio", () => {
     ["webm", "audio/webm"],
     ["opus", "audio/ogg"],
   ])("probes and resolves .%s files", async (ext, mimeType) => {
-    const fetchImpl = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
       expect(init).toMatchObject({
         credentials: "omit",
         headers: { Accept: "audio/*", Range: "bytes=0-0" },
@@ -56,7 +66,7 @@ describe("resolveClientStaticAudio", () => {
   });
 
   test("rejects direct audio when the no-redirect probe fails", async () => {
-    const fetchImpl = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
       expect(init?.redirect).toBe("error");
       return Promise.reject(new TypeError("Redirect blocked"));
     });
@@ -69,14 +79,14 @@ describe("resolveClientStaticAudio", () => {
   });
 
   test("rejects an upstream hostname that resolves to a private address", async () => {
-    const fetchImpl = mock(() =>
+    const fetchImpl = vi.fn(() =>
       Promise.reject(new Error("private hosts must not be fetched"))
     );
+    hosts.set("audio.example", ["127.0.0.1"]);
 
     await expect(
       resolveClientStaticAudio("https://audio.example/track.mp3", {
         fetchImpl,
-        resolveHostname: async () => ["127.0.0.1"],
       })
     ).rejects.toMatchObject({
       category: "validation",
@@ -104,7 +114,7 @@ describe("resolveClientStaticAudio", () => {
     "http://192.168.1.10/list.m3u",
     "http://metadata.google.internal/live.mp3",
   ])("rejects private upstream URL %s", async (url) => {
-    const fetchImpl = mock(() =>
+    const fetchImpl = vi.fn(() =>
       Promise.reject(new Error("private URLs must not be fetched"))
     );
 
@@ -115,7 +125,7 @@ describe("resolveClientStaticAudio", () => {
   });
 
   test("fetches and parses a direct M3U", async () => {
-    const fetchImpl = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchImpl = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
       expect(init).toMatchObject({
         cache: "no-store",
         credentials: "omit",
@@ -163,7 +173,7 @@ tracks/first.mp3
     const result = await resolveClientStaticAudio(
       "https://audio.example/lists/list.pls",
       {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(
             playlistResponse(
               `[playlist]
@@ -194,7 +204,7 @@ Length1=11`,
     const result = await resolveClientStaticAudio(
       "https://audio.example/live.m3u8",
       {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(
             playlistResponse(
               "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:1"
@@ -225,7 +235,7 @@ Length1=11`,
   ])("rejects a private HLS %s URL", async (_kind, directive) => {
     await expect(
       resolveClientStaticAudio("https://audio.example/live.m3u8", {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(playlistResponse(`#EXTM3U\n${directive}`))
         ),
       })
@@ -235,7 +245,7 @@ Length1=11`,
   test("accepts relative HLS resource URLs", async () => {
     await expect(
       resolveClientStaticAudio("https://audio.example/live/main.m3u8", {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(
             playlistResponse(
               '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="keys/current"\nsegments/one.ts'
@@ -249,7 +259,7 @@ Length1=11`,
   test("rejects private nested tracks from a public playlist", async () => {
     await expect(
       resolveClientStaticAudio("https://audio.example/list.m3u", {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(
             playlistResponse(
               "#EXTM3U\n#EXTINF:-1,Private\nhttp://127.0.0.1/audio.mp3"
@@ -261,30 +271,29 @@ Length1=11`,
   });
 
   test("rejects a playlist resource hostname that resolves privately", async () => {
+    hosts.set("media.example", ["10.0.0.8"]);
     await expect(
       resolveClientStaticAudio("https://audio.example/list.m3u", {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(
             playlistResponse(
               "#EXTM3U\n#EXTINF:-1,Private\nhttps://media.example/audio.mp3"
             )
           )
         ),
-        resolveHostname: async (hostname) =>
-          hostname === "media.example" ? ["10.0.0.8"] : ["93.184.216.34"],
       })
     ).rejects.toThrow("private resource URL");
   });
 
   test("bounds hostname resolution by the resolver timeout", async () => {
-    const fetchImpl = mock(() =>
+    const fetchImpl = vi.fn(() =>
       Promise.reject(new Error("timed-out hosts must not be fetched"))
     );
+    hosts.set("audio.example", "stall");
 
     await expect(
       resolveClientStaticAudio("https://audio.example/track.mp3", {
         fetchImpl,
-        resolveHostname: () => new Promise(() => undefined),
         timeoutMs: 1,
       })
     ).rejects.toThrow("timed out");
@@ -299,10 +308,9 @@ Length1=11`,
 
     await expect(
       resolveClientStaticAudio("https://audio.example/list.m3u", {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(playlistResponse(`#EXTM3U\n${tracks}`))
         ),
-        resolveHostname: async () => ["93.184.216.34"],
       })
     ).rejects.toThrow("too many resources");
   });
@@ -310,7 +318,7 @@ Length1=11`,
   test("enforces response type and size limits", async () => {
     await expect(
       resolveClientStaticAudio("https://audio.example/list.m3u", {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(playlistResponse("<html></html>", "text/html"))
         ),
       })
@@ -318,7 +326,7 @@ Length1=11`,
 
     await expect(
       resolveClientStaticAudio("https://audio.example/list.m3u", {
-        fetchImpl: mock(() =>
+        fetchImpl: vi.fn(() =>
           Promise.resolve(playlistResponse("#EXTM3U\n".padEnd(128, "x")))
         ),
         maxResponseBytes: 32,
@@ -327,7 +335,15 @@ Length1=11`,
   });
 
   test("reports timeout and caller aborts", async () => {
-    const never = () => new Promise<Response>(() => undefined);
+    // Never answers, and rejects when aborted, as a real `fetch` does.
+    const never = (_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener(
+          "abort",
+          () => reject(init.signal?.reason),
+          { once: true }
+        );
+      });
     await expect(
       resolveClientStaticAudio("https://audio.example/list.m3u", {
         fetchImpl: never,

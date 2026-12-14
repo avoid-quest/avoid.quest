@@ -51,6 +51,30 @@ describe("radio metadata retrieval", () => {
     });
   });
 
+  test("answers a live stream that redirects to a private address as an upstream error", async () => {
+    const calls: string[] = [];
+    const retrieval = createRadioMetadataRetrieval({
+      captureError: () => undefined,
+      runtime: createMetadataRuntime((url) => {
+        calls.push(url);
+        return Promise.resolve(Response.redirect("http://127.0.0.1/live", 302));
+      }),
+    });
+
+    const response = await retrieval.retrieve("https://radio.example/live", {
+      kind: "icy",
+    });
+
+    expect(calls).toEqual(["https://radio.example/live"]);
+    expect(response).toMatchObject({
+      error: {
+        code: "RADIO_METADATA_UPSTREAM_ERROR",
+        message: "Metadata upstream returned an error",
+      },
+      ok: false,
+    });
+  });
+
   test("uses configured Icecast status without opening the live audio stream", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({

@@ -1,3 +1,4 @@
+import { isStaticAudioUrl } from "@avoid.quest/sources";
 import {
   Button,
   Input,
@@ -11,7 +12,6 @@ import { FileAudioIcon, FolderOpenIcon, GlobeIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { isAudioFile } from "@/lib/audio/file-metadata";
-import { isStaticAudioUrl } from "@/lib/audio/remote-url";
 
 import { InlineError } from "../inline-error";
 import { describeFileLoadFailure } from "./file-load-failure";

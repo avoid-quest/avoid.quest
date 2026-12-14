@@ -1,4 +1,14 @@
-import { describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+import { answerDns } from "@/lib/public-dns-fixture";
+
+/** How a host resolves for Kit's `PublicDns`; any other host is public. */
+const hosts = new Map<string, readonly string[] | "stall">();
+// One stub for the file: the browser runtime keeps the first `fetch` it sees.
+vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) =>
+  answerDns(String(input), init, (host) => hosts.get(host))
+);
+beforeEach(() => hosts.clear());
 
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 import {
@@ -68,7 +78,7 @@ describe("preparePlatformItem", () => {
   });
 
   test("selects seep when its one-byte audio probe succeeds", async () => {
-    const fetchImpl = mock((input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       expect(String(input)).toBe(BANDCAMP_RELAY_BASE_URLS[0] + BANDCAMP_STREAM);
       expect(new Headers(init?.headers).get("Range")).toBe("bytes=0-0");
       return Promise.resolve(rangedAudioResponse());
@@ -186,7 +196,7 @@ describe("preparePlatformItem", () => {
   });
 
   test("bounds a stalled seep probe by the shared deadline", async () => {
-    const fetchImpl = mock(
+    const fetchImpl = vi.fn(
       (_input: RequestInfo | URL, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           const signal = init?.signal;
@@ -210,7 +220,7 @@ describe("preparePlatformItem", () => {
   });
 
   test("fails when every curated relay is unavailable", async () => {
-    const fetchImpl = mock(() =>
+    const fetchImpl = vi.fn(() =>
       Promise.resolve(new Response("unavailable", { status: 503 }))
     );
 
@@ -386,8 +396,7 @@ describe("preparePlatformItem", () => {
 
     expect(
       await preparePlatformItem(requestUrl, publicItem, {
-        fetchImpl: mock(async () => rangedAudioResponse()),
-        resolveHostname: async () => ["93.184.216.34"],
+        fetchImpl: vi.fn(async () => rangedAudioResponse()),
       })
     ).toBe(publicItem);
 
@@ -419,11 +428,10 @@ describe("preparePlatformItem", () => {
       streamUrl: "https://stream.example/live.mp3",
     };
 
-    await expect(
-      preparePlatformItem(requestUrl, item, {
-        resolveHostname: async () => ["10.0.0.8"],
-      })
-    ).rejects.toThrow("Radio Garden returned an unsafe media URL");
+    hosts.set("stream.example", ["10.0.0.8"]);
+    await expect(preparePlatformItem(requestUrl, item)).rejects.toThrow(
+      "Radio Garden returned an unsafe media URL"
+    );
   });
 
   test("rejects Radio Garden streams that the browser cannot read", async () => {
@@ -440,8 +448,7 @@ describe("preparePlatformItem", () => {
 
     await expect(
       preparePlatformItem(requestUrl, item, {
-        fetchImpl: mock(() => Promise.reject(new TypeError("CORS blocked"))),
-        resolveHostname: async () => ["93.184.216.34"],
+        fetchImpl: vi.fn(() => Promise.reject(new TypeError("CORS blocked"))),
       })
     ).rejects.toThrow("unplayable media URL");
   });
@@ -458,9 +465,9 @@ describe("preparePlatformItem", () => {
       streamUrl: "https://stream.example/live.mp3",
     };
 
+    hosts.set("stream.example", "stall");
     await expect(
       preparePlatformItem(requestUrl, item, {
-        resolveHostname: () => new Promise(() => undefined),
         timeoutMs: 1,
       })
     ).rejects.toThrow("unplayable media URL");
@@ -513,12 +520,12 @@ describe("resolveSpotifyItem", () => {
   };
 
   test("matches the first track on YouTube and keeps the rest lazy", async () => {
-    const loadMetadata = mock(() => Promise.resolve(metadata));
+    const loadMetadata = vi.fn(() => Promise.resolve(metadata));
     const youtube = {
-      resolveStream: mock((videoId: string) =>
+      resolveStream: vi.fn((videoId: string) =>
         Promise.resolve(`https://media.example/${videoId}.webm`)
       ),
-      search: mock(() =>
+      search: vi.fn(() =>
         Promise.resolve([
           {
             author: "Daft Punk",

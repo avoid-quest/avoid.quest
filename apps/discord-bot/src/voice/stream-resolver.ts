@@ -1,8 +1,15 @@
-import { resolveAny } from "@avoid.quest/sources";
+import {
+  getFilenameFromUrl,
+  isPlaylistUrl,
+  isStaticAudioUrl,
+  resolveAny,
+  validatePublicHttpUrl,
+} from "@avoid.quest/sources";
 import type {
   Collection,
   Media,
   MediaDelivery,
+  PublicHttpUrlFailure,
   SourceError,
   SourceItem,
 } from "@avoid.quest/sources";
@@ -12,13 +19,6 @@ import { Radio } from "@avoid.quest/sources/radio";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { parseYouTubeUrl, YouTube } from "@avoid.quest/sources/youtube";
-import {
-  getFilenameFromUrl,
-  isPlaylistUrl,
-  isStaticAudioUrl,
-  validatePublicStaticAudioUrl,
-} from "@avoid.quest/url-policy/static-audio";
-import type { PublicStaticAudioUrlFailure } from "@avoid.quest/url-policy/static-audio";
 import { Effect, Result } from "effect";
 
 import { runtime } from "../runtime.js";
@@ -34,20 +34,15 @@ const RESOLVABLE_SOURCES = [
 ] as const;
 
 const STATIC_AUDIO_VALIDATION_MESSAGES = {
-  "hostname-resolution-failed": "Failed to resolve direct audio host.",
   "internal-address": "Direct audio URLs cannot point to internal addresses.",
   "invalid-protocol": "Direct audio URLs must use HTTP or HTTPS.",
   "invalid-url": "Invalid direct audio URL.",
   "unsupported-url":
     "Direct audio URL must point to a supported audio file or playlist.",
-} as const satisfies Record<PublicStaticAudioUrlFailure, string>;
+} as const satisfies Record<PublicHttpUrlFailure | "unsupported-url", string>;
 
 const STATIC_AUDIO_PLAYLIST_UNSUPPORTED_MESSAGE =
   "Discord direct audio URLs must point to an audio file, not a playlist.";
-
-const STATIC_AUDIO_COMMAND_VALIDATION_OPTIONS = {
-  resolveHostname: false,
-} as const;
 
 export async function resolveStaticAudioItem(normalizedUrl: string): Promise<{
   metadata: {
@@ -60,10 +55,10 @@ export async function resolveStaticAudioItem(normalizedUrl: string): Promise<{
     throw new Error(STATIC_AUDIO_PLAYLIST_UNSUPPORTED_MESSAGE);
   }
 
-  const validation = await validatePublicStaticAudioUrl(
-    normalizedUrl,
-    STATIC_AUDIO_COMMAND_VALIDATION_OPTIONS
-  );
+  // By name only: the timed playback fetch checks where the host resolves.
+  const validation = isStaticAudioUrl(normalizedUrl)
+    ? validatePublicHttpUrl(normalizedUrl)
+    : ({ ok: false, reason: "unsupported-url" } as const);
   if (!validation.ok) {
     throw new Error(STATIC_AUDIO_VALIDATION_MESSAGES[validation.reason]);
   }

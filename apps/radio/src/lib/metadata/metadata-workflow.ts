@@ -1,6 +1,6 @@
 import { captureError } from "@avoid.quest/error";
-import { validatePublicHttpUrlParam } from "@avoid.quest/url-policy";
-import type { PublicHttpUrlValidationResult } from "@avoid.quest/url-policy";
+import { validatePublicHttpUrl } from "@avoid.quest/sources";
+import type { PublicHttpUrlResult } from "@avoid.quest/sources";
 
 import { radios } from "@/lib/const";
 import { findPublicRadio } from "@/lib/kodi-playlist";
@@ -103,8 +103,8 @@ type MetadataConfigResult =
 
 function validateOptionalPublicUrl(
   url: string | null
-): PublicHttpUrlValidationResult | null {
-  return url ? validatePublicHttpUrlParam(url) : null;
+): PublicHttpUrlResult | null {
+  return url ? validatePublicHttpUrl(url) : null;
 }
 
 function invalidConfigResponse(message = "Invalid metadata configuration") {
@@ -132,7 +132,7 @@ function parseAirtimeConfig(params: URLSearchParams): MetadataConfigResult {
   }
 
   const validatedUrls = uniqueUrls.flatMap((url) => {
-    const validation = validatePublicHttpUrlParam(url);
+    const validation = validatePublicHttpUrl(url);
     return validation.ok ? [validation.url] : [];
   });
   if (validatedUrls.length !== uniqueUrls.length) {
@@ -262,7 +262,10 @@ export function createRadioMetadataWorkflow({
       );
     }
     const urlParam = station ? station.streamUrl : params.get("url");
-    const validation = validatePublicHttpUrlParam(urlParam);
+    const validation: PublicHttpUrlResult | { ok: false; reason: "required" } =
+      urlParam
+        ? validatePublicHttpUrl(urlParam)
+        : { ok: false, reason: "required" };
     if (!validation.ok) {
       const response = validationErrorForReason(validation.reason);
       return jsonResponse(

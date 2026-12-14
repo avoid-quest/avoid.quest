@@ -1,3 +1,4 @@
+import { parseHttpUrl } from "@avoid.quest/sources";
 import {
   Button,
   buttonVariants,
@@ -9,7 +10,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@avoid.quest/ui";
-import { parseHttpUrl } from "@avoid.quest/url-policy";
 import {
   ArrowUpRightIcon,
   ChevronDownIcon,

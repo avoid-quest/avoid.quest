@@ -23,7 +23,6 @@
     "@avoid.quest/error": "workspace:*",
     "@avoid.quest/sources": "catalog:",
     "@avoid.quest/ui": "catalog:",
-    "@avoid.quest/url-policy": "workspace:*",
     "@base-ui/react": "catalog:",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",

@@ -1,22 +1,22 @@
 import { AppError } from "@avoid.quest/error";
-import { parseHlsManifest, parsePlaylist } from "@avoid.quest/sources";
-import type { ParsedPlaylist } from "@avoid.quest/sources";
 import {
-  cachePublicHostnameResolver,
-  isPublicHttpUrl,
-  resolvePublicHostnameWithDoh,
-  validateResolvedPublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
-import { Cause, Effect } from "effect";
+  getFilenameFromUrl,
+  isAudioUrl,
+  isPlaylistUrl,
+  parseHlsManifest,
+  parsePlaylist,
+  PublicDns,
+  validatePublicHttpUrl,
+} from "@avoid.quest/sources";
+import type { ParsedPlaylist } from "@avoid.quest/sources";
 
 import type {
   StaticAudioMetadata,
   StaticAudioTrack,
 } from "@/lib/platform-types";
+import { runtime } from "@/lib/runtime";
 
 import { inferStreamFormat } from "./playback/stream-format.js";
-import { getFilenameFromUrl, isAudioUrl, isPlaylistUrl } from "./remote-url.js";
 
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024;
@@ -61,7 +61,6 @@ type ClientStaticAudioResolution = {
 type ClientStaticAudioResolverDependencies = {
   fetchImpl?: FetchLike;
   maxResponseBytes?: number;
-  resolveHostname?: PublicHostnameResolver | false;
   signal?: AbortSignal;
   timeoutMs?: number;
 };
@@ -182,9 +181,16 @@ function playlistMetadata(
   };
 }
 
+/** `url` checked by Kit's `PublicDns`: its host must resolve to public addresses. */
+function validatePublicHost(url: string, signal: AbortSignal) {
+  return runtime.runPromise(
+    PublicDns.PublicDns.use((dns) => dns.validate(url)),
+    { signal }
+  );
+}
+
 async function validatePlaylistResourceUrl(
   value: string,
-  resolveHostname: PublicHostnameResolver | false,
   signal: AbortSignal
 ): Promise<void> {
   let url: URL;
@@ -202,13 +208,10 @@ async function validatePlaylistResourceUrl(
   ) {
     throw new PlaylistError("Playlist contains an unsafe resource URL");
   }
-  if (!isPublicHttpUrl(url.toString())) {
+  if (!validatePublicHttpUrl(url.toString()).ok) {
     throw new PlaylistError("Playlist contains a private resource URL");
   }
-  const validation = await validateResolvedPublicHttpUrl(url.toString(), {
-    resolveHostname,
-    signal,
-  });
+  const validation = await validatePublicHost(url.toString(), signal);
   if (!validation.ok) {
     throw new PlaylistError("Playlist contains a private resource URL");
   }
@@ -216,14 +219,13 @@ async function validatePlaylistResourceUrl(
 
 async function validateResourceUrls(
   urls: readonly string[],
-  resolveHostname: PublicHostnameResolver | false,
   signal: AbortSignal
 ): Promise<void> {
   if (urls.length > MAX_PLAYLIST_RESOURCES) {
     throw new PlaylistError("Playlist contains too many resources");
   }
   for (const url of urls) {
-    await validatePlaylistResourceUrl(url, resolveHostname, signal);
+    await validatePlaylistResourceUrl(url, signal);
   }
 }
 
@@ -231,7 +233,6 @@ async function parsePlaylistContent(
   content: string,
   upstreamUrl: string,
   expectedExtension: string,
-  resolveHostname: PublicHostnameResolver | false,
   signal: AbortSignal
 ): Promise<StaticAudioMetadata> {
   const normalized = content.replace(BYTE_ORDER_MARK_PATTERN, "").trim();
@@ -246,7 +247,6 @@ async function parsePlaylistContent(
   if (HLS_DIRECTIVE_PATTERN.test(normalized)) {
     await validateResourceUrls(
       parseHlsManifest(normalized, upstreamUrl).uris,
-      resolveHostname,
       signal
     );
     return trackMetadata(upstreamUrl, "application/vnd.apple.mpegurl");
@@ -258,7 +258,6 @@ async function parsePlaylistContent(
   }
   await validateResourceUrls(
     playlist.entries.map((entry) => entry.url),
-    resolveHostname,
     signal
   );
   return playlistMetadata(upstreamUrl, playlist);
@@ -324,14 +323,15 @@ function resolverError(
   timedOut: boolean,
   parentAborted: boolean
 ): ClientStaticAudioResolverError {
-  if (error instanceof PlaylistError) {
-    return new ClientStaticAudioResolverError(error.message, { cause: error });
-  }
+  // A deadline or the caller ends the step whatever it was doing.
   if (timedOut || parentAborted) {
     return new ClientStaticAudioResolverError(
       timedOut ? "Playlist request timed out" : "Playlist request was aborted",
       { cancelled: parentAborted && !timedOut, cause: error }
     );
+  }
+  if (error instanceof PlaylistError) {
+    return new ClientStaticAudioResolverError(error.message, { cause: error });
   }
   return new ClientStaticAudioResolverError(
     error instanceof Error ? error.message : "Playlist request failed",
@@ -340,37 +340,30 @@ function resolverError(
 }
 
 /** One resolver step, bounded by `timeoutMs` and by the caller's `parentSignal`. */
-function withinDeadline<T>(
+async function withinDeadline<T>(
   step: (signal: AbortSignal) => Promise<T>,
   timeoutMs: number,
   parentSignal?: AbortSignal
 ): Promise<T> {
-  if (parentSignal?.aborted) {
-    return Promise.reject(resolverError(parentSignal.reason, false, true));
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = parentSignal
+    ? AbortSignal.any([parentSignal, timeout])
+    : timeout;
+  try {
+    signal.throwIfAborted();
+    return await step(signal);
+  } catch (error) {
+    throw resolverError(error, timeout.aborted, parentSignal?.aborted ?? false);
   }
-  return Effect.runPromise(
-    Effect.promise(step).pipe(Effect.timeout(timeoutMs)),
-    {
-      signal: parentSignal,
-    }
-  ).catch((error: unknown) => {
-    throw resolverError(
-      error,
-      Cause.isTimeoutError(error),
-      parentSignal?.aborted ?? false
-    );
-  });
 }
 
 async function validateUpstreamHost(
   upstreamUrl: string,
-  resolveHostname: PublicHostnameResolver | false,
   timeoutMs: number,
   parentSignal?: AbortSignal
 ): Promise<void> {
   const validation = await withinDeadline(
-    (signal) =>
-      validateResolvedPublicHttpUrl(upstreamUrl, { resolveHostname, signal }),
+    (signal) => validatePublicHost(upstreamUrl, signal),
     timeoutMs,
     parentSignal
   );
@@ -402,7 +395,6 @@ function resolvePlaylist(
   expectedExtension: string,
   timeoutMs: number,
   maxResponseBytes: number,
-  resolveHostname: PublicHostnameResolver | false,
   parentSignal?: AbortSignal
 ): Promise<StaticAudioMetadata> {
   return withinDeadline(
@@ -418,7 +410,6 @@ function resolvePlaylist(
         await readLimitedText(response, maxResponseBytes),
         upstreamUrl,
         expectedExtension,
-        resolveHostname,
         signal
       );
     },
@@ -475,7 +466,7 @@ export async function resolveClientStaticAudio(
       { expected: true }
     );
   }
-  if (!isPublicHttpUrl(upstreamUrl)) {
+  if (!validatePublicHttpUrl(upstreamUrl).ok) {
     throw new ClientStaticAudioResolverError("Audio URL must be public", {
       expected: true,
     });
@@ -485,19 +476,7 @@ export async function resolveClientStaticAudio(
     "Resolver timeout"
   );
   const fetchImpl = dependencies.fetchImpl ?? fetch;
-  const hostnameResolver =
-    dependencies.resolveHostname ??
-    (fetchImpl === globalThis.fetch ? resolvePublicHostnameWithDoh : false);
-  const resolveHostname =
-    hostnameResolver === false
-      ? false
-      : cachePublicHostnameResolver(hostnameResolver);
-  await validateUpstreamHost(
-    upstreamUrl,
-    resolveHostname,
-    timeoutMs,
-    dependencies.signal
-  );
+  await validateUpstreamHost(upstreamUrl, timeoutMs, dependencies.signal);
   if (audioUrl) {
     await probeDirectAudio(
       fetchImpl,
@@ -526,7 +505,6 @@ export async function resolveClientStaticAudio(
     expectedExtension,
     timeoutMs,
     maxResponseBytes,
-    resolveHostname,
     dependencies.signal
   );
   return {

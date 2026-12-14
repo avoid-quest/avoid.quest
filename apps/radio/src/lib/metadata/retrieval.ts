@@ -1,9 +1,12 @@
 import { captureError } from "@avoid.quest/error";
 import { SourceRequestConfig } from "@avoid.quest/sources";
-import type { LiveStatus, SourceError } from "@avoid.quest/sources";
+import type {
+  LiveStatus,
+  PublicHttpUrlFailure,
+  SourceError,
+} from "@avoid.quest/sources";
 import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import type { RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
-import type { PublicHttpUrlValidationFailure } from "@avoid.quest/url-policy";
 import { Effect } from "effect";
 import type { ManagedRuntime } from "effect";
 
@@ -47,7 +50,7 @@ function unsupportedMetadataResponse(): Extract<
 }
 
 export function validationErrorForReason(
-  reason: PublicHttpUrlValidationFailure
+  reason: PublicHttpUrlFailure | "required"
 ): Extract<RadioMetadataResponse, { ok: false }> {
   switch (reason) {
     case "required": {
@@ -60,12 +63,6 @@ export function validationErrorForReason(
       return errorResponse(
         "RADIO_METADATA_INTERNAL_ADDRESS",
         "Internal addresses are not allowed"
-      );
-    }
-    case "hostname-resolution-failed": {
-      return errorResponse(
-        "RADIO_METADATA_HOSTNAME_RESOLUTION_FAILED",
-        "Failed to resolve stream host"
       );
     }
     case "invalid-url":
@@ -115,17 +112,8 @@ function mapSourceErrorToResponse(
     case "InvalidInput": {
       return errorResponse("RADIO_METADATA_INVALID_URL", error.message);
     }
-    case "Blocked": {
-      return error.reason === "ssrf"
-        ? errorResponse(
-            "RADIO_METADATA_INTERNAL_ADDRESS",
-            "Internal addresses are not allowed"
-          )
-        : errorResponse(
-            "RADIO_METADATA_UPSTREAM_ERROR",
-            "Metadata upstream returned an error"
-          );
-    }
+    // A refused redirect or private address answers like any failed upstream.
+    case "Blocked":
     case "Upstream":
     case "RateLimited":
     case "NetworkError": {
@@ -235,11 +223,13 @@ export function createRadioMetadataRetrieval({
         ok: true,
       };
     }
+    // A host or redirect the public-address guard refuses answers as unreachable.
     if (
       outcome.kind === "error" &&
       (outcome.error._tag === "Upstream" ||
         outcome.error._tag === "RateLimited" ||
-        outcome.error._tag === "NetworkError")
+        outcome.error._tag === "NetworkError" ||
+        (outcome.error._tag === "Blocked" && outcome.error.reason === "ssrf"))
     ) {
       return mapSourceErrorToResponse(outcome.error);
     }

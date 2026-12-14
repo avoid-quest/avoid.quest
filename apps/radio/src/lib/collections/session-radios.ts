@@ -1,4 +1,5 @@
 import { captureError } from "@avoid.quest/error";
+import { randomUUID } from "@avoid.quest/sources";
 import {
   createCollection,
   localStorageCollectionOptions,
@@ -8,7 +9,6 @@ import { z } from "zod";
 import type { Radio } from "@/lib/audio";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { radioMetadataConfigSchema } from "@/lib/metadata/schema";
-import { generateId } from "@/lib/types";
 
 import { platformMetadataSchema } from "./schemas";
 
@@ -67,10 +67,6 @@ const sessionStorageEventApi = {
   removeEventListener: () => undefined,
 };
 
-function createStorageVersionKey(): string {
-  return generateId();
-}
-
 const sessionRadioSchema = z.object({
   addedAt: z.number(),
   countryTitle: z.string().optional(),
@@ -125,7 +121,7 @@ function parseSessionRadiosStorage(data: string): unknown {
           `s:${String(record.data.id)}`,
           {
             data: record.data,
-            versionKey: createStorageVersionKey(),
+            versionKey: randomUUID(),
           },
         ],
       ];

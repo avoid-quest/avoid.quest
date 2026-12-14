@@ -1,3 +1,4 @@
+import { randomUUID } from "@avoid.quest/sources";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Switch, Toggle } from "@avoid.quest/ui";
 import {
@@ -20,7 +21,6 @@ import {
   isEffectContainerType,
   MAX_EFFECT_TREE_DEPTH,
 } from "@/lib/audio/dsp/routing/effect-tree";
-import { generateId } from "@/lib/types";
 
 import { EffectPicker } from "../effect-picker";
 import { EffectParams } from "./effect-params";
@@ -120,7 +120,7 @@ export function resizeFrequencyChains(
 }
 
 function createId(prefix: string): string {
-  return `${prefix}-${generateId()}`;
+  return `${prefix}-${randomUUID()}`;
 }
 
 export function getChainMidiTargetPrefix(

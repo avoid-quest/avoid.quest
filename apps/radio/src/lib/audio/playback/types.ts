@@ -1,6 +1,5 @@
 import type { RadioMetadataConfig } from "@/lib/metadata/types";
 import type { PlatformMetadata } from "@/lib/platform-types";
-import { generateId } from "@/lib/types";
 
 import type { StreamFormat } from "./stream-format.js";
 
@@ -26,13 +25,6 @@ export type Radio = {
   /** Whether this is a system-provided radio (from const.ts defaults) */
   isSystem?: boolean;
 };
-
-/**
- * Generate a unique error tracking ID
- */
-export function generateErrorId(): string {
-  return generateId();
-}
 
 /**
  * Error information for audio playback issues

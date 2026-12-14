@@ -1,3 +1,4 @@
+import { randomUUID } from "@avoid.quest/sources";
 import {
   createCollection,
   localStorageCollectionOptions,
@@ -8,7 +9,6 @@ import { getChangelogSeenAt, markChangelogSeen } from "@/lib/changelog";
 
 import { CHANGELOG_STORAGE_KEY, settings as defaultSettings } from "../const";
 import { normalizePlayerMode } from "../normalize-player-mode";
-import { generateId } from "../types";
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 
 const playerModeSchema = z.enum(["node", "single", "dj"]);
@@ -140,7 +140,7 @@ function recoverStoredSettings(): SettingsRecord[] {
   const previous = storage.getItem(backupKey);
   if (previous !== raw) {
     // Backup failures must stop initialization before it replaces the original.
-    storage.setItem(previous ? `${backupKey}:${generateId()}` : backupKey, raw);
+    storage.setItem(previous ? `${backupKey}:${randomUUID()}` : backupKey, raw);
   }
   const recovered = new Map<string, SettingsRecord>();
   try {

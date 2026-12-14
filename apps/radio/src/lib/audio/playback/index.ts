@@ -38,8 +38,6 @@ export {
   type AudioErrorCode,
   type AudioState,
   type AudioStateCallback,
-  // Error tracking
-  generateErrorId,
   initialAudioState,
   // Radio type
   type Radio,

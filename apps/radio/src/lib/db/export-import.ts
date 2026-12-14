@@ -1,4 +1,5 @@
 import { captureError } from "@avoid.quest/error";
+import { randomUUID } from "@avoid.quest/sources";
 import { createTransaction } from "@tanstack/react-db";
 import LZString from "lz-string";
 import { toast } from "sonner";
@@ -33,7 +34,6 @@ import { validate } from "@/lib/node-graph/validate";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 import type { PlayerMode } from "@/lib/normalize-player-mode";
 
-import { generateId } from "../types";
 import type { DatabaseExport, ImportPreview } from "../types";
 import {
   exportNamModels,
@@ -744,7 +744,7 @@ const replaceImportedDataSync = (importData: DatabaseExport): void => {
     const radios = validated.radios.map((radio) =>
       prepareImportedRadio(
         radio,
-        radio.id ? String(radio.id) : generateId(),
+        radio.id ? String(radio.id) : randomUUID(),
         radio.enabled ?? true,
         radio.order ?? 0
       )
@@ -886,7 +886,7 @@ const mergeImportedDataSync = (importData: DatabaseExport): void => {
           ...existingRadios.map((r) => r.order || 0),
           0
         );
-        const id = generateId();
+        const id = randomUUID();
         if (backupId !== undefined) {
           mergedIds.set(backupId, id);
         }

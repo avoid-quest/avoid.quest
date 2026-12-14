@@ -1,3 +1,4 @@
+import { randomUUID } from "@avoid.quest/sources";
 import {
   createCollection,
   createTransaction,
@@ -9,7 +10,6 @@ import { z } from "zod";
 import type { Radio } from "../audio";
 import { radios as defaultRadios } from "../const";
 import { radioMetadataConfigSchema } from "../metadata/schema";
-import { generateId } from "../types";
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 import { platformMetadataSchema } from "./schemas";
 
@@ -296,7 +296,7 @@ function createSystemRadio(radio: Radio): RadioRecord {
   return {
     description: radio.description,
     enabled: true,
-    id: generateId(),
+    id: randomUUID(),
     isSystem: true,
     logoUrl: radio.logoUrl,
     metadataConfig: radio.metadataConfig,
@@ -353,7 +353,7 @@ function preserveCorruptData(key: string, raw: string): void {
   if (previous === raw) {
     return;
   }
-  storage?.setItem(previous ? `${backupKey}:${generateId()}` : backupKey, raw);
+  storage?.setItem(previous ? `${backupKey}:${randomUUID()}` : backupKey, raw);
 }
 
 function recoverStoredRadios(): RadioRecord[] {

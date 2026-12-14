@@ -1,4 +1,4 @@
-import { generateId } from "@/lib/types";
+import { randomUUID } from "@avoid.quest/sources";
 
 import type { EffectConfig } from "./types.js";
 
@@ -51,7 +51,7 @@ function mutateModels(
 }
 
 export function createLocalNamModelId(): string {
-  return `${LOCAL_NAM_PREFIX}${generateId()}`;
+  return `${LOCAL_NAM_PREFIX}${randomUUID()}`;
 }
 
 export function parseNamModel(

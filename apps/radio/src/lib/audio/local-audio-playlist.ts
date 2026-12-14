@@ -1,6 +1,7 @@
+import { randomUUID } from "@avoid.quest/sources";
+
 import type { Radio } from "@/lib/audio";
 import type { StaticAudioMetadata } from "@/lib/platform-types";
-import { generateId } from "@/lib/types";
 
 import { extractFileMetadata, isAudioFile } from "./file-metadata";
 import type { FileAudioMetadata } from "./file-metadata";
@@ -98,7 +99,7 @@ export async function loadLocalAudioPlaylist(
   return {
     description: `${loaded.length} tracks · ${files.length - loaded.length} skipped`,
     enabled: true,
-    id: `local-playlist-${generateId()}`,
+    id: `local-playlist-${randomUUID()}`,
     name,
     platformMetadata: metadata,
     streamUrl: first.objectUrl,

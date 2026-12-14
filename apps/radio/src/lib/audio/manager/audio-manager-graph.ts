@@ -1,4 +1,5 @@
-import { generateErrorId } from "../playback/index.js";
+import { randomUUID } from "@avoid.quest/sources";
+
 import type {
   ChannelSelection,
   WorkletManager,
@@ -171,7 +172,7 @@ async function connectAudioGraph({
   notifyListeners(instance.sourceId, {
     error: {
       code: "WORKLET_UNAVAILABLE",
-      id: generateErrorId(),
+      id: randomUUID(),
       message: "Audio effects unavailable - worklet failed to initialize",
       radio: instance.radio,
       sourceId: instance.sourceId,

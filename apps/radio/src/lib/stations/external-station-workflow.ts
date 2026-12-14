@@ -1,3 +1,5 @@
+import { randomUUID } from "@avoid.quest/sources";
+
 import type { Radio } from "@/lib/audio";
 import { radiosCollection } from "@/lib/collections";
 import type { RadioRecord } from "@/lib/collections";
@@ -12,7 +14,6 @@ import type {
   RadioBrowserStation,
   RadioGardenSearchResult,
 } from "@/lib/platform-types";
-import { generateId } from "@/lib/types";
 
 export type ExternalStationError = {
   code: string;
@@ -762,7 +763,7 @@ export function createBrowserStationIntake(
     adapters,
     saved: {
       add: (radio) => {
-        const id = generateId();
+        const id = randomUUID();
         radiosCollection.insert({ ...radio, id });
         return id;
       },

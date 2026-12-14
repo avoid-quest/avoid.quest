@@ -1,4 +1,5 @@
 import { captureError } from "@avoid.quest/error";
+import { randomUUID } from "@avoid.quest/sources";
 
 import type {
   AudioErrorCode,
@@ -98,7 +99,6 @@ import {
   setPlaybackChannelRuntime,
   setPlaybackChannelSoundId,
 } from "@/lib/stores/playback-runtime-store";
-import { generateId } from "@/lib/types";
 
 import { refreshTrackProgress } from "./hooks/track-progress-state";
 
@@ -1908,7 +1908,7 @@ export function getDjDeckModule(
 
 export function createDjDeckEffectChange(
   type: EffectType,
-  effectId = generateId()
+  effectId = randomUUID()
 ): DjDeckChange {
   const effect: EffectConfig = createDefaultEffectConfig(type, effectId, 0);
   return { change: { effect, type: "add" }, type: "effect" };

@@ -7,7 +7,11 @@ import {
   toProblemError,
 } from "@avoid.quest/error";
 import { captureException, isEnabled } from "@sentry/core";
-import { createSerializationAdapter } from "@tanstack/react-router";
+import {
+  createSerializationAdapter,
+  isNotFound,
+  isRedirect,
+} from "@tanstack/react-router";
 import { createMiddleware } from "@tanstack/react-start";
 
 const SERVER_FUNCTION_ERROR = {
@@ -27,8 +31,9 @@ export const reportServerFnFailures = createMiddleware({
   try {
     return await next();
   } catch (error) {
-    // `redirect()` and `notFound()` are not Errors and not failures.
-    if (!(error instanceof Error)) {
+    // `redirect()` and `notFound()` are control flow, not failures. Any other
+    // throw, Error or not, is reported and reaches the client as an AppError.
+    if (isRedirect(error) || isNotFound(error)) {
       throw error;
     }
     const appError = toAppError(error, SERVER_FUNCTION_ERROR);

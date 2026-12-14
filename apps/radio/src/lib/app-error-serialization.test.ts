@@ -12,51 +12,84 @@ import { CloudflareClient } from "@sentry/cloudflare";
 import * as Sentry from "@sentry/core";
 import { nodeStackLineParser } from "@sentry/core/server";
 import { sentryGlobalFunctionMiddleware } from "@sentry/tanstackstart-react";
+import { notFound, redirect } from "@tanstack/react-router";
 
 import {
   appErrorSerialization,
   reportServerFnFailures,
 } from "./app-error-serialization";
 
+// `loadPlatformItem`'s handler throws `thrown`. It passes through the
+// function middleware in `start.ts` order; this is what reaches TanStack.
+async function throwFromServerFn(thrown: unknown): Promise<unknown> {
+  const call = {
+    context: undefined,
+    data: undefined,
+    method: "POST" as const,
+    serverFnMeta: {
+      filename: "src/utils/platform.functions.ts",
+      id: "load-platform-item",
+      name: "loadPlatformItem",
+    },
+    signal: new AbortController().signal,
+  };
+  return await sentryGlobalFunctionMiddleware.options
+    .server?.({
+      ...call,
+      next: () =>
+        reportServerFnFailures.options.server?.({
+          ...call,
+          next: () => Promise.reject(thrown),
+        }),
+    })
+    .then(
+      () => "the server function succeeded",
+      (error: unknown) => error
+    );
+}
+
+// Sentry with a local transport that collects every event into `events`.
+function startSentry(events: Sentry.Event[]): void {
+  const client = new CloudflareClient({
+    ...makeSentryOptions({
+      dsn: "http://key@localhost/42",
+      environment: "test",
+      release: "radio@test",
+    }),
+    integrations: [],
+    stackParser: Sentry.createStackParser(nodeStackLineParser()),
+    transport: () => ({
+      flush: () => Promise.resolve(true),
+      send: (envelope) => {
+        for (const [header, event] of envelope[1]) {
+          if (header.type === "event") {
+            events.push(event as Sentry.Event);
+          }
+        }
+        return Promise.resolve({ statusCode: 200 });
+      },
+    }),
+  });
+  Sentry.setCurrentClient(client);
+  client.init();
+}
+
+async function stopSentry(): Promise<void> {
+  await Sentry.close();
+  Sentry.getCurrentScope().setClient(undefined);
+  Sentry.getIsolationScope().setClient(undefined);
+}
+
 test("serialization retains actual reporting ownership and safely reports framework-caught failures", async () => {
   const events: Sentry.Event[] = [];
-  const options = makeSentryOptions({
-    dsn: "http://key@localhost/42",
-    environment: "test",
-    release: "radio@test",
-  });
   const failure = new AppError({
     category: "dependency",
     code: "PROVIDER_DOWN",
     safeMessage: "Could not resolve track",
   });
-  // `loadPlatformItem`'s handler throws `failure`. It passes through the
-  // function middleware in `start.ts` order, then TanStack serializes it.
+  // `loadPlatformItem`'s handler throws `failure`, then TanStack serializes it.
   const failServerFn = async () => {
-    const call = {
-      context: undefined,
-      data: undefined,
-      method: "POST" as const,
-      serverFnMeta: {
-        filename: "src/utils/platform.functions.ts",
-        id: "load-platform-item",
-        name: "loadPlatformItem",
-      },
-      signal: new AbortController().signal,
-    };
-    const thrown: unknown = await sentryGlobalFunctionMiddleware.options
-      .server?.({
-        ...call,
-        next: () =>
-          reportServerFnFailures.options.server?.({
-            ...call,
-            next: () => Promise.reject(failure),
-          }),
-      })
-      .then(
-        () => "the server function succeeded",
-        (error: unknown) => error
-      );
+    const thrown = await throwFromServerFn(failure);
     if (!(thrown instanceof Error)) {
       throw new Error(`Expected an Error, got ${String(thrown)}`);
     }
@@ -82,24 +115,7 @@ test("serialization retains actual reporting ownership and safely reports framew
       "Something went wrong. Please try again."
     );
 
-    const client = new CloudflareClient({
-      ...options,
-      integrations: [],
-      stackParser: Sentry.createStackParser(nodeStackLineParser()),
-      transport: () => ({
-        flush: () => Promise.resolve(true),
-        send: (envelope) => {
-          for (const [header, event] of envelope[1]) {
-            if (header.type === "event") {
-              events.push(event as Sentry.Event);
-            }
-          }
-          return Promise.resolve({ statusCode: 200 });
-        },
-      }),
-    });
-    Sentry.setCurrentClient(client);
-    client.init();
+    startSentry(events);
     captureError(fromProblemError(disconnected), {
       operation: "client.fallback",
       surface: "ui",
@@ -167,8 +183,47 @@ test("serialization retains actual reporting ownership and safely reports framew
       )
     ).toHaveLength(1);
   } finally {
-    await Sentry.close();
-    Sentry.getCurrentScope().setClient(undefined);
-    Sentry.getIsolationScope().setClient(undefined);
+    await stopSentry();
+  }
+});
+
+test("a server function's non-Error throw is reported and answered as an AppError, and redirect and notFound pass through", async () => {
+  const events: Sentry.Event[] = [];
+  try {
+    startSentry(events);
+    const thrown = await throwFromServerFn({
+      message: "private upstream response",
+    });
+    if (!(thrown instanceof AppError)) {
+      throw new Error(`Expected an AppError, got ${String(thrown)}`);
+    }
+    // TanStack hands it to the adapter, so the client gets the safe message.
+    expect(appErrorSerialization.toSerializable(thrown)).toMatchObject({
+      code: "SERVER_FUNCTION_ERROR",
+      message: "Something went wrong. Please try again.",
+      reportingHandled: true,
+    });
+
+    const redirected = redirect({ to: "/" });
+    expect(await throwFromServerFn(redirected)).toBe(redirected);
+    const missing = notFound();
+    expect(await throwFromServerFn(missing)).toBe(missing);
+
+    await Sentry.flush(2000);
+    // Reported once, by captureError, as main's runServerFn reported it.
+    expect(
+      events.filter((event) => event.tags?.operation === "loadPlatformItem")
+    ).toMatchObject([
+      {
+        exception: { values: [{ type: "NonErrorRejection" }] },
+        tags: {
+          error_category: "unknown",
+          error_code: "SERVER_FUNCTION_ERROR",
+          surface: "server-fn",
+        },
+      },
+    ]);
+  } finally {
+    await stopSentry();
   }
 });

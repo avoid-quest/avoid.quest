@@ -1,3 +1,4 @@
+// @effect-diagnostics globalTimers:off -- fixtures wait on the plain Promise stream helpers.
 import { describe, expect, mock, test } from "bun:test";
 
 import {

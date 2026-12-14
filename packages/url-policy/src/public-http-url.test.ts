@@ -1,3 +1,4 @@
+// @effect-diagnostics globalDate:off -- bun:test fake time drives the plain Promise lookup cache.
 import {
   afterEach,
   beforeEach,

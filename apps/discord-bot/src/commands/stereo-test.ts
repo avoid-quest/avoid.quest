@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off -- @discordjs/voice plays a Node Readable.
 import { Readable } from "node:stream";
 
 import { createAudioResource, StreamType } from "@discordjs/voice";

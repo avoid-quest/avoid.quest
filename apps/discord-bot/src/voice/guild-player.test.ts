@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- fixtures feed @discordjs/voice a Node Readable and wait on discord.js callbacks.
 import {
   afterAll,
   beforeAll,

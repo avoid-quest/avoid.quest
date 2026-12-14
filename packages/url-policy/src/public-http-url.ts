@@ -194,6 +194,7 @@ async function queryDnsJsonAddresses(
 
   let response: Response;
   try {
+    // @effect-diagnostics-next-line globalFetch:off -- a plain Promise DNS-over-HTTPS lookup, outside any Effect.
     response = await globalThis.fetch(endpoint.toString(), {
       headers: { accept: "application/dns-json" },
       signal,
@@ -289,6 +290,7 @@ export async function resolvePublicHostnameWithDoh(
 ): Promise<readonly string[]> {
   const normalized = normalizeHostname(hostname);
   // An answer's TTL runs from when it was asked for, not when both arrived.
+  // @effect-diagnostics-next-line globalDate:off -- the plain Promise lookup's cache clock, outside any Effect.
   const startedAt = Date.now();
   const cached = getCachedHostnameResolution(normalized, startedAt);
   if (cached) {

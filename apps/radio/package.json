@@ -14,7 +14,7 @@
     "check:node-chunk": "bun scripts/check-node-chunk.ts",
     "dev": "vite dev --port 3000",
     "preview": "vite preview",
-    "test": "bun test",
+    "test": "bun test --path-ignore-patterns='**/*.effect.test.ts' && vitest run",
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
@@ -61,6 +61,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.64.0",
+    "@effect/vitest": "catalog:",
     "@rolldown/plugin-babel": "^0.2.4",
     "@sentry/core": "11.8.0",
     "@sentry/tanstackstart-react": "11.8.0",
@@ -77,6 +78,7 @@
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
+    "vitest": "catalog:",
     "wrangler": "catalog:"
   }
 }

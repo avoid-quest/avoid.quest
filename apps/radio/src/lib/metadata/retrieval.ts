@@ -1,11 +1,13 @@
 import { captureError } from "@avoid.quest/error";
-import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
+import { SourceRequestConfig } from "@avoid.quest/sources";
 import type { LiveStatus, SourceError } from "@avoid.quest/sources";
 import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import type { RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
 import { Clock, Effect } from "effect";
+import type { ManagedRuntime } from "effect";
 
 import type { StreamUrlValidationFailure } from "@/lib/proxy/url-policy";
+import { runtime as workerRuntime } from "@/lib/worker-runtime";
 
 import { RADIO_METADATA_SUCCESS_TTL_MS } from "./cache";
 import type { MetadataCache } from "./cache";
@@ -15,13 +17,15 @@ import type {
   RadioMetadataResponse,
   RadioNowPlaying,
 } from "./types";
-import type { MetadataUpstreamFetch } from "./upstream-fetch";
+
+/** Runs Radio lookups; tests pass one built from `metadataLayer`. */
+export type MetadataRuntime = ManagedRuntime.ManagedRuntime<Radio.Radio, never>;
 
 export type RadioMetadataRetrievalDependencies = {
   cache?: MetadataCache;
   captureError?: typeof captureError;
-  fetchFollowingPublicRedirects: MetadataUpstreamFetch;
   now?: () => number;
+  runtime?: MetadataRuntime;
   timeoutMs?: number;
 };
 
@@ -123,55 +127,6 @@ type ProviderCallOutcome =
   | { kind: "empty" }
   | { kind: "error"; error: SourceError };
 
-function runLiveStatusProbe(
-  target: string,
-  options: RadioLiveStatusOptions,
-  context: {
-    fetchFollowingPublicRedirects: MetadataUpstreamFetch;
-    now: () => number;
-    signal: AbortSignal;
-    timeoutMs: number;
-  }
-): Promise<ProviderCallOutcome> {
-  const effect = withWallClock(
-    Radio.getLiveStatus(target, {
-      ...options,
-      timeoutMs: context.timeoutMs,
-    }).pipe(
-      Effect.provideService(SourceRequestConfig, {
-        timeoutMs: context.timeoutMs,
-      }),
-      Effect.map((status): ProviderCallOutcome =>
-        status ? { kind: "status", status } : { kind: "empty" }
-      ),
-      Effect.catchTags({
-        Blocked: (error) =>
-          Effect.succeed<ProviderCallOutcome>({ error, kind: "error" }),
-        InvalidInput: (error) =>
-          Effect.succeed<ProviderCallOutcome>({ error, kind: "error" }),
-        NetworkError: (error) =>
-          Effect.succeed<ProviderCallOutcome>({ error, kind: "error" }),
-        NotFound: (error) =>
-          Effect.succeed<ProviderCallOutcome>({ error, kind: "error" }),
-        PlaybackUnavailable: (error) =>
-          Effect.succeed<ProviderCallOutcome>({ error, kind: "error" }),
-        RateLimited: (error) =>
-          Effect.succeed<ProviderCallOutcome>({ error, kind: "error" }),
-        SchemaDrift: (error) =>
-          Effect.succeed<ProviderCallOutcome>({ error, kind: "error" }),
-        Upstream: (error) =>
-          Effect.succeed<ProviderCallOutcome>({ error, kind: "error" }),
-      })
-    ),
-    context.now
-  );
-
-  return runSourceEffect(effect, {
-    fetch: context.fetchFollowingPublicRedirects,
-    signal: context.signal,
-  });
-}
-
 function mapSourceErrorToResponse(
   error: SourceError
 ): Extract<RadioMetadataResponse, { ok: false }> {
@@ -268,25 +223,41 @@ function toRadioNowPlaying(
 
 export function createRadioMetadataRetrieval({
   captureError: captureErrorImpl = captureError,
-  fetchFollowingPublicRedirects,
   now = Date.now,
+  runtime = workerRuntime,
   timeoutMs = DEFAULT_TIMEOUT_MS,
-}: RadioMetadataRetrievalDependencies) {
+}: RadioMetadataRetrievalDependencies = {}) {
+  const probe = (
+    target: string,
+    options: RadioLiveStatusOptions,
+    signal: AbortSignal
+  ): Promise<ProviderCallOutcome> =>
+    runtime.runPromise(
+      withWallClock(
+        Radio.Radio.use((radio) =>
+          radio.getLiveStatus(target, { ...options, timeoutMs })
+        ).pipe(
+          Effect.provideService(SourceRequestConfig, { timeoutMs }),
+          Effect.match({
+            onFailure: (error): ProviderCallOutcome => ({
+              error,
+              kind: "error",
+            }),
+            onSuccess: (status): ProviderCallOutcome =>
+              status ? { kind: "status", status } : { kind: "empty" },
+          })
+        ),
+        now
+      ),
+      { signal }
+    );
+
   const tryIcy = async (
     streamUrl: string,
     signal: AbortSignal,
     ttlMs = RADIO_METADATA_SUCCESS_TTL_MS
   ): Promise<RadioMetadataResponse | null> => {
-    const outcome = await runLiveStatusProbe(
-      streamUrl,
-      { protocol: "icy", ttlMs },
-      {
-        fetchFollowingPublicRedirects,
-        now,
-        signal,
-        timeoutMs,
-      }
-    );
+    const outcome = await probe(streamUrl, { protocol: "icy", ttlMs }, signal);
     if (outcome.kind === "status") {
       return {
         data: toRadioNowPlaying(streamUrl, outcome.status, "icy"),
@@ -312,19 +283,14 @@ export function createRadioMetadataRetrieval({
     let lastOutcome: ProviderCallOutcome = { kind: "empty" };
     for (const endpointUrl of urls) {
       // biome-ignore lint/performance/noAwaitInLoops: probe Airtime endpoints in configured order
-      const outcome = await runLiveStatusProbe(
+      const outcome = await probe(
         streamUrl,
         {
           endpoint: endpointUrl,
           protocol: "airtime-live-info",
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
-        {
-          fetchFollowingPublicRedirects,
-          now,
-          signal,
-          timeoutMs,
-        }
+        signal
       );
       if (outcome.kind === "status") {
         return outcome;
@@ -348,15 +314,10 @@ export function createRadioMetadataRetrieval({
         curated?.metadataKind === "airtime-live-info" &&
         usesCuratedAirtimeUrls(config.urls, curated.metadataUrls)
       ) {
-        return await runLiveStatusProbe(
+        return await probe(
           curated.id,
           { ttlMs: RADIO_METADATA_SUCCESS_TTL_MS },
-          {
-            fetchFollowingPublicRedirects,
-            now,
-            signal,
-            timeoutMs,
-          }
+          signal
         );
       }
       return await probeAirtimeEndpoints(streamUrl, config.urls, signal);
@@ -364,37 +325,27 @@ export function createRadioMetadataRetrieval({
 
     const curatedId = curatedTargetForConfig(config);
     if (curatedId) {
-      return await runLiveStatusProbe(
+      return await probe(
         curatedId,
         { ttlMs: RADIO_METADATA_SUCCESS_TTL_MS },
-        {
-          fetchFollowingPublicRedirects,
-          now,
-          signal,
-          timeoutMs,
-        }
+        signal
       );
     }
 
     if (config.kind === "azuracast-now-playing") {
-      return await runLiveStatusProbe(
+      return await probe(
         streamUrl,
         {
           ...(config.url ? { endpoint: config.url } : {}),
           protocol: "azuracast-now-playing",
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
-        {
-          fetchFollowingPublicRedirects,
-          now,
-          signal,
-          timeoutMs,
-        }
+        signal
       );
     }
 
     if (config.kind === "shoutcast-status") {
-      return await runLiveStatusProbe(
+      return await probe(
         streamUrl,
         {
           ...(config.url ? { endpoint: config.url } : {}),
@@ -402,12 +353,7 @@ export function createRadioMetadataRetrieval({
           ...(config.sid ? { sid: config.sid } : {}),
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
-        {
-          fetchFollowingPublicRedirects,
-          now,
-          signal,
-          timeoutMs,
-        }
+        signal
       );
     }
 
@@ -421,19 +367,14 @@ export function createRadioMetadataRetrieval({
   ): Promise<RadioMetadataResponse> => {
     switch (config.kind) {
       case "icecast-status": {
-        const outcome = await runLiveStatusProbe(
+        const outcome = await probe(
           streamUrl,
           {
             ...(config.url ? { endpoint: config.url } : {}),
             protocol: "icecast-status",
             ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
           },
-          {
-            fetchFollowingPublicRedirects,
-            now,
-            signal,
-            timeoutMs,
-          }
+          signal
         );
         if (outcome.kind === "status") {
           return {

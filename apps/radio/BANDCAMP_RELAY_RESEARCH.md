@@ -246,7 +246,7 @@ Several projects successfully return fresh Bandcamp stream URLs. They do not car
 
 | Project/service | Live result | Classification | Verdict |
 | --- | --- | --- | --- |
-| avoid.quest `@avoid.quest/platforms` resolver | fresh canonical metadata and signed `t4` URL | metadata resolver | keep control plane; still needs byte relay |
+| avoid.quest `@avoid.quest/sources` resolver | fresh canonical metadata and signed `t4` URL | metadata resolver | keep control plane; still needs byte relay |
 | `bandcamp-api.vercel.app` | `200`, ACAO `*`, JSON containing the same direct `t4` URL | public metadata resolver | redundant; no byte solution |
 | `bc.wemakesites.net` | public site key returned album/player JSON with direct `t4` URLs | API-key metadata resolver | no byte solution |
 | yt-dlp 2026.07.04 | live extraction succeeded and returned Bandcamp's direct formats | local extractor/downloader | not a hosted relay |
@@ -266,7 +266,7 @@ Cobalt is not a substitute. Its current supported-service table does not list Ba
 Keep provider choice static and the playback path small:
 
 1. keep the existing canonical Bandcamp metadata/search resolver. Page metadata tries a direct HTTPS fetch first, then the app-owned relay list in order when the request fails or lacks usable page data. Direct Worker fetches appear to be challenged by Bandcamp; this is unconfirmed, so the relay is a fallback; artist and collection item loads use four workers and one shared deadline; successful child loads remain available when that deadline expires. Only Bandcamp album/track links are followed; page targets require a Bandcamp hostname, no credentials or custom ports, and are rebuilt from `origin + pathname + search`, and are percent-encoded as a whole for the relay's single decode. Direct redirects remain manually validated, and relay requests allow zero HTTP redirects. Since seep follows its upstream redirects without exposing the final URL, album/track parsing requires a safe Bandcamp identity with the requested hostname: `og:url`, or `data-tralbum.url` only when `og:url` is absent, allowing slug renames. Missing or mismatched identity falls through as a parse error, then fails closed. Artist/collection pages need no identity check; their release URLs are validated before fetching and their release pages are checked when parsed;
-2. validate every resolved stream URL and artwork URL inside `@avoid.quest/platforms` with the Bandcamp CDN URL policy (`bcbits.com`, no credentials); the browser retains its stream check before adding the relay;
+2. validate every resolved stream URL and artwork URL inside `@avoid.quest/sources` with the Bandcamp CDN URL policy (`bcbits.com`, no credentials); the browser retains its stream check before adding the relay;
 3. probe the sole live relay, `seep.eu.org`, under one deadline with an exact one-byte range request; the two NXDOMAIN hosts are removed;
 4. select the highest-priority response that returns `206`, an audio MIME type, `Content-Length: 1` when present, and a real body byte. `Content-Range` is not required because these relays can hide it from browser CORS;
 5. apply that prefix exactly once; do not add a server-side byte fallback or arbitrary custom-proxy input;

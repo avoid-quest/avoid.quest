@@ -18,17 +18,12 @@ import {
   createRadioMetadataRetrieval,
   validationErrorForReason,
 } from "./retrieval";
+import type { MetadataRuntime } from "./retrieval";
 import type {
   RadioMetadataConfig,
   RadioMetadataErrorCode,
   RadioMetadataResponse,
 } from "./types";
-import {
-  createMetadataUpstreamFetch,
-  metadataUpstreamFetch,
-} from "./upstream-fetch";
-
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 const MAX_METADATA_URLS = 5;
 const SHOUTCAST_SID_PATTERN = /^\d{1,5}$/;
@@ -42,8 +37,8 @@ type RadioMetadataWorkflowContext = {
 type RadioMetadataWorkflowDependencies = {
   cache?: MetadataCache;
   captureError?: typeof captureError;
-  fetchImpl?: FetchLike;
   now?: () => number;
+  runtime?: MetadataRuntime;
   timeoutMs?: number;
 };
 
@@ -233,17 +228,15 @@ function parseMetadataConfig(params: URLSearchParams): MetadataConfigResult {
 export function createRadioMetadataWorkflow({
   cache,
   captureError: captureErrorImpl = captureError,
-  fetchImpl,
   now = Date.now,
+  runtime,
   timeoutMs,
 }: RadioMetadataWorkflowDependencies = {}) {
   const retrieval = createRadioMetadataRetrieval({
     cache,
     captureError: captureErrorImpl,
-    fetchFollowingPublicRedirects: fetchImpl
-      ? createMetadataUpstreamFetch(fetchImpl)
-      : metadataUpstreamFetch,
     now,
+    runtime,
     timeoutMs,
   });
 

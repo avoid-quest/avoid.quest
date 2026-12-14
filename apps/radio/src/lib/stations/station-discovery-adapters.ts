@@ -1,5 +1,3 @@
-import { fromProblemError } from "@avoid.quest/error";
-
 import { probeBrowserReadableAudio } from "@/lib/audio/playback/browser-audio-probe";
 import { prepareRadioGardenSearchCandidate } from "@/lib/platform-client";
 import type { RadioGardenSearchCandidate } from "@/lib/platform-client";
@@ -83,16 +81,13 @@ const productionStationDiscoveryAdapters: StationDiscoveryAdapters = {
       const { radioBrowserSearch } =
         await import("@/utils/radio-browser.functions");
       signal.throwIfAborted();
-      const result = await radioBrowserSearch({
+      const { results } = await radioBrowserSearch({
         data: { limit, query },
         signal,
       });
       signal.throwIfAborted();
-      if (!result.ok) {
-        throw fromProblemError(result.error);
-      }
       const candidates = await Promise.all(
-        result.data.results.map(toRadioBrowserCandidate)
+        results.map(toRadioBrowserCandidate)
       );
       return candidates.filter(
         (candidate): candidate is StationDiscoveryCandidate =>
@@ -106,13 +101,13 @@ const productionStationDiscoveryAdapters: StationDiscoveryAdapters = {
       const { radioGardenSearch } =
         await import("@/utils/radio-garden.functions");
       signal.throwIfAborted();
-      const result = await radioGardenSearch({ data: { query }, signal });
+      const { results } = await radioGardenSearch({
+        data: { query },
+        signal,
+      });
       signal.throwIfAborted();
-      if (!result.ok) {
-        throw fromProblemError(result.error);
-      }
       const candidates = await Promise.all(
-        result.data.results.slice(0, limit).map(toRadioGardenCandidate)
+        results.slice(0, limit).map(toRadioGardenCandidate)
       );
       return candidates.filter(
         (candidate): candidate is StationDiscoveryCandidate =>

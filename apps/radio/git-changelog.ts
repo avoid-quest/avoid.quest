@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off -- a build step that reads git history, not app code.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 

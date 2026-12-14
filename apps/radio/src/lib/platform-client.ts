@@ -1,4 +1,3 @@
-import { fromProblemError } from "@avoid.quest/error";
 import {
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
@@ -384,19 +383,16 @@ export async function resolvePlatformItem(
   signal?.throwIfAborted();
   const { loadPlatformItem } = await import("@/utils/platform.functions");
   signal?.throwIfAborted();
-  const result = await awaitWithSignal(
+  const item = await awaitWithSignal(
     () => loadPlatformItem({ data: { url } }),
     signal
   );
-  if (!result.ok) {
-    throw fromProblemError(result.error);
-  }
   const platform = detectPlayablePlatformFromUrl(url);
   const bandcampRelayBaseUrl =
-    platform === "bandcamp" && result.data.metadata.platform === "bandcamp"
-      ? await selectBandcampRelayBaseUrl(result.data.streamUrl, { signal })
+    platform === "bandcamp" && item.metadata.platform === "bandcamp"
+      ? await selectBandcampRelayBaseUrl(item.streamUrl, { signal })
       : undefined;
-  return preparePlatformItem(url, result.data, {
+  return preparePlatformItem(url, item, {
     bandcampRelayBaseUrl,
     signal,
   });
@@ -405,11 +401,8 @@ export async function resolvePlatformItem(
 async function loadSpotifyMetadata(url: string) {
   const { loadSpotifyMetadata: load } =
     await import("@/utils/platform.functions");
-  const result = await load({ data: { url } });
-  if (!result.ok) {
-    throw fromProblemError(result.error);
-  }
-  return result.data.metadata;
+  const { metadata } = await load({ data: { url } });
+  return metadata;
 }
 
 type SpotifyItemDependencies = {
@@ -451,11 +444,11 @@ export async function searchBandcamp(
   signal?: AbortSignal
 ): Promise<BandcampSearchResult[]> {
   const { bandcampSearch } = await import("@/utils/search.functions");
-  const result = await bandcampSearch({ data: { filter, query }, signal });
-  if (!result.ok) {
-    throw fromProblemError(result.error);
-  }
-  return result.data.results;
+  const { results } = await bandcampSearch({
+    data: { filter, query },
+    signal,
+  });
+  return results;
 }
 
 export async function searchRadioGarden(
@@ -463,11 +456,8 @@ export async function searchRadioGarden(
   signal?: AbortSignal
 ): Promise<RadioGardenSearchCandidate[]> {
   const { radioGardenSearch } = await import("@/utils/radio-garden.functions");
-  const result = await radioGardenSearch({ data: { query }, signal });
-  if (!result.ok) {
-    throw fromProblemError(result.error);
-  }
-  return result.data.results;
+  const { results } = await radioGardenSearch({ data: { query }, signal });
+  return results;
 }
 
 export function prepareRadioGardenSearchCandidate(
@@ -499,10 +489,7 @@ export async function resolveRadioGardenStream(
   canonicalUrl: string
 ): Promise<PlatformItem> {
   const { radioGardenStream } = await import("@/utils/radio-garden.functions");
-  const result = await radioGardenStream({ data: { channelId } });
-  if (!result.ok) {
-    throw fromProblemError(result.error);
-  }
+  const { streamUrl } = await radioGardenStream({ data: { channelId } });
   return preparePlatformItem(canonicalUrl, {
     metadata: {
       channelId,
@@ -510,7 +497,7 @@ export async function resolveRadioGardenStream(
       platform: "radiogarden",
       url: canonicalUrl,
     },
-    streamUrl: result.data.streamUrl,
+    streamUrl,
   });
 }
 
@@ -519,11 +506,8 @@ export async function searchSoundCloud(
   signal?: AbortSignal
 ): Promise<SoundCloudSearchResult[]> {
   const { soundcloudSearch } = await import("@/utils/search.functions");
-  const result = await soundcloudSearch({ data: { query }, signal });
-  if (!result.ok) {
-    throw fromProblemError(result.error);
-  }
-  return result.data.results;
+  const { results } = await soundcloudSearch({ data: { query }, signal });
+  return results;
 }
 
 export async function searchMixcloud(
@@ -531,9 +515,6 @@ export async function searchMixcloud(
   signal?: AbortSignal
 ): Promise<MixcloudSearchResult[]> {
   const { mixcloudSearch } = await import("@/utils/search.functions");
-  const result = await mixcloudSearch({ data: { query }, signal });
-  if (!result.ok) {
-    throw fromProblemError(result.error);
-  }
-  return result.data.results;
+  const { results } = await mixcloudSearch({ data: { query }, signal });
+  return results;
 }

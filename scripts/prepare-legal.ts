@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off -- a build step script, not app code.
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -150,4 +151,4 @@ if (app === "radio") {
 }
 writeFileSync(path.join(out, "build.json"), JSON.stringify({ sourceRevision }));
 
-console.log(`Prepared ${app} licenses for ${visited.size} packages`);
+process.stdout.write(`Prepared ${app} licenses for ${visited.size} packages\n`);

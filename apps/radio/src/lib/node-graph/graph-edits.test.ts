@@ -168,8 +168,11 @@ describe("addStationNode", () => {
 describe("freshNodeId", () => {
   test("still mints ids where crypto.randomUUID is missing", () => {
     const original = globalThis.crypto;
-    // As in Safari before 15.4, or a page served over plain http.
-    globalThis.crypto = {} as Crypto;
+    // As in Safari before 15.4, or a page served over plain http: only
+    // `getRandomValues` is there.
+    globalThis.crypto = {
+      getRandomValues: original.getRandomValues.bind(original),
+    } as Crypto;
     try {
       const first = freshNodeId("delay");
       expect(first).toStartWith("delay-");

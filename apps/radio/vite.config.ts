@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off -- the Vite build config runs in Node, not app code.
 import {
   existsSync,
   mkdirSync,

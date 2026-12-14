@@ -1,5 +1,5 @@
-import { runSourceEffect, searchAll } from "@avoid.quest/sources";
-import type { SearchableSource, SourceItem } from "@avoid.quest/sources";
+import { searchAll } from "@avoid.quest/sources";
+import type { SourceItem } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
@@ -16,12 +16,9 @@ import {
 } from "discord.js";
 import { Effect } from "effect";
 
+import { runtime } from "../runtime.js";
 import { requestPlayback } from "../voice/playback-request.js";
-import {
-  getBotSourceFetch,
-  getBotYouTubeServers,
-  resolveTrack,
-} from "../voice/stream-resolver.js";
+import { resolveTrack } from "../voice/stream-resolver.js";
 
 type DiscordSearchResult = {
   artist: string;
@@ -55,24 +52,9 @@ export const data = new SlashCommandBuilder()
 
 const pendingSearches = new Map<string, DiscordSearchResult[]>();
 
-function selectSources(platform: string): readonly SearchableSource[] {
-  switch (platform) {
-    case "youtube": {
-      return [YouTube];
-    }
-    case "soundcloud": {
-      return [SoundCloud];
-    }
-    case "bandcamp": {
-      return [Bandcamp];
-    }
-    case "radiogarden": {
-      return [RadioGarden];
-    }
-    default: {
-      return [YouTube, SoundCloud, Bandcamp, RadioGarden];
-    }
-  }
+/** The command's platform choice for a source id. */
+function platformOf(source: string): string {
+  return source === "radio-garden" ? "radiogarden" : source;
 }
 
 /** Round-robin by source so the 25-option cut includes every provider. */
@@ -89,7 +71,7 @@ export function interleaveBySource<T extends { source: string }>(
 function toSearchResult(item: SourceItem): DiscordSearchResult {
   return {
     artist: item.creator?.name ?? item.subtitle ?? "",
-    platform: item.source === "radio-garden" ? "radiogarden" : item.source,
+    platform: platformOf(item.source),
     title: item.title,
     url: item.url,
   };
@@ -137,6 +119,7 @@ export async function execute(
       content: `Found ${results.length} results for "${query}":`,
     });
 
+    // @effect-diagnostics-next-line globalTimers:off -- expires a discord.js select menu, outside the Effect runtime.
     setTimeout(() => pendingSearches.delete(interaction.id), 60_000);
   } catch (error) {
     const message =
@@ -191,15 +174,21 @@ async function searchPlatforms(
   platform: string
 ): Promise<DiscordSearchResult[]> {
   try {
-    const sources = selectSources(platform);
-    const program = searchAll(query, sources, {
-      limit: 10,
-      timeoutMs: 10_000,
-    }).pipe(Effect.provideService(YouTube.Servers, getBotYouTubeServers()));
-
-    const { items } = await runSourceEffect(program, {
-      fetch: getBotSourceFetch(),
-    });
+    const { items } = await runtime.runPromise(
+      Effect.gen(function* () {
+        const all = [
+          yield* YouTube.YouTube,
+          yield* SoundCloud.SoundCloud,
+          yield* Bandcamp.Bandcamp,
+          yield* RadioGarden.RadioGarden,
+        ];
+        const chosen = all.filter(({ id }) => platformOf(id) === platform);
+        return yield* searchAll(query, chosen.length > 0 ? chosen : all, {
+          limit: 10,
+          timeoutMs: 10_000,
+        });
+      })
+    );
     return interleaveBySource(items).map(toSearchResult);
   } catch {
     return [];

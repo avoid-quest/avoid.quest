@@ -8,8 +8,22 @@ import {
   getOrSetCachedRadioMetadata,
   setCachedRadioMetadata,
 } from "./cache";
-import { createMetadataCacheFixture } from "./cache-test-fixture";
+import type { MetadataCache } from "./cache";
 import type { RadioMetadataResponse } from "./types";
+
+function createMetadataCacheFixture() {
+  const entries = new Map<string, string>();
+  const get = mock((key: string) =>
+    Promise.resolve(JSON.parse(entries.get(key) ?? "null"))
+  );
+  const put = mock(
+    (key: string, value: string, _options: { expirationTtl: number }) => {
+      entries.set(key, value);
+      return Promise.resolve();
+    }
+  );
+  return { cache: { get, put } as unknown as MetadataCache, entries, get, put };
+}
 
 const success: RadioMetadataResponse = {
   data: {

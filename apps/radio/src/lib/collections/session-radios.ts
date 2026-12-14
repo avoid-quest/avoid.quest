@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { Radio } from "@/lib/audio";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { radioMetadataConfigSchema } from "@/lib/metadata/schema";
+import { generateId } from "@/lib/types";
 
 import { platformMetadataSchema } from "./schemas";
 
@@ -67,9 +68,7 @@ const sessionStorageEventApi = {
 };
 
 function createStorageVersionKey(): string {
-  return typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `session-radio-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return generateId();
 }
 
 const sessionRadioSchema = z.object({

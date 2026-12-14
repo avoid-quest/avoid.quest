@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 
+import { createMetadataRuntime } from "./cache-test-fixture";
 import { createRadioMetadataRetrieval } from "./retrieval";
-import { createMetadataUpstreamFetch } from "./upstream-fetch";
 
 function jsonResponse(data: unknown): Response {
   return Response.json(data);
@@ -28,7 +28,7 @@ describe("radio metadata retrieval", () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
       captureError: () => undefined,
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           new Response(null, {
@@ -55,7 +55,7 @@ describe("radio metadata retrieval", () => {
   test("uses configured Icecast status without opening the live audio stream", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         if (String(url).endsWith("/status-json.xsl")) {
           return Promise.resolve(
@@ -92,7 +92,7 @@ describe("radio metadata retrieval", () => {
   test("uses configured Airtime endpoint without probing alternatives", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           jsonResponse({
@@ -129,7 +129,7 @@ describe("radio metadata retrieval", () => {
   test("routes curated Airtime stations through brand enrichment", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         const href = String(url);
         calls.push(href);
         if (href === "https://radio.syg.ma/stats-icecast.json") {
@@ -209,7 +209,7 @@ describe("radio metadata retrieval", () => {
   test("uses custom Airtime endpoints on a curated stream", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           jsonResponse({
@@ -250,7 +250,7 @@ describe("radio metadata retrieval", () => {
     const showId = "65f1a2b3c4d5e6f7a8b9c0d1";
     const sampledAt = Date.UTC(2026, 8, 29, 21, 30, 0);
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         const href = String(url);
         if (href === "https://cashmereradio.airtime.pro/api/live-info-v2") {
           return Promise.resolve(
@@ -385,7 +385,7 @@ describe("radio metadata retrieval", () => {
   test("uses configured AzuraCast endpoint without probing alternatives", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           jsonResponse({
@@ -417,7 +417,7 @@ describe("radio metadata retrieval", () => {
     const streamUrl =
       "https://azuracast.gattomisterioso.top/listen/gatto_misterioso/radio.mp3";
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         if (String(url) === streamUrl) {
           return Promise.resolve(icyResponse("Artist - Fallback Title"));
@@ -455,7 +455,7 @@ describe("radio metadata retrieval", () => {
     const calls: string[] = [];
     const streamUrl = "https://stream.resonance.fm/resonance-extra";
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           String(url) === streamUrl
@@ -488,7 +488,7 @@ describe("radio metadata retrieval", () => {
     const calls: string[] = [];
     const streamUrl = "https://icecast.lyl.live/live";
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         if (String(url) === streamUrl) {
           return Promise.resolve(icyResponse("LYL Radio - Live"));
@@ -542,41 +542,39 @@ describe("radio metadata retrieval", () => {
       let calls = 0;
       let detailSignal: AbortSignal | null | undefined;
       const retrieval = createRadioMetadataRetrieval({
-        fetchFollowingPublicRedirects: createMetadataUpstreamFetch(
-          (_url, init) => {
-            calls += 1;
-            if (calls === 1) {
-              return Promise.resolve(
-                jsonResponse({
-                  data: {
-                    calendar: [
-                      {
-                        artists: "Current Host",
-                        end: "2026-09-03T17:30:00.000Z",
-                        slug: "current-entry",
-                        start: "2026-09-03T16:30:00.000Z",
-                        title: "Current Entry",
-                        type,
-                      },
-                    ],
-                    onair: {
-                      hls: "https://radio.lyl.live/hls/live.m3u8",
-                      title: "Current Host - Current Entry",
+        runtime: createMetadataRuntime((_url, init) => {
+          calls += 1;
+          if (calls === 1) {
+            return Promise.resolve(
+              jsonResponse({
+                data: {
+                  calendar: [
+                    {
+                      artists: "Current Host",
+                      end: "2026-09-03T17:30:00.000Z",
+                      slug: "current-entry",
+                      start: "2026-09-03T16:30:00.000Z",
+                      title: "Current Entry",
+                      type,
                     },
+                  ],
+                  onair: {
+                    hls: "https://radio.lyl.live/hls/live.m3u8",
+                    title: "Current Host - Current Entry",
                   },
-                })
-              );
-            }
-            detailSignal = init?.signal;
-            return new Promise((_resolve, reject) => {
-              detailSignal?.addEventListener(
-                "abort",
-                () => reject(detailSignal?.reason),
-                { once: true }
-              );
-            });
+                },
+              })
+            );
           }
-        ),
+          detailSignal = init?.signal;
+          return new Promise((_resolve, reject) => {
+            detailSignal?.addEventListener(
+              "abort",
+              () => reject(detailSignal?.reason),
+              { once: true }
+            );
+          });
+        }),
         now: () => Date.parse("2026-09-03T16:45:00.000Z"),
         timeoutMs: 20,
       });
@@ -596,7 +594,7 @@ describe("radio metadata retrieval", () => {
         ok: true,
       });
       expect(calls).toBe(2);
-      expect(detailSignal?.aborted).toBeTrue();
+      expect(detailSignal?.aborted).toBe(true);
     }
   );
 
@@ -604,7 +602,7 @@ describe("radio metadata retrieval", () => {
     const calls: string[] = [];
     const streamUrl = "https://n03.radiojar.com/78cxy6wkxtzuv";
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           String(url) === streamUrl
@@ -636,7 +634,7 @@ describe("radio metadata retrieval", () => {
   test("uses configured SHOUTcast status endpoint without probing alternatives", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch((url) => {
+      runtime: createMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           jsonResponse({
@@ -700,7 +698,7 @@ describe("radio metadata retrieval", () => {
     async (headers, rawTitle, expected) => {
       const streamUrl = "https://radio.example/live";
       const retrieval = createRadioMetadataRetrieval({
-        fetchFollowingPublicRedirects: createMetadataUpstreamFetch(() =>
+        runtime: createMetadataRuntime(() =>
           Promise.resolve(icyResponse(rawTitle, 4, headers))
         ),
         now: () => 1000,
@@ -721,7 +719,7 @@ describe("radio metadata retrieval", () => {
 
   test("drops Icecast status placeholder values", async () => {
     const retrieval = createRadioMetadataRetrieval({
-      fetchFollowingPublicRedirects: createMetadataUpstreamFetch(() =>
+      runtime: createMetadataRuntime(() =>
         Promise.resolve(
           jsonResponse({
             icestats: {

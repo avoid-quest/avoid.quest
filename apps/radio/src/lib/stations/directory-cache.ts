@@ -1,5 +1,10 @@
-import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
-import type { Media } from "@avoid.quest/sources";
+import {
+  NetworkError,
+  PlaybackUnavailable,
+  SourceErrorSchema,
+  SourceRequestConfig,
+} from "@avoid.quest/sources";
+import type { Media, SourceError } from "@avoid.quest/sources";
 import {
   parseRadioBrowserUuid,
   RadioBrowser,
@@ -15,7 +20,7 @@ import {
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/url-policy";
 import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import {
   cacheMetadata,
@@ -32,13 +37,10 @@ import type {
 const RADIO_BROWSER_ID_PREFIX = "radio-browser:";
 const RADIO_GARDEN_ID_PREFIX = "radio-garden:";
 const RADIO_BROWSER_MEDIA_CONCURRENCY = 6;
+const isSourceError = Schema.is(SourceErrorSchema);
 
 type CachedRadioGardenMetadataResult =
   | { success: true; metadata: RadioGardenMetadata }
-  | { success: false; error: string };
-
-export type CachedRadioGardenItemResult =
-  | { success: true; metadata: RadioGardenMetadata; streamUrl: string }
   | { success: false; error: string };
 
 function asSafePublicHttpUrl(value: string | undefined): string {
@@ -122,11 +124,10 @@ function extractRadioGardenId(media: Media): string {
   return parseRadioGardenChannelId(stripped) ?? stripped;
 }
 
-async function validatePublicHttpsStreamUrl(
+function validatePublicHttpsStreamUrl(
   streamUrl: string,
-  resolveHostname: PublicHostnameResolver | false,
-  signal?: AbortSignal
-): Promise<string | null> {
+  resolveHostname: PublicHostnameResolver | false
+): Effect.Effect<string | null, NetworkError> {
   const base = validatePublicHttpUrl(streamUrl);
   if (
     !base.ok ||
@@ -134,76 +135,111 @@ async function validatePublicHttpsStreamUrl(
     base.parsed.username ||
     base.parsed.password
   ) {
-    return null;
+    return Effect.succeed(null);
   }
-  let resolutionError: Error | undefined;
-  const validation = await validateResolvedPublicHttpUrl(streamUrl, {
-    resolveHostname:
-      resolveHostname === false
-        ? false
-        : async (...args) => {
-            try {
-              return await resolveHostname(...args);
-            } catch (cause) {
-              resolutionError = new Error("Radio Browser DNS lookup failed", {
-                cause,
-              });
-              throw resolutionError;
-            }
-          },
-    signal,
+  return Effect.tryPromise({
+    catch: () =>
+      new NetworkError({
+        message: "Radio Browser DNS lookup failed",
+        source: "radio-browser",
+      }),
+    try: async (signal) => {
+      let resolutionError: unknown;
+      const validation = await validateResolvedPublicHttpUrl(streamUrl, {
+        resolveHostname:
+          resolveHostname === false
+            ? false
+            : async (...args) => {
+                try {
+                  return await resolveHostname(...args);
+                } catch (cause) {
+                  resolutionError = cause;
+                  throw cause;
+                }
+              },
+        signal,
+      });
+      // An unavailable resolver must not turn a partial search into a cacheable one.
+      if (resolutionError !== undefined) {
+        throw resolutionError;
+      }
+      return validation.ok ? validation.url : null;
+    },
   });
-  // An unavailable resolver must not turn a partial search into a cacheable one.
-  if (resolutionError) {
-    throw resolutionError;
-  }
-  return validation.ok ? validation.url : null;
 }
 
-async function resolveRadioBrowserMediaList(
+/** `cacheMetadata` around an Effect, retrieved with the caller's services. */
+function cached<T, R>({
+  retrieve,
+  ...options
+}: Omit<Parameters<typeof cacheMetadata<T>>[0], "retrieve"> & {
+  retrieve: Effect.Effect<T, SourceError, R>;
+}): Effect.Effect<T, SourceError, R> {
+  return Effect.flatMap(Effect.context<R>(), (context) =>
+    Effect.promise((signal) =>
+      cacheMetadata({
+        ...options,
+        retrieve: () => Effect.runPromiseWith(context)(retrieve, { signal }),
+      })
+    )
+  ).pipe(
+    // The retrieval rejects with its SourceError; restore it as a failure.
+    Effect.catchDefect((defect) =>
+      isSourceError(defect) ? Effect.fail(defect) : Effect.die(defect)
+    )
+  );
+}
+
+/** Each station's stream; a station Radio Browser no longer has is null. */
+function getStationDeliveries(uuids: readonly string[]) {
+  return RadioBrowser.RadioBrowser.use((radioBrowser) =>
+    Effect.forEach(
+      uuids,
+      (uuid) =>
+        radioBrowser.getMedia(uuid).pipe(
+          Effect.map((delivery) => ({ delivery, uuid })),
+          Effect.catchTags({
+            InvalidInput: () => Effect.succeed(null),
+            NotFound: () => Effect.succeed(null),
+          })
+        ),
+      { concurrency: RADIO_BROWSER_MEDIA_CONCURRENCY }
+    )
+  );
+}
+
+const resolveRadioBrowserMediaList = Effect.fnUntraced(function* (
   items: readonly Media[],
   resolveHostname: PublicHostnameResolver | false
-): Promise<RadioBrowserStation[]> {
+) {
   const cachedResolver: PublicHostnameResolver | false =
     resolveHostname === false
       ? false
       : cachePublicHostnameResolver(resolveHostname);
 
-  const resolvedDeliveries = await runSourceEffect(
-    Effect.forEach(
-      items,
-      (item) => {
-        const uuid = extractRadioBrowserUuid(item);
-        return RadioBrowser.getMedia(uuid).pipe(
-          Effect.map((delivery) => ({ delivery, item, uuid })),
-          Effect.catchTags({
-            InvalidInput: () => Effect.succeed(null),
-            NotFound: () => Effect.succeed(null),
-          })
-        );
-      },
-      { concurrency: RADIO_BROWSER_MEDIA_CONCURRENCY }
-    )
+  const deliveries = yield* getStationDeliveries(
+    items.map(extractRadioBrowserUuid)
   );
 
   const stations: RadioBrowserStation[] = [];
-  for (const entry of resolvedDeliveries) {
-    if (!entry) {
+  for (const [index, entry] of deliveries.entries()) {
+    const item = items[index];
+    if (!(entry && item)) {
       continue;
     }
     const primary = entry.delivery.primary ?? entry.delivery.audio?.[0];
     if (!primary?.url) {
       continue;
     }
-    // biome-ignore lint/performance/noAwaitInLoops: fail closed on DNS outage without caching partial results
-    const safeUrl = await validatePublicHttpsStreamUrl(
+    // One at a time: a DNS outage fails the search before anything is cached.
+    const safeUrl = yield* validatePublicHttpsStreamUrl(
       primary.url,
       cachedResolver
     );
     if (!safeUrl) {
       continue;
     }
-    const { country, state } = parseRadioBrowserLocation(entry.item.subtitle);
+    const { country, state } = parseRadioBrowserLocation(item.subtitle);
     const bitrateKbps =
       primary.bitrate !== undefined && primary.bitrate > 0
         ? Math.round(primary.bitrate / 1000)
@@ -212,39 +248,37 @@ async function resolveRadioBrowserMediaList(
       bitrate: bitrateKbps,
       codec: primary.codec ?? "",
       country,
-      favicon: asSafePublicHttpUrl(entry.item.images?.[0]?.url),
+      favicon: asSafePublicHttpUrl(item.images?.[0]?.url),
       hls: primary.protocol === "hls",
       homepage: "",
       lastCheckOk: true,
       lastCheckTime: "",
-      name: entry.item.title,
+      name: item.title,
       state,
       stationUuid: entry.uuid,
-      tags: entry.item.tags ? [...entry.item.tags] : [],
+      tags: item.tags ? [...item.tags] : [],
       url: safeUrl,
       urlResolved: safeUrl,
     });
   }
   return stations;
-}
+});
 
-export async function searchCachedRadioBrowser(
+export const searchCachedRadioBrowser = Effect.fnUntraced(function* (
   cache: MetadataCache,
   query: string,
   limit: number,
   resolveHostname: PublicHostnameResolver | false = resolvePublicHostnameWithDoh
-): Promise<RadioBrowserStation[]> {
+) {
   let retrieved: RadioBrowserStation[] | undefined;
-  const stations = await cacheMetadata({
+  const stations = yield* cached({
     cache,
     key: ["radio-browser", "search-v3", query, limit],
-    retrieve: async () => {
-      const page = await runSourceEffect(
-        RadioBrowser.search(query, { httpsOnly: true, limit }).pipe(
-          Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 })
-        )
-      );
-      retrieved = await resolveRadioBrowserMediaList(
+    retrieve: Effect.gen(function* () {
+      const page = yield* RadioBrowser.RadioBrowser.use((radioBrowser) =>
+        radioBrowser.search(query, { httpsOnly: true, limit })
+      ).pipe(Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 }));
+      retrieved = yield* resolveRadioBrowserMediaList(
         page.items,
         resolveHostname
       );
@@ -254,7 +288,7 @@ export async function searchCachedRadioBrowser(
           ? station
           : { ...station, url: "", urlResolved: "" }
       );
-    },
+    }),
     ttl: DIRECTORY_SEARCH_TTL,
   });
   if (retrieved) {
@@ -271,22 +305,8 @@ export async function searchCachedRadioBrowser(
     resolveHostname === false
       ? false
       : cachePublicHostnameResolver(resolveHostname);
-  const refreshedEntries = await runSourceEffect(
-    Effect.forEach(
-      refresh,
-      (station) =>
-        RadioBrowser.getMedia(station.stationUuid).pipe(
-          Effect.map((delivery) => ({
-            delivery,
-            stationUuid: station.stationUuid,
-          })),
-          Effect.catchTags({
-            InvalidInput: () => Effect.succeed(null),
-            NotFound: () => Effect.succeed(null),
-          })
-        ),
-      { concurrency: RADIO_BROWSER_MEDIA_CONCURRENCY }
-    )
+  const refreshedEntries = yield* getStationDeliveries(
+    refresh.map((station) => station.stationUuid)
   );
   const freshUrls = new Map<string, string>();
   for (const entry of refreshedEntries) {
@@ -294,13 +314,12 @@ export async function searchCachedRadioBrowser(
     if (!(entry && streamUrl)) {
       continue;
     }
-    // biome-ignore lint/performance/noAwaitInLoops: validate refreshed stream URLs before returning
-    const safeUrl = await validatePublicHttpsStreamUrl(
+    const safeUrl = yield* validatePublicHttpsStreamUrl(
       streamUrl,
       cachedResolver
     );
     if (safeUrl) {
-      freshUrls.set(entry.stationUuid, safeUrl);
+      freshUrls.set(entry.uuid, safeUrl);
     }
   }
   return stations.flatMap((station) => {
@@ -312,7 +331,7 @@ export async function searchCachedRadioBrowser(
       ? [{ ...station, url: freshUrl, urlResolved: freshUrl }]
       : [];
   });
-}
+});
 
 function mapRadioGardenSearchMedia(media: Media): RadioGardenSearchResult {
   const channelId = extractRadioGardenId(media);
@@ -344,50 +363,54 @@ function mapRadioGardenMetadata(media: Media): RadioGardenMetadata {
   };
 }
 
-export async function resolveRadioGardenStreamUrl(
-  channelId: string
-): Promise<string> {
-  const delivery = await runSourceEffect(RadioGarden.getMedia(channelId));
-  const streamUrl = delivery.primary?.url ?? delivery.audio?.[0]?.url;
-  if (!streamUrl) {
-    throw new Error("Radio Garden did not return a playable stream URL");
-  }
-  return streamUrl;
+export function resolveRadioGardenStreamUrl(channelId: string) {
+  return RadioGarden.RadioGarden.use((radioGarden) =>
+    radioGarden.getMedia(channelId)
+  ).pipe(
+    Effect.flatMap((delivery) => {
+      const streamUrl = delivery.primary?.url ?? delivery.audio?.[0]?.url;
+      return streamUrl
+        ? Effect.succeed(streamUrl)
+        : Effect.fail(
+            new PlaybackUnavailable({
+              message: "Radio Garden did not return a playable stream URL",
+              source: "radio-garden",
+            })
+          );
+    })
+  );
 }
 
-export function searchCachedRadioGarden(
-  cache: MetadataCache,
-  query: string
-): Promise<RadioGardenSearchResult[]> {
-  return cacheMetadata({
+export function searchCachedRadioGarden(cache: MetadataCache, query: string) {
+  return cached({
     cache,
     key: ["radio-garden", "search", query],
-    retrieve: async () => {
-      const page = await runSourceEffect(RadioGarden.search(query));
-      return page.items.map(mapRadioGardenSearchMedia);
-    },
+    retrieve: RadioGarden.RadioGarden.use((radioGarden) =>
+      radioGarden.search(query)
+    ).pipe(Effect.map((page) => page.items.map(mapRadioGardenSearchMedia))),
     ttl: DIRECTORY_SEARCH_TTL,
   });
 }
 
-export async function getCachedRadioGardenItem(
+export const getCachedRadioGardenItem = Effect.fnUntraced(function* (
   cache: MetadataCache,
   channelId: string
-): Promise<CachedRadioGardenItemResult> {
-  const result = await cacheMetadata<CachedRadioGardenMetadataResult>({
+) {
+  const result = yield* cached({
     cache,
     key: ["radio-garden", "station", channelId],
-    retrieve: async () => {
-      const media = await runSourceEffect(RadioGarden.get(channelId));
-      return {
+    retrieve: RadioGarden.RadioGarden.use((radioGarden) =>
+      radioGarden.get(channelId)
+    ).pipe(
+      Effect.map((media): CachedRadioGardenMetadataResult => ({
         metadata: mapRadioGardenMetadata(media),
         success: true,
-      };
-    },
+      }))
+    ),
     shouldCache: (value) => value.success,
     ttl: STATION_METADATA_TTL,
   });
   return result.success
-    ? { ...result, streamUrl: await resolveRadioGardenStreamUrl(channelId) }
+    ? { ...result, streamUrl: yield* resolveRadioGardenStreamUrl(channelId) }
     : result;
-}
+});

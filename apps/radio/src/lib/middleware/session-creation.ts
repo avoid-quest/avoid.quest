@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { Hex } from "effect/encoding";
 
 import { getSessionId } from "@/lib/auth/session";
 
@@ -6,7 +6,7 @@ import { getSessionId } from "@/lib/auth/session";
  * Generate a secure random session ID
  */
 function generateSessionId(): string {
-  return randomBytes(32).toString("hex");
+  return Hex.encode(crypto.getRandomValues(new Uint8Array(32)));
 }
 
 /**

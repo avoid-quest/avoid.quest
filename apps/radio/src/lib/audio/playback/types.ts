@@ -1,5 +1,6 @@
 import type { RadioMetadataConfig } from "@/lib/metadata/types";
 import type { PlatformMetadata } from "@/lib/platform-types";
+import { generateId } from "@/lib/types";
 
 import type { StreamFormat } from "./stream-format.js";
 
@@ -30,9 +31,7 @@ export type Radio = {
  * Generate a unique error tracking ID
  */
 export function generateErrorId(): string {
-  return typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `err_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  return generateId();
 }
 
 /**

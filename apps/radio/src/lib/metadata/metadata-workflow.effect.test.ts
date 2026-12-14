@@ -1,7 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 
 import { clearRadioMetadataCache } from "./cache";
-import { createMetadataCacheFixture } from "./cache-test-fixture";
+import {
+  createMetadataCacheFixture,
+  createMetadataRuntime,
+} from "./cache-test-fixture";
 import { createRadioMetadataWorkflow } from "./metadata-workflow";
 import type { RadioMetadataResponse } from "./types";
 
@@ -23,7 +26,7 @@ describe("createRadioMetadataWorkflow", () => {
     const urls: string[] = [];
     const workflow = createRadioMetadataWorkflow({
       now: () => now,
-      fetchImpl: (url) => {
+      runtime: createMetadataRuntime((url) => {
         urls.push(url);
         return Promise.resolve(
           Response.json({
@@ -39,7 +42,7 @@ describe("createRadioMetadataWorkflow", () => {
             ],
           })
         );
-      },
+      }),
     });
     const response = await workflow.handle({
       origin: "https://radio.avoid.quest",
@@ -86,12 +89,12 @@ describe("createRadioMetadataWorkflow", () => {
       }
       const workflow = createRadioMetadataWorkflow({
         cache,
-        fetchImpl: (url) => {
+        runtime: createMetadataRuntime((url) => {
           urls.push(url);
           return Promise.resolve(
             Response.json({ current: { name: `Track ${urls.length}` } })
           );
-        },
+        }),
         now: () => time,
       });
       return workflow.handle({
@@ -154,7 +157,9 @@ describe("createRadioMetadataWorkflow", () => {
     clearRadioMetadataCache();
     const workflow = createRadioMetadataWorkflow({
       cache,
-      fetchImpl: () => Promise.resolve(new Response(null, { status: 503 })),
+      runtime: createMetadataRuntime(() =>
+        Promise.resolve(new Response(null, { status: 503 }))
+      ),
     });
     const response = await workflow.handle({
       origin: "https://app.example",
@@ -207,12 +212,12 @@ test("station-ID lookup reuses configured retrieval and cache without accepting 
   clearRadioMetadataCache();
   const urls: string[] = [];
   const workflow = createRadioMetadataWorkflow({
-    fetchImpl: (url) => {
+    runtime: createMetadataRuntime((url) => {
       urls.push(url);
       return Promise.resolve(
         Response.json({ current: { name: "Shared programme" } })
       );
-    },
+    }),
     now: () => 1000,
   });
   const read = (query: string) =>

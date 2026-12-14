@@ -39,10 +39,6 @@ export type ProblemErrorPayload = {
   reportingHandled?: boolean;
 };
 
-export type AppResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: ProblemErrorPayload };
-
 const DEFAULT_SAFE_MESSAGE = "Something went wrong. Please try again.";
 
 function normalizeSafeMessage(message: unknown): string {
@@ -120,27 +116,20 @@ export class AppError extends Error {
   }
 }
 
-export function ok<T>(data: T): AppResult<T> {
-  return { data, ok: true };
-}
-
-export function fail(
+/** What the client receives for `error`; `fromProblemError` restores it. */
+export function toProblemError(
   error: AppError,
-  requestId: string,
   reportingHandled = error.reportingHandled
-): Extract<AppResult<never>, { ok: false }> {
+): ProblemErrorPayload {
   return {
-    error: {
-      category: error.category,
-      code: error.code,
-      expected: error.expected,
-      message: error.safeMessage,
-      reportingHandled,
-      requestId,
-      severity: error.severity,
-      status: error.status,
-    },
-    ok: false,
+    category: error.category,
+    code: error.code,
+    expected: error.expected,
+    message: error.safeMessage,
+    reportingHandled,
+    requestId: "",
+    severity: error.severity,
+    status: error.status,
   };
 }
 
@@ -285,19 +274,19 @@ export function createRequestId(request: Request): string {
     return incoming;
   }
 
-  try {
-    return crypto.randomUUID();
-  } catch {
-    return `req_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  }
+  return createRandomRequestId();
 }
 
+/** A v4 UUID from `getRandomValues`, which works where `randomUUID` does not. */
 function createRandomRequestId(): string {
-  try {
-    return crypto.randomUUID();
-  } catch {
-    return `req_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  // Version 4, variant 10xx.
+  bytes[6] = 0x40 + ((bytes[6] ?? 0) % 0x10);
+  bytes[8] = 0x80 + ((bytes[8] ?? 0) % 0x40);
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function asStringTagValue(value: string | number | boolean): string {
@@ -536,28 +525,6 @@ export async function runApiRoute(options: {
         : options.errorHeaders;
 
     return problemResponse(appError, { headers, requestId });
-  }
-}
-
-export async function runServerFn<T>(options: {
-  operation: string;
-  requestId?: string;
-  fallback: Omit<AppErrorInit, "cause">;
-  run: () => Promise<T>;
-}): Promise<AppResult<T>> {
-  const requestId = options.requestId ?? createRandomRequestId();
-
-  try {
-    const data = await options.run();
-    return ok(data);
-  } catch (error) {
-    const appError = toAppError(error, options.fallback);
-    const eventId = captureError(appError, {
-      operation: options.operation,
-      requestId,
-      surface: "server-fn",
-    });
-    return fail(appError, requestId, appError.reportingHandled || !!eventId);
   }
 }
 

@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- pinned Node sockets stream audio to @discordjs/voice, outside the Effect runtime.
 import type { LookupAddress, LookupOptions } from "node:dns";
 import { request as requestHttp } from "node:http";
 import type { IncomingMessage } from "node:http";

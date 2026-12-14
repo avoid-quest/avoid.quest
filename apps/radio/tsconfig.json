@@ -1,5 +1,8 @@
 {
-  "extends": "@avoid.quest/config/tsconfig/browser.json",
+  "extends": [
+    "@avoid.quest/config/tsconfig/browser.json",
+    "@avoid.quest/config/tsconfig/effect-strict.json"
+  ],
   "include": ["**/*.ts", "**/*.tsx"],
   "compilerOptions": {
     "noUncheckedIndexedAccess": false,
@@ -8,6 +11,18 @@
       "*": ["./*"],
       "@/*": ["./src/*"]
     },
-    "types": ["vite/client", "@types/bun"]
+    "types": ["vite/client", "@types/bun"],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": {
+          "globalDate": "off",
+          "globalConsole": "off",
+          "globalRandom": "off",
+          "globalTimers": "off",
+          "globalFetch": "off"
+        }
+      }
+    ]
   }
 }

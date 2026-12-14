@@ -1,3 +1,5 @@
+import { generateId } from "@/lib/types";
+
 import type { EffectConfig } from "./types.js";
 
 const DATABASE_NAME = "avoid-quest-audio-models";
@@ -49,7 +51,7 @@ function mutateModels(
 }
 
 export function createLocalNamModelId(): string {
-  return `${LOCAL_NAM_PREFIX}${crypto.randomUUID()}`;
+  return `${LOCAL_NAM_PREFIX}${generateId()}`;
 }
 
 export function parseNamModel(

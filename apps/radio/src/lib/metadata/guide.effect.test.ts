@@ -1,9 +1,11 @@
-import { expect, test } from "bun:test";
-
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+import { expect, test } from "vitest";
 
-import { createMetadataCacheFixture } from "./cache-test-fixture";
+import {
+  createMetadataCacheFixture,
+  createMetadataRuntime,
+} from "./cache-test-fixture";
 import { createRadioGuide } from "./guide";
 
 const now = Date.parse("2026-10-23T12:30:00Z");
@@ -32,7 +34,7 @@ test("public guide tolerates partial failures and caches without sessions", asyn
   };
   const dependencies = {
     cache,
-    fetchImpl: fetchImpl as typeof fetch,
+    runtime: createMetadataRuntime(fetchImpl),
     now: () => time,
   };
   const guide = createRadioGuide(dependencies);
@@ -89,7 +91,7 @@ test("slow providers have a hard deadline and at most three concurrent fetches",
       );
     });
   const guide = createRadioGuide({
-    fetchImpl: fetchImpl as typeof fetch,
+    runtime: createMetadataRuntime(fetchImpl),
     now: () => now,
     providerTimeoutMs: 30,
     timeoutMs: 45,
@@ -163,7 +165,7 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
   };
   const xml = await (
     await createRadioGuide({
-      fetchImpl: fetchImpl as typeof fetch,
+      runtime: createMetadataRuntime(fetchImpl),
       now: () => now,
       providerTimeoutMs: 30,
       timeoutMs: 200,
@@ -181,7 +183,7 @@ test("guide retrieval still blocks private redirects", async () => {
   };
   const xml = await (
     await createRadioGuide({
-      fetchImpl: fetchImpl as typeof fetch,
+      runtime: createMetadataRuntime(fetchImpl),
       now: () => now,
     }).handle()
   ).text();

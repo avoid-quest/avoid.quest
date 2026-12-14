@@ -55,7 +55,7 @@ Use `bun run secrets:status` to inspect which Doppler project/config is active f
 
 Code/config changes validate every workspace. This deliberately small setup covers shared UI/platform/error/config changes, the lockfile, and shared build inputs without maintaining a second dependency graph. The web test already builds its app; the build step also checks both frontend apps and the bot. Markdown-only changes skip installation and app checks; reviewers still verify documented paths/commands. `LICENSE`, `LICENSES/**`, `LICENSING.md`, and `THIRD_PARTY_NOTICES.md` remain build inputs and receive full validation.
 
-Platforms, Discord, and error run separate test TypeScript projects through their own `typecheck` scripts; production compiler settings stay separate from Bun test globals. Radio already includes its tests in its TypeScript project.
+URL policy, Discord, and error run separate test TypeScript projects through their own `typecheck` scripts; production compiler settings stay separate from Bun test globals. Radio already includes its tests in its TypeScript project.
 
 No private secrets or deployment commands are used. Radio already omits Sentry sourcemap upload when any of `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, or `SENTRY_PROJECT` is missing. That affects upload only: lint, compiler, test, and build errors still fail the job. No `continue-on-error` or upload error handler suppresses failures.
 

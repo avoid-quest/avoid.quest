@@ -1,3 +1,5 @@
+import { Hex } from "effect/encoding";
+
 import type { Radio } from "@/lib/audio";
 
 // Re-export Radio type for use in app
@@ -43,17 +45,16 @@ export type DatabaseExport = {
 export type ImportMode = "replace" | "merge";
 
 /**
- * Generate a unique ID, with fallback for environments where crypto.randomUUID
- * is unavailable (e.g. Safari iOS < 15.4, non-secure contexts).
+ * A v4 UUID. `crypto.randomUUID` is missing in non-secure contexts and
+ * Safari iOS < 15.4; `getRandomValues` is not.
  */
 export function generateId(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
-    return crypto.randomUUID();
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}-${Math.random().toString(36).slice(2, 9)}`;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  // Version 4, variant 10xx.
+  bytes[6] = 0x40 + (bytes[6] % 0x10);
+  bytes[8] = 0x80 + (bytes[8] % 0x40);
+  const hex = Hex.encode(bytes);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export type ImportPreview = {

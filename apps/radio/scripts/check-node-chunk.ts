@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off -- a build step script, not app code.
 /**
  * Node chunk check, run after `vite build`.
  *

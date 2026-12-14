@@ -9,7 +9,7 @@
  * performs later settings and session updates, and prints what happened.
  */
 
-import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export type RawStorageScenarioOptions = {
   restoreStateOnLoad: boolean;
@@ -65,7 +65,7 @@ export async function runRawStorageScenario(
   const child = Bun.spawn(
     [process.execPath, import.meta.path, JSON.stringify(options)],
     {
-      cwd: resolve(dirname(import.meta.path), "../../../.."),
+      cwd: fileURLToPath(new URL("../../../..", import.meta.url)),
       killSignal: "SIGKILL",
       stderr: "pipe",
       stdout: "pipe",

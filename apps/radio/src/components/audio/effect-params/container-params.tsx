@@ -20,6 +20,7 @@ import {
   isEffectContainerType,
   MAX_EFFECT_TREE_DEPTH,
 } from "@/lib/audio/dsp/routing/effect-tree";
+import { generateId } from "@/lib/types";
 
 import { EffectPicker } from "../effect-picker";
 import { EffectParams } from "./effect-params";
@@ -119,7 +120,7 @@ export function resizeFrequencyChains(
 }
 
 function createId(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID()}`;
+  return `${prefix}-${generateId()}`;
 }
 
 export function getChainMidiTargetPrefix(

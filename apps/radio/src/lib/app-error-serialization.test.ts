@@ -3,10 +3,9 @@ import { expect, test } from "bun:test";
 import {
   AppError,
   captureError,
-  fail,
   fromProblemError,
   makeSentryOptions,
-  runServerFn,
+  toProblemError,
 } from "@avoid.quest/error";
 import { CloudflareClient } from "@sentry/cloudflare";
 // biome-ignore lint/performance/noNamespaceImport: exercise the installed SDK with a local transport
@@ -27,19 +26,15 @@ test("serialization retains actual reporting ownership and safely reports framew
     code: "PROVIDER_DOWN",
     safeMessage: "Could not resolve track",
   });
-  const runFailure = () =>
-    runServerFn({
-      fallback: {
-        category: "dependency",
-        code: "PROVIDER_DOWN",
-        safeMessage: "Could not resolve track",
-      },
-      operation: "resolveTrack",
-      run: () => Promise.reject(failure),
-    });
+  // A handler throws `failure`: Sentry's function middleware captures it,
+  // then TanStack serializes it for the client.
+  const throwFromServerFn = () => {
+    Sentry.captureException(failure);
+    return appErrorSerialization.toSerializable(failure);
+  };
   try {
     Sentry.getCurrentScope().setClient(undefined);
-    expect(fail(failure, "req-test").error.reportingHandled).toBe(false);
+    expect(toProblemError(failure).reportingHandled).toBe(false);
     expect(
       fromProblemError({
         code: "OLD_FAILURE",
@@ -48,11 +43,8 @@ test("serialization retains actual reporting ownership and safely reports framew
         status: 500,
       }).reportingHandled
     ).toBe(false);
-    const disconnected = await runFailure();
-    if (disconnected.ok) {
-      throw new Error("Expected failure");
-    }
-    expect(disconnected.error.reportingHandled).toBe(false);
+    const disconnected = throwFromServerFn();
+    expect(disconnected.reportingHandled).toBe(false);
     const rawError = new Error("private upstream response");
     const disconnectedPayload = appErrorSerialization.toSerializable(rawError);
     expect(disconnectedPayload.reportingHandled).toBe(false);
@@ -78,16 +70,13 @@ test("serialization retains actual reporting ownership and safely reports framew
     });
     Sentry.setCurrentClient(client);
     client.init();
-    captureError(fromProblemError(disconnected.error), {
+    captureError(fromProblemError(disconnected), {
       operation: "client.fallback",
       surface: "ui",
     });
-    const owned = await runFailure();
-    if (owned.ok) {
-      throw new Error("Expected failure");
-    }
-    expect(owned.error.reportingHandled).toBe(true);
-    captureError(fromProblemError(owned.error), {
+    const owned = throwFromServerFn();
+    expect(owned.reportingHandled).toBe(true);
+    captureError(fromProblemError(owned), {
       operation: "client.owned",
       surface: "ui",
     });

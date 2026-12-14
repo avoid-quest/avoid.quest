@@ -1,4 +1,4 @@
-import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
+import { SourceRequestConfig } from "@avoid.quest/sources";
 import type {
   MediaDelivery,
   SourceError,
@@ -12,8 +12,8 @@ import {
   youtubeCanonicalVideoUrl,
 } from "@avoid.quest/sources/youtube";
 import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
-import { Effect, Result } from "effect";
-import type { HttpClient } from "effect/http";
+import { Effect } from "effect";
+import { FetchHttpClient } from "effect/http";
 
 import type {
   YouTubeMetadata,
@@ -22,6 +22,7 @@ import type {
   YouTubeTrackInfo,
 } from "@/lib/platform-types";
 import { isWebAudioCapableFormat } from "@/lib/platform-url-policy";
+import { runtime } from "@/lib/runtime";
 
 export type YouTubeProviderKind = "invidious" | "piped";
 
@@ -61,10 +62,7 @@ export type YouTubeClient = {
   ) => Promise<YouTubeSearchResult[]>;
 };
 
-export type YouTubeClientFetch = (
-  input: string | URL | Request,
-  init?: RequestInit
-) => Promise<Response>;
+export type YouTubeClientFetch = typeof fetch;
 
 type YouTubeClientOptions = {
   fetchImpl?: YouTubeClientFetch;
@@ -229,18 +227,6 @@ function toYouTubeInstance(provider: CuratedYouTubeProvider): YouTubeInstance {
   };
 }
 
-function createProviderApiFetch(
-  fetchImpl: YouTubeClientFetch
-): YouTubeClientFetch {
-  return (input, init) =>
-    fetchImpl(input, {
-      ...init,
-      credentials: "omit",
-      redirect: "error",
-      referrerPolicy: "no-referrer",
-    });
-}
-
 function toProviderError(
   provider: CuratedYouTubeProvider,
   error: SourceError
@@ -318,30 +304,42 @@ function toProviderError(
   }
 }
 
-async function runProviderEffect<A>(
+type ProviderCallOptions = {
+  fetchImpl: YouTubeClientFetch;
+  signal: AbortSignal;
+  timeoutMs: number;
+};
+
+/** One provider's attempt: only its server, a fresh cache, no credentials. */
+function runOnProvider<A>(
   provider: CuratedYouTubeProvider,
-  effect: Effect.Effect<A, SourceError, HttpClient.HttpClient>,
-  options: {
-    fetchImpl: YouTubeClientFetch;
-    signal: AbortSignal;
-    timeoutMs: number;
-  }
+  options: ProviderCallOptions,
+  use: (youtube: YouTube.YouTube["Service"]) => Effect.Effect<A, SourceError>
 ): Promise<A> {
-  const mapped = effect.pipe(
-    Effect.provideService(YouTube.Servers, [toYouTubeInstance(provider)]),
-    Effect.provideService(SourceRequestConfig, {
-      timeoutMs: options.timeoutMs,
-    }),
-    Effect.result
+  return runtime.runPromise(
+    YouTube.YouTube.use(use).pipe(
+      Effect.provideService(YouTube.Servers, [toYouTubeInstance(provider)]),
+      Effect.provideService(SourceRequestConfig, {
+        cacheTtlMs: 0,
+        timeoutMs: options.timeoutMs,
+      }),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        Object.assign(
+          (input: string | URL | Request, init?: RequestInit) =>
+            options.fetchImpl(input, {
+              ...init,
+              credentials: "omit",
+              redirect: "error",
+              referrerPolicy: "no-referrer",
+            }),
+          { preconnect: () => undefined }
+        )
+      ),
+      Effect.mapError((error) => toProviderError(provider, error))
+    ),
+    { signal: options.signal }
   );
-  const result = await runSourceEffect(mapped, {
-    fetch: createProviderApiFetch(options.fetchImpl),
-    signal: options.signal,
-  });
-  if (Result.isFailure(result)) {
-    throw toProviderError(provider, result.failure);
-  }
-  return result.success;
 }
 
 function extractVideoId(id: string): string {
@@ -467,17 +465,10 @@ async function verifyMediaStreamUrl(
 async function resolveProviderStreamUrl(
   provider: CuratedYouTubeProvider,
   videoId: string,
-  options: {
-    fetchImpl: YouTubeClientFetch;
-    signal: AbortSignal;
-    timeoutMs: number;
-    verifyMedia: boolean;
-  }
+  options: ProviderCallOptions & { verifyMedia: boolean }
 ): Promise<string> {
-  const delivery = await runProviderEffect(
-    provider,
-    YouTube.getMedia(videoId),
-    options
+  const delivery = await runOnProvider(provider, options, (youtube) =>
+    youtube.getMedia(videoId)
   );
   const candidates = selectWebAudioCandidateFormats(delivery);
   if (candidates.length === 0) {
@@ -627,16 +618,10 @@ export function createCuratedYouTubeClient(
             provider: CuratedYouTubeProvider,
             playlistId: string,
             playlistUrl: string,
-            callOptions: {
-              fetchImpl: YouTubeClientFetch;
-              signal: AbortSignal;
-              timeoutMs: number;
-            }
+            callOptions: ProviderCallOptions
           ): Promise<YouTubeItemResult> => {
-            const item = await runProviderEffect(
-              provider,
-              YouTube.get(playlistUrl),
-              callOptions
+            const item = await runOnProvider(provider, callOptions, (youtube) =>
+              youtube.get(playlistUrl)
             );
             if (item.type !== "collection") {
               throw new YouTubeProviderError(
@@ -714,10 +699,10 @@ export function createCuratedYouTubeClient(
                 timeoutMs,
               };
               if (parsed.kind === "video") {
-                const item = await runProviderEffect(
+                const item = await runOnProvider(
                   provider,
-                  YouTube.get(parsed.url),
-                  callOptions
+                  callOptions,
+                  (youtube) => youtube.get(parsed.url)
                 );
                 const streamUrl = await resolveProviderStreamUrl(
                   provider,
@@ -777,12 +762,13 @@ export function createCuratedYouTubeClient(
             operationSignal,
             timeoutMs,
             async (provider, providerSignal) => {
-              const page = await runProviderEffect(
+              const page = await runOnProvider(
                 provider,
-                YouTube.search(query, {
-                  filter: provider.kind === "piped" ? kitFilter : "videos",
-                }),
-                { fetchImpl, signal: providerSignal, timeoutMs }
+                { fetchImpl, signal: providerSignal, timeoutMs },
+                (youtube) =>
+                  youtube.search(query, {
+                    filter: provider.kind === "piped" ? kitFilter : "videos",
+                  })
               );
               return page.items.map((item) => ({
                 author: item.creator?.name ?? "",

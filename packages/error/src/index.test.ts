@@ -14,9 +14,9 @@ import {
   makeSentryOptions,
   problemJson,
   runApiRoute,
-  runServerFn,
   shouldReportToSentry,
   toAppError,
+  toProblemError,
 } from "./index";
 
 const PRIVATE_DATA = /private|session=|secret/;
@@ -402,36 +402,28 @@ describe("handled playback and transport policy", () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
-  test("reports a server failure once and restores code/status/request id at the client", async () => {
-    const result = await runServerFn({
-      fallback: {
-        category: "dependency",
-        code: "PROVIDER_DOWN",
-        safeMessage: "Could not resolve track",
-      },
-      operation: "resolveTrack",
-      requestId: "req-test",
-      run: () => Promise.reject(new Error("Provider unavailable")),
+  test("restores code/status at the client and never re-reports a server-reported failure", () => {
+    const failure = toAppError(new Error("Provider unavailable"), {
+      category: "dependency",
+      code: "PROVIDER_DOWN",
+      safeMessage: "Could not resolve track",
     });
-    if (result.ok) {
-      throw new Error("Expected failure result");
-    }
     const transported = fromProblemError(
-      JSON.parse(JSON.stringify(result.error))
+      JSON.parse(JSON.stringify(toProblemError(failure, true)))
     );
     expect(transported).toMatchObject({
       category: "dependency",
       code: "PROVIDER_DOWN",
       expected: false,
+      safeMessage: "Could not resolve track",
       status: 502,
-      tags: { request_id: "req-test" },
     });
     capturePlaybackError(transported, {
       errorCode: "PLAY_ERROR",
       errorMessage: "Could not play",
       mode: "node",
     });
-    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException).not.toHaveBeenCalled();
   });
 
   test("caller classification distinguishes cancellation from an unexpected abort", () => {

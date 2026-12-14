@@ -1,5 +1,8 @@
 {
-  "extends": "@avoid.quest/config/tsconfig/base.json",
+  "extends": [
+    "@avoid.quest/config/tsconfig/base.json",
+    "@avoid.quest/config/tsconfig/effect-strict.json"
+  ],
   "compilerOptions": {
     "composite": true,
     "declaration": true,

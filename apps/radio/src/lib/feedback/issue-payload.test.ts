@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 test("the real feedback endpoint sends no legacy contact email to GitHub or logs", async () => {
   // A fresh process keeps the endpoint unit suite's module mocks out of this
@@ -31,7 +31,7 @@ test("the real feedback endpoint sends no legacy contact email to GitHub or logs
   `,
     ],
     {
-      cwd: path.resolve(import.meta.dir, "../../.."),
+      cwd: fileURLToPath(new URL("../../..", import.meta.url)),
       stderr: "pipe",
       stdout: "pipe",
     }

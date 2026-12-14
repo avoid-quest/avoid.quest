@@ -1,6 +1,5 @@
-import { AppError, runServerFn } from "@avoid.quest/error";
-import type { AppErrorInit, AppResult } from "@avoid.quest/error";
-import { runSourceEffect } from "@avoid.quest/sources";
+import { AppError } from "@avoid.quest/error";
+import type { AppErrorInit } from "@avoid.quest/error";
 import type {
   Media,
   MediaDelivery,
@@ -18,7 +17,7 @@ import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { parseSpotifyRef, Spotify } from "@avoid.quest/sources/spotify";
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
-import type { HttpClient } from "effect/http";
+import { FetchHttpClient } from "effect/http";
 import { z } from "zod";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
@@ -41,9 +40,10 @@ import {
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
 import { getCachedRadioGardenItem } from "@/lib/stations/directory-cache";
+import { runtime } from "@/lib/worker-runtime";
 
 import { rateLimitMiddleware } from "./middleware";
-import { validateServerInput } from "./server-input";
+import { failAs, validateServerInput } from "./server-input";
 
 const COLLECTION_TRACK_CONCURRENCY = 4;
 
@@ -54,12 +54,6 @@ const LoadPlatformItemSchema = z.object({
     .max(2048, "URL too long")
     .refine((val) => URL.canParse(val), { message: "Invalid URL format" }),
 });
-
-export type LoadPlatformItemResponse = AppResult<{
-  format?: PlatformStreamFormat;
-  metadata: PlatformMetadata;
-  streamUrl: string;
-}>;
 
 type ResolvedPlatformItem = {
   format?: PlatformStreamFormat;
@@ -73,13 +67,6 @@ type ServerPlatform =
   | "radiogarden"
   | "soundcloud"
   | "spotify";
-
-function appErrorFromCause(
-  cause: unknown,
-  init: Omit<AppErrorInit, "cause">
-): AppError {
-  return new AppError({ ...init, cause });
-}
 
 function providerError(
   platform: ServerPlatform,
@@ -157,26 +144,12 @@ function mapSourceErrorToAppError(
   }
 }
 
-function runPlatformEffect<A>(
-  platform: ServerPlatform,
-  effect: Effect.Effect<A, SourceError, HttpClient.HttpClient>,
-  options?: Parameters<typeof runSourceEffect>[1]
-): Promise<A> {
-  return runSourceEffect(
-    effect.pipe(
-      Effect.catchTags({
-        Blocked: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        InvalidInput: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        NetworkError: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        NotFound: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        PlaybackUnavailable: (e) =>
-          Effect.fail(mapSourceErrorToAppError(platform, e)),
-        RateLimited: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        SchemaDrift: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        Upstream: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-      })
-    ),
-    options
+/** Source failures become the platform's AppError; the app's own pass through. */
+function asAppError(platform: ServerPlatform) {
+  return Effect.mapError((error: SourceError | AppError) =>
+    error instanceof AppError
+      ? error
+      : mapSourceErrorToAppError(platform, error)
   );
 }
 
@@ -201,21 +174,11 @@ function selectPreferredStream(
   };
 }
 
-function getFetchInputUrl(input: string | URL | Request): string {
-  if (typeof input === "string") {
-    return input;
-  }
-  if (input instanceof URL) {
-    return input.href;
-  }
-  return input.url;
-}
-
 /**
  * Bandcamp occasionally challenges Cloudflare Worker IPs; fall back to the
  * app's curated relay list when direct HTML fetches return 403/429.
  */
-async function bandcampFetchWithRelayFallback(
+async function fetchWithRelayFallback(
   input: string | URL | Request,
   init?: RequestInit
 ): Promise<Response> {
@@ -223,7 +186,7 @@ async function bandcampFetchWithRelayFallback(
   if (direct.status !== 403 && direct.status !== 429) {
     return direct;
   }
-  const parsed = URL.parse(getFetchInputUrl(input));
+  const parsed = URL.parse(input instanceof Request ? input.url : input);
   if (parsed?.protocol !== "https:") {
     return direct;
   }
@@ -242,6 +205,10 @@ async function bandcampFetchWithRelayFallback(
   }
   return direct;
 }
+
+const bandcampFetchWithRelayFallback = Object.assign(fetchWithRelayFallback, {
+  preconnect: () => undefined,
+});
 
 function mapBandcampCollectionItemType(
   kind: string
@@ -298,9 +265,10 @@ function toBandcampCollectionTrack(
 const resolveBandcampEffect = Effect.fn("radio.resolveBandcamp")(function* (
   url: string
 ) {
-  const item = yield* Bandcamp.get(url);
+  const bandcamp = yield* Bandcamp.Bandcamp;
+  const item = yield* bandcamp.get(url);
   if (item.type === "media") {
-    const delivery = yield* Bandcamp.getMedia(item.url);
+    const delivery = yield* bandcamp.getMedia(item.url);
     const chosen = selectPreferredStream(delivery);
     if (!chosen) {
       return yield* Effect.fail(
@@ -322,7 +290,7 @@ const resolveBandcampEffect = Effect.fn("radio.resolveBandcamp")(function* (
   const resolvedTracks = yield* Effect.forEach(
     mediaItems,
     (track, index) =>
-      Bandcamp.getMedia(track.url).pipe(
+      bandcamp.getMedia(track.url).pipe(
         Effect.map((delivery): BandcampTrackInfo | null => {
           const chosen = selectPreferredStream(delivery);
           return chosen
@@ -366,35 +334,13 @@ const resolveBandcampEffect = Effect.fn("radio.resolveBandcamp")(function* (
   } satisfies ResolvedPlatformItem;
 });
 
-function resolveBandcampItem(url: string): Promise<ResolvedPlatformItem> {
-  return runSourceEffect(
-    resolveBandcampEffect(url).pipe(
-      Effect.catchTags({
-        Blocked: (e) => Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        InvalidInput: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        NetworkError: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        NotFound: (e) => Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        PlaybackUnavailable: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        RateLimited: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        SchemaDrift: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        Upstream: (e) => Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-      })
-    ),
-    { fetch: bandcampFetchWithRelayFallback }
-  );
-}
-
 const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   url: string
 ) {
-  const item = yield* SoundCloud.get(url);
+  const soundcloud = yield* SoundCloud.SoundCloud;
+  const item = yield* soundcloud.get(url);
   if (item.type === "media") {
-    const delivery = yield* SoundCloud.getMedia(item.url, {
+    const delivery = yield* soundcloud.getMedia(item.url, {
       protocols: ["hls", "progressive"],
     });
     const chosen = selectPreferredStream(delivery, true);
@@ -424,7 +370,7 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
     (entry): entry is Media => entry.type === "media"
   );
   if (mediaItems.length === 0 && item.kind === "profile") {
-    const page = yield* SoundCloud.list(item.url, {
+    const page = yield* soundcloud.list(item.url, {
       filter: "tracks",
       limit: 20,
     });
@@ -444,25 +390,27 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   const resolvedTracks = yield* Effect.forEach(
     mediaItems,
     (track) =>
-      SoundCloud.getMedia(track.url, {
-        protocols: ["hls", "progressive"],
-      }).pipe(
-        Effect.map((delivery): SoundCloudTrackInfo | null => {
-          const chosen = selectPreferredStream(delivery, true);
-          if (!chosen) {
-            return null;
-          }
-          return {
-            ...(track.durationSec === undefined
-              ? {}
-              : { duration: track.durationSec }),
-            format: chosen.format,
-            name: track.title,
-            streamUrl: chosen.url,
-          };
-        }),
-        Effect.orElseSucceed(() => null)
-      ),
+      soundcloud
+        .getMedia(track.url, {
+          protocols: ["hls", "progressive"],
+        })
+        .pipe(
+          Effect.map((delivery): SoundCloudTrackInfo | null => {
+            const chosen = selectPreferredStream(delivery, true);
+            if (!chosen) {
+              return null;
+            }
+            return {
+              ...(track.durationSec === undefined
+                ? {}
+                : { duration: track.durationSec }),
+              format: chosen.format,
+              name: track.title,
+              streamUrl: chosen.url,
+            };
+          }),
+          Effect.orElseSucceed(() => null)
+        ),
     { concurrency: COLLECTION_TRACK_CONCURRENCY }
   );
 
@@ -498,34 +446,13 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   } satisfies ResolvedPlatformItem;
 });
 
-function resolveSoundCloudItem(url: string): Promise<ResolvedPlatformItem> {
-  return runSourceEffect(
-    resolveSoundCloudEffect(url).pipe(
-      Effect.catchTags({
-        Blocked: (e) => Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        InvalidInput: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        NetworkError: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        NotFound: (e) => Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        PlaybackUnavailable: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        RateLimited: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        SchemaDrift: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        Upstream: (e) => Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-      })
-    )
-  );
-}
-
 // HLS first: its URLs carry no signature, and older progressive files are
 // served as audio/mpeg although they hold M4A.
 const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
   url: string
 ) {
-  const item = yield* Mixcloud.get(url);
+  const mixcloud = yield* Mixcloud.Mixcloud;
+  const item = yield* mixcloud.get(url);
   if (item.type !== "media") {
     return yield* Effect.fail(
       providerError("mixcloud", "Only Mixcloud show links are supported.", {
@@ -535,7 +462,7 @@ const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
       })
     );
   }
-  const delivery = yield* Mixcloud.getMedia(item.url, {
+  const delivery = yield* mixcloud.getMedia(item.url, {
     protocols: ["hls", "progressive"],
   });
   const chosen = selectPreferredStream(delivery, true);
@@ -561,150 +488,128 @@ const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
   } satisfies ResolvedPlatformItem;
 });
 
-function resolveMixcloudItem(url: string): Promise<ResolvedPlatformItem> {
-  return runSourceEffect(
-    resolveMixcloudEffect(url).pipe(
-      Effect.catchTags({
-        Blocked: (e) => Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        InvalidInput: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        NetworkError: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        NotFound: (e) => Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        PlaybackUnavailable: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        RateLimited: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        SchemaDrift: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        Upstream: (e) => Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
+function resolveRadioGardenItem(url: string) {
+  const channelId = parseRadioGardenChannelId(url);
+  if (!channelId) {
+    return Effect.fail(
+      new AppError({
+        category: "validation",
+        code: "RADIO_GARDEN_CHANNEL_ID_MISSING",
+        expected: true,
+        safeMessage: "Could not extract Radio Garden channel ID from URL",
+        status: 400,
       })
+    );
+  }
+  return getCachedRadioGardenItem(workerMetadataCache, channelId).pipe(
+    Effect.mapError((error) =>
+      providerError(
+        "radiogarden",
+        error.message || "Failed to resolve Radio Garden item",
+        { cause: error }
+      )
+    ),
+    Effect.flatMap((result) =>
+      result.success
+        ? Effect.succeed({
+            metadata: result.metadata,
+            streamUrl: result.streamUrl,
+          })
+        : Effect.fail(
+            providerError(
+              "radiogarden",
+              result.error || "Failed to resolve Radio Garden item"
+            )
+          )
     )
   );
 }
 
-async function resolveRadioGardenItem(
-  url: string
-): Promise<ResolvedPlatformItem> {
-  const channelId = parseRadioGardenChannelId(url);
-  if (!channelId) {
-    throw new AppError({
-      category: "validation",
-      code: "RADIO_GARDEN_CHANNEL_ID_MISSING",
-      expected: true,
-      safeMessage: "Could not extract Radio Garden channel ID from URL",
-      status: 400,
-    });
-  }
-
-  try {
-    const result = await getCachedRadioGardenItem(
-      workerMetadataCache,
-      channelId
-    );
-    if (!result.success) {
-      throw providerError(
-        "radiogarden",
-        result.error || "Failed to resolve Radio Garden item"
-      );
-    }
-    return {
-      metadata: result.metadata,
-      streamUrl: result.streamUrl,
-    };
-  } catch (error) {
-    if (error instanceof AppError) {
-      throw error;
-    }
-    throw providerError(
-      "radiogarden",
-      error instanceof Error && error.message
-        ? error.message
-        : "Failed to resolve Radio Garden item",
-      { cause: error }
-    );
-  }
-}
-
-function resolvePlatformItem(url: string): Promise<ResolvedPlatformItem> {
+const resolvePlatformItem = Effect.fnUntraced(function* (url: string) {
   const trimmed = url.trim();
   const bandcamp = Bandcamp.parseUrl(trimmed);
   if (bandcamp) {
-    return resolveBandcampItem(bandcamp.canonicalUrl);
+    return yield* resolveBandcampEffect(bandcamp.canonicalUrl).pipe(
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        bandcampFetchWithRelayFallback
+      ),
+      asAppError("bandcamp")
+    );
   }
 
   const soundcloud = SoundCloud.parseUrl(trimmed);
   if (soundcloud) {
-    return resolveSoundCloudItem(soundcloud.canonicalUrl);
+    return yield* resolveSoundCloudEffect(soundcloud.canonicalUrl).pipe(
+      asAppError("soundcloud")
+    );
   }
 
   const mixcloud = Mixcloud.parseUrl(trimmed);
   if (mixcloud) {
-    return resolveMixcloudItem(mixcloud.canonicalUrl);
+    return yield* resolveMixcloudEffect(mixcloud.canonicalUrl).pipe(
+      asAppError("mixcloud")
+    );
   }
 
   const radioGarden = RadioGarden.parseUrl(trimmed);
   if (radioGarden) {
-    return resolveRadioGardenItem(radioGarden.canonicalUrl);
+    return yield* resolveRadioGardenItem(radioGarden.canonicalUrl);
   }
 
-  throw new AppError({
-    category: "validation",
-    code: "PLATFORM_UNSUPPORTED_URL",
-    expected: true,
-    safeMessage:
-      "Unsupported server-side URL. Please enter a Bandcamp, SoundCloud, Mixcloud or Radio Garden URL.",
-    status: 400,
-  });
-}
+  return yield* Effect.fail(
+    new AppError({
+      category: "validation",
+      code: "PLATFORM_UNSUPPORTED_URL",
+      expected: true,
+      safeMessage:
+        "Unsupported server-side URL. Please enter a Bandcamp, SoundCloud, Mixcloud or Radio Garden URL.",
+      status: 400,
+    })
+  );
+});
 
 export const loadPlatformItem = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("load-platform-item")])
   .validator(validateServerInput(LoadPlatformItemSchema))
-  .handler(({ data }): Promise<LoadPlatformItemResponse> =>
-    runServerFn({
-      fallback: {
-        category: "dependency",
-        code: "PLATFORM_ITEM_LOAD_FAILED",
-        expected: false,
-        safeMessage: "Failed to load platform item",
-        status: 500,
-      },
-      operation: "loadPlatformItem",
-      run: async () => {
-        const item = await resolvePlatformItem(data.url);
-
+  .handler(({ data }) =>
+    runtime.runPromise(
+      Effect.gen(function* () {
+        const item: ResolvedPlatformItem = yield* resolvePlatformItem(data.url);
         if (!item.streamUrl.trim()) {
-          throw new AppError({
-            category: "dependency",
-            code: "PLATFORM_EMPTY_STREAM_URL",
-            expected: false,
-            safeMessage: "Platform returned no playable stream URL",
-            status: 500,
-          });
+          return yield* Effect.fail(
+            new AppError({
+              category: "dependency",
+              code: "PLATFORM_EMPTY_STREAM_URL",
+              expected: false,
+              safeMessage: "Platform returned no playable stream URL",
+              status: 500,
+            })
+          );
         }
-
-        try {
-          const streamUrl = new URL(item.streamUrl);
-          if (
-            streamUrl.protocol !== "http:" &&
-            streamUrl.protocol !== "https:"
-          ) {
-            throw new TypeError("Unsupported stream URL protocol");
-          }
-        } catch (error) {
-          throw appErrorFromCause(error, {
-            category: "dependency",
-            code: "PLATFORM_INVALID_STREAM_URL",
-            expected: false,
-            safeMessage: "Platform returned an invalid stream URL",
-            status: 500,
-          });
+        const protocol = URL.parse(item.streamUrl)?.protocol;
+        if (protocol !== "http:" && protocol !== "https:") {
+          return yield* Effect.fail(
+            new AppError({
+              category: "dependency",
+              code: "PLATFORM_INVALID_STREAM_URL",
+              expected: false,
+              safeMessage: "Platform returned an invalid stream URL",
+              status: 500,
+            })
+          );
         }
-
         return item;
-      },
-    })
+      }).pipe(
+        failAs({
+          category: "dependency",
+          code: "PLATFORM_ITEM_LOAD_FAILED",
+          expected: false,
+          safeMessage: "Failed to load platform item",
+          status: 500,
+        })
+      )
+    )
   );
 
 const LoadSpotifyMetadataSchema = z.object({
@@ -714,10 +619,6 @@ const LoadSpotifyMetadataSchema = z.object({
     .max(2048, "URL too long")
     .refine(isSpotifyPageUrl, { message: "Not a Spotify link" }),
 });
-
-export type LoadSpotifyMetadataResponse = AppResult<{
-  metadata: SpotifyMetadata;
-}>;
 
 function extractSpotifyId(id: string, url: string): string {
   const fromUrl = parseSpotifyRef(url)?.id;
@@ -759,7 +660,9 @@ function mapSpotifyTrackEntry(
   };
 }
 
-function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
+const mapSpotifyItemToMetadata = Effect.fnUntraced(function* (
+  item: SourceItem
+): Effect.fn.Return<SpotifyMetadata, AppError> {
   if (item.type === "media") {
     const spotifyId = extractSpotifyId(item.id, item.url);
     const artist = item.creator?.name;
@@ -779,13 +682,15 @@ function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
   }
 
   if (item.kind !== "album" && item.kind !== "playlist") {
-    throw new AppError({
-      category: "validation",
-      code: "SPOTIFY_UNSUPPORTED_URL",
-      expected: true,
-      safeMessage: SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
-      status: 400,
-    });
+    return yield* Effect.fail(
+      new AppError({
+        category: "validation",
+        code: "SPOTIFY_UNSUPPORTED_URL",
+        expected: true,
+        safeMessage: SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
+        status: 400,
+      })
+    );
   }
 
   const spotifyId = extractSpotifyId(item.id, item.url);
@@ -805,24 +710,24 @@ function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
     tracks,
     url: item.url,
   };
-}
+});
 
 export const loadSpotifyMetadata = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("load-spotify-metadata")])
   .validator(validateServerInput(LoadSpotifyMetadataSchema))
-  .handler(({ data }): Promise<LoadSpotifyMetadataResponse> =>
-    runServerFn({
-      fallback: {
-        category: "dependency",
-        code: "SPOTIFY_METADATA_LOAD_FAILED",
-        expected: false,
-        safeMessage: "Failed to load Spotify item",
-        status: 500,
-      },
-      operation: "loadSpotifyMetadata",
-      run: async () => {
-        const item = await runPlatformEffect("spotify", Spotify.get(data.url));
-        return { metadata: mapSpotifyItemToMetadata(item) };
-      },
-    })
+  .handler(({ data }) =>
+    runtime.runPromise(
+      Spotify.Spotify.use((spotify) => spotify.get(data.url)).pipe(
+        asAppError("spotify"),
+        Effect.flatMap(mapSpotifyItemToMetadata),
+        Effect.map((metadata) => ({ metadata })),
+        failAs({
+          category: "dependency",
+          code: "SPOTIFY_METADATA_LOAD_FAILED",
+          expected: false,
+          safeMessage: "Failed to load Spotify item",
+          status: 500,
+        })
+      )
+    )
   );

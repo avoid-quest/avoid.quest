@@ -38,7 +38,7 @@ export function createMetadataUpstreamFetch(
     : false
 ) {
   // Effect's HTTP client passes a URL and `init`; a Request's own fields aren't read.
-  return async function fetchFollowingPublicRedirects(
+  async function fetchFollowingPublicRedirects(
     input: string | URL | Request,
     init: RequestInit = {}
   ): Promise<Response> {
@@ -92,12 +92,10 @@ export function createMetadataUpstreamFetch(
       input instanceof Request ? input.url : String(input),
       0
     );
-  };
+  }
+  return Object.assign(fetchFollowingPublicRedirects, {
+    preconnect: () => undefined,
+  });
 }
 
-/** One per isolate: kit calls share cached responses only through one fetch. */
 export const metadataUpstreamFetch = createMetadataUpstreamFetch(fetch);
-
-export type MetadataUpstreamFetch = ReturnType<
-  typeof createMetadataUpstreamFetch
->;

@@ -97,6 +97,9 @@ const streamingForever = Effect.fnUntraced(function* (status: number) {
   };
 });
 
+const basic = (credentials: string) =>
+  `Basic ${Buffer.from(credentials).toString("base64")}`;
+
 const readText = (stream: NodeJS.ReadableStream) =>
   NodeStream.fromReadable({ evaluate: () => stream as never }).pipe(
     Stream.decodeText(),
@@ -204,6 +207,47 @@ describe("openDirectAudio", () => {
             return Promise.resolve(
               url === initialUrl
                 ? Response.redirect(finalUrl, 302)
+                : new Response("audio-bytes")
+            );
+          })
+        )
+      );
+    }
+  );
+
+  it.effect(
+    "sends each hop the credentials its own URL carries, as Node's request did",
+    () => {
+      const first = "https://us%40er:p%20w@audio.example/live.mp3";
+      const relative = "https://us%40er:p%20w@audio.example/relative.mp3";
+      // Each URL's Location.
+      const locations: Readonly<Record<string, string>> = {
+        [first]: "/relative.mp3",
+        [relative]: "https://audio.example/absolute.mp3",
+        "https://audio.example/absolute.mp3": "https://a:b@cdn.example/own.mp3",
+        "https://a:b@cdn.example/own.mp3": "https://other.example/live.mp3",
+      };
+      const sent: [string, string | null][] = [];
+      return Effect.gen(function* () {
+        resolveTo("93.184.216.34");
+        yield* openDirectAudio(first);
+        expect(sent).toEqual([
+          [first, basic("us@er:p w")],
+          // A relative Location keeps the credentials,
+          [relative, basic("us@er:p w")],
+          // an absolute one, to the same origin or another, has only its own.
+          ["https://audio.example/absolute.mp3", null],
+          ["https://a:b@cdn.example/own.mp3", basic("a:b")],
+          ["https://other.example/live.mp3", null],
+        ]);
+      }).pipe(
+        Effect.provide(
+          answeredBy((url, init) => {
+            sent.push([url, new Headers(init?.headers).get("authorization")]);
+            const location = locations[url];
+            return Promise.resolve(
+              location
+                ? new Response(null, { headers: { location }, status: 302 })
                 : new Response("audio-bytes")
             );
           })

@@ -7,7 +7,7 @@ import type { PublicHttpUrlFailure } from "@avoid.quest/sources";
 import { checkNodePublicHost } from "@avoid.quest/sources/node";
 import { NodeStream } from "@effect/platform-node";
 import { Cause, Effect, Exit, Schema, Scope, Stream } from "effect";
-import { FetchHttpClient, HttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { runtime } from "../runtime.js";
 
@@ -79,11 +79,36 @@ function publicHostsOnly(client: HttpClient.HttpClient) {
   });
 }
 
+/**
+ * `client`, sending each hop the credentials its own URL carries as Basic
+ * authentication, as Node's `http.request` does; Undici drops them. Below
+ * `followRedirects`, so a hop's header never reaches the next hop.
+ */
+function urlCredentialsAsBasicAuth(client: HttpClient.HttpClient) {
+  return HttpClient.makeWith(
+    (request) =>
+      client.postprocess(
+        Effect.map(request, (hop) => {
+          const { password, username } = new URL(hop.url);
+          return username || password
+            ? HttpClientRequest.basicAuth(
+                hop,
+                decodeURIComponent(username),
+                decodeURIComponent(password)
+              )
+            : hop;
+        })
+      ),
+    client.preprocess
+  );
+}
+
 /** `url`'s body, through at most five redirects that each reach a public host. */
 export const openDirectAudio = Effect.fn("openDirectAudio")(function* (
   url: string
 ) {
   const client = (yield* HttpClient.HttpClient).pipe(
+    urlCredentialsAsBasicAuth,
     publicHostsOnly,
     HttpClient.followRedirects(DIRECT_AUDIO_MAX_REDIRECTS),
     HttpClient.withScope

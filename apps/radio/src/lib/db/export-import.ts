@@ -1,6 +1,6 @@
 import { captureError } from "@avoid.quest/error";
-import { randomUUID } from "@avoid.quest/sources";
 import { createTransaction } from "@tanstack/react-db";
+import { SecureRandom } from "effect/crypto";
 import LZString from "lz-string";
 import { toast } from "sonner";
 
@@ -744,7 +744,7 @@ const replaceImportedDataSync = (importData: DatabaseExport): void => {
     const radios = validated.radios.map((radio) =>
       prepareImportedRadio(
         radio,
-        radio.id ? String(radio.id) : randomUUID(),
+        radio.id ? String(radio.id) : SecureRandom.uuidV4Unsafe(),
         radio.enabled ?? true,
         radio.order ?? 0
       )
@@ -886,7 +886,7 @@ const mergeImportedDataSync = (importData: DatabaseExport): void => {
           ...existingRadios.map((r) => r.order || 0),
           0
         );
-        const id = randomUUID();
+        const id = SecureRandom.uuidV4Unsafe();
         if (backupId !== undefined) {
           mergedIds.set(backupId, id);
         }

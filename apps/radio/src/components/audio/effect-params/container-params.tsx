@@ -1,6 +1,6 @@
-import { randomUUID } from "@avoid.quest/sources";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Switch, Toggle } from "@avoid.quest/ui";
+import { SecureRandom } from "effect/crypto";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -120,7 +120,7 @@ export function resizeFrequencyChains(
 }
 
 function createId(prefix: string): string {
-  return `${prefix}-${randomUUID()}`;
+  return `${prefix}-${SecureRandom.uuidV4Unsafe()}`;
 }
 
 export function getChainMidiTargetPrefix(

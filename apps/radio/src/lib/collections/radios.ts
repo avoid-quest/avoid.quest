@@ -1,10 +1,10 @@
-import { randomUUID } from "@avoid.quest/sources";
 import {
   createCollection,
   createTransaction,
   deepEquals,
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
+import { SecureRandom } from "effect/crypto";
 import { z } from "zod";
 
 import type { Radio } from "../audio";
@@ -296,7 +296,7 @@ function createSystemRadio(radio: Radio): RadioRecord {
   return {
     description: radio.description,
     enabled: true,
-    id: randomUUID(),
+    id: SecureRandom.uuidV4Unsafe(),
     isSystem: true,
     logoUrl: radio.logoUrl,
     metadataConfig: radio.metadataConfig,
@@ -353,7 +353,10 @@ function preserveCorruptData(key: string, raw: string): void {
   if (previous === raw) {
     return;
   }
-  storage?.setItem(previous ? `${backupKey}:${randomUUID()}` : backupKey, raw);
+  storage?.setItem(
+    previous ? `${backupKey}:${SecureRandom.uuidV4Unsafe()}` : backupKey,
+    raw
+  );
 }
 
 function recoverStoredRadios(): RadioRecord[] {

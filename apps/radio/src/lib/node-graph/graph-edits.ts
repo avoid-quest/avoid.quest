@@ -17,7 +17,7 @@
  * disconnect an existing audio path, is refused with the reason.
  */
 
-import { randomUUID } from "@avoid.quest/sources";
+import { SecureRandom } from "effect/crypto";
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import { UNIVERSAL_EFFECT_PARAM_KEYS } from "@/lib/audio/dsp/effects/universal-params";
@@ -126,7 +126,7 @@ export function uniqueId(base: string, taken: ReadonlySet<string>): string {
  * MIDI mappings for Undo, keyed by its id, so a new one must not take it.
  */
 export function freshNodeId(type: GraphNode["type"]): string {
-  return `${type}-${randomUUID()}`;
+  return `${type}-${SecureRandom.uuidV4Unsafe()}`;
 }
 
 /** Same saved or session id; without ids on both sides, the same stream. */

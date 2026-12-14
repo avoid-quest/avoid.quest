@@ -1,4 +1,4 @@
-import { randomUUID } from "@avoid.quest/sources";
+import { SecureRandom } from "effect/crypto";
 
 import type {
   ChannelSelection,
@@ -172,7 +172,7 @@ async function connectAudioGraph({
   notifyListeners(instance.sourceId, {
     error: {
       code: "WORKLET_UNAVAILABLE",
-      id: randomUUID(),
+      id: SecureRandom.uuidV4Unsafe(),
       message: "Audio effects unavailable - worklet failed to initialize",
       radio: instance.radio,
       sourceId: instance.sourceId,

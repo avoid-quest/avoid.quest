@@ -1,4 +1,4 @@
-import { randomUUID } from "@avoid.quest/sources";
+import { SecureRandom } from "effect/crypto";
 
 import type { Radio } from "@/lib/audio";
 import { radiosCollection } from "@/lib/collections";
@@ -763,7 +763,7 @@ export function createBrowserStationIntake(
     adapters,
     saved: {
       add: (radio) => {
-        const id = randomUUID();
+        const id = SecureRandom.uuidV4Unsafe();
         radiosCollection.insert({ ...radio, id });
         return id;
       },

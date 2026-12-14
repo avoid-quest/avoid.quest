@@ -1,5 +1,5 @@
 import { AppError, capturePlaybackError } from "@avoid.quest/error";
-import { randomUUID } from "@avoid.quest/sources";
+import { SecureRandom } from "effect/crypto";
 
 import type { AudioError, AudioErrorCode, Radio } from "@/lib/audio";
 import { DisplayAudioError } from "@/lib/audio/playback/display-audio";
@@ -150,7 +150,7 @@ export function toRuntimeAudioError(
 
   return {
     code: normalized.code,
-    id: randomUUID(),
+    id: SecureRandom.uuidV4Unsafe(),
     message: normalized.userMessage,
     radio: normalized.radio ?? radio,
     timestamp: Date.now(),

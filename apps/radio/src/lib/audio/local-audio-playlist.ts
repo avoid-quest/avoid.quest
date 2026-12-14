@@ -1,4 +1,4 @@
-import { randomUUID } from "@avoid.quest/sources";
+import { SecureRandom } from "effect/crypto";
 
 import type { Radio } from "@/lib/audio";
 import type { StaticAudioMetadata } from "@/lib/platform-types";
@@ -99,7 +99,7 @@ export async function loadLocalAudioPlaylist(
   return {
     description: `${loaded.length} tracks · ${files.length - loaded.length} skipped`,
     enabled: true,
-    id: `local-playlist-${randomUUID()}`,
+    id: `local-playlist-${SecureRandom.uuidV4Unsafe()}`,
     name,
     platformMetadata: metadata,
     streamUrl: first.objectUrl,

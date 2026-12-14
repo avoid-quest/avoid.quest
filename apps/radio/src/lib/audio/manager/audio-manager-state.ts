@@ -1,4 +1,4 @@
-import { randomUUID } from "@avoid.quest/sources";
+import { SecureRandom } from "effect/crypto";
 
 import type { AudioErrorCode, AudioState } from "../playback/index.js";
 import type { SoundInstance } from "./audio-manager-types.js";
@@ -42,7 +42,7 @@ function buildSoundError(
     cause: options.cause,
     code,
     duringStart: options.duringStart,
-    id: options.id ?? randomUUID(),
+    id: options.id ?? SecureRandom.uuidV4Unsafe(),
     message,
     position: options.position,
     radio: instance.radio,

@@ -1,6 +1,6 @@
-import { randomUUID } from "@avoid.quest/sources";
 // biome-ignore lint/performance/noNamespaceImport: namespace import required by Sentry SDK
 import * as Sentry from "@sentry/core";
+import { SecureRandom } from "effect/crypto";
 
 export type ErrorCategory =
   | "cancellation"
@@ -275,7 +275,7 @@ export function createRequestId(request: Request): string {
     return incoming;
   }
 
-  return randomUUID();
+  return SecureRandom.uuidV4Unsafe();
 }
 
 function asStringTagValue(value: string | number | boolean): string {
@@ -450,7 +450,7 @@ export function problemResponse(
     headers?: HeadersInit;
   }
 ): Response {
-  const requestId = options.requestId ?? randomUUID();
+  const requestId = options.requestId ?? SecureRandom.uuidV4Unsafe();
   const payload = problemJson(error, requestId);
 
   const headers = new Headers(options.headers);

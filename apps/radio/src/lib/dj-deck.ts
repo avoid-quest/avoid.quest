@@ -1,5 +1,5 @@
 import { captureError } from "@avoid.quest/error";
-import { randomUUID } from "@avoid.quest/sources";
+import { SecureRandom } from "effect/crypto";
 
 import type {
   AudioErrorCode,
@@ -1908,7 +1908,7 @@ export function getDjDeckModule(
 
 export function createDjDeckEffectChange(
   type: EffectType,
-  effectId = randomUUID()
+  effectId = SecureRandom.uuidV4Unsafe()
 ): DjDeckChange {
   const effect: EffectConfig = createDefaultEffectConfig(type, effectId, 0);
   return { change: { effect, type: "add" }, type: "effect" };

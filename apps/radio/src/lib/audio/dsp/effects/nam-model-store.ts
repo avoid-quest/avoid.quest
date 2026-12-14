@@ -1,4 +1,4 @@
-import { randomUUID } from "@avoid.quest/sources";
+import { SecureRandom } from "effect/crypto";
 
 import type { EffectConfig } from "./types.js";
 
@@ -51,7 +51,7 @@ function mutateModels(
 }
 
 export function createLocalNamModelId(): string {
-  return `${LOCAL_NAM_PREFIX}${randomUUID()}`;
+  return `${LOCAL_NAM_PREFIX}${SecureRandom.uuidV4Unsafe()}`;
 }
 
 export function parseNamModel(

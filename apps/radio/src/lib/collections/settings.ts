@@ -1,8 +1,8 @@
-import { randomUUID } from "@avoid.quest/sources";
 import {
   createCollection,
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
+import { SecureRandom } from "effect/crypto";
 import { z } from "zod";
 
 import { getChangelogSeenAt, markChangelogSeen } from "@/lib/changelog";
@@ -140,7 +140,10 @@ function recoverStoredSettings(): SettingsRecord[] {
   const previous = storage.getItem(backupKey);
   if (previous !== raw) {
     // Backup failures must stop initialization before it replaces the original.
-    storage.setItem(previous ? `${backupKey}:${randomUUID()}` : backupKey, raw);
+    storage.setItem(
+      previous ? `${backupKey}:${SecureRandom.uuidV4Unsafe()}` : backupKey,
+      raw
+    );
   }
   const recovered = new Map<string, SettingsRecord>();
   try {

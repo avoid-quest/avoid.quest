@@ -1,9 +1,9 @@
 import { captureError } from "@avoid.quest/error";
-import { randomUUID } from "@avoid.quest/sources";
 import {
   createCollection,
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
+import { SecureRandom } from "effect/crypto";
 import { z } from "zod";
 
 import type { Radio } from "@/lib/audio";
@@ -121,7 +121,7 @@ function parseSessionRadiosStorage(data: string): unknown {
           `s:${String(record.data.id)}`,
           {
             data: record.data,
-            versionKey: randomUUID(),
+            versionKey: SecureRandom.uuidV4Unsafe(),
           },
         ],
       ];

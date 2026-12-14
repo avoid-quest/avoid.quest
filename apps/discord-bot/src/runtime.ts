@@ -16,5 +16,8 @@ export const runtime = ManagedRuntime.make(
     RadioGarden.layer,
     SoundCloud.layer,
     YouTube.layer
-  ).pipe(Layer.provide(NodePinnedHttpLayer))
+  ).pipe(
+    // Direct audio takes the same pinned client.
+    Layer.provideMerge(NodePinnedHttpLayer)
+  )
 );

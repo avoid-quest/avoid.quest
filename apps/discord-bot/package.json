@@ -9,7 +9,7 @@
     "deploy-commands": "doppler run -- tsx src/deploy-commands.ts",
     "dev": "doppler run -- tsx --watch src/index.ts",
     "start": "node dist/index.cjs",
-    "test": "bun test",
+    "test": "bun test --path-ignore-patterns='**/*.effect.test.ts' && vitest run",
     "typecheck": "effect-tsgo tsrs -p tsconfig.src.json --noEmit --composite false --incremental false && effect-tsgo tsrs -p tsconfig.test.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
@@ -23,10 +23,12 @@
     "sodium-native": "^5.1.0"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "tsup": "^8.5.1",
     "tsx": "^4.23.15",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

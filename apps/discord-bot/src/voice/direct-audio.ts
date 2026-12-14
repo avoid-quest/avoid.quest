@@ -1,29 +1,21 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- pinned Node sockets stream audio to @discordjs/voice, outside the Effect runtime.
-import { request as requestHttp } from "node:http";
-import type { IncomingMessage } from "node:http";
-import { request as requestHttps } from "node:https";
-import type { LookupFunction } from "node:net";
-import { Readable } from "node:stream";
-import type { ReadableStream as NodeReadableStream } from "node:stream/web";
+// @effect-diagnostics nodeBuiltinImport:off -- @discordjs/voice plays a Node stream, and node:http names an HTTP status for the message.
+import { STATUS_CODES } from "node:http";
+import type { Readable } from "node:stream";
 
-import { publicSocketLookup } from "@avoid.quest/sources/node";
-import {
-  fetchPublicHttpUrlWithValidatedRedirects,
-  resolvePublicHostnameWithDoh,
-} from "@avoid.quest/url-policy";
-import type {
-  PublicHostnameResolver,
-  PublicHttpRedirectFailure,
-} from "@avoid.quest/url-policy";
+import { validatePublicHttpUrl } from "@avoid.quest/sources";
+import type { PublicHttpUrlFailure } from "@avoid.quest/sources";
+import { checkNodePublicHost } from "@avoid.quest/sources/node";
+import { NodeStream } from "@effect/platform-node";
+import { Cause, Effect } from "effect";
+import { FetchHttpClient, HttpClient } from "effect/http";
 
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+import { runtime } from "../runtime.js";
 
-type FetchDirectAudioStreamOptions = {
-  fetchImpl?: FetchLike;
-  headerFetchTimeoutMs?: number;
-  resolveHostname?: PublicHostnameResolver | false;
-  signal?: AbortSignal;
-};
+type DirectAudioFailure =
+  | PublicHttpUrlFailure
+  | "hostname-resolution-failed"
+  | "missing-location"
+  | "too-many-redirects";
 
 export type DirectAudioStream = {
   resolvedUrl: string;
@@ -41,14 +33,14 @@ const DIRECT_AUDIO_ERROR_MESSAGES = {
   "invalid-url": "Invalid direct audio URL.",
   "missing-location": "Direct audio redirect missing Location header.",
   "too-many-redirects": "Too many direct audio redirects.",
-} as const satisfies Record<PublicHttpRedirectFailure, string>;
+} as const satisfies Record<DirectAudioFailure, string>;
 
 // @effect-diagnostics-next-line extendsNativeError:off -- thrown across plain async fetch/redirect boundary outside Effect
 export class DirectAudioFetchError extends Error {
-  readonly reason: PublicHttpRedirectFailure;
+  readonly reason: DirectAudioFailure;
   readonly url: string;
 
-  constructor(reason: PublicHttpRedirectFailure, url: string) {
+  constructor(reason: DirectAudioFailure, url: string) {
     super(DIRECT_AUDIO_ERROR_MESSAGES[reason]);
     this.name = "DirectAudioFetchError";
     this.reason = reason;
@@ -56,7 +48,7 @@ export class DirectAudioFetchError extends Error {
   }
 }
 
-// @effect-diagnostics-next-line extendsNativeError:off -- passed as AbortController reason outside Effect
+// @effect-diagnostics-next-line extendsNativeError:off -- thrown at the plain async playback boundary outside Effect
 export class DirectAudioHeaderTimeoutError extends Error {
   constructor() {
     super("Direct audio header fetch timed out.");
@@ -64,225 +56,90 @@ export class DirectAudioHeaderTimeoutError extends Error {
   }
 }
 
-async function cancelBody(response: Response): Promise<void> {
-  if (!response.body) {
-    return;
-  }
-
-  try {
-    await response.body.cancel();
-  } catch {
-    // Some runtimes lock the body once the stream has been handed off.
-  }
-}
-
-function createHeaderFetchSignal(
-  signal: AbortSignal | undefined,
-  timeoutMs: number
-): { cleanup: () => void; signal: AbortSignal } {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => {
-    controller.abort(new DirectAudioHeaderTimeoutError());
-  }, timeoutMs);
-
-  const abortFromCaller = () => {
-    controller.abort(signal?.reason);
-  };
-
-  if (signal?.aborted) {
-    abortFromCaller();
-  } else {
-    signal?.addEventListener("abort", abortFromCaller, { once: true });
-  }
-
-  return {
-    cleanup: () => {
-      clearTimeout(timeout);
-      signal?.removeEventListener("abort", abortFromCaller);
-    },
-    signal: controller.signal,
-  };
-}
-
-function isNonPublicSocketError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    "code" in error &&
-    error.code === "ERR_NON_PUBLIC_ADDRESS"
-  );
-}
-
-function createPublicSocketLookup(url: string): LookupFunction {
-  return (hostname, options, callback) => {
-    publicSocketLookup(hostname, options, (error, address, family) => {
-      if (error) {
-        callback(
+/** `client`, refusing a request, and each redirect hop, whose host is not public. */
+function publicHostsOnly(client: HttpClient.HttpClient) {
+  return HttpClient.transform(client, (response, request) => {
+    const checked = validatePublicHttpUrl(request.url);
+    if (!checked.ok) {
+      return Effect.fail(
+        new DirectAudioFetchError(checked.reason, request.url)
+      );
+    }
+    return checkNodePublicHost(checked.parsed.hostname).pipe(
+      Effect.mapError(
+        (error) =>
           new DirectAudioFetchError(
-            isNonPublicSocketError(error)
+            error._tag === "Blocked"
               ? "internal-address"
               : "hostname-resolution-failed",
-            url
-          ),
-          "",
-          0
-        );
-        return;
-      }
-      if (Array.isArray(address)) {
-        callback(null, address);
-        return;
-      }
-      callback(null, address, family ?? 4);
-    });
-  };
-}
-
-function headersToObject(
-  headers: HeadersInit | undefined
-): Record<string, string> {
-  const normalized = new Headers(headers);
-  const output: Record<string, string> = {};
-  normalized.forEach((value, key) => {
-    output[key] = value;
+            request.url
+          )
+      ),
+      Effect.andThen(response)
+    );
   });
-  return output;
 }
 
-function incomingHeadersToHeaders(
-  headers: NodeJS.Dict<string | string[]>
-): Headers {
-  const responseHeaders = new Headers();
-  for (const [name, value] of Object.entries(headers)) {
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        responseHeaders.append(name, item);
-      }
-      continue;
-    }
-
-    if (value !== undefined) {
-      responseHeaders.set(name, value);
-    }
+/** `url`'s body, through at most five redirects that each reach a public host. */
+export const openDirectAudio = Effect.fn("openDirectAudio")(function* (
+  url: string
+) {
+  const client = (yield* HttpClient.HttpClient).pipe(
+    publicHostsOnly,
+    HttpClient.followRedirects(DIRECT_AUDIO_MAX_REDIRECTS)
+  );
+  const response = yield* (
+    client
+      .get(url, { headers: { "user-agent": DIRECT_AUDIO_USER_AGENT } })
+      // Hops go through `followRedirects`, and so through `publicHostsOnly`.
+      .pipe(
+        Effect.provideService(FetchHttpClient.RequestInit, {
+          redirect: "manual",
+        })
+      )
+  );
+  const resolvedUrl = response.request.url;
+  const { location } = response.headers;
+  if (response.status >= 300 && response.status < 400) {
+    return yield* Effect.fail(
+      location && !URL.canParse(location, resolvedUrl)
+        ? new DirectAudioFetchError("invalid-url", location)
+        : new DirectAudioFetchError(
+            location ? "too-many-redirects" : "missing-location",
+            resolvedUrl
+          )
+    );
   }
-  return responseHeaders;
-}
+  if (response.status < 200 || response.status >= 300) {
+    return yield* new Cause.UnknownError(
+      response.status,
+      `Direct audio fetch failed: ${response.status} ${STATUS_CODES[response.status] ?? ""}`
+    );
+  }
+  const stream = yield* NodeStream.toReadable(response.stream);
+  // Reading starts now, so destroying the stream cancels the response body.
+  stream.read(0);
+  return { resolvedUrl, stream } satisfies DirectAudioStream;
+});
 
-function incomingMessageToWebStream(
-  res: IncomingMessage
-): ReadableStream<Uint8Array> {
-  const iterator = res[Symbol.asyncIterator]();
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const { done, value } = await iterator.next();
-      if (done) {
-        controller.close();
-        return;
-      }
-      if (typeof value === "string") {
-        controller.enqueue(new TextEncoder().encode(value));
-      } else if (value instanceof Uint8Array) {
-        controller.enqueue(value);
-      }
-    },
-    async cancel() {
-      res.destroy();
-      await iterator.return?.();
-    },
-  });
-}
-
-function createDirectAudioNodeFetch(): FetchLike {
-  return (input, init = {}) =>
-    new Promise<Response>((resolve, reject) => {
-      const url = new URL(input);
-      const request = url.protocol === "https:" ? requestHttps : requestHttp;
-      const req = request(
-        url,
-        {
-          headers: headersToObject(init.headers),
-          lookup: createPublicSocketLookup(input),
-          method: init.method ?? "GET",
-          signal: init.signal ?? undefined,
-        },
-        (res) => {
-          resolve(
-            new Response(incomingMessageToWebStream(res), {
-              headers: incomingHeadersToHeaders(res.headers),
-              status: res.statusCode ?? 500,
-              statusText: res.statusMessage,
-            })
-          );
-        }
-      );
-
-      req.on("error", reject);
-      req.end();
-    });
-}
-
+/** Opens `url` for playback; its headers have `headerFetchTimeoutMs`, the body has no limit. */
 export async function fetchDirectAudioStream(
   url: string,
   {
-    fetchImpl,
     headerFetchTimeoutMs = DIRECT_AUDIO_HEADER_FETCH_TIMEOUT_MS,
-    resolveHostname,
     signal,
-  }: FetchDirectAudioStreamOptions = {}
+  }: { headerFetchTimeoutMs?: number; signal?: AbortSignal } = {}
 ): Promise<DirectAudioStream> {
-  const audioFetchImpl = fetchImpl ?? createDirectAudioNodeFetch();
-  const headerFetch = createHeaderFetchSignal(signal, headerFetchTimeoutMs);
-  let redirectResult: Awaited<
-    ReturnType<typeof fetchPublicHttpUrlWithValidatedRedirects>
-  >;
-
+  const timeout = AbortSignal.timeout(headerFetchTimeoutMs);
   try {
-    redirectResult = await fetchPublicHttpUrlWithValidatedRedirects({
-      fetchImpl: audioFetchImpl,
-      init: {
-        headers: {
-          "User-Agent": DIRECT_AUDIO_USER_AGENT,
-        },
-        signal: headerFetch.signal,
-      },
-      maxRedirects: DIRECT_AUDIO_MAX_REDIRECTS,
-      resolveHostname: resolveHostname ?? resolvePublicHostnameWithDoh,
-      url,
+    return await runtime.runPromise(openDirectAudio(url), {
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
   } catch (error) {
-    if (headerFetch.signal.reason instanceof DirectAudioHeaderTimeoutError) {
-      throw headerFetch.signal.reason;
+    signal?.throwIfAborted();
+    if (timeout.aborted) {
+      throw new DirectAudioHeaderTimeoutError();
     }
     throw error;
-  } finally {
-    headerFetch.cleanup();
   }
-
-  if (!redirectResult.ok) {
-    if (headerFetch.signal.reason instanceof DirectAudioHeaderTimeoutError) {
-      throw headerFetch.signal.reason;
-    }
-
-    throw new DirectAudioFetchError(
-      redirectResult.failure.reason,
-      redirectResult.failure.url
-    );
-  }
-
-  if (!redirectResult.response.ok) {
-    await cancelBody(redirectResult.response);
-    throw new Error(
-      `Direct audio fetch failed: ${redirectResult.response.status} ${redirectResult.response.statusText}`
-    );
-  }
-
-  if (!redirectResult.response.body) {
-    throw new Error("Direct audio response did not include a body.");
-  }
-
-  return {
-    resolvedUrl: redirectResult.resolvedUrl,
-    stream: Readable.fromWeb(
-      redirectResult.response.body as unknown as NodeReadableStream<Uint8Array>
-    ),
-  };
 }

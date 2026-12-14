@@ -11,8 +11,12 @@ import { CloudflareClient } from "@sentry/cloudflare";
 // biome-ignore lint/performance/noNamespaceImport: exercise the installed SDK with a local transport
 import * as Sentry from "@sentry/core";
 import { nodeStackLineParser } from "@sentry/core/server";
+import { sentryGlobalFunctionMiddleware } from "@sentry/tanstackstart-react";
 
-import { appErrorSerialization } from "./app-error-serialization";
+import {
+  appErrorSerialization,
+  reportServerFnFailures,
+} from "./app-error-serialization";
 
 test("serialization retains actual reporting ownership and safely reports framework-caught failures", async () => {
   const events: Sentry.Event[] = [];
@@ -26,11 +30,37 @@ test("serialization retains actual reporting ownership and safely reports framew
     code: "PROVIDER_DOWN",
     safeMessage: "Could not resolve track",
   });
-  // A handler throws `failure`: Sentry's function middleware captures it,
-  // then TanStack serializes it for the client.
-  const throwFromServerFn = () => {
-    Sentry.captureException(failure);
-    return appErrorSerialization.toSerializable(failure);
+  // `loadPlatformItem`'s handler throws `failure`. It passes through the
+  // function middleware in `start.ts` order, then TanStack serializes it.
+  const failServerFn = async () => {
+    const call = {
+      context: undefined,
+      data: undefined,
+      method: "POST" as const,
+      serverFnMeta: {
+        filename: "src/utils/platform.functions.ts",
+        id: "load-platform-item",
+        name: "loadPlatformItem",
+      },
+      signal: new AbortController().signal,
+    };
+    const thrown: unknown = await sentryGlobalFunctionMiddleware.options
+      .server?.({
+        ...call,
+        next: () =>
+          reportServerFnFailures.options.server?.({
+            ...call,
+            next: () => Promise.reject(failure),
+          }),
+      })
+      .then(
+        () => "the server function succeeded",
+        (error: unknown) => error
+      );
+    if (!(thrown instanceof Error)) {
+      throw new Error(`Expected an Error, got ${String(thrown)}`);
+    }
+    return appErrorSerialization.toSerializable(thrown);
   };
   try {
     Sentry.getCurrentScope().setClient(undefined);
@@ -43,7 +73,7 @@ test("serialization retains actual reporting ownership and safely reports framew
         status: 500,
       }).reportingHandled
     ).toBe(false);
-    const disconnected = throwFromServerFn();
+    const disconnected = await failServerFn();
     expect(disconnected.reportingHandled).toBe(false);
     const rawError = new Error("private upstream response");
     const disconnectedPayload = appErrorSerialization.toSerializable(rawError);
@@ -74,7 +104,7 @@ test("serialization retains actual reporting ownership and safely reports framew
       operation: "client.fallback",
       surface: "ui",
     });
-    const owned = throwFromServerFn();
+    const owned = await failServerFn();
     expect(owned.reportingHandled).toBe(true);
     captureError(fromProblemError(owned), {
       operation: "client.owned",
@@ -103,6 +133,18 @@ test("serialization retains actual reporting ownership and safely reports framew
     expect(
       events.filter((event) => event.tags?.operation === "client.owned")
     ).toHaveLength(0);
+    // Reported once, by the server, with the tags `captureError` gives API routes.
+    expect(
+      events.filter((event) => event.tags?.operation === "loadPlatformItem")
+    ).toMatchObject([
+      {
+        tags: {
+          error_category: "dependency",
+          error_code: "PROVIDER_DOWN",
+          surface: "server-fn",
+        },
+      },
+    ]);
     expect(
       events.filter((event) =>
         event.exception?.values?.some(

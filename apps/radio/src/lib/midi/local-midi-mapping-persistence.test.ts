@@ -120,6 +120,93 @@ describe("createLocalMidiMappingPersistence", () => {
     );
   });
 
+  test("loads stored version-one and version-two mappings as main did", () => {
+    const load = (stored: unknown) => {
+      let written: unknown;
+      let loaded: unknown;
+      withLocalStorage(
+        {
+          getItem: () => JSON.stringify(stored),
+          setItem: (_key, value) => {
+            written = JSON.parse(value);
+          },
+        },
+        () => {
+          const { enabled, mappings } = createMidiControl({
+            browser: unsupportedBrowser,
+            persistence: createLocalMidiMappingPersistence(),
+            staticActions: [],
+          }).getSnapshot();
+          loaded = { enabled, mappings };
+        }
+      );
+      return { loaded, written };
+    };
+    // Main's guard let an array through as a version-one mapping or a transform.
+    const versionOne = load({
+      state: {
+        activePresetId: null,
+        enabled: true,
+        mappings: [
+          { actionId: "deck-a:play", channel: 0, control: 1, type: "note" },
+          { actionId: "deck-a:pause", channel: 0, control: 2, type: "note" },
+          {
+            actionId: "master-volume",
+            channel: 0,
+            control: 3,
+            transform: { invert: true },
+            type: "cc",
+          },
+          [],
+        ],
+      },
+      version: 1,
+    });
+    const versionTwo = load({
+      state: {
+        activePresetId: null,
+        enabled: true,
+        mappings: [
+          {
+            channel: 0,
+            control: 3,
+            targetId: "mixer:master-volume",
+            transform: [],
+            type: "cc",
+          },
+        ],
+      },
+      version: 2,
+    });
+
+    expect(versionOne.loaded).toEqual({
+      enabled: true,
+      mappings: [
+        { channel: 0, control: 1, targetId: "deck-a:play-pause", type: "note" },
+        {
+          channel: 0,
+          control: 3,
+          targetId: "mixer:master-volume",
+          transform: { invert: true },
+          type: "cc",
+        },
+      ],
+    });
+    expect(versionOne.written).toMatchObject({ version: 2 });
+    expect(versionTwo.loaded).toEqual({
+      enabled: true,
+      mappings: [
+        {
+          channel: 0,
+          control: 3,
+          targetId: "mixer:master-volume",
+          transform: { curve: "linear", invert: false, max: 1, min: 0 },
+          type: "cc",
+        },
+      ],
+    });
+  });
+
   test("starts with defaults when stored JSON has invalid MIDI state", () => {
     const invalidStates = [
       {},

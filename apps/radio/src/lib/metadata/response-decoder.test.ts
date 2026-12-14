@@ -50,4 +50,18 @@ describe("decodeRadioMetadataResponse", () => {
       message: "Invalid radio metadata response",
     });
   });
+
+  test("decodes array-shaped values as main did", () => {
+    const response = new Response(null);
+    expect(
+      decodeRadioMetadataResponse(response, { data: [], ok: true }).kind
+    ).toBe("metadata");
+    expect(decodeRadioMetadataResponse(response, [])).toEqual({
+      kind: "failure",
+      message: "Invalid radio metadata response",
+    });
+    expect(
+      decodeRadioMetadataResponse(response, { error: [], ok: false })
+    ).toEqual({ kind: "failure", message: "Invalid radio metadata response" });
+  });
 });

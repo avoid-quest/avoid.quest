@@ -51,7 +51,7 @@ export function decodeRadioMetadataResponse(
   if (
     Predicate.isObject(data) &&
     data.ok === true &&
-    Predicate.isObject(data.data)
+    Predicate.isObjectOrArray(data.data)
   ) {
     return {
       kind: "metadata",

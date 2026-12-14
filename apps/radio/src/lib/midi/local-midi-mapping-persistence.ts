@@ -17,15 +17,17 @@ type StoredMidiMapping = Omit<MidiMapping, "transform"> & {
 };
 
 function isMidiTransform(value: unknown): value is Partial<MidiTransform> {
+  // An array passes, as it did on main: it sets none of these fields.
   return (
-    Predicate.isObject(value) &&
-    (value.invert === undefined || typeof value.invert === "boolean") &&
-    (value.min === undefined || typeof value.min === "number") &&
-    (value.max === undefined || typeof value.max === "number") &&
-    (value.curve === undefined ||
-      value.curve === "linear" ||
-      value.curve === "log" ||
-      value.curve === "exp")
+    Predicate.isObjectOrArray(value) &&
+    (Array.isArray(value) ||
+      ((value.invert === undefined || typeof value.invert === "boolean") &&
+        (value.min === undefined || typeof value.min === "number") &&
+        (value.max === undefined || typeof value.max === "number") &&
+        (value.curve === undefined ||
+          value.curve === "linear" ||
+          value.curve === "log" ||
+          value.curve === "exp")))
   );
 }
 
@@ -53,7 +55,9 @@ function parsePersistedMidiControl(
       typeof state.activePresetId === "string") &&
     typeof state.enabled === "boolean" &&
     Array.isArray(state.mappings) &&
-    state.mappings.every(value.version < 2 ? Predicate.isObject : isMidiMapping)
+    state.mappings.every(
+      value.version < 2 ? Predicate.isObjectOrArray : isMidiMapping
+    )
   )) {
     return null;
   }

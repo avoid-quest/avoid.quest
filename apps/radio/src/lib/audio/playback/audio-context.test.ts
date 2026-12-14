@@ -89,5 +89,10 @@ describe("AudioContextManager latency policy", () => {
     expect(
       resetAudioContextPlaybackLatency({} as unknown as AudioContext)
     ).toBe(false);
+    expect(
+      resetAudioContextPlaybackLatency({
+        playbackStats: [],
+      } as unknown as AudioContext)
+    ).toBe(false);
   });
 });

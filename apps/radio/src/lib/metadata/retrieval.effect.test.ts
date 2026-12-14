@@ -786,13 +786,9 @@ describe("radio metadata retrieval", () => {
         })
       );
     });
-    // worker-runtime.ts binds `fetch` when it loads. Load it again, after the
-    // spy, so a request the guard lets through lands in `sent` instead of
-    // failing on the network with the same error a refusal gives.
-    vi.resetModules();
-    const fresh = await import("./retrieval");
     // No `runtime`: the lookup runs on worker-runtime.ts's, as in production.
-    const retrieval = fresh.createRadioMetadataRetrieval();
+    // Its FetchHttpClient reads `fetch` per request, so the spy sees each one.
+    const retrieval = createRadioMetadataRetrieval();
 
     const response = await retrieval.retrieve(
       "https://radio.private.example/live",

@@ -9,11 +9,30 @@ import {
 
 /** How a host resolves for Kit's `PublicDns`; any other host is public. */
 const hosts = new Map<string, readonly string[] | "stall">();
+/** How long a host's DNS answer takes; any other host answers at once. */
+const answerDelays = new Map<string, number>();
 // One stub for the file: the browser runtime keeps the first `fetch` it sees.
-vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) =>
-  answerDns(String(input), init, (host) => hosts.get(host))
-);
-beforeEach(() => hosts.clear());
+vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+  const answer = () =>
+    answerDns(String(input), init, (host) => hosts.get(host));
+  const delay = answerDelays.get(
+    new URL(String(input)).searchParams.get("name") ?? ""
+  );
+  if (delay === undefined) {
+    return answer();
+  }
+  // Answers late, or rejects when aborted first, as a real `fetch` does.
+  return new Promise<void>((resolve, reject) => {
+    setTimeout(resolve, delay);
+    init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), {
+      once: true,
+    });
+  }).then(answer);
+});
+beforeEach(() => {
+  hosts.clear();
+  answerDelays.clear();
+});
 
 function playlistResponse(
   body: BodyInit,
@@ -298,6 +317,22 @@ Length1=11`,
       })
     ).rejects.toThrow("timed out");
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  test("waits out a slow hostname answer within the resolver's eight seconds", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    answerDelays.set("audio.example", 5300);
+    const resolved = expect(
+      resolveClientStaticAudio("https://audio.example/track.mp3", {
+        fetchImpl: vi.fn(() =>
+          Promise.resolve(new Response(null, { status: 206 }))
+        ),
+      })
+    ).resolves.toMatchObject({ streamUrl: "https://audio.example/track.mp3" });
+    await vi.advanceTimersByTimeAsync(5300);
+    vi.useRealTimers();
+
+    await resolved;
   });
 
   test("rejects playlists with excessive resource counts", async () => {

@@ -6,6 +6,7 @@ import {
   parseHlsManifest,
   parsePlaylist,
   PublicDns,
+  SourceRequestConfig,
   validatePublicHttpUrl,
 } from "@avoid.quest/sources";
 import type { ParsedPlaylist } from "@avoid.quest/sources";
@@ -185,7 +186,13 @@ function playlistMetadata(
 /** `url` checked by Kit's `PublicDns`: its host must resolve to public addresses. */
 function validatePublicHost(url: string, signal: AbortSignal) {
   return runtime.runPromise(
-    Effect.flatMap(Effect.service(PublicDns), (dns) => dns.validate(url)),
+    Effect.flatMap(Effect.service(PublicDns), (dns) => dns.validate(url)).pipe(
+      // The resolver's budget, not the runtime's five seconds for YouTube.
+      Effect.updateService(SourceRequestConfig, (config) => ({
+        ...config,
+        timeoutMs: DEFAULT_TIMEOUT_MS,
+      }))
+    ),
     { signal }
   );
 }

@@ -30,10 +30,7 @@ export const metadataLayer = Radio.layer.pipe(
   Layer.provide(FetchHttpClient.layer)
 );
 
-/**
- * One per isolate, so the metadata API and the guide share Radio's cache.
- * Nothing collects the Worker's traces, so no request sends trace headers.
- */
+/** One per isolate, so the metadata API and the guide share Radio's cache. */
 export const runtime = ManagedRuntime.make(
   Layer.mergeAll(
     Bandcamp.layer,
@@ -46,7 +43,6 @@ export const runtime = ManagedRuntime.make(
   ).pipe(
     Layer.provide(FetchHttpClient.layer),
     Layer.merge(metadataLayer),
-    Layer.merge(Layer.succeed(Bandcamp.Relays, BANDCAMP_RELAY_BASE_URLS)),
-    Layer.merge(Layer.succeed(HttpClient.TracerPropagationEnabled, false))
+    Layer.merge(Layer.succeed(Bandcamp.Relays, BANDCAMP_RELAY_BASE_URLS))
   )
 );

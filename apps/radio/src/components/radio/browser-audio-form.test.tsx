@@ -64,7 +64,10 @@ test("closing the share picker leaves the form without an error", async () => {
     <BrowserAudioForm
       onLoad={() =>
         Promise.reject(
-          new DisplayAudioError("Sharing was cancelled.", { cancelled: true })
+          new DisplayAudioError({
+            cancelled: true,
+            message: "Sharing was cancelled.",
+          })
         )
       }
       source="browser-audio"

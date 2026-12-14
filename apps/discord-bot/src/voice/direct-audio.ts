@@ -6,7 +6,7 @@ import { validatePublicHttpUrl } from "@avoid.quest/sources";
 import type { PublicHttpUrlFailure } from "@avoid.quest/sources";
 import { checkNodePublicHost } from "@avoid.quest/sources/node";
 import { NodeStream } from "@effect/platform-node";
-import { Cause, Effect } from "effect";
+import { Cause, Effect, Schema } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 
 import { runtime } from "../runtime.js";
@@ -35,25 +35,23 @@ const DIRECT_AUDIO_ERROR_MESSAGES = {
   "too-many-redirects": "Too many direct audio redirects.",
 } as const satisfies Record<DirectAudioFailure, string>;
 
-// @effect-diagnostics-next-line extendsNativeError:off -- thrown across plain async fetch/redirect boundary outside Effect
-export class DirectAudioFetchError extends Error {
-  readonly reason: DirectAudioFailure;
-  readonly url: string;
-
-  constructor(reason: DirectAudioFailure, url: string) {
-    super(DIRECT_AUDIO_ERROR_MESSAGES[reason]);
-    this.name = "DirectAudioFetchError";
-    this.reason = reason;
-    this.url = url;
+export class DirectAudioFetchError extends Schema.TaggedError<DirectAudioFetchError>()(
+  "DirectAudioFetchError",
+  {
+    reason: Schema.declare(
+      (value: unknown): value is DirectAudioFailure => typeof value === "string"
+    ),
+    url: Schema.String,
   }
+) {
+  override readonly message = DIRECT_AUDIO_ERROR_MESSAGES[this.reason];
 }
 
-// @effect-diagnostics-next-line extendsNativeError:off -- thrown at the plain async playback boundary outside Effect
-export class DirectAudioHeaderTimeoutError extends Error {
-  constructor() {
-    super("Direct audio header fetch timed out.");
-    this.name = "DirectAudioHeaderTimeoutError";
-  }
+export class DirectAudioHeaderTimeoutError extends Schema.TaggedError<DirectAudioHeaderTimeoutError>()(
+  "DirectAudioHeaderTimeoutError",
+  {}
+) {
+  override readonly message = "Direct audio header fetch timed out.";
 }
 
 /** `client`, refusing a request, and each redirect hop, whose host is not public. */
@@ -62,18 +60,19 @@ function publicHostsOnly(client: HttpClient.HttpClient) {
     const checked = validatePublicHttpUrl(request.url);
     if (!checked.ok) {
       return Effect.fail(
-        new DirectAudioFetchError(checked.reason, request.url)
+        new DirectAudioFetchError({ reason: checked.reason, url: request.url })
       );
     }
     return checkNodePublicHost(checked.parsed.hostname).pipe(
       Effect.mapError(
         (error) =>
-          new DirectAudioFetchError(
-            error._tag === "Blocked"
-              ? "internal-address"
-              : "hostname-resolution-failed",
-            request.url
-          )
+          new DirectAudioFetchError({
+            reason:
+              error._tag === "Blocked"
+                ? "internal-address"
+                : "hostname-resolution-failed",
+            url: request.url,
+          })
       ),
       Effect.andThen(response)
     );
@@ -101,14 +100,12 @@ export const openDirectAudio = Effect.fn("openDirectAudio")(function* (
   const resolvedUrl = response.request.url;
   const { location } = response.headers;
   if (response.status >= 300 && response.status < 400) {
-    return yield* Effect.fail(
-      location && !URL.canParse(location, resolvedUrl)
-        ? new DirectAudioFetchError("invalid-url", location)
-        : new DirectAudioFetchError(
-            location ? "too-many-redirects" : "missing-location",
-            resolvedUrl
-          )
-    );
+    return yield* location && !URL.canParse(location, resolvedUrl)
+      ? new DirectAudioFetchError({ reason: "invalid-url", url: location })
+      : new DirectAudioFetchError({
+          reason: location ? "too-many-redirects" : "missing-location",
+          url: resolvedUrl,
+        });
   }
   if (response.status < 200 || response.status >= 300) {
     return yield* new Cause.UnknownError(

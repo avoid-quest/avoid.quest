@@ -1,6 +1,6 @@
 import type { AudioCaptureError } from "@avoid.quest/audio";
 import { requestDisplayAudio as kitRequestDisplayAudio } from "@avoid.quest/audio/playback";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 export const BROWSER_AUDIO_SOURCES = [
   { id: "browser-audio", name: "Browser tab audio", url: "" },
@@ -10,46 +10,50 @@ export const BROWSER_AUDIO_SOURCES = [
 export type BrowserAudioSource = (typeof BROWSER_AUDIO_SOURCES)[number]["id"];
 
 /** A sharing failure whose message is written for the user as it is. */
-// @effect-diagnostics-next-line extendsNativeError:off -- UI display-audio error thrown across Promise boundary outside Effect
-export class DisplayAudioError extends Error {
-  /** The user closed the picker or declined to share. */
-  readonly cancelled: boolean;
-
-  constructor(message: string, { cancelled = false } = {}) {
-    super(message);
-    this.name = "DisplayAudioError";
-    this.cancelled = cancelled;
+export class DisplayAudioError extends Schema.TaggedError<DisplayAudioError>()(
+  "DisplayAudioError",
+  {
+    /** The user closed the picker or declined to share. */
+    cancelled: Schema.optional(Schema.Boolean),
+    message: Schema.String,
   }
-}
+) {}
+
+export const isDisplayAudioError = Schema.is(DisplayAudioError);
 
 /** A closed or declined share picker: nothing went wrong to report. */
 export function isDisplayAudioCancel(error: unknown): boolean {
-  return error instanceof DisplayAudioError && error.cancelled;
+  return isDisplayAudioError(error) && error.cancelled === true;
 }
 
 function mapCaptureError(error: AudioCaptureError): Error {
   if (error.cancelled || error.code === "NotAllowedError") {
-    return new DisplayAudioError("Sharing was cancelled.", { cancelled: true });
+    return new DisplayAudioError({
+      cancelled: true,
+      message: "Sharing was cancelled.",
+    });
   }
   if (error.code === "InvalidStateError") {
-    return new DisplayAudioError(
-      "Tab audio sharing must start from a click. Try again."
-    );
+    return new DisplayAudioError({
+      message: "Tab audio sharing must start from a click. Try again.",
+    });
   }
   if (error.code === "UNSUPPORTED") {
-    return new DisplayAudioError(
-      "Tab audio sharing is unavailable. Use desktop Chrome or Edge, or an audio input device."
-    );
+    return new DisplayAudioError({
+      message:
+        "Tab audio sharing is unavailable. Use desktop Chrome or Edge, or an audio input device.",
+    });
   }
   if (error.code === "INVALID_SURFACE") {
-    return new DisplayAudioError(
-      "Share a browser tab. Screen and window audio can include this mixer and feed back into it."
-    );
+    return new DisplayAudioError({
+      message:
+        "Share a browser tab. Screen and window audio can include this mixer and feed back into it.",
+    });
   }
   if (error.code === "NO_AUDIO_TRACK") {
-    return new DisplayAudioError(
-      "No audio was shared. Choose a tab and enable Share tab audio."
-    );
+    return new DisplayAudioError({
+      message: "No audio was shared. Choose a tab and enable Share tab audio.",
+    });
   }
   if (typeof DOMException !== "undefined" && error.code?.endsWith("Error")) {
     return new DOMException(error.message, error.code);

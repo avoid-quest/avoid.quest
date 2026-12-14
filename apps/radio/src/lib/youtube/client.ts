@@ -5,7 +5,7 @@ import {
   youtubeCanonicalPlaylistUrl,
   youtubeCanonicalVideoUrl,
 } from "@avoid.quest/sources/youtube";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import type {
   YouTubeMetadata,
@@ -44,37 +44,25 @@ export type YouTubeClient = {
   ) => Promise<YouTubeSearchResult[]>;
 };
 
-// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube provider error outside Effect
-export class YouTubeProviderError extends Error {
-  readonly code: YouTubeProviderErrorCode;
-  readonly status?: number;
-
-  constructor(
-    message: string,
-    options: {
-      cause?: unknown;
-      code: YouTubeProviderErrorCode;
-      status?: number;
-    }
-  ) {
-    super(message, { cause: options.cause });
-    this.name = "YouTubeProviderError";
-    this.code = options.code;
-    this.status = options.status;
+export class YouTubeProviderError extends Schema.TaggedError<YouTubeProviderError>()(
+  "YouTubeProviderError",
+  {
+    cause: Schema.optional(Schema.Unknown),
+    code: Schema.declare(
+      (value: unknown): value is YouTubeProviderErrorCode =>
+        typeof value === "string"
+    ),
+    message: Schema.String,
+    status: Schema.optional(Schema.Number),
   }
-}
+) {}
 
-// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube aggregate error outside Effect
-export class YouTubeProviderAggregateError extends Error {
-  readonly errors: readonly YouTubeProviderError[];
-
-  constructor(errors: readonly YouTubeProviderError[]) {
-    super("Every configured YouTube provider failed", {
-      cause: errors.at(-1),
-    });
-    this.name = "YouTubeProviderAggregateError";
-    this.errors = errors;
-  }
+export class YouTubeProviderAggregateError extends Schema.TaggedError<YouTubeProviderAggregateError>()(
+  "YouTubeProviderAggregateError",
+  { errors: Schema.Array(YouTubeProviderError) }
+) {
+  override readonly message = "Every configured YouTube provider failed";
+  override readonly cause = this.errors.at(-1);
 }
 
 // Each request has five seconds (lib/runtime.ts); the whole operation has thirty.
@@ -82,58 +70,65 @@ const OPERATION_TIMEOUT_MS = 30_000;
 const YOUTUBE_PREFIX = "youtube:";
 
 function toProviderError(error: SourceError): YouTubeProviderError {
-  const options = { cause: error };
   switch (error._tag) {
     case "Upstream": {
-      return new YouTubeProviderError(error.message, {
-        ...options,
+      return new YouTubeProviderError({
+        message: error.message,
+        cause: error,
         code: "http",
         status: error.status,
       });
     }
     case "RateLimited": {
-      return new YouTubeProviderError(error.message, {
-        ...options,
+      return new YouTubeProviderError({
+        message: error.message,
+        cause: error,
         code: "http",
         status: 429,
       });
     }
     case "Blocked": {
-      return new YouTubeProviderError(error.message, {
-        ...options,
+      return new YouTubeProviderError({
+        message: error.message,
+        cause: error,
         code: "http",
         status: 403,
       });
     }
     case "NotFound": {
-      return new YouTubeProviderError(error.message, {
-        ...options,
+      return new YouTubeProviderError({
+        message: error.message,
+        cause: error,
         code: "not-found",
         status: 404,
       });
     }
     case "NetworkError": {
-      return new YouTubeProviderError(error.message, {
-        ...options,
+      return new YouTubeProviderError({
+        message: error.message,
+        cause: error,
         code: error.status === undefined ? "network-or-cors" : "http",
         status: error.status,
       });
     }
     case "SchemaDrift": {
-      return new YouTubeProviderError(error.message, {
-        ...options,
+      return new YouTubeProviderError({
+        message: error.message,
+        cause: error,
         code: "invalid-response",
       });
     }
     case "PlaybackUnavailable": {
-      return new YouTubeProviderError(error.message, {
-        ...options,
+      return new YouTubeProviderError({
+        message: error.message,
+        cause: error,
         code: "media-unplayable",
       });
     }
     default: {
-      return new YouTubeProviderError(error.message, {
-        ...options,
+      return new YouTubeProviderError({
+        message: error.message,
+        cause: error,
         code: "unsupported",
       });
     }
@@ -153,17 +148,20 @@ function onPool<A>(
   return YouTube.YouTube.use(use).pipe(
     Effect.mapError(
       (error) =>
-        new YouTubeProviderAggregateError([
-          error instanceof YouTubeProviderError
-            ? error
-            : toProviderError(error),
-        ])
+        new YouTubeProviderAggregateError({
+          errors: [
+            error._tag === "YouTubeProviderError"
+              ? error
+              : toProviderError(error),
+          ],
+        })
     ),
     Effect.timeoutOrElse({
       duration: OPERATION_TIMEOUT_MS,
       orElse: () =>
         Effect.fail(
-          new YouTubeProviderError("YouTube provider pool timed out", {
+          new YouTubeProviderError({
+            message: "YouTube provider pool timed out",
             code: "timeout",
           })
         ),
@@ -180,20 +178,19 @@ function playableStreamUrl(
   youtube: YouTube.YouTube["Service"],
   videoId: string
 ): Effect.Effect<string, SourceError | YouTubeProviderError> {
-  return youtube
-    .getMedia(videoId, { playable: isWebAudioCapableFormat })
-    .pipe(
-      Effect.flatMap(({ primary }) =>
-        primary
-          ? Effect.succeed(primary.url)
-          : Effect.fail(
-              new YouTubeProviderError(
+  return youtube.getMedia(videoId, { playable: isWebAudioCapableFormat }).pipe(
+    Effect.flatMap(({ primary }) =>
+      primary
+        ? Effect.succeed(primary.url)
+        : Effect.fail(
+            new YouTubeProviderError({
+              message:
                 "YouTube provider returned no browser-playable audio stream",
-                { code: "media-unplayable" }
-              )
-            )
-      )
-    );
+              code: "media-unplayable",
+            })
+          )
+    )
+  );
 }
 
 function mapVideoItem(
@@ -222,22 +219,20 @@ const loadPlaylist = Effect.fnUntraced(function* (
 ) {
   const item = yield* youtube.get(playlistUrl);
   if (item.type !== "collection") {
-    return yield* Effect.fail(
-      new YouTubeProviderError("Expected YouTube playlist collection", {
-        code: "invalid-response",
-      })
-    );
+    return yield* new YouTubeProviderError({
+      message: "Expected YouTube playlist collection",
+      code: "invalid-response",
+    });
   }
   const mediaItems = (item.items ?? []).filter(
     (entry) => entry.type === "media"
   );
   const [firstItem] = mediaItems;
   if (!firstItem) {
-    return yield* Effect.fail(
-      new YouTubeProviderError("YouTube playlist contains no tracks", {
-        code: "not-found",
-      })
-    );
+    return yield* new YouTubeProviderError({
+      message: "YouTube playlist contains no tracks",
+      code: "not-found",
+    });
   }
   const firstStreamUrl = yield* playableStreamUrl(
     youtube,

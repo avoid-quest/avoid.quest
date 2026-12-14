@@ -89,12 +89,15 @@ describe("browser platform item loader", () => {
 
   // RADIO-25: DJ pick keeps aggregate provider diagnostics for reporting/UI.
   test("keeps YouTube provider aggregate diagnostics on resolution failure", async () => {
-    const aggregate = new YouTubeProviderAggregateError([
-      new YouTubeProviderError("HTTP request failed", {
-        cause: new TypeError("Failed to fetch"),
-        code: "network-or-cors",
-      }),
-    ]);
+    const aggregate = new YouTubeProviderAggregateError({
+      errors: [
+        new YouTubeProviderError({
+          cause: new TypeError("Failed to fetch"),
+          code: "network-or-cors",
+          message: "HTTP request failed",
+        }),
+      ],
+    });
     const load = createPlatformItemLoader({
       getYouTubeClient: () =>
         youtubeClient(mock(() => Promise.reject(aggregate))),

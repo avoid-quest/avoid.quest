@@ -2,7 +2,7 @@ import { AppError, capturePlaybackError } from "@avoid.quest/error";
 import { SecureRandom } from "effect/crypto";
 
 import type { AudioError, AudioErrorCode, Radio } from "@/lib/audio";
-import { DisplayAudioError } from "@/lib/audio/playback/display-audio";
+import { isDisplayAudioError } from "@/lib/audio/playback/display-audio";
 
 type PlaybackActionMode = "single" | "node" | "dj";
 
@@ -68,7 +68,7 @@ function getFriendlyPlaybackErrorMessage(
     return error.safeMessage;
   }
   // Tab sharing says what to do itself; it is no station stream or mic.
-  if (error instanceof DisplayAudioError) {
+  if (isDisplayAudioError(error)) {
     return error.message;
   }
   if (typeof DOMException !== "undefined" && error instanceof DOMException) {
@@ -172,7 +172,7 @@ export const capturePlaybackActionError: PlaybackActionErrorReporter = (
 ) => {
   const { cause } = error;
   const userOutcome =
-    cause instanceof DisplayAudioError ||
+    isDisplayAudioError(cause) ||
     (typeof DOMException !== "undefined" &&
       cause instanceof DOMException &&
       ["NotAllowedError", "PermissionDeniedError", "NotFoundError"].includes(

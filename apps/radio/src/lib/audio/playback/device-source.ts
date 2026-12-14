@@ -115,7 +115,9 @@ function getCaptureState(stream: MediaStream): CaptureState {
  */
 function assertSharingLive(stream: MediaStream): void {
   if (!stream.getAudioTracks().some((track) => track.readyState === "live")) {
-    throw new DisplayAudioError("Audio sharing ended. Share the tab again.");
+    throw new DisplayAudioError({
+      message: "Audio sharing ended. Share the tab again.",
+    });
   }
 }
 

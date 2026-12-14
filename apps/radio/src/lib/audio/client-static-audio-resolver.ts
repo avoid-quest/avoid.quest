@@ -8,8 +8,8 @@ import {
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/url-policy";
 import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
+import { Cause, Effect } from "effect";
 
-import { deadlineSignal, untilAborted } from "@/lib/abort";
 import type {
   StaticAudioMetadata,
   StaticAudioTrack,
@@ -20,7 +20,6 @@ import { getFilenameFromUrl, isAudioUrl, isPlaylistUrl } from "./remote-url.js";
 
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024;
-const PLAYLIST_TIMEOUT = "Playlist request timed out";
 const MAX_PLAYLIST_RESOURCES = 1000;
 const BYTE_ORDER_MARK_PATTERN = /^\uFEFF/;
 const HLS_DIRECTIVE_PATTERN = /^#EXT-X-/m;
@@ -330,7 +329,7 @@ function resolverError(
   }
   if (timedOut || parentAborted) {
     return new ClientStaticAudioResolverError(
-      timedOut ? PLAYLIST_TIMEOUT : "Playlist request was aborted",
+      timedOut ? "Playlist request timed out" : "Playlist request was aborted",
       { cancelled: parentAborted && !timedOut, cause: error }
     );
   }
@@ -340,43 +339,46 @@ function resolverError(
   );
 }
 
+/** One resolver step, bounded by `timeoutMs` and by the caller's `parentSignal`. */
+function withinDeadline<T>(
+  step: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+  parentSignal?: AbortSignal
+): Promise<T> {
+  if (parentSignal?.aborted) {
+    return Promise.reject(resolverError(parentSignal.reason, false, true));
+  }
+  return Effect.runPromise(
+    Effect.promise(step).pipe(Effect.timeout(timeoutMs)),
+    {
+      signal: parentSignal,
+    }
+  ).catch((error: unknown) => {
+    throw resolverError(
+      error,
+      Cause.isTimeoutError(error),
+      parentSignal?.aborted ?? false
+    );
+  });
+}
+
 async function validateUpstreamHost(
   upstreamUrl: string,
   resolveHostname: PublicHostnameResolver | false,
   timeoutMs: number,
   parentSignal?: AbortSignal
 ): Promise<void> {
-  const requestSignal = deadlineSignal(
-    parentSignal,
+  const validation = await withinDeadline(
+    (signal) =>
+      validateResolvedPublicHttpUrl(upstreamUrl, { resolveHostname, signal }),
     timeoutMs,
-    PLAYLIST_TIMEOUT
+    parentSignal
   );
-  try {
-    const validation = await untilAborted(
-      () =>
-        validateResolvedPublicHttpUrl(upstreamUrl, {
-          resolveHostname,
-          signal: requestSignal.signal,
-        }),
-      requestSignal.signal
+  if (!validation.ok) {
+    throw new ClientStaticAudioResolverError(
+      "Audio URL must resolve to a public host",
+      { expected: validation.reason !== "hostname-resolution-failed" }
     );
-    if (!validation.ok) {
-      throw new ClientStaticAudioResolverError(
-        "Audio URL must resolve to a public host",
-        { expected: validation.reason !== "hostname-resolution-failed" }
-      );
-    }
-  } catch (error) {
-    if (error instanceof ClientStaticAudioResolverError) {
-      throw error;
-    }
-    throw resolverError(
-      error,
-      requestSignal.didTimeOut(),
-      parentSignal?.aborted ?? false
-    );
-  } finally {
-    requestSignal.cleanup();
   }
 }
 
@@ -394,7 +396,7 @@ function requestInit(signal: AbortSignal): RequestInit {
   };
 }
 
-async function resolvePlaylist(
+function resolvePlaylist(
   fetchImpl: FetchLike,
   upstreamUrl: string,
   expectedExtension: string,
@@ -403,17 +405,9 @@ async function resolvePlaylist(
   resolveHostname: PublicHostnameResolver | false,
   parentSignal?: AbortSignal
 ): Promise<StaticAudioMetadata> {
-  const requestSignal = deadlineSignal(
-    parentSignal,
-    timeoutMs,
-    PLAYLIST_TIMEOUT
-  );
-  try {
-    return await untilAborted(async () => {
-      const response = await fetchImpl(
-        upstreamUrl,
-        requestInit(requestSignal.signal)
-      );
+  return withinDeadline(
+    async (signal) => {
+      const response = await fetchImpl(upstreamUrl, requestInit(signal));
       if (!response.ok) {
         throw new PlaylistError(
           `Playlist request failed with status ${response.status}`
@@ -425,35 +419,24 @@ async function resolvePlaylist(
         upstreamUrl,
         expectedExtension,
         resolveHostname,
-        requestSignal.signal
+        signal
       );
-    }, requestSignal.signal);
-  } catch (error) {
-    throw resolverError(
-      error,
-      requestSignal.didTimeOut(),
-      parentSignal?.aborted ?? false
-    );
-  } finally {
-    requestSignal.cleanup();
-  }
+    },
+    timeoutMs,
+    parentSignal
+  );
 }
 
-async function probeDirectAudio(
+function probeDirectAudio(
   fetchImpl: FetchLike,
   upstreamUrl: string,
   timeoutMs: number,
   parentSignal?: AbortSignal
 ): Promise<void> {
-  const requestSignal = deadlineSignal(
-    parentSignal,
-    timeoutMs,
-    PLAYLIST_TIMEOUT
-  );
-  try {
-    await untilAborted(async () => {
+  return withinDeadline(
+    async (signal) => {
       const response = await fetchImpl(upstreamUrl, {
-        ...requestInit(requestSignal.signal),
+        ...requestInit(signal),
         headers: { Accept: "audio/*", Range: "bytes=0-0" },
         method: "GET",
       });
@@ -463,16 +446,10 @@ async function probeDirectAudio(
         );
       }
       await response.body?.cancel();
-    }, requestSignal.signal);
-  } catch (error) {
-    throw resolverError(
-      error,
-      requestSignal.didTimeOut(),
-      parentSignal?.aborted ?? false
-    );
-  } finally {
-    requestSignal.cleanup();
-  }
+    },
+    timeoutMs,
+    parentSignal
+  );
 }
 
 function positiveLimit(value: number, label: string): number {

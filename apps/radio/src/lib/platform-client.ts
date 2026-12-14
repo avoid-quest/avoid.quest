@@ -3,8 +3,8 @@ import {
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/url-policy";
 import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
+import { Effect } from "effect";
 
-import { deadlineSignal, untilAborted } from "@/lib/abort";
 import {
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
   probeBrowserReadableAudio,
@@ -135,22 +135,19 @@ export async function selectBandcampRelayBaseUrl(
   }
   parentSignal?.throwIfAborted();
 
-  const controller = new AbortController();
-  const abortFromParent = () => controller.abort(parentSignal?.reason);
-  parentSignal?.addEventListener("abort", abortFromParent, { once: true });
-  const timeout = setTimeout(
-    () =>
-      controller.abort(
-        new DOMException("Bandcamp relay probe timed out", "TimeoutError")
-      ),
-    timeoutMs
-  );
+  // Aborted once a relay wins, so the slower probes stop.
+  const settled = new AbortController();
+  const deadline = AbortSignal.any([
+    ...(parentSignal ? [parentSignal] : []),
+    settled.signal,
+    AbortSignal.timeout(timeoutMs),
+  ]);
   const probes = BANDCAMP_RELAY_BASE_URLS.map((relayBaseUrl) =>
     probeBandcampRelay(
       relayBaseUrl,
       validatedUrl,
       fetchImpl,
-      controller.signal,
+      deadline,
       timeoutMs
     )
   );
@@ -165,9 +162,7 @@ export async function selectBandcampRelayBaseUrl(
     }
     throw new Error("No public Bandcamp relay is currently available");
   } finally {
-    clearTimeout(timeout);
-    controller.abort();
-    parentSignal?.removeEventListener("abort", abortFromParent);
+    settled.abort();
   }
 }
 
@@ -240,33 +235,34 @@ async function validateRadioGardenItem(
   signal: AbortSignal | undefined,
   timeoutMs: number
 ): Promise<PlatformItem> {
-  const deadline = deadlineSignal(signal, timeoutMs, "Probe timed out");
+  signal?.throwIfAborted();
   try {
-    const validation = await untilAborted(
-      () =>
-        validateResolvedPublicHttpUrl(item.streamUrl, {
+    // One deadline covers the DNS check and the playback probe.
+    await Effect.runPromise(
+      Effect.promise(async (deadline) => {
+        const validation = await validateResolvedPublicHttpUrl(item.streamUrl, {
           resolveHostname,
-          signal: deadline.signal,
-        }),
-      deadline.signal
+          signal: deadline,
+        });
+        if (
+          item.metadata.platform !== "radiogarden" ||
+          !validation.ok ||
+          validation.parsed.protocol !== "https:"
+        ) {
+          throw new Error("Radio Garden returned an unsafe media URL");
+        }
+        const playable = await probeBrowserReadableAudio(validation.url, {
+          accept: "audio/*",
+          fetchImpl,
+          signal: deadline,
+          timeoutMs,
+        });
+        if (!playable) {
+          throw new Error("Radio Garden returned an unplayable media URL");
+        }
+      }).pipe(Effect.timeout(timeoutMs)),
+      { signal }
     );
-    if (
-      item.metadata.platform !== "radiogarden" ||
-      !validation.ok ||
-      validation.parsed.protocol !== "https:"
-    ) {
-      throw new Error("Radio Garden returned an unsafe media URL");
-    }
-
-    const playable = await probeBrowserReadableAudio(validation.url, {
-      accept: "audio/*",
-      fetchImpl,
-      signal: deadline.signal,
-      timeoutMs,
-    });
-    if (!playable) {
-      throw new Error("Radio Garden returned an unplayable media URL");
-    }
     return item;
   } catch (error) {
     signal?.throwIfAborted();
@@ -276,8 +272,6 @@ async function validateRadioGardenItem(
     throw new Error("Radio Garden returned an unplayable media URL", {
       cause: error,
     });
-  } finally {
-    deadline.cleanup();
   }
 }
 
@@ -335,10 +329,7 @@ export async function resolvePlatformItem(
   signal?.throwIfAborted();
   const { loadPlatformItem } = await import("@/utils/platform.functions");
   signal?.throwIfAborted();
-  const item = await untilAborted(
-    () => loadPlatformItem({ data: { url } }),
-    signal
-  );
+  const item = await loadPlatformItem({ data: { url }, signal });
   const platform = detectPlayablePlatformFromUrl(url);
   const bandcampRelayBaseUrl =
     platform === "bandcamp" && item.metadata.platform === "bandcamp"
@@ -350,10 +341,10 @@ export async function resolvePlatformItem(
   });
 }
 
-async function loadSpotifyMetadata(url: string) {
+async function loadSpotifyMetadata(url: string, signal?: AbortSignal) {
   const { loadSpotifyMetadata: load } =
     await import("@/utils/platform.functions");
-  const { metadata } = await load({ data: { url } });
+  const { metadata } = await load({ data: { url }, signal });
   return metadata;
 }
 
@@ -379,7 +370,7 @@ export async function resolveSpotifyItem(
   }: SpotifyItemDependencies
 ): Promise<PlatformItem> {
   signal?.throwIfAborted();
-  const metadata = await untilAborted(() => loadMetadata(url), signal);
+  const metadata = await loadMetadata(url, signal);
   if (metadata.platform !== "spotify") {
     throw new Error("Platform returned mismatched metadata");
   }

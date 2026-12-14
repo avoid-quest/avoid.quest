@@ -1,5 +1,3 @@
-import { deadlineSignal } from "@/lib/abort";
-
 export const DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS = 4000;
 
 export type BrowserAudioFetch = (
@@ -30,7 +28,7 @@ export async function probeBrowserReadableAudio(
     timeoutMs = DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
   }: BrowserAudioProbeOptions
 ): Promise<boolean> {
-  const deadline = deadlineSignal(signal, timeoutMs, "Probe timed out");
+  const timeout = AbortSignal.timeout(timeoutMs);
   let response: Response | undefined;
 
   try {
@@ -41,7 +39,7 @@ export async function probeBrowserReadableAudio(
       method: "GET",
       redirect: "error",
       referrerPolicy: "no-referrer",
-      signal: deadline.signal,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     return await isPlayableResponse(response);
   } catch {
@@ -50,7 +48,6 @@ export async function probeBrowserReadableAudio(
     }
     return false;
   } finally {
-    deadline.cleanup();
     await response?.body?.cancel().catch(() => undefined);
   }
 }

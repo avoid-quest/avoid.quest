@@ -15,7 +15,6 @@ import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { deadlineSignal, untilAborted } from "@/lib/abort";
 import type {
   YouTubeMetadata,
   YouTubeSearchFilter,
@@ -158,21 +157,18 @@ async function withOperationDeadline<T>(
   parentSignal: AbortSignal | undefined,
   timeoutMs: number
 ): Promise<T> {
-  const deadline = deadlineSignal(
-    parentSignal,
-    timeoutMs,
-    "YouTube provider pool timed out"
-  );
-
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = parentSignal
+    ? AbortSignal.any([parentSignal, timeout])
+    : timeout;
   try {
-    return await operation(deadline.signal);
+    return await operation(signal);
   } catch (error) {
-    if (deadline.didTimeOut()) {
+    // Timed out only if the deadline, not the caller, aborted first.
+    if (timeout.aborted && signal.reason === timeout.reason) {
       throw new Error("YouTube provider pool timed out", { cause: error });
     }
     throw error;
-  } finally {
-    deadline.cleanup();
   }
 }
 
@@ -375,9 +371,11 @@ async function verifyMediaStreamUrl(
     if (!response.body) {
       return null;
     }
-    const bodyReader = response.body.getReader();
-    reader = bodyReader;
-    const { done, value } = await untilAborted(() => bodyReader.read(), signal);
+    // The pipe rejects a stalled read with the signal's reason.
+    reader = response.body
+      .pipeThrough(new TransformStream<Uint8Array, Uint8Array>(), { signal })
+      .getReader();
+    const { done, value } = await reader.read();
     if (done || !value?.byteLength) {
       return null;
     }
@@ -472,18 +470,17 @@ async function runWithProviderFailover<T>(
   const errors: YouTubeProviderError[] = [];
   for (const provider of providers) {
     parentSignal.throwIfAborted();
-    const deadline = deadlineSignal(
-      parentSignal,
-      timeoutMs,
-      "YouTube provider operation timed out"
-    );
+    const timeout = AbortSignal.timeout(timeoutMs);
     try {
-      return await operation(provider, deadline.signal);
+      return await operation(
+        provider,
+        AbortSignal.any([parentSignal, timeout])
+      );
     } catch (error) {
       if (parentSignal.aborted) {
         throw parentSignal.reason ?? error;
       }
-      if (deadline.didTimeOut()) {
+      if (timeout.aborted) {
         errors.push(
           new YouTubeProviderError("YouTube provider operation timed out", {
             cause: error,
@@ -509,8 +506,6 @@ async function runWithProviderFailover<T>(
           }
         )
       );
-    } finally {
-      deadline.cleanup();
     }
   }
   throw new YouTubeProviderAggregateError(errors);

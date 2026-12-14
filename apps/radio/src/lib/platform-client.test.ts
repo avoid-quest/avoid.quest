@@ -532,7 +532,7 @@ describe("resolveSpotifyItem", () => {
 
     const item = await resolveSpotifyItem(url, { loadMetadata, youtube });
 
-    expect(loadMetadata).toHaveBeenCalledWith(url);
+    expect(loadMetadata).toHaveBeenCalledWith(url, undefined);
     expect(item.streamUrl).toBe("https://media.example/FGBhQbmPwH8.webm");
     if (item.metadata.platform !== "spotify") {
       throw new Error("Expected Spotify metadata");

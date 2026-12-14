@@ -1,6 +1,5 @@
 import { captureError } from "@avoid.quest/error";
 
-import { untilAborted } from "@/lib/abort";
 import type { Radio } from "@/lib/audio";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -120,21 +119,18 @@ function scheduleAudioProbe<T>(
   signal: AbortSignal
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    let settled = false;
-    let started = false;
-    const abort = () => {
-      if (!(settled || started)) {
-        settled = true;
-        reject(abortReason(signal));
-      }
-    };
-    const start = () => {
-      if (settled) {
+    // Rejects a queued or running probe as soon as the search is cancelled.
+    const abort = () => reject(abortReason(signal));
+    if (signal.aborted) {
+      abort();
+      return;
+    }
+    signal.addEventListener("abort", abort, { once: true });
+    pendingAudioProbes.push(() => {
+      if (signal.aborted) {
         drainAudioProbeQueue();
         return;
       }
-      started = true;
-      signal.removeEventListener("abort", abort);
       activeAudioProbeCount += 1;
       let pending: Promise<T>;
       try {
@@ -142,20 +138,14 @@ function scheduleAudioProbe<T>(
       } catch (error) {
         pending = Promise.reject(error);
       }
-      untilAborted(() => pending, signal).then(resolve, reject);
+      pending.then(resolve, reject);
       const releasePhysicalSlot = () => {
+        signal.removeEventListener("abort", abort);
         activeAudioProbeCount -= 1;
         drainAudioProbeQueue();
       };
       pending.then(releasePhysicalSlot, releasePhysicalSlot);
-    };
-
-    if (signal.aborted) {
-      reject(abortReason(signal));
-      return;
-    }
-    signal.addEventListener("abort", abort, { once: true });
-    pendingAudioProbes.push(start);
+    });
     drainAudioProbeQueue();
   });
 }

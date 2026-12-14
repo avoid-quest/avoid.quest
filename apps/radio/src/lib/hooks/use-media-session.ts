@@ -149,7 +149,7 @@ export function useMediaSession(options: MediaSessionOptions): void {
     return () => {
       controllerRef.current = null;
       document.title = IDLE_RADIO_DOCUMENT_TITLE;
-      Effect.runSync(Scope.close(scope, Exit.void));
+      Effect.runFork(Scope.close(scope, Exit.void));
     };
   }, []);
 

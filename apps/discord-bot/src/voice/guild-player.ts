@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off -- the idle-disconnect timer runs on discord.js callbacks, outside the Effect runtime.
+// @effect-diagnostics globalTimers:off globalConsole:off -- the idle-disconnect timer and its logs run on discord.js callbacks, outside the Effect runtime.
 import {
   AudioPlayerStatus,
   createAudioPlayer,
@@ -15,7 +15,6 @@ import type {
 } from "@discordjs/voice";
 import type { VoiceBasedChannel } from "discord.js";
 
-import { logError } from "../log.js";
 import { fetchDirectAudioStream } from "./direct-audio.js";
 import type { DirectAudioStream } from "./direct-audio.js";
 import type { QueueTrack } from "./queue.js";
@@ -205,7 +204,7 @@ class GuildPlayer {
     });
 
     this.player.on("error", (error) => {
-      logError(`[GuildPlayer ${guildId}] Audio error:`, error.message);
+      console.error(`[GuildPlayer ${guildId}] Audio error:`, error.message);
       this.playNext();
     });
   }
@@ -388,7 +387,10 @@ class GuildPlayer {
       await this.play(next);
       return true;
     } catch (error) {
-      logError(`[GuildPlayer ${this.guildId}] Failed to play next:`, error);
+      console.error(
+        `[GuildPlayer ${this.guildId}] Failed to play next:`,
+        error
+      );
       return this.playNext();
     }
   }
@@ -410,7 +412,7 @@ class GuildPlayer {
     }
     if (next) {
       this.play(next).catch((err) => {
-        logError("[GuildPlayer] Skip play failed:", err);
+        console.error("[GuildPlayer] Skip play failed:", err);
         this.playNext();
       });
     } else {

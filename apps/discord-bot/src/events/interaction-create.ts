@@ -1,7 +1,7 @@
+// @effect-diagnostics globalConsole:off -- Logs from discord.js callbacks and the deploy script, outside any Effect runtime.
 import type { Interaction } from "discord.js";
 
 import { commands, handleSearchSelection } from "../commands/index.js";
-import { logError } from "../log.js";
 
 export async function handleInteractionCreate(
   interaction: Interaction
@@ -15,7 +15,10 @@ export async function handleInteractionCreate(
     try {
       await command.execute(interaction);
     } catch (error) {
-      logError(`[Command] Error executing /${interaction.commandName}:`, error);
+      console.error(
+        `[Command] Error executing /${interaction.commandName}:`,
+        error
+      );
       const reply = {
         content: "An error occurred while executing this command.",
         ephemeral: true,
@@ -36,7 +39,7 @@ export async function handleInteractionCreate(
     try {
       await handleSearchSelection(interaction);
     } catch (error) {
-      logError("[Search] Error handling selection:", error);
+      console.error("[Search] Error handling selection:", error);
     }
   }
 }

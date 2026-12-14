@@ -1,10 +1,10 @@
+// @effect-diagnostics globalConsole:off -- Logs from discord.js callbacks and the deploy script, outside any Effect runtime.
 import { Client, Events, GatewayIntentBits } from "discord.js";
 
 import { config } from "./config.js";
 import { handleInteractionCreate } from "./events/interaction-create.js";
 import { handleReady } from "./events/ready.js";
 import { handleVoiceStateUpdate } from "./events/voice-state-update.js";
-import { logInfo } from "./log.js";
 import { runtime } from "./runtime.js";
 
 const client = new Client({
@@ -18,7 +18,7 @@ client.on(Events.VoiceStateUpdate, handleVoiceStateUpdate);
 client.login(config.discordToken());
 
 async function shutdown() {
-  logInfo("Shutting down...");
+  console.log("Shutting down...");
   await client.destroy();
   await runtime.dispose();
   process.exit(0);

@@ -1,10 +1,10 @@
+// @effect-diagnostics globalConsole:off -- Logs from discord.js callbacks and the deploy script, outside any Effect runtime.
 import { generateDependencyReport } from "@discordjs/voice";
 import { ActivityType, REST, Routes } from "discord.js";
 import type { Client } from "discord.js";
 
 import { commands } from "../commands/index.js";
 import { config } from "../config.js";
-import { logError, logInfo } from "../log.js";
 
 async function deployCommands(clientId: string): Promise<void> {
   const rest = new REST().setToken(config.discordToken());
@@ -15,21 +15,21 @@ async function deployCommands(clientId: string): Promise<void> {
     await rest.put(Routes.applicationGuildCommands(clientId, guildId), {
       body,
     });
-    logInfo(`Registered ${body.length} commands to guild ${guildId}`);
+    console.log(`Registered ${body.length} commands to guild ${guildId}`);
   } else {
     await rest.put(Routes.applicationCommands(clientId), { body });
-    logInfo(`Registered ${body.length} global commands`);
+    console.log(`Registered ${body.length} global commands`);
   }
 }
 
 export async function handleReady(client: Client<true>): Promise<void> {
-  logInfo(`Logged in as ${client.user.tag}`);
-  logInfo(generateDependencyReport());
+  console.log(`Logged in as ${client.user.tag}`);
+  console.log(generateDependencyReport());
 
   try {
     await deployCommands(client.user.id);
   } catch (error) {
-    logError("Failed to register commands:", error);
+    console.error("Failed to register commands:", error);
   }
 
   client.user.setActivity("music", { type: ActivityType.Listening });

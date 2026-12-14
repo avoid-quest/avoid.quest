@@ -400,21 +400,17 @@ export function createRadioMetadataRetrieval({
     streamUrl: string,
     config: Exclude<RadioMetadataConfig, { kind: "none" }>
   ): Promise<RadioMetadataResponse> => {
-    const controller = new AbortController();
     // Each upstream request is bounded by SourceRequestConfig.timeoutMs;
     // keep a wider outer safety budget so best-effort enrichment timeouts
     // (like LYL episode details) can fall back cleanly before aborting the whole call.
-    const outerTimeoutMs = Math.max(timeoutMs * 3, timeoutMs + 250);
-    const timeoutId = setTimeout(() => {
-      controller.abort(
-        new DOMException("Radio metadata request timed out", "TimeoutError")
-      );
-    }, outerTimeoutMs);
+    const signal = AbortSignal.timeout(
+      Math.max(timeoutMs * 3, timeoutMs + 250)
+    );
 
     try {
-      return await retrieveWithSignal(streamUrl, config, controller.signal);
+      return await retrieveWithSignal(streamUrl, config, signal);
     } catch (error) {
-      if (controller.signal.aborted || isAbortError(error)) {
+      if (signal.aborted || isAbortError(error)) {
         return errorResponse(
           "RADIO_METADATA_TIMEOUT",
           "Timed out while reading radio metadata"
@@ -429,8 +425,6 @@ export function createRadioMetadataRetrieval({
         "RADIO_METADATA_UPSTREAM_ERROR",
         "Failed to read radio metadata"
       );
-    } finally {
-      clearTimeout(timeoutId);
     }
   };
 

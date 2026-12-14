@@ -812,4 +812,41 @@ describe("radio metadata retrieval", () => {
       ok: false,
     });
   });
+
+  test("answers a timeout when the whole lookup outlasts three request budgets", async () => {
+    const calls: string[] = [];
+    const urls = Array.from(
+      { length: 30 },
+      (_, index) => `https://metadata${index}.example/live-info`
+    );
+    const retrieval = createRadioMetadataRetrieval({
+      runtime: createMetadataRuntime((url, init) => {
+        calls.push(url);
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            "abort",
+            () => reject(init.signal?.reason),
+            { once: true }
+          );
+        });
+      }),
+      // Each request has 20 ms; the whole lookup has max(60, 270) ms.
+      timeoutMs: 20,
+    });
+
+    const response = await retrieval.retrieve("https://radio.example/live", {
+      kind: "airtime-live-info",
+      urls,
+    });
+
+    expect(response).toEqual({
+      error: {
+        code: "RADIO_METADATA_TIMEOUT",
+        message: "Timed out while reading radio metadata",
+      },
+      ok: false,
+    });
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.length).toBeLessThan(urls.length);
+  });
 });

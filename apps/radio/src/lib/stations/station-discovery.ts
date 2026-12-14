@@ -126,9 +126,9 @@ function scheduleAudioProbe<T>(
       return;
     }
     signal.addEventListener("abort", abort, { once: true });
+    // Only drainAudioProbeQueue runs this; when cancelled, its loop moves on.
     pendingAudioProbes.push(() => {
       if (signal.aborted) {
-        drainAudioProbeQueue();
         return;
       }
       activeAudioProbeCount += 1;

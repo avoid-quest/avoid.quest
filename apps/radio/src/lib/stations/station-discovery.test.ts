@@ -535,4 +535,47 @@ describe("StationDiscovery", () => {
       "Newer Radio",
     ]);
   });
+
+  test("starts a newer probe behind a large backlog of cancelled ones", async () => {
+    const finishOlderProbes: (() => void)[] = [];
+    let newerProbeStarted = false;
+    const discovery = createStationDiscovery({
+      radioBrowser: {
+        search: (query) =>
+          Promise.resolve(
+            query === "older"
+              ? Array.from({ length: 20_000 }, (_, index) =>
+                  candidate("radio-browser", `Older Radio ${index}`)
+                )
+              : [candidate("radio-browser", "Newer Radio")]
+          ),
+      },
+      radioGarden: { search: () => Promise.resolve([]) },
+      streamProbe: {
+        prepare: (entry) => {
+          if (entry.radio.name.startsWith("Older")) {
+            return new Promise((resolve) => {
+              finishOlderProbes.push(() => resolve(entry));
+            });
+          }
+          newerProbeStarted = true;
+          return Promise.resolve(entry);
+        },
+      },
+    });
+
+    discovery.search({ knownStations: [], query: "older" }, () => undefined);
+    await waitForSearch();
+    discovery.search({ knownStations: [], query: "newer" }, () => undefined);
+    await waitForSearch();
+    expect(finishOlderProbes).toHaveLength(2);
+
+    // Freeing a slot drains the cancelled probes queued ahead of the newer one.
+    for (const finishProbe of finishOlderProbes) {
+      finishProbe();
+    }
+    await Bun.sleep(0);
+
+    expect(newerProbeStarted).toBe(true);
+  });
 });

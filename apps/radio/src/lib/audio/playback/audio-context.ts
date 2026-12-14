@@ -5,6 +5,7 @@ import {
   normalizeAudioContextState,
 } from "@avoid.quest/audio/playback";
 import { captureError } from "@avoid.quest/error";
+import { Predicate } from "effect";
 
 /**
  * Audio Context Singleton
@@ -36,10 +37,6 @@ export function getAudioContextOptions(): AudioContextOptions {
   });
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 export function resetAudioContextPlaybackLatency(
   context: AudioContext
 ): boolean {
@@ -47,7 +44,10 @@ export function resetAudioContextPlaybackLatency(
     return false;
   }
   const candidate: unknown = context.playbackStats;
-  if (!isRecord(candidate) || typeof candidate.resetLatency !== "function") {
+  if (
+    !Predicate.isObject(candidate) ||
+    typeof candidate.resetLatency !== "function"
+  ) {
     return false;
   }
   candidate.resetLatency();

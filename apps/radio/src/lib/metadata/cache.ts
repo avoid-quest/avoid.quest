@@ -1,3 +1,5 @@
+import { Hex } from "effect/encoding";
+
 import type { RadioMetadataResponse } from "./types";
 
 type CacheEntry = {
@@ -90,9 +92,7 @@ export async function cacheMetadata<T>({
     "SHA-256",
     new TextEncoder().encode(JSON.stringify(key))
   );
-  const cacheKey = `metadata:v2:${Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("")}`;
+  const cacheKey = `metadata:v2:${Hex.encode(new Uint8Array(digest))}`;
   try {
     const entry = await waitForCache(
       cache.get<{ value: T; expiresAt: number }>(cacheKey, "json")

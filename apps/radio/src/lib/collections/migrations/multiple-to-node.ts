@@ -13,6 +13,8 @@
  * settings step is `migrateLegacyPlayerMode` in `collections/settings.ts`.
  */
 
+import { Predicate } from "effect";
+
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { isSessionRadio } from "@/lib/collections/session-radios";
@@ -65,10 +67,6 @@ type MultipleToNodeCollections = {
   sessionRadios: typeof sessionRadiosCollection;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 function getBackupStorage(): BackupStorage | null {
   return getBrowserStorage("localStorage") ?? null;
 }
@@ -87,7 +85,7 @@ function clampUnit(value: unknown, fallback: number): number {
  */
 export function readLegacyRadio(value: unknown): Radio | null {
   if (!(
-    isRecord(value) &&
+    Predicate.isObject(value) &&
     typeof value.name === "string" &&
     typeof value.streamUrl === "string"
   )) {
@@ -119,8 +117,8 @@ export function buildNodeGraphFromMultipleRecord(
   isKept: (radio: Radio) => boolean
 ): NodeGraph {
   const channels =
-    isRecord(record) && Array.isArray(record.channels)
-      ? record.channels.filter(isRecord)
+    Predicate.isObject(record) && Array.isArray(record.channels)
+      ? record.channels.filter(Predicate.isObject)
       : [];
   const seeds = channels
     .map((channel, index) => ({
@@ -145,7 +143,7 @@ export function buildNodeSessionFromMultipleRecord(
   isKept: (radio: Radio) => boolean
 ): PlaybackSessionRecord {
   const masterVolume =
-    isRecord(record) &&
+    Predicate.isObject(record) &&
     typeof record.masterVolume === "number" &&
     Number.isFinite(record.masterVolume)
       ? Math.max(0, record.masterVolume)
@@ -194,7 +192,7 @@ export function createKeptRadioTest(
 
 /** A collection value without the virtual `$synced`, `$key`… fields. */
 function withoutVirtualFields(record: unknown): unknown {
-  return isRecord(record)
+  return Predicate.isObject(record)
     ? Object.fromEntries(
         Object.entries(record).filter(([key]) => !key.startsWith("$"))
       )

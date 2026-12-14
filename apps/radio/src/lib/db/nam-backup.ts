@@ -1,3 +1,5 @@
+import { Predicate } from "effect";
+
 import {
   createLocalNamModelId,
   deleteNamModel,
@@ -18,10 +20,6 @@ import type { NodeGraph } from "@/lib/node-graph/schema";
 
 type NamModelBackup = Record<string, string>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /**
  * A newer release's patch is kept as stored and never parsed, but its local
  * models still belong in a backup: that release reads them back. Its shape
@@ -36,10 +34,10 @@ function graphNamModels(graph: NodeGraph | null): NeuralAmpConfig[] {
   }
   for (const node of nodes) {
     if (!(
-      isRecord(node) &&
+      Predicate.isObject(node) &&
       EFFECT_NODE_TYPES.some((type) => type === node.type) &&
-      isRecord(node.data) &&
-      isRecord(node.data.effect)
+      Predicate.isObject(node.data) &&
+      Predicate.isObject(node.data.effect)
     )) {
       continue;
     }

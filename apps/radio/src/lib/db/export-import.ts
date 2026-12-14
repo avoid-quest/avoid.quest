@@ -1,5 +1,6 @@
 import { captureError } from "@avoid.quest/error";
 import { createTransaction } from "@tanstack/react-db";
+import { Predicate } from "effect";
 import { SecureRandom } from "effect/crypto";
 import LZString from "lz-string";
 import { toast } from "sonner";
@@ -64,7 +65,7 @@ function normalizeImportedSettings(
   settings: DatabaseExport["settings"] | undefined
 ): ImportedPlayerSettings {
   const importedPlayer = settings?.player;
-  if (importedPlayer !== undefined && !isRecord(importedPlayer)) {
+  if (importedPlayer !== undefined && !Predicate.isObject(importedPlayer)) {
     throw new Error("Invalid player settings");
   }
   // Backups from before Node say "multiple"; an unknown mode becomes Single.
@@ -90,10 +91,6 @@ function normalizeImportedSettings(
         : normalizePlayerMode(mode),
     restoreStateOnLoad: importedPlayer?.restoreStateOnLoad,
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 /**
@@ -127,19 +124,19 @@ function readImportedNodePatch(importData: DatabaseExport): NodeGraph | null {
   if (sessions === undefined) {
     return null;
   }
-  if (!isRecord(sessions)) {
+  if (!Predicate.isObject(sessions)) {
     throw new Error("Invalid sessions data");
   }
   if (sessions.node !== undefined) {
     return parseImportedNodeGraph(
-      isRecord(sessions.node) ? sessions.node.graph : undefined
+      Predicate.isObject(sessions.node) ? sessions.node.graph : undefined
     );
   }
   const { multiple } = sessions;
   if (multiple === undefined) {
     return null;
   }
-  if (!(isRecord(multiple) && Array.isArray(multiple.channels))) {
+  if (!(Predicate.isObject(multiple) && Array.isArray(multiple.channels))) {
     throw new Error("Invalid Multiple session");
   }
   // Through the same gate, so a snapshot the session schema rejects fails
@@ -163,7 +160,7 @@ function readImportedMasterVolume(
   if (session === undefined) {
     return undefined;
   }
-  const value = isRecord(session) ? session.masterVolume : undefined;
+  const value = Predicate.isObject(session) ? session.masterVolume : undefined;
   if (value === undefined) {
     return 1;
   }
@@ -563,7 +560,7 @@ export const parseImportData = (
   try {
     const data: unknown = JSON.parse(dataString);
     return validateImportData(
-      source === "share-link" && isRecord(data)
+      source === "share-link" && Predicate.isObject(data)
         ? {
             ...data,
             missingNamModels: undefined,
@@ -601,12 +598,12 @@ export const validateImportData = (data: unknown): DatabaseExport => {
     throw new Error("Invalid radios data");
   }
 
-  if (!isRecord(exportData.settings)) {
+  if (!Predicate.isObject(exportData.settings)) {
     throw new Error("Invalid settings data");
   }
 
   for (const radio of exportData.radios) {
-    if (!isRecord(radio)) {
+    if (!Predicate.isObject(radio)) {
       throw new Error("Invalid radio data");
     }
     radiosCollection.validateData(

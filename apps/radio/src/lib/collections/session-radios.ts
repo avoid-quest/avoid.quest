@@ -3,6 +3,7 @@ import {
   createCollection,
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
+import { Predicate } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { z } from "zod";
 
@@ -87,17 +88,13 @@ const sessionRadioSchema = z.object({
 
 type SessionRadioRecord = z.infer<typeof sessionRadioSchema>;
 
-function isObjectRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 function parseSessionRadiosStorage(data: string): unknown {
   const parsed = JSON.parse(data) as unknown;
-  if (!(isObjectRecord(parsed) && "state" in parsed)) {
+  if (!(Predicate.isObject(parsed) && "state" in parsed)) {
     return parsed;
   }
 
-  const state = isObjectRecord(parsed.state) ? parsed.state : undefined;
+  const state = Predicate.isObject(parsed.state) ? parsed.state : undefined;
   const radios = state?.radios;
   if (!Array.isArray(radios)) {
     return parsed;
@@ -106,7 +103,7 @@ function parseSessionRadiosStorage(data: string): unknown {
   const baseAddedAt = Date.now();
   return Object.fromEntries(
     radios.flatMap((radio, index) => {
-      if (!isObjectRecord(radio)) {
+      if (!Predicate.isObject(radio)) {
         return [];
       }
       const record = sessionRadioSchema.safeParse({

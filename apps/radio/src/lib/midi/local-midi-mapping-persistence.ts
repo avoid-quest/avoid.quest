@@ -1,4 +1,5 @@
 import { captureError } from "@avoid.quest/error";
+import { Predicate } from "effect";
 
 import { getBrowserStorage } from "@/lib/browser-storage";
 
@@ -11,17 +12,13 @@ import type { MidiMapping, MidiTransform } from "./types";
 
 const MIDI_MAPPING_STORAGE_KEY = "radio-midi-mappings";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 type StoredMidiMapping = Omit<MidiMapping, "transform"> & {
   transform?: Partial<MidiTransform>;
 };
 
 function isMidiTransform(value: unknown): value is Partial<MidiTransform> {
   return (
-    isRecord(value) &&
+    Predicate.isObject(value) &&
     (value.invert === undefined || typeof value.invert === "boolean") &&
     (value.min === undefined || typeof value.min === "number") &&
     (value.max === undefined || typeof value.max === "number") &&
@@ -34,7 +31,7 @@ function isMidiTransform(value: unknown): value is Partial<MidiTransform> {
 
 function isMidiMapping(value: unknown): value is StoredMidiMapping {
   return (
-    isRecord(value) &&
+    Predicate.isObject(value) &&
     typeof value.channel === "number" &&
     typeof value.control === "number" &&
     typeof value.targetId === "string" &&
@@ -46,7 +43,7 @@ function isMidiMapping(value: unknown): value is StoredMidiMapping {
 function parsePersistedMidiControl(
   value: unknown
 ): PersistedMidiControl | null {
-  if (!(isRecord(value) && isRecord(value.state))) {
+  if (!(Predicate.isObject(value) && Predicate.isObject(value.state))) {
     return null;
   }
   const { state } = value;
@@ -56,7 +53,7 @@ function parsePersistedMidiControl(
       typeof state.activePresetId === "string") &&
     typeof state.enabled === "boolean" &&
     Array.isArray(state.mappings) &&
-    state.mappings.every(value.version < 2 ? isRecord : isMidiMapping)
+    state.mappings.every(value.version < 2 ? Predicate.isObject : isMidiMapping)
   )) {
     return null;
   }

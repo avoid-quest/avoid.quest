@@ -10,6 +10,8 @@
  * The node record stays, so the patch survives a later roll-forward.
  */
 
+import { Predicate } from "effect";
+
 import { DEFAULT_EFFECT_TEMPO } from "@/lib/audio/dsp/routing/effect-tree";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
@@ -53,10 +55,6 @@ type MultipleSessionRecord = Omit<
   id: "multiple";
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 /** Multiple's channel id for a station. */
 function getMultipleChannelId(radio: Pick<Radio, "id" | "name">): string {
   return `multi:${String(radio.id ?? radio.name)}`;
@@ -73,14 +71,14 @@ function getMultipleChannelId(radio: Pick<Radio, "id" | "name">): string {
 export function parseMultipleSessionRecord(
   value: unknown
 ): MultipleSessionRecord {
-  if (!(isRecord(value) && value.id === "multiple")) {
+  if (!(Predicate.isObject(value) && value.id === "multiple")) {
     throw new Error("Expected a multiple session");
   }
   const channels = Array.isArray(value.channels) ? value.channels : [];
   const { graph: _graph, ...session } = parsePlaybackSessionRecord({
     ...value,
     channels: channels.map((channel: unknown) =>
-      isRecord(channel) && channel.role === "multiple"
+      Predicate.isObject(channel) && channel.role === "multiple"
         ? {
             ...channel,
             radio: readLegacyRadio(channel.radio) ?? channel.radio,

@@ -1,3 +1,5 @@
+import { Predicate } from "effect";
+
 const UMAMI_ORIGIN = "https://umami.net-work.studio";
 export const MAX_UMAMI_EVENT_BYTES = 64 * 1024;
 
@@ -54,16 +56,12 @@ async function readEventBody(request: Request): Promise<ArrayBuffer | null> {
   return body.buffer;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function addVisitorIp(body: ArrayBuffer, clientIp: string | null) {
   try {
     const event: unknown = JSON.parse(
       new TextDecoder("utf-8", { fatal: true }).decode(body)
     );
-    if (!(isRecord(event) && isRecord(event.payload))) {
+    if (!(Predicate.isObject(event) && Predicate.isObject(event.payload))) {
       return null;
     }
     // Umami's built-in payload.ip takes priority over rewritten CDN headers.

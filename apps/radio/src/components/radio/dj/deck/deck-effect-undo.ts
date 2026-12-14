@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import { toast } from "sonner";
 
 import { getEffectMetadata } from "@/lib/audio";
@@ -28,12 +29,8 @@ function equal(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function identified(value: unknown): value is { id: string } {
-  return record(value) && typeof value.id === "string";
+  return Predicate.isObject(value) && typeof value.id === "string";
 }
 
 /** Anchor to surviving neighbours, falling back to the former index. */
@@ -100,7 +97,11 @@ function undoValue(before: unknown, after: unknown, current: unknown): unknown {
   ) {
     return undoArray(before, after, current);
   }
-  if (!(record(before) && record(after) && record(current))) {
+  if (!(
+    Predicate.isObject(before) &&
+    Predicate.isObject(after) &&
+    Predicate.isObject(current)
+  )) {
     return current;
   }
   const result = { ...current };

@@ -1,3 +1,5 @@
+import { Predicate } from "effect";
+
 import type { RadioMetadataResponse } from "./types";
 
 type MetadataDecodeResult =
@@ -18,16 +20,12 @@ const RADIO_METADATA_ERROR_CODES = new Set([
   "RADIO_METADATA_UPSTREAM_ERROR",
 ]);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
 function getProblemMessage(data: unknown, fallback: string): string {
-  if (!isRecord(data)) {
+  if (!Predicate.isObject(data)) {
     return fallback;
   }
   for (const key of ["safeMessage", "message", "title", "detail"]) {
@@ -37,7 +35,7 @@ function getProblemMessage(data: unknown, fallback: string): string {
     }
   }
   const { error } = data;
-  if (isRecord(error)) {
+  if (Predicate.isObject(error)) {
     const { message } = error;
     if (isNonEmptyString(message)) {
       return message;
@@ -50,14 +48,22 @@ export function decodeRadioMetadataResponse(
   response: Response,
   data: unknown
 ): MetadataDecodeResult {
-  if (isRecord(data) && data.ok === true && isRecord(data.data)) {
+  if (
+    Predicate.isObject(data) &&
+    data.ok === true &&
+    Predicate.isObject(data.data)
+  ) {
     return {
       kind: "metadata",
       response: data as Extract<RadioMetadataResponse, { ok: true }>,
     };
   }
 
-  if (isRecord(data) && data.ok === false && isRecord(data.error)) {
+  if (
+    Predicate.isObject(data) &&
+    data.ok === false &&
+    Predicate.isObject(data.error)
+  ) {
     const { code, message } = data.error;
     if (typeof code === "string" && RADIO_METADATA_ERROR_CODES.has(code)) {
       const decoded = data as Extract<RadioMetadataResponse, { ok: false }>;

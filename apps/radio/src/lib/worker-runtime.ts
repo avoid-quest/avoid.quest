@@ -15,7 +15,9 @@ export function metadataLayer(
   fetch: typeof globalThis.fetch
 ): Layer.Layer<Radio.Radio> {
   return Radio.layer.pipe(
-    Layer.provide(FetchHttpClient.layer),
+    // Fresh: the runtime below also builds this layer for the other sources,
+    // without `fetch`, and a shared build would hand Radio that client.
+    Layer.provide(Layer.fresh(FetchHttpClient.layer)),
     Layer.provide(Layer.succeed(FetchHttpClient.Fetch, fetch))
   );
 }

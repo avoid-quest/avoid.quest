@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { createMetadataRuntime } from "./cache-test-fixture";
 import { createRadioMetadataRetrieval } from "./retrieval";
@@ -749,5 +749,40 @@ describe("radio metadata retrieval", () => {
       expect(response.data.channelName).toBeUndefined();
       expect(response.data.title).toBe("Rotation");
     }
+  });
+
+  test("refuses a host that resolves to a private address on the Worker's own runtime", async () => {
+    const sent: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.origin === "https://cloudflare-dns.com") {
+        const a = url.searchParams.get("type") === "A";
+        return Promise.resolve(
+          Response.json({
+            Answer: a ? [{ data: "10.0.0.7", type: 1 }] : [],
+            Status: 0,
+          })
+        );
+      }
+      sent.push(url.href);
+      return Promise.resolve(
+        jsonResponse({
+          icestats: { source: { title: "Artist - Title" } },
+        })
+      );
+    });
+    // No `runtime`: the lookup runs on worker-runtime.ts's, as in production.
+    const retrieval = createRadioMetadataRetrieval({ now: () => 1000 });
+
+    const response = await retrieval.retrieve(
+      "https://radio.private.example/live",
+      {
+        kind: "icecast-status",
+        url: "https://status.private.example/status",
+      }
+    );
+
+    expect(sent).toEqual([]);
+    expect(response.ok).toBe(false);
   });
 });

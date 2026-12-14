@@ -6,6 +6,7 @@ import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { YouTube } from "@avoid.quest/sources/youtube";
 import { Layer, ManagedRuntime } from "effect";
+import { HttpClient } from "effect/http";
 
 // Sockets pinned to public addresses.
 export const runtime = ManagedRuntime.make(
@@ -18,6 +19,8 @@ export const runtime = ManagedRuntime.make(
     YouTube.layer
   ).pipe(
     // Direct audio takes the same pinned client.
-    Layer.provideMerge(NodePinnedHttpLayer)
+    Layer.provideMerge(NodePinnedHttpLayer),
+    // Nothing collects the bot's traces, so no request sends trace headers.
+    Layer.merge(Layer.succeed(HttpClient.TracerPropagationEnabled, false))
   )
 );

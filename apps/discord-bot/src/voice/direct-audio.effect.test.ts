@@ -1,6 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:off -- node:dns answers stand in for real lookups of made-up hosts, and a node:http server sees when a body is cancelled.
+// @effect-diagnostics nodeBuiltinImport:off -- node:dns answers stand in for real lookups of made-up hosts, and a node:http server sees what a request sends and when a body is cancelled.
 import { promises as dns } from "node:dns";
 import { createServer } from "node:http";
+import type { IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 
 import { NodeStream } from "@effect/platform-node";
@@ -66,12 +67,15 @@ function neverAnswers(_url: string, init?: RequestInit): Promise<Response> {
 
 /**
  * Effect's own `fetch` of a local server for every public URL. Each answer is
- * `status` with a body that never ends; `closed` settles once one is cancelled.
+ * `status` with a body that never ends; `closed` settles once one is
+ * cancelled, and `received` holds each request's headers.
  */
 const streamingForever = Effect.fnUntraced(function* (status: number) {
   const fetch = yield* FetchHttpClient.Fetch;
   const closed = Promise.withResolvers<void>();
-  const server = createServer((_request, response) => {
+  const received: IncomingHttpHeaders[] = [];
+  const server = createServer((request, response) => {
+    received.push(request.headers);
     response.on("close", () => closed.resolve());
     response.writeHead(status);
     response.write("audio-bytes");
@@ -94,6 +98,7 @@ const streamingForever = Effect.fnUntraced(function* (status: number) {
         `http://127.0.0.1:${port}${new URL(url).pathname}`,
         init
       )) satisfies Fetch,
+    received,
   };
 });
 
@@ -278,6 +283,27 @@ describe("openDirectAudio", () => {
           Effect.timeout("1 second")
         );
       }
+    })
+  );
+
+  it.live("reaches its host with no trace headers on the bot's runtime", () =>
+    Effect.gen(function* () {
+      resolveTo("93.184.216.34");
+      const server = yield* streamingForever(200);
+      // The bot's runtime, with a local server in place of its pinned client.
+      const { stream } = yield* Effect.promise(() =>
+        runtime.runPromise(
+          openDirectAudio("https://audio.example/live.mp3").pipe(
+            Effect.provide(answeredBy(server.fetch))
+          )
+        )
+      );
+      stream.destroy();
+      expect(
+        server.received.map((headers) =>
+          ["b3", "traceparent", "tracestate"].filter((name) => name in headers)
+        )
+      ).toEqual([[]]);
     })
   );
 

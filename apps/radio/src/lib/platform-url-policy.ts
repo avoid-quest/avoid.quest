@@ -53,6 +53,13 @@ const SOUNDCLOUD_CDN_SUFFIXES = [
   ".soundcloud.cloud",
 ];
 
+const TRAILING_DOTS = /\.+$/u;
+
+/** `example.com.` is `example.com`, as Kit's parsers and `PublicDns` read it. */
+function withoutTrailingDot(hostname: string): string {
+  return hostname.replace(TRAILING_DOTS, "");
+}
+
 type ValidatedPlatformUrl =
   | { ok: true; parsed: URL; url: string }
   | { ok: false; reason: string };
@@ -78,7 +85,7 @@ function getNormalizedHost(input: string): string | null {
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return null;
     }
-    return parsed.hostname;
+    return withoutTrailingDot(parsed.hostname);
   } catch {
     return null;
   }
@@ -158,8 +165,8 @@ export function validateBandcampCdnUrl(url: string): ValidatedPlatformUrl {
   if (!base.ok) {
     return base;
   }
-  const host = base.parsed.hostname;
-  if (!host.endsWith(".bcbits.com") || host === ".bcbits.com") {
+  const hostname = withoutTrailingDot(base.parsed.hostname);
+  if (!hostname.endsWith(".bcbits.com") || hostname === ".bcbits.com") {
     return { ok: false, reason: "disallowed-host" };
   }
   return base;
@@ -173,14 +180,13 @@ export function validateMixcloudStreamUrl(url: string): ValidatedPlatformUrl {
   if (!base.ok) {
     return base;
   }
-  const host = base.parsed.hostname;
-  return MIXCLOUD_STREAM_HOSTNAMES.has(host)
+  return MIXCLOUD_STREAM_HOSTNAMES.has(withoutTrailingDot(base.parsed.hostname))
     ? base
     : { ok: false, reason: "disallowed-host" };
 }
 
 export function isSoundCloudCorsAllowedCdnHostname(hostname: string): boolean {
-  return SOUNDCLOUD_CORS_ALLOWED_HOSTS.has(hostname);
+  return SOUNDCLOUD_CORS_ALLOWED_HOSTS.has(withoutTrailingDot(hostname));
 }
 
 export function validateSoundCloudCdnUrl(url: string): ValidatedPlatformUrl {
@@ -188,9 +194,9 @@ export function validateSoundCloudCdnUrl(url: string): ValidatedPlatformUrl {
   if (!base.ok) {
     return base;
   }
-  const host = base.parsed.hostname;
+  const hostname = withoutTrailingDot(base.parsed.hostname);
   const allowed = SOUNDCLOUD_CDN_SUFFIXES.some((suffix) =>
-    host.endsWith(suffix)
+    hostname.endsWith(suffix)
   );
   return allowed ? base : { ok: false, reason: "disallowed-host" };
 }

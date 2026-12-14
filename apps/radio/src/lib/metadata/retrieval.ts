@@ -4,13 +4,12 @@ import type { LiveStatus, SourceError } from "@avoid.quest/sources";
 import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import type { RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
 import type { PublicHttpUrlValidationFailure } from "@avoid.quest/url-policy";
-import { Clock, Effect } from "effect";
+import { Effect } from "effect";
 import type { ManagedRuntime } from "effect";
 
 import { runtime as workerRuntime } from "@/lib/worker-runtime";
 
 import { RADIO_METADATA_SUCCESS_TTL_MS } from "./cache";
-import type { MetadataCache } from "./cache";
 import type {
   RadioMetadataConfig,
   RadioMetadataErrorCode,
@@ -22,9 +21,7 @@ import type {
 export type MetadataRuntime = ManagedRuntime.ManagedRuntime<Radio.Radio, never>;
 
 type RadioMetadataRetrievalDependencies = {
-  cache?: MetadataCache;
   captureError?: typeof captureError;
-  now?: () => number;
   runtime?: MetadataRuntime;
   timeoutMs?: number;
 };
@@ -82,28 +79,6 @@ export function validationErrorForReason(
       );
     }
   }
-}
-
-export function withWallClock<A, E, R>(
-  effect: Effect.Effect<A, E, R>,
-  now: () => number
-): Effect.Effect<A, E, R> {
-  if (now === Date.now) {
-    return effect;
-  }
-  return Clock.clockWith((baseClock) =>
-    Effect.provideService(effect, Clock.Clock, {
-      currentTimeMillis: Effect.sync(now),
-      currentTimeMillisUnsafe: now,
-      currentTimeNanos: Effect.sync(
-        () => BigInt(Math.trunc(now())) * 1_000_000n
-      ),
-      currentTimeNanosUnsafe: () => BigInt(Math.trunc(now())) * 1_000_000n,
-      monotonicTimeNanos: baseClock.monotonicTimeNanos,
-      monotonicTimeNanosUnsafe: () => baseClock.monotonicTimeNanosUnsafe(),
-      sleep: (duration) => baseClock.sleep(duration),
-    })
-  );
 }
 
 function isAbortError(error: unknown): boolean {
@@ -223,7 +198,6 @@ function toRadioNowPlaying(
 
 export function createRadioMetadataRetrieval({
   captureError: captureErrorImpl = captureError,
-  now = Date.now,
   runtime = workerRuntime,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: RadioMetadataRetrievalDependencies = {}) {
@@ -233,21 +207,18 @@ export function createRadioMetadataRetrieval({
     signal: AbortSignal
   ): Promise<ProviderCallOutcome> =>
     runtime.runPromise(
-      withWallClock(
-        Radio.Radio.use((radio) =>
-          radio.getLiveStatus(target, { ...options, timeoutMs })
-        ).pipe(
-          Effect.provideService(SourceRequestConfig, { timeoutMs }),
-          Effect.match({
-            onFailure: (error): ProviderCallOutcome => ({
-              error,
-              kind: "error",
-            }),
-            onSuccess: (status): ProviderCallOutcome =>
-              status ? { kind: "status", status } : { kind: "empty" },
-          })
-        ),
-        now
+      Radio.Radio.use((radio) =>
+        radio.getLiveStatus(target, { ...options, timeoutMs })
+      ).pipe(
+        Effect.provideService(SourceRequestConfig, { timeoutMs }),
+        Effect.match({
+          onFailure: (error): ProviderCallOutcome => ({
+            error,
+            kind: "error",
+          }),
+          onSuccess: (status): ProviderCallOutcome =>
+            status ? { kind: "status", status } : { kind: "empty" },
+        })
       ),
       { signal }
     );

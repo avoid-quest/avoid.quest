@@ -233,9 +233,7 @@ export function createRadioMetadataWorkflow({
   timeoutMs,
 }: RadioMetadataWorkflowDependencies = {}) {
   const retrieval = createRadioMetadataRetrieval({
-    cache,
     captureError: captureErrorImpl,
-    now,
     runtime,
     timeoutMs,
   });

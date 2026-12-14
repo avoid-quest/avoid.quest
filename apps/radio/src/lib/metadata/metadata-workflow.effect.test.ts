@@ -42,7 +42,7 @@ describe("createRadioMetadataWorkflow", () => {
             ],
           })
         );
-      }),
+      }, now),
     });
     const response = await workflow.handle({
       origin: "https://radio.avoid.quest",
@@ -94,7 +94,7 @@ describe("createRadioMetadataWorkflow", () => {
           return Promise.resolve(
             Response.json({ current: { name: `Track ${urls.length}` } })
           );
-        }),
+        }, time),
         now: () => time,
       });
       return workflow.handle({
@@ -216,7 +216,7 @@ test("station-ID lookup reuses configured retrieval and cache without accepting 
       return Promise.resolve(
         Response.json({ current: { name: "Shared programme" } })
       );
-    }),
+    }, 1000),
     now: () => 1000,
   });
   const read = (query: string) =>

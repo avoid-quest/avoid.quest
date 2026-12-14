@@ -37,7 +37,6 @@ describe("radio metadata retrieval", () => {
           })
         );
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve("https://radio.example/live", {
@@ -71,7 +70,6 @@ describe("radio metadata retrieval", () => {
         }
         throw new Error("live stream should not be opened");
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve("https://radio.example/live", {
@@ -107,7 +105,6 @@ describe("radio metadata retrieval", () => {
           })
         );
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve("https://radio.example/live", {
@@ -159,7 +156,6 @@ describe("radio metadata retrieval", () => {
         }
         return Promise.resolve(new Response(null, { status: 404 }));
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve(
@@ -224,7 +220,6 @@ describe("radio metadata retrieval", () => {
           })
         );
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve(
@@ -332,8 +327,7 @@ describe("radio metadata retrieval", () => {
           );
         }
         return Promise.resolve(new Response(null, { status: 404 }));
-      }),
-      now: () => sampledAt,
+      }, sampledAt),
     });
 
     const cashmere = await retrieval.retrieve(
@@ -393,7 +387,6 @@ describe("radio metadata retrieval", () => {
           })
         );
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve("https://radio.example/live", {
@@ -428,7 +421,6 @@ describe("radio metadata retrieval", () => {
           })
         );
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve(streamUrl, {
@@ -463,7 +455,6 @@ describe("radio metadata retrieval", () => {
             : new Response(null, { status: 503 })
         );
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve(streamUrl, {
@@ -519,8 +510,7 @@ describe("radio metadata retrieval", () => {
             },
           })
         );
-      }),
-      now: () => Date.parse("2026-09-03T16:45:00.000Z"),
+      }, Date.parse("2026-09-03T16:45:00.000Z")),
     });
 
     const response = await retrieval.retrieve(streamUrl, { kind: "lyl-api" });
@@ -541,6 +531,8 @@ describe("radio metadata retrieval", () => {
     async (type) => {
       let calls = 0;
       let detailSignal: AbortSignal | null | undefined;
+      // On air now, by the live clock that also times out the details.
+      const startedAt = Date.now() - 15 * 60_000;
       const retrieval = createRadioMetadataRetrieval({
         runtime: createMetadataRuntime((_url, init) => {
           calls += 1;
@@ -551,9 +543,9 @@ describe("radio metadata retrieval", () => {
                   calendar: [
                     {
                       artists: "Current Host",
-                      end: "2026-09-03T17:30:00.000Z",
+                      end: new Date(startedAt + 60 * 60_000).toISOString(),
                       slug: "current-entry",
-                      start: "2026-09-03T16:30:00.000Z",
+                      start: new Date(startedAt).toISOString(),
                       title: "Current Entry",
                       type,
                     },
@@ -575,7 +567,6 @@ describe("radio metadata retrieval", () => {
             );
           });
         }),
-        now: () => Date.parse("2026-09-03T16:45:00.000Z"),
         timeoutMs: 20,
       });
 
@@ -610,7 +601,6 @@ describe("radio metadata retrieval", () => {
             : new Response(null, { status: 503 })
         );
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve(streamUrl, {
@@ -642,7 +632,6 @@ describe("radio metadata retrieval", () => {
           })
         );
       }),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve("https://radio.example/live", {
@@ -701,7 +690,6 @@ describe("radio metadata retrieval", () => {
         runtime: createMetadataRuntime(() =>
           Promise.resolve(icyResponse(rawTitle, 4, headers))
         ),
-        now: () => 1000,
       });
 
       const response = await retrieval.retrieve(streamUrl, { kind: "icy" });
@@ -734,7 +722,6 @@ describe("radio metadata retrieval", () => {
           })
         )
       ),
-      now: () => 1000,
     });
 
     const response = await retrieval.retrieve("https://radio.example/live", {

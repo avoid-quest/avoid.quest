@@ -11,7 +11,6 @@ import { renderXmltv } from "@/lib/xmltv";
 import { cacheMetadata } from "./cache";
 import type { MetadataCache } from "./cache";
 import { normalizeProgrammes } from "./programmes";
-import { withWallClock } from "./retrieval";
 import type { MetadataRuntime } from "./retrieval";
 
 const GUIDE_TTL_SECONDS = 300;
@@ -41,72 +40,48 @@ export function createRadioGuide({
   const stations = getPublicKodiStations(radios);
   let cached: GuideSnapshot | undefined;
 
-  async function channelProgrammes(
-    stationId: string,
-    sampledAt: number,
-    deadline: AbortSignal
-  ): Promise<BroadcastProgramme[]> {
+  /** A channel's programmes; a failed or slow source leaves it with none. */
+  function channelProgrammes(stationId: string) {
     const curated = getCuratedStation(stationId);
     if (!curated?.supportsProgrammes) {
-      return [];
+      return Effect.succeed<readonly BroadcastProgramme[]>([]);
     }
-    try {
-      const programmes = await runtime.runPromise(
-        withWallClock(
-          Radio.Radio.use((radio) =>
-            radio.getSchedule(curated.id, {
-              timeoutMs: providerTimeoutMs,
-              ttlMs: GUIDE_TTL_SECONDS * 1000,
-            })
-          ).pipe(
-            Effect.provideService(SourceRequestConfig, {
-              maxBytes: MAX_RESPONSE_BYTES,
-              timeoutMs: providerTimeoutMs,
-            }),
-            Effect.timeout(providerTimeoutMs),
-            Effect.orElseSucceed((): readonly BroadcastProgramme[] => [])
-          ),
-          now
-        ),
-        { signal: deadline }
-      );
-      return normalizeProgrammes(programmes, sampledAt);
-    } catch {
-      // A source failure leaves its channel intact with no programmes.
-      return [];
-    }
+    return Radio.Radio.use((radio) =>
+      radio.getSchedule(curated.id, {
+        timeoutMs: providerTimeoutMs,
+        ttlMs: GUIDE_TTL_SECONDS * 1000,
+      })
+    ).pipe(
+      Effect.provideService(SourceRequestConfig, {
+        maxBytes: MAX_RESPONSE_BYTES,
+        timeoutMs: providerTimeoutMs,
+      }),
+      Effect.timeout(providerTimeoutMs),
+      Effect.orElseSucceed((): readonly BroadcastProgramme[] => [])
+    );
   }
 
   async function retrieve(): Promise<GuideSnapshot> {
     const sampledAt = now();
     const schedules = new Map<string, BroadcastProgramme[]>();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let cursor = 0;
-    async function worker(): Promise<void> {
-      while (cursor < stations.length && !controller.signal.aborted) {
-        const station = stations[cursor];
-        cursor += 1;
-        if (station) {
-          const programmes = await channelProgrammes(
-            station.id,
-            sampledAt,
-            controller.signal
-          );
-          schedules.set(station.id, programmes);
-        }
-      }
-    }
-    try {
-      await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
-      return {
-        expiresAt: sampledAt + GUIDE_TTL_SECONDS * 1000,
-        xml: renderXmltv(stations, schedules, sampledAt),
-      };
-    } finally {
-      clearTimeout(timer);
-      controller.abort();
-    }
+    // Three channels at a time; past the deadline, the rest have none.
+    await runtime.runPromise(
+      Effect.forEach(
+        stations,
+        (station) =>
+          Effect.map(channelProgrammes(station.id), (programmes) => {
+            schedules.set(
+              station.id,
+              normalizeProgrammes(programmes, sampledAt)
+            );
+          }),
+        { concurrency: CONCURRENCY, discard: true }
+      ).pipe(Effect.timeout(timeoutMs), Effect.ignore)
+    );
+    return {
+      expiresAt: sampledAt + GUIDE_TTL_SECONDS * 1000,
+      xml: renderXmltv(stations, schedules, sampledAt),
+    };
   }
 
   async function getSnapshot(): Promise<GuideSnapshot> {

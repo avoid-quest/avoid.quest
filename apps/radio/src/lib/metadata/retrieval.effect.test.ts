@@ -792,7 +792,7 @@ describe("radio metadata retrieval", () => {
     vi.resetModules();
     const fresh = await import("./retrieval");
     // No `runtime`: the lookup runs on worker-runtime.ts's, as in production.
-    const retrieval = fresh.createRadioMetadataRetrieval({ now: () => 1000 });
+    const retrieval = fresh.createRadioMetadataRetrieval();
 
     const response = await retrieval.retrieve(
       "https://radio.private.example/live",

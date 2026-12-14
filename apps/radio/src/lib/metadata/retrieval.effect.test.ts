@@ -752,11 +752,15 @@ describe("radio metadata retrieval", () => {
   });
 
   test("refuses a host that resolves to a private address on the Worker's own runtime", async () => {
+    const lookups: string[] = [];
     const sent: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const url = new URL(input instanceof Request ? input.url : input);
       if (url.origin === "https://cloudflare-dns.com") {
         const a = url.searchParams.get("type") === "A";
+        if (a) {
+          lookups.push(url.searchParams.get("name") ?? "");
+        }
         return Promise.resolve(
           Response.json({
             Answer: a ? [{ data: "10.0.0.7", type: 1 }] : [],
@@ -771,8 +775,13 @@ describe("radio metadata retrieval", () => {
         })
       );
     });
+    // worker-runtime.ts binds `fetch` when it loads. Load it again, after the
+    // spy, so a request the guard lets through lands in `sent` instead of
+    // failing on the network with the same error a refusal gives.
+    vi.resetModules();
+    const fresh = await import("./retrieval");
     // No `runtime`: the lookup runs on worker-runtime.ts's, as in production.
-    const retrieval = createRadioMetadataRetrieval({ now: () => 1000 });
+    const retrieval = fresh.createRadioMetadataRetrieval({ now: () => 1000 });
 
     const response = await retrieval.retrieve(
       "https://radio.private.example/live",
@@ -782,7 +791,14 @@ describe("radio metadata retrieval", () => {
       }
     );
 
+    expect(lookups).toContain("status.private.example");
     expect(sent).toEqual([]);
-    expect(response.ok).toBe(false);
+    expect(response).toMatchObject({
+      error: {
+        code: "RADIO_METADATA_UPSTREAM_ERROR",
+        message: "Metadata upstream returned an error",
+      },
+      ok: false,
+    });
   });
 });

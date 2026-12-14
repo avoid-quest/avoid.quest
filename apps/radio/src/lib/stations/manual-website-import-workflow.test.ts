@@ -1,9 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
-import { createManualWebsiteImportWorkflow } from "./manual-website-import-workflow";
+import {
+  createBrowserManualWebsiteImportWorkflow,
+  createManualWebsiteImportWorkflow,
+} from "./manual-website-import-workflow";
 
 function parseHtml(html: string): Document {
   return new JSDOM(html).window.document;
@@ -116,5 +119,48 @@ describe("createManualWebsiteImportWorkflow", () => {
       },
       ok: false,
     });
+  });
+
+  test("gives up on a site whose page stops arriving at the deadline", async () => {
+    const deadline = new AbortController();
+    const timeout = spyOn(AbortSignal, "timeout").mockReturnValue(
+      deadline.signal
+    );
+    const stalledPage = (_input: unknown, init?: RequestInit) =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode("<html><head>"));
+              // As fetch does, aborting its signal errors the body still arriving.
+              init?.signal?.addEventListener(
+                "abort",
+                () => controller.error(init.signal?.reason),
+                { once: true }
+              );
+            },
+          })
+        )
+      );
+    const fetch = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(stalledPage, { preconnect: () => undefined })
+    );
+    try {
+      const result = createBrowserManualWebsiteImportWorkflow().fetchDefaults(
+        "https://radio.example"
+      );
+      deadline.abort(new DOMException("Timed out", "TimeoutError"));
+
+      expect(await result).toEqual({
+        error: {
+          code: "WEBSITE_FETCH_FAILED",
+          message: "Couldn't reach that site",
+        },
+        ok: false,
+      });
+    } finally {
+      timeout.mockRestore();
+      fetch.mockRestore();
+    }
   });
 });

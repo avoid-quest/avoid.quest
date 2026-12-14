@@ -101,26 +101,11 @@ function createSafeFailure(
   };
 }
 
-/** Bounds the request until its headers arrive; the body read is not timed. */
-async function fetchWithTimeout(
-  url: string,
-  options: { timeout: number }
-): Promise<Response> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), options.timeout);
-  try {
-    return await fetch(url, { signal: controller.signal });
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
 async function fetchWebsite(websiteUrl: string): Promise<FetchWebsiteResult> {
-  const response = await fetchWithTimeout(
+  // One deadline for the page, its body included: a stalled page fails too.
+  const response = await fetch(
     `${CORS_PROXY}${encodeURIComponent(websiteUrl)}`,
-    {
-      timeout: FETCH_TIMEOUT,
-    }
+    { signal: AbortSignal.timeout(FETCH_TIMEOUT) }
   );
 
   if (!response.ok) {

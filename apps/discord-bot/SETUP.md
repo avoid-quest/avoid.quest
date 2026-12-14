@@ -76,11 +76,9 @@ Store these variables in the selected Doppler development config:
 DISCORD_TOKEN=...
 DISCORD_CLIENT_ID=...
 DISCORD_GUILD_ID=...
-INVIDIOUS_INSTANCE_URL=https://yt.avoid.quest
-INVIDIOUS_AUTH=...
 ```
 
-`INVIDIOUS_AUTH` format is `username:password` (HTTP Basic Auth). Omit it if your instance has no auth. Do not commit plaintext `.env` files, service tokens, or downloaded secret files.
+Do not commit plaintext `.env` files, service tokens, or downloaded secret files.
 
 ---
 
@@ -163,8 +161,3 @@ bun run --filter @avoid.quest/discord-bot start
 **"Failed to connect to voice channel"**
 
 - Verify the bot has `Connect` and `Speak` permissions in the voice channel
-
-**YouTube playback fails**
-
-- Verify `INVIDIOUS_INSTANCE_URL` is reachable
-- Check `INVIDIOUS_AUTH` is correct (format: `username:password`)

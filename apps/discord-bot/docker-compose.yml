@@ -7,8 +7,6 @@ services:
       - DISCORD_TOKEN=${DISCORD_TOKEN}
       - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID}
       - DISCORD_GUILD_ID=${DISCORD_GUILD_ID:-}
-      - INVIDIOUS_INSTANCE_URL=${INVIDIOUS_INSTANCE_URL:-https://yt.avoid.quest}
-      - INVIDIOUS_AUTH=${INVIDIOUS_AUTH:-}
     restart: unless-stopped
     logging:
       driver: json-file

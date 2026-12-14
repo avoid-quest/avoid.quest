@@ -1506,12 +1506,21 @@ describe("local NAM file backups", () => {
       const local = seedLocalPatch();
       loadNodeGraph(local);
       const modelId = createLocalNamModelId();
-      const stagedId = createLocalNamModelId();
-      const uuid = spyOn(crypto, "randomUUID").mockReturnValueOnce(
-        stagedId.slice("local-nam:".length) as ReturnType<
-          typeof crypto.randomUUID
-        >
+      // Ids take their bytes from getRandomValues: the same seed twice makes
+      // the import stage its model under `stagedId`.
+      const seed = <T extends ArrayBufferView | null>(array: T): T => {
+        if (array) {
+          new Uint8Array(array.buffer, array.byteOffset, array.byteLength).fill(
+            7
+          );
+        }
+        return array;
+      };
+      const random = spyOn(crypto, "getRandomValues").mockImplementationOnce(
+        seed
       );
+      const stagedId = createLocalNamModelId();
+      random.mockImplementationOnce(seed);
       const library = dataSnapshot([...radiosCollection.state.values()]);
       const settings = dataSnapshot(getSettings());
       const session = dataSnapshot(getPlaybackSession("node"));
@@ -1549,7 +1558,7 @@ describe("local NAM file backups", () => {
         expect(await getNamModel(stagedId)).toBeNull();
         expect(await getNamModel(modelId)).toBeNull();
       } finally {
-        uuid.mockRestore();
+        random.mockRestore();
         accept.mockRestore();
         errors.mockRestore();
       }

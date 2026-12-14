@@ -109,4 +109,33 @@ describe("usePlatformLoad", () => {
     unmount();
     expect(loadSignal(0)?.aborted).toBe(true);
   });
+
+  test("hands a loaded radio to the caller without keeping a copy in the query cache", async () => {
+    const radio = {
+      name: "Show",
+      platformMetadata: {
+        itemType: "show" as const,
+        platform: "mixcloud" as const,
+        url: "https://www.mixcloud.com/nts/show/",
+      },
+      streamUrl: "https://dl.mixcloud.stream/show.m4a",
+    };
+    loadPlatformItemMock.mockImplementation(() =>
+      Promise.resolve({ radio, success: true })
+    );
+    const loaded: unknown[] = [];
+    const { result } = renderHook(() => usePlatformLoad(), {
+      wrapper: QueryProvider,
+    });
+
+    await act(async () => {
+      result.current.load(radio.platformMetadata.url, {
+        onSuccess: (item) => loaded.push(item),
+      });
+      await Promise.resolve();
+    });
+
+    expect(loaded).toEqual([radio]);
+    expect(queryClient.getQueryCache().getAll()).toEqual([]);
+  });
 });

@@ -1,13 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
-
-const platformKeys = {
-  all: ["platform"] as const,
-  item: (url: string) => [...platformKeys.all, "item", url] as const,
-};
 
 type PlatformLoadCallbacks = {
   onSuccess?: (radio: Radio) => void;
@@ -23,18 +18,11 @@ type PlatformLoadCallbacks = {
  * match stops searching YouTube for nobody.
  */
 export function usePlatformLoad() {
-  const queryClient = useQueryClient();
   const controllerRef = useRef<AbortController | null>(null);
   useEffect(() => () => controllerRef.current?.abort(), []);
   const mutation = useMutation({
     mutationFn: ({ signal, url }: { signal: AbortSignal; url: string }) =>
       loadPlatformItem(url, { signal }),
-    onSuccess: (result) => {
-      const url = result.success ? result.radio.platformMetadata?.url : null;
-      if (result.success && url) {
-        queryClient.setQueryData(platformKeys.item(url), result.radio);
-      }
-    },
   });
 
   const load = (url: string, callbacks: PlatformLoadCallbacks = {}) => {

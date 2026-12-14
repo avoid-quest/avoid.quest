@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Controlled test harness records changes and updates React state */
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import { AudioKnob as Knob } from "@avoid.quest/ui";

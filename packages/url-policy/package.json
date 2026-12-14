@@ -8,8 +8,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./static-audio": "./src/static-audio.ts",
-    "./redirects": "./src/validated-redirects.ts"
+    "./static-audio": "./src/static-audio.ts"
   },
   "scripts": {
     "test": "bun test",

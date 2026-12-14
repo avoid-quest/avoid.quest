@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: observe the production SDK capture boundary
 import * as Sentry from "@sentry/core";
 
 const logAuthFailureMock = mock(() => undefined);

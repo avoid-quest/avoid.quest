@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { ImageIcon, Volume2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 

@@ -12,7 +12,6 @@ import {
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
-// biome-ignore lint/performance/noNamespaceImport: restore the hook spy without replacing the shared module.
 import * as settingsHooks from "@/lib/hooks/use-settings";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {

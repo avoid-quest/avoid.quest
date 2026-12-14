@@ -1,15 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
 
-export const platformKeys = {
+const platformKeys = {
   all: ["platform"] as const,
   item: (url: string) => [...platformKeys.all, "item", url] as const,
 };
 
-export type PlatformLoadCallbacks = {
+type PlatformLoadCallbacks = {
   onSuccess?: (radio: Radio) => void;
   onError?: (error: string, code?: string, cause?: unknown) => void;
 };
@@ -71,24 +71,4 @@ export function usePlatformLoad() {
   };
 
   return { isPending: mutation.isPending, load };
-}
-
-export function usePlatformItem(url: string | null) {
-  return useQuery({
-    enabled: !!url,
-    gcTime: 1000 * 60 * 30,
-    queryFn: async () => {
-      if (!url) {
-        return null;
-      }
-      const result = await loadPlatformItem(url);
-      if (!result.success) {
-        throw result.cause ?? new Error(result.error);
-      }
-      return result.radio;
-    },
-    queryKey: platformKeys.item(url ?? ""),
-    retry: 2,
-    staleTime: 1000 * 60 * 5,
-  });
 }

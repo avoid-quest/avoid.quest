@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterAll,
   afterEach,

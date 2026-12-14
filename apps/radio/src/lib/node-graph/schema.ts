@@ -42,7 +42,7 @@ export const FILTER_PARAM_BOUNDS = {
   Q: { max: 30, min: 0.1 },
 };
 
-export const SOURCE_NODE_TYPES = [
+const SOURCE_NODE_TYPES = [
   "station",
   "file",
   "deviceIn",
@@ -82,7 +82,7 @@ export const NATIVE_NODE_TYPES = ["filter", "pan", "gain"] as const;
 /** FX nodes reuse the effect type ids, containers (Split…) included. */
 export const EFFECT_NODE_TYPES = EFFECT_TYPES;
 
-export const ROUTING_NODE_TYPES = [
+const ROUTING_NODE_TYPES = [
   "merge",
   "crossfade",
   "send",
@@ -93,7 +93,7 @@ export const ROUTING_NODE_TYPES = [
   "tapeWarp",
 ] as const;
 
-export const CONTROL_NODE_TYPES = [
+const CONTROL_NODE_TYPES = [
   ...MODULATION_NODE_TYPES,
   "titleTrigger",
   "sundial",
@@ -477,7 +477,7 @@ export const graphNodeSchema = z.discriminatedUnion("type", [
   looseNodeSchema,
 ]);
 
-export const midiTransformSchema = z.object({
+const midiTransformSchema = z.object({
   curve: z.enum(["linear", "log", "exp"]),
   invert: z.boolean(),
   max: z.number(),
@@ -508,7 +508,7 @@ export const graphEdgeSchema = z.object({
   transform: midiTransformSchema.partial().optional(),
 });
 
-export const viewportSchema = z.object({
+const viewportSchema = z.object({
   x: z.number(),
   y: z.number(),
   zoom: z.number().positive(),
@@ -567,7 +567,7 @@ export type NodeGraphInput = z.input<typeof nodeGraphSchema>;
 export type GraphNode = NodeGraph["nodes"][number];
 export type GraphEdge = NodeGraph["edges"][number];
 export type RadioSourceNode = Extract<GraphNode, { type: RadioSourceNodeType }>;
-export type ModulationNode = Extract<GraphNode, { type: ModulationNodeType }>;
+type ModulationNode = Extract<GraphNode, { type: ModulationNodeType }>;
 
 export function isModulationNode(
   node: GraphNode | undefined

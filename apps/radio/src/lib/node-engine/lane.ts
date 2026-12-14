@@ -181,7 +181,7 @@ function isAudible(channelId: string): boolean {
 }
 
 /** One sound for one lane, and everything that hangs off it. */
-export class LaneInstance {
+class LaneInstance {
   private readonly controller = new AbortController();
   readonly signal = this.controller.signal;
   readonly soundId: string;

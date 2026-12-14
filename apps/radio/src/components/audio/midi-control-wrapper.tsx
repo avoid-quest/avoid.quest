@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 /**
  * Wraps any controllable UI element with MIDI learn context menu and badge.
  *

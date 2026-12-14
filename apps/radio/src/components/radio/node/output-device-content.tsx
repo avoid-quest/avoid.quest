@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   cn,
@@ -166,8 +165,6 @@ export function OutputDeviceNodeBody({
         >
           {title}
         </span>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
         <div
           className={cn("flex shrink-0 items-center gap-0.5", INTERACTIVE)}
           onKeyDown={keepControlKeys}
@@ -205,8 +202,6 @@ export function OutputDeviceNodeBody({
           </DropdownMenu>
         </div>
       </div>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn(
           embedded

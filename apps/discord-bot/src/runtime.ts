@@ -1,6 +1,6 @@
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
-import { NodePinnedHttpLayer } from "@avoid.quest/sources/node";
+import { NodePinnedHttpLayer } from "@avoid.quest/sources/node-http";
 import { Radio } from "@avoid.quest/sources/radio";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";

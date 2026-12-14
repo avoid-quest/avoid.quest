@@ -64,7 +64,7 @@ import { EffectsSlot } from "./effects-slot";
 import { createParameters } from "./params";
 import type { OwnerParameters } from "./params";
 
-export type RoutingHost = {
+type RoutingHost = {
   /** Connects a cable into an output; `realtime` skips the main delay. */
   routeSink: (sinkId: string, send: AudioNode, realtime: boolean) => () => void;
   /** Connects a unit's FX between its input and output, silent till ready. */
@@ -416,7 +416,6 @@ export class RoutingGraph {
   /** Resolves once every point's driver is done, released ones included. */
   async whenIdle(): Promise<void> {
     while (this.busy()) {
-      // biome-ignore lint/performance/noAwaitInLoops: a release can start the next point's fade.
       await Promise.allSettled(
         [...this.points.values()].map((point) => point.waiting)
       );

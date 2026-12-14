@@ -52,7 +52,6 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
         expect(playbackSessionsCollection.state.get("node")?.masterVolume).toBe(
           0.1 + i / 10
         );
-        // biome-ignore lint/performance/noAwaitInLoops: each edit must reach the next reconciliation microtask
         await Promise.resolve();
       }
       expect(
@@ -78,7 +77,6 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
       single: "single-primary",
     } as const;
     for (const id of ["single", "node", "dj"] as const) {
-      // biome-ignore lint/performance/noAwaitInLoops: each session must be seeded before observing its writes.
       await playbackSessionsCollection.insert({
         ...buildNodeSessionFromTemplate("starter"),
         channels: [createDefaultChannel(id.concat("-a"), roles[id], 0)],

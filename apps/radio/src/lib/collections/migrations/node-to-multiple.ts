@@ -45,7 +45,7 @@ type MultipleChannelRecord = Omit<PlaybackChannelRecord, "role"> & {
 };
 
 /** A `"multiple"` session as the release before Node stored it. */
-export type MultipleSessionRecord = Omit<
+type MultipleSessionRecord = Omit<
   PlaybackSessionRecord,
   "channels" | "graph" | "id"
 > & {

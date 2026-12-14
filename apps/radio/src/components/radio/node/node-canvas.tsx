@@ -7,7 +7,6 @@ import "@/styles/node-mode.css";
 import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import { idleKeys, mergeRoles } from "@/lib/node-graph/compile";
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { compiledPlan } from "@/lib/node-graph/compiled-plan";
 import {
   connectNodes,
@@ -452,7 +451,7 @@ function droppedPort(
     : { handle: cable.sourceHandle, side: "source" };
 }
 
-export type NodeCanvasProps = {
+type NodeCanvasProps = {
   /** A Station the search bar just added; the view pans to it if hidden. */
   reveal: { nodeId: string } | null;
   /**

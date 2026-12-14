@@ -8,7 +8,6 @@ import {
   test,
 } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: observe the production reporter
 import * as Sentry from "@sentry/core";
 
 import { createDefaultEffectConfig } from "@/lib/audio";

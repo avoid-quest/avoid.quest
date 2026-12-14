@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: namespace required to spy on the Sentry integration
 import * as Sentry from "@sentry/core";
 
 import {

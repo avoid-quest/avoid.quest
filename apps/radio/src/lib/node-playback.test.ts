@@ -9,7 +9,6 @@ import {
 } from "bun:test";
 
 import { makeSentryOptions } from "@avoid.quest/error";
-// biome-ignore lint/performance/noNamespaceImport: observe the production reporter
 import * as Sentry from "@sentry/core";
 import { close, flush, init } from "@sentry/tanstackstart-react";
 import { Store } from "@tanstack/react-store";
@@ -56,11 +55,9 @@ import {
 import { getSettings, settingsCollection } from "@/lib/collections/settings";
 import type { PlatformStreamResolution } from "@/lib/dj-platform-stream-port";
 import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port";
-// biome-ignore lint/performance/noNamespaceImport: observe cosmetic commit engine work
 import * as nodeEngineModule from "@/lib/node-engine/engine";
 import { setBandCount } from "@/lib/node-graph/branches";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
-// biome-ignore lint/performance/noNamespaceImport: forbid compiler access during frame delivery
 import * as graphCompiler from "@/lib/node-graph/compile";
 import { compile } from "@/lib/node-graph/compile";
 import {
@@ -71,7 +68,6 @@ import {
   setSourceStrip,
   setViewport,
 } from "@/lib/node-graph/graph-edits";
-// biome-ignore lint/performance/noNamespaceImport: exercise the playback-owned modulation consumer
 import * as modulationRuntime from "@/lib/node-graph/modulation-runtime";
 import {
   commitNodeGraph,
@@ -6886,7 +6882,6 @@ test("layout commits persist and undo without compile, engine apply or modulatio
       "snapshot"
     );
     for (let step = 1; step <= 5; step += 1) {
-      // biome-ignore lint/performance/noAwaitInLoops: model separate held-key commits
       await commit(
         harness,
         (graph) => moveNodes(graph, new Map([["a", { x: 20 + step, y: 30 }]])),

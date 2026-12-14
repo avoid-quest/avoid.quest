@@ -220,7 +220,6 @@ function createHarness() {
       for (const pending of waits.splice(0)) {
         pending.resolve();
       }
-      // biome-ignore lint/performance/noAwaitInLoops: a fade ending can start the next point's.
       await settle();
     }
   };

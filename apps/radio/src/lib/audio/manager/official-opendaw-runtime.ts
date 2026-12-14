@@ -54,7 +54,7 @@ const DEFAULT_OPENDAW_RUNTIME_URLS = {
   wasmUrl: "/opendaw",
 } as const;
 
-export type OpenDawRuntimeUrls = {
+type OpenDawRuntimeUrls = {
   processorUrl: string;
   wasmProcessorUrl: string;
   offlineWorkerUrl: string;

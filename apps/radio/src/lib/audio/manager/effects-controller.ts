@@ -1155,12 +1155,10 @@ class EffectsController {
       ) {
         continue;
       }
-      // biome-ignore lint/performance/noAwaitInLoops: registrations mutate shared runtime ownership in order
       await this.registerNonOfficialSource(soundId, state, state.generation);
     }
     for (const id of this.keys.keys()) {
       if (targets.has(id)) {
-        // biome-ignore lint/performance/noAwaitInLoops: registrations mutate shared runtime ownership in order
         await this.registerKey(runtime, id);
       }
     }

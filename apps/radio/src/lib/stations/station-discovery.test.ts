@@ -1,6 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: observe reporting from the real directory workflow
 import * as Sentry from "@sentry/core";
 
 import type { Radio } from "@/lib/audio";

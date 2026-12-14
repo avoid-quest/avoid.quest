@@ -85,7 +85,7 @@ export type SendPlan = {
 };
 
 /** A cable out of the sender, live or fading out. */
-export type SendEdge = {
+type SendEdge = {
   to: string;
   /** Resolves once a fading cable is let go; null while it is live. */
   gone: Promise<void> | null;
@@ -109,7 +109,7 @@ type Send = {
   unwired: boolean;
 };
 
-export type SendConnect = (
+type SendConnect = (
   to: string,
   send: AudioNode,
   realtime: boolean

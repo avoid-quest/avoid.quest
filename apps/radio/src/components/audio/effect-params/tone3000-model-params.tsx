@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Label } from "@avoid.quest/ui";
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";

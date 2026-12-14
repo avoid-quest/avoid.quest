@@ -7,7 +7,7 @@ import { StationNodeContent } from "./station-content";
 
 export { StationNodeBody } from "./station-content";
 
-export type StationFlowNode = FlowNode<
+type StationFlowNode = FlowNode<
   Extract<GraphNode, { type: "station" }>["data"],
   "station"
 >;

@@ -9,7 +9,7 @@ type DismissEventDetails = {
  * Toasts float above dialogs, sheets, and popovers, so pressing one (e.g. Undo)
  * must not dismiss the layer underneath.
  */
-export function isToastInteraction(event: Event | undefined): boolean {
+function isToastInteraction(event: Event | undefined): boolean {
   return (
     event?.target instanceof Element &&
     event.target.closest("[data-sonner-toaster]") !== null

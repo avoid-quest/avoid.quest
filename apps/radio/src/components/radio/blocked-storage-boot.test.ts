@@ -69,7 +69,6 @@ if (scenario) {
       ["single", loadSingleRadio],
     ] as const) {
       settings.setPlayerMode(mode);
-      // biome-ignore lint/performance/noAwaitInLoops: modes switch one after another.
       await load();
       expect(settings.getSettings()?.player.mode).toBe(mode);
       expect(sessions.getPlaybackSession(mode)).toBeDefined();

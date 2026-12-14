@@ -67,7 +67,7 @@ export function seekSound(
   playback.seek(soundId, Number.isFinite(position) ? Math.max(0, position) : 0);
 }
 
-export type RepeatSteps = {
+type RepeatSteps = {
   /** Seeks the ended sound back to its start. */
   seek: () => Promise<void> | void;
   /** Plays it again. */

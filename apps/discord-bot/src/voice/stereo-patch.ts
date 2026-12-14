@@ -5,7 +5,6 @@ import type { AudioResource, VoiceConnection } from "@discordjs/voice";
 // Patches Networking.setSpeaking — pin @discordjs/voice to 0.19.x.
 export function patchConnectionForStereo(connection: VoiceConnection): void {
   const patch = () => {
-    // biome-ignore lint/suspicious/noExplicitAny: accessing @discordjs/voice internals
     const state = connection.state as any;
     if (state.status !== "ready" || !state.networking) {
       return;
@@ -42,7 +41,6 @@ export function configureStereoEncoder(resource: AudioResource): void {
   if (!resource.encoder) {
     return;
   }
-  // biome-ignore lint/suspicious/noExplicitAny: accessing internal @discordjs/opus encoder
   const rawEncoder = (resource.encoder as any).encoder;
   const ctl = rawEncoder.applyEncoderCTL ?? rawEncoder.encoderCTL;
   ctl.call(rawEncoder, 4002, 256_000); // OPUS_SET_BITRATE

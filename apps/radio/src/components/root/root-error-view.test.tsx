@@ -9,7 +9,6 @@ import {
   test,
 } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
 import { AppError } from "@avoid.quest/error";
 import { cleanup, render } from "@testing-library/react";

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import type { MergeRole } from "@/lib/node-graph/compile";
 
@@ -17,7 +16,7 @@ import { nodeIcon } from "./node-icons";
  * Per-input levels ride on the cables.
  */
 
-export type MergeFlowNode = FlowNode<MergeNodeData, "merge">;
+type MergeFlowNode = FlowNode<MergeNodeData, "merge">;
 
 /** Room for the title, the badge and the menu. */
 export const MERGE_WIDTH_PX = 176;
@@ -28,7 +27,7 @@ const ROLE_HINTS: Record<MergeRole, string> = {
 };
 
 /** The compiler's badge, lowercase sans like the backend badges. */
-export function MergeRoleBadge({ role }: { role: MergeRole }) {
+function MergeRoleBadge({ role }: { role: MergeRole }) {
   return (
     <span
       className="bg-muted text-muted-foreground text-2xs inline-flex shrink-0 rounded px-1 py-0.5 leading-none font-medium"

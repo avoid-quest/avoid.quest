@@ -4,7 +4,7 @@
  * and every scheduled change.
  */
 
-export type ParamEvent =
+type ParamEvent =
   | { type: "cancel"; time: number }
   | { type: "set"; time: number; value: number }
   | { type: "target"; time: number; timeConstant: number; value: number }
@@ -61,7 +61,7 @@ export class FakeGainNode {
 }
 
 /** A MediaStreamDestination: a node with a stream whose tracks stop. */
-export class FakeMediaStreamDestination extends FakeGainNode {
+class FakeMediaStreamDestination extends FakeGainNode {
   readonly stopped: boolean[] = [];
   readonly stream = {
     getTracks: () => [{ stop: () => this.stopped.push(true) }],

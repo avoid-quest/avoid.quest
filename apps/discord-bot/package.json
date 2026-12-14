@@ -17,6 +17,7 @@
     "@avoid.quest/url-policy": "workspace:*",
     "@discordjs/opus": "^0.10.0",
     "@discordjs/voice": "^0.19.2",
+    "@effect/platform-node": "catalog:",
     "discord.js": "^14.27.0",
     "effect": "catalog:",
     "sodium-native": "^5.1.0"

@@ -12,7 +12,6 @@ import { JSDOM } from "jsdom";
 import { toast } from "sonner";
 
 import type { SyncChanges } from "@/lib/collections/radios";
-// biome-ignore lint/performance/noNamespaceImport: spy on the dismissal write and restore it.
 import * as radios from "@/lib/collections/radios";
 import { applyRootSyncChanges } from "@/lib/root/root-bootstrap";
 

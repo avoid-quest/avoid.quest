@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
 import { expect, mock, test } from "bun:test";
 
 import { installSettingsTestDom } from "../settings/settings-test-dom";

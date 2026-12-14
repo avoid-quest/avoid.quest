@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn, ScrollArea, Spinner } from "@avoid.quest/ui";
 import { ChevronLeftIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";

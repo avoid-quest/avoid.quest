@@ -81,7 +81,7 @@ export type MidiControlSnapshot = {
     | "unsupported";
 };
 
-export type MidiTargetSnapshot = {
+type MidiTargetSnapshot = {
   mapping: MidiMapping | undefined;
   isLearning: boolean;
 };

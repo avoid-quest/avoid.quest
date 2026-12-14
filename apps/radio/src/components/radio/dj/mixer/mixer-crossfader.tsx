@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { AudioSlider as Slider } from "@avoid.quest/ui";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";

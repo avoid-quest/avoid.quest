@@ -67,7 +67,7 @@ export type Connection = {
 
 type ValidatableGraph = Pick<NodeGraph, "nodes" | "edges">;
 
-export type ParsedHandle = {
+type ParsedHandle = {
   direction: PortDirection;
   kind: PortKind;
   name: string;
@@ -256,7 +256,7 @@ const BARE_OUTPUT_NAMES: ReadonlySet<GraphNode["type"]> = new Set([
 ]);
 
 /** "A module can't feed itself": the one exception is a Loop's own delay. */
-export const SELF_LOOP_MESSAGE = "A module can't feed itself";
+const SELF_LOOP_MESSAGE = "A module can't feed itself";
 
 function wireEdge(context: Context, edge: GraphEdge): WiredEdge | null {
   const source = context.nodes.get(edge.source);
@@ -613,7 +613,7 @@ export function liveAudioNodes(
   return live;
 }
 
-export type GraphAnalysis = {
+type GraphAnalysis = {
   issues: Issue[];
   /** Cables that passed the port and cycle checks. */
   wired: WiredEdge[];
@@ -650,7 +650,7 @@ function issueKey(issue: Issue): string {
   return `${issue.code}\u0000${issue.target}\u0000${issue.id}`;
 }
 
-export const CANDIDATE_EDGE_ID = "candidate";
+const CANDIDATE_EDGE_ID = "candidate";
 
 /** An id for the candidate cable that no cable in the patch already uses. */
 function candidateEdgeId(graph: ValidatableGraph): string {

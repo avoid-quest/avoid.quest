@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { useStore } from "@tanstack/react-store";
 
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
@@ -68,7 +67,7 @@ const BAND_OPTIONS = BAND_COUNTS.map((count) => ({
 }));
 
 /** A Band Split's controls: how many bands, and a knob per crossover. */
-export function BandControls({
+function BandControls({
   node,
   store = nodeStore,
 }: {
@@ -105,7 +104,6 @@ export function BandControls({
             description="Where one band hands over to the next"
             format={paramFormatters.frequency}
             // Bands are positional, so a crossover's knob is too.
-            // biome-ignore lint/suspicious/noArrayIndexKey: one knob per crossover slot
             key={index}
             label={label}
             max={MAX_CROSSOVER_HZ}

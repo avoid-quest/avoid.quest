@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { cn, ScrollArea } from "@avoid.quest/ui";
 import { AudioLinesIcon } from "lucide-react";
 

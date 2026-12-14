@@ -93,7 +93,6 @@ function configureRevamp(
   }
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: exhaustive discriminated-union adapter for the upstream catalog
 function configureDevice(
   context: CreateContext,
   box: EffectBox,

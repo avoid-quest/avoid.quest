@@ -59,7 +59,7 @@ export type MultipleBackup = {
 
 type BackupStorage = Pick<Storage, "getItem" | "setItem">;
 
-export type MultipleToNodeCollections = {
+type MultipleToNodeCollections = {
   sessions: typeof playbackSessionsCollection;
   radios: typeof radiosCollection;
   sessionRadios: typeof sessionRadiosCollection;

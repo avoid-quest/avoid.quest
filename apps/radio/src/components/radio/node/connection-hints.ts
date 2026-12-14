@@ -21,14 +21,14 @@ import type {
   Verdict,
 } from "@/lib/node-graph/validate";
 
-export type ConnectionHints = {
+type ConnectionHints = {
   from: PaletteFrom;
   /** The patch the verdicts were taken on; any other patch asks afresh. */
   graph: NodeGraph;
   verdicts: ReadonlyMap<string, Verdict>;
 };
 
-export type ConnectionHintStore = Store<ConnectionHints | null>;
+type ConnectionHintStore = Store<ConnectionHints | null>;
 
 export const connectionHints: ConnectionHintStore =
   new Store<ConnectionHints | null>(null);

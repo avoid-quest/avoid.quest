@@ -26,7 +26,7 @@ import type { FlowPorts, NodePortProps } from "./module-frame";
  * pointer move re-renders no port. The drag's verdicts come from
  * `connectionHints`, taken once when it started.
  */
-export function CanvasPort({
+function CanvasPort({
   type,
   port,
   label,

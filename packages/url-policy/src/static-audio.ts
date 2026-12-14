@@ -5,7 +5,7 @@ import type {
   PublicHttpUrlResult,
 } from "./public-http-url.js";
 
-export const AUDIO_EXTENSIONS: readonly string[] = [
+const AUDIO_EXTENSIONS = new Set([
   ".mp3",
   ".wav",
   ".ogg",
@@ -14,9 +14,9 @@ export const AUDIO_EXTENSIONS: readonly string[] = [
   ".aac",
   ".webm",
   ".opus",
-];
+]);
 
-export const PLAYLIST_EXTENSIONS: readonly string[] = [".m3u", ".m3u8", ".pls"];
+const PLAYLIST_EXTENSIONS = new Set([".m3u", ".m3u8", ".pls"]);
 
 function getExtension(url: string): string {
   try {
@@ -33,11 +33,11 @@ function getExtension(url: string): string {
 }
 
 export function isAudioUrl(url: string): boolean {
-  return AUDIO_EXTENSIONS.includes(getExtension(url));
+  return AUDIO_EXTENSIONS.has(getExtension(url));
 }
 
 export function isPlaylistUrl(url: string): boolean {
-  return PLAYLIST_EXTENSIONS.includes(getExtension(url));
+  return PLAYLIST_EXTENSIONS.has(getExtension(url));
 }
 
 export function isStaticAudioUrl(url: string): boolean {
@@ -63,7 +63,7 @@ export type PublicStaticAudioUrlFailure =
   | PublicHttpUrlFailure
   | "unsupported-url";
 
-export type PublicStaticAudioUrlResult =
+type PublicStaticAudioUrlResult =
   | PublicHttpUrlResult
   | { ok: false; reason: "unsupported-url" };
 

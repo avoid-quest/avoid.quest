@@ -25,7 +25,7 @@ import {
   ensureMainAudioSettingsApplied,
 } from "./playback-actions-shared.js";
 
-export type ManagedPlaybackSessionId = Exclude<PlaybackSessionId, "dj">;
+type ManagedPlaybackSessionId = Exclude<PlaybackSessionId, "dj">;
 
 const PLAYBACK_MODE_LABELS = {
   node: "Node",

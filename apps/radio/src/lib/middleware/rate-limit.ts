@@ -20,7 +20,7 @@ export function getClientIP(request: Request): string | undefined {
   return readClientIP(request);
 }
 
-export type AuthAndRateLimitResult =
+type AuthAndRateLimitResult =
   | { sessionId: string; ip: string | undefined; shouldSetCookie: boolean }
   | Response;
 

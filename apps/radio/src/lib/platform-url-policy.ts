@@ -15,7 +15,7 @@ import {
 } from "@avoid.quest/url-policy";
 import { isStaticAudioUrl } from "@avoid.quest/url-policy/static-audio";
 
-export type PlayablePlatform =
+type PlayablePlatform =
   | "bandcamp"
   | "mixcloud"
   | "radiogarden"
@@ -117,7 +117,7 @@ export function isSpotifyPageUrl(url: string): boolean {
   return isSpotifyShortLink(url) || parseSpotifyRef(url) !== undefined;
 }
 
-export function isMixcloudPageUrl(url: string): boolean {
+function isMixcloudPageUrl(url: string): boolean {
   const host = getNormalizedHost(url);
   return host !== null && MIXCLOUD_PAGE_HOSTS.has(host);
 }

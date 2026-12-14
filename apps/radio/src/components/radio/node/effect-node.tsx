@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { useStore } from "@tanstack/react-store";
 import type { ReactNode } from "react";
 
@@ -59,7 +58,7 @@ const UNIVERSAL_LABELS: Record<string, string> = {
   outputGain: "Out",
 };
 
-export type BodyControl = {
+type BodyControl = {
   param: EffectParamDef;
   label: string;
   bipolar: boolean;
@@ -191,7 +190,7 @@ function BodyControlView({
   return null;
 }
 
-export type EffectNodeBodyProps = {
+type EffectNodeBodyProps = {
   effect: EffectConfig;
   minHeight?: number;
   selected?: boolean;

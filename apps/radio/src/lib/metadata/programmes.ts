@@ -1,7 +1,5 @@
 import type { BroadcastProgramme, MediaImage } from "@avoid.quest/sources";
 
-export type { BroadcastProgramme } from "@avoid.quest/sources";
-
 export const PROGRAMME_HORIZON_MS = 24 * 60 * 60_000;
 export const MAX_PROGRAMMES_PER_CHANNEL = 48;
 const ISO_TIMESTAMP =

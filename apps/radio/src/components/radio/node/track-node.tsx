@@ -5,9 +5,9 @@ import { useSourceLane } from "./source-node-frame";
 import { SourceOutPort } from "./source-out-port";
 import { TrackNodeContent } from "./track-content";
 
-export { sourceChipOf, TrackCard, TrackNodeBody } from "./track-content";
+export { TrackNodeBody } from "./track-content";
 
-export type TrackFlowNode = FlowNode<
+type TrackFlowNode = FlowNode<
   Extract<GraphNode, { type: "platform" }>["data"],
   "platform"
 >;

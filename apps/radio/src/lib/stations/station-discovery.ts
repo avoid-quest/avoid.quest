@@ -1,5 +1,6 @@
 import { captureError } from "@avoid.quest/error";
 
+import { untilAborted } from "@/lib/abort";
 import type { Radio } from "@/lib/audio";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -106,33 +107,6 @@ function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException("Search aborted", "AbortError");
 }
 
-function stopWaitingOnAbort<T>(
-  promise: Promise<T>,
-  signal: AbortSignal
-): Promise<T> {
-  if (signal.aborted) {
-    return Promise.reject(abortReason(signal));
-  }
-  return new Promise<T>((resolve, reject) => {
-    const abort = () => {
-      cleanup();
-      reject(abortReason(signal));
-    };
-    const cleanup = () => signal.removeEventListener("abort", abort);
-    signal.addEventListener("abort", abort, { once: true });
-    promise.then(
-      (value) => {
-        cleanup();
-        resolve(value);
-      },
-      (error: unknown) => {
-        cleanup();
-        reject(error);
-      }
-    );
-  });
-}
-
 function drainAudioProbeQueue(): void {
   const concurrency = preferredAudioProbeConcurrency();
   // oxlint-disable-next-line no-unmodified-loop-condition -- invoked probe starter synchronously increments activeAudioProbeCount
@@ -168,7 +142,7 @@ function scheduleAudioProbe<T>(
       } catch (error) {
         pending = Promise.reject(error);
       }
-      stopWaitingOnAbort(pending, signal).then(resolve, reject);
+      untilAborted(() => pending, signal).then(resolve, reject);
       const releasePhysicalSlot = () => {
         activeAudioProbeCount -= 1;
         drainAudioProbeQueue();

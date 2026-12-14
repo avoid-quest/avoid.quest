@@ -1,4 +1,3 @@
-// biome-ignore lint/performance/noNamespaceImport: namespace import required by Sentry SDK
 import * as Sentry from "@sentry/react";
 
 import { makeSentryOptions } from "./index";

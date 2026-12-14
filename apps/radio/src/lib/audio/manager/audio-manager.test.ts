@@ -68,7 +68,6 @@ function createMediaPlaybackHarness() {
 
 async function flushMicrotasks(): Promise<void> {
   for (let i = 0; i < 10; i += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: advance each deferred media lifecycle step in order
     await Promise.resolve();
   }
 }

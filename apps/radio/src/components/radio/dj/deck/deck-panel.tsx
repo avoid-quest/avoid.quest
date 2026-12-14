@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn } from "@avoid.quest/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -123,7 +122,6 @@ type DeckPanelInnerProps = {
   visible: boolean;
 };
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: deck component handles multiple render states (empty, loading, device input, streaming, platform forms)
 function DeckPanelInner({
   className,
   deckId,
@@ -379,7 +377,6 @@ function DeckPanelInner({
   // record: every channel write (a fader on either deck, say) hands the
   // deck a new `radio` object. A device or shared tab keeps the deck's id
   // and has no stream URL, but every load that commits plays on a new sound.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the deck's source changes
   useEffect(() => {
     setIsPickingSource(false);
   }, [radio?.id, radio?.streamUrl, soundId]);
@@ -387,7 +384,6 @@ function DeckPanelInner({
   // A different source replaced the one being changed (a dropped file, say):
   // close the change forms too. Moving to the next track of the same item
   // keeps the source, and the form, as they are.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the deck's source is replaced
   useEffect(() => {
     setIsChangingUrl(false);
     setIsChangingFile(false);
@@ -583,8 +579,6 @@ function DeckPanelInner({
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: DnD drop zone for native file drag
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: DnD drop zone for native file drag
     <div
       className={cn(
         "border-border-subtle relative flex h-full min-h-0 w-full flex-col transition-colors",

@@ -85,7 +85,7 @@ const sessionRadioSchema = z.object({
   websiteUrl: z.string().optional(),
 });
 
-export type SessionRadioRecord = z.infer<typeof sessionRadioSchema>;
+type SessionRadioRecord = z.infer<typeof sessionRadioSchema>;
 
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);

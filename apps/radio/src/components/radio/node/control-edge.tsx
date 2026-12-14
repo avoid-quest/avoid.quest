@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
 import { EDGE_CHIP } from "./edge-chip";

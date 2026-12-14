@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioKnob, Button, cn, Switch, Toggle } from "@avoid.quest/ui";
 import {
   HeadphonesIcon,
@@ -47,9 +46,9 @@ import { useNodeVisibility } from "./use-node-visibility";
  * the trim or solo, which act later on the lane's cables.
  */
 
-export type StripKind = "station" | "platform" | "file" | "deviceIn";
+type StripKind = "station" | "platform" | "file" | "deviceIn";
 
-export type StripControl =
+type StripControl =
   | "meter"
   | "trim"
   | "pan"
@@ -89,10 +88,7 @@ export const STRIP_CONTROLS: Record<StripKind, readonly StripControl[]> = {
   station: [...COMMON_CONTROLS, "buffering", "format", "bitrate", "codec"],
 };
 
-export function hasStripControl(
-  kind: StripKind,
-  control: StripControl
-): boolean {
+function hasStripControl(kind: StripKind, control: StripControl): boolean {
   return STRIP_CONTROLS[kind].includes(control);
 }
 
@@ -144,7 +140,7 @@ const STRIP_TOGGLE =
   "px-0 font-medium text-2xs text-muted-foreground data-pressed:text-foreground";
 
 /** M and S: the source's mute, and its solo on the lane. */
-export function StripMuteSolo({
+function StripMuteSolo({
   target,
   muted,
   solo,
@@ -237,7 +233,7 @@ export function StripSpeedKnob(props: KnobProps) {
   );
 }
 
-export type CompactSourceStripProps = {
+type CompactSourceStripProps = {
   /** What the controls name, e.g. the station. */
   target: string;
   soundId: string | null;
@@ -346,7 +342,7 @@ function StationDetailList({ details }: { details: StationDetails }) {
   );
 }
 
-export type MediaTransportProps = {
+type MediaTransportProps = {
   soundId: string | null;
   strip: MediaStrip;
   /** A cue output is set and the browser can route to it. */
@@ -447,7 +443,7 @@ function MediaTransport({
   );
 }
 
-export type InputControls = {
+type InputControls = {
   strip: InputStrip;
   isPlaying: boolean;
   isLoading: boolean;
@@ -507,7 +503,7 @@ function InputStripControls({
   );
 }
 
-export type SourceStripProps = {
+type SourceStripProps = {
   kind: StripKind;
   target: string;
   soundId: string | null;

@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
@@ -39,7 +37,7 @@ import { nodeIcon } from "./node-icons";
 
 export type NativeNodeType = "filter" | "pan" | "gain";
 type NativeNode = Extract<GraphNode, { type: NativeNodeType }>;
-export type NativeFlowNode = FlowNode<NativeNode["data"], NativeNodeType>;
+type NativeFlowNode = FlowNode<NativeNode["data"], NativeNodeType>;
 
 /** A short header needs less room than an effect's switch and badge. */
 const MIN_NATIVE_COLUMNS = 2;
@@ -121,7 +119,7 @@ export function NativeControls({ node, title, onChange, onStep }: Controls) {
 
 const COLUMNS: Record<NativeNodeType, number> = { filter: 3, gain: 1, pan: 1 };
 
-export type NativeNodeBodyProps = {
+type NativeNodeBodyProps = {
   node: NativeNode;
   selected?: boolean;
   onChange: (patch: NativeParams) => void;

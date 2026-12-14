@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { Badge, Button, cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { KeyRoundIcon, ListMusicIcon } from "lucide-react";

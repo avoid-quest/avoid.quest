@@ -15,9 +15,9 @@ import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
 
 const MIXER_ID = "mixer";
 
-export type DeckRecord = PlaybackChannelRecord;
+type DeckRecord = PlaybackChannelRecord;
 
-export type MixerRecord = {
+type MixerRecord = {
   id: typeof MIXER_ID;
   crossfadePosition: number;
   masterVolume: number;

@@ -3,10 +3,10 @@ import { SourceRequestConfig } from "@avoid.quest/sources";
 import type { LiveStatus, SourceError } from "@avoid.quest/sources";
 import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import type { RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
+import type { PublicHttpUrlValidationFailure } from "@avoid.quest/url-policy";
 import { Clock, Effect } from "effect";
 import type { ManagedRuntime } from "effect";
 
-import type { StreamUrlValidationFailure } from "@/lib/proxy/url-policy";
 import { runtime as workerRuntime } from "@/lib/worker-runtime";
 
 import { RADIO_METADATA_SUCCESS_TTL_MS } from "./cache";
@@ -21,7 +21,7 @@ import type {
 /** Runs Radio lookups; tests pass one built from `metadataLayer`. */
 export type MetadataRuntime = ManagedRuntime.ManagedRuntime<Radio.Radio, never>;
 
-export type RadioMetadataRetrievalDependencies = {
+type RadioMetadataRetrievalDependencies = {
   cache?: MetadataCache;
   captureError?: typeof captureError;
   now?: () => number;
@@ -50,7 +50,7 @@ function unsupportedMetadataResponse(): Extract<
 }
 
 export function validationErrorForReason(
-  reason: StreamUrlValidationFailure
+  reason: PublicHttpUrlValidationFailure
 ): Extract<RadioMetadataResponse, { ok: false }> {
   switch (reason) {
     case "required": {
@@ -282,7 +282,6 @@ export function createRadioMetadataRetrieval({
   ): Promise<ProviderCallOutcome> => {
     let lastOutcome: ProviderCallOutcome = { kind: "empty" };
     for (const endpointUrl of urls) {
-      // biome-ignore lint/performance/noAwaitInLoops: probe Airtime endpoints in configured order
       const outcome = await probe(
         streamUrl,
         {

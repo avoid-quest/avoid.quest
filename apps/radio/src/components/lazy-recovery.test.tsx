@@ -9,7 +9,6 @@ import {
   test,
 } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
@@ -84,7 +83,6 @@ function flakyChunk() {
   };
 }
 
-// biome-ignore lint/style/useReactFunctionComponents: React error boundaries need class lifecycle methods.
 class OuterBoundary extends Component<
   { children: ReactNode },
   { error: Error | null }

@@ -5,7 +5,6 @@
  * HTMLMediaElement.setSinkId is already typed in lib.dom.d.ts (TS 5.9+)
  */
 
-// biome-ignore lint/style/useConsistentTypeDefinitions: interface needed for declaration merging with global AudioContext
 interface AudioContext {
   setSinkId: (sinkId: string) => Promise<void>;
 }

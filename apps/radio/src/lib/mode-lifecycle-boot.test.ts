@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: spy on captureError without replacing the module graph
 import * as errorSdk from "@avoid.quest/error";
 
 import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";

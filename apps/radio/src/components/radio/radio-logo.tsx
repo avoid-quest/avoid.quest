@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn } from "@avoid.quest/ui";
 import { RadioIcon } from "lucide-react";
 import { useState } from "react";
@@ -103,7 +102,6 @@ export function RadioLogo({
         className
       )}
     >
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError and onLoad are valid img event handlers */}
       <img
         alt={decorative ? "" : `${name} logo`}
         className={cn(

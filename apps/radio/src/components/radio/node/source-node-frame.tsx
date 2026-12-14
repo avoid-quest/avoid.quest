@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, PlayPauseButton } from "@avoid.quest/ui";
 import { XIcon } from "lucide-react";
 
@@ -72,8 +71,6 @@ export function EmptySourceFrame({
           </Button>
         ) : null}
       </div>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div className={cn("px-2 pb-2", INTERACTIVE)} onKeyDown={keepControlKeys}>
         {children}
       </div>
@@ -115,8 +112,6 @@ export function SourceTransport({
 }: SourceTransportProps) {
   const isLive = isPlaying && !isLoading;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
         "border-border-subtle flex flex-col gap-1 border-t px-3 py-1.5",

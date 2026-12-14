@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { Radio } from "@/lib/audio";
 import type { GraphNode } from "@/lib/node-graph/schema";
 import {

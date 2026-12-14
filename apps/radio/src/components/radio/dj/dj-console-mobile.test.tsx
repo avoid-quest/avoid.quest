@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: local state in the panel test double
 import {
   afterEach,
   beforeAll,

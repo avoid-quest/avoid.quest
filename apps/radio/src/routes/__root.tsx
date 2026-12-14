@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { captureError } from "@avoid.quest/error";
 import { Button } from "@avoid.quest/ui";
 import { createRootRoute, Outlet } from "@tanstack/react-router";

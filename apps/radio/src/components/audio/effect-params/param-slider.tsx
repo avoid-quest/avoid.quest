@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioKnob } from "@avoid.quest/ui";
 
 import { sliderScale } from "@/lib/audio/dsp/effects/param-scale";

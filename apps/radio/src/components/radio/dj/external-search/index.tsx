@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { Button, cn } from "@avoid.quest/ui";
 import { useEffect, useRef, useState } from "react";
 

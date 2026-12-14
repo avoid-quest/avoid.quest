@@ -293,7 +293,6 @@ function createCapacityHarness(ids: string[]) {
     async settle() {
       // oxlint-disable-next-line avoid/no-polling-loop-in-tests -- drains mocked openDAW registration and fade queues one macrotask at a time
       for (;;) {
-        // biome-ignore lint/performance/noAwaitInLoops: each step lands after the last has run
         await new Promise((resolve) => setTimeout(resolve, 0));
         const next = registrations.shift() ?? fades.shift();
         if (!next) {
@@ -1536,7 +1535,6 @@ describe("EffectsController", () => {
     );
     for (const enabled of [false, true]) {
       const updated = { ...reverb, enabled };
-      // biome-ignore lint/performance/noAwaitInLoops: consecutive desired states retain the same runtime
       await controller.reconcile(
         "target",
         desiredEffects([updated, disabledOfficial, disabledLegacy, survivor])
@@ -1710,7 +1708,6 @@ describe("EffectsController", () => {
         0
       );
       reverb.enabled = true;
-      // biome-ignore lint/performance/noAwaitInLoops: fill the shared runtime before rejecting the fifth input
       await controller.reconcile(id, desiredEffects([reverb]));
       if (id === "five") {
         runtime.connectSound.mockRejectedValueOnce(
@@ -1740,7 +1737,6 @@ describe("EffectsController", () => {
     async (release) => {
       const h = createCapacityHarness(["one", "two", "three", "four", "five"]);
       for (const id of ["one", "two", "three", "four", "five"]) {
-        // biome-ignore lint/performance/noAwaitInLoops: fill the shared runtime in order
         await h.connect(id, [stereoReverb(id)]);
       }
       expect(h.controller.getRuntimeOutcome("five")).toMatchObject({
@@ -1781,13 +1777,11 @@ describe("EffectsController", () => {
       const ids = ["one", "two", "three", "four", "five", "six"];
       const h = createCapacityHarness(ids);
       for (const id of ids.slice(0, 4)) {
-        // biome-ignore lint/performance/noAwaitInLoops: fill the shared runtime in order
         await h.connect(id, [stereoReverb(id)]);
       }
       // Each needs four channels: its input and its key's.
       for (const id of ["five", "six"]) {
         h.controller.connectKey(`node-key:${id}`, h.node());
-        // biome-ignore lint/performance/noAwaitInLoops: fill the shared runtime in order
         await h.connect(id, [keyedCompressor(id, `node-key:${id}`)]);
         expect(h.controller.getRuntimeOutcome(id).fallback).toBe("capacity");
       }
@@ -1824,7 +1818,6 @@ describe("EffectsController", () => {
     // share and its own.
     for (const id of ["a", "b"]) {
       h.controller.connectKey(`node-key:${id}`, h.node());
-      // biome-ignore lint/performance/noAwaitInLoops: fill the shared runtime in order
       await h.connect(id, keyed(id, ["shared", id]));
       expect(h.controller.getRuntimeOutcome(id).fallback).toBe("capacity");
     }

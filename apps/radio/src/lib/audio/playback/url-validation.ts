@@ -17,7 +17,7 @@ export function isSameOriginPlaybackPath(value: string): boolean {
   }
 }
 
-export type PlaybackStreamUrlValidation =
+type PlaybackStreamUrlValidation =
   | { ok: true; normalizedUrl: string }
   | { ok: false; reason: string };
 

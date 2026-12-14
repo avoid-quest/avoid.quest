@@ -82,14 +82,6 @@ import type {
 
 type Position = GraphNode["position"];
 
-export type PaletteSection =
-  | "modulators"
-  | "sources"
-  | "fx"
-  | "routing"
-  | "outputs"
-  | "templates";
-
 /** An audio device as the palette offers it. */
 export type PaletteDevice = {
   deviceId: string;
@@ -479,7 +471,7 @@ function byStripThenName(left: NodeDefinition, right: NodeDefinition) {
   );
 }
 
-export type PaletteOptions = ValidateOptions & {
+type PaletteOptions = ValidateOptions & {
   /** Already probed node types; device/station entries are still filled from live lists. */
   availableEntries?: readonly PaletteEntry[];
   /** Stations a Station entry can come filled with; hidden ones are left out. */
@@ -858,7 +850,7 @@ function nodeIdFor(graph: NodeGraph, type: NodeType): string {
     : freshNodeId(type);
 }
 
-export type AddPaletteNodeOptions = ValidateOptions & {
+type AddPaletteNodeOptions = ValidateOptions & {
   /** Where the node's top-left goes; a free spot when absent. */
   position?: Position;
   /** A dropped cable the new node is wired into. */
@@ -1039,7 +1031,7 @@ function noPortRefusal(
 }
 
 /** What a cable let go over a node does: connect, or say why it can't. */
-export type DropOutcome = { connect: Connection } | { refuse: string | null };
+type DropOutcome = { connect: Connection } | { refuse: string | null };
 
 /**
  * A cable let go on one of `nodeId`'s ports takes that port or is refused
@@ -1087,7 +1079,7 @@ export function dropOnNode(
   return { refuse: dropRefusal(graph, from, nodeId, options, baseline) };
 }
 
-export type ConnectTarget = {
+type ConnectTarget = {
   /** Unique within its port, e.g. `speakers in:audio:main`. */
   key: string;
   /** "Speakers input" or "KEXP audio". */
@@ -1095,7 +1087,7 @@ export type ConnectTarget = {
   connection: Connection;
 };
 
-export type ConnectPort = {
+type ConnectPort = {
   handle: string;
   /** "Audio out", "Key input". */
   label: string;

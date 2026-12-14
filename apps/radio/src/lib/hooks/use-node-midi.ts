@@ -36,7 +36,6 @@ export function useNodeMidi(graph: NodeGraph | null): void {
     };
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the signature stands for the graph's shape
   useEffect(() => {
     const latest = latestGraphRef.current;
     bindingRef.current?.update(latest ? createNodeMidiActions(latest) : []);

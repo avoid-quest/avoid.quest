@@ -11,7 +11,7 @@ import type {
   YouTubeSearchResult,
 } from "@/lib/platform-types";
 
-export type ExternalPlatformSearchAdapters = {
+type ExternalPlatformSearchAdapters = {
   bandcamp: {
     search: (
       query: string,

@@ -20,7 +20,7 @@ type Choice = {
   options: readonly { value: string; label: string }[];
 };
 type Toggle = { kind: "toggle"; key: string; label: string };
-export type ModulationField = Knob | Choice | Toggle;
+type ModulationField = Knob | Choice | Toggle;
 
 const number = (
   key: string,

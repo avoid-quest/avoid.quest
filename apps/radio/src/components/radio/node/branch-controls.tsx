@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { Toggle } from "@avoid.quest/ui";
 
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
@@ -25,7 +23,7 @@ import { keepControlKeys, ModuleKnob, useReleaseStep } from "./module-frame";
  */
 
 /** The pan the branch plays at: its chain's, plus its cable's. */
-export function branchPan(data: Pick<BranchEdgeData, "basePan" | "pan">) {
+function branchPan(data: Pick<BranchEdgeData, "basePan" | "pan">) {
   return Math.min(1, Math.max(-1, data.basePan + data.pan));
 }
 
@@ -82,8 +80,6 @@ export function BranchControls({
           {paramFormatters.pan(branchPan(data))}
         </p>
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className="nodrag nopan nowheel flex items-start gap-x-2"
         onKeyDown={keepControlKeys}

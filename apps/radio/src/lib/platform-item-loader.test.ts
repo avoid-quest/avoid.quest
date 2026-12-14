@@ -4,8 +4,8 @@ import type { SpotifyMetadata } from "@/lib/platform-types";
 import {
   YouTubeProviderAggregateError,
   YouTubeProviderError,
-} from "@/lib/youtube";
-import type { YouTubeClient } from "@/lib/youtube";
+} from "@/lib/youtube/client";
+import type { YouTubeClient } from "@/lib/youtube/client";
 
 import { resolveSpotifyItem as matchSpotifyItem } from "./platform-client";
 import { createPlatformItemLoader } from "./platform-item-loader";

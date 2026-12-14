@@ -1,5 +1,4 @@
 import { Store, shallow, useStore } from "@tanstack/react-store";
-import { useSyncExternalStore } from "react";
 
 import type { AudioError } from "@/lib/audio";
 
@@ -37,17 +36,6 @@ export function getPlaybackChannelMeterSource(
     meterSources.set(channelId, source);
   }
   return source;
-}
-
-export function usePlaybackChannelPeakLevel(
-  channelId: string
-): RuntimePeakLevel {
-  const source = getPlaybackChannelMeterSource(channelId);
-  return useSyncExternalStore(
-    source.subscribe,
-    source.getSnapshot,
-    source.getSnapshot
-  );
 }
 
 export type ChannelRuntimeState = {
@@ -173,12 +161,6 @@ export function resetPlaybackChannelRuntime(channelId: string): void {
       channels: nextChannels,
     };
   });
-}
-
-export function resetPlaybackRuntimeForChannels(channelIds: string[]): void {
-  for (const channelId of channelIds) {
-    resetPlaybackChannelRuntime(channelId);
-  }
 }
 
 export function resetAllPlaybackRuntime(): void {

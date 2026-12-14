@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   cn,
@@ -56,7 +55,7 @@ type TrackData = Extract<GraphNode, { type: "platform" }>["data"];
 const [SEARCH_ALL] = PLATFORM_SOURCE_DEFINITIONS;
 
 /** The DJ colour and icon for what a Track or File plays. */
-export function sourceChipOf(radio: Radio): {
+function sourceChipOf(radio: Radio): {
   color: string;
   Icon: ReturnType<typeof platformSourceIcon>;
 } {
@@ -115,8 +114,6 @@ export function TrackCard({
           <StationRowSubtitle>{trackSubtitle(radio)}</StationRowSubtitle>
         </StationRowText>
         {onRemove ? (
-          // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
-          // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
           <div
             className={cn("self-start", INTERACTIVE)}
             onKeyDown={keepControlKeys}

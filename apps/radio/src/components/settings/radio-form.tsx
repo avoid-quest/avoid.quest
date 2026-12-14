@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
   DialogFooter,
@@ -125,7 +124,6 @@ export function RadioForm({
 }: RadioFormProps) {
   const form = useForm<RadioFormData>({
     defaultValues: getFormDefaultValues(radio),
-    // biome-ignore lint/suspicious/noExplicitAny: Zod 4 type inference workaround
     resolver: zodResolver(radioSchema as any),
   });
 

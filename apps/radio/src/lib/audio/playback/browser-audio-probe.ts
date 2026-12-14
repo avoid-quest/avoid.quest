@@ -1,3 +1,5 @@
+import { deadlineSignal } from "@/lib/abort";
+
 export const DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS = 4000;
 
 export type BrowserAudioFetch = (
@@ -28,17 +30,7 @@ export async function probeBrowserReadableAudio(
     timeoutMs = DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
   }: BrowserAudioProbeOptions
 ): Promise<boolean> {
-  const controller = new AbortController();
-  const abort = () =>
-    controller.abort(signal ? abortReason(signal) : undefined);
-  signal?.addEventListener("abort", abort, { once: true });
-  if (signal?.aborted) {
-    abort();
-  }
-  const timeout = setTimeout(
-    () => controller.abort(new DOMException("Probe timed out", "TimeoutError")),
-    timeoutMs
-  );
+  const deadline = deadlineSignal(signal, timeoutMs, "Probe timed out");
   let response: Response | undefined;
 
   try {
@@ -49,7 +41,7 @@ export async function probeBrowserReadableAudio(
       method: "GET",
       redirect: "error",
       referrerPolicy: "no-referrer",
-      signal: controller.signal,
+      signal: deadline.signal,
     });
     return await isPlayableResponse(response);
   } catch {
@@ -58,8 +50,7 @@ export async function probeBrowserReadableAudio(
     }
     return false;
   } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener("abort", abort);
+    deadline.cleanup();
     await response?.body?.cancel().catch(() => undefined);
   }
 }

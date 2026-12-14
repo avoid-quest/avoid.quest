@@ -11,13 +11,10 @@ import {
 } from "bun:test";
 import { Readable } from "node:stream";
 
-// biome-ignore lint/performance/noNamespaceImport: spies need the real module namespace to restore its exports
 import * as voice from "@discordjs/voice";
 
-// biome-ignore lint/performance/noNamespaceImport: spies need the real module namespace to restore its exports
 import * as directAudio from "./direct-audio.js";
 import type { QueueTrack } from "./queue";
-// biome-ignore lint/performance/noNamespaceImport: spies need the real module namespace to restore its exports
 import * as streamResolver from "./stream-resolver.js";
 
 type GuildPlayerModule = typeof import("./guild-player");

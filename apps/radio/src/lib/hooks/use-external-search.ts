@@ -13,7 +13,7 @@ import { createSourceSearchWorkflow } from "@/lib/source-search-workflow";
 import type { SourceSearchParams } from "@/lib/source-search-workflow";
 import { createProductionStationDiscovery } from "@/lib/stations/station-discovery-adapters";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
-import { getYouTubeClient } from "@/lib/youtube";
+import { getYouTubeClient } from "@/lib/youtube/client";
 
 const externalPlatformSearchWorkflow = createExternalPlatformSearchWorkflow({
   adapters: {

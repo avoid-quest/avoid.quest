@@ -15,13 +15,13 @@ import type {
   RadioGardenSearchResult,
 } from "@/lib/platform-types";
 
-export type ExternalStationError = {
+type ExternalStationError = {
   code: string;
   message: string;
   cause?: unknown;
 };
 
-export type ExternalStationResult<T> =
+type ExternalStationResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: ExternalStationError };
 
@@ -57,7 +57,7 @@ type StationFields = {
   websiteUrl?: string;
 };
 
-export type StationCandidate =
+type StationCandidate =
   | {
       fields: StationFields;
       origin: "manual" | "website";
@@ -98,7 +98,7 @@ export type StationIntakeDependencies = {
   };
 };
 
-export type StationIntakeResult = ExternalStationResult<{
+type StationIntakeResult = ExternalStationResult<{
   order?: number;
   radio: Radio;
   sessionCleanupPending?: true;

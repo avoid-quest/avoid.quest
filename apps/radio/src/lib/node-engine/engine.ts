@@ -739,7 +739,6 @@ export function createNodeEngine(options: NodeEngineOptions) {
      */
     async whenSettled(): Promise<void> {
       while (engine.busy()) {
-        // biome-ignore lint/performance/noAwaitInLoops: a lane's work can start more, e.g. a re-add once its fade ends.
         await Promise.allSettled([
           ...[...slots.values()].map((slot) => slot.whenIdle()),
           routing.whenIdle(),

@@ -3,7 +3,7 @@ import { capturePlaybackError } from "@avoid.quest/error";
 import type { Radio } from "@/lib/audio";
 import { getDjRuntimeState, setDjError } from "@/lib/stores/dj-runtime-store";
 
-export type ReportDjError = (
+type ReportDjError = (
   message: string,
   code: string,
   error?: unknown,

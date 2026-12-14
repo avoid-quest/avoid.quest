@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { captureError } from "@avoid.quest/error";
 import {
   Button,

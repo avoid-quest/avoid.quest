@@ -39,7 +39,7 @@ import {
 export { selectChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
 /** A channel as views render it: everything but its meter-rate peak level. */
-export type ChannelViewState = PlaybackChannelRecord & ChannelRuntimeView;
+type ChannelViewState = PlaybackChannelRecord & ChannelRuntimeView;
 
 export type ChannelOutputMode = "audio-graph" | "native";
 

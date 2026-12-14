@@ -4,7 +4,6 @@ import type { PublicStation } from "./kodi-playlist";
 import { normalizeProgrammes } from "./metadata/programmes";
 
 const INVALID_XML_CHARACTER =
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 forbids these characters even when escaped.
   /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
 function xml(value: string): string {

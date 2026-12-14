@@ -17,10 +17,10 @@ import { getSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
 const MAX_STREAM_ATTEMPTS = 2;
 const DEFAULT_FIRST_TRACK_ATTEMPTS = 3;
 
-export const SPOTIFY_NO_MATCH_ERROR =
+const SPOTIFY_NO_MATCH_ERROR =
   "Could not find a matching YouTube upload for this Spotify track.";
 
-export type SpotifyMatchTrack = {
+type SpotifyMatchTrack = {
   name: string;
   artists: readonly string[];
   artistCredit?: string;
@@ -99,19 +99,13 @@ function candidateToMedia(candidate: SpotifyYouTubeCandidate): Media {
     ...(candidate.duration === undefined
       ? {}
       : { durationSec: candidate.duration }),
-    id: `youtube:${candidate.videoId}`,
+    id: candidate.videoId,
     kind: "video",
     source: "youtube",
     title: candidate.title,
     type: "media",
     url: `https://www.youtube.com/watch?v=${candidate.videoId}`,
   };
-}
-
-function extractVideoId(media: Media): string {
-  return media.id.startsWith("youtube:")
-    ? media.id.slice("youtube:".length)
-    : media.id;
 }
 
 async function searchYouTubeCandidates(
@@ -145,7 +139,7 @@ async function resolveFirstPlayableMatch(
   let lastError: unknown;
   const seen = new Set(tried);
   const untried = ranked.filter((scored) => {
-    const videoId = extractVideoId(scored.candidate);
+    const videoId = scored.candidate.id;
     if (seen.has(videoId)) {
       return false;
     }
@@ -154,10 +148,9 @@ async function resolveFirstPlayableMatch(
   });
   for (const scored of untried.slice(0, MAX_STREAM_ATTEMPTS)) {
     signal?.throwIfAborted();
-    const videoId = extractVideoId(scored.candidate);
+    const videoId = scored.candidate.id;
     tried.add(videoId);
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: try highest-ranked mirror candidates in priority order
       const streamUrl = await youtube.resolveStream(videoId, signal);
       if (streamUrl) {
         return {
@@ -313,7 +306,6 @@ export async function resolveSpotifyItemStream(
   let firstError: string | undefined;
   for (const [index, track] of tracks.slice(0, attempts).entries()) {
     options.signal?.throwIfAborted();
-    // biome-ignore lint/performance/noAwaitInLoops: match the first playable track in order
     const matched = await resolveSpotifyTrackStream(
       toSpotifyMatchTrack(track),
       options

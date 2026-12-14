@@ -11,18 +11,13 @@ import type {
   NativeField,
 } from "@/lib/audio/manager/official-modulation-target";
 
-import { modulationFrequency, NATIVE_TYPES } from "./modulation-frequency";
+import { modulationFrequency } from "./modulation-frequency";
 import type { ModulationSpec } from "./modulation-schema";
 
 export type NativeModulationSpec = Extract<
   ModulationSpec,
   { type: "lfo" | "steps" | "randomiser" | "macro" }
 >;
-export function isNativeModulation(
-  spec: ModulationSpec
-): spec is NativeModulationSpec {
-  return NATIVE_TYPES.has(spec.type);
-}
 export type NativeDestination = {
   id: string;
   source: string;

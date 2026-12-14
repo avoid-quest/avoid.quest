@@ -14,7 +14,7 @@ import type { KeyEdgeData } from "./flow-elements";
  * title says why; the cable's accessible name says the same.
  */
 
-export type KeyFlowEdge = FlowEdge<KeyEdgeData, "key">;
+type KeyFlowEdge = FlowEdge<KeyEdgeData, "key">;
 
 export function KeyEdge({
   id,

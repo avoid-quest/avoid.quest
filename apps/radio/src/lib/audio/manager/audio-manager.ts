@@ -73,10 +73,7 @@ import { VolumeController } from "./volume-controller.js";
  */
 const workletProcessorUrl = "/dsp-processor-bundle.js";
 
-export type {
-  FilterConfig,
-  SoundOutputConnector,
-} from "./audio-manager-types.js";
+export type { FilterConfig } from "./audio-manager-types.js";
 
 /**
  * Audio Manager singleton

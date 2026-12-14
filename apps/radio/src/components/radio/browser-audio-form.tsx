@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { Button, buttonVariants, cn, Input, Spinner } from "@avoid.quest/ui";
 import { isPublicHttpUrl } from "@avoid.quest/url-policy";
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";

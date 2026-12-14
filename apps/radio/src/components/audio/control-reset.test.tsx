@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Controlled gesture harness updates state and records callbacks */
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import { AudioKnob as Knob, AudioSlider as Slider } from "@avoid.quest/ui";

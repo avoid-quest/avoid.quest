@@ -3,7 +3,7 @@ import type { z } from "zod";
 
 import type { radioMetadataConfigSchema } from "./schema";
 
-export type { BroadcastProgramme, LiveStatus } from "@avoid.quest/sources";
+export type { LiveStatus } from "@avoid.quest/sources";
 
 export type RadioMetadataConfig = z.infer<typeof radioMetadataConfigSchema>;
 

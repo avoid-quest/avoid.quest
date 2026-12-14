@@ -25,42 +25,33 @@ import {
 } from "./stereo-patch.js";
 import { resolveYouTubeStreamUrl } from "./stream-resolver.js";
 
-// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op for swallowed promise rejections
 function noop() {}
 
 const players = new Map<string, GuildPlayer>();
 
-export type GuildPlaybackSnapshot = {
+type GuildPlaybackSnapshot = {
   currentTrack: QueueTrack | null;
   queueTracks: readonly QueueTrack[];
 };
 
-export type PausePlaybackResult =
-  | { status: "paused" }
-  | { status: "not-playing" };
+type PausePlaybackResult = { status: "paused" } | { status: "not-playing" };
 
-export type ResumePlaybackResult =
-  | { status: "resumed" }
-  | { status: "not-paused" };
+type ResumePlaybackResult = { status: "resumed" } | { status: "not-paused" };
 
-export type StopPlaybackResult =
-  | { status: "stopped" }
-  | { status: "not-playing" };
+type StopPlaybackResult = { status: "stopped" } | { status: "not-playing" };
 
-export type ClearPlaybackResult =
-  | { status: "cleared" }
-  | { status: "not-playing" };
+type ClearPlaybackResult = { status: "cleared" } | { status: "not-playing" };
 
-export type SkipPlaybackResult =
+type SkipPlaybackResult =
   | { status: "playing-next"; track: QueueTrack }
   | { status: "queue-empty" }
   | { status: "not-playing" };
 
-export type SetVolumeResult =
+type SetVolumeResult =
   | { status: "volume-set"; percent: number }
   | { status: "not-playing" };
 
-export type OccupancyResult =
+type OccupancyResult =
   | { status: "disconnect-scheduled" }
   | { status: "disconnect-cleared" }
   | { status: "not-playing" };

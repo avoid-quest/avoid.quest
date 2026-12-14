@@ -74,7 +74,7 @@ export type Trim = {
   factor?: number;
 };
 
-export type TrimPlacement = {
+type TrimPlacement = {
   factor?: number;
   target: EngineParamTarget;
   sources: string[];
@@ -287,7 +287,7 @@ export type SegmentExit = {
 };
 
 /** An open Split: the container its stage parts, and each cabled port. */
-export type OpenSplit = {
+type OpenSplit = {
   effect: SplitEffect;
   /** Each cabled port, by position: its chain and its cables out. */
   ports: Map<number, { chain: EffectChainConfig; exits: SegmentExit[] }>;
@@ -450,7 +450,7 @@ function splitPortsOf(
   });
 }
 
-export type RegionInput = {
+type RegionInput = {
   byId: ReadonlyMap<string, GraphNode>;
   wired: readonly WiredEdge[];
   /** Output nodes: every cable into one ends at a point. */

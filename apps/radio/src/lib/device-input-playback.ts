@@ -26,7 +26,7 @@ export type DeviceInputAudio = {
   getDeviceChannelCount: (soundId: string) => number | null;
 };
 
-export type DeviceInputTarget = {
+type DeviceInputTarget = {
   capture?: "display";
   deviceId: string;
   channelSelection: ChannelSelection;

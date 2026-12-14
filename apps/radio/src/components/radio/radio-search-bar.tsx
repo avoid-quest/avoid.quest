@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, ScrollArea } from "@avoid.quest/ui";
 import { BookmarkPlusIcon, CheckIcon, LinkIcon, PlayIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -255,7 +254,6 @@ function PastedLinkList({
         aria-label="Station results"
         className="flex w-0 min-w-full flex-col p-1"
         id={listId}
-        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: grid popups can use native table semantics.
         role="grid"
       >
         <tbody className="flex flex-col">
@@ -353,7 +351,6 @@ function SearchResults({
       aria-label="Station results"
       className="flex w-0 min-w-full flex-col p-1"
       id={listId}
-      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: grid popups can use native table semantics.
       role="grid"
     >
       <tbody className="flex flex-col">
@@ -533,8 +530,6 @@ export function RadioSearchBar({
     : undefined;
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: focus bookkeeping that closes the results when focus leaves the search
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: focus bookkeeping that closes the results when focus leaves the search
     <div
       className={cn("relative", className)}
       onBlur={handleBlur}

@@ -1,15 +1,12 @@
 import { isPublicHost } from "@avoid.quest/sources";
 
-import { fetchWithValidatedRedirectResult } from "./validated-redirects.js";
-import type {
-  FetchLike,
-  ValidatedRedirectFailure,
-  ValidatedRedirectResult,
-} from "./validated-redirects.js";
+import { normalizePlatformHostname as normalizeHostname } from "./hostname.js";
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 const MAX_PUBLIC_HTTP_URL_LENGTH = 4096;
-const BRACKETED_HOSTNAME_PATTERN = /^\[(.*)\]$/;
-const TRAILING_DOTS_PATTERN = /\.+$/;
+const DEFAULT_MAX_REDIRECTS = 5;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const IPV4_LITERAL_PATTERN = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 const PUBLIC_DNS_JSON_ENDPOINT = "https://cloudflare-dns.com/dns-query";
 const DNS_RECORD_TYPES = {
@@ -40,10 +37,13 @@ export type PublicHttpUrlValidationResult =
   | { ok: false; reason: PublicHttpUrlValidationFailure };
 
 export type PublicHttpRedirectFailure =
-  ValidatedRedirectFailure<PublicHttpUrlFailure>;
+  | PublicHttpUrlFailure
+  | "missing-location"
+  | "too-many-redirects";
 
-export type PublicHttpFetchResult =
-  ValidatedRedirectResult<PublicHttpUrlFailure>;
+type PublicHttpFetchResult =
+  | { ok: true; resolvedUrl: string; response: Response }
+  | { failure: { reason: PublicHttpRedirectFailure; url: string }; ok: false };
 
 type FetchPublicHttpUrlOptions = {
   fetchImpl: FetchLike;
@@ -109,13 +109,6 @@ function parseUrl(value: string): URL | null {
   }
 }
 
-function normalizeHostname(hostname: string): string {
-  return hostname
-    .toLowerCase()
-    .replace(BRACKETED_HOSTNAME_PATTERN, "$1")
-    .replace(TRAILING_DOTS_PATTERN, "");
-}
-
 function isIpAddress(hostname: string): boolean {
   const normalized = normalizeHostname(hostname);
   if (normalized.includes(":")) {
@@ -125,10 +118,6 @@ function isIpAddress(hostname: string): boolean {
     IPV4_LITERAL_PATTERN.test(normalized) &&
     URL.parse(`http://${normalized}`) !== null
   );
-}
-
-export function isBlockedPublicHttpHostname(hostname: string): boolean {
-  return !isPublicHost(hostname);
 }
 
 function getResolvedAddressFailure(
@@ -327,7 +316,7 @@ export function validatePublicHttpUrl(url: string): PublicHttpUrlResult {
     return { ok: false, reason: "invalid-protocol" };
   }
 
-  if (isBlockedPublicHttpHostname(parsed.hostname)) {
+  if (!isPublicHost(parsed.hostname)) {
     return { ok: false, reason: "internal-address" };
   }
 
@@ -380,25 +369,53 @@ export function isPublicHttpUrl(value: string): boolean {
   return validation.ok;
 }
 
-export function fetchPublicHttpUrlWithValidatedRedirects({
+/** Fetches `url` by hand, validating every redirect target before it is requested. */
+export async function fetchPublicHttpUrlWithValidatedRedirects({
   fetchImpl,
   init,
-  maxRedirects,
+  maxRedirects = DEFAULT_MAX_REDIRECTS,
   resolveHostname = fetchImpl === globalThis.fetch
     ? resolvePublicHostnameWithDoh
     : false,
   url,
 }: FetchPublicHttpUrlOptions): Promise<PublicHttpFetchResult> {
-  return fetchWithValidatedRedirectResult({
-    fetchImpl,
-    init,
-    invalidUrlReason: "invalid-url",
-    maxRedirects,
-    url,
-    validateUrl: (candidateUrl) =>
-      validateResolvedPublicHttpUrl(candidateUrl, {
-        resolveHostname,
-        signal: init?.signal ?? undefined,
-      }),
-  });
+  const fail = (reason: PublicHttpRedirectFailure, failedUrl: string) =>
+    ({ failure: { reason, url: failedUrl }, ok: false }) as const;
+  const validate = (candidateUrl: string) =>
+    validateResolvedPublicHttpUrl(candidateUrl, {
+      resolveHostname,
+      signal: init?.signal ?? undefined,
+    });
+
+  let validation = await validate(url);
+  if (!validation.ok) {
+    return fail(validation.reason, url);
+  }
+  for (let redirects = 0; ; redirects += 1) {
+    const currentUrl = validation.url;
+    const response = await fetchImpl(currentUrl, {
+      ...init,
+      redirect: "manual",
+    });
+    if (!REDIRECT_STATUSES.has(response.status)) {
+      return { ok: true, resolvedUrl: currentUrl, response };
+    }
+    // Some runtimes lock the body stream once headers are available.
+    await response.body?.cancel().catch(() => undefined);
+    if (redirects >= maxRedirects) {
+      return fail("too-many-redirects", currentUrl);
+    }
+    const location = response.headers.get("Location");
+    if (!location) {
+      return fail("missing-location", currentUrl);
+    }
+    const nextUrl = URL.parse(location, currentUrl)?.toString();
+    if (!nextUrl) {
+      return fail("invalid-url", location);
+    }
+    validation = await validate(nextUrl);
+    if (!validation.ok) {
+      return fail(validation.reason, nextUrl);
+    }
+  }
 }

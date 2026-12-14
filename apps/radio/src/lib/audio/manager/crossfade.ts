@@ -9,12 +9,12 @@ import { AudioManager } from "./audio-manager.js";
 /**
  * Crossfade curve types
  */
-export type CrossfadeCurve = "linear" | "equalPower" | "exponential";
+type CrossfadeCurve = "linear" | "equalPower" | "exponential";
 
 /**
  * Crossfade options
  */
-export type CrossfadeOptions = {
+type CrossfadeOptions = {
   /** Duration of crossfade in milliseconds */
   duration: number;
   /** Target volume for the incoming sound (default: 1) */

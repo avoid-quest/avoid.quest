@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio";
-import type { YouTubeClient } from "@/lib/youtube";
+import type { YouTubeClient } from "@/lib/youtube/client";
 
 import { resolveDjPlatformStreamUrl } from "./dj-platform-stream-port";
 

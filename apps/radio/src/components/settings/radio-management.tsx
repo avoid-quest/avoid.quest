@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, Checkbox } from "@avoid.quest/ui";
 import type {
   Announcements,

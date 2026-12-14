@@ -13,7 +13,7 @@ function isPlaceholder(label: string, prefix: string): boolean {
  * The devices with an id, named. Labels stay placeholders until the mic
  * is allowed, so those read "Input 1", "Output 2" by their place.
  */
-export function nodeDevices(
+function nodeDevices(
   devices: readonly AudioDeviceInfo[],
   prefix: "Input" | "Output"
 ): NodeDevice[] {

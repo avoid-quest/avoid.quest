@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import GitHubIcon from "@avoid.quest/brand/github-icon";
 import {
   AlertDialog,

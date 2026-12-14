@@ -60,12 +60,12 @@ export function laneBackendBadge(
 }
 
 /** What an insert's effects are reconciled from. */
-export type EffectsPlan = {
+type EffectsPlan = {
   layoutSignature: string;
   effects: readonly EffectConfig[];
 };
 
-export type EffectsSlotOptions<Plan extends EffectsPlan> = {
+type EffectsSlotOptions<Plan extends EffectsPlan> = {
   /**
    * The layout that last went into the tree: a new insert's is its plan's,
    * as it is silent until it plays.

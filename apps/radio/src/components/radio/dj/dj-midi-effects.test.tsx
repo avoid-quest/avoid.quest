@@ -6,9 +6,9 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createDefaultEffectConfig } from "@/lib/audio";
 import {
   initializePlaybackSessions,
+  playbackSessionsCollection,
   updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
-// biome-ignore lint/performance/noNamespaceImport: swap only the MIDI adapter while exercising real deck subscriptions.
 import * as midi from "@/lib/midi";
 import { createMidiControl } from "@/lib/midi/midi-control";
 import type { MidiBrowserAdapter } from "@/lib/midi/midi-control";
@@ -93,6 +93,11 @@ test("both decks' effect mappings dispatch before and after mobile tab switches"
   const getControl = spyOn(midi, "getMidiControl").mockReturnValue(control);
   const queryClient = new QueryClient();
   try {
+    // Start from no sessions, whatever an earlier test file left behind.
+    await playbackSessionsCollection.stateWhenReady();
+    for (const sessionId of [...playbackSessionsCollection.state.keys()]) {
+      playbackSessionsCollection.delete(sessionId);
+    }
     await initializePlaybackSessions();
     updatePlaybackChannel("dj", "deck-a", (draft) => {
       draft.radio = null;

@@ -28,7 +28,6 @@ export function MixerRouting() {
 
   // Outputs are picked in settings after permission is granted there; the
   // list this component loaded on mount may predate that, so reload it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the chosen outputs change
   useEffect(() => {
     refreshDevices();
   }, [cueOutputId, configuredMainOutputId, refreshDevices]);

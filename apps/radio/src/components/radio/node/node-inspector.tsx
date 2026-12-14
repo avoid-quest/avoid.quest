@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   cn,
@@ -141,7 +140,7 @@ function findNode(
 }
 
 /** The one selected node, when it is inspectable. */
-export function selectedInspectable(state: NodeStoreState): string | null {
+function selectedInspectable(state: NodeStoreState): string | null {
   const [only, ...rest] = state.selection.nodes;
   if (!only || rest.length > 0) {
     return null;
@@ -403,7 +402,7 @@ function InspectorTitle({
   );
 }
 
-export type NodeInspectorProps = {
+type NodeInspectorProps = {
   /** null while closed. */
   nodeId: string | null;
   /**
@@ -486,7 +485,6 @@ function InspectorPanel({
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const headingId = `node-inspector-${node.id}`;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: focus follows the inspected node
   useEffect(() => {
     const active = document.activeElement;
     if (!active || active === document.body) {

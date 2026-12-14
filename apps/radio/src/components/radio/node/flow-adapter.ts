@@ -17,7 +17,6 @@ export type {
   EdgeProps as FlowEdgeProps,
   EdgeTypes as FlowEdgeTypes,
   FinalConnectionState as FlowConnectionEnd,
-  IsValidConnection as FlowIsValidConnection,
   Node as FlowNode,
   NodeChange as FlowNodeChange,
   NodeProps as FlowNodeProps,

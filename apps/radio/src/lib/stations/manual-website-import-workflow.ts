@@ -12,11 +12,11 @@ type ManualWebsiteImportErrorCode =
   | "WEBSITE_FETCH_FAILED"
   | "WEBSITE_PARSE_FAILED";
 
-export type ManualWebsiteImportResult<T> =
+type ManualWebsiteImportResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: ManualWebsiteImportError };
 
-export type ManualWebsiteImportDraft = {
+type ManualWebsiteImportDraft = {
   metadata: RadioMetadata;
   fields: ManualWebsiteImportFields;
 };
@@ -33,7 +33,7 @@ type FetchWebsiteResult = {
   html: string;
 };
 
-export type ManualWebsiteImportDependencies = {
+type ManualWebsiteImportDependencies = {
   fetchWebsite: (websiteUrl: string) => Promise<FetchWebsiteResult>;
   parseHtml: (html: string) => Document;
 };
@@ -101,24 +101,18 @@ function createSafeFailure(
   };
 }
 
-function fetchWithTimeout(
+/** Bounds the request until its headers arrive; the body read is not timed. */
+async function fetchWithTimeout(
   url: string,
   options: { timeout: number }
 ): Promise<Response> {
-  return new Promise((resolve, reject) => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), options.timeout);
-
-    fetch(url, { signal: controller.signal })
-      .then((response) => {
-        clearTimeout(timeoutId);
-        resolve(response);
-      })
-      .catch((error) => {
-        clearTimeout(timeoutId);
-        reject(error);
-      });
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), options.timeout);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 async function fetchWebsite(websiteUrl: string): Promise<FetchWebsiteResult> {

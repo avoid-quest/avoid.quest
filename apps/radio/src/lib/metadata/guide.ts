@@ -88,7 +88,6 @@ export function createRadioGuide({
         const station = stations[cursor];
         cursor += 1;
         if (station) {
-          // biome-ignore lint/performance/noAwaitInLoops: Each of three workers handles one provider at a time to bound upstream concurrency.
           const programmes = await channelProgrammes(
             station.id,
             sampledAt,

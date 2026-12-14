@@ -12,7 +12,7 @@ import { NodeMasterControls } from "./node-master";
 const AUDIO_IN = findPort("speakers", "in", "audio", "main");
 
 type SpeakersData = Extract<GraphNode, { type: "speakers" }>["data"];
-export type SpeakersFlowNode = FlowNode<SpeakersData, "speakers">;
+type SpeakersFlowNode = FlowNode<SpeakersData, "speakers">;
 
 /**
  * The main bus: master volume and mute, a meter while anything plays, and
@@ -42,8 +42,6 @@ export function SpeakersNode({ selected }: FlowNodeProps<SpeakersFlowNode>) {
           </span>
           <span className="text-xs font-medium">Speakers</span>
         </div>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
         <div onKeyDown={keepControlKeys}>
           <NodeMasterControls className="nodrag nopan nowheel border-border-subtle bg-muted/30 border-t p-2" />
         </div>

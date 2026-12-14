@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { cn, ScrollArea, Spinner } from "@avoid.quest/ui";
 import { MusicIcon, PlayIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

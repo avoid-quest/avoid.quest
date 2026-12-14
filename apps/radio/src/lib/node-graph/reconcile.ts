@@ -97,7 +97,7 @@ export type Op =
       value: boolean;
     };
 
-export type ReconcilablePlan = Pick<EnginePlan, "lanes">;
+type ReconcilablePlan = Pick<EnginePlan, "lanes">;
 
 function same(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
@@ -137,7 +137,7 @@ type EffectsOwnerPlan = Pick<
  * swaps the FX layout under a duck, `structural` reconciles in place, and
  * `fields` writes just those effects' fields. Null when nothing changed.
  */
-export type EffectsChange =
+type EffectsChange =
   | { kind: "layout" | "structural" }
   | { kind: "fields"; effectIds: string[] };
 

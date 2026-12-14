@@ -181,6 +181,52 @@ describe("fetchPublicHttpUrlWithValidatedRedirects", () => {
     });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
+
+  test("follows validated redirects and returns the final URL", async () => {
+    const requestedUrls: string[] = [];
+    const fetchImpl = mock(async (url: string) => {
+      await Promise.resolve();
+      requestedUrls.push(url);
+      return url === "https://radio.example/start"
+        ? new Response(null, { headers: { Location: "/final" }, status: 302 })
+        : new Response("ok");
+    });
+
+    const result = await fetchPublicHttpUrlWithValidatedRedirects({
+      fetchImpl,
+      url: "https://radio.example/start",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      resolvedUrl: "https://radio.example/final",
+    });
+    expect(requestedUrls).toEqual([
+      "https://radio.example/start",
+      "https://radio.example/final",
+    ]);
+  });
+
+  test("stops at the redirect hop limit", async () => {
+    const fetchImpl = mock(async () => {
+      await Promise.resolve();
+      return Response.redirect("https://radio.example/next", 302);
+    });
+
+    await expect(
+      fetchPublicHttpUrlWithValidatedRedirects({
+        fetchImpl,
+        maxRedirects: 0,
+        url: "https://radio.example/start",
+      })
+    ).resolves.toEqual({
+      failure: {
+        reason: "too-many-redirects",
+        url: "https://radio.example/start",
+      },
+      ok: false,
+    });
+  });
 });
 
 describe("validateResolvedPublicHttpUrl", () => {
@@ -324,7 +370,6 @@ describe("resolvePublicHostnameWithDoh", () => {
     answers["none.example"] = [{ data: "93.184.216.35" }];
 
     for (const hostname of ["zero.example", "none.example"]) {
-      // biome-ignore lint/performance/noAwaitInLoops: each lookup must settle before the repeat
       await resolvePublicHostnameWithDoh(hostname);
       await resolvePublicHostnameWithDoh(hostname);
     }

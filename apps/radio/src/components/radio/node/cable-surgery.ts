@@ -71,7 +71,7 @@ function targetNodes(store: NodeStore, target: EventTarget | null): string[] {
   return focused ? [focused] : [];
 }
 
-export type CableSurgeryOptions = {
+type CableSurgeryOptions = {
   /** The canvas; keys count from inside it, or with nothing focused. */
   canvasRef: RefObject<HTMLElement | null>;
   /** I with a cable alone selected: pick what goes into it. */

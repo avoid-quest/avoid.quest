@@ -110,7 +110,6 @@ describe("saved radio sync", () => {
     const originalData = storage.getItem(STORAGE_KEY);
 
     for (let cycle = 0; cycle < 3; cycle += 1) {
-      // biome-ignore lint/performance/noAwaitInLoops: Each reload must hydrate the previous saved state.
       const { initializeRadios } = await reloadRadios();
       expect(await initializeRadios()).toBeNull();
     }

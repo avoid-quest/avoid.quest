@@ -225,7 +225,7 @@ const FX_COLUMN_WIDTH = 296 + FX_GAP_X;
  * The height a node's row takes. A File whose picked file is gone after a
  * reload shows the file form again, so it counts as empty.
  */
-export function rowHeight(node: GraphNode): number {
+function rowHeight(node: GraphNode): number {
   if (node.type === "deviceIn") {
     return AUDIO_INPUT_ROW_HEIGHT;
   }
@@ -802,7 +802,7 @@ type DeviceInData = Extract<GraphNode, { type: "deviceIn" }>["data"];
 type DeviceOutData = Extract<GraphNode, { type: "deviceOut" }>["data"];
 
 /** What an Audio input or Output device body can change. */
-export type DeviceParams = Partial<
+type DeviceParams = Partial<
   Omit<DeviceInData, "muted" | "volume"> & DeviceOutData
 >;
 

@@ -9,7 +9,7 @@ import type {
   YouTubeMetadata,
 } from "@/lib/platform-types";
 
-export type DeckPanelContentKind =
+type DeckPanelContentKind =
   | "empty"
   | "loaded"
   | "pending-browser"

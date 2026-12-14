@@ -4,7 +4,7 @@ import type { NodeGraph } from "@/lib/node-graph/schema";
 import { EmptyHint } from "../empty-hint";
 
 /** Whether some source in the patch holds something to play. */
-export function hasFilledSource(graph: Pick<NodeGraph, "nodes">): boolean {
+function hasFilledSource(graph: Pick<NodeGraph, "nodes">): boolean {
   return graph.nodes.some(
     (node) =>
       (isRadioSourceNode(node) && node.data.radio !== null) ||

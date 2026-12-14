@@ -41,7 +41,7 @@ export type DeckSourceLoadIntent =
 
 export type DeckSourceLoadResult = { type: "loaded" };
 
-export type DeckLibrarySourceIntent =
+type DeckLibrarySourceIntent =
   | { type: "load"; source: DeckSourceLoadIntent }
   | { type: "pending-platform"; platform: Platform };
 

@@ -27,7 +27,7 @@ type PlaybackRequestOptions = {
   ) => QueueTrack | QueueTrack[] | Promise<QueueTrack | QueueTrack[]>;
 };
 
-export type PlaybackRequestResult =
+type PlaybackRequestResult =
   | { status: "played"; firstTrack: QueueTrack; trackCount: number }
   | { status: "no-playable-tracks" }
   | { status: "missing-voice-channel" }

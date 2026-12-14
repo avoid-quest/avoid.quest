@@ -10,10 +10,8 @@ import type { AudioManager } from "@/lib/audio/manager/audio-manager";
 import { FakeAudioContext } from "@/lib/audio/routing/fake-audio-nodes";
 import type { FakeGainNode } from "@/lib/audio/routing/fake-audio-nodes";
 import type { EffectsRuntimeOutcome } from "@/lib/channel-effects";
-// biome-ignore lint/performance/noNamespaceImport: fail at the forbidden persistence boundary
 import * as sessions from "@/lib/collections/playback-sessions";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
-// biome-ignore lint/performance/noNamespaceImport: fail at the forbidden frame-time boundary
 import * as compiler from "@/lib/node-graph/compile";
 import {
   removeNodesHealed,
@@ -26,7 +24,6 @@ import {
   ownModulation,
   TestModulationWorklet,
 } from "@/lib/node-graph/modulation.test-helpers";
-// biome-ignore lint/performance/noNamespaceImport: fail at the forbidden authored-store boundary
 import * as editor from "@/lib/node-graph/node-store";
 import { MAX_EDGE_GAIN, nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { PlaybackActionContext } from "@/lib/playback-action-context";

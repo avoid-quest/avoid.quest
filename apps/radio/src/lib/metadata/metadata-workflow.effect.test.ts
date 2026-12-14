@@ -125,7 +125,6 @@ describe("createRadioMetadataWorkflow", () => {
     // Cold Worker contexts in one data center reuse the 15-minute snapshot.
     for (const timestamp of [61_000, 300_000, 900_999]) {
       time = timestamp;
-      // biome-ignore lint/performance/noAwaitInLoops: Advance the fake clock between independent requests.
       const cached = await (await read("cached")).json();
       expect(cached as RadioMetadataResponse).toMatchObject({
         data: first.ok ? first.data : null,

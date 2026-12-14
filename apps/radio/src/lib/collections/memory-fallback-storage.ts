@@ -4,7 +4,7 @@ import { getBrowserStorage } from "@/lib/browser-storage";
 
 type StorageListener = (event: StorageEvent) => void;
 
-export type MemoryFallbackStorage = {
+type MemoryFallbackStorage = {
   /** For `localStorageCollectionOptions`; undefined without a window. */
   storage: StorageApi | undefined;
   storageEventApi: StorageEventApi | undefined;

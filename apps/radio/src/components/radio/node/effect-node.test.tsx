@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterEach,
   beforeAll,
@@ -254,8 +253,6 @@ describe("EffectNodeBody", () => {
     const outside = mock(() => undefined);
     const effect = createDefaultEffectConfig("compressor", "c1", 0);
     const view = render(
-      // biome-ignore lint/a11y/noStaticElementInteractions: stands in for the canvas node wrapper
-      // biome-ignore lint/a11y/noNoninteractiveElementInteractions: stands in for the canvas node wrapper
       <div onKeyDown={outside}>
         <EffectNodeBody
           effect={effect}

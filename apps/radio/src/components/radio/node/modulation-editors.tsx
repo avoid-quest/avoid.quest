@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
-/** biome-ignore-all lint/suspicious/noArrayIndexKey: points and steps are fixed indexed slots, without child state */
 import { Button, Input, AudioSlider as Slider } from "@avoid.quest/ui";
 import { useThrottler } from "@tanstack/react-pacer";
 import { useEffect, useId, useRef, useState } from "react";

@@ -305,7 +305,7 @@ export function isRadioSourceLive(
 }
 
 /** An Audio input plays once it has a device; an empty one has no lane. */
-export function isDeviceInLive(
+function isDeviceInLive(
   node: GraphNode
 ): node is DeviceInNode & { data: { deviceId: string } } {
   return node.type === "deviceIn" && node.data.deviceId !== null;

@@ -1,5 +1,5 @@
 import { AppError } from "@avoid.quest/error";
-import { parsePlaylist } from "@avoid.quest/sources";
+import { parseHlsManifest, parsePlaylist } from "@avoid.quest/sources";
 import type { ParsedPlaylist } from "@avoid.quest/sources";
 import {
   cachePublicHostnameResolver,
@@ -9,6 +9,7 @@ import {
 } from "@avoid.quest/url-policy";
 import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
 
+import { deadlineSignal, untilAborted } from "@/lib/abort";
 import type {
   StaticAudioMetadata,
   StaticAudioTrack,
@@ -19,12 +20,11 @@ import { getFilenameFromUrl, isAudioUrl, isPlaylistUrl } from "./remote-url.js";
 
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024;
+const PLAYLIST_TIMEOUT = "Playlist request timed out";
 const MAX_PLAYLIST_RESOURCES = 1000;
 const BYTE_ORDER_MARK_PATTERN = /^\uFEFF/;
 const HLS_DIRECTIVE_PATTERN = /^#EXT-X-/m;
-const HLS_URI_ATTRIBUTE_PATTERN = /[,:](?:URI|SERVER-URI)="([^"]+)"/g;
 const HTML_PATTERN = /^\s*(?:<!doctype\s+html|<html|<body)/i;
-const LINE_BREAK_PATTERN = /\r?\n/;
 const PLAYLIST_CONTENT_TYPES = new Set([
   "",
   "application/octet-stream",
@@ -53,13 +53,13 @@ type FetchLike = (
   init?: RequestInit
 ) => Promise<Response>;
 
-export type ClientStaticAudioResolution = {
+type ClientStaticAudioResolution = {
   format: "hls" | "progressive";
   metadata: StaticAudioMetadata;
   streamUrl: string;
 };
 
-export type ClientStaticAudioResolverDependencies = {
+type ClientStaticAudioResolverDependencies = {
   fetchImpl?: FetchLike;
   maxResponseBytes?: number;
   resolveHostname?: PublicHostnameResolver | false;
@@ -186,12 +186,11 @@ function playlistMetadata(
 async function validatePlaylistResourceUrl(
   value: string,
   resolveHostname: PublicHostnameResolver | false,
-  signal: AbortSignal,
-  baseUrl?: string
+  signal: AbortSignal
 ): Promise<void> {
   let url: URL;
   try {
-    url = new URL(value, baseUrl);
+    url = new URL(value);
   } catch (error) {
     throw new PlaylistError("Playlist contains an invalid resource URL", {
       cause: error,
@@ -216,47 +215,16 @@ async function validatePlaylistResourceUrl(
   }
 }
 
-async function validateTrackUrls(
-  playlist: ParsedPlaylist,
+async function validateResourceUrls(
+  urls: readonly string[],
   resolveHostname: PublicHostnameResolver | false,
   signal: AbortSignal
 ): Promise<void> {
-  if (playlist.entries.length > MAX_PLAYLIST_RESOURCES) {
+  if (urls.length > MAX_PLAYLIST_RESOURCES) {
     throw new PlaylistError("Playlist contains too many resources");
   }
-  for (const entry of playlist.entries) {
-    // biome-ignore lint/performance/noAwaitInLoops: bound hostname lookups and fail at the first unsafe URL
-    await validatePlaylistResourceUrl(entry.url, resolveHostname, signal);
-  }
-}
-
-async function validateHlsResourceUrls(
-  content: string,
-  manifestUrl: string,
-  resolveHostname: PublicHostnameResolver | false,
-  signal: AbortSignal
-): Promise<void> {
-  const resourceUrls: string[] = [];
-  for (const line of content.split(LINE_BREAK_PATTERN)) {
-    const trimmed = line.trim();
-    if (trimmed && !trimmed.startsWith("#")) {
-      resourceUrls.push(trimmed);
-    }
-    for (const match of line.matchAll(HLS_URI_ATTRIBUTE_PATTERN)) {
-      resourceUrls.push(match[1] ?? "");
-    }
-    if (resourceUrls.length > MAX_PLAYLIST_RESOURCES) {
-      throw new PlaylistError("Playlist contains too many resources");
-    }
-  }
-  for (const resourceUrl of resourceUrls) {
-    // biome-ignore lint/performance/noAwaitInLoops: bound hostname lookups and fail at the first unsafe URL
-    await validatePlaylistResourceUrl(
-      resourceUrl,
-      resolveHostname,
-      signal,
-      manifestUrl
-    );
+  for (const url of urls) {
+    await validatePlaylistResourceUrl(url, resolveHostname, signal);
   }
 }
 
@@ -277,9 +245,8 @@ async function parsePlaylistContent(
   }
 
   if (HLS_DIRECTIVE_PATTERN.test(normalized)) {
-    await validateHlsResourceUrls(
-      normalized,
-      upstreamUrl,
+    await validateResourceUrls(
+      parseHlsManifest(normalized, upstreamUrl).uris,
       resolveHostname,
       signal
     );
@@ -290,7 +257,11 @@ async function parsePlaylistContent(
   if (expectedExtension === ".pls" && playlist.format !== "pls") {
     throw new PlaylistError("Response is not a valid PLS playlist");
   }
-  await validateTrackUrls(playlist, resolveHostname, signal);
+  await validateResourceUrls(
+    playlist.entries.map((entry) => entry.url),
+    resolveHostname,
+    signal
+  );
   return playlistMetadata(upstreamUrl, playlist);
 }
 
@@ -349,34 +320,6 @@ async function readLimitedText(
   }
 }
 
-function createRequestSignal(
-  parent: AbortSignal | undefined,
-  timeoutMs: number
-): { cleanup: () => void; signal: AbortSignal; timedOut: () => boolean } {
-  const controller = new AbortController();
-  let timeoutExpired = false;
-  const abort = () => controller.abort(parent?.reason);
-  parent?.addEventListener("abort", abort, { once: true });
-  if (parent?.aborted) {
-    abort();
-  }
-  const timeoutId = setTimeout(() => {
-    timeoutExpired = true;
-    controller.abort(
-      new DOMException("Playlist request timed out", "TimeoutError")
-    );
-  }, timeoutMs);
-
-  return {
-    cleanup: () => {
-      clearTimeout(timeoutId);
-      parent?.removeEventListener("abort", abort);
-    },
-    signal: controller.signal,
-    timedOut: () => timeoutExpired,
-  };
-}
-
 function resolverError(
   error: unknown,
   timedOut: boolean,
@@ -387,7 +330,7 @@ function resolverError(
   }
   if (timedOut || parentAborted) {
     return new ClientStaticAudioResolverError(
-      timedOut ? "Playlist request timed out" : "Playlist request was aborted",
+      timedOut ? PLAYLIST_TIMEOUT : "Playlist request was aborted",
       { cancelled: parentAborted && !timedOut, cause: error }
     );
   }
@@ -403,9 +346,13 @@ async function validateUpstreamHost(
   timeoutMs: number,
   parentSignal?: AbortSignal
 ): Promise<void> {
-  const requestSignal = createRequestSignal(parentSignal, timeoutMs);
+  const requestSignal = deadlineSignal(
+    parentSignal,
+    timeoutMs,
+    PLAYLIST_TIMEOUT
+  );
   try {
-    const validation = await runUntilAbort(
+    const validation = await untilAborted(
       () =>
         validateResolvedPublicHttpUrl(upstreamUrl, {
           resolveHostname,
@@ -425,7 +372,7 @@ async function validateUpstreamHost(
     }
     throw resolverError(
       error,
-      requestSignal.timedOut(),
+      requestSignal.didTimeOut(),
       parentSignal?.aborted ?? false
     );
   } finally {
@@ -447,30 +394,6 @@ function requestInit(signal: AbortSignal): RequestInit {
   };
 }
 
-function runUntilAbort<T>(
-  run: () => Promise<T>,
-  signal: AbortSignal
-): Promise<T> {
-  if (signal.aborted) {
-    return Promise.reject(signal.reason);
-  }
-
-  return new Promise<T>((resolve, reject) => {
-    const abort = () => reject(signal.reason);
-    signal.addEventListener("abort", abort, { once: true });
-    run().then(
-      (value) => {
-        signal.removeEventListener("abort", abort);
-        resolve(value);
-      },
-      (error: unknown) => {
-        signal.removeEventListener("abort", abort);
-        reject(error);
-      }
-    );
-  });
-}
-
 async function resolvePlaylist(
   fetchImpl: FetchLike,
   upstreamUrl: string,
@@ -480,9 +403,13 @@ async function resolvePlaylist(
   resolveHostname: PublicHostnameResolver | false,
   parentSignal?: AbortSignal
 ): Promise<StaticAudioMetadata> {
-  const requestSignal = createRequestSignal(parentSignal, timeoutMs);
+  const requestSignal = deadlineSignal(
+    parentSignal,
+    timeoutMs,
+    PLAYLIST_TIMEOUT
+  );
   try {
-    return await runUntilAbort(async () => {
+    return await untilAborted(async () => {
       const response = await fetchImpl(
         upstreamUrl,
         requestInit(requestSignal.signal)
@@ -504,7 +431,7 @@ async function resolvePlaylist(
   } catch (error) {
     throw resolverError(
       error,
-      requestSignal.timedOut(),
+      requestSignal.didTimeOut(),
       parentSignal?.aborted ?? false
     );
   } finally {
@@ -518,9 +445,13 @@ async function probeDirectAudio(
   timeoutMs: number,
   parentSignal?: AbortSignal
 ): Promise<void> {
-  const requestSignal = createRequestSignal(parentSignal, timeoutMs);
+  const requestSignal = deadlineSignal(
+    parentSignal,
+    timeoutMs,
+    PLAYLIST_TIMEOUT
+  );
   try {
-    await runUntilAbort(async () => {
+    await untilAborted(async () => {
       const response = await fetchImpl(upstreamUrl, {
         ...requestInit(requestSignal.signal),
         headers: { Accept: "audio/*", Range: "bytes=0-0" },
@@ -536,7 +467,7 @@ async function probeDirectAudio(
   } catch (error) {
     throw resolverError(
       error,
-      requestSignal.timedOut(),
+      requestSignal.didTimeOut(),
       parentSignal?.aborted ?? false
     );
   } finally {

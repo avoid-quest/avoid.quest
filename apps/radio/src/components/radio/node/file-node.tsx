@@ -7,7 +7,7 @@ import { SourceOutPort } from "./source-out-port";
 
 export { FileNodeBody } from "./file-content";
 
-export type FileFlowNode = FlowNode<
+type FileFlowNode = FlowNode<
   Extract<GraphNode, { type: "file" }>["data"],
   "file"
 >;

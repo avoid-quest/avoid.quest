@@ -4,6 +4,7 @@ import {
 } from "@avoid.quest/url-policy";
 import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
 
+import { deadlineSignal, untilAborted } from "@/lib/abort";
 import {
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
   probeBrowserReadableAudio,
@@ -57,43 +58,6 @@ export type RadioGardenSearchCandidate = RadioGardenSearchResult & {
   streamUrl: string;
 };
 
-function awaitWithSignal<T>(
-  operation: () => Promise<T>,
-  signal: AbortSignal | undefined
-): Promise<T> {
-  if (signal === undefined) {
-    return operation();
-  }
-  signal.throwIfAborted();
-
-  return new Promise<T>((resolve, reject) => {
-    const cleanup = () => signal.removeEventListener("abort", handleAbort);
-    const handleAbort = () => {
-      cleanup();
-      reject(signal.reason);
-    };
-    signal.addEventListener("abort", handleAbort, { once: true });
-    let pending: Promise<T>;
-    try {
-      pending = operation();
-    } catch (error) {
-      cleanup();
-      reject(error);
-      return;
-    }
-    pending.then(
-      (value) => {
-        cleanup();
-        resolve(value);
-      },
-      (error: unknown) => {
-        cleanup();
-        reject(error);
-      }
-    );
-  });
-}
-
 function validateBandcampStreamUrl(streamUrl: string): string {
   const validated = validateBandcampCdnUrl(streamUrl);
   if (!validated.ok) {
@@ -136,7 +100,6 @@ async function probeBandcampRelay(
         try {
           let length = 0;
           while (length < 2) {
-            // biome-ignore lint/performance/noAwaitInLoops: stop once a second byte disproves the one-byte range
             const { done, value } = await reader.read();
             if (done) {
               break;
@@ -194,7 +157,6 @@ export async function selectBandcampRelayBaseUrl(
 
   try {
     for (const [index, relayBaseUrl] of BANDCAMP_RELAY_BASE_URLS.entries()) {
-      // biome-ignore lint/performance/noAwaitInLoops: preserve relay priority while probes run concurrently
       const ready = await probes[index];
       parentSignal?.throwIfAborted();
       if (ready) {
@@ -278,24 +240,15 @@ async function validateRadioGardenItem(
   signal: AbortSignal | undefined,
   timeoutMs: number
 ): Promise<PlatformItem> {
-  const controller = new AbortController();
-  const abort = () => controller.abort(signal?.reason);
-  signal?.addEventListener("abort", abort, { once: true });
-  if (signal?.aborted) {
-    abort();
-  }
-  const timeout = setTimeout(
-    () => controller.abort(new DOMException("Probe timed out", "TimeoutError")),
-    timeoutMs
-  );
+  const deadline = deadlineSignal(signal, timeoutMs, "Probe timed out");
   try {
-    const validation = await awaitWithSignal(
+    const validation = await untilAborted(
       () =>
         validateResolvedPublicHttpUrl(item.streamUrl, {
           resolveHostname,
-          signal: controller.signal,
+          signal: deadline.signal,
         }),
-      controller.signal
+      deadline.signal
     );
     if (
       item.metadata.platform !== "radiogarden" ||
@@ -308,7 +261,7 @@ async function validateRadioGardenItem(
     const playable = await probeBrowserReadableAudio(validation.url, {
       accept: "audio/*",
       fetchImpl,
-      signal: controller.signal,
+      signal: deadline.signal,
       timeoutMs,
     });
     if (!playable) {
@@ -324,8 +277,7 @@ async function validateRadioGardenItem(
       cause: error,
     });
   } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener("abort", abort);
+    deadline.cleanup();
   }
 }
 
@@ -383,7 +335,7 @@ export async function resolvePlatformItem(
   signal?.throwIfAborted();
   const { loadPlatformItem } = await import("@/utils/platform.functions");
   signal?.throwIfAborted();
-  const item = await awaitWithSignal(
+  const item = await untilAborted(
     () => loadPlatformItem({ data: { url } }),
     signal
   );
@@ -427,7 +379,7 @@ export async function resolveSpotifyItem(
   }: SpotifyItemDependencies
 ): Promise<PlatformItem> {
   signal?.throwIfAborted();
-  const metadata = await awaitWithSignal(() => loadMetadata(url), signal);
+  const metadata = await untilAborted(() => loadMetadata(url), signal);
   if (metadata.platform !== "spotify") {
     throw new Error("Platform returned mismatched metadata");
   }

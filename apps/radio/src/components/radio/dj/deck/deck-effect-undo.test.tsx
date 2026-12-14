@@ -36,7 +36,6 @@ import {
   updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";
-// biome-ignore lint/performance/noNamespaceImport: swap the MIDI control while the deck binding reconciles for real.
 import * as midi from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions";
 import { createMidiControl } from "@/lib/midi/midi-control";

@@ -25,7 +25,7 @@ import { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE } from "./templates";
 import { parseHandleId } from "./validate";
 import type { ValidateOptions } from "./validate";
 
-export type SeriesParallelEdit =
+type SeriesParallelEdit =
   | { ok: true; graph: NodeGraph; selection: NodeSelection }
   | { ok: false; message: string };
 

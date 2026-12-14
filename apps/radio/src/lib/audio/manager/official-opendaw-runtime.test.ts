@@ -6,7 +6,6 @@ import type {
   WerkstattDeviceBox,
 } from "@opendaw/studio-boxes";
 import type { EffectBox, Project, RestartWorklet } from "@opendaw/studio-core";
-// biome-ignore lint/performance/noNamespaceImport: observe the production reporting boundary
 import * as Sentry from "@sentry/core";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
@@ -417,7 +416,6 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
   test("accepts four stereo inputs and rejects a fifth", async () => {
     const h = await createHarness();
     for (const id of ["one", "two", "three", "four"]) {
-      // biome-ignore lint/performance/noAwaitInLoops: fill the shared monitoring channels in order
       expect(await h.runtime.connectSound(id, h.source, h.destination)).toBe(
         true
       );
@@ -1048,7 +1046,6 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
 
     for (let index = 0; index < 2; index += 1) {
       h.engine.registerMonitoringSource.mockClear();
-      // biome-ignore lint/performance/noAwaitInLoops: consecutive failures each replace the worklet
       const replacement = await h.restartWorklet();
       expect(replacement.disconnect).toHaveBeenCalledWith(
         h.source.context.destination,
@@ -1092,7 +1089,6 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
     const initialCount = reachableCount();
 
     for (let index = 0; index < 3; index += 1) {
-      // biome-ignore lint/performance/noAwaitInLoops: consecutive failures exercise retained native audio edges
       await h.restartWorklet();
       expect(reachableCount()).toBe(initialCount);
       expect(connections(h.source).has(dry)).toBe(true);
@@ -1153,7 +1149,6 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
         0.125, 0.25,
       ]);
       for (let index = 0; index < 3; index += 1) {
-        // biome-ignore lint/performance/noAwaitInLoops: every crash replaces the active router
         await h.restartWorklet();
         liveReturns();
         if (action === "replace") {
@@ -1191,7 +1186,6 @@ describe("OfficialOpenDawRuntime effect lifetime", () => {
     const observer = await subscription;
     try {
       for (let index = 0; index < 1000; index += 1) {
-        // biome-ignore lint/performance/noAwaitInLoops: each sync commits a complete desired sound state
         await h.runtime.connectSound(
           "deck",
           h.source,

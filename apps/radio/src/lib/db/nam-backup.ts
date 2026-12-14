@@ -16,7 +16,7 @@ import {
 } from "@/lib/node-graph/schema";
 import type { NodeGraph } from "@/lib/node-graph/schema";
 
-export type NamModelBackup = Record<string, string>;
+type NamModelBackup = Record<string, string>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -66,7 +66,7 @@ function localModels(graph: NodeGraph | null): NeuralAmpConfig[] {
   );
 }
 
-export type NamModelExport = {
+type NamModelExport = {
   models: NamModelBackup | undefined;
   /** Local models the patch names whose bytes this browser no longer has. */
   missing: string[] | undefined;

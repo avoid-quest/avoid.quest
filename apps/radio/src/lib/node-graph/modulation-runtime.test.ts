@@ -617,7 +617,6 @@ describe("modulation runtime startup", () => {
     expect(native.sources.size).toBe(0);
     for (let run = 0; run < 5; run += 1) {
       runModulation();
-      // biome-ignore lint/performance/noAwaitInLoops: settle each Run before checking whether the next one retries.
       await h.runtime.whenSettled();
     }
     expect(getHost).toHaveBeenCalledTimes(1);
@@ -627,7 +626,6 @@ describe("modulation runtime startup", () => {
     const initial = configured();
     for (let cc = 0; cc < 20; cc += 1) {
       publishModulationMidi(new Uint8Array([0xb0, 1, cc]));
-      // biome-ignore lint/performance/noAwaitInLoops: verify each MIDI event after its startup continuations settle.
       await h.runtime.whenSettled();
     }
     expect(configured()).toBe(initial);

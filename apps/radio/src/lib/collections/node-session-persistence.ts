@@ -88,7 +88,6 @@ export function createPlaybackSessionPersistence(
       while (settled !== pending) {
         settled = pending;
         throttler.flush();
-        // biome-ignore lint/performance/noAwaitInLoops: a write can follow while this one persists.
         await settled?.isPersisted.promise;
       }
     },

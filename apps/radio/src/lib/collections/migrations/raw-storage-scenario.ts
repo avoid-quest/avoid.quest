@@ -11,7 +11,7 @@
 
 import { fileURLToPath } from "node:url";
 
-export type RawStorageScenarioOptions = {
+type RawStorageScenarioOptions = {
   restoreStateOnLoad: boolean;
   /** After init, sync a "multiple" record in the way another tab would. */
   crossTab: boolean;
@@ -33,7 +33,7 @@ export type RawStorageScenarioOptions = {
   damagedRadios?: boolean;
 };
 
-export type RawStorageScenarioResult = {
+type RawStorageScenarioResult = {
   /** Errors thrown by init or the later updates, as `name: message`. */
   errors: string[];
   mode: string | undefined;

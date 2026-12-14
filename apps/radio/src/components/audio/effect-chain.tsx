@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, Input, Label } from "@avoid.quest/ui";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import {

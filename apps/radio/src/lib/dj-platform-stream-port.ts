@@ -7,7 +7,7 @@ import {
   resolveSpotifyTrackStream,
   toSpotifyMatchTrack,
 } from "@/lib/spotify-mirror";
-import { getYouTubeClient } from "@/lib/youtube";
+import { getYouTubeClient } from "@/lib/youtube/client";
 
 type StreamResolutionReason =
   | "initial-load"

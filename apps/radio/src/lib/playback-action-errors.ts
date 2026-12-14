@@ -18,7 +18,7 @@ export type PlaybackActionError = {
 
 export type PlaybackActionErrorReporter = (error: PlaybackActionError) => void;
 
-export type PlaybackActionErrorInput = {
+type PlaybackActionErrorInput = {
   mode: PlaybackActionMode;
   code?: AudioErrorCode;
   cause: unknown;

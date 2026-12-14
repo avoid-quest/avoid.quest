@@ -15,6 +15,7 @@ import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
 
+import { deadlineSignal, untilAborted } from "@/lib/abort";
 import type {
   YouTubeMetadata,
   YouTubeSearchFilter,
@@ -24,9 +25,9 @@ import type {
 import { isWebAudioCapableFormat } from "@/lib/platform-url-policy";
 import { runtime } from "@/lib/runtime";
 
-export type YouTubeProviderKind = "invidious" | "piped";
+type YouTubeProviderKind = "invidious" | "piped";
 
-export type YouTubeProviderErrorCode =
+type YouTubeProviderErrorCode =
   | "http"
   | "invalid-response"
   | "media-unplayable"
@@ -62,7 +63,7 @@ export type YouTubeClient = {
   ) => Promise<YouTubeSearchResult[]>;
 };
 
-export type YouTubeClientFetch = typeof fetch;
+type YouTubeClientFetch = typeof fetch;
 
 type YouTubeClientOptions = {
   fetchImpl?: YouTubeClientFetch;
@@ -152,47 +153,12 @@ const DEFAULT_PROVIDER_TIMEOUT_MS = 5000;
 const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
 const YOUTUBE_PREFIX = "youtube:";
 
-type DeadlineSignal = {
-  cleanup: () => void;
-  didTimeOut: () => boolean;
-  signal: AbortSignal;
-};
-
-function createDeadlineSignal(
-  parentSignal: AbortSignal | undefined,
-  timeoutMs: number,
-  message: string
-): DeadlineSignal {
-  const controller = new AbortController();
-  let timedOut = false;
-  const abortFromParent = () => controller.abort(parentSignal?.reason);
-  parentSignal?.addEventListener("abort", abortFromParent, { once: true });
-  if (parentSignal?.aborted) {
-    abortFromParent();
-  }
-  const timeout = setTimeout(() => {
-    if (!controller.signal.aborted) {
-      timedOut = true;
-      controller.abort(new DOMException(message, "TimeoutError"));
-    }
-  }, timeoutMs);
-
-  return {
-    cleanup: () => {
-      clearTimeout(timeout);
-      parentSignal?.removeEventListener("abort", abortFromParent);
-    },
-    didTimeOut: () => timedOut,
-    signal: controller.signal,
-  };
-}
-
 async function withOperationDeadline<T>(
   operation: (signal: AbortSignal) => Promise<T>,
   parentSignal: AbortSignal | undefined,
   timeoutMs: number
 ): Promise<T> {
-  const deadline = createDeadlineSignal(
+  const deadline = deadlineSignal(
     parentSignal,
     timeoutMs,
     "YouTube provider pool timed out"
@@ -323,19 +289,12 @@ function runOnProvider<A>(
         cacheTtlMs: 0,
         timeoutMs: options.timeoutMs,
       }),
-      Effect.provideService(
-        FetchHttpClient.Fetch,
-        Object.assign(
-          (input: string | URL | Request, init?: RequestInit) =>
-            options.fetchImpl(input, {
-              ...init,
-              credentials: "omit",
-              redirect: "error",
-              referrerPolicy: "no-referrer",
-            }),
-          { preconnect: () => undefined }
-        )
-      ),
+      Effect.provideService(FetchHttpClient.Fetch, options.fetchImpl),
+      Effect.provideService(FetchHttpClient.RequestInit, {
+        credentials: "omit",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+      }),
       Effect.mapError((error) => toProviderError(provider, error))
     ),
     { signal: options.signal }
@@ -366,31 +325,6 @@ function selectWebAudioCandidateFormats(
     add(format);
   }
   return candidates;
-}
-
-async function readFirstChunk(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  signal: AbortSignal
-): ReturnType<ReadableStreamDefaultReader<Uint8Array>["read"]> {
-  signal.throwIfAborted();
-  let onAbort: (() => void) | undefined;
-  const abortPromise = new Promise<never>((_resolve, reject) => {
-    onAbort = () => {
-      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-    };
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-  try {
-    const readPromise = reader.read();
-    // Avoid unhandled rejection if abortPromise settles first and cancelling
-    // the reader later rejects readPromise.
-    readPromise.catch(() => undefined);
-    return await Promise.race([readPromise, abortPromise]);
-  } finally {
-    if (onAbort) {
-      signal.removeEventListener("abort", onAbort);
-    }
-  }
 }
 
 async function verifyMediaStreamUrl(
@@ -441,8 +375,9 @@ async function verifyMediaStreamUrl(
     if (!response.body) {
       return null;
     }
-    reader = response.body.getReader();
-    const { done, value } = await readFirstChunk(reader, signal);
+    const bodyReader = response.body.getReader();
+    reader = bodyReader;
+    const { done, value } = await untilAborted(() => bodyReader.read(), signal);
     if (done || !value?.byteLength) {
       return null;
     }
@@ -486,7 +421,6 @@ async function resolveProviderStreamUrl(
   }
   for (const candidate of candidates) {
     options.signal.throwIfAborted();
-    // biome-ignore lint/performance/noAwaitInLoops: verify candidates in priority order
     const verified = await verifyMediaStreamUrl(
       provider,
       candidate.url,
@@ -538,13 +472,12 @@ async function runWithProviderFailover<T>(
   const errors: YouTubeProviderError[] = [];
   for (const provider of providers) {
     parentSignal.throwIfAborted();
-    const deadline = createDeadlineSignal(
+    const deadline = deadlineSignal(
       parentSignal,
       timeoutMs,
       "YouTube provider operation timed out"
     );
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: fail over strictly in curated provider order
       return await operation(provider, deadline.signal);
     } catch (error) {
       if (parentSignal.aborted) {

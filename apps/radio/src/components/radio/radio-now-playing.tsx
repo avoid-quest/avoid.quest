@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import {
   Button,
   buttonVariants,
@@ -64,7 +62,6 @@ function Artwork({
   }
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError provides the station artwork fallback.
     <img
       alt={`${metadata.title || radio.name} artwork`}
       className={cn("bg-muted shrink-0 object-cover", className)}

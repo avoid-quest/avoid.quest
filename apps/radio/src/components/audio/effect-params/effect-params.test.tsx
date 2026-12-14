@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
 // @ts-expect-error jsdom types are not installed in this workspace.
@@ -266,7 +265,6 @@ describe("shared root and nested controls", () => {
           expect(view.getByRole("switch", { name: "HP enabled" })).toBeTruthy();
         }
         // Allow Werkstatt's declaration parser to finish before unmounting.
-        // biome-ignore lint/performance/noAwaitInLoops: each render must settle before cleanup.
         await act(() => Promise.resolve());
         cleanup();
       }

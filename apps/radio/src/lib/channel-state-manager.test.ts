@@ -8,7 +8,6 @@ import {
   test,
 } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: observe the real reporting pipeline
 import * as Sentry from "@sentry/core";
 import { shallow } from "@tanstack/react-store";
 

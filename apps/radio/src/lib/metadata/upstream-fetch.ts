@@ -1,8 +1,8 @@
-import { validateResolvedPublicStreamUrl } from "@/lib/proxy/url-policy";
+import { validateResolvedPublicHttpUrl } from "@avoid.quest/url-policy";
 import type {
-  StreamHostnameResolver,
-  StreamUrlValidationFailure,
-} from "@/lib/proxy/url-policy";
+  PublicHostnameResolver,
+  PublicHttpUrlFailure,
+} from "@avoid.quest/url-policy";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -10,16 +10,16 @@ const MAX_REDIRECTS = 5;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 // @effect-diagnostics-next-line extendsNativeError:off -- plain async fetch policy error outside Effect
-export class RadioMetadataValidationError extends Error {
-  readonly reason: StreamUrlValidationFailure;
+class RadioMetadataValidationError extends Error {
+  readonly reason: PublicHttpUrlFailure;
 
-  constructor(reason: StreamUrlValidationFailure) {
+  constructor(reason: PublicHttpUrlFailure) {
     super(`Radio metadata URL validation failed: ${reason}`);
     this.reason = reason;
   }
 }
 
-export async function cancelResponseBody(response: Response): Promise<void> {
+async function cancelResponseBody(response: Response): Promise<void> {
   if (!response.body) {
     return;
   }
@@ -32,7 +32,7 @@ export async function cancelResponseBody(response: Response): Promise<void> {
 
 export function createMetadataUpstreamFetch(
   fetchImpl: FetchLike,
-  resolveHostname: StreamHostnameResolver | false | undefined = fetchImpl ===
+  resolveHostname: PublicHostnameResolver | false | undefined = fetchImpl ===
   globalThis.fetch
     ? undefined
     : false
@@ -47,7 +47,7 @@ export function createMetadataUpstreamFetch(
       currentUrl: string,
       redirects: number
     ): Promise<Response> => {
-      const currentValidation = await validateResolvedPublicStreamUrl(
+      const currentValidation = await validateResolvedPublicHttpUrl(
         currentUrl,
         {
           resolveHostname,
@@ -75,7 +75,7 @@ export function createMetadataUpstreamFetch(
 
       await cancelResponseBody(response);
       const nextUrl = new URL(location, validatedUrl).toString();
-      const validation = await validateResolvedPublicStreamUrl(nextUrl, {
+      const validation = await validateResolvedPublicHttpUrl(nextUrl, {
         resolveHostname,
         signal,
       });

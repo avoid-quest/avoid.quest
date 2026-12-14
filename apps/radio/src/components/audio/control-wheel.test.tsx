@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, describe, expect, jest, test } from "bun:test";
 
 import { AudioKnob as Knob, AudioSlider as Slider } from "@avoid.quest/ui";

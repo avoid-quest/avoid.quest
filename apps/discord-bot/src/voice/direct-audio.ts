@@ -1,5 +1,4 @@
 // @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- pinned Node sockets stream audio to @discordjs/voice, outside the Effect runtime.
-import type { LookupAddress, LookupOptions } from "node:dns";
 import { request as requestHttp } from "node:http";
 import type { IncomingMessage } from "node:http";
 import { request as requestHttps } from "node:https";
@@ -7,7 +6,7 @@ import type { LookupFunction } from "node:net";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 
-import { isPublicHost, publicSocketLookup } from "@avoid.quest/sources/node";
+import { publicSocketLookup } from "@avoid.quest/sources/node";
 import {
   fetchPublicHttpUrlWithValidatedRedirects,
   resolvePublicHostnameWithDoh,
@@ -18,16 +17,11 @@ import type {
 } from "@avoid.quest/url-policy";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
-type SocketAddressResolver = (
-  hostname: string,
-  options: LookupOptions
-) => Promise<readonly LookupAddress[]>;
 
 type FetchDirectAudioStreamOptions = {
   fetchImpl?: FetchLike;
   headerFetchTimeoutMs?: number;
   resolveHostname?: PublicHostnameResolver | false;
-  resolveSocketAddresses?: SocketAddressResolver;
   signal?: AbortSignal;
 };
 
@@ -118,71 +112,28 @@ function isNonPublicSocketError(error: unknown): boolean {
   );
 }
 
-function createPublicSocketLookup(
-  url: string,
-  resolveSocketAddresses?: SocketAddressResolver
-): LookupFunction {
-  if (!resolveSocketAddresses) {
-    return (hostname, options, callback) => {
-      publicSocketLookup(hostname, options, (error, address, family) => {
-        if (error) {
-          callback(
-            new DirectAudioFetchError(
-              isNonPublicSocketError(error)
-                ? "internal-address"
-                : "hostname-resolution-failed",
-              url
-            ),
-            "",
-            0
-          );
-          return;
-        }
-        if (Array.isArray(address)) {
-          callback(null, address);
-          return;
-        }
-        callback(null, address, family ?? 4);
-      });
-    };
-  }
-
+function createPublicSocketLookup(url: string): LookupFunction {
   return (hostname, options, callback) => {
-    resolveSocketAddresses(hostname, options)
-      .then((addresses) => {
-        const publicAddresses = addresses.filter(
-          ({ address: candidateAddress }) => isPublicHost(candidateAddress)
-        );
-
-        if (publicAddresses.length === 0) {
-          callback(new DirectAudioFetchError("internal-address", url), "", 0);
-          return;
-        }
-
-        if (options.all) {
-          callback(null, [...publicAddresses]);
-          return;
-        }
-
-        const [address] = publicAddresses;
-        if (!address) {
-          callback(
-            new DirectAudioFetchError("hostname-resolution-failed", url),
-            "",
-            0
-          );
-          return;
-        }
-
-        callback(null, address.address, address.family);
-      })
-      .catch(() => {
+    publicSocketLookup(hostname, options, (error, address, family) => {
+      if (error) {
         callback(
-          new DirectAudioFetchError("hostname-resolution-failed", url),
+          new DirectAudioFetchError(
+            isNonPublicSocketError(error)
+              ? "internal-address"
+              : "hostname-resolution-failed",
+            url
+          ),
           "",
           0
         );
-      });
+        return;
+      }
+      if (Array.isArray(address)) {
+        callback(null, address);
+        return;
+      }
+      callback(null, address, family ?? 4);
+    });
   };
 }
 
@@ -240,9 +191,7 @@ function incomingMessageToWebStream(
   });
 }
 
-function createDirectAudioNodeFetch(
-  resolveSocketAddresses?: SocketAddressResolver
-): FetchLike {
+function createDirectAudioNodeFetch(): FetchLike {
   return (input, init = {}) =>
     new Promise<Response>((resolve, reject) => {
       const url = new URL(input);
@@ -251,7 +200,7 @@ function createDirectAudioNodeFetch(
         url,
         {
           headers: headersToObject(init.headers),
-          lookup: createPublicSocketLookup(input, resolveSocketAddresses),
+          lookup: createPublicSocketLookup(input),
           method: init.method ?? "GET",
           signal: init.signal ?? undefined,
         },
@@ -277,12 +226,10 @@ export async function fetchDirectAudioStream(
     fetchImpl,
     headerFetchTimeoutMs = DIRECT_AUDIO_HEADER_FETCH_TIMEOUT_MS,
     resolveHostname,
-    resolveSocketAddresses,
     signal,
   }: FetchDirectAudioStreamOptions = {}
 ): Promise<DirectAudioStream> {
-  const audioFetchImpl =
-    fetchImpl ?? createDirectAudioNodeFetch(resolveSocketAddresses);
+  const audioFetchImpl = fetchImpl ?? createDirectAudioNodeFetch();
   const headerFetch = createHeaderFetchSignal(signal, headerFetchTimeoutMs);
   let redirectResult: Awaited<
     ReturnType<typeof fetchPublicHttpUrlWithValidatedRedirects>

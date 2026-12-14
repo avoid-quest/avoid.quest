@@ -39,7 +39,7 @@ export type BandCount = 2 | 3 | 4;
 export const BAND_COUNTS: readonly BandCount[] = [2, 3, 4];
 
 /** Band names by count, low to high, as the effect rack names them. */
-export const BAND_NAMES: Record<BandCount, readonly string[]> = {
+const BAND_NAMES: Record<BandCount, readonly string[]> = {
   2: ["Low", "High"],
   3: ["Low", "Mid", "High"],
   4: ["Low", "Low mid", "High mid", "High"],

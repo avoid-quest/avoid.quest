@@ -121,17 +121,11 @@ function formatSourceError(error: SourceError): string {
     case "InvalidInput": {
       return "Unsupported URL. Supported: Bandcamp, SoundCloud, Mixcloud, YouTube, Radio Garden, Radio, or direct audio file URLs.";
     }
-    case "NotFound": {
-      return error.message;
-    }
     case "RateLimited": {
       return `Rate limited by source: ${error.message}`;
     }
     case "Blocked": {
       return `Source blocked (${error.reason}): ${error.message}`;
-    }
-    case "PlaybackUnavailable": {
-      return error.message;
     }
     default: {
       return error.message;

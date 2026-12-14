@@ -193,7 +193,6 @@ async function fetchWithRelayFallback(
   await direct.body?.cancel().catch(() => undefined);
   for (const relayBaseUrl of BANDCAMP_RELAY_BASE_URLS) {
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: try relays in priority order
       const relayed = await fetch(relayBaseUrl + parsed.href, init);
       if (relayed.ok) {
         return relayed;

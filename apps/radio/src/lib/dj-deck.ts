@@ -111,7 +111,7 @@ function isDisplayCapture(radio: Radio | null): boolean {
 }
 
 export type DeckId = "deck-a" | "deck-b";
-export type DeckSide = "left" | "right";
+type DeckSide = "left" | "right";
 
 export type DjDeckLoadIntent =
   | DeckSourceLoadIntent
@@ -1913,5 +1913,3 @@ export function createDjDeckEffectChange(
   const effect: EffectConfig = createDefaultEffectConfig(type, effectId, 0);
   return { change: { effect, type: "add" }, type: "effect" };
 }
-
-export type { PlaybackActionError } from "@/lib/playback-action-errors.js";

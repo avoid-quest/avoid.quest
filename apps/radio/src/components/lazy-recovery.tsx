@@ -38,7 +38,6 @@ class LazyLoadError extends Error {
  * the same URL again fails at once (HTML allowed refetching only in 2026, and
  * Safari still lags). After a failed retry, the fallback points to Reload.
  */
-// biome-ignore lint/suspicious/noExplicitAny: matches React.lazy's own signature.
 export function lazyWithRetry<T extends ComponentType<any>>(
   load: () => Promise<{ default: T }>
 ) {

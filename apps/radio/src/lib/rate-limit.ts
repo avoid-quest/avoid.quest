@@ -1,6 +1,6 @@
 import { AppError, captureError } from "@avoid.quest/error";
 
-export type RateLimitResult = {
+type RateLimitResult = {
   allowed: boolean;
 };
 
@@ -10,7 +10,7 @@ export type RateLimitEnv = {
   };
 };
 
-export type RateLimitSubject = { type: "ip"; value: string };
+type RateLimitSubject = { type: "ip"; value: string };
 
 function getNonEmptyHeader(headers: Headers, name: string): string | undefined {
   const value = headers.get(name)?.trim();
@@ -22,7 +22,7 @@ function getForwardedClientIP(request: Request): string | undefined {
   return forwardedFor?.split(",")[0]?.trim() || undefined;
 }
 
-export function getCloudflareClientIP(request: Request): string | undefined {
+function getCloudflareClientIP(request: Request): string | undefined {
   return getNonEmptyHeader(request.headers, "cf-connecting-ip");
 }
 

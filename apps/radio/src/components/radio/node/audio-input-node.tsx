@@ -6,8 +6,9 @@ import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import type { AudioInputNodeData } from "./flow-elements";
 import { SourceOutPort } from "./source-out-port";
 
-export { AUDIO_INPUT_NAME, AudioInputNodeBody } from "./audio-input-content";
-export type AudioInputFlowNode = FlowNode<AudioInputNodeData, "deviceIn">;
+export { AudioInputNodeBody } from "./audio-input-content";
+
+type AudioInputFlowNode = FlowNode<AudioInputNodeData, "deviceIn">;
 
 /** The canvas adds the input's audio port to its shared controls. */
 export function AudioInputNode(props: FlowNodeProps<AudioInputFlowNode>) {

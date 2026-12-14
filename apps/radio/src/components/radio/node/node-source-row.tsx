@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn, PlayPauseButton } from "@avoid.quest/ui";
 import { AudioLinesIcon } from "lucide-react";
 import type { ReactNode } from "react";

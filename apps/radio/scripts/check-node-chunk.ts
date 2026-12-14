@@ -27,7 +27,6 @@ const XYFLOW_MARKERS = ["react-flow__renderer", "@xyflow/"];
 /** Strings that must never enter browser or Worker bundles. */
 const NODE_SOURCES_MARKERS = [
   "@avoid.quest/sources/node",
-  "createNodePinnedFetch",
   "NodePinnedHttpLayer",
   "node:dns",
 ];

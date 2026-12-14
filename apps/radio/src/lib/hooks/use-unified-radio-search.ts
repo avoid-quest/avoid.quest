@@ -10,9 +10,7 @@ import type {
 import { createProductionStationDiscovery } from "@/lib/stations/station-discovery-adapters";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
 
-export type UnifiedRadioSearchAction = StationDiscoveryResult["action"];
 export type UnifiedRadioSearchResult = StationDiscoveryResult;
-export type UnifiedSearchOutput = Omit<StationDiscoverySnapshot, "isSearching">;
 
 const INITIAL_SNAPSHOT: StationDiscoverySnapshot = {
   duplicateCount: 0,

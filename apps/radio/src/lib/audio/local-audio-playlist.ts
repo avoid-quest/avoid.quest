@@ -67,7 +67,6 @@ export async function loadLocalAudioPlaylist(
       break;
     }
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: probe one file at a time to bound browser media resources
       loaded.push(await loadFile(file));
     } catch {
       // A file with a recognised extension may use a codec this browser cannot play.

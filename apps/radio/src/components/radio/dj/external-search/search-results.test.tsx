@@ -10,7 +10,6 @@ import {
 } from "bun:test";
 
 import { AppError, fromProblemError } from "@avoid.quest/error";
-// biome-ignore lint/performance/noNamespaceImport: exercise the real reporting pipeline with a transport spy
 import * as Sentry from "@sentry/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";

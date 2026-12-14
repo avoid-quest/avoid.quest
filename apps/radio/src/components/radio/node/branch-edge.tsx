@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
 import { BranchControls, branchSummary } from "./branch-controls";
@@ -18,7 +17,7 @@ import { keepControlKeys } from "./module-frame";
  * controls for every branch, so a phone reaches them from the Rack.
  */
 
-export type BranchFlowEdge = FlowEdge<BranchEdgeData, "branch">;
+type BranchFlowEdge = FlowEdge<BranchEdgeData, "branch">;
 
 /** A branch cable on the canvas: the wire, and its tag with the controls. */
 export function BranchEdge({
@@ -57,8 +56,6 @@ export function BranchEdge({
         style={style}
       />
       <EdgeLabelRenderer>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; the tag is a button itself */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; the tag is a button itself */}
         <div
           className="nodrag nopan absolute"
           onKeyDown={keepControlKeys}

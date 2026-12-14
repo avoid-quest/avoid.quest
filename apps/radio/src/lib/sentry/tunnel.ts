@@ -16,7 +16,7 @@ export function readClientSentryDsn(hostname: string): string {
     : "";
 }
 
-export type SentryTunnelTarget = {
+type SentryTunnelTarget = {
   host: string;
   projectId: string;
 };

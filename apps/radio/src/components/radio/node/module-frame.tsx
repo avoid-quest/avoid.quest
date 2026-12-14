@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   AudioKnob,
   Button,
@@ -75,7 +74,7 @@ export function keepControlKeys(event: KeyboardEvent) {
 }
 
 /** One control column: the shared Knob's own width (w-16). */
-export const CONTROL_COLUMN_PX = 64;
+const CONTROL_COLUMN_PX = 64;
 /** A body shows at most this many columns: the first layout row. */
 export const MAX_CONTROL_COLUMNS = 4;
 const COLUMN_GAP_PX = 8;
@@ -238,8 +237,6 @@ export function ModuleHeader({
         {title}
       </span>
       {badge}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn("flex shrink-0 items-center gap-1", INTERACTIVE)}
         onKeyDown={keepControlKeys}
@@ -311,8 +308,6 @@ export function ModuleControls({
 }) {
   const release = useReleaseStep(onRelease);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
         "border-border-subtle bg-muted/30 flex items-start gap-x-2 rounded-b-[inherit] border-t px-2 py-2",
@@ -347,7 +342,7 @@ function ControlColumn({
   );
 }
 
-export type ModuleKnobProps = {
+type ModuleKnobProps = {
   /** Pattern editors own the shared throttle and flush on release. */
   throttle?: boolean;
   label: string;

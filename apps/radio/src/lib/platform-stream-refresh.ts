@@ -24,7 +24,7 @@ import { isSpotifyMetadata, isYouTubeMetadata } from "@/lib/platform-types";
 import type { SpotifyMetadata } from "@/lib/platform-types";
 import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
 
-export type StreamRefreshRequest = {
+type StreamRefreshRequest = {
   failureCode: string;
   failureMessage: string;
   resolution: PlatformStreamResolutionInput;
@@ -178,7 +178,7 @@ export function lazyTrackRequest(streamUrl: string): LazyTrackRequest | null {
     : null;
 }
 
-export type PlatformStreamRefreshOptions = {
+type PlatformStreamRefreshOptions = {
   resolveStream: ResolvePlatformStream;
   refresh: (
     soundId: string,

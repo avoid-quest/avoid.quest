@@ -18,8 +18,8 @@ import {
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
 import { resolvePlatformStation } from "@/lib/stations/external-station-workflow";
-import { getYouTubeClient } from "@/lib/youtube";
-import type { YouTubeClient } from "@/lib/youtube";
+import { getYouTubeClient } from "@/lib/youtube/client";
+import type { YouTubeClient } from "@/lib/youtube/client";
 
 type PlatformItemPayloadResult =
   | { data: PlatformItem; ok: true }

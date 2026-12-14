@@ -14,7 +14,6 @@ function youtubeClient(
   resolveItem: YouTubeClient["resolveItem"]
 ): YouTubeClient {
   return {
-    providers: [],
     resolveItem,
     resolveStream: mock(() => Promise.reject(new Error("unused"))),
     search: mock(() => Promise.reject(new Error("unused"))),
@@ -91,21 +90,10 @@ describe("browser platform item loader", () => {
   // RADIO-25: DJ pick keeps aggregate provider diagnostics for reporting/UI.
   test("keeps YouTube provider aggregate diagnostics on resolution failure", async () => {
     const aggregate = new YouTubeProviderAggregateError([
-      new YouTubeProviderError("YouTube provider returned HTTP 500", {
-        code: "http",
-        kind: "piped",
-        providerId: "piped-wireway",
-        status: 500,
+      new YouTubeProviderError("HTTP request failed", {
+        cause: new TypeError("Failed to fetch"),
+        code: "network-or-cors",
       }),
-      new YouTubeProviderError(
-        "YouTube provider is unavailable or blocked by CORS",
-        {
-          cause: new TypeError("Failed to fetch"),
-          code: "network-or-cors",
-          kind: "invidious",
-          providerId: "invidious-omada",
-        }
-      ),
     ]);
     const load = createPlatformItemLoader({
       getYouTubeClient: () =>
@@ -133,9 +121,9 @@ describe("browser platform item loader", () => {
     expect(result.cause).toBe(aggregate);
     expect(
       (result.cause as YouTubeProviderAggregateError).errors.map(
-        (entry) => entry.providerId
+        (entry) => entry.code
       )
-    ).toEqual(["piped-wireway", "invidious-omada"]);
+    ).toEqual(["network-or-cors"]);
   });
 
   test.each([

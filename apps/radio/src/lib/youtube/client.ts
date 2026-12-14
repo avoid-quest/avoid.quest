@@ -1,19 +1,11 @@
-import { SourceRequestConfig } from "@avoid.quest/sources";
-import type {
-  MediaDelivery,
-  SourceError,
-  SourceItem,
-  StreamFormat,
-} from "@avoid.quest/sources";
+import type { SourceError, SourceItem } from "@avoid.quest/sources";
 import {
   parseYouTubeUrl,
   YouTube,
   youtubeCanonicalPlaylistUrl,
   youtubeCanonicalVideoUrl,
 } from "@avoid.quest/sources/youtube";
-import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import { Effect } from "effect";
-import { FetchHttpClient } from "effect/http";
 
 import type {
   YouTubeMetadata,
@@ -24,8 +16,6 @@ import type {
 import { isWebAudioCapableFormat } from "@/lib/platform-url-policy";
 import { runtime } from "@/lib/runtime";
 
-type YouTubeProviderKind = "invidious" | "piped";
-
 type YouTubeProviderErrorCode =
   | "http"
   | "invalid-response"
@@ -35,13 +25,6 @@ type YouTubeProviderErrorCode =
   | "timeout"
   | "unsupported";
 
-export type CuratedYouTubeProvider = {
-  baseUrl: string;
-  id: string;
-  kind: YouTubeProviderKind;
-  mediaRedirectOrigins?: readonly string[];
-};
-
 export type YouTubeItemResult = {
   success: true;
   metadata: YouTubeMetadata;
@@ -49,7 +32,6 @@ export type YouTubeItemResult = {
 };
 
 export type YouTubeClient = {
-  providers: readonly Pick<CuratedYouTubeProvider, "id" | "kind">[];
   resolveItem: (
     url: string,
     signal?: AbortSignal
@@ -62,57 +44,9 @@ export type YouTubeClient = {
   ) => Promise<YouTubeSearchResult[]>;
 };
 
-type YouTubeClientFetch = typeof fetch;
-
-type YouTubeClientOptions = {
-  fetchImpl?: YouTubeClientFetch;
-  operationTimeoutMs?: number;
-  timeoutMs?: number;
-  verifyMedia?: boolean;
-};
-
-const CURATED_PROVIDER_IDS: Readonly<Record<string, string>> = {
-  "https://invidious.nikkosphere.com": "invidious-nikkosphere",
-  "https://pipedapi.wireway.ch": "piped-wireway",
-  "https://y.com.sb": "invidious-y-com-sb",
-  "https://yt.chocolatemoo53.com": "invidious-chocolatemoo",
-  "https://yt.omada.cafe": "invidious-omada",
-};
-
-function fromYouTubeInstance(
-  instance: YouTubeInstance
-): CuratedYouTubeProvider {
-  const parsed = new URL(instance.url);
-  const mediaRedirectOrigins = instance.proxyHosts?.length
-    ? [parsed.origin, ...instance.proxyHosts.map((host) => `https://${host}`)]
-    : undefined;
-  return {
-    baseUrl: instance.url,
-    id:
-      CURATED_PROVIDER_IDS[instance.url] ??
-      `${instance.kind}-${parsed.hostname}`,
-    kind: instance.kind,
-    ...(mediaRedirectOrigins ? { mediaRedirectOrigins } : {}),
-  };
-}
-
-// See YOUTUBE_PROVIDER_RESEARCH.md.
-export const CURATED_YOUTUBE_PROVIDERS: readonly CuratedYouTubeProvider[] =
-  YouTube.DEFAULT_SERVERS.map(fromYouTubeInstance);
-
-// @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube provider pool error outside Effect
-export class YouTubeProviderUnavailableError extends Error {
-  constructor() {
-    super("No playback-capable public YouTube provider is currently available");
-    this.name = "YouTubeProviderUnavailableError";
-  }
-}
-
 // @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube provider error outside Effect
 export class YouTubeProviderError extends Error {
   readonly code: YouTubeProviderErrorCode;
-  readonly kind: YouTubeProviderKind;
-  readonly providerId: string;
   readonly status?: number;
 
   constructor(
@@ -120,16 +54,12 @@ export class YouTubeProviderError extends Error {
     options: {
       cause?: unknown;
       code: YouTubeProviderErrorCode;
-      kind: YouTubeProviderKind;
-      providerId: string;
       status?: number;
     }
   ) {
     super(message, { cause: options.cause });
     this.name = "YouTubeProviderError";
     this.code = options.code;
-    this.kind = options.kind;
-    this.providerId = options.providerId;
     this.status = options.status;
   }
 }
@@ -147,153 +77,97 @@ export class YouTubeProviderAggregateError extends Error {
   }
 }
 
-const DEFAULT_PROVIDER_TIMEOUT_MS = 5000;
-// Five providers get a full five-second attempt, plus time for pool overhead.
-const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
+// Each request has five seconds (lib/runtime.ts); the whole operation has thirty.
+const OPERATION_TIMEOUT_MS = 30_000;
 const YOUTUBE_PREFIX = "youtube:";
 
-async function withOperationDeadline<T>(
-  operation: (signal: AbortSignal) => Promise<T>,
-  parentSignal: AbortSignal | undefined,
-  timeoutMs: number
-): Promise<T> {
-  const timeout = AbortSignal.timeout(timeoutMs);
-  const signal = parentSignal
-    ? AbortSignal.any([parentSignal, timeout])
-    : timeout;
-  try {
-    return await operation(signal);
-  } catch (error) {
-    // Timed out only if the deadline, not the caller, aborted first.
-    if (timeout.aborted && signal.reason === timeout.reason) {
-      throw new Error("YouTube provider pool timed out", { cause: error });
-    }
-    throw error;
-  }
-}
-
-function toYouTubeInstance(provider: CuratedYouTubeProvider): YouTubeInstance {
-  const proxyHosts = provider.mediaRedirectOrigins
-    ?.map((origin) => {
-      try {
-        return new URL(origin).hostname;
-      } catch {
-        return null;
-      }
-    })
-    .filter((host): host is string => host !== null);
-  return {
-    kind: provider.kind,
-    ...(proxyHosts && proxyHosts.length > 0 ? { proxyHosts } : {}),
-    url: provider.baseUrl,
-  };
-}
-
-function toProviderError(
-  provider: CuratedYouTubeProvider,
-  error: SourceError
-): YouTubeProviderError {
+function toProviderError(error: SourceError): YouTubeProviderError {
+  const options = { cause: error };
   switch (error._tag) {
     case "Upstream": {
       return new YouTubeProviderError(error.message, {
-        cause: error,
+        ...options,
         code: "http",
-        kind: provider.kind,
-        providerId: provider.id,
         status: error.status,
       });
     }
     case "RateLimited": {
       return new YouTubeProviderError(error.message, {
-        cause: error,
+        ...options,
         code: "http",
-        kind: provider.kind,
-        providerId: provider.id,
         status: 429,
       });
     }
     case "Blocked": {
       return new YouTubeProviderError(error.message, {
-        cause: error,
+        ...options,
         code: "http",
-        kind: provider.kind,
-        providerId: provider.id,
         status: 403,
       });
     }
     case "NotFound": {
       return new YouTubeProviderError(error.message, {
-        cause: error,
+        ...options,
         code: "not-found",
-        kind: provider.kind,
-        providerId: provider.id,
         status: 404,
       });
     }
     case "NetworkError": {
       return new YouTubeProviderError(error.message, {
-        cause: error,
+        ...options,
         code: error.status === undefined ? "network-or-cors" : "http",
-        kind: provider.kind,
-        providerId: provider.id,
         status: error.status,
       });
     }
     case "SchemaDrift": {
       return new YouTubeProviderError(error.message, {
-        cause: error,
+        ...options,
         code: "invalid-response",
-        kind: provider.kind,
-        providerId: provider.id,
       });
     }
     case "PlaybackUnavailable": {
       return new YouTubeProviderError(error.message, {
-        cause: error,
+        ...options,
         code: "media-unplayable",
-        kind: provider.kind,
-        providerId: provider.id,
       });
     }
     default: {
       return new YouTubeProviderError(error.message, {
-        cause: error,
+        ...options,
         code: "unsupported",
-        kind: provider.kind,
-        providerId: provider.id,
       });
     }
   }
 }
 
-type ProviderCallOptions = {
-  fetchImpl: YouTubeClientFetch;
-  signal: AbortSignal;
-  timeoutMs: number;
-};
-
-/** One provider's attempt: only its server, a fresh cache, no credentials. */
-function runOnProvider<A>(
-  provider: CuratedYouTubeProvider,
-  options: ProviderCallOptions,
-  use: (youtube: YouTube.YouTube["Service"]) => Effect.Effect<A, SourceError>
-): Promise<A> {
-  return runtime.runPromise(
-    YouTube.YouTube.use(use).pipe(
-      Effect.provideService(YouTube.Servers, [toYouTubeInstance(provider)]),
-      Effect.provideService(SourceRequestConfig, {
-        cacheTtlMs: 0,
-        timeoutMs: options.timeoutMs,
-      }),
-      Effect.provideService(FetchHttpClient.Fetch, options.fetchImpl),
-      Effect.provideService(FetchHttpClient.RequestInit, {
-        credentials: "omit",
-        redirect: "error",
-        referrerPolicy: "no-referrer",
-      }),
-      Effect.mapError((error) => toProviderError(provider, error))
+/** `use` on Kit's instance pool: any failure is the pool's, and it has thirty seconds. */
+function onPool<A>(
+  use: (
+    youtube: YouTube.YouTube["Service"]
+  ) => Effect.Effect<A, SourceError | YouTubeProviderError>
+): Effect.Effect<
+  A,
+  YouTubeProviderAggregateError | YouTubeProviderError,
+  YouTube.YouTube
+> {
+  return YouTube.YouTube.use(use).pipe(
+    Effect.mapError(
+      (error) =>
+        new YouTubeProviderAggregateError([
+          error instanceof YouTubeProviderError
+            ? error
+            : toProviderError(error),
+        ])
     ),
-    { signal: options.signal }
+    Effect.timeoutOrElse({
+      duration: OPERATION_TIMEOUT_MS,
+      orElse: () =>
+        Effect.fail(
+          new YouTubeProviderError("YouTube provider pool timed out", {
+            code: "timeout",
+          })
+        ),
+    })
   );
 }
 
@@ -301,142 +175,25 @@ function extractVideoId(id: string): string {
   return id.startsWith(YOUTUBE_PREFIX) ? id.slice(YOUTUBE_PREFIX.length) : id;
 }
 
-function selectWebAudioCandidateFormats(
-  delivery: MediaDelivery
-): readonly StreamFormat[] {
-  const candidates: StreamFormat[] = [];
-  const seen = new Set<string>();
-  const add = (format: StreamFormat | undefined) => {
-    if (!format || seen.has(format.url)) {
-      return;
-    }
-    if (!isWebAudioCapableFormat(format)) {
-      return;
-    }
-    seen.add(format.url);
-    candidates.push(format);
-  };
-  add(delivery.primary);
-  for (const format of delivery.audio ?? []) {
-    add(format);
-  }
-  return candidates;
-}
-
-async function verifyMediaStreamUrl(
-  provider: CuratedYouTubeProvider,
-  url: string,
-  fetchImpl: YouTubeClientFetch,
-  signal: AbortSignal
-): Promise<string | null> {
-  const allowedRedirectOrigins = provider.mediaRedirectOrigins
-    ? new Set(provider.mediaRedirectOrigins)
-    : null;
-  let response: Response | undefined;
-  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-  try {
-    response = await fetchImpl(url, {
-      cache: "no-store",
-      credentials: "omit",
-      headers: {
-        Accept: "audio/*, application/octet-stream;q=0.8, */*;q=0.1",
-        Range: "bytes=0-0",
-      },
-      method: "GET",
-      redirect: allowedRedirectOrigins ? "follow" : "error",
-      referrerPolicy: "no-referrer",
-      signal,
-    });
-    if (response.status !== 200 && response.status !== 206) {
-      return null;
-    }
-    const contentType =
-      response.headers.get("content-type")?.toLowerCase() ?? "";
-    if (
-      contentType &&
-      !contentType.startsWith("audio/") &&
-      !contentType.startsWith("video/") &&
-      !contentType.includes("octet-stream") &&
-      !contentType.includes("mpegurl")
-    ) {
-      return null;
-    }
-    const finalUrl = response.url || url;
-    if (allowedRedirectOrigins) {
-      const { origin } = new URL(finalUrl);
-      if (!allowedRedirectOrigins.has(origin)) {
-        return null;
-      }
-    }
-    if (!response.body) {
-      return null;
-    }
-    // The pipe rejects a stalled read with the signal's reason.
-    reader = response.body
-      .pipeThrough(new TransformStream<Uint8Array, Uint8Array>(), { signal })
-      .getReader();
-    const { done, value } = await reader.read();
-    if (done || !value?.byteLength) {
-      return null;
-    }
-    return finalUrl;
-  } catch (error) {
-    if (signal.aborted) {
-      throw error;
-    }
-    return null;
-  } finally {
-    if (reader) {
-      await reader.cancel().catch(() => undefined);
-      reader.releaseLock();
-    } else {
-      await response?.body?.cancel().catch(() => undefined);
-    }
-  }
-}
-
-async function resolveProviderStreamUrl(
-  provider: CuratedYouTubeProvider,
-  videoId: string,
-  options: ProviderCallOptions & { verifyMedia: boolean }
-): Promise<string> {
-  const delivery = await runOnProvider(provider, options, (youtube) =>
-    youtube.getMedia(videoId)
-  );
-  const candidates = selectWebAudioCandidateFormats(delivery);
-  if (candidates.length === 0) {
-    throw new YouTubeProviderError(
-      "YouTube provider returned no browser-playable audio stream",
-      {
-        code: "media-unplayable",
-        kind: provider.kind,
-        providerId: provider.id,
-      }
+/** The first Web Audio format an instance serves that answers a one-byte probe. */
+function playableStreamUrl(
+  youtube: YouTube.YouTube["Service"],
+  videoId: string
+): Effect.Effect<string, SourceError | YouTubeProviderError> {
+  return youtube
+    .getMedia(videoId, { playable: isWebAudioCapableFormat })
+    .pipe(
+      Effect.flatMap(({ primary }) =>
+        primary
+          ? Effect.succeed(primary.url)
+          : Effect.fail(
+              new YouTubeProviderError(
+                "YouTube provider returned no browser-playable audio stream",
+                { code: "media-unplayable" }
+              )
+            )
+      )
     );
-  }
-  if (!options.verifyMedia) {
-    return candidates[0].url;
-  }
-  for (const candidate of candidates) {
-    options.signal.throwIfAborted();
-    const verified = await verifyMediaStreamUrl(
-      provider,
-      candidate.url,
-      options.fetchImpl,
-      options.signal
-    );
-    if (verified) {
-      return verified;
-    }
-  }
-  throw new YouTubeProviderError(
-    "YouTube audio stream failed browser CORS verification",
-    {
-      code: "media-unplayable",
-      kind: provider.kind,
-      providerId: provider.id,
-    }
-  );
 }
 
 function mapVideoItem(
@@ -458,266 +215,135 @@ function mapVideoItem(
   return { metadata, streamUrl, success: true };
 }
 
-async function runWithProviderFailover<T>(
-  providers: readonly CuratedYouTubeProvider[],
-  parentSignal: AbortSignal,
-  timeoutMs: number,
-  operation: (
-    provider: CuratedYouTubeProvider,
-    signal: AbortSignal
-  ) => Promise<T>
-): Promise<T> {
-  const errors: YouTubeProviderError[] = [];
-  for (const provider of providers) {
-    parentSignal.throwIfAborted();
-    const timeout = AbortSignal.timeout(timeoutMs);
-    try {
-      return await operation(
-        provider,
-        AbortSignal.any([parentSignal, timeout])
-      );
-    } catch (error) {
-      if (parentSignal.aborted) {
-        throw parentSignal.reason ?? error;
-      }
-      if (timeout.aborted) {
-        errors.push(
-          new YouTubeProviderError("YouTube provider operation timed out", {
-            cause: error,
-            code: "timeout",
-            kind: provider.kind,
-            providerId: provider.id,
-          })
-        );
-        continue;
-      }
-      if (error instanceof YouTubeProviderError) {
-        errors.push(error);
-        continue;
-      }
-      errors.push(
-        new YouTubeProviderError(
-          error instanceof Error ? error.message : "YouTube provider failed",
-          {
-            cause: error,
-            code: "network-or-cors",
-            kind: provider.kind,
-            providerId: provider.id,
-          }
-        )
-      );
-    }
+const loadPlaylist = Effect.fnUntraced(function* (
+  youtube: YouTube.YouTube["Service"],
+  playlistId: string,
+  playlistUrl: string
+) {
+  const item = yield* youtube.get(playlistUrl);
+  if (item.type !== "collection") {
+    return yield* Effect.fail(
+      new YouTubeProviderError("Expected YouTube playlist collection", {
+        code: "invalid-response",
+      })
+    );
   }
-  throw new YouTubeProviderAggregateError(errors);
-}
-
-export function createCuratedYouTubeClient(
-  providers: readonly CuratedYouTubeProvider[] = CURATED_YOUTUBE_PROVIDERS,
-  options: YouTubeClientOptions = {}
-): YouTubeClient {
-  const {
-    fetchImpl = fetch,
-    operationTimeoutMs = DEFAULT_OPERATION_TIMEOUT_MS,
-    timeoutMs = DEFAULT_PROVIDER_TIMEOUT_MS,
-    verifyMedia = true,
-  } = options;
-  if (!Number.isFinite(operationTimeoutMs) || operationTimeoutMs <= 0) {
-    throw new TypeError("YouTube provider pool timeout is invalid");
+  const mediaItems = (item.items ?? []).filter(
+    (entry) => entry.type === "media"
+  );
+  const [firstItem] = mediaItems;
+  if (!firstItem) {
+    return yield* Effect.fail(
+      new YouTubeProviderError("YouTube playlist contains no tracks", {
+        code: "not-found",
+      })
+    );
   }
-  if (providers.length === 0) {
-    throw new YouTubeProviderUnavailableError();
-  }
-
-  return {
-    providers: providers.map(({ id, kind }) => ({ id, kind })),
-    resolveItem: (url, signal) =>
-      withOperationDeadline(
-        (operationSignal) => {
-          const parsed = parseYouTubeUrl(url);
-          if (!parsed || parsed.kind === "channel") {
-            return Promise.reject(
-              new Error(
-                "Unsupported YouTube URL. Expected a video or playlist."
-              )
-            );
-          }
-
-          const loadPlaylistWithProvider = async (
-            provider: CuratedYouTubeProvider,
-            playlistId: string,
-            playlistUrl: string,
-            callOptions: ProviderCallOptions
-          ): Promise<YouTubeItemResult> => {
-            const item = await runOnProvider(provider, callOptions, (youtube) =>
-              youtube.get(playlistUrl)
-            );
-            if (item.type !== "collection") {
-              throw new YouTubeProviderError(
-                "Expected YouTube playlist collection",
-                {
-                  code: "invalid-response",
-                  kind: provider.kind,
-                  providerId: provider.id,
-                }
-              );
-            }
-            const mediaItems = (item.items ?? []).filter(
-              (entry) => entry.type === "media"
-            );
-            const [firstItem] = mediaItems;
-            if (!firstItem) {
-              throw new YouTubeProviderError(
-                "YouTube playlist contains no tracks",
-                {
-                  code: "not-found",
-                  kind: provider.kind,
-                  providerId: provider.id,
-                }
-              );
-            }
-            const firstVideoId = extractVideoId(firstItem.id);
-            const firstStreamUrl = await resolveProviderStreamUrl(
-              provider,
-              firstVideoId,
-              { ...callOptions, verifyMedia }
-            );
-            const tracks: YouTubeTrackInfo[] = mediaItems.map(
-              (entry, index) => {
-                const vid = extractVideoId(entry.id);
-                return {
-                  ...(entry.durationSec === undefined
-                    ? {}
-                    : { duration: entry.durationSec }),
-                  name: entry.title,
-                  streamUrl: index === 0 ? firstStreamUrl : `yt:${vid}`,
-                  ...(entry.images?.[0]?.url
-                    ? { thumbnail: entry.images[0].url }
-                    : {}),
-                  videoId: vid,
-                };
-              }
-            );
-            const metadata: YouTubeMetadata = {
-              ...(item.creator?.name ? { artist: item.creator.name } : {}),
-              ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
-              itemType: "playlist",
-              name: item.title,
-              platform: "youtube",
-              playlistId,
-              streamUrl: firstStreamUrl,
-              trackCount: item.count ?? tracks.length,
-              tracks,
-              url: youtubeCanonicalPlaylistUrl(playlistId),
-            };
-            return {
-              metadata,
-              streamUrl: firstStreamUrl,
-              success: true,
-            };
-          };
-
-          return runWithProviderFailover(
-            providers,
-            operationSignal,
-            timeoutMs,
-            async (provider, providerSignal) => {
-              const callOptions = {
-                fetchImpl,
-                signal: providerSignal,
-                timeoutMs,
-              };
-              if (parsed.kind === "video") {
-                const item = await runOnProvider(
-                  provider,
-                  callOptions,
-                  (youtube) => youtube.get(parsed.url)
-                );
-                const streamUrl = await resolveProviderStreamUrl(
-                  provider,
-                  parsed.videoId,
-                  { ...callOptions, verifyMedia }
-                );
-                return mapVideoItem(item, parsed.videoId, streamUrl);
-              }
-
-              return await loadPlaylistWithProvider(
-                provider,
-                parsed.playlistId,
-                parsed.url,
-                callOptions
-              );
-            }
-          );
-        },
-        signal,
-        operationTimeoutMs
-      ),
-
-    resolveStream: (videoId, signal) =>
-      withOperationDeadline(
-        (operationSignal) =>
-          runWithProviderFailover(
-            providers,
-            operationSignal,
-            timeoutMs,
-            (provider, providerSignal) =>
-              resolveProviderStreamUrl(provider, videoId, {
-                fetchImpl,
-                signal: providerSignal,
-                timeoutMs,
-                verifyMedia,
-              })
-          ),
-        signal,
-        operationTimeoutMs
-      ),
-
-    search: (query, filter, signal) =>
-      withOperationDeadline(
-        (operationSignal) => {
-          const kitFilter =
-            (filter ?? "songs") === "songs" ? "music_songs" : "videos";
-          const orderedProviders =
-            kitFilter === "music_songs"
-              ? [
-                  ...providers.filter((p) => p.kind === "piped"),
-                  ...providers.filter((p) => p.kind !== "piped"),
-                ]
-              : providers;
-
-          return runWithProviderFailover(
-            orderedProviders,
-            operationSignal,
-            timeoutMs,
-            async (provider, providerSignal) => {
-              const page = await runOnProvider(
-                provider,
-                { fetchImpl, signal: providerSignal, timeoutMs },
-                (youtube) =>
-                  youtube.search(query, {
-                    filter: provider.kind === "piped" ? kitFilter : "videos",
-                  })
-              );
-              return page.items.map((item) => ({
-                author: item.creator?.name ?? "",
-                ...(item.durationSec === undefined
-                  ? {}
-                  : { duration: item.durationSec }),
-                ...(item.images?.[0]?.url
-                  ? { thumbnail: item.images[0].url }
-                  : {}),
-                title: item.title,
-                videoId: extractVideoId(item.id),
-              }));
-            }
-          );
-        },
-        signal,
-        operationTimeoutMs
-      ),
+  const firstStreamUrl = yield* playableStreamUrl(
+    youtube,
+    extractVideoId(firstItem.id)
+  );
+  const tracks: YouTubeTrackInfo[] = mediaItems.map((entry, index) => {
+    const videoId = extractVideoId(entry.id);
+    return {
+      ...(entry.durationSec === undefined
+        ? {}
+        : { duration: entry.durationSec }),
+      name: entry.title,
+      streamUrl: index === 0 ? firstStreamUrl : `yt:${videoId}`,
+      ...(entry.images?.[0]?.url ? { thumbnail: entry.images[0].url } : {}),
+      videoId,
+    };
+  });
+  const metadata: YouTubeMetadata = {
+    ...(item.creator?.name ? { artist: item.creator.name } : {}),
+    ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    itemType: "playlist",
+    name: item.title,
+    platform: "youtube",
+    playlistId,
+    streamUrl: firstStreamUrl,
+    trackCount: item.count ?? tracks.length,
+    tracks,
+    url: youtubeCanonicalPlaylistUrl(playlistId),
   };
+  return {
+    metadata,
+    streamUrl: firstStreamUrl,
+    success: true,
+  } satisfies YouTubeItemResult;
+});
+
+type YouTubeLink = Extract<
+  NonNullable<ReturnType<typeof parseYouTubeUrl>>,
+  { readonly kind: "playlist" | "video" }
+>;
+
+export function resolveYouTubeItem(link: YouTubeLink) {
+  return onPool((youtube) =>
+    link.kind === "video"
+      ? Effect.zipWith(
+          youtube.get(link.url),
+          playableStreamUrl(youtube, link.videoId),
+          (item, streamUrl) => mapVideoItem(item, link.videoId, streamUrl)
+        )
+      : loadPlaylist(youtube, link.playlistId, link.url)
+  );
 }
+
+export function resolveYouTubeStream(videoId: string) {
+  return onPool((youtube) => playableStreamUrl(youtube, videoId));
+}
+
+export function searchYouTube(query: string, filter?: YouTubeSearchFilter) {
+  return onPool((youtube) =>
+    youtube
+      .search(query, {
+        filter: (filter ?? "songs") === "songs" ? "music_songs" : "videos",
+      })
+      .pipe(
+        Effect.map((page) =>
+          page.items.map((item): YouTubeSearchResult => ({
+            author: item.creator?.name ?? "",
+            ...(item.durationSec === undefined
+              ? {}
+              : { duration: item.durationSec }),
+            ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
+            title: item.title,
+            videoId: extractVideoId(item.id),
+          }))
+        )
+      )
+  );
+}
+
+/** Runs on the browser runtime; the caller's abort rejects with its reason. */
+async function run<A, E>(
+  effect: Effect.Effect<A, E, YouTube.YouTube>,
+  signal: AbortSignal | undefined
+): Promise<A> {
+  try {
+    return await runtime.runPromise(effect, { signal });
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
+  }
+}
+
+const client: YouTubeClient = {
+  resolveItem: (url, signal) => {
+    const link = parseYouTubeUrl(url);
+    return link && link.kind !== "channel"
+      ? run(resolveYouTubeItem(link), signal)
+      : Promise.reject(
+          new Error("Unsupported YouTube URL. Expected a video or playlist.")
+        );
+  },
+  resolveStream: (videoId, signal) =>
+    run(resolveYouTubeStream(videoId), signal),
+  search: (query, filter, signal) => run(searchYouTube(query, filter), signal),
+};
 
 export function getYouTubeClient(): YouTubeClient {
-  return createCuratedYouTubeClient();
+  return client;
 }

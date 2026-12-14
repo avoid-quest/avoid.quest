@@ -8,6 +8,7 @@ import { Spotify } from "@avoid.quest/sources/spotify";
 import { Layer, ManagedRuntime } from "effect";
 import { FetchHttpClient } from "effect/http";
 
+import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
 import { metadataUpstreamFetch } from "@/lib/metadata/upstream-fetch";
 
 /** Now-playing and guide lookups: `fetch` checks every upstream hop. */
@@ -33,6 +34,7 @@ export const runtime = ManagedRuntime.make(
     Spotify.layer
   ).pipe(
     Layer.provide(FetchHttpClient.layer),
-    Layer.merge(metadataLayer(metadataUpstreamFetch))
+    Layer.merge(metadataLayer(metadataUpstreamFetch)),
+    Layer.merge(Layer.succeed(Bandcamp.Relays, BANDCAMP_RELAY_BASE_URLS))
   )
 );

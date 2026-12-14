@@ -17,10 +17,8 @@ import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { parseSpotifyRef, Spotify } from "@avoid.quest/sources/spotify";
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
-import { FetchHttpClient } from "effect/http";
 import { z } from "zod";
 
-import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
 import { workerMetadataCache } from "@/lib/metadata/edge-cache";
 import type {
   BandcampMetadata,
@@ -173,41 +171,6 @@ function selectPreferredStream(
     url: chosen.url,
   };
 }
-
-/**
- * Bandcamp occasionally challenges Cloudflare Worker IPs; fall back to the
- * app's curated relay list when direct HTML fetches return 403/429.
- */
-async function fetchWithRelayFallback(
-  input: string | URL | Request,
-  init?: RequestInit
-): Promise<Response> {
-  const direct = await fetch(input, init);
-  if (direct.status !== 403 && direct.status !== 429) {
-    return direct;
-  }
-  const parsed = URL.parse(input instanceof Request ? input.url : input);
-  if (parsed?.protocol !== "https:") {
-    return direct;
-  }
-  await direct.body?.cancel().catch(() => undefined);
-  for (const relayBaseUrl of BANDCAMP_RELAY_BASE_URLS) {
-    try {
-      const relayed = await fetch(relayBaseUrl + parsed.href, init);
-      if (relayed.ok) {
-        return relayed;
-      }
-      await relayed.body?.cancel().catch(() => undefined);
-    } catch {
-      // Try next relay
-    }
-  }
-  return direct;
-}
-
-const bandcampFetchWithRelayFallback = Object.assign(fetchWithRelayFallback, {
-  preconnect: () => undefined,
-});
 
 function mapBandcampCollectionItemType(
   kind: string
@@ -529,10 +492,6 @@ const resolvePlatformItem = Effect.fnUntraced(function* (url: string) {
   const bandcamp = Bandcamp.parseUrl(trimmed);
   if (bandcamp) {
     return yield* resolveBandcampEffect(bandcamp.canonicalUrl).pipe(
-      Effect.provideService(
-        FetchHttpClient.Fetch,
-        bandcampFetchWithRelayFallback
-      ),
       asAppError("bandcamp")
     );
   }

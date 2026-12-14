@@ -6,7 +6,7 @@ import { validatePublicHttpUrl } from "@avoid.quest/sources";
 import type { PublicHttpUrlFailure } from "@avoid.quest/sources";
 import { checkNodePublicHost } from "@avoid.quest/sources/node";
 import { NodeStream } from "@effect/platform-node";
-import { Cause, Effect, Schema } from "effect";
+import { Cause, Effect, Exit, Schema, Scope, Stream } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 
 import { runtime } from "../runtime.js";
@@ -85,38 +85,48 @@ export const openDirectAudio = Effect.fn("openDirectAudio")(function* (
 ) {
   const client = (yield* HttpClient.HttpClient).pipe(
     publicHostsOnly,
-    HttpClient.followRedirects(DIRECT_AUDIO_MAX_REDIRECTS)
+    HttpClient.followRedirects(DIRECT_AUDIO_MAX_REDIRECTS),
+    HttpClient.withScope
   );
-  const response = yield* (
-    client
-      .get(url, { headers: { "user-agent": DIRECT_AUDIO_USER_AGENT } })
-      // Hops go through `followRedirects`, and so through `publicHostsOnly`.
-      .pipe(
-        Effect.provideService(FetchHttpClient.RequestInit, {
-          redirect: "manual",
-        })
-      )
-  );
-  const resolvedUrl = response.request.url;
-  const { location } = response.headers;
-  if (response.status >= 300 && response.status < 400) {
-    return yield* location && !URL.canParse(location, resolvedUrl)
-      ? new DirectAudioFetchError({ reason: "invalid-url", url: location })
-      : new DirectAudioFetchError({
-          reason: location ? "too-many-redirects" : "missing-location",
-          url: resolvedUrl,
-        });
-  }
-  if (response.status < 200 || response.status >= 300) {
-    return yield* new Cause.UnknownError(
-      response.status,
-      `Direct audio fetch failed: ${response.status} ${STATUS_CODES[response.status] ?? ""}`
+  // Owns the response: closed when it is refused, or else when the stream is.
+  const scope = yield* Scope.make();
+  return yield* Effect.gen(function* () {
+    const response = yield* (
+      client
+        .get(url, { headers: { "user-agent": DIRECT_AUDIO_USER_AGENT } })
+        // Hops go through `followRedirects`, and so through `publicHostsOnly`.
+        .pipe(
+          Effect.provideService(FetchHttpClient.RequestInit, {
+            redirect: "manual",
+          })
+        )
     );
-  }
-  const stream = yield* NodeStream.toReadable(response.stream);
-  // Reading starts now, so destroying the stream cancels the response body.
-  stream.read(0);
-  return { resolvedUrl, stream } satisfies DirectAudioStream;
+    const resolvedUrl = response.request.url;
+    const { location } = response.headers;
+    if (response.status >= 300 && response.status < 400) {
+      return yield* location && !URL.canParse(location, resolvedUrl)
+        ? new DirectAudioFetchError({ reason: "invalid-url", url: location })
+        : new DirectAudioFetchError({
+            reason: location ? "too-many-redirects" : "missing-location",
+            url: resolvedUrl,
+          });
+    }
+    if (response.status < 200 || response.status >= 300) {
+      return yield* new Cause.UnknownError(
+        response.status,
+        `Direct audio fetch failed: ${response.status} ${STATUS_CODES[response.status] ?? ""}`
+      );
+    }
+    const stream = yield* NodeStream.toReadable(
+      Stream.ensuring(response.stream, Scope.close(scope, Exit.void))
+    );
+    // Reading starts now, so destroying the stream cancels the response body.
+    stream.read(0);
+    return { resolvedUrl, stream } satisfies DirectAudioStream;
+  }).pipe(
+    Effect.onError((cause) => Scope.close(scope, Exit.failCause(cause))),
+    Scope.provide(scope)
+  );
 });
 
 /** Opens `url` for playback; its headers have `headerFetchTimeoutMs`, the body has no limit. */

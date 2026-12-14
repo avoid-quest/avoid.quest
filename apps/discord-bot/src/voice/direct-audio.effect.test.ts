@@ -1,5 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:off -- node:dns answers stand in for real lookups of made-up hosts.
+// @effect-diagnostics nodeBuiltinImport:off -- node:dns answers stand in for real lookups of made-up hosts, and a node:http server sees when a body is cancelled.
 import { promises as dns } from "node:dns";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 
 import { NodeStream } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -61,6 +63,39 @@ function neverAnswers(_url: string, init?: RequestInit): Promise<Response> {
     });
   });
 }
+
+/**
+ * Effect's own `fetch` of a local server for every public URL. Each answer is
+ * `status` with a body that never ends; `closed` settles once one is cancelled.
+ */
+const streamingForever = Effect.fnUntraced(function* (status: number) {
+  const fetch = yield* FetchHttpClient.Fetch;
+  const closed = Promise.withResolvers<void>();
+  const server = createServer((_request, response) => {
+    response.on("close", () => closed.resolve());
+    response.writeHead(status);
+    response.write("audio-bytes");
+  });
+  yield* Effect.acquireRelease(
+    Effect.callback<void>((resume) => {
+      server.listen(0, "127.0.0.1", () => resume(Effect.void));
+    }),
+    () =>
+      Effect.sync(() => {
+        server.closeAllConnections();
+        server.close();
+      })
+  );
+  const { port } = server.address() as AddressInfo;
+  return {
+    closed: closed.promise,
+    fetch: ((url, init) =>
+      fetch(
+        `http://127.0.0.1:${port}${new URL(url).pathname}`,
+        init
+      )) satisfies Fetch,
+  };
+});
 
 const readText = (stream: NodeJS.ReadableStream) =>
   NodeStream.fromReadable({ evaluate: () => stream as never }).pipe(
@@ -175,6 +210,31 @@ describe("openDirectAudio", () => {
         )
       );
     }
+  );
+
+  it.live("cancels the body of each response it refuses", () =>
+    Effect.gen(function* () {
+      resolveTo("93.184.216.34");
+      for (const [status, refusal] of [
+        [
+          500,
+          { message: "Direct audio fetch failed: 500 Internal Server Error" },
+        ],
+        [302, { reason: "missing-location" }],
+      ] as const) {
+        const server = yield* streamingForever(status);
+        expect(
+          yield* Effect.flip(
+            openDirectAudio("https://audio.example/live.mp3").pipe(
+              Effect.provide(answeredBy(server.fetch))
+            )
+          )
+        ).toMatchObject(refusal);
+        yield* Effect.promise(() => server.closed).pipe(
+          Effect.timeout("1 second")
+        );
+      }
+    })
   );
 
   it.live(

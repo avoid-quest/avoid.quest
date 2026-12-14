@@ -20,19 +20,14 @@ export const metadataLayer = Radio.layer.pipe(
     Layer.effect(
       HttpClient.HttpClient,
       Effect.gen(function* () {
-        const dns = yield* PublicDns.PublicDns;
+        const dns = yield* PublicDns;
         const client = yield* HttpClient.HttpClient;
         return HttpClient.followRedirects(dns.guard(client), 5);
       })
     )
   ),
   Layer.provide(PublicDns.layer),
-  // A client of its own: it keeps the `RequestInit` it is built with, and a
-  // shared `FetchHttpClient.layer` is built once, for whichever layer is first.
-  Layer.provide(Layer.fresh(FetchHttpClient.layer)),
-  Layer.provide(
-    Layer.succeed(FetchHttpClient.RequestInit, { redirect: "manual" })
-  )
+  Layer.provide(FetchHttpClient.layer)
 );
 
 /** One per isolate, so the metadata API and the guide share Radio's cache. */

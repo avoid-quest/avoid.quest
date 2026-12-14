@@ -9,6 +9,7 @@ import {
   validatePublicHttpUrl,
 } from "@avoid.quest/sources";
 import type { ParsedPlaylist } from "@avoid.quest/sources";
+import { Effect } from "effect";
 
 import type {
   StaticAudioMetadata,
@@ -184,7 +185,7 @@ function playlistMetadata(
 /** `url` checked by Kit's `PublicDns`: its host must resolve to public addresses. */
 function validatePublicHost(url: string, signal: AbortSignal) {
   return runtime.runPromise(
-    PublicDns.PublicDns.use((dns) => dns.validate(url)),
+    Effect.flatMap(Effect.service(PublicDns), (dns) => dns.validate(url)),
     { signal }
   );
 }

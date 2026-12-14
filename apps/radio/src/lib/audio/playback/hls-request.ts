@@ -1,4 +1,5 @@
 import { PublicDns } from "@avoid.quest/sources";
+import { Effect } from "effect";
 
 import { runtime } from "@/lib/runtime";
 
@@ -14,7 +15,9 @@ export function createValidatedHlsFetchSetup({
   ): Promise<Request> => {
     const validation = await runtime
       .runPromise(
-        PublicDns.PublicDns.use((dns) => dns.validate(context.url)),
+        Effect.flatMap(Effect.service(PublicDns), (dns) =>
+          dns.validate(context.url)
+        ),
         {
           signal: init.signal ?? undefined,
         }

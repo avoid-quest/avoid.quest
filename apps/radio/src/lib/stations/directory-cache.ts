@@ -1,7 +1,7 @@
 import {
+  isSourceError,
   PlaybackUnavailable,
   PublicDns,
-  SourceErrorSchema,
   SourceRequestConfig,
   validatePublicHttpUrl,
 } from "@avoid.quest/sources";
@@ -14,7 +14,7 @@ import {
   parseRadioGardenChannelId,
   RadioGarden,
 } from "@avoid.quest/sources/radio-garden";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import {
   cacheMetadata,
@@ -31,7 +31,6 @@ import type {
 const RADIO_BROWSER_ID_PREFIX = "radio-browser:";
 const RADIO_GARDEN_ID_PREFIX = "radio-garden:";
 const RADIO_BROWSER_MEDIA_CONCURRENCY = 6;
-const isSourceError = Schema.is(SourceErrorSchema);
 
 type CachedRadioGardenMetadataResult =
   | { success: true; metadata: RadioGardenMetadata }
@@ -131,7 +130,7 @@ const validatePublicHttpsStreamUrl = Effect.fnUntraced(function* (
   ) {
     return null;
   }
-  const dns = yield* PublicDns.PublicDns;
+  const dns = yield* PublicDns;
   const checked = yield* dns.validate(streamUrl);
   if (!checked.ok && checked.reason === "hostname-resolution-failed") {
     // Fails when the resolver is down, so a partial search is never cached.

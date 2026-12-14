@@ -1,4 +1,5 @@
 import { PublicDns } from "@avoid.quest/sources";
+import { Effect } from "effect";
 
 import {
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
@@ -235,7 +236,9 @@ async function validateRadioGardenItem(
   const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
     const validation = await runtime.runPromise(
-      PublicDns.PublicDns.use((dns) => dns.validate(item.streamUrl)),
+      Effect.flatMap(Effect.service(PublicDns), (dns) =>
+        dns.validate(item.streamUrl)
+      ),
       { signal: deadline }
     );
     if (

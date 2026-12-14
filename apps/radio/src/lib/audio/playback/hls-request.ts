@@ -1,4 +1,4 @@
-import { PublicDns } from "@avoid.quest/sources";
+import { PublicDns, SourceRequestConfig } from "@avoid.quest/sources";
 import { Effect } from "effect";
 
 import { runtime } from "@/lib/runtime";
@@ -17,6 +17,12 @@ export function createValidatedHlsFetchSetup({
       .runPromise(
         Effect.flatMap(Effect.service(PublicDns), (dns) =>
           dns.validate(context.url)
+        ).pipe(
+          // hls.js's signal is its only deadline, not the runtime's five seconds.
+          Effect.updateService(SourceRequestConfig, (config) => ({
+            ...config,
+            timeoutMs: Number.POSITIVE_INFINITY,
+          }))
         ),
         {
           signal: init.signal ?? undefined,

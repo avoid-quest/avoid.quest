@@ -191,3 +191,75 @@ test("guide retrieval still blocks private redirects", async () => {
   expect(xml).not.toContain("<programme ");
   expect(xml.match(/<channel /g)).toHaveLength(10);
 });
+
+test("lists NTS's current and next shows with their genres, description and artwork", async () => {
+  const fetchImpl = (input: string | URL | Request) =>
+    Promise.resolve(
+      String(input).includes("nts.live")
+        ? Response.json({
+            results: [
+              {
+                channel_name: "1",
+                next: {
+                  broadcast_title: "Next show",
+                  end_timestamp: "2026-10-23T14:00:00Z",
+                  start_timestamp: "2026-10-23T13:00:00Z",
+                },
+                now: {
+                  broadcast_title: "Current show",
+                  embeds: {
+                    details: {
+                      description: "Programme description",
+                      genres: [{ value: "Jazz" }, { value: "Soul" }],
+                      media: {
+                        picture_medium: "https://media2.ntslive.co.uk/art.jpg",
+                      },
+                    },
+                  },
+                  end_timestamp: "2026-10-23T13:00:00Z",
+                  start_timestamp: "2026-10-23T12:00:00Z",
+                },
+              },
+            ],
+          })
+        : new Response(null, { status: 503 })
+    );
+  const xml = await (
+    await createRadioGuide({
+      runtime: createMetadataRuntime(fetchImpl),
+      now: () => now,
+    }).handle()
+  ).text();
+  const dom = new JSDOM(xml, { contentType: "text/xml" });
+  const programmes = [...dom.window.document.querySelectorAll("programme")].map(
+    (programme) => ({
+      categories: [...programme.querySelectorAll("category")].map(
+        (category) => category.textContent
+      ),
+      description: programme.querySelector("desc")?.textContent,
+      icon: programme.querySelector("icon")?.getAttribute("src"),
+      start: programme.getAttribute("start"),
+      stop: programme.getAttribute("stop"),
+      title: programme.querySelector("title")?.textContent,
+    })
+  );
+  expect(programmes).toEqual([
+    {
+      categories: ["Jazz", "Soul"],
+      description: "Programme description",
+      icon: "https://media2.ntslive.co.uk/art.jpg",
+      start: "20261023120000 +0000",
+      stop: "20261023130000 +0000",
+      title: "Current show",
+    },
+    {
+      categories: [],
+      description: undefined,
+      icon: undefined,
+      start: "20261023130000 +0000",
+      stop: "20261023140000 +0000",
+      title: "Next show",
+    },
+  ]);
+  dom.window.close();
+});

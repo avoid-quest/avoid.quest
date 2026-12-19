@@ -6,6 +6,10 @@
 
 **Network:** one European egress, with browser-origin headers for `https://radio.avoid.quest`
 
+## Current pool
+
+Radio now uses kit's `YouTube.DEFAULT_SERVERS` from `@avoid.quest/sources`, in kit's order: `invidious.nikkosphere.com`, `yt.chocolatemoo53.com`, `y.com.sb`, `invidious.ducks.party`, `api.piped.private.coffee`, then `pipedapi.ducks.party`. Playback and video search follow that order; the default Songs search tries the two Piped providers first. Kit's 2026-12-15 probe removed Wireway (404 on every route) and Omada (503) and records each instance's audio results ([kit sources design, YouTube instances](https://github.com/avoid-quest/kit/blob/main/docs/internals/sources-design.md#youtube-instances-youtubedefault_servers)). The rest of this report is the July 2026 snapshot that chose the earlier pool.
+
 ## Verdict
 
 The earlier empty-allowlist conclusion was too pessimistic. The current official registries are not a complete picture of the public services that are alive today.
@@ -321,7 +325,7 @@ No login-required candidate is recommended. No geoblock was observed on the two 
 
 ## Smallest maintenance model
 
-1. Keep the four hard-coded providers in the measured order above. Do not restore custom provider URLs.
+1. Use kit's `YouTube.DEFAULT_SERVERS` in kit's order (see [Current pool](#current-pool)). Do not restore custom provider URLs.
 2. Keep `MAX_PUBLIC_HTTP_URL_LENGTH` at 4096 with regression tests for legitimate long signed media URLs, continued rejection above the limit, and preservation of the existing protocol, credential, internal-address, and redirect checks.
 3. Re-resolve the canonical video ID through each provider independently whenever a fresh media URL is needed; never persist signed media URLs as identity or pass one provider's signed URL to another.
 4. Fail over on no-audio, invalid schema, CORS, timeout, or HTTP errors; fail plainly only after every curated provider fails.

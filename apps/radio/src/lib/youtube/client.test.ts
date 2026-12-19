@@ -20,18 +20,8 @@ function pendingUntilAborted(init?: RequestInit): Promise<Response> {
 }
 
 describe("curated YouTube client", () => {
-  test("keeps every playback-capable provider in curated order", () => {
+  test("keeps kit's default YouTube providers in order", () => {
     expect(CURATED_YOUTUBE_PROVIDERS).toEqual([
-      {
-        baseUrl: "https://pipedapi.wireway.ch",
-        id: "piped-wireway",
-        kind: "piped",
-      },
-      {
-        baseUrl: "https://yt.omada.cafe",
-        id: "invidious-omada",
-        kind: "invidious",
-      },
       {
         baseUrl: "https://invidious.nikkosphere.com",
         id: "invidious-nikkosphere",
@@ -56,19 +46,25 @@ describe("curated YouTube client", () => {
         id: "invidious-y-com-sb",
         kind: "invidious",
       },
+      {
+        baseUrl: "https://invidious.ducks.party",
+        id: "invidious-ducks",
+        kind: "invidious",
+      },
+      {
+        baseUrl: "https://api.piped.private.coffee",
+        id: "piped-private-coffee",
+        kind: "piped",
+      },
+      {
+        baseUrl: "https://pipedapi.ducks.party",
+        id: "piped-ducks",
+        kind: "piped",
+      },
     ]);
-    expect(
-      createCuratedYouTubeClient().providers.map(({ id, kind }) => ({
-        id,
-        kind,
-      }))
-    ).toEqual([
-      { id: "piped-wireway", kind: "piped" },
-      { id: "invidious-omada", kind: "invidious" },
-      { id: "invidious-nikkosphere", kind: "invidious" },
-      { id: "invidious-chocolatemoo", kind: "invidious" },
-      { id: "invidious-y-com-sb", kind: "invidious" },
-    ]);
+    expect(createCuratedYouTubeClient().providers).toEqual(
+      CURATED_YOUTUBE_PROVIDERS.map(({ id, kind }) => ({ id, kind }))
+    );
   });
 
   test("fails closed when no curated provider remains", () => {
@@ -130,8 +126,6 @@ describe("curated YouTube client", () => {
       streamUrl: companionUrl,
     });
     expect(hosts).toEqual([
-      "pipedapi.wireway.ch",
-      "yt.omada.cafe",
       "invidious.nikkosphere.com",
       "yt.chocolatemoo53.com",
       "yt.chocolatemoo53.com",

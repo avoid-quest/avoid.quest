@@ -1,3 +1,8 @@
+import { createInsertSwitch } from "@avoid.quest/audio/effects";
+import type {
+  InsertSwitch,
+  InsertSwitchTarget,
+} from "@avoid.quest/audio/effects";
 import { captureError } from "@avoid.quest/error";
 
 import type {
@@ -29,8 +34,6 @@ import {
 } from "./audio-manager-effects.js";
 import { attachWorkletManagerListeners } from "./audio-manager-graph.js";
 import type { SoundInstance } from "./audio-manager-types.js";
-import { EffectsBackendRouter } from "./effects-backend-router.js";
-import type { EffectsBackend } from "./effects-backend-router.js";
 import { MonitoringChannelsFullError } from "./effects-graph-runtime.js";
 import type {
   EffectsGraphRuntime,
@@ -40,6 +43,9 @@ import type {
 import { OfficialOpenDawRuntime } from "./official-opendaw-runtime.js";
 
 type SidechainConnection = { source: AudioNode; target: AudioNode };
+type EffectsInsert = "compatibility" | "official";
+type EffectsBackend = InsertSwitchTarget<EffectsInsert>;
+type EffectsBackendRouter = InsertSwitch<EffectsInsert>;
 
 type SoundEffectsState = {
   compatibilitySourceCreated: boolean;
@@ -712,7 +718,12 @@ class EffectsController {
     const shouldProcess = this.shouldProcess(state);
     // Keep effectful sources silent while their requested backend prepares,
     // but make the dry path available synchronously for the mobile play call.
-    state.graph = new EffectsBackendRouter(source, destination, shouldProcess);
+    state.graph = createInsertSwitch(
+      source,
+      destination,
+      ["compatibility", "official"],
+      { muted: shouldProcess }
+    );
     const generation = this.advance(state);
     // A source can be replaced independently of the compatibility effect that
     // consumes it as a sidechain. Rebind existing intents to the new native
@@ -1071,7 +1082,7 @@ class EffectsController {
       const connected = await runtime.connectSound(
         soundId,
         graph.source,
-        graph.officialGain,
+        graph.gain("official"),
         runtimeGeneration,
         state.inputChannels,
         {
@@ -1266,7 +1277,7 @@ class EffectsController {
     if (!(graph && manager?.node && manager.outputNode)) {
       return;
     }
-    graph.connectCompatibility(manager.node, manager.outputNode);
+    graph.connect("compatibility", manager.node, manager.outputNode);
   }
 
   private disconnectCompatibilityGraph(state: SoundEffectsState): void {
@@ -1274,7 +1285,7 @@ class EffectsController {
     if (!(graph && manager?.node && manager.outputNode)) {
       return;
     }
-    graph.disconnectCompatibility(manager.node, manager.outputNode);
+    graph.disconnect("compatibility", manager.node, manager.outputNode);
   }
 
   private disconnectGraph(soundId: string, state: SoundEffectsState): void {
@@ -1283,7 +1294,7 @@ class EffectsController {
       return;
     }
     this.disconnectCompatibilityGraph(state);
-    graph.disconnect();
+    graph.dispose();
     state.graph = null;
     if (this.officialRegisteredSoundIds.has(soundId)) {
       this.releaseOfficialSound(soundId, state);

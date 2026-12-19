@@ -1,4 +1,5 @@
-import { computePeakAndRms } from "@avoid.quest/audio/routing";
+import { createStereoMeter } from "@avoid.quest/audio/routing";
+import { Effect, Exit, Scope } from "effect";
 
 import type { Unsubscribe } from "../playback/index.js";
 import { ensureOpenDawAudioWorklets } from "./opendaw-audio-worklets.js";
@@ -15,12 +16,9 @@ type OpenDawMeterNode = AudioWorkletNode & {
 type MeterNodeFactory = (
   context: BaseAudioContext
 ) => Promise<OpenDawMeterNode>;
-type FallbackMeter = {
-  input: AudioNode;
-  terminate: () => void;
-};
+type FallbackMeter = { terminate: () => void };
 type FallbackMeterFactory = (
-  context: BaseAudioContext,
+  source: AudioNode,
   observer: (level: MeterLevel) => void
 ) => FallbackMeter;
 type MeterSlot = {
@@ -49,36 +47,18 @@ const createOpenDawMeterNode: MeterNodeFactory = async (context) => {
   return worklets.createMeter(2);
 };
 
-const FALLBACK_ANALYSER_FFT_SIZE = 256;
-const FALLBACK_METER_INTERVAL_MS = 50;
-
-const createNativeFallbackMeter: FallbackMeterFactory = (context, observer) => {
-  const splitter = context.createChannelSplitter(2);
-  const left = context.createAnalyser();
-  const right = context.createAnalyser();
-  left.fftSize = FALLBACK_ANALYSER_FFT_SIZE;
-  right.fftSize = FALLBACK_ANALYSER_FFT_SIZE;
-  splitter.connect(left, 0);
-  splitter.connect(right, 1);
-  const leftSamples = new Float32Array(left.fftSize);
-  const rightSamples = new Float32Array(right.fftSize);
-  const interval = globalThis.setInterval(() => {
-    left.getFloatTimeDomainData(leftSamples);
-    right.getFloatTimeDomainData(rightSamples);
-    observer({
-      left: computePeakAndRms(leftSamples).peak,
-      right: computePeakAndRms(rightSamples).peak,
-    });
-  }, FALLBACK_METER_INTERVAL_MS);
-  return {
-    input: splitter,
-    terminate: () => {
-      globalThis.clearInterval(interval);
-      splitter.disconnect();
-      left.disconnect();
-      right.disconnect();
-    },
-  };
+/** Kit's analyser meter: per-channel peaks of 256 samples every 50 ms. */
+const createNativeFallbackMeter: FallbackMeterFactory = (source, observer) => {
+  const scope = Scope.makeUnsafe();
+  const meter = Effect.runSync(
+    createStereoMeter(source.context, source, { mode: "analyser" }).pipe(
+      Scope.provide(scope)
+    )
+  );
+  meter.subscribe(({ leftPeak, rightPeak }) =>
+    observer({ left: leftPeak, right: rightPeak })
+  );
+  return { terminate: () => Effect.runSync(Scope.close(scope, Exit.void)) };
 };
 
 class MeterService {
@@ -197,10 +177,9 @@ class MeterService {
           slot.source === source &&
           slot.listeners.size > 0
         ) {
-          slot.fallback = this.createFallbackMeter(source.context, (level) =>
+          slot.fallback = this.createFallbackMeter(source, (level) =>
             this.notify(slot, level)
           );
-          source.connect(slot.fallback.input);
         }
       })
       .finally(() => {
@@ -216,15 +195,8 @@ class MeterService {
     slot.generation += 1;
     slot.subscription?.terminate();
     slot.subscription = null;
-    if (slot.fallback) {
-      try {
-        slot.source?.disconnect(slot.fallback.input);
-      } catch {
-        // The graph may already have been disconnected during a source swap.
-      }
-      slot.fallback.terminate();
-      slot.fallback = null;
-    }
+    slot.fallback?.terminate();
+    slot.fallback = null;
     if (slot.node) {
       try {
         slot.source?.disconnect(slot.node);

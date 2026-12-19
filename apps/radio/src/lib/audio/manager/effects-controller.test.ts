@@ -61,14 +61,25 @@ class TestGainNode extends TestAudioNode {
 }
 
 class TestConstantSourceNode extends TestAudioNode {
-  onended: (() => void) | null = null;
+  private readonly endedListeners: (() => void)[] = [];
+
+  addEventListener(_type: "ended", listener: () => void): void {
+    this.endedListeners.push(listener);
+  }
+
+  /** Fires the `ended` listeners once, as `{ once: true }` would. */
+  end(): void {
+    for (const listener of this.endedListeners.splice(0)) {
+      listener();
+    }
+  }
 
   start(): void {
     // Test sources start synchronously.
   }
 
   stop(): void {
-    this.onended?.();
+    this.end();
   }
 }
 
@@ -202,7 +213,7 @@ function createCapacityHarness(ids: string[]) {
   context.createConstantSource = () => {
     const node = new TestConstantSourceNode(context);
     node.stop = () => {
-      fades.push(() => node.onended?.());
+      fades.push(() => node.end());
     };
     return node as unknown as ConstantSourceNode;
   };

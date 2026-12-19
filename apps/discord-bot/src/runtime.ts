@@ -1,11 +1,13 @@
 import { Session } from "@avoid.quest/sources";
 import { NodePinnedHttpLayer } from "@avoid.quest/sources/node-http";
+import { YouTube } from "@avoid.quest/sources/youtube";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
 import { config } from "./config.js";
 
-const invidiousOrigin = URL.parse(config.invidiousInstanceUrl())?.origin;
+const invidiousUrl = config.invidiousInstanceUrl();
+const invidiousOrigin = URL.parse(invidiousUrl)?.origin;
 
 function withInvidiousAuth(
   request: HttpClientRequest.HttpClientRequest
@@ -32,5 +34,9 @@ const httpClient = Layer.effect(
 ).pipe(Layer.provide(NodePinnedHttpLayer));
 
 export const runtime = ManagedRuntime.make(
-  Layer.mergeAll(Session.layer, httpClient)
+  Layer.mergeAll(
+    Session.layer,
+    httpClient,
+    Layer.succeed(YouTube.Servers, [{ kind: "invidious", url: invidiousUrl }])
+  )
 );

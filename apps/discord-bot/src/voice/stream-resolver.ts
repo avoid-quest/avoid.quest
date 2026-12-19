@@ -12,7 +12,6 @@ import { Radio } from "@avoid.quest/sources/radio";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { parseYouTubeUrl, YouTube } from "@avoid.quest/sources/youtube";
-import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import {
   getFilenameFromUrl,
   isPlaylistUrl,
@@ -22,7 +21,6 @@ import {
 import type { PublicStaticAudioUrlFailure } from "@avoid.quest/url-policy/static-audio";
 import { Effect, Result } from "effect";
 
-import { config } from "../config.js";
 import { runtime } from "../runtime.js";
 import type { QueueTrack } from "./queue.js";
 
@@ -50,10 +48,6 @@ const STATIC_AUDIO_PLAYLIST_UNSUPPORTED_MESSAGE =
 const STATIC_AUDIO_COMMAND_VALIDATION_OPTIONS = {
   resolveHostname: false,
 } as const;
-
-export function getBotYouTubeServers(): readonly YouTubeInstance[] {
-  return [{ kind: "invidious", url: config.invidiousInstanceUrl() }];
-}
 
 export async function resolveStaticAudioItem(normalizedUrl: string): Promise<{
   metadata: {
@@ -247,10 +241,7 @@ export async function resolveTrack(
   const program = Effect.gen(function* () {
     const item = yield* resolveAny(trimmed, RESOLVABLE_SOURCES);
     return yield* resolveSourceItemToTracks(item, requestedBy);
-  }).pipe(
-    Effect.provideService(YouTube.Servers, getBotYouTubeServers()),
-    Effect.result
-  );
+  }).pipe(Effect.result);
 
   const result = await runtime.runPromise(program);
   if (Result.isFailure(result)) {
@@ -274,7 +265,6 @@ export async function resolveYouTubeStreamUrl(
   videoId: string
 ): Promise<string | null> {
   const program = YouTube.getMedia(videoId).pipe(
-    Effect.provideService(YouTube.Servers, getBotYouTubeServers()),
     Effect.map((delivery) => pickAudioUrl(delivery) ?? null),
     Effect.result
   );

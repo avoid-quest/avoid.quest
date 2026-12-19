@@ -1,9 +1,5 @@
 import { searchAll } from "@avoid.quest/sources";
-import type {
-  SearchableSource,
-  SourceItem,
-  SourceServices,
-} from "@avoid.quest/sources";
+import type { SourceItem } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
@@ -18,14 +14,10 @@ import {
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from "discord.js";
-import { Effect } from "effect";
 
 import { runtime } from "../runtime.js";
 import { requestPlayback } from "../voice/playback-request.js";
-import {
-  getBotYouTubeServers,
-  resolveTrack,
-} from "../voice/stream-resolver.js";
+import { resolveTrack } from "../voice/stream-resolver.js";
 
 type DiscordSearchResult = {
   artist: string;
@@ -59,9 +51,7 @@ export const data = new SlashCommandBuilder()
 
 const pendingSearches = new Map<string, DiscordSearchResult[]>();
 
-function selectSources(
-  platform: string
-): readonly SearchableSource<SourceServices>[] {
+function selectSources(platform: string) {
   switch (platform) {
     case "youtube": {
       return [YouTube];
@@ -197,13 +187,12 @@ async function searchPlatforms(
   platform: string
 ): Promise<DiscordSearchResult[]> {
   try {
-    const sources = selectSources(platform);
-    const program = searchAll(query, sources, {
-      limit: 10,
-      timeoutMs: 10_000,
-    }).pipe(Effect.provideService(YouTube.Servers, getBotYouTubeServers()));
-
-    const { items } = await runtime.runPromise(program);
+    const { items } = await runtime.runPromise(
+      searchAll(query, selectSources(platform), {
+        limit: 10,
+        timeoutMs: 10_000,
+      })
+    );
     return interleaveBySource(items).map(toSearchResult);
   } catch {
     return [];

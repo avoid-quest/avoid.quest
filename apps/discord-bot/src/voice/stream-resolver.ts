@@ -1,4 +1,4 @@
-import { resolveAny, runSourceEffect } from "@avoid.quest/sources";
+import { resolveAny } from "@avoid.quest/sources";
 import type {
   Collection,
   Media,
@@ -8,7 +8,6 @@ import type {
 } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
-import { createNodePinnedFetch } from "@avoid.quest/sources/node";
 import { Radio } from "@avoid.quest/sources/radio";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
@@ -24,6 +23,7 @@ import type { PublicStaticAudioUrlFailure } from "@avoid.quest/url-policy/static
 import { Effect, Result } from "effect";
 
 import { config } from "../config.js";
+import { runtime } from "../runtime.js";
 import type { QueueTrack } from "./queue.js";
 
 const RESOLVABLE_SOURCES = [
@@ -53,58 +53,6 @@ const STATIC_AUDIO_COMMAND_VALIDATION_OPTIONS = {
 
 export function getBotYouTubeServers(): readonly YouTubeInstance[] {
   return [{ kind: "invidious", url: config.invidiousInstanceUrl() }];
-}
-
-let cachedBotFetch: typeof globalThis.fetch | undefined;
-
-function getRequestUrl(input: string | URL | Request): string {
-  if (typeof input === "string") {
-    return input;
-  }
-  if (input instanceof URL) {
-    return input.href;
-  }
-  return input.url;
-}
-
-export function getBotSourceFetch(): typeof globalThis.fetch {
-  if (cachedBotFetch) {
-    return cachedBotFetch;
-  }
-  const pinnedFetch = createNodePinnedFetch();
-  const invidiousOrigin = URL.parse(config.invidiousInstanceUrl())?.origin;
-
-  const wrapped: typeof globalThis.fetch = Object.assign(
-    (input: string | URL | Request, init?: RequestInit) => {
-      const auth = config.invidiousAuth();
-      if (!(auth && invidiousOrigin)) {
-        return pinnedFetch(input, init);
-      }
-      const targetUrl = getRequestUrl(input);
-      try {
-        if (new URL(targetUrl).origin === invidiousOrigin) {
-          const headers = new Headers(
-            init?.headers ??
-              (input instanceof Request ? input.headers : undefined)
-          );
-          if (!headers.has("authorization")) {
-            headers.set(
-              "authorization",
-              `Basic ${Buffer.from(auth).toString("base64")}`
-            );
-          }
-          return pinnedFetch(input, { ...init, headers });
-        }
-      } catch {
-        // Fall through to default pinned fetch
-      }
-      return pinnedFetch(input, init);
-    },
-    { preconnect: () => undefined }
-  );
-
-  cachedBotFetch = wrapped;
-  return wrapped;
 }
 
 export async function resolveStaticAudioItem(normalizedUrl: string): Promise<{
@@ -304,7 +252,7 @@ export async function resolveTrack(
     Effect.result
   );
 
-  const result = await runSourceEffect(program, { fetch: getBotSourceFetch() });
+  const result = await runtime.runPromise(program);
   if (Result.isFailure(result)) {
     throw new Error(
       result.failure
@@ -330,7 +278,7 @@ export async function resolveYouTubeStreamUrl(
     Effect.map((delivery) => pickAudioUrl(delivery) ?? null),
     Effect.result
   );
-  const result = await runSourceEffect(program, { fetch: getBotSourceFetch() });
+  const result = await runtime.runPromise(program);
   if (Result.isFailure(result)) {
     throw new Error(formatSourceError(result.failure), {
       cause: result.failure,

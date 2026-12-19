@@ -1,20 +1,17 @@
-import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
+import { SourceRequestConfig } from "@avoid.quest/sources";
 import type { BroadcastProgramme } from "@avoid.quest/sources";
 import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import { Effect } from "effect";
 
 import { radios } from "@/lib/const";
 import { getPublicKodiStations } from "@/lib/kodi-playlist";
+import { metadataLayer, metadataSources, runtime } from "@/lib/worker-runtime";
 import { renderXmltv } from "@/lib/xmltv";
 
 import { cacheMetadata } from "./cache";
 import type { MetadataCache } from "./cache";
 import { normalizeProgrammes } from "./programmes";
 import { withWallClock } from "./retrieval";
-import {
-  createMetadataUpstreamFetch,
-  metadataUpstreamFetch,
-} from "./upstream-fetch";
 
 const GUIDE_TTL_SECONDS = 300;
 const GUIDE_TIMEOUT_MS = 10_000;
@@ -41,9 +38,7 @@ export function createRadioGuide({
   providerTimeoutMs = PROVIDER_TIMEOUT_MS,
 }: GuideDependencies = {}) {
   const stations = getPublicKodiStations(radios);
-  const upstream = fetchImpl
-    ? createMetadataUpstreamFetch(fetchImpl)
-    : metadataUpstreamFetch;
+  const sources = fetchImpl ? metadataSources(fetchImpl) : metadataLayer;
   let cached: GuideSnapshot | undefined;
 
   async function channelProgrammes(
@@ -59,7 +54,7 @@ export function createRadioGuide({
     const signal = AbortSignal.any([deadline, controller.signal]);
     const timer = setTimeout(() => controller.abort(), providerTimeoutMs);
     try {
-      const programmes = await runSourceEffect(
+      const programmes = await runtime.runPromise(
         withWallClock(
           Radio.getSchedule(curated.id, {
             timeoutMs: providerTimeoutMs,
@@ -69,11 +64,12 @@ export function createRadioGuide({
               maxBytes: MAX_RESPONSE_BYTES,
               timeoutMs: providerTimeoutMs,
             }),
-            Effect.orElseSucceed((): readonly BroadcastProgramme[] => [])
+            Effect.orElseSucceed((): readonly BroadcastProgramme[] => []),
+            Effect.provide(sources)
           ),
           now
         ),
-        { fetch: upstream, signal }
+        { signal }
       );
       return normalizeProgrammes(programmes, sampledAt);
     } catch {

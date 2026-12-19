@@ -1,11 +1,13 @@
 import { captureError } from "@avoid.quest/error";
-import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
-import type { LiveStatus, SourceError } from "@avoid.quest/sources";
+import { SourceRequestConfig } from "@avoid.quest/sources";
+import type { LiveStatus, Session, SourceError } from "@avoid.quest/sources";
 import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import type { RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
 import { Clock, Effect } from "effect";
+import type { Layer } from "effect";
 
 import type { StreamUrlValidationFailure } from "@/lib/proxy/url-policy";
+import { runtime } from "@/lib/worker-runtime";
 
 import { RADIO_METADATA_SUCCESS_TTL_MS } from "./cache";
 import type { MetadataCache } from "./cache";
@@ -15,13 +17,13 @@ import type {
   RadioMetadataResponse,
   RadioNowPlaying,
 } from "./types";
-import type { MetadataUpstreamFetch } from "./upstream-fetch";
 
 export type RadioMetadataRetrievalDependencies = {
   cache?: MetadataCache;
   captureError?: typeof captureError;
-  fetchFollowingPublicRedirects: MetadataUpstreamFetch;
   now?: () => number;
+  /** Fetch policy and Session for the lookups, from `metadataSources`. */
+  sources: Layer.Layer<Session.Session>;
   timeoutMs?: number;
 };
 
@@ -127,9 +129,9 @@ function runLiveStatusProbe(
   target: string,
   options: RadioLiveStatusOptions,
   context: {
-    fetchFollowingPublicRedirects: MetadataUpstreamFetch;
     now: () => number;
     signal: AbortSignal;
+    sources: Layer.Layer<Session.Session>;
     timeoutMs: number;
   }
 ): Promise<ProviderCallOutcome> {
@@ -166,8 +168,7 @@ function runLiveStatusProbe(
     context.now
   );
 
-  return runSourceEffect(effect, {
-    fetch: context.fetchFollowingPublicRedirects,
+  return runtime.runPromise(effect.pipe(Effect.provide(context.sources)), {
     signal: context.signal,
   });
 }
@@ -268,8 +269,8 @@ function toRadioNowPlaying(
 
 export function createRadioMetadataRetrieval({
   captureError: captureErrorImpl = captureError,
-  fetchFollowingPublicRedirects,
   now = Date.now,
+  sources,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: RadioMetadataRetrievalDependencies) {
   const tryIcy = async (
@@ -281,9 +282,9 @@ export function createRadioMetadataRetrieval({
       streamUrl,
       { protocol: "icy", ttlMs },
       {
-        fetchFollowingPublicRedirects,
         now,
         signal,
+        sources,
         timeoutMs,
       }
     );
@@ -320,9 +321,9 @@ export function createRadioMetadataRetrieval({
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
         {
-          fetchFollowingPublicRedirects,
           now,
           signal,
+          sources,
           timeoutMs,
         }
       );
@@ -352,9 +353,9 @@ export function createRadioMetadataRetrieval({
           curated.id,
           { ttlMs: RADIO_METADATA_SUCCESS_TTL_MS },
           {
-            fetchFollowingPublicRedirects,
             now,
             signal,
+            sources,
             timeoutMs,
           }
         );
@@ -368,9 +369,9 @@ export function createRadioMetadataRetrieval({
         curatedId,
         { ttlMs: RADIO_METADATA_SUCCESS_TTL_MS },
         {
-          fetchFollowingPublicRedirects,
           now,
           signal,
+          sources,
           timeoutMs,
         }
       );
@@ -385,9 +386,9 @@ export function createRadioMetadataRetrieval({
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
         {
-          fetchFollowingPublicRedirects,
           now,
           signal,
+          sources,
           timeoutMs,
         }
       );
@@ -403,9 +404,9 @@ export function createRadioMetadataRetrieval({
           ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
         },
         {
-          fetchFollowingPublicRedirects,
           now,
           signal,
+          sources,
           timeoutMs,
         }
       );
@@ -429,9 +430,9 @@ export function createRadioMetadataRetrieval({
             ttlMs: RADIO_METADATA_SUCCESS_TTL_MS,
           },
           {
-            fetchFollowingPublicRedirects,
             now,
             signal,
+            sources,
             timeoutMs,
           }
         );

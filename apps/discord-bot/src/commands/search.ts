@@ -1,5 +1,9 @@
-import { runSourceEffect, searchAll } from "@avoid.quest/sources";
-import type { SearchableSource, SourceItem } from "@avoid.quest/sources";
+import { searchAll } from "@avoid.quest/sources";
+import type {
+  SearchableSource,
+  SourceItem,
+  SourceServices,
+} from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
@@ -16,9 +20,9 @@ import {
 } from "discord.js";
 import { Effect } from "effect";
 
+import { runtime } from "../runtime.js";
 import { requestPlayback } from "../voice/playback-request.js";
 import {
-  getBotSourceFetch,
   getBotYouTubeServers,
   resolveTrack,
 } from "../voice/stream-resolver.js";
@@ -55,7 +59,9 @@ export const data = new SlashCommandBuilder()
 
 const pendingSearches = new Map<string, DiscordSearchResult[]>();
 
-function selectSources(platform: string): readonly SearchableSource[] {
+function selectSources(
+  platform: string
+): readonly SearchableSource<SourceServices>[] {
   switch (platform) {
     case "youtube": {
       return [YouTube];
@@ -197,9 +203,7 @@ async function searchPlatforms(
       timeoutMs: 10_000,
     }).pipe(Effect.provideService(YouTube.Servers, getBotYouTubeServers()));
 
-    const { items } = await runSourceEffect(program, {
-      fetch: getBotSourceFetch(),
-    });
+    const { items } = await runtime.runPromise(program);
     return interleaveBySource(items).map(toSearchResult);
   } catch {
     return [];

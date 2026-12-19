@@ -1,6 +1,6 @@
 import { AppError, runServerFn } from "@avoid.quest/error";
 import type { AppErrorInit, AppResult } from "@avoid.quest/error";
-import { runSourceEffect } from "@avoid.quest/sources";
+import { isSourceError } from "@avoid.quest/sources";
 import type {
   Media,
   MediaDelivery,
@@ -18,7 +18,7 @@ import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { parseSpotifyRef, Spotify } from "@avoid.quest/sources/spotify";
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
-import type { HttpClient } from "effect/http";
+import { FetchHttpClient } from "effect/http";
 import { z } from "zod";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
@@ -41,6 +41,7 @@ import {
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
 import { getCachedRadioGardenItem } from "@/lib/stations/directory-cache";
+import { runtime } from "@/lib/worker-runtime";
 
 import { rateLimitMiddleware } from "./middleware";
 import { validateServerInput } from "./server-input";
@@ -157,26 +158,10 @@ function mapSourceErrorToAppError(
   }
 }
 
-function runPlatformEffect<A>(
-  platform: ServerPlatform,
-  effect: Effect.Effect<A, SourceError, HttpClient.HttpClient>,
-  options?: Parameters<typeof runSourceEffect>[1]
-): Promise<A> {
-  return runSourceEffect(
-    effect.pipe(
-      Effect.catchTags({
-        Blocked: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        InvalidInput: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        NetworkError: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        NotFound: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        PlaybackUnavailable: (e) =>
-          Effect.fail(mapSourceErrorToAppError(platform, e)),
-        RateLimited: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        SchemaDrift: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-        Upstream: (e) => Effect.fail(mapSourceErrorToAppError(platform, e)),
-      })
-    ),
-    options
+/** Maps a kit failure to the platform's AppError; AppErrors pass through. */
+function failAsAppError(platform: ServerPlatform) {
+  return Effect.mapError((error: SourceError | AppError) =>
+    isSourceError(error) ? mapSourceErrorToAppError(platform, error) : error
   );
 }
 
@@ -366,29 +351,6 @@ const resolveBandcampEffect = Effect.fn("radio.resolveBandcamp")(function* (
   } satisfies ResolvedPlatformItem;
 });
 
-function resolveBandcampItem(url: string): Promise<ResolvedPlatformItem> {
-  return runSourceEffect(
-    resolveBandcampEffect(url).pipe(
-      Effect.catchTags({
-        Blocked: (e) => Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        InvalidInput: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        NetworkError: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        NotFound: (e) => Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        PlaybackUnavailable: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        RateLimited: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        SchemaDrift: (e) =>
-          Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-        Upstream: (e) => Effect.fail(mapSourceErrorToAppError("bandcamp", e)),
-      })
-    ),
-    { fetch: bandcampFetchWithRelayFallback }
-  );
-}
-
 const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   url: string
 ) {
@@ -498,28 +460,6 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   } satisfies ResolvedPlatformItem;
 });
 
-function resolveSoundCloudItem(url: string): Promise<ResolvedPlatformItem> {
-  return runSourceEffect(
-    resolveSoundCloudEffect(url).pipe(
-      Effect.catchTags({
-        Blocked: (e) => Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        InvalidInput: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        NetworkError: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        NotFound: (e) => Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        PlaybackUnavailable: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        RateLimited: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        SchemaDrift: (e) =>
-          Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-        Upstream: (e) => Effect.fail(mapSourceErrorToAppError("soundcloud", e)),
-      })
-    )
-  );
-}
-
 // HLS first: its URLs carry no signature, and older progressive files are
 // served as audio/mpeg although they hold M4A.
 const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
@@ -560,28 +500,6 @@ const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
     streamUrl: chosen.url,
   } satisfies ResolvedPlatformItem;
 });
-
-function resolveMixcloudItem(url: string): Promise<ResolvedPlatformItem> {
-  return runSourceEffect(
-    resolveMixcloudEffect(url).pipe(
-      Effect.catchTags({
-        Blocked: (e) => Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        InvalidInput: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        NetworkError: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        NotFound: (e) => Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        PlaybackUnavailable: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        RateLimited: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        SchemaDrift: (e) =>
-          Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-        Upstream: (e) => Effect.fail(mapSourceErrorToAppError("mixcloud", e)),
-      })
-    )
-  );
-}
 
 async function resolveRadioGardenItem(
   url: string
@@ -630,17 +548,33 @@ function resolvePlatformItem(url: string): Promise<ResolvedPlatformItem> {
   const trimmed = url.trim();
   const bandcamp = Bandcamp.parseUrl(trimmed);
   if (bandcamp) {
-    return resolveBandcampItem(bandcamp.canonicalUrl);
+    return runtime.runPromise(
+      resolveBandcampEffect(bandcamp.canonicalUrl).pipe(
+        failAsAppError("bandcamp"),
+        Effect.provideService(
+          FetchHttpClient.Fetch,
+          bandcampFetchWithRelayFallback
+        )
+      )
+    );
   }
 
   const soundcloud = SoundCloud.parseUrl(trimmed);
   if (soundcloud) {
-    return resolveSoundCloudItem(soundcloud.canonicalUrl);
+    return runtime.runPromise(
+      resolveSoundCloudEffect(soundcloud.canonicalUrl).pipe(
+        failAsAppError("soundcloud")
+      )
+    );
   }
 
   const mixcloud = Mixcloud.parseUrl(trimmed);
   if (mixcloud) {
-    return resolveMixcloudItem(mixcloud.canonicalUrl);
+    return runtime.runPromise(
+      resolveMixcloudEffect(mixcloud.canonicalUrl).pipe(
+        failAsAppError("mixcloud")
+      )
+    );
   }
 
   const radioGarden = RadioGarden.parseUrl(trimmed);
@@ -821,7 +755,9 @@ export const loadSpotifyMetadata = createServerFn({ method: "POST" })
       },
       operation: "loadSpotifyMetadata",
       run: async () => {
-        const item = await runPlatformEffect("spotify", Spotify.get(data.url));
+        const item = await runtime.runPromise(
+          Spotify.get(data.url).pipe(failAsAppError("spotify"))
+        );
         return { metadata: mapSpotifyItemToMetadata(item) };
       },
     })

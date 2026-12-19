@@ -44,8 +44,6 @@ import { OfficialOpenDawRuntime } from "./official-opendaw-runtime.js";
 
 type SidechainConnection = { source: AudioNode; target: AudioNode };
 type EffectsInsert = "compatibility" | "official";
-type EffectsBackend = InsertSwitchTarget<EffectsInsert>;
-type EffectsBackendRouter = InsertSwitch<EffectsInsert>;
 
 type SoundEffectsState = {
   compatibilitySourceCreated: boolean;
@@ -55,7 +53,7 @@ type SoundEffectsState = {
   /** Why it last went to the compatibility engine. */
   fallback: EffectsFallbackCause | null;
   generation: number;
-  graph: EffectsBackendRouter | null;
+  graph: InsertSwitch<EffectsInsert> | null;
   inputChannels: 1 | 2;
   manager: WorkletManager | null;
   managerPromise: Promise<WorkletManager> | null;
@@ -63,7 +61,7 @@ type SoundEffectsState = {
   officialConnectingGeneration: number | null;
   outcome: EffectsRuntimeOutcome;
   /** The backend its router last switched to: what plays. */
-  selected: EffectsBackend | null;
+  selected: InsertSwitchTarget<EffectsInsert> | null;
   sidechain: SidechainConnection | null;
   tempo: number;
 };
@@ -981,7 +979,7 @@ class EffectsController {
     soundId: string,
     state: SoundEffectsState,
     generation: number,
-    graph: EffectsBackendRouter,
+    graph: InsertSwitch<EffectsInsert>,
     runtime: EffectsGraphRuntime,
     runtimeGeneration: number
   ): boolean {
@@ -1313,7 +1311,7 @@ class EffectsController {
   private switchBackend(
     soundId: string,
     state: SoundEffectsState,
-    backend: EffectsBackend,
+    backend: InsertSwitchTarget<EffectsInsert>,
     generation: number
   ): void {
     const { graph } = state;

@@ -16,13 +16,12 @@ type OpenDawMeterNode = AudioWorkletNode & {
 type MeterNodeFactory = (
   context: BaseAudioContext
 ) => Promise<OpenDawMeterNode>;
-type FallbackMeter = { terminate: () => void };
 type FallbackMeterFactory = (
   source: AudioNode,
   observer: (level: MeterLevel) => void
-) => FallbackMeter;
+) => Unsubscribe;
 type MeterSlot = {
-  fallback: FallbackMeter | null;
+  fallback: Unsubscribe | null;
   generation: number;
   initialization: Promise<void> | null;
   listeners: Set<MeterListener>;
@@ -47,7 +46,6 @@ const createOpenDawMeterNode: MeterNodeFactory = async (context) => {
   return worklets.createMeter(2);
 };
 
-/** Kit's analyser meter: per-channel peaks of 256 samples every 50 ms. */
 const createNativeFallbackMeter: FallbackMeterFactory = (source, observer) => {
   const scope = Scope.makeUnsafe();
   const meter = Effect.runSync(
@@ -58,7 +56,7 @@ const createNativeFallbackMeter: FallbackMeterFactory = (source, observer) => {
   meter.subscribe(({ leftPeak, rightPeak }) =>
     observer({ left: leftPeak, right: rightPeak })
   );
-  return { terminate: () => Effect.runSync(Scope.close(scope, Exit.void)) };
+  return () => Effect.runSync(Scope.close(scope, Exit.void));
 };
 
 class MeterService {
@@ -195,7 +193,7 @@ class MeterService {
     slot.generation += 1;
     slot.subscription?.terminate();
     slot.subscription = null;
-    slot.fallback?.terminate();
+    slot.fallback?.();
     slot.fallback = null;
     if (slot.node) {
       try {

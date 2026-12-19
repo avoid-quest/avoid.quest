@@ -76,11 +76,12 @@ type YouTubeClientOptions = {
 };
 
 const CURATED_PROVIDER_IDS: Readonly<Record<string, string>> = {
+  "https://api.piped.private.coffee": "piped-private-coffee",
+  "https://invidious.ducks.party": "invidious-ducks",
   "https://invidious.nikkosphere.com": "invidious-nikkosphere",
-  "https://pipedapi.wireway.ch": "piped-wireway",
+  "https://pipedapi.ducks.party": "piped-ducks",
   "https://y.com.sb": "invidious-y-com-sb",
   "https://yt.chocolatemoo53.com": "invidious-chocolatemoo",
-  "https://yt.omada.cafe": "invidious-omada",
 };
 
 function fromYouTubeInstance(

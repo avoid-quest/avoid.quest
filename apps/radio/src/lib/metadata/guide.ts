@@ -5,7 +5,7 @@ import { Effect } from "effect";
 
 import { radios } from "@/lib/const";
 import { getPublicKodiStations } from "@/lib/kodi-playlist";
-import { metadataLayer, metadataSources, runtime } from "@/lib/worker-runtime";
+import { makeMetadataRuntime, metadataRuntime } from "@/lib/worker-runtime";
 import { renderXmltv } from "@/lib/xmltv";
 
 import { cacheMetadata } from "./cache";
@@ -38,7 +38,7 @@ export function createRadioGuide({
   providerTimeoutMs = PROVIDER_TIMEOUT_MS,
 }: GuideDependencies = {}) {
   const stations = getPublicKodiStations(radios);
-  const sources = fetchImpl ? metadataSources(fetchImpl) : metadataLayer;
+  const runtime = fetchImpl ? makeMetadataRuntime(fetchImpl) : metadataRuntime;
   let cached: GuideSnapshot | undefined;
 
   async function channelProgrammes(
@@ -64,8 +64,7 @@ export function createRadioGuide({
               maxBytes: MAX_RESPONSE_BYTES,
               timeoutMs: providerTimeoutMs,
             }),
-            Effect.orElseSucceed((): readonly BroadcastProgramme[] => []),
-            Effect.provide(sources)
+            Effect.orElseSucceed((): readonly BroadcastProgramme[] => [])
           ),
           now
         ),

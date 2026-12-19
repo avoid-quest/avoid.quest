@@ -1,13 +1,12 @@
 import { captureError } from "@avoid.quest/error";
 import { SourceRequestConfig } from "@avoid.quest/sources";
-import type { LiveStatus, Session, SourceError } from "@avoid.quest/sources";
+import type { LiveStatus, SourceError } from "@avoid.quest/sources";
 import { getCuratedStation, Radio } from "@avoid.quest/sources/radio";
 import type { RadioLiveStatusOptions } from "@avoid.quest/sources/radio";
 import { Clock, Effect } from "effect";
-import type { Layer } from "effect";
 
 import type { StreamUrlValidationFailure } from "@/lib/proxy/url-policy";
-import { runtime } from "@/lib/worker-runtime";
+import type { MetadataRuntime } from "@/lib/worker-runtime";
 
 import { RADIO_METADATA_SUCCESS_TTL_MS } from "./cache";
 import type { MetadataCache } from "./cache";
@@ -22,8 +21,8 @@ export type RadioMetadataRetrievalDependencies = {
   cache?: MetadataCache;
   captureError?: typeof captureError;
   now?: () => number;
-  /** Fetch policy and Session for the lookups, from `metadataSources`. */
-  sources: Layer.Layer<Session.Session>;
+  /** Runs the lookups; see `makeMetadataRuntime`. */
+  runtime: MetadataRuntime;
   timeoutMs?: number;
 };
 
@@ -131,7 +130,7 @@ function runLiveStatusProbe(
   context: {
     now: () => number;
     signal: AbortSignal;
-    sources: Layer.Layer<Session.Session>;
+    runtime: MetadataRuntime;
     timeoutMs: number;
   }
 ): Promise<ProviderCallOutcome> {
@@ -168,9 +167,7 @@ function runLiveStatusProbe(
     context.now
   );
 
-  return runtime.runPromise(effect.pipe(Effect.provide(context.sources)), {
-    signal: context.signal,
-  });
+  return context.runtime.runPromise(effect, { signal: context.signal });
 }
 
 function mapSourceErrorToResponse(
@@ -270,7 +267,7 @@ function toRadioNowPlaying(
 export function createRadioMetadataRetrieval({
   captureError: captureErrorImpl = captureError,
   now = Date.now,
-  sources,
+  runtime,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }: RadioMetadataRetrievalDependencies) {
   const tryIcy = async (
@@ -284,7 +281,7 @@ export function createRadioMetadataRetrieval({
       {
         now,
         signal,
-        sources,
+        runtime,
         timeoutMs,
       }
     );
@@ -323,7 +320,7 @@ export function createRadioMetadataRetrieval({
         {
           now,
           signal,
-          sources,
+          runtime,
           timeoutMs,
         }
       );
@@ -355,7 +352,7 @@ export function createRadioMetadataRetrieval({
           {
             now,
             signal,
-            sources,
+            runtime,
             timeoutMs,
           }
         );
@@ -371,7 +368,7 @@ export function createRadioMetadataRetrieval({
         {
           now,
           signal,
-          sources,
+          runtime,
           timeoutMs,
         }
       );
@@ -388,7 +385,7 @@ export function createRadioMetadataRetrieval({
         {
           now,
           signal,
-          sources,
+          runtime,
           timeoutMs,
         }
       );
@@ -406,7 +403,7 @@ export function createRadioMetadataRetrieval({
         {
           now,
           signal,
-          sources,
+          runtime,
           timeoutMs,
         }
       );
@@ -432,7 +429,7 @@ export function createRadioMetadataRetrieval({
           {
             now,
             signal,
-            sources,
+            runtime,
             timeoutMs,
           }
         );

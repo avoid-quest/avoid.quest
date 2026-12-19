@@ -4,7 +4,7 @@ import { radios } from "@/lib/const";
 import { findPublicRadio } from "@/lib/kodi-playlist";
 import { validatePublicStreamUrl } from "@/lib/proxy/url-policy";
 import type { StreamUrlValidationResult } from "@/lib/proxy/url-policy";
-import { metadataLayer, metadataSources } from "@/lib/worker-runtime";
+import { makeMetadataRuntime, metadataRuntime } from "@/lib/worker-runtime";
 
 import {
   cacheMetadata,
@@ -238,7 +238,7 @@ export function createRadioMetadataWorkflow({
     cache,
     captureError: captureErrorImpl,
     now,
-    sources: fetchImpl ? metadataSources(fetchImpl) : metadataLayer,
+    runtime: fetchImpl ? makeMetadataRuntime(fetchImpl) : metadataRuntime,
     timeoutMs,
   });
 

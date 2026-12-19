@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { metadataSources } from "@/lib/worker-runtime";
+import { makeMetadataRuntime } from "@/lib/worker-runtime";
 
 import { createRadioMetadataRetrieval } from "./retrieval";
 
@@ -29,7 +29,7 @@ describe("radio metadata retrieval", () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
       captureError: () => undefined,
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           new Response(null, {
@@ -56,7 +56,7 @@ describe("radio metadata retrieval", () => {
   test("uses configured Icecast status without opening the live audio stream", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         if (String(url).endsWith("/status-json.xsl")) {
           return Promise.resolve(
@@ -93,7 +93,7 @@ describe("radio metadata retrieval", () => {
   test("uses configured Airtime endpoint without probing alternatives", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           jsonResponse({
@@ -130,7 +130,7 @@ describe("radio metadata retrieval", () => {
   test("routes curated Airtime stations through brand enrichment", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         const href = String(url);
         calls.push(href);
         if (href === "https://radio.syg.ma/stats-icecast.json") {
@@ -210,7 +210,7 @@ describe("radio metadata retrieval", () => {
   test("uses custom Airtime endpoints on a curated stream", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           jsonResponse({
@@ -251,7 +251,7 @@ describe("radio metadata retrieval", () => {
     const showId = "65f1a2b3c4d5e6f7a8b9c0d1";
     const sampledAt = Date.UTC(2026, 8, 29, 21, 30, 0);
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         const href = String(url);
         if (href === "https://cashmereradio.airtime.pro/api/live-info-v2") {
           return Promise.resolve(
@@ -386,7 +386,7 @@ describe("radio metadata retrieval", () => {
   test("uses configured AzuraCast endpoint without probing alternatives", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           jsonResponse({
@@ -418,7 +418,7 @@ describe("radio metadata retrieval", () => {
     const streamUrl =
       "https://azuracast.gattomisterioso.top/listen/gatto_misterioso/radio.mp3";
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         if (String(url) === streamUrl) {
           return Promise.resolve(icyResponse("Artist - Fallback Title"));
@@ -456,7 +456,7 @@ describe("radio metadata retrieval", () => {
     const calls: string[] = [];
     const streamUrl = "https://stream.resonance.fm/resonance-extra";
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           String(url) === streamUrl
@@ -489,7 +489,7 @@ describe("radio metadata retrieval", () => {
     const calls: string[] = [];
     const streamUrl = "https://icecast.lyl.live/live";
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         if (String(url) === streamUrl) {
           return Promise.resolve(icyResponse("LYL Radio - Live"));
@@ -543,7 +543,7 @@ describe("radio metadata retrieval", () => {
       let calls = 0;
       let detailSignal: AbortSignal | null | undefined;
       const retrieval = createRadioMetadataRetrieval({
-        sources: metadataSources((_url, init) => {
+        runtime: makeMetadataRuntime((_url, init) => {
           calls += 1;
           if (calls === 1) {
             return Promise.resolve(
@@ -603,7 +603,7 @@ describe("radio metadata retrieval", () => {
     const calls: string[] = [];
     const streamUrl = "https://n03.radiojar.com/78cxy6wkxtzuv";
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           String(url) === streamUrl
@@ -635,7 +635,7 @@ describe("radio metadata retrieval", () => {
   test("uses configured SHOUTcast status endpoint without probing alternatives", async () => {
     const calls: string[] = [];
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources((url) => {
+      runtime: makeMetadataRuntime((url) => {
         calls.push(String(url));
         return Promise.resolve(
           jsonResponse({
@@ -699,7 +699,7 @@ describe("radio metadata retrieval", () => {
     async (headers, rawTitle, expected) => {
       const streamUrl = "https://radio.example/live";
       const retrieval = createRadioMetadataRetrieval({
-        sources: metadataSources(() =>
+        runtime: makeMetadataRuntime(() =>
           Promise.resolve(icyResponse(rawTitle, 4, headers))
         ),
         now: () => 1000,
@@ -720,7 +720,7 @@ describe("radio metadata retrieval", () => {
 
   test("drops Icecast status placeholder values", async () => {
     const retrieval = createRadioMetadataRetrieval({
-      sources: metadataSources(() =>
+      runtime: makeMetadataRuntime(() =>
         Promise.resolve(
           jsonResponse({
             icestats: {

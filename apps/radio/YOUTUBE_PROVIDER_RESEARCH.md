@@ -8,7 +8,7 @@
 
 ## Current pool
 
-Radio now uses kit's `YouTube.DEFAULT_SERVERS` from `@avoid.quest/sources`, in kit's order: `invidious.nikkosphere.com`, `yt.chocolatemoo53.com`, `y.com.sb`, `invidious.ducks.party`, `api.piped.private.coffee`, then `pipedapi.ducks.party`. Kit's 2026-12-15 probe removed Wireway (404 on every route) and Omada (503) and records each instance's audio results ([kit sources design, YouTube instances](https://github.com/avoid-quest/kit/blob/main/docs/internals/sources-design.md#youtube-instances-youtubedefault_servers)). The rest of this report is the July 2026 snapshot that chose the earlier pool.
+Radio now uses kit's `YouTube.DEFAULT_SERVERS` from `@avoid.quest/sources`, in kit's order: `invidious.nikkosphere.com`, `yt.chocolatemoo53.com`, `y.com.sb`, `invidious.ducks.party`, `api.piped.private.coffee`, then `pipedapi.ducks.party`. Playback and video search follow that order; the default Songs search tries the two Piped providers first. Kit's 2026-12-15 probe removed Wireway (404 on every route) and Omada (503) and records each instance's audio results ([kit sources design, YouTube instances](https://github.com/avoid-quest/kit/blob/main/docs/internals/sources-design.md#youtube-instances-youtubedefault_servers)). The rest of this report is the July 2026 snapshot that chose the earlier pool.
 
 ## Verdict
 

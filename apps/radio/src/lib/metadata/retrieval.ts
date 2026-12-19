@@ -21,7 +21,6 @@ export type RadioMetadataRetrievalDependencies = {
   cache?: MetadataCache;
   captureError?: typeof captureError;
   now?: () => number;
-  /** Runs the lookups; see `makeMetadataRuntime`. */
   runtime: MetadataRuntime;
   timeoutMs?: number;
 };

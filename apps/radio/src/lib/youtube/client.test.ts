@@ -62,19 +62,9 @@ describe("curated YouTube client", () => {
         kind: "piped",
       },
     ]);
-    expect(
-      createCuratedYouTubeClient().providers.map(({ id, kind }) => ({
-        id,
-        kind,
-      }))
-    ).toEqual([
-      { id: "invidious-nikkosphere", kind: "invidious" },
-      { id: "invidious-chocolatemoo", kind: "invidious" },
-      { id: "invidious-y-com-sb", kind: "invidious" },
-      { id: "invidious-ducks", kind: "invidious" },
-      { id: "piped-private-coffee", kind: "piped" },
-      { id: "piped-ducks", kind: "piped" },
-    ]);
+    expect(createCuratedYouTubeClient().providers).toEqual(
+      CURATED_YOUTUBE_PROVIDERS.map(({ id, kind }) => ({ id, kind }))
+    );
   });
 
   test("fails closed when no curated provider remains", () => {

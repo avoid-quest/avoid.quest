@@ -1,8 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { SourceRequestConfig } from "@avoid.quest/sources";
 import { Radio } from "@avoid.quest/sources/radio";
-import { Effect } from "effect";
 
 import { makeMetadataRuntime } from "@/lib/worker-runtime";
 
@@ -116,12 +114,7 @@ test("Radio.getSchedule parses NTS current and next BroadcastProgramme slots", a
     )
   );
   const programmes = await runtime.runPromise(
-    withWallClock(
-      Radio.getSchedule("nts-1").pipe(
-        Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 })
-      ),
-      () => now
-    )
+    withWallClock(Radio.getSchedule("nts-1"), () => now)
   );
 
   expect(programmes).toHaveLength(2);

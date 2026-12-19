@@ -190,7 +190,7 @@
     "yaml": "^2.9.1",
   },
   "catalog": {
-    "@avoid.quest/audio": "0.1.1-beta.7",
+    "@avoid.quest/audio": "0.1.1-beta.12",
     "@avoid.quest/sources": "0.1.1-beta.26",
     "@avoid.quest/ui": "0.1.1-beta.13",
     "@base-ui/react": "^1.9.0",
@@ -264,7 +264,7 @@
 
     "@astrojs/yaml2ts": ["@astrojs/yaml2ts@0.2.4", "", { "dependencies": { "yaml": "^2.8.3" } }, "sha512-8oddpOae35pJsXPQXhTkM0ypfKPskVsh2bCxRtbf7e+/Epw2nReakFYpLKjZMEr75CsoF203PMnCocpfz0s69A=="],
 
-    "@avoid.quest/audio": ["@avoid.quest/audio@0.1.1-beta.7", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "effect": "^4.2.0", "hls.js": "^1.7.0" }, "optionalPeers": ["hls.js"] }, "sha512-qySt5v4muc1IuNQB+7VDxBbEAVzA9H6DJU1zNQ7nuBT6CFE9B1JMnjQdMCkdbppH/7XV9nbhnh8PBF7dYCqS0g=="],
+    "@avoid.quest/audio": ["@avoid.quest/audio@0.1.1-beta.12", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "effect": "^4.2.0", "hls.js": "^1.7.0" }, "optionalPeers": ["hls.js"] }, "sha512-tgidlBrPlpCtEDpSeHmrxrWDh1jqcN2d5gdyeBfgl/7R+VnxQAQuD1v67TbeEg/16rPTQSVO8wMRb3nIZrnAOw=="],
 
     "@avoid.quest/brand": ["@avoid.quest/brand@workspace:packages/brand"],
 

@@ -176,58 +176,15 @@ describe("MeterService", () => {
     expect(secondSource.connections.has(meters[1])).toBe(true);
   });
 
-  test("falls back to a native meter when openDAW meter setup fails", async () => {
-    const source = new FakeAudioNode();
-    const fallbackInput = new FakeAudioNode();
-    const terminate = mock(() => undefined);
-    const observers: ((level: { left: number; right: number }) => void)[] = [];
-    const fallbackFactory = mock((_context, observer) => {
-      observers.push(observer);
-      return {
-        input: fallbackInput as unknown as AudioNode,
-        terminate,
-      };
-    }) as FallbackMeterFactory;
-    const service = new MeterService(
-      () => Promise.reject(new Error("meter assets unavailable")),
-      fallbackFactory
-    );
-    const levels: { left: number; right: number }[] = [];
-    const originalWarn = console.warn;
-    console.warn = mock(() => undefined);
-
-    try {
-      const unsubscribe = service.subscribeMeter("deck-a", (level) =>
-        levels.push(level)
-      );
-      await service.setSoundSource("deck-a", source as unknown as AudioNode);
-      observers[0]?.({ left: 0.3, right: 0.6 });
-
-      expect(fallbackFactory).toHaveBeenCalledTimes(1);
-      expect(source.connections.has(fallbackInput)).toBe(true);
-      expect(levels).toEqual([{ left: 0.3, right: 0.6 }]);
-
-      unsubscribe();
-      expect(terminate).toHaveBeenCalledTimes(1);
-    } finally {
-      console.warn = originalWarn;
-      service.clear();
-    }
-  });
-
   test("shares one fallback across subscribers and releases it once", async () => {
     const source = new FakeAudioNode();
-    const fallbackInput = new FakeAudioNode();
     const terminate = mock(() => undefined);
     let observer:
       | ((level: { left: number; right: number }) => void)
       | undefined;
-    const fallbackFactory = mock((_context, nextObserver) => {
+    const fallbackFactory = mock((_source, nextObserver) => {
       observer = nextObserver;
-      return {
-        input: fallbackInput as unknown as AudioNode,
-        terminate,
-      };
+      return terminate;
     }) as FallbackMeterFactory;
     const service = new MeterService(
       () => Promise.reject(new Error("meter assets unavailable")),
@@ -250,7 +207,10 @@ describe("MeterService", () => {
       observer?.({ left: 0.2, right: 0.4 });
 
       expect(fallbackFactory).toHaveBeenCalledTimes(1);
-      expect(source.connections.size).toBe(1);
+      expect(fallbackFactory).toHaveBeenCalledWith(
+        source,
+        expect.any(Function)
+      );
       expect(first).toEqual([{ left: 0.2, right: 0.4 }]);
       expect(second).toEqual([{ left: 0.2, right: 0.4 }]);
 
@@ -258,7 +218,6 @@ describe("MeterService", () => {
       expect(terminate).not.toHaveBeenCalled();
       unsubscribeSecond();
       expect(terminate).toHaveBeenCalledTimes(1);
-      expect(source.connections.size).toBe(0);
     } finally {
       console.warn = originalWarn;
       service.clear();
@@ -268,17 +227,11 @@ describe("MeterService", () => {
   test("replaces a fallback source without overlap and can reactivate later", async () => {
     const firstSource = new FakeAudioNode();
     const secondSource = new FakeAudioNode();
-    const fallbackInputs: FakeAudioNode[] = [];
     const terminations: ReturnType<typeof mock>[] = [];
     const fallbackFactory = mock(() => {
-      const input = new FakeAudioNode();
       const terminate = mock(() => undefined);
-      fallbackInputs.push(input);
       terminations.push(terminate);
-      return {
-        input: input as unknown as AudioNode,
-        terminate,
-      };
+      return terminate;
     }) as FallbackMeterFactory;
     const service = new MeterService(
       () => Promise.reject(new Error("meter assets unavailable")),
@@ -300,8 +253,11 @@ describe("MeterService", () => {
 
       expect(fallbackFactory).toHaveBeenCalledTimes(2);
       expect(terminations[0]).toHaveBeenCalledTimes(1);
-      expect(firstSource.connections.size).toBe(0);
-      expect(secondSource.connections.has(fallbackInputs[1])).toBe(true);
+      expect(fallbackFactory).toHaveBeenNthCalledWith(
+        2,
+        secondSource,
+        expect.any(Function)
+      );
 
       unsubscribe();
       expect(terminations[1]).toHaveBeenCalledTimes(1);

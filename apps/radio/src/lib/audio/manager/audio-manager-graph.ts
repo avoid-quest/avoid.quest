@@ -132,14 +132,17 @@ async function connectAudioGraph({
   safeDisconnect(sourceOutput, "AudioManager.connectAudioGraph");
   safeDisconnectFrom(preFaderSend, gain, "AudioManager.connectAudioGraph");
   safeDisconnect(gain, "AudioManager.connectAudioGraph");
-  safeDisconnect(pan, "AudioManager.connectAudioGraph");
   safeDisconnect(filter, "AudioManager.connectAudioGraph");
 
   const panAfterEffects = instance.isDeviceInput;
   if (panAfterEffects) {
+    safeDisconnect(pan, "AudioManager.connectAudioGraph");
     sourceOutput.connect(filter);
     pan.connect(preFaderSend);
   } else {
+    // Never disconnect pan from filter here: after the last source left,
+    // Chromium can switch the filter off just after it is connected again.
+    // The next source then stays silent at 0:00.
     sourceOutput.connect(pan);
     pan.connect(filter);
   }

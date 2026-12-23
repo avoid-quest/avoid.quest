@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio";
 
@@ -273,6 +273,37 @@ describe("audio manager output registration", () => {
       preFaderSend,
       2
     );
+  });
+
+  test("keeps the filter connected when the next source joins", async () => {
+    const filter = new TestAudioNode();
+    const gain = new TestAudioNode();
+    const pan = new TestAudioNode();
+    const preFaderSend = new TestAudioNode();
+    const instance = {
+      ...createTestSoundInstance({
+        id: "station-1",
+        name: "Station 1",
+        streamUrl: "https://radio.example/one.mp3",
+      }),
+      nodes: { filter, gain, pan, preFaderSend },
+    } as unknown as SoundInstance;
+    const connectSource = (output: TestAudioNode) =>
+      connectAudioGraph({
+        connectEffectsGraph: async () => true,
+        connectMainOutput: () => () => undefined,
+        instance: Object.assign(instance, { playbackSource: { output } }),
+        notifyListeners: () => undefined,
+      });
+
+    await connectSource(new TestAudioNode());
+    const disconnectPan = spyOn(pan, "disconnect");
+    const next = new TestAudioNode();
+    await connectSource(next);
+
+    expect(disconnectPan).not.toHaveBeenCalled();
+    expect(next.outputs.has(pan)).toBe(true);
+    expect([...pan.outputs]).toEqual([filter]);
   });
 
   test("releases the main output registration when sound nodes are cleaned", () => {

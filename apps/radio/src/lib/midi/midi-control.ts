@@ -653,7 +653,7 @@ export function createMidiControl({
   const isStaleConnect = (lifecycle: number, revision: number) =>
     lifecycleRevision !== lifecycle || connectRevision !== revision;
 
-  return {
+  const control = {
     activateDj(): () => void {
       djActive = true;
       notify();
@@ -938,10 +938,19 @@ export function createMidiControl({
         if (lifecycleRevision !== lifecycle) {
           return;
         }
+        const isConnecting = status === "connecting";
         if (status !== "connected" || permission !== "granted") {
           status = permission;
         }
         notify();
+        // Allowed on an earlier visit, so the browser doesn't ask again.
+        if (
+          permission === "granted" &&
+          persisted.enabled &&
+          !(access || isConnecting)
+        ) {
+          void control.connect();
+        }
       });
     },
     subscribe(listener: () => void): () => void {
@@ -962,6 +971,7 @@ export function createMidiControl({
       };
     },
   };
+  return control;
 }
 
 export type MidiControl = ReturnType<typeof createMidiControl>;

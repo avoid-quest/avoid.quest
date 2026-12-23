@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -19,6 +19,15 @@ const babel = createRequire(import.meta.resolve("@rolldown/plugin-babel"))(
 ) as {
   transformSync: (code: string, options: Record<string, unknown>) => unknown;
 };
+
+// @babel/core installs its own Error.prepareStackTrace for the rest of the
+// process on first use. It forwards to Bun's default, which throws for objects
+// that are not real Errors, such as the DOMExceptions jsdom creates in later
+// test files.
+const prepareStackTrace = Error.prepareStackTrace;
+afterAll(() => {
+  Error.prepareStackTrace = prepareStackTrace;
+});
 
 const TEST_FILE = /\.test\.tsx?$/;
 const nodeDir = import.meta.dir;

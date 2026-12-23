@@ -3,6 +3,7 @@ import { describe, expect, mock, test } from "bun:test";
 import type { Radio } from "@/lib/audio";
 
 import { findNextTrack } from "./dj-actions-playlist";
+import { atTrack } from "./external-url/metadata-helpers";
 import {
   getRefreshRequest,
   radioOnTrack,
@@ -341,4 +342,31 @@ test("duplicate Spotify occurrences advance past the later occurrence", async ()
   expect(findNextTrack(later)?.streamUrl).toBe(
     "https://media.example/last.webm"
   );
+});
+
+test("a later Spotify occurrence picked first goes on from there", async () => {
+  if (spotifyAlbum.platformMetadata?.platform !== "spotify") {
+    throw new Error("fixture");
+  }
+  const [first, repeated] = spotifyAlbum.platformMetadata.tracks ?? [];
+  if (!(first && repeated)) {
+    throw new Error("Expected playlist fixture");
+  }
+  const last = { ...first, streamUrl: "https://media.example/last.webm" };
+  const radio: Radio = {
+    ...spotifyAlbum,
+    platformMetadata: {
+      ...spotifyAlbum.platformMetadata,
+      tracks: [first, repeated, first, { ...repeated }, last],
+    },
+  };
+  const picked = await radioOnTrack(
+    atTrack(radio, 3),
+    repeated.streamUrl,
+    mock(async () => ({
+      streamFormat: "progressive" as const,
+      streamUrl: "https://media.example/repeat.webm",
+    }))
+  );
+  expect(findNextTrack(picked)?.streamUrl).toBe(last.streamUrl);
 });

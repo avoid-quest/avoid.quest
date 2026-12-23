@@ -127,7 +127,11 @@ export type NodePlayback = {
   setPlaying: (nodeId: string, playing: boolean) => Promise<void>;
   setVolume: (nodeId: string, volume: number) => void;
   /** Moves a Track or File to one of its album's or playlist's tracks and plays it. */
-  playTrack: (nodeId: string, streamUrl: string) => Promise<void>;
+  playTrack: (
+    nodeId: string,
+    streamUrl: string,
+    trackIndex: number
+  ) => Promise<void>;
   /** Seeks a Track or File, in seconds; live radio and inputs ignore it. */
   seek: (nodeId: string, position: number) => void;
   /** Stores where a Track or File is now as its cue point. */
@@ -675,10 +679,10 @@ function createNodePlayback(
         await engine.playAll();
       }
     },
-    async playTrack(nodeId, streamUrl) {
+    async playTrack(nodeId, streamUrl, trackIndex) {
       const source = findSource(store.state.graph, nodeId);
       if (active && engine && isRadioSourceNode(source)) {
-        await engine.playTrack(nodeId, streamUrl);
+        await engine.playTrack(nodeId, streamUrl, trackIndex);
       }
     },
     retryOutputDevice(nodeId) {

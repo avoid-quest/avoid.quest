@@ -1,4 +1,5 @@
-import type { PlatformMetadata } from "@/lib/platform-types";
+import type { Radio } from "@/lib/audio";
+import type { PlatformMetadata, PlatformTrack } from "@/lib/platform-types";
 
 const COLLECTION_ITEM_TYPES: Readonly<Record<string, readonly string[]>> = {
   bandcamp: ["album", "artist", "collection"],
@@ -31,49 +32,53 @@ export function isCollection(metadata: PlatformMetadata): boolean {
 }
 
 /**
+ * Where `streamUrl` plays in a collection, or -1. A list can hold the same
+ * song twice, so the kept position wins while its track is that song; without
+ * one (a session from before it was kept), the first match is it.
+ */
+export function findTrackIndex(
+  metadata: PlatformMetadata | undefined,
+  streamUrl: string
+): number {
+  // A restored or imported patch is read loosely: a malformed list is none.
+  if (!(
+    metadata &&
+    isCollection(metadata) &&
+    "tracks" in metadata &&
+    Array.isArray(metadata.tracks)
+  )) {
+    return -1;
+  }
+  const { currentTrackIndex = -1, tracks } = metadata;
+  const hasUrl = (track: PlatformTrack) => track.streamUrl === streamUrl;
+  // A YouTube track is asked for as `yt:<videoId>` even once it holds a URL.
+  const hasVideo = (track: PlatformTrack) =>
+    "videoId" in track && streamUrl === `yt:${track.videoId}`;
+  const kept = tracks[currentTrackIndex];
+  if (kept && (hasUrl(kept) || hasVideo(kept))) {
+    return currentTrackIndex;
+  }
+  const index = tracks.findIndex(hasUrl);
+  return index === -1 ? tracks.findIndex(hasVideo) : index;
+}
+
+/**
  * Get the current track index in a collection
  */
 export function getCurrentTrackIndex(
-  metadata: PlatformMetadata,
+  metadata: PlatformMetadata | undefined,
   currentStreamUrl: string
 ): number {
-  if (
-    metadata.platform === "device-input" ||
-    metadata.platform === "local-file" ||
-    metadata.platform === "mixcloud" ||
-    metadata.platform === "radio-browser" ||
-    metadata.platform === "radiogarden"
-  ) {
-    return 0;
-  }
-  if (!(isCollection(metadata) && metadata.tracks)) {
-    return 0;
-  }
+  return Math.max(0, findTrackIndex(metadata, currentStreamUrl));
+}
 
-  // First try direct streamUrl match
-  let index = metadata.tracks.findIndex(
-    (t: { streamUrl: string }) => t.streamUrl === currentStreamUrl
-  );
-  if (index !== -1) {
-    return index;
-  }
-
-  // For YouTube, also match by videoId since resolved URLs differ from yt:{id} format
-  if (metadata.platform === "youtube") {
-    // Check if currentStreamUrl is a yt:{videoId} format
-    if (currentStreamUrl.startsWith("yt:")) {
-      const videoId = currentStreamUrl.slice(3);
-      index = metadata.tracks.findIndex(
-        (t) => "videoId" in t && t.videoId === videoId
-      );
-    } else {
-      // Current URL is resolved - find track whose streamUrl was updated to this URL
-      // or whose videoId matches a track that was resolved
-      index = metadata.tracks.findIndex(
-        (t) => t.streamUrl === currentStreamUrl
-      );
-    }
-  }
-
-  return index === -1 ? 0 : index;
+/** `radio` with `trackIndex` kept as the position it plays in its tracks. */
+export function atTrack(radio: Radio, trackIndex: number): Radio {
+  const metadata = radio.platformMetadata;
+  return metadata && "tracks" in metadata
+    ? {
+        ...radio,
+        platformMetadata: { ...metadata, currentTrackIndex: trackIndex },
+      }
+    : radio;
 }

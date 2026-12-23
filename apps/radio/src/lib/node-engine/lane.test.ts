@@ -643,8 +643,8 @@ const transitions: Row[] = [
     },
     initial: patch([track("v")]),
     async run(world) {
-      const older = world.playback.playTrack("v", "yt:old");
-      const newer = world.playback.playTrack("v", "yt:new");
+      const older = world.playback.playTrack("v", "yt:old", 0);
+      const newer = world.playback.playTrack("v", "yt:new", 0);
       const [first, second] = world.heldResolutions.splice(0);
       first?.resolve({
         streamFormat: "progressive",
@@ -673,7 +673,8 @@ const transitions: Row[] = [
       await settled(world);
       const picked = world.playback.playTrack(
         "v",
-        "https://media.example/picked.m4a"
+        "https://media.example/picked.m4a",
+        0
       );
       // The pause lands after the pick resolved, before the lane hears it.
       queueMicrotask(() => world.playback.setPlaying("v", false));
@@ -698,7 +699,7 @@ const transitions: Row[] = [
       world.options.holdFades = true;
       const startA = world.playback.setPlaying("a", true);
       replaceSource(world, "b", "b2");
-      const pick = world.playback.playTrack("v", "yt:next");
+      const pick = world.playback.playTrack("v", "yt:next", 0);
       const deactivation = world.playback.deactivate();
       const startB = world.playback.setPlaying("b", true);
       for (const resolution of world.heldResolutions.splice(0)) {

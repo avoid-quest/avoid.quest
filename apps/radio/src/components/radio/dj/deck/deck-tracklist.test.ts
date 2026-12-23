@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 
 import type { PlatformTrack } from "@/lib/platform-types";
 
-import { findTrackPlayUrlInDirection, getTrackPlayUrl } from "./deck-tracklist";
+import {
+  findPlayableIndexInDirection,
+  getTrackPlayUrl,
+} from "./deck-tracklist";
 
 describe("getTrackPlayUrl", () => {
   test("returns static-audio playlist track URLs", () => {
@@ -52,20 +55,19 @@ describe("getTrackPlayUrl", () => {
   });
 });
 
-describe("findTrackPlayUrlInDirection", () => {
+describe("findPlayableIndexInDirection", () => {
   const tracks = [
     { name: "Track 1", streamUrl: "https://radio.example/1.mp3" },
     { name: "Track 2", streamUrl: "right" },
     { name: "Track 3", streamUrl: "https://radio.example/3.mp3" },
   ] as PlatformTrack[];
 
-  test("skips invalid next entries and returns the next playable URL", () => {
-    expect(findTrackPlayUrlInDirection(tracks, 0, 1)).toBe(
-      "https://radio.example/3.mp3"
-    );
+  test("skips invalid next entries and returns the next playable track", () => {
+    expect(findPlayableIndexInDirection(tracks, 0, 1)).toBe(2);
+    expect(findPlayableIndexInDirection(tracks, 2, -1)).toBe(0);
   });
 
-  test("returns empty string when there is no playable URL in direction", () => {
-    expect(findTrackPlayUrlInDirection(tracks, 2, 1)).toBe("");
+  test("returns -1 when there is no playable track in direction", () => {
+    expect(findPlayableIndexInDirection(tracks, 2, 1)).toBe(-1);
   });
 });

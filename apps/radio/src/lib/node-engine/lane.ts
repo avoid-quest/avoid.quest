@@ -36,6 +36,7 @@ import {
 } from "@/lib/device-input-playback";
 import type { DeviceInputAudio } from "@/lib/device-input-playback";
 import { findNextTrack } from "@/lib/dj-actions-playlist";
+import { atTrack } from "@/lib/external-url/metadata-helpers";
 import { validateRadioForMode } from "@/lib/external-url/utils";
 import type { LanePlan } from "@/lib/node-graph/compile";
 import { isTrackRadio, retainLocalFileUrl } from "@/lib/node-graph/sources";
@@ -756,7 +757,12 @@ export class LaneSlot {
     const next = radio && findNextTrack(radio);
     if (radio && next && this.free()) {
       this.playTrack(
-        () => radioOnTrack(radio, next.streamUrl, this.host.resolveStream),
+        () =>
+          radioOnTrack(
+            atTrack(radio, next.trackIndex),
+            next.streamUrl,
+            this.host.resolveStream
+          ),
         "Couldn't load the next track"
       ).catch((error: unknown) =>
         console.warn("[NodePlayback] Could not play the next track", error)

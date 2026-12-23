@@ -2,12 +2,21 @@ import type { Radio } from "@/lib/audio";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
 import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
-import { isCollectionItem } from "@/lib/external-url/metadata-helpers";
+import {
+  findTrackIndex,
+  isCollectionItem,
+} from "@/lib/external-url/metadata-helpers";
 
 type PlaylistTrack = {
   format?: StreamFormat;
   streamUrl: string;
   videoId?: string;
+};
+
+type NextTrack = {
+  streamFormat: StreamFormat;
+  streamUrl: string;
+  trackIndex: number;
 };
 
 function getTrackStreamUrl(track: PlaylistTrack, platform: string): string {
@@ -31,7 +40,7 @@ function findPlayableTrackStreamUrl(
   tracks: PlaylistTrack[],
   platform: string,
   startIndex: number
-): { streamFormat: StreamFormat; streamUrl: string } | null {
+): NextTrack | null {
   for (let index = startIndex; index < tracks.length; index += 1) {
     const track = tracks[index];
     if (!track) {
@@ -43,6 +52,7 @@ function findPlayableTrackStreamUrl(
       return {
         streamFormat: track.format ?? inferStreamFormat(streamUrl),
         streamUrl,
+        trackIndex: index,
       };
     }
   }
@@ -50,29 +60,7 @@ function findPlayableTrackStreamUrl(
   return null;
 }
 
-function findCurrentTrackIndex(
-  tracks: PlaylistTrack[],
-  currentStreamUrl: string,
-  platform: string
-): number {
-  let index = tracks.findIndex((track) => track.streamUrl === currentStreamUrl);
-  if (index !== -1) {
-    return index;
-  }
-
-  if (platform === "youtube" && currentStreamUrl.startsWith("yt:")) {
-    const currentVideoId = currentStreamUrl.slice(3);
-    index = tracks.findIndex(
-      (track) => "videoId" in track && track.videoId === currentVideoId
-    );
-  }
-
-  return index;
-}
-
-const findNextTrack = (
-  radio: Radio | null
-): { streamFormat: StreamFormat; streamUrl: string } | null => {
+const findNextTrack = (radio: Radio | null): NextTrack | null => {
   if (
     !radio?.platformMetadata ||
     radio.platformMetadata.platform === "device-input" ||
@@ -91,18 +79,11 @@ const findNextTrack = (
     return null;
   }
 
-  const occurrence =
-    platformMetadata.platform === "spotify"
-      ? platformMetadata.currentTrackIndex
-      : undefined;
-  const currentIndex =
-    occurrence !== undefined &&
-    Number.isInteger(occurrence) &&
-    tracks[occurrence]?.streamUrl === radio.streamUrl
-      ? occurrence
-      : findCurrentTrackIndex(tracks, radio.streamUrl, platform);
-  const searchStartIndex = currentIndex === -1 ? 0 : currentIndex + 1;
-  return findPlayableTrackStreamUrl(tracks, platform, searchStartIndex);
+  return findPlayableTrackStreamUrl(
+    tracks,
+    platform,
+    findTrackIndex(platformMetadata, radio.streamUrl) + 1
+  );
 };
 
 export { findNextTrack };

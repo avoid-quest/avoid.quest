@@ -27,25 +27,22 @@ export function getTrackPlayUrl(track: PlatformTrack): string {
   return validation.ok ? validation.normalizedUrl : "";
 }
 
-export function findTrackPlayUrlInDirection(
+/** The nearest playable track before or after the current one, or -1. */
+export function findPlayableIndexInDirection(
   tracks: PlatformTrack[],
   currentTrackIndex: number,
   direction: -1 | 1
-): string {
+): number {
   let targetIndex = currentTrackIndex + direction;
   while (targetIndex >= 0 && targetIndex < tracks.length) {
     const track = tracks[targetIndex];
-    if (!track) {
-      return "";
-    }
-    const url = getTrackPlayUrl(track);
-    if (url) {
-      return url;
+    if (track && getTrackPlayUrl(track)) {
+      return targetIndex;
     }
     targetIndex += direction;
   }
 
-  return "";
+  return -1;
 }
 
 function getTrackKey(track: PlatformTrack) {
@@ -87,8 +84,8 @@ export function DeckTracklist({ className }: { className?: string }) {
 type TracklistViewProps = {
   tracks: PlatformTrack[];
   currentTrackIndex: number;
-  /** Plays a track by its play URL; errors are surfaced by the caller. */
-  onPlayTrack: (url: string) => Promise<unknown>;
+  /** Plays the track at an index by its play URL; the caller surfaces errors. */
+  onPlayTrack: (url: string, trackIndex: number) => Promise<unknown>;
   className?: string;
   pendingTrackUrl?: string | null;
 };
@@ -105,9 +102,11 @@ export function TracklistView({
   className,
   pendingTrackUrl,
 }: TracklistViewProps) {
-  const playUrl = (url: string) => {
+  const playTrack = (trackIndex: number) => {
+    const track = tracks[trackIndex];
+    const url = track && getTrackPlayUrl(track);
     if (url) {
-      onPlayTrack(url).catch(() => {
+      onPlayTrack(url, trackIndex).catch(() => {
         // Errors are surfaced by deck actions/telemetry.
       });
     }
@@ -117,7 +116,7 @@ export function TracklistView({
     <div className={cn("space-y-1.5", className)}>
       <TracklistNavigation
         currentTrackIndex={currentTrackIndex}
-        onPlay={playUrl}
+        onPlay={playTrack}
         tracks={tracks}
       />
       <ScrollArea className="border-border-subtle h-40 rounded-md border">
@@ -129,8 +128,8 @@ export function TracklistView({
               isPending={
                 !!pendingTrackUrl && getTrackPlayUrl(track) === pendingTrackUrl
               }
-              key={getTrackKey(track)}
-              onPlay={playUrl}
+              key={`${index}:${getTrackKey(track)}`}
+              onPlay={playTrack}
               track={track}
             />
           ))}
@@ -147,23 +146,19 @@ function TracklistNavigation({
 }: {
   tracks: PlatformTrack[];
   currentTrackIndex: number;
-  onPlay: (url: string) => void;
+  onPlay: (trackIndex: number) => void;
 }) {
-  const nextUrl = findTrackPlayUrlInDirection(tracks, currentTrackIndex, 1);
-  const previousUrl = findTrackPlayUrlInDirection(
-    tracks,
-    currentTrackIndex,
-    -1
-  );
-  const handlePrevious = () => onPlay(previousUrl);
-  const handleNext = () => onPlay(nextUrl);
+  const next = findPlayableIndexInDirection(tracks, currentTrackIndex, 1);
+  const previous = findPlayableIndexInDirection(tracks, currentTrackIndex, -1);
+  const handlePrevious = () => onPlay(previous);
+  const handleNext = () => onPlay(next);
 
   return (
     <div className="flex items-center gap-1">
       <Button
         aria-label="Previous track"
         className="[@media(pointer:coarse)]:size-9"
-        disabled={!previousUrl}
+        disabled={previous === -1}
         onClick={handlePrevious}
         size="icon-sm"
         variant="ghost"
@@ -173,7 +168,7 @@ function TracklistNavigation({
       <Button
         aria-label="Next track"
         className="[@media(pointer:coarse)]:size-9"
-        disabled={!nextUrl}
+        disabled={next === -1}
         onClick={handleNext}
         size="icon-sm"
         variant="ghost"
@@ -195,9 +190,9 @@ function TrackRow({
   index: number;
   isCurrent: boolean;
   isPending: boolean;
-  onPlay: (url: string) => void;
+  onPlay: (trackIndex: number) => void;
 }) {
-  const handlePlay = () => onPlay(getTrackPlayUrl(track));
+  const handlePlay = () => onPlay(index);
 
   return (
     <button

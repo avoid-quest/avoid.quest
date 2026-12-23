@@ -1138,6 +1138,59 @@ describe("NodeInspector: a Track's tracklist", () => {
     expect(within(panel).queryByText("Set cue")).toBeNull();
   });
 
+  test("a click on a track plays it at its place in the list", async () => {
+    const { getNodePlayback } = await import("@/lib/node-playback");
+    const playTrack = spyOn(getNodePlayback(), "playTrack").mockResolvedValue();
+    try {
+      const store = albumStore();
+      nodeStoreModule.setNodeSelection({ edges: [], nodes: ["album"] }, store);
+      const view = renderHarness(store);
+      fireEvent.click(view.getByRole("button", { name: /Two$/ }));
+      expect(playTrack).toHaveBeenCalledWith(
+        "album",
+        "https://media.example/2.mp3",
+        1
+      );
+    } finally {
+      playTrack.mockRestore();
+    }
+  });
+
+  test("a repeated song is marked and picked by its place in the list", async () => {
+    const { TracklistView } = await import("../dj/deck/deck-tracklist");
+    const song = (name: string) => ({
+      name,
+      streamUrl: `https://media.example/${name}.mp3`,
+    });
+    const onPlayTrack = mock(async () => undefined);
+    const view = render(
+      <TracklistView
+        currentTrackIndex={2}
+        onPlayTrack={onPlayTrack}
+        tracks={["A", "B", "A", "C"].map(song)}
+      />
+    );
+
+    const [first, , repeated] = view.getAllByRole("button", { name: /[A-C]$/ });
+    expect(view.getAllByLabelText("Current track")).toHaveLength(1);
+    for (const row of [
+      first,
+      repeated,
+      view.getByRole("button", { name: "Previous track" }),
+      view.getByRole("button", { name: "Next track" }),
+    ]) {
+      if (row) {
+        fireEvent.click(row);
+      }
+    }
+    expect(onPlayTrack.mock.calls as unknown[]).toEqual([
+      [song("A").streamUrl, 0],
+      [song("A").streamUrl, 2],
+      [song("B").streamUrl, 1],
+      [song("C").streamUrl, 3],
+    ]);
+  });
+
   test("the Rack opens an album's tracks in the inspector, the current one marked", () => {
     const view = renderHarness(albumStore());
 

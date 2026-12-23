@@ -37,6 +37,20 @@ describe("findNextTrack", () => {
     }
   });
 
+  test("says where the next playable track is when it skips one", () => {
+    const radio = tracklist("bandcamp", "album");
+    const [one, two] = tracks;
+    const repeats = [two, { ...one, streamUrl: "" }, two, one];
+    radio.platformMetadata = {
+      ...radio.platformMetadata,
+      tracks: repeats,
+    } as Radio["platformMetadata"];
+    expect(findNextTrack(radio)).toMatchObject({
+      streamUrl: two?.streamUrl,
+      trackIndex: 2,
+    });
+  });
+
   test("stops after a single track", () => {
     expect(findNextTrack(tracklist("soundcloud", "track"))).toBeNull();
   });

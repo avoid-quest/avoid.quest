@@ -3551,18 +3551,18 @@
       "edges": [
         {
           "gain": 1,
-          "id": "a->limit",
+          "id": "a->pitch",
           "muted": false,
           "source": "a",
           "sourceHandle": "out:audio:main",
-          "target": "limit",
+          "target": "pitch",
           "targetHandle": "in:audio:main"
         },
         {
           "gain": 1,
-          "id": "limit->speakers",
+          "id": "pitch->speakers",
           "muted": false,
-          "source": "limit",
+          "source": "pitch",
           "sourceHandle": "out:audio:main",
           "target": "speakers",
           "targetHandle": "in:audio:main"
@@ -3610,7 +3610,7 @@
           "type": "station"
         },
         {
-          "id": "limit",
+          "id": "pitch",
           "position": {
             "x": 0,
             "y": 0
@@ -3621,13 +3621,13 @@
               "enabled": true,
               "inputGain": 1,
               "outputGain": 1,
-              "threshold": 0,
-              "type": "limiter",
-              "id": "limit",
+              "pitchFactor": 1,
+              "type": "pitchShifter",
+              "id": "pitch",
               "order": 0
             }
           },
-          "type": "limiter"
+          "type": "pitchShifter"
         },
         {
           "id": "b",
@@ -3698,7 +3698,7 @@
         }
       ]
     },
-    "plan": "db3sy4cp5ezo"
+    "plan": "aao9jw9aztpk"
   },
   "78jvc10hr50q": {
     "env": {

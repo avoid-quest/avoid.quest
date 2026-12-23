@@ -139,6 +139,39 @@ test("lists node params under the node's title", () => {
   expect(view.queryByRole("heading", { name: "deck-a" })).toBeNull();
 });
 
+test("lists a retired control only while a saved mapping turns it", () => {
+  playerMode.mockReturnValue("node");
+  const control = getMidiControl();
+  const actions = control.bindActions();
+  actions.update([
+    {
+      dispatch: () => undefined,
+      group: "Waveshaper",
+      label: "Amount",
+      retired: true,
+      targetId: "node:dist:amount",
+      type: "continuous",
+    },
+  ]);
+  const view = render(<MidiSettings />);
+
+  expect(view.queryByText("Amount")).toBeNull();
+  act(() =>
+    control.change({
+      mappings: [
+        { channel: 0, control: 21, targetId: "node:dist:amount", type: "cc" },
+      ],
+      type: "restore-mappings",
+    })
+  );
+  expect(view.getByText("Amount")).toBeTruthy();
+  act(() =>
+    control.change({ targetId: "node:dist:amount", type: "remove-mapping" })
+  );
+  expect(view.queryByText("Amount")).toBeNull();
+  actions.dispose();
+});
+
 test("leaving settings stops its learning without removing mappings or disconnecting", async () => {
   const control = getMidiControl();
   await act(async () => {

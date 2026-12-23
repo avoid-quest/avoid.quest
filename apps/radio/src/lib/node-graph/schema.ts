@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 
 import { nodeEffectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
+import { convertRetiredNodes } from "@/lib/audio/dsp/effects/retired-effects";
 import { EFFECT_TYPES } from "@/lib/audio/dsp/effects/types";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { MidiTransform } from "@/lib/midi/types";
@@ -517,6 +518,8 @@ export const viewportSchema = z.object({
 export const nodeGraphSchema = z
   .object({
     edges: z.array(graphEdgeSchema),
+    /** FX converted from Radio's own engine, until `openNodeGraph` settles them. */
+    moved: z.array(z.string()).optional(),
     nodes: z.array(graphNodeSchema),
     version: z.literal(NODE_GRAPH_VERSION),
     viewport: viewportSchema.default({ x: 0, y: 0, zoom: 1 }),
@@ -749,7 +752,7 @@ export function migrateNodeGraph(raw: unknown): NodeGraphMigration {
       }),
     };
   }
-  const parsed = nodeGraphSchema.safeParse(upgraded);
+  const parsed = nodeGraphSchema.safeParse(convertRetiredNodes(upgraded));
   if (!parsed.success) {
     return { error: z.prettifyError(parsed.error), status: "invalid" };
   }

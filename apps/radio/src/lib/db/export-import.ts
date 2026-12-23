@@ -29,6 +29,7 @@ import {
 } from "@/lib/collections/node-session-graph";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
+import { openNodeGraph } from "@/lib/node-graph/moved-fx";
 import {
   commitNodeGraph,
   loadNodeGraph,
@@ -105,10 +106,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * Parses a Node patch through the same gate as a stored one: Zod, then
- * `migrateNodeGraph`, then `validate()`. Any problem throws.
+ * `openNodeGraph`, then `validate()`. Any problem throws.
  */
 function parseImportedNodeGraph(raw: unknown): NodeGraph {
-  const migration = migrateNodeGraph(raw);
+  const migration = openNodeGraph(raw);
   if (migration.status === "read-only") {
     throw new Error("Incompatible patch - it is from a newer version");
   }

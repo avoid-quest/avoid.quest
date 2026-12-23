@@ -25,8 +25,6 @@ describe("Effect Types", () => {
       "stereoSplit",
       "frequencySplit",
       "pitchShifter",
-      "distortion",
-      "limiter",
     ] as const;
 
     expect(EFFECT_TYPES).toHaveLength(expectedTypes.length);

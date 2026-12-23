@@ -2,7 +2,7 @@
  * Effect Registry
  *
  * Radio's effect picker entries and fresh configs: kit's openDAW catalog
- * plus Radio's own effects.
+ * plus Radio's own effect.
  */
 
 import {
@@ -20,9 +20,7 @@ import type { EffectConfig, EffectType } from "./types.js";
 
 export type EffectMetadata = Readonly<
   Pick<EffectSchema, "type" | "name" | "description" | "defaultConfig">
-> & {
-  readonly family: "openDAW" | "radio";
-};
+>;
 
 export function getEffectMetadata(
   type: EffectType
@@ -34,7 +32,6 @@ export function getEffectMetadata(
   return {
     defaultConfig,
     description,
-    family: isOpenDawEffectType(type) ? "openDAW" : "radio",
     name,
     type,
   };

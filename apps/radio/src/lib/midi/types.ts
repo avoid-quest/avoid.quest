@@ -38,4 +38,6 @@ export type MidiAction = {
   type: "button" | "continuous";
   dispatch: (value: number) => void;
   range?: { min: number; max: number; step: number };
+  /** Only for mappings saved before the control went; not offered to learn. */
+  retired?: boolean;
 };

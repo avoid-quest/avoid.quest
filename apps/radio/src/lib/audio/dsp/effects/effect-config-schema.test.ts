@@ -108,13 +108,13 @@ describe("effectConfigSchema (stored)", () => {
 
   test("resets a select that holds none of its options", () => {
     const fold = createDefaultEffectConfig("fold", "fold", 0);
-    const distortion = createDefaultEffectConfig("distortion", "dist", 0);
+    const waveshaper = createDefaultEffectConfig("waveshaper", "shape", 0);
     expect(effectConfigSchema.parse({ ...fold, oversample: 3 })).toMatchObject({
       oversample: fold.oversample,
     });
     expect(
-      effectConfigSchema.parse({ ...distortion, oversample: "8x" })
-    ).toMatchObject({ oversample: distortion.oversample });
+      effectConfigSchema.parse({ ...waveshaper, equation: "gone" })
+    ).toMatchObject({ equation: waveshaper.equation });
   });
 });
 
@@ -155,8 +155,8 @@ describe("nodeEffectConfigSchema", () => {
   test("refuses a select outside its options", () => {
     refuses({ ...createDefaultEffectConfig("fold", "fold", 0), oversample: 3 });
     refuses({
-      ...createDefaultEffectConfig("distortion", "dist", 0),
-      oversample: "8x",
+      ...createDefaultEffectConfig("waveshaper", "shape", 0),
+      equation: "gone",
     });
   });
 

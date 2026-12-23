@@ -28,11 +28,11 @@ describe("NODE_DEFINITIONS", () => {
     }
   });
 
-  test("ships 21 FX types in v1, all but Werkstatt", () => {
+  test("ships 19 FX types in v1, all but Werkstatt", () => {
     const shippedFx = definitions.filter(
       (definition) => definition.effectType && definition.ship === "v1"
     );
-    expect(shippedFx).toHaveLength(21);
+    expect(shippedFx).toHaveLength(19);
     expect(shippedFx.map((definition) => definition.type)).not.toContain(
       "werkstatt"
     );

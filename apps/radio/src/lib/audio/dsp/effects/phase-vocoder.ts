@@ -1,25 +1,7 @@
 /**
- * Varispeed Pitch/Speed Effect
- *
- * Simple speed-based pitch change using linear interpolation.
- * This is "varispeed" - changing pitch changes tempo proportionally
- * (like speeding up/slowing down a tape or vinyl record).
- *
- * CURRENT LIMITATION:
- * This is NOT a true pitch shifter. Both speed and pitch change together.
- * - pitchFactor < 1.0 = slower + lower pitch
- * - pitchFactor > 1.0 = faster + higher pitch
- *
- * TRUE PITCH SHIFTING (future implementation):
- * Would require FFT-based phase vocoder with:
- * 1. STFT analysis (overlap-add windowing)
- * 2. Phase unwrapping and interpolation
- * 3. Time stretching for speed-independent pitch
- * 4. ISTFT synthesis
- *
- * For true pitch-independent speed control, use media-element playbackRate
- * for speed and this effect chain for pitch (with the understanding
- * that they currently both affect tempo).
+ * Moves the pitch and keeps the tempo: a loop of 4096 samples is written at
+ * the speed of the sound and read at the pitch's, which clicks each time one
+ * passes the other. It runs Pitch Shifter, and Autotune on this engine.
  */
 
 export class PhaseVocoder {

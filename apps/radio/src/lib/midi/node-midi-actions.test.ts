@@ -194,6 +194,32 @@ describe("createNodeMidiActions", () => {
     expect(threshold?.type).toBe("continuous");
   });
 
+  test("a mapping saved on a Distortion node still moves drive and level", () => {
+    const graph = nodeGraphSchema.parse({
+      edges: [],
+      nodes: [
+        {
+          data: { effect: createNodeEffectConfig("waveshaper", "dist") },
+          id: "dist",
+          position,
+          type: "waveshaper",
+        },
+        { id: "speakers", position, type: "speakers" },
+      ],
+      version: 2,
+    } satisfies NodeGraphInput);
+    const store = createNodeStore(graph);
+    const amount = createNodeMidiActions(graph, storeCommit(store)).find(
+      ({ targetId }) => targetId === "node:dist:amount"
+    );
+
+    expect(amount?.retired).toBe(true);
+    amount?.dispatch(1);
+    expect(effectOf(store, "dist")).toMatchObject({ mix: 1 });
+    expect(effectOf(store, "dist").deviceInputGain).toBeCloseTo(33.98, 2);
+    expect(effectOf(store, "dist").deviceOutputGain).toBeCloseTo(-16.99, 2);
+  });
+
   test("a dispatch commits the param, and the enable button toggles", () => {
     const store = createNodeStore(buildGraph());
     const actions = createNodeMidiActions(

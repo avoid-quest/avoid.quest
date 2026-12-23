@@ -50,8 +50,8 @@ test("both decks' effect mappings dispatch before and after mobile tab switches"
     requestFrame: (callback) => requestAnimationFrame(callback),
     subscribePermission: () => ignore,
   };
-  const effectA = createDefaultEffectConfig("limiter", "effect-a", 0);
-  const effectB = createDefaultEffectConfig("limiter", "effect-b", 0);
+  const effectA = createDefaultEffectConfig("maximizer", "effect-a", 0);
+  const effectB = createDefaultEffectConfig("maximizer", "effect-b", 0);
   const change = mock(async ({ channelId }: { channelId: string }) => ({
     desired: {
       dryWet: 1,

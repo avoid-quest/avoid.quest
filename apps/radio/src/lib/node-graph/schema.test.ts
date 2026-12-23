@@ -15,6 +15,7 @@ import {
   nodeGraphSchema,
   stripForType,
 } from "./schema";
+import { validate } from "./validate";
 
 const position = { x: 0, y: 0 };
 
@@ -496,6 +497,77 @@ describe("migrateNodeGraph", () => {
       "comp",
       "speakers",
     ]);
+  });
+
+  test("opens a patch with a Limiter and Distortion as one that plays", () => {
+    const fx = (type: string, id: string, params: object) => ({
+      data: {
+        effect: {
+          dryWet: 1,
+          enabled: true,
+          id,
+          inputGain: 1,
+          order: 0,
+          outputGain: 1,
+          type,
+          ...params,
+        },
+      },
+      id,
+      position,
+      type,
+    });
+    const audio = (source: string, target: string) => ({
+      id: `${source}->${target}`,
+      source,
+      sourceHandle: "out:audio:main",
+      target,
+      targetHandle: "in:audio:main",
+    });
+    const result = migrateNodeGraph({
+      edges: [
+        audio("src", "limit"),
+        audio("limit", "dist"),
+        audio("dist", "speakers"),
+        {
+          depth: 0.5,
+          id: "lfo->dist",
+          parameter: "amount",
+          source: "lfo",
+          sourceHandle: "out:control:main",
+          target: "dist",
+          targetHandle: "in:control:parameter",
+        },
+      ],
+      nodes: [
+        {
+          data: { radio: { name: "KEXP", streamUrl: "https://k.test/a.mp3" } },
+          id: "src",
+          position,
+          type: "station",
+        },
+        fx("limiter", "limit", { threshold: -18 }),
+        fx("distortion", "dist", { amount: 50, oversample: "4x" }),
+        { data: {}, id: "lfo", position, type: "lfo" },
+        { data: {}, id: "speakers", position, type: "speakers" },
+      ],
+      version: NODE_GRAPH_VERSION,
+    });
+    if (result.status !== "ok") {
+      throw new Error("Expected the patch to open");
+    }
+    expect(validate(result.graph)).toEqual([]);
+    expect(result.graph.nodes.map(({ type }) => type)).toEqual([
+      "station",
+      "compressor",
+      "waveshaper",
+      "lfo",
+      "speakers",
+    ]);
+    expect(result.graph.edges.at(-1)).toMatchObject({
+      depth: 0.5,
+      parameter: "deviceInputGain",
+    });
   });
 
   test("keeps a future version read-only even when it no longer parses", () => {

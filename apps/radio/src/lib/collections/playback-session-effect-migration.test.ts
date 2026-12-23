@@ -57,7 +57,7 @@ describe("playback session effect migration", () => {
     );
   });
 
-  test("adds tempo without dropping legacy radio effects or parameters", () => {
+  test("adds tempo and keeps legacy radio effects, two of them as openDAW's", () => {
     const legacyEffects = [
       {
         ...baseEffect("delay", "delay", 3),
@@ -70,7 +70,7 @@ describe("playback session effect migration", () => {
       },
       {
         ...baseEffect("distortion", "distortion", 1),
-        amount: 2,
+        amount: 100,
         oversample: "2x",
       },
       {
@@ -93,8 +93,8 @@ describe("playback session effect migration", () => {
     ]);
     expect(migrated.channels[0]?.effects).toMatchObject([
       { ...legacyEffects[1], order: 0 },
-      { ...legacyEffects[2], order: 1 },
-      { ...legacyEffects[3], order: 2 },
+      { equation: "arctan", mix: 1, order: 1, type: "waveshaper" },
+      { order: 2, ratio: 24, threshold: -3, type: "compressor" },
       { ...legacyEffects[0], order: 3 },
     ] as Record<string, unknown>[]);
     expect(migrated.channels[0]?.effects[3]).toMatchObject({
@@ -105,6 +105,34 @@ describe("playback session effect migration", () => {
       tempoDivision: "1/4",
       tempoSync: false,
     });
+  });
+
+  test("reads a patch with a Distortion node", () => {
+    const position = { x: 0, y: 0 };
+    const session = parsePlaybackSessionRecord({
+      channels: [],
+      graph: {
+        edges: [],
+        nodes: [
+          {
+            data: {
+              effect: {
+                ...baseEffect("dist", "distortion", 0),
+                amount: 50,
+                oversample: "2x",
+              },
+            },
+            id: "dist",
+            position,
+            type: "distortion",
+          },
+          { data: {}, id: "speakers", position, type: "speakers" },
+        ],
+        version: 2,
+      },
+      id: "node",
+    });
+    expect(session.graph?.nodes[0]?.type).toBe("waveshaper");
   });
 
   test("derives native parameters from legacy delay, tidal, and compressor settings", () => {

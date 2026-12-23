@@ -1096,11 +1096,11 @@ describe("Node engine parameters", () => {
               ...node,
               data: {
                 effect: {
-                  ...createNodeEffectConfig("distortion", "comp"),
+                  ...createNodeEffectConfig("pitchShifter", "comp"),
                   enabled: true,
                 },
               },
-              type: "distortion",
+              type: "pitchShifter",
             }
           : node
       ),

@@ -202,7 +202,6 @@ function toItem(entry: PaletteEntry): PaletteItem {
   if (isEffectNodeType(entry.type)) {
     const metadata = getEffectMetadata(entry.type);
     return {
-      badge: metadata?.family,
       description: NODE_DESCRIPTIONS[entry.type] ?? metadata?.description,
       entry,
       icon: nodeIcon(entry.type),

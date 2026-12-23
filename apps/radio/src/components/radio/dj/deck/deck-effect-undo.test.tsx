@@ -101,7 +101,7 @@ beforeEach(async () => {
     draft.effects = normalizeEffectTree([
       createDefaultEffectConfig("gate", "before", 0),
       rack,
-      createDefaultEffectConfig("limiter", "after", 2),
+      createDefaultEffectConfig("maximizer", "after", 2),
     ]);
   });
   const targets = createEffectMidiActions({

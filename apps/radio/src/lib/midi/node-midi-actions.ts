@@ -15,6 +15,7 @@ import {
 } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
+import { RETIRED_AMOUNT } from "@/lib/audio/dsp/effects/retired-effects";
 import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import {
@@ -99,6 +100,21 @@ function effectActions(
       label: param.label,
       range: { max: param.max, min: param.min, step: param.step },
       targetId: `${prefix}:${param.key}`,
+      type: "continuous",
+    });
+  }
+  if (effect.type === "waveshaper") {
+    const { key, label, max, min, patch } = RETIRED_AMOUNT;
+    const mapping = ValueMapping.linear(min, max);
+    actions.push({
+      dispatch: (value) =>
+        commit((graph) =>
+          setEffectParams(graph, nodeId, patch(mapping.y(value)))
+        ),
+      group,
+      label,
+      retired: true,
+      targetId: `${prefix}:${key}`,
       type: "continuous",
     });
   }

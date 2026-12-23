@@ -45,7 +45,7 @@ describe("Container nesting depth", () => {
 describe("Frequency Split band resizing", () => {
   test("preserves low and high endpoint chains when adding or removing bands", () => {
     const chain = (id: string, order: number) => ({
-      effects: [createDefaultEffectConfig("limiter", `${id}-effect`, 0)],
+      effects: [createDefaultEffectConfig("maximizer", `${id}-effect`, 0)],
       gain: 1,
       id,
       muted: false,

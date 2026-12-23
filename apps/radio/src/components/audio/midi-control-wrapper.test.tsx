@@ -33,7 +33,7 @@ afterEach(async () => {
 
 test("effect parameter edits and another target's learning leave wrapped controls idle", () => {
   const control = getMidiControl();
-  const effect = createDefaultEffectConfig("limiter", "limiter", 0);
+  const effect = createDefaultEffectConfig("compressor", "compressor", 0);
   const binding = control.bindDeckEffects("deck-a");
   binding.reconcile([effect]);
   const commits = mock(() => undefined);

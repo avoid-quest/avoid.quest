@@ -12,7 +12,7 @@ Use a Chromium browser for the primary pass. Test both the local development ser
 - [ ] While adding all 19 devices, confirm requested files beneath `/opendaw/wasm/plugins/` return `200` without CORS or MIME errors.
 - [ ] Confirm the console has no `Workers are not installed`, `unwrap failed`, uncaught worklet, or repeated engine-initialization error after the current page load.
 - [ ] Confirm no request uploads deck audio for processing.
-- [ ] Confirm Pitch/Speed, Distortion, and Limiter remain available after the 19 openDAW entries.
+- [ ] Confirm Pitch Shifter is offered after the 19 openDAW entries.
 
 ## Exact 19-device catalog
 
@@ -57,15 +57,15 @@ Top-level effects support drag reordering. After the catalog smoke test, move th
 - [ ] **Stereo Split:** add different nested effects to the fixed Left and Right chains. Verify channel isolation with Stereo Tool or extreme branch pan, then verify parent bypass and mono compatibility.
 - [ ] **Frequency Split:** switch between two, three, and four bands. At each size, add different nested effects, move each available crossover, and confirm ordered limits prevent crossovers from crossing.
 - [ ] Add one container inside another container and then add a normal effect inside the nested container. Enable, edit, bypass, remove, and reload that tree; every child must occur exactly once.
-- [ ] Confirm each child picker exposes the same 22 entries as the top-level picker.
+- [ ] Confirm each child picker exposes the same 20 entries as the top-level picker.
 
 Do not record nested drag reorder, branch reorder, cyclic drag rejection, or a depth-limit message as passes: those controls are not implemented.
 
 ## Persistence, migration, and compatibility
 
 - [ ] Build a tree containing all 19 openDAW entries, nested children, non-default branch state, sidechains, tempo, enabled state, dry/wet, and non-default parameters. Reload and confirm the persisted tree is restored.
-- [ ] Start from a session produced by the previous radio release with Pitch/Speed, Distortion, Limiter, and a flat effect chain. Open the current app and confirm IDs, values, and order are retained and tempo defaults to 120 BPM.
-- [ ] Add and enable Pitch/Speed, Distortion, or Limiter in a chain that contains openDAW effects. This deliberately selects the compatibility runtime for the whole active tree, including nested containers. Verify effects stay present, ordered, editable, audible where applicable, and persistent after reload.
+- [ ] Start from a session produced by the previous radio release with Pitch/Speed, Distortion, Limiter, and a flat effect chain. Open the current app and confirm IDs and order are retained, Distortion shows as Waveshaper and Limiter as Compressor, all sound as before, and tempo defaults to 120 BPM.
+- [ ] Add and enable Pitch Shifter in a chain that contains openDAW effects. This deliberately selects the compatibility runtime for the whole active tree, including nested containers. Verify effects stay present, ordered, editable, audible where applicable, and persistent after reload.
 - [ ] Disable or remove the last active radio-only effect and confirm the stock-only chain reconnects without dropping state or stopping playback.
 
 DJ sessions are not included in file backups; use reload for the deck tests above. File backups include the Node patch and referenced NAM assets; use the [current Node contract](src/components/radio/NODE_MODE_PROPOSAL.md) for that separate round-trip. Focused schema tests cover DJ migration and JSON parsing.

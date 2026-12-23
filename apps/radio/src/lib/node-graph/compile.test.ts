@@ -3534,18 +3534,18 @@ describe("compile: backend estimate", () => {
     expect(plan.monitoringChannels).toBe(6);
   });
 
-  test("radio-only FX force compat, and a dry lane has no FX runtime", () => {
+  test("Radio's own FX forces compat, and a dry lane has no FX runtime", () => {
     const plan = build(
       [
         station("a"),
-        fx("limit", "limiter", { enabled: true }),
+        fx("pitch", "pitchShifter", { enabled: true }),
         station("b"),
         fx("off", "compressor"),
         speakers,
       ],
       [
-        audio("a", "limit"),
-        audio("limit", "speakers"),
+        audio("a", "pitch"),
+        audio("pitch", "speakers"),
         audio("b", "off"),
         audio("off", "speakers"),
       ]

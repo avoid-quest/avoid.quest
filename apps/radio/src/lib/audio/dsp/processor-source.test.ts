@@ -73,7 +73,7 @@ describe("EffectSource realtime allocations", () => {
   test("clears a signal gain that a full update no longer carries", () => {
     const source = new EffectSource("deck", 48_000);
     const config = { dryWet: 1, enabled: true, inputGain: 1, outputGain: 1 };
-    source.addEffect("effect", "limiter", { ...config, signalGain: 0.5 }, 0);
+    source.addEffect("effect", "maximizer", { ...config, signalGain: 0.5 }, 0);
     const internals = source as unknown as {
       effectConfigs: Map<
         string,

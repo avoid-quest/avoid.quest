@@ -24,6 +24,7 @@ import {
   isStaticAudioMetadata,
 } from "@/lib/platform-types";
 import { setDjError } from "@/lib/stores/dj-runtime-store";
+import { useArrivingSong } from "@/lib/stores/song-deck-store";
 
 import { BrowserAudioForm } from "../../browser-audio-form";
 import { DeviceForm } from "../device-form";
@@ -444,11 +445,42 @@ function DeckPanelInner({
     volume,
   };
 
+  // What is on its way shows as if it were there, and nothing moves once it is.
+  const arriving = useArrivingSong(deckId);
+
   // Determine which content to render
   let content: React.ReactNode;
   const contentKind = resolveDeckPanelContentKind(!!radio, pendingPlatform);
 
-  if (contentKind === "pending-browser") {
+  if (arriving) {
+    content = (
+      <DeckProvider
+        value={{
+          ...contextValue,
+          currentTrackIndex: 0,
+          hasTracklist: false,
+          isArriving: true,
+          isBuffering: false,
+          isFileSource: false,
+          isLoading: false,
+          isPlaying: false,
+          metadata: arriving.radio.platformMetadata,
+          pause: arriving.stop,
+          radio: arriving.radio,
+          soundId: null,
+          tracks: undefined,
+        }}
+      >
+        <LoadedDeckContent
+          onChangeUrl={() => {
+            arriving.stop();
+            handleChangeSource();
+          }}
+          onClear={arriving.stop}
+        />
+      </DeckProvider>
+    );
+  } else if (contentKind === "pending-browser") {
     content = (
       <BrowserAudioForm
         onCancel={cancelPendingSource}

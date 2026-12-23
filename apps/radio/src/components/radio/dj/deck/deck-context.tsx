@@ -11,6 +11,8 @@ type DeckContextValue = {
   isPlaying: boolean;
   isLoading: boolean;
   isBuffering: boolean;
+  /** The source is only on its way here, and `pause` stops it. */
+  isArriving?: boolean;
   volume: number;
   pan: number;
   speed: number;

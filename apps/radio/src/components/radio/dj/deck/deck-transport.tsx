@@ -9,8 +9,10 @@ import { ListMusicIcon, Music2Icon, Repeat1Icon } from "lucide-react";
 import { useState } from "react";
 
 import { RadioNowPlaying } from "@/components/radio/radio-now-playing";
+import { useIsSlow } from "@/lib/hooks/use-is-slow";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
 import type { LiveStatus } from "@/lib/metadata/types";
+import type { PlatformMetadata } from "@/lib/platform-types";
 
 import { formatTime } from "../shared/format-utils";
 import { useDeckContext } from "./deck-context";
@@ -52,12 +54,14 @@ function TransportArtwork({
 
 function TransportPlayButton({
   label,
+  isArriving,
   isPlaying,
   isLoading,
   isBuffering,
   onPlayPause,
 }: {
   label: string;
+  isArriving: boolean;
   isPlaying: boolean;
   isLoading: boolean;
   isBuffering: boolean;
@@ -66,6 +70,7 @@ function TransportPlayButton({
   return (
     <span className="relative shrink-0 rounded-full">
       <PlayPauseButton
+        allowCancelWhileLoading={isArriving}
         className="size-9 rounded-full"
         iconClassName="size-3.5"
         inline
@@ -88,6 +93,7 @@ const transportToggleClassName =
 
 function TransportToggles({
   autoplay,
+  disabled,
   hasTracklist,
   isSeekable,
   repeat,
@@ -95,6 +101,7 @@ function TransportToggles({
   setRepeat,
 }: {
   autoplay: boolean;
+  disabled: boolean;
   hasTracklist: boolean;
   isSeekable: boolean;
   repeat: boolean;
@@ -111,6 +118,7 @@ function TransportToggles({
         <Toggle
           aria-label="Repeat"
           className={transportToggleClassName}
+          disabled={disabled}
           onPressedChange={setRepeat}
           pressed={repeat}
           size="sm"
@@ -135,6 +143,17 @@ function TransportToggles({
   );
 }
 
+/** How long the current track is, as its platform says before it is opened. */
+function knownSeconds(
+  metadata: PlatformMetadata | undefined,
+  track: { duration?: number } | undefined
+): number {
+  if (track) {
+    return track.duration ?? 0;
+  }
+  return (metadata && "duration" in metadata && metadata.duration) || 0;
+}
+
 export function DeckTransport({
   className,
   nowPlaying,
@@ -144,6 +163,7 @@ export function DeckTransport({
 }) {
   const {
     radio,
+    isArriving = false,
     isPlaying,
     isLoading,
     isBuffering,
@@ -152,6 +172,8 @@ export function DeckTransport({
     repeat,
     autoplay,
     hasTracklist,
+    tracks,
+    currentTrackIndex,
     metadata,
     play,
     pause,
@@ -162,16 +184,21 @@ export function DeckTransport({
     reset,
   } = useDeckContext();
 
-  const trackProgress = useTrackProgress(
-    soundId,
-    isPlaying,
-    visible,
-    !isLoading
+  const isSlowToArrive = useIsSlow(isArriving);
+  const sampled = useTrackProgress(soundId, isPlaying, visible, !isLoading);
+  const isMeasured = Number.isFinite(sampled.duration) && sampled.duration > 0;
+  const seconds = knownSeconds(
+    metadata,
+    hasTracklist ? tracks?.[currentTrackIndex] : undefined
   );
-  const isSeekable =
-    Number.isFinite(trackProgress.duration) && trackProgress.duration > 0;
+  // The bar has its place before the track is opened, so Play moves nothing.
+  const trackProgress =
+    isMeasured || seconds === 0
+      ? sampled
+      : { duration: seconds, position: sampled.position };
+  const isSeekable = isMeasured || seconds > 0;
 
-  const handlePlayPause = isPlaying ? pause : play;
+  const handlePlayPause = isPlaying || isArriving ? pause : play;
   if (!radio) {
     return null;
   }
@@ -180,6 +207,10 @@ export function DeckTransport({
     metadata && "artwork" in metadata ? metadata.artwork : radio.logoUrl;
   const title =
     metadata && "name" in metadata ? metadata.name || radio.name : radio.name;
+  const artist =
+    metadata && "artist" in metadata
+      ? metadata.artist?.replace(/ - Topic$/, "")
+      : undefined;
 
   const isRadioSource =
     !metadata ||
@@ -224,8 +255,9 @@ export function DeckTransport({
               </span>
             )}
             <TransportPlayButton
+              isArriving={isArriving}
               isBuffering={isBuffering}
-              isLoading={isLoading}
+              isLoading={isLoading || isSlowToArrive}
               isPlaying={isPlaying}
               label={deckId === "deck-a" ? "deck A" : "deck B"}
               onPlayPause={handlePlayPause}
@@ -235,8 +267,9 @@ export function DeckTransport({
           {/* Repeat / Autoplay toggles */}
           <TransportToggles
             autoplay={autoplay}
+            disabled={isArriving}
             hasTracklist={hasTracklist}
-            isSeekable={isSeekable}
+            isSeekable={isSeekable || isArriving}
             repeat={repeat}
             setAutoplay={setAutoplay}
             setRepeat={setRepeat}
@@ -247,11 +280,24 @@ export function DeckTransport({
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden">
               <span
                 className="block w-full truncate text-sm leading-tight font-semibold"
-                title={title}
+                title={[title, artist].filter(Boolean).join(" · ")}
               >
                 {title}
+                {artist ? (
+                  <span className="text-muted-foreground font-normal">
+                    {" "}
+                    {artist}
+                  </span>
+                ) : null}
               </span>
-              <TransportProgress onSeek={seek} trackProgress={trackProgress} />
+              {isArriving ? (
+                <SeekableProgress disabled duration={0} position={0} />
+              ) : (
+                <TransportProgress
+                  onSeek={seek}
+                  trackProgress={trackProgress}
+                />
+              )}
             </div>
           )}
 
@@ -259,10 +305,10 @@ export function DeckTransport({
             className="lg:hidden"
             deckId={deckId}
             onReset={reset}
-            radio={radio}
+            radio={isArriving ? null : radio}
           />
         </div>
-        <DeckSongLine deckId={deckId} radio={radio} />
+        {isArriving ? null : <DeckSongLine deckId={deckId} radio={radio} />}
       </div>
       {isRadioSource && liveTime === null ? (
         <TransportProgress onSeek={seek} trackProgress={trackProgress} />
@@ -308,13 +354,16 @@ function TransportProgress({
 
 /** A seek bar with position and duration; it seeks once, on release. */
 export function SeekableProgress({
+  disabled = false,
   duration,
   position,
   onSeek,
 }: {
+  /** Keeps the bar's place while its length isn't known. */
+  disabled?: boolean;
   duration: number;
   position: number;
-  onSeek: (position: number) => void;
+  onSeek?: (position: number) => void;
 }) {
   // Follow the pointer while dragging; seek once, on release.
   const [dragPosition, setDragPosition] = useState<number | null>(null);
@@ -322,14 +371,15 @@ export function SeekableProgress({
   const handleDrag = ([value]: number[]) => setDragPosition(value ?? 0);
   const handleCommit = ([value]: number[]) => {
     setDragPosition(null);
-    onSeek(Math.max(0, Math.min(value ?? 0, duration)));
+    onSeek?.(Math.max(0, Math.min(value ?? 0, duration)));
   };
 
   return (
     <div className="w-full space-y-1">
       <Slider
         aria-label="Seek position"
-        max={duration}
+        disabled={disabled}
+        max={disabled ? 1 : duration}
         min={0}
         onValueChange={handleDrag}
         onValueCommit={handleCommit}
@@ -339,7 +389,7 @@ export function SeekableProgress({
       />
       <div className="text-muted-foreground text-2xs flex justify-between font-mono tabular-nums">
         <span>{formatTime(shownPosition)}</span>
-        <span>{formatTime(duration)}</span>
+        <span>{disabled ? "–:––" : formatTime(duration)}</span>
       </div>
     </div>
   );

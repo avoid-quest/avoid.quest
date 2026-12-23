@@ -166,6 +166,8 @@ export type DjDeckAudioAdapter = {
   getCueTap: (soundId: string) => AudioNode | null;
   getDeviceChannelCount: (soundId: string) => number | null;
   loadFile: (file: File) => Promise<FileAudioMetadata>;
+  /** Opens a track that waits, so that Play starts at once. */
+  prepare: (soundId: string) => void;
   releaseFileUrl: (url: string) => void;
   resume: () => Promise<void>;
   setDeviceChannelSelection: (
@@ -376,6 +378,7 @@ export function createBrowserAudioAdapter(
         ? (context.audio.getDeviceSource(soundId)?.channelCount ?? null)
         : null,
     loadFile: extractFileMetadata,
+    prepare: (soundId) => context.audio.prepareSound(soundId),
     releaseFileUrl: revokeFileObjectUrl,
     resume: context.resumeAudioContext,
     setDeviceChannelSelection: (soundId, selection) =>
@@ -1477,8 +1480,16 @@ export function createDjDeckModule(
       return loaded();
     }
     await commitRadio(deckId, loadGeneration, { ...intent.radio, ...resolved });
-    if (intent.autoPlay && isLoadCurrent(deckId, loadGeneration)) {
+    if (!isLoadCurrent(deckId, loadGeneration)) {
+      return loaded();
+    }
+    if (intent.autoPlay) {
       await play(deckId);
+      return loaded();
+    }
+    const { isPlaying, soundId } = getPlaybackChannelRuntime(deckId);
+    if (soundId && !isPlaying) {
+      options.audio.prepare(soundId);
     }
     return loaded();
   }

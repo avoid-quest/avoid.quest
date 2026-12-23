@@ -48,20 +48,18 @@ export function SongVersions({
   /** Tried here, and they didn't open. */
   const [refused, setRefused] = useState<readonly string[]>([]);
   // Only the latest press loads, and none once the song is closed.
-  const latest = useRef<string | null>(null);
-  useEffect(
-    () => () => {
-      latest.current = null;
-    },
-    []
-  );
+  const latest = useRef<AbortController | null>(null);
+  useEffect(() => () => latest.current?.abort(), []);
 
   const handleLoad = async ({ id, url }: SongVersion) => {
     const isWanted = onPick?.() ?? (() => true);
-    latest.current = id;
+    latest.current?.abort();
+    const attempt = new AbortController();
+    latest.current = attempt;
+    const { signal } = attempt;
     setLoadingId(id);
-    const opened = await openVersion(url).catch(() => null);
-    if (latest.current !== id) {
+    const opened = await openVersion(url, signal).catch(() => null);
+    if (signal.aborted) {
       return;
     }
     if (!opened) {
@@ -69,7 +67,7 @@ export function SongVersions({
     } else if (isWanted()) {
       await onLoad(opened.radio);
     }
-    if (latest.current === id) {
+    if (!signal.aborted) {
       setLoadingId(null);
     }
   };

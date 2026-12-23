@@ -15,13 +15,11 @@ const OPEN_TIMEOUT_MS = 6000;
 /** Tried at once: the best one can be gone, or its server down. */
 const TRIES_PER_PLATFORM = 2;
 
-const TOO_LONG = "It took too long";
-
 const within = <T>(ms: number, work: Promise<T>): Promise<T> =>
   Promise.race([
     work,
     new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error(TOO_LONG)), ms);
+      setTimeout(() => reject(new Error("It took too long")), ms);
     }),
   ]);
 
@@ -75,9 +73,12 @@ export async function findVersions(
 }
 
 /** Opens a stream without a sound. Tells how long it is, and rejects when it doesn't play here. */
-async function openSilently({ streamFormat, streamUrl }: Radio) {
+async function openSilently(
+  { streamFormat, streamUrl }: Radio,
+  signal: AbortSignal
+) {
   if (streamFormat === "hls") {
-    const response = await fetch(streamUrl);
+    const response = await fetch(streamUrl, { signal });
     if (!response.ok) {
       throw new Error("The stream is gone");
     }
@@ -87,6 +88,7 @@ async function openSilently({ streamFormat, streamUrl }: Radio) {
   const audio = new Audio();
   try {
     return await new Promise<number>((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
       audio.addEventListener("loadedmetadata", () => resolve(audio.duration));
       audio.addEventListener("error", () => reject(new Error("No sound")));
       audio.crossOrigin = "anonymous";
@@ -106,21 +108,37 @@ type Opened = {
   readonly seconds: number;
 };
 
-/** Loads a version, or `null` when it doesn't play. */
-export async function openVersion(url: string): Promise<Opened | null> {
+/** Loads a version, or `null` when it doesn't play. Rejects once `signal` stops it. */
+export async function openVersion(
+  url: string,
+  signal: AbortSignal
+): Promise<Opened | null> {
   const loaded = await loadSourceUrl(url);
+  signal.throwIfAborted();
   if ("error" in loaded) {
     return null;
   }
   const { radio } = loaded;
+  const metadata = radio.platformMetadata;
+  const known = metadata && "duration" in metadata ? metadata.duration : 0;
+  if (metadata?.platform === "bandcamp" && known) {
+    // Its relay has sent the first bytes already.
+    return { radio, seconds: known };
+  }
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(), OPEN_TIMEOUT_MS);
   try {
-    const seconds = await within(OPEN_TIMEOUT_MS, openSilently(radio));
+    const seconds = await openSilently(
+      radio,
+      AbortSignal.any([signal, late.signal])
+    );
     return { radio, seconds };
-  } catch (error) {
+  } catch {
+    signal.throwIfAborted();
     // Some phones open nothing before Play is pressed.
-    return error instanceof Error && error.message === TOO_LONG
-      ? { radio, seconds: 0 }
-      : null;
+    return late.signal.aborted ? { radio, seconds: 0 } : null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -133,6 +151,9 @@ export async function loadBestVersion(
   signal: AbortSignal
 ): Promise<Radio | null> {
   const versionsAfter = searchVersions(song, signal);
+  /** Stops the others once one is found. */
+  const others = new AbortController();
+  const opens = AbortSignal.any([signal, others.signal]);
   const tried = new Set<string>();
   /** They play, but nobody has confirmed how long they are. */
   let likely: Opened[] = [];
@@ -160,7 +181,7 @@ export async function loadBestVersion(
         return {
           // Bandcamp's search says no length, so it has to be one of the others'.
           known: version.duration ? [version.duration] : lengths,
-          opening: openVersion(version.url).catch(() => null),
+          opening: openVersion(version.url, opens).catch(() => null),
         };
       });
     likely = likely.filter(
@@ -171,6 +192,7 @@ export async function loadBestVersion(
       const opened = await opening;
       signal.throwIfAborted();
       if (opened && isOneOf(known, opened.seconds)) {
+        others.abort();
         return opened.radio;
       }
       if (opened && !(opened.seconds && known.length > 0)) {

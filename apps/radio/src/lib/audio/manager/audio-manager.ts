@@ -78,6 +78,9 @@ import { VolumeController } from "./volume-controller.js";
  */
 const workletProcessorUrl = "/dsp-processor-bundle.js";
 
+/** A prepared stream that is still not open by then hangs, and Play opens it anew. */
+const PREPARE_MS = 6000;
+
 export type {
   FilterConfig,
   SoundOutputConnector,
@@ -278,6 +281,35 @@ export class AudioManager {
   }
 
   /**
+   * Opens a platform's track while it waits, so that Play starts at once. When it doesn't open, Play
+   * tries anew and says so. A station isn't opened, as it joins live, nor a pasted address, which
+   * may be one.
+   */
+  prepareSound(soundId: string): void {
+    const instance = this.sounds.get(soundId);
+    if (
+      !instance ||
+      instance.outputMode === "native" ||
+      instance.isDeviceInput ||
+      instance.playbackSource
+    ) {
+      return;
+    }
+    const renew = renewInput(instance);
+    const context = renew ? getAudioContext() : null;
+    if (!context) {
+      return;
+    }
+    const source = this.createManagedPlaybackSource(context, soundId, instance);
+    instance.playbackSource = source;
+    instance.preparedAt = performance.now();
+    source.load({
+      ...toPlaybackInput(instance.radio, instance.sourceKind),
+      renew,
+    });
+  }
+
+  /**
    * Play a sound
    */
   async playSound(soundId: string, volume = 1): Promise<void> {
@@ -316,11 +348,25 @@ export class AudioManager {
 
     // An unfinished start still owns loading and graph setup. A new Play
     // replaces it rather than treating its source as ready to resume.
+    const openSource = instance.playbackSource?.isActive
+      ? instance.playbackSource
+      : null;
+    const { preparedAt, startAt: asked } = instance;
+    const isPrepared = preparedAt !== undefined;
+    instance.preparedAt = undefined;
+    instance.startAt = undefined;
+    const hangs =
+      isPrepared &&
+      openSource?.status === "loading" &&
+      performance.now() - preparedAt > PREPARE_MS;
+    // One that can't seek yet is opened anew, at the place asked for.
+    const canStart =
+      !hangs && (asked === undefined || Number.isFinite(openSource?.duration));
+    const preparedSource = isPrepared && canStart ? openSource : null;
     const activePlaybackSource =
-      !this.playbackRequests.get(soundId)?.pending &&
-      instance.playbackSource?.isActive
-        ? instance.playbackSource
-        : null;
+      isPrepared || !canStart || this.playbackRequests.get(soundId)?.pending
+        ? null
+        : openSource;
     const request = { cancelled: false, pending: true };
     this.playbackRequests.set(soundId, request);
     const isCurrent = () =>
@@ -364,14 +410,19 @@ export class AudioManager {
       const last = instance.playbackSource;
       // A track goes on where it stopped, unless it ended; a station joins live.
       const startAt =
-        renew && last?.status !== "ended" ? last?.currentTime : undefined;
-      if (!activePlaybackSource) {
+        asked ??
+        (renew && last?.status !== "ended" ? last?.currentTime : undefined);
+      if (!(activePlaybackSource || preparedSource)) {
         instance.playbackSource?.cleanup();
       }
       const source =
         activePlaybackSource ??
+        preparedSource ??
         this.createManagedPlaybackSource(context, soundId, instance);
       instance.playbackSource = source;
+      if (asked !== undefined && (activePlaybackSource || preparedSource)) {
+        source.seek(asked);
+      }
 
       // Set the graph gain or native media volume before connecting or playing.
       this.volume.set(soundId, volume);
@@ -391,10 +442,12 @@ export class AudioManager {
 
       // Connect the graph shell before requesting play in this same task,
       // preserving mobile transient user activation.
-      source.load(
-        { ...toPlaybackInput(radio, instance.sourceKind), renew },
-        startAt
-      );
+      if (!preparedSource) {
+        source.load(
+          { ...toPlaybackInput(radio, instance.sourceKind), renew },
+          startAt
+        );
+      }
       const graphPromise = context
         ? this.ensureAudioGraphConnected(soundId, instance)
         : null;
@@ -793,11 +846,13 @@ export class AudioManager {
       return;
     }
 
-    if (!instance.playbackSource) {
-      return;
+    const { playbackSource } = instance;
+    if (playbackSource && Number.isFinite(playbackSource.duration)) {
+      instance.startAt = undefined;
+      playbackSource.seek(position);
+    } else if (!instance.playing) {
+      instance.startAt = position > 0 ? position : undefined;
     }
-
-    instance.playbackSource.seek(position);
   }
 
   /**
@@ -1098,13 +1153,14 @@ export class AudioManager {
     soundId: string
   ): { position: number; duration: number } | null {
     const instance = this.sounds.get(soundId);
-    if (!instance?.playbackSource) {
+    const source = instance?.playbackSource;
+    if (!(source || instance?.startAt)) {
       return null;
     }
 
     return {
-      duration: instance.playbackSource.duration,
-      position: instance.playbackSource.currentTime,
+      duration: source?.duration ?? 0,
+      position: instance?.startAt ?? source?.currentTime ?? 0,
     };
   }
 
@@ -1190,6 +1246,7 @@ export class AudioManager {
         isCurrent: () =>
           this.sounds.get(soundId) === instance &&
           instance.playbackSource === source &&
+          instance.preparedAt === undefined &&
           !this.playbackRequests.get(soundId)?.cancelled,
         isStarting: () => this.playbackRequests.get(soundId)?.pending === true,
         notifyListeners: this.notifyListeners,

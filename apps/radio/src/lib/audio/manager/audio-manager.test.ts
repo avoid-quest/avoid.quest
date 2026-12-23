@@ -933,6 +933,166 @@ describe("a platform track whose address expires", () => {
     });
   });
 
+  test("a track that waits is open before Play, and opened once", async () => {
+    await withPlatform(fresh, async ({ browser, effects, manager }) => {
+      const connectGraph = mock(async () => true);
+      effects.connectGraph = connectGraph;
+      const soundId = manager.createSound(providerTrack, "track");
+      const states: AudioState[] = [];
+      manager.subscribe(soundId, (state) => states.push(state));
+      const heard = states.length;
+      manager.prepareSound(soundId);
+      const audio = browser.audio();
+      manager.prepareSound(soundId);
+      expect(browser.audio()).toBe(audio);
+      await flushMicrotasks();
+      expect(audio.loadSources).toEqual([providerTrack.streamUrl]);
+      audio.emit("canplay");
+      expect(states).toHaveLength(heard);
+      expect(connectGraph).not.toHaveBeenCalled();
+      const play = async () => {
+        const starting = manager.playSound(soundId);
+        await flushMicrotasks();
+        await starting;
+        audio.emit("playing");
+      };
+      await play();
+      expect(states.at(-1)).toMatchObject({
+        error: null,
+        isLoading: false,
+        isPlaying: true,
+      });
+      expect(audio.loadSources).toEqual([providerTrack.streamUrl]);
+      expect(connectGraph).toHaveBeenCalledTimes(1);
+      // From here on it is a sound like any other.
+      manager.pauseSound(soundId);
+      expect(states.at(-1)).toMatchObject({ isPlaying: false });
+      await play();
+      expect(connectGraph).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  test("a track that doesn't open ahead says nothing, and Play tries anew", async () => {
+    await withPlatform(fresh, async ({ browser, effects, manager }) => {
+      effects.connectGraph = async () => true;
+      const soundId = manager.createSound(providerTrack, "track");
+      const states: AudioState[] = [];
+      manager.subscribe(soundId, (state) => states.push(state));
+      const heard = states.length;
+      manager.prepareSound(soundId);
+      await flushMicrotasks();
+      const first = browser.audio();
+      for (let turn = 0; turn < 4; turn += 1) {
+        failWith(first, 4);
+        // biome-ignore lint/performance/noAwaitInLoops: one failure after the other, until it gives up
+        await later();
+      }
+      expect(states).toHaveLength(heard);
+      const starting = manager.playSound(soundId);
+      await flushMicrotasks();
+      const second = browser.audio();
+      expect(second).not.toBe(first);
+      second.emit("canplay");
+      await starting;
+      second.emit("playing");
+      expect(states.at(-1)).toMatchObject({ error: null, isPlaying: true });
+    });
+  });
+
+  test.each([
+    ["for a moment is waited for", 5000, 1],
+    ["for long is opened anew by Play", 7000, 2],
+  ])("a stream that has been opening %s", async (_what, ms, opened) => {
+    await withPlatform(fresh, async ({ browser, effects, manager }) => {
+      effects.connectGraph = async () => true;
+      const soundId = manager.createSound(providerTrack, "track");
+      manager.prepareSound(soundId);
+      await flushMicrotasks();
+      const first = browser.audio();
+      Object.defineProperty(first, "networkState", { value: 2 });
+      jest.advanceTimersByTime(ms);
+      const starting = manager.playSound(soundId);
+      await flushMicrotasks();
+      expect(browser.audio() === first).toBe(opened === 1);
+      browser.audio().emit("canplay");
+      await starting;
+    });
+  });
+
+  test.each([
+    ["not opened", false, 0],
+    ["open", true, 120],
+    ["still opening", true, Number.NaN],
+  ])(
+    "a track that waits, %s, starts where the listener put it",
+    async (_state, isPrepared, duration) => {
+      await withPlatform(fresh, async ({ browser, effects, manager }) => {
+        effects.connectGraph = async () => true;
+        const soundId = manager.createSound(providerTrack, "track");
+        if (isPrepared) {
+          manager.prepareSound(soundId);
+          await flushMicrotasks();
+          browser.audio().duration = duration;
+          browser.audio().emit("canplay");
+        }
+        manager.seekSound(soundId, 60);
+        manager.seekSound(soundId, 42);
+        expect(manager.getTrackProgress(soundId)?.position).toBe(42);
+        const starting = manager.playSound(soundId);
+        await flushMicrotasks();
+        const audio = browser.audio();
+        audio.duration = 120;
+        audio.readyState = HTMLMediaElement.HAVE_METADATA;
+        audio.emit("loadedmetadata");
+        audio.emit("canplay");
+        await starting;
+        audio.emit("playing");
+        expect(audio.currentTime).toBe(42);
+        audio.currentTime = 43;
+        expect(manager.getTrackProgress(soundId)?.position).toBe(43);
+        // From here on Play goes on where it stopped.
+        manager.pauseSound(soundId);
+        const resuming = manager.playSound(soundId);
+        await flushMicrotasks();
+        await resuming;
+        expect(audio.currentTime).toBe(43);
+      });
+    }
+  );
+
+  test("a station isn't opened ahead, as it joins live", async () => {
+    await withPlatform(fresh, async ({ browser, manager }) => {
+      manager.prepareSound(manager.createSound(station, "station"));
+      // Nobody knows what a pasted address is.
+      manager.prepareSound(
+        manager.createSound(
+          {
+            ...station,
+            platformMetadata: {
+              displayName: "station.mp3",
+              duration: 0,
+              fileName: "station.mp3",
+              fileSize: 0,
+              isLocal: false,
+              itemType: "track",
+              mimeType: "audio/mpeg",
+              platform: "static-audio",
+              streamUrl: station.streamUrl,
+              url: station.streamUrl,
+            },
+          },
+          "pasted"
+        )
+      );
+      manager.prepareSound(
+        manager.createSound(providerTrack, "native", "native")
+      );
+      manager.prepareSound("unknown");
+      await flushMicrotasks();
+      expect(() => browser.audio()).toThrow();
+    });
+  });
+
   test("asks for the same track of an album after it was started anew", async () => {
     await withPlatform(fresh, async ({ browser, manager }, resolve) => {
       const second = {

@@ -111,6 +111,7 @@ function createAudioAdapter(): DjDeckAudioAdapter & {
     getCueTap: mock(() => null),
     getDeviceChannelCount: mock(() => null),
     loadFile: mock(() => Promise.reject(new Error("not configured"))),
+    prepare: mock(() => undefined),
     releaseFileUrl: mock(() => undefined),
     resume: mock(() => Promise.resolve()),
     setDeviceChannelSelection: mock(() => undefined),
@@ -293,6 +294,38 @@ beforeEach(async () => {
 });
 
 describe("DjDeckModule", () => {
+  test("opens a track that waits, but none that plays and no other source", async () => {
+    const sourceOf = (id: string): Radio => ({
+      id,
+      name: id,
+      streamUrl: `https://radio.example/${id}.mp3`,
+    });
+    await resetPlaybackSessions();
+    insertDjSession();
+    const audio = createAudioAdapter();
+    const module = createDjDeckModule({
+      audio,
+      context: createContext(),
+      effects: createEffects(),
+      output: createOutput(),
+      platform: createPlatform(),
+    });
+    const deck = module.deck("deck-a");
+    await deck.load({ autoPlay: true, radio: sourceOf("one"), type: "track" });
+    await deck.load({ radio: sourceOf("two"), type: "radio" });
+    await deck.load({ autoPlay: false, radio: null, type: "track" });
+    expect(audio.prepare).not.toHaveBeenCalled();
+    await deck.load({
+      autoPlay: false,
+      radio: sourceOf("three"),
+      type: "track",
+    });
+    expect(audio.prepare).toHaveBeenCalledTimes(1);
+    expect(audio.prepare).toHaveBeenCalledWith(
+      getPlaybackChannelRuntime("deck-a").soundId
+    );
+  });
+
   test("keeps the current generation active when a library item only opens a platform picker", async () => {
     const audio = createAudioAdapter();
     const module = createDjDeckModule({

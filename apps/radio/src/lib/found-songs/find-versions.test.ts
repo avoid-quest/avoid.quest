@@ -5,13 +5,21 @@ import * as search from "@/lib/hooks/use-external-search";
 import * as loaders from "@/lib/node-source-loaders";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
 
-import { findVersions, loadBestVersion } from "./find-versions";
+import { findVersions, loadBestVersion, openVersion } from "./find-versions";
 
 const SONG = { artist: "Aphex Twin", title: "Xtal" };
 
+/** The streams that are being opened right now. */
+const opening = new Set<unknown>();
+
 /** A playlist of three parts, or of a preview. */
 const server = Bun.serve({
-  fetch: ({ url }) => {
+  fetch: async ({ signal: gone, url }) => {
+    if (url.endsWith("/never.m3u8")) {
+      opening.add(url);
+      await new Promise((resolve) => gone.addEventListener("abort", resolve));
+      opening.delete(url);
+    }
     if (url.endsWith("/gone.m3u8")) {
       return new Response("", { status: 403 });
     }
@@ -36,6 +44,7 @@ class FakeAudio {
   set src(url: string) {
     const [, what] = url.split("#");
     expect(this.muted).toBe(true);
+    opening.add(this);
     if (what === "never") {
       return;
     }
@@ -46,13 +55,17 @@ class FakeAudio {
     );
   }
   load() {}
-  removeAttribute() {}
+  removeAttribute() {
+    opening.delete(this);
+  }
 }
 
 type Platform = "bandcamp" | "soundcloud" | "youtube";
 type Uploads = Upload[] | Error | Promise<Upload[]>;
 type Upload = { seconds?: number; stream?: string; uploader?: string };
 const loaded: string[] = [];
+/** The lengths that the platforms tell with a stream. */
+let lengths: Record<string, number> = {};
 let uploads: Partial<Record<Platform, Uploads>> = {};
 const originalAudio = Object.getOwnPropertyDescriptor(globalThis, "Audio");
 const { setTimeout: realTimeout } = globalThis;
@@ -90,6 +103,8 @@ beforeEach(() => {
     );
   });
   loaded.length = 0;
+  opening.clear();
+  lengths = {};
   const loading = spyOn(loaders, "loadSourceUrl").mockImplementation(
     async (url) => {
       loaded.push(url.split("|")[0] ?? "");
@@ -101,9 +116,13 @@ beforeEach(() => {
       return {
         radio: {
           name,
+          platformMetadata: {
+            duration: lengths[name],
+            platform: name.split("-")[0],
+          },
           streamFormat: isHls ? "hls" : "progressive",
           streamUrl: isHls ? `${server.url.origin}/${streamUrl}` : streamUrl,
-        } as Radio,
+        } as unknown as Radio,
       };
     }
   );
@@ -154,6 +173,18 @@ test("tries two of a platform, each once", async () => {
     })
   ).toBeNull();
   expect(loaded).toEqual(["soundcloud-0", "soundcloud-1", "youtube-0"]);
+});
+
+test("Bandcamp's stream isn't opened just to hear how long it is", async () => {
+  uploads = {
+    bandcamp: [{ stream: "file#broken" }],
+    soundcloud: [{ seconds: 295 }],
+  };
+  lengths = { "bandcamp-0": 294 };
+  expect((await loadBestVersion(SONG, signal()))?.name).toBe("bandcamp-0");
+  // What its platform says still has to be the length of another one.
+  lengths = { "bandcamp-0": 212 };
+  expect(await loadBestVersion(SONG, signal())).toBeNull();
 });
 
 test("a preview or a recording of another length isn't the song", async () => {
@@ -239,3 +270,35 @@ test("stops when nobody waits any more", async () => {
   attempt.abort();
   expect(loading).rejects.toThrow();
 });
+
+test.each(["file#never", "never.m3u8"])(
+  "%s isn't kept opening for nobody",
+  async (stream) => {
+    const late = async () => {
+      await Bun.sleep(20);
+      return opening.size;
+    };
+    // Nobody wants it any more.
+    uploads = { soundcloud: [{ seconds: 295, stream }] };
+    const attempt = new AbortController();
+    const loading = loadBestVersion(SONG, attempt.signal);
+    expect(await late()).toBe(1);
+    attempt.abort();
+    expect(loading).rejects.toThrow();
+    expect(await late()).toBe(0);
+    // Another one is there already.
+    expect(
+      await best({
+        soundcloud: [{ seconds: 295, stream: "file#295" }],
+        youtube: [{ seconds: 295, stream }],
+      })
+    ).toBe("soundcloud-0");
+    expect(await late()).toBe(0);
+    // It took too long.
+    const slow = `slow|${
+      stream.startsWith("file") ? stream : `${server.url.origin}/${stream}`
+    }`;
+    expect(await openVersion(slow, signal())).toMatchObject({ seconds: 0 });
+    expect(await late()).toBe(0);
+  }
+);

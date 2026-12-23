@@ -33,6 +33,7 @@ import {
   createFakeFader,
   FakeAudioContext,
   FakePannerNode,
+  FakeSpeakerContext,
 } from "@/lib/audio/routing/fake-audio-nodes";
 import type { FakeGainNode } from "@/lib/audio/routing/fake-audio-nodes";
 import { createNodeDeviceSinks } from "@/lib/audio/routing/node-device-sinks";
@@ -3578,7 +3579,7 @@ describe("Node Playback audio inputs and output devices", () => {
     if (!connect) {
       throw new Error(`no output connector for ${nodeId}`);
     }
-    const audio = new FakeAudioContext();
+    const audio = new FakeSpeakerContext();
     const { fader, node } = createFakeFader(audio);
     connect(node, false, () => () => undefined);
     const laneOut = [...fader.connections][0] as FakeGainNode;

@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import { createBrowserOutputAdapter } from "./browser-output-adapter";
+import { FakeSpeakerContext } from "./fake-audio-nodes";
 
 class FakeAudioNode {
   readonly connections = new Set<AudioNode>();
@@ -64,7 +65,74 @@ class FakeAudioContext {
 const createSource = (context: AudioContext): FakeAudioNode =>
   new FakeAudioNode(context);
 
+/** An `<audio>` that notes what is asked of it. */
+class FakeAudio {
+  static readonly calls: string[] = [];
+  static failure: Error | undefined;
+  srcObject: unknown = null;
+  volume = 0;
+
+  pause(): void {
+    FakeAudio.calls.push("pause");
+  }
+
+  play = mock(() => {
+    FakeAudio.calls.push("play");
+    return FakeAudio.failure
+      ? Promise.reject(FakeAudio.failure)
+      : Promise.resolve();
+  });
+
+  setSinkId(id: string): Promise<void> {
+    FakeAudio.calls.push(id);
+    return Promise.resolve();
+  }
+}
+
+const pageAudio = globalThis.Audio;
+
+function setUpCue() {
+  globalThis.Audio = FakeAudio as unknown as typeof Audio;
+  const context = new FakeSpeakerContext();
+  const adapter = createBrowserOutputAdapter();
+  adapter.isSinkSelectionSupported = () => true;
+  const graph = adapter.createGraph(context as unknown as AudioContext);
+  return {
+    context,
+    headphoneGain: context.gains.at(-1),
+    open: () => adapter.createCueSink(graph, "phones"),
+  };
+}
+
+afterEach(() => {
+  globalThis.Audio = pageAudio;
+  FakeAudio.calls.length = 0;
+  FakeAudio.failure = undefined;
+});
+
 describe("BrowserOutputAdapter", () => {
+  test("headphones start as they are, and silence feeds them until they close", async () => {
+    const { context, headphoneGain, open } = setUpCue();
+    const sink = await open();
+    const [silence] = context.constantSources;
+    const [stream] = context.destinations;
+    expect(FakeAudio.calls.splice(0)).toEqual(["phones", "play"]);
+    expect(headphoneGain?.connections).toEqual(new Set([stream]));
+    expect(silence?.connections).toEqual(new Set([stream]));
+    expect(silence?.playing).toBe(true);
+
+    sink.dispose();
+    expect(silence?.playing).toBe(false);
+    expect(headphoneGain?.connections.size).toBe(0);
+  });
+
+  test("headphones that can't play leave nothing playing", async () => {
+    const { context, open } = setUpCue();
+    FakeAudio.failure = new Error("Not allowed");
+    await expect(open()).rejects.toThrow("Not allowed");
+    expect(context.constantSources).toEqual([]);
+  });
+
   test("feeds delayed and realtime routes into one silent master meter tap", () => {
     const context = new FakeAudioContext();
     const graph = createBrowserOutputAdapter().createGraph(

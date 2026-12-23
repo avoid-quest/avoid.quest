@@ -1,6 +1,7 @@
 import { shouldUseNativeHls } from "@avoid.quest/audio/playback";
 
 import { createValidatedHlsFetchSetup } from "./hls-request.js";
+import { checkMp3Start, playLiveMp3 } from "./live-mp3.js";
 import type { PlaybackInput } from "./playback-source.js";
 
 const MEDIA_READY_TIMEOUT_MS = 20_000;
@@ -60,6 +61,7 @@ export class MediaElementAttachment {
   >();
   private hlsMediaRecoveryAttempt = 0;
   private loadController: AbortController | null = null;
+  private liveMp3Controller: AbortController | null = null;
   private pendingMediaSourceObjectUrl: string | null = null;
 
   constructor(audio: HTMLAudioElement) {
@@ -124,7 +126,16 @@ export class MediaElementAttachment {
     this.destroyHls();
 
     if (input.format !== "hls") {
-      this.attachUrl(input.src);
+      const mp3Check = input.live ? checkMp3Start() : null;
+      const startsMp3Late = mp3Check ? await mp3Check : false;
+      if (!isCurrent()) {
+        throw new DOMException("Load aborted", "AbortError");
+      }
+      if (startsMp3Late) {
+        this.attachLiveMp3(input.src);
+      } else {
+        this.attachUrl(input.src);
+      }
       return;
     }
 
@@ -188,6 +199,12 @@ export class MediaElementAttachment {
     this.audio.load();
   }
 
+  private attachLiveMp3(url: string): void {
+    const controller = new AbortController();
+    this.liveMp3Controller = controller;
+    playLiveMp3(this.audio, url, controller, () => this.attachUrl(url));
+  }
+
   private attachGestureSource(): MediaSource | null {
     const MediaSourceConstructor = preferredMediaSourceConstructor();
     if (
@@ -225,6 +242,8 @@ export class MediaElementAttachment {
   }
 
   private revokeObjectUrl(): void {
+    this.liveMp3Controller?.abort();
+    this.liveMp3Controller = null;
     if (!this.pendingMediaSourceObjectUrl) {
       return;
     }

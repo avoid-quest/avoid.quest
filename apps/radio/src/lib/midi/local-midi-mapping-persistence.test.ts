@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { createLocalMidiMappingPersistence } from "./local-midi-mapping-persistence";
-import { createMidiControl } from "./midi-control";
-import type { MidiBrowserAdapter } from "./midi-control";
+import { createMidiControl } from "./midi-control.fixture";
+import type { MidiBrowserAdapter } from "./midi-control.fixture";
 
 const unsupportedBrowser: MidiBrowserAdapter = {
   cancelFrame: () => undefined,

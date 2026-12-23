@@ -1,3 +1,5 @@
+import { acquireScopedSync } from "@/lib/effect-scope";
+
 import { createBrowserMidiAdapter } from "./browser-midi-adapter";
 import { createLocalMidiMappingPersistence } from "./local-midi-mapping-persistence";
 import { createMidiControl } from "./midi-control";
@@ -40,7 +42,7 @@ function requireRuntime(): MidiRuntime {
 
 export function getMidiControl(): MidiControl {
   if (!defaultMidiControl) {
-    const control = createMidiControl({
+    const midiControl = createMidiControl({
       browser: createBrowserMidiAdapter(),
       effects: {
         change: (...args) => {
@@ -94,6 +96,8 @@ export function getMidiControl(): MidiControl {
         },
       })),
     });
+    // One MIDI control lives as long as the page, so nothing releases it.
+    const { value: control } = acquireScopedSync(midiControl);
     defaultMidiControl = {
       ...control,
       activateDj() {
@@ -122,7 +126,6 @@ export type {
 export { getMidiPresetById, MIDI_PRESETS, type MidiPreset } from "./presets";
 export {
   DEFAULT_TRANSFORM,
-  type MidiDeviceInfo,
   type MidiMapping,
   type MidiMessageType,
   type MidiTargetId,

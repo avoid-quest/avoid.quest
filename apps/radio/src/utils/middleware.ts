@@ -4,12 +4,13 @@ import { getRequest } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 
 import { getSessionId } from "@/lib/auth/session";
-import { logAuthFailure, logRateLimitViolation } from "@/lib/logger";
+import { logAuthFailure } from "@/lib/logger";
 import {
   checkRateLimit,
   getClientIP,
   resolveRateLimitSubject,
 } from "@/lib/rate-limit";
+import { runtime } from "@/lib/worker-runtime";
 
 async function getOrCreateSession(
   cookieHeader: string | null,
@@ -40,7 +41,7 @@ export function rateLimitMiddleware(
     );
 
     if (!(sessionId || createSessionIfMissing)) {
-      logAuthFailure(identifier);
+      await runtime.runPromise(logAuthFailure(identifier));
       throw new AppError({
         category: "auth",
         code: "UNAUTHORIZED",
@@ -55,8 +56,8 @@ export function rateLimitMiddleware(
       rateLimitSubject
     );
 
+    // Refusals are logged by the check itself.
     if (!rateLimitResult.allowed) {
-      logRateLimitViolation(sessionId ?? "anonymous", identifier);
       throw new AppError({
         category: "rate_limit",
         code: "RATE_LIMITED",

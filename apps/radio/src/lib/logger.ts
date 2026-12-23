@@ -1,68 +1,67 @@
-type LogLevel = "info" | "warn" | "error";
+import { Effect, Logger } from "effect";
 
-type LogContext = {
-  sessionId?: string;
-  url?: string;
-  endpoint?: string;
-  [key: string]: unknown;
+/**
+ * The Worker's logger: one JSON line per event, written at the console level
+ * that matches its severity, with the event's annotations alongside.
+ */
+export const serverLogger = Logger.withLeveledConsole(Logger.formatJson);
+
+/** Replaces Effect's default loggers with {@link serverLogger}. */
+export const ServerLoggerLayer = Logger.layer([serverLogger]);
+
+/**
+ * What a security event may carry. Keep it to route and outcome fields: never
+ * a visitor IP, a session ID, a rate-limit key or a binding's raw error.
+ */
+type SecurityAnnotations = {
+  readonly identifier: string;
+  readonly operation: string;
+  readonly code?: string;
+  readonly status?: number;
 };
 
-/**
- * Log security-related events
- */
-function logSecurityEvent(
-  level: LogLevel,
+const securityEvent = (
+  log: (message: string) => Effect.Effect<void>,
   message: string,
-  context?: LogContext
-): void {
-  const timestamp = new Date().toISOString();
-  const logEntry = {
-    level,
-    message,
-    timestamp,
-    ...context,
-  };
+  annotations: SecurityAnnotations
+): Effect.Effect<void> =>
+  log(message).pipe(
+    Effect.annotateLogs({ surface: "security", ...annotations })
+  );
 
-  // In production, you might want to send this to a logging service
-  // For now, we'll use console
-  switch (level) {
-    case "error": {
-      console.error("[SECURITY]", JSON.stringify(logEntry));
-      break;
-    }
-    case "warn": {
-      console.warn("[SECURITY]", JSON.stringify(logEntry));
-      break;
-    }
-    case "info": {
-      console.info("[SECURITY]", JSON.stringify(logEntry));
-      break;
-    }
-    default: {
-      console.info("[SECURITY]", JSON.stringify(logEntry));
-      break;
-    }
-  }
-}
+/** A request without a valid session where one is required. */
+export const logAuthFailure = (identifier: string): Effect.Effect<void> =>
+  securityEvent(Effect.logWarning, "Authentication failure", {
+    code: "UNAUTHORIZED",
+    identifier,
+    operation: "auth",
+    status: 401,
+  });
+
+/** A request the rate limiter turned away. */
+export const logRateLimitViolation = (
+  identifier: string
+): Effect.Effect<void> =>
+  securityEvent(Effect.logWarning, "Rate limit exceeded", {
+    code: "RATE_LIMITED",
+    identifier,
+    operation: "rateLimit",
+    status: 429,
+  });
 
 /**
- * Log rate limit violations
+ * The rate limiter could not decide. `allowed` says whether the request went
+ * through anyway (development only) or was refused (fail closed).
  */
-export function logRateLimitViolation(
-  sessionId: string,
-  endpoint: string
-): void {
-  logSecurityEvent("warn", "Rate limit exceeded", {
-    endpoint,
-    sessionId,
-  });
-}
-
-/**
- * Log authentication failure
- */
-export function logAuthFailure(endpoint: string): void {
-  logSecurityEvent("warn", "Authentication failure", {
-    endpoint,
-  });
-}
+export const logRateLimitFault = (
+  identifier: string,
+  code: string,
+  allowed: boolean
+): Effect.Effect<void> =>
+  securityEvent(
+    allowed ? Effect.logWarning : Effect.logError,
+    allowed
+      ? "Rate limit unavailable, allowing request in development"
+      : "Rate limit unavailable, refusing request",
+    { code, identifier, operation: "rateLimit" }
+  );

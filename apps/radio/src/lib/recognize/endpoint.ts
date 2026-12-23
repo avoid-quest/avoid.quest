@@ -16,6 +16,7 @@ import { Effect, Exit, Result, Schema } from "effect";
 import { getCorsHeaders } from "@/lib/middleware/cors";
 import { createProxyRequestPolicy } from "@/lib/proxy/request-policy";
 import type { RateLimitEnv } from "@/lib/rate-limit";
+import { runtime } from "@/lib/worker-runtime";
 
 export const RECOGNIZE_MAX_BODY_BYTES = 32 * 1024;
 export const RECOGNIZE_MAX_URI_LENGTH = 24 * 1024;
@@ -349,8 +350,10 @@ async function recognize(
     return badRequest(request);
   }
 
-  const exit = await Effect.runPromiseExit(
-    dependencies.lookup(decoded.success, { timeoutMs: LOOKUP_TIMEOUT_MS }),
+  const exit = await runtime.runPromiseExit(
+    dependencies
+      .lookup(decoded.success, { timeoutMs: LOOKUP_TIMEOUT_MS })
+      .pipe(Effect.annotateLogs({ operation: "recognize.POST" })),
     { signal: request.signal }
   );
   if (Exit.isSuccess(exit)) {

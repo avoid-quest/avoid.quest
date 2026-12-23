@@ -2,11 +2,15 @@ import { resolvePublicHostnameWithDoh, Session } from "@avoid.quest/sources";
 import { Layer, ManagedRuntime } from "effect";
 import { FetchHttpClient } from "effect/http";
 
+import { ServerLoggerLayer } from "@/lib/logger";
 import { createMetadataUpstreamFetch } from "@/lib/metadata/upstream-fetch";
 
-/** The Worker's kit sources: the platform `fetch` and one Session per isolate. */
+/**
+ * The Worker's kit sources: the platform `fetch` and one Session per isolate.
+ * Effects run here log one JSON line per event (see `@/lib/logger`).
+ */
 export const runtime = ManagedRuntime.make(
-  Layer.mergeAll(Session.layer, FetchHttpClient.layer)
+  Layer.mergeAll(Session.layer, FetchHttpClient.layer, ServerLoggerLayer)
 );
 
 /**
@@ -23,6 +27,7 @@ export function makeMetadataRuntime(
     Layer.mergeAll(
       Session.layer,
       FetchHttpClient.layer,
+      ServerLoggerLayer,
       Layer.succeed(FetchHttpClient.Fetch, upstream)
     )
   );

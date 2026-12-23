@@ -1,13 +1,14 @@
 import { AppError, captureError, problemResponse } from "@avoid.quest/error";
 
 import { getSessionId } from "@/lib/auth/session";
-import { logAuthFailure, logRateLimitViolation } from "@/lib/logger";
+import { logAuthFailure } from "@/lib/logger";
 import {
   checkRateLimit,
   getClientIP as readClientIP,
   resolveRateLimitSubject,
 } from "@/lib/rate-limit";
 import type { RateLimitEnv } from "@/lib/rate-limit";
+import { runtime } from "@/lib/worker-runtime";
 
 import { getCorsHeaders } from "./cors";
 
@@ -65,7 +66,7 @@ export async function validateAuthAndRateLimit(
       // Require existing session
       sessionId = getSessionId(cookieHeader);
       if (!sessionId) {
-        logAuthFailure(identifier);
+        await runtime.runPromise(logAuthFailure(identifier));
         return problemResponse(
           new AppError({
             category: "auth",
@@ -82,7 +83,7 @@ export async function validateAuthAndRateLimit(
       }
     }
 
-    // Check rate limit
+    // Check rate limit; refusals are logged by the check itself.
     const rateLimitSubject = resolveRateLimitSubject(request);
     const rateLimitResult = await checkRateLimit(
       env,
@@ -91,7 +92,6 @@ export async function validateAuthAndRateLimit(
     );
 
     if (!rateLimitResult.allowed) {
-      logRateLimitViolation(sessionId, identifier);
       return problemResponse(
         new AppError({
           category: "rate_limit",

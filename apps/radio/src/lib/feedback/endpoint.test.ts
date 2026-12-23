@@ -21,11 +21,6 @@ mock.module("git-feedback/github", () => ({
 mock.module("git-feedback/server", () => ({
   createFeedbackEndpoint: createFeedbackEndpointMock,
 }));
-mock.module("@/lib/logger", () => ({
-  logAuthFailure: mock(() => undefined),
-  logRateLimitViolation: mock(() => undefined),
-}));
-
 const VALID_SESSION_ID =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 

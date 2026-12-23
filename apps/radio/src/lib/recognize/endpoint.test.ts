@@ -4,11 +4,6 @@ import { AudioRecognizeError } from "@avoid.quest/media";
 import type { RecognizedSong } from "@avoid.quest/media/recognize";
 import { Effect } from "effect";
 
-mock.module("@/lib/logger", () => ({
-  logAuthFailure: mock(() => undefined),
-  logRateLimitViolation: mock(() => undefined),
-}));
-
 type EndpointModule = typeof import("./endpoint");
 let handleRecognizeRequest: EndpointModule["handleRecognizeRequest"];
 type Lookup = Parameters<EndpointModule["handleRecognizeRequest"]>[2] extends

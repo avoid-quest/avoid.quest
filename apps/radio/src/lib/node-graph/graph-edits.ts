@@ -17,12 +17,13 @@
  * disconnect an existing audio path, is refused with the reason.
  */
 
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import { UNIVERSAL_EFFECT_PARAM_KEYS } from "@/lib/audio/dsp/effects/universal-params";
 import {
   isEffectContainer,
   isEffectContainerType,
-} from "@/lib/audio/dsp/routing/effect-tree";
+  UNIVERSAL_EFFECT_PARAM_KEYS,
+} from "@avoid.quest/media/opendaw";
+
+import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { Radio } from "@/lib/audio/playback/types";
 import { generateId } from "@/lib/types";
 
@@ -1333,10 +1334,9 @@ export function swapEffect(
   if (node.type === type) {
     return graph;
   }
-  const previous = (node.data as { effect: EffectConfig }).effect as Record<
-    string,
-    unknown
-  >;
+  const previous: Record<string, unknown> = {
+    ...(node.data as { effect: EffectConfig }).effect,
+  };
   const carried = Object.fromEntries(
     [...UNIVERSAL_EFFECT_PARAM_KEYS].flatMap((key) =>
       previous[key] === undefined ? [] : [[key, previous[key]]]

@@ -1,4 +1,4 @@
-import { computeCrossfadeGains } from "@avoid.quest/audio/effects";
+import { computeCrossfadeGains } from "@avoid.quest/media/effects";
 
 function calculateDjCrossfadeVolumes(
   position: number,

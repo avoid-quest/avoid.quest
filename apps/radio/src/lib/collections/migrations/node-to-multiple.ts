@@ -10,7 +10,8 @@
  * The node record stays, so the patch survives a later roll-forward.
  */
 
-import { DEFAULT_EFFECT_TEMPO } from "@/lib/audio/dsp/routing/effect-tree";
+import { DEFAULT_EFFECT_TEMPO } from "@avoid.quest/media/opendaw";
+
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { laneChannelId } from "@/lib/node-graph/identifiers";

@@ -35,8 +35,9 @@
  * feeds back.
  */
 
+import type { EffectWriteResult } from "@avoid.quest/media/opendaw";
+
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import type { EffectWriteResult } from "@/lib/audio/manager/effects-graph-runtime";
 import {
   LANE_DROP_MS,
   LANE_DUCK_MS,

@@ -1,5 +1,6 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
+import { sliderScale } from "@avoid.quest/media/opendaw";
 import { useStore } from "@tanstack/react-store";
+/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { ReactNode } from "react";
 
 import {
@@ -8,14 +9,13 @@ import {
 } from "@/components/audio/effect-params/effect-layouts";
 import { formatParam } from "@/components/audio/effect-params/param-definitions";
 import type { EffectConfig, EffectType } from "@/lib/audio";
-import { sliderScale } from "@/lib/audio/dsp/effects/param-scale";
-import { getEffectParamDefs } from "@/lib/audio/dsp/effects/param-traversal";
-import { parseSelectValue } from "@/lib/audio/dsp/effects/param-types";
-import type { EffectParamDef } from "@/lib/audio/dsp/effects/param-types";
 import {
   getEffectDefaultConfig,
+  getEffectParamDefs,
+  parseSelectValue,
   UNIVERSAL_EFFECT_PARAM_DEFS,
 } from "@/lib/audio/dsp/effects/schema";
+import type { EffectParamDef } from "@/lib/audio/dsp/effects/schema";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import { setEffectParams } from "@/lib/node-graph/graph-edits";

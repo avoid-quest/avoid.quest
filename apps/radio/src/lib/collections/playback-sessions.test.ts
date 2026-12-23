@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
 import {
   createLocalNamModelId,
   getCachedNamModel,
   getNamModel,
   saveNamModel,
-} from "@/lib/audio/dsp/effects/nam-model-store";
+} from "@avoid.quest/media/opendaw";
+
+import { createDefaultEffectConfig } from "@/lib/audio";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { laneChannelId, laneSoundId } from "@/lib/node-graph/compile";
 import {
@@ -1162,8 +1163,7 @@ describe("session persistence and init", () => {
       id: "node",
       masterVolume: 1,
     });
-    const namModelStore =
-      await import("@/lib/audio/dsp/effects/nam-model-store");
+    const namModelStore = await import("@avoid.quest/media/opendaw");
     const load = spyOn(namModelStore, "getNamModel");
 
     try {

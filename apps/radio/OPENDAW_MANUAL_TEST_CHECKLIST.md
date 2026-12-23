@@ -103,13 +103,11 @@ bun run --filter @avoid.quest/radio build
 git diff --check
 ```
 
-Focused coverage for the catalog, adapter, runtime, routing, persistence migration, compatibility processor, and NTS URL normalization:
+Focused coverage for the catalog, effects controller, routing, persistence migration, compatibility processor, and NTS URL normalization (the openDAW adapter and runtime are tested in `@avoid.quest/media`):
 
 ```sh
 bun test \
   apps/radio/src/lib/audio/dsp/effects/opendaw-catalog-completeness.test.ts \
-  apps/radio/src/lib/audio/manager/official-opendaw-effect-adapter.test.ts \
-  apps/radio/src/lib/audio/manager/official-opendaw-runtime-performance.test.ts \
   apps/radio/src/lib/audio/manager/effects-controller.test.ts \
   apps/radio/src/lib/audio/dsp/routing/effect-tree.test.ts \
   apps/radio/src/lib/audio/dsp/routing/effect-tree-routing-coverage.test.ts \

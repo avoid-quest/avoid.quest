@@ -18,9 +18,9 @@
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
-    "@avoid.quest/audio": "catalog:",
     "@avoid.quest/brand": "workspace:*",
     "@avoid.quest/error": "workspace:*",
+    "@avoid.quest/media": "catalog:",
     "@avoid.quest/sources": "catalog:",
     "@avoid.quest/ui": "catalog:",
     "@base-ui/react": "catalog:",

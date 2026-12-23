@@ -23,15 +23,15 @@
  * ducks laneOut around its own FX layout swaps.
  */
 
+import {
+  DEFAULT_EFFECT_TEMPO,
+  isEffectContainer,
+  normalizeEffectTree,
+} from "@avoid.quest/media/opendaw";
 import { Store } from "@tanstack/react-store";
 
 import type { Radio } from "@/lib/audio";
-import { DEFAULT_EFFECT_TEMPO } from "@/lib/audio/dsp/effects/tempo";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import {
-  isEffectContainer,
-  normalizeEffectTree,
-} from "@/lib/audio/dsp/routing/effect-tree";
 import type { AudioManager } from "@/lib/audio/manager/audio-manager";
 import type {
   DeviceSinkStatus,

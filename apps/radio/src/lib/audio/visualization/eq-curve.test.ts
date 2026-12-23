@@ -1,13 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
 import { applyEffectConfig } from "../dsp/effect-processor-factory";
-import { orderOptions } from "../dsp/effects/effect-definition-shared";
 import { createDefaultEffectConfig } from "../dsp/effects/registry";
 import { RevampEffect } from "../dsp/effects/revamp";
+import { getEffectParamDefs } from "../dsp/effects/schema";
 import type { RevampConfig } from "../dsp/effects/types";
 import { computeEQCurve } from "./eq-curve";
 
 const SAMPLE_RATE = 48_000;
+const highPassOrder = getEffectParamDefs("revamp").find(
+  (param) => param.key === "highPassOrder"
+);
+const orderOptions =
+  highPassOrder?.type === "select" ? highPassOrder.options : [];
 
 const revampConfig = (overrides: Partial<RevampConfig>): RevampConfig => ({
   ...createDefaultEffectConfig("revamp", "eq", 0),
@@ -28,7 +33,7 @@ const curveDbAt = (config: RevampConfig, frequency: number): number =>
 /** Steady-state gain in dB the Revamp processor applies to a sine. */
 const heardDbAt = (config: RevampConfig, frequency: number): number => {
   const revamp = new RevampEffect(SAMPLE_RATE);
-  applyEffectConfig(revamp, "revamp", config);
+  applyEffectConfig(revamp, "revamp", { ...config });
   const length = SAMPLE_RATE;
   const input = Float32Array.from({ length }, (_, i) =>
     Math.sin((2 * Math.PI * frequency * i) / SAMPLE_RATE)
@@ -72,6 +77,7 @@ describe("EQ curve", () => {
   });
 
   test("labels each pass filter slope with the slope the processor gives", () => {
+    expect(orderOptions.length).toBeGreaterThan(0);
     for (const option of orderOptions) {
       const order = Number(option.value);
       const config = revampConfig({

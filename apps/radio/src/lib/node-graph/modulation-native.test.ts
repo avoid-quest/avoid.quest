@@ -1,17 +1,17 @@
 import { afterEach, expect, test } from "bun:test";
 
+import {
+  createMasterRack,
+  createOfficialEffectGroup,
+  deleteOfficialEffectGroups,
+  officialModulationField,
+} from "@avoid.quest/media/opendaw";
 import { Option, Terminable, ValueMapping } from "@opendaw/lib-std";
 import type { ModulationBox } from "@opendaw/studio-boxes";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
-import { officialModulationField } from "@/lib/audio/manager/official-modulation-target";
-import {
-  createMasterRack,
-  createOfficialEffectGroup,
-  deleteOfficialEffectGroups,
-} from "@/lib/audio/manager/official-opendaw-effect-adapter";
 
 import { modulationFrequency } from "./modulation-frequency";
 import { createNativeModulationSession } from "./modulation-native";
@@ -43,10 +43,11 @@ async function harness() {
     configurable: true,
     value: storage,
   });
-  const [adapters, boxes, core] = await Promise.all([
+  const [adapters, boxes, core, std] = await Promise.all([
     import("@opendaw/studio-adapters"),
     import("@opendaw/studio-boxes"),
     import("@opendaw/studio-core"),
+    import("@opendaw/lib-std"),
   ]);
   const node = () => ({
     connect: () => undefined,
@@ -83,7 +84,7 @@ async function harness() {
     project.boxGraph.endTransaction();
     return result;
   };
-  const context = { adapters, boxes, bpm: 120, core, project };
+  const context = { adapters, boxes, bpm: 120, core, project, std };
   const { host, group } = transaction(() => {
     const unit = project.api.createAnyInstrument(
       adapters.InstrumentFactories.Tape

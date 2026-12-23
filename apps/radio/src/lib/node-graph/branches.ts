@@ -8,15 +8,16 @@
  * crossovers live on its effect, and dropping a band drops its cables.
  */
 
+import {
+  isEffectContainer,
+  isEffectContainerType,
+} from "@avoid.quest/media/opendaw";
+
 import type {
   EffectChainConfig,
   EffectConfig,
   FrequencySplitConfig,
 } from "@/lib/audio/dsp/effects/types";
-import {
-  isEffectContainer,
-  isEffectContainerType,
-} from "@/lib/audio/dsp/routing/effect-tree";
 
 import { findPort, getNodeDefinition } from "./catalogue";
 import type { NodePort } from "./catalogue";

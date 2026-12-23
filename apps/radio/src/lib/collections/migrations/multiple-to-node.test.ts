@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 
-import { DEFAULT_EFFECT_TEMPO } from "@/lib/audio/dsp/routing/effect-tree";
+import { DEFAULT_EFFECT_TEMPO } from "@avoid.quest/media/opendaw";
+
 import type { Radio } from "@/lib/audio/playback/types";
 import { DEFAULT_STATION_STRIP } from "@/lib/node-graph/schema";
 import {

@@ -2,7 +2,7 @@ import {
   applyPreservesPitch,
   clampPlaybackRate,
   getMediaElementSourceNode,
-} from "@avoid.quest/audio/playback";
+} from "@avoid.quest/media/playback";
 import { Effect } from "effect";
 
 import {

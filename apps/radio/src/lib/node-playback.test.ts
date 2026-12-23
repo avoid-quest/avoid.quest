@@ -9,6 +9,8 @@ import {
 } from "bun:test";
 
 import { makeSentryOptions } from "@avoid.quest/error";
+import { updateEffectInTree } from "@avoid.quest/media/opendaw";
+import type { EffectWriteResult } from "@avoid.quest/media/opendaw";
 // biome-ignore lint/performance/noNamespaceImport: observe the production reporter
 import * as Sentry from "@sentry/core";
 import { close, flush, init } from "@sentry/tanstackstart-react";
@@ -18,7 +20,6 @@ import { toast } from "sonner";
 import { AudioManager } from "@/lib/audio";
 import type { AudioEngineFacade, AudioState, Radio } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import { updateEffectInTree } from "@/lib/audio/dsp/routing/effect-tree";
 import { createPlaybackSourceCallbacks } from "@/lib/audio/manager/audio-manager-source-callbacks";
 import type {
   SoundInstance,
@@ -28,7 +29,6 @@ import {
   capturedStream,
   createDeviceCaptureHarness,
 } from "@/lib/audio/manager/device-capture-test-harness";
-import type { EffectWriteResult } from "@/lib/audio/manager/effects-graph-runtime";
 import {
   createFakeFader,
   FakeAudioContext,
@@ -393,7 +393,7 @@ function createHarness(
       }
       desired.set(soundId, {
         ...state,
-        tree: updateEffectInTree(state.tree, effectId, config),
+        tree: updateEffectInTree(state.tree, effectId, () => config),
       });
       return "applied" as const;
     }

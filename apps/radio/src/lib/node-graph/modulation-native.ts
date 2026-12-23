@@ -1,15 +1,14 @@
+import type {
+  OpenDawEffectParamTarget,
+  ModulationHost,
+  NativeField,
+} from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 import type { Subscription } from "@opendaw/lib-std";
 import { LfoShape, StepsDirection } from "@opendaw/studio-adapters";
 import type { ModulatorBox } from "@opendaw/studio-adapters";
 import type { ModulationBox } from "@opendaw/studio-boxes";
 import type { Project } from "@opendaw/studio-core";
-
-import type {
-  EffectParamTarget,
-  ModulationHost,
-  NativeField,
-} from "@/lib/audio/manager/official-modulation-target";
 
 import { modulationFrequency, NATIVE_TYPES } from "./modulation-frequency";
 import type { ModulationSpec } from "./modulation-schema";
@@ -27,7 +26,7 @@ export type NativeDestination = {
   id: string;
   source: string;
   soundId: string;
-  target: EffectParamTarget;
+  target: OpenDawEffectParamTarget;
   depth: number;
   enabled: boolean;
   native?: boolean;

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Derived from openDAW; see THIRD_PARTY_NOTICES.md for attribution and changes.
+import { DEFAULT_WERKSTATT_SOURCE } from "@avoid.quest/media/opendaw";
+
 export type WerkstattPreset = {
   id:
     | "pass-through"
@@ -13,19 +15,6 @@ export type WerkstattPreset = {
   description: string;
   source: string;
 };
-
-const PASS_THROUGH = `// @label Pass Through
-
-class Processor {
-  process({src, out}, {s0, s1}) {
-    const [srcL, srcR] = src
-    const [outL, outR] = out
-    for (let i = s0; i < s1; i++) {
-      outL[i] = srcL[i]
-      outR[i] = srcR[i]
-    }
-  }
-}`;
 
 // These six sources are the official examples from the openDAW source snapshot
 // pinned in OPENDAW_WERKSTATT_RESEARCH.md.
@@ -443,7 +432,7 @@ export const WERKSTATT_PRESETS: readonly WerkstattPreset[] = [
     description: "Neutral baseline and safe recovery source.",
     id: "pass-through",
     label: "Pass Through",
-    source: PASS_THROUGH,
+    source: DEFAULT_WERKSTATT_SOURCE,
   },
   {
     description: "Official threshold clipper with hard and soft modes.",
@@ -482,5 +471,3 @@ export const WERKSTATT_PRESETS: readonly WerkstattPreset[] = [
     source: BEAUTIFIER,
   },
 ];
-
-export const DEFAULT_WERKSTATT_SOURCE = PASS_THROUGH;

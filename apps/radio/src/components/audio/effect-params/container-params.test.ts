@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { MAX_EFFECT_TREE_DEPTH } from "@avoid.quest/media/opendaw";
+
 import { createDefaultEffectConfig } from "@/lib/audio";
-import { MAX_EFFECT_TREE_DEPTH } from "@/lib/audio/dsp/routing/effect-tree";
 
 import {
   canAddNestedEffect,

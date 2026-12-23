@@ -1,10 +1,10 @@
 import {
   formatMidiBindingKey,
   parseMidiMessage as parseKitMidiMessage,
-} from "@avoid.quest/audio/midi";
+} from "@avoid.quest/media/midi";
+import { isEffectContainer } from "@avoid.quest/media/opendaw";
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import { isEffectContainer } from "@/lib/audio/dsp/routing/effect-tree";
 import type { ChannelEffects } from "@/lib/channel-effects";
 import type { DeckId } from "@/lib/dj-deck";
 

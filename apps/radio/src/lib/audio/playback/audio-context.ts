@@ -1,10 +1,10 @@
+import { captureError } from "@avoid.quest/error";
 import {
   attachGestureUnlock,
   createAudioContextOptions,
   snapshotAudioContext as kitSnapshotAudioContext,
   normalizeAudioContextState,
-} from "@avoid.quest/audio/playback";
-import { captureError } from "@avoid.quest/error";
+} from "@avoid.quest/media/playback";
 
 /**
  * Audio Context Singleton

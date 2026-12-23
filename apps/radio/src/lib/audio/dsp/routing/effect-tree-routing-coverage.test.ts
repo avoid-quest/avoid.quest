@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
+import {
+  appendEffectToTree,
+  findEffectInTree,
+  normalizeEffectTree,
+  removeEffectFromTree,
+  reorderEffectTreeChain,
+  validateEffectTree,
+} from "@avoid.quest/media/opendaw";
+
 import type {
   EffectChainConfig,
   EffectConfig,
@@ -8,14 +17,6 @@ import type {
   LimiterConfig,
   StereoSplitConfig,
 } from "../effects/types";
-import {
-  appendEffectToTree,
-  findEffectInTree,
-  normalizeEffectTree,
-  removeEffectFromTree,
-  reorderEffectTreeChain,
-  validateEffectTree,
-} from "./effect-tree";
 
 function limiter(id: string, order: number): LimiterConfig {
   return {
@@ -143,7 +144,7 @@ describe("recursive effect tree routing", () => {
     expect(errors).toContain("Duplicate effect id: duplicate-effect");
     expect(errors).toContain("Duplicate effect chain id: duplicate-chain");
     expect(errors).toContain(
-      "Frequency Split requires 2–4 bands with ascending crossovers"
+      "Frequency Split requires 2–4 bands with ascending crossovers from 20 Hz to 20 kHz"
     );
   });
 });

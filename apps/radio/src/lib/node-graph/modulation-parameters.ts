@@ -1,5 +1,6 @@
-import { scaleMapping, sliderScale } from "@/lib/audio/dsp/effects/param-scale";
-import type { ParamScale } from "@/lib/audio/dsp/effects/param-scale";
+import { scaleMapping, sliderScale } from "@avoid.quest/media/opendaw";
+import type { ParamScale } from "@avoid.quest/media/opendaw";
+
 import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 

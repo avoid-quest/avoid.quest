@@ -7,9 +7,8 @@
  * Note: This is a simplified version that doesn't require BPM/time info.
  */
 
+import { clampEffectTempo } from "@avoid.quest/media/opendaw";
 import { Smooth, TidalComputer } from "@opendaw/lib-dsp";
-
-import { clampEffectTempo } from "./tempo.js";
 
 const fractionToBeats = (value: string): number => {
   const [numerator, denominator] = value.split("/").map(Number);

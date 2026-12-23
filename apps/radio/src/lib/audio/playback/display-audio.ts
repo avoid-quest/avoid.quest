@@ -1,5 +1,5 @@
-import type { AudioCaptureError } from "@avoid.quest/audio";
-import { requestDisplayAudio as kitRequestDisplayAudio } from "@avoid.quest/audio/playback";
+import type { AudioCaptureError } from "@avoid.quest/media";
+import { requestDisplayAudio as kitRequestDisplayAudio } from "@avoid.quest/media/playback";
 import { Effect } from "effect";
 
 export const BROWSER_AUDIO_SOURCES = [

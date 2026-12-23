@@ -1,4 +1,4 @@
-import { applyMidiTransform } from "@avoid.quest/audio/midi";
+import { applyMidiTransform } from "@avoid.quest/media/midi";
 
 /**
  * MIDI System Types

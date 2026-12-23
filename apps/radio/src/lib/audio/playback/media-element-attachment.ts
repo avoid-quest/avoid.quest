@@ -1,4 +1,4 @@
-import { shouldUseNativeHls } from "@avoid.quest/audio/playback";
+import { shouldUseNativeHls } from "@avoid.quest/media/playback";
 
 import { createValidatedHlsFetchSetup } from "./hls-request.js";
 import { checkMp3Start, playLiveMp3 } from "./live-mp3.js";

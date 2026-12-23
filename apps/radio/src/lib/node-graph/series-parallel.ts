@@ -13,7 +13,7 @@
  * pure; the canvas commits each as one undo step.
  */
 
-import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
+import { isEffectContainerType } from "@avoid.quest/media/opendaw";
 
 import { branchIndex } from "./branches";
 import { isEffectNodeType } from "./catalogue";

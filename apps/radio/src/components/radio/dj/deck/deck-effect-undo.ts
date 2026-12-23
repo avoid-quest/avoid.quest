@@ -1,7 +1,3 @@
-import { toast } from "sonner";
-
-import { getEffectMetadata } from "@/lib/audio";
-import type { EffectConfig } from "@/lib/audio";
 import {
   appendEffectToTree,
   findEffectChain,
@@ -11,7 +7,11 @@ import {
   removeEffectFromTree,
   reorderEffectTreeChain,
   visitEffectTree,
-} from "@/lib/audio/dsp/routing/effect-tree";
+} from "@avoid.quest/media/opendaw";
+import { toast } from "sonner";
+
+import { getEffectMetadata } from "@/lib/audio";
+import type { EffectConfig } from "@/lib/audio";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import { getPlaybackChannel } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";

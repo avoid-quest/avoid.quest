@@ -1,10 +1,11 @@
+import { isEffectContainerType } from "@avoid.quest/media/opendaw";
 import { useStore } from "@tanstack/react-store";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { toast } from "sonner";
 
 import "@/styles/node-mode.css";
-import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
+import { toast } from "sonner";
+
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import { idleKeys, mergeRoles } from "@/lib/node-graph/compile";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */

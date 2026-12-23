@@ -1,24 +1,37 @@
 import { captureError } from "@avoid.quest/error";
+import { createInsertSwitch } from "@avoid.quest/media/effects";
+import type {
+  InsertSwitch,
+  InsertSwitchTarget,
+} from "@avoid.quest/media/effects";
+import {
+  audibleSidechainIds,
+  canUseOfficialOpenDawRuntime,
+  clampEffectTempo,
+  findEffectInTree,
+  hasEnabledEffects,
+  isOfficialOpenDawEffect,
+  openDawFallback,
+  selectOfficialEffects,
+  updateEffectFieldsInTree,
+} from "@avoid.quest/media/opendaw";
+import type {
+  EffectsGraphRuntime,
+  EffectsPerformanceSnapshot,
+  EffectWriteResult,
+  OpenDawEffectParamTarget,
+} from "@avoid.quest/media/opendaw";
+import { Predicate } from "effect";
 
 import type {
   DesiredEffectsState,
   EffectsRuntimeOutcome,
 } from "../../channel-effects.js";
-import {
-  canUseOfficialOpenDawRuntime,
-  hasEnabledEffects,
-  isOfficialOpenDawEffect,
-  radioOnlyFallback,
-  selectOfficialEffects,
-} from "../dsp/effects/official-opendaw-mapping.js";
-import type { EffectsFallbackCause } from "../dsp/effects/official-opendaw-mapping.js";
-import { clampEffectTempo } from "../dsp/effects/tempo.js";
+import type { EffectsFallbackCause } from "../dsp/effects/effects-fallback.js";
 import type { EffectConfig } from "../dsp/effects/types.js";
 import {
-  audibleSidechainIds,
   effectFieldsAreStructural,
-  findEffectInTree,
-  updateEffectFieldsInTree,
+  officialEffectConfig,
   withCompatibilityKey,
 } from "../dsp/routing/effect-tree.js";
 import { getAudioContext, WorkletManager } from "../playback/index.js";
@@ -29,17 +42,10 @@ import {
 } from "./audio-manager-effects.js";
 import { attachWorkletManagerListeners } from "./audio-manager-graph.js";
 import type { SoundInstance } from "./audio-manager-types.js";
-import { EffectsBackendRouter } from "./effects-backend-router.js";
-import type { EffectsBackend } from "./effects-backend-router.js";
-import { MonitoringChannelsFullError } from "./effects-graph-runtime.js";
-import type {
-  EffectsGraphRuntime,
-  EffectsPerformanceSnapshot,
-  EffectWriteResult,
-} from "./effects-graph-runtime.js";
-import { OfficialOpenDawRuntime } from "./official-opendaw-runtime.js";
+import { createOfficialOpenDawRuntime } from "./opendaw-runtime.js";
 
 type SidechainConnection = { source: AudioNode; target: AudioNode };
+type EffectsInsert = "compatibility" | "official";
 
 type SoundEffectsState = {
   compatibilitySourceCreated: boolean;
@@ -49,7 +55,7 @@ type SoundEffectsState = {
   /** Why it last went to the compatibility engine. */
   fallback: EffectsFallbackCause | null;
   generation: number;
-  graph: EffectsBackendRouter | null;
+  graph: InsertSwitch<EffectsInsert> | null;
   inputChannels: 1 | 2;
   manager: WorkletManager | null;
   managerPromise: Promise<WorkletManager> | null;
@@ -57,7 +63,7 @@ type SoundEffectsState = {
   officialConnectingGeneration: number | null;
   outcome: EffectsRuntimeOutcome;
   /** The backend its router last switched to: what plays. */
-  selected: EffectsBackend | null;
+  selected: InsertSwitchTarget<EffectsInsert> | null;
   sidechain: SidechainConnection | null;
   tempo: number;
 };
@@ -132,7 +138,7 @@ class EffectsController {
     workletProcessorUrl,
     sounds,
     notifyListeners,
-    createOfficialRuntime = (context) => new OfficialOpenDawRuntime(context),
+    createOfficialRuntime = createOfficialOpenDawRuntime,
     createWorkletManager = (context, processorUrl) =>
       new WorkletManager(context, processorUrl),
   }: EffectsControllerOptions) {
@@ -354,7 +360,7 @@ class EffectsController {
 
   hasEffectModulationField(
     soundId: string,
-    target: import("./official-modulation-target").EffectParamTarget
+    target: OpenDawEffectParamTarget
   ): boolean {
     return Boolean(this.officialRuntime?.modulationField?.(soundId, target));
   }
@@ -370,10 +376,15 @@ class EffectsController {
     if (!(before && this.hasInsert(soundId))) {
       return "unavailable";
     }
+    const official = officialEffectConfig(config);
     if (transient) {
-      return state.officialConnected
-        ? (this.officialRuntime?.writeEffect(soundId, effectId, config, true) ??
-            "unavailable")
+      return state.officialConnected && official
+        ? (this.officialRuntime?.writeEffect(
+            soundId,
+            effectId,
+            official,
+            true
+          ) ?? "unavailable")
         : "unavailable";
     }
     if (effectFieldsAreStructural(before, config)) {
@@ -413,7 +424,8 @@ class EffectsController {
       return "applied";
     }
     const result =
-      this.officialRuntime?.writeEffect(soundId, effectId, config) ??
+      (official &&
+        this.officialRuntime?.writeEffect(soundId, effectId, official)) ??
       "unavailable";
     if (result === "applied") {
       state.effects = next;
@@ -712,7 +724,12 @@ class EffectsController {
     const shouldProcess = this.shouldProcess(state);
     // Keep effectful sources silent while their requested backend prepares,
     // but make the dry path available synchronously for the mobile play call.
-    state.graph = new EffectsBackendRouter(source, destination, shouldProcess);
+    state.graph = createInsertSwitch(
+      source,
+      destination,
+      ["compatibility", "official"],
+      { muted: shouldProcess }
+    );
     const generation = this.advance(state);
     // A source can be replaced independently of the compatibility effect that
     // consumes it as a sidechain. Rebind existing intents to the new native
@@ -952,7 +969,7 @@ class EffectsController {
     }
 
     const fallback =
-      radioOnlyFallback(state.effects) ??
+      openDawFallback(state.effects) ??
       (await this.connectOfficial(soundId, state, generation));
     if (!fallback) {
       this.switchBackend(soundId, state, "official", generation);
@@ -970,7 +987,7 @@ class EffectsController {
     soundId: string,
     state: SoundEffectsState,
     generation: number,
-    graph: EffectsBackendRouter,
+    graph: InsertSwitch<EffectsInsert>,
     runtime: EffectsGraphRuntime,
     runtimeGeneration: number
   ): boolean {
@@ -1052,7 +1069,7 @@ class EffectsController {
     }
     const { graph } = state;
     // A stale attempt's cause is never shown: its newer one's is.
-    const refused = () => radioOnlyFallback(state.effects) ?? "startup-failed";
+    const refused = () => openDawFallback(state.effects) ?? "startup-failed";
     if (!(graph && canUseOfficialOpenDawRuntime(state.effects))) {
       return refused();
     }
@@ -1071,7 +1088,7 @@ class EffectsController {
       const connected = await runtime.connectSound(
         soundId,
         graph.source,
-        graph.officialGain,
+        graph.gain("official"),
         runtimeGeneration,
         state.inputChannels,
         {
@@ -1129,7 +1146,7 @@ class EffectsController {
         isStale,
         error
       );
-      return error instanceof MonitoringChannelsFullError
+      return Predicate.isTagged(error, "MonitoringChannelsFullError")
         ? "capacity"
         : "startup-failed";
     } finally {
@@ -1266,7 +1283,7 @@ class EffectsController {
     if (!(graph && manager?.node && manager.outputNode)) {
       return;
     }
-    graph.connectCompatibility(manager.node, manager.outputNode);
+    graph.connect("compatibility", manager.node, manager.outputNode);
   }
 
   private disconnectCompatibilityGraph(state: SoundEffectsState): void {
@@ -1274,7 +1291,7 @@ class EffectsController {
     if (!(graph && manager?.node && manager.outputNode)) {
       return;
     }
-    graph.disconnectCompatibility(manager.node, manager.outputNode);
+    graph.disconnect("compatibility", manager.node, manager.outputNode);
   }
 
   private disconnectGraph(soundId: string, state: SoundEffectsState): void {
@@ -1282,8 +1299,8 @@ class EffectsController {
     if (!graph) {
       return;
     }
-    this.disconnectCompatibilityGraph(state);
-    graph.disconnect();
+    // Also disconnects the compatibility worklet it routes through.
+    graph.dispose();
     state.graph = null;
     if (this.officialRegisteredSoundIds.has(soundId)) {
       this.releaseOfficialSound(soundId, state);
@@ -1302,7 +1319,7 @@ class EffectsController {
   private switchBackend(
     soundId: string,
     state: SoundEffectsState,
-    backend: EffectsBackend,
+    backend: InsertSwitchTarget<EffectsInsert>,
     generation: number
   ): void {
     const { graph } = state;

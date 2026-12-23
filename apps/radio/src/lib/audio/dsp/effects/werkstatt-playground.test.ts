@@ -3,7 +3,8 @@ import { describe, expect, test } from "bun:test";
 import {
   parseWerkstattDeclarations,
   reconcileWerkstattParameters,
-} from "./werkstatt-declarations";
+} from "@avoid.quest/media/opendaw";
+
 import { WERKSTATT_PRESETS } from "./werkstatt-presets";
 
 describe("Werkstatt playground", () => {

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  DEFAULT_EFFECT_TEMPO,
   MAX_EFFECT_TEMPO,
   MIN_EFFECT_TEMPO,
-} from "@/lib/audio/dsp/effects/tempo";
-import { DEFAULT_EFFECT_TEMPO } from "@/lib/audio/dsp/routing/effect-tree";
+} from "@avoid.quest/media/opendaw";
 
 import { parsePlaybackSessionRecord } from "./playback-sessions";
 

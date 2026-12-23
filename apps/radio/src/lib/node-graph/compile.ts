@@ -23,25 +23,23 @@
  * node this compiler can't lower is refused with an issue, never dropped.
  */
 
-import { Mixing, StereoMatrix } from "@opendaw/lib-dsp";
-
-import {
-  hasEnabledEffects,
-  MAX_MONITORING_CHANNELS,
-  radioOnlyFallback,
-} from "@/lib/audio/dsp/effects/official-opendaw-mapping";
-import type { EffectsFallbackCause } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
-import type {
-  EffectChainConfig,
-  EffectConfig,
-} from "@/lib/audio/dsp/effects/types";
 import {
   audibleEffects,
   audibleSidechainIds,
   findEffectInTree,
+  hasEnabledEffects,
   isEffectContainer,
+  MAX_MONITORING_CHANNELS,
+  openDawFallback,
   usesDirectEffectLayout,
-} from "@/lib/audio/dsp/routing/effect-tree";
+} from "@avoid.quest/media/opendaw";
+import { Mixing, StereoMatrix } from "@opendaw/lib-dsp";
+
+import type { EffectsFallbackCause } from "@/lib/audio/dsp/effects/effects-fallback";
+import type {
+  EffectChainConfig,
+  EffectConfig,
+} from "@/lib/audio/dsp/effects/types";
 import type { SplitStageConfig } from "@/lib/audio/routing/split-stage";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
@@ -52,8 +50,8 @@ import { modulationProgram } from "./modulation-program";
 import {
   clampPan,
   dbToGain,
-  ENCLOSED_KEY_MESSAGE,
   effectOf,
+  ENCLOSED_KEY_MESSAGE,
   FreshIds,
   LoweringError,
   RegionLowerer,
@@ -637,7 +635,7 @@ function estimateBackend(
   if (!hasEnabledEffects(effects)) {
     return { backend: null };
   }
-  let fallback = radioOnlyFallback(effects);
+  let fallback = openDawFallback(effects);
   if (!(fallback || env.crossOriginIsolated)) {
     fallback = "not-isolated";
   } else if (

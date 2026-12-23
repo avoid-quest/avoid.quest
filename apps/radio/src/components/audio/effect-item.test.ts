@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { updateEffectInTree } from "@avoid.quest/media/opendaw";
+
 import { createDefaultEffectConfig } from "@/lib/audio";
-import { updateEffectInTree } from "@/lib/audio/dsp/routing/effect-tree";
+import type { EffectConfig } from "@/lib/audio";
+import type { RadioExternalEffectConfig } from "@/lib/audio/dsp/effects/types";
 
 import { createEffectResetPatch } from "./effect-item";
 
@@ -10,10 +13,11 @@ describe("effect reset", () => {
     const effect = createDefaultEffectConfig("gate", "gate", 0);
     effect.sidechain = { channelId: "deck-b" };
 
-    const [reset] = updateEffectInTree(
+    const [reset] = updateEffectInTree<RadioExternalEffectConfig>(
       [effect],
       effect.id,
-      createEffectResetPatch(effect)
+      (current) =>
+        ({ ...current, ...createEffectResetPatch(effect) }) as EffectConfig
     );
 
     expect(reset?.sidechain).toBeUndefined();

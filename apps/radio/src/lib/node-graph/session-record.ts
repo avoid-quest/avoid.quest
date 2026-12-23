@@ -1,4 +1,5 @@
-import { DEFAULT_EFFECT_TEMPO } from "@/lib/audio/dsp/routing/effect-tree";
+import { DEFAULT_EFFECT_TEMPO } from "@avoid.quest/media/opendaw";
+
 import type {
   PlaybackChannelRecord,
   PlaybackSessionRecord,

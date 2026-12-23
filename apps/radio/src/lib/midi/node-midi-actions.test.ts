@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/param-traversal";
+import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { removeNodes, setEffectParams } from "@/lib/node-graph/graph-edits";
 import { setModulatorParams } from "@/lib/node-graph/modulation-parameters";

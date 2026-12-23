@@ -1,11 +1,11 @@
 import {
   createMediaSessionController,
   sanitizeForBluetooth as kitSanitizeForBluetooth,
-} from "@avoid.quest/audio/playback";
+} from "@avoid.quest/media/playback";
 import type {
   MediaSessionController,
   MediaSessionMetadataInput,
-} from "@avoid.quest/audio/playback";
+} from "@avoid.quest/media/playback";
 import { Effect, Exit, Scope } from "effect";
 import { useEffect, useRef } from "react";
 

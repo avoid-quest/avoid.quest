@@ -32,6 +32,13 @@
  * so its lane trees are those lane lowering has always made.
  */
 
+import {
+  isEffectChainActive,
+  isEffectContainer,
+  MAX_EFFECT_TREE_DEPTH,
+  usesDirectEffectLayout,
+} from "@avoid.quest/media/opendaw";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
 import type {
@@ -39,12 +46,6 @@ import type {
   EffectConfig,
   FxCompositeConfig,
 } from "@/lib/audio/dsp/effects/types";
-import {
-  isEffectChainActive,
-  isEffectContainer,
-  MAX_EFFECT_TREE_DEPTH,
-  usesDirectEffectLayout,
-} from "@/lib/audio/dsp/routing/effect-tree";
 import type { SplitEffect } from "@/lib/audio/routing/split-stage";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 

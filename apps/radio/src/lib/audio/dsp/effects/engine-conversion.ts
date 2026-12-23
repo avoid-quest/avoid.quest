@@ -1,10 +1,11 @@
-import { getEffectParamDefs } from "./param-traversal.js";
-import type {
-  EffectParamDef,
-  EngineEffectConfig,
-  EngineEffectParamValue,
-} from "./param-types.js";
+import type { EffectParamDef } from "@avoid.quest/media/opendaw";
+
+import { getEffectParamDefs } from "./effect-definitions.js";
 import type { EffectConfig, EffectType } from "./types.js";
+
+type EngineEffectParamValue = unknown;
+/** An effect's params as the compatibility worklet reads them. */
+export type EngineEffectConfig = Record<string, EngineEffectParamValue>;
 
 function effectConfigRecord(
   config: EffectConfig | Partial<EffectConfig>

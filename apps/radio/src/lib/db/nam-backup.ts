@@ -4,12 +4,13 @@ import {
   getNamModel,
   parseNamModel,
   saveNamModel,
-} from "@/lib/audio/dsp/effects/nam-model-store";
+  visitEffectTree,
+} from "@avoid.quest/media/opendaw";
+
 import type {
   EffectConfig,
   NeuralAmpConfig,
 } from "@/lib/audio/dsp/effects/types";
-import { visitEffectTree } from "@/lib/audio/dsp/routing/effect-tree";
 import {
   EFFECT_NODE_TYPES,
   getNodeGraphReadOnlyVersion,
@@ -44,11 +45,14 @@ function graphNamModels(graph: NodeGraph | null): NeuralAmpConfig[] {
       continue;
     }
     try {
-      visitEffectTree([node.data.effect as EffectConfig], (effect) => {
-        if (effect.type === "neuralAmp") {
-          models.push(effect);
+      visitEffectTree(
+        [node.data.effect as unknown as EffectConfig],
+        (effect) => {
+          if (effect.type === "neuralAmp") {
+            models.push(effect);
+          }
         }
-      });
+      );
     } catch (error) {
       if (!readOnly) {
         throw error;

@@ -1,23 +1,21 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
+import type {
+  WerkstattDeclarations,
+  WerkstattParamDeclaration,
+} from "@avoid.quest/media/opendaw";
+import {
+  getWerkstattRuntimeStatus,
+  parseWerkstattDeclarations,
+  reconcileWerkstattParameters,
+  subscribeWerkstattRuntimeStatus,
+} from "@avoid.quest/media/opendaw";
 import { Button, Label, Textarea } from "@avoid.quest/ui";
+/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ChangeEvent } from "react";
 
 import { InlineError } from "@/components/radio/inline-error";
 import type { EffectConfig } from "@/lib/audio";
-import {
-  parseWerkstattDeclarations,
-  reconcileWerkstattParameters,
-} from "@/lib/audio/dsp/effects/werkstatt-declarations";
-import type {
-  WerkstattDeclarations,
-  WerkstattParamDeclaration,
-} from "@/lib/audio/dsp/effects/werkstatt-declarations";
 import { WERKSTATT_PRESETS } from "@/lib/audio/dsp/effects/werkstatt-presets";
-import {
-  getWerkstattRuntimeStatus,
-  subscribeWerkstattRuntimeStatus,
-} from "@/lib/audio/dsp/effects/werkstatt-runtime-status";
 
 import { ParamGroup } from "./param-group";
 import { ParamSelect } from "./param-select";

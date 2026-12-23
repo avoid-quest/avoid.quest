@@ -2,8 +2,8 @@ import {
   cachePublicHostnameResolver,
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
+} from "@avoid.quest/sources";
+import type { PublicHostnameResolver } from "@avoid.quest/sources";
 
 type HlsLoaderContext = { url: string };
 

@@ -1,7 +1,7 @@
 {
   "extends": [
     "astro/tsconfigs/strict",
-    "@avoid.quest/config/tsconfig/effect.json"
+    "@avoid.quest/config/tsconfig/browser.json"
   ],
   "compilerOptions": {
     "paths": {

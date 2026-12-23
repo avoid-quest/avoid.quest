@@ -10,7 +10,6 @@
 
 - **brand** (`packages/brand`): Shared branding components and legal page layout.
 - **error** (`packages/error`): Shared error types, `AppError`, and Sentry helpers.
-- **url-policy** (`packages/url-policy`): Shared URL validation and safe-redirect policy.
 
 ## Tech stack
 

@@ -1,8 +1,15 @@
-import { resolveAny } from "@avoid.quest/sources";
+import {
+  getFilenameFromUrl,
+  isPlaylistUrl,
+  isStaticAudioUrl,
+  resolveAny,
+  validatePublicStaticAudioUrl,
+} from "@avoid.quest/sources";
 import type {
   Collection,
   Media,
   MediaDelivery,
+  PublicStaticAudioUrlFailure,
   SourceError,
   SourceItem,
 } from "@avoid.quest/sources";
@@ -12,13 +19,6 @@ import { Radio } from "@avoid.quest/sources/radio";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { parseYouTubeUrl, YouTube } from "@avoid.quest/sources/youtube";
-import {
-  getFilenameFromUrl,
-  isPlaylistUrl,
-  isStaticAudioUrl,
-  validatePublicStaticAudioUrl,
-} from "@avoid.quest/url-policy/static-audio";
-import type { PublicStaticAudioUrlFailure } from "@avoid.quest/url-policy/static-audio";
 import { Effect, Result } from "effect";
 
 import { runtime } from "../runtime.js";

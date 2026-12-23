@@ -6,17 +6,20 @@ import type { LookupFunction } from "node:net";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 
-import { isPublicHost, publicSocketLookup } from "@avoid.quest/sources/node";
 import {
   fetchPublicHttpUrlWithValidatedRedirects,
   resolvePublicHostnameWithDoh,
-} from "@avoid.quest/url-policy";
+} from "@avoid.quest/sources";
 import type {
+  FetchLike,
   PublicHostnameResolver,
-  PublicHttpRedirectFailure,
-} from "@avoid.quest/url-policy";
+  ResolvedPublicHttpUrlFailure,
+  ValidatedRedirectFailure,
+} from "@avoid.quest/sources";
+import { isPublicHost, publicSocketLookup } from "@avoid.quest/sources/node";
 
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+type PublicHttpRedirectFailure =
+  ValidatedRedirectFailure<ResolvedPublicHttpUrlFailure>;
 type SocketAddressResolver = (
   hostname: string,
   options: LookupOptions
@@ -40,11 +43,16 @@ const DIRECT_AUDIO_HEADER_FETCH_TIMEOUT_MS = 10_000;
 const DIRECT_AUDIO_USER_AGENT = "avoid.quest-discord-bot/1.0";
 
 const DIRECT_AUDIO_ERROR_MESSAGES = {
+  "cross-origin": "Direct audio redirect changed origin.",
   "hostname-resolution-failed": "Failed to resolve direct audio host.",
+  "insecure-protocol": "Direct audio URLs must use HTTPS.",
   "internal-address": "Direct audio URLs cannot point to internal addresses.",
   "invalid-protocol": "Direct audio URLs must use HTTP or HTTPS.",
   "invalid-url": "Invalid direct audio URL.",
   "missing-location": "Direct audio redirect missing Location header.",
+  "opaque-redirect": "Direct audio redirect hides its destination.",
+  "streaming-body-redirect":
+    "Direct audio redirect cannot resend a streamed body.",
   "too-many-redirects": "Too many direct audio redirects.",
 } as const satisfies Record<PublicHttpRedirectFailure, string>;
 

@@ -2,8 +2,8 @@ import { fromProblemError } from "@avoid.quest/error";
 import {
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
+} from "@avoid.quest/sources";
+import type { PublicHostnameResolver } from "@avoid.quest/sources";
 
 import {
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,

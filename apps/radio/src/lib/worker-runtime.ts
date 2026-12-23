@@ -1,4 +1,4 @@
-import { Session } from "@avoid.quest/sources";
+import { resolvePublicHostnameWithDoh, Session } from "@avoid.quest/sources";
 import { Layer, ManagedRuntime } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -14,9 +14,9 @@ export const runtime = ManagedRuntime.make(
  * public-URL policy, and the lookups keep their own Session.
  */
 export function makeMetadataRuntime(
-  fetchImpl: Parameters<typeof createMetadataUpstreamFetch>[0]
+  ...args: Parameters<typeof createMetadataUpstreamFetch>
 ) {
-  const upstream = Object.assign(createMetadataUpstreamFetch(fetchImpl), {
+  const upstream = Object.assign(createMetadataUpstreamFetch(...args), {
     preconnect: () => undefined,
   });
   return ManagedRuntime.make(
@@ -30,5 +30,12 @@ export function makeMetadataRuntime(
 
 export type MetadataRuntime = ReturnType<typeof makeMetadataRuntime>;
 
-/** One per isolate, so the metadata API and the guide share cached responses. */
-export const metadataRuntime = makeMetadataRuntime(fetch);
+/**
+ * One per isolate, so the metadata API and the guide share cached responses.
+ * Pass `resolvePublicHostnameWithDoh` explicitly so instrumentation wrapping
+ * `globalThis.fetch` after module load (e.g. Sentry) cannot switch DNS checks off.
+ */
+export const metadataRuntime = makeMetadataRuntime(
+  (input, init) => globalThis.fetch(input, init),
+  resolvePublicHostnameWithDoh
+);

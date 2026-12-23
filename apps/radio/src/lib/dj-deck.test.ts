@@ -59,6 +59,21 @@ async function resetPlaybackSessions(): Promise<void> {
   }
 }
 
+const ENDED: AudioState = {
+  error: null,
+  hasEnded: true,
+  isBuffering: false,
+  isLoading: false,
+  isPlaying: false,
+  volume: 1,
+};
+
+/** Ends the deck's song and lets what follows it load. */
+async function endSong(audio: ReturnType<typeof createAudioAdapter>) {
+  audio.emit(getPlaybackChannelRuntime("deck-a").soundId ?? "", ENDED);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 function insertDjSession(): void {
   playbackSessionsCollection.insert({
     activeChannelId: null,
@@ -1798,6 +1813,108 @@ describe("DjDeckModule", () => {
       "https://radio.example/second.mp3"
     );
     expect(platform.resolveStream).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ["A B A C", ["a", "b", "a", "c"]],
+    ["A A B", ["a", "a", "b"]],
+  ])(
+    "plays a playlist that repeats a song to its end: %s",
+    async (_, songs) => {
+      const audio = createAudioAdapter();
+      const module = createDjDeckModule({
+        audio,
+        context: createContext(),
+        effects: createEffects(),
+        output: createOutput(),
+        platform: createPlatform(),
+      });
+      const tracks = songs.map((song) => ({
+        streamUrl: `https://radio.example/${song}.mp3`,
+        title: song,
+      }));
+      await module.deck("deck-a").load({
+        radio: {
+          id: "repeats",
+          name: "Repeats",
+          platformMetadata: {
+            displayName: "Repeats",
+            duration: 0,
+            fileName: "repeats.m3u",
+            fileSize: 0,
+            isLocal: false,
+            itemType: "playlist",
+            mimeType: "audio/x-mpegurl",
+            platform: "static-audio",
+            streamUrl: "https://radio.example/a.mp3",
+            tracks,
+            url: "https://radio.example/repeats.m3u",
+          },
+          streamUrl: "https://radio.example/a.mp3",
+        },
+        type: "radio",
+      });
+
+      // A new sound is a song that started; none starts after the last one.
+      const heard = new Map<string | null, string | undefined>();
+      for (let ended = 0; ended < songs.length + 2; ended += 1) {
+        heard.set(
+          getPlaybackChannelRuntime("deck-a").soundId,
+          getPlaybackChannel("dj", "deck-a")?.radio?.streamUrl
+        );
+        await endSong(audio);
+      }
+
+      expect([...heard.values()]).toEqual(
+        tracks.map((track) => track.streamUrl)
+      );
+    }
+  );
+
+  test("plays a YouTube playlist that repeats a song to its end", async () => {
+    const audio = createAudioAdapter();
+    const platform = createPlatform();
+    let resolutions = 0;
+    platform.resolveStream = mock(() => {
+      resolutions += 1;
+      return Promise.resolve({
+        streamFormat: "progressive" as const,
+        streamUrl: `https://radio.example/resolved-${resolutions}.mp3`,
+      });
+    });
+    const module = createDjDeckModule({
+      audio,
+      context: createContext(),
+      effects: createEffects(),
+      output: createOutput(),
+      platform,
+    });
+    const videos = ["a", "b", "a", "c"];
+    await module.deck("deck-a").load({
+      radio: {
+        id: "repeats",
+        name: "Repeats",
+        platformMetadata: {
+          itemType: "playlist",
+          platform: "youtube",
+          tracks: videos.map((videoId, index) => ({
+            name: videoId,
+            streamUrl:
+              index === 0 ? "https://radio.example/a.mp3" : `yt:${videoId}`,
+            videoId,
+          })),
+          url: "https://youtube.com/playlist?list=repeats",
+        },
+        streamUrl: "https://radio.example/a.mp3",
+      },
+      type: "radio",
+    });
+    for (let ended = 0; ended < videos.length + 2; ended += 1) {
+      await endSong(audio);
+    }
+
+    const { calls } = (platform.resolveStream as ReturnType<typeof mock>).mock;
+    expect(calls.map(([input]) => input.videoId)).toEqual(["b", "a", "c"]);
   });
 
   test("continues a Spotify album by matching its next track on YouTube", async () => {

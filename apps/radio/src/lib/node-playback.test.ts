@@ -4749,7 +4749,7 @@ describe("Node Playback: Track and File sources", () => {
     instantStarts(harness.context);
     await harness.playback.activate();
 
-    const selected = harness.playback.playTrack("video", "yt:next");
+    const selected = harness.playback.playTrack("video", "yt:next", 0);
     resolution.resolve({
       streamFormat: "progressive",
       streamUrl: "https://media.example/next.m4a",
@@ -4779,7 +4779,7 @@ describe("Node Playback: Track and File sources", () => {
     await harness.playback.activate();
     await harness.playback.setPlaying("video", true);
 
-    await harness.playback.playTrack("video", "yt:next");
+    await harness.playback.playTrack("video", "yt:next", 0);
     await harness.playback.whenSettled();
 
     expect(getPlaybackChannel("node", channelOf("video"))?.radio).toMatchObject(
@@ -4801,7 +4801,7 @@ describe("Node Playback: Track and File sources", () => {
       instantStarts(harness.context);
       await harness.playback.activate();
 
-      const selected = harness.playback.playTrack("video", "yt:next");
+      const selected = harness.playback.playTrack("video", "yt:next", 0);
       await harness.playback.deactivate();
       const { graph: expectedGraph } = harness.store.state;
       settleTrackResolution(resolution, outcome);
@@ -4831,7 +4831,7 @@ describe("Node Playback: Track and File sources", () => {
       instantStarts(harness.context);
       await harness.playback.activate();
 
-      const selected = harness.playback.playTrack("video", "yt:next");
+      const selected = harness.playback.playTrack("video", "yt:next", 0);
       commitNodeGraph(
         (graph) => setSourceRadio(graph, "video", youtubeTrack("replacement")),
         harness.store
@@ -4858,7 +4858,7 @@ describe("Node Playback: Track and File sources", () => {
     instantStarts(harness.context);
     await harness.playback.activate();
 
-    const selected = harness.playback.playTrack("video", "yt:next");
+    const selected = harness.playback.playTrack("video", "yt:next", 0);
     await harness.playback.deactivate();
     await harness.playback.activate();
     const { graph: expectedGraph } = harness.store.state;
@@ -4889,8 +4889,8 @@ describe("Node Playback: Track and File sources", () => {
       instantStarts(harness.context);
       await harness.playback.activate();
 
-      const first = harness.playback.playTrack("video", "yt:old");
-      const second = harness.playback.playTrack("video", "yt:latest");
+      const first = harness.playback.playTrack("video", "yt:old", 0);
+      const second = harness.playback.playTrack("video", "yt:latest", 0);
       latest.resolve({
         streamFormat: "progressive",
         streamUrl: "https://media.example/latest.m4a",
@@ -4926,8 +4926,8 @@ describe("Node Playback: Track and File sources", () => {
     instantStarts(harness.context);
     await harness.playback.activate();
 
-    const first = harness.playback.playTrack("video", "yt:old");
-    const second = harness.playback.playTrack("video", "yt:latest");
+    const first = harness.playback.playTrack("video", "yt:old", 0);
+    const second = harness.playback.playTrack("video", "yt:latest", 0);
     const { graph: expectedGraph } = harness.store.state;
     older.resolve({
       streamFormat: "progressive",
@@ -4972,11 +4972,11 @@ describe("Node Playback: Track and File sources", () => {
     instantStarts(harness.context);
     await harness.playback.activate();
 
-    const first = harness.playback.playTrack("video", "yt:old");
+    const first = harness.playback.playTrack("video", "yt:old", 0);
     settleTrackResolution(older, "resolved", "old");
     await fading.promise;
     expect(harness.fadeOutSound).toHaveBeenCalledTimes(1);
-    const second = harness.playback.playTrack("video", "yt:latest");
+    const second = harness.playback.playTrack("video", "yt:latest", 0);
     fade.resolve();
     await first;
     expect(harness.context.audio.playSound).not.toHaveBeenCalled();
@@ -5002,7 +5002,7 @@ describe("Node Playback: Track and File sources", () => {
     instantStarts(harness.context);
     await harness.playback.activate();
 
-    const selected = harness.playback.playTrack("video", "yt:next");
+    const selected = harness.playback.playTrack("video", "yt:next", 0);
     await commit(harness, () => patch([]));
     const { graph: expectedGraph } = harness.store.state;
     settleTrackResolution(resolution, "resolved");
@@ -5022,7 +5022,7 @@ describe("Node Playback: Track and File sources", () => {
     instantStarts(harness.context);
     await harness.playback.activate();
 
-    const selected = harness.playback.playTrack("video", "yt:next");
+    const selected = harness.playback.playTrack("video", "yt:next", 0);
     harness.playback.setVolume("video", 0.25);
     settleTrackResolution(resolution, "resolved");
     await selected;
@@ -5050,7 +5050,7 @@ describe("Node Playback: Track and File sources", () => {
       });
       await harness.playback.activate();
 
-      const selected = harness.playback.playTrack("video", "yt:next");
+      const selected = harness.playback.playTrack("video", "yt:next", 0);
       settleTrackResolution(resolution, outcome);
       await selected;
 
@@ -5214,7 +5214,8 @@ describe("Node Playback: Track and File sources", () => {
     } else {
       await harness.playback.playTrack(
         "video",
-        "https://media.example/selected.m4a"
+        "https://media.example/selected.m4a",
+        0
       );
     }
     renewal.resolve({
@@ -5865,6 +5866,57 @@ describe("Node Playback: Track and File sources", () => {
     laneWatcher(harness.context, "album")(audioState({ hasEnded: true }));
     await harness.playback.whenSettled();
     expect(harness.context.audio.playSound).toHaveBeenCalledTimes(2);
+  });
+
+  /** A Track playing an album of `songs`, one letter each. */
+  async function playAlbum(songs: string) {
+    const tracks = songs.split("").map((song) => ({
+      name: song,
+      streamUrl: `https://media.example/${song}.mp3`,
+    }));
+    const repeating = {
+      ...album,
+      platformMetadata: { ...album.platformMetadata, tracks },
+      streamUrl: tracks[0]?.streamUrl,
+    } as Radio;
+    insertNodeSession(patch([trackNode("album", repeating)]));
+    const harness = createHarness();
+    instantStarts(harness.context);
+    await harness.playback.activate();
+    await harness.playback.setPlaying("album", true);
+    const { activate } = harness.context.channels;
+    /** Every sound the lane made, by its song. */
+    const heard = () =>
+      (activate as ReturnType<typeof mock>).mock.calls
+        .map(([, , played]) => (played as Radio).streamUrl.at(-5))
+        .join("");
+    const end = async () => {
+      setPlaybackChannelRuntime(channelOf("album"), () => ({
+        isPlaying: false,
+      }));
+      laneWatcher(harness.context, "album")(audioState({ hasEnded: true }));
+      await harness.playback.whenSettled();
+    };
+    return { end, harness, heard };
+  }
+
+  test.each(["ABAC", "AAB"])(
+    "an album that repeats a song plays to its end: %s",
+    async (songs) => {
+      const { end, heard } = await playAlbum(songs);
+      for (let ended = 0; ended < songs.length + 2; ended += 1) {
+        await end();
+      }
+      expect(heard()).toBe(songs);
+    }
+  );
+
+  test("a repeated song picked later in the list goes on from there", async () => {
+    const { end, harness, heard } = await playAlbum("ABAC");
+    await harness.playback.playTrack("album", "https://media.example/A.mp3", 2);
+    await harness.playback.whenSettled();
+    await end();
+    expect(heard()).toBe("AAC");
   });
 
   test.each([

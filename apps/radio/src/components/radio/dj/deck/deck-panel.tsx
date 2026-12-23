@@ -12,6 +12,7 @@ import { isAudioFile } from "@/lib/audio/file-metadata";
 import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
 import { channelEffects } from "@/lib/channel-effects";
 import { createDjDeckEffectChange, getDjDeckModule } from "@/lib/dj-deck";
+import { atTrack } from "@/lib/external-url/metadata-helpers";
 import { useDeckAState, useDeckBState } from "@/lib/hooks/use-deck-state";
 import { useDjTempo } from "@/lib/hooks/use-dj-session";
 import { usePlatformMetadata } from "@/lib/hooks/use-platform-metadata";
@@ -304,11 +305,16 @@ function DeckPanelInner({
     );
   };
 
-  const handleLoadTrack = async (streamUrl: string) => {
+  const handleLoadTrack = async (streamUrl: string, trackIndex: number) => {
     if (!radio) {
       return;
     }
-    await loadSource({ autoPlay: true, radio, streamUrl, type: "track-url" });
+    await loadSource({
+      autoPlay: true,
+      radio: atTrack(radio, trackIndex),
+      streamUrl,
+      type: "track-url",
+    });
   };
 
   const handleLoadPlatformItem = async (newRadio: Radio) => {

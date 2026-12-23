@@ -28,6 +28,7 @@ import {
 } from "@/lib/audio/dsp/routing/effect-tree";
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
 import type { Radio } from "@/lib/audio/playback/types";
+import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
 
 import type {
   ChannelSelectionPlan,
@@ -118,6 +119,8 @@ function sourceKey({ radio, source, transport }: LanePlan): string {
     transport !== null,
     radio.id ?? null,
     radio.streamUrl,
+    // The same song again, later in its list, starts over.
+    getCurrentTrackIndex((radio as Radio).platformMetadata, radio.streamUrl),
     toPlaybackInput(radio as Radio),
   ]);
 }

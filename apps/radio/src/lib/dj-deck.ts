@@ -60,6 +60,7 @@ import {
   clearDjErrorSurface,
   reportDjErrorSurface,
 } from "@/lib/dj/dj-error-surface";
+import { atTrack, findTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { getMixer } from "@/lib/hooks/use-dj-state";
 import { getOutputRouting } from "@/lib/output-routing.js";
 import type { OutputRouting } from "@/lib/output-routing.js";
@@ -485,9 +486,7 @@ function keepLazyTrackStream(
     return;
   }
   const track = isYouTubeMetadata(metadata)
-    ? metadata.tracks?.find(
-        (candidate) => candidate.videoId === request.videoId
-      )
+    ? metadata.tracks?.[findTrackIndex(metadata, `yt:${request.videoId}`)]
     : undefined;
   if (track) {
     track.streamUrl = resolved.streamUrl;
@@ -1264,7 +1263,7 @@ export function createDjDeckModule(
     try {
       await load(deckId, {
         autoPlay: true,
-        radio: channel.radio,
+        radio: atTrack(channel.radio, next.trackIndex),
         streamUrl: next.streamUrl,
         type: "track-url",
       });

@@ -20,6 +20,7 @@ import type {
   PlatformStreamResolution,
   PlatformStreamResolutionInput,
 } from "@/lib/dj-platform-stream-port";
+import { findTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { isSpotifyMetadata, isYouTubeMetadata } from "@/lib/platform-types";
 import type { SpotifyMetadata } from "@/lib/platform-types";
 import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
@@ -47,10 +48,7 @@ export function withSpotifyTrackStream(
       youtubeVideoId: resolved.youtubeVideoId ?? metadata.youtubeVideoId,
     };
   }
-  const index =
-    metadata.tracks?.findIndex(
-      (track) => track.streamUrl === `spotify:track:${spotifyId}`
-    ) ?? -1;
+  const index = findTrackIndex(metadata, `spotify:track:${spotifyId}`);
   if (index < 0) {
     return metadata;
   }

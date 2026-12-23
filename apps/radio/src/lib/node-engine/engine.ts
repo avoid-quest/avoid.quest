@@ -44,6 +44,7 @@ import type {
 } from "@/lib/audio/routing/node-lane-outputs";
 import type { SendPlan } from "@/lib/audio/routing/sends";
 import { findSidechainChannelId } from "@/lib/channel-effects";
+import { atTrack } from "@/lib/external-url/metadata-helpers";
 import type { CablePlan, Endpoint, EnginePlan } from "@/lib/node-graph/compile";
 import { diff } from "@/lib/node-graph/reconcile";
 import type { Op } from "@/lib/node-graph/reconcile";
@@ -699,14 +700,23 @@ export function createNodeEngine(options: NodeEngineOptions) {
       );
     },
     /** Moves a Track or File to one of its tracks and plays it. */
-    playTrack(laneId: string, streamUrl: string): Promise<StartResult> {
+    playTrack(
+      laneId: string,
+      streamUrl: string,
+      trackIndex: number
+    ): Promise<StartResult> {
       const slot = liveSlot(laneId);
       const radio = plan.lanes.get(laneId)?.radio as Radio | undefined;
       if (!(slot && radio)) {
         return Promise.resolve("cancelled");
       }
       return slot.playTrack(
-        () => radioOnTrack(radio, streamUrl, options.resolveStream),
+        () =>
+          radioOnTrack(
+            atTrack(radio, trackIndex),
+            streamUrl,
+            options.resolveStream
+          ),
         "Couldn't load this track"
       );
     },

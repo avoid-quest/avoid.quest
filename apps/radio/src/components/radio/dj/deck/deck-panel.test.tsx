@@ -262,6 +262,50 @@ describe("DeckPanel source picker", () => {
     expect(isPickerOpen(view)).toBeTrue();
   });
 
+  test("a click on a repeated song loads it at its place in the list", () => {
+    const song = (title: string) => ({
+      streamUrl: `https://radio.test/${title}.mp3`,
+      title,
+    });
+    setDeckRadio(DECK_A_CHANNEL_ID, {
+      id: "repeats",
+      name: "Repeats",
+      platformMetadata: {
+        displayName: "Repeats",
+        duration: 0,
+        fileName: "repeats.m3u",
+        fileSize: 0,
+        isLocal: false,
+        itemType: "playlist",
+        mimeType: "audio/x-mpegurl",
+        platform: "static-audio",
+        streamUrl: song("A").streamUrl,
+        tracks: ["A", "B", "A"].map(song),
+        url: "https://radio.test/repeats.m3u",
+      },
+      streamUrl: song("A").streamUrl,
+    });
+    const load = spyOn(
+      getDjDeckModule().deck("deck-a"),
+      "load"
+    ).mockResolvedValue({ type: "loaded" });
+    try {
+      const view = renderDeckA();
+      fireEvent.click(view.getByRole("button", { name: "Tracks (1/3)" }));
+      fireEvent.click(view.getByRole("button", { name: /^3\s*A$/ }));
+      expect(load).toHaveBeenCalledWith(
+        expect.objectContaining({
+          radio: expect.objectContaining({
+            platformMetadata: expect.objectContaining({ currentTrackIndex: 2 }),
+          }),
+          streamUrl: song("A").streamUrl,
+        })
+      );
+    } finally {
+      load.mockRestore();
+    }
+  });
+
   test("closes when a different source lands on the deck", () => {
     const view = renderDeckA();
     openSourcePicker(view);

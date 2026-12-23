@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 import type { PlatformMetadata } from "@/lib/platform-types";
 
 import {
+  atTrack,
+  findTrackIndex,
   getCurrentTrackIndex,
   isCollection,
   isCollectionItem,
@@ -133,5 +135,51 @@ describe("getCurrentTrackIndex", () => {
     expect(getCurrentTrackIndex(metadata, "https://radio.example/2.mp3")).toBe(
       1
     );
+  });
+});
+
+describe("findTrackIndex in a playlist that repeats a song", () => {
+  const url = (song: string) => `https://media.example/${song}.m4a`;
+  const playlist = (currentTrackIndex?: number): PlatformMetadata => ({
+    currentTrackIndex,
+    itemType: "playlist",
+    platform: "youtube",
+    tracks: [
+      { name: "A", streamUrl: url("a"), videoId: "a" },
+      { name: "B", streamUrl: "yt:b", videoId: "b" },
+      { name: "A", streamUrl: "yt:a", videoId: "a" },
+      { name: "A", streamUrl: url("a"), videoId: "a" },
+    ],
+    url: "https://www.youtube.com/playlist?list=x",
+  });
+
+  test("the kept position wins, by stream URL or by video", () => {
+    expect(findTrackIndex(playlist(3), url("a"))).toBe(3);
+    expect(findTrackIndex(playlist(3), "yt:a")).toBe(3);
+  });
+
+  test("without one, as in an older session, the first match is it", () => {
+    expect(findTrackIndex(playlist(), url("a"))).toBe(0);
+    expect(findTrackIndex(playlist(), "yt:a")).toBe(2);
+  });
+
+  test("one that no longer holds the song is passed over", () => {
+    expect(findTrackIndex(playlist(1), url("a"))).toBe(0);
+    expect(findTrackIndex(playlist(9), url("a"))).toBe(0);
+    expect(findTrackIndex(playlist(1), url("gone"))).toBe(-1);
+  });
+
+  test("a malformed track list counts as none", () => {
+    const damaged = {
+      ...playlist(),
+      tracks: {},
+    } as unknown as PlatformMetadata;
+    expect(findTrackIndex(damaged, url("a"))).toBe(-1);
+    expect(getCurrentTrackIndex(damaged, url("a"))).toBe(0);
+  });
+
+  test("a radio without tracks keeps no position", () => {
+    const station = { name: "Station", streamUrl: url("live") };
+    expect(atTrack(station, 2)).toBe(station);
   });
 });

@@ -29,6 +29,7 @@ export type BandcampMetadata = {
   duration?: number;
   trackCount?: number;
   tracks?: BandcampTrackInfo[];
+  currentTrackIndex?: number;
   streamUrl?: string;
 };
 
@@ -126,6 +127,7 @@ export type SoundCloudMetadata = {
   duration?: number;
   trackCount?: number;
   tracks?: SoundCloudTrackInfo[];
+  currentTrackIndex?: number;
   streamUrl?: string;
 };
 
@@ -217,6 +219,7 @@ export type YouTubeMetadata = {
   duration?: number;
   trackCount?: number;
   tracks?: YouTubeTrackInfo[];
+  currentTrackIndex?: number;
   streamUrl?: string;
 };
 
@@ -316,6 +319,7 @@ export type StaticAudioMetadata = {
 
   // Playlist only
   tracks?: StaticAudioTrack[];
+  currentTrackIndex?: number;
   playlistName?: string;
   playlistFormat?: "m3u" | "pls";
 };

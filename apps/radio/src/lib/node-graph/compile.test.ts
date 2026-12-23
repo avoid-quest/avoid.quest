@@ -3423,6 +3423,9 @@ describe("compile: key cables", () => {
 });
 
 describe("compile: backend estimate", () => {
+  /** Each takes two of openDAW's channels. */
+  const MAX_OFFICIAL_LANES = MAX_MONITORING_CHANNELS / 2;
+
   function fxLanes(count: number, env: Partial<CompileEnv> = {}) {
     const ids = Array.from({ length: count }, (_, index) => `s${index + 1}`);
     return build(
@@ -3453,13 +3456,10 @@ describe("compile: backend estimate", () => {
     expect(plan.monitoringChannels).toBe(0);
   });
 
-  test("it flips to compat past the 8 monitoring channels", () => {
-    const plan = fxLanes(5);
+  test("it flips to compat past the monitoring channels", () => {
+    const plan = fxLanes(MAX_OFFICIAL_LANES + 1);
     expect([...plan.lanes.values()].map((entry) => entry.backend)).toEqual([
-      "official",
-      "official",
-      "official",
-      "official",
+      ...Array.from({ length: MAX_OFFICIAL_LANES }, () => "official" as const),
       "compat",
     ]);
     expect(plan.monitoringChannels).toBe(MAX_MONITORING_CHANNELS);
@@ -3472,19 +3472,23 @@ describe("compile: backend estimate", () => {
     expect(plan.cables.size).toBe(25);
     expect(
       [...plan.lanes.values()].filter((entry) => entry.backend === "official")
-    ).toHaveLength(4);
+    ).toHaveLength(MAX_OFFICIAL_LANES);
     expect(
       [...plan.lanes.values()].filter((entry) => entry.backend === "compat")
-    ).toHaveLength(21);
+    ).toHaveLength(25 - MAX_OFFICIAL_LANES);
     expect(plan.monitoringChannels).toBe(MAX_MONITORING_CHANNELS);
   });
 
   test("a dry lane keying an official lane counts toward the cap", () => {
     // The runtime registers the keying lane as an openDAW input as well.
+    const others = Array.from(
+      { length: MAX_OFFICIAL_LANES - 1 },
+      (_, index) => `s${index + 1}`
+    );
     const plan = build(
       [
         station("talk"),
-        ...["s1", "s2", "s3"].flatMap((id) => [
+        ...others.flatMap((id) => [
           station(id),
           fx(`${id}-comp`, "compressor", { enabled: true }),
         ]),
@@ -3494,7 +3498,7 @@ describe("compile: backend estimate", () => {
       ],
       [
         audio("talk", "speakers"),
-        ...["s1", "s2", "s3"].flatMap((id) => [
+        ...others.flatMap((id) => [
           audio(id, `${id}-comp`),
           audio(`${id}-comp`, "speakers"),
         ]),
@@ -3505,7 +3509,7 @@ describe("compile: backend estimate", () => {
     );
     expect(lane(plan, "talk").backend).toBeNull();
     expect(lane(plan, "music").backend).toBe("compat");
-    expect(plan.monitoringChannels).toBe(6);
+    expect(plan.monitoringChannels).toBe(MAX_MONITORING_CHANNELS - 2);
   });
 
   test("a key counts once for every FX keyed from it", () => {
@@ -3716,7 +3720,22 @@ describe("compile: patches main accepted", () => {
    * Patches whose plan changes on purpose: each turns its plan back into
    * main's, undoing just that change.
    */
+  /** openDAW took four sounds at once, so a lane beyond them ran on Radio's own engine. */
+  const beyondFour =
+    (id: string, channels: number) =>
+    (plan: EnginePlan): EnginePlan => {
+      const last = lane(plan, id);
+      expect(last.backend).toBe("official");
+      return {
+        ...plan,
+        lanes: new Map([...plan.lanes, [id, { ...last, backend: "compat" }]]),
+        monitoringChannels: plan.monitoringChannels - channels,
+      };
+    };
   const exceptions = new Map<string, (plan: EnginePlan) => EnginePlan>([
+    ["44luft7ndle1", beyondFour("s5", 2)],
+    // Its key goes with it.
+    ["82fbi7ektqf", beyondFour("music", 4)],
     [
       // A key taps its station after the fader, so the keyed station's
       // own FX run after its fader too, as a unit, and the key takes two

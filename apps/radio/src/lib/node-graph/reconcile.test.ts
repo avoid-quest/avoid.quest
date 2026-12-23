@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { MAX_MONITORING_CHANNELS } from "@avoid.quest/media/opendaw";
+
 import type { EffectConfig, EffectType } from "@/lib/audio/dsp/effects/types";
 
 import { createNodeEffectConfig } from "./catalogue";
@@ -248,7 +250,11 @@ describe("diff", () => {
   });
 
   test("freeing monitoring channels reselects an unchanged downstream lane", () => {
-    const lanes = ["a", "b", "c", "d", "e"];
+    const lanes = Array.from(
+      { length: MAX_MONITORING_CHANNELS / 2 + 1 },
+      (_, index) => String.fromCodePoint(97 + index)
+    );
+    const last = lanes.at(-1) ?? "";
     const budgeted = (enabled: boolean) =>
       plan(
         [
@@ -265,14 +271,14 @@ describe("diff", () => {
       );
     const before = budgeted(true);
     const after = budgeted(false);
-    expect(before.lanes.get("e")?.backend).toBe("compat");
-    expect(after.lanes.get("e")?.backend).toBe("official");
-    expect(before.lanes.get("e")?.effects).toEqual(
-      after.lanes.get("e")?.effects
+    expect(before.lanes.get(last)?.backend).toBe("compat");
+    expect(after.lanes.get(last)?.backend).toBe("official");
+    expect(before.lanes.get(last)?.effects).toEqual(
+      after.lanes.get(last)?.effects
     );
     expect(diff(before, after)).toContainEqual({
-      effects: after.lanes.get("e")?.effects ?? [],
-      laneId: "e",
+      effects: after.lanes.get(last)?.effects ?? [],
+      laneId: last,
       type: "setLaneEffects",
     });
   });

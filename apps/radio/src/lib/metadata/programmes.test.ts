@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 
-import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
 import { Radio } from "@avoid.quest/sources/radio";
-import { Effect } from "effect";
+
+import { makeMetadataRuntime } from "@/lib/worker-runtime";
 
 import {
   MAX_PROGRAMMES_PER_CHANNEL,
@@ -83,44 +83,38 @@ test("normalizeProgrammes filters out-of-window, invalid, and oversized entries"
 });
 
 test("Radio.getSchedule parses NTS current and next BroadcastProgramme slots", async () => {
-  const programmes = await runSourceEffect(
-    withWallClock(
-      Radio.getSchedule("nts-1").pipe(
-        Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 })
-      ),
-      () => now
-    ),
-    {
-      fetch: () =>
-        Promise.resolve(
-          Response.json({
-            results: [
-              {
-                channel_name: "1",
-                now: {
-                  broadcast_title: "Current show",
-                  embeds: {
-                    details: {
-                      description: "Programme description",
-                      genres: [{ value: "Jazz" }, { value: "Soul" }],
-                      media: {
-                        picture_medium: "https://media2.ntslive.co.uk/art.jpg",
-                      },
-                    },
+  const runtime = makeMetadataRuntime(() =>
+    Promise.resolve(
+      Response.json({
+        results: [
+          {
+            channel_name: "1",
+            now: {
+              broadcast_title: "Current show",
+              embeds: {
+                details: {
+                  description: "Programme description",
+                  genres: [{ value: "Jazz" }, { value: "Soul" }],
+                  media: {
+                    picture_medium: "https://media2.ntslive.co.uk/art.jpg",
                   },
-                  end_timestamp: "2026-10-23T13:00:00Z",
-                  start_timestamp: "2026-10-23T12:00:00Z",
-                },
-                next: {
-                  broadcast_title: "Next show",
-                  end_timestamp: "2026-10-23T14:00:00Z",
-                  start_timestamp: "2026-10-23T13:00:00Z",
                 },
               },
-            ],
-          })
-        ),
-    }
+              end_timestamp: "2026-10-23T13:00:00Z",
+              start_timestamp: "2026-10-23T12:00:00Z",
+            },
+            next: {
+              broadcast_title: "Next show",
+              end_timestamp: "2026-10-23T14:00:00Z",
+              start_timestamp: "2026-10-23T13:00:00Z",
+            },
+          },
+        ],
+      })
+    )
+  );
+  const programmes = await runtime.runPromise(
+    withWallClock(Radio.getSchedule("nts-1"), () => now)
   );
 
   expect(programmes).toHaveLength(2);

@@ -1,6 +1,5 @@
 import { runServerFn } from "@avoid.quest/error";
 import type { AppResult } from "@avoid.quest/error";
-import { runSourceEffect } from "@avoid.quest/sources";
 import type { SourceItem } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
@@ -14,6 +13,7 @@ import type {
   MixcloudSearchResult,
   SoundCloudSearchResult,
 } from "@/lib/platform-types";
+import { runtime } from "@/lib/worker-runtime";
 
 import { rateLimitMiddleware } from "./middleware";
 import { validateServerInput } from "./server-input";
@@ -85,7 +85,7 @@ export const bandcampSearch = createServerFn({ method: "POST" })
       run: async () => {
         const filter =
           data.filter === "" ? undefined : BANDCAMP_FILTER_MAP[data.filter];
-        const page = await runSourceEffect(
+        const page = await runtime.runPromise(
           Bandcamp.search(data.query, filter ? { filter } : undefined)
         );
         const results = page.items
@@ -118,7 +118,7 @@ export const soundcloudSearch = createServerFn({ method: "POST" })
       },
       operation: "soundcloudSearch",
       run: async () => {
-        const page = await runSourceEffect(SoundCloud.search(data.query));
+        const page = await runtime.runPromise(SoundCloud.search(data.query));
         const results: SoundCloudSearchResult[] = page.items.map((item) => ({
           artist: item.creator?.name ?? "",
           duration: item.durationSec ?? 0,
@@ -154,7 +154,7 @@ export const mixcloudSearch = createServerFn({ method: "POST" })
       },
       operation: "mixcloudSearch",
       run: async () => {
-        const page = await runSourceEffect(Mixcloud.search(data.query));
+        const page = await runtime.runPromise(Mixcloud.search(data.query));
         const results: MixcloudSearchResult[] = page.items.map((item) => ({
           artist: item.creator?.name ?? "",
           ...(item.durationSec === undefined

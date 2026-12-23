@@ -7,7 +7,7 @@
   "name": "radio",
   "compatibility_date": "2026-10-19",
   "main": "src/server.ts",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
   "workers_dev": true,
   "preview_urls": true,
   "previews": {
@@ -27,6 +27,14 @@
           "period": 10,
         },
       },
+      {
+        "name": "recognize-rate-limit",
+        "namespace_id": "2",
+        "simple": {
+          "limit": 6,
+          "period": 60,
+        },
+      },
     ],
   },
   "observability": {
@@ -42,6 +50,15 @@
       "simple": {
         "limit": 100,
         "period": 10,
+      },
+    },
+    // Shazam is asked under the Worker's name; a person needs a few a minute.
+    {
+      "name": "recognize-rate-limit",
+      "namespace_id": "2",
+      "simple": {
+        "limit": 6,
+        "period": 60,
       },
     },
   ],

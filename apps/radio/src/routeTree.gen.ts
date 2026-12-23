@@ -19,6 +19,7 @@ import { Route as TunnelRouteImport } from './routes/tunnel'
 import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
 import { Route as ApiRadioBlackoutStreamRouteImport } from './routes/api/radio-blackout-stream'
 import { Route as ApiRadioMetadataRouteImport } from './routes/api/radio-metadata'
+import { Route as ApiRecognizeRouteImport } from './routes/api/recognize'
 import { Route as ApiStationsDotjsonRouteImport } from './routes/api/stations[.]json'
 import { Route as USplatRouteImport } from './routes/u/$'
 
@@ -72,6 +73,11 @@ const ApiRadioMetadataRoute = ApiRadioMetadataRouteImport.update({
   path: '/api/radio-metadata',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRecognizeRoute = ApiRecognizeRouteImport.update({
+  id: '/api/recognize',
+  path: '/api/recognize',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStationsDotjsonRoute = ApiStationsDotjsonRouteImport.update({
   id: '/api/stations.json',
   path: '/api/stations.json',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/radio-blackout-stream': typeof ApiRadioBlackoutStreamRoute
   '/api/radio-metadata': typeof ApiRadioMetadataRoute
+  '/api/recognize': typeof ApiRecognizeRoute
   '/api/stations.json': typeof ApiStationsDotjsonRoute
   '/u/$': typeof USplatRoute
 }
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/radio-blackout-stream': typeof ApiRadioBlackoutStreamRoute
   '/api/radio-metadata': typeof ApiRadioMetadataRoute
+  '/api/recognize': typeof ApiRecognizeRoute
   '/api/stations.json': typeof ApiStationsDotjsonRoute
   '/u/$': typeof USplatRoute
 }
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/radio-blackout-stream': typeof ApiRadioBlackoutStreamRoute
   '/api/radio-metadata': typeof ApiRadioMetadataRoute
+  '/api/recognize': typeof ApiRecognizeRoute
   '/api/stations.json': typeof ApiStationsDotjsonRoute
   '/u/$': typeof USplatRoute
 }
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/api/feedback'
     | '/api/radio-blackout-stream'
     | '/api/radio-metadata'
+    | '/api/recognize'
     | '/api/stations.json'
     | '/u/$'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/api/feedback'
     | '/api/radio-blackout-stream'
     | '/api/radio-metadata'
+    | '/api/recognize'
     | '/api/stations.json'
     | '/u/$'
   id:
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/api/feedback'
     | '/api/radio-blackout-stream'
     | '/api/radio-metadata'
+    | '/api/recognize'
     | '/api/stations.json'
     | '/u/$'
   fileRoutesById: FileRoutesById
@@ -182,6 +194,7 @@ export interface RootRouteChildren {
   ApiFeedbackRoute: typeof ApiFeedbackRoute
   ApiRadioBlackoutStreamRoute: typeof ApiRadioBlackoutStreamRoute
   ApiRadioMetadataRoute: typeof ApiRadioMetadataRoute
+  ApiRecognizeRoute: typeof ApiRecognizeRoute
   ApiStationsDotjsonRoute: typeof ApiStationsDotjsonRoute
   USplatRoute: typeof USplatRoute
 }
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRadioMetadataRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/recognize': {
+      id: '/api/recognize'
+      path: '/api/recognize'
+      fullPath: '/api/recognize'
+      preLoaderRoute: typeof ApiRecognizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/stations.json': {
       id: '/api/stations.json'
       path: '/api/stations.json'
@@ -286,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFeedbackRoute: ApiFeedbackRoute,
   ApiRadioBlackoutStreamRoute: ApiRadioBlackoutStreamRoute,
   ApiRadioMetadataRoute: ApiRadioMetadataRoute,
+  ApiRecognizeRoute: ApiRecognizeRoute,
   ApiStationsDotjsonRoute: ApiStationsDotjsonRoute,
   USplatRoute: USplatRoute,
 }

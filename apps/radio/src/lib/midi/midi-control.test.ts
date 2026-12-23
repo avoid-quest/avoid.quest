@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
 
@@ -1398,6 +1398,57 @@ describe("MidiControl", () => {
     control.cleanup();
     browser.setPermission("denied");
     expect(control.getSnapshot().status).toBe("prompt");
+  });
+
+  test.each([
+    {
+      asks: 1,
+      enabled: true,
+      permission: "granted",
+      what: "connects by itself",
+    },
+    { asks: 0, enabled: false, permission: "granted", what: "stays off" },
+    { asks: 0, enabled: true, permission: "prompt", what: "waits to be asked" },
+  ] as const)(
+    "after a reload $what (on: $enabled, permission: $permission)",
+    async ({ asks, enabled, permission }) => {
+      const browser = new FakeBrowser();
+      const requestAccess = spyOn(browser, "requestAccess");
+      const control = createMidiControl({
+        browser,
+        persistence: new MemoryPersistence({
+          state: { activePresetId: null, enabled, mappings: [mapping] },
+          version: 2,
+        }),
+        staticActions: [],
+      });
+      control.start();
+      browser.setPermission(permission);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(requestAccess).toHaveBeenCalledTimes(asks);
+      expect(control.getSnapshot().status).toBe(
+        asks > 0 ? "connected" : permission
+      );
+    }
+  );
+
+  test("connects once when the person allows it", async () => {
+    const browser = new FakeBrowser();
+    const requestAccess = spyOn(browser, "requestAccess");
+    const control = createMidiControl({
+      browser,
+      persistence: new MemoryPersistence({
+        state: { activePresetId: null, enabled: true, mappings: [] },
+        version: 2,
+      }),
+      staticActions: [],
+    });
+    control.start();
+    const connecting = control.connect();
+    browser.setPermission("granted");
+    expect(await connecting).toMatchObject({ status: "connected" });
+    expect(requestAccess).toHaveBeenCalledTimes(1);
   });
 
   test("coalesces continuous controls to the existing thirty-fps policy", async () => {

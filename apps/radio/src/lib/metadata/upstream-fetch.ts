@@ -94,10 +94,3 @@ export function createMetadataUpstreamFetch(
     );
   };
 }
-
-/** One per isolate: kit calls share cached responses only through one fetch. */
-export const metadataUpstreamFetch = createMetadataUpstreamFetch(fetch);
-
-export type MetadataUpstreamFetch = ReturnType<
-  typeof createMetadataUpstreamFetch
->;

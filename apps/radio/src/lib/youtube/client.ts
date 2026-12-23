@@ -1,8 +1,9 @@
-import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
+import { Session, SourceRequestConfig } from "@avoid.quest/sources";
 import type {
   MediaDelivery,
   SourceError,
   SourceItem,
+  SourceServices,
   StreamFormat,
 } from "@avoid.quest/sources";
 import {
@@ -13,7 +14,7 @@ import {
 } from "@avoid.quest/sources/youtube";
 import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import { Effect, Result } from "effect";
-import type { HttpClient } from "effect/http";
+import { FetchHttpClient } from "effect/http";
 
 import type {
   YouTubeMetadata,
@@ -22,6 +23,7 @@ import type {
   YouTubeTrackInfo,
 } from "@/lib/platform-types";
 import { isWebAudioCapableFormat } from "@/lib/platform-url-policy";
+import { runtime } from "@/lib/runtime";
 
 export type YouTubeProviderKind = "invidious" | "piped";
 
@@ -74,11 +76,12 @@ type YouTubeClientOptions = {
 };
 
 const CURATED_PROVIDER_IDS: Readonly<Record<string, string>> = {
+  "https://api.piped.private.coffee": "piped-private-coffee",
+  "https://invidious.ducks.party": "invidious-ducks",
   "https://invidious.nikkosphere.com": "invidious-nikkosphere",
-  "https://pipedapi.wireway.ch": "piped-wireway",
+  "https://pipedapi.ducks.party": "piped-ducks",
   "https://y.com.sb": "invidious-y-com-sb",
   "https://yt.chocolatemoo53.com": "invidious-chocolatemoo",
-  "https://yt.omada.cafe": "invidious-omada",
 };
 
 function fromYouTubeInstance(
@@ -98,9 +101,14 @@ function fromYouTubeInstance(
   };
 }
 
+/** Fails a search only after 8 s, longer than a provider's whole deadline. */
+const SLOWEST_SERVER_URL = "https://api.piped.private.coffee";
+
 // See YOUTUBE_PROVIDER_RESEARCH.md.
-export const CURATED_YOUTUBE_PROVIDERS: readonly CuratedYouTubeProvider[] =
-  YouTube.DEFAULT_SERVERS.map(fromYouTubeInstance);
+export const CURATED_YOUTUBE_PROVIDERS: readonly CuratedYouTubeProvider[] = [
+  ...YouTube.DEFAULT_SERVERS.filter(({ url }) => url !== SLOWEST_SERVER_URL),
+  ...YouTube.DEFAULT_SERVERS.filter(({ url }) => url === SLOWEST_SERVER_URL),
+].map(fromYouTubeInstance);
 
 // @effect-diagnostics-next-line extendsNativeError:off -- Promise-boundary YouTube provider pool error outside Effect
 export class YouTubeProviderUnavailableError extends Error {
@@ -320,24 +328,29 @@ function toProviderError(
 
 async function runProviderEffect<A>(
   provider: CuratedYouTubeProvider,
-  effect: Effect.Effect<A, SourceError, HttpClient.HttpClient>,
+  effect: Effect.Effect<A, SourceError, SourceServices>,
   options: {
     fetchImpl: YouTubeClientFetch;
     signal: AbortSignal;
     timeoutMs: number;
   }
 ): Promise<A> {
-  const mapped = effect.pipe(
-    Effect.provideService(YouTube.Servers, [toYouTubeInstance(provider)]),
-    Effect.provideService(SourceRequestConfig, {
-      timeoutMs: options.timeoutMs,
-    }),
-    Effect.result
+  const result = await runtime.runPromise(
+    effect.pipe(
+      Effect.provideService(YouTube.Servers, [toYouTubeInstance(provider)]),
+      Effect.provideService(SourceRequestConfig, {
+        timeoutMs: options.timeoutMs,
+      }),
+      Effect.provideService(
+        FetchHttpClient.Fetch,
+        createProviderApiFetch(options.fetchImpl)
+      ),
+      // Each call gets its own Session: no response or token carries over.
+      Effect.provide(Session.layer),
+      Effect.result
+    ),
+    { signal: options.signal }
   );
-  const result = await runSourceEffect(mapped, {
-    fetch: createProviderApiFetch(options.fetchImpl),
-    signal: options.signal,
-  });
   if (Result.isFailure(result)) {
     throw toProviderError(provider, result.failure);
   }

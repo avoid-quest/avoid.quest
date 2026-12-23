@@ -1,4 +1,4 @@
-import { runSourceEffect, SourceRequestConfig } from "@avoid.quest/sources";
+import { SourceRequestConfig } from "@avoid.quest/sources";
 import type { Media } from "@avoid.quest/sources";
 import {
   parseRadioBrowserUuid,
@@ -28,6 +28,7 @@ import type {
   RadioGardenMetadata,
   RadioGardenSearchResult,
 } from "@/lib/platform-types";
+import { runtime } from "@/lib/worker-runtime";
 
 const RADIO_BROWSER_ID_PREFIX = "radio-browser:";
 const RADIO_GARDEN_ID_PREFIX = "radio-garden:";
@@ -169,7 +170,7 @@ async function resolveRadioBrowserMediaList(
       ? false
       : cachePublicHostnameResolver(resolveHostname);
 
-  const resolvedDeliveries = await runSourceEffect(
+  const resolvedDeliveries = await runtime.runPromise(
     Effect.forEach(
       items,
       (item) => {
@@ -239,7 +240,7 @@ export async function searchCachedRadioBrowser(
     cache,
     key: ["radio-browser", "search-v3", query, limit],
     retrieve: async () => {
-      const page = await runSourceEffect(
+      const page = await runtime.runPromise(
         RadioBrowser.search(query, { httpsOnly: true, limit }).pipe(
           Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 })
         )
@@ -271,7 +272,7 @@ export async function searchCachedRadioBrowser(
     resolveHostname === false
       ? false
       : cachePublicHostnameResolver(resolveHostname);
-  const refreshedEntries = await runSourceEffect(
+  const refreshedEntries = await runtime.runPromise(
     Effect.forEach(
       refresh,
       (station) =>
@@ -347,7 +348,7 @@ function mapRadioGardenMetadata(media: Media): RadioGardenMetadata {
 export async function resolveRadioGardenStreamUrl(
   channelId: string
 ): Promise<string> {
-  const delivery = await runSourceEffect(RadioGarden.getMedia(channelId));
+  const delivery = await runtime.runPromise(RadioGarden.getMedia(channelId));
   const streamUrl = delivery.primary?.url ?? delivery.audio?.[0]?.url;
   if (!streamUrl) {
     throw new Error("Radio Garden did not return a playable stream URL");
@@ -363,7 +364,7 @@ export function searchCachedRadioGarden(
     cache,
     key: ["radio-garden", "search", query],
     retrieve: async () => {
-      const page = await runSourceEffect(RadioGarden.search(query));
+      const page = await runtime.runPromise(RadioGarden.search(query));
       return page.items.map(mapRadioGardenSearchMedia);
     },
     ttl: DIRECTORY_SEARCH_TTL,
@@ -378,7 +379,7 @@ export async function getCachedRadioGardenItem(
     cache,
     key: ["radio-garden", "station", channelId],
     retrieve: async () => {
-      const media = await runSourceEffect(RadioGarden.get(channelId));
+      const media = await runtime.runPromise(RadioGarden.get(channelId));
       return {
         metadata: mapRadioGardenMetadata(media),
         success: true,

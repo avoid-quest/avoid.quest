@@ -4,6 +4,7 @@ import { radios } from "@/lib/const";
 import { findPublicRadio } from "@/lib/kodi-playlist";
 import { validatePublicStreamUrl } from "@/lib/proxy/url-policy";
 import type { StreamUrlValidationResult } from "@/lib/proxy/url-policy";
+import { makeMetadataRuntime, metadataRuntime } from "@/lib/worker-runtime";
 
 import {
   cacheMetadata,
@@ -23,10 +24,6 @@ import type {
   RadioMetadataErrorCode,
   RadioMetadataResponse,
 } from "./types";
-import {
-  createMetadataUpstreamFetch,
-  metadataUpstreamFetch,
-} from "./upstream-fetch";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -240,10 +237,8 @@ export function createRadioMetadataWorkflow({
   const retrieval = createRadioMetadataRetrieval({
     cache,
     captureError: captureErrorImpl,
-    fetchFollowingPublicRedirects: fetchImpl
-      ? createMetadataUpstreamFetch(fetchImpl)
-      : metadataUpstreamFetch,
     now,
+    runtime: fetchImpl ? makeMetadataRuntime(fetchImpl) : metadataRuntime,
     timeoutMs,
   });
 

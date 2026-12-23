@@ -13,6 +13,7 @@ import { useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { useDeckA, useDeckB, useDjError } from "@/lib/hooks/use-dj-state";
 import { getPlaybackChannelMeterSource } from "@/lib/stores/playback-runtime-store";
+import { useArrivingSong } from "@/lib/stores/song-deck-store";
 
 import { InlineError } from "../inline-error";
 import { DeckPanel } from "./deck/deck-panel";
@@ -69,6 +70,8 @@ export function DjConsoleMobile({
   const [mobileTab, setMobileTab] = useState<"left" | "right">("left");
   const deckA = useDeckA();
   const deckB = useDeckB();
+  const arrivingOnA = useArrivingSong("deck-a");
+  const arrivingOnB = useArrivingSong("deck-b");
   const djError = useDjError();
   const handleDeckACueChange = () => onDeckACueChange(!deckACueEnabled);
   const handleDeckBCueChange = () => onDeckBCueChange(!deckBCueEnabled);
@@ -181,7 +184,9 @@ export function DjConsoleMobile({
             value="left"
           >
             <span className="font-mono font-bold">A</span>
-            <span className="truncate">{deckA?.radio?.name ?? "Empty"}</span>
+            <span className="truncate">
+              {(arrivingOnA ?? deckA)?.radio?.name ?? "Empty"}
+            </span>
             {deckA?.isPlaying && !deckA.isLoading ? (
               <AudioLinesIcon
                 aria-label="Playing"
@@ -194,7 +199,9 @@ export function DjConsoleMobile({
             value="right"
           >
             <span className="font-mono font-bold">B</span>
-            <span className="truncate">{deckB?.radio?.name ?? "Empty"}</span>
+            <span className="truncate">
+              {(arrivingOnB ?? deckB)?.radio?.name ?? "Empty"}
+            </span>
             {deckB?.isPlaying && !deckB.isLoading ? (
               <AudioLinesIcon
                 aria-label="Playing"

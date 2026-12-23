@@ -1,6 +1,5 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button } from "@avoid.quest/ui";
-import { useEffect } from "react";
 
 import { SongLine } from "@/components/radio/song-line";
 import type { Radio } from "@/lib/audio";
@@ -27,8 +26,6 @@ export function DeckSongLine({
   const song = question?.phase === "found" ? question.song : null;
   const { action, note, trouble } = useSongOnDeck(deckId, song);
   const target = deckName(otherDeck(deckId));
-
-  useEffect(() => () => stopSongForDeck(deckId), [deckId]);
 
   const handlePress = () => {
     if (action === "stop") {

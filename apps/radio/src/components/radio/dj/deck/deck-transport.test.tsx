@@ -73,6 +73,9 @@ describe("DeckTransport", () => {
     deckContextMock.deckSide = "left";
     deckContextMock.isPlaying = false;
     deckContextMock.isLoading = false;
+    deckContextMock.isArriving = false;
+    deckContextMock.hasTracklist = false;
+    deckContextMock.tracks = undefined;
   });
 
   test("keeps long station titles constrained and offers full details", () => {
@@ -104,6 +107,45 @@ describe("DeckTransport", () => {
     expect(html.includes("block w-full truncate")).toBeTrue();
     expect(html.includes(`title="${LONG_TITLE}"`)).toBeTrue();
     expect(html.includes("Details for")).toBeFalse();
+  });
+
+  test("a track has its bar, its length and its artist before Play", () => {
+    deckContextMock.metadata = {
+      artist: "Aphex Twin - Topic",
+      duration: 294,
+      itemType: "video",
+      name: "Xtal",
+      platform: "youtube",
+      url: "",
+      videoId: "x",
+    };
+    const waiting = renderTransport();
+    expect(waiting).toContain('aria-label="Seek position"');
+    expect(waiting).toContain(">4:54<");
+    expect(waiting).toContain('title="Xtal · Aphex Twin"');
+    expect(waiting).toContain('aria-label="Repeat"');
+    // Of an album, it is the length of the track that is on.
+    deckContextMock.hasTracklist = true;
+    deckContextMock.tracks = [
+      { duration: 61, name: "Xtal", streamUrl: STREAM_URL },
+    ];
+    expect(renderTransport()).toContain(">1:01<");
+  });
+
+  test("a track on its way takes the same places, and can be stopped", () => {
+    deckContextMock.isArriving = true;
+    deckContextMock.metadata = {
+      artist: "Aphex Twin",
+      itemType: "track",
+      name: "Xtal",
+      platform: "bandcamp",
+      url: "",
+    };
+    const html = renderTransport();
+    expect(html).toContain('title="Xtal · Aphex Twin"');
+    expect(html).toContain('aria-label="Seek position"');
+    expect(html).toContain(">–:––<");
+    expect(html).toMatch(/<button[^>]*aria-label="Repeat"[^>]*disabled/);
   });
 
   test("marks active radio transports with a border, not a playback badge", () => {

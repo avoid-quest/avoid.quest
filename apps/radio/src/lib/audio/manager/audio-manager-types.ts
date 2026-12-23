@@ -43,6 +43,13 @@ type SoundInstance = {
   renewed?: Radio;
   sourceKind?: RadioSourceKind;
   sourceId: string;
+  /**
+   * Since when its source opens and waits for the first Play: no graph has it, and nobody hears of
+   * its errors.
+   */
+  preparedAt?: number | undefined;
+  /** Where the listener wants a track to start that isn't open yet, in seconds. */
+  startAt?: number | undefined;
   mainOutputCleanup: (() => void) | null;
   playbackSource: PlaybackSource | null;
   deviceSource: DeviceSource | null;

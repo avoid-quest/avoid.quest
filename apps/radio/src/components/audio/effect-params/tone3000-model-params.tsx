@@ -1,3 +1,8 @@
+import {
+  deleteNamModel,
+  ingestLocalNamModel,
+} from "@avoid.quest/media/opendaw";
+import type { LocalNamModelMetadata } from "@avoid.quest/media/opendaw";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Label } from "@avoid.quest/ui";
 import { useEffect, useState } from "react";
@@ -5,13 +10,8 @@ import type { ChangeEvent } from "react";
 
 import { InlineError } from "@/components/radio/inline-error";
 import type { EffectConfig } from "@/lib/audio";
-import {
-  deleteNamModel,
-  ingestLocalNamModel,
-} from "@/lib/audio/dsp/effects/nam-model-store";
-import type { LocalNamModelMetadata } from "@/lib/audio/dsp/effects/nam-model-store";
 
-export { parseNamModel } from "@/lib/audio/dsp/effects/nam-model-store";
+export { parseNamModel } from "@avoid.quest/media/opendaw";
 
 type Tone3000ModelParamsProps = {
   effect: Extract<EffectConfig, { type: "neuralAmp" }>;

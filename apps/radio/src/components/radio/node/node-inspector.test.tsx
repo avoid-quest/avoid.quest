@@ -126,7 +126,7 @@ let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema
 let createNodeEffectConfig: (typeof import("@/lib/node-graph/catalogue"))["createNodeEffectConfig"];
 let templates: typeof import("@/lib/node-graph/templates");
 let EFFECT_LAYOUTS: (typeof import("@/components/audio/effect-params/effect-layouts"))["EFFECT_LAYOUTS"];
-let getEffectParamDefs: (typeof import("@/lib/audio/dsp/effects/param-traversal"))["getEffectParamDefs"];
+let getEffectParamDefs: (typeof import("@/lib/audio/dsp/effects/schema"))["getEffectParamDefs"];
 
 beforeAll(async () => {
   ({ NodeInspector, isInspectable, useNodeInspector } =
@@ -144,8 +144,7 @@ beforeAll(async () => {
   templates = await import("@/lib/node-graph/templates");
   ({ EFFECT_LAYOUTS } =
     await import("@/components/audio/effect-params/effect-layouts"));
-  ({ getEffectParamDefs } =
-    await import("@/lib/audio/dsp/effects/param-traversal"));
+  ({ getEffectParamDefs } = await import("@/lib/audio/dsp/effects/schema"));
 });
 
 afterEach(() => {

@@ -22,14 +22,15 @@ beforeAll(async () => {
   environment.restore();
 });
 
-import { createDefaultEffectConfig } from "@/lib/audio";
-import type { EffectConfig } from "@/lib/audio";
 import {
   findEffectInTree,
   isEffectContainer,
   normalizeEffectTree,
   validateEffectTree,
-} from "@/lib/audio/dsp/routing/effect-tree";
+} from "@avoid.quest/media/opendaw";
+
+import { createDefaultEffectConfig } from "@/lib/audio";
+import type { EffectConfig } from "@/lib/audio";
 import {
   getPlaybackChannel,
   initializePlaybackSessions,

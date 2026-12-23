@@ -1,8 +1,9 @@
+import type { EffectsPerformanceSnapshot } from "@avoid.quest/media/opendaw";
+
 import type {
   AudioContextPerformanceSnapshot,
   DeviceSource,
 } from "../playback/index.js";
-import type { EffectsPerformanceSnapshot } from "./effects-graph-runtime.js";
 
 export type AudioPerformanceDiagnostics = {
   context: AudioContextPerformanceSnapshot | null;

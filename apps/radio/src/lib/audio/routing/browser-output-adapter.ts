@@ -1,4 +1,4 @@
-import { clampOutputDelayMs } from "@avoid.quest/audio/routing";
+import { clampOutputDelayMs } from "@avoid.quest/media/routing";
 
 import type {
   OutputBrowserAdapter,

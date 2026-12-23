@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 
+import { MonitoringChannelsFullError } from "@avoid.quest/media/opendaw";
+import type {
+  EffectsGraphRuntime,
+  EffectWriteResult,
+  OfficialSoundSettings,
+} from "@avoid.quest/media/opendaw";
+
 import type {
   DesiredEffectsState,
   EffectsRuntimeOutcome,
@@ -10,12 +17,6 @@ import type { WorkletManager } from "../playback/index.js";
 import type { SoundInstance } from "./audio-manager-types.js";
 import type { AudioManager } from "./audio-manager.js";
 import { EffectsController } from "./effects-controller.js";
-import { MonitoringChannelsFullError } from "./effects-graph-runtime.js";
-import type {
-  EffectsGraphRuntime,
-  EffectWriteResult,
-  OfficialSoundSettings,
-} from "./effects-graph-runtime.js";
 
 class TestAudioParam {
   value = 0;
@@ -61,14 +62,25 @@ class TestGainNode extends TestAudioNode {
 }
 
 class TestConstantSourceNode extends TestAudioNode {
-  onended: (() => void) | null = null;
+  private readonly endedListeners: (() => void)[] = [];
+
+  addEventListener(_type: "ended", listener: () => void): void {
+    this.endedListeners.push(listener);
+  }
+
+  /** Fires the `ended` listeners once, as `{ once: true }` would. */
+  end(): void {
+    for (const listener of this.endedListeners.splice(0)) {
+      listener();
+    }
+  }
 
   start(): void {
     // Test sources start synchronously.
   }
 
   stop(): void {
-    this.onended?.();
+    this.end();
   }
 }
 
@@ -202,7 +214,7 @@ function createCapacityHarness(ids: string[]) {
   context.createConstantSource = () => {
     const node = new TestConstantSourceNode(context);
     node.stop = () => {
-      fades.push(() => node.onended?.());
+      fades.push(() => node.end());
     };
     return node as unknown as ConstantSourceNode;
   };
@@ -222,9 +234,9 @@ function createCapacityHarness(ids: string[]) {
       return false;
     }
     if (used() - (held.get(id) ?? 0) + channels > 8) {
-      throw new MonitoringChannelsFullError(
-        "openDAW monitoring supports at most 8 input channels"
-      );
+      throw new MonitoringChannelsFullError({
+        message: "openDAW monitoring supports at most 8 input channels",
+      });
     }
     held.set(id, channels);
     peak = Math.max(peak, used());
@@ -949,11 +961,14 @@ describe("EffectsController", () => {
           destination as unknown as AudioNode
         );
         const editedChild = { ...child, threshold: -23 };
+        // Only fields change: kit treats a changed chain layout as structural.
         const edited = {
           ...container,
-          chains: [
-            { ...container.chains[0], effects: [editedChild], gain: 0.5 },
-          ],
+          chains: container.chains.map((chain, index) =>
+            index === 0
+              ? { ...chain, effects: [editedChild], gain: 0.5 }
+              : chain
+          ),
         };
         expect(controller.setEffectFields("lane", container.id, edited)).toBe(
           "applied"
@@ -1401,7 +1416,7 @@ describe("EffectsController", () => {
 
     expect(controller.getRuntimeOutcome("target")).toEqual({
       backend: "compatibility",
-      fallback: "radio-only:distortion",
+      fallback: "external:distortion",
       ready: true,
       status: "ready",
     });
@@ -1714,9 +1729,9 @@ describe("EffectsController", () => {
       await controller.reconcile(id, desiredEffects([reverb]));
       if (id === "five") {
         runtime.connectSound.mockRejectedValueOnce(
-          new MonitoringChannelsFullError(
-            "openDAW monitoring supports at most 8 input channels"
-          )
+          new MonitoringChannelsFullError({
+            message: "openDAW monitoring supports at most 8 input channels",
+          })
         );
       }
       expect(
@@ -1961,7 +1976,7 @@ describe("EffectsController", () => {
 
     expect(outcome).toEqual({
       backend: "compatibility",
-      fallback: "radio-only:distortion",
+      fallback: "external:distortion",
       ready: true,
       status: "ready",
     });
@@ -1996,13 +2011,13 @@ describe("EffectsController", () => {
 
     expect(outcome).toEqual({
       backend: "compatibility",
-      fallback: "radio-only:distortion",
+      fallback: "external:distortion",
       ready: true,
       status: "ready",
     });
     expect(controller.getRuntimeOutcome("target")).toEqual({
       backend: "compatibility",
-      fallback: "radio-only:distortion",
+      fallback: "external:distortion",
       ready: true,
       status: "ready",
     });
@@ -2183,7 +2198,7 @@ describe("EffectsController", () => {
       await controller.reconcile("target", desiredEffects([distortion]))
     ).toEqual({
       backend: "compatibility",
-      fallback: "radio-only:distortion",
+      fallback: "external:distortion",
       ready: true,
       status: "ready",
     });

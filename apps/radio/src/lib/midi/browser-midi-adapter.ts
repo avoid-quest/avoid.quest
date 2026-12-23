@@ -1,9 +1,9 @@
-import { requestMidiAccess } from "@avoid.quest/audio/midi";
+import { requestMidiAccess } from "@avoid.quest/media/midi";
 import type {
   MidiAccessLike,
   MidiInputLike,
   MidiMessageEventLike,
-} from "@avoid.quest/audio/midi";
+} from "@avoid.quest/media/midi";
 import { Effect, Result } from "effect";
 
 import type {

@@ -1,7 +1,7 @@
+import { sliderScale } from "@avoid.quest/media/opendaw";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioKnob } from "@avoid.quest/ui";
 
-import { sliderScale } from "@/lib/audio/dsp/effects/param-scale";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 
 import { formatParam } from "./param-definitions";

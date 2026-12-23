@@ -1,15 +1,31 @@
 /**
- * Declarative Effect Parameter Schema
- *
- * Compatibility facade for effect definitions, parameter metadata, traversal,
- * and engine conversion helpers.
+ * Radio's effect catalog (kit's openDAW definitions plus Radio's own), the
+ * lookups its controls read, and conversion for the compatibility worklet.
  */
 
-export { EFFECT_DEFINITIONS } from "./effect-definitions.js";
+export {
+  EFFECT_DEFINITIONS,
+  getEffectDefaultConfig,
+  getEffectMidiParamDefs,
+  getEffectParamDefs,
+  getEffectSchema,
+} from "./effect-definitions.js";
+export type { EffectSchema } from "./effect-definitions.js";
 export {
   convertEffectConfigToEngine,
   convertPartialEffectConfigToEngine,
 } from "./engine-conversion.js";
-export * from "./param-traversal.js";
-export * from "./param-types.js";
-export { UNIVERSAL_EFFECT_PARAM_DEFS } from "./universal-params.js";
+export type { EngineEffectConfig } from "./engine-conversion.js";
+export {
+  parseSelectValue,
+  UNIVERSAL_EFFECT_PARAM_DEFS,
+} from "@avoid.quest/media/opendaw";
+export type {
+  CheckboxParamDef,
+  EffectParamDef,
+  GroupParamDef,
+  ParamDef,
+  SelectParamDef,
+  SliderParamDef,
+  TextParamDef,
+} from "@avoid.quest/media/opendaw";

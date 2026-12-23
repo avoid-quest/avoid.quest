@@ -8,12 +8,15 @@
  * same as a knob turn, so node playback applies it and undo covers it.
  */
 
+import {
+  isEffectContainer,
+  scaleMapping,
+  sliderScale,
+} from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
-import { scaleMapping, sliderScale } from "@/lib/audio/dsp/effects/param-scale";
 import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import { isEffectContainer } from "@/lib/audio/dsp/routing/effect-tree";
 import {
   getNodeDefinition,
   isEffectNodeType,
@@ -33,7 +36,6 @@ import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 
 import { NODE_TARGET_PREFIX } from "./midi-control";
 import type { MidiAction, MidiTargetId } from "./types";
-
 /** Applies an edit to the patch; the default commits to the node store. */
 export type NodeMidiCommit = (
   update: (graph: NodeGraph) => NodeGraph,

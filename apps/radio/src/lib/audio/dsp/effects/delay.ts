@@ -4,7 +4,8 @@
  * Stereo delay effect with feedback control.
  */
 
-import { clampEffectTempo } from "./tempo.js";
+import { clampEffectTempo } from "@avoid.quest/media/opendaw";
+
 import type { StereoChannels } from "./types.js";
 
 const dbToGain = (value: number): number => 10 ** (value / 20);

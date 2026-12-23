@@ -1,7 +1,4 @@
 import { captureError } from "@avoid.quest/error";
-
-import type { EffectsFallbackCause } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import {
   appendEffectToTree,
   audibleSidechainIds,
@@ -11,7 +8,10 @@ import {
   removeEffectFromTree,
   reorderEffectTreeChain,
   updateEffectInTree,
-} from "@/lib/audio/dsp/routing/effect-tree";
+} from "@avoid.quest/media/opendaw";
+
+import type { EffectsFallbackCause } from "@/lib/audio/dsp/effects/effects-fallback";
+import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import { AudioManager } from "@/lib/audio/manager/audio-manager";
 import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-persistence";
 import {
@@ -223,7 +223,7 @@ export function createChannelEffects({
                   updateEffectInTree(
                     draft.effects,
                     change.effectId,
-                    change.patch
+                    (effect) => ({ ...effect, ...change.patch }) as EffectConfig
                   )
                 );
               }
@@ -235,7 +235,8 @@ export function createChannelEffects({
                 break;
               }
               draft.effects = normalizeEffectTree(
-                updateEffectInTree(draft.effects, change.effectId, {
+                updateEffectInTree(draft.effects, change.effectId, () => ({
+                  ...effect,
                   chains: effect.chains.map((chain) =>
                     chain.id === change.chainId
                       ? {
@@ -251,7 +252,7 @@ export function createChannelEffects({
                         }
                       : chain
                   ),
-                } as Partial<EffectConfig>)
+                }))
               );
               break;
             }

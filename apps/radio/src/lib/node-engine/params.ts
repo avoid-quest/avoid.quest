@@ -1,16 +1,15 @@
-import {
-  describeFallback,
-  isOfficialOpenDawEffect,
-} from "@/lib/audio/dsp/effects/official-opendaw-mapping";
-import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/param-traversal";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectWriteResult } from "@avoid.quest/media/opendaw";
 import {
   findEffectInTree,
   isEffectContainer,
-} from "@/lib/audio/dsp/routing/effect-tree";
+  isOfficialOpenDawEffect,
+} from "@avoid.quest/media/opendaw";
+
+import { describeFallback } from "@/lib/audio/dsp/effects/effects-fallback";
+import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
+import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { isCoupledParameter } from "@/lib/audio/dsp/routing/effect-tree";
 import type { AudioManager } from "@/lib/audio/manager/audio-manager";
-import type { EffectWriteResult } from "@/lib/audio/manager/effects-graph-runtime";
-import { isCoupledParameter } from "@/lib/audio/manager/official-modulation-target";
 import type { LanePlan } from "@/lib/node-graph/compile";
 import { FILTER_PARAM_BOUNDS } from "@/lib/node-graph/schema";
 
@@ -131,10 +130,7 @@ export function createParameters(host: ParamHost) {
     return Boolean(
       authored &&
       (!authored.effect ||
-        isCoupledParameter(
-          { config: authored.effect },
-          target as EffectTarget
-        ) ||
+        isCoupledParameter(authored.effect, target as EffectTarget) ||
         host.audio.hasEffectModulationField(
           host.soundId,
           target as EffectTarget

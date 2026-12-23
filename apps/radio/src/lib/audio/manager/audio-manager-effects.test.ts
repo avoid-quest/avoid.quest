@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { deleteNamModel, saveNamModel } from "../dsp/effects/nam-model-store";
+import { deleteNamModel, saveNamModel } from "@avoid.quest/media/opendaw";
+
 import { createDefaultEffectConfig } from "../dsp/effects/registry";
 import { getEffectParamDefs } from "../dsp/effects/schema";
 import type {

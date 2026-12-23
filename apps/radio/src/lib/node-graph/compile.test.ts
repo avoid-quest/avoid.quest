@@ -1,17 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
+import {
+  MAX_MONITORING_CHANNELS,
+  normalizeEffectTree,
+  visitEffectTree,
+} from "@avoid.quest/media/opendaw";
+
 import { convertEffectConfigToEngine } from "@/lib/audio/dsp/effects/engine-conversion";
-import { MAX_MONITORING_CHANNELS } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
 import type {
   EffectConfig,
   EffectType,
   FrequencySplitConfig,
 } from "@/lib/audio/dsp/effects/types";
 import { EffectSource } from "@/lib/audio/dsp/processor-source";
-import {
-  normalizeEffectTree,
-  visitEffectTree,
-} from "@/lib/audio/dsp/routing/effect-tree";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 
 import { setBandCount, setCrossover } from "./branches";

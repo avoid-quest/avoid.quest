@@ -1,8 +1,8 @@
+import { findEffectInTree } from "@avoid.quest/media/opendaw";
 import { dbToGain } from "@opendaw/lib-dsp";
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import { findEffectInTree } from "@/lib/audio/dsp/routing/effect-tree";
-import { isCoupledParameter } from "@/lib/audio/manager/official-modulation-target";
+import { isCoupledParameter } from "@/lib/audio/dsp/routing/effect-tree";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
 import { isEffectNodeType } from "./catalogue";
@@ -142,7 +142,7 @@ function effectBinding(
     base: base as number,
     coupled:
       (node.type === "filter" && key === "Q") ||
-      isCoupledParameter({ config: effect }, target),
+      isCoupledParameter(effect, target),
     kind,
     target,
   };

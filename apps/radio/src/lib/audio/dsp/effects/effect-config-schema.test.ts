@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { MAX_EFFECT_TREE_DEPTH } from "../routing/effect-tree";
+import { MAX_EFFECT_TREE_DEPTH } from "@avoid.quest/media/opendaw";
+
 import {
   effectConfigSchema,
   MAX_CHAIN_GAIN,
   nodeEffectConfigSchema,
 } from "./effect-config-schema";
-import { getEffectMidiParamDefs } from "./param-traversal";
 import { createDefaultEffectConfig } from "./registry";
+import { getEffectMidiParamDefs } from "./schema";
 import { EFFECT_TYPES } from "./types";
 import type { EffectConfig, FxCompositeConfig } from "./types";
 

@@ -10,15 +10,15 @@
  * Audio input. v1 documents upgrade to it with default strips.
  */
 
+import {
+  findEffectInTree,
+  isEffectContainer,
+} from "@avoid.quest/media/opendaw";
 import { z } from "zod";
 
 import { nodeEffectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
 import { EFFECT_TYPES } from "@/lib/audio/dsp/effects/types";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import {
-  findEffectInTree,
-  isEffectContainer,
-} from "@/lib/audio/dsp/routing/effect-tree";
 import type { MidiTransform } from "@/lib/midi/types";
 
 import {

@@ -1,3 +1,7 @@
+import {
+  isEffectContainerType,
+  MAX_EFFECT_TREE_DEPTH,
+} from "@avoid.quest/media/opendaw";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Switch, Toggle } from "@avoid.quest/ui";
 import {
@@ -16,10 +20,6 @@ import {
   EFFECT_DEFINITIONS,
   getEffectSchema,
 } from "@/lib/audio/dsp/effects/schema";
-import {
-  isEffectContainerType,
-  MAX_EFFECT_TREE_DEPTH,
-} from "@/lib/audio/dsp/routing/effect-tree";
 
 import { EffectPicker } from "../effect-picker";
 import { EffectParams } from "./effect-params";

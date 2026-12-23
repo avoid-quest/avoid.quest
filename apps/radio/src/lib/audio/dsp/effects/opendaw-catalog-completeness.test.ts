@@ -1,12 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { validateEffectTree } from "../routing/effect-tree";
-import {
-  AVAILABLE_EFFECTS,
-  createDefaultEffectConfig,
-  OPENDAW_AVAILABLE_EFFECTS,
-  RADIO_AVAILABLE_EFFECTS,
-} from "./registry";
+import { validateEffectTree } from "@avoid.quest/media/opendaw";
+
+import { AVAILABLE_EFFECTS, createDefaultEffectConfig } from "./registry";
 import { EFFECT_DEFINITIONS } from "./schema";
 import {
   EFFECT_TYPES,
@@ -60,18 +56,12 @@ describe("openDAW audio effect catalog", () => {
     expect(Object.keys(EFFECT_DEFINITIONS).sort()).toEqual(
       [...EFFECT_TYPES].sort()
     );
-    expect(OPENDAW_AVAILABLE_EFFECTS.map(({ type }) => type)).toEqual([
-      ...OPENDAW_EFFECT_TYPES,
-    ]);
-    expect(RADIO_AVAILABLE_EFFECTS.map(({ type }) => type)).toEqual([
-      ...RADIO_EFFECT_TYPES,
-    ]);
-    expect(
-      OPENDAW_AVAILABLE_EFFECTS.every(({ family }) => family === "openDAW")
-    ).toBe(true);
-    expect(
-      RADIO_AVAILABLE_EFFECTS.every(({ family }) => family === "radio")
-    ).toBe(true);
+    const typesOf = (family: "openDAW" | "radio") =>
+      AVAILABLE_EFFECTS.filter((effect) => effect.family === family).map(
+        ({ type }) => type
+      );
+    expect(typesOf("openDAW")).toEqual([...OPENDAW_EFFECT_TYPES]);
+    expect(typesOf("radio")).toEqual([...RADIO_EFFECT_TYPES]);
     expect(AVAILABLE_EFFECTS.map(({ type }) => type)).toEqual([
       ...EFFECT_TYPES,
     ]);

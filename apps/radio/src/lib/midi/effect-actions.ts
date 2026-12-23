@@ -1,16 +1,17 @@
+import {
+  findEffectInTree,
+  isEffectContainer,
+  scaleMapping,
+  sliderScale,
+  visitEffectTree,
+} from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
-import { scaleMapping, sliderScale } from "@/lib/audio/dsp/effects/param-scale";
 import {
   getEffectMidiParamDefs,
   getEffectSchema,
 } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import {
-  findEffectInTree,
-  isEffectContainer,
-  visitEffectTree,
-} from "@/lib/audio/dsp/routing/effect-tree";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import type { DeckId } from "@/lib/dj-deck";
 

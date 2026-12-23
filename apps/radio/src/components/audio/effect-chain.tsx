@@ -1,5 +1,11 @@
+import {
+  clampEffectTempo,
+  MAX_EFFECT_TEMPO,
+  MIN_EFFECT_TEMPO,
+  visitEffectTree,
+} from "@avoid.quest/media/opendaw";
+import { Button, Input, Label, cn } from "@avoid.quest/ui";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, cn, Input, Label } from "@avoid.quest/ui";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import {
   closestCenter,
@@ -23,12 +29,6 @@ import { useState } from "react";
 import type { Dispatch, FocusEvent, SetStateAction } from "react";
 
 import type { EffectConfig, EffectType } from "@/lib/audio";
-import {
-  clampEffectTempo,
-  MAX_EFFECT_TEMPO,
-  MIN_EFFECT_TEMPO,
-} from "@/lib/audio/dsp/effects/tempo";
-import { visitEffectTree } from "@/lib/audio/dsp/routing/effect-tree";
 
 import { EffectItem } from "./effect-item";
 import { EffectPicker } from "./effect-picker";

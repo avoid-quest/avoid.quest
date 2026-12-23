@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
+import { isEffectContainerType } from "@avoid.quest/media/opendaw";
 import {
   Card,
   cn,
@@ -17,7 +18,6 @@ import type { ChangeEvent, KeyboardEvent } from "react";
 import { SearchField } from "@/components/radio/search-field";
 import { AVAILABLE_EFFECTS } from "@/lib/audio";
 import type { EffectType } from "@/lib/audio";
-import { isEffectContainerType } from "@/lib/audio/dsp/routing/effect-tree";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { EFFECT_ICONS } from "./effect-constants";

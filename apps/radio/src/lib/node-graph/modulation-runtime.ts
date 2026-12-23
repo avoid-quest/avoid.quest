@@ -1,10 +1,10 @@
-import { loadAudioWorklet } from "@avoid.quest/audio";
+import { loadAudioWorklet } from "@avoid.quest/media";
+import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { dbToGain } from "@opendaw/lib-dsp";
 import { ValueMapping } from "@opendaw/lib-std";
 import { Store } from "@tanstack/react-store";
 import { Effect } from "effect";
 
-import type { ModulationHost } from "@/lib/audio/manager/official-modulation-target";
 import {
   getAudioContext,
   resumeAudioContext,

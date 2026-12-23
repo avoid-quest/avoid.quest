@@ -39,7 +39,7 @@ if (scenario) {
   const { resetAllSettings } = await import("@/lib/settings");
   const { createDefaultEffectConfig } = await import("@/lib/audio");
   const { createLocalNamModelId, saveNamModel, getCachedNamModel } =
-    await import("@/lib/audio/dsp/effects/nam-model-store");
+    await import("@avoid.quest/media/opendaw");
   const { buildNodeSessionFromTemplate } =
     await import("@/lib/node-graph/template-sessions");
   const { loadSingleRadio, loadNodeRadios, loadDjPlayer } =
@@ -141,7 +141,7 @@ if (scenario) {
       effect.modelData = '{"model":"inline"}';
       await sessions.playbackSessionsCollection.insert(seeds).isPersisted
         .promise;
-      const store = await import("@/lib/audio/dsp/effects/nam-model-store");
+      const store = await import("@avoid.quest/media/opendaw");
       const { writeLegacyRecord, LEGACY_MULTIPLE_SESSION_ID } =
         await import("@/lib/collections/migrations/legacy-records");
       const started = Promise.withResolvers<void>();

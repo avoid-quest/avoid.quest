@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
-import LZString from "lz-string";
-import { toast } from "sonner";
-
-import { AudioManager } from "@/lib/audio";
-import type { Radio } from "@/lib/audio";
 import {
   createLocalNamModelId,
   deleteNamModel,
   getCachedNamModel,
   getNamModel,
   saveNamModel,
-} from "@/lib/audio/dsp/effects/nam-model-store";
+} from "@avoid.quest/media/opendaw";
+import LZString from "lz-string";
+import { toast } from "sonner";
+
+import { AudioManager } from "@/lib/audio";
+import type { Radio } from "@/lib/audio";
 import {
   createDefaultChannel,
   getPlaybackSession,

@@ -1,4 +1,4 @@
-import { detectSinkIdCapabilities } from "@avoid.quest/audio/routing";
+import { detectSinkIdCapabilities } from "@avoid.quest/media/routing";
 
 /**
  * Audio Utilities

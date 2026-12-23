@@ -243,7 +243,7 @@ describe("EffectNodeBody", () => {
 
   test("shows a backend badge in its header", () => {
     const view = renderBody(createDefaultEffectConfig("limiter", "l1", 0), {
-      badge: { cause: "radio-only:limiter", kind: "compat" },
+      badge: { cause: "external:limiter", kind: "compat" },
     });
 
     expect(view.getByText("compat")).toBeTruthy();
@@ -564,7 +564,7 @@ describe("BackendBadge", () => {
   });
 
   test.each([
-    ["radio-only:limiter", "Limiter only runs there"],
+    ["external:limiter", "Limiter only runs there"],
     ["unsupported-config:delay", "this Delay configuration only runs there"],
     [
       "capacity",

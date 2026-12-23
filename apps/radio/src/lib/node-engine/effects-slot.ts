@@ -13,10 +13,11 @@
  * none.
  */
 
-import type { EffectsFallbackCause } from "@/lib/audio/dsp/effects/official-opendaw-mapping";
+import { findEffectInTree } from "@avoid.quest/media/opendaw";
+import type { EffectWriteResult } from "@avoid.quest/media/opendaw";
+
+import type { EffectsFallbackCause } from "@/lib/audio/dsp/effects/effects-fallback";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import { findEffectInTree } from "@/lib/audio/dsp/routing/effect-tree";
-import type { EffectWriteResult } from "@/lib/audio/manager/effects-graph-runtime";
 import type { EffectsRuntimeOutcome } from "@/lib/channel-effects";
 import type { LanePlan } from "@/lib/node-graph/compile";
 

@@ -1,1 +1,1 @@
-export { isWebKitBrowser } from "@avoid.quest/audio/playback";
+export { isWebKitBrowser } from "@avoid.quest/media/playback";

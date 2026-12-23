@@ -19,13 +19,14 @@
  * with the same `effectsChange` a lane does.
  */
 
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import {
   audibleSidechainIds,
-  effectFieldsAreStructural,
   localEffectConfig,
   visitEffectTree,
-} from "@/lib/audio/dsp/routing/effect-tree";
+} from "@avoid.quest/media/opendaw";
+
+import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { effectFieldsAreStructural } from "@/lib/audio/dsp/routing/effect-tree";
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";

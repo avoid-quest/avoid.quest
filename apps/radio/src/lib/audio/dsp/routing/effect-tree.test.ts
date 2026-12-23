@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 
-import type { EffectChainConfig, EffectConfig } from "../effects/types";
 import {
   appendEffectToTree,
   findEffectChain,
@@ -10,7 +9,9 @@ import {
   reorderEffectTreeChain,
   updateEffectInTree,
   validateEffectTree,
-} from "./effect-tree";
+} from "@avoid.quest/media/opendaw";
+
+import type { EffectChainConfig, EffectConfig } from "../effects/types";
 
 function effect(id: string, order: number): EffectConfig {
   return {
@@ -103,9 +104,10 @@ describe("effect tree routing", () => {
       ["nested-b", "nested-a"],
       "parallel"
     );
-    const updated = updateEffectInTree(reordered, "nested-a", {
+    const updated = updateEffectInTree(reordered, "nested-a", (current) => ({
+      ...current,
       enabled: false,
-    });
+    }));
     const removed = removeEffectFromTree(updated, "nested-b");
 
     expect(findEffectInTree(removed, "nested-a")?.enabled).toBe(false);
@@ -156,7 +158,7 @@ describe("effect tree routing", () => {
 
     split.crossoverFrequencies = [8000, 2000];
     expect(validateEffectTree([split], new Set(["deck-a"]))).toContain(
-      "Frequency Split requires 2–4 bands with ascending crossovers"
+      "Frequency Split requires 2–4 bands with ascending crossovers from 20 Hz to 20 kHz"
     );
   });
 });

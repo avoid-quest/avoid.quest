@@ -1,4 +1,4 @@
-import { isHlsUrl } from "@avoid.quest/audio/playback";
+import { isHlsUrl } from "@avoid.quest/media/playback";
 
 export type StreamFormat = "hls" | "progressive";
 

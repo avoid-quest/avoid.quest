@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
+import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
-import type { ModulationHost } from "@/lib/audio/manager/official-modulation-target";
 
 import { AudioContextManager } from "../audio/playback/audio-context";
 import {
@@ -548,10 +548,12 @@ describe("modulation runtime startup", () => {
   test("unchanged native frames do not open an empty graph transaction", async () => {
     const native = nativeHost();
     const transaction = mock(native.host.transaction);
-    native.host.transaction = (write) => {
-      transaction(() => undefined);
-      return write();
-    };
+    Object.assign(native.host, {
+      transaction: <T>(write: () => T): T => {
+        transaction(() => undefined);
+        return write();
+      },
+    });
     const h = harness(async () => native.host);
     h.runtime.sync(graph(palette("macro", "macro", { x: 0, y: 0 })));
     const worklet = await start(h.context);

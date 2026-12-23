@@ -1,6 +1,9 @@
-import { isEffectChainActive } from "../routing/effect-tree.js";
+import {
+  clampEffectTempo,
+  isEffectChainActive,
+} from "@avoid.quest/media/opendaw";
+
 import { BiquadFilter } from "./biquad-filter.js";
-import { clampEffectTempo } from "./tempo.js";
 import type {
   EffectChainConfig,
   EffectConfig,

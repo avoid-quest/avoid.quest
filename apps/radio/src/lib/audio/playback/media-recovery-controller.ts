@@ -1,4 +1,4 @@
-import { computeStallBackoffMs } from "@avoid.quest/audio/playback";
+import { computeStallBackoffMs } from "@avoid.quest/media/playback";
 
 export const MAX_RECONNECT_DELAY_MS = 30_000;
 

@@ -5,8 +5,8 @@
  * This is a simplified version focused on streaming audio for radio playback.
  */
 
-import { loadAudioWorklet } from "@avoid.quest/audio";
 import { AppError, captureError } from "@avoid.quest/error";
+import { loadAudioWorklet } from "@avoid.quest/media";
 import { Effect } from "effect";
 
 import type { EffectType as WorkletEffectType } from "../dsp/effects/types.js";

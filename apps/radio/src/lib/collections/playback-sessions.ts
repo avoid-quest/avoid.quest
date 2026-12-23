@@ -1,4 +1,16 @@
 import {
+  collectLocalNamModelIds,
+  createLocalNamModelId,
+  DEFAULT_EFFECT_TEMPO,
+  deleteUnreferencedNamModels,
+  getNamModel,
+  normalizeEffectTree,
+  normalizeTempoBpm,
+  saveNamModel,
+  updateEffectInTree,
+  visitEffectTree,
+} from "@avoid.quest/media/opendaw";
+import {
   createCollection,
   createTransaction,
   localStorageCollectionOptions,
@@ -6,21 +18,7 @@ import {
 import { z } from "zod";
 
 import { effectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
-import {
-  collectLocalNamModelIds,
-  createLocalNamModelId,
-  deleteUnreferencedNamModels,
-  getNamModel,
-  saveNamModel,
-} from "@/lib/audio/dsp/effects/nam-model-store";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import {
-  DEFAULT_EFFECT_TEMPO,
-  normalizeEffectTree,
-  normalizeTempoBpm,
-  updateEffectInTree,
-  visitEffectTree,
-} from "@/lib/audio/dsp/routing/effect-tree";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { radioMetadataConfigSchema } from "@/lib/metadata/schema";
@@ -839,10 +837,16 @@ async function externalizeChannelNamModels(
     if (!result) {
       return updatedEffects;
     }
-    return updateEffectInTree(updatedEffects, result.model.id, {
-      modelData: null,
-      modelId: result.modelId,
-    } as Partial<EffectConfig>);
+    return updateEffectInTree(
+      updatedEffects,
+      result.model.id,
+      (effect) =>
+        ({
+          ...effect,
+          modelData: null,
+          modelId: result.modelId,
+        }) as EffectConfig
+    );
   }, effects);
 }
 

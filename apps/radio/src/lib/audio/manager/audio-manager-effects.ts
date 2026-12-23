@@ -1,4 +1,5 @@
-import { getCachedNamModel } from "../dsp/effects/nam-model-store.js";
+import { getCachedNamModel } from "@avoid.quest/media/opendaw";
+
 import {
   convertEffectConfigToEngine,
   convertPartialEffectConfigToEngine,

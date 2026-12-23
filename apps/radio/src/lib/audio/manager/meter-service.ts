@@ -1,7 +1,12 @@
-import { computePeakAndRms } from "@avoid.quest/audio/routing";
+import {
+  ensureOpenDawAudioWorklets,
+  retainOpenDawAnimationFrames,
+} from "@avoid.quest/media/opendaw";
+import type { OpenDawAudioWorkletsFactory } from "@avoid.quest/media/opendaw";
+import { createStereoMeter } from "@avoid.quest/media/routing";
+import { Effect, Exit, Scope } from "effect";
 
 import type { Unsubscribe } from "../playback/index.js";
-import { ensureOpenDawAudioWorklets } from "./opendaw-audio-worklets.js";
 
 type MeterLevel = { left: number; right: number };
 type MeterListener = (level: MeterLevel) => void;
@@ -15,16 +20,12 @@ type OpenDawMeterNode = AudioWorkletNode & {
 type MeterNodeFactory = (
   context: BaseAudioContext
 ) => Promise<OpenDawMeterNode>;
-type FallbackMeter = {
-  input: AudioNode;
-  terminate: () => void;
-};
 type FallbackMeterFactory = (
-  context: BaseAudioContext,
+  source: AudioNode,
   observer: (level: MeterLevel) => void
-) => FallbackMeter;
+) => Unsubscribe;
 type MeterSlot = {
-  fallback: FallbackMeter | null;
+  fallback: Unsubscribe | null;
   generation: number;
   initialization: Promise<void> | null;
   listeners: Set<MeterListener>;
@@ -43,42 +44,50 @@ const createMeterSlot = (): MeterSlot => ({
   subscription: null,
 });
 
-const createOpenDawMeterNode: MeterNodeFactory = async (context) => {
-  const { AudioWorklets } = await import("@opendaw/studio-core");
-  const worklets = await ensureOpenDawAudioWorklets(context, AudioWorklets);
-  return worklets.createMeter(2);
+type OpenDawAudioWorkletsLoader = () => Promise<OpenDawAudioWorkletsFactory>;
+
+const loadOpenDawAudioWorklets: OpenDawAudioWorkletsLoader = async () =>
+  (await import("@opendaw/studio-core")).AudioWorklets;
+
+/**
+ * openDAW's meters read their peaks on its shared AnimationFrame loop, so
+ * each meter holds that loop until it is terminated: a runtime cleaning up
+ * meanwhile must not freeze it.
+ */
+const createOpenDawMeterNode = async (
+  context: BaseAudioContext,
+  loadAudioWorklets: OpenDawAudioWorkletsLoader = loadOpenDawAudioWorklets
+): Promise<OpenDawMeterNode> => {
+  const releaseFrames = await retainOpenDawAnimationFrames();
+  try {
+    const worklets = await ensureOpenDawAudioWorklets(
+      context,
+      await loadAudioWorklets()
+    );
+    const node: OpenDawMeterNode = worklets.createMeter(2);
+    const terminate = node.terminate.bind(node);
+    node.terminate = () => {
+      releaseFrames();
+      terminate();
+    };
+    return node;
+  } catch (error) {
+    releaseFrames();
+    throw error;
+  }
 };
 
-const FALLBACK_ANALYSER_FFT_SIZE = 256;
-const FALLBACK_METER_INTERVAL_MS = 50;
-
-const createNativeFallbackMeter: FallbackMeterFactory = (context, observer) => {
-  const splitter = context.createChannelSplitter(2);
-  const left = context.createAnalyser();
-  const right = context.createAnalyser();
-  left.fftSize = FALLBACK_ANALYSER_FFT_SIZE;
-  right.fftSize = FALLBACK_ANALYSER_FFT_SIZE;
-  splitter.connect(left, 0);
-  splitter.connect(right, 1);
-  const leftSamples = new Float32Array(left.fftSize);
-  const rightSamples = new Float32Array(right.fftSize);
-  const interval = globalThis.setInterval(() => {
-    left.getFloatTimeDomainData(leftSamples);
-    right.getFloatTimeDomainData(rightSamples);
-    observer({
-      left: computePeakAndRms(leftSamples).peak,
-      right: computePeakAndRms(rightSamples).peak,
-    });
-  }, FALLBACK_METER_INTERVAL_MS);
-  return {
-    input: splitter,
-    terminate: () => {
-      globalThis.clearInterval(interval);
-      splitter.disconnect();
-      left.disconnect();
-      right.disconnect();
-    },
-  };
+const createNativeFallbackMeter: FallbackMeterFactory = (source, observer) => {
+  const scope = Scope.makeUnsafe();
+  const meter = Effect.runSync(
+    createStereoMeter(source.context, source, { mode: "analyser" }).pipe(
+      Scope.provide(scope)
+    )
+  );
+  meter.subscribe(({ leftPeak, rightPeak }) =>
+    observer({ left: leftPeak, right: rightPeak })
+  );
+  return () => Effect.runSync(Scope.close(scope, Exit.void));
 };
 
 class MeterService {
@@ -179,13 +188,20 @@ class MeterService {
         }
 
         slot.node = node;
-        slot.subscription = node.subscribe(({ peak: peaks }) => {
-          this.notify(slot, {
-            left: peaks[0] ?? 0,
-            right: peaks[1] ?? peaks[0] ?? 0,
+        try {
+          slot.subscription = node.subscribe(({ peak: peaks }) => {
+            this.notify(slot, {
+              left: peaks[0] ?? 0,
+              right: peaks[1] ?? peaks[0] ?? 0,
+            });
           });
-        });
-        source.connect(node);
+          source.connect(node);
+        } catch (error) {
+          // Release the half-wired meter, so its AnimationFrame hold ends
+          // before the fallback meter takes over.
+          this.releaseNode(slot);
+          throw error;
+        }
       })
       .catch((error) => {
         console.warn(
@@ -197,10 +213,9 @@ class MeterService {
           slot.source === source &&
           slot.listeners.size > 0
         ) {
-          slot.fallback = this.createFallbackMeter(source.context, (level) =>
+          slot.fallback = this.createFallbackMeter(source, (level) =>
             this.notify(slot, level)
           );
-          source.connect(slot.fallback.input);
         }
       })
       .finally(() => {
@@ -214,17 +229,14 @@ class MeterService {
 
   private deactivate(slot: MeterSlot): void {
     slot.generation += 1;
+    slot.fallback?.();
+    slot.fallback = null;
+    this.releaseNode(slot);
+  }
+
+  private releaseNode(slot: MeterSlot): void {
     slot.subscription?.terminate();
     slot.subscription = null;
-    if (slot.fallback) {
-      try {
-        slot.source?.disconnect(slot.fallback.input);
-      } catch {
-        // The graph may already have been disconnected during a source swap.
-      }
-      slot.fallback.terminate();
-      slot.fallback = null;
-    }
     if (slot.node) {
       try {
         slot.source?.disconnect(slot.node);
@@ -271,4 +283,4 @@ class MeterService {
 }
 
 export type { FallbackMeterFactory, MeterNodeFactory, OpenDawMeterNode };
-export { MeterService };
+export { createOpenDawMeterNode, MeterService };

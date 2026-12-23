@@ -1,9 +1,10 @@
+import { clampEffectTempo } from "@avoid.quest/media/opendaw";
+
 import {
   applyEffectConfig,
   createEffectProcessor,
 } from "./effect-processor-factory.js";
 import { ContainerEffect } from "./effects/container-effects.js";
-import { clampEffectTempo } from "./effects/tempo.js";
 import type {
   EffectConfig,
   EffectProcessor,
@@ -191,7 +192,7 @@ export class EffectSource {
       // signalGain once a leading trim moves to another effect.
       existingConfig.raw.signalGain = config.signalGain;
       if (processor instanceof ContainerEffect) {
-        processor.configure(existingConfig.raw as EffectConfig);
+        processor.configure(existingConfig.raw as unknown as EffectConfig);
       }
       if (typeof config.enabled === "boolean") {
         existingConfig.enabled = config.enabled;

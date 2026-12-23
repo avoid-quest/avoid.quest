@@ -6,7 +6,8 @@ import {
   deleteNamModel,
   getNamModel,
   saveNamModel,
-} from "@/lib/audio/dsp/effects/nam-model-store";
+} from "@avoid.quest/media/opendaw";
+
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph } from "@/lib/node-graph/schema";
@@ -175,7 +176,7 @@ describe("NAM file-backup assets", () => {
 
   test("a model that can't be read fails the backup rather than going missing", async () => {
     const graph = modelGraph(createLocalNamModelId());
-    const store = await import("@/lib/audio/dsp/effects/nam-model-store");
+    const store = await import("@avoid.quest/media/opendaw");
     const read = spyOn(store, "getNamModel").mockRejectedValue(
       new Error("UnknownError")
     );

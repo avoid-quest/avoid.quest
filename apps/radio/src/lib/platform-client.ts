@@ -1,4 +1,4 @@
-import { fromProblemError } from "@avoid.quest/error";
+import { AppError, fromProblemError } from "@avoid.quest/error";
 import {
   resolvePublicHostnameWithDoh,
   validateResolvedPublicHttpUrl,
@@ -440,7 +440,12 @@ export async function resolveSpotifyItem(
   }
   const result = await resolveSpotifyItemStream(metadata, { signal, youtube });
   if (!result.success) {
-    throw new Error(result.error);
+    throw new AppError({
+      category: "dependency",
+      cause: new Error(result.error),
+      code: "SPOTIFY_MATCH_FAILED",
+      safeMessage: "Couldn't get it from YouTube.",
+    });
   }
   return { metadata: result.metadata, streamUrl: result.streamUrl };
 }

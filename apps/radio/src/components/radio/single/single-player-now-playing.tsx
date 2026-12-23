@@ -1,4 +1,3 @@
-import { PlayPauseButton } from "@avoid.quest/ui";
 import { Music2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -7,9 +6,9 @@ import type { Radio } from "@/lib/audio";
 import type { LiveStatus } from "@/lib/metadata/types";
 
 import { EmptyHint } from "../empty-hint";
-import { InlineError } from "../inline-error";
 import { RadioNowPlaying } from "../radio-now-playing";
 import { SongLine } from "../song-line";
+import { SourcePlayButton } from "../source-play-button";
 
 type SharedPanelProps = {
   radio: Radio | null;
@@ -75,6 +74,7 @@ function PlayerPanel({
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4 sm:gap-5">
       <div>
         <RadioNowPlaying
+          error={error}
           isBuffering={isBuffering}
           isLoading={isLoading}
           metadata={metadata}
@@ -84,19 +84,15 @@ function PlayerPanel({
         <SongLine className="mt-4" place="single" radio={radio} />
       </div>
 
-      {error?.trim() ? <InlineError>{error}</InlineError> : null}
-
       <div className="border-border-subtle flex items-center gap-3 border-t pt-3 sm:gap-4 sm:pt-4">
-        <PlayPauseButton
-          allowCancelWhileLoading
+        <SourcePlayButton
           className="size-12 shrink-0"
           iconClassName="size-5"
           isLoading={isLoading}
           isPlaying={isPlaying || isBuffering}
           onClick={onPlayPause}
           size="sm"
-          title={isLoading ? "Cancel connection (Space)" : transportTitle}
-          variant={isPlaying && !isLoading ? "outline" : "default"}
+          title={isLoading ? "Stop (Space)" : transportTitle}
         />
         <VolumeControl
           className="flex-1"

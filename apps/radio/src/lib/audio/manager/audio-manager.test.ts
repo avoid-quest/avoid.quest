@@ -1167,7 +1167,7 @@ describe("a platform track whose address expires", () => {
       await flushMicrotasks();
       failWith(browser.audio(), 4);
       await later();
-      const message = "Failed to refresh SoundCloud stream - please reload";
+      const message = "SoundCloud doesn't give it out any more. Load it again.";
       // At once: asking the same address again is no use.
       expect(await starting).toMatchObject({ message });
       expect(states.findLast(({ error }) => error)?.error).toMatchObject({

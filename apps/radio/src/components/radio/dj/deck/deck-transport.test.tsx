@@ -74,6 +74,7 @@ describe("DeckTransport", () => {
     deckContextMock.isPlaying = false;
     deckContextMock.isLoading = false;
     deckContextMock.isArriving = false;
+    deckContextMock.error = null;
     deckContextMock.hasTracklist = false;
     deckContextMock.tracks = undefined;
   });
@@ -109,6 +110,10 @@ describe("DeckTransport", () => {
     expect(html.includes("Details for")).toBeFalse();
   });
 
+  test("a station's time has its place before it runs, so that Play doesn't move", () => {
+    expect(renderTransport()).toMatch(/class="[^"]*\binvisible\b[^"]*">0:00</);
+  });
+
   test("a track has its bar, its length and its artist before Play", () => {
     deckContextMock.metadata = {
       artist: "Aphex Twin - Topic",
@@ -130,6 +135,22 @@ describe("DeckTransport", () => {
       { duration: 61, name: "Xtal", streamUrl: STREAM_URL },
     ];
     expect(renderTransport()).toContain(">1:01<");
+  });
+
+  test("says why it doesn't play where its bar is, and only there", () => {
+    deckContextMock.error = "Couldn't play it. Press Play again.";
+    deckContextMock.metadata = {
+      duration: 294,
+      itemType: "track",
+      name: "Xtal",
+      platform: "bandcamp",
+      url: "",
+    };
+    const html = renderTransport();
+    expect(html).toMatch(/role="status"[^>]*>Couldn(&#x27;|')t play it\./);
+    expect(html).toContain("invisible");
+    deckContextMock.isLoading = true;
+    expect(renderTransport()).not.toContain("play it.");
   });
 
   test("a track on its way takes the same places, and can be stopped", () => {
@@ -158,7 +179,8 @@ describe("DeckTransport", () => {
     deckContextMock.isLoading = true;
     const connecting = renderTransport();
     expect(connecting.includes("border-foreground/40")).toBeFalse();
-    expect(connecting.includes("Connecting…")).toBeTrue();
+    // Said once it takes a while, and stopped with the same button.
+    expect(connecting.includes('aria-label="Pause deck A"')).toBeTrue();
 
     deckContextMock.isPlaying = false;
     deckContextMock.isLoading = false;

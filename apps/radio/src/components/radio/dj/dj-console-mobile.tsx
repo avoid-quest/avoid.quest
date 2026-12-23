@@ -7,13 +7,21 @@ import {
   TabsList,
   TabsTrigger,
 } from "@avoid.quest/ui";
-import { AudioLinesIcon, HeadphonesIcon, Volume2Icon } from "lucide-react";
+import {
+  AudioLinesIcon,
+  HeadphonesIcon,
+  TriangleAlertIcon,
+  Volume2Icon,
+} from "lucide-react";
 import { useState } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { useDeckA, useDeckB, useDjError } from "@/lib/hooks/use-dj-state";
-import { getPlaybackChannelMeterSource } from "@/lib/stores/playback-runtime-store";
-import { useArrivingSong } from "@/lib/stores/song-deck-store";
+import { useArrival } from "@/lib/stores/deck-arrival-store";
+import {
+  getPlaybackChannelMeterSource,
+  usePlaybackChannelRuntimeView,
+} from "@/lib/stores/playback-runtime-store";
 
 import { InlineError } from "../inline-error";
 import { DeckPanel } from "./deck/deck-panel";
@@ -55,6 +63,33 @@ function MiniMixerMeters() {
   );
 }
 
+/** Whether a deck plays, or why it doesn't while its own words are out of sight. */
+function DeckTabState({
+  deckId,
+  isOpen,
+}: {
+  deckId: "deck-a" | "deck-b";
+  isOpen: boolean;
+}) {
+  const { isLoading, isPlaying } = usePlaybackChannelRuntimeView(deckId);
+  const error = useDjError(deckId);
+  if (isPlaying && !isLoading) {
+    return (
+      <AudioLinesIcon
+        aria-label="Playing"
+        className="ml-auto size-3 shrink-0"
+      />
+    );
+  }
+  return error && !(isOpen || isLoading) ? (
+    <TriangleAlertIcon
+      aria-label={error}
+      className="text-destructive ml-auto size-3 shrink-0"
+      role="img"
+    />
+  ) : null;
+}
+
 export function DjConsoleMobile({
   radios,
   crossfadePosition,
@@ -70,8 +105,8 @@ export function DjConsoleMobile({
   const [mobileTab, setMobileTab] = useState<"left" | "right">("left");
   const deckA = useDeckA();
   const deckB = useDeckB();
-  const arrivingOnA = useArrivingSong("deck-a");
-  const arrivingOnB = useArrivingSong("deck-b");
+  const arrivingOnA = useArrival("deck-a");
+  const arrivingOnB = useArrival("deck-b");
   const djError = useDjError();
   const handleDeckACueChange = () => onDeckACueChange(!deckACueEnabled);
   const handleDeckBCueChange = () => onDeckBCueChange(!deckBCueEnabled);
@@ -187,12 +222,7 @@ export function DjConsoleMobile({
             <span className="truncate">
               {(arrivingOnA ?? deckA)?.radio?.name ?? "Empty"}
             </span>
-            {deckA?.isPlaying && !deckA.isLoading ? (
-              <AudioLinesIcon
-                aria-label="Playing"
-                className="ml-auto size-3 shrink-0"
-              />
-            ) : null}
+            <DeckTabState deckId="deck-a" isOpen={mobileTab === "left"} />
           </TabsTrigger>
           <TabsTrigger
             className="min-w-0 justify-start gap-1.5 text-xs"
@@ -202,12 +232,7 @@ export function DjConsoleMobile({
             <span className="truncate">
               {(arrivingOnB ?? deckB)?.radio?.name ?? "Empty"}
             </span>
-            {deckB?.isPlaying && !deckB.isLoading ? (
-              <AudioLinesIcon
-                aria-label="Playing"
-                className="ml-auto size-3 shrink-0"
-              />
-            ) : null}
+            <DeckTabState deckId="deck-b" isOpen={mobileTab === "right"} />
           </TabsTrigger>
         </TabsList>
       </Tabs>

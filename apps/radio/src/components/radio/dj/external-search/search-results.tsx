@@ -8,10 +8,12 @@ import type { Radio } from "@/lib/audio";
 import { getPlatformSourceColor } from "@/lib/dj-library-sources";
 import { formatPlatformDuration } from "@/lib/external-url/utils";
 import { useDjTrackLoad } from "@/lib/hooks/use-dj-track-load";
+import { useIsSlow } from "@/lib/hooks/use-is-slow";
 import type { SourceSearchResult as UnifiedSearchResult } from "@/lib/source-search-workflow";
 
 import { EmptyHint } from "../../empty-hint";
 import { InlineError } from "../../inline-error";
+import { StationRowSkeletons } from "../../radio-loading-skeleton";
 import {
   StationRowSubtitle,
   StationRowText,
@@ -22,8 +24,11 @@ type SearchResultsProps = {
   mode?: "dj" | "node";
   error: string | null;
   onLoad: (radio: Radio) => void | Promise<void>;
+  isSearching?: boolean;
   /** Called when a result is picked, before it resolves. */
-  onPick?: () => void;
+  onPick?: (result: UnifiedSearchResult) => void;
+  /** Called once a pick is loaded, or isn't. */
+  onSettled?: () => void;
   isCurrentPick?: () => boolean;
   results: UnifiedSearchResult[];
   showEmpty?: boolean;
@@ -54,7 +59,7 @@ function ResultItem({
   mode?: "dj" | "node";
   result: UnifiedSearchResult;
   onLoad: (radio: Radio) => void | Promise<void>;
-  onPick?: () => void;
+  onPick?: (result: UnifiedSearchResult) => void;
   isCurrentPick?: () => boolean;
   onError: (message: string) => void;
   isDisabled: boolean;
@@ -103,7 +108,7 @@ function ResultItem({
   const handleClick = () => {
     onError("");
     onLoadingChange(true);
-    onPick?.();
+    onPick?.(result);
     if (result.radio) {
       finishLoad(result.radio);
     } else {
@@ -187,7 +192,7 @@ function ManagedResultItem({
   result: UnifiedSearchResult;
   loadingId: string | null;
   onLoad: (radio: Radio) => void | Promise<void>;
-  onPick?: () => void;
+  onPick?: (result: UnifiedSearchResult) => void;
   isCurrentPick?: () => boolean;
   onError: (message: string) => void;
   onLoadingIdChange: (id: string | null) => void;
@@ -215,10 +220,19 @@ export function SearchResults({
   error,
   onLoad,
   onPick,
+  onSettled,
   isCurrentPick,
+  isSearching = false,
   results,
   showEmpty = false,
 }: SearchResultsProps) {
+  const isSlow = useIsSlow(isSearching && results.length === 0);
+  const handleLoadingIdChange = (id: string | null) => {
+    setLoadingId(id);
+    if (id === null) {
+      onSettled?.();
+    }
+  };
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -232,6 +246,10 @@ export function SearchResults({
 
   if (error) {
     return <InlineError>{error}</InlineError>;
+  }
+
+  if (isSlow) {
+    return <StationRowSkeletons />;
   }
 
   if (results.length === 0) {
@@ -258,7 +276,7 @@ export function SearchResults({
               mode={mode}
               onError={setLoadError}
               onLoad={onLoad}
-              onLoadingIdChange={setLoadingId}
+              onLoadingIdChange={handleLoadingIdChange}
               onPick={onPick}
               result={result}
             />

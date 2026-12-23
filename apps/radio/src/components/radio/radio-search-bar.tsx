@@ -299,7 +299,7 @@ function isComposing(event: KeyboardEvent) {
 
 function searchEmptyLabel(isSearching: boolean, failed: boolean) {
   if (isSearching) {
-    return "Checking station directories…";
+    return "Searching…";
   }
   return failed
     ? "Couldn’t reach the station directory. Try again."

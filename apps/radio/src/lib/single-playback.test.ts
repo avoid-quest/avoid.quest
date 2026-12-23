@@ -268,8 +268,7 @@ describe("Single Playback", () => {
     });
 
     expect(onSwitchFailed).toHaveBeenCalledWith({
-      message:
-        "Playback could not start. Check the station stream and try again.",
+      message: "Couldn't start it. Press Play again.",
       station: replacement,
     });
     expect(

@@ -1,6 +1,5 @@
 import { AppError, runServerFn } from "@avoid.quest/error";
 import type { AppErrorInit, AppResult } from "@avoid.quest/error";
-import { isSourceError } from "@avoid.quest/sources";
 import type {
   Media,
   MediaDelivery,
@@ -23,6 +22,8 @@ import { z } from "zod";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
 import { workerMetadataCache } from "@/lib/metadata/edge-cache";
+import { providerError, toPlatformError } from "@/lib/platform-source-error";
+import type { ServerPlatform } from "@/lib/platform-source-error";
 import type {
   BandcampMetadata,
   BandcampTrackInfo,
@@ -68,13 +69,6 @@ type ResolvedPlatformItem = {
   streamUrl: string;
 };
 
-type ServerPlatform =
-  | "bandcamp"
-  | "mixcloud"
-  | "radiogarden"
-  | "soundcloud"
-  | "spotify";
-
 function appErrorFromCause(
   cause: unknown,
   init: Omit<AppErrorInit, "cause">
@@ -82,87 +76,10 @@ function appErrorFromCause(
   return new AppError({ ...init, cause });
 }
 
-function providerError(
-  platform: ServerPlatform,
-  message: string,
-  options: {
-    category?: AppErrorInit["category"];
-    cause?: unknown;
-    expected?: boolean;
-    status?: number;
-  } = {}
-): AppError {
-  const codes = {
-    bandcamp: "BANDCAMP_ITEM_LOAD_FAILED",
-    mixcloud: "MIXCLOUD_ITEM_LOAD_FAILED",
-    radiogarden: "RADIO_GARDEN_ITEM_LOAD_FAILED",
-    soundcloud: "SOUNDCLOUD_ITEM_LOAD_FAILED",
-    spotify: "SPOTIFY_METADATA_LOAD_FAILED",
-  } as const;
-
-  return new AppError({
-    category: options.category ?? "dependency",
-    cause: options.cause,
-    code: codes[platform],
-    expected: options.expected ?? false,
-    safeMessage: message,
-    status: options.status ?? 500,
-  });
-}
-
-function mapSourceErrorToAppError(
-  platform: ServerPlatform,
-  error: SourceError
-): AppError {
-  switch (error._tag) {
-    case "InvalidInput": {
-      return providerError(platform, error.message, {
-        category: "validation",
-        cause: error,
-        expected: true,
-        status: 400,
-      });
-    }
-    case "NotFound": {
-      return providerError(platform, error.message, {
-        category: "validation",
-        cause: error,
-        expected: true,
-        status: 404,
-      });
-    }
-    case "Blocked": {
-      return providerError(platform, error.message, {
-        category: error.reason === "ssrf" ? "security" : "dependency",
-        cause: error,
-        expected: false,
-        status: error.reason === "ssrf" ? 403 : 502,
-      });
-    }
-    case "RateLimited": {
-      return providerError(platform, error.message, {
-        category: "dependency",
-        cause: error,
-        expected: false,
-        status: 429,
-      });
-    }
-    default: {
-      return providerError(platform, error.message, {
-        // A track that plays asks again for as long as its platform can't be reached.
-        category: error._tag === "NetworkError" ? "network" : "dependency",
-        cause: error,
-        expected: false,
-        status: 502,
-      });
-    }
-  }
-}
-
 /** Maps a kit failure to the platform's AppError; AppErrors pass through. */
 function failAsAppError(platform: ServerPlatform) {
   return Effect.mapError((error: SourceError | AppError) =>
-    isSourceError(error) ? mapSourceErrorToAppError(platform, error) : error
+    toPlatformError(platform, error)
   );
 }
 
@@ -522,26 +439,14 @@ async function resolveRadioGardenItem(
       channelId
     );
     if (!result.success) {
-      throw providerError(
-        "radiogarden",
-        result.error || "Failed to resolve Radio Garden item"
-      );
+      throw new Error(result.error);
     }
     return {
       metadata: result.metadata,
       streamUrl: result.streamUrl,
     };
   } catch (error) {
-    if (error instanceof AppError) {
-      throw error;
-    }
-    throw providerError(
-      "radiogarden",
-      error instanceof Error && error.message
-        ? error.message
-        : "Failed to resolve Radio Garden item",
-      { cause: error }
-    );
+    throw toPlatformError("radiogarden", error);
   }
 }
 

@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, cn, PlayPauseButton } from "@avoid.quest/ui";
+import { Button, cn } from "@avoid.quest/ui";
 import { XIcon } from "lucide-react";
 
 import { VolumeControl } from "@/components/audio/volume-control";
@@ -8,6 +8,7 @@ import { snapshotNodeGraph } from "@/lib/node-graph/node-store";
 import { getNodePlayback } from "@/lib/node-playback";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
+import { SourcePlayButton } from "../source-play-button";
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 
 /**
@@ -113,7 +114,6 @@ export function SourceTransport({
   onToggleMute,
   strip,
 }: SourceTransportProps) {
-  const isLive = isPlaying && !isLoading;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
@@ -125,7 +125,7 @@ export function SourceTransport({
       onKeyDown={keepControlKeys}
     >
       <div className="flex items-center gap-2">
-        <PlayPauseButton
+        <SourcePlayButton
           className="size-7 shrink-0"
           iconClassName="size-3.5"
           isLoading={isLoading}
@@ -133,7 +133,6 @@ export function SourceTransport({
           label={target}
           onClick={onTogglePlayPause}
           size="sm"
-          variant={isLive ? "outline" : "default"}
         />
         <VolumeControl
           className="flex-1"

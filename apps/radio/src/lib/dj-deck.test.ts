@@ -324,6 +324,23 @@ describe("DjDeckModule", () => {
     expect(audio.prepare).toHaveBeenCalledWith(
       getPlaybackChannelRuntime("deck-a").soundId
     );
+    // The same goes for a pick from the Deck's own list or search.
+    await deck.load({ radio: sourceOf("four"), type: "library" });
+    expect(audio.prepare).toHaveBeenCalledTimes(2);
+    expect(audio.prepare).toHaveBeenLastCalledWith(
+      getPlaybackChannelRuntime("deck-a").soundId
+    );
+    // A pick that takes over from what plays goes on playing.
+    audio.emit(getPlaybackChannelRuntime("deck-a").soundId ?? "", {
+      ...ENDED,
+      hasEnded: false,
+      isPlaying: true,
+    });
+    await deck.load({ radio: sourceOf("five"), type: "library" });
+    expect(audio.transport).toHaveBeenLastCalledWith(
+      getPlaybackChannelRuntime("deck-a").soundId,
+      expect.objectContaining({ type: "play" })
+    );
   });
 
   test("keeps the current generation active when a library item only opens a platform picker", async () => {
@@ -368,7 +385,7 @@ describe("DjDeckModule", () => {
     });
 
     expect(result).toEqual({ platform: "external", type: "pending-platform" });
-    expect(getDjError()).toBe("Reload the active source");
+    expect(getDjError("deck-a")).toBe("Reload the active source");
     expect(getPlaybackChannel("dj", "deck-a")?.radio).toEqual(current);
     expect(getPlaybackChannelRuntime("deck-a")).toMatchObject({
       isPlaying: true,
@@ -599,6 +616,57 @@ describe("DjDeckModule", () => {
     expect(getPlaybackChannelRuntime("deck-a").soundId).toBeNull();
     expect(audio.activeSounds).toEqual(new Set());
     expect(audio.releaseFileUrl).toHaveBeenCalledWith(previous.streamUrl);
+  });
+
+  test("a deck that a failure empties sends nobody to a Play it doesn't have", async () => {
+    const audio = createAudioAdapter();
+    const context = createContext();
+    const deck = createDjDeckModule({
+      audio,
+      context,
+      effects: createEffects(),
+      output: createOutput(),
+      platform: createPlatform(),
+    }).deck("deck-a");
+    const station = (id: string): Radio => ({
+      id,
+      name: id,
+      streamUrl: `https://radio.example/${id}`,
+    });
+    // One station takes the place of another that plays, and doesn't answer.
+    await deck.load({ radio: station("one"), type: "radio" });
+    audio.emit("left_one:1", {
+      error: null,
+      hasEnded: false,
+      isBuffering: false,
+      isLoading: false,
+      isPlaying: true,
+      volume: 1,
+    });
+    const unreachable = new Error("Audio stream failed to load");
+    audio.transport = mock(() => Promise.reject(unreachable));
+    await deck.load({ radio: station("two"), type: "radio" });
+    expect(getPlaybackChannel("dj", "deck-a")?.radio).toBeNull();
+    expect(getDjError("deck-a")).toBe("Couldn't reach it. Try another one.");
+
+    const refused = new DOMException("Permission denied", "NotAllowedError");
+    audio.startDevice = mock(() => Promise.reject(refused));
+    await deck.load({
+      deviceId: "mic",
+      deviceLabel: "Desk microphone",
+      type: "device-input",
+    });
+    expect(getPlaybackChannel("dj", "deck-a")?.radio).toBeNull();
+    expect(getDjError("deck-a")).toBe(
+      "Microphone blocked. Allow it in your browser settings."
+    );
+    // The reports keep what really happened.
+    expect(context.reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ cause: unreachable })
+    );
+    expect(context.reportError).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cause: refused })
+    );
   });
 
   test("loads a device input and persists its runtime channel shape", async () => {
@@ -1268,7 +1336,9 @@ describe("DjDeckModule", () => {
     await Promise.resolve();
     await Promise.resolve();
 
+    // Said once, by the mixer, and not over the seek bar of a deck that plays.
     expect(getDjError()).toBe("Saved CUE output unavailable");
+    expect(getDjError("deck-a")).toBeNull();
   });
 
   test("reports output routing failures while a Deck is active", async () => {
@@ -2281,7 +2351,7 @@ describe("DjDeckModule", () => {
         channelId: "deck-a",
         mode: "dj",
         rawMessage: "decoder internals 73",
-        userMessage: "Failed to play deck-a",
+        userMessage: "Couldn't start it. Press Play again.",
       })
     );
   });

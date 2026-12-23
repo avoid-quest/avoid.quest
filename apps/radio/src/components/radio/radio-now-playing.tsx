@@ -21,6 +21,7 @@ import {
 import { useEffect, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { useIsSlow } from "@/lib/hooks/use-is-slow";
 import type { LiveStatus } from "@/lib/metadata/types";
 
 import { GenreBadges } from "./genre-badges";
@@ -32,6 +33,8 @@ type RadioNowPlayingProps = {
   metadata?: LiveStatus | null;
   isLoading?: boolean;
   isBuffering?: boolean;
+  /** Why it doesn't play, in a few words. */
+  error?: string | null;
   /**
    * Adds a polite live region for this player. Off by default: Node and DJ
    * mount several players at once, so only a single deliberate region
@@ -69,6 +72,8 @@ function Artwork({
       alt={`${metadata.title || radio.name} artwork`}
       className={cn("bg-muted shrink-0 object-cover", className)}
       height={384}
+      // A new element each time: the old one shows the cover before until the next has loaded.
+      key={artworkUrl}
       onError={handleError}
       src={artworkUrl}
       width={384}
@@ -151,20 +156,77 @@ export function RadioNowPlayingAnnouncement({
   );
 }
 
-function ConnectionStatus({
-  isLoading,
+type SourceNote = { readonly isTrouble: boolean; readonly text: string };
+
+/** What a source says of itself: that it connects, or why it doesn't play. */
+function useSourceNote({
+  error,
   isBuffering,
+  isLoading,
 }: {
-  isLoading: boolean;
+  error: string | null | undefined;
   isBuffering: boolean;
-}) {
-  if (!(isLoading || isBuffering)) {
-    return null;
+  isLoading: boolean;
+}): SourceNote {
+  const isSlow = useIsSlow(isLoading);
+  if (error?.trim() && !isLoading) {
+    return { isTrouble: true, text: error };
   }
+  const connecting = isSlow ? "Connecting…" : "";
+  const buffering = isBuffering ? "Buffering…" : "";
+  return { isTrouble: false, text: isLoading ? connecting : buffering };
+}
+
+/** A small line that stands there anyway, with the note at its end, so that the note moves nothing. */
+function NotedLine({
+  children,
+  className,
+  isCentered,
+  note,
+}: {
+  children: string | null;
+  className?: string;
+  isCentered: boolean;
+  note: SourceNote | null;
+}) {
   return (
-    <p className="text-muted-foreground text-xs" role="status">
-      {isLoading ? "Connecting…" : "Buffering…"}
-    </p>
+    <div
+      className={cn(
+        "text-muted-foreground flex min-w-0 gap-2 text-xs",
+        isCentered && "lg:justify-center",
+        className
+      )}
+    >
+      {children && !note?.isTrouble ? (
+        <p
+          className={cn(
+            "min-w-0 truncate",
+            note?.text && "shrink-[99]",
+            // Room for the note on both sides, so that the name stays in the middle.
+            note?.text && isCentered && "lg:max-w-[calc(100%-13rem)]"
+          )}
+          dir="auto"
+          title={children}
+        >
+          {children}
+        </p>
+      ) : null}
+      {note?.text ? (
+        <span
+          className={cn(
+            "text-foreground min-w-0 truncate",
+            // Beside a name in the middle, which stays in the middle.
+            isCentered &&
+              !note.isTrouble &&
+              "lg:w-0 lg:overflow-visible lg:whitespace-nowrap"
+          )}
+          role="status"
+          title={note.text}
+        >
+          {note.text}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -174,9 +236,11 @@ export function RadioNowPlaying({
   isLoading = false,
   isBuffering = false,
   announce = false,
+  error,
   variant = "compact",
   className,
 }: RadioNowPlayingProps) {
+  const note = useSourceNote({ error, isBuffering, isLoading });
   const featured = variant === "featured";
   const identity = getIdentity(radio, metadata);
   const { hasNowPlaying, subtitle, title } = identity;
@@ -224,20 +288,18 @@ export function RadioNowPlaying({
           </div>
           <div
             className={cn(
-              "min-w-0 flex-1 lg:w-full",
+              "relative min-w-0 flex-1 lg:w-full",
               featured && "lg:text-center"
             )}
           >
             {hasNowPlaying ? (
-              <p
-                className={cn(
-                  "text-muted-foreground mb-0.5 truncate text-xs",
-                  featured && "mb-1.5"
-                )}
-                dir="auto"
+              <NotedLine
+                className={cn("mb-0.5", featured && "mb-1.5")}
+                isCentered={featured}
+                note={note}
               >
                 {radio.name}
-              </p>
+              </NotedLine>
             ) : null}
             <Heading
               className={cn(
@@ -286,24 +348,26 @@ export function RadioNowPlaying({
                 </span>
               )}
             </Heading>
-            {subtitle ? (
-              <p
+            {subtitle || !hasNowPlaying ? (
+              <NotedLine
                 className={cn(
-                  "text-muted-foreground mt-0.5 truncate text-xs",
-                  featured && "mt-2 text-sm lg:text-base"
+                  "mt-0.5",
+                  featured && "mt-2 text-sm lg:text-base",
+                  // Without a line of its own, the note hangs below the name.
+                  !subtitle &&
+                    "absolute inset-x-0 top-full mt-1 text-xs lg:text-xs"
                 )}
-                dir="auto"
-                title={subtitle}
+                isCentered={featured}
+                note={hasNowPlaying ? null : note}
               >
-                {subtitle}
-              </p>
+                {subtitle ?? null}
+              </NotedLine>
             ) : null}
             <GenreBadges
               className={cn("mt-1.5", featured && "mt-3 lg:justify-center")}
               genre={metadata?.genre}
               limit={featured ? 3 : 1}
             />
-            <ConnectionStatus isBuffering={isBuffering} isLoading={isLoading} />
           </div>
         </div>
       </section>

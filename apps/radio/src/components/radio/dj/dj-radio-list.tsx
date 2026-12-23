@@ -25,6 +25,7 @@ import {
   isSessionRadio,
   useSessionRadios,
 } from "@/lib/hooks/use-session-radios";
+import { showArrivalOn } from "@/lib/stores/deck-arrival-store";
 import {
   getPlaybackChannelRuntime,
   usePlaybackChannelRuntimeView,
@@ -73,8 +74,8 @@ function PlatformTile({ radio }: { radio: Radio }) {
   );
 }
 
-function loadIntoDeck(deckId: DeckId, radio: Radio) {
-  getDjDeckModule()
+function loadIntoDeck(deckId: DeckId, radio: Radio): Promise<unknown> {
+  return getDjDeckModule()
     .deck(deckId)
     .load({ radio, type: "library" })
     .catch((error) => {
@@ -105,6 +106,7 @@ function DeckFoundSongs({ deckId }: { deckId: DeckId }) {
       versions={(song) => (
         <SongVersions
           blocked={isDeckBusy ? "This deck is playing. Pause it first." : null}
+          onArriving={showArrivalOn(deckId)}
           onLoad={handleLoad}
           song={song}
         />
@@ -245,7 +247,10 @@ export function DjRadioList({
 
   return (
     <ExternalSearch
-      onLoad={(radio) => loadIntoDeck(deckId, radio)}
+      onArriving={showArrivalOn(deckId)}
+      onLoad={async (radio) => {
+        await loadIntoDeck(deckId, radio);
+      }}
       radios={allRadios}
     >
       <Tabs

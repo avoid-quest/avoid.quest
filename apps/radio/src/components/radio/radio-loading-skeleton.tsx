@@ -45,6 +45,17 @@ function StationRowSkeleton() {
   );
 }
 
+/** Rows to come. */
+export function StationRowSkeletons() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-1 overflow-hidden">
+      {ROWS.map((row) => (
+        <StationRowSkeleton key={row} />
+      ))}
+    </div>
+  );
+}
+
 function SingleRadioLoadingSkeleton() {
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl px-3 py-3">

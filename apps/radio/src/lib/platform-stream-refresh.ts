@@ -82,7 +82,7 @@ function getSpotifyRefreshRequest(
     return null;
   }
   const failure = {
-    failureMessage: "Failed to refresh Spotify stream - please reload",
+    failureMessage: "Couldn't find it on YouTube any more. Load it again.",
   };
   return track.youtubeVideoId
     ? {
@@ -124,7 +124,7 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
     : undefined;
   if (videoId) {
     return {
-      failureMessage: "Failed to refresh YouTube stream - please reload",
+      failureMessage: "YouTube doesn't give it out any more. Load it again.",
       resolution: {
         platform: "youtube",
         radio,
@@ -146,7 +146,7 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
   }
   const providerName = CANONICAL_PROVIDER_NAMES[metadata.platform];
   return {
-    failureMessage: `Failed to refresh ${providerName} stream - please reload`,
+    failureMessage: `${providerName} doesn't give it out any more. Load it again.`,
     resolution: {
       canonicalUrl,
       platform: metadata.platform,

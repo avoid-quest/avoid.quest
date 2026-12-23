@@ -101,7 +101,7 @@ describe("getRefreshRequest", () => {
 
   test("renews a Spotify track from its matched upload, a Mixcloud show by its URL", () => {
     expect(getRefreshRequest(spotifyAlbum)).toEqual({
-      failureMessage: "Failed to refresh Spotify stream - please reload",
+      failureMessage: "Couldn't find it on YouTube any more. Load it again.",
       resolution: {
         platform: "youtube",
         radio: spotifyAlbum,
@@ -178,7 +178,7 @@ describe("renewalOf", () => {
   });
 
   test("fails in the platform's words when there is none", async () => {
-    const message = "Failed to refresh YouTube stream - please reload";
+    const message = "YouTube doesn't give it out any more. Load it again.";
     await expect(renew(async () => null)).rejects.toMatchObject({
       isUnanswered: false,
       message,

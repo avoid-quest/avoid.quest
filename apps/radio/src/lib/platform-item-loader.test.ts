@@ -83,7 +83,7 @@ describe("browser platform item loader", () => {
 
     await expect(load("https://youtu.be/abcdefghijk")).resolves.toMatchObject({
       code: "YOUTUBE_CLIENT_RESOLUTION_FAILED",
-      error: "No public YouTube provider is available",
+      error: "YouTube doesn't give it out right now.",
       success: false,
     });
   });
@@ -123,7 +123,7 @@ describe("browser platform item loader", () => {
     expect(result).toMatchObject({
       cause: aggregate,
       code: "YOUTUBE_CLIENT_RESOLUTION_FAILED",
-      error: "Every configured YouTube provider failed",
+      error: "YouTube doesn't give it out right now.",
       success: false,
     });
     expect(result.success).toBe(false);

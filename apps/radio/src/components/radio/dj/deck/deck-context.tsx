@@ -11,6 +11,8 @@ type DeckContextValue = {
   isPlaying: boolean;
   isLoading: boolean;
   isBuffering: boolean;
+  /** Why it doesn't play, in a few words. */
+  error?: string | null;
   /** The source is only on its way here, and `pause` stops it. */
   isArriving?: boolean;
   volume: number;

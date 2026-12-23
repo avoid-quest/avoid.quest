@@ -13,22 +13,24 @@ import {
 
 type DjUiState = {
   activeDragRadio: Radio | null;
-  error: string | null;
-  errorChannelId: string | null;
+  /** What went wrong, by the deck it belongs to, and under "" for the whole mixer. */
+  errors: Readonly<Record<string, string | undefined>>;
 };
+
+const MIXER = "";
 
 const djUiStore = new Store<DjUiState>({
   activeDragRadio: null,
-  error: null,
-  errorChannelId: null,
+  errors: {},
 });
 
-export function useDjError() {
-  return useStore(djUiStore, (state) => state.error);
+/** What went wrong on a deck, or in the mixer itself. */
+export function useDjError(channelId = MIXER): string | null {
+  return useStore(djUiStore, (state) => state.errors[channelId] ?? null);
 }
 
-export function getDjError() {
-  return djUiStore.state.error;
+export function getDjError(channelId = MIXER): string | null {
+  return djUiStore.state.errors[channelId] ?? null;
 }
 
 export function setDjError(
@@ -37,17 +39,19 @@ export function setDjError(
 ) {
   djUiStore.setState((state) => ({
     ...state,
-    error,
-    errorChannelId: error ? channelId : null,
+    errors: { ...state.errors, [channelId ?? MIXER]: error ?? undefined },
   }));
+}
+
+export function clearDjErrors() {
+  djUiStore.setState((state) => ({ ...state, errors: {} }));
 }
 
 export function resetAllDjRuntime() {
   resetAllPlaybackRuntime();
   djUiStore.setState(() => ({
     activeDragRadio: null,
-    error: null,
-    errorChannelId: null,
+    errors: {},
   }));
 }
 
@@ -57,8 +61,6 @@ export function getDjRuntimeState() {
     deckAPeakLevel: getPlaybackChannelRuntime(DECK_A_CHANNEL_ID).peakLevel,
     deckB: getPlaybackChannelRuntime(DECK_B_CHANNEL_ID),
     deckBPeakLevel: getPlaybackChannelRuntime(DECK_B_CHANNEL_ID).peakLevel,
-    error: djUiStore.state.error,
-    errorChannelId: djUiStore.state.errorChannelId,
     ui: {
       activeDragRadio: djUiStore.state.activeDragRadio,
     },

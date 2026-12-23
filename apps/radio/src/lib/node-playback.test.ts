@@ -1552,8 +1552,7 @@ describe("Node Playback starts", () => {
     expect(getPlaybackChannelRuntime(channelOf("good")).error).toBeNull();
     expect(getPlaybackChannelRuntime(channelOf("bad")).error).toMatchObject({
       code: "PLAY_ERROR",
-      message:
-        "Playback could not start. Check the station stream and try again.",
+      message: "Couldn't start it. Press Play again.",
     });
     expect(harness.context.reportError).toHaveBeenCalledTimes(1);
     expect(harness.context.reportError).toHaveBeenCalledWith(
@@ -1581,8 +1580,7 @@ describe("Node Playback starts", () => {
 
     expect(getPlaybackChannelRuntime(channelOf("alhara")).error).toMatchObject({
       code: "PLAY_ERROR",
-      message:
-        "This audio format is not supported. Check the station stream or try another source.",
+      message: "Couldn't play it. Press Play again.",
     });
     expect(harness.context.reportError).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -5210,7 +5208,7 @@ describe("Node Playback: Track and File sources", () => {
         expect(error?.message).toBe(
           outcome === "unrenewed"
             ? "Failed to refresh YouTube stream - please reload"
-            : "Playback could not start. Check the station stream and try again."
+            : "Couldn't start it. Press Play again."
         );
         expect(events[0]?.tags).toMatchObject({
           error_code: "PLAY_ERROR",

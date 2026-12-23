@@ -56,7 +56,6 @@ import {
 } from "@/lib/collections/playback-sessions";
 import { getSettings, settingsCollection } from "@/lib/collections/settings";
 import type { PlatformStreamResolution } from "@/lib/dj-platform-stream-port";
-import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port";
 // biome-ignore lint/performance/noNamespaceImport: observe cosmetic commit engine work
 import * as nodeEngineModule from "@/lib/node-engine/engine";
 import { setBandCount } from "@/lib/node-graph/branches";
@@ -93,6 +92,7 @@ import {
 } from "@/lib/node-graph/sources";
 import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
+import { StreamRefreshError } from "@/lib/platform-stream-refresh";
 import {
   getPlaybackChannelRuntime,
   resetAllPlaybackRuntime,
@@ -268,9 +268,6 @@ function createTestContext(): PlaybackActionContext {
       playback: {
         pause: mock((_soundId: string) => undefined),
         play: mock(async (_soundId: string, _volume?: number) => undefined),
-        refreshStreamUrl: mock(
-          async (_soundId: string, _newUrl: string, _seek?: number) => undefined
-        ),
         seek: mock((_soundId: string, _position: number) => undefined),
       },
       volume: {
@@ -4693,7 +4690,7 @@ function laneWatcher(context: PlaybackActionContext, nodeId: string) {
     context.channels.subscribeRuntime as ReturnType<typeof mock>
   ).mock.calls.filter(([, channelId]) => channelId === channelOf(nodeId));
   const options = calls.at(-1)?.[3] as
-    | { onAudioState?: (state: AudioState) => boolean | undefined }
+    | { onAudioState?: (state: AudioState) => void }
     | undefined;
   if (!options?.onAudioState) {
     throw new Error(`Lane ${nodeId} is not watched`);
@@ -5063,209 +5060,6 @@ describe("Node Playback: Track and File sources", () => {
     }
   );
 
-  test.each([
-    ["youtube", youtubeTrack("video")],
-    ["bandcamp", album],
-    [
-      "soundcloud",
-      {
-        id: "soundcloud",
-        name: "SoundCloud track",
-        platformMetadata: {
-          itemType: "track",
-          platform: "soundcloud",
-          url: "https://soundcloud.com/artist/track",
-        },
-        streamUrl: "https://media.example/expired.mp3",
-      } as Radio,
-    ],
-  ] as const)(
-    "a restored expired %s URL renews once before replay",
-    async (_platform, source) => {
-      insertNodeSession(patch([trackNode("video", source)]));
-      const resolveStream = mock(async () => ({
-        streamFormat: "progressive" as const,
-        streamUrl: "https://media.example/renewed.mp3",
-      }));
-      const harness = createHarness({ resolveStream });
-      instantStarts(harness.context);
-      (
-        harness.context.audio.playSound as ReturnType<typeof mock>
-      ).mockImplementationOnce(() =>
-        Promise.reject(new Error("Expired media URL: 403"))
-      );
-      harness.context.audio.getTrackProgress = mock(() => ({
-        duration: 120,
-        position: 42,
-      }));
-      await harness.playback.activate();
-      harness.playback.setVolume("video", 0.2);
-      harness.playback.flush();
-
-      await harness.playback.setPlaying("video", true);
-
-      expect(resolveStream).toHaveBeenCalledTimes(1);
-      expect(resolveStream).toHaveBeenCalledWith(
-        expect.objectContaining({
-          platform: source.platformMetadata?.platform,
-          reason: "stream-refresh",
-        })
-      );
-      expect(
-        harness.context.audioEngine.playback.refreshStreamUrl
-      ).toHaveBeenCalledWith(
-        soundOf("video"),
-        "https://media.example/renewed.mp3",
-        42,
-        "progressive"
-      );
-      expect(harness.context.audio.playSound).toHaveBeenCalledTimes(2);
-      expect(harness.context.audio.playSound).toHaveBeenLastCalledWith(
-        soundOf("video"),
-        0.2
-      );
-      expect(getPlaybackChannelRuntime(channelOf("video"))).toMatchObject({
-        error: null,
-        isPlaying: true,
-      });
-      expect(harness.context.reportError).not.toHaveBeenCalled();
-    }
-  );
-
-  test.each(["unresolved", "rejected", "invalid", "retry-failed"] as const)(
-    "an initial renewal is bounded and reports %s",
-    async (outcome) => {
-      insertNodeSession(patch([trackNode("video")]));
-      const resolveStream = mock(() => {
-        if (outcome === "rejected") {
-          return Promise.reject(new Error("Platform unavailable"));
-        }
-        return Promise.resolve(
-          outcome === "unresolved"
-            ? null
-            : {
-                streamFormat: "progressive" as const,
-                streamUrl:
-                  outcome === "invalid"
-                    ? "javascript:bad()"
-                    : "https://media.example/renewed.m4a",
-              }
-        );
-      });
-      const harness = createHarness({ resolveStream });
-      harness.context.audio.playSound = mock(() =>
-        Promise.reject(new Error("Expired media URL: 403"))
-      );
-      await harness.playback.activate();
-
-      await harness.playback.setPlaying("video", true);
-
-      expect(resolveStream).toHaveBeenCalledTimes(1);
-      expect(harness.context.audio.playSound).toHaveBeenCalledTimes(
-        outcome === "retry-failed" ? 2 : 1
-      );
-      expect(
-        harness.context.audioEngine.playback.refreshStreamUrl
-      ).toHaveBeenCalledTimes(outcome === "retry-failed" ? 1 : 0);
-      expect(getPlaybackChannelRuntime(channelOf("video")).error?.message).toBe(
-        "Failed to refresh YouTube stream - please reload"
-      );
-      expect(harness.context.reportError).toHaveBeenCalledTimes(1);
-    }
-  );
-
-  test.each([
-    "source-pause",
-    "all-pause",
-    "deactivate",
-    "replace",
-    "manual-pick",
-  ] as const)("an initial renewal cannot resume after %s", async (action) => {
-    insertNodeSession(patch([trackNode("video")]));
-    const renewal = Promise.withResolvers<{
-      streamFormat: "progressive";
-      streamUrl: string;
-    }>();
-    const resolving = Promise.withResolvers<void>();
-    const resolveStream = mock(() => {
-      resolving.resolve();
-      return renewal.promise;
-    });
-    const harness = createHarness({ resolveStream });
-    instantStarts(harness.context);
-    (
-      harness.context.audio.playSound as ReturnType<typeof mock>
-    ).mockImplementationOnce(() =>
-      Promise.reject(new Error("Expired media URL: 403"))
-    );
-    await harness.playback.activate();
-    const starting = harness.playback.setPlaying("video", true);
-    await resolving.promise;
-
-    if (action === "source-pause") {
-      await harness.playback.setPlaying("video", false);
-    } else if (action === "all-pause") {
-      harness.playback.pauseAll();
-    } else if (action === "deactivate") {
-      await harness.playback.deactivate();
-    } else if (action === "replace") {
-      await commit(harness, (graph) =>
-        setSourceRadio(graph, "video", youtubeTrack("other"))
-      );
-    } else {
-      await harness.playback.playTrack(
-        "video",
-        "https://media.example/selected.m4a",
-        0
-      );
-    }
-    renewal.resolve({
-      streamFormat: "progressive",
-      streamUrl: "https://media.example/stale.m4a",
-    });
-    await starting;
-    await harness.playback.whenSettled();
-
-    expect(
-      harness.context.audioEngine.playback.refreshStreamUrl
-    ).not.toHaveBeenCalled();
-    expect(harness.context.reportError).not.toHaveBeenCalled();
-    expect(harness.context.audio.playSound).toHaveBeenCalledTimes(
-      action === "manual-pick" ? 2 : 1
-    );
-    if (action === "replace" || action === "manual-pick") {
-      expect(
-        getPlaybackChannel("node", channelOf("video"))?.radio?.streamUrl
-      ).toBe(
-        action === "replace"
-          ? "https://media.example/other.m4a"
-          : "https://media.example/selected.m4a"
-      );
-    } else {
-      expect(getPlaybackChannelRuntime(channelOf("video")).isPlaying).toBe(
-        false
-      );
-    }
-  });
-
-  test("an autoplay rejection does not renew a platform URL", async () => {
-    insertNodeSession(patch([trackNode("video")]));
-    const resolveStream = mock(async () => null);
-    const harness = createHarness({ resolveStream });
-    harness.context.audio.playSound = mock(() =>
-      Promise.reject(new DOMException("Gesture required", "NotAllowedError"))
-    );
-    await harness.playback.activate();
-
-    await harness.playback.setPlaying("video", true);
-
-    expect(resolveStream).not.toHaveBeenCalled();
-    expect(
-      harness.context.audioEngine.playback.refreshStreamUrl
-    ).not.toHaveBeenCalled();
-    expect(harness.context.reportError).toHaveBeenCalledTimes(1);
-  });
-
   test("pausing a pending YouTube start suppresses its later abort", async () => {
     insertNodeSession(patch([trackNode("video")]));
     const resolveStream = mock(async () => null);
@@ -5293,71 +5087,11 @@ describe("Node Playback: Track and File sources", () => {
     expect(harness.context.reportError).not.toHaveBeenCalled();
   });
 
-  test("an expired YouTube stream is renewed and resumes where it stopped", async () => {
-    insertNodeSession(patch([trackNode("video")]));
-    const resolveStream = mock(async () => ({
-      streamFormat: "progressive" as const,
-      streamUrl: "https://media.example/renewed.m4a",
-    }));
-    const harness = createHarness({ resolveStream });
-    instantStarts(harness.context);
-    await harness.playback.activate();
-    await harness.playback.setPlaying("video", true);
-
-    setPlaybackChannelRuntime(channelOf("video"), () => ({
-      error: { code: "STREAM_INTERRUPTED", message: "403" } as never,
-    }));
-    laneWatcher(
-      harness.context,
-      "video"
-    )(
-      audioState({
-        error: {
-          code: "STREAM_INTERRUPTED",
-          id: "e1",
-          message: "Stream interrupted at 42s",
-          position: 42,
-          timestamp: Date.now(),
-        },
-      })
-    );
-    await harness.playback.whenSettled();
-
-    expect(resolveStream).toHaveBeenCalledWith(
-      expect.objectContaining({ reason: "stream-refresh", videoId: "video" })
-    );
-    expect(
-      harness.context.audioEngine.playback.refreshStreamUrl
-    ).toHaveBeenCalledWith(
-      soundOf("video"),
-      "https://media.example/renewed.m4a",
-      42,
-      "progressive"
-    );
-    expect(getPlaybackChannelRuntime(channelOf("video")).error).toBeNull();
-  });
-
-  test.each(["recovered", "failed", "aborted", "resolution-rejected"] as const)(
-    "a YouTube start that %s publishes only the final error and sends terminal failures through the SDK",
+  test.each(["failed", "aborted", "unrenewed"] as const)(
+    "a YouTube start that %s publishes only the final error and sends it through the SDK",
     async (outcome) => {
       insertNodeSession(patch([trackNode("video")]));
-      const harness = createHarness({
-        resolveStream: async (input) => {
-          if (outcome === "resolution-rejected") {
-            return await resolveDjPlatformStreamUrl(input, {
-              getYouTubeClient: () => {
-                throw new Error("YouTube provider unavailable");
-              },
-            });
-          }
-          return outcome === "recovered"
-            ? {
-                streamFormat: "progressive",
-                streamUrl: "https://media.example/renewed.m4a",
-              }
-            : null;
-        },
-      });
+      const harness = createHarness();
       instantStarts(harness.context);
       await harness.playback.activate();
       harness.context.reportError = capturePlaybackActionError;
@@ -5406,10 +5140,18 @@ describe("Node Playback: Track and File sources", () => {
         (
           harness.context.audio.playSound as ReturnType<typeof mock>
         ).mockImplementationOnce(() => {
-          const failure =
-            outcome === "aborted"
-              ? new DOMException("Playback unexpectedly aborted", "AbortError")
-              : new Error("Expired YouTube stream");
+          const failure = {
+            aborted: new DOMException(
+              "Playback unexpectedly aborted",
+              "AbortError"
+            ),
+            failed: new Error("Broken YouTube stream"),
+            unrenewed: new StreamRefreshError({
+              cause: new Error("YouTube provider unavailable"),
+              isUnanswered: false,
+              message: "Failed to refresh YouTube stream - please reload",
+            }),
+          }[outcome];
           callbacks.onError?.(failure);
           expect(
             getPlaybackChannelRuntime(channelOf("video")).error
@@ -5421,32 +5163,41 @@ describe("Node Playback: Track and File sources", () => {
         await harness.playback.whenSettled();
         await flush(2000);
 
-        expect(events).toHaveLength(outcome === "recovered" ? 0 : 1);
-        expect(getPlaybackChannelRuntime(channelOf("video"))).toMatchObject({
-          error: outcome === "recovered" ? null : expect.any(Object),
+        expect(events).toHaveLength(1);
+        const { error, ...runtime } = getPlaybackChannelRuntime(
+          channelOf("video")
+        );
+        expect(runtime).toMatchObject({
           isBuffering: false,
           isLoading: false,
-          isPlaying: outcome === "recovered",
+          isPlaying: false,
         });
-        if (outcome !== "recovered") {
-          expect(events[0]?.tags).toMatchObject({
-            error_code: "PLAY_ERROR",
-            mode: "node",
-            operation: "playback",
-          });
-          if (outcome === "aborted") {
-            expect(events[0]?.exception?.values?.at(-1)).toMatchObject({
-              type: "AbortError",
-              value: "Playback unexpectedly aborted",
-            });
-          }
-          if (outcome === "resolution-rejected") {
-            expect(events[0]?.exception?.values?.at(-1)).toMatchObject({
-              type: "Error",
-              value: "YouTube provider unavailable",
-            });
-          }
-        }
+        expect(error?.message).toBe(
+          outcome === "unrenewed"
+            ? "Failed to refresh YouTube stream - please reload"
+            : "Playback could not start. Check the station stream and try again."
+        );
+        expect(events[0]?.tags).toMatchObject({
+          error_code: "PLAY_ERROR",
+          mode: "node",
+          operation: "playback",
+        });
+        expect(events[0]?.exception?.values).toContainEqual(
+          expect.objectContaining(
+            {
+              aborted: {
+                type: "AbortError",
+                value: "Playback unexpectedly aborted",
+              },
+              failed: { type: "Error", value: "Broken YouTube stream" },
+              // What every provider said helps to mend it.
+              unrenewed: {
+                type: "Error",
+                value: "YouTube provider unavailable",
+              },
+            }[outcome]
+          )
+        );
       } finally {
         manager.mockRestore();
         await close();
@@ -5454,342 +5205,6 @@ describe("Node Playback: Track and File sources", () => {
       }
     }
   );
-
-  test.each(["success", "unresolved", "failed", "load-failed"] as const)(
-    "production Node callbacks defer interruption reporting until renewal is %s",
-    async (outcome) => {
-      insertNodeSession(patch([trackNode("video")]));
-      const renewal = Promise.withResolvers<PlatformStreamResolution | null>();
-      const harness = createHarness({
-        resolveStream: mock(() => renewal.promise),
-      });
-      instantStarts(harness.context);
-      await harness.playback.activate();
-      await harness.playback.setPlaying("video", true);
-      harness.context.reportError = capturePlaybackActionError;
-      const enabled = spyOn(Sentry, "isEnabled").mockReturnValue(true);
-      const capture = spyOn(Sentry, "captureException").mockReturnValue(
-        "1234567890abcdef1234567890abcdef"
-      );
-      let publish = (_state: AudioState) => undefined;
-      harness.context.audio.subscribe = mock((_soundId, listener) => {
-        publish = listener;
-        return () => undefined;
-      });
-      const manager = spyOn(AudioManager, "getInstance").mockReturnValue(
-        harness.context.audio
-      );
-      try {
-        if (outcome === "load-failed") {
-          // Exercise the real refresh callback and rejection together.
-          const { AudioManager: RefreshManager } = await import(
-            // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- dynamic template prevents TypeScript from resolving Bun's cache-busting query suffix
-            `./audio/manager/audio-manager.ts?${"unmocked"}`
-          );
-          harness.context.audioEngine.playback.refreshStreamUrl = mock(
-            (
-              soundId: string,
-              url: string,
-              position?: number,
-              streamFormat?: Radio["streamFormat"]
-            ) =>
-              RefreshManager.prototype.refreshStreamUrl.call(
-                {
-                  notifyListeners: (_id: string, state: AudioState) =>
-                    publish(state),
-                  sounds: new Map([
-                    [
-                      soundId,
-                      {
-                        buffering: false,
-                        playbackSource: {
-                          refreshUrl: () =>
-                            Promise.reject(new Error("Renewed stream failed")),
-                        },
-                        radio: getPlaybackChannel("node", channelOf("video"))
-                          ?.radio,
-                        volume: 1,
-                      },
-                    ],
-                  ]),
-                } as unknown as ReturnType<typeof RefreshManager.getInstance>,
-                soundId,
-                url,
-                position,
-                streamFormat
-              )
-          );
-        }
-        subscribeChannelRuntime("node", channelOf("video"), soundOf("video"), {
-          onAudioState: laneWatcher(harness.context, "video"),
-        });
-        const callbacks = createPlaybackSourceCallbacks({
-          instance: {
-            buffering: false,
-            loading: false,
-            playing: true,
-            radio: getPlaybackChannel("node", channelOf("video"))?.radio,
-            volume: 1,
-          } as SoundInstance,
-          notifyListeners: (_soundId, state) => publish(state),
-          soundId: soundOf("video"),
-        });
-        const expired = new Error("Expired platform URL");
-        callbacks.onStreamError?.(42, expired);
-        callbacks.onError?.(expired, true);
-        expect(capture).not.toHaveBeenCalled();
-        if (outcome === "failed") {
-          renewal.reject(new Error("Renewal unavailable"));
-        } else {
-          renewal.resolve(
-            outcome === "success" || outcome === "load-failed"
-              ? {
-                  streamFormat: "progressive",
-                  streamUrl: "https://media.example/renewed.m4a",
-                }
-              : null
-          );
-        }
-        await harness.playback.whenSettled();
-        expect(capture).toHaveBeenCalledTimes(outcome === "success" ? 0 : 1);
-        callbacks.onError?.(new Error("Unrelated source failure"));
-        expect(capture).toHaveBeenCalledTimes(outcome === "success" ? 1 : 2);
-      } finally {
-        capture.mockRestore();
-        enabled.mockRestore();
-        manager.mockRestore();
-      }
-    }
-  );
-
-  test("a sound repeating its interruption renews its stream once", async () => {
-    insertNodeSession(patch([trackNode("video")]));
-    const renewal = Promise.withResolvers<PlatformStreamResolution | null>();
-    const resolveStream = mock(() => renewal.promise);
-    const harness = createHarness({ resolveStream });
-    instantStarts(harness.context);
-    await harness.playback.activate();
-    await harness.playback.setPlaying("video", true);
-    const interrupted = audioState({
-      error: {
-        code: "STREAM_INTERRUPTED",
-        id: "e1",
-        message: "expired",
-        position: 42,
-        timestamp: Date.now(),
-      },
-    });
-
-    const watch = laneWatcher(harness.context, "video");
-    watch(interrupted);
-    watch({ ...interrupted, isBuffering: true });
-    renewal.resolve({
-      streamFormat: "progressive",
-      streamUrl: "https://media.example/renewed.m4a",
-    });
-    await harness.playback.whenSettled();
-
-    expect(resolveStream).toHaveBeenCalledTimes(1);
-    expect(
-      harness.context.audioEngine.playback.refreshStreamUrl
-    ).toHaveBeenCalledTimes(1);
-
-    // A later interruption, once that renewal is done, renews again.
-    watch(interrupted);
-    await harness.playback.whenSettled();
-    expect(resolveStream).toHaveBeenCalledTimes(2);
-  });
-
-  test("a stream the platform can't renew says so on the lane", async () => {
-    insertNodeSession(patch([trackNode("video")]));
-    const harness = createHarness({ resolveStream: mock(async () => null) });
-    instantStarts(harness.context);
-    await harness.playback.activate();
-    await harness.playback.setPlaying("video", true);
-
-    laneWatcher(
-      harness.context,
-      "video"
-    )(
-      audioState({
-        error: {
-          code: "STREAM_INTERRUPTED",
-          id: "e1",
-          message: "expired",
-          position: 3,
-          timestamp: Date.now(),
-        },
-      })
-    );
-    await harness.playback.whenSettled();
-
-    expect(
-      harness.context.audioEngine.playback.refreshStreamUrl
-    ).not.toHaveBeenCalled();
-    expect(getPlaybackChannelRuntime(channelOf("video")).error?.message).toBe(
-      "Failed to refresh YouTube stream - please reload"
-    );
-  });
-
-  test("a refresh for a track the Track has since left never lands on the new one", async () => {
-    insertNodeSession(patch([trackNode("video")]));
-    let resolveRenewal: (value: {
-      streamFormat: "progressive";
-      streamUrl: string;
-    }) => void = () => undefined;
-    const resolveStream = mock(
-      () =>
-        new Promise<{ streamFormat: "progressive"; streamUrl: string }>(
-          (resolve) => {
-            resolveRenewal = resolve;
-          }
-        )
-    );
-    const harness = createHarness({ resolveStream });
-    instantStarts(harness.context);
-    await harness.playback.activate();
-    await harness.playback.setPlaying("video", true);
-
-    laneWatcher(
-      harness.context,
-      "video"
-    )(
-      audioState({
-        error: {
-          code: "STREAM_INTERRUPTED",
-          id: "e1",
-          message: "expired",
-          position: 42,
-          timestamp: Date.now(),
-        },
-      })
-    );
-    // Another track goes into the Track while the old one renews; its
-    // sound keeps the lane's sound id.
-    commitNodeGraph(
-      (graph) => setSourceRadio(graph, "video", youtubeTrack("other")),
-      harness.store
-    );
-    harness.playback.flush();
-    // The old lane fades out and the new one takes over.
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(getPlaybackChannel("node", channelOf("video"))?.radio).toMatchObject(
-      { id: "other" }
-    );
-    resolveRenewal({
-      streamFormat: "progressive",
-      streamUrl: "https://media.example/renewed-old.m4a",
-    });
-    await harness.playback.whenSettled();
-
-    expect(
-      harness.context.audioEngine.playback.refreshStreamUrl
-    ).not.toHaveBeenCalled();
-  });
-
-  test.each(["source", "all"] as const)(
-    "an interrupted stream's renewal cannot resume it after a %s pause",
-    async (pause) => {
-      insertNodeSession(patch([trackNode("video")]));
-      const renewal = Promise.withResolvers<{
-        streamFormat: "progressive";
-        streamUrl: string;
-      }>();
-      const harness = createHarness({
-        resolveStream: mock(() => renewal.promise),
-      });
-      instantStarts(harness.context);
-      await harness.playback.activate();
-      await harness.playback.setPlaying("video", true);
-
-      laneWatcher(
-        harness.context,
-        "video"
-      )(
-        audioState({
-          error: {
-            code: "STREAM_INTERRUPTED",
-            id: "e1",
-            message: "expired",
-            position: 42,
-            timestamp: Date.now(),
-          },
-        })
-      );
-      if (pause === "all") {
-        harness.playback.pauseAll();
-      } else {
-        await harness.playback.setPlaying("video", false);
-      }
-      renewal.resolve({
-        streamFormat: "progressive",
-        streamUrl: "https://media.example/renewed.m4a",
-      });
-      await harness.playback.whenSettled();
-
-      expect(
-        harness.context.audioEngine.playback.refreshStreamUrl
-      ).not.toHaveBeenCalled();
-      expect(getPlaybackChannelRuntime(channelOf("video")).isPlaying).toBe(
-        false
-      );
-    }
-  );
-
-  test("another stream can start while an interrupted stream renews its URL", async () => {
-    insertNodeSession(
-      patch([
-        station("a"),
-        station("b"),
-        trackNode("t1"),
-        trackNode("video"),
-        trackNode("t2"),
-      ])
-    );
-    const renewal = Promise.withResolvers<{
-      streamFormat: "progressive";
-      streamUrl: string;
-    }>();
-    const harness = createHarness({
-      resolveStream: mock(() => renewal.promise),
-    });
-    instantStarts(harness.context);
-    await harness.playback.activate();
-    await harness.playback.setPlaying("a", true);
-    await harness.playback.setPlaying("b", true);
-    await harness.playback.setPlaying("t1", true);
-    await harness.playback.setPlaying("video", true);
-
-    setPlaybackChannelRuntime(channelOf("video"), () => ({
-      isLoading: false,
-      isPlaying: false,
-    }));
-    laneWatcher(
-      harness.context,
-      "video"
-    )(
-      audioState({
-        error: {
-          code: "STREAM_INTERRUPTED",
-          id: "e1",
-          message: "expired",
-          position: 42,
-          timestamp: Date.now(),
-        },
-      })
-    );
-    await harness.playback.setPlaying("t2", true);
-
-    expect(getPlaybackChannelRuntime(channelOf("t2"))).toMatchObject({
-      error: null,
-      isPlaying: true,
-    });
-    renewal.resolve({
-      streamFormat: "progressive",
-      streamUrl: "https://media.example/renewed.m4a",
-    });
-    await harness.playback.whenSettled();
-  });
 
   test("a replaced track's fading sound ending never advances its replacement", async () => {
     insertNodeSession(patch([trackNode("album", album)]));

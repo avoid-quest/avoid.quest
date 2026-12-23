@@ -187,7 +187,6 @@ function createWorld(directFields = false) {
     videoId: string;
     resolve: (value: PlatformStreamResolution | null) => void;
   }[] = [];
-  const refreshes: string[] = [];
   /** Lanes with an output to duck: their sound was attached to play. */
   const connected = new Set<string>();
   const options = {
@@ -264,10 +263,6 @@ function createWorld(directFields = false) {
       playback: {
         pause: mock(() => undefined),
         play: mock(async () => undefined),
-        refreshStreamUrl: mock((soundId: string, url: string) => {
-          refreshes.push(`${soundId} ${url}`);
-          return Promise.resolve();
-        }),
         seek: mock(() => undefined),
       },
       volume: {
@@ -405,7 +400,6 @@ function createWorld(directFields = false) {
     overlaps,
     playback,
     plays,
-    refreshes,
     store,
     /** The state listener on the lane's latest watched sound. */
     watch: (state: Partial<AudioState>) =>
@@ -463,18 +457,6 @@ async function playedOnce(world: World, laneId: string, playing = true) {
   await world.playback.setPlaying(laneId, true);
   await world.playback.setPlaying(laneId, playing);
   await settled(world);
-}
-
-function interrupt(world: World) {
-  world.watch({
-    error: {
-      code: "STREAM_INTERRUPTED",
-      id: "e1",
-      message: "expired",
-      position: 42,
-      timestamp: 1,
-    },
-  });
 }
 
 type Row = {
@@ -613,25 +595,6 @@ const transitions: Row[] = [
       await start;
     },
     when: "a start in progress carries to its lane's replacement",
-  },
-  {
-    expected(world) {
-      expect(world.refreshes).toEqual([]);
-      expect(getPlaybackChannelRuntime(channelOf("v")).isPlaying).toBe(false);
-    },
-    initial: patch([track("v")]),
-    async run(world) {
-      await world.playback.setPlaying("v", true);
-      interrupt(world);
-      await world.playback.setPlaying("v", false);
-      for (const resolution of world.heldResolutions.splice(0)) {
-        resolution.resolve({
-          streamFormat: "progressive",
-          streamUrl: "https://media.example/renewed.m4a",
-        });
-      }
-    },
-    when: "renewal after pause: the renewed stream never resumes",
   },
   {
     expected(world) {
@@ -949,32 +912,6 @@ const transitions: Row[] = [
   },
   {
     expected(world) {
-      expect(world.live.size).toBe(0);
-      expect(world.refreshes).toEqual([]);
-      expect(world.log).not.toContain("unduck a");
-    },
-    initial: compressed(false, [track("v")]),
-    async run(world) {
-      await world.playback.setPlaying("v", true);
-      await settled(world);
-      interrupt(world);
-      world.options.holdDucks = true;
-      commit(world, () => patch([station("a"), track("v")]));
-      // Deactivation ends while the swap and the stream refresh are pending.
-      await world.playback.deactivate();
-      expect(world.live.size).toBe(0);
-      releaseAll(world.heldDucks);
-      for (const resolution of world.heldResolutions.splice(0)) {
-        resolution.resolve({
-          streamFormat: "progressive",
-          streamUrl: "https://media.example/renewed.m4a",
-        });
-      }
-    },
-    when: "dispose during a layout swap and a stream refresh: nothing waits on them",
-  },
-  {
-    expected(world) {
       const { channels, audio } = world.context;
       // Nothing reached the fading sound; its successor was made muted.
       expect(channels.setVolume).not.toHaveBeenCalled();
@@ -1024,31 +961,6 @@ const transitions: Row[] = [
       releaseAll(world.heldReconciles);
     },
     when: "retire during an effects reconcile: the lane releases at once",
-  },
-  {
-    expected(world) {
-      expect(world.live.size).toBe(0);
-      expect(world.refreshes).toEqual([]);
-    },
-    initial: compressed(false, [track("v")]),
-    async run(world) {
-      await world.playback.setPlaying("v", true);
-      await settled(world);
-      interrupt(world);
-      world.options.holdReconciles = true;
-      commit(world, threshold(-12));
-      // Deactivation ends while the reconcile and the stream refresh pend.
-      await world.playback.deactivate();
-      expect(world.live.size).toBe(0);
-      releaseAll(world.heldReconciles);
-      for (const resolution of world.heldResolutions.splice(0)) {
-        resolution.resolve({
-          streamFormat: "progressive",
-          streamUrl: "https://media.example/renewed.m4a",
-        });
-      }
-    },
-    when: "dispose during an effects reconcile and a stream refresh: nothing waits on them",
   },
   {
     expected(world) {

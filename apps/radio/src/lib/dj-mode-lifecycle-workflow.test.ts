@@ -49,10 +49,6 @@ function createTestContext(): PlaybackActionContext {
     playback: {
       pause: mock((_soundId: string) => undefined),
       play: mock(async (_soundId: string, _volume?: number) => undefined),
-      refreshStreamUrl: mock(
-        async (_soundId: string, _newUrl: string, _seekPosition?: number) =>
-          undefined
-      ),
       seek: mock((_soundId: string, _position: number) => undefined),
     },
     volume: {

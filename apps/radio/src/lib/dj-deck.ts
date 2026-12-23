@@ -24,7 +24,6 @@ import {
   requestDisplayAudio,
   stopCapturedAudio,
 } from "@/lib/audio/playback/display-audio";
-import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import { channelEffects } from "@/lib/channel-effects.js";
 import type {
@@ -66,9 +65,7 @@ import { getOutputRouting } from "@/lib/output-routing.js";
 import type { OutputRouting } from "@/lib/output-routing.js";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
 import {
-  getRefreshRequest,
   lazyTrackRequest,
-  refreshPlatformStream,
   withSpotifyTrackStream,
 } from "@/lib/platform-stream-refresh";
 import type { LazyTrackRequest } from "@/lib/platform-stream-refresh";
@@ -169,12 +166,6 @@ export type DjDeckAudioAdapter = {
   getCueTap: (soundId: string) => AudioNode | null;
   getDeviceChannelCount: (soundId: string) => number | null;
   loadFile: (file: File) => Promise<FileAudioMetadata>;
-  refresh: (
-    soundId: string,
-    streamUrl: string,
-    position: number,
-    streamFormat: StreamFormat
-  ) => Promise<void>;
   releaseFileUrl: (url: string) => void;
   resume: () => Promise<void>;
   setDeviceChannelSelection: (
@@ -252,7 +243,6 @@ type DeckRuntime = {
   loadController: AbortController | null;
   playGeneration: number;
   stripRestored: boolean;
-  streamRefresh: { generation: number; soundId: string } | null;
 };
 
 const sideForDeck = (deckId: DeckId): DeckSide =>
@@ -386,13 +376,6 @@ export function createBrowserAudioAdapter(
         ? (context.audio.getDeviceSource(soundId)?.channelCount ?? null)
         : null,
     loadFile: extractFileMetadata,
-    refresh: (soundId, streamUrl, position, streamFormat) =>
-      context.audioEngine.playback.refreshStreamUrl(
-        soundId,
-        streamUrl,
-        position,
-        streamFormat
-      ),
     releaseFileUrl: revokeFileObjectUrl,
     resume: context.resumeAudioContext,
     setDeviceChannelSelection: (soundId, selection) =>
@@ -574,7 +557,6 @@ export function createDjDeckModule(
       loadController: null,
       loadGeneration: 0,
       playGeneration: 0,
-      streamRefresh: null,
       stripRestored: false,
     },
     "deck-b": {
@@ -584,7 +566,6 @@ export function createDjDeckModule(
       loadController: null,
       loadGeneration: 0,
       playGeneration: 0,
-      streamRefresh: null,
       stripRestored: false,
     },
   };
@@ -595,7 +576,6 @@ export function createDjDeckModule(
     runtime.bindingCleanup = null;
     runtime.cueRegistration?.replaceTap(null);
     runtime.stripRestored = false;
-    runtime.streamRefresh = null;
     options.effects.unbind(effectsRef(deckId));
     resetPlaybackChannelRuntime(deckId);
   };
@@ -753,6 +733,14 @@ export function createDjDeckModule(
       return;
     }
     const radio = getPlaybackChannel("dj", deckId)?.radio ?? null;
+    if (
+      state.isPlaying &&
+      !state.isBuffering &&
+      getPlaybackChannelRuntime(deckId).isBuffering
+    ) {
+      // What it waited for came after all.
+      clearDjErrorSurface(deckId);
+    }
     setPlaybackChannelRuntime(deckId, () => ({
       error: state.error
         ? toRuntimeAudioError(state.error, state.error.code)
@@ -764,31 +752,6 @@ export function createDjDeckModule(
     }));
     if (state.isPlaying && !state.isLoading) {
       restorePlayableState(deckId, generation, soundId);
-    }
-    const runtime = runtimes[deckId];
-    if (
-      state.error?.code === "STREAM_FETCH_FAILED" &&
-      state.error.recoveryPending &&
-      runtime.streamRefresh?.generation === generation &&
-      runtime.streamRefresh.soundId === soundId
-    ) {
-      return;
-    }
-    if (
-      state.error?.code === "STREAM_INTERRUPTED" &&
-      radio &&
-      getRefreshRequest(radio)
-    ) {
-      refreshInterruptedStream(
-        deckId,
-        generation,
-        soundId,
-        radio,
-        state.error.position ?? 0
-      ).catch((error) =>
-        captureError(error, { operation: "refreshDjStream", surface: "ui" })
-      );
-      return;
     }
     if (state.error?.message && !state.error.duringStart) {
       reportFailure(
@@ -1173,51 +1136,6 @@ export function createDjDeckModule(
       await options.audio.transport(soundId, { type: "pause" });
     }
   };
-
-  async function refreshInterruptedStream(
-    deckId: DeckId,
-    generation: number,
-    soundId: string,
-    radio: Radio,
-    position: number
-  ): Promise<void> {
-    const runtime = runtimes[deckId];
-    if (runtime.streamRefresh) {
-      return;
-    }
-    const { playGeneration } = runtime;
-    const refresh = { generation, soundId };
-    runtime.streamRefresh = refresh;
-    try {
-      await refreshPlatformStream(radio, soundId, position, {
-        isCurrent: () =>
-          isCurrent(deckId, generation) &&
-          runtime.playGeneration === playGeneration &&
-          getPlaybackChannelRuntime(deckId).soundId === soundId,
-        onFailed: (request, error) =>
-          reportFailure(deckId, request.failureMessage, error, radio),
-        onRefreshed: () => {
-          setPlaybackChannelRuntime(deckId, () => ({ error: null }));
-          clearDjErrorSurface(deckId);
-          applyCrossfade();
-        },
-        onUnresolved: (request) =>
-          reportDjErrorSurface(
-            request.failureMessage,
-            request.failureCode,
-            undefined,
-            radio,
-            deckId
-          ),
-        refresh: options.audio.refresh,
-        resolveStream: options.platform.resolveStream,
-      });
-    } finally {
-      if (runtime.streamRefresh === refresh) {
-        runtime.streamRefresh = null;
-      }
-    }
-  }
 
   const isContinuationCurrent = (
     deckId: DeckId,

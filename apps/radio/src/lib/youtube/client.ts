@@ -155,11 +155,19 @@ export class YouTubeProviderAggregateError extends Error {
     this.name = "YouTubeProviderAggregateError";
     this.errors = errors;
   }
+
+  /**
+   * None could be reached, so asking again soon may help. One that didn't
+   * answer in time has made the listener wait long enough.
+   */
+  get isUnreachable(): boolean {
+    return this.errors.every(({ code }) => code === "network-or-cors");
+  }
 }
 
 const DEFAULT_PROVIDER_TIMEOUT_MS = 5000;
-// Five providers get a full five-second attempt, plus time for pool overhead.
-const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
+// Every provider gets its full attempt, plus time for pool overhead.
+const POOL_OVERHEAD_MS = 5000;
 const YOUTUBE_PREFIX = "youtube:";
 
 type DeadlineSignal = {
@@ -408,12 +416,13 @@ async function readFirstChunk(
   }
 }
 
+/** Null when the server refuses the media, undefined when it couldn't be asked. */
 async function verifyMediaStreamUrl(
   provider: CuratedYouTubeProvider,
   url: string,
   fetchImpl: YouTubeClientFetch,
   signal: AbortSignal
-): Promise<string | null> {
+): Promise<string | null | undefined> {
   const allowedRedirectOrigins = provider.mediaRedirectOrigins
     ? new Set(provider.mediaRedirectOrigins)
     : null;
@@ -466,7 +475,7 @@ async function verifyMediaStreamUrl(
     if (signal.aborted) {
       throw error;
     }
-    return null;
+    return undefined;
   } finally {
     if (reader) {
       await reader.cancel().catch(() => undefined);
@@ -506,6 +515,7 @@ async function resolveProviderStreamUrl(
   if (!options.verifyMedia) {
     return candidates[0].url;
   }
+  let isRefused = false;
   for (const candidate of candidates) {
     options.signal.throwIfAborted();
     // biome-ignore lint/performance/noAwaitInLoops: verify candidates in priority order
@@ -518,11 +528,12 @@ async function resolveProviderStreamUrl(
     if (verified) {
       return verified;
     }
+    isRefused ||= verified === null;
   }
   throw new YouTubeProviderError(
     "YouTube audio stream failed browser CORS verification",
     {
-      code: "media-unplayable",
+      code: isRefused ? "media-unplayable" : "network-or-cors",
       kind: provider.kind,
       providerId: provider.id,
     }
@@ -611,8 +622,8 @@ export function createCuratedYouTubeClient(
 ): YouTubeClient {
   const {
     fetchImpl = fetch,
-    operationTimeoutMs = DEFAULT_OPERATION_TIMEOUT_MS,
     timeoutMs = DEFAULT_PROVIDER_TIMEOUT_MS,
+    operationTimeoutMs = providers.length * timeoutMs + POOL_OVERHEAD_MS,
     verifyMedia = true,
   } = options;
   if (!Number.isFinite(operationTimeoutMs) || operationTimeoutMs <= 0) {

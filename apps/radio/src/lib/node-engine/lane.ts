@@ -16,12 +16,11 @@
  * on a fade or on effects, an effects wait ending as its instance retires;
  * a start never waits behind effects, and stays silent under a duck.
  *
- * A start, a track pick, a renewal or a repeat runs as the slot's attempt,
- * which a pause, a newer attempt, a removal or a replaced source aborts. A
- * start still waiting, or a sound playing, when its source is replaced is
- * owed again on the new sound. A Track's or File's sound renews an expired
- * platform URL through DJ's refresh, and at its end repeats when its strip
- * loops or moves to its album's or playlist's next track.
+ * A start, a track pick or a repeat runs as the slot's attempt, which a
+ * pause, a newer attempt, a removal or a replaced source aborts. A start
+ * still waiting, or a sound playing, when its source is replaced is owed
+ * again on the new sound. A Track's or File's sound at its end repeats when
+ * its strip loops or moves to its album's or playlist's next track.
  */
 
 import { captureError } from "@avoid.quest/error";
@@ -41,11 +40,7 @@ import { validateRadioForMode } from "@/lib/external-url/utils";
 import type { LanePlan } from "@/lib/node-graph/compile";
 import { isTrackRadio, retainLocalFileUrl } from "@/lib/node-graph/sources";
 import type { CueDeckRegistration } from "@/lib/output-routing.js";
-import {
-  getRefreshRequest,
-  radioOnTrack,
-  refreshPlatformStream,
-} from "@/lib/platform-stream-refresh";
+import { radioOnTrack } from "@/lib/platform-stream-refresh";
 import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
 import {
   repeatAtEnd,
@@ -106,7 +101,7 @@ export type LaneHost = {
 
 /** One run of the lane's transport, aborted by whatever supersedes it. */
 type Attempt = {
-  readonly kind: "start" | "pick" | "renew" | "repeat";
+  readonly kind: "start" | "pick" | "repeat";
   readonly controller: AbortController;
   /** A start is owed until it runs; any attempt is done once it ended. */
   state: "owed" | "running" | "done";
@@ -163,18 +158,6 @@ const BYPASS_FILTER = {
   Q: 1,
   type: "highpass",
 } as const;
-
-/** Whether a failed start may be a platform URL that expired. */
-function canRenew(radio: Radio, error: unknown): boolean {
-  return (
-    isTrackRadio(radio) &&
-    getRefreshRequest(radio) !== null &&
-    !(
-      error instanceof DOMException &&
-      ["AbortError", "NotAllowedError"].includes(error.name)
-    )
-  );
-}
 
 function isAudible(channelId: string): boolean {
   const runtime = getPlaybackChannelRuntime(channelId);
@@ -262,7 +245,7 @@ export class LaneInstance {
       writeFields: (effectId, config) =>
         host.setEffectFields(soundId, effectId, config),
     });
-    // A Track or File sound's state drives its renewal, repeat and advance.
+    // A Track or File sound's state drives its repeat and advance.
     if (isTrackRadio(radio)) {
       host.ctx.channels.subscribeRuntime("node", plan.channelId, soundId, {
         onAudioState: (state) => this.onAudioState(state),
@@ -280,22 +263,12 @@ export class LaneInstance {
   }
 
   /**
-   * An expired platform stream is renewed and resumes at its position; an
-   * ended track repeats when its strip loops, or else moves to the next.
+   * An ended track repeats when its strip loops, or else moves to the next.
    * A retiring sound's state acts on nothing: the plan holds its successor.
    */
-  private onAudioState(state: AudioState): boolean | undefined {
+  private onAudioState(state: AudioState): void {
     if (this.retiring) {
       return;
-    }
-    if (
-      state.error?.code === "STREAM_FETCH_FAILED" &&
-      state.error.recoveryPending
-    ) {
-      return this.slot.renewing();
-    }
-    if (state.error?.code === "STREAM_INTERRUPTED") {
-      return this.slot.renew(state.error.position ?? 0);
     }
     if (state.hasEnded && !state.isPlaying) {
       if (this.slot.plan?.transport?.loop) {
@@ -328,9 +301,7 @@ export class LaneInstance {
     }
   }
 
-  /**
-   * Starts the sound with its connector and strip on. A failed platform URL renews once.
-   */
+  /** Starts the sound with its connector and strip on. */
   async start(plan: LanePlan, signal: AbortSignal): Promise<StartResult> {
     clearManagedPlaybackErrors([plan.channelId]);
     // Before the play call: the sound's graph connects inside it.
@@ -338,9 +309,6 @@ export class LaneInstance {
     // A sound that played before resumes on its nodes at the play call, so
     // its strip goes on first; a new sound's goes on as it connects.
     this.applyStrip();
-    const position = plan.transport
-      ? (this.host.ctx.audio.getTrackProgress(this.soundId)?.position ?? 0)
-      : 0;
     try {
       await (plan.source.kind === "device"
         ? this.startDevice(plan, signal)
@@ -353,9 +321,6 @@ export class LaneInstance {
     } catch (error) {
       if (signal.aborted) {
         return "cancelled";
-      }
-      if (canRenew(plan.radio as Radio, error)) {
-        return await this.renew(position, signal, true);
       }
       if (!isDisplayAudioCancel(error)) {
         this.slot.fail(error);
@@ -418,58 +383,6 @@ export class LaneInstance {
         ctx.channels.setVolume("node", this.channelId, latest.volume);
       }
     }
-  }
-
-  /**
-   * Renews the sound's platform URL at `position`. A start that failed on
-   * it plays again; an interrupted stream resumes itself.
-   */
-  async renew(
-    position: number,
-    signal: AbortSignal,
-    replay = false
-  ): Promise<StartResult> {
-    const isCurrent = () => !signal.aborted;
-    let renewed = false;
-    const refresh = refreshPlatformStream(
-      this.slot.plan?.radio as Radio,
-      this.soundId,
-      position,
-      {
-        isCurrent,
-        onFailed: (request, error) =>
-          this.slot.fail(error, request.failureMessage),
-        onRefreshed: () => {
-          renewed = true;
-          setPlaybackChannelRuntime(this.channelId, () => ({ error: null }));
-        },
-        onUnresolved: (request) => this.slot.fail(null, request.failureMessage),
-        refresh: async (id, streamUrl, seekPosition, streamFormat) => {
-          await this.host.ctx.audioEngine.playback.refreshStreamUrl(
-            id,
-            streamUrl,
-            seekPosition,
-            streamFormat
-          );
-          if (replay && isCurrent()) {
-            await this.play(signal);
-          }
-        },
-        resolveStream: this.host.resolveStream,
-      }
-    );
-    await abortable(refresh, signal).catch((error: unknown) => {
-      if (!signal.aborted) {
-        throw error;
-      }
-    });
-    if (signal.aborted) {
-      return "cancelled";
-    }
-    if (renewed && replay) {
-      this.settleStarted();
-    }
-    return renewed ? "playing" : "failed";
   }
 
   /** Plays the ended track again from its start: its loop. */
@@ -777,36 +690,14 @@ export class LaneSlot {
     }
   }
 
-  /**
-   * Renews an interrupted platform stream, one renewal at a time. Returns
-   * whether the lane owns the interruption's report.
-   */
-  renew(position: number): boolean {
-    const radio = this.plan?.radio as Radio | undefined;
-    const { current } = this;
-    if (!(radio && current) || getRefreshRequest(radio) === null) {
-      return false;
-    }
-    if (!this.renewing()) {
-      this.run(this.begin("renew"), (signal) =>
-        current.renew(position, signal)
-      );
-    }
-    return true;
-  }
-
-  renewing(): boolean {
-    return this.attempt?.kind === "renew" && this.attempt.state === "running";
-  }
-
   /** Any attempt in progress owns the lane's next move. */
   private free(): boolean {
     return !this.attempt || this.attempt.state === "done";
   }
 
   /**
-   * Whether the lane takes a stream slot: starting, renewing or playing a
-   * stream. A live input is no stream.
+   * Whether the lane takes a stream slot: starting or playing a stream. A
+   * live input is no stream.
    */
   /** Shows and reports a failure, worded by `userMessage` or its cause. */
   fail(cause: unknown, userMessage?: string, report = true): void {

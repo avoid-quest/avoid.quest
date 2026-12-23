@@ -1,14 +1,18 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { Effect } from "effect";
+
 import type { Radio } from "@/lib/audio";
 
 import { findNextTrack } from "./dj-actions-playlist";
 import { atTrack } from "./external-url/metadata-helpers";
 import {
+  PlatformUnreachableError,
   getRefreshRequest,
   radioOnTrack,
-  refreshPlatformStream,
+  renewalOf,
 } from "./platform-stream-refresh";
+import type { ResolvePlatformStream } from "./platform-stream-refresh";
 
 const youtube: Radio = {
   id: "yt-1",
@@ -70,23 +74,6 @@ const spotifyAlbum: Radio = {
   streamUrl: "https://media.example/one.webm",
 };
 
-function options(
-  overrides: Partial<Parameters<typeof refreshPlatformStream>[3]> = {}
-) {
-  return {
-    isCurrent: () => true,
-    onFailed: mock(() => undefined),
-    onRefreshed: mock(() => undefined),
-    onUnresolved: mock(() => undefined),
-    refresh: mock(async () => undefined),
-    resolveStream: mock(async () => ({
-      streamFormat: "progressive" as const,
-      streamUrl: "https://media.example/new.m4a",
-    })),
-    ...overrides,
-  };
-}
-
 describe("getRefreshRequest", () => {
   test("renews a YouTube video by its id and a SoundCloud track by its URL", () => {
     expect(getRefreshRequest(youtube)?.resolution).toEqual({
@@ -114,7 +101,6 @@ describe("getRefreshRequest", () => {
 
   test("renews a Spotify track from its matched upload, a Mixcloud show by its URL", () => {
     expect(getRefreshRequest(spotifyAlbum)).toEqual({
-      failureCode: "DJ_SPOTIFY_REFRESH_FAILED",
       failureMessage: "Failed to refresh Spotify stream - please reload",
       resolution: {
         platform: "youtube",
@@ -133,7 +119,6 @@ describe("getRefreshRequest", () => {
       streamUrl: "https://dl.mixcloud.stream/a.m4a?sig=x",
     };
     expect(getRefreshRequest(mixcloud)).toMatchObject({
-      failureCode: "DJ_MIXCLOUD_REFRESH_FAILED",
       resolution: {
         canonicalUrl: "https://www.mixcloud.com/dholbach/cryptkeeper/",
         platform: "mixcloud",
@@ -168,67 +153,55 @@ describe("getRefreshRequest", () => {
   });
 });
 
-describe("refreshPlatformStream", () => {
-  test("resumes the sound on the new URL at its position", async () => {
-    const refresh = options();
-    await refreshPlatformStream(youtube, "sound-1", 42, refresh);
-    expect(refresh.refresh).toHaveBeenCalledWith(
-      "sound-1",
-      "https://media.example/new.m4a",
-      42,
-      "progressive"
-    );
-    expect(refresh.onRefreshed).toHaveBeenCalledTimes(1);
-  });
+describe("renewalOf", () => {
+  const renew = (resolveStream: ResolvePlatformStream) => {
+    const renewal = renewalOf(youtube, resolveStream);
+    if (!renewal) {
+      throw new Error("a video renews");
+    }
+    return Effect.runPromise(renewal);
+  };
 
-  test("says so when the platform gives no new URL", async () => {
-    const refresh = options({ resolveStream: mock(async () => null) });
-    await refreshPlatformStream(youtube, "sound-1", 42, refresh);
-    expect(refresh.refresh).not.toHaveBeenCalled();
-    expect(refresh.onUnresolved).toHaveBeenCalledWith(
-      expect.objectContaining({
-        failureMessage: "Failed to refresh YouTube stream - please reload",
-      })
-    );
-  });
-
-  test("a sound replaced meanwhile hears nothing back", async () => {
-    const refresh = options({ isCurrent: () => false });
-    await refreshPlatformStream(youtube, "sound-1", 42, refresh);
-    expect(refresh.refresh).not.toHaveBeenCalled();
-    expect(refresh.onRefreshed).not.toHaveBeenCalled();
-    expect(refresh.onFailed).not.toHaveBeenCalled();
-  });
-
-  test("reports a refresh that throws", async () => {
-    const error = new Error("decode");
-    const refresh = options({
-      refresh: mock(() => Promise.reject(error)),
+  test("gives the radio at its platform's fresh address", async () => {
+    const resolveStream = mock(async () => ({
+      streamFormat: "progressive" as const,
+      streamUrl: "https://media.example/new.m4a",
+    }));
+    expect(await renew(resolveStream)).toEqual({
+      ...youtube,
+      streamFormat: "progressive",
+      streamUrl: "https://media.example/new.m4a",
     });
-    await refreshPlatformStream(youtube, "sound-1", 42, refresh);
-    expect(refresh.onFailed).toHaveBeenCalledWith(expect.anything(), error);
+    expect(resolveStream).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "stream-refresh", videoId: "abc" })
+    );
   });
 
-  // RADIO-25-related: YouTube resolveStream throws; refresh keeps diagnostics.
-  test("reports YouTube provider pool exhaustion through onFailed", async () => {
-    const aggregate = new Error("Every configured YouTube provider failed");
-    aggregate.name = "YouTubeProviderAggregateError";
-    const refresh = options({
-      resolveStream: mock(() => Promise.reject(aggregate)),
+  test("fails in the platform's words when there is none", async () => {
+    const message = "Failed to refresh YouTube stream - please reload";
+    await expect(renew(async () => null)).rejects.toMatchObject({
+      isUnanswered: false,
+      message,
     });
-    await refreshPlatformStream(youtube, "sound-1", 12, refresh);
-    expect(refresh.onUnresolved).not.toHaveBeenCalled();
-    expect(refresh.onFailed).toHaveBeenCalledWith(
-      expect.objectContaining({
-        failureCode: "DJ_YOUTUBE_REFRESH_FAILED",
-        failureMessage: "Failed to refresh YouTube stream - please reload",
-        resolution: expect.objectContaining({
-          platform: "youtube",
-          videoId: "abc",
-        }),
-      }),
-      aggregate
-    );
+    // RADIO-25: what every provider said stays with it for the report.
+    const cause = new Error("Every configured YouTube provider failed");
+    await expect(renew(() => Promise.reject(cause))).rejects.toMatchObject({
+      cause,
+      isUnanswered: false,
+      message,
+    });
+    const away = new PlatformUnreachableError({ cause });
+    await expect(renew(() => Promise.reject(away))).rejects.toMatchObject({
+      cause: away,
+      isUnanswered: true,
+      message,
+    });
+  });
+
+  test("leaves a live stream and a file to the address they have", () => {
+    expect(
+      renewalOf({ name: "KEXP", streamUrl: "https://kexp.example" })
+    ).toBeUndefined();
   });
 });
 

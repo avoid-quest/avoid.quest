@@ -39,6 +39,8 @@ type SoundOutputConnector = (
 
 type SoundInstance = {
   radio: Radio;
+  /** `radio` at a fresh address of its platform, which finds its track by the first one. */
+  renewed?: Radio;
   sourceKind?: RadioSourceKind;
   sourceId: string;
   mainOutputCleanup: (() => void) | null;
@@ -51,6 +53,8 @@ type SoundInstance = {
   playing: boolean;
   loading: boolean;
   buffering: boolean;
+  /** Why its platform gave no fresh address, for the listener. */
+  renewalFailure?: Error;
   filterEnabled: boolean;
   outputMode: SoundOutputMode;
 };

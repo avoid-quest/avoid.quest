@@ -4,12 +4,7 @@ export const AUDIO_ENGINE_FACADE_PUBLIC_METHOD_BUDGET = 15;
 
 type AudioEngineManager = Pick<
   AudioManager,
-  | "playSound"
-  | "pauseSound"
-  | "seekSound"
-  | "refreshStreamUrl"
-  | "setVolume"
-  | "setGlobalVolume"
+  "playSound" | "pauseSound" | "seekSound" | "setVolume" | "setGlobalVolume"
 >;
 
 /**
@@ -24,12 +19,6 @@ export type AudioEngineFacade = {
     play: (soundId: string, volume?: number) => Promise<void>;
     pause: (soundId: string) => void;
     seek: (soundId: string, position: number) => void;
-    refreshStreamUrl: (
-      soundId: string,
-      newUrl: string,
-      seekPosition?: number,
-      streamFormat?: "hls" | "progressive"
-    ) => Promise<void>;
   };
   volume: {
     setChannelVolume: (soundId: string, volume: number) => void;
@@ -63,15 +52,6 @@ export function createAudioEngineFacade(
     playback: {
       pause: (soundId) => manager.pauseSound(soundId),
       play: (soundId, volume) => manager.playSound(soundId, volume),
-      refreshStreamUrl: (soundId, newUrl, seekPosition, streamFormat) =>
-        streamFormat
-          ? manager.refreshStreamUrl(
-              soundId,
-              newUrl,
-              seekPosition,
-              streamFormat
-            )
-          : manager.refreshStreamUrl(soundId, newUrl, seekPosition),
       seek: (soundId, position) => manager.seekSound(soundId, position),
     },
     volume: {

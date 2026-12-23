@@ -1,4 +1,5 @@
-import { captureError } from "@avoid.quest/error";
+import { AppError, captureError } from "@avoid.quest/error";
+import { AudioPlaybackError } from "@avoid.quest/media";
 /**
  * Audio Manager
  *
@@ -15,6 +16,9 @@ import { captureError } from "@avoid.quest/error";
  * A sound with an output connector (Node mode's lane gain) reaches the main
  * delay through it instead of directly.
  */
+import { Effect } from "effect";
+
+import { StreamRefreshError, renewalOf } from "@/lib/platform-stream-refresh";
 
 import type {
   DesiredEffectsState,
@@ -42,8 +46,9 @@ import type {
   Radio,
   Unsubscribe,
 } from "../playback/index.js";
+import { toSource } from "../playback/media-element-playback-source.js";
 import type { RadioSourceKind } from "../playback/playback-source-factory.js";
-import { inferStreamFormat } from "../playback/stream-format.js";
+import type { PlaybackInput } from "../playback/playback-source.js";
 import {
   cleanupSoundNodes,
   connectAudioGraph,
@@ -53,7 +58,7 @@ import {
   createDeviceSourceCallbacks,
   createPlaybackSourceCallbacks,
 } from "./audio-manager-source-callbacks.js";
-import { notifySoundError, notifySoundState } from "./audio-manager-state.js";
+import { notifySoundState } from "./audio-manager-state.js";
 import { createAudioNodes } from "./audio-manager-types.js";
 import type {
   FilterConfig as AudioManagerFilterConfig,
@@ -77,6 +82,41 @@ export type {
   FilterConfig,
   SoundOutputConnector,
 } from "./audio-manager-types.js";
+
+/** What the player asks for once the address of the sound's stream has expired. */
+function renewInput(instance: SoundInstance): PlaybackInput["renew"] {
+  const { sourceKind } = instance;
+  return renewalOf(instance.radio)?.pipe(
+    Effect.flatMap((radio) =>
+      Effect.try({
+        // Its address plays, but not where this sound goes.
+        catch: (cause) =>
+          new StreamRefreshError({
+            cause,
+            isUnanswered: false,
+            message: cause instanceof Error ? cause.message : String(cause),
+          }),
+        try: () => {
+          if (instance.outputMode !== "native") {
+            assertSupportedRadioGraph(radio, sourceKind);
+          }
+          // A later start begins with this one.
+          instance.renewed = radio;
+          return toSource(toPlaybackInput(radio, sourceKind));
+        },
+      })
+    ),
+    Effect.mapError((failure) => {
+      instance.renewalFailure =
+        failure.cause instanceof AppError ? failure.cause : failure;
+      return new AudioPlaybackError({
+        message: failure.message,
+        // The player goes on trying, unless the platform has said no.
+        recoverable: failure.isUnanswered,
+      });
+    })
+  );
+}
 
 /**
  * Audio Manager singleton
@@ -266,8 +306,7 @@ export class AudioManager {
 
   private async playRemoteSound(
     soundId: string,
-    volume: number,
-    seekPosition?: number
+    volume: number
   ): Promise<void> {
     const instance = this.sounds.get(soundId);
     if (!instance) {
@@ -287,10 +326,11 @@ export class AudioManager {
       this.sounds.get(soundId) === instance &&
       this.playbackRequests.get(soundId) === request &&
       !request.cancelled;
+    const radio = instance.renewed ?? instance.radio;
     try {
       let context: AudioContext | null = null;
       if (instance.outputMode !== "native") {
-        assertSupportedRadioGraph(instance.radio, instance.sourceKind);
+        assertSupportedRadioGraph(radio, instance.sourceKind);
         context = getAudioContext();
         if (!context) {
           throw new Error("Audio context not available");
@@ -304,6 +344,7 @@ export class AudioManager {
       instance.volume = volume;
       instance.playing = true;
       instance.loading = true;
+      instance.renewalFailure = undefined;
 
       // Notify loading state
       notifySoundState(this.notifyListeners, soundId, instance, {
@@ -318,6 +359,11 @@ export class AudioManager {
         ? createAudioNodes(context, volume * this.volume.getGlobalVolume())
         : null;
 
+      const renew = renewInput(instance);
+      const last = instance.playbackSource;
+      // A track goes on where it stopped, unless it ended; a station joins live.
+      const startAt =
+        renew && last?.status !== "ended" ? last?.currentTime : undefined;
       if (!activePlaybackSource) {
         instance.playbackSource?.cleanup();
       }
@@ -344,26 +390,24 @@ export class AudioManager {
 
       // Connect the graph shell before requesting play in this same task,
       // preserving mobile transient user activation.
-      const loadPromise = this.handleDeferredRejection(
-        source.load(toPlaybackInput(instance.radio, instance.sourceKind))
+      source.load(
+        { ...toPlaybackInput(radio, instance.sourceKind), renew },
+        startAt
       );
       const graphPromise = context
         ? this.ensureAudioGraphConnected(soundId, instance)
         : null;
-      const playPromise = this.startLoadedPlayback(
-        source,
-        loadPromise,
-        seekPosition,
-        isCurrent
-      );
-      await Promise.all([setupPromise, loadPromise, graphPromise, playPromise]);
+      const playPromise = this.startPlayback(source);
+      await Promise.all([setupPromise, graphPromise, playPromise]);
     } catch (error) {
       if (isCurrent()) {
         this.rollbackEarlyPlayback(soundId, instance, activePlaybackSource);
       }
-      throw error;
+      throw instance.renewalFailure ?? error;
     } finally {
-      request.pending = false;
+      // Paused before it played, it may hang on a dead connection: the next Play starts anew.
+      request.pending =
+        request.cancelled && !instance.playbackSource?.hasPlayed;
     }
   }
 
@@ -1063,109 +1107,13 @@ export class AudioManager {
     };
   }
 
-  // ============================================
-  // Stream URL Refresh (YouTube 403 recovery)
-  // ============================================
-
-  /**
-   * Refresh the playback URL for a sound, optionally seeking to a position.
-   * Used for YouTube URL refresh when streams get throttled (403 error).
-   *
-   * @param soundId - The sound ID to refresh
-   * @param newUrl - The new stream URL (should already be proxied)
-   * @param seekPosition - Optional position in seconds to seek to after refresh
-   */
-  async refreshStreamUrl(
-    soundId: string,
-    newUrl: string,
-    seekPosition?: number,
-    streamFormat?: Radio["streamFormat"]
-  ): Promise<void> {
-    const instance = this.sounds.get(soundId);
-    if (!instance) {
-      throw new Error(`Cannot refresh sound ${soundId}: sound not found`);
-    }
-
-    const refreshedRadio = {
-      ...instance.radio,
-      streamFormat: streamFormat ?? inferStreamFormat(newUrl),
-      streamUrl: newUrl,
-    };
-    // Reject an incompatible candidate before changing playback or its config.
-    if (instance.outputMode !== "native") {
-      assertSupportedRadioGraph(refreshedRadio, instance.sourceKind);
-    }
-    // Keep the configuration aligned with the source being loaded, including
-    // when Pause cancels resumption while that load finishes.
-    instance.radio = refreshedRadio;
-    // A failed first start disposes its source. The renewed URL needs the
-    // normal source creation and graph setup before it can play again.
-    if (!instance.playbackSource) {
-      await this.playRemoteSound(soundId, instance.volume, seekPosition);
-      return;
-    }
-
-    const source = instance.playbackSource;
-    const request = { cancelled: false, pending: true };
-    this.playbackRequests.set(soundId, request);
-    const isCurrent = () =>
-      this.sounds.get(soundId) === instance &&
-      instance.playbackSource === source &&
-      this.playbackRequests.get(soundId) === request &&
-      !request.cancelled;
-
-    try {
-      instance.loading = true;
-      notifySoundState(this.notifyListeners, soundId, instance, {
-        error: null,
-        isLoading: true,
-        isPlaying: false,
-      });
-      // A pause while the new URL loads keeps the sound paused.
-      const playing = await source.refreshUrl(
-        toPlaybackInput(refreshedRadio, instance.sourceKind),
-        seekPosition
-      );
-
-      if (!isCurrent()) {
-        return;
-      }
-
-      instance.loading = false;
-      instance.playing = playing;
-
-      notifySoundState(this.notifyListeners, soundId, instance, {
-        error: null,
-        isLoading: false,
-        isPlaying: playing,
-      });
-    } catch (error) {
-      if (!isCurrent()) {
-        throw error;
-      }
-      this.rollbackEarlyPlayback(soundId, instance, null);
-
-      notifySoundError(
-        this.notifyListeners,
-        soundId,
-        instance,
-        "STREAM_FETCH_FAILED",
-        error instanceof Error ? error.message : "Failed to refresh stream",
-        { cause: error, duringStart: true }
-      );
-      throw error;
-    } finally {
-      request.pending = false;
-    }
-  }
-
   /**
    * Get the radio configuration for a sound
    * Useful for re-loading platform metadata to get a fresh URL
    */
   getSoundRadio(soundId: string): Radio | null {
     const instance = this.sounds.get(soundId);
-    return instance?.radio ?? null;
+    return instance?.renewed ?? instance?.radio ?? null;
   }
 
   // ============================================
@@ -1250,28 +1198,6 @@ export class AudioManager {
     return source;
   }
 
-  private startLoadedPlayback(
-    source: PlaybackSource,
-    loading: Promise<void>,
-    seekPosition: number | undefined,
-    isCurrent: () => boolean
-  ): Promise<void> {
-    if (seekPosition === undefined || seekPosition <= 0) {
-      return this.startPlayback(source);
-    }
-    // Recovery already has an unlocked audio context. Apply its position on
-    // this source before requesting playback, never through a later ID lookup.
-    return this.handleDeferredRejection(
-      loading.then(() => {
-        if (!isCurrent()) {
-          return;
-        }
-        source.seek(seekPosition);
-        return source.play();
-      })
-    );
-  }
-
   private startPlayback(
     playbackSource: NonNullable<SoundInstance["playbackSource"]>
   ): Promise<void> {
@@ -1287,7 +1213,7 @@ export class AudioManager {
       return;
     }
 
-    if (activePlaybackSource && activePlaybackSource.status !== "error") {
+    if (activePlaybackSource && activePlaybackSource.status !== "failed") {
       activePlaybackSource.pause();
     } else {
       instance.playbackSource?.cleanup();

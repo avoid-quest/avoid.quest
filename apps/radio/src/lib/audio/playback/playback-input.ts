@@ -83,13 +83,8 @@ export function toPlaybackInput(
     (isSameOriginPlaybackPath(src) ||
       isTrustedSoundCloudHls ||
       isTrustedMixcloudHls);
-  // Spotify plays the matched YouTube upload's stream.
-  const isYouTubeStream =
-    radio.platformMetadata?.platform === "youtube" ||
-    radio.platformMetadata?.platform === "spotify";
   return {
     ...(allowNativeHls ? { allowNativeHls: true } : {}),
-    ...(isYouTubeStream ? { credentials: "omit" as const } : {}),
     ...(isLiveRadioSource(radio, sourceKind) ? { live: true as const } : {}),
     format,
     src,

@@ -220,6 +220,72 @@ describe("curated YouTube client", () => {
     ).toHaveLength(5);
   });
 
+  test("asks every server once, and is done when none answers in time", async () => {
+    const client = createCuratedYouTubeClient(undefined, {
+      fetchImpl: mock((_input: string | URL | Request, init?: RequestInit) =>
+        pendingUntilAborted(init)
+      ) as unknown as typeof fetch,
+      timeoutMs: 10,
+    });
+    await expect(client.resolveStream("abcdefghijk")).rejects.toMatchObject({
+      errors: CURATED_YOUTUBE_PROVIDERS.map(() => ({ code: "timeout" })),
+      isUnreachable: false,
+    });
+  });
+
+  test.each([
+    {
+      code: "media-unplayable",
+      isUnreachable: false,
+      sound: async () => new Response("no", { status: 403 }),
+    },
+    {
+      code: "network-or-cors",
+      isUnreachable: true,
+      sound: () => Promise.reject(new TypeError("Failed to fetch")),
+    },
+  ])("tells refused sound from no answer: $code", async (expected) => {
+    const client = createCuratedYouTubeClient(undefined, {
+      fetchImpl: mock((input: string | URL | Request) =>
+        String(input).includes("/sound")
+          ? expected.sound()
+          : Promise.resolve(
+              String(input).includes("/streams/")
+                ? Response.json({
+                    audioStreams: [
+                      {
+                        bitrate: 128_000,
+                        codec: "opus",
+                        mimeType: "audio/webm",
+                        url: `${new URL(String(input)).origin}/sound.webm`,
+                      },
+                    ],
+                    duration: 125,
+                    livestream: false,
+                    title: "Track",
+                    uploader: "Artist",
+                  })
+                : Response.json({
+                    adaptiveFormats: [
+                      {
+                        bitrate: "128000",
+                        type: 'audio/webm; codecs="opus"',
+                        url: `${new URL(String(input)).origin}/sound.webm`,
+                      },
+                    ],
+                    lengthSeconds: 125,
+                    title: "Track",
+                    videoId: "abcdefghijk",
+                  })
+            )
+      ) as unknown as typeof fetch,
+    });
+    await expect(client.resolveStream("abcdefghijk")).rejects.toMatchObject({
+      errors: CURATED_YOUTUBE_PROVIDERS.map(() => ({ code: expected.code })),
+      isUnreachable: expected.isUnreachable,
+    });
+  });
+
   test("rejects an invalid pool timeout", () => {
     expect(() =>
       createCuratedYouTubeClient(CURATED_YOUTUBE_PROVIDERS, {

@@ -1,7 +1,12 @@
-import { afterEach, describe, expect, jest, mock, test } from "bun:test";
+import { afterEach, describe, expect, jest, mock, spyOn, test } from "bun:test";
+
+import * as platformStreams from "@/lib/dj-platform-stream-port";
+import type { PlatformStreamResolution } from "@/lib/dj-platform-stream-port";
+import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";
 
 import { installBrowser } from "../playback/fake-media-browser";
 import type { AudioState, PlaybackSource } from "../playback/index.js";
+import { MediaElementPlaybackSource } from "../playback/media-element-playback-source";
 import { FakeAudioContext } from "../routing/fake-audio-nodes";
 import type { FakeAudioParam } from "../routing/fake-audio-nodes";
 import type {
@@ -194,16 +199,14 @@ describe("AudioManager", () => {
         audio.duration = duration;
         audio.error = { code } as MediaError;
         audio.emit("error");
-        audio.pause();
         const playCount = audio.playPositions.length;
 
-        expect(states.at(-1)?.error).toBeNull();
-        expect(getRegistry(manager).get(soundId)?.playbackSource?.status).toBe(
-          "buffering"
-        );
-        jest.advanceTimersByTime(6000);
-        jest.advanceTimersByTime(0);
-        await flushMicrotasks();
+        // Some browsers play on what is left, and this one stands still.
+        for (let turn = 0; turn < 6; turn += 1) {
+          jest.advanceTimersByTime(500);
+          await flushMicrotasks();
+        }
+        expect(states.at(-1)).toMatchObject({ error: null, isBuffering: true });
         expect(audio.loadSources).toEqual([
           station.streamUrl,
           station.streamUrl,
@@ -219,73 +222,6 @@ describe("AudioManager", () => {
           isBuffering: false,
           isPlaying: true,
         });
-      } finally {
-        harness.restore();
-      }
-    }
-  );
-
-  test.each([
-    ["provider track", providerTrack, undefined],
-    ["provider in a Station", providerTrack, "station"],
-    ["imported file without metadata", station, "media"],
-  ] as const)(
-    "%s still requests URL renewal at the interrupted position",
-    async (_name, radio, sourceKind) => {
-      jest.useFakeTimers();
-      const harness = createMediaPlaybackHarness();
-      try {
-        const { manager, browser } = harness;
-        const soundId = manager.createSound(
-          radio,
-          "track",
-          "native",
-          sourceKind
-        );
-        const states: AudioState[] = [];
-        manager.subscribe(soundId, (state) => states.push(state));
-        const starting = manager.playSound(soundId);
-        await flushMicrotasks();
-        const audio = browser.audio();
-        audio.emit("canplay");
-        await starting;
-        audio.emit("playing");
-        audio.duration = 120;
-        audio.currentTime = 42;
-        audio.error = { code: MediaError.MEDIA_ERR_NETWORK } as MediaError;
-        audio.emit("error");
-
-        expect(
-          states.some(
-            (state) =>
-              state.error?.code === "STREAM_INTERRUPTED" &&
-              state.error.position === 42
-          )
-        ).toBe(true);
-        expect(states.at(-1)?.error).toMatchObject({ recoveryPending: true });
-        jest.advanceTimersByTime(6000);
-        jest.advanceTimersByTime(0);
-        await flushMicrotasks();
-        expect(audio.loadSources).toEqual([radio.streamUrl]);
-
-        const renewedUrl = "https://media.example/renewed.mp3";
-        const refreshing = manager.refreshStreamUrl(soundId, renewedUrl, 42);
-        await flushMicrotasks();
-        audio.error = null;
-        audio.emit("canplay");
-        await refreshing;
-        audio.emit("playing");
-        expect(audio.playPositions.at(-1)).toBe(42);
-        expect(states.at(-1)).toMatchObject({ error: null, isPlaying: true });
-
-        // Renewal must preserve the source's finite-media classification.
-        audio.error = { code: MediaError.MEDIA_ERR_NETWORK } as MediaError;
-        audio.emit("error");
-        expect(states.at(-1)?.error).toMatchObject({ recoveryPending: true });
-        jest.advanceTimersByTime(6000);
-        jest.advanceTimersByTime(0);
-        await flushMicrotasks();
-        expect(audio.loadSources).toEqual([radio.streamUrl, renewedUrl]);
       } finally {
         harness.restore();
       }
@@ -351,9 +287,12 @@ describe("AudioManager", () => {
     }
   );
 
-  test.each([2, 3])(
-    "a live station's initial media error %s remains a reported start failure",
-    async (code) => {
+  test.each([
+    [2, "after 20 seconds of trying"],
+    [3, "at once"],
+  ])(
+    "a live station's initial media error %s fails its start %s",
+    async (code, when) => {
       jest.useFakeTimers();
       const harness = createMediaPlaybackHarness();
       try {
@@ -373,6 +312,11 @@ describe("AudioManager", () => {
         audio.duration = 120;
         audio.error = { code } as MediaError;
         audio.emit("error");
+        if (when !== "at once") {
+          await flushMicrotasks();
+          expect(states.at(-1)).toMatchObject({ error: null, isLoading: true });
+          jest.advanceTimersByTime(20_000);
+        }
 
         expect(await starting).toBeInstanceOf(Error);
         expect(
@@ -382,9 +326,10 @@ describe("AudioManager", () => {
               state.error.code === "STREAM_FETCH_FAILED"
           )
         ).toBe(true);
+        const { length } = audio.loadSources;
         jest.advanceTimersByTime(60_000);
         await flushMicrotasks();
-        expect(audio.loadSources).toEqual([station.streamUrl]);
+        expect(audio.loadSources).toHaveLength(length);
         expect(audio.paused).toBe(true);
         expect(states.at(-1)).toMatchObject({
           isBuffering: false,
@@ -473,158 +418,6 @@ describe("AudioManager", () => {
         isLoading: false,
         isPlaying: false,
       });
-    } finally {
-      harness.restore();
-    }
-  });
-
-  test("Safari plays an imported finite File without metadata and still rejects HLS refresh", async () => {
-    const harness = createMediaPlaybackHarness();
-    try {
-      Object.defineProperty(navigator, "userAgent", {
-        value: "AppleWebKit/605.1.15 Version/27.0 Safari/605.1.15",
-      });
-      const { manager, browser, effects } = harness;
-      effects.connectGraph = mock(async () => true);
-      const soundId = manager.createSound(
-        { name: "Imported MP3", streamUrl: "https://media.example/track.mp3" },
-        "node:n:file",
-        "audio-graph",
-        "media"
-      );
-      const starting = manager.playSound(soundId);
-      await flushMicrotasks();
-      browser.audio().emit("canplay");
-      await starting;
-      expect(browser.audio().paused).toBe(false);
-      const refreshing = manager.refreshStreamUrl(
-        soundId,
-        "https://media.example/track-renewed.mp3"
-      );
-      await flushMicrotasks();
-      browser.audio().emit("canplay");
-      await refreshing;
-      expect(browser.audio().src).toBe(
-        "https://media.example/track-renewed.mp3"
-      );
-      await expect(
-        manager.refreshStreamUrl(
-          soundId,
-          "https://media.example/live",
-          undefined,
-          "hls"
-        )
-      ).rejects.toMatchObject({ code: "UNSUPPORTED_RADIO_GRAPH" });
-    } finally {
-      harness.restore();
-    }
-  });
-
-  test.each(["audio-graph", "native"] as const)(
-    "Safari HLS refresh preserves a rejected graph's playback and permits native playback (%s)",
-    async (mode) => {
-      const harness = createMediaPlaybackHarness();
-      try {
-        const { manager, browser, effects } = harness;
-        Object.defineProperty(navigator, "userAgent", {
-          value: "AppleWebKit/605.1.15 Version/27.0 Safari/605.1.15",
-        });
-        effects.connectGraph = mock(async () => true);
-        const soundId = manager.createSound(providerTrack, "track", mode);
-        const starting = manager.playSound(soundId);
-        await flushMicrotasks();
-        const audio = browser.audio();
-        audio.nativeHlsSupport = "probably";
-        audio.emit("canplay");
-        await starting;
-        const previousRadio = manager.getSoundRadio(soundId);
-        const previousSource =
-          getRegistry(manager).get(soundId)?.playbackSource;
-        const states: AudioState[] = [];
-        manager.subscribe(soundId, (state) => states.push(state));
-        audio.emit("playing");
-        const refreshing = manager.refreshStreamUrl(
-          soundId,
-          "https://cf-hls-media.sndcdn.com/extensionless",
-          undefined,
-          "hls"
-        );
-        if (mode === "audio-graph") {
-          await expect(refreshing).rejects.toMatchObject({
-            code: "UNSUPPORTED_RADIO_GRAPH",
-            expected: true,
-          });
-          expect(audio.loadSources).not.toContain(
-            "https://cf-hls-media.sndcdn.com/extensionless"
-          );
-          expect(manager.getSoundRadio(soundId)).toBe(previousRadio);
-          expect(audio.paused).toBe(false);
-          expect(getRegistry(manager).get(soundId)?.playbackSource).toBe(
-            previousSource
-          );
-          expect(states.at(-1)).toMatchObject({
-            error: null,
-            isBuffering: false,
-            isLoading: false,
-            isPlaying: true,
-          });
-          // The rejected stream never shows as loading.
-          expect(states.map((state) => state.isLoading)).not.toContain(true);
-          manager.pauseSound(soundId);
-          await manager.playSound(soundId);
-          expect(audio.paused).toBe(false);
-          expect(audio.loadSources).toEqual([providerTrack.streamUrl]);
-        } else {
-          await flushMicrotasks();
-          audio.emit("canplay");
-          await refreshing;
-          expect(audio.paused).toBe(false);
-          expect(audio.src).toBe(
-            "https://cf-hls-media.sndcdn.com/extensionless"
-          );
-        }
-      } finally {
-        harness.restore();
-      }
-    }
-  );
-
-  test("an incompatible Safari refresh preserves an unstarted sound's configuration", async () => {
-    const harness = createMediaPlaybackHarness();
-    try {
-      const { manager, browser, effects } = harness;
-      Object.defineProperty(navigator, "userAgent", {
-        value: "AppleWebKit/605.1.15 Version/27.0 Safari/605.1.15",
-      });
-      effects.connectGraph = mock(async () => true);
-      const soundId = manager.createSound(providerTrack, "track");
-      const previousRadio = manager.getSoundRadio(soundId);
-      const states: AudioState[] = [];
-      manager.subscribe(soundId, (state) => states.push(state));
-
-      await expect(
-        manager.refreshStreamUrl(
-          soundId,
-          "https://cf-hls-media.sndcdn.com/extensionless",
-          undefined,
-          "hls"
-        )
-      ).rejects.toMatchObject({
-        code: "UNSUPPORTED_RADIO_GRAPH",
-        expected: true,
-      });
-
-      expect(manager.getSoundRadio(soundId)).toBe(previousRadio);
-      expect(getRegistry(manager).get(soundId)?.playbackSource).toBeNull();
-      expect(effects.connectGraph).not.toHaveBeenCalled();
-      expect(states).toEqual([]);
-
-      const starting = manager.playSound(soundId);
-      await flushMicrotasks();
-      browser.audio().emit("canplay");
-      await starting;
-      expect(browser.audio().loadSources).toEqual([providerTrack.streamUrl]);
-      expect(browser.audio().paused).toBe(false);
     } finally {
       harness.restore();
     }
@@ -730,149 +523,26 @@ describe("AudioManager", () => {
   // RADIO-23: single-mode external stream replacement. load() queues an abort
   // for the previous resource; treating that media event as failure reported
   // AbortError "Load aborted" as PLAY_ERROR while the replacement was current.
-  test("a playing single-mode stream replacement ignores a queued media abort", async () => {
+  test("Play after a cancelled start asks the station anew", async () => {
     const harness = createMediaPlaybackHarness();
     try {
       const { manager, browser } = harness;
       const soundId = manager.createSound(station, "single:station", "native");
-      const states: AudioState[] = [];
-      manager.subscribe(soundId, (state) => states.push(state));
-      const starting = manager.playSound(soundId);
+      const hanging = manager.playSound(soundId).catch(() => undefined);
       await flushMicrotasks();
-      const audio = browser.audio();
-      audio.emit("canplay");
-      await starting;
-      audio.emit("playing");
-      expect(audio.paused).toBe(false);
-
-      const emptyReadyState = HTMLMediaElement.HAVE_NOTHING;
-      audio.load = () => {
-        audio.readyState = emptyReadyState;
-      };
-      const nextUrl = "https://radio.example/replacement.mp3";
-      const refreshing = manager
-        .refreshStreamUrl(soundId, nextUrl)
-        .catch((error: unknown) => error);
-      await flushMicrotasks();
-      const stateCount = states.length;
-      audio.emit("abort");
-      audio.emit("canplay");
-      expect(await refreshing).toBeUndefined();
-
-      expect(audio.src).toBe(nextUrl);
-      expect(audio.paused).toBe(false);
-      expect(states.slice(stateCount).some((state) => state.error)).toBe(false);
-      expect(states.at(-1)).toMatchObject({
-        error: null,
-        isLoading: false,
-        isPlaying: true,
-      });
-    } finally {
-      harness.restore();
-    }
-  });
-
-  test.each(["audio-graph", "native"] as const)(
-    "a recreated %s source seeks before its first playback",
-    async (mode) => {
-      const harness = createMediaPlaybackHarness();
-      try {
-        const { manager, browser } = harness;
-        const soundId = manager.createSound(station, "node:n:video", mode);
-        const refreshed = manager
-          .refreshStreamUrl(soundId, "https://media.example/renewed.webm", 42)
-          .catch((error: unknown) => error);
-        const audio = browser.audio();
-        audio.duration = 120;
-        await flushMicrotasks();
-        expect(audio.playPositions).toEqual([]);
-        audio.emit("canplay");
-        expect(await refreshed).toBeUndefined();
-
-        expect(audio.playPositions).toEqual([42]);
-        expect(manager.getSoundRadio(soundId)?.streamUrl).toBe(
-          "https://media.example/renewed.webm"
-        );
-      } finally {
-        harness.restore();
-      }
-    }
-  );
-
-  test("a paused URL renewal ignores a queued media abort and stays paused when ready", async () => {
-    const harness = createMediaPlaybackHarness();
-    try {
-      const { manager, browser } = harness;
-      const soundId = manager.createSound(station, "node:n:video", "native");
-      const starting = manager.playSound(soundId);
-      await flushMicrotasks();
-      browser.audio().emit("canplay");
-      await starting;
-      const states: AudioState[] = [];
-      manager.subscribe(soundId, (state) => states.push(state));
-      const audio = browser.audio();
-      const emptyReadyState = HTMLMediaElement.HAVE_NOTHING;
-      audio.load = () => {
-        audio.readyState = emptyReadyState;
-      };
-
-      const refreshing = manager
-        .refreshStreamUrl(soundId, "https://media.example/renewed.webm", 42)
-        .catch((error: unknown) => error);
-      await flushMicrotasks();
+      expect(browser.audio().loadSources).toHaveLength(1);
       manager.pauseSound(soundId);
-      const stateCount = states.length;
-      browser.audio().emit("abort");
-      browser.audio().emit("canplay");
-      expect(await refreshing).toBeUndefined();
-      expect(browser.audio().paused).toBe(true);
+      await hanging;
 
-      expect(states.slice(stateCount).some((state) => state.error)).toBe(false);
-      expect(states.at(-1)).toMatchObject({
-        error: null,
-        isLoading: false,
-        isPlaying: false,
-      });
-    } finally {
-      harness.restore();
-    }
-  });
-
-  test("a replaced recovery cannot seek the new source sharing its sound ID", async () => {
-    const harness = createMediaPlaybackHarness();
-    const graph = Promise.withResolvers<boolean>();
-    try {
-      const { manager, browser, effects } = harness;
-      effects.connectGraph = mock(() =>
-        Promise.resolve(true)
-      ).mockImplementationOnce(() => graph.promise);
-      const soundId = manager.createSound(station, "node:n:video");
-      const refreshed = manager
-        .refreshStreamUrl(soundId, "https://media.example/renewed.webm", 42)
-        .catch((error: unknown) => error);
-      const previous = browser.audio();
-      previous.duration = 120;
+      // The first request may never answer, so waiting for it would be silence.
+      const again = manager.playSound(soundId);
       await flushMicrotasks();
-      previous.emit("canplay");
-      await flushMicrotasks();
-
-      manager.createSound(
-        { ...station, streamUrl: "https://media.example/replacement.webm" },
-        soundId
-      );
-      const replacement = manager.playSound(soundId);
-      const audio = browser.audio();
-      audio.duration = 120;
-      await flushMicrotasks();
+      const audio = browser.audio(1);
+      expect(audio.loadSources).toEqual([station.streamUrl]);
       audio.emit("canplay");
-      await replacement;
-      graph.resolve(true);
-      expect(await refreshed).toBeUndefined();
-
-      expect(audio.currentTime).toBe(0);
-      expect(audio.playPositions).toEqual([0]);
+      audio.emit("playing");
+      await again;
     } finally {
-      graph.resolve(true);
       harness.restore();
     }
   });
@@ -1125,66 +795,6 @@ describe("AudioManager", () => {
     expect(instance.loading).toBe(false);
   });
 
-  test.each([true, false])(
-    "a stream refresh reports playing only when its source plays on (%p)",
-    async (playsOn) => {
-      const manager = AudioManager.getInstance();
-      const soundId = manager.createSound(providerTrack, "node:n:track");
-      const instance = getRegistry(manager).get(soundId);
-      if (!instance) {
-        throw new Error("sound was not created");
-      }
-      instance.playbackSource = {
-        ...createPendingSource(),
-        refreshUrl: async () => playsOn,
-      } as unknown as PlaybackSource;
-      const states: AudioState[] = [];
-      manager.subscribe(soundId, (state) => {
-        states.push(state);
-      });
-
-      await manager.refreshStreamUrl(
-        soundId,
-        "https://radio.example/renewed.mp3",
-        12
-      );
-
-      expect(states.at(-1)).toMatchObject({
-        isLoading: false,
-        isPlaying: playsOn,
-      });
-      expect(instance.playing).toBe(playsOn);
-    }
-  );
-
-  test("a renewed stream load rejection retains its cause and promise reporting owner", async () => {
-    const manager = AudioManager.getInstance();
-    const soundId = manager.createSound(providerTrack, "node:n:track");
-    const instance = getRegistry(manager).get(soundId);
-    if (!instance) {
-      throw new Error("sound was not created");
-    }
-    const failure = new Error("Renewed stream unavailable");
-    instance.playbackSource = {
-      ...createPendingSource(),
-      refreshUrl: () => Promise.reject(failure),
-    } as unknown as PlaybackSource;
-    const states: AudioState[] = [];
-    manager.subscribe(soundId, (state) => states.push(state));
-
-    await expect(
-      manager.refreshStreamUrl(soundId, "https://radio.example/renewed.mp3", 12)
-    ).rejects.toBe(failure);
-
-    expect(states.at(-1)?.error).toMatchObject({
-      cause: failure,
-      code: "STREAM_FETCH_FAILED",
-      duringStart: true,
-    });
-    expect(instance.loading).toBe(false);
-    expect(instance.playing).toBe(false);
-  });
-
   test("without a connector, Single and DJ sounds connect to the main bus", async () => {
     const manager = AudioManager.getInstance();
     const graph = createGraphHarness(manager);
@@ -1240,5 +850,349 @@ describe("AudioManager", () => {
 
     expect(connector).not.toHaveBeenCalled();
     expect(graph.connectMain).toHaveBeenCalledWith(nodes.gain, false);
+  });
+});
+
+describe("a platform track whose address expires", () => {
+  const FRESH = "https://media.example/fresh.mp3";
+  /** What the platform answers, for as long as `check` runs. */
+  async function withPlatform(
+    answer: () => Promise<PlatformStreamResolution | null>,
+    check: (
+      harness: ReturnType<typeof createMediaPlaybackHarness>,
+      resolve: ReturnType<typeof spyOn>
+    ) => Promise<void>
+  ): Promise<void> {
+    jest.useFakeTimers();
+    const harness = createMediaPlaybackHarness();
+    const resolve = spyOn(
+      platformStreams,
+      "resolveDjPlatformStreamUrl"
+    ).mockImplementation(answer);
+    try {
+      await check(harness, resolve);
+    } finally {
+      resolve.mockRestore();
+      harness.restore();
+      jest.useRealTimers();
+    }
+  }
+  const fresh = async (): Promise<PlatformStreamResolution> => ({
+    streamFormat: "progressive",
+    streamUrl: FRESH,
+  });
+  const failWith = (
+    audio: ReturnType<
+      ReturnType<typeof createMediaPlaybackHarness>["browser"]["audio"]
+    >,
+    code: number
+  ): void => {
+    audio.readyState = 0;
+    audio.error = { code } as MediaError;
+    audio.emit("error");
+  };
+  const later = async (): Promise<void> => {
+    for (let turn = 0; turn < 6; turn += 1) {
+      jest.advanceTimersByTime(500);
+      await flushMicrotasks();
+    }
+  };
+
+  test("goes on at its second from a fresh one", async () => {
+    await withPlatform(fresh, async ({ browser, manager }, resolve) => {
+      const soundId = manager.createSound(providerTrack, "track", "native");
+      const states: AudioState[] = [];
+      manager.subscribe(soundId, (state) => states.push(state));
+      const starting = manager.playSound(soundId);
+      await flushMicrotasks();
+      const audio = browser.audio();
+      audio.duration = 120;
+      audio.emit("canplay");
+      await starting;
+      audio.emit("playing");
+      audio.currentTime = 42;
+      audio.emit("timeupdate");
+      // The old one once more first: it may only have been the network.
+      failWith(audio, 2);
+      await later();
+      expect(resolve).not.toHaveBeenCalled();
+      expect(audio.loadSources.at(-1)).toBe(providerTrack.streamUrl);
+      failWith(audio, 4);
+      await later();
+      expect(resolve).toHaveBeenCalledTimes(1);
+      expect(audio.src).toBe(FRESH);
+      expect(states.at(-1)).toMatchObject({ error: null, isBuffering: true });
+      audio.readyState = HTMLMediaElement.HAVE_METADATA;
+      audio.emit("loadedmetadata");
+      expect(audio.currentTime).toBe(42);
+      audio.readyState = 4;
+      audio.emit("playing");
+      expect(states.at(-1)).toMatchObject({ error: null, isPlaying: true });
+      // The next start begins with the address that works.
+      expect(manager.getSoundRadio(soundId)?.streamUrl).toBe(FRESH);
+    });
+  });
+
+  test("asks for the same track of an album after it was started anew", async () => {
+    await withPlatform(fresh, async ({ browser, manager }, resolve) => {
+      const second = {
+        ...providerTrack,
+        platformMetadata: {
+          itemType: "playlist" as const,
+          platform: "soundcloud" as const,
+          tracks: [
+            { name: "First", streamUrl: "https://media.example/first.mp3" },
+            { name: "Second", streamUrl: providerTrack.streamUrl },
+          ],
+          url: "https://soundcloud.com/artist/sets/album",
+        },
+      };
+      const soundId = manager.createSound(second, "track", "native");
+      const expire = async (): Promise<void> => {
+        const starting = manager.playSound(soundId);
+        await flushMicrotasks();
+        const audio = browser.audio();
+        failWith(audio, 4);
+        await later();
+        audio.emit("canplay");
+        await starting;
+        audio.emit("playing");
+        audio.ended = true;
+        audio.emit("ended");
+      };
+      await expire();
+      await expire();
+      expect(resolve).toHaveBeenCalledTimes(2);
+      expect(resolve.mock.lastCall?.[0]).toMatchObject({
+        radio: { streamUrl: providerTrack.streamUrl },
+      });
+    });
+  });
+
+  test("starts from a fresh one when it had expired before", async () => {
+    await withPlatform(fresh, async ({ browser, manager }) => {
+      const soundId = manager.createSound(providerTrack, "track", "native");
+      const states: AudioState[] = [];
+      manager.subscribe(soundId, (state) => states.push(state));
+      const starting = manager.playSound(soundId);
+      await flushMicrotasks();
+      const audio = browser.audio();
+      failWith(audio, 4);
+      await later();
+      expect(audio.src).toBe(FRESH);
+      audio.emit("canplay");
+      await starting;
+      expect(states.filter(({ error }) => error)).toEqual([]);
+    });
+  });
+
+  test.each([
+    ["has none", async () => null],
+    ["can't be asked", () => Promise.reject(new Error("no provider"))],
+    [
+      "gives one that isn't allowed",
+      async () => ({
+        streamFormat: "progressive" as const,
+        streamUrl: "ftp://media.example/a.mp3",
+      }),
+    ],
+  ])("says so in the platform's words when that %s", async (_why, answer) => {
+    await withPlatform(answer, async ({ browser, manager }) => {
+      const soundId = manager.createSound(providerTrack, "track", "native");
+      const states: AudioState[] = [];
+      manager.subscribe(soundId, (state) => states.push(state));
+      const starting = manager
+        .playSound(soundId)
+        .catch((error: unknown) => error);
+      await flushMicrotasks();
+      failWith(browser.audio(), 4);
+      await later();
+      const message = "Failed to refresh SoundCloud stream - please reload";
+      // At once: asking the same address again is no use.
+      expect(await starting).toMatchObject({ message });
+      expect(states.findLast(({ error }) => error)?.error).toMatchObject({
+        code: "STREAM_FETCH_FAILED",
+        message,
+      });
+    });
+  });
+
+  test("goes on where it stopped once the listener plays it again", async () => {
+    let answer: typeof fresh | (() => Promise<null>) = async () => null;
+    await withPlatform(
+      () => answer(),
+      async ({ browser, manager }) => {
+        const soundId = manager.createSound(providerTrack, "track", "native");
+        const states: AudioState[] = [];
+        manager.subscribe(soundId, (state) => states.push(state));
+        const starting = manager.playSound(soundId);
+        await flushMicrotasks();
+        const audio = browser.audio();
+        audio.duration = 120;
+        audio.emit("canplay");
+        await starting;
+        audio.emit("playing");
+        audio.currentTime = 42;
+        audio.emit("timeupdate");
+        failWith(audio, 2);
+        await later();
+        failWith(audio, 4);
+        await later();
+        expect(states.findLast(({ error }) => error)?.error).toMatchObject({
+          code: "STREAM_FETCH_FAILED",
+        });
+
+        answer = fresh;
+        // One that is paused before it plays doesn't lose the place either.
+        const paused = manager.playSound(soundId);
+        await flushMicrotasks();
+        manager.pauseSound(soundId);
+        await paused;
+        const again = manager.playSound(soundId);
+        await flushMicrotasks();
+        const next = browser.audio();
+        expect(next).not.toBe(audio);
+        next.duration = 120;
+        next.readyState = HTMLMediaElement.HAVE_METADATA;
+        next.emit("loadedmetadata");
+        expect(next.currentTime).toBe(42);
+        next.readyState = 4;
+        next.emit("canplay");
+        await again;
+      }
+    );
+  });
+
+  test.each([
+    ["goes on with a track that failed", providerTrack, "failed", 42],
+    ["starts a track over that ended", providerTrack, "ended", undefined],
+    ["joins a station live again", station, "failed", undefined],
+  ] as const)("%s", async (_what, radio, status, startAt) => {
+    const load = spyOn(MediaElementPlaybackSource.prototype, "load");
+    const { manager, restore } = createMediaPlaybackHarness();
+    try {
+      const soundId = manager.createSound(radio, "sound", "native");
+      const instance = getRegistry(manager).get(soundId);
+      if (!instance) {
+        throw new Error("sound was not created");
+      }
+      instance.playbackSource = {
+        ...createPendingSource(),
+        currentTime: 42,
+        isActive: false,
+        status,
+      };
+      const starting = manager.playSound(soundId).catch(() => undefined);
+      await flushMicrotasks();
+      expect(load.mock.calls.map(([, at]) => at)).toEqual([startAt]);
+      manager.pauseSound(soundId);
+      await starting;
+    } finally {
+      load.mockRestore();
+      restore();
+    }
+  });
+
+  test("goes on when it is paused while its effects still load", async () => {
+    await withPlatform(fresh, async ({ browser, effects, manager }) => {
+      const effectsLoaded = Promise.withResolvers<boolean>();
+      effects.connectGraph = mock(() => effectsLoaded.promise);
+      const soundId = manager.createSound(providerTrack, "track");
+      const starting = manager.playSound(soundId);
+      await flushMicrotasks();
+      const audio = browser.audio();
+      audio.duration = 120;
+      audio.readyState = 4;
+      audio.emit("canplay");
+      audio.emit("playing");
+      audio.currentTime = 7;
+      audio.emit("timeupdate");
+      manager.pauseSound(soundId);
+      effectsLoaded.resolve(true);
+      await starting;
+
+      await manager.playSound(soundId);
+      expect(audio.loadSources).toEqual([providerTrack.streamUrl]);
+      expect(audio.currentTime).toBe(7);
+      expect(audio.paused).toBe(false);
+    });
+  });
+
+  test("goes on trying while its platform can't be reached", async () => {
+    let answer = (): Promise<PlatformStreamResolution> =>
+      Promise.reject(
+        new PlatformUnreachableError({
+          cause: new TypeError("Failed to fetch"),
+        })
+      );
+    await withPlatform(
+      () => answer(),
+      async ({ browser, manager }, resolve) => {
+        const soundId = manager.createSound(providerTrack, "track", "native");
+        const states: AudioState[] = [];
+        manager.subscribe(soundId, (state) => states.push(state));
+        const starting = manager.playSound(soundId);
+        await flushMicrotasks();
+        const audio = browser.audio();
+        audio.emit("canplay");
+        await starting;
+        audio.emit("playing");
+        failWith(audio, 2);
+        await later();
+        failWith(audio, 2);
+        await later();
+        expect(resolve).toHaveBeenCalledTimes(1);
+        expect(states.at(-1)).toMatchObject({ error: null });
+        answer = fresh;
+        for (let turn = 0; turn < 4 && audio.src !== FRESH; turn += 1) {
+          failWith(audio, 2);
+          await later();
+        }
+        expect(audio.src).toBe(FRESH);
+      }
+    );
+  });
+
+  test("keeps to a graph Safari can play", async () => {
+    await withPlatform(
+      async () => ({
+        streamFormat: "hls",
+        streamUrl: "https://cf-hls-media.sndcdn.com/extensionless",
+      }),
+      async ({ browser, effects, manager }) => {
+        Object.defineProperty(navigator, "userAgent", {
+          value: "AppleWebKit/605.1.15 Version/27.0 Safari/605.1.15",
+        });
+        effects.connectGraph = mock(async () => true);
+        const soundId = manager.createSound(providerTrack, "track");
+        const starting = manager.playSound(soundId).catch((error) => error);
+        await flushMicrotasks();
+        const audio = browser.audio();
+        failWith(audio, 4);
+        await later();
+        expect(await starting).toMatchObject({
+          code: "UNSUPPORTED_RADIO_GRAPH",
+        });
+        expect(audio.loadSources).toEqual([providerTrack.streamUrl]);
+        expect(manager.getSoundRadio(soundId)).toEqual(providerTrack);
+      }
+    );
+  });
+
+  test("a station has only its own", async () => {
+    await withPlatform(fresh, async ({ browser, manager }, resolve) => {
+      const soundId = manager.createSound(
+        station,
+        "single:station",
+        "native",
+        "station"
+      );
+      const starting = manager.playSound(soundId).catch(() => undefined);
+      await flushMicrotasks();
+      failWith(browser.audio(), 4);
+      await later();
+      await starting;
+      expect(resolve).not.toHaveBeenCalled();
+    });
   });
 });

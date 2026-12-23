@@ -167,7 +167,7 @@ describe("toPlaybackInput", () => {
     });
   });
 
-  test("preserves explicit HLS format and omits credentials for YouTube", () => {
+  test("preserves explicit HLS format", () => {
     expect(
       toPlaybackInput({
         id: "youtube",
@@ -183,26 +183,9 @@ describe("toPlaybackInput", () => {
         streamUrl: "https://provider.example/audio",
       })
     ).toEqual({
-      credentials: "omit",
       format: "hls",
       src: "https://provider.example/audio",
     });
-  });
-
-  test("omits credentials for a Spotify track's YouTube stream", () => {
-    expect(
-      toPlaybackInput({
-        name: "Get Lucky",
-        platformMetadata: {
-          itemType: "track",
-          platform: "spotify",
-          spotifyId: "2Foc5Q5nqNiosCNqttzHof",
-          url: "https://open.spotify.com/track/2Foc5Q5nqNiosCNqttzHof",
-          youtubeVideoId: "Rgrt_8mXrK8",
-        },
-        streamUrl: "https://provider.example/videoplayback?expire=1",
-      })
-    ).toMatchObject({ credentials: "omit" });
   });
 
   test("allows native HLS only for curated or allowlisted sources", () => {

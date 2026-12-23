@@ -8,7 +8,12 @@ import { useId, useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
-import { endpointKey, idleKeys, laneRoutes } from "@/lib/node-graph/compile";
+import {
+  endpointKey,
+  idleKeys,
+  laneChannelId,
+  laneRoutes,
+} from "@/lib/node-graph/compile";
 import type {
   CompileEnv,
   Endpoint,
@@ -377,6 +382,7 @@ export function NodeRack({
                   onSave={actions.handleSaveSessionRadio}
                   onToggle={actions.handleToggleRadio}
                   radio={radio}
+                  song={{ place: laneChannelId(lane.id) }}
                 />
               );
             }

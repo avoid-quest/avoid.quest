@@ -1,0 +1,68 @@
+// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
+import { DropdownMenuItem } from "@avoid.quest/ui";
+import { Music2Icon } from "lucide-react";
+import type { RefObject } from "react";
+
+import { AudioManager } from "@/lib/audio";
+import type { Radio } from "@/lib/audio";
+import { usePlayingSound } from "@/lib/stores/playback-runtime-store";
+import {
+  askSong,
+  stationKey,
+  stopSongQuestion,
+  useSongQuestion,
+} from "@/lib/stores/song-question-store";
+
+/** A song says its own name. A station doesn't, and neither does a mix, which is longer than this. */
+const MIX_SECONDS = 15 * 60;
+
+function saysItsSong(radio: Radio, soundId: string): boolean {
+  const platform = radio.platformMetadata?.platform;
+  if (!platform || platform === "radiogarden" || platform === "radio-browser") {
+    return false;
+  }
+  const progress = AudioManager.getInstance().getTrackProgress(soundId);
+  return !(progress && progress.duration >= MIX_SECONDS);
+}
+
+export type SongPlace = {
+  /** Where the answer is shown, e.g. a deck. Each place has one question. */
+  place: string;
+  /** The sound that plays, or `null` while none does. By default the one of the channel `place`. */
+  soundId?: string | null;
+};
+
+/** The entry of a "…" menu that asks which song plays. Only for what plays now, and doesn't say it. */
+export function IdentifySongItem({
+  opener,
+  place,
+  radio,
+  soundId: givenSoundId,
+}: SongPlace & {
+  /** The menu's button, where the keyboard goes back to once the answer is closed. */
+  opener: RefObject<HTMLElement | null>;
+  radio: Radio;
+}) {
+  const channelSoundId = usePlayingSound(place);
+  const soundId = givenSoundId === undefined ? channelSoundId : givenSoundId;
+  const question = useSongQuestion(place, stationKey(radio));
+  const isListening = question !== null && "attempt" in question;
+  if (!isListening && (soundId === null || saysItsSong(radio, soundId))) {
+    return null;
+  }
+
+  const handleClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (isListening) {
+      stopSongQuestion(place);
+    } else if (soundId !== null) {
+      void askSong(place, radio, soundId, opener.current);
+    }
+  };
+  return (
+    <DropdownMenuItem onClick={handleClick}>
+      <Music2Icon />
+      {isListening ? "Stop listening" : "Identify song"}
+    </DropdownMenuItem>
+  );
+}

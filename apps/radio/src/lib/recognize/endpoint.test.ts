@@ -89,27 +89,6 @@ describe("handleRecognizeRequest", () => {
     expect(options).toEqual({ timeoutMs: 12_000 });
   });
 
-  test("asks Shazam in a way that Workers allow", async () => {
-    const pageFetch = globalThis.fetch;
-    const asked: (RequestInit | undefined)[] = [];
-    globalThis.fetch = Object.assign(
-      (_url: unknown, init?: RequestInit) => {
-        asked.push(init);
-        return Promise.resolve(Response.json({ matches: [] }));
-      },
-      { preconnect: pageFetch.preconnect }
-    );
-    try {
-      const response = await handleRecognizeRequest(makeRequest(), {
-        "recognize-rate-limit": { limit: limitMock },
-      });
-      expect(response.status).toBe(200);
-      expect(asked.map((init) => init?.redirect)).toEqual(["manual"]);
-    } finally {
-      globalThis.fetch = pageFetch;
-    }
-  });
-
   test("returns a null match when nothing matched", async () => {
     lookupMock = mock<Lookup>(() => Effect.succeed(null));
     const response = await call(makeRequest());

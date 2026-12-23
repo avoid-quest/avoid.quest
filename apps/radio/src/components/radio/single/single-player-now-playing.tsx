@@ -4,13 +4,12 @@ import type { ReactNode } from "react";
 
 import { VolumeControl } from "@/components/audio/volume-control";
 import type { Radio } from "@/lib/audio";
-import type { SongRecognition } from "@/lib/hooks/use-song-recognition";
 import type { LiveStatus } from "@/lib/metadata/types";
 
 import { EmptyHint } from "../empty-hint";
-import { IdentifySongButton } from "../identify-song-button";
 import { InlineError } from "../inline-error";
 import { RadioNowPlaying } from "../radio-now-playing";
+import { SongLine } from "../song-line";
 
 type SharedPanelProps = {
   radio: Radio | null;
@@ -22,8 +21,6 @@ type SharedPanelProps = {
   isMuted: boolean;
   deviceVolume?: boolean;
   metadata?: LiveStatus | null;
-  /** Shared by both layouts, so only one attempt runs at a time. */
-  recognition?: SongRecognition | null;
   actions?: ReactNode;
   onPlayPause: () => void;
   onVolumeChange: (volume: number) => void;
@@ -59,7 +56,6 @@ function PlayerPanel({
   isMuted,
   deviceVolume,
   metadata,
-  recognition,
   actions,
   onPlayPause,
   onVolumeChange,
@@ -77,13 +73,16 @@ function PlayerPanel({
     isPlaying || isBuffering ? "Pause (Space)" : "Play (Space)";
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4 sm:gap-5">
-      <RadioNowPlaying
-        isBuffering={isBuffering}
-        isLoading={isLoading}
-        metadata={metadata}
-        radio={radio}
-        variant="featured"
-      />
+      <div>
+        <RadioNowPlaying
+          isBuffering={isBuffering}
+          isLoading={isLoading}
+          metadata={metadata}
+          radio={radio}
+          variant="featured"
+        />
+        <SongLine className="mt-4" place="single" radio={radio} />
+      </div>
 
       {error?.trim() ? <InlineError>{error}</InlineError> : null}
 
@@ -107,9 +106,6 @@ function PlayerPanel({
           onVolumeChange={onVolumeChange}
           volume={volume}
         />
-        {recognition ? (
-          <IdentifySongButton className="shrink-0" recognition={recognition} />
-        ) : null}
         {actions ? (
           <div className="shrink-0 lg:absolute lg:top-3 lg:right-3">
             {actions}

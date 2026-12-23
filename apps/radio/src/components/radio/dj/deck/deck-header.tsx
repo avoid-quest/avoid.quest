@@ -14,10 +14,12 @@ import {
   MoreHorizontalIcon,
   RefreshCwIcon,
 } from "lucide-react";
+import { useRef } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
 
+import { IdentifySongItem } from "../../identify-song-item";
 import { copyStreamUrl, openStationWebsite } from "../../radio-item-actions";
 
 type DeckId = "deck-a" | "deck-b";
@@ -35,6 +37,7 @@ type DeckMenuProps = {
  */
 export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
   const label = deckId === "deck-a" ? "A" : "B";
+  const trigger = useRef<HTMLButtonElement>(null);
 
   const handleStopPropagation = (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -74,6 +77,7 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
             )}
             disabled={!radio}
             onClick={handleStopPropagation}
+            ref={trigger}
             size="icon-sm"
             style={{ visibility: radio ? "visible" : "hidden" }}
             variant="ghost"
@@ -87,6 +91,7 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
           align={deckId === "deck-b" ? "start" : "end"}
           className="w-auto"
         >
+          <IdentifySongItem opener={trigger} place={deckId} radio={radio} />
           <DropdownMenuItem onClick={handleCopyStreamLink}>
             <CopyIcon />
             Copy stream URL

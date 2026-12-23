@@ -23,7 +23,6 @@ import {
 } from "@/lib/hooks/use-session-radios";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { useSingleSession } from "@/lib/hooks/use-single-session";
-import { useSongRecognition } from "@/lib/hooks/use-song-recognition";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import {
@@ -75,11 +74,8 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     soundId,
     toggleMute,
   } = useSingleSession();
+  const playingSoundId = isPlaying && !isLoading ? soundId : null;
   const audioSettings = useAudioSettings();
-  const recognition = useSongRecognition(
-    isPlaying && !isLoading ? soundId : null,
-    audioSettings
-  );
   // iOS ignores media volume, so native Single plays at device volume.
   const deviceVolume =
     shouldUseNativeSinglePlayback(audioSettings) && isMediaVolumeLocked();
@@ -184,6 +180,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
       onSave={handleSaveSessionRadio}
       onToggle={handleToggleRadio}
       radio={currentRadio}
+      song={{ place: "single", soundId: playingSoundId }}
     />
   ) : null;
 
@@ -211,7 +208,6 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
             onPlayPause={togglePlayPause}
             onVolumeChange={handleVolumeChange}
             radio={currentRadio}
-            recognition={recognition}
             volume={volume}
           />
 
@@ -234,6 +230,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
               />
             }
             sessionRadios={sessionRadios}
+            soundId={playingSoundId}
           />
 
           <div className="relative hidden min-h-0 flex-1 items-center justify-center p-6 lg:flex">
@@ -250,7 +247,6 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
               onPlayPause={togglePlayPause}
               onVolumeChange={handleVolumeChange}
               radio={currentRadio}
-              recognition={recognition}
               volume={volume}
             />
           </div>

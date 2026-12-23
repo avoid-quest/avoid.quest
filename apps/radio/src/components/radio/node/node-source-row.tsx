@@ -27,6 +27,7 @@ import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-sto
 
 import { InlineError } from "../inline-error";
 import { RadioListItemMetadata } from "../radio-list-item-metadata";
+import { SongLine } from "../song-line";
 import {
   StationRowSubtitle,
   StationRowText,
@@ -233,58 +234,65 @@ function StationSourceRow({
       data-node-id={nodeId}
       ref={elementRef}
     >
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex">
-        <PlayPauseButton
-          className="size-7 shrink-0"
-          iconClassName="size-3.5"
-          isLoading={isLoading}
-          isPlaying={isPlaying}
-          label={radio.name}
-          onClick={() => {
-            controls.setPlaying(nodeId, !isPlaying);
-          }}
-          size="sm"
-          variant={isLive ? "outline" : "default"}
-        />
-        <div className="flex min-w-0 flex-1 overflow-hidden">
-          <StationRowText
-            indicator={
-              isLive ? (
-                <AudioLinesIcon
-                  aria-label="Playing"
-                  className="size-3.5 shrink-0"
-                  role="img"
-                />
-              ) : null
-            }
-            title={radio.name}
-          >
-            <RadioListItemMetadata
-              fallback={
-                <StationRowSubtitle>
-                  {isTrack
-                    ? trackSubtitle(radio)
-                    : stationFallbackSubtitle(radio)}
-                </StationRowSubtitle>
+      <div>
+        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex">
+          <PlayPauseButton
+            className="size-7 shrink-0"
+            iconClassName="size-3.5"
+            isLoading={isLoading}
+            isPlaying={isPlaying}
+            label={radio.name}
+            onClick={() => {
+              controls.setPlaying(nodeId, !isPlaying);
+            }}
+            size="sm"
+            variant={isLive ? "outline" : "default"}
+          />
+          <div className="flex min-w-0 flex-1 overflow-hidden">
+            <StationRowText
+              indicator={
+                isLive ? (
+                  <AudioLinesIcon
+                    aria-label="Playing"
+                    className="size-3.5 shrink-0"
+                    role="img"
+                  />
+                ) : null
               }
-              metadata={metadata}
-              radio={radio}
-            />
-          </StationRowText>
+              title={radio.name}
+            >
+              <RadioListItemMetadata
+                fallback={
+                  <StationRowSubtitle>
+                    {isTrack
+                      ? trackSubtitle(radio)
+                      : stationFallbackSubtitle(radio)}
+                  </StationRowSubtitle>
+                }
+                metadata={metadata}
+                radio={radio}
+              />
+            </StationRowText>
+          </div>
+          <VolumeControl
+            className="col-span-2 col-start-2 row-start-2 w-full shrink-0 sm:w-28"
+            isMuted={muted || volume === 0}
+            onToggleMute={() => {
+              controls.toggleMute(nodeId);
+              snapshotNodeGraph();
+            }}
+            onVolumeChange={(next) => controls.setVolume(nodeId, next)}
+            onVolumeCommit={() => snapshotNodeGraph()}
+            target={radio.name}
+            volume={volume}
+          />
+          {actions}
         </div>
-        <VolumeControl
-          className="col-span-2 col-start-2 row-start-2 w-full shrink-0 sm:w-28"
-          isMuted={muted || volume === 0}
-          onToggleMute={() => {
-            controls.toggleMute(nodeId);
-            snapshotNodeGraph();
-          }}
-          onVolumeChange={(next) => controls.setVolume(nodeId, next)}
-          onVolumeCommit={() => snapshotNodeGraph()}
-          target={radio.name}
-          volume={volume}
+        <SongLine
+          className="mt-1.5 pl-9"
+          place={laneChannelId(nodeId)}
+          radio={radio}
         />
-        {actions}
       </div>
       {strip ? <div className="pl-9">{strip}</div> : null}
       {children}

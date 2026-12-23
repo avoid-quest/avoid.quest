@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { Radio } from "@/lib/audio";
+import { laneChannelId } from "@/lib/node-graph/compile";
 import type { GraphNode } from "@/lib/node-graph/schema";
 import {
   isLocalFileGone,
@@ -43,6 +44,7 @@ type FileNodeBodyProps = Omit<SourceTransportProps, "target"> & {
   onLoadUrl: LoadSource<string>;
   onLoadFiles?: LoadSource<readonly File[]>;
   onRemove?: () => void;
+  songPlace?: string;
 };
 
 export function FileNodeBody({
@@ -154,6 +156,7 @@ export function FileNodeContent({
       onVolumeChange={lane.onVolumeChange}
       onVolumeCommit={lane.onVolumeCommit}
       selected={selected}
+      songPlace={laneChannelId(id)}
       strip={
         radio && showStrip ? (
           <NodeCompactStrip

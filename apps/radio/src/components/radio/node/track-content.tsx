@@ -8,13 +8,14 @@ import {
   DropdownMenuTrigger,
 } from "@avoid.quest/ui";
 import { MoreHorizontalIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
 import {
   PLATFORM_SOURCE_DEFINITIONS,
   SPOTIFY_SOURCE_STYLE,
 } from "@/lib/dj-library-sources";
+import { laneChannelId } from "@/lib/node-graph/compile";
 import { setTrackSearchPlatform } from "@/lib/node-graph/graph-edits";
 import { commitNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
 import type { NodeStore } from "@/lib/node-graph/node-store";
@@ -24,8 +25,10 @@ import { trackSubtitle } from "@/lib/node-graph/sources";
 import { loadSearchSource } from "@/lib/node-source-loaders";
 
 import { ExternalSearch } from "../dj/external-search";
+import { IdentifySongItem } from "../identify-song-item";
 import { InlineError } from "../inline-error";
 import { platformSourceIcon } from "../platform-source-icon";
+import { SongLine } from "../song-line";
 import { StationRowSubtitle, StationRowText } from "../station-row";
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 import { useNodeActions } from "./node-actions";
@@ -83,6 +86,7 @@ export function TrackCard({
   selected = false,
   error,
   onRemove,
+  songPlace,
   ...transport
 }: Omit<SourceTransportProps, "target"> & {
   radio: Radio;
@@ -91,7 +95,10 @@ export function TrackCard({
   selected?: boolean;
   error: string | null;
   onRemove?: () => void;
+  /** Where the songs of a long mix are asked for: its lane's channel. */
+  songPlace?: string;
 }) {
+  const trigger = useRef<HTMLButtonElement>(null);
   const { color, Icon } = sourceChipOf(radio);
   const isLive = transport.isPlaying && !transport.isLoading;
   return (
@@ -127,6 +134,7 @@ export function TrackCard({
                   <Button
                     aria-label={`Options for ${radio.name}`}
                     className="text-muted-foreground"
+                    ref={trigger}
                     size="icon-sm"
                     variant="ghost"
                   />
@@ -135,6 +143,13 @@ export function TrackCard({
                 <MoreHorizontalIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {songPlace ? (
+                  <IdentifySongItem
+                    opener={trigger}
+                    place={songPlace}
+                    radio={radio}
+                  />
+                ) : null}
                 <DropdownMenuItem onClick={onRemove} variant="destructive">
                   <Trash2Icon />
                   Remove {typeName}
@@ -144,6 +159,13 @@ export function TrackCard({
           </div>
         ) : null}
       </div>
+      {songPlace ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
+        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
+        <div className={INTERACTIVE} onKeyDown={keepControlKeys}>
+          <SongLine className="mb-2 px-3" place={songPlace} radio={radio} />
+        </div>
+      ) : null}
       {error?.trim() ? (
         <InlineError className="mx-3 mb-2">{error}</InlineError>
       ) : null}
@@ -165,6 +187,7 @@ type TrackNodeBodyProps = Omit<SourceTransportProps, "target"> & {
   onSearchPlatformChange: (platform: TrackSearchPlatform | undefined) => void;
   onSearchChange?: () => () => boolean;
   onRemove?: () => void;
+  songPlace?: string;
 };
 
 export function TrackNodeBody({
@@ -178,6 +201,7 @@ export function TrackNodeBody({
   onSearchPlatformChange,
   onSearchChange,
   onRemove,
+  songPlace,
   ...transport
 }: TrackNodeBodyProps) {
   const radio = data.radio as Radio | null;
@@ -188,6 +212,7 @@ export function TrackNodeBody({
         onRemove={onRemove}
         radio={radio}
         selected={selected}
+        songPlace={songPlace}
         typeName="Track"
         {...transport}
       />
@@ -314,6 +339,7 @@ export function TrackNodeContent({
       onVolumeCommit={lane.onVolumeCommit}
       radios={actions.radios}
       selected={selected}
+      songPlace={laneChannelId(id)}
       strip={
         radio && showStrip ? (
           <NodeCompactStrip

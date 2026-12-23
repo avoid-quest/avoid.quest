@@ -15,6 +15,7 @@ import type { LiveStatus } from "@/lib/metadata/types";
 import { formatTime } from "../shared/format-utils";
 import { useDeckContext } from "./deck-context";
 import { DeckMenu } from "./deck-header";
+import { DeckSongLine } from "./deck-song-line";
 
 function TransportArtwork({
   artworkUrl,
@@ -193,72 +194,75 @@ export function DeckTransport({
 
   return (
     <div className={cn("flex w-full min-w-0 flex-col gap-1.5", className)}>
-      <div
-        className={cn(
-          "border-border-subtle bg-muted/30 flex w-full min-w-0 items-center gap-2.5 rounded-md border p-2 transition-colors",
-          isRadioSource && isPlaying && !isLoading && "border-foreground/40"
-        )}
-      >
-        {isRadioSource ? (
-          <RadioNowPlaying
-            className="flex-1"
-            isLoading={isLoading}
-            metadata={nowPlaying}
+      <div>
+        <div
+          className={cn(
+            "border-border-subtle bg-muted/30 flex w-full min-w-0 items-center gap-2.5 rounded-md border p-2 transition-colors",
+            isRadioSource && isPlaying && !isLoading && "border-foreground/40"
+          )}
+        >
+          {isRadioSource ? (
+            <RadioNowPlaying
+              className="flex-1"
+              isLoading={isLoading}
+              metadata={nowPlaying}
+              radio={radio}
+            />
+          ) : (
+            <TransportArtwork
+              artworkUrl={artworkUrl}
+              isBuffering={isBuffering}
+              isPlaying={isPlaying}
+              title={title}
+            />
+          )}
+
+          <div className="flex shrink-0 flex-col-reverse items-center gap-1 lg:flex-row lg:gap-2.5">
+            {liveTime === null ? null : (
+              <span className="text-muted-foreground text-2xs font-mono tabular-nums">
+                {formatTime(liveTime)}
+              </span>
+            )}
+            <TransportPlayButton
+              isBuffering={isBuffering}
+              isLoading={isLoading}
+              isPlaying={isPlaying}
+              label={deckId === "deck-a" ? "deck A" : "deck B"}
+              onPlayPause={handlePlayPause}
+            />
+          </div>
+
+          {/* Repeat / Autoplay toggles */}
+          <TransportToggles
+            autoplay={autoplay}
+            hasTracklist={hasTracklist}
+            isSeekable={isSeekable}
+            repeat={repeat}
+            setAutoplay={setAutoplay}
+            setRepeat={setRepeat}
+          />
+
+          {/* Title + progress */}
+          {!isRadioSource && (
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden">
+              <span
+                className="block w-full truncate text-sm leading-tight font-semibold"
+                title={title}
+              >
+                {title}
+              </span>
+              <TransportProgress onSeek={seek} trackProgress={trackProgress} />
+            </div>
+          )}
+
+          <DeckMenu
+            className="lg:hidden"
+            deckId={deckId}
+            onReset={reset}
             radio={radio}
           />
-        ) : (
-          <TransportArtwork
-            artworkUrl={artworkUrl}
-            isBuffering={isBuffering}
-            isPlaying={isPlaying}
-            title={title}
-          />
-        )}
-
-        <div className="flex shrink-0 flex-col-reverse items-center gap-1 lg:flex-row lg:gap-2.5">
-          {liveTime === null ? null : (
-            <span className="text-muted-foreground text-2xs font-mono tabular-nums">
-              {formatTime(liveTime)}
-            </span>
-          )}
-          <TransportPlayButton
-            isBuffering={isBuffering}
-            isLoading={isLoading}
-            isPlaying={isPlaying}
-            label={deckId === "deck-a" ? "deck A" : "deck B"}
-            onPlayPause={handlePlayPause}
-          />
         </div>
-
-        {/* Repeat / Autoplay toggles */}
-        <TransportToggles
-          autoplay={autoplay}
-          hasTracklist={hasTracklist}
-          isSeekable={isSeekable}
-          repeat={repeat}
-          setAutoplay={setAutoplay}
-          setRepeat={setRepeat}
-        />
-
-        {/* Title + progress */}
-        {!isRadioSource && (
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden">
-            <span
-              className="block w-full truncate text-sm leading-tight font-semibold"
-              title={title}
-            >
-              {title}
-            </span>
-            <TransportProgress onSeek={seek} trackProgress={trackProgress} />
-          </div>
-        )}
-
-        <DeckMenu
-          className="lg:hidden"
-          deckId={deckId}
-          onReset={reset}
-          radio={radio}
-        />
+        <DeckSongLine deckId={deckId} radio={radio} />
       </div>
       {isRadioSource && liveTime === null ? (
         <TransportProgress onSeek={seek} trackProgress={trackProgress} />

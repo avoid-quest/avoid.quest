@@ -710,6 +710,7 @@ describe("RadioNowPlaying", () => {
           radios={[listedRadio]}
           searchBar={null}
           sessionRadios={[]}
+          soundId={null}
         />
       </QueryClientProvider>
     );
@@ -914,6 +915,7 @@ test("Single shows buffering distinctly and its connecting transport remains can
     },
     onVolumeChange: noop,
     radio,
+    soundId: null,
     volume: 1,
   };
   const view = render(<NowPlayingPanel {...props} isLoading={true} />);

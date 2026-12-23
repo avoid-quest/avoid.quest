@@ -17,7 +17,7 @@ type UseDjTrackLoadOptions = {
  * caller is still mounted.
  */
 export function useDjTrackLoad(options: UseDjTrackLoadOptions) {
-  const { isPending, load } = usePlatformLoad();
+  const { cancel, isPending, load } = usePlatformLoad();
   const mutate = (url: string) =>
     load(url, {
       onError: (message, code, cause) => {
@@ -36,5 +36,5 @@ export function useDjTrackLoad(options: UseDjTrackLoadOptions) {
         options.onSettled?.();
       },
     });
-  return { isPending, mutate };
+  return { cancel, isPending, mutate };
 }

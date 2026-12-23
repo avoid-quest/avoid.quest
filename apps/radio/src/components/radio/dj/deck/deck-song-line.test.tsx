@@ -28,7 +28,7 @@ const importing = installAnimationTestEnvironment();
 const { DeckMenu } = await import("./deck-header");
 const { DeckSongLine } = await import("./deck-song-line");
 const { SongAnnouncement } = await import("@/components/radio/song-line");
-const { useArrivingSong } = await import("@/lib/stores/song-deck-store");
+const { useArrival } = await import("@/lib/stores/deck-arrival-store");
 importing.restore();
 
 const station: Radio = {
@@ -39,6 +39,7 @@ const station: Radio = {
 const track = (id: string): Radio => ({
   id,
   name: id,
+  platformMetadata: { itemType: "track", platform: "bandcamp", url: "" },
   streamUrl: `https://track.test/${id}`,
 });
 const SONG = {
@@ -162,7 +163,7 @@ const reads = (view: View) => {
 };
 /** What Deck B shows of a song on its way. */
 function Arriving() {
-  const arriving = useArrivingSong("deck-b");
+  const arriving = useArrival("deck-b");
   const metadata = arriving?.radio.platformMetadata as { artist?: string };
   return (
     <button data-slot="arriving" onClick={arriving?.stop} type="button">
@@ -223,6 +224,17 @@ test("the song is looked for before anybody asks, without a word", async () => {
   await press(view, "Load it on Deck B");
   expect(reads(view)).toBe("Xtal Waiting on Deck B [Undo] [Close]");
   expect(looked).toEqual(["Xtal"]);
+});
+
+test("Stop frees the other deck at once, however long the search takes to end", async () => {
+  spies.push(
+    spyOn(versions, "loadBestVersion").mockReturnValue(new Promise(() => {}))
+  );
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  expect(arrives(view)?.textContent).toBe("Xtal Aphex Twin");
+  await press(view, "Stop");
+  expect(arrives(view)?.textContent).toBe("");
 });
 
 test("nobody looks while the other deck is taken, and never twice", async () => {

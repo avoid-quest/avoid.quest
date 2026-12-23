@@ -12,17 +12,18 @@ import { useDjMediaDeck } from "@/lib/hooks/use-dj-state";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 
 import {
+  arrivingRadio,
+  isSameSource,
+  showArrivalOn,
+} from "./deck-arrival-store";
+import {
   getPlaybackChannelRuntime,
   usePlaybackChannelRuntimeView,
 } from "./playback-runtime-store";
 import { announceSong, isAnswer, SONG_TROUBLE_MS } from "./song-question-store";
 
 type SongOnDeck =
-  | {
-      readonly phase: "searching";
-      /** What was on the deck before. */
-      readonly before: Radio | null;
-    }
+  | { readonly phase: "searching" }
   | { readonly phase: "trouble"; readonly text: string }
   | {
       readonly phase: "loaded";
@@ -46,12 +47,6 @@ export const otherDeck = (deckId: DeckId): DeckId =>
 
 export const deckName = (deckId: DeckId) =>
   deckId === "deck-a" ? "Deck A" : "Deck B";
-
-/** Every load gets its own id, while a stream's address can change under it. */
-const idOf = (radio: Radio | null) =>
-  radio ? String(radio.id ?? radio.name) : null;
-const isSame = (one: Radio | null, other: Radio | null) =>
-  idOf(one) === idOf(other);
 
 /** A microphone and files from this device wouldn't come back with Undo. */
 const canComeBack = (radio: Radio | null) =>
@@ -158,39 +153,12 @@ export function useSongOnDeck(
   if (state?.phase === "searching") {
     return { action: "stop", note: "Looking for it…" };
   }
-  if (state?.phase === "loaded" && isOpen && isSame(radio, state.radio)) {
+  if (state?.phase === "loaded" && isOpen && isSameSource(radio, state.radio)) {
     return { action: "undo", note: `Waiting on ${deckName(target)}` };
   }
   return {
     action: song && isOpen ? "load" : null,
     trouble: state?.phase === "trouble" ? state.text : null,
-  };
-}
-
-/** The song that is on its way to a deck, and what stops it. */
-export function useArrivingSong(
-  deckId: DeckId
-): { radio: Radio; stop: () => void } | null {
-  const from = otherDeck(deckId);
-  const placed = useStore(placedSongs, (all) => all[from]);
-  const { radio } = useDjMediaDeck(deckId);
-  const { isLoading, isPlaying } = usePlaybackChannelRuntimeView(deckId);
-  if (
-    placed?.state.phase !== "searching" ||
-    // The deck plays, or has something else now, and that is what it shows.
-    isPlaying ||
-    isLoading ||
-    !isSame(radio, placed.state.before)
-  ) {
-    return null;
-  }
-  const { song } = placed;
-  return {
-    radio: withSong(
-      { id: "arriving-song", name: song.title, streamUrl: "" },
-      song
-    ),
-    stop: () => stopSongForDeck(from),
   };
 }
 
@@ -202,9 +170,6 @@ function withSong(radio: Radio, song: RecognizedSong): Radio {
     logoUrl: artwork,
     name: song.title,
     platformMetadata: {
-      itemType: "track",
-      platform: "bandcamp",
-      url: "",
       ...radio.platformMetadata,
       ...(song.artist ? { artist: song.artist } : {}),
       artwork,
@@ -213,9 +178,13 @@ function withSong(radio: Radio, song: RecognizedSong): Radio {
   };
 }
 
+/** Ends what the other deck shows of the song on its way. */
+const endArrival: Partial<Record<DeckId, () => void>> = {};
+
 /** Stops looking for the answer on `from`. */
 export function stopSongForDeck(from: DeckId): void {
   endSearch(from);
+  endArrival[from]?.();
   if (placedSongs.state[from]?.state.phase === "searching") {
     put(from, undefined);
   }
@@ -249,7 +218,16 @@ export async function loadSongOnDeck(
     }, SONG_TROUBLE_MS);
   };
   const { attempt, radio: found } = searchFor(from, song);
-  show({ before, phase: "searching" }, "Looking for it");
+  show({ phase: "searching" }, "Looking for it");
+  const end = showArrivalOn(target)(
+    arrivingRadio({
+      artist: song.artist,
+      artwork: song.artworkUrl,
+      title: song.title,
+    }),
+    () => stopSongForDeck(from)
+  );
+  endArrival[from] = end;
   try {
     const version = await found;
     if (!isAnswer(from, song)) {
@@ -263,7 +241,7 @@ export async function loadSongOnDeck(
       showTrouble("Not found here. It's in Found songs.");
       return;
     }
-    if (!(isFree(target) && isSame(radioOn(target), before))) {
+    if (!(isFree(target) && isSameSource(radioOn(target), before))) {
       showTrouble(`${deckName(target)} is in use now. It's in Found songs.`);
       return;
     }
@@ -271,7 +249,7 @@ export async function loadSongOnDeck(
     await getDjDeckModule()
       .deck(target)
       .load({ autoPlay: false, radio, type: "track" });
-    if (!isSame(radioOn(target), radio)) {
+    if (!isSameSource(radioOn(target), radio)) {
       showTrouble("Couldn't load it. It's in Found songs.");
       return;
     }
@@ -281,6 +259,8 @@ export async function loadSongOnDeck(
       endSearch(from);
       showTrouble("Couldn't look for it. Try again in a bit.");
     }
+  } finally {
+    end();
   }
 }
 
@@ -291,14 +271,14 @@ export async function undoSongOnDeck(from: DeckId): Promise<void> {
   if (
     state?.phase !== "loaded" ||
     !isFree(target) ||
-    !isSame(radioOn(target), state.radio)
+    !isSameSource(radioOn(target), state.radio)
   ) {
     return;
   }
   await getDjDeckModule()
     .deck(target)
     .load({ autoPlay: false, radio: state.before, type: "track" });
-  if (isSame(radioOn(target), state.before)) {
+  if (isSameSource(radioOn(target), state.before)) {
     put(from, undefined);
     announceSong(`${deckName(target)} is as it was`);
   }

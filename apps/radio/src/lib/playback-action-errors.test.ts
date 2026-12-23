@@ -33,7 +33,7 @@ test("support limits preserve guidance; ordinary media failures still reach Sent
     );
     expect(capture).not.toHaveBeenCalled();
     expect(toRuntimeAudioError(failure).message).toBe(
-      "Playback could not start. Check the station stream and try again."
+      "Couldn't start it. Press Play again."
     );
     capturePlaybackActionError(
       createPlaybackActionError({ cause: failure, mode: "single" })
@@ -45,14 +45,14 @@ test("support limits preserve guidance; ordinary media failures still reach Sent
       mode: "single",
     });
     expect(unsupportedAction.userMessage).toBe(
-      "This audio format is not supported. Check the station stream or try another source."
+      "Couldn't play it. Press Play again."
     );
     const unreachableAction = createPlaybackActionError({
       cause: new Error("Audio stream failed to load"),
       mode: "single",
     });
     expect(unreachableAction.userMessage).toBe(
-      "The stream could not be reached. Check the station URL and try again."
+      "Couldn't reach it. Press Play again."
     );
     capturePlaybackActionError(unsupportedAction);
     expect(capture).toHaveBeenCalledTimes(2);

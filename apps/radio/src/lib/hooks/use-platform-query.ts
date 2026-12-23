@@ -70,7 +70,12 @@ export function usePlatformLoad() {
     );
   };
 
-  return { isPending: mutation.isPending, load };
+  const cancel = () => {
+    controllerRef.current?.abort();
+    mutation.reset();
+  };
+
+  return { cancel, isPending: mutation.isPending, load };
 }
 
 export function usePlatformItem(url: string | null) {

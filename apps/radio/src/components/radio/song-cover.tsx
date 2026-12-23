@@ -20,6 +20,7 @@ export function SongCover({ url }: { url: string | undefined }) {
       alt=""
       className="bg-muted size-9 shrink-0 rounded-md object-cover"
       height={36}
+      key={url}
       loading="lazy"
       onError={() => setFailedUrl(url)}
       src={url}

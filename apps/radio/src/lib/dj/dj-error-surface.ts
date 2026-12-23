@@ -1,7 +1,7 @@
 import { capturePlaybackError } from "@avoid.quest/error";
 
 import type { Radio } from "@/lib/audio";
-import { getDjRuntimeState, setDjError } from "@/lib/stores/dj-runtime-store";
+import { clearDjErrors, setDjError } from "@/lib/stores/dj-runtime-store";
 
 export type ReportDjError = (
   message: string,
@@ -11,12 +11,13 @@ export type ReportDjError = (
   channelId?: string | null
 ) => void;
 
+/** Clears what a deck says, or without one everything. */
 export function clearDjErrorSurface(channelId?: string): void {
-  const current = getDjRuntimeState();
-  if (channelId && current.errorChannelId !== channelId) {
-    return;
+  if (channelId) {
+    setDjError(null, channelId);
+  } else {
+    clearDjErrors();
   }
-  setDjError(null);
 }
 
 /**

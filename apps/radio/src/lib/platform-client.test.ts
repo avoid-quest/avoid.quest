@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { AppError } from "@avoid.quest/error";
+
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 import {
   preparePlatformItem,
@@ -551,14 +553,22 @@ describe("resolveSpotifyItem", () => {
   });
 
   test("fails when nothing on YouTube matches", async () => {
-    await expect(
-      resolveSpotifyItem(url, {
-        loadMetadata: () => Promise.resolve(metadata),
-        youtube: {
-          resolveStream: () => Promise.reject(new Error("unused")),
-          search: () => Promise.resolve([]),
-        },
-      })
-    ).rejects.toThrow("No playable track found in this Spotify album");
+    const failure = await resolveSpotifyItem(url, {
+      loadMetadata: () => Promise.resolve(metadata),
+      youtube: {
+        resolveStream: () => Promise.reject(new Error("unused")),
+        search: () => Promise.resolve([]),
+      },
+    }).catch((error: unknown) => error);
+    // An AppError's words are the ones a listener reads; the report says more.
+    expect(failure).toBeInstanceOf(AppError);
+    expect(failure).toMatchObject({
+      cause: {
+        message: expect.stringContaining(
+          "No playable track found in this Spotify album"
+        ),
+      },
+      safeMessage: "Couldn't get it from YouTube.",
+    });
   });
 });

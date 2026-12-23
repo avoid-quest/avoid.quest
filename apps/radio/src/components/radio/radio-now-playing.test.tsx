@@ -337,16 +337,18 @@ describe("RadioNowPlaying", () => {
       });
       expect(artworkButton.contains(playerGenres)).toBe(false);
       expect(
-        view.getByText("Host Name").parentElement?.contains(playerGenres)
+        view
+          .getByText("Host Name")
+          .parentElement?.parentElement?.contains(playerGenres)
       ).toBe(true);
       const visiblePills = within(playerGenres)
         .getAllByRole("listitem")
         .map((pill) => pill.textContent);
       if (variant === "featured") {
         expect(visiblePills).toEqual(["Art Pop", "Downtempo", "R&B / Soul"]);
-        expect(view.getByText("Example Radio").nextElementSibling).toBe(
-          view.getByRole("heading", { name: "Current Show" })
-        );
+        expect(
+          view.getByText("Example Radio").parentElement?.nextElementSibling
+        ).toBe(view.getByRole("heading", { name: "Current Show" }));
       } else {
         expect(visiblePills).toEqual(["Art Pop", "+22 more genres in Details"]);
       }
@@ -431,9 +433,27 @@ describe("RadioNowPlaying", () => {
     });
   }
 
+  test("a long name in the middle leaves room for the note beside it", async () => {
+    const long = { ...radio, name: "Radio Universidad Nacional ".repeat(5) };
+    const view = render(
+      <RadioNowPlaying
+        isLoading
+        metadata={metadata}
+        radio={long}
+        variant="featured"
+      />
+    );
+    const name = () => view.getByTitle(long.name.trim(), { exact: false });
+    expect(name().className).not.toContain("max-w");
+    await act(() => Bun.sleep(320));
+    // The note hangs out of the line there, so the name must end before the panel does.
+    expect(view.getByRole("status").className).toContain("lg:w-0");
+    expect(name().className).toContain("lg:max-w-[calc(100%-13rem)]");
+  });
+
   for (const variant of ["featured", "compact"] as const) {
     for (const nowPlaying of [metadata, null]) {
-      test(`shows only a transient connection status in ${variant} mode ${nowPlaying ? "with" : "without"} metadata`, () => {
+      test(`shows only a transient connection status in ${variant} mode ${nowPlaying ? "with" : "without"} metadata`, async () => {
         const view = render(
           <RadioNowPlaying
             isLoading={true}
@@ -442,6 +462,9 @@ describe("RadioNowPlaying", () => {
             variant={variant}
           />
         );
+        // A quick start doesn't flicker.
+        expect(view.queryByRole("status")).toBeNull();
+        await act(() => Bun.sleep(320));
         expect(view.getByRole("status").textContent).toBe("Connecting…");
         expect(
           view.getByRole("heading", { name: nowPlaying?.title ?? radio.name })
@@ -459,6 +482,29 @@ describe("RadioNowPlaying", () => {
         expect(view.queryByText("Ready")).toBeNull();
       });
     }
+  }
+
+  for (const variant of ["featured", "compact"] as const) {
+    test(`says why it doesn't play in the place of its small line in ${variant} mode`, () => {
+      const words = "Couldn't reach it. Press Play again.";
+      const card = (error: string | null, isLoading = false) => (
+        <RadioNowPlaying
+          error={error}
+          isLoading={isLoading}
+          metadata={metadata}
+          radio={radio}
+          variant={variant}
+        />
+      );
+      const view = render(card(words));
+      expect(view.getByRole("status").textContent).toBe(words);
+      expect(view.queryByText("Example Radio")).toBeNull();
+      expect(view.getByRole("heading", { name: "Current Show" })).toBeTruthy();
+      // The next try takes it back.
+      view.rerender(card(words, true));
+      expect(view.queryByRole("status")).toBeNull();
+      expect(view.getByText("Example Radio")).toBeTruthy();
+    });
   }
 
   test("falls back to station identity without inventing current show data", () => {
@@ -610,6 +656,16 @@ describe("RadioNowPlaying", () => {
         .getByRole("img", { name: "Current Show artwork" })
         .getAttribute("src")
     ).toBe("https://radio.example/next.jpg");
+  });
+
+  test("a cover that is still loading doesn't stand under the one before", () => {
+    const cover = (view: ReturnType<typeof render>) =>
+      view.getByRole("img", { name: "Current Show artwork" });
+    const view = render(<RadioNowPlaying metadata={metadata} radio={radio} />);
+    const before = cover(view);
+    const next = { ...metadata, images: [{ url: "https://radio.example/2" }] };
+    view.rerender(<RadioNowPlaying metadata={next} radio={radio} />);
+    expect(cover(view)).not.toBe(before);
   });
 
   test("opens details from the fallback artwork when no image is available", () => {
@@ -915,10 +971,10 @@ test("Single shows buffering distinctly and its connecting transport remains can
     },
     onVolumeChange: noop,
     radio,
-    soundId: null,
     volume: 1,
   };
   const view = render(<NowPlayingPanel {...props} isLoading={true} />);
+  await act(() => Bun.sleep(320));
   const cancel = view.getByRole("button", { name: "Cancel" });
   expect(cancel.getAttribute("aria-disabled")).toBeNull();
   fireEvent.click(cancel);

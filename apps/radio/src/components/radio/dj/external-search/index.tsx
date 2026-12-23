@@ -11,6 +11,8 @@ import type {
   SourceSearchPlatform as SearchPlatform,
   SourceSearchResult as UnifiedSearchResult,
 } from "@/lib/source-search-workflow";
+import { arrivingRadio } from "@/lib/stores/deck-arrival-store";
+import type { ShowArrival } from "@/lib/stores/deck-arrival-store";
 
 import { SearchInput } from "./search-input";
 import { SearchResults } from "./search-results";
@@ -23,6 +25,8 @@ type ExternalSearchProps = {
   onPlatformChange?: (platform: SearchPlatform) => void;
   onSearchChange?: () => () => boolean;
   onCancel?: () => void;
+  /** Shows a pick where it goes while it loads. */
+  onArriving?: ShowArrival;
   initialPlatform?: SearchPlatform;
   /**
    * Whether the search shows its own platform select. Off where the caller
@@ -43,6 +47,21 @@ type ExternalSearchContentProps = Omit<
   presetPlatform?: SearchPlatform;
 };
 
+/** The results that are shown keep their places, and the ones that come late go below them. */
+function inPlace(
+  shown: readonly UnifiedSearchResult[],
+  next: readonly UnifiedSearchResult[]
+): UnifiedSearchResult[] {
+  const byId = new Map(next.map((result) => [result.id, result]));
+  const kept = shown.flatMap(({ id }) => byId.get(id) ?? []);
+  const keptIds = new Set(kept.map(({ id }) => id));
+  return [...kept, ...next.filter(({ id }) => !keptIds.has(id))];
+}
+
+/** "aphextwin.bandcamp.com/album/syro": all that is known of a link before it loads. */
+const shortLink = (link: string) =>
+  link.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/[?#].*$/, "");
+
 const HTTP_LINK = /^https?:\/\/\S+$/i;
 
 function ExternalSearchContent({
@@ -56,6 +75,7 @@ function ExternalSearchContent({
   onOtherLink,
   onPlatformChange,
   onSearchChange,
+  onArriving,
 }: ExternalSearchContentProps) {
   const [selectedPlatform, setSelectedPlatform] = useState<SearchPlatform>(
     presetPlatform ?? "all"
@@ -75,21 +95,35 @@ function ExternalSearchContent({
   const streamGeneration = useRef(0);
   const sourceRequest = useRef<(() => boolean) | undefined>(undefined);
   const isCurrentPick = () => sourceRequest.current?.() ?? true;
+  // Counts the picks that were stopped; the rows of a stopped one start anew.
+  const [stops, setStops] = useState(0);
+  const endArrival = useRef<(() => void) | null>(null);
+  const settle = () => {
+    endArrival.current?.();
+    endArrival.current = null;
+  };
+  const showArriving = (radio: Radio) => {
+    settle();
+    endArrival.current =
+      onArriving?.(radio, () => {
+        dropPick();
+        setStops((count) => count + 1);
+      }) ?? null;
+  };
   const [isLoadingStream, setIsLoadingStream] = useState(false);
 
   useEffect(
     () => () => {
       latestPick.current = null;
       streamGeneration.current += 1;
+      endArrival.current?.();
     },
     []
   );
 
   const clearResults = () => {
+    dropPick();
     sourceRequest.current = onSearchChange?.();
-    latestPick.current = null;
-    streamGeneration.current += 1;
-    setIsLoadingStream(false);
     setError(null);
     setResults([]);
     setHasSearched(false);
@@ -117,23 +151,40 @@ function ExternalSearchContent({
   };
   const handleResults = (nextResults: UnifiedSearchResult[]) => {
     setError(null);
-    setResults(nextResults);
+    setResults((shown) => inPlace(shown, nextResults));
     setHasSearched(true);
   };
 
-  const { mutate: loadLink, isPending: isLoadingLink } = useDjTrackLoad({
+  const {
+    cancel: cancelLink,
+    isPending: isLoadingLink,
+    mutate: loadLink,
+  } = useDjTrackLoad({
     mode,
     onError: (message) => {
       if (latestPick.current === "link" && isCurrentPick()) {
         setError(message);
+        settle();
       }
     },
-    onLoad: (radio) => {
+    onLoad: async (radio) => {
       if (latestPick.current === "link" && isCurrentPick()) {
-        onLoad(radio);
+        try {
+          await onLoad(radio);
+        } finally {
+          settle();
+        }
       }
     },
   });
+  /** Nobody waits for the last pick any more. */
+  const dropPick = () => {
+    latestPick.current = null;
+    streamGeneration.current += 1;
+    setIsLoadingStream(false);
+    cancelLink();
+    settle();
+  };
   const handleDirectLink = (value: string) => {
     if (!detectPlatformFromUrl(value)) {
       if (HTTP_LINK.test(value)) {
@@ -144,6 +195,7 @@ function ExternalSearchContent({
           latestPick.current = "stream";
           const generation = streamGeneration.current;
           setIsLoadingStream(true);
+          showArriving({ name: shortLink(value), streamUrl: "" });
           loadStreamStation(value, {
             isCurrent: () =>
               isCurrentPick() &&
@@ -159,6 +211,7 @@ function ExternalSearchContent({
                 return;
               }
               setIsLoadingStream(false);
+              settle();
               if ("error" in loaded) {
                 setError(loaded.error);
               } else {
@@ -174,6 +227,7 @@ function ExternalSearchContent({
                 return;
               }
               setIsLoadingStream(false);
+              settle();
               setError(
                 cause instanceof Error
                   ? cause.message
@@ -187,10 +241,21 @@ function ExternalSearchContent({
     }
     clearResults();
     latestPick.current = "link";
+    showArriving(arrivingRadio({ title: shortLink(value) }));
     loadLink(value);
     return true;
   };
-  const handleResultPick = () => {
+  const handleResultPick = (result: UnifiedSearchResult) => {
+    showArriving(
+      result.type === "station"
+        ? { logoUrl: result.thumbnail, name: result.title, streamUrl: "" }
+        : arrivingRadio({
+            artist: result.artist,
+            artwork: result.thumbnail,
+            duration: result.duration,
+            title: result.title,
+          })
+    );
     streamGeneration.current += 1;
     sourceRequest.current = onSearchChange?.();
     latestPick.current = "result";
@@ -228,6 +293,11 @@ function ExternalSearchContent({
         setError(
           cause instanceof Error ? cause.message : "Couldn’t load this source"
         );
+      }
+    } finally {
+      // Not left to its row, which better results may have pushed out.
+      if (isCurrent()) {
+        settle();
       }
     }
   };
@@ -269,10 +339,13 @@ function ExternalSearchContent({
       ) : (
         <SearchResults
           error={error}
+          isSearching={isSearching}
+          key={stops}
           isCurrentPick={isCurrentPick}
           mode={mode}
           onLoad={handleResultLoad}
           onPick={handleResultPick}
+          onSettled={settle}
           results={results}
           showEmpty={hasSearched && !isSearching}
         />
@@ -308,6 +381,7 @@ export function ExternalSearch(props: ExternalSearchProps) {
       key={presetPlatform ?? "unlocked"}
       mode={props.mode}
       onCancel={props.onCancel}
+      onArriving={props.onArriving}
       onLoad={props.onLoad}
       onOtherLink={props.onOtherLink}
       onPlatformChange={props.onPlatformChange}

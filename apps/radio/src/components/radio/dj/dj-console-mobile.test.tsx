@@ -13,6 +13,8 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { setDjError } from "@/lib/stores/dj-runtime-store";
+
 import { installAnimationTestEnvironment } from "./shared/animation-test-utils";
 
 const renderedDeckIds: string[] = [];
@@ -85,6 +87,22 @@ describe("DjConsoleMobile", () => {
     expect(html.includes('hidden=""')).toBeTrue();
     expect(html.includes('inert=""')).toBeTrue();
     expect(html.includes('data-visible="false"')).toBeTrue();
+  });
+
+  test("a deck out of sight says on its tab that it failed", () => {
+    const words = "Couldn't reach it. Press Play again.";
+    const view = render(consoleView());
+    act(() => setDjError(words, "deck-b"));
+    expect(view.getByRole("tab", { name: DECK_B_TAB }).textContent).toBe(
+      "BEmpty"
+    );
+    expect(view.getByRole("img", { name: words })).toBeTruthy();
+    // Opened, the deck says it itself.
+    fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
+    expect(view.queryByRole("img", { name: words })).toBeNull();
+    act(() => setDjError(null, "deck-b"));
+    fireEvent.click(view.getByRole("tab", { name: DECK_A_TAB }));
+    act(() => clock.advance(1000));
   });
 
   test("A to B to A retains per-deck search and unapplied draft state", () => {

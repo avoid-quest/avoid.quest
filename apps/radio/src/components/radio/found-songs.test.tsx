@@ -17,6 +17,7 @@ import * as decks from "@/lib/dj-deck";
 import * as finder from "@/lib/found-songs/find-versions";
 import type { SongVersion } from "@/lib/found-songs/match-song";
 import * as loaders from "@/lib/node-source-loaders";
+import { useArrival } from "@/lib/stores/deck-arrival-store";
 import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
@@ -300,6 +301,47 @@ test("a deck loads a song paused, and none while it plays", async () => {
   await settle();
   expect(load).toHaveBeenCalledTimes(1);
   act(() => resetPlaybackChannelRuntime("deck-a"));
+});
+
+test("a version is on its deck from the press on, and can be stopped", async () => {
+  oneVersion();
+  const opening = Promise.withResolvers<null>();
+  spies.push(spyOn(finder, "openVersion").mockReturnValue(opening.promise));
+  resetPlaybackChannelRuntime("deck-a");
+  function Deck() {
+    const arrival = useArrival("deck-a");
+    return (
+      <button data-testid="deck" onClick={arrival?.stop} type="button">
+        {arrival?.radio.name ?? ""}
+      </button>
+    );
+  }
+  const view = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DjRadioList deckId="deck-a" radios={[]} />
+      <Deck />
+    </QueryClientProvider>
+  );
+  const deck = view.getByTestId("deck");
+  fireEvent.click(view.getByRole("tab", { name: "Found songs" }));
+  await settle();
+  await openXtal(view);
+  const load = () => view.getByRole("button", { name: /^Load/ });
+  fireEvent.click(load());
+  await settle();
+  expect(deck.textContent).toBe("Xtal");
+  fireEvent.click(deck);
+  await settle();
+  expect(deck.textContent).toBe("");
+  expect(load().textContent).toBe("Load");
+  // A version that doesn't open gives the deck back.
+  fireEvent.click(load());
+  await settle();
+  expect(deck.textContent).toBe("Xtal");
+  opening.resolve(null);
+  await settle();
+  expect(deck.textContent).toBe("");
+  expect(view.container.textContent).toContain("Doesn't play here");
 });
 
 test("Node adds a song paused, where its sources are searched", async () => {

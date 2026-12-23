@@ -81,10 +81,8 @@ async function resolveYouTube(
       error: {
         cause: error,
         code: "YOUTUBE_CLIENT_RESOLUTION_FAILED",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Failed to resolve YouTube item",
+        // It may be gone, or YouTube may be: the servers that are asked say the same of both.
+        message: "YouTube doesn't give it out right now.",
       },
       ok: false,
     };
@@ -123,10 +121,11 @@ async function resolveExternalPlatform(
       error: {
         cause: error,
         code: "PLATFORM_CLIENT_RESOLUTION_FAILED",
+        // The server's words are for the listener, a browser's aren't.
         message:
-          error instanceof Error
+          error instanceof AppError
             ? error.message
-            : "Failed to resolve platform item",
+            : "Couldn't load it. Try again in a bit.",
       },
       ok: false,
     };

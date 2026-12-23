@@ -1,6 +1,12 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn } from "@avoid.quest/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import type {
   ChannelSelection,
@@ -23,10 +29,11 @@ import {
   isFileMetadata,
   isStaticAudioMetadata,
 } from "@/lib/platform-types";
-import { setDjError } from "@/lib/stores/dj-runtime-store";
-import { useArrivingSong } from "@/lib/stores/song-deck-store";
+import { showArrivalOn, useArrival } from "@/lib/stores/deck-arrival-store";
+import { setDjError, useDjError } from "@/lib/stores/dj-runtime-store";
 
 import { BrowserAudioForm } from "../../browser-audio-form";
+import { InlineError } from "../../inline-error";
 import { DeviceForm } from "../device-form";
 import { DjRadioList } from "../dj-radio-list";
 import { ExternalSearch } from "../external-search";
@@ -165,6 +172,8 @@ function DeckPanelInner({
   const sessionRadios = useSessionRadios((state) => state.radios);
   const searchRadios = [...radios, ...sessionRadios];
   const deck = getDjDeckModule().deck(deckId);
+  const deckError = useDjError(deckId);
+  const arrival = useArrival(deckId);
   const effectsTempo = useDjTempo();
 
   const { currentTrackIndex, metadata } = usePlatformMetadata(radio);
@@ -401,6 +410,22 @@ function DeckPanelInner({
     setIsChangingDevice(false);
   }, [radio?.id]);
 
+  // Beside Play it says why the deck doesn't play. While it does, it is about something else, like
+  // the next track, and the seek bar stays.
+  const isLive = isPlaying && !isLoading;
+
+  // What has the focus goes away when an arrival starts or ends. The deck keeps it, so that Tab
+  // goes on from there.
+  const area = useRef<HTMLDivElement>(null);
+  const hasFocus = useRef(false);
+  const isArriving = arrival !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever an arrival starts or ends
+  useLayoutEffect(() => {
+    if (hasFocus.current) {
+      area.current?.focus();
+    }
+  }, [isArriving]);
+
   // Build the DeckContext value for child components
   const contextValue: DeckContextValue = {
     addEffect,
@@ -412,6 +437,7 @@ function DeckPanelInner({
     effects,
     effectsDryWet,
     effectsTempo,
+    error: isLive ? null : deckError,
     hasTracklist,
     isBuffering,
     isFileSource,
@@ -445,42 +471,13 @@ function DeckPanelInner({
     volume,
   };
 
-  // What is on its way shows as if it were there, and nothing moves once it is.
-  const arriving = useArrivingSong(deckId);
-
   // Determine which content to render
   let content: React.ReactNode;
+  // A loaded track or station says it beside its own Play.
+  let isErrorInside = false;
   const contentKind = resolveDeckPanelContentKind(!!radio, pendingPlatform);
 
-  if (arriving) {
-    content = (
-      <DeckProvider
-        value={{
-          ...contextValue,
-          currentTrackIndex: 0,
-          hasTracklist: false,
-          isArriving: true,
-          isBuffering: false,
-          isFileSource: false,
-          isLoading: false,
-          isPlaying: false,
-          metadata: arriving.radio.platformMetadata,
-          pause: arriving.stop,
-          radio: arriving.radio,
-          soundId: null,
-          tracks: undefined,
-        }}
-      >
-        <LoadedDeckContent
-          onChangeUrl={() => {
-            arriving.stop();
-            handleChangeSource();
-          }}
-          onClear={arriving.stop}
-        />
-      </DeckProvider>
-    );
-  } else if (contentKind === "pending-browser") {
+  if (contentKind === "pending-browser") {
     content = (
       <BrowserAudioForm
         onCancel={cancelPendingSource}
@@ -525,6 +522,7 @@ function DeckPanelInner({
       <ExternalSearch
         initialPlatform={searchPlatform}
         key={searchPlatform}
+        onArriving={showArrivalOn(deckId)}
         onCancel={cancelPendingSource}
         onLoad={handleLoadPlatformItem}
         radios={searchRadios}
@@ -558,6 +556,7 @@ function DeckPanelInner({
         <ExternalSearch
           initialPlatform={changeSourceSearchPlatform}
           key={changeSourceSearchPlatform}
+          onArriving={showArrivalOn(deckId)}
           onCancel={handleCancelUrlChange}
           onLoad={handleUrlChanged}
           radios={searchRadios}
@@ -596,6 +595,7 @@ function DeckPanelInner({
       );
     } else {
       // Normal deck (streaming/file)
+      isErrorInside = true;
       content = (
         <DeckProvider value={contextValue}>
           <LoadedDeckContent
@@ -635,8 +635,52 @@ function DeckPanelInner({
       onDrop={handleNativeDrop}
     >
       <DeckHeader deckId={deckId} onReset={reset} radio={radio} />
-      <div className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden px-1.5 pb-1.5 sm:px-2 sm:pb-2">
-        {content}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- only follows the focus of what is in it */}
+      <div
+        aria-label={deckId === "deck-a" ? "Deck A" : "Deck B"}
+        className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden px-1.5 pb-1.5 outline-none sm:px-2 sm:pb-2"
+        onBlur={({ currentTarget, relatedTarget }) => {
+          hasFocus.current = currentTarget.contains(relatedTarget);
+        }}
+        onFocus={() => {
+          hasFocus.current = true;
+        }}
+        ref={area}
+        role="group"
+        tabIndex={-1}
+      >
+        {arrival ? (
+          <DeckProvider
+            value={{
+              ...contextValue,
+              currentTrackIndex: 0,
+              error: null,
+              hasTracklist: false,
+              isArriving: true,
+              isBuffering: false,
+              isFileSource: false,
+              isLoading: false,
+              isPlaying: false,
+              metadata: arrival.radio.platformMetadata,
+              pause: arrival.stop,
+              radio: arrival.radio,
+              soundId: null,
+              tracks: undefined,
+            }}
+          >
+            <LoadedDeckContent
+              onChangeUrl={arrival.stop}
+              onClear={arrival.stop}
+            />
+          </DeckProvider>
+        ) : null}
+        {/* What it came from stays as it was, for when it doesn't get here. */}
+        <div className={arrival ? "hidden" : "contents"}>
+          {deckError && (isLive || !isErrorInside) ? (
+            <InlineError className="mb-1.5 shrink-0">{deckError}</InlineError>
+          ) : null}
+          {content}
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { cn, PlayPauseButton } from "@avoid.quest/ui";
+import { cn } from "@avoid.quest/ui";
 import { AudioLinesIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -28,6 +28,7 @@ import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-sto
 import { InlineError } from "../inline-error";
 import { RadioListItemMetadata } from "../radio-list-item-metadata";
 import { SongLine } from "../song-line";
+import { SourcePlayButton } from "../source-play-button";
 import {
   StationRowSubtitle,
   StationRowText,
@@ -236,7 +237,7 @@ function StationSourceRow({
     >
       <div>
         <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex">
-          <PlayPauseButton
+          <SourcePlayButton
             className="size-7 shrink-0"
             iconClassName="size-3.5"
             isLoading={isLoading}
@@ -246,7 +247,6 @@ function StationSourceRow({
               controls.setPlaying(nodeId, !isPlaying);
             }}
             size="sm"
-            variant={isLive ? "outline" : "default"}
           />
           <div className="flex min-w-0 flex-1 overflow-hidden">
             <StationRowText

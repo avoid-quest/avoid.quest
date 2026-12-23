@@ -425,7 +425,8 @@ function reportEffectsError(error: unknown): void {
 const HEADPHONES_UNPLUGGED =
   "The headphones were unplugged. CUE comes back when you plug them in.";
 
-function reportOutputError(error: unknown, deckId: DeckId): void {
+/** Every deck goes through the same outputs, so the mixer says it, once. */
+function reportOutputError(error: unknown): void {
   if (
     error instanceof ReferenceError &&
     error.message.includes("AudioContext is not defined")
@@ -436,18 +437,16 @@ function reportOutputError(error: unknown, deckId: DeckId): void {
   reportDjErrorSurface(
     error instanceof Error ? error.message : "Failed to restore CUE output",
     "DJ_OUTPUT_ROUTER_ERROR",
-    error,
-    null,
-    deckId
+    error
   );
 }
 
 const LAZY_TRACK_FAILURES = {
-  spotify: [
-    "Failed to match Spotify track on YouTube",
-    "DJ_SPOTIFY_RESOLVE_FAILED",
+  spotify: ["Couldn't get it from YouTube.", "DJ_SPOTIFY_RESOLVE_FAILED"],
+  youtube: [
+    "YouTube doesn't give it out right now.",
+    "DJ_YOUTUBE_RESOLVE_FAILED",
   ],
-  youtube: ["Failed to resolve YouTube stream", "DJ_YOUTUBE_RESOLVE_FAILED"],
 } as const satisfies Record<
   LazyTrackRequest["platform"],
   readonly [string, string]
@@ -524,7 +523,11 @@ export function createDjDeckModule(
     }
   };
   const pendingSource: DjDeckModule["pendingSource"] = {
-    cancel: (deckId) => setPendingSource(deckId, null),
+    cancel: (deckId) => {
+      setPendingSource(deckId, null);
+      // What went wrong in the form that closes.
+      clearDjErrorSurface(deckId);
+    },
     getSnapshot: () => pendingSources,
     subscribe(listener) {
       pendingSourceListeners.add(listener);
@@ -619,7 +622,8 @@ export function createDjDeckModule(
     fallbackMessage: string,
     error: unknown,
     radio = getPlaybackChannel("dj", deckId)?.radio ?? null,
-    playbackCode: AudioErrorCode = "PLAY_ERROR"
+    playbackCode: AudioErrorCode = "PLAY_ERROR",
+    nextStep?: string
   ): void => {
     const playbackError = createPlaybackActionError({
       cause: error,
@@ -627,6 +631,7 @@ export function createDjDeckModule(
       code: playbackCode,
       fallbackMessage,
       mode: "dj",
+      nextStep,
       radio: radio ?? undefined,
     });
     options.context.reportError(playbackError);
@@ -702,9 +707,7 @@ export function createDjDeckModule(
       } catch (error) {
         console.warn("[DjDeck] Could not restore channel strip", error);
       }
-      options.output
-        .applySettings()
-        .catch((error) => reportOutputError(error, deckId));
+      options.output.applySettings().catch(reportOutputError);
     }
     const tap = options.audio.getCueTap(soundId);
     if (!tap) {
@@ -722,7 +725,7 @@ export function createDjDeckModule(
         );
       }
     } catch (error) {
-      reportOutputError(error, deckId);
+      reportOutputError(error);
     }
   };
 
@@ -920,7 +923,14 @@ export function createDjDeckModule(
       draft.radio = null;
     });
     releaseReplacedFile(previous, null);
-    reportFailure(deckId, `Failed to load ${deckId}`, error, radio);
+    reportFailure(
+      deckId,
+      "Couldn't load it. Try another one.",
+      error,
+      radio,
+      "PLAY_ERROR",
+      "Try another one."
+    );
   };
 
   /**
@@ -1078,7 +1088,7 @@ export function createDjDeckModule(
     }
     const validation = validatePlaybackStreamUrl(resolved.streamUrl);
     if (!validation.ok) {
-      onFailure("Invalid stream URL", "DJ_INVALID_STREAM_URL");
+      onFailure("That address can't be played.", "DJ_INVALID_STREAM_URL");
       return null;
     }
     return { ...resolved, streamUrl: validation.normalizedUrl };
@@ -1127,7 +1137,12 @@ export function createDjDeckModule(
       applyCrossfade();
     } catch (error) {
       if (stillCurrent() && !isDisplayAudioCancel(error)) {
-        reportFailure(deckId, `Failed to play ${deckId}`, error, radio);
+        reportFailure(
+          deckId,
+          "Couldn't start it. Press Play again.",
+          error,
+          radio
+        );
       }
     }
   };
@@ -1171,7 +1186,12 @@ export function createDjDeckModule(
       }
     } catch (error) {
       if (isContinuationCurrent(deckId, generation, soundId)) {
-        reportFailure(deckId, "Failed to repeat track", error, radio);
+        reportFailure(
+          deckId,
+          "Couldn't play it again. Press Play to try.",
+          error,
+          radio
+        );
       }
     }
   }
@@ -1206,11 +1226,28 @@ export function createDjDeckModule(
         type: "track-url",
       });
     } catch (error) {
-      reportFailure(deckId, "Failed to load next track", error, channel.radio);
+      reportFailure(
+        deckId,
+        "Couldn't load the next track.",
+        error,
+        channel.radio
+      );
     }
   }
 
   const loaded = (): DeckSourceLoadResult => ({ type: "loaded" });
+
+  /** A track that waits on a Deck opens there, so that Play starts at once. */
+  const openAhead = (deckId: DeckId, loadGeneration: number): void => {
+    const { isLoading, isPlaying, soundId } = getPlaybackChannelRuntime(deckId);
+    if (
+      soundId &&
+      !(isPlaying || isLoading) &&
+      isLoadCurrent(deckId, loadGeneration)
+    ) {
+      options.audio.prepare(soundId);
+    }
+  };
 
   async function loadLibraryIntent(
     deckId: DeckId,
@@ -1222,7 +1259,10 @@ export function createDjDeckModule(
       setPendingSource(deckId, intent.platform);
       return intent;
     }
-    return await loadSource(deckId, intent.source);
+    const result = await loadSource(deckId, intent.source);
+    // Unlike a Deck restored with the page, somebody has just picked this.
+    openAhead(deckId, runtimes[deckId].loadGeneration);
+    return result;
   }
 
   async function loadDeviceIntent(
@@ -1480,16 +1520,10 @@ export function createDjDeckModule(
       return loaded();
     }
     await commitRadio(deckId, loadGeneration, { ...intent.radio, ...resolved });
-    if (!isLoadCurrent(deckId, loadGeneration)) {
-      return loaded();
-    }
-    if (intent.autoPlay) {
+    if (!intent.autoPlay) {
+      openAhead(deckId, loadGeneration);
+    } else if (isLoadCurrent(deckId, loadGeneration)) {
       await play(deckId);
-      return loaded();
-    }
-    const { isPlaying, soundId } = getPlaybackChannelRuntime(deckId);
-    if (soundId && !isPlaying) {
-      options.audio.prepare(soundId);
     }
     return loaded();
   }

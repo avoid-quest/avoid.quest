@@ -1,15 +1,10 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import {
-  cn,
-  PlayPauseButton,
-  AudioSlider as Slider,
-  Toggle,
-} from "@avoid.quest/ui";
+import { cn, AudioSlider as Slider, Toggle } from "@avoid.quest/ui";
 import { ListMusicIcon, Music2Icon, Repeat1Icon } from "lucide-react";
 import { useState } from "react";
 
 import { RadioNowPlaying } from "@/components/radio/radio-now-playing";
-import { useIsSlow } from "@/lib/hooks/use-is-slow";
+import { SourcePlayButton } from "@/components/radio/source-play-button";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
 import type { LiveStatus } from "@/lib/metadata/types";
 import type { PlatformMetadata } from "@/lib/platform-types";
@@ -21,30 +16,29 @@ import { DeckSongLine } from "./deck-song-line";
 
 function TransportArtwork({
   artworkUrl,
-  title,
   isBuffering,
   isPlaying,
 }: {
   artworkUrl: string | undefined;
-  title: string;
   isBuffering: boolean;
   isPlaying: boolean;
 }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
   return (
     <div className="border-border/70 bg-muted relative size-11 shrink-0 overflow-hidden rounded-sm border">
-      {artworkUrl ? (
+      <Music2Icon className="text-muted-foreground/40 absolute inset-0 m-auto size-4" />
+      {artworkUrl && artworkUrl !== failedUrl ? (
+        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError leaves the note in its place
         <img
-          alt={title}
-          className="h-full w-full object-cover"
+          alt=""
+          className="relative h-full w-full object-cover"
           height={44}
+          key={artworkUrl}
+          onError={() => setFailedUrl(artworkUrl)}
           src={artworkUrl}
           width={44}
         />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center">
-          <Music2Icon className="text-muted-foreground/40 size-4" />
-        </div>
-      )}
+      ) : null}
       {isBuffering && isPlaying ? (
         <div className="bg-muted-foreground/10 absolute inset-0 animate-pulse" />
       ) : null}
@@ -54,14 +48,12 @@ function TransportArtwork({
 
 function TransportPlayButton({
   label,
-  isArriving,
   isPlaying,
   isLoading,
   isBuffering,
   onPlayPause,
 }: {
   label: string;
-  isArriving: boolean;
   isPlaying: boolean;
   isLoading: boolean;
   isBuffering: boolean;
@@ -69,8 +61,7 @@ function TransportPlayButton({
 }) {
   return (
     <span className="relative shrink-0 rounded-full">
-      <PlayPauseButton
-        allowCancelWhileLoading={isArriving}
+      <SourcePlayButton
         className="size-9 rounded-full"
         iconClassName="size-3.5"
         inline
@@ -79,7 +70,6 @@ function TransportPlayButton({
         label={label}
         onClick={onPlayPause}
         size="icon"
-        variant={isPlaying && !isLoading ? "outline" : "default"}
       />
       {isBuffering && isPlaying ? (
         <span className="ring-muted-foreground/40 pointer-events-none absolute inset-0 animate-pulse rounded-full ring-2" />
@@ -163,6 +153,7 @@ export function DeckTransport({
 }) {
   const {
     radio,
+    error,
     isArriving = false,
     isPlaying,
     isLoading,
@@ -184,7 +175,6 @@ export function DeckTransport({
     reset,
   } = useDeckContext();
 
-  const isSlowToArrive = useIsSlow(isArriving);
   const sampled = useTrackProgress(soundId, isPlaying, visible, !isLoading);
   const isMeasured = Number.isFinite(sampled.duration) && sampled.duration > 0;
   const seconds = knownSeconds(
@@ -198,7 +188,8 @@ export function DeckTransport({
       : { duration: seconds, position: sampled.position };
   const isSeekable = isMeasured || seconds > 0;
 
-  const handlePlayPause = isPlaying || isArriving ? pause : play;
+  const handlePlayPause = isPlaying || isLoading || isArriving ? pause : play;
+  const trouble = isLoading ? null : error?.trim();
   if (!radio) {
     return null;
   }
@@ -235,6 +226,7 @@ export function DeckTransport({
           {isRadioSource ? (
             <RadioNowPlaying
               className="flex-1"
+              error={error}
               isLoading={isLoading}
               metadata={nowPlaying}
               radio={radio}
@@ -244,20 +236,24 @@ export function DeckTransport({
               artworkUrl={artworkUrl}
               isBuffering={isBuffering}
               isPlaying={isPlaying}
-              title={title}
             />
           )}
 
           <div className="flex shrink-0 flex-col-reverse items-center gap-1 lg:flex-row lg:gap-2.5">
-            {liveTime === null ? null : (
-              <span className="text-muted-foreground text-2xs font-mono tabular-nums">
-                {formatTime(liveTime)}
+            {isRadioSource ? (
+              // It has its place before it runs, so that Play stays under the thumb.
+              <span
+                className={cn(
+                  "text-muted-foreground text-2xs font-mono tabular-nums",
+                  liveTime === null && "invisible"
+                )}
+              >
+                {formatTime(liveTime ?? 0)}
               </span>
-            )}
+            ) : null}
             <TransportPlayButton
-              isArriving={isArriving}
               isBuffering={isBuffering}
-              isLoading={isLoading || isSlowToArrive}
+              isLoading={isLoading || isArriving}
               isPlaying={isPlaying}
               label={deckId === "deck-a" ? "deck A" : "deck B"}
               onPlayPause={handlePlayPause}
@@ -290,14 +286,34 @@ export function DeckTransport({
                   </span>
                 ) : null}
               </span>
-              {isArriving ? (
-                <SeekableProgress disabled duration={0} position={0} />
-              ) : (
-                <TransportProgress
-                  onSeek={seek}
-                  trackProgress={trackProgress}
-                />
-              )}
+              <div className="relative">
+                {/* The bar keeps its room under what the track says of itself. */}
+                <div className={cn(trouble && "invisible")}>
+                  {isArriving ? (
+                    <SeekableProgress
+                      disabled
+                      duration={seconds}
+                      position={0}
+                    />
+                  ) : (
+                    <TransportProgress
+                      onSeek={seek}
+                      trackProgress={trackProgress}
+                    />
+                  )}
+                </div>
+                {trouble ? (
+                  <p
+                    className={cn(
+                      "line-clamp-2 text-xs",
+                      trackProgress.duration > 0 && "absolute inset-0"
+                    )}
+                    role="status"
+                  >
+                    {trouble}
+                  </p>
+                ) : null}
+              </div>
             </div>
           )}
 
@@ -379,7 +395,7 @@ export function SeekableProgress({
       <Slider
         aria-label="Seek position"
         disabled={disabled}
-        max={disabled ? 1 : duration}
+        max={duration || 1}
         min={0}
         onValueChange={handleDrag}
         onValueCommit={handleCommit}
@@ -389,7 +405,7 @@ export function SeekableProgress({
       />
       <div className="text-muted-foreground text-2xs flex justify-between font-mono tabular-nums">
         <span>{formatTime(shownPosition)}</span>
-        <span>{disabled ? "–:––" : formatTime(duration)}</span>
+        <span>{duration > 0 ? formatTime(duration) : "–:––"}</span>
       </div>
     </div>
   );

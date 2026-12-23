@@ -5,6 +5,7 @@ import type { AudioError, AudioErrorCode, Radio } from "@/lib/audio";
 import { generateErrorId } from "@/lib/audio/playback";
 import { DisplayAudioError } from "@/lib/audio/playback/display-audio";
 import { StreamRefreshError } from "@/lib/platform-stream-refresh";
+import { isDeviceInputMetadata } from "@/lib/platform-types";
 
 type PlaybackActionMode = "single" | "node" | "dj";
 
@@ -27,10 +28,9 @@ export type PlaybackActionErrorInput = {
   channelId?: string;
   radio?: Radio;
   fallbackMessage?: string;
+  /** What helps, where there is no Play left to press again. */
+  nextStep?: string;
 };
-
-const DEFAULT_PLAYBACK_START_ERROR_MESSAGE =
-  "Playback could not start. Check the station stream and try again.";
 
 function getRawErrorMessage(error: unknown): string | null {
   if (error instanceof Error) {
@@ -64,10 +64,15 @@ export function isPlaybackActionError(
 
 const isStreamRefreshError = Schema.is(StreamRefreshError);
 
-function getFriendlyPlaybackErrorMessage(
-  error: unknown,
-  fallback = DEFAULT_PLAYBACK_START_ERROR_MESSAGE
-): string {
+function getFriendlyPlaybackErrorMessage({
+  cause: error,
+  nextStep = "Press Play again.",
+  fallbackMessage = `Couldn't start it. ${nextStep}`,
+  radio,
+}: PlaybackActionErrorInput): string {
+  const refused = isDeviceInputMetadata(radio?.platformMetadata)
+    ? "Microphone blocked. Allow it in your browser settings."
+    : `Your browser held the sound back. ${nextStep}`;
   if (error instanceof AppError && error.code === "UNSUPPORTED_RADIO_GRAPH") {
     return error.safeMessage;
   }
@@ -77,10 +82,10 @@ function getFriendlyPlaybackErrorMessage(
   }
   if (typeof DOMException !== "undefined" && error instanceof DOMException) {
     if (error.name === "NotAllowedError") {
-      return "Playback needs browser audio permission before it can start.";
+      return refused;
     }
     if (error.name === "NotFoundError") {
-      return "The selected audio device is no longer available.";
+      return "That device isn't there any more.";
     }
   }
 
@@ -88,7 +93,7 @@ function getFriendlyPlaybackErrorMessage(
   if (
     messageIncludesAny(rawMessage, ["notallowed", "permission", "user gesture"])
   ) {
-    return "Playback needs browser audio permission before it can start.";
+    return refused;
   }
   if (
     messageIncludesAny(rawMessage, [
@@ -97,15 +102,16 @@ function getFriendlyPlaybackErrorMessage(
       "source_not_found",
     ])
   ) {
-    return "Playback source is no longer available. Reload the station and try again.";
+    return "It isn't there any more. Load it again.";
   }
   // mediaElementError phrases: format/decode before reachability. Do not match
   // bare "stream" — that mislabels format failures as URL problems.
   if (messageIncludesAny(rawMessage, ["format is not supported"])) {
-    return "This audio format is not supported. Check the station stream or try another source.";
+    // Browsers say the same of an address that doesn't answer.
+    return `Couldn't play it. ${nextStep}`;
   }
   if (messageIncludesAny(rawMessage, ["could not be decoded"])) {
-    return "The stream could not be decoded. Try another station or format.";
+    return "This browser can't play it.";
   }
   if (
     messageIncludesAny(rawMessage, [
@@ -115,10 +121,10 @@ function getFriendlyPlaybackErrorMessage(
       "timed out",
     ])
   ) {
-    return "The stream could not be reached. Check the station URL and try again.";
+    return `Couldn't reach it. ${nextStep}`;
   }
 
-  return fallback;
+  return fallbackMessage;
 }
 
 export function createPlaybackActionError(
@@ -131,10 +137,7 @@ export function createPlaybackActionError(
     mode: input.mode,
     radio: input.radio,
     rawMessage: getRawErrorMessage(input.cause),
-    userMessage: getFriendlyPlaybackErrorMessage(
-      input.cause,
-      input.fallbackMessage
-    ),
+    userMessage: getFriendlyPlaybackErrorMessage(input),
   };
 }
 

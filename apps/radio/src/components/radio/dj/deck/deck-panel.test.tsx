@@ -7,6 +7,7 @@ import {
   expect,
   spyOn,
   test,
+  mock,
 } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,8 +29,11 @@ import {
 import { getDjDeckModule } from "@/lib/dj-deck";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
 import { getMidiControl } from "@/lib/midi";
+import { arrivingRadio, showArrivalOn } from "@/lib/stores/deck-arrival-store";
+import { setDjError } from "@/lib/stores/dj-runtime-store";
 import {
   resetPlaybackChannelRuntime,
+  setPlaybackChannelRuntime,
   setPlaybackChannelSoundId,
 } from "@/lib/stores/playback-runtime-store";
 
@@ -260,6 +264,136 @@ describe("DeckPanel source picker", () => {
     });
 
     expect(isPickerOpen(view)).toBeTrue();
+  });
+
+  test("what is on its way stands in front, and what it came from is still there", () => {
+    const view = renderDeckA();
+    openSourcePicker(view);
+    const stop = mock(() => undefined);
+    let end = () => {};
+    act(() => {
+      end = showArrivalOn("deck-a")(
+        arrivingRadio({ artist: "Aphex Twin", title: "Xtal" }),
+        stop
+      );
+    });
+    const picker = view.getByText("Stations").closest(".hidden");
+    expect(picker).not.toBeNull();
+    expect(view.getByTitle("Xtal · Aphex Twin")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Eject" }));
+    expect(stop).toHaveBeenCalledTimes(1);
+    act(() => end());
+    expect(view.queryByTitle("Xtal · Aphex Twin")).toBeNull();
+    expect(isPickerOpen(view)).toBeTrue();
+    expect(view.getByText("Stations").closest(".hidden")).toBeNull();
+  });
+
+  test("the focus stays on a deck while something arrives, and is never taken from elsewhere", () => {
+    const view = renderDeckA();
+    openSourcePicker(view);
+    const arrive = () => {
+      let end = () => {};
+      act(() => {
+        end = showArrivalOn("deck-a")(
+          arrivingRadio({ title: "Xtal" }),
+          () => undefined
+        );
+      });
+      return () => act(() => end());
+    };
+    const deck = view.getByRole("group", { name: "Deck A" });
+    act(() => view.getByRole("searchbox").focus());
+    const end = arrive();
+    expect(document.activeElement).toBe(deck);
+    act(() => view.getByRole("button", { name: "Eject" }).focus());
+    end();
+    expect(document.activeElement).toBe(deck);
+    // Somebody went on elsewhere.
+    act(() => deck.blur());
+    arrive()();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test("what a deck got in the meantime is what it shows", () => {
+    const view = renderDeckA();
+    let end = () => {};
+    act(() => {
+      end = showArrivalOn("deck-a")(
+        arrivingRadio({ title: "Xtal" }),
+        () => undefined
+      );
+    });
+    expect(view.queryByTitle("Xtal")).not.toBeNull();
+    act(() => setDeckRadio(DECK_A_CHANNEL_ID, { ...STATION, id: "other" }));
+    expect(view.queryByTitle("Xtal")).toBeNull();
+    act(() => end());
+  });
+
+  test("a deck says itself what went wrong, once, and the other one doesn't", () => {
+    const words = "Couldn't reach it. Press Play again.";
+    const view = renderDeckA();
+    act(() => setDjError(words, "deck-b"));
+    expect(view.queryByText(words)).toBeNull();
+    act(() => setDjError(words, "deck-a"));
+    // Beside its own Play, and in no box of its own.
+    expect(view.getByText(words).closest('[role="alert"]')).toBeNull();
+    // Without anything on it, above its sources.
+    act(() => setDeckRadio(DECK_A_CHANNEL_ID, null));
+    expect(view.getByText(words).closest('[role="alert"]')).not.toBeNull();
+    act(() => {
+      setDjError(null, "deck-a");
+      setDjError(null, "deck-b");
+    });
+    expect(view.queryByText(words)).toBeNull();
+  });
+
+  test("what went wrong is gone once one leaves it, or picks something else", () => {
+    const words = "Microphone blocked. Allow it in your browser settings.";
+    setDeckRadio(DECK_A_CHANNEL_ID, null);
+    const view = renderDeckA();
+    act(() => setDjError(words, "deck-a"));
+    expect(view.queryByText(words)).not.toBeNull();
+    act(() => getDjDeckModule().pendingSource.cancel("deck-a"));
+    expect(view.queryByText(words)).toBeNull();
+
+    act(() => setDjError(words, "deck-a"));
+    let end = () => {};
+    act(() => {
+      end = showArrivalOn("deck-a")(
+        arrivingRadio({ title: "Xtal" }),
+        () => undefined
+      );
+    });
+    act(() => end());
+    expect(view.queryByText(words)).toBeNull();
+  });
+
+  test("a deck that plays keeps its seek bar when something else fails", () => {
+    const words = "YouTube doesn't give it out right now.";
+    setDeckRadio(DECK_A_CHANNEL_ID, {
+      ...STATION,
+      platformMetadata: {
+        duration: 294,
+        itemType: "track",
+        name: "Xtal",
+        platform: "bandcamp",
+        url: "",
+      },
+    });
+    const play = (isPlaying: boolean) =>
+      setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({ isPlaying }));
+    play(true);
+    const view = renderDeckA();
+    act(() => setDjError(words, "deck-a"));
+    const isBarHidden = () =>
+      view.getByLabelText("Seek position").closest(".invisible") !== null;
+    expect(isBarHidden()).toBeFalse();
+    expect(view.getAllByText(words)).toHaveLength(1);
+    // It is about the deck's own track once that doesn't play.
+    act(() => play(false));
+    expect(isBarHidden()).toBeTrue();
+    expect(view.getAllByText(words)).toHaveLength(1);
+    act(() => setDjError(null, "deck-a"));
   });
 
   test("a click on a repeated song loads it at its place in the list", () => {

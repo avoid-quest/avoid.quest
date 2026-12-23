@@ -15,13 +15,13 @@ import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 
-import { createMidiControl } from "./midi-control";
+import { createMidiControl } from "./midi-control.fixture";
 import type {
   MidiBrowserAccess,
   MidiBrowserAdapter,
   MidiMappingPersistence,
   PersistedMidiControl,
-} from "./midi-control";
+} from "./midi-control.fixture";
 import { createNodeMidiActions, nodeMidiSignature } from "./node-midi-actions";
 import type { NodeMidiCommit } from "./node-midi-actions";
 import type { MidiAction } from "./types";

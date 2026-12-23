@@ -2,7 +2,7 @@ import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
 
-import { createMidiControl } from "./midi-control";
+import { createMidiControl } from "./midi-control.fixture";
 import type {
   MidiBrowserAccess,
   MidiBrowserAdapter,
@@ -10,7 +10,7 @@ import type {
   MidiControlChange,
   MidiMappingPersistence,
   PersistedMidiControl,
-} from "./midi-control";
+} from "./midi-control.fixture";
 import { subscribeModulationMidi } from "./modulation-input";
 import { createStaticMidiActions } from "./static-actions";
 import type { MidiAction, MidiMapping, MidiTransform } from "./types";
@@ -132,6 +132,18 @@ class FakeBrowser implements MidiBrowserAdapter {
     const { frame } = this;
     this.frame = null;
     frame?.();
+  }
+
+  /** The first move goes out at once; the second waits for its turn. */
+  moveTwice(): void {
+    this.emit([0xb0, 7, 64]);
+    this.emit([0xb0, 7, 127]);
+  }
+
+  /** Lets a move that waits have its turn. */
+  passTurn(): void {
+    this.time += 100;
+    this.flushFrame();
   }
 
   get messageListenerCount(): number {
@@ -379,6 +391,105 @@ describe("MidiControl", () => {
     });
   });
 
+  test("a held pad on a knob falls back to 0 when it is let go", async () => {
+    const browser = new FakeBrowser();
+    const values: number[] = [];
+    const control = createMidiControl({
+      browser,
+      persistence: new MemoryPersistence({
+        state: {
+          activePresetId: null,
+          enabled: true,
+          mappings: [{ ...mapping, control: 60, type: "note" }],
+        },
+        version: 2,
+      }),
+      staticActions: [
+        {
+          dispatch: (value) => values.push(value),
+          group: "deck-a",
+          label: "Volume",
+          targetId: mapping.targetId,
+          type: "continuous",
+        },
+      ],
+    });
+    control.activateDj();
+    await control.connect();
+    browser.emit([0x90, 60, 127]);
+    browser.time += 100;
+    browser.emit([0x80, 60, 64]);
+    expect(values).toEqual([1, 0]);
+  });
+
+  test("Node mappings stop with Node mode, and a cancelled learn takes no control", async () => {
+    const browser = new FakeBrowser();
+    const dispatch = mock((_value: number) => undefined);
+    const targetId = "node:lp:frequency";
+    const control = createMidiControl({
+      browser,
+      persistence: new MemoryPersistence({
+        state: {
+          activePresetId: null,
+          enabled: true,
+          mappings: [{ ...mapping, targetId }],
+        },
+        version: 2,
+      }),
+      staticActions: [
+        {
+          dispatch,
+          group: "Filter",
+          label: "Cut",
+          targetId,
+          type: "continuous",
+        },
+      ],
+    });
+    const leaveNode = control.activateNode();
+    await control.connect();
+    control.change({ targetId, type: "start-learn" });
+    control.change({ type: "stop-learn" });
+    browser.moveTwice();
+    leaveNode();
+    browser.passTurn();
+    browser.emit([0xb0, 7, 1]);
+    expect(dispatch.mock.calls).toEqual([[64 / 127]]);
+    expect(control.getSnapshot().mappings).toEqual([{ ...mapping, targetId }]);
+  });
+
+  test("an action that arrives after its mapping decides whether it is a button", async () => {
+    const browser = new FakeBrowser();
+    const dispatch = mock((_value: number) => undefined);
+    const control = createMidiControl({
+      browser,
+      persistence: new MemoryPersistence({
+        state: {
+          activePresetId: null,
+          enabled: true,
+          mappings: [{ ...mapping, control: 60, type: "note" }],
+        },
+        version: 2,
+      }),
+      staticActions: [],
+    });
+    control.activateDj();
+    await control.connect();
+    control.bindActions().update([
+      {
+        dispatch,
+        group: "deck-a",
+        label: "Play",
+        targetId: mapping.targetId,
+        type: "button",
+      },
+    ]);
+    browser.emit([0x90, 60, 127]);
+    browser.time += 100;
+    browser.emit([0x80, 60, 64]);
+    expect(dispatch.mock.calls).toEqual([[1]]);
+  });
+
   test("suppresses disabled dispatch and resumes with retained mappings", async () => {
     const browser = new FakeBrowser();
     const values: number[] = [];
@@ -416,7 +527,7 @@ describe("MidiControl", () => {
   test("revokes queued dispatch when MIDI or DJ ownership deactivates", async () => {
     const setup = async () => {
       const browser = new FakeBrowser();
-      const dispatch = mock(() => undefined);
+      const dispatch = mock((_value: number) => undefined);
       const control = createMidiControl({
         browser,
         persistence: new MemoryPersistence({
@@ -435,26 +546,26 @@ describe("MidiControl", () => {
       });
       const deactivate = control.activateDj();
       await control.connect();
-      browser.emit([0xb0, 7, 127]);
+      browser.moveTwice();
       return { browser, control, deactivate, dispatch };
     };
 
     const disabled = await setup();
     disabled.control.change({ enabled: false, type: "set-enabled" });
+    disabled.browser.passTurn();
     expect(disabled.browser.hasPendingFrame).toBe(false);
-    disabled.browser.flushFrame();
-    expect(disabled.dispatch).not.toHaveBeenCalled();
+    expect(disabled.dispatch.mock.calls).toEqual([[64 / 127]]);
     expect(disabled.control.getSnapshot().mappings).toEqual([mapping]);
 
     const deactivated = await setup();
     deactivated.deactivate();
+    deactivated.browser.passTurn();
     expect(deactivated.browser.hasPendingFrame).toBe(false);
-    deactivated.browser.flushFrame();
-    expect(deactivated.dispatch).not.toHaveBeenCalled();
+    expect(deactivated.dispatch.mock.calls).toEqual([[64 / 127]]);
     expect(deactivated.control.getSnapshot().mappings).toEqual([mapping]);
   });
 
-  test("cancels queued dispatch before every mapping transaction", async () => {
+  test("cancels a queued move when its mapping changes", async () => {
     const transactions: MidiControlChange[] = [
       {
         patch: { invert: true },
@@ -463,13 +574,12 @@ describe("MidiControl", () => {
       },
       { targetId: mapping.targetId, type: "remove-mapping" },
       { type: "clear-mappings" },
-      { presetId: "generic-2-deck", type: "load-preset" },
     ];
 
     await Promise.all(
       transactions.map(async (transaction) => {
         const browser = new FakeBrowser();
-        const dispatch = mock(() => undefined);
+        const dispatch = mock((_value: number) => undefined);
         const control = createMidiControl({
           browser,
           persistence: new MemoryPersistence({
@@ -488,18 +598,18 @@ describe("MidiControl", () => {
         });
         control.activateDj();
         await control.connect();
-        browser.emit([0xb0, 7, 127]);
+        browser.moveTwice();
 
         control.change(transaction);
 
+        browser.passTurn();
         expect(browser.hasPendingFrame).toBe(false);
-        browser.flushFrame();
-        expect(dispatch).not.toHaveBeenCalled();
+        expect(dispatch.mock.calls).toEqual([[64 / 127]]);
       })
     );
 
     const browser = new FakeBrowser();
-    const dispatch = mock(() => undefined);
+    const dispatch = mock((_value: number) => undefined);
     const control = createMidiControl({
       browser,
       persistence: new MemoryPersistence({
@@ -518,13 +628,21 @@ describe("MidiControl", () => {
     });
     control.activateDj();
     await control.connect();
-    browser.emit([0xb0, 7, 127]);
+    // This preset has the same knob on the same target, so its move still counts.
+    browser.moveTwice();
+    control.change({ presetId: "generic-2-deck", type: "load-preset" });
+    browser.passTurn();
+    expect(dispatch.mock.calls).toEqual([[64 / 127], [1]]);
+
+    dispatch.mockClear();
+    browser.time += 100;
+    browser.moveTwice();
     control.change({ targetId: mapping.targetId, type: "start-learn" });
     browser.emit([0xb0, 9, 127]);
 
+    browser.passTurn();
     expect(browser.hasPendingFrame).toBe(false);
-    browser.flushFrame();
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls).toEqual([[64 / 127]]);
   });
 
   test("reattaches once when a MIDI input reconnects", async () => {
@@ -573,8 +691,36 @@ describe("MidiControl", () => {
     browser.setDeviceState("disconnected");
 
     expect(control.getSnapshot().devices[0]?.state).toBe("disconnected");
+    expect(browser.messageListenerCount).toBe(0);
+    browser.setDeviceState("connected");
     expect(browser.messageListenerCount).toBe(1);
     expect(browser.stateListenerCount).toBe(1);
+  });
+
+  test("a refresh lets go of the old access and listens through a new one", async () => {
+    const browser = new DeferredBrowser();
+    const before = new DeferredMidiAccess("before");
+    const after = new DeferredMidiAccess("after");
+    const control = createMidiControl({
+      browser,
+      persistence: new MemoryPersistence(),
+      staticActions: [],
+    });
+    const connecting = control.connect();
+    browser.resolveAccess(0, before);
+    await connecting;
+    expect(before.messageListenerCount).toBe(1);
+
+    const refreshing = control.connect();
+    expect(before.messageListenerCount).toBe(0);
+    expect(before.stateListenerCount).toBe(0);
+    browser.resolveAccess(1, after);
+    await refreshing;
+    expect(after.messageListenerCount).toBe(1);
+    expect(control.getSnapshot()).toMatchObject({
+      devices: [{ id: "after" }],
+      status: "connected",
+    });
   });
 
   test("dispatches static actions through DJ Deck and composite mixer commands", async () => {
@@ -1093,7 +1239,7 @@ describe("MidiControl", () => {
 
   test("cleans up listeners and pending dispatch idempotently", async () => {
     const browser = new FakeBrowser();
-    const dispatch = mock(() => undefined);
+    const dispatch = mock((_value: number) => undefined);
     const control = createMidiControl({
       browser,
       persistence: new MemoryPersistence({
@@ -1113,13 +1259,13 @@ describe("MidiControl", () => {
 
     control.activateDj();
     await control.connect();
-    browser.emit([0xb0, 7, 127]);
+    browser.moveTwice();
     control.cleanup();
     control.cleanup();
-    browser.flushFrame();
+    browser.passTurn();
     browser.emit([0xb0, 7, 64]);
 
-    expect(dispatch).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls).toEqual([[64 / 127]]);
     expect(browser.messageListenerCount).toBe(0);
     expect(browser.stateListenerCount).toBe(0);
     expect(control.getSnapshot().devices).toEqual([]);
@@ -1302,6 +1448,35 @@ describe("MidiControl", () => {
     expect(persistence.value?.state.mappings).toEqual([]);
   });
 
+  test("learning keeps other saved mappings, even two on one control", async () => {
+    const pan = { ...mapping, control: 30, targetId: "deck-a:pan" };
+    const crossfader = { ...pan, targetId: "mixer:crossfader" };
+    const persistence = new MemoryPersistence({
+      state: {
+        activePresetId: null,
+        enabled: true,
+        mappings: [pan, crossfader, mapping],
+      },
+      version: 2,
+    });
+    const browser = new FakeBrowser();
+    const control = createMidiControl({
+      browser,
+      persistence,
+      staticActions: [],
+    });
+    control.activateDj();
+    await control.connect();
+    control.change({ targetId: "mixer:master-volume", type: "start-learn" });
+    browser.emit([0xb0, 40, 1]);
+    control.change({ targetId: mapping.targetId, type: "start-learn" });
+    browser.emit([0xb0, 40, 1]);
+
+    const kept = [pan, crossfader, { ...mapping, control: 40 }];
+    expect(control.getSnapshot().mappings).toEqual(kept);
+    expect(persistence.value?.state.mappings).toEqual(kept);
+  });
+
   test("restores dropped mappings without taking targets or controls learned since", () => {
     const kept = { ...mapping, control: 8, targetId: "deck-a:effect:fx:mix" };
     const persistence = new MemoryPersistence({
@@ -1341,7 +1516,13 @@ describe("MidiControl", () => {
         mappings: [
           { actionId: "deck-a:play", channel: 0, control: 1, type: "note" },
           { actionId: "deck-a:pause", channel: 0, control: 2, type: "note" },
-          { actionId: "master-volume", channel: 0, control: 3, type: "cc" },
+          {
+            actionId: "master-volume",
+            channel: 0,
+            control: 3,
+            transform: { invert: true },
+            type: "cc",
+          },
         ],
       },
       version: 1,
@@ -1364,6 +1545,7 @@ describe("MidiControl", () => {
         channel: 0,
         control: 3,
         targetId: "mixer:master-volume",
+        transform: { curve: "linear", invert: true, max: 1, min: 0 },
         type: "cc",
       },
     ]);

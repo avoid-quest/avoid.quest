@@ -1,5 +1,3 @@
-import { applyMidiTransform } from "@avoid.quest/media/midi";
-
 /**
  * MIDI System Types
  *
@@ -25,15 +23,6 @@ export const DEFAULT_TRANSFORM: MidiTransform = {
   min: 0,
 };
 
-/** Apply transform pipeline: invert -> curve -> range clamp */
-export function applyTransform(
-  normalized: number,
-  transform: Partial<MidiTransform>
-): number {
-  const t: MidiTransform = { ...DEFAULT_TRANSFORM, ...transform };
-  return applyMidiTransform(normalized * 127, t);
-}
-
 export type MidiMapping = {
   channel: number;
   control: number;
@@ -49,12 +38,4 @@ export type MidiAction = {
   type: "button" | "continuous";
   dispatch: (value: number) => void;
   range?: { min: number; max: number; step: number };
-};
-
-export type MidiDeviceInfo = {
-  id: string;
-  name: string;
-  manufacturer: string;
-  state: "connected" | "disconnected";
-  type: "input" | "output";
 };

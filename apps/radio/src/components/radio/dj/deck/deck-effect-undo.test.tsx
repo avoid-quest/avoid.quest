@@ -40,8 +40,8 @@ import { getDjDeckModule } from "@/lib/dj-deck";
 // biome-ignore lint/performance/noNamespaceImport: swap the MIDI control while the deck binding reconciles for real.
 import * as midi from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions";
-import { createMidiControl } from "@/lib/midi/midi-control";
-import type { PersistedMidiControl } from "@/lib/midi/midi-control";
+import { createMidiControl } from "@/lib/midi/midi-control.fixture";
+import type { PersistedMidiControl } from "@/lib/midi/midi-control.fixture";
 import { DEFAULT_TRANSFORM } from "@/lib/midi/types";
 import type { MidiMapping } from "@/lib/midi/types";
 

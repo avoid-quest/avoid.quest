@@ -1,8 +1,17 @@
 import {
+  createMidiController,
   formatMidiBindingKey,
-  parseMidiMessage as parseKitMidiMessage,
+  MIDI_BINDING_SCHEMA_VERSION,
+  parseMidiMessage,
+} from "@avoid.quest/media/midi";
+import type {
+  MidiAccessLike,
+  MidiBinding,
+  MidiDeviceInfo,
+  MidiDispatchEvent,
 } from "@avoid.quest/media/midi";
 import { isEffectContainer } from "@avoid.quest/media/opendaw";
+import { Effect } from "effect";
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { ChannelEffects } from "@/lib/channel-effects";
@@ -12,10 +21,9 @@ import { collectEffectIds, createEffectMidiActions } from "./effect-actions";
 import type { EffectChangeFactory } from "./effect-actions";
 import { publishModulationMidi, resetModulationMidi } from "./modulation-input";
 import { getMidiPresetById } from "./presets";
-import { applyTransform, DEFAULT_TRANSFORM } from "./types";
+import { DEFAULT_TRANSFORM } from "./types";
 import type {
   MidiAction,
-  MidiDeviceInfo,
   MidiMapping,
   MidiTargetId,
   MidiTransform,
@@ -37,22 +45,9 @@ export type MidiMappingPersistence = {
   write: (value: PersistedMidiControl) => void;
 };
 
-export type MidiBrowserInput = {
-  device: MidiDeviceInfo;
-  subscribe: (listener: (data: Uint8Array) => void) => () => void;
-};
-
-export type MidiBrowserAccess = {
-  inputs: () => readonly MidiBrowserInput[];
-  subscribeStateChange: (listener: () => void) => () => void;
-};
-
 export type MidiBrowserAdapter = {
-  cancelFrame: (frameId: number) => void;
   isSupported: () => boolean;
-  now: () => number;
-  requestAccess: () => Promise<MidiBrowserAccess>;
-  requestFrame: (callback: () => void) => number;
+  requestAccess: () => Promise<MidiAccessLike>;
   subscribePermission: (
     listener: (permission: "denied" | "granted" | "prompt") => void
   ) => () => void;
@@ -149,16 +144,6 @@ type ActionSource = { actions: readonly MidiAction[] };
 
 /** Node mode's targets: `node:<nodeId>:<paramKey>`. */
 export const NODE_TARGET_PREFIX = "node:";
-const MIDI_BUTTON_DEBOUNCE_MS = 50;
-const MIDI_CONTINUOUS_COALESCE_MS = 33;
-
-type ParsedMidiMessage = {
-  channel: number;
-  control: number;
-  isNoteOff: boolean;
-  rawValue: number;
-  type: MidiMapping["type"];
-};
 
 const LEGACY_TARGET_IDS: Record<string, string> = {
   crossfader: "mixer:crossfader",
@@ -188,32 +173,6 @@ function effectStructure(tree: readonly EffectConfig[]): unknown {
   }));
 }
 
-function parseMidiMessage(data: Uint8Array): ParsedMidiMessage | null {
-  const parsed = parseKitMidiMessage(data);
-  if (!parsed) {
-    return null;
-  }
-  return {
-    channel: parsed.channel,
-    control: parsed.control,
-    isNoteOff: parsed.type === "note-off",
-    rawValue: parsed.rawValue,
-    type: parsed.type === "cc" ? "cc" : "note",
-  };
-}
-
-function bindingKey(
-  scope: MidiScope,
-  { channel, control, type }: Pick<MidiMapping, "channel" | "control" | "type">
-) {
-  return formatMidiBindingKey(
-    scope,
-    channel,
-    control,
-    type === "cc" ? "cc" : "note-on"
-  );
-}
-
 type MidiScope = "dj" | "node";
 
 /** Node targets move node params in Node mode; the rest are DJ controls. */
@@ -221,21 +180,31 @@ function mappingScope(targetId: MidiTargetId): MidiScope {
   return targetId.startsWith(NODE_TARGET_PREFIX) ? "node" : "dj";
 }
 
-/**
- * Mappings by mode and control. A control drives one target per mode (the
- * latest learned), so learning it for a node param leaves its DJ mapping
- * working in DJ mode.
- */
-function indexMappingsByKey(
-  mappings: readonly MidiMapping[]
-): Map<string, MidiMapping> {
-  return new Map(
-    mappings.map(
-      (mapping) =>
-        [bindingKey(mappingScope(mapping.targetId), mapping), mapping] as const
-    )
+const messageTypeOf = ({ type }: MidiMapping) =>
+  type === "cc" ? "cc" : "note-on";
+
+/** A control drives one target per mode, so a knob can have both a DJ and a Node mapping. */
+const controlKey = (mapping: MidiMapping) =>
+  formatMidiBindingKey(
+    mappingScope(mapping.targetId),
+    mapping.channel,
+    mapping.control,
+    messageTypeOf(mapping)
   );
-}
+
+const toMapping = ({
+  channel,
+  control,
+  messageType,
+  targetId,
+  transform,
+}: MidiBinding): MidiMapping => ({
+  channel,
+  control,
+  targetId,
+  type: messageType === "cc" ? "cc" : "note",
+  ...(transform ? { transform: { ...DEFAULT_TRANSFORM, ...transform } } : {}),
+});
 
 function migratePersistedControl(
   stored: PersistedMidiControl
@@ -259,7 +228,9 @@ function migratePersistedControl(
         control: mapping.control,
         targetId,
         type: mapping.type,
-        ...(mapping.transform ? { transform: mapping.transform } : {}),
+        ...(mapping.transform
+          ? { transform: { ...DEFAULT_TRANSFORM, ...mapping.transform } }
+          : {}),
       } as MidiMapping;
     })
     .filter((mapping): mapping is MidiMapping => mapping !== null);
@@ -269,7 +240,7 @@ function migratePersistedControl(
   };
 }
 
-export function createMidiControl({
+const makeMidiControl = function* ({
   browser,
   effects,
   persistence,
@@ -289,7 +260,6 @@ export function createMidiControl({
   let mappingsByTarget = new Map(
     mappings.map((mapping) => [mapping.targetId, mapping] as const)
   );
-  let mappingsByKey = indexMappingsByKey(mappings);
   const listeners = new Set<() => void>();
   const targetSnapshots = new Map<MidiTargetId, MidiTargetSnapshot>();
   const targetListeners = new Map<MidiTargetId, Set<() => void>>();
@@ -316,26 +286,54 @@ export function createMidiControl({
   );
   const effectBindings = new Map<DeckId, EffectBinding>();
   const actionSources = new Set<ActionSource>();
-  const lastButtonDispatch = new Map<MidiTargetId, number>();
-  const inputCleanups = new Set<() => void>();
-  const pendingValues = new Map<MidiTargetId, number>();
-  let accessCleanup: (() => void) | null = null;
-  let access: MidiBrowserAccess | null = null;
+  let access: MidiAccessLike | null = null;
   let connectRevision = 0;
   let devices: readonly MidiDeviceInfo[] = [];
   let djActive = false;
   let nodeActive = false;
   let error: Error | null = null;
   let effectDispatchRevision = 0;
-  let frameId: number | null = null;
   let learningTarget: MidiTargetId | null = null;
-  let lastCcDispatchTime = 0;
   let lifecycleRevision = 0;
   let permissionCleanup: (() => void) | null = null;
   let status: MidiControlSnapshot["status"] = browser.isSupported()
     ? "prompt"
     : "unsupported";
   let snapshot: MidiControlSnapshot;
+
+  const dispatch = ({ binding, value }: MidiDispatchEvent) =>
+    actions.get(binding.targetId)?.dispatch(value);
+  const midi = yield* createMidiController({
+    onButton: dispatch,
+    onChange: () => syncDevices(),
+    onContinuous: dispatch,
+    onMessage: (data) => {
+      if (persisted.enabled && nodeActive && parseMidiMessage(data)) {
+        publishModulationMidi(Uint8Array.from(data));
+      }
+    },
+    scopes: [],
+  });
+  const kindOf = (targetId: MidiTargetId) =>
+    actions.get(targetId)?.type ?? "continuous";
+  const syncBindings = () =>
+    midi.setBindings(
+      mappings.map((mapping) => ({
+        actionKind: kindOf(mapping.targetId),
+        channel: mapping.channel,
+        control: mapping.control,
+        messageType: messageTypeOf(mapping),
+        scope: mappingScope(mapping.targetId),
+        targetId: mapping.targetId,
+        transform: mapping.transform,
+        version: MIDI_BINDING_SCHEMA_VERSION,
+      }))
+    );
+  const syncScopes = () =>
+    midi.setScopes([
+      ...(persisted.enabled && djActive ? ["dj"] : []),
+      ...(persisted.enabled && nodeActive ? ["node"] : []),
+    ]);
 
   const rebuildSnapshot = () => {
     snapshot = {
@@ -378,18 +376,13 @@ export function createMidiControl({
     for (const binding of effectBindings.values()) {
       binding.queuedContinuous.clear();
     }
-    if (frameId !== null) {
-      browser.cancelFrame(frameId);
-      frameId = null;
-    }
-    pendingValues.clear();
   };
 
   const rebuildMappings = () => {
     mappingsByTarget = new Map(
       mappings.map((mapping) => [mapping.targetId, mapping] as const)
     );
-    mappingsByKey = indexMappingsByKey(mappings);
+    syncBindings();
   };
 
   const rebuildActions = () => {
@@ -412,6 +405,8 @@ export function createMidiControl({
     );
     if (JSON.stringify(nextDescriptors) !== JSON.stringify(actionDescriptors)) {
       actionDescriptors = nextDescriptors;
+      // An action says whether its control is a button or a knob.
+      syncBindings();
       notify();
     }
   };
@@ -516,150 +511,46 @@ export function createMidiControl({
       });
   };
 
-  const dispatchPending = () => {
-    frameId = null;
-    const now = browser.now();
-    if (now - lastCcDispatchTime < MIDI_CONTINUOUS_COALESCE_MS) {
-      if (pendingValues.size > 0) {
-        frameId = browser.requestFrame(dispatchPending);
-      }
-      return;
-    }
-    lastCcDispatchTime = now;
-    for (const [targetId, value] of pendingValues) {
-      actions.get(targetId)?.dispatch(value);
-    }
-    pendingValues.clear();
-  };
-
-  const learnFromMessage = (message: ParsedMidiMessage) => {
-    if (!learningTarget) {
-      return false;
-    }
+  const learned = (binding: MidiBinding) => {
     cancelPendingDispatch();
-    const learned: MidiMapping = {
-      channel: message.channel,
-      control: message.control,
-      targetId: learningTarget,
-      type: message.type,
-    };
-    // One target per control per mode: the control's previous target in
-    // this mode loses it rather than lingering shadowed.
-    const scope = mappingScope(learningTarget);
-    const key = bindingKey(scope, learned);
+    const mapping = toMapping(binding);
+    const key = controlKey(mapping);
     mappings = [
       ...mappings.filter(
-        (mapping) =>
-          mapping.targetId !== learningTarget &&
-          bindingKey(mappingScope(mapping.targetId), mapping) !== key
+        (old) => old.targetId !== mapping.targetId && controlKey(old) !== key
       ),
-      learned,
+      mapping,
     ];
     learningTarget = null;
     persisted.activePresetId = null;
     rebuildMappings();
     persist();
     notify();
-    return true;
   };
 
-  const dispatchButton = (
-    action: MidiAction,
-    targetId: MidiTargetId,
-    message: ParsedMidiMessage,
-    value: number
-  ) => {
-    if (action.type !== "button") {
-      return false;
+  const syncDevices = () => {
+    const next = midi.getDevices();
+    if (next !== devices) {
+      devices = next;
+      resetModulationMidi();
+      notify();
     }
-    if (message.isNoteOff || message.rawValue === 0) {
-      return true;
-    }
-    const now = browser.now();
-    const last = lastButtonDispatch.get(targetId);
-    if (last === undefined || now - last > MIDI_BUTTON_DEBOUNCE_MS) {
-      lastButtonDispatch.set(targetId, now);
-      action.dispatch(value);
-    }
-    return true;
-  };
-
-  /**
-   * The mappings a message drives: node targets only while Node mode is up,
-   * every other target only while DJ mode is.
-   */
-  const activeMappings = (message: ParsedMidiMessage): MidiMapping[] => {
-    const scopes: MidiScope[] = [
-      ...(djActive ? (["dj"] as const) : []),
-      ...(nodeActive ? (["node"] as const) : []),
-    ];
-    return scopes.flatMap((scope) => {
-      const mapping = mappingsByKey.get(bindingKey(scope, message));
-      return mapping ? [mapping] : [];
-    });
-  };
-
-  const dispatchMapping = (
-    mapping: MidiMapping,
-    message: ParsedMidiMessage
-  ) => {
-    const action = actions.get(mapping.targetId);
-    if (!action) {
-      return;
-    }
-    const value = applyTransform(
-      message.rawValue / 127,
-      mapping.transform ?? {}
-    );
-    if (dispatchButton(action, mapping.targetId, message, value)) {
-      return;
-    }
-    pendingValues.set(mapping.targetId, value);
-    frameId ??= browser.requestFrame(dispatchPending);
-  };
-
-  const handleMessage = (data: Uint8Array) => {
-    const message = parseMidiMessage(data);
-    if (!message) {
-      return;
-    }
-    if (persisted.enabled && nodeActive) {
-      publishModulationMidi(data);
-    }
-    if (learnFromMessage(message)) {
-      return;
-    }
-    if (!persisted.enabled) {
-      return;
-    }
-    for (const mapping of activeMappings(message)) {
-      dispatchMapping(mapping, message);
-    }
-  };
-
-  const attachInputs = () => {
-    resetModulationMidi();
-    for (const cleanup of inputCleanups) {
-      cleanup();
-    }
-    inputCleanups.clear();
-    devices = access?.inputs().map((input) => input.device) ?? [];
-    for (const input of access?.inputs() ?? []) {
-      inputCleanups.add(input.subscribe(handleMessage));
-    }
-    notify();
   };
 
   const isStaleConnect = (lifecycle: number, revision: number) =>
     lifecycleRevision !== lifecycle || connectRevision !== revision;
 
+  syncBindings();
+
   const control = {
     activateDj(): () => void {
       djActive = true;
+      syncScopes();
       notify();
       return () => {
         cancelPendingDispatch();
         djActive = false;
+        syncScopes();
         notify();
       };
     },
@@ -669,10 +560,12 @@ export function createMidiControl({
      */
     activateNode(): () => void {
       nodeActive = true;
+      syncScopes();
       notify();
       return () => {
         cancelPendingDispatch();
         nodeActive = false;
+        syncScopes();
         resetModulationMidi();
         notify();
       };
@@ -755,11 +648,18 @@ export function createMidiControl({
       switch (change.type) {
         case "start-learn": {
           learningTarget = change.targetId;
+          midi.startLearn({
+            actionKind: kindOf(change.targetId),
+            onBound: learned,
+            scope: mappingScope(change.targetId),
+            targetId: change.targetId,
+          });
           notify();
           return;
         }
         case "stop-learn": {
           learningTarget = null;
+          midi.cancelLearn();
           notify();
           return;
         }
@@ -769,6 +669,7 @@ export function createMidiControl({
             resetModulationMidi();
           }
           persisted.enabled = change.enabled;
+          syncScopes();
           persist();
           notify();
           return;
@@ -815,13 +716,12 @@ export function createMidiControl({
         case "restore-mappings": {
           // A target or control learned since the removal keeps its newer
           // mapping.
+          const taken = new Set(mappings.map(controlKey));
           const restored = change.mappings.filter(
             (mapping) =>
               !(
                 mappingsByTarget.has(mapping.targetId) ||
-                mappingsByKey.has(
-                  bindingKey(mappingScope(mapping.targetId), mapping)
-                )
+                taken.has(controlKey(mapping))
               )
           );
           if (restored.length === 0) {
@@ -858,21 +758,15 @@ export function createMidiControl({
       lifecycleRevision += 1;
       connectRevision += 1;
       cancelPendingDispatch();
-      lastButtonDispatch.clear();
-      lastCcDispatchTime = 0;
       permissionCleanup?.();
       permissionCleanup = null;
-      accessCleanup?.();
-      accessCleanup = null;
-      for (const cleanup of inputCleanups) {
-        cleanup();
-      }
-      inputCleanups.clear();
-      access = null;
-      devices = [];
       djActive = false;
       nodeActive = false;
+      syncScopes();
       learningTarget = null;
+      midi.cancelLearn();
+      midi.disconnectAccess();
+      access = null;
       error = null;
       for (const binding of effectBindings.values()) {
         binding.disposed = true;
@@ -894,28 +788,20 @@ export function createMidiControl({
       connectRevision += 1;
       const revision = connectRevision;
       status = "connecting";
+      // Firefox hears a controller that was plugged in again only through a new access.
+      midi.disconnectAccess();
+      access = null;
       notify();
       try {
-        const requestedAccess = access ?? (await browser.requestAccess());
+        const requestedAccess = await browser.requestAccess();
         if (isStaleConnect(lifecycle, revision)) {
           return snapshot;
         }
         access = requestedAccess;
-        if (!accessCleanup) {
-          const cleanup = access.subscribeStateChange(() => {
-            if (lifecycleRevision === lifecycle && access === requestedAccess) {
-              attachInputs();
-            }
-          });
-          if (isStaleConnect(lifecycle, revision)) {
-            cleanup();
-            return snapshot;
-          }
-          accessCleanup = cleanup;
-        }
         status = "connected";
         error = null;
-        attachInputs();
+        midi.connectAccess(access);
+        notify();
       } catch (caught) {
         if (isStaleConnect(lifecycle, revision)) {
           return snapshot;
@@ -972,6 +858,9 @@ export function createMidiControl({
     },
   };
   return control;
-}
+};
 
-export type MidiControl = ReturnType<typeof createMidiControl>;
+export const createMidiControl =
+  Effect.fn("MidiControl.create")(makeMidiControl);
+
+export type MidiControl = Effect.Success<ReturnType<typeof createMidiControl>>;

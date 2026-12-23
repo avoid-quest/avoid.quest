@@ -48,6 +48,8 @@ const SOUNDCLOUD_CORS_ALLOWED_HOSTS = new Set([
 const MAX_MIXCLOUD_STREAM_URL_LENGTH = 2048;
 // `dl` serves progressive M4A, `aod` serves HLS and DASH.
 const MIXCLOUD_STREAM_HOSTNAMES = new Set([
+  "dl.mixcloud.com",
+  "aod.mixcloud.com",
   "dl.mixcloud.stream",
   "aod.mixcloud.stream",
 ]);

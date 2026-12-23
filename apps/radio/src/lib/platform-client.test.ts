@@ -351,6 +351,12 @@ describe("preparePlatformItem", () => {
       streamUrl: MIXCLOUD_HLS,
     };
     expect(await preparePlatformItem(MIXCLOUD_URL, item)).toBe(item);
+    // Mixcloud moved its sound from one domain to the other, and may move back.
+    const moved: PlatformItem = {
+      ...item,
+      streamUrl: "https://aod.mixcloud.com/secure/hls/a.m4a/index.m3u8",
+    };
+    expect(await preparePlatformItem(MIXCLOUD_URL, moved)).toBe(moved);
 
     const unsafe = [
       { ...item, streamUrl: "https://evil.example/index.m3u8" },

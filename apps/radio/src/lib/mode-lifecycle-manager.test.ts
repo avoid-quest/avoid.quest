@@ -281,6 +281,7 @@ describe("mode lifecycle manager", () => {
           releaseCue: mock(() => undefined),
           setHeadphoneVolume,
           subscribeErrors: mock(() => () => undefined),
+          subscribeUnplugged: mock(() => () => undefined),
         }) as unknown as OutputRouting;
       const commitMode = mock(() => undefined);
       const manager = createModeManager({
@@ -1098,6 +1099,7 @@ describe("mode lifecycle manager", () => {
         releaseCue: mock(() => undefined),
         setHeadphoneVolume: mock(() => undefined),
         subscribeErrors: mock(() => () => undefined),
+        subscribeUnplugged: mock(() => () => undefined),
       }) as unknown as OutputRouting;
     const fadeOut = mock((_soundId: string, _durationMs: number) =>
       Promise.resolve()

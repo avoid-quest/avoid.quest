@@ -124,7 +124,7 @@ type NodeGain = {
 /** The main output's own id; a browser always has it while it has audio. */
 const DEFAULT_DEVICE_ID = "default";
 
-async function listOutputDeviceIds(): Promise<string[]> {
+export async function listOutputDeviceIds(): Promise<string[]> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices) {
     return [];
   }
@@ -134,7 +134,7 @@ async function listOutputDeviceIds(): Promise<string[]> {
     .map((device) => device.deviceId);
 }
 
-function watchDevices(onChange: () => void): () => void {
+export function watchDevices(onChange: () => void): () => void {
   if (typeof navigator === "undefined" || !navigator.mediaDevices) {
     return () => undefined;
   }

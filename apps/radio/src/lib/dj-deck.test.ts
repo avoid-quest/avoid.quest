@@ -25,7 +25,7 @@ import {
   clearDjErrorSurface,
   reportDjErrorSurface,
 } from "@/lib/dj/dj-error-surface";
-import { getDjError } from "@/lib/stores/dj-runtime-store";
+import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { createChannelEffects } from "./channel-effects";
@@ -211,6 +211,7 @@ function createOutput(): OutputRouting {
     })),
     releaseCue: mock(() => undefined),
     subscribeErrors: mock(() => () => undefined),
+    subscribeUnplugged: mock(() => () => undefined),
   } as unknown as OutputRouting;
 }
 
@@ -1265,6 +1266,39 @@ describe("DjDeckModule", () => {
     routing.reportError(new Error("Output graph replacement failed"));
 
     expect(getDjError()).toBe("Output graph replacement failed");
+  });
+
+  test("says that the headphones were unplugged until they are back", async () => {
+    let tell: (unplugged: boolean) => void = () => undefined;
+    const stop = mock(() => undefined);
+    const module = createDjDeckModule({
+      audio: createAudioAdapter(),
+      context: createContext(),
+      effects: createEffects(),
+      output: Object.assign(createOutput(), {
+        subscribeErrors: mock(() => stop),
+        subscribeUnplugged: mock((next: typeof tell) => {
+          tell = next;
+          return stop;
+        }),
+      }) as unknown as OutputRouting,
+      platform: createPlatform(),
+    });
+    await module.deck("deck-a").load({ radio: null, type: "radio" });
+    tell(true);
+    expect(getDjError()).toBe(
+      "The headphones were unplugged. CUE comes back when you plug them in."
+    );
+    tell(false);
+    expect(getDjError()).toBeNull();
+
+    // Another message that came meanwhile stays.
+    tell(true);
+    setDjError("Deck A failed");
+    tell(false);
+    expect(getDjError()).toBe("Deck A failed");
+    module.deactivate();
+    expect(stop).toHaveBeenCalledTimes(2);
   });
 
   test("persists channel changes and reconciles the Effects tree", async () => {

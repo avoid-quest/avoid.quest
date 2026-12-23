@@ -87,8 +87,15 @@ class InMemoryBrowserAdapter implements OutputBrowserAdapter {
   cueSinkError: Error | null = null;
   supported = true;
 
-  async createCueSink(_graph: OutputBrowserGraph, deviceId: string) {
+  unplug: (unplugged: boolean) => void = () => undefined;
+
+  async createCueSink(
+    _graph: OutputBrowserGraph,
+    deviceId: string,
+    onUnplugged: (unplugged: boolean) => void
+  ) {
     this.cueSinkCreations.push(deviceId);
+    this.unplug = onUnplugged;
     if (this.cueSinkError) {
       throw this.cueSinkError;
     }
@@ -564,6 +571,20 @@ describe("OutputRouting", () => {
     expect(browser.graphs[1]?.mainDelayMs).toBe(70);
     expect(browser.mainSinkChanges).toEqual(["speakers", "speakers"]);
     expect(persistence.writes).toHaveLength(1);
+  });
+
+  test("tells when the headphones go and come back, until the listener unsubscribes", async () => {
+    const { browser, routing } = setup();
+    const told: boolean[] = [];
+    const unsubscribe = routing.subscribeUnplugged((unplugged) => {
+      told.push(unplugged);
+    });
+    await routing.applySettings({ cueOutputId: "headphones" });
+    browser.unplug(true);
+    browser.unplug(false);
+    unsubscribe();
+    browser.unplug(true);
+    expect(told).toEqual([true, false]);
   });
 
   test("reports transaction errors until the listener unsubscribes", async () => {

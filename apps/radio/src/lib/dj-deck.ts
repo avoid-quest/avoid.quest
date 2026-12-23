@@ -91,7 +91,7 @@ import {
   setPlaybackRate,
   streamFormatOf,
 } from "@/lib/source-strip";
-import { setDjError } from "@/lib/stores/dj-runtime-store";
+import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import {
   getPlaybackChannelRuntime,
   resetPlaybackChannelRuntime,
@@ -436,6 +436,9 @@ function reportEffectsError(error: unknown): void {
   captureError(error, { operation: "restoreDjEffects", surface: "ui" });
 }
 
+const HEADPHONES_UNPLUGGED =
+  "The headphones were unplugged. CUE comes back when you plug them in.";
+
 function reportOutputError(error: unknown, deckId: DeckId): void {
   if (
     error instanceof ReferenceError &&
@@ -499,9 +502,23 @@ export function createDjDeckModule(
   const releasedFileUrls = new Set<string>();
   let outputErrorCleanup: (() => void) | null = null;
   const subscribeToOutputErrors = (): void => {
-    outputErrorCleanup ??= options.output.subscribeErrors((error) => {
+    if (outputErrorCleanup) {
+      return;
+    }
+    const stopErrors = options.output.subscribeErrors((error) => {
       reportDjErrorSurface(error.message, "DJ_OUTPUT_ROUTER_ERROR", error);
     });
+    const stopUnplugged = options.output.subscribeUnplugged((unplugged) => {
+      if (unplugged) {
+        setDjError(HEADPHONES_UNPLUGGED);
+      } else if (getDjError() === HEADPHONES_UNPLUGGED) {
+        setDjError(null);
+      }
+    });
+    outputErrorCleanup = () => {
+      stopErrors();
+      stopUnplugged();
+    };
   };
   let pendingSources: DjDeckPendingSources = {
     "deck-a": null,

@@ -33,6 +33,7 @@ import {
   safeDisconnectFrom,
 } from "../utils";
 import { settleGain } from "./sends";
+import { keepSpeed } from "./stream-speaker";
 
 export type DeviceSinkStatus =
   /** No device picked yet: its cables stay silent. */
@@ -95,6 +96,8 @@ type SinkGraph = {
   input: GainNode;
   destination: MediaStreamAudioDestinationNode;
   element: HTMLAudioElement;
+  /** Ends what keeps its speed, once it plays. */
+  release?: () => void;
 };
 
 /** One physical device: one graph, whatever number of nodes play to it. */
@@ -154,6 +157,7 @@ function teardown(entry: DeviceEntry): void {
   if (!graph) {
     return;
   }
+  graph.release?.();
   safeDisconnectFrom(
     graph.input,
     graph.destination,
@@ -223,7 +227,7 @@ export function createNodeDeviceSinks({
     input.connect(destination);
     element.srcObject = destination.stream;
     element.volume = 1;
-    const graph = { destination, element, input };
+    const graph: SinkGraph = { destination, element, input };
     entry.graph = graph;
     const { generation } = entry;
     const current = () =>
@@ -233,6 +237,11 @@ export function createNodeDeviceSinks({
     element
       .setSinkId(deviceId)
       .then(() => (current() ? element.play() : undefined))
+      .then(() => {
+        if (current()) {
+          graph.release = keepSpeed(destination, element);
+        }
+      })
       .catch((error: unknown) => {
         if (!current()) {
           return;

@@ -11,6 +11,7 @@ import {
   safeDisconnect,
   safeDisconnectFrom,
 } from "../utils.js";
+import { keepSpeed } from "./stream-speaker.js";
 
 const MAX_OUTPUT_DELAY_SECONDS = 0.5;
 const DELAY_RAMP_TIME_CONSTANT_S = 0.02;
@@ -101,6 +102,7 @@ class BrowserCueSink implements OutputCueSink {
   private readonly destination: MediaStreamAudioDestinationNode;
   private readonly element: HTMLAudioElement;
   private readonly graph: BrowserOutputGraph;
+  private release: (() => void) | undefined;
 
   constructor(
     deviceId: string,
@@ -114,11 +116,18 @@ class BrowserCueSink implements OutputCueSink {
     this.element = element;
   }
 
+  async play(): Promise<void> {
+    await this.element.setSinkId(this.deviceId);
+    await this.element.play();
+    this.release = keepSpeed(this.destination, this.element);
+  }
+
   dispose(): void {
     if (this.state === "disposed") {
       return;
     }
     this.state = "disposed";
+    this.release?.();
     safeDisconnectFrom(
       this.graph.headphoneGain,
       this.destination,
@@ -149,8 +158,7 @@ class BrowserOutputAdapter implements OutputBrowserAdapter {
     element.volume = 1;
 
     try {
-      await element.setSinkId(deviceId);
-      await element.play();
+      await sink.play();
       return sink;
     } catch (error) {
       sink.dispose();

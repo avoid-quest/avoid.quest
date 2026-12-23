@@ -125,6 +125,49 @@ export class FakeAudioContext {
   }
 }
 
+/** A ConstantSourceNode: its level, and whether it plays. */
+export class FakeConstantSource extends FakeGainNode {
+  readonly offset = new FakeAudioParam(1);
+  playing = false;
+
+  start(): void {
+    this.playing = true;
+  }
+
+  stop(): void {
+    this.playing = false;
+  }
+}
+
+/** A context that can be suspended, and play on a speaker of its own. */
+export class FakeSpeakerContext extends FakeAudioContext {
+  readonly constantSources: FakeConstantSource[] = [];
+  /** Not the page's `Event`: component tests swap it. */
+  readonly listeners = new Set<() => void>();
+  state: AudioContextState = "running";
+
+  addEventListener(_type: string, listener: () => void): void {
+    this.listeners.add(listener);
+  }
+
+  removeEventListener(_type: string, listener: () => void): void {
+    this.listeners.delete(listener);
+  }
+
+  become(state: AudioContextState): void {
+    this.state = state;
+    for (const listener of [...this.listeners]) {
+      listener();
+    }
+  }
+
+  createConstantSource(): ConstantSourceNode {
+    const source = new FakeConstantSource(this);
+    this.constantSources.push(source);
+    return source as unknown as ConstantSourceNode;
+  }
+}
+
 /** A sound's fader, as AudioManager would pass it to an output connector. */
 export function createFakeFader(context: FakeAudioContext, value = 0.8) {
   const fader = new FakeGainNode(context, value);

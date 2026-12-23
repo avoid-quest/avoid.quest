@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { FakeAudioContext } from "./fake-audio-nodes";
+import { FakeSpeakerContext } from "./fake-audio-nodes";
 import type { FakeGainNode } from "./fake-audio-nodes";
 import { createNodeDeviceSinks } from "./node-device-sinks";
 import type { NodeOutputPlan } from "./node-device-sinks";
@@ -41,7 +41,7 @@ function createHarness({
   createElement?: () => FakeAudioElement;
 } = {}) {
   const elements: FakeAudioElement[] = [];
-  const context = new FakeAudioContext();
+  const context = new FakeSpeakerContext();
   const devices = { ids };
   const mainSources = new Map<unknown, boolean>();
   let hotPlug: (() => void) | null = null;
@@ -203,6 +203,30 @@ describe("createNodeDeviceSinks", () => {
     expect(h.sinks.status("desk")).toEqual({ state: "ok" });
   });
 
+  test("a device keeps its speed while no cable feeds it, until it goes", async () => {
+    const h = createHarness();
+    h.sinks.sync(devicesOf([["desk", "usb"]]));
+    const { release } = h.connect("desk");
+    await h.settle();
+    const [silence] = h.context.constantSources;
+    expect(silence?.connections).toEqual(new Set(h.context.destinations));
+
+    // The node stays in the patch, so its device stays open.
+    release();
+    expect(silence?.playing).toBe(true);
+    h.sinks.sync(new Map());
+    expect(silence?.playing).toBe(false);
+  });
+
+  test("a device that goes before it plays leaves nothing playing", async () => {
+    const h = createHarness();
+    h.sinks.sync(devicesOf([["desk", "usb"]]));
+    h.connect("desk");
+    h.sinks.dispose();
+    await h.settle();
+    expect(h.context.constantSources).toEqual([]);
+  });
+
   test("Speakers play on the main bus through their node's gain, one per timing", () => {
     const h = createHarness();
     h.sinks.sync(new Map([["out", { muted: false }]]));
@@ -259,7 +283,7 @@ describe("createNodeDeviceSinks", () => {
     const [oldElement] = h.elements;
     const [oldDestination] = h.context.destinations;
 
-    const fresh = new FakeAudioContext();
+    const fresh = new FakeSpeakerContext();
     const { send } = h.connect("desk", h.send(fresh));
     await h.settle();
 

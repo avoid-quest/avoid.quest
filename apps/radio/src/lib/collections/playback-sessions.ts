@@ -52,6 +52,10 @@ import {
   wasSessionRadioRemoved,
 } from "./session-radios";
 import { settingsCollection } from "./settings";
+import {
+  convertStoredSession,
+  convertStoredSessions,
+} from "./stored-retired-effects";
 
 export const PLAYBACK_SESSIONS_STORAGE_KEY = "radio-app-playback-sessions";
 const SETTINGS_ID = "app-settings";
@@ -156,7 +160,7 @@ export type PlaybackSessionRecord = z.infer<typeof playbackSessionSchema>;
 export function parsePlaybackSessionRecord(
   value: unknown
 ): PlaybackSessionRecord {
-  return playbackSessionSchema.parse(value);
+  return playbackSessionSchema.parse(convertStoredSession(value));
 }
 
 const DEFAULT_FILTER: PlaybackChannelRecord["filter"] = {
@@ -628,6 +632,11 @@ const playbackSessionsCollectionOptions = localStorageCollectionOptions({
   gcTime: 0,
   getKey: (item) => item.id,
   id: "playback-sessions",
+  // Stored rows load unvalidated, also when a tab with an older release writes.
+  parser: {
+    parse: (text) => convertStoredSessions(JSON.parse(text)),
+    stringify: JSON.stringify,
+  },
   schema: playbackSessionSchema,
   startSync: true,
   storage: playbackSessionsStorage.storage,

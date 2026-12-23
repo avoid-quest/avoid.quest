@@ -27,8 +27,6 @@ export type PickerItem = {
   id: string;
   name: string;
   description?: string;
-  /** A small sans tag under the name, e.g. the effect family. */
-  badge?: string;
   icon: LucideIcon;
   /** Tints the icon tile, e.g. a platform's colour. */
   iconColor?: string;
@@ -81,11 +79,6 @@ function PickerOption<TItem extends PickerItem>({
         <h3 className="truncate text-sm leading-tight font-medium">
           {item.name}
         </h3>
-        {item.badge ? (
-          <span className="bg-muted text-muted-foreground text-2xs mt-1 inline-flex rounded px-1.5 py-0.5 font-medium">
-            {item.badge}
-          </span>
-        ) : null}
         {item.description ? (
           <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
             {item.description}
@@ -261,7 +254,6 @@ export function EffectPicker({
   const effects: EffectItem[] = AVAILABLE_EFFECTS.filter(
     (effect) => allowContainers || !isEffectContainerType(effect.type)
   ).map((effect) => ({
-    badge: effect.family,
     description: effect.description,
     icon: EFFECT_ICONS[effect.type] ?? FilterIcon,
     id: effect.type,

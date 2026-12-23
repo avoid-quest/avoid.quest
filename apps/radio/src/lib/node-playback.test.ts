@@ -1742,6 +1742,41 @@ describe("Node Playback across tabs", () => {
     expect(undoNodeGraph(harness.store)).toBe(false);
   });
 
+  test("settles a patch whose FX moved to openDAW, stored or from another tab", async () => {
+    const page = globalThis as { crossOriginIsolated?: boolean };
+    const { AudioWorkletNode } = globalThis;
+    page.crossOriginIsolated = true;
+    Object.assign(globalThis, { AudioWorkletNode: class {} });
+    const moved = (volume: number) =>
+      nodeGraphSchema.parse({
+        edges: [
+          cable("a", "verb"),
+          cable("a", "speakers"),
+          cable("verb", "speakers"),
+        ],
+        moved: ["verb"],
+        nodes: [station("a", { volume }), reverb("verb"), speakers],
+        version: 2,
+      });
+    const gains = (graph?: NodeGraph | null) =>
+      graph?.edges.map(({ gain }) => gain);
+    const down = expect.closeTo(Math.SQRT1_2, 10);
+    try {
+      insertNodeSession(moved(0.5));
+      const harness = createHarness();
+      await harness.playback.activate();
+      expect(gains(harness.store.state.graph)).toEqual([down, down, 1]);
+      expect(gains(getPlaybackSession("node")?.graph)).toEqual([down, down, 1]);
+
+      await writeFromOtherTab(harness, moved(0.3));
+      expect(stationData(harness.store, "a")?.volume).toBe(0.3);
+      expect(gains(harness.store.state.graph)).toEqual([down, down, 1]);
+    } finally {
+      delete page.crossOriginIsolated;
+      Object.assign(globalThis, { AudioWorkletNode });
+    }
+  });
+
   test("this tab's next edit builds on the other tab's patch", async () => {
     insertNodeSession(patch([station("a")]));
     const harness = createHarness();

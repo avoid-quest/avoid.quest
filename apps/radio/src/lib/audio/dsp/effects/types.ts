@@ -1,6 +1,6 @@
 /**
- * Radio's effect configs: kit's official openDAW effects plus the three
- * effects only Radio's compatibility worklet runs.
+ * Radio's effect configs: kit's official openDAW effects plus Pitch Shifter,
+ * which only Radio's compatibility worklet runs.
  */
 
 import { OPENDAW_EFFECT_TYPES } from "@avoid.quest/media/opendaw";
@@ -62,12 +62,12 @@ export type FilterType =
   | "notch"
   | "allpass";
 
-/** Effects only Radio's compatibility worklet runs; openDAW never sees them. */
-export const RADIO_EFFECT_TYPES = [
-  "pitchShifter",
-  "distortion",
-  "limiter",
-] as const;
+/**
+ * Radio's own effect, which openDAW never sees and has no match for: its
+ * Autotune only transposes a single voice, and a deck's speed changes the
+ * tempo too.
+ */
+export const RADIO_EFFECT_TYPES = ["pitchShifter"] as const;
 
 export const EFFECT_TYPES = [
   ...OPENDAW_EFFECT_TYPES,
@@ -94,23 +94,8 @@ export interface PitchShifterConfig extends BaseEffectConfig {
   pitchFactor: number;
 }
 
-export interface DistortionConfig extends BaseEffectConfig {
-  type: "distortion";
-  amount: number;
-  oversample: "none" | "2x" | "4x";
-}
-
-export interface LimiterConfig extends BaseEffectConfig {
-  type: "limiter";
-  /** dB, -60 to 0. */
-  threshold: number;
-}
-
-/** Radio's own effects, as kit's openDAW catalog extends to them. */
-export type RadioExternalEffectConfig =
-  | PitchShifterConfig
-  | DistortionConfig
-  | LimiterConfig;
+/** Radio's own effect, as kit's openDAW catalog extends to it. */
+export type RadioExternalEffectConfig = PitchShifterConfig;
 
 export type EffectConfig = KitEffectConfig<RadioExternalEffectConfig>;
 export type EffectChainConfig = KitEffectChainConfig<EffectConfig>;

@@ -940,6 +940,54 @@ describe("Node patch backups", () => {
     ).toMatchObject({ strip: { pan: 0, solo: false, trimDb: 0 } });
   });
 
+  test("a backup with a Distortion beside the dry sound plays as loud as before", () => {
+    seedLocalPatch();
+    const page = globalThis as { crossOriginIsolated?: boolean };
+    const { AudioWorkletNode } = globalThis;
+    page.crossOriginIsolated = true;
+    Object.assign(globalThis, { AudioWorkletNode: class {} });
+    const effect = {
+      amount: 50,
+      dryWet: 1,
+      enabled: true,
+      id: "dist",
+      inputGain: 1,
+      order: 0,
+      outputGain: 1,
+      oversample: "2x",
+      type: "distortion",
+    };
+    const graph = {
+      edges: [
+        cable("src-kexp", "dist"),
+        cable("src-kexp", "speakers"),
+        cable("dist", "speakers"),
+      ],
+      nodes: [
+        stationInput("kexp"),
+        { data: { effect }, id: "dist", position, type: "distortion" },
+        speakersInput,
+      ],
+      version: 2,
+    };
+    try {
+      replaceImportedData(
+        parseImportData(
+          JSON.stringify(rawBackup({ sessions: { node: { graph } } }))
+        )
+      );
+    } finally {
+      delete page.crossOriginIsolated;
+      Object.assign(globalThis, { AudioWorkletNode });
+    }
+
+    const stored = getPlaybackSession("node")?.graph;
+    expect(stored?.nodes[1]?.type).toBe("waveshaper");
+    expect(stored?.edges.map(({ gain }) => gain)).toEqual(
+      [Math.SQRT1_2, Math.SQRT1_2, 1].map((gain) => expect.closeTo(gain, 10))
+    );
+  });
+
   test("a large Start from Multiple patch round-trips", async () => {
     // Start from Multiple preserves every saved Station through export and import.
     const radios = Array.from({ length: 26 }, (_, index) =>

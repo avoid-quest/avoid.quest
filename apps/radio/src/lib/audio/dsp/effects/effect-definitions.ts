@@ -22,74 +22,8 @@ type RadioEffectDefinitionMap = {
   >;
 };
 
-/** Defaults and controls for the effects only the compatibility worklet runs. */
+/** Defaults and controls for the effect only the compatibility worklet runs. */
 export const RADIO_EFFECT_DEFINITIONS: RadioEffectDefinitionMap = {
-  distortion: {
-    defaultConfig: {
-      amount: 50,
-      dryWet: 1,
-      enabled: false,
-      inputGain: 1,
-      outputGain: 1,
-      oversample: "2x",
-      type: "distortion",
-    },
-    description: "Wave shaper distortion effect",
-    name: "Distortion",
-    params: [
-      {
-        formatKey: "percentage100",
-        key: "amount",
-        label: "Amount",
-        max: 100,
-        min: 0,
-        step: 1,
-        type: "slider",
-      },
-      {
-        key: "oversample",
-        label: "Oversample",
-        options: [
-          { label: "None", value: "none" },
-          { label: "2x", value: "2x" },
-          { label: "4x", value: "4x" },
-        ],
-        type: "select",
-        valueType: "string",
-      },
-    ],
-    type: "distortion",
-  },
-  limiter: {
-    defaultConfig: {
-      dryWet: 1,
-      enabled: false,
-      inputGain: 1,
-      outputGain: 1,
-      threshold: 0,
-      type: "limiter",
-    },
-    description: "Transparent brick-wall limiter for output protection",
-    name: "Limiter",
-    params: [
-      {
-        children: [
-          {
-            formatKey: "db",
-            key: "threshold",
-            label: "Threshold",
-            max: 0,
-            min: -60,
-            step: 0.1,
-            type: "slider",
-          },
-        ],
-        title: "Limiter",
-        type: "group",
-      },
-    ],
-    type: "limiter",
-  },
   pitchShifter: {
     defaultConfig: {
       dryWet: 1,
@@ -99,9 +33,8 @@ export const RADIO_EFFECT_DEFINITIONS: RadioEffectDefinitionMap = {
       pitchFactor: 1,
       type: "pitchShifter",
     },
-    description:
-      "Speed-based pitch change (varispeed). Changes tempo proportionally with pitch.",
-    name: "Pitch/Speed",
+    description: "Moves the pitch and keeps the tempo",
+    name: "Pitch Shifter",
     params: [
       {
         children: [

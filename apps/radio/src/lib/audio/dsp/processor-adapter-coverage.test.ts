@@ -79,20 +79,15 @@ describe("worklet effect adapter", () => {
 
   test("keeps a container audible after an earlier compatibility effect", () => {
     const source = new EffectSource("container-chain", 48_000);
-    const distortion = {
-      ...createDefaultEffectConfig("distortion", "distortion", 0),
+    const pitch = {
+      ...createDefaultEffectConfig("pitchShifter", "pitch", 0),
       enabled: true,
     };
     const container = {
       ...createDefaultEffectConfig("fxComposite", "container", 1),
       enabled: true,
     };
-    source.addEffect(
-      distortion.id,
-      distortion.type,
-      distortion,
-      distortion.order
-    );
+    source.addEffect(pitch.id, pitch.type, pitch, pitch.order);
     source.addEffect(container.id, container.type, container, container.order);
 
     expect(processBlock(source, 0.25).some((sample) => sample !== 0)).toBe(

@@ -64,6 +64,7 @@ import {
   withMonitorsOff,
 } from "@/lib/node-graph/graph-edits";
 import { createModulationRuntime } from "@/lib/node-graph/modulation-runtime";
+import { openNodeGraph } from "@/lib/node-graph/moved-fx";
 import {
   adoptNodeGraph,
   commitNodeGraph,
@@ -71,7 +72,7 @@ import {
   nodeStore,
 } from "@/lib/node-graph/node-store";
 import type { NodeStore } from "@/lib/node-graph/node-store";
-import { isRadioSourceNode, migrateNodeGraph } from "@/lib/node-graph/schema";
+import { isRadioSourceNode } from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { deriveNodeChannels } from "@/lib/node-graph/session-channels";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
@@ -420,7 +421,7 @@ function createNodePlayback(
     if (!local || isReadOnly()) {
       return;
     }
-    const migration = migrateNodeGraph(stored);
+    const migration = openNodeGraph(stored);
     if (migration.status !== "ok") {
       return;
     }
@@ -588,7 +589,7 @@ function createNodePlayback(
       const session = await getReadyManagedPlaybackSession("node");
       stopListening();
       await disposeEngine();
-      const migration = migrateNodeGraph(
+      const migration = openNodeGraph(
         session.graph ?? buildNodeGraphFromTemplate("starter")
       );
       loadNodeGraphMigration(

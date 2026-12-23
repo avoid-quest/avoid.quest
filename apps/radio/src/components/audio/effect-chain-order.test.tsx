@@ -20,9 +20,9 @@ afterEach(() => {
 });
 const ignore = () => undefined;
 const gate = createDefaultEffectConfig("gate", "gate", 0);
-const limiter = createDefaultEffectConfig("limiter", "limiter", 1);
+const maximizer = createDefaultEffectConfig("maximizer", "maximizer", 1);
 
-function chain(effects = [gate, limiter], onReorderEffects = ignore) {
+function chain(effects = [gate, maximizer], onReorderEffects = ignore) {
   return (
     <EffectChain
       effects={effects}
@@ -43,7 +43,7 @@ function order(container: HTMLElement) {
 test("external reorders with the same IDs replace the displayed order", () => {
   const view = render(chain());
   const initial = order(view.container);
-  view.rerender(chain([limiter, gate]));
+  view.rerender(chain([maximizer, gate]));
   expect(order(view.container)).toEqual([...initial].reverse());
 });
 
@@ -61,20 +61,20 @@ test("an optimistic drag waits for acknowledgement, then follows external reorde
   );
   try {
     const onReorder = mock(ignore);
-    const view = render(chain([gate, limiter], onReorder));
+    const view = render(chain([gate, maximizer], onReorder));
     const initial = order(view.container);
     act(() =>
       dragEnd?.({
         active: { id: "gate" },
-        over: { id: "limiter" },
+        over: { id: "maximizer" },
       } as dnd.DragEndEvent)
     );
-    expect(onReorder).toHaveBeenCalledWith(["limiter", "gate"]);
+    expect(onReorder).toHaveBeenCalledWith(["maximizer", "gate"]);
     expect(order(view.container)).toEqual([...initial].reverse());
-    view.rerender(chain([{ ...gate, enabled: false }, limiter], onReorder));
+    view.rerender(chain([{ ...gate, enabled: false }, maximizer], onReorder));
     expect(order(view.container)).toEqual([...initial].reverse());
-    view.rerender(chain([limiter, gate], onReorder));
-    view.rerender(chain([gate, limiter], onReorder));
+    view.rerender(chain([maximizer, gate], onReorder));
+    view.rerender(chain([gate, maximizer], onReorder));
     expect(order(view.container)).toEqual(initial);
   } finally {
     intercept.mockRestore();

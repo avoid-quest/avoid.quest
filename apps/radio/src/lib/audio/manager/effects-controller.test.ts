@@ -1007,11 +1007,11 @@ describe("EffectsController", () => {
       ...createDefaultEffectConfig("compressor", "comp", 0),
       enabled: true,
     };
-    const distortion = {
-      ...createDefaultEffectConfig("distortion", "dist", 1),
+    const pitch = {
+      ...createDefaultEffectConfig("pitchShifter", "dist", 1),
       enabled: false,
     };
-    await controller.reconcile("lane", desiredEffects([comp, distortion]));
+    await controller.reconcile("lane", desiredEffects([comp, pitch]));
     await controller.connectGraph(
       "lane",
       source as unknown as AudioNode,
@@ -1022,7 +1022,7 @@ describe("EffectsController", () => {
         "No official device exists for the disabled Radio-only effect"
       );
     });
-    const edited = { ...distortion, amount: 0.9 };
+    const edited = { ...pitch, pitchFactor: 0.9 };
     expect(await controller.setEffectFields("lane", edited.id, edited)).toBe(
       "applied"
     );
@@ -1394,13 +1394,13 @@ describe("EffectsController", () => {
       sounds: new Map([["target", sound("target", filter)]]),
       workletProcessorUrl: () => "/worklet.js",
     });
-    const distortion = createDefaultEffectConfig("distortion", "distortion", 0);
-    distortion.enabled = true;
+    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
+    pitch.enabled = true;
     const desired: DesiredEffectsState = {
       dryWet: 0.4,
       sidechainSoundId: null,
       tempo: 128,
-      tree: [distortion],
+      tree: [pitch],
     };
 
     expect(await controller.reconcile("target", desired)).toEqual({
@@ -1416,7 +1416,7 @@ describe("EffectsController", () => {
 
     expect(controller.getRuntimeOutcome("target")).toEqual({
       backend: "compatibility",
-      fallback: "external:distortion",
+      fallback: "external:pitchShifter",
       ready: true,
       status: "ready",
     });
@@ -1434,9 +1434,9 @@ describe("EffectsController", () => {
       sounds: new Map([["target", sound("target", filter)]]),
       workletProcessorUrl: () => "/worklet.js",
     });
-    const distortion = createDefaultEffectConfig("distortion", "distortion", 0);
-    distortion.enabled = true;
-    await controller.reconcile("target", desiredEffects([distortion]));
+    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
+    pitch.enabled = true;
+    await controller.reconcile("target", desiredEffects([pitch]));
 
     expect(
       await controller.connectGraph(
@@ -1537,7 +1537,11 @@ describe("EffectsController", () => {
       enabled: true,
     };
     const disabledOfficial = createDefaultEffectConfig("delay", "disabled", 1);
-    const disabledLegacy = createDefaultEffectConfig("limiter", "legacy", 2);
+    const disabledLegacy = createDefaultEffectConfig(
+      "pitchShifter",
+      "legacy",
+      2
+    );
     const survivor = {
       ...createDefaultEffectConfig("compressor", "survivor", 3),
       enabled: true,
@@ -1919,11 +1923,11 @@ describe("EffectsController", () => {
       filter as unknown as AudioNode,
       new TestAudioNode(context) as unknown as AudioNode
     );
-    const distortion = createDefaultEffectConfig("distortion", "distortion", 0);
-    distortion.enabled = true;
+    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
+    pitch.enabled = true;
     const failed = await controller.reconcile(
       "target",
-      desiredEffects([distortion])
+      desiredEffects([pitch])
     );
     expect(failed).toEqual({
       backend: "bypass",
@@ -1964,19 +1968,19 @@ describe("EffectsController", () => {
       filter as unknown as AudioNode,
       new TestAudioNode(context) as unknown as AudioNode
     );
-    const distortion = createDefaultEffectConfig("distortion", "distortion", 0);
-    distortion.enabled = true;
+    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
+    pitch.enabled = true;
 
     const outcome = await controller.reconcile("target", {
       dryWet: 1,
       sidechainSoundId: null,
       tempo: 120,
-      tree: [distortion],
+      tree: [pitch],
     });
 
     expect(outcome).toEqual({
       backend: "compatibility",
-      fallback: "external:distortion",
+      fallback: "external:pitchShifter",
       ready: true,
       status: "ready",
     });
@@ -1992,13 +1996,13 @@ describe("EffectsController", () => {
       sounds: new Map([["target", sound("target", filter)]]),
       workletProcessorUrl: () => "/worklet.js",
     });
-    const distortion = createDefaultEffectConfig("distortion", "distortion", 0);
-    distortion.enabled = true;
+    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
+    pitch.enabled = true;
     const desired: DesiredEffectsState = {
       dryWet: 1,
       sidechainSoundId: null,
       tempo: 120,
-      tree: [distortion],
+      tree: [pitch],
     };
     await controller.reconcile("target", desired);
     await controller.connectGraph(
@@ -2011,13 +2015,13 @@ describe("EffectsController", () => {
 
     expect(outcome).toEqual({
       backend: "compatibility",
-      fallback: "external:distortion",
+      fallback: "external:pitchShifter",
       ready: true,
       status: "ready",
     });
     expect(controller.getRuntimeOutcome("target")).toEqual({
       backend: "compatibility",
-      fallback: "external:distortion",
+      fallback: "external:pitchShifter",
       ready: true,
       status: "ready",
     });
@@ -2045,10 +2049,10 @@ describe("EffectsController", () => {
       ]),
       workletProcessorUrl: () => "/worklet.js",
     });
-    const distortion = createDefaultEffectConfig("distortion", "distortion", 0);
-    distortion.enabled = true;
-    await controller.reconcile("first", desiredEffects([distortion]));
-    await controller.reconcile("second", desiredEffects([distortion]));
+    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
+    pitch.enabled = true;
+    await controller.reconcile("first", desiredEffects([pitch]));
+    await controller.reconcile("second", desiredEffects([pitch]));
     await controller.connectGraph(
       "first",
       firstFilter as unknown as AudioNode,
@@ -2066,11 +2070,11 @@ describe("EffectsController", () => {
 
     await controller.reconcile(
       "first",
-      desiredEffects([distortion], { tempo: 140 })
+      desiredEffects([pitch], { tempo: 140 })
     );
     await controller.reconcile(
       "second",
-      desiredEffects([distortion], { tempo: 140 })
+      desiredEffects([pitch], { tempo: 140 })
     );
 
     expect(firstSetTempo).toHaveBeenCalledWith("first", 140);
@@ -2192,13 +2196,13 @@ describe("EffectsController", () => {
     pending.resolve(false);
     await updating;
 
-    const distortion = createDefaultEffectConfig("distortion", "distortion", 0);
-    distortion.enabled = true;
+    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
+    pitch.enabled = true;
     expect(
-      await controller.reconcile("target", desiredEffects([distortion]))
+      await controller.reconcile("target", desiredEffects([pitch]))
     ).toEqual({
       backend: "compatibility",
-      fallback: "external:distortion",
+      fallback: "external:pitchShifter",
       ready: true,
       status: "ready",
     });

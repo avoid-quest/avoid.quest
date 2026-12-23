@@ -160,7 +160,7 @@ const CONTROL_ROLES = {
 describe("EffectNodeBody", () => {
   test("renders every shipped FX type with its first layout row", () => {
     const shipped = EFFECT_TYPES.filter((type) => type !== "werkstatt");
-    expect(shipped).toHaveLength(21);
+    expect(shipped).toHaveLength(19);
 
     for (const type of shipped) {
       const effect = createDefaultEffectConfig(type, `fx-${type}`, 0);
@@ -242,9 +242,12 @@ describe("EffectNodeBody", () => {
   });
 
   test("shows a backend badge in its header", () => {
-    const view = renderBody(createDefaultEffectConfig("limiter", "l1", 0), {
-      badge: { cause: "external:limiter", kind: "compat" },
-    });
+    const view = renderBody(
+      createDefaultEffectConfig("pitchShifter", "p1", 0),
+      {
+        badge: { cause: "external:pitchShifter", kind: "compat" },
+      }
+    );
 
     expect(view.getByText("compat")).toBeTruthy();
   });
@@ -564,7 +567,7 @@ describe("BackendBadge", () => {
   });
 
   test.each([
-    ["external:limiter", "Limiter only runs there"],
+    ["external:pitchShifter", "Pitch Shifter only runs there"],
     ["unsupported-config:delay", "this Delay configuration only runs there"],
     [
       "capacity",

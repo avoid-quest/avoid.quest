@@ -68,7 +68,7 @@ describe("ChannelEffects", () => {
     const result = await effects.change(
       { channelId: "deck-a", sessionId: "dj" },
       {
-        effect: createDefaultEffectConfig("limiter", "limiter-1", 99),
+        effect: createDefaultEffectConfig("maximizer", "maximizer-1", 99),
         type: "add",
       }
     );
@@ -76,7 +76,7 @@ describe("ChannelEffects", () => {
     expect(result.desired.tree.map(({ id, order }) => ({ id, order }))).toEqual(
       [
         { id: "delay-1", order: 0 },
-        { id: "limiter-1", order: 1 },
+        { id: "maximizer-1", order: 1 },
       ]
     );
     expect(getPlaybackChannel("dj", "deck-a")?.effects).toEqual([
@@ -114,7 +114,7 @@ describe("ChannelEffects", () => {
       { channelId: "deck-a", sessionId: "dj" },
       {
         chainId,
-        effect: createDefaultEffectConfig("limiter", "limiter", 42),
+        effect: createDefaultEffectConfig("maximizer", "maximizer", 42),
         type: "add",
       }
     );
@@ -130,7 +130,7 @@ describe("ChannelEffects", () => {
       { channelId: "deck-a", sessionId: "dj" },
       {
         chainId,
-        effectIds: ["limiter", "delay"],
+        effectIds: ["maximizer", "delay"],
         type: "reorder",
       }
     );
@@ -145,7 +145,7 @@ describe("ChannelEffects", () => {
       persistedRoot && "chains" in persistedRoot
         ? persistedRoot.chains[0]?.effects
         : undefined
-    ).toEqual([expect.objectContaining({ id: "limiter", order: 0 })]);
+    ).toEqual([expect.objectContaining({ id: "maximizer", order: 0 })]);
     expect(getPlaybackChannel("dj", "deck-a")?.effects).toEqual([
       ...result.desired.tree,
     ]);

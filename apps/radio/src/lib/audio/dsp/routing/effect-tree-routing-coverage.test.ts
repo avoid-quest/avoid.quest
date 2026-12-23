@@ -14,11 +14,11 @@ import type {
   EffectConfig,
   FrequencySplitConfig,
   FxCompositeConfig,
-  LimiterConfig,
+  PitchShifterConfig,
   StereoSplitConfig,
 } from "../effects/types";
 
-function limiter(id: string, order: number): LimiterConfig {
+function pitch(id: string, order: number): PitchShifterConfig {
   return {
     dryWet: 1,
     enabled: true,
@@ -26,8 +26,8 @@ function limiter(id: string, order: number): LimiterConfig {
     inputGain: 1,
     order,
     outputGain: 1,
-    threshold: -1,
-    type: "limiter",
+    pitchFactor: 2,
+    type: "pitchShifter",
   };
 }
 
@@ -61,8 +61,8 @@ describe("recursive effect tree routing", () => {
     const stereoSplit: StereoSplitConfig = {
       ...containerBase,
       chains: [
-        chain("right", 1, [limiter("right-2", 4), limiter("right-1", 1)]),
-        chain("left", 0, [limiter("left-1", 5)]),
+        chain("right", 1, [pitch("right-2", 4), pitch("right-1", 1)]),
+        chain("left", 0, [pitch("left-1", 5)]),
       ],
       id: "stereo",
       type: "stereoSplit",
@@ -75,10 +75,7 @@ describe("recursive effect tree routing", () => {
       type: "fxComposite",
     };
 
-    const normalized = normalizeEffectTree([
-      composite,
-      limiter("root-first", 0),
-    ]);
+    const normalized = normalizeEffectTree([composite, pitch("root-first", 0)]);
     const roundTripped = JSON.parse(
       JSON.stringify(normalized)
     ) as EffectConfig[];
@@ -95,14 +92,14 @@ describe("recursive effect tree routing", () => {
   test("appends, reorders, and removes effects inside a nested chain", () => {
     const composite: FxCompositeConfig = {
       ...containerBase,
-      chains: [chain("parallel", 0, [limiter("first", 0)])],
+      chains: [chain("parallel", 0, [pitch("first", 0)])],
       id: "composite",
       type: "fxComposite",
     };
 
     const appended = appendEffectToTree(
       [composite],
-      limiter("second", 99),
+      pitch("second", 99),
       "parallel"
     );
     const reordered = reorderEffectTreeChain(
@@ -124,11 +121,11 @@ describe("recursive effect tree routing", () => {
       chains: [
         chain("duplicate-chain", 0, [
           {
-            ...limiter("duplicate-effect", 0),
+            ...pitch("duplicate-effect", 0),
             sidechain: { channelId: "missing-deck" },
           },
         ]),
-        chain("duplicate-chain", 1, [limiter("duplicate-effect", 0)]),
+        chain("duplicate-chain", 1, [pitch("duplicate-effect", 0)]),
       ],
       crossoverFrequencies: [400, 200, 2000],
       id: "frequency",

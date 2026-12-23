@@ -1,9 +1,9 @@
 /**
  * Effect Config Schema
  *
- * Zod schemas for a stored EffectConfig tree, decoded by kit's openDAW
- * schema with Radio's own effects as its external catalog. Playback sessions
- * read it as "stored"; Node graph patches as "node".
+ * Zod schemas for a stored EffectConfig tree: retired effects are converted,
+ * then kit's openDAW schema decodes it with Radio's own effect as its external
+ * catalog. Playback sessions read it as "stored"; Node patches as "node".
  */
 
 import { makeEffectConfigSchema } from "@avoid.quest/media/opendaw";
@@ -15,6 +15,7 @@ import { Schema } from "effect";
 import { z } from "zod";
 
 import { RADIO_EFFECT_DEFINITIONS } from "./effect-definitions.js";
+import { convertRetiredEffect } from "./retired-effects.js";
 import { isRadioEffectType } from "./types.js";
 import type { EffectConfig, RadioExternalEffectConfig } from "./types.js";
 
@@ -37,7 +38,7 @@ function createEffectConfigSchema(
     makeEffectConfigSchema({ external: RADIO_EXTERNAL_EFFECTS, strictness })
   );
   return z.unknown().transform((value, context) => {
-    const result = standard.validate(value);
+    const result = standard.validate(convertRetiredEffect(value));
     if (result instanceof Promise) {
       throw new TypeError("Effect config decoding must be synchronous");
     }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
+import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 
 import { createEffectMidiActions } from "./effect-actions";
@@ -9,17 +10,21 @@ import type { EffectChangeFactory } from "./effect-actions";
 const eq = createDefaultEffectConfig("revamp", "eq", 0);
 
 /** The patch a CC value sends to one of the deck's effect knobs. */
-function patchFor(param: string, value: number): Record<string, unknown> {
+function patchFor(
+  param: string,
+  value: number,
+  effect: EffectConfig = eq
+): Record<string, unknown> {
   let change: ChannelEffectsChange | null = null;
   const actions = createEffectMidiActions({
     change: (factory: EffectChangeFactory) => {
-      change = factory([eq]);
+      change = factory([effect]);
     },
     deckId: "deck-a",
-    tree: [eq],
+    tree: [effect],
   });
   actions
-    .find((action) => action.targetId === `deck-a:effect:eq:${param}`)
+    .find((action) => action.targetId === `deck-a:effect:${effect.id}:${param}`)
     ?.dispatch(value);
   return (change as { patch?: Record<string, unknown> } | null)?.patch ?? {};
 }
@@ -38,5 +43,19 @@ describe("deck effect MIDI actions", () => {
     expect(patchFor("midBellGain", 0.5).midBellGain).toBeCloseTo(0, 6);
     expect(patchFor("midBellGain", 1.5).midBellGain).toBe(40);
     expect(patchFor("midBellFrequency", -0.5).midBellFrequency).toBe(20);
+  });
+
+  test("a mapping saved on Distortion's Amount turns the level down with the drive", () => {
+    const shaper = createDefaultEffectConfig("waveshaper", "dist", 0);
+    const half = patchFor("amount", 0.5, shaper);
+    const full = patchFor("amount", 1, shaper);
+    expect(full.deviceInputGain).toBeCloseTo(20 * Math.log10(50), 6);
+    expect(full.deviceOutputGain).toBeCloseTo(-10 * Math.log10(50), 6);
+    expect(half.deviceInputGain).toBeCloseTo(20 * Math.log10(13.25), 6);
+    expect(half.deviceOutputGain).toBeCloseTo(-10 * Math.log10(13.25), 6);
+    expect(patchFor("amount", 0, shaper).mix).toBe(0);
+    // A mapping's transform can reach past 0..1.
+    expect(patchFor("amount", 1.5, shaper)).toEqual(full);
+    expect(patchFor("amount", -0.5, shaper).mix).toBe(0);
   });
 });

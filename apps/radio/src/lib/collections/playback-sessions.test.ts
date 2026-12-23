@@ -459,13 +459,13 @@ describe("buildDjSessionFromLegacyState", () => {
 
   test("reloads deck effects in persisted order", () => {
     const delay = createDefaultEffectConfig("delay", "delay-1", 2);
-    const limiter = createDefaultEffectConfig("limiter", "limiter-1", 0);
+    const maximizer = createDefaultEffectConfig("maximizer", "maximizer-1", 0);
     const crusher = createDefaultEffectConfig("crusher", "crusher-1", 1);
 
     const session = buildDjSessionFromLegacyState({
       legacyDecks: [
         {
-          effects: [delay, limiter, crusher],
+          effects: [delay, maximizer, crusher],
           id: DECK_A_CHANNEL_ID,
         },
       ],
@@ -473,7 +473,7 @@ describe("buildDjSessionFromLegacyState", () => {
 
     const deckA = session.channels.find((channel) => channel.id === "deck-a");
     expect(deckA?.effects.map((effect) => effect.id)).toEqual([
-      "limiter-1",
+      "maximizer-1",
       "crusher-1",
       "delay-1",
     ]);
@@ -484,11 +484,11 @@ describe("buildDjSessionFromLegacyState", () => {
 describe("effect session migration", () => {
   test("adds the default tempo without changing a legacy flat chain", () => {
     const delay = createDefaultEffectConfig("delay", "delay-1", 1);
-    const limiter = createDefaultEffectConfig("limiter", "limiter-1", 0);
+    const maximizer = createDefaultEffectConfig("maximizer", "maximizer-1", 0);
     const channel = createDefaultChannel(DECK_A_CHANNEL_ID, "deck-a");
 
     const migrated = parsePlaybackSessionRecord({
-      channels: [{ ...channel, effects: [delay, limiter] }],
+      channels: [{ ...channel, effects: [delay, maximizer] }],
       id: "dj",
     });
 
@@ -496,7 +496,7 @@ describe("effect session migration", () => {
     expect(
       migrated.channels[0]?.effects.map(({ id, order }) => [id, order])
     ).toEqual([
-      ["limiter-1", 0],
+      ["maximizer-1", 0],
       ["delay-1", 1],
     ]);
   });

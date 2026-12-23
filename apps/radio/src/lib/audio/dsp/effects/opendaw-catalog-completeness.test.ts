@@ -39,29 +39,19 @@ describe("openDAW audio effect catalog", () => {
     expect(new Set(OPENDAW_EFFECT_TYPES)).toHaveLength(19);
   });
 
-  test("preserves the three radio-specific effects without duplicate IDs", () => {
-    expect(RADIO_EFFECT_TYPES).toEqual([
-      "pitchShifter",
-      "distortion",
-      "limiter",
-    ]);
+  test("adds Radio's one own effect without duplicate IDs", () => {
+    expect(RADIO_EFFECT_TYPES).toEqual(["pitchShifter"]);
     expect(EFFECT_TYPES).toEqual([
       ...EXPECTED_OPENDAW_EFFECT_TYPES,
       ...RADIO_EFFECT_TYPES,
     ]);
-    expect(new Set(EFFECT_TYPES)).toHaveLength(22);
+    expect(new Set(EFFECT_TYPES)).toHaveLength(20);
   });
 
-  test("keeps definitions, registry families, and defaults in exact lockstep", () => {
+  test("keeps definitions, the picker, and defaults in exact lockstep", () => {
     expect(Object.keys(EFFECT_DEFINITIONS).sort()).toEqual(
       [...EFFECT_TYPES].sort()
     );
-    const typesOf = (family: "openDAW" | "radio") =>
-      AVAILABLE_EFFECTS.filter((effect) => effect.family === family).map(
-        ({ type }) => type
-      );
-    expect(typesOf("openDAW")).toEqual([...OPENDAW_EFFECT_TYPES]);
-    expect(typesOf("radio")).toEqual([...RADIO_EFFECT_TYPES]);
     expect(AVAILABLE_EFFECTS.map(({ type }) => type)).toEqual([
       ...EFFECT_TYPES,
     ]);

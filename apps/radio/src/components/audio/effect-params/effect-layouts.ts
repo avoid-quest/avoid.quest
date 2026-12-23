@@ -91,9 +91,6 @@ export const EFFECT_LAYOUTS: Partial<Record<EffectType, EffectLayout>> = {
       { collapsible: true, keys: ["dry", "wet"], title: "Levels" },
     ],
   },
-  distortion: {
-    rows: [{ keys: ["amount", "oversample"] }],
-  },
   fold: {
     bipolar: ["amount", "volume"],
     labels: { volume: "Volume" },
@@ -106,9 +103,6 @@ export const EFFECT_LAYOUTS: Partial<Record<EffectType, EffectLayout>> = {
       { keys: ["attack", "hold", "release"], title: "Envelope" },
       { keys: ["inverse"] },
     ],
-  },
-  limiter: {
-    rows: [{ keys: ["threshold"] }],
   },
   maximizer: {
     labels: { lookaheadEnabled: "Lookahead" },

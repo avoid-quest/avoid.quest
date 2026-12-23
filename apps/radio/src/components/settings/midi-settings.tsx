@@ -217,15 +217,12 @@ export function MidiSettings() {
       }
     };
   }, [control]);
-  const {
-    actions,
-    activePresetId,
-    devices,
-    enabled,
-    learningTarget,
-    mappings,
-    status,
-  } = snapshot;
+  const { activePresetId, devices, enabled, learningTarget, mappings, status } =
+    snapshot;
+  const actions = snapshot.actions.filter(
+    ({ retired, targetId }) =>
+      !retired || snapshot.mappingsByTarget.has(targetId)
+  );
   const isSupported = status !== "unsupported";
   const permissionGranted = status === "connected" || status === "granted";
   const isLoading = status === "connecting";

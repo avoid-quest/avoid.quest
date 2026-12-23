@@ -15,14 +15,14 @@ describe("Effect Registry", () => {
       expect(effectTypes).toContain("plateReverb");
       expect(effectTypes).toContain("pitchShifter");
       expect(effectTypes).toContain("delay");
-      expect(effectTypes).toContain("distortion");
       expect(effectTypes).toContain("compressor");
       expect(effectTypes).toContain("crusher");
       expect(effectTypes).toContain("fold");
       expect(effectTypes).toContain("stereoTool");
       expect(effectTypes).toContain("revamp");
       expect(effectTypes).toContain("tidal");
-      expect(effectTypes).toContain("limiter");
+      expect(effectTypes).toContain("maximizer");
+      expect(effectTypes).toContain("waveshaper");
     });
 
     test("each effect has required metadata fields", () => {
@@ -143,18 +143,17 @@ describe("Effect Registry", () => {
       expect(delay).toHaveProperty("delayTime");
       expect(delay).toHaveProperty("feedback");
 
-      const limiter = createDefaultEffectConfig("limiter", "lim", 0);
-      expect(limiter).toHaveProperty("threshold");
+      const maximizer = createDefaultEffectConfig("maximizer", "max", 0);
+      expect(maximizer).toHaveProperty("threshold");
 
-      const distortion = createDefaultEffectConfig("distortion", "dist", 0);
-      expect(distortion).toHaveProperty("amount");
-      expect(distortion).toHaveProperty("oversample");
+      const pitch = createDefaultEffectConfig("pitchShifter", "pitch", 0);
+      expect(pitch).toHaveProperty("pitchFactor");
     });
 
     test("order can be any non-negative integer", () => {
-      const config0 = createDefaultEffectConfig("limiter", "id", 0);
-      const config10 = createDefaultEffectConfig("limiter", "id", 10);
-      const config100 = createDefaultEffectConfig("limiter", "id", 100);
+      const config0 = createDefaultEffectConfig("maximizer", "id", 0);
+      const config10 = createDefaultEffectConfig("maximizer", "id", 10);
+      const config100 = createDefaultEffectConfig("maximizer", "id", 100);
 
       expect(config0.order).toBe(0);
       expect(config10.order).toBe(10);
@@ -162,10 +161,14 @@ describe("Effect Registry", () => {
     });
 
     test("id can be any string", () => {
-      const config1 = createDefaultEffectConfig("limiter", "", 0);
-      const config2 = createDefaultEffectConfig("limiter", "a".repeat(100), 0);
+      const config1 = createDefaultEffectConfig("maximizer", "", 0);
+      const config2 = createDefaultEffectConfig(
+        "maximizer",
+        "a".repeat(100),
+        0
+      );
       const config3 = createDefaultEffectConfig(
-        "limiter",
+        "maximizer",
         "special-chars_123",
         0
       );

@@ -836,14 +836,14 @@ describe("MidiControl", () => {
 
   test("registers Effect actions and mutates through ChannelEffects", async () => {
     const browser = new FakeBrowser();
-    const limiter = createDefaultEffectConfig("limiter", "limiter", 0);
-    limiter.enabled = false;
+    const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
+    compressor.enabled = false;
     const effectChange = mock(async () => ({
       desired: {
         dryWet: 1,
         sidechainSoundId: null,
         tempo: 120,
-        tree: [{ ...limiter, enabled: true }],
+        tree: [{ ...compressor, enabled: true }],
       },
       runtime: { backend: null, ready: false, status: "inactive" as const },
     }));
@@ -858,7 +858,7 @@ describe("MidiControl", () => {
             {
               channel: 0,
               control: 21,
-              targetId: "deck-a:effect:limiter:enabled",
+              targetId: "deck-a:effect:compressor:enabled",
               type: "note",
             },
           ],
@@ -868,7 +868,7 @@ describe("MidiControl", () => {
       staticActions: [],
     });
     const binding = control.bindDeckEffects("deck-a");
-    binding.reconcile([limiter]);
+    binding.reconcile([compressor]);
 
     control.activateDj();
     await control.connect();
@@ -877,26 +877,26 @@ describe("MidiControl", () => {
 
     expect(effectChange).toHaveBeenCalledWith(
       { channelId: "deck-a", sessionId: "dj" },
-      { effectId: "limiter", patch: { enabled: true }, type: "update" }
+      { effectId: "compressor", patch: { enabled: true }, type: "update" }
     );
     expect(
       control
         .getSnapshot()
         .actions.some(
-          (action) => action.targetId === "deck-a:effect:limiter:enabled"
+          (action) => action.targetId === "deck-a:effect:compressor:enabled"
         )
     ).toBe(true);
   });
 
   test("coalesces queued continuous Effect changes to the latest target value", async () => {
     const browser = new FakeBrowser();
-    const limiter = createDefaultEffectConfig("limiter", "limiter", 0);
+    const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
     const result = (threshold: number) => ({
       desired: {
         dryWet: 1,
         sidechainSoundId: null,
         tempo: 120,
-        tree: [{ ...limiter, threshold }],
+        tree: [{ ...compressor, threshold }],
       },
       runtime: { backend: null, ready: false, status: "inactive" as const },
     });
@@ -907,7 +907,7 @@ describe("MidiControl", () => {
       callCount += 1;
       return callCount === 1 ? first.promise : second.promise;
     });
-    const targetId = "deck-a:effect:limiter:threshold";
+    const targetId = "deck-a:effect:compressor:threshold";
     const control = createMidiControl({
       browser,
       effects: { change: effectChange },
@@ -921,7 +921,7 @@ describe("MidiControl", () => {
       }),
       staticActions: [],
     });
-    control.bindDeckEffects("deck-a").reconcile([limiter]);
+    control.bindDeckEffects("deck-a").reconcile([compressor]);
     control.activateDj();
     await control.connect();
 
@@ -943,7 +943,7 @@ describe("MidiControl", () => {
     expect(effectChange).toHaveBeenCalledTimes(2);
     expect(effectChange).toHaveBeenLastCalledWith(
       { channelId: "deck-a", sessionId: "dj" },
-      { effectId: "limiter", patch: { threshold: 0 }, type: "update" }
+      { effectId: "compressor", patch: { threshold: 0 }, type: "update" }
     );
     second.resolve(result(0));
     await second.promise;
@@ -951,19 +951,19 @@ describe("MidiControl", () => {
 
   test("cancels queued Effect changes when MIDI is disabled", async () => {
     const browser = new FakeBrowser();
-    const limiter = createDefaultEffectConfig("limiter", "limiter", 0);
+    const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
     const result = {
       desired: {
         dryWet: 1,
         sidechainSoundId: null,
         tempo: 120,
-        tree: [limiter],
+        tree: [compressor],
       },
       runtime: { backend: null, ready: false, status: "inactive" as const },
     };
     const first = Promise.withResolvers<typeof result>();
     const effectChange = mock(() => first.promise);
-    const targetId = "deck-a:effect:limiter:threshold";
+    const targetId = "deck-a:effect:compressor:threshold";
     const control = createMidiControl({
       browser,
       effects: { change: effectChange },
@@ -977,7 +977,7 @@ describe("MidiControl", () => {
       }),
       staticActions: [],
     });
-    control.bindDeckEffects("deck-a").reconcile([limiter]);
+    control.bindDeckEffects("deck-a").reconcile([compressor]);
     control.activateDj();
     await control.connect();
 
@@ -998,13 +998,13 @@ describe("MidiControl", () => {
 
   test("keeps button Effect changes ordered between continuous updates", async () => {
     const browser = new FakeBrowser();
-    const limiter = createDefaultEffectConfig("limiter", "limiter", 0);
+    const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
     const result = {
       desired: {
         dryWet: 1,
         sidechainSoundId: null,
         tempo: 120,
-        tree: [limiter],
+        tree: [compressor],
       },
       runtime: { backend: null, ready: false, status: "inactive" as const },
     };
@@ -1020,8 +1020,8 @@ describe("MidiControl", () => {
       }
       return request.promise;
     });
-    const thresholdTarget = "deck-a:effect:limiter:threshold";
-    const enabledTarget = "deck-a:effect:limiter:enabled";
+    const thresholdTarget = "deck-a:effect:compressor:threshold";
+    const enabledTarget = "deck-a:effect:compressor:enabled";
     const control = createMidiControl({
       browser,
       effects: { change: effectChange },
@@ -1048,7 +1048,7 @@ describe("MidiControl", () => {
       }),
       staticActions: [],
     });
-    control.bindDeckEffects("deck-a").reconcile([limiter]);
+    control.bindDeckEffects("deck-a").reconcile([compressor]);
     control.activateDj();
     await control.connect();
 
@@ -1069,7 +1069,7 @@ describe("MidiControl", () => {
       2,
       { channelId: "deck-a", sessionId: "dj" },
       {
-        effectId: "limiter",
+        effectId: "compressor",
         patch: { threshold: -60 },
         type: "update",
       }
@@ -1080,7 +1080,7 @@ describe("MidiControl", () => {
     expect(effectChange).toHaveBeenNthCalledWith(
       3,
       { channelId: "deck-a", sessionId: "dj" },
-      { effectId: "limiter", patch: { enabled: true }, type: "update" }
+      { effectId: "compressor", patch: { enabled: true }, type: "update" }
     );
 
     deferred[2]?.resolve(result);
@@ -1088,7 +1088,7 @@ describe("MidiControl", () => {
     expect(effectChange).toHaveBeenNthCalledWith(
       4,
       { channelId: "deck-a", sessionId: "dj" },
-      { effectId: "limiter", patch: { threshold: 0 }, type: "update" }
+      { effectId: "compressor", patch: { threshold: 0 }, type: "update" }
     );
     deferred[3]?.resolve(result);
     await deferred[3]?.promise;
@@ -1096,14 +1096,14 @@ describe("MidiControl", () => {
 
   test("keeps a newer external Effect reconcile after an older MIDI change settles", async () => {
     const browser = new FakeBrowser();
-    const limiter = createDefaultEffectConfig("limiter", "limiter", 0);
-    limiter.enabled = false;
+    const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
+    compressor.enabled = false;
     const staleResult = {
       desired: {
         dryWet: 1,
         sidechainSoundId: null,
         tempo: 120,
-        tree: [{ ...limiter, enabled: true }],
+        tree: [{ ...compressor, enabled: true }],
       },
       runtime: { backend: null, ready: false, status: "inactive" as const },
     };
@@ -1120,7 +1120,7 @@ describe("MidiControl", () => {
             {
               channel: 0,
               control: 21,
-              targetId: "deck-a:effect:limiter:enabled",
+              targetId: "deck-a:effect:compressor:enabled",
               type: "note",
             },
           ],
@@ -1130,7 +1130,7 @@ describe("MidiControl", () => {
       staticActions: [],
     });
     const binding = control.bindDeckEffects("deck-a");
-    binding.reconcile([limiter]);
+    binding.reconcile([compressor]);
     control.activateDj();
     await control.connect();
     browser.emit([0x90, 21, 127]);
@@ -1147,13 +1147,13 @@ describe("MidiControl", () => {
       .getSnapshot()
       .actions.map((action) => action.targetId);
     expect(targets).toContain("deck-a:effect:new-delay:enabled");
-    expect(targets).not.toContain("deck-a:effect:limiter:enabled");
+    expect(targets).not.toContain("deck-a:effect:compressor:enabled");
   });
 
   test("discards a deferred Effect rejection after cleanup", async () => {
     const browser = new FakeBrowser();
-    const limiter = createDefaultEffectConfig("limiter", "limiter", 0);
-    limiter.enabled = false;
+    const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
+    compressor.enabled = false;
     const deferred = Promise.withResolvers<never>();
     const effectChange = mock(() => deferred.promise);
     const control = createMidiControl({
@@ -1167,7 +1167,7 @@ describe("MidiControl", () => {
             {
               channel: 0,
               control: 21,
-              targetId: "deck-a:effect:limiter:enabled",
+              targetId: "deck-a:effect:compressor:enabled",
               type: "note",
             },
           ],
@@ -1177,7 +1177,7 @@ describe("MidiControl", () => {
       staticActions: [],
     });
     const binding = control.bindDeckEffects("deck-a");
-    binding.reconcile([limiter]);
+    binding.reconcile([compressor]);
     control.activateDj();
     await control.connect();
     browser.emit([0x90, 21, 127]);
@@ -1678,7 +1678,7 @@ test("parameter reconciliation keeps descriptors quiet and target subscribers is
     staticActions: [],
   });
   const binding = control.bindDeckEffects("deck-a");
-  const effect = createDefaultEffectConfig("limiter", "limiter", 0);
+  const effect = createDefaultEffectConfig("compressor", "compressor", 0);
   binding.reconcile([effect]);
   const original = control.getSnapshot();
   const global = mock(() => undefined);

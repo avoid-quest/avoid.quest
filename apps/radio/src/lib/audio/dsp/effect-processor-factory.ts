@@ -2,9 +2,7 @@ import { ContainerEffect } from "./effects/container-effects.js";
 import { CrusherEffect } from "./effects/crusher.js";
 import { CTAGCompressor } from "./effects/ctag-compressor.js";
 import { Delay } from "./effects/delay.js";
-import { Distortion } from "./effects/distortion.js";
 import { FoldEffect } from "./effects/fold.js";
-import { Limiter } from "./effects/limiter.js";
 import { PhaseVocoder } from "./effects/phase-vocoder.js";
 import { RevampEffect } from "./effects/revamp.js";
 import { DattorroReverb } from "./effects/reverb.js";
@@ -69,12 +67,6 @@ export function createEffectProcessor(
     }
     case "pitchShifter": {
       return new PhaseVocoder();
-    }
-    case "limiter": {
-      return new Limiter(sampleRate);
-    }
-    case "distortion": {
-      return new Distortion(sampleRate);
     }
     case "compressor": {
       return new CTAGCompressor(sampleRate);
@@ -298,19 +290,6 @@ export function applyEffectConfig(
       }
       break;
     }
-    case "distortion": {
-      const dist = processor as Distortion;
-      if (typeof config.amount === "number") {
-        dist.setAmount(config.amount);
-      }
-      if (typeof config.oversample === "string") {
-        const os = config.oversample;
-        if (os === "none" || os === "2x" || os === "4x") {
-          dist.setOversample(os);
-        }
-      }
-      break;
-    }
     case "compressor": {
       const comp = processor as CTAGCompressor;
       if (typeof config.threshold === "number") {
@@ -364,13 +343,6 @@ export function applyEffectConfig(
       const pv = processor as PhaseVocoder;
       if (typeof config.pitchFactor === "number") {
         pv.setPitchFactor(config.pitchFactor);
-      }
-      break;
-    }
-    case "limiter": {
-      const limiter = processor as Limiter;
-      if (typeof config.threshold === "number") {
-        limiter.setThreshold(config.threshold);
       }
       break;
     }

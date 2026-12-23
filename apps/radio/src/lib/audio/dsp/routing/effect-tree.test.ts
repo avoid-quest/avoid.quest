@@ -21,8 +21,8 @@ function effect(id: string, order: number): EffectConfig {
     inputGain: 1,
     order,
     outputGain: 1,
-    threshold: -1,
-    type: "limiter",
+    pitchFactor: 2,
+    type: "pitchShifter",
   };
 }
 

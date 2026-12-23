@@ -1,7 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
+import { validatePublicHttpUrl } from "@avoid.quest/sources";
 import { Button, buttonVariants, cn, Input, Spinner } from "@avoid.quest/ui";
-import { isPublicHttpUrl } from "@avoid.quest/url-policy";
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -25,7 +25,7 @@ export function BrowserAudioHelp({
 }) {
   const [link, setLink] = useState(url);
   const valid =
-    isPublicHttpUrl(link.trim()) &&
+    validatePublicHttpUrl(link.trim()).ok &&
     !new URL(link.trim()).username &&
     !new URL(link.trim()).password;
   return (

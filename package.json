@@ -9,8 +9,8 @@
     ],
     "catalog": {
       "@avoid.quest/audio": "0.1.1-beta.7",
-      "@avoid.quest/sources": "0.1.1-beta.26",
-      "@avoid.quest/ui": "0.1.1-beta.13",
+      "@avoid.quest/sources": "0.1.1-beta.27",
+      "@avoid.quest/ui": "0.1.1-beta.16",
       "@base-ui/react": "^1.9.0",
       "effect": "^4.2.0",
       "react": "^19.3.0",
@@ -52,7 +52,7 @@
     "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit && turbo typecheck"
   },
   "devDependencies": {
-    "@avoid.quest/config": "^0.1.0-beta.1",
+    "@avoid.quest/config": "^0.1.0-beta.4",
     "@effect/tsgo": "^0.74.2",
     "@types/bun": "^1.4.3",
     "@types/node": "^26.6.5",

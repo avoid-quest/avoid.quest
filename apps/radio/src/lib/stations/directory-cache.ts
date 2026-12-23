@@ -1,5 +1,11 @@
-import { SourceRequestConfig } from "@avoid.quest/sources";
-import type { Media } from "@avoid.quest/sources";
+import {
+  cachePublicHostnameResolver,
+  resolvePublicHostnameWithDoh,
+  SourceRequestConfig,
+  validatePublicHttpUrl,
+  validateResolvedPublicHttpUrl,
+} from "@avoid.quest/sources";
+import type { Media, PublicHostnameResolver } from "@avoid.quest/sources";
 import {
   parseRadioBrowserUuid,
   RadioBrowser,
@@ -8,13 +14,6 @@ import {
   parseRadioGardenChannelId,
   RadioGarden,
 } from "@avoid.quest/sources/radio-garden";
-import {
-  cachePublicHostnameResolver,
-  resolvePublicHostnameWithDoh,
-  validatePublicHttpUrl,
-  validateResolvedPublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
 import { Effect } from "effect";
 
 import {

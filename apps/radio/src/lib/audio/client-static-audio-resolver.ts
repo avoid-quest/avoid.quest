@@ -1,13 +1,15 @@
 import { AppError } from "@avoid.quest/error";
-import { parsePlaylist } from "@avoid.quest/sources";
-import type { ParsedPlaylist } from "@avoid.quest/sources";
 import {
   cachePublicHostnameResolver,
-  isPublicHttpUrl,
+  parsePlaylist,
   resolvePublicHostnameWithDoh,
+  validatePublicHttpUrl,
   validateResolvedPublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import type { PublicHostnameResolver } from "@avoid.quest/url-policy";
+} from "@avoid.quest/sources";
+import type {
+  ParsedPlaylist,
+  PublicHostnameResolver,
+} from "@avoid.quest/sources";
 
 import type {
   StaticAudioMetadata,
@@ -204,7 +206,7 @@ async function validatePlaylistResourceUrl(
   ) {
     throw new PlaylistError("Playlist contains an unsafe resource URL");
   }
-  if (!isPublicHttpUrl(url.toString())) {
+  if (!validatePublicHttpUrl(url.toString()).ok) {
     throw new PlaylistError("Playlist contains a private resource URL");
   }
   const validation = await validateResolvedPublicHttpUrl(url.toString(), {
@@ -567,7 +569,7 @@ export async function resolveClientStaticAudio(
       { expected: true }
     );
   }
-  if (!isPublicHttpUrl(upstreamUrl)) {
+  if (!validatePublicHttpUrl(upstreamUrl).ok) {
     throw new ClientStaticAudioResolverError("Audio URL must be public", {
       expected: true,
     });

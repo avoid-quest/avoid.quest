@@ -1,3 +1,8 @@
+import {
+  isStaticAudioUrl,
+  normalizeHostname,
+  validatePublicHttpUrl,
+} from "@avoid.quest/sources";
 import type { StreamFormat } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
@@ -9,11 +14,6 @@ import {
   Spotify,
 } from "@avoid.quest/sources/spotify";
 import { parseYouTubeUrl } from "@avoid.quest/sources/youtube";
-import {
-  normalizePlatformHostname,
-  validatePublicHttpUrl,
-} from "@avoid.quest/url-policy";
-import { isStaticAudioUrl } from "@avoid.quest/url-policy/static-audio";
 
 export type PlayablePlatform =
   | "bandcamp"
@@ -84,7 +84,7 @@ function getNormalizedHost(input: string): string | null {
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return null;
     }
-    return normalizePlatformHostname(parsed.hostname);
+    return normalizeHostname(parsed.hostname);
   } catch {
     return null;
   }
@@ -164,7 +164,7 @@ export function validateBandcampCdnUrl(url: string): ValidatedPlatformUrl {
   if (!base.ok) {
     return base;
   }
-  const host = normalizePlatformHostname(base.parsed.hostname);
+  const host = normalizeHostname(base.parsed.hostname);
   if (!host.endsWith(".bcbits.com") || host === ".bcbits.com") {
     return { ok: false, reason: "disallowed-host" };
   }
@@ -179,14 +179,14 @@ export function validateMixcloudStreamUrl(url: string): ValidatedPlatformUrl {
   if (!base.ok) {
     return base;
   }
-  const host = normalizePlatformHostname(base.parsed.hostname);
+  const host = normalizeHostname(base.parsed.hostname);
   return MIXCLOUD_STREAM_HOSTNAMES.has(host)
     ? base
     : { ok: false, reason: "disallowed-host" };
 }
 
 export function isSoundCloudCorsAllowedCdnHostname(hostname: string): boolean {
-  const host = normalizePlatformHostname(hostname);
+  const host = normalizeHostname(hostname);
   return SOUNDCLOUD_CORS_ALLOWED_HOSTS.has(host);
 }
 
@@ -195,7 +195,7 @@ export function validateSoundCloudCdnUrl(url: string): ValidatedPlatformUrl {
   if (!base.ok) {
     return base;
   }
-  const host = normalizePlatformHostname(base.parsed.hostname);
+  const host = normalizeHostname(base.parsed.hostname);
   const allowed = SOUNDCLOUD_CDN_SUFFIXES.some((suffix) =>
     host.endsWith(suffix)
   );

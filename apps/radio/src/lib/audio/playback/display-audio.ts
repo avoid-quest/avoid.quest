@@ -28,10 +28,10 @@ export function isDisplayAudioCancel(error: unknown): boolean {
 }
 
 function mapCaptureError(error: AudioCaptureError): Error {
-  if (error.cancelled || error.code === "NotAllowedError") {
+  if (error.cancelled) {
     return new DisplayAudioError("Sharing was cancelled.", { cancelled: true });
   }
-  if (error.code === "InvalidStateError") {
+  if (error.code === "USER_GESTURE_REQUIRED") {
     return new DisplayAudioError(
       "Tab audio sharing must start from a click. Try again."
     );

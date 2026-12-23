@@ -1,30 +1,33 @@
-import type { StreamStatus } from "./types.js";
+import type {
+  MediaEngineLoadOptions,
+  MediaEngineSnapshot,
+} from "@avoid.quest/media/playback";
 
 type PlaybackInput = {
   allowNativeHls?: boolean;
-  credentials?: RequestCredentials;
   format: "hls" | "progressive";
   /** Live provenance takes precedence over the browser's reported duration. */
   live?: true;
+  /** Another address, for one that expires. */
+  renew?: MediaEngineLoadOptions["renew"];
   src: string;
 };
 
 type PlaybackSource = {
   readonly currentTime: number;
   readonly duration: number;
+  /** Whether what it loaded has played. */
+  readonly hasPlayed: boolean;
   readonly id: string;
   readonly isActive: boolean;
-  readonly isBuffering: boolean;
   readonly output: AudioNode | null;
-  readonly status: StreamStatus;
+  readonly status: MediaEngineSnapshot["status"];
   volume: number;
   cleanup: () => void;
-  getPlaybackRate: () => number;
-  load: (input: PlaybackInput) => Promise<void>;
+  /** Starts loading at once; `play` waits for it. */
+  load: (input: PlaybackInput, startPositionSeconds?: number) => void;
   pause: () => void;
   play: () => Promise<void>;
-  /** Swaps in a renewed URL; resolves whether the source plays on. */
-  refreshUrl: (input: PlaybackInput, seekPosition?: number) => Promise<boolean>;
   seek: (position: number) => void;
   setPlaybackRate: (rate: number) => void;
   /** Key lock: keep the pitch while the rate changes. */
@@ -36,10 +39,8 @@ type PlaybackSourceCallbacks = {
   onPlaying?: () => void;
   onPaused?: () => void;
   onBuffering?: (isBuffering: boolean) => void;
-  onReady?: () => void;
-  onError?: (error: Error, recoveryPending?: boolean) => void;
+  onError?: (error: Error) => void;
   onEnded?: () => void;
-  onStreamError?: (position: number, error: Error) => void;
 };
 
 export type { PlaybackInput, PlaybackSource, PlaybackSourceCallbacks };

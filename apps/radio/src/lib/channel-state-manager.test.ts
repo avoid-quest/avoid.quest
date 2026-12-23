@@ -98,23 +98,12 @@ describe("channel state manager", () => {
       expect(captured).toEqual([actionFailure]);
       publish(state);
       expect(captured).toEqual([actionFailure, streamFailure]);
-      const recovered = mock(() => true);
+      const watched = mock(() => undefined);
       subscribeChannelRuntime("node", "node-a", "sound-b", {
-        onAudioState: recovered,
+        onAudioState: watched,
       });
-      publish({
-        ...state,
-        error: { ...audioError, code: "STREAM_INTERRUPTED" },
-      });
-      expect(recovered).toHaveBeenCalledTimes(1);
-      expect(captured).toHaveLength(2);
-      subscribeChannelRuntime("node", "node-b", "sound-c", {
-        onAudioState: () => undefined,
-      });
-      publish({
-        ...state,
-        error: { ...audioError, code: "STREAM_INTERRUPTED" },
-      });
+      publish(state);
+      expect(watched).toHaveBeenCalledTimes(1);
       expect(captured).toHaveLength(3);
     } finally {
       capture.mockRestore();

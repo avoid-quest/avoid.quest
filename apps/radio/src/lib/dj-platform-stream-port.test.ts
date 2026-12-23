@@ -1,9 +1,14 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio";
-import type { YouTubeClient } from "@/lib/youtube";
+import {
+  YouTubeProviderAggregateError,
+  YouTubeProviderError,
+} from "@/lib/youtube";
+import type { YouTubeClient, YouTubeProviderErrorCode } from "@/lib/youtube";
 
 import { resolveDjPlatformStreamUrl } from "./dj-platform-stream-port";
+import { PlatformUnreachableError } from "./platform-stream-refresh";
 
 const radio: Radio = {
   enabled: true,
@@ -251,6 +256,63 @@ describe("DJ platform stream port", () => {
       input.canonicalUrl,
       undefined
     );
+  });
+
+  test("tells a platform that can't be reached from one that says no", async () => {
+    const ask = (
+      codes: YouTubeProviderErrorCode[],
+      reason: "initial-load" | "stream-refresh" = "stream-refresh"
+    ) => {
+      const failure = new YouTubeProviderAggregateError(
+        codes.map(
+          (code, index) =>
+            new YouTubeProviderError(code, {
+              code,
+              kind: "piped",
+              providerId: `provider-${index}`,
+            })
+        )
+      );
+      const resolution = resolveDjPlatformStreamUrl(
+        {
+          platform: "youtube",
+          radio,
+          reason,
+          videoId: "abcdefghijk",
+        },
+        { getYouTubeClient: () => youtubeClient(() => Promise.reject(failure)) }
+      );
+      return { failure, resolution };
+    };
+    const away = ask(["network-or-cors", "network-or-cors"]);
+    await expect(away.resolution).rejects.toBeInstanceOf(
+      PlatformUnreachableError
+    );
+    await expect(away.resolution).rejects.toMatchObject({
+      cause: away.failure,
+    });
+    const gone = ask(["network-or-cors", "not-found"]);
+    await expect(gone.resolution).rejects.toBe(gone.failure);
+    const slow = ask(["network-or-cors", "timeout"]);
+    await expect(slow.resolution).rejects.toBe(slow.failure);
+    // Nothing plays yet, so there is nothing to go on with.
+    const first = ask(["network-or-cors"], "initial-load");
+    await expect(first.resolution).rejects.toBe(first.failure);
+
+    await expect(
+      resolveDjPlatformStreamUrl(
+        {
+          canonicalUrl: "https://soundcloud.com/artist/canonical-track",
+          platform: "soundcloud",
+          radio,
+          reason: "stream-refresh",
+        },
+        {
+          resolvePlatformItem: () =>
+            Promise.reject(new TypeError("Failed to fetch")),
+        }
+      )
+    ).rejects.toBeInstanceOf(PlatformUnreachableError);
   });
 
   test("fails canonical refresh closed when platform resolution fails", async () => {

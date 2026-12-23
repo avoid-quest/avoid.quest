@@ -1,8 +1,10 @@
 import { AppError, capturePlaybackError } from "@avoid.quest/error";
+import { Schema } from "effect";
 
 import type { AudioError, AudioErrorCode, Radio } from "@/lib/audio";
 import { generateErrorId } from "@/lib/audio/playback";
 import { DisplayAudioError } from "@/lib/audio/playback/display-audio";
+import { StreamRefreshError } from "@/lib/platform-stream-refresh";
 
 type PlaybackActionMode = "single" | "node" | "dj";
 
@@ -60,6 +62,8 @@ export function isPlaybackActionError(
   );
 }
 
+const isStreamRefreshError = Schema.is(StreamRefreshError);
+
 function getFriendlyPlaybackErrorMessage(
   error: unknown,
   fallback = DEFAULT_PLAYBACK_START_ERROR_MESSAGE
@@ -67,8 +71,8 @@ function getFriendlyPlaybackErrorMessage(
   if (error instanceof AppError && error.code === "UNSUPPORTED_RADIO_GRAPH") {
     return error.safeMessage;
   }
-  // Tab sharing says what to do itself; it is no station stream or mic.
-  if (error instanceof DisplayAudioError) {
+  // These say themselves what to do: they are no station stream or mic.
+  if (error instanceof DisplayAudioError || isStreamRefreshError(error)) {
     return error.message;
   }
   if (typeof DOMException !== "undefined" && error instanceof DOMException) {

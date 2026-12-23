@@ -2,12 +2,13 @@ import type { Radio } from "@/lib/audio";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
 import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { resolvePlatformItem } from "@/lib/platform-client";
+import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";
 import { isSpotifyMetadata } from "@/lib/platform-types";
 import {
   resolveSpotifyTrackStream,
   toSpotifyMatchTrack,
 } from "@/lib/spotify-mirror";
-import { getYouTubeClient } from "@/lib/youtube";
+import { getYouTubeClient, YouTubeProviderAggregateError } from "@/lib/youtube";
 
 type StreamResolutionReason =
   | "initial-load"
@@ -125,6 +126,12 @@ async function resolveSpotifyStream(
   }
 }
 
+/** Whether no server answered `error`'s request. A failed `fetch` is a `TypeError`. */
+const isUnreachable = (error: unknown): boolean =>
+  error instanceof YouTubeProviderAggregateError
+    ? error.isUnreachable
+    : error instanceof TypeError;
+
 export async function resolveDjPlatformStreamUrl(
   input: PlatformStreamResolutionInput,
   dependencies: {
@@ -134,10 +141,16 @@ export async function resolveDjPlatformStreamUrl(
 ): Promise<PlatformStreamResolution | null> {
   switch (input.platform) {
     case "youtube": {
-      const streamUrl = await (
-        dependencies.getYouTubeClient ?? getYouTubeClient
-      )().resolveStream(input.videoId, input.signal);
-      return resolvedStream(streamUrl);
+      try {
+        const streamUrl = await (
+          dependencies.getYouTubeClient ?? getYouTubeClient
+        )().resolveStream(input.videoId, input.signal);
+        return resolvedStream(streamUrl);
+      } catch (error) {
+        throw input.reason === "stream-refresh" && isUnreachable(error)
+          ? new PlatformUnreachableError({ cause: error })
+          : error;
+      }
     }
     case "spotify": {
       return await resolveSpotifyStream(
@@ -164,7 +177,10 @@ export async function resolveDjPlatformStreamUrl(
               ? (resolved.format ?? inferStreamFormat(selected.streamUrl))
               : inferStreamFormat(selected.streamUrl))
         );
-      } catch {
+      } catch (error) {
+        if (isUnreachable(error)) {
+          throw new PlatformUnreachableError({ cause: error });
+        }
         return null;
       }
     }

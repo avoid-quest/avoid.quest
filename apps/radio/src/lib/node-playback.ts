@@ -4,8 +4,8 @@
  * Runs the node session on the managed playback engine. Every graph commit
  * in the node store is compiled, stored and applied to the activation's
  * engine (node-engine/engine) as one batch in a microtask. The engine gives
- * each lane one owner (node-engine/lane), which makes its sound, starts,
- * pauses and renews it, reconciles its effects from its plan, and fades it
+ * each lane one owner (node-engine/lane), which makes its sound, starts and
+ * pauses it, reconciles its effects from its plan, and fades it
  * out for 150 ms before releasing it; the saved session is never read for
  * a lane.
  *

@@ -2,19 +2,18 @@
  * Platform Stream Refresh
  *
  * YouTube, SoundCloud, Bandcamp, Mixcloud and Spotify (a YouTube mirror)
- * stream URLs expire. When one stops with
- * `STREAM_INTERRUPTED`, the platform is asked for a fresh URL and the sound
- * resumes on it at the position it stopped. DJ decks and Node lanes share
- * this; each reports the outcome its own way.
+ * stream URLs expire. The player then asks the platform for a fresh one, and
+ * goes on where it was.
  *
  * A YouTube track in a playlist is stored as `yt:<videoId>`, and a Spotify
  * album or playlist track as `spotify:track:<id>`, until it plays, so the
  * next track, or a first pick, resolves through the same port.
  */
 
+import { Effect, Schema } from "effect";
+
 import type { Radio } from "@/lib/audio";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
-import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import type {
   PlatformStreamResolution,
@@ -26,7 +25,7 @@ import type { SpotifyMetadata } from "@/lib/platform-types";
 import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
 
 export type StreamRefreshRequest = {
-  failureCode: string;
+  /** What the listener reads when that fails. */
   failureMessage: string;
   resolution: PlatformStreamResolutionInput;
 };
@@ -83,7 +82,6 @@ function getSpotifyRefreshRequest(
     return null;
   }
   const failure = {
-    failureCode: "DJ_SPOTIFY_REFRESH_FAILED",
     failureMessage: "Failed to refresh Spotify stream - please reload",
   };
   return track.youtubeVideoId
@@ -126,7 +124,6 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
     : undefined;
   if (videoId) {
     return {
-      failureCode: "DJ_YOUTUBE_REFRESH_FAILED",
       failureMessage: "Failed to refresh YouTube stream - please reload",
       resolution: {
         platform: "youtube",
@@ -149,7 +146,6 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
   }
   const providerName = CANONICAL_PROVIDER_NAMES[metadata.platform];
   return {
-    failureCode: `DJ_${metadata.platform.toUpperCase()}_REFRESH_FAILED`,
     failureMessage: `Failed to refresh ${providerName} stream - please reload`,
     resolution: {
       canonicalUrl,
@@ -176,66 +172,58 @@ export function lazyTrackRequest(streamUrl: string): LazyTrackRequest | null {
     : null;
 }
 
-export type PlatformStreamRefreshOptions = {
-  resolveStream: ResolvePlatformStream;
-  refresh: (
-    soundId: string,
-    streamUrl: string,
-    position: number,
-    streamFormat: StreamFormat
-  ) => Promise<void>;
-  /** Whether the sound is still the one that stopped. */
-  isCurrent: () => boolean;
-  /** The sound plays again on its new URL. */
-  onRefreshed: () => void;
-  /** The platform gave no new URL. */
-  onUnresolved: (request: StreamRefreshRequest) => void;
-  /** Resolving or refreshing threw, or the new URL is not playable. */
-  onFailed: (request: StreamRefreshRequest, error: unknown) => void;
+/** Loaded once a stream expires: it brings every platform's client. */
+const askPlatform: ResolvePlatformStream = async (input) => {
+  const { resolveDjPlatformStreamUrl } =
+    await import("@/lib/dj-platform-stream-port");
+  return resolveDjPlatformStreamUrl(input);
 };
 
+/** No server of the platform could be reached, which may only be the listener's connection. */
+export class PlatformUnreachableError extends Schema.TaggedError<PlatformUnreachableError>()(
+  "PlatformUnreachableError",
+  { cause: Schema.Unknown }
+) {}
+const isUnreachable = Schema.is(PlatformUnreachableError);
+
+/** The platform gave no address that plays, worded for the listener. */
+export class StreamRefreshError extends Schema.TaggedError<StreamRefreshError>()(
+  "StreamRefreshError",
+  {
+    cause: Schema.optional(Schema.Unknown),
+    /** It couldn't be asked, so it may still have one. Otherwise the track is lost. */
+    isUnanswered: Schema.Boolean,
+    message: Schema.String,
+  }
+) {}
+
 /**
- * Renews an interrupted platform stream and resumes it at `position`. A
- * radio with no refresh request (a live stream, a file) is left alone, and
- * a sound replaced meanwhile hears nothing back.
+ * Gives `radio` at a fresh address of its platform. Undefined for a live
+ * stream or a file, which have only the one they came with.
  */
-export async function refreshPlatformStream(
+export function renewalOf(
   radio: Radio,
-  soundId: string,
-  position: number,
-  options: PlatformStreamRefreshOptions
-): Promise<void> {
+  resolveStream: ResolvePlatformStream = askPlatform
+): Effect.Effect<Radio, StreamRefreshError> | undefined {
   const request = getRefreshRequest(radio);
   if (!request) {
-    return;
+    return undefined;
   }
-  try {
-    const resolved = await options.resolveStream(request.resolution);
-    if (!options.isCurrent()) {
-      return;
-    }
-    if (!resolved) {
-      options.onUnresolved(request);
-      return;
-    }
-    const validation = validatePlaybackStreamUrl(resolved.streamUrl);
-    if (!validation.ok) {
-      throw new Error("Invalid refreshed stream URL");
-    }
-    await options.refresh(
-      soundId,
-      validation.normalizedUrl,
-      position,
-      resolved.streamFormat
-    );
-    if (options.isCurrent()) {
-      options.onRefreshed();
-    }
-  } catch (error) {
-    if (options.isCurrent()) {
-      options.onFailed(request, error);
-    }
-  }
+  const failed = (cause?: unknown): StreamRefreshError =>
+    new StreamRefreshError({
+      cause,
+      isUnanswered: isUnreachable(cause),
+      message: request.failureMessage,
+    });
+  return Effect.tryPromise({
+    catch: failed,
+    try: (signal) => resolveStream({ ...request.resolution, signal }),
+  }).pipe(
+    Effect.flatMap((resolved) => {
+      const renewed = resolved && withStream(radio, resolved);
+      return renewed ? Effect.succeed(renewed) : Effect.fail(failed());
+    })
+  );
 }
 
 /**

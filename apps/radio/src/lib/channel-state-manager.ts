@@ -60,7 +60,7 @@ export type ChannelActivationOptions = {
   /** Source-node provenance, including media nodes without platform metadata. */
   sourceKind?: RadioSourceKind;
   /** Return true only when a recovery owns reporting this failure. */
-  onAudioState?: (audioState: AudioState) => boolean | undefined;
+  onAudioState?: (audioState: AudioState) => void;
   persistRadio?: boolean;
   /**
    * The caller reconciles the sound's effects itself, from its own state,
@@ -264,8 +264,7 @@ export function subscribeChannelRuntime(
   const cleanup = manager.subscribe(soundId, (audioState) => {
     const channel = getPlaybackChannel(sessionId, channelId);
     setPlaybackChannelRuntime(channelId, () => ({
-      // The start action owns its failure and possible URL renewal. Publish
-      // its terminal error only after that action has exhausted recovery.
+      // The start action reports its own failure.
       error:
         audioState.error && !audioState.error.duringStart
           ? toRuntimeAudioError(
@@ -279,8 +278,8 @@ export function subscribeChannelRuntime(
       isPlaying: audioState.isPlaying,
       soundId,
     }));
-    const recoveryOwned = options.onAudioState?.(audioState) === true;
-    if (audioState.error && !audioState.error.duringStart && !recoveryOwned) {
+    options.onAudioState?.(audioState);
+    if (audioState.error && !audioState.error.duringStart) {
       capturePlaybackActionError(
         createPlaybackActionError({
           cause: audioState.error.cause ?? new Error(audioState.error.message),

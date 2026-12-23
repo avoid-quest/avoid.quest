@@ -46,14 +46,10 @@ export type AudioError = {
   /** Original exception and whether the start promise owns reporting. */
   cause?: unknown;
   duringStart?: boolean;
-  /** Companion failure emitted while the caller may be renewing a finite URL. */
-  recoveryPending?: boolean;
   radio?: Radio;
   timestamp: number;
   /** Source ID if error originated from a specific source/effect */
   sourceId?: string;
-  /** Playback position in seconds when error occurred (for stream refresh) */
-  position?: number;
 };
 
 /**
@@ -65,7 +61,6 @@ export type AudioErrorCode =
   | "STREAM_FETCH_FAILED"
   | "STREAM_DECODE_FAILED"
   | "STREAM_ABORTED"
-  | "STREAM_INTERRUPTED"
   | "WORKLET_LOAD_FAILED"
   | "WORKLET_CREATION_FAILED"
   | "WORKLET_INIT_TIMEOUT"
@@ -102,17 +97,6 @@ export const initialAudioState: AudioState = {
   isPlaying: false,
   volume: 1,
 };
-
-/**
- * Stream source status
- */
-export type StreamStatus =
-  | "idle"
-  | "connecting"
-  | "buffering"
-  | "streaming"
-  | "ended"
-  | "error";
 
 /**
  * Payload for stream ready event

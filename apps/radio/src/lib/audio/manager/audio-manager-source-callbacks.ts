@@ -42,11 +42,13 @@ function createPlaybackSourceCallbacks({
         isPlaying: false,
       });
     },
-    onError: (error, recoveryPending) => {
+    onError: (error) => {
       if (!isCurrent()) {
         return;
       }
       const duringStart = isStarting();
+      // A platform says best why its track stopped.
+      const failure = instance.renewalFailure ?? error;
       instance.playing = false;
       instance.loading = false;
       notifySoundError(
@@ -54,8 +56,8 @@ function createPlaybackSourceCallbacks({
         soundId,
         instance,
         "STREAM_FETCH_FAILED",
-        error.message,
-        { cause: error, duringStart, recoveryPending }
+        failure.message,
+        { cause: failure, duringStart }
       );
     },
     onPaused: () => {
@@ -76,23 +78,11 @@ function createPlaybackSourceCallbacks({
       instance.loading = false;
       instance.buffering = false;
       instance.playing = true;
+      instance.renewalFailure = undefined;
       notifySoundState(notifyListeners, soundId, instance, {
         error: null,
         isPlaying: true,
       });
-    },
-    onStreamError: (position, error) => {
-      if (!isCurrent()) {
-        return;
-      }
-      notifySoundError(
-        notifyListeners,
-        soundId,
-        instance,
-        "STREAM_INTERRUPTED",
-        `Stream interrupted at ${Math.floor(position)}s - URL may need refresh`,
-        { cause: error, position }
-      );
     },
   };
 }

@@ -17,6 +17,8 @@ export class FakeAudioElement {
   readonly loadSources: string[] = [];
   readonly playPositions: number[] = [];
   #src = "";
+  /** Asked to play before there was anything to play. */
+  readonly #plays: PromiseWithResolvers<void>[] = [];
   readonly #listeners = new Map<
     string,
     Set<{ listener: EventListener; once: boolean }>
@@ -29,6 +31,11 @@ export class FakeAudioElement {
   set src(value: string) {
     this.#src = value;
     this.loadSources.push(value);
+  }
+
+  /** Empty, or idle: tests say when it loads. */
+  get networkState(): number {
+    return this.#src ? 1 : 0;
   }
 
   addEventListener(
@@ -54,8 +61,13 @@ export class FakeAudioElement {
     if (type === "canplay" || type === "playing") {
       this.readyState = HTMLMediaElement.HAVE_FUTURE_DATA;
       this.ended = false;
+      for (const play of this.#plays.splice(0)) {
+        play.resolve();
+      }
     } else if (type === "waiting" || type === "stalled") {
       this.readyState = HTMLMediaElement.HAVE_CURRENT_DATA;
+    } else if (type === "error") {
+      this.#endPlays("NotSupportedError");
     }
     const event = new Event(type);
     for (const entry of [...(this.#listeners.get(type) ?? [])]) {
@@ -68,6 +80,17 @@ export class FakeAudioElement {
 
   load(): void {
     // Tests drive readiness explicitly.
+    this.error = null;
+    this.ended = false;
+    this.paused = true;
+    this.readyState = 0;
+    this.#endPlays("AbortError");
+  }
+
+  #endPlays(name: string): void {
+    for (const play of this.#plays.splice(0)) {
+      play.reject(new DOMException("The play request ended", name));
+    }
   }
 
   pause(): void {
@@ -76,13 +99,19 @@ export class FakeAudioElement {
       return;
     }
     this.paused = true;
+    this.#endPlays("AbortError");
     this.emit("pause");
   }
 
   play(): Promise<void> {
     this.playPositions.push(this.currentTime);
     this.paused = false;
-    return Promise.resolve();
+    if (this.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+      return Promise.resolve();
+    }
+    const play = Promise.withResolvers<void>();
+    this.#plays.push(play);
+    return play.promise;
   }
 
   removeAttribute(name: string): void {

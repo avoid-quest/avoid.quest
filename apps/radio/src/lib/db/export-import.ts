@@ -13,6 +13,13 @@ import {
 } from "@/lib/collections";
 import type { RadioRecord } from "@/lib/collections";
 import {
+  foundSongsCollection,
+  getFoundSongs,
+  importFoundSongs,
+  newSongsIn,
+  readFoundSongs,
+} from "@/lib/collections/found-songs";
+import {
   buildNodeGraphFromMultipleRecord,
   createKeptRadioTest,
 } from "@/lib/collections/migrations/multiple-to-node";
@@ -220,6 +227,7 @@ function applyImportedChanges(
         settingsCollection,
         sessionRadiosCollection,
         playbackSessionsCollection,
+        foundSongsCollection,
       ] as const;
       const attempted: (typeof collections)[number][] = [];
       try {
@@ -425,8 +433,10 @@ export const createDatabaseExport = async (): Promise<DatabaseExport> => {
     );
   }
 
+  const foundSongs = getFoundSongs();
   const backup: Omit<DatabaseExport, "version"> = {
     exportDate: new Date().toISOString(),
+    ...(foundSongs.length > 0 ? { foundSongs } : {}),
     missingNamModels: namModels.missing,
     namModels: namModels.models,
     radios: radios as unknown as Radio[],
@@ -566,6 +576,7 @@ export const parseImportData = (
       source === "share-link" && isRecord(data)
         ? {
             ...data,
+            foundSongs: undefined,
             missingNamModels: undefined,
             namModels: undefined,
             sessions: undefined,
@@ -623,6 +634,10 @@ export const validateImportData = (data: unknown): DatabaseExport => {
       ),
     } as DatabaseExport["settings"],
   };
+  if (exportData.foundSongs !== undefined) {
+    // One that doesn't read as a song is no reason to refuse the stations.
+    importData.foundSongs = readFoundSongs(exportData.foundSongs);
+  }
   // Refuse an invalid patch here, before any preview or change.
   const graph = readImportedNodePatch(importData);
   importData.missingNamModels = validateMissingNamModels(
@@ -714,9 +729,11 @@ export const previewImportChanges = (
     JSON.stringify(existingSettings) !== JSON.stringify(importData.settings);
   const masterVolume = readImportedMasterVolume(importData);
   const storedGraph = playbackSessionsCollection.state.get("node")?.graph;
+  const newSongs = newSongsIn(importData.foundSongs ?? []).length;
 
   return {
     newRadios,
+    ...(newSongs > 0 ? { newSongs } : {}),
     nodePatch:
       masterVolume === undefined
         ? undefined
@@ -773,6 +790,9 @@ const replaceImportedDataSync = (importData: DatabaseExport): void => {
           }
         }
         applyImportedSettings(settings);
+        if (validated.foundSongs) {
+          importFoundSongs(validated.foundSongs, "replace");
+        }
       },
       masterVolume
     );
@@ -922,6 +942,7 @@ const mergeImportedDataSync = (importData: DatabaseExport): void => {
           radiosCollection.insert(radio);
         }
         applyImportedSettings(settings);
+        importFoundSongs(validated.foundSongs ?? [], "merge");
       },
       masterVolume
     );

@@ -175,6 +175,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   const handleCancelDelete = () => setDeleteConfirm(null);
   const currentRadioActions = currentRadio ? (
     <RadioItemActions
+      hasSongList
       onDelete={handleDeleteRadio}
       onEdit={handleEditRadio}
       onSave={handleSaveSessionRadio}

@@ -1,4 +1,5 @@
 import type { Radio } from "@/lib/audio";
+import type { FoundSong } from "@/lib/collections/found-songs";
 
 // Re-export Radio type for use in app
 export type { Radio } from "@/lib/audio";
@@ -22,6 +23,8 @@ export type DatabaseExport = {
   exportDate: string;
   radios: Radio[];
   settings: Settings;
+  /** The kept songs, in a file backup only. Older releases leave them out. */
+  foundSongs?: FoundSong[];
   /** Local NAM bytes referenced by the file backup's Node patch. */
   namModels?: Record<string, string>;
   /**
@@ -65,4 +68,6 @@ export type ImportPreview = {
   updatedRadios: number;
   unchangedRadios: number;
   settingsChanged: boolean;
+  /** Kept songs that aren't here yet, if there are any. */
+  newSongs?: number;
 };

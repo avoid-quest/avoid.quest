@@ -10,20 +10,24 @@ import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { useFoundSongs } from "@/lib/hooks/use-found-songs";
 import { loadSearchSource } from "@/lib/node-source-loaders";
 import { shouldIgnoreToastDismiss } from "@/lib/toast-layer";
 
 import { ExternalSearch } from "../dj/external-search";
+import { FoundSongs } from "../found-songs";
 import { InlineError } from "../inline-error";
+import { SongVersions } from "../song-versions";
 
 export function SourceSearchPopover({
   radios,
   onLoad,
 }: {
   radios: Radio[];
-  onLoad: (radio: Radio) => Promise<unknown>;
+  onLoad: (radio: Radio, options?: { isPaused?: boolean }) => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
+  const hasFoundSongs = useFoundSongs().length > 0;
   const [error, setError] = useState<string | null>(null);
   const generation = useRef(0);
   useEffect(
@@ -50,7 +54,7 @@ export function SourceSearchPopover({
     invalidate();
     setOpen(nextOpen);
   };
-  const load = async (radio: Radio) => {
+  const load = async (radio: Radio, options?: { isPaused?: boolean }) => {
     const isCurrent = invalidate();
     try {
       const prepared = await loadSearchSource(radio, {
@@ -64,7 +68,7 @@ export function SourceSearchPopover({
         setError(prepared.error);
         return;
       }
-      await onLoad(prepared.radio);
+      await onLoad(prepared.radio, options);
       if (isCurrent()) {
         handleOpenChange(false);
       }
@@ -96,10 +100,26 @@ export function SourceSearchPopover({
       >
         <ExternalSearch
           mode="node"
-          onLoad={load}
+          onLoad={(radio) => load(radio)}
           onSearchChange={invalidate}
           radios={radios}
-        />
+        >
+          {hasFoundSongs ? (
+            <>
+              <h3 className="text-muted-foreground px-2.5 text-xs">
+                Found songs
+              </h3>
+              <FoundSongs
+                versions={(song) => (
+                  <SongVersions
+                    onLoad={(radio) => load(radio, { isPaused: true })}
+                    song={song}
+                  />
+                )}
+              />
+            </>
+          ) : null}
+        </ExternalSearch>
         {error ? <InlineError>{error}</InlineError> : null}
       </PopoverContent>
     </Popover>

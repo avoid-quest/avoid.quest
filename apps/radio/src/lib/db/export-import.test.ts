@@ -23,6 +23,10 @@ import {
 } from "@/lib/collections";
 import type { PlaybackSessionId } from "@/lib/collections";
 import {
+  foundSongsCollection,
+  getFoundSongs,
+} from "@/lib/collections/found-songs";
+import {
   LEGACY_MULTIPLE_SESSION_ID,
   writeLegacyRecord,
 } from "@/lib/collections/migrations/legacy-records";
@@ -55,12 +59,14 @@ const SETTINGS_ID = "app-settings";
 
 async function resetCollections() {
   await Promise.all([
+    foundSongsCollection.stateWhenReady(),
     playbackSessionsCollection.stateWhenReady(),
     radiosCollection.stateWhenReady(),
     sessionRadiosCollection.stateWhenReady(),
     settingsCollection.stateWhenReady(),
   ]);
   for (const collection of [
+    foundSongsCollection,
     playbackSessionsCollection,
     radiosCollection,
     sessionRadiosCollection,
@@ -1615,5 +1621,92 @@ describe("local NAM file backups", () => {
       errorToast.mockRestore();
       errors.mockRestore();
     }
+  });
+});
+
+describe("found songs in a backup", () => {
+  const song = (id: string, foundAt = 1) => ({
+    artist: "Aphex Twin",
+    foundAt,
+    id,
+    station: "NTS 1",
+    title: `Song ${id}`,
+  });
+  const ids = () => getFoundSongs().map(({ id }) => id);
+  const backupOf = async (songs: ReturnType<typeof song>[]) => {
+    foundSongsCollection.insert(songs);
+    const backup = JSON.stringify(await createDatabaseExport());
+    await resetCollections();
+    return backup;
+  };
+
+  test("come back, for a release that knows them and without harm for one that doesn't", async () => {
+    const backup = await backupOf([song("a", 1), song("b", 2)]);
+    // Older releases take version 2 and read the parts they know.
+    expect(JSON.parse(backup).version).toBe(2);
+    foundSongsCollection.insert(song("c", 3));
+    const data = parseImportData(backup);
+    expect(previewImportChanges(data).newSongs).toBe(2);
+    await mergeImportedData(data);
+    expect(ids()).toEqual(["c", "b", "a"]);
+    expect(getFoundSongs()[2]).toEqual(song("a", 1));
+    // Again, nothing is there twice.
+    expect(previewImportChanges(data).newSongs).toBeUndefined();
+    await mergeImportedData(data);
+    expect(ids()).toEqual(["c", "b", "a"]);
+    await replaceImportedData(data);
+    expect(ids()).toEqual(["b", "a"]);
+  });
+
+  test("a backup without them leaves the kept ones alone", async () => {
+    const backup = await backupOf([]);
+    expect(JSON.parse(backup).foundSongs).toBeUndefined();
+    foundSongsCollection.insert(song("a"));
+    await replaceImportedData(parseImportData(backup));
+    await mergeImportedData(parseImportData(backup));
+    expect(ids()).toEqual(["a"]);
+  });
+
+  test("what doesn't read as a song is left out, and a share link brings none", async () => {
+    const data = JSON.parse(await backupOf([song("a")]));
+    data.foundSongs.push({ id: "broken" }, null, "text");
+    const raw = JSON.stringify(data);
+    expect(parseImportData(raw).foundSongs).toEqual([song("a")]);
+    expect(parseImportData(raw, "share-link").foundSongs).toBeUndefined();
+    data.foundSongs = "nonsense";
+    expect(parseImportData(JSON.stringify(data)).foundSongs).toEqual([]);
+  });
+
+  test("only the newest 300 stay", async () => {
+    const backup = await backupOf(
+      Array.from({ length: 299 }, (_, index) =>
+        song(`old-${index}`, index + 10)
+      )
+    );
+    foundSongsCollection.insert([
+      song("new", 1000),
+      song("oldest", 1),
+      song("older", 2),
+    ]);
+    await Bun.sleep(0);
+    await mergeImportedData(parseImportData(backup));
+    expect(ids()).toHaveLength(300);
+    expect(ids()[0]).toBe("new");
+    expect(ids().at(-1)).toBe("old-0");
+  });
+
+  test("a refused import changes none of them", async () => {
+    const backup = parseImportData(await backupOf([song("a")]));
+    foundSongsCollection.insert(song("b"));
+    const [radio] = radiosCollection.toArray;
+    const twice = { id: "same", name: "One", streamUrl: "https://one.test" };
+    expect(radio).toBeUndefined();
+    expect(() =>
+      replaceImportedData({
+        ...backup,
+        radios: [twice, { ...twice, name: "Two" }],
+      })
+    ).toThrow();
+    expect(ids()).toEqual(["b"]);
   });
 });

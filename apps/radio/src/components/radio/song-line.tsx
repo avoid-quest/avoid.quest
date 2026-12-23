@@ -1,7 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, Collapsible, CollapsibleContent } from "@avoid.quest/ui";
-import { Music2Icon, XIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { XIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { Radio } from "@/lib/audio";
@@ -13,6 +13,9 @@ import {
   useSongQuestion,
 } from "@/lib/stores/song-question-store";
 import type { SongQuestion } from "@/lib/stores/song-question-store";
+
+import { FoundSongsPanel } from "./found-songs-opener";
+import { SongCover } from "./song-cover";
 
 type SongLineProps = {
   /** What else a listener can do with the answer, before "Close". */
@@ -27,31 +30,6 @@ type SongLineProps = {
   trouble?: string | null;
 };
 
-function Cover({ url }: { url: string | undefined }) {
-  const [failedUrl, setFailedUrl] = useState<string>();
-  if (!url || url === failedUrl) {
-    return (
-      <span className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-md">
-        <Music2Icon
-          aria-hidden="true"
-          className="text-muted-foreground/40 size-4"
-        />
-      </span>
-    );
-  }
-  return (
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError shows the empty cover
-    <img
-      alt=""
-      className="bg-muted size-9 shrink-0 rounded-md object-cover"
-      height={36}
-      onError={() => setFailedUrl(url)}
-      src={url}
-      width={36}
-    />
-  );
-}
-
 type FoundSong = Extract<SongQuestion, { phase: "found" }>["song"];
 
 function Answer({
@@ -59,40 +37,66 @@ function Answer({
   song,
   trouble,
 }: Pick<SongLineProps, "note" | "trouble"> & { song: FoundSong }) {
+  const answer = useRef<HTMLButtonElement>(null);
+  const [isListOpen, setIsListOpen] = useState(false);
+  // The list closes on the way down, so a click alone would open it again.
+  const wasOpen = useRef(false);
+  const handlePointerDown = () => {
+    wasOpen.current = isListOpen;
+  };
+  const handleClick = () => {
+    setIsListOpen(!wasOpen.current);
+    wasOpen.current = false;
+  };
   return (
-    <div className="motion-safe:animate-in motion-safe:fade-in flex min-w-0 flex-1 items-center gap-2.5 text-left">
-      <Cover url={song.artworkUrl} />
-      <div className="min-w-0">
-        <p
-          className="truncate text-sm leading-tight font-medium"
-          dir="auto"
-          title={song.title}
-        >
-          {song.title}
-        </p>
-        <p className="text-muted-foreground flex min-w-0 items-baseline gap-2 text-xs">
-          {song.artist && !trouble ? (
-            // Where it gets narrow, news makes the artist shorter, and the artist the rest.
-            <span
-              className={cn("min-w-0 truncate", note && "shrink-[99]")}
-              dir="auto"
-              title={song.artist}
-            >
-              {song.artist}
-            </span>
-          ) : null}
-          <span
-            className={cn(
-              "text-2xs min-w-0 truncate",
-              !trouble && "font-mono",
-              trouble || note ? "text-foreground" : "shrink-[99]"
-            )}
+    <>
+      <button
+        aria-expanded={isListOpen}
+        aria-haspopup="dialog"
+        className="motion-safe:animate-in motion-safe:fade-in focus-visible:ring-ring/50 hover:bg-muted/40 flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-inset"
+        onClick={handleClick}
+        onPointerDown={handlePointerDown}
+        ref={answer}
+        type="button"
+      >
+        <SongCover url={song.artworkUrl} />
+        <div className="min-w-0">
+          <p
+            className="truncate text-sm leading-tight font-medium"
+            dir="auto"
+            title={song.title}
           >
-            {trouble ?? note ?? "Kept in Found songs"}
-          </span>
-        </p>
-      </div>
-    </div>
+            {song.title}
+          </p>
+          <p className="text-muted-foreground flex min-w-0 items-baseline gap-2 text-xs">
+            {song.artist && !trouble ? (
+              // Where it gets narrow, news makes the artist shorter, and the artist the rest.
+              <span
+                className={cn("min-w-0 truncate", note && "shrink-[99]")}
+                dir="auto"
+                title={song.artist}
+              >
+                {song.artist}
+              </span>
+            ) : null}
+            <span
+              className={cn(
+                "text-2xs min-w-0 truncate",
+                !trouble && "font-mono",
+                trouble || note ? "text-foreground" : "shrink-[99]"
+              )}
+            >
+              {trouble ?? note ?? "Kept in Found songs"}
+            </span>
+          </p>
+        </div>
+      </button>
+      <FoundSongsPanel
+        anchor={answer}
+        onOpenChange={setIsListOpen}
+        open={isListOpen}
+      />
+    </>
   );
 }
 

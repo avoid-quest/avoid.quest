@@ -25,11 +25,17 @@ import {
   isSessionRadio,
   useSessionRadios,
 } from "@/lib/hooks/use-session-radios";
+import {
+  getPlaybackChannelRuntime,
+  usePlaybackChannelRuntimeView,
+} from "@/lib/stores/playback-runtime-store";
 
 import { EmptyHint } from "../empty-hint";
+import { FoundSongs } from "../found-songs";
 import { platformSourceIcon } from "../platform-source-icon";
 import { RadioListItemMetadata } from "../radio-list-item-metadata";
 import { RadioLogo } from "../radio-logo";
+import { SongVersions } from "../song-versions";
 import {
   StationRowSubtitle,
   StationRowText,
@@ -74,6 +80,37 @@ function loadIntoDeck(deckId: DeckId, radio: Radio) {
     .catch((error) => {
       console.error("[dj] Failed to load source:", error);
     });
+}
+
+const isBusy = ({
+  isLoading,
+  isPlaying,
+}: {
+  isLoading: boolean;
+  isPlaying: boolean;
+}) => isPlaying || isLoading;
+
+/** The kept songs, for a deck that doesn't play: a song never takes the place of what is heard. */
+function DeckFoundSongs({ deckId }: { deckId: DeckId }) {
+  const isDeckBusy = isBusy(usePlaybackChannelRuntimeView(deckId));
+  const handleLoad = async (radio: Radio) => {
+    if (!isBusy(getPlaybackChannelRuntime(deckId))) {
+      await getDjDeckModule()
+        .deck(deckId)
+        .load({ autoPlay: false, radio, type: "track" });
+    }
+  };
+  return (
+    <FoundSongs
+      versions={(song) => (
+        <SongVersions
+          blocked={isDeckBusy ? "This deck is playing. Pause it first." : null}
+          onLoad={handleLoad}
+          song={song}
+        />
+      )}
+    />
+  );
 }
 
 function SourceRow({ radio, deckId }: { radio: Radio; deckId: DeckId }) {
@@ -220,6 +257,9 @@ export function DjRadioList({
           <TabsTrigger className="text-xs" value="stations">
             Stations
           </TabsTrigger>
+          <TabsTrigger className="text-xs" value="songs">
+            Found songs
+          </TabsTrigger>
           <TabsTrigger className="text-xs" value="sources">
             Other sources
           </TabsTrigger>
@@ -234,6 +274,13 @@ export function DjRadioList({
             emptyLabel="Search to find a station"
             items={allRadios}
           />
+        </TabsContent>
+        <TabsContent
+          className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden"
+          tabIndex={-1}
+          value="songs"
+        >
+          <DeckFoundSongs deckId={deckId} />
         </TabsContent>
         <TabsContent
           className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden"

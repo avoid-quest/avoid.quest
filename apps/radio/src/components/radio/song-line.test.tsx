@@ -97,6 +97,8 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   environment = installAnimationTestEnvironment();
+  // jsdom has none, and the scroll area asks for them.
+  Element.prototype.getAnimations = () => [];
   // The page's own controllers are jsdom's, which a real `fetch` refuses.
   Reflect.deleteProperty(globalThis, "AbortController");
   Reflect.deleteProperty(globalThis, "AbortSignal");
@@ -252,6 +254,21 @@ test("asks from the menu, answers below what plays, and leads nowhere else", asy
       title: "Song",
     },
   ]);
+});
+
+test("the answer leads to the kept songs", async () => {
+  answer.body = { match: SONG };
+  const view = render(line());
+  await ask(view);
+  await reads(view, FOUND);
+  const kept = view.getByRole("button", { name: /Kept in Found songs/ });
+  fireEvent.click(kept);
+  const list = await view.findByRole("group", { name: "Found songs" });
+  expect(list.textContent).toContain("Band · One");
+  // A second press closes them.
+  fireEvent.pointerDown(kept);
+  fireEvent.click(kept);
+  expect(kept.getAttribute("aria-expanded")).toBe("false");
 });
 
 test("an answer stays while the station pauses, and goes with the station", async () => {

@@ -204,7 +204,10 @@ export function useNodeRadioManagement({
   };
 
   /** Adds a Station for `radio` wired to Speakers, and starts it. */
-  const addStation = async (radio: Radio) => {
+  const addStation = async (
+    radio: Radio,
+    { isPaused = false }: { isPaused?: boolean } = {}
+  ) => {
     let nodeId: string | null = null;
     commitNodeGraph(
       (current) => {
@@ -217,7 +220,9 @@ export function useNodeRadioManagement({
     );
     if (nodeId) {
       onStationAdded?.(nodeId);
-      await startStation(nodeId);
+      if (!isPaused) {
+        await startStation(nodeId);
+      }
     }
     return nodeId;
   };

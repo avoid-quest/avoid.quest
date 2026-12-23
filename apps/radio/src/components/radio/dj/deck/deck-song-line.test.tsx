@@ -147,7 +147,7 @@ const reads = (view: View) => {
     ...[...(shown?.querySelectorAll("p, p > span:last-child") ?? [])]
       .map(({ textContent }) => textContent)
       .filter((_, index) => index !== 1),
-    ...[...(shown?.querySelectorAll("button") ?? [])].map(
+    ...[...(shown?.querySelectorAll("button:not([aria-haspopup])") ?? [])].map(
       (button) => `[${button.textContent || button.getAttribute("aria-label")}]`
     ),
   ].join(" ");

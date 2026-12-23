@@ -107,7 +107,7 @@ type Opened = {
 };
 
 /** Loads a version, or `null` when it doesn't play. */
-async function openVersion(url: string): Promise<Opened | null> {
+export async function openVersion(url: string): Promise<Opened | null> {
   const loaded = await loadSourceUrl(url);
   if ("error" in loaded) {
     return null;

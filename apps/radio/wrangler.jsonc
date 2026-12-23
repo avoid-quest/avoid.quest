@@ -35,6 +35,14 @@
           "period": 60,
         },
       },
+      {
+        "name": "station-sound-rate-limit",
+        "namespace_id": "3",
+        "simple": {
+          "limit": 30,
+          "period": 60,
+        },
+      },
     ],
   },
   "observability": {
@@ -58,6 +66,15 @@
       "namespace_id": "2",
       "simple": {
         "limit": 6,
+        "period": 60,
+      },
+    },
+    // A megabyte at most each; one question about an HLS station needs up to five.
+    {
+      "name": "station-sound-rate-limit",
+      "namespace_id": "3",
+      "simple": {
+        "limit": 30,
         "period": 60,
       },
     },

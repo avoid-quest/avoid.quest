@@ -31,6 +31,7 @@ function StationRow({
   onDelete,
   onSave,
   onToggle,
+  soundId,
 }: {
   radio: Radio;
   isCurrent: boolean;
@@ -41,6 +42,8 @@ function StationRow({
   onDelete: (radio: Radio) => void;
   onSave: (radio: Radio) => void;
   onToggle: (radio: Radio, enabled: boolean) => void;
+  /** The current station's sound, or `null` while none plays. */
+  soundId: string | null;
 }) {
   const isSession = isSessionRadio(radio);
   const { elementRef, hasEnteredViewport, isVisible } =
@@ -120,6 +123,7 @@ function StationRow({
           onSave={onSave}
           onToggle={onToggle}
           radio={radio}
+          song={isCurrent ? { place: "single", soundId } : undefined}
         />
       </div>
     </div>
@@ -138,6 +142,7 @@ export function StationList({
   onSave,
   onToggle,
   searchBar,
+  soundId,
 }: {
   radios: Radio[] | undefined;
   sessionRadios: Radio[];
@@ -150,6 +155,7 @@ export function StationList({
   onSave: (radio: Radio) => void;
   onToggle: (radio: Radio, enabled: boolean) => void;
   searchBar: React.ReactNode;
+  soundId: string | null;
 }) {
   const allRadios = [
     ...sessionRadios,
@@ -177,6 +183,7 @@ export function StationList({
                 onToggle={onToggle}
                 onTogglePlayPause={onTogglePlayPause}
                 radio={radio}
+                soundId={soundId}
               />
             ))}
           </div>

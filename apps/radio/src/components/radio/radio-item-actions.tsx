@@ -18,12 +18,15 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
 import { updateRadio } from "@/lib/hooks/use-radios";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
+
+import { IdentifySongItem } from "./identify-song-item";
+import type { SongPlace } from "./identify-song-item";
 
 /** Shared by every station menu so the copy action and its toast read the same. */
 export async function copyStreamUrl(radio: Radio) {
@@ -49,6 +52,8 @@ type RadioItemActionsProps = {
   onSave?: (radio: Radio) => void;
   onRemoveNode?: () => void;
   disabled?: boolean;
+  /** Where the station plays, to ask which song it is. */
+  song?: SongPlace;
 };
 
 export function RadioItemActions({
@@ -59,7 +64,9 @@ export function RadioItemActions({
   onSave,
   onRemoveNode,
   disabled = false,
+  song,
 }: RadioItemActionsProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const isSession = isSessionRadio(radio);
 
@@ -133,6 +140,7 @@ export function RadioItemActions({
             aria-label={`Options for ${radio.name}`}
             disabled={disabled || isUpdating}
             onClick={handleStopPropagation}
+            ref={trigger}
             size="icon-sm"
             variant="ghost"
           />
@@ -151,6 +159,9 @@ export function RadioItemActions({
           </>
         ) : null}
 
+        {song ? (
+          <IdentifySongItem {...song} opener={trigger} radio={radio} />
+        ) : null}
         <DropdownMenuItem onClick={handleCopyStreamLink}>
           <CopyIcon />
           Copy stream URL

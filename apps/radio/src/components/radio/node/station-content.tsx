@@ -5,12 +5,14 @@ import type { Radio } from "@/lib/audio";
 import { useHasEnteredViewport } from "@/lib/hooks/use-has-entered-viewport";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
+import { laneChannelId } from "@/lib/node-graph/compile";
 import type { GraphNode } from "@/lib/node-graph/schema";
 
 import { InlineError } from "../inline-error";
 import { RadioItemActions } from "../radio-item-actions";
 import { RadioNowPlaying } from "../radio-now-playing";
 import { RadioSearchBar } from "../radio-search-bar";
+import { SongLine } from "../song-line";
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 import { useNodeActions } from "./node-actions";
 import { NodeCompactStrip } from "./node-source-strip";
@@ -50,6 +52,8 @@ type StationNodeBodyProps = {
   onDelete?: (radio: Radio) => void;
   onToggle?: (radio: Radio, enabled: boolean) => void;
   onSave?: (radio: Radio) => void;
+  /** Where its songs are asked for: its lane's channel. */
+  songPlace?: string;
   /** The compact channel strip under play and the fader. */
   strip?: React.ReactNode;
 };
@@ -129,6 +133,7 @@ export function StationNodeBody({
   onDelete,
   onToggle,
   onSave,
+  songPlace,
   strip,
 }: StationNodeBodyProps) {
   const { elementRef, hasEnteredViewport } =
@@ -192,8 +197,16 @@ export function StationNodeBody({
           onSave={onSave}
           onToggle={onToggle}
           radio={radio}
+          song={songPlace ? { place: songPlace } : undefined}
         />
       </div>
+      {songPlace ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
+        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
+        <div className={INTERACTIVE} onKeyDown={keepControlKeys}>
+          <SongLine className="mb-2 px-3" place={songPlace} radio={radio} />
+        </div>
+      ) : null}
 
       {error?.trim() && !disabled ? (
         <InlineError className="mx-3 mb-2">{error}</InlineError>
@@ -266,6 +279,7 @@ export function StationNodeContent({
       radio={radio}
       radios={actions.radios}
       selected={selected}
+      songPlace={laneChannelId(id)}
       strip={
         radio && showStrip ? (
           <NodeCompactStrip

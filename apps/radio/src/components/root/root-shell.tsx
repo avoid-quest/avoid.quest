@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ClientOnly } from "@/components/client-only";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import { SWRegister } from "@/components/pwa/sw-register";
+import { SongAnnouncement } from "@/components/radio/song-line";
 import { Header } from "@/components/theme/header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { createRootQueryClient } from "@/lib/root/root-query-client";
@@ -75,6 +76,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
                 {children}
               </main>
               <Toaster />
+              <SongAnnouncement />
             </div>
           </ThemeProvider>
         </QueryClientProvider>

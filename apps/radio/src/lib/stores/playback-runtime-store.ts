@@ -110,6 +110,13 @@ export function usePlaybackChannelRuntimeView(channelId: string) {
   );
 }
 
+/** The sound a channel plays, or `null` while none does. */
+export function usePlayingSound(channelId: string): string | null {
+  const { isLoading, isPlaying, soundId } =
+    usePlaybackChannelRuntimeView(channelId);
+  return isPlaying && !isLoading ? soundId : null;
+}
+
 export function getPlaybackChannelRuntime(
   channelId: string
 ): ChannelRuntimeState {

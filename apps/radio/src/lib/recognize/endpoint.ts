@@ -83,12 +83,7 @@ export type RecognizeDependencies = {
 };
 
 const defaultDependencies: RecognizeDependencies = {
-  lookup: (signature, options) =>
-    lookupShazam(signature, {
-      ...options,
-      // Workers refuse the "error" that this version asks with; a redirect is no answer either way.
-      fetch: (url, init) => fetch(url, { ...init, redirect: "manual" }),
-    }),
+  lookup: (signature, options) => lookupShazam(signature, options),
 };
 
 function requestOrigin(request: Request): string {

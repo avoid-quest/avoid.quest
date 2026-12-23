@@ -43,6 +43,8 @@ const externalPlatformSearchWorkflow = createExternalPlatformSearchWorkflow({
   },
 });
 
+export { externalPlatformSearchWorkflow };
+
 const sourceSearch = createSourceSearchWorkflow({
   createDiscovery: (platform) =>
     createProductionStationDiscovery({

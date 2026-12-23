@@ -89,7 +89,7 @@ DJ sessions are not included in file backups; use reload for the deck tests abov
 - [ ] Install the PWA and reload under service-worker control. Confirm the service worker uses network-only fetches for same-origin openDAW assets and does not intercept cross-origin audio streams.
 - [ ] Hard reload after a build change and confirm no stale engine, worklet, plugin, or NAM WASM is served. Offline launch is not an effects feature: the service worker intentionally has no asset cache.
 - [ ] Leave both decks playing representative nested chains for at least 15 minutes. Watch for repeated asset fetches, worklet errors, underruns, discontinuity, stuck meters, rising CPU, or unbounded memory growth.
-- [ ] If testing more than four simultaneous stereo sources, expect the fifth official route to disable the shared official runtime and reconnect all sources through compatibility mode for that controller lifetime. Verify playback remains recoverable and the warning is visible.
+- [ ] If testing more than eight simultaneous sources, expect the ninth to play in compatibility mode until another stops, and the others to stay on openDAW.
 
 ## Validation commands
 
@@ -124,7 +124,8 @@ test -f apps/radio/dist/client/opendaw/wasm-processor.js
 test -f apps/radio/dist/client/opendaw/wasm-offline-worker.js
 test -f apps/radio/dist/client/opendaw/wasm/engine.wasm
 test -f apps/radio/dist/client/opendaw/nam.wasm
-find apps/radio/dist/client/opendaw/wasm/plugins -type f -name '*.wasm'
+test -f apps/radio/dist/client/opendaw/plugins/catalogue.json
+find apps/radio/dist/client/opendaw/plugins -type f -name '*.wasm'
 ```
 
 Verify Cloudflare can package the complete build without uploading it:

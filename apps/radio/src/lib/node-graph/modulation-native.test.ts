@@ -7,6 +7,7 @@ import {
   officialModulationField,
 } from "@avoid.quest/media/opendaw";
 import { Option, Terminable, ValueMapping } from "@opendaw/lib-std";
+import catalogue from "@opendaw/stock-plugins/dist/plugins/catalogue.json";
 import type { ModulationBox } from "@opendaw/studio-boxes";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
@@ -49,6 +50,8 @@ async function harness() {
     import("@opendaw/studio-core"),
     import("@opendaw/lib-std"),
   ]);
+  // openDAW's effects are plugins, whose fields the served catalogue describes.
+  adapters.PluginCatalogue.install(catalogue);
   const node = () => ({
     connect: () => undefined,
     disconnect: () => undefined,
@@ -57,7 +60,12 @@ async function harness() {
   });
   const project = core.Project.fromSkeleton(
     {
-      audioContext: { createGain: node, createStereoPanner: node },
+      audioContext: {
+        createChannelMerger: node,
+        createChannelSplitter: node,
+        createGain: node,
+        createStereoPanner: node,
+      },
       sampleManager: {
         getOrCreate: (uuid: Uint8Array) => ({
           data: Option.None,

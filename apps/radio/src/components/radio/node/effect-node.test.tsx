@@ -567,7 +567,7 @@ describe("BackendBadge", () => {
     ["unsupported-config:delay", "this Delay configuration only runs there"],
     [
       "capacity",
-      "openDAW's 8 monitoring input channels are in use: each stereo FX lane or unit takes two, and so does each distinct key input",
+      "openDAW's 16 monitoring input channels are in use: each stereo FX lane or unit takes two, and so does each distinct key input",
     ],
     ["startup-failed", "openDAW couldn't start"],
     ["not-isolated", "this browser can't run openDAW"],

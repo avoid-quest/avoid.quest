@@ -15,7 +15,7 @@ deck AudioNode
 
 One shared openDAW `Project` owns one Tape audio unit per monitored live source. That keeps deck-to-deck sidechains inside one graph and gives Delay and Tidal one persisted session tempo. The project never uploads deck audio or performs server-side audio processing.
 
-Vite serves and emits the engine, realtime worklet, offline worker, the plugin WASMs present in the installed openDAW package, and the lazy NAM runtime at stable `/opendaw/*` URLs. Development and production builds use the same package-derived assets; generated WASM files are not copied into source control.
+Vite serves and emits the engine, realtime worklet, offline worker, openDAW's effect plugins with their catalogue (`/opendaw/plugins`, from `@opendaw/stock-plugins`), and the lazy NAM runtime at stable `/opendaw/*` URLs. Development and production builds use the same package-derived assets; generated WASM files are not copied into source control.
 
 Runtime selection applies to the whole sound's active effect tree, including nested containers. The radio AudioWorklet compatibility runtime plays a tree with a sidechain on an effect other than Compressor, Gate or Vocoder, and every tree where openDAW can't run, as in Safari. Disabled effects are retained in state but excluded from official adapter input. With no enabled effects or zero global wet mix, the effects route bypasses processing. The whole mixed tree stays ordered on compatibility. See the selection rules in `openDawFallback` from `@avoid.quest/media/opendaw` and [`effects-controller.ts`](src/lib/audio/manager/effects-controller.ts). If the official engine cannot initialize, all live graphs reconnect through this compatibility runtime and the app displays a warning.
 
@@ -71,8 +71,8 @@ Playback also rewrites the two historical `https://stream-relay-geo.ntslive.net/
 
 ## Technical limits
 
-- openDAW monitoring has eight input channels, so the shared runtime supports at most four simultaneous stereo sources in one `AudioContext`.
-- Attempting a fifth official source currently marks the shared official runtime unavailable and reconnects every live source through compatibility mode for the remainder of that controller lifetime.
+- openDAW monitoring has 16 input channels and gives every source two of them, so the shared runtime supports at most eight simultaneous sources in one `AudioContext`. A ninth plays in compatibility mode until channels come free.
+- openDAW lines up what plays side by side: a mix or a branch with a Maximizer, a Compressor with lookahead, a Fold or an Autotune comes out as late as that effect.
 - A Tone3000 device passes audio through until a valid local `.nam` model has loaded. A valid model is a user-provided manual-test prerequisite.
 - Werkstatt custom sample declarations are unavailable because the radio does not provide openDAW project sample storage.
 - The published openDAW `EffectBox` type omits Frequency Split even though its factory and engine support it. The adapter contains a narrow local type workaround pending an upstream declaration fix.

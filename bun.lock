@@ -53,13 +53,14 @@
         "@hookform/resolvers": "^5.9.1",
         "@octokit/core": "^7.0.8",
         "@octokit/plugin-rest-endpoint-methods": "^18.0.0",
-        "@opendaw/lib-dom": "^0.0.91",
-        "@opendaw/lib-dsp": "^0.0.94",
-        "@opendaw/lib-std": "^0.0.86",
-        "@opendaw/studio-adapters": "^0.3.5",
-        "@opendaw/studio-boxes": "^0.0.111",
-        "@opendaw/studio-core": "^0.2.7",
-        "@opendaw/studio-core-wasm": "^0.0.18",
+        "@opendaw/lib-dom": "^0.0.101",
+        "@opendaw/lib-dsp": "^0.0.106",
+        "@opendaw/lib-std": "^0.0.93",
+        "@opendaw/stock-plugins": "^0.0.10",
+        "@opendaw/studio-adapters": "^0.7.7",
+        "@opendaw/studio-boxes": "^0.0.132",
+        "@opendaw/studio-core": "^0.5.12",
+        "@opendaw/studio-core-wasm": "^0.3.12",
         "@sentry/cloudflare": "11.8.0",
         "@tanstack/react-db": "^0.5.0",
         "@tanstack/react-pacer": "^0.24.0",
@@ -176,7 +177,7 @@
     "yaml": "^2.9.1",
   },
   "catalog": {
-    "@avoid.quest/media": "0.1.0-beta.11",
+    "@avoid.quest/media": "0.1.0-beta.13",
     "@avoid.quest/sources": "0.1.1-beta.28",
     "@avoid.quest/ui": "0.1.1-beta.16",
     "@base-ui/react": "^1.9.0",
@@ -258,7 +259,7 @@
 
     "@avoid.quest/error": ["@avoid.quest/error@workspace:packages/error"],
 
-    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.11", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.91", "@opendaw/lib-std": "^0.0.86", "@opendaw/studio-adapters": "^0.3.5", "@opendaw/studio-boxes": "^0.0.111", "@opendaw/studio-core": "^0.2.7", "@opendaw/studio-core-wasm": "^0.0.18", "effect": "^4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-CCyulm53gXL1+3URB92llZTPlu0HUpF5jFOL0MPqVE4E029xvbnsxJ/ofjVTnY/ot1CCTGxk4aUDmLgT0Ucukg=="],
+    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.13", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-std": "^0.0.93", "@opendaw/stock-plugins": "^0.0.10", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-core": "^0.5.12", "@opendaw/studio-core-wasm": "^0.3.12", "effect": "~4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/stock-plugins", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-xsSvsGuPdUJPy9r8PtjM5gPpGGnprjUY1uoDTzGdnJPHPKnQSwbwVDPtQrqxIxzQjctcF5GM/v8kRRkWj27PuA=="],
 
     "@avoid.quest/radio": ["@avoid.quest/radio@workspace:apps/radio"],
 
@@ -610,35 +611,39 @@
 
     "@oozcitak/util": ["@oozcitak/util@10.0.0", "", {}, "sha512-hAX0pT/73190NLqBPPWSdBVGtbY6VOhWYK3qqHqtXQ1gK7kS2yz4+ivsN07hpJ6I3aeMtKP6J6npsEKOAzuTLA=="],
 
-    "@opendaw/lib-box": ["@opendaw/lib-box@0.0.95", "", { "dependencies": { "@opendaw/lib-runtime": "^0.0.87", "@opendaw/lib-std": "^0.0.86" } }, "sha512-pfWr97hN5KZ+OOPbiaSWEzJmaPrQWupQundBJxLAAmx2JrcAzxU412UeBIa/1MN9WbglI+ThJaNCogX1QY0FAg=="],
+    "@opendaw/lib-box": ["@opendaw/lib-box@0.0.112", "", { "dependencies": { "@opendaw/lib-runtime": "^0.0.94", "@opendaw/lib-std": "^0.0.93" } }, "sha512-xH6klEgmjqWv+G6BseMGuiEv+lWc6ev5HzZo6xW4qEKmumjzwMeuWEd7+lGBj44n34qJPUBAHpjecDRKW/rVWw=="],
 
-    "@opendaw/lib-dawproject": ["@opendaw/lib-dawproject@0.0.79", "", { "dependencies": { "@opendaw/lib-dsp": "^0.0.94", "@opendaw/lib-runtime": "^0.0.87", "@opendaw/lib-xml": "^0.0.72", "jszip": "^3.10.1" } }, "sha512-/efn7BtWlM1Y6sWn3P+3itlS3CDWlBoKOq7e4UETwkP368hj2+NRmo0gUC+I30SRzKN8/wxaBzKZ+qmCETnenw=="],
+    "@opendaw/lib-dawproject": ["@opendaw/lib-dawproject@0.0.91", "", { "dependencies": { "@opendaw/lib-dsp": "^0.0.106", "@opendaw/lib-runtime": "^0.0.94", "@opendaw/lib-std": "^0.0.93", "@opendaw/lib-xml": "^0.0.79", "jszip": "^3.10.1" } }, "sha512-tpCeTMLI6/JjhJbikqnuA5ZP8YfJeBggpHeSoe+IHKYjqWMWxXOBWSbxz4Kq0V/LLphIxs/2RYMMwMF/l1D+BQ=="],
 
-    "@opendaw/lib-dom": ["@opendaw/lib-dom@0.0.91", "", { "dependencies": { "@opendaw/lib-runtime": "^0.0.87", "@opendaw/lib-std": "^0.0.86", "@types/wicg-file-system-access": "^2023.10.6" } }, "sha512-WDolPJ2K0W1A1v12p/4OcZbeBZi2+/YYUOE8mLJgMGSiWbFqEvuANV6swaXT11cWdLmQJ1CNPPVZlEonLpjs2A=="],
+    "@opendaw/lib-dom": ["@opendaw/lib-dom@0.0.101", "", { "dependencies": { "@opendaw/lib-runtime": "^0.0.94", "@opendaw/lib-std": "^0.0.93", "@types/wicg-file-system-access": "^2023.10.6" } }, "sha512-KsYEESJWaXkP4Gs9avgHVfDdfF7lMbTr2GeTmep2NAFH12adB+KQh/ekEhv1II42uEvte3Y2xmyoo+vsVxHvjw=="],
 
-    "@opendaw/lib-dsp": ["@opendaw/lib-dsp@0.0.94", "", { "dependencies": { "@opendaw/lib-std": "^0.0.86" } }, "sha512-z2fA3esfjARIpHV2zFq8AN7hfIUd7f/YqS7i8GcLspGxtC6AL2qPlufvrd/54ZZWcd0IzGM50hn7Js5nuobNNw=="],
+    "@opendaw/lib-dsp": ["@opendaw/lib-dsp@0.0.106", "", { "dependencies": { "@opendaw/lib-std": "^0.0.93" } }, "sha512-QGWEGnUUI1JJtbmzBdyc/R370amzfA4ISM0TR2xWyRG0wNQJGi1PoZUxH9z6Ogbr4A7Tau2zAMqmp/7Kp2EaGQ=="],
 
-    "@opendaw/lib-fusion": ["@opendaw/lib-fusion@0.0.104", "", { "dependencies": { "@opendaw/lib-box": "^0.0.95", "@opendaw/lib-dom": "^0.0.91", "@opendaw/lib-runtime": "^0.0.87", "@opendaw/lib-std": "^0.0.86" } }, "sha512-htp1ywwnO9LyaKhIYr4xNdtm8HwV6smlrQQCb//B0z8TJylzevb2zHaePZgcuviplVjX+H0yUz1OSC4JI3fq5Q=="],
+    "@opendaw/lib-fusion": ["@opendaw/lib-fusion@0.0.122", "", { "dependencies": { "@opendaw/lib-box": "^0.0.112", "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-runtime": "^0.0.94", "@opendaw/lib-std": "^0.0.93" } }, "sha512-TFpvUq8t+A+Vd+TR77meaw4BbqTmmcblgSITmWTHTv/Y8QhOBU8YsQ5ICm4BhRDEfSCHp5I7gcasSnzHVjX6jA=="],
 
-    "@opendaw/lib-midi": ["@opendaw/lib-midi@0.0.75", "", { "dependencies": { "@opendaw/lib-dsp": "^0.0.94", "@opendaw/lib-std": "^0.0.86" } }, "sha512-N7BM8cj+MAK2ECAdqBRTWHykNyy4HUgegDn2cYOOtT0Uqq2y7s1C8e4qCnNF17efUyacZYbxGIclxCFB11iOCA=="],
+    "@opendaw/lib-midi": ["@opendaw/lib-midi@0.0.88", "", { "dependencies": { "@opendaw/lib-dsp": "^0.0.106", "@opendaw/lib-std": "^0.0.93" } }, "sha512-hg6zX3yBNF5/6AV4VX3hea99pquygbrmt2BqmPmFmIpGI/dTQEif7VJBlnSAlxLVZCIAizANTfHzzLCXaeUhVA=="],
 
-    "@opendaw/lib-runtime": ["@opendaw/lib-runtime@0.0.87", "", { "dependencies": { "@opendaw/lib-std": "^0.0.86" } }, "sha512-xg7/JJrWQI3ENsPcxs8ntR7iRVe/HsPWmRkvYxkLl00nwQch2iBadEwmPq8EFZtvRWkoCLCS9U9yN8M608gOYw=="],
+    "@opendaw/lib-runtime": ["@opendaw/lib-runtime@0.0.94", "", { "dependencies": { "@opendaw/lib-std": "^0.0.93" } }, "sha512-XWteijthz7L3muyozILV/HM18x5+9vdgDWFV+oqI9DxM31jRPjhoY047d16j4pVodBUeQgi4HopYybAggQSZjQ=="],
 
-    "@opendaw/lib-std": ["@opendaw/lib-std@0.0.86", "", {}, "sha512-QH1slQAZSncW0h/hgEQydExN/Pc63Fp2Vd1o/wk9pyg+oYrKk87t/XeAH/Z9qIClK6I6/PaR8XrACjBzYw9Gdg=="],
+    "@opendaw/lib-std": ["@opendaw/lib-std@0.0.93", "", {}, "sha512-oeS+vRZPhV9K91zJ5LPeGDIiprKRCMf6bVvZ/DFpSdWksa0IomxTJkGQp+1l1JSr3YHNkG4xt/ZGv7b059lXxA=="],
 
-    "@opendaw/lib-xml": ["@opendaw/lib-xml@0.0.72", "", { "dependencies": { "@opendaw/lib-std": "^0.0.86" } }, "sha512-TbPBA/xhTGQ8bABmwo4vbhIqaNl0VYzfgaVFBFW0s8KcBY1Gnyl5wz+TUTjU/F7m4TH4dRAe/yBz2Ux03MCuGw=="],
+    "@opendaw/lib-wasm-worker": ["@opendaw/lib-wasm-worker@0.0.5", "", { "dependencies": { "@opendaw/lib-std": "^0.0.93" } }, "sha512-50b2t45fUme0TQEVg6VYG3fKPzD+D+O78FM2yL1etu02VFTJZY2pjC4tQe1be2j4+cJq6Di/xtNmTWhFYDkQGA=="],
+
+    "@opendaw/lib-xml": ["@opendaw/lib-xml@0.0.79", "", { "dependencies": { "@opendaw/lib-std": "^0.0.93" } }, "sha512-JAJSaJFS/62zYAaKTSSgM/80J9o81LYwt6euuXpte7OMUa8vNU3XPjEUi0QMLePMbIE44YP6WRq6gQtXc/gCIQ=="],
 
     "@opendaw/nam-wasm": ["@opendaw/nam-wasm@1.2.0", "", {}, "sha512-j8NoRtVfpqBhdYlifN4EWGHGs3D938znVVq/DxB6CvzOPJ5eFH/KW+Quy/m8ODPkR71XBGSxT+g6afx30HjePw=="],
 
-    "@opendaw/studio-adapters": ["@opendaw/studio-adapters@0.3.5", "", { "dependencies": { "@opendaw/lib-box": "^0.0.95", "@opendaw/lib-dsp": "^0.0.94", "@opendaw/lib-fusion": "^0.0.104", "@opendaw/lib-midi": "^0.0.75", "@opendaw/lib-runtime": "^0.0.87", "@opendaw/lib-std": "^0.0.86", "@opendaw/studio-boxes": "^0.0.111", "@opendaw/studio-enums": "^0.1.4", "soundfont2": "^0.5.0" } }, "sha512-L4hcs/V9BO8ym2edV7Xo8EvXuRUmCHuzd8y+L/EuZIsLAjTQSuMPUqsM71NQQ6c8ATXJyG93JPs0Y3pQTtBdfQ=="],
+    "@opendaw/stock-plugins": ["@opendaw/stock-plugins@0.0.10", "", {}, "sha512-z2WYPspYZG8xv04ME76qdu0kqJqKHGACXz6itQaRp5gOeg/d4QKsdHqKs/A8RmM/bTSYDlUmUhePk23xv/JapA=="],
 
-    "@opendaw/studio-boxes": ["@opendaw/studio-boxes@0.0.111", "", { "dependencies": { "@opendaw/lib-box": "^0.0.95", "@opendaw/lib-std": "^0.0.86", "@opendaw/studio-enums": "^0.1.4" } }, "sha512-gn/Ttul4k913XCp86M0qqrFVVcc/Gbe8qwg6PqP5wjKHCD0mjCjVsRleFecPQ6iEcrTqYUrEONLlZKMWnBn5fQ=="],
+    "@opendaw/studio-adapters": ["@opendaw/studio-adapters@0.7.7", "", { "dependencies": { "@opendaw/lib-box": "^0.0.112", "@opendaw/lib-dsp": "^0.0.106", "@opendaw/lib-fusion": "^0.0.122", "@opendaw/lib-midi": "^0.0.88", "@opendaw/lib-runtime": "^0.0.94", "@opendaw/lib-std": "^0.0.93", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-enums": "^0.2.2", "spessasynth_core": "4.4.10", "zod": "^4.1.12" } }, "sha512-nE8fatLJoCXDd76nX5AjGphVbjWVYkuIxfTDz9mg1i6MeJ6NkIFpB+1Zb8cYRod5S4gd9O4+lKCFBCGp/TcIyw=="],
 
-    "@opendaw/studio-core": ["@opendaw/studio-core@0.2.7", "", { "dependencies": { "@opendaw/lib-box": "^0.0.95", "@opendaw/lib-dawproject": "^0.0.79", "@opendaw/lib-dom": "^0.0.91", "@opendaw/lib-dsp": "^0.0.94", "@opendaw/lib-fusion": "^0.0.104", "@opendaw/lib-midi": "^0.0.75", "@opendaw/lib-runtime": "^0.0.87", "@opendaw/lib-std": "^0.0.86", "@opendaw/nam-wasm": "^1.2.0", "@opendaw/studio-adapters": "^0.3.5", "@opendaw/studio-boxes": "^0.0.111", "@opendaw/studio-enums": "^0.1.4", "dropbox": "^10.34.0", "y-websocket": "^1.4.5", "yjs": "^13.6.27", "zod": "^4.1.12" }, "peerDependencies": { "@ffmpeg/ffmpeg": "^0.12.15", "@ffmpeg/util": "^0.12.2" } }, "sha512-1TPXKcbKrHfs053XTxqpxGPiFswKsNNHm5pgb0/aMXrjt8lw67qCTnJPYllcO275dVQZ6+OBs2z+rxk87pG54Q=="],
+    "@opendaw/studio-boxes": ["@opendaw/studio-boxes@0.0.132", "", { "dependencies": { "@opendaw/lib-box": "^0.0.112", "@opendaw/lib-std": "^0.0.93", "@opendaw/studio-enums": "^0.2.2" } }, "sha512-wyJKbwH8ycTzordLzEtqeOrt80PywhFFr/imAQV96M8qmQOx+aTmOTiLYYGJyaFv+5EIwRMmYVVYhZ+2TZd+lg=="],
 
-    "@opendaw/studio-core-wasm": ["@opendaw/studio-core-wasm@0.0.18", "", { "dependencies": { "@opendaw/lib-box": "^0.0.95", "@opendaw/lib-dsp": "^0.0.94", "@opendaw/lib-fusion": "^0.0.104", "@opendaw/lib-runtime": "^0.0.87", "@opendaw/lib-std": "^0.0.86", "@opendaw/nam-wasm": "^1.2.0", "@opendaw/studio-adapters": "^0.3.5", "@opendaw/studio-boxes": "^0.0.111", "@opendaw/studio-core": "^0.2.7", "soundfont2": "^0.5.0" } }, "sha512-w8lQCyP6K2m1sQS5lM77IVZYmzsKSGvLE+O6VTAaI90/u1gJqz/2wb0CX07AR8BMBlfnwL3VclD4xQOestC5Lw=="],
+    "@opendaw/studio-core": ["@opendaw/studio-core@0.5.12", "", { "dependencies": { "@opendaw/lib-box": "^0.0.112", "@opendaw/lib-dawproject": "^0.0.91", "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-dsp": "^0.0.106", "@opendaw/lib-fusion": "^0.0.122", "@opendaw/lib-midi": "^0.0.88", "@opendaw/lib-runtime": "^0.0.94", "@opendaw/lib-std": "^0.0.93", "@opendaw/lib-xml": "^0.0.79", "@opendaw/nam-wasm": "^1.2.0", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-enums": "^0.2.2", "dropbox": "^10.34.0", "jszip": "^3.10.1", "mediabunny": "^1.0.3", "spessasynth_core": "4.4.10", "y-websocket": "^1.4.5", "yjs": "^13.6.27", "zod": "^4.1.12" }, "peerDependencies": { "@ffmpeg/ffmpeg": "^0.12.15", "@ffmpeg/util": "^0.12.2" } }, "sha512-dDykFzY/hwcdUS4RLyRSXd+BygHvA3PwXSkAWx3lHENgzBgN8YuLd4ISt+ck1pMDQV/oJiBoHJ5VA943da7ZDQ=="],
 
-    "@opendaw/studio-enums": ["@opendaw/studio-enums@0.1.4", "", { "dependencies": { "@opendaw/lib-std": "^0.0.86" } }, "sha512-MsoM76t9f9dwugGasNvTJz33KSAQElnOOo4d3E23DryKdFmUvymr6QHOcN7WKu5ybSkdoLS9w8R5KNbN8G072g=="],
+    "@opendaw/studio-core-wasm": ["@opendaw/studio-core-wasm@0.3.12", "", { "dependencies": { "@opendaw/lib-box": "^0.0.112", "@opendaw/lib-dsp": "^0.0.106", "@opendaw/lib-fusion": "^0.0.122", "@opendaw/lib-runtime": "^0.0.94", "@opendaw/lib-std": "^0.0.93", "@opendaw/lib-wasm-worker": "^0.0.5", "@opendaw/nam-wasm": "^1.2.0", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-core": "^0.5.12" } }, "sha512-jc6z9flO9tgzIca5LhjAgNfynDYHiPC/KwlT601cXwSVOO21BtLLD4Tp/F3YCW/gt33JwBCISilCUnusp/OP8Q=="],
+
+    "@opendaw/studio-enums": ["@opendaw/studio-enums@0.2.2", "", { "dependencies": { "@opendaw/lib-std": "^0.0.93" } }, "sha512-zRK3hQbSe89Oe7g5zrxTZM1HiBtrm9JaAjjEVB2+DpKhiZcS/VqN3oIiYP9b1kgnNObM7BpZg55caUVGeZcclg=="],
 
     "@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
@@ -1092,6 +1097,10 @@
 
     "@types/d3-zoom": ["@types/d3-zoom@3.0.9", "", { "dependencies": { "@types/d3-interpolate": "*", "@types/d3-selection": "*" } }, "sha512-0sE1406XBYJGiqD3AusTl9ZqC//2mIXix51tbom25gDCA8ri4xnSZg28CaSE8Srl6FClqABUKfsn0qghgdepMA=="],
 
+    "@types/dom-mediacapture-transform": ["@types/dom-mediacapture-transform@0.1.12", "", { "dependencies": { "@types/dom-webcodecs": "*" } }, "sha512-d7/QsLRwF864A5mgIM/YrfiglHoYn7zgCcAoJgW404r+2DwnNr7EBbLnCWpmOMgH8y0te73L1AV6H1bmauaWFw=="],
+
+    "@types/dom-webcodecs": ["@types/dom-webcodecs@0.1.13", "", {}, "sha512-O5hkiFIcjjszPIYyUSyvScyvrBoV3NOEEZx/pMlsu44TKzWNkLVBBxnxJz42in5n3QIolYOcBYFCPZZ0h8SkwQ=="],
+
     "@types/estree": ["@types/estree@1.0.8", "", {}, "sha512-dWHzHa2WqEXI/O1E9OjrocMTKJl2mSrEolh1Iomrv6U+JuNwaHXsXx9bLu5gG7BUWFIN0skIQJQ/L1rIex4X6w=="],
 
     "@types/estree-jsx": ["@types/estree-jsx@1.0.5", "", { "dependencies": { "@types/estree": "*" } }, "sha512-52CcUVNFyfb1A2ALocQw/Dd1BQFNmSdkuC3BkZ6iqhdMfQz7JWOFRuJFloOzjk+6WijU56m9oKXFAXc7o3Towg=="],
@@ -1432,6 +1441,8 @@
 
     "fetchdts": ["fetchdts@0.1.7", "", {}, "sha512-YoZjBdafyLIop9lSxXVI33oLD5kN31q4Td+CasofLLYeLXRFeOsuOw0Uo+XNRi9PZlbfdlN2GmRtm4tCEQ9/KA=="],
 
+    "fflate": ["fflate@0.8.3", "", {}, "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="],
+
     "fft.js": ["fft.js@4.0.4", "", {}, "sha512-f9c00hphOgeQTlDyavwTtu6RiK8AIFjD6+jvXkNkpeQ7rirK3uFWVpalkoS4LAwbdX7mfZ8aoBfFVQX1Re/8aw=="],
 
     "figures": ["figures@6.1.0", "", { "dependencies": { "is-unicode-supported": "^2.0.0" } }, "sha512-d+l3qxjSesT4V7v2fh+QnmFnUWv9lSpjarhShNTgBOfA0ttejbQUAlHLitbjkoRiDulW0OPoQPYIGhIC8ohejg=="],
@@ -1647,6 +1658,8 @@
     "mdast-util-to-hast": ["mdast-util-to-hast@13.2.1", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/mdast": "^4.0.0", "@ungap/structured-clone": "^1.0.0", "devlop": "^1.0.0", "micromark-util-sanitize-uri": "^2.0.0", "trim-lines": "^3.0.0", "unist-util-position": "^5.0.0", "unist-util-visit": "^5.0.0", "vfile": "^6.0.0" } }, "sha512-cctsq2wp5vTsLIcaymblUriiTcZd0CwWtCbLvrOzYCDZoWyMNV8sZ7krj09FSnsiJi3WVsHLM4k6Dq/yaPyCXA=="],
 
     "mdn-data": ["mdn-data@2.27.1", "", {}, "sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ=="],
+
+    "mediabunny": ["mediabunny@1.66.8", "", { "dependencies": { "@types/dom-mediacapture-transform": "^0.1.11", "@types/dom-webcodecs": "0.1.13" } }, "sha512-/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og=="],
 
     "merge2": ["merge2@1.4.1", "", {}, "sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg=="],
 
@@ -1896,15 +1909,17 @@
 
     "sorted-btree": ["sorted-btree@1.8.1", "", {}, "sha512-395+XIP+wqNn3USkFSrNz7G3Ss/MXlZEqesxvzCRFwL14h6e8LukDHdLBePn5pwbm5OQ9vGu8mDyz2lLDIqamQ=="],
 
-    "soundfont2": ["soundfont2@0.5.0", "", {}, "sha512-dcmNVtHT/Y8BOOrtmjt7hn6Bk6bB1g+O2bWB9fa6emW7kfwiEiEL4VvGQfwVt8g0m58LyoqVyuQ4ZFukMLwGHQ=="],
-
     "source-map": ["source-map@0.7.6", "", {}, "sha512-i5uvt8C3ikiWeNZSVZNWcfZPItFQOsYTUAOkcUPGd8DqDy1uOUikjt5dG+uRlwyvR108Fb9DOd4GvXfT0N2/uQ=="],
 
     "source-map-js": ["source-map-js@1.2.2", "", {}, "sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw=="],
 
     "space-separated-tokens": ["space-separated-tokens@2.0.2", "", {}, "sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q=="],
 
+    "spessasynth_core": ["spessasynth_core@4.4.10", "", { "dependencies": { "fflate": "0.8.3", "stb-vorbis": "latest" } }, "sha512-v5PjNvBiqfHsXriDQJraeVwVXThgy0Ll60NaTsUwp2NNClUR0a3fgiRRZtJDm3WJv+a2wi19w9ZTzboBQ0V7sw=="],
+
     "srvx": ["srvx@0.11.22", "", { "bin": { "srvx": "bin/srvx.mjs" } }, "sha512-LqZxxBDMKuMAZzFzJnDCkFOrs9MZQZr0LvHiO/SuSZVdQaXD7xQ5UWTUxheJrQPve1qk9MG2B/yttUvJxw8egQ=="],
+
+    "stb-vorbis": ["stb-vorbis@0.0.8", "", {}, "sha512-Ie2aMUt/su9FkfDefNy0Zmbx1U3/UO8MQU0vpdPfrymgGL4DaWXt17aT6KX7ZjrpLHicij4x+e3pTtGQEP3duw=="],
 
     "streamx": ["streamx@2.23.0", "", { "dependencies": { "events-universal": "^1.0.0", "fast-fifo": "^1.3.2", "text-decoder": "^1.1.0" } }, "sha512-kn+e44esVfn2Fa/O0CPFcex27fjIL6MkVae0Mm6q+E6f0hWv578YCERbv+4m02cjxvDsPKLnmxral/rR6lBMAg=="],
 

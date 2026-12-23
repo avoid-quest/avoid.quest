@@ -11,10 +11,18 @@ import {
   safeDisconnect,
   safeDisconnectFrom,
 } from "../utils.js";
+import { listOutputDeviceIds, watchDevices } from "./node-device-sinks.js";
 import { keepSpeed } from "./stream-speaker.js";
 
 const MAX_OUTPUT_DELAY_SECONDS = 0.5;
 const DELAY_RAMP_TIME_CONSTANT_S = 0.02;
+/**
+ * For 5 seconds after a speaker closes, Chromium plays its next sound through
+ * the same system stream. Once unplugged, that is on another speaker.
+ */
+const STREAM_KEPT_MS = 6000;
+/** When each speaker was unplugged, for whoever opens it next. */
+const unpluggedAt = new Map<string, number>();
 
 class BrowserOutputGraph implements OutputBrowserGraph {
   readonly context: AudioContext;
@@ -102,24 +110,87 @@ class BrowserCueSink implements OutputCueSink {
   private readonly destination: MediaStreamAudioDestinationNode;
   private readonly element: HTMLAudioElement;
   private readonly graph: BrowserOutputGraph;
+  private readonly onUnplugged: (unplugged: boolean) => void;
+  private readonly unwatch: () => void;
+  /** Bumped when it falls silent, so what still opens then is ignored. */
+  private generation = 0;
   private release: (() => void) | undefined;
+  private unplugged = false;
 
   constructor(
     deviceId: string,
     graph: BrowserOutputGraph,
     destination: MediaStreamAudioDestinationNode,
-    element: HTMLAudioElement
+    element: HTMLAudioElement,
+    onUnplugged: (unplugged: boolean) => void
   ) {
     this.deviceId = deviceId;
     this.graph = graph;
     this.destination = destination;
     this.element = element;
+    this.onUnplugged = onUnplugged;
+    this.unwatch = watchDevices(() => {
+      this.followDevice().catch(() => undefined);
+    });
   }
 
-  async play(): Promise<void> {
-    await this.element.setSinkId(this.deviceId);
-    await this.element.play();
-    this.release = keepSpeed(this.destination, this.element);
+  /** Whether it plays: not if it fell silent, or was asked again, meanwhile. */
+  async play(): Promise<boolean> {
+    const { deviceId, element } = this;
+    this.generation += 1;
+    const { generation } = this;
+    const waitMs =
+      (unpluggedAt.get(deviceId) ?? 0) + STREAM_KEPT_MS - Date.now();
+    if (waitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+    if (this.generation === generation) {
+      element.srcObject = this.destination.stream;
+      await element.setSinkId(deviceId);
+    }
+    if (this.generation === generation) {
+      await element.play();
+    }
+    if (this.generation !== generation) {
+      return false;
+    }
+    this.release = keepSpeed(this.destination, element);
+    return true;
+  }
+
+  /**
+   * Silent while the headphones are unplugged, as the system would play the
+   * cue on the main speakers. Once they are back, it plays on them again.
+   */
+  private async followDevice(): Promise<void> {
+    const ids = (await listOutputDeviceIds()).filter(Boolean);
+    // Without microphone permission the list has no ids: nothing to judge by.
+    if (this.state === "disposed" || ids.length === 0) {
+      return;
+    }
+    if (!ids.includes(this.deviceId)) {
+      unpluggedAt.set(this.deviceId, Date.now());
+      this.silence();
+      this.tell(true);
+    } else if (this.unplugged && (await this.play())) {
+      this.tell(false);
+    }
+  }
+
+  private tell(unplugged: boolean): void {
+    if (unplugged !== this.unplugged) {
+      this.unplugged = unplugged;
+      this.onUnplugged(unplugged);
+    }
+  }
+
+  private silence(): void {
+    this.generation += 1;
+    this.release?.();
+    this.release = undefined;
+    // First: paused alone, it plays on for up to 0.1 seconds.
+    this.element.srcObject = null;
+    this.element.pause();
   }
 
   dispose(): void {
@@ -127,21 +198,22 @@ class BrowserCueSink implements OutputCueSink {
       return;
     }
     this.state = "disposed";
-    this.release?.();
+    this.unwatch();
+    this.silence();
     safeDisconnectFrom(
       this.graph.headphoneGain,
       this.destination,
       "OutputRouting.cleanupCue"
     );
-    this.element.pause();
-    this.element.srcObject = null;
+    this.tell(false);
   }
 }
 
 class BrowserOutputAdapter implements OutputBrowserAdapter {
   async createCueSink(
     graph: OutputBrowserGraph,
-    deviceId: string
+    deviceId: string,
+    onUnplugged: (unplugged: boolean) => void
   ): Promise<OutputCueSink> {
     if (!(graph instanceof BrowserOutputGraph)) {
       throw new Error("CUE output requires a browser output graph");
@@ -152,9 +224,14 @@ class BrowserOutputAdapter implements OutputBrowserAdapter {
 
     const destination = graph.context.createMediaStreamDestination();
     const element = new Audio();
-    const sink = new BrowserCueSink(deviceId, graph, destination, element);
+    const sink = new BrowserCueSink(
+      deviceId,
+      graph,
+      destination,
+      element,
+      onUnplugged
+    );
     graph.headphoneGain.connect(destination);
-    element.srcObject = destination.stream;
     element.volume = 1;
 
     try {

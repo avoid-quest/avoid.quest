@@ -51,7 +51,8 @@ export type OutputCueSink = {
 export type OutputBrowserAdapter = {
   createCueSink: (
     graph: OutputBrowserGraph,
-    deviceId: string
+    deviceId: string,
+    onUnplugged: (unplugged: boolean) => void
   ) => Promise<OutputCueSink>;
   createGraph: (context: AudioContext) => OutputBrowserGraph;
   getContext: () => AudioContext;
@@ -165,6 +166,7 @@ class OutputRouting {
   private pendingSettingsTransactions = 0;
   private runtimeSettings = DEFAULT_OUTPUT_SETTINGS;
   private settingsTransactionTail: Promise<void> = Promise.resolve();
+  private readonly unpluggedListeners = new Set<(unplugged: boolean) => void>();
   private cleanupGeneration = 0;
 
   constructor(options: CreateOutputRoutingOptions) {
@@ -218,6 +220,14 @@ class OutputRouting {
     this.errorListeners.add(listener);
     return () => {
       this.errorListeners.delete(listener);
+    };
+  }
+
+  /** Tells when the CUE headphones are unplugged, and when they play again. */
+  subscribeUnplugged(listener: (unplugged: boolean) => void): () => void {
+    this.unpluggedListeners.add(listener);
+    return () => {
+      this.unpluggedListeners.delete(listener);
     };
   }
 
@@ -549,7 +559,15 @@ class OutputRouting {
     if (!(changed && settings.cueOutputId)) {
       return Promise.resolve(changed ? null : this.cueSink);
     }
-    return this.options.browser.createCueSink(graph, settings.cueOutputId);
+    return this.options.browser.createCueSink(
+      graph,
+      settings.cueOutputId,
+      (unplugged) => {
+        for (const listener of this.unpluggedListeners) {
+          listener(unplugged);
+        }
+      }
+    );
   }
 
   private commitCueSink(

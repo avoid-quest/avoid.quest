@@ -363,6 +363,17 @@ describe("useNodeRadioManagement", () => {
     expect(onStationAdded).toHaveBeenCalledWith("src-radio3");
   });
 
+  test("a source added paused waits for its Play", async () => {
+    const hook = renderManagement([kexp, nts]);
+    await act(async () => {
+      await hook
+        .current()
+        .addStation({ ...kexp, id: "waits" }, { isPaused: true });
+    });
+    expect(edgeIds()).toContain(`src-waits->${SPEAKERS_NODE_ID}`);
+    expect(playback.setPlaying).not.toHaveBeenCalled();
+  });
+
   test("hide disables every Station holding the station", async () => {
     commitNodeGraph(
       (graph) => ({

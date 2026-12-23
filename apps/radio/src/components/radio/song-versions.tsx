@@ -1,0 +1,147 @@
+// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
+import { Button, Spinner } from "@avoid.quest/ui";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+
+import type { Radio } from "@/lib/audio";
+import type { FoundSong } from "@/lib/collections/found-songs";
+import {
+  getPlatformSourceColor,
+  PLATFORM_SOURCE_DEFINITIONS,
+} from "@/lib/dj-library-sources";
+import { formatPlatformDuration } from "@/lib/external-url/utils";
+import { findVersions, openVersion } from "@/lib/found-songs/find-versions";
+import type { SongVersion } from "@/lib/found-songs/match-song";
+
+/** More only repeat the first ones. */
+const MAX_VERSIONS = 6;
+const FRESH_MS = 10 * 60 * 1000;
+
+const platformName = (platform: SongVersion["platform"]) =>
+  PLATFORM_SOURCE_DEFINITIONS.find(
+    ({ pendingPlatform }) => pendingPlatform === platform
+  )?.radio.name ?? platform;
+
+/** Where a found song is on the platforms, each with one press to load it, paused. */
+export function SongVersions({
+  blocked,
+  onLoad,
+  song,
+}: {
+  /** Why nothing can be loaded now. */
+  blocked?: string | null;
+  onLoad: (radio: Radio) => void | Promise<unknown>;
+  song: FoundSong;
+}) {
+  const { artist, title } = song;
+  const { data, isError } = useQuery({
+    queryFn: ({ signal }) => findVersions({ artist, title }, signal),
+    queryKey: ["song-versions", artist, title],
+    refetchOnWindowFocus: false,
+    retry: false,
+    staleTime: FRESH_MS,
+  });
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  /** Tried here, and they didn't open. */
+  const [refused, setRefused] = useState<readonly string[]>([]);
+  // Only the latest press loads, and none once the song is closed.
+  const latest = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      latest.current = null;
+    },
+    []
+  );
+
+  const handleLoad = async ({ id, url }: SongVersion) => {
+    latest.current = id;
+    setLoadingId(id);
+    const opened = await openVersion(url).catch(() => null);
+    if (latest.current !== id) {
+      return;
+    }
+    if (opened) {
+      await onLoad(opened.radio);
+    } else {
+      setRefused((ids) => [...ids, id]);
+    }
+    if (latest.current === id) {
+      setLoadingId(null);
+    }
+  };
+
+  const status =
+    blocked ??
+    (isError ? "Couldn't look for it. Try again in a bit." : null) ??
+    (data?.length === 0 ? "Not found here." : null);
+
+  return (
+    <div className="pr-1.5 pb-2 pl-14 text-xs">
+      {data || isError ? null : (
+        <p className="text-muted-foreground flex h-8 items-center gap-2">
+          <Spinner className="size-3.5" />
+          Looking for it…
+        </p>
+      )}
+      {data && data.length > 0 ? (
+        <ul>
+          {data.slice(0, MAX_VERSIONS).map((version) => {
+            const name = platformName(version.platform);
+            const length = formatPlatformDuration(version.duration);
+            return (
+              <li className="flex h-8 items-center gap-2" key={version.id}>
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: getPlatformSourceColor(version.platform),
+                  }}
+                />
+                <span className="shrink-0">{name}</span>
+                <span
+                  className="text-muted-foreground min-w-0 flex-1 truncate"
+                  dir="auto"
+                  title={version.artist}
+                >
+                  {version.artist}
+                </span>
+                <span className="text-muted-foreground text-2xs shrink-0 font-mono tabular-nums">
+                  {length}
+                </span>
+                {refused.includes(version.id) ? (
+                  <span
+                    className="text-muted-foreground shrink-0"
+                    role="status"
+                  >
+                    Doesn't play here
+                  </span>
+                ) : (
+                  <Button
+                    aria-label={`Load ${title} from ${name}${length ? `, ${length}` : ""}`}
+                    className="min-w-14 shrink-0"
+                    disabled={Boolean(blocked)}
+                    onClick={() => handleLoad(version)}
+                    size="xs"
+                    variant="outline"
+                  >
+                    {version.id === loadingId ? (
+                      <Spinner className="size-3" />
+                    ) : (
+                      "Load"
+                    )}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      <p
+        aria-live="polite"
+        className={status ? "text-muted-foreground py-1" : "sr-only"}
+      >
+        {status}
+      </p>
+    </div>
+  );
+}

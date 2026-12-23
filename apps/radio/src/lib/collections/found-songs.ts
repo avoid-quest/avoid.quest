@@ -98,3 +98,57 @@ export function keepSong(
       captureError(error, { operation: "keepFoundSong", surface: "ui" })
     );
 }
+
+export function removeSong(id: string): void {
+  if (foundSongsCollection.state.has(id)) {
+    foundSongsCollection
+      .delete(id)
+      .isPersisted.promise.catch((error) =>
+        captureError(error, { operation: "removeFoundSong", surface: "ui" })
+      );
+  }
+}
+
+/** The songs in a backup, without what doesn't read as one. */
+export const readFoundSongs = (raw: unknown): FoundSong[] =>
+  Array.isArray(raw)
+    ? raw.flatMap((song) => foundSongSchema.safeParse(song).data ?? [])
+    : [];
+
+/** Which of a backup's songs aren't kept here. */
+export function newSongsIn(imported: readonly FoundSong[]): FoundSong[] {
+  const ids = new Set(getFoundSongs().map(({ id }) => id));
+  return imported.filter(({ id }) => !ids.has(id) && ids.add(id));
+}
+
+/**
+ * Adds a backup's songs, or takes them instead of the ones kept here. For use inside a transaction,
+ * so that an import happens whole or not at all.
+ */
+export function importFoundSongs(
+  imported: readonly FoundSong[],
+  mode: "merge" | "replace"
+): void {
+  const kept = getFoundSongs();
+  const added = newSongsIn(imported);
+  const importedIds = new Set(imported.map(({ id }) => id));
+  const stay = new Set(
+    [
+      ...(mode === "merge"
+        ? kept
+        : kept.filter(({ id }) => importedIds.has(id))),
+      ...added,
+    ]
+      .sort((a, b) => b.foundAt - a.foundAt)
+      .slice(0, MAX_FOUND_SONGS)
+      .map(({ id }) => id)
+  );
+  const gone = kept.filter(({ id }) => !stay.has(id)).map(({ id }) => id);
+  const fresh = added.filter(({ id }) => stay.has(id));
+  if (gone.length > 0) {
+    foundSongsCollection.delete(gone);
+  }
+  if (fresh.length > 0) {
+    foundSongsCollection.insert(fresh);
+  }
+}

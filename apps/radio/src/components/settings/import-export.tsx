@@ -284,6 +284,14 @@ export function ImportExport({
                       {importPreview.settingsChanged ? "Changed" : "No change"}
                     </span>
                   </div>
+                  {importPreview.newSongs ? (
+                    <div>
+                      <span className="text-muted-foreground">
+                        New found songs:
+                      </span>
+                      <span className="ml-1.5">{importPreview.newSongs}</span>
+                    </div>
+                  ) : null}
                 </div>
 
                 <ImportPatchPreview patch={importPreview.nodePatch} />

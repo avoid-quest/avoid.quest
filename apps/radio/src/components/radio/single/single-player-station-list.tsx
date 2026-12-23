@@ -118,6 +118,7 @@ function StationRow({
       >
         <RadioNowPlayingDetailsButton metadata={metadata} radio={radio} />
         <RadioItemActions
+          hasSongList={isCurrent}
           onDelete={onDelete}
           onEdit={onEdit}
           onSave={onSave}

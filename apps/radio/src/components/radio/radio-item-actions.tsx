@@ -25,6 +25,7 @@ import type { Radio } from "@/lib/audio";
 import { updateRadio } from "@/lib/hooks/use-radios";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
 
+import { FoundSongsItem, FoundSongsPanel } from "./found-songs-opener";
 import { IdentifySongItem } from "./identify-song-item";
 import type { SongPlace } from "./identify-song-item";
 
@@ -52,6 +53,8 @@ type RadioItemActionsProps = {
   onSave?: (radio: Radio) => void;
   onRemoveNode?: () => void;
   disabled?: boolean;
+  /** Whether the kept songs open here, where no deck lists them. */
+  hasSongList?: boolean;
   /** Where the station plays, to ask which song it is. */
   song?: SongPlace;
 };
@@ -64,10 +67,12 @@ export function RadioItemActions({
   onSave,
   onRemoveNode,
   disabled = false,
+  hasSongList = false,
   song,
 }: RadioItemActionsProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isListOpen, setIsListOpen] = useState(false);
   const isSession = isSessionRadio(radio);
 
   const handleToggle = (event: React.MouseEvent) => {
@@ -133,102 +138,114 @@ export function RadioItemActions({
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Options for ${radio.name}`}
-            disabled={disabled || isUpdating}
-            onClick={handleStopPropagation}
-            ref={trigger}
-            size="icon-sm"
-            variant="ghost"
-          />
-        }
-      >
-        <MoreHorizontalIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {isSession && onSave ? (
-          <>
-            <DropdownMenuItem onClick={handleSave}>
-              <BookmarkPlusIcon />
-              Save
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
-        ) : null}
-
-        {song ? (
-          <IdentifySongItem {...song} opener={trigger} radio={radio} />
-        ) : null}
-        <DropdownMenuItem onClick={handleCopyStreamLink}>
-          <CopyIcon />
-          Copy stream URL
-        </DropdownMenuItem>
-
-        {Boolean(radio.websiteUrl?.trim()) && (
-          <DropdownMenuItem onClick={handleGoToWebsite}>
-            <ExternalLinkIcon />
-            Website
-          </DropdownMenuItem>
-        )}
-
-        {!isSession && (
-          <>
-            <DropdownMenuSeparator />
-
-            <DropdownMenuItem onClick={handleEdit}>
-              <PencilIcon />
-              Edit
-            </DropdownMenuItem>
-
-            {onToggle ? (
-              <DropdownMenuItem disabled={isUpdating} onClick={handleToggle}>
-                {radio.enabled ? (
-                  <>
-                    <ToggleRightIcon />
-                    Hide
-                  </>
-                ) : (
-                  <>
-                    <ToggleLeftIcon />
-                    Show
-                  </>
-                )}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={`Options for ${radio.name}`}
+              disabled={disabled || isUpdating}
+              onClick={handleStopPropagation}
+              ref={trigger}
+              size="icon-sm"
+              variant="ghost"
+            />
+          }
+        >
+          <MoreHorizontalIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {isSession && onSave ? (
+            <>
+              <DropdownMenuItem onClick={handleSave}>
+                <BookmarkPlusIcon />
+                Save
               </DropdownMenuItem>
-            ) : null}
-          </>
-        )}
-
-        <DropdownMenuSeparator />
-
-        {onRemoveNode ? (
-          <DropdownMenuItem
-            onClick={(event) => {
-              event.stopPropagation();
-              onRemoveNode();
-            }}
-            variant="destructive"
-          >
-            <XIcon />
-            Remove node
-          </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuItem onClick={handleDelete} variant="destructive">
-          {isSession ? (
-            <>
-              <XIcon />
-              Remove
+              <DropdownMenuSeparator />
             </>
-          ) : (
+          ) : null}
+
+          {song ? (
+            <IdentifySongItem {...song} opener={trigger} radio={radio} />
+          ) : null}
+          {hasSongList ? (
+            <FoundSongsItem onOpen={() => setIsListOpen(true)} />
+          ) : null}
+          <DropdownMenuItem onClick={handleCopyStreamLink}>
+            <CopyIcon />
+            Copy stream URL
+          </DropdownMenuItem>
+
+          {Boolean(radio.websiteUrl?.trim()) && (
+            <DropdownMenuItem onClick={handleGoToWebsite}>
+              <ExternalLinkIcon />
+              Website
+            </DropdownMenuItem>
+          )}
+
+          {!isSession && (
             <>
-              <Trash2Icon />
-              Delete
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem onClick={handleEdit}>
+                <PencilIcon />
+                Edit
+              </DropdownMenuItem>
+
+              {onToggle ? (
+                <DropdownMenuItem disabled={isUpdating} onClick={handleToggle}>
+                  {radio.enabled ? (
+                    <>
+                      <ToggleRightIcon />
+                      Hide
+                    </>
+                  ) : (
+                    <>
+                      <ToggleLeftIcon />
+                      Show
+                    </>
+                  )}
+                </DropdownMenuItem>
+              ) : null}
             </>
           )}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+
+          <DropdownMenuSeparator />
+
+          {onRemoveNode ? (
+            <DropdownMenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onRemoveNode();
+              }}
+              variant="destructive"
+            >
+              <XIcon />
+              Remove node
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuItem onClick={handleDelete} variant="destructive">
+            {isSession ? (
+              <>
+                <XIcon />
+                Remove
+              </>
+            ) : (
+              <>
+                <Trash2Icon />
+                Delete
+              </>
+            )}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {hasSongList ? (
+        <FoundSongsPanel
+          anchor={trigger}
+          onOpenChange={setIsListOpen}
+          open={isListOpen}
+        />
+      ) : null}
+    </>
   );
 }

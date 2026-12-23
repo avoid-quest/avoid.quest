@@ -266,6 +266,18 @@ describe("DeckPanel source picker", () => {
     expect(isPickerOpen(view)).toBeTrue();
   });
 
+  test("the list of sources ends above Cancel, and doesn't lie on it", () => {
+    const view = renderDeckA();
+    openSourcePicker(view);
+    // The search only gives its rows the room there is inside a column.
+    const search = view
+      .getByRole("searchbox")
+      .closest(".flex-1.overflow-hidden");
+    expect(search?.parentElement?.className.split(" ")).toEqual(
+      expect.arrayContaining(["flex", "flex-col", "min-h-0"])
+    );
+  });
+
   test("what is on its way stands in front, and what it came from is still there", () => {
     const view = renderDeckA();
     openSourcePicker(view);

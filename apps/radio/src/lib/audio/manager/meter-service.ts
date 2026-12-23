@@ -4,8 +4,8 @@ import {
 } from "@avoid.quest/media/opendaw";
 import type { OpenDawAudioWorkletsFactory } from "@avoid.quest/media/opendaw";
 import { createStereoMeter } from "@avoid.quest/media/routing";
-import { Effect, Exit, Scope } from "effect";
 
+import { acquireScopedSync } from "../../effect-scope.js";
 import type { Unsubscribe } from "../playback/index.js";
 
 type MeterLevel = { left: number; right: number };
@@ -78,16 +78,13 @@ const createOpenDawMeterNode = async (
 };
 
 const createNativeFallbackMeter: FallbackMeterFactory = (source, observer) => {
-  const scope = Scope.makeUnsafe();
-  const meter = Effect.runSync(
-    createStereoMeter(source.context, source, { mode: "analyser" }).pipe(
-      Scope.provide(scope)
-    )
+  const { release, value: meter } = acquireScopedSync(
+    createStereoMeter(source.context, source, { mode: "analyser" })
   );
   meter.subscribe(({ leftPeak, rightPeak }) =>
     observer({ left: leftPeak, right: rightPeak })
   );
-  return () => Effect.runSync(Scope.close(scope, Exit.void));
+  return release;
 };
 
 class MeterService {

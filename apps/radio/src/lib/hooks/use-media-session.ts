@@ -6,10 +6,10 @@ import type {
   MediaSessionController,
   MediaSessionMetadataInput,
 } from "@avoid.quest/media/playback";
-import { Effect, Exit, Scope } from "effect";
 import { useEffect, useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { acquireScopedSync } from "@/lib/effect-scope";
 import {
   formatRadioDocumentTitle,
   getMediaSessionText,
@@ -137,19 +137,18 @@ export function useMediaSession(options: MediaSessionOptions): void {
   const controllerRef = useRef<MediaSessionController | null>(null);
 
   useEffect(() => {
-    const scope = Scope.makeUnsafe();
-    const controller = Effect.runSync(
+    const { release, value: controller } = acquireScopedSync(
       createMediaSessionController({
         avrcpFallback: "Radio",
         enableKeepAlive: false,
         sanitizeAvrcp: true,
-      }).pipe(Scope.provide(scope))
+      })
     );
     controllerRef.current = controller;
     return () => {
       controllerRef.current = null;
       document.title = IDLE_RADIO_DOCUMENT_TITLE;
-      Effect.runSync(Scope.close(scope, Exit.void));
+      release();
     };
   }, []);
 

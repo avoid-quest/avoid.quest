@@ -1,6 +1,6 @@
-import { cn } from "@avoid.quest/ui";
+import { Alert, cn } from "@avoid.quest/ui";
 
-/** The one way an inline error looks anywhere in the app. */
+/** The one way an inline error looks anywhere in the app: a compact alert. */
 export function InlineError({
   children,
   className,
@@ -9,14 +9,14 @@ export function InlineError({
   className?: string;
 }) {
   return (
-    <p
+    <Alert
       className={cn(
-        "bg-destructive/10 text-destructive rounded-md px-2.5 py-1.5 text-xs",
+        "bg-destructive/10 w-auto rounded-md border-0 px-2.5 py-1.5 text-xs",
         className
       )}
-      role="alert"
+      variant="destructive"
     >
       {children}
-    </p>
+    </Alert>
   );
 }

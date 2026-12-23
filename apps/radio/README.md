@@ -158,7 +158,7 @@ Local development works without Sentry variables. Browser reporting is disabled,
 
 ## Cloudflare exposure
 
-Committed Wrangler config uses Worker Previews through `wrangler preview` and an explicit `previews` block with observability and the `proxy-rate-limit` binding. The Preview binding keeps namespace `1` and the existing policy, so rate-limit counters are shared with production. Preview secrets and variables are separate from production; optional feedback/admin/Sentry integrations need Preview credentials if they are to be tested. `workers_dev` and `preview_urls` stay enabled for production and Preview Workers URLs. Custom production hostnames remain in Cloudflare account settings.
+Committed Wrangler config uses Worker Previews through `wrangler preview` and an explicit `previews` block with observability and the `proxy-rate-limit` and `recognize-rate-limit` bindings. The Preview bindings keep production's namespaces (`1` and `2`) and policies, so rate-limit counters are shared with production. Preview secrets and variables are separate from production; optional feedback/admin/Sentry integrations need Preview credentials if they are to be tested. `workers_dev` and `preview_urls` stay enabled for production and Preview Workers URLs. Custom production hostnames remain in Cloudflare account settings.
 
 From the repository root, `bun run --filter @avoid.quest/radio cf-preview` builds and publishes a Preview for the current Git branch; append `--name <preview-name>` to override it. `cf-upload` is a deprecated alias for `cf-preview`. The local `preview` command still serves a build locally. Do not publish a Preview unless deployment is explicitly requested.
 

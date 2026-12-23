@@ -23,6 +23,7 @@ import {
 } from "@/lib/hooks/use-session-radios";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { useSingleSession } from "@/lib/hooks/use-single-session";
+import { useSongRecognition } from "@/lib/hooks/use-song-recognition";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import {
@@ -71,9 +72,14 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     selectRadio,
     togglePlayPause,
     setVolume,
+    soundId,
     toggleMute,
   } = useSingleSession();
   const audioSettings = useAudioSettings();
+  const recognition = useSongRecognition(
+    isPlaying && !isLoading ? soundId : null,
+    audioSettings
+  );
   // iOS ignores media volume, so native Single plays at device volume.
   const deviceVolume =
     shouldUseNativeSinglePlayback(audioSettings) && isMediaVolumeLocked();
@@ -205,6 +211,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
             onPlayPause={togglePlayPause}
             onVolumeChange={handleVolumeChange}
             radio={currentRadio}
+            recognition={recognition}
             volume={volume}
           />
 
@@ -243,6 +250,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
               onPlayPause={togglePlayPause}
               onVolumeChange={handleVolumeChange}
               radio={currentRadio}
+              recognition={recognition}
               volume={volume}
             />
           </div>

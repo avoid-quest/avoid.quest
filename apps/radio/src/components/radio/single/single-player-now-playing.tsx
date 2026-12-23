@@ -4,9 +4,11 @@ import type { ReactNode } from "react";
 
 import { VolumeControl } from "@/components/audio/volume-control";
 import type { Radio } from "@/lib/audio";
+import type { SongRecognition } from "@/lib/hooks/use-song-recognition";
 import type { LiveStatus } from "@/lib/metadata/types";
 
 import { EmptyHint } from "../empty-hint";
+import { IdentifySongButton } from "../identify-song-button";
 import { InlineError } from "../inline-error";
 import { RadioNowPlaying } from "../radio-now-playing";
 
@@ -20,6 +22,8 @@ type SharedPanelProps = {
   isMuted: boolean;
   deviceVolume?: boolean;
   metadata?: LiveStatus | null;
+  /** Shared by both layouts, so only one attempt runs at a time. */
+  recognition?: SongRecognition | null;
   actions?: ReactNode;
   onPlayPause: () => void;
   onVolumeChange: (volume: number) => void;
@@ -55,6 +59,7 @@ function PlayerPanel({
   isMuted,
   deviceVolume,
   metadata,
+  recognition,
   actions,
   onPlayPause,
   onVolumeChange,
@@ -102,6 +107,9 @@ function PlayerPanel({
           onVolumeChange={onVolumeChange}
           volume={volume}
         />
+        {recognition ? (
+          <IdentifySongButton className="shrink-0" recognition={recognition} />
+        ) : null}
         {actions ? (
           <div className="shrink-0 lg:absolute lg:top-3 lg:right-3">
             {actions}

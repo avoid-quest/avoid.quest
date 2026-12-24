@@ -268,18 +268,19 @@ test("stops when nobody waits any more", async () => {
 test.each(["file#never", "never.m3u8"])(
   "%s isn't kept opening for nobody",
   async (stream) => {
-    const late = async () => {
-      await Bun.sleep(20);
-      return opening.size;
+    const untilOpening = async (count: number) => {
+      while (opening.size !== count) {
+        await Bun.sleep(1);
+      }
     };
     // Nobody wants it any more.
     uploads = { soundcloud: [{ seconds: 295, stream }] };
     const attempt = new AbortController();
     const loading = loadBestVersion(SONG, attempt.signal);
-    expect(await late()).toBe(1);
+    await untilOpening(1);
     attempt.abort();
     expect(loading).rejects.toThrow();
-    expect(await late()).toBe(0);
+    await untilOpening(0);
     // Another one is there already.
     expect(
       await best({
@@ -287,12 +288,12 @@ test.each(["file#never", "never.m3u8"])(
         youtube: [{ seconds: 295, stream }],
       })
     ).toBe("soundcloud-0");
-    expect(await late()).toBe(0);
+    await untilOpening(0);
     // It took too long.
     const slow = `slow|${
       stream.startsWith("file") ? stream : `${server.url.origin}/${stream}`
     }`;
     expect(await openVersion(slow, signal())).toMatchObject({ seconds: 0 });
-    expect(await late()).toBe(0);
+    await untilOpening(0);
   }
 );

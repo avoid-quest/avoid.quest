@@ -46,6 +46,20 @@ if (scenario === "drawer-fails") {
 
   afterEach(cleanup);
 
+  test("Back closes the notice of a failed drawer load", async () => {
+    const { length } = window.history;
+    const view = render(<SettingsButton />);
+    const trigger = view.getByRole("button", { name: "Open settings" });
+    fireEvent.click(trigger, { detail: 0 });
+    await view.findByRole("button", { name: "Close" });
+    await waitFor(() => expect(window.history.length).toBe(length + 1));
+    window.history.back();
+    await waitFor(() =>
+      expect(trigger.getAttribute("aria-expanded")).toBe("false")
+    );
+    expect(view.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
   test("closing a failed drawer load returns focus to the trigger", async () => {
     const view = render(<SettingsButton />);
     const trigger = view.getByRole("button", { name: "Open settings" });
@@ -95,11 +109,23 @@ if (scenario === "drawer-fails") {
       ) : null;
     },
   }));
-  const { act, cleanup, fireEvent, render } =
+  const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
   const { SettingsButton } = await import("./settings-button");
 
   afterEach(cleanup);
+
+  test("Back cancels a pending open", async () => {
+    const { length } = window.history;
+    const view = render(<SettingsButton />);
+    const trigger = view.getByRole("button", { name: "Open settings" });
+    fireEvent.click(trigger, { detail: 0 });
+    await waitFor(() => expect(window.history.length).toBe(length + 1));
+    window.history.back();
+    await waitFor(() =>
+      expect(trigger.getAttribute("aria-expanded")).toBe("false")
+    );
+  });
 
   test("Escape or a second activation cancels a pending open", async () => {
     const view = render(<SettingsButton />);

@@ -13,7 +13,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  useCloseOnBack,
 } from "@avoid.quest/ui";
 import { useState } from "react";
 
@@ -70,7 +69,6 @@ export function ConnectDialog({
     setTargetKey(null);
     onClose();
   };
-  useCloseOnBack(Boolean(node), close);
   const handleOpenChange = ignoreToastDismiss((open: boolean) => {
     if (!open) {
       close();

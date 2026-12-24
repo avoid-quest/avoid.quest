@@ -70,6 +70,7 @@ export function openFake() {
     change,
     controls: (id) => controlsOf(mix, id),
     follow: () => undefined,
+    latency: () => undefined,
     level: () => undefined,
     loaded: () => 0,
     get mix() {

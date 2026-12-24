@@ -130,7 +130,6 @@ export function PickerList<TItem extends PickerItem>({
           </InputGroupAddon>
           <AutocompleteInput
             aria-label={placeholder.replace("…", "")}
-            autoFocus
             className="[&::-webkit-search-cancel-button]:opacity-60 [&::-webkit-search-cancel-button]:grayscale"
             // The group draws its focus ring for this slot.
             data-slot="input-group-control"
@@ -218,7 +217,7 @@ export function EffectPicker({
       <DialogContent className="flex flex-col overflow-hidden" size="3xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>Add effect</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             Type to search. Use arrow keys to choose and Enter to add.
           </DialogDescription>
         </DialogHeader>

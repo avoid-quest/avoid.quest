@@ -430,7 +430,9 @@ export function NodePalette({
       <DialogContent className="flex flex-col overflow-hidden" size="3xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogDescription className="sr-only">
+            {description}
+          </DialogDescription>
         </DialogHeader>
         {body}
       </DialogContent>

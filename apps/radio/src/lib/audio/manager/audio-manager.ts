@@ -974,7 +974,7 @@ export class AudioManager {
   }
 
   getWorkletProcessorUrl(): string {
-    return workletProcessorUrl;
+    return this.effects.processorAddress();
   }
 
   getModulationHost() {

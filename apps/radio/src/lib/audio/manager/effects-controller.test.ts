@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  test,
+} from "bun:test";
 
 import { MonitoringChannelsFullError } from "@avoid.quest/media/opendaw";
 import type {
@@ -1667,6 +1675,123 @@ describe("EffectsController", () => {
     expect(await connect("two")).toMatchObject({ backend: "official" });
     expect(created).toEqual([failed, started]);
     expect(started.cleanup).not.toHaveBeenCalled();
+  });
+
+  describe("when no engine loads, as in the seconds of an update", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    /** Two decks with effects, whose files aren't there until `arrive`. */
+    const open = async (effects = (id: string) => [stereoReverb(id)]) => {
+      const context = new TestAudioContext();
+      const filter = new TestAudioNode(context);
+      const addresses: string[] = [];
+      let engines = 0;
+      let isThere = false;
+      const controller = new EffectsController({
+        createOfficialRuntime: () => {
+          engines += 1;
+          const runtime = { ...createRuntime(), startupFailed: !isThere };
+          if (!isThere) {
+            runtime.connectSound.mockRejectedValue(new Error("No such file"));
+          }
+          return runtime;
+        },
+        createWorkletManager: (_context, address) => {
+          addresses.push(address);
+          return Object.assign(createManager(context), {
+            init: () => Promise.reject(new Error("No such file")),
+          });
+        },
+        notifyListeners: () => undefined,
+        sounds: new Map(["one", "two"].map((id) => [id, sound(id, filter)])),
+        workletProcessorUrl: () => "/worklet.js",
+      });
+      for (const id of ["one", "two"]) {
+        await controller.reconcile(id, desiredEffects(effects(id)));
+        await controller.connectGraph(
+          id,
+          filter as unknown as AudioNode,
+          new TestAudioNode(context) as unknown as AudioNode
+        );
+      }
+      return {
+        addresses,
+        arrive: () => {
+          isThere = true;
+        },
+        controller,
+        engines: () => engines,
+        play: () =>
+          ["one", "two"].map((id) => controller.getRuntimeOutcome(id).backend),
+        wait: async (seconds: number) => {
+          jest.advanceTimersByTime(seconds * 1000);
+          for (let turn = 0; turn < 50; turn += 1) {
+            await Promise.resolve();
+          }
+        },
+      };
+    };
+
+    test("plays dry and tries again, each time under a new address", async () => {
+      const { addresses, arrive, engines, play, wait } = await open();
+      expect(play()).toEqual(["bypass", "bypass"]);
+      const last = addresses.at(-1);
+      const before = engines();
+      await wait(1.9);
+      expect(engines()).toBe(before);
+      await wait(0.1);
+      expect(engines()).toBeGreaterThan(before);
+      expect(addresses.at(-1)).not.toBe(last);
+      expect(play()).toEqual(["bypass", "bypass"]);
+
+      arrive();
+      await wait(4);
+      expect(play()).toEqual(["official", "official"]);
+      const { length } = addresses;
+      await wait(200);
+      expect(addresses).toHaveLength(length);
+    });
+
+    test("asks at once when effects are turned off and on", async () => {
+      const { arrive, controller, play } = await open();
+      arrive();
+      await controller.reconcile("one", desiredEffects([]));
+      await controller.reconcile("one", desiredEffects([stereoReverb("one")]));
+      expect(play()).toEqual(["official", "bypass"]);
+    });
+
+    test("tries again when an effect is turned on just then", async () => {
+      const { arrive, controller, play, wait } = await open(() => []);
+      await controller.reconcile("one", desiredEffects([stereoReverb("one")]));
+      arrive();
+      await wait(2);
+      expect(play()[0]).toBe("official");
+    });
+
+    test("gives up after two minutes", async () => {
+      const { engines, wait } = await open();
+      for (const seconds of [2, 4, 8, 16, 32, 64]) {
+        const before = engines();
+        await wait(seconds);
+        expect(engines()).toBeGreaterThan(before);
+      }
+      const before = engines();
+      await wait(1000);
+      expect(engines()).toBe(before);
+    });
+
+    test("stops when all is over", async () => {
+      const { controller, engines, wait } = await open();
+      const before = engines();
+      controller.cleanup();
+      await wait(10);
+      expect(engines()).toBe(before);
+    });
   });
 
   test("uses compatibility when a fifth stereo input exceeds openDAW's monitoring limit", async () => {

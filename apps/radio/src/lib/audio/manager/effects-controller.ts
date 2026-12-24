@@ -132,6 +132,11 @@ class EffectsController {
     context: AudioContext,
     processorUrl: string
   ) => WorkletManager;
+  /** How often no engine loaded. */
+  private misses = 0;
+  /** Seconds before the last try. */
+  private pause = 1;
+  private again: ReturnType<typeof setTimeout> | undefined;
 
   constructor({
     workletProcessorUrl,
@@ -338,10 +343,7 @@ class EffectsController {
         status: "failed",
       });
       this.switchBackend(soundId, state, "bypass", generation);
-      captureError(error, {
-        operation: "reconcileEffectsRuntime",
-        surface: "ui",
-      });
+      this.tryAgain(error, "reconcileEffectsRuntime");
     }
     return state.outcome;
   }
@@ -633,10 +635,7 @@ class EffectsController {
       throw new Error("Audio context not available");
     }
 
-    const manager = this.createWorkletManager(
-      context,
-      this.workletProcessorUrl()
-    );
+    const manager = this.createWorkletManager(context, this.processorAddress());
     const managerPromise: Promise<WorkletManager> = manager.init().then(() => {
       if (state.managerPromise !== managerPromise) {
         manager.cleanup();
@@ -738,10 +737,7 @@ class EffectsController {
           ready: true,
           status: "failed",
         });
-        captureError(error, {
-          operation: "connectEffectsRuntime",
-          surface: "ui",
-        });
+        this.tryAgain(error, "connectEffectsRuntime");
       }
       return ownsGraph;
     }
@@ -1321,6 +1317,37 @@ class EffectsController {
     });
   }
 
+  /** Browsers never ask again for an address that failed on a context, so each try has another one. */
+  processorAddress(): string {
+    const url = this.workletProcessorUrl();
+    return this.misses > 0 ? `${url}#${this.misses}` : url;
+  }
+
+  /**
+   * For up to 80 seconds of an update, some servers don't have this release's sound files yet. So what
+   * failed is tried again after 2, 4, 8, ... 64 seconds, and reported when that didn't help.
+   */
+  private tryAgain(error: unknown, operation: string): void {
+    this.discardFailedRuntime();
+    this.misses += 1;
+    if (this.again !== undefined) {
+      return;
+    }
+    if (this.pause === 64) {
+      captureError(error, { operation, surface: "ui" });
+      return;
+    }
+    this.pause *= 2;
+    this.again = setTimeout(() => {
+      this.again = undefined;
+      for (const [soundId, { outcome }] of this.states) {
+        if (outcome.status === "failed" && outcome.backend === "bypass") {
+          this.refreshRuntimeSelection(soundId);
+        }
+      }
+    }, this.pause * 1000);
+  }
+
   private refreshRuntimeSelection(soundId: string): void {
     const state = this.states.get(soundId);
     if (!state?.graph) {
@@ -1342,10 +1369,7 @@ class EffectsController {
             ready: true,
             status: "failed",
           });
-          captureError(error, {
-            operation: "selectEffectsRuntime",
-            surface: "ui",
-          });
+          this.tryAgain(error, "selectEffectsRuntime");
         }
       });
   }

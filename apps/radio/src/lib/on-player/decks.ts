@@ -1,8 +1,7 @@
 import { edit } from "@avoid.quest/media/player";
-import type { Player, PlayerOptions } from "@avoid.quest/media/player";
+import type { Player } from "@avoid.quest/media/player";
 import { current, skipTo, update } from "@avoid.quest/media/queue";
 import { Effect, Result } from "effect";
-import type { Scope } from "effect";
 
 import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
 import {
@@ -60,14 +59,10 @@ import {
   withOutputs,
 } from "./mix";
 import type { DeckChannel } from "./mix";
+import type { OpenPlayer } from "./player";
 import { createScreen, createShown } from "./screen";
 import { queueOf } from "./track";
 import type { DeckTrack } from "./track";
-
-type OpenPlayer = (
-  options: PlayerOptions<DeckTrack> &
-    Required<Pick<PlayerOptions<DeckTrack>, "resolve">>
-) => Effect.Effect<Player<DeckTrack>, never, Scope.Scope>;
 
 export interface DecksOnPlayerOptions {
   readonly loadFile?: (file: File) => Promise<FileAudioMetadata>;

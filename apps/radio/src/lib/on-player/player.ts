@@ -1,0 +1,87 @@
+import { captureError } from "@avoid.quest/error";
+import { nativeEffects } from "@avoid.quest/media/effects";
+import { openDaw } from "@avoid.quest/media/opendaw";
+import { createPlayer } from "@avoid.quest/media/player";
+import type { Player, PlayerOptions } from "@avoid.quest/media/player";
+import { Effect, Scope } from "effect";
+
+import {
+  getAudioSettings,
+  getDelaySettings,
+  settingsCollection,
+} from "@/lib/collections/settings";
+import type { OutputRoutingSettings } from "@/lib/output-routing.js";
+
+import { onPlayer } from "./current";
+import { ownEffects } from "./own-effects";
+import type { DeckTrack } from "./track";
+
+/** What a mode brings along: its mix, what it plays from, and who hears of it. */
+export type ModeOptions = Pick<
+  PlayerOptions<DeckTrack>,
+  "mix" | "nowPlaying" | "onChange"
+> &
+  Required<Pick<PlayerOptions<DeckTrack>, "resolve">>;
+
+export type OpenPlayer = (
+  options: ModeOptions
+) => Effect.Effect<Player<DeckTrack>, never, Scope.Scope>;
+
+const SILENCE = { channels: {} };
+
+let player: Player<DeckTrack> | undefined;
+let mode: ModeOptions | undefined;
+
+/** There is one for the page, as openDAW leaves memory behind each time it is opened. */
+const thePlayer = (): Player<DeckTrack> => {
+  player ??= Effect.runSync(
+    createPlayer<DeckTrack>({
+      // The first that can run an effect does: openDAW, or Radio's own where that can't.
+      effects: [openDaw, ownEffects, nativeEffects],
+      nowPlaying: (now) => mode?.nowPlaying?.(now) ?? { title: "Radio" },
+      onChange: (now) => mode?.onChange?.(now),
+      onError: (error) => {
+        captureError(error, { operation: "djEffects", surface: "ui" });
+      },
+      resolve: (track, again) =>
+        mode?.resolve(track, again) ?? Effect.interrupt,
+    }).pipe(Scope.provide(Scope.makeUnsafe()))
+  );
+  return player;
+};
+
+/** The one player, for as long as a mode is on: what it played fades out when that is left. */
+export const lendPlayer: OpenPlayer = (options) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const lent = thePlayer();
+      mode = options;
+      onPlayer.player = lent;
+      lent.change(options.mix ?? SILENCE);
+      return lent;
+    }),
+    (lent) =>
+      Effect.sync(() => {
+        if (mode === options) {
+          mode = undefined;
+          onPlayer.player = undefined;
+          lent.change(SILENCE);
+        }
+      })
+  );
+
+/** How the speakers are set, for all modes. */
+export const speakerSettings = (): OutputRoutingSettings => {
+  const { cueOutputId, mainOutputId } = getAudioSettings();
+  return { ...getDelaySettings(), cueOutputId, mainOutputId };
+};
+
+/** Tells whenever somebody sets them another way, until you call what it gives. */
+export const followSpeakers = (
+  heed: (settings: OutputRoutingSettings) => void
+): (() => void) => {
+  const settings = settingsCollection.subscribeChanges(() =>
+    heed(speakerSettings())
+  );
+  return () => settings.unsubscribe();
+};

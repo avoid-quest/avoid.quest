@@ -1,7 +1,5 @@
-import type { AudioError } from "@avoid.quest/media";
 import type { ChannelState, Player } from "@avoid.quest/media/player";
 import { current } from "@avoid.quest/media/queue";
-import { Equal } from "effect";
 
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-persistence";
@@ -11,11 +9,8 @@ import {
   clearDjOutputError,
   reportDjOutputError,
 } from "@/lib/dj/dj-error-surface";
-import {
-  capturePlaybackActionError,
-  createPlaybackActionError,
-  toRuntimeAudioError,
-} from "@/lib/playback-action-errors.js";
+import { toRuntimeAudioError } from "@/lib/playback-action-errors.js";
+import type { PlaybackActionError } from "@/lib/playback-action-errors.js";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import {
   resetPlaybackChannelRuntime,
@@ -26,6 +21,7 @@ import { SONG_TROUBLE_MS } from "@/lib/stores/song-question-store";
 import type { createAddresses } from "./address";
 import { DECKS, savedOf } from "./mix";
 import type { DjMix, SavedMix } from "./mix";
+import { createPlayState, createTroubles, newIn } from "./telling";
 import type { DeckTrack } from "./track";
 
 const UNPLUGGED =
@@ -34,14 +30,18 @@ const UNPLUGGED =
 type DeckState = ChannelState<DeckTrack>;
 type Outputs = Player<DeckTrack>["state"]["outputs"];
 
-const forBothDecks = <T>(value: T): Record<DeckId, T> => ({
-  "deck-a": value,
-  "deck-b": value,
+const forBothDecks = <T>(make: (deckId: DeckId) => T): Record<DeckId, T> => ({
+  "deck-a": make("deck-a"),
+  "deck-b": make("deck-b"),
 });
+const troublesOf = (addresses: ReturnType<typeof createAddresses>) =>
+  forBothDecks((channelId) =>
+    createTroubles(addresses, { channelId, mode: "dj" }, "Try another one.")
+  );
 
 /** Something that both decks have, and the screen follows. */
 export const createShown = <T>(rest: T) => {
-  let now: Readonly<Record<DeckId, T>> = forBothDecks(rest);
+  let now: Readonly<Record<DeckId, T>> = forBothDecks(() => rest);
   const listeners = new Set<() => void>();
   return {
     getSnapshot: () => now,
@@ -62,12 +62,6 @@ export const createShown = <T>(rest: T) => {
 
 /** Writes what is new in `now` into Radio's own record, and leaves the rest as another tab left it. */
 function save(now: SavedMix, before: SavedMix): void {
-  const newIn = (fields: object, last: object): object =>
-    Object.fromEntries(
-      Object.entries(fields).filter(
-        ([name, value]) => !Equal.equals(value, Reflect.get(last, name))
-      )
-    );
   const mixer = newIn(now.mixer, before.mixer);
   const decks = DECKS.map((id) => ({
     fields: newIn(now.decks[id], before.decks[id]),
@@ -100,46 +94,30 @@ export function createScreen(
   const tracks = createShown<string | null>(null);
   /** Files somebody picked, until no deck plays them. */
   const files = new Set<string>();
-  /** The tracks that were heard: waiting for more of one isn't loading it. */
-  const heard = new WeakSet<DeckTrack>();
   let saved: SavedMix | undefined;
-  const told: Partial<Record<DeckId, AudioError>> = {};
-  /** What was last to take over from what plays. */
-  const coming: Partial<Record<DeckId, DeckTrack>> = {};
+  const playStates = forBothDecks(createPlayState);
+  let troubles = troublesOf(addresses);
+  let failures: Partial<Record<DeckId, PlaybackActionError>> = {};
   let speakers: Outputs = {};
 
-  const tellError = (
-    deckId: DeckId,
-    { error, item, next, status }: DeckState
-  ): void => {
-    coming[deckId] = next ?? coming[deckId];
-    // It is still trying, or somebody ended it.
-    const now = status === "failed" || status === "playing" ? error : undefined;
-    if (now === told[deckId]) {
+  const tellError = (deckId: DeckId, state: DeckState): void => {
+    const trouble = troubles[deckId](state);
+    if (trouble === undefined) {
       return;
     }
-    told[deckId] = now;
-    if (!now) {
+    failures[deckId] = trouble?.error;
+    if (!trouble) {
       clearDjErrorSurface(deckId);
       return;
     }
-    // While something plays, it is about what couldn't take its place.
-    const track = status === "failed" ? item : coming[deckId];
-    const failure = createPlaybackActionError({
-      cause: addresses.reason(track, now),
-      channelId: deckId,
-      mode: "dj",
-      nextStep: status === "failed" ? undefined : "Try another one.",
-      radio: track?.radio,
-    });
-    capturePlaybackActionError(failure);
-    setDjError(failure.userMessage, deckId);
-    if (status === "playing") {
+    const { error, playsOn } = trouble;
+    setDjError(error.userMessage, deckId);
+    if (playsOn) {
       // Nothing is wrong with what plays, so it doesn't stay there.
       setTimeout(() => {
         if (
-          told[deckId] === now &&
-          getDjError(deckId) === failure.userMessage
+          failures[deckId] === error &&
+          getDjError(deckId) === error.userMessage
         ) {
           setDjError(null, deckId);
         }
@@ -149,23 +127,17 @@ export function createScreen(
   const tellState = (deckId: DeckId, mix: DjMix, state: DeckState): void => {
     const queue = mix.channels[deckId]?.queue;
     const track = queue && current(queue);
-    const { error, item, next, status } = state;
-    if (item && status === "playing") {
-      heard.add(item);
-    }
-    const isWaiting = status === "loading" || status === "blocked";
-    const isBuffering = isWaiting && item !== undefined && heard.has(item);
-    const isLoading = next !== undefined || (isWaiting && !isBuffering);
+    const { error, status } = state;
+    const playState = playStates[deckId](state);
     setPlaybackChannelRuntime(deckId, () => ({
+      ...playState,
       error: error && status === "failed" ? toRuntimeAudioError(error) : null,
-      // An album goes on by itself, so this is the end of all that the deck has.
-      hasEnded: status === "ended",
-      isBuffering,
-      isLoading,
-      isPlaying: status === "playing" || isWaiting,
       soundId: track?.id ?? null,
     }));
-    tracks.set(deckId, isLoading ? (track?.radio.streamUrl ?? null) : null);
+    tracks.set(
+      deckId,
+      playState.isLoading ? (track?.radio.streamUrl ?? null) : null
+    );
   };
   const tellOutputs = (outputs: Outputs): void => {
     if (outputs === speakers) {
@@ -225,9 +197,9 @@ export function createScreen(
     close: (): void => {
       saved = undefined;
       speakers = {};
+      troubles = troublesOf(addresses);
+      failures = {};
       for (const deckId of DECKS) {
-        delete told[deckId];
-        delete coming[deckId];
         tracks.set(deckId, null);
         resetPlaybackChannelRuntime(deckId);
       }

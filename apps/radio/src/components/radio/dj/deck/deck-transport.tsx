@@ -1,5 +1,5 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { cn, AudioSlider as Slider, Toggle } from "@avoid.quest/ui";
+import { cn, SeekBar, Toggle } from "@avoid.quest/ui";
 import { ListMusicIcon, Music2Icon, Repeat1Icon } from "lucide-react";
 import { useState } from "react";
 
@@ -274,7 +274,7 @@ export function DeckTransport({
 
           {/* Title + progress */}
           {!isRadioSource && (
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden">
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
               <span
                 className="block w-full truncate text-sm leading-tight font-semibold"
                 title={[title, artist].filter(Boolean).join(" · ")}
@@ -374,7 +374,7 @@ function TransportProgress({
   );
 }
 
-/** A seek bar with position and duration; it seeks once, on release. */
+/** kit's seek bar, with the time and the length always written out below it. */
 export function SeekableProgress({
   disabled = false,
   duration,
@@ -387,30 +387,16 @@ export function SeekableProgress({
   position: number;
   onSeek?: (position: number) => void;
 }) {
-  // Follow the pointer while dragging; seek once, on release.
-  const [dragPosition, setDragPosition] = useState<number | null>(null);
-  const shownPosition = dragPosition ?? position;
-  const handleDrag = ([value]: number[]) => setDragPosition(value ?? 0);
-  const handleCommit = ([value]: number[]) => {
-    setDragPosition(null);
-    onSeek?.(Math.max(0, Math.min(value ?? 0, duration)));
-  };
-
   return (
-    <div className="w-full space-y-1">
-      <Slider
-        aria-label="Seek position"
-        disabled={disabled}
-        max={duration || 1}
-        min={0}
-        onValueChange={handleDrag}
-        onValueCommit={handleCommit}
-        resetValue={[0]}
-        step={1}
-        value={[shownPosition]}
+    <div className="w-full">
+      <SeekBar
+        duration={disabled ? undefined : duration}
+        label="Seek position"
+        onSeek={(second) => onSeek?.(second)}
+        time={() => position}
       />
       <div className="text-muted-foreground text-2xs flex justify-between font-mono tabular-nums">
-        <span>{formatTime(shownPosition)}</span>
+        <span>{formatTime(position)}</span>
         <span>{duration > 0 ? formatTime(duration) : "–:––"}</span>
       </div>
     </div>

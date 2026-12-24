@@ -149,11 +149,11 @@ const SOURCES = SEARCHES.map(
 
 /** The versions of a song on the platforms Radio plays, the best first. Rejects when none answers. */
 export const findVersions = (
-  { artist, title }: KnownSong,
+  { artist, originalTitle, title }: KnownSong,
   signal: AbortSignal
 ): Promise<readonly SongVersion[]> =>
   runtime.runPromise(
-    findSong({ artist, title }, SOURCES).pipe(
+    findSong({ artist, originalTitle, title }, SOURCES).pipe(
       Stream.runLast,
       Effect.map(Option.getOrElse(() => []))
     ),
@@ -162,11 +162,11 @@ export const findVersions = (
 
 /** The best version of a song that surely is it and plays, or `null`. */
 export const loadBestVersion = (
-  { artist, title }: KnownSong,
+  { artist, originalTitle, title }: KnownSong,
   signal: AbortSignal
 ): Promise<Radio | null> =>
   runtime.runPromise(
-    openSong({ artist, title }, SOURCES).pipe(
+    openSong({ artist, originalTitle, title }, SOURCES).pipe(
       Effect.map(({ media }) => media.radio),
       Effect.catchTags({ NotFound: () => Effect.succeed(null) })
     ),

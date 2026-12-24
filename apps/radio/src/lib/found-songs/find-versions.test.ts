@@ -13,6 +13,8 @@ import {
 } from "./find-versions";
 
 const SONG = { artist: "Aphex Twin", title: "Xtal" };
+/** What the platforms are asked for. */
+let typed = "";
 
 /** The streams that are being opened right now. */
 const opening = new Set<unknown>();
@@ -94,7 +96,7 @@ beforeEach(() => {
     search.externalPlatformSearchWorkflow,
     "search"
   ).mockImplementation(async ({ platform, query, youtubeFilter }) => {
-    expect(query).toBe("Aphex Twin Xtal");
+    expect(query).toBe(typed);
     const { [platform as Platform]: all, videos = all } = uploads;
     const isVideo = youtubeFilter === "videos";
     const found = (await (isVideo ? videos : all)) ?? [];
@@ -117,6 +119,7 @@ beforeEach(() => {
   });
   opening.clear();
   lengths = {};
+  typed = "Aphex Twin Xtal";
   const loading = spyOn(loaders, "loadSourceUrl").mockImplementation(
     async (url) => {
       const [name = "", streamUrl = ""] = url.split("|");
@@ -173,6 +176,14 @@ test("takes the best one that really plays", async () => {
       youtube: [{ seconds: 295, stream: "file#295" }],
     })
   ).toBe("soundcloud-0");
+});
+
+test("asks for the title in its own script, where Shazam has translated it", async () => {
+  typed = "Aphex Twin クスタル";
+  uploads = { soundcloud: [{ seconds: 295, stream: "whole.m3u8" }] };
+  const song = { ...SONG, originalTitle: "クスタル" };
+  expect((await loadBestVersion(song, signal()))?.name).toBe("soundcloud-0");
+  expect(await findVersions(song, signal())).toHaveLength(1);
 });
 
 test("songs on YouTube that don't play leave its videos their tries", async () => {

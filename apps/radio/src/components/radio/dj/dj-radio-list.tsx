@@ -202,7 +202,7 @@ export function DjRadioList({
   onSongLoaded?: () => void;
 }) {
   const [activeTab, setActiveTab] = useState("stations");
-  const sessionRadios = useSessionRadios((state) => state.radios);
+  const sessionRadios = useSessionRadios();
   const allRadios = [
     ...sessionRadios,
     ...radios.filter(

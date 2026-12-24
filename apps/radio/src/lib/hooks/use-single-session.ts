@@ -36,7 +36,7 @@ export function useSingleSession() {
   const playback = getSinglePlayback();
   const session = useSingleSessionRecord();
   const savedRadios = useAllRadios();
-  const sessionRadios = useSessionRadios((state) => state.radios);
+  const sessionRadios = useSessionRadios();
   const activeChannelId = session?.activeChannelId;
   const activeRuntime = usePlaybackChannelRuntimeView(
     onPlayer.single ? SINGLE_ACTIVE_CHANNEL_ID : (activeChannelId ?? "__none__")

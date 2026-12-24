@@ -74,8 +74,8 @@ const sessionRadiosState = {
 
 mock.module("@/lib/hooks/use-session-radios", () => ({
   isSessionRadio: (radio: Radio) => String(radio.id ?? "").startsWith("rg_"),
-  useSessionRadios: <T,>(selector: (state: typeof sessionRadiosState) => T) =>
-    selector(sessionRadiosState),
+  removeSessionRadio: sessionRadiosState.removeSessionRadio,
+  useSessionRadios: () => sessionRadiosState.radios,
 }));
 
 const saveDiscoveredStation = mock((_radio: Radio) => undefined);

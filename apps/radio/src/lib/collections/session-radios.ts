@@ -170,10 +170,13 @@ export function isSessionRadio(radio: Radio): boolean {
   return id.startsWith("rb_") || id.startsWith("rg_");
 }
 
-function getOrderedSessionRadioRecords(): SessionRadioRecord[] {
-  return [...sessionRadiosCollection.state.values()].sort(
-    (a, b) => b.addedAt - a.addedAt
-  );
+function getOrderedSessionRadioRecords(
+  radios: ReadonlyMap<
+    string,
+    SessionRadioRecord
+  > = sessionRadiosCollection.state
+): SessionRadioRecord[] {
+  return [...radios.values()].sort((a, b) => b.addedAt - a.addedAt);
 }
 
 function getNextAddedAt(): number {
@@ -208,8 +211,10 @@ export function toSessionRadio(record: SessionRadioRecord): Radio {
   return radio;
 }
 
-export function getSessionRadios(): Radio[] {
-  return getOrderedSessionRadioRecords().map(toSessionRadio);
+export function getSessionRadios(
+  radios?: ReadonlyMap<string, SessionRadioRecord>
+): Radio[] {
+  return getOrderedSessionRadioRecords(radios).map(toSessionRadio);
 }
 
 function readSessionRadioIds(key: string): Set<string> {

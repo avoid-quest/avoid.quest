@@ -1,10 +1,11 @@
 import { useLiveQuery } from "@tanstack/react-db";
 import type { Collection, NonSingleResult } from "@tanstack/react-db";
-import { useRef, useSyncExternalStore } from "react";
 
 import { settingsCollection } from "@/lib/collections/settings";
 import type { SettingsRecord } from "@/lib/collections/settings";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
+
+import { createCollectionSelector } from "./collection-selector";
 
 const SETTINGS_ID = "app-settings";
 
@@ -27,32 +28,11 @@ export function useSettings() {
   };
 }
 
-function subscribeSettings(onChange: () => void) {
-  const subscription = settingsCollection.subscribeChanges(onChange);
-  const unsubscribeStatus = settingsCollection.on("status:change", onChange);
-  return () => {
-    subscription.unsubscribe();
-    unsubscribeStatus();
-  };
-}
+const useSettingsRows = createCollectionSelector(settingsCollection);
 
-/** Cache the selected value, including nested fields recreated by storage sync. */
-function useSettingsProjection<T>(
+const useSettingsProjection = <T>(
   select: (record: SettingsRecord | undefined) => T
-): T {
-  const cached = useRef<{ signature: string | undefined; value: T } | null>(
-    null
-  );
-  const getSnapshot = () => {
-    const value = select(settingsCollection.state.get(SETTINGS_ID));
-    const signature = JSON.stringify(value);
-    if (!cached.current || cached.current.signature !== signature) {
-      cached.current = { signature, value };
-    }
-    return cached.current.value;
-  };
-  return useSyncExternalStore(subscribeSettings, getSnapshot, getSnapshot);
-}
+): T => useSettingsRows((rows) => select(rows.get(SETTINGS_ID)));
 
 export function usePlayerModeState() {
   return useSettingsProjection((record) => ({

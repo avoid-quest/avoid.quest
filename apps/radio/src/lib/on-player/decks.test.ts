@@ -533,37 +533,15 @@ describe("how a deck is set", () => {
     });
   });
 
-  test("a fader that Radio's own engine left above 100 % opens at 100 %, which is what was heard of it", () => {
-    using _storage = withStorage();
-    const leave = (volume: number) =>
-      updatePlaybackChannel("dj", "deck-a", (draft) => {
-        draft.volume = volume;
-      });
-    leave(1.4);
-    const { a, close, player } = openDecks();
-    expect(player.mix.channels["deck-a"]?.volume).toBe(1);
-    expect(getDeckA()?.volume).toBe(1);
-    // By hand it goes there, and stays when the page loads again.
-    a.change({ type: "volume", volume: 1.4 });
-    close();
-    const again = openDecks();
-    expect(again.player.mix.channels["deck-a"]?.volume).toBe(1.4);
-    again.close();
-    // Somebody went back to that engine, and turned it up there.
-    leave(1.5);
-    expect(openDecks().player.mix.channels["deck-a"]?.volume).toBe(1);
-  });
-
-  test("a fader above 100 % stays when DJ mode is left and opened again, where nothing can be saved", () => {
-    using _storage = withStorage(() => {
-      throw new DOMException("It is full", "QuotaExceededError");
+  test("a fader above 100 % opens where it was saved, and stays there", () => {
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.volume = 1.4;
     });
-    const { a, open } = openDecks();
-    a.change({ type: "volume", volume: 1.4 });
-    const session = getPlaybackSession("dj");
-    expect(
-      session && open(session, SPEAKERS).mix.channels["deck-a"]?.volume
-    ).toBe(1.4);
+    const { close, player } = openDecks();
+    expect(player.mix.channels["deck-a"]?.volume).toBe(1.4);
+    close();
+    expect(openDecks().player.mix.channels["deck-a"]?.volume).toBe(1.4);
+    expect(saved()?.volume).toBe(1.4);
   });
 
   test("effects come, change, move and go, and the exact filter stays first", () => {

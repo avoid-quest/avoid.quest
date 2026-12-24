@@ -4,7 +4,7 @@ import type {
   OpenDawHost,
 } from "@avoid.quest/media/opendaw";
 import type { EffectsHost, Insert, MixEffect } from "@avoid.quest/media/player";
-import { Effect } from "effect";
+import { Effect, Equal } from "effect";
 
 /** Where openDAW runs the effects of a mix, for Node's modulators. */
 export interface Places {
@@ -33,6 +33,11 @@ export const withPlaces = (
 ): { readonly host: EffectsHost; readonly places: Places } => {
   const chains = new Set<Chain>();
   const listeners = new Set<() => void>();
+  const tell = (): void => {
+    for (const listener of listeners) {
+      listener();
+    }
+  };
   const look = (): void => {
     let isNews = false;
     for (const chain of chains) {
@@ -43,9 +48,7 @@ export const withPlaces = (
       chain.place = place;
     }
     if (isNews) {
-      for (const listener of listeners) {
-        listener();
-      }
+      tell();
     }
   };
   const watch = Effect.fnUntraced(function* (insert: OpenDawChain) {
@@ -54,11 +57,18 @@ export const withPlaces = (
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
         chains.delete(chain);
+        if (chain.place) {
+          tell();
+        }
       })
     );
     const set: Insert["set"] = (next) => {
+      const before = chain.effectIds;
       chain.effectIds = new Set(idsOf(next.effects));
       insert.set(next);
+      if (chain.place && !Equal.equals(before, chain.effectIds)) {
+        tell();
+      }
     };
     return { ...insert, set };
   });

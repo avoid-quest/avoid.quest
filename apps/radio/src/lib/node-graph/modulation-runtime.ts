@@ -487,6 +487,9 @@ export function createModulationRuntime(options: Options) {
   };
   const start = async () => {
     const audio = getContext ? await getContext() : getAudioContext();
+    if (disposed) {
+      return;
+    }
     context = audio;
     modulationReadouts.setState((state) => ({
       ...state,

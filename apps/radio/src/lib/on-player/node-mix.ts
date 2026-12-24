@@ -56,7 +56,7 @@ export interface NodeMixInput {
  * move to another engine, and an echo there would lose its tail.
  */
 const SILENT = 1e-6;
-/** The player's sends stop at +12 dB. A louder cable goes through channels that each add as much. */
+/** The player's sends stop at +12 dB. What is louder goes through channels that each add as much. */
 const LOUDEST_SEND = 4;
 /** The channel that openDAW's modulators run on. Nobody hears it. */
 export const CLOCK = "clock";
@@ -78,7 +78,8 @@ export const channelOf = (point: Endpoint): string => {
   }
   return port === undefined ? endpointKey(point) : `port:${port}:${id}`;
 };
-export const spareOf = (sinkId: string): string => `spare:${sinkId}`;
+const spareOf = (sinkId: string, isLive: boolean): string =>
+  `${isLive ? "live" : "spare"}:${sinkId}`;
 
 const filterEffect = ({
   frequency,
@@ -98,18 +99,20 @@ const isRealtime = ({ lanes, modules, units }: EnginePlan, from: Endpoint) =>
     ? lanes.get(from.id)?.source.kind === "device"
     : (units.get(from.id) ?? modules.get(endpointKey(from)))?.realtime === true;
 
-/** Where a cable ends. A device that doesn't play gives its cables to the main speaker. */
+/**
+ * Where a cable ends. A device that doesn't play gives its cables to the main speaker, and what
+ * comes from a microphone goes past the delay of that one.
+ */
 const endOf = (cable: CablePlan, input: NodeMixInput): string => {
   const { from, to } = cable;
   if (to.kind !== "sink") {
     return channelOf(to);
   }
+  const isLive = input.speakers.mainDelayMs > 0 && isRealtime(input.plan, from);
   if (input.plan.sinks.get(to.id)?.type === "deviceOut") {
-    return input.down.has(to.id) ? spareOf(to.id) : channelOf(to);
+    return input.down.has(to.id) ? spareOf(to.id, isLive) : channelOf(to);
   }
-  return input.speakers.mainDelayMs > 0 && isRealtime(input.plan, from)
-    ? DIRECT
-    : "main";
+  return isLive ? DIRECT : "main";
 };
 
 const balanceEffect = ([left, right]: NonNullable<
@@ -174,7 +177,8 @@ const outputsOf = ({
     ...Object.fromEntries(
       all.filter(isDevice).flatMap(({ deviceId = null, id, muted }) => [
         [channelOf({ id, kind: "sink" }), { deviceId, muted, volume }],
-        [spareOf(id), { ...known.main, muted }],
+        [spareOf(id, false), { ...known.main, muted }],
+        [spareOf(id, true), { ...known[DIRECT], muted }],
       ])
     ),
   };
@@ -212,11 +216,11 @@ export function nodeMixOf(input: NodeMixInput, before?: NodeMix): NodeMix {
     valueOf(moved, ({ kind }) => kind === "pan", pan);
 
   const channels: Record<string, NodeChannel> = {};
-  const sends: Record<string, Record<string, number>> = {};
+  /** From where to where, and how loud: all cables between the same two points are one. */
+  const sends = new Map<string, Map<string, number>>();
   const send = (from: string, to: string, level: number): void => {
-    const all = sends[from] ?? {};
-    all[to] = (all[to] ?? 0) + level;
-    sends[from] = all;
+    const all = sends.get(from) ?? new Map<string, number>();
+    sends.set(from, all.set(to, (all.get(to) ?? 0) + level));
   };
 
   for (const lane of plan.lanes.values()) {
@@ -280,32 +284,38 @@ export function nodeMixOf(input: NodeMixInput, before?: NodeMix): NodeMix {
           cable.gain
         );
     let from = channelOf(cable.from);
-    let rest = level;
-    const through = (helper: string, channel: NodeChannel, gain: number) => {
-      channels[helper] = channel;
-      send(from, helper, gain);
-      from = helper;
-    };
     if (cable.balance) {
-      const effects = [balanceEffect(cable.balance)];
-      through(`cable:${cable.id}`, { effects }, 1);
+      const helper = `cable:${cable.id}`;
+      channels[helper] = { effects: [balanceEffect(cable.balance)] };
+      send(from, helper, 1);
+      from = helper;
     }
-    for (let step = 1; ; step += 1) {
-      const helper = `cable:${cable.id}+${step}`;
-      // One that was that loud keeps its channels, or an LFO would change the way all the time.
-      if (!(rest > LOUDEST_SEND || before?.channels[helper])) {
-        break;
+    send(from, endOf(cable, input), level);
+  }
+  for (const [first, all] of [...sends]) {
+    for (const [to, level] of [...all]) {
+      let from = first;
+      let rest = level;
+      for (let step = 1; ; step += 1) {
+        const helper = `cable:${first}>${to}+${step}`;
+        // One that was that loud keeps its channels, or an LFO would change the way all the time.
+        if (!(rest > LOUDEST_SEND || before?.channels[helper])) {
+          break;
+        }
+        sends.get(from)?.delete(to);
+        channels[helper] = {};
+        send(from, helper, LOUDEST_SEND);
+        rest /= LOUDEST_SEND;
+        send(helper, to, rest);
+        from = helper;
       }
-      through(helper, {}, LOUDEST_SEND);
-      rest /= LOUDEST_SEND;
     }
-    send(from, endOf(cable, input), rest);
   }
   for (const [id, channel] of Object.entries(channels)) {
     channels[id] = {
       ...channel,
       to: Object.fromEntries(
-        Object.entries(sends[id] ?? {}).map(([to, level]) => [
+        [...(sends.get(id) ?? [])].map(([to, level]) => [
           to,
           Math.max(SILENT, level),
         ])

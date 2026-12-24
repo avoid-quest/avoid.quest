@@ -1,6 +1,6 @@
 import { AppError } from "@avoid.quest/error";
 import type { AppErrorInit } from "@avoid.quest/error";
-import { isSourceError } from "@avoid.quest/sources";
+import { httpStatus, isSourceError } from "@avoid.quest/sources";
 
 export type ServerPlatform =
   | "bandcamp"
@@ -50,13 +50,14 @@ export function toPlatformError(
   if (!isSourceError(cause)) {
     return providerError(platform, noAnswer, { cause });
   }
+  const status = httpStatus(cause);
   switch (cause._tag) {
     case "InvalidInput": {
       return providerError(platform, "Radio can't play that link.", {
         category: "validation",
         cause,
         expected: true,
-        status: 400,
+        status,
       });
     }
     case "NotFound": {
@@ -64,21 +65,20 @@ export function toPlatformError(
         category: "validation",
         cause,
         expected: true,
-        status: 404,
+        status,
       });
     }
     case "PlaybackUnavailable": {
       return providerError(platform, `${name} doesn't give this one out.`, {
         cause,
-        status: 502,
+        status,
       });
     }
     case "Blocked": {
       return providerError(platform, noAnswer, {
+        category: cause.reason === "ssrf" ? "security" : "dependency",
         cause,
-        ...(cause.reason === "ssrf"
-          ? { category: "security", status: 403 }
-          : { status: 502 }),
+        status,
       });
     }
     default: {
@@ -87,7 +87,7 @@ export function toPlatformError(
         // A track that plays asks again for as long as its platform can't be reached.
         category: cause._tag === "NetworkError" ? "network" : "dependency",
         cause,
-        status: cause._tag === "RateLimited" ? 429 : 502,
+        status,
       });
     }
   }

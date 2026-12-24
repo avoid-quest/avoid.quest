@@ -46,7 +46,7 @@ import type {
   Radio,
   Unsubscribe,
 } from "../playback/index.js";
-import { toSource } from "../playback/media-element-playback-source.js";
+import { toSource } from "../playback/media-input.js";
 import type { RadioSourceKind } from "../playback/playback-source-factory.js";
 import type { PlaybackInput } from "../playback/playback-source.js";
 import {

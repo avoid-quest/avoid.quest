@@ -131,6 +131,72 @@ function keyedFromSounds(
   });
 }
 
+/** The tree with `change` made to it. A change of an effect that isn't there leaves it as it is. */
+export function changeEffectTree(
+  tree: EffectConfig[],
+  change: Exclude<ChannelEffectsChange, { type: "set-dry-wet" }>
+): EffectConfig[] {
+  switch (change.type) {
+    case "add": {
+      return appendEffectToTree(tree, change.effect, change.chainId ?? null);
+    }
+    case "update": {
+      return findEffectInTree(tree, change.effectId)
+        ? normalizeEffectTree(
+            updateEffectInTree(
+              tree,
+              change.effectId,
+              (effect) => ({ ...effect, ...change.patch }) as EffectConfig
+            )
+          )
+        : tree;
+    }
+    case "update-chain": {
+      const effect = findEffectInTree(tree, change.effectId);
+      if (!(effect && isEffectContainer(effect))) {
+        return tree;
+      }
+      const { gain, pan } = change.patch;
+      return normalizeEffectTree(
+        updateEffectInTree(tree, change.effectId, () => ({
+          ...effect,
+          chains: effect.chains.map((chain) =>
+            chain.id === change.chainId
+              ? {
+                  ...chain,
+                  gain:
+                    gain === undefined
+                      ? chain.gain
+                      : Math.max(0, Math.min(4, gain)),
+                  pan:
+                    pan === undefined
+                      ? chain.pan
+                      : Math.max(-1, Math.min(1, pan)),
+                }
+              : chain
+          ),
+        }))
+      );
+    }
+    case "remove": {
+      return removeEffectFromTree(tree, change.effectId);
+    }
+    case "reorder": {
+      return reorderEffectTreeChain(
+        tree,
+        change.effectIds,
+        change.chainId ?? null
+      );
+    }
+    case "replace": {
+      return normalizeEffectTree(change.tree);
+    }
+    default: {
+      return change satisfies never;
+    }
+  }
+}
+
 export function createChannelEffects({
   runtime,
 }: ChannelEffectsOptions = {}): ChannelEffects {
@@ -208,81 +274,10 @@ export function createChannelEffects({
           if (!draft) {
             return;
           }
-          switch (change.type) {
-            case "add": {
-              draft.effects = appendEffectToTree(
-                draft.effects,
-                change.effect,
-                change.chainId ?? null
-              );
-              break;
-            }
-            case "update": {
-              if (findEffectInTree(draft.effects, change.effectId)) {
-                draft.effects = normalizeEffectTree(
-                  updateEffectInTree(
-                    draft.effects,
-                    change.effectId,
-                    (effect) => ({ ...effect, ...change.patch }) as EffectConfig
-                  )
-                );
-              }
-              break;
-            }
-            case "update-chain": {
-              const effect = findEffectInTree(draft.effects, change.effectId);
-              if (!(effect && isEffectContainer(effect))) {
-                break;
-              }
-              draft.effects = normalizeEffectTree(
-                updateEffectInTree(draft.effects, change.effectId, () => ({
-                  ...effect,
-                  chains: effect.chains.map((chain) =>
-                    chain.id === change.chainId
-                      ? {
-                          ...chain,
-                          gain:
-                            change.patch.gain === undefined
-                              ? chain.gain
-                              : Math.max(0, Math.min(4, change.patch.gain)),
-                          pan:
-                            change.patch.pan === undefined
-                              ? chain.pan
-                              : Math.max(-1, Math.min(1, change.patch.pan)),
-                        }
-                      : chain
-                  ),
-                }))
-              );
-              break;
-            }
-            case "remove": {
-              draft.effects = removeEffectFromTree(
-                draft.effects,
-                change.effectId
-              );
-              break;
-            }
-            case "reorder": {
-              draft.effects = reorderEffectTreeChain(
-                draft.effects,
-                change.effectIds,
-                change.chainId ?? null
-              );
-              break;
-            }
-            case "replace": {
-              draft.effects = normalizeEffectTree(change.tree);
-              break;
-            }
-            case "set-dry-wet": {
-              draft.effectsDryWet = Math.max(0, Math.min(1, change.value));
-              break;
-            }
-            default: {
-              const exhaustive: never = change;
-              return exhaustive;
-            }
+          if (change.type === "set-dry-wet") {
+            draft.effectsDryWet = Math.max(0, Math.min(1, change.value));
+          } else {
+            draft.effects = changeEffectTree(draft.effects, change);
           }
         },
         () => {

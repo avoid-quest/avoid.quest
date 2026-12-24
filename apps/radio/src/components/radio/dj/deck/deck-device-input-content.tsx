@@ -28,7 +28,7 @@ import { DeckFooter } from "./deck-footer";
 import { DeckMenu } from "./deck-header";
 import { DeckNextLine } from "./deck-next-line";
 import {
-  AccordionSection,
+  EffectsSection,
   buildChannelOptions,
   deserializeSelection,
   serializeSelection,
@@ -177,10 +177,7 @@ export function DeviceInputContent({
   // Same effects section as a loaded deck.
   const effectsPanel = (
     <Accordion className="w-full min-w-0" defaultValue={["effects"]} multiple>
-      <AccordionSection
-        title={`Effects${effects.length > 0 ? ` (${effects.length})` : ""}`}
-        value="effects"
-      >
+      <EffectsSection>
         <EffectChain
           deckId={deckId}
           effects={effects}
@@ -192,7 +189,7 @@ export function DeviceInputContent({
           onUpdateEffect={updateEffect}
           tempo={effectsTempo}
         />
-      </AccordionSection>
+      </EffectsSection>
     </Accordion>
   );
 

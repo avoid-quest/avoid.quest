@@ -6,7 +6,7 @@ import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
 import { DeckChannelStrip } from "./deck-channel-strip";
 import { useDeckContext } from "./deck-context";
 import { DeckFooter } from "./deck-footer";
-import { AccordionSection } from "./deck-panel-sections";
+import { AccordionSection, EffectsSection } from "./deck-panel-sections";
 import { DeckTracklist } from "./deck-tracklist";
 import { DeckTransport } from "./deck-transport";
 
@@ -79,12 +79,7 @@ export function LoadedDeckContent({
                   <DeckTracklist />
                 </AccordionSection>
               ) : null}
-              <AccordionSection
-                title={`Effects${effects.length > 0 ? ` (${effects.length})` : ""}`}
-                value="effects"
-              >
-                {effectsPanel}
-              </AccordionSection>
+              <EffectsSection>{effectsPanel}</EffectsSection>
             </Accordion>
           </div>
         </div>
@@ -114,12 +109,7 @@ export function LoadedDeckContent({
               <DeckTracklist />
             </AccordionSection>
           ) : null}
-          <AccordionSection
-            title={`Effects${effects.length > 0 ? ` (${effects.length})` : ""}`}
-            value="effects"
-          >
-            {effectsPanel}
-          </AccordionSection>
+          <EffectsSection>{effectsPanel}</EffectsSection>
         </Accordion>
       </ScrollArea>
       <div className="mt-auto">

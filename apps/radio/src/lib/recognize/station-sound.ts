@@ -1,8 +1,10 @@
 import { AppError, problemResponse } from "@avoid.quest/error";
-import { resolvePublicHostnameWithDoh } from "@avoid.quest/sources";
+import {
+  fetchPublicHttpUrlWithValidatedRedirects,
+  resolvePublicHostnameWithDoh,
+} from "@avoid.quest/sources";
+import type { FetchLike, PublicHostnameResolver } from "@avoid.quest/sources";
 
-import { createMetadataUpstreamFetch } from "@/lib/metadata/upstream-fetch";
-import type { MetadataUpstreamFetch } from "@/lib/metadata/upstream-fetch";
 import { createProxyRequestPolicy } from "@/lib/proxy/request-policy";
 import type { RateLimitEnv } from "@/lib/rate-limit";
 
@@ -13,7 +15,28 @@ const MAX_MS = 10_000;
 const PLAYLIST = /^(?:application|audio)\/(?:vnd\.apple\.|x-)?mpegurl\b/iu;
 const SOUND = /^(?:audio\/|application\/ogg\b|video\/(?:mp2t|mp4)\b)/iu;
 
-const fetchPublic = createMetadataUpstreamFetch(
+type PublicFetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/** A fetch that only reaches public addresses, on every redirect too. */
+export function createPublicFetch(
+  fetchImpl: FetchLike,
+  resolveHostname: PublicHostnameResolver
+): PublicFetch {
+  return async (url, init) => {
+    const result = await fetchPublicHttpUrlWithValidatedRedirects({
+      fetchImpl,
+      init,
+      resolveHostname,
+      url,
+    });
+    if (!result.ok) {
+      throw new Error(`Refused address: ${result.failure.reason}`);
+    }
+    return result.response;
+  };
+}
+
+const fetchPublic = createPublicFetch(
   (input, init) => globalThis.fetch(input, init),
   resolvePublicHostnameWithDoh
 );
@@ -57,7 +80,7 @@ function beginning(): TransformStream<Uint8Array, Uint8Array> {
 export function handleStationSoundRequest(
   request: Request,
   env: StationSoundEnv,
-  fetchUpstream: MetadataUpstreamFetch = fetchPublic
+  fetchUpstream: PublicFetch = fetchPublic
 ): Promise<Response> {
   return createProxyRequestPolicy().run({
     env: { "proxy-rate-limit": env["station-sound-rate-limit"] },

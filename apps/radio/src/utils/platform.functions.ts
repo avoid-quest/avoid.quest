@@ -21,7 +21,7 @@ import { FetchHttpClient } from "effect/http";
 import { z } from "zod";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
-import { workerMetadataCache } from "@/lib/metadata/edge-cache";
+import { edgeStore } from "@/lib/metadata/edge-store";
 import { providerError, toPlatformError } from "@/lib/platform-source-error";
 import type { ServerPlatform } from "@/lib/platform-source-error";
 import type {
@@ -434,17 +434,7 @@ async function resolveRadioGardenItem(
   }
 
   try {
-    const result = await getCachedRadioGardenItem(
-      workerMetadataCache,
-      channelId
-    );
-    if (!result.success) {
-      throw new Error(result.error);
-    }
-    return {
-      metadata: result.metadata,
-      streamUrl: result.streamUrl,
-    };
+    return await getCachedRadioGardenItem(edgeStore, channelId);
   } catch (error) {
     throw toPlatformError("radiogarden", error);
   }

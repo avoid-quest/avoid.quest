@@ -1,8 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { createMetadataUpstreamFetch } from "@/lib/metadata/upstream-fetch";
-
 import {
+  createPublicFetch,
   handleStationSoundRequest,
   STATION_SOUND_MAX_BYTES,
 } from "./station-sound";
@@ -29,7 +28,7 @@ function setup(answer: () => Response, success = true) {
       ),
       { "station-sound-rate-limit": { limit: async () => ({ success }) } },
       // The real rules for public addresses, on a network that answers what the test says.
-      createMetadataUpstreamFetch(upstream, async (host) =>
+      createPublicFetch(upstream, async (host) =>
         host === "inside.example" ? ["10.0.0.8"] : ["93.184.216.34"]
       )
     );

@@ -1,284 +1,379 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 
-import { clearRadioMetadataCache } from "./cache";
-import { createMetadataCacheFixture } from "./cache-test-fixture";
 import { createRadioMetadataWorkflow } from "./metadata-workflow";
+import { testNetwork, testStore } from "./test-network";
 import type { RadioMetadataResponse } from "./types";
 
-function createRequest(metadataUrls: string[]): Request {
-  const params = new URLSearchParams({
-    kind: "airtime-live-info",
-    url: "https://radio.example/live.mp3",
-  });
-  for (const url of metadataUrls) {
-    params.append("metadataUrl", url);
-  }
-  return new Request(`https://app.example/api/radio-metadata?${params}`);
-}
+const STREAM = "https://radio.example/live.mp3";
+const NTS_LIVE = "https://www.nts.live/api/v2/live";
 
-describe("createRadioMetadataWorkflow", () => {
-  test("scheduled providers preserve the existing configured station JSON contract", async () => {
-    clearRadioMetadataCache();
-    const now = Date.parse("2026-10-23T12:30:00Z");
-    const urls: string[] = [];
-    const workflow = createRadioMetadataWorkflow({
-      now: () => now,
-      fetchImpl: (url) => {
-        urls.push(url);
-        return Promise.resolve(
-          Response.json({
-            results: [
-              {
-                channel_name: "1",
-                now: {
-                  broadcast_title: "Broadcast",
-                  start_timestamp: "2026-10-23T12:00:00Z",
-                  end_timestamp: "2026-10-23T13:00:00Z",
-                },
-              },
-            ],
-          })
-        );
-      },
-    });
-    const response = await workflow.handle({
-      origin: "https://radio.avoid.quest",
-      requestId: "contract",
-      request: new Request(
-        "https://radio.avoid.quest/api/radio-metadata?stationId=avoid-radio-nts-radio-channel-1&url=https://untrusted.example/override&kind=icy"
-      ),
-    });
-    const payload = (await response.json()) as Extract<
-      RadioMetadataResponse,
-      { ok: true }
-    >;
-    expect(payload.data).toMatchObject({
-      artworkUrl: null,
-      channelName: "NTS Radio | Channel 1",
-      channelUrl: "https://streams.radiomast.io/nts1",
-      endsAt: Date.parse("2026-10-23T13:00:00Z"),
-      expiresAt: now + 900_000,
-      isLive: true,
-      metadataSource: "nts-live-api",
-      rawTitle: "Broadcast",
-      sampledAt: now,
-      source: "nts-live-api",
-      startedAt: Date.parse("2026-10-23T12:00:00Z"),
-      stationDescription: null,
-      stationName: "NTS Radio | Channel 1",
-      streamUrl: "https://streams.radiomast.io/nts1",
-      title: "Broadcast",
-    });
-    expect(payload.ok).toBe(true);
-    expect(payload.refreshAfterMs).toBe(900_000);
-    expect(urls).toEqual(["https://www.nts.live/api/v2/live"]);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    clearRadioMetadataCache();
-  });
-  test("shares live snapshots between independent request contexts without resampling", async () => {
-    const { cache, put } = createMetadataCacheFixture();
-    let time = 1000;
-    const urls: string[] = [];
-    const request = createRequest(["https://metadata.example/live-info"]);
-    const read = (requestId: string, target = request, clearLocal = true) => {
-      if (clearLocal) {
-        clearRadioMetadataCache();
-      }
-      const workflow = createRadioMetadataWorkflow({
-        cache,
-        fetchImpl: (url) => {
-          urls.push(url);
-          return Promise.resolve(
-            Response.json({ current: { name: `Track ${urls.length}` } })
-          );
-        },
-        now: () => time,
-      });
-      return workflow.handle({
-        origin: `https://${requestId}.example`,
-        request: target,
-        requestId,
-      });
-    };
-    const first = (await (await read("first")).json()) as RadioMetadataResponse;
-    expect(first).toMatchObject({ refreshAfterMs: 900_000 });
-    time = 30_000;
-    const warm = await read("second");
-    const warmPayload = (await warm.json()) as RadioMetadataResponse;
-    expect(warmPayload).toMatchObject({
-      data: first.ok ? first.data : null,
-      refreshAfterMs: 871_000,
-    });
-    expect(warm.headers.get("x-request-id")).toBe("second");
-    expect(warm.headers.get("Access-Control-Allow-Origin")).toBe(
-      "https://second.example"
-    );
-    expect(first).toMatchObject({
-      data: { expiresAt: 901_000, sampledAt: 1000 },
-    });
-    expect(urls).toHaveLength(1);
-    expect(put.mock.calls[0]?.[2]).toEqual({ expirationTtl: 900 });
+type Params = Record<string, string | string[]>;
+type Dependencies = Parameters<typeof createRadioMetadataWorkflow>[0];
 
-    // Cold Worker contexts in one data center reuse the 15-minute snapshot.
-    for (const timestamp of [61_000, 300_000, 900_999]) {
-      time = timestamp;
-      // biome-ignore lint/performance/noAwaitInLoops: Advance the fake clock between independent requests.
-      const cached = await (await read("cached")).json();
-      expect(cached as RadioMetadataResponse).toMatchObject({
-        data: first.ok ? first.data : null,
-        refreshAfterMs: 901_000 - timestamp,
-      });
-    }
-    expect(urls).toHaveLength(1);
-    expect(put).toHaveBeenCalledTimes(1);
-
-    const differentConfig = createRequest(["https://other.example/live-info"]);
-    expect(
-      await (await read("third", differentConfig, false)).json()
-    ).toMatchObject({
-      data: { title: "Track 2" },
-    });
-    time = 901_000;
-    expect(await (await read("fourth", request, false)).json()).toMatchObject({
-      data: {
-        expiresAt: 1_801_000,
-        sampledAt: 901_000,
-        title: "Track 3",
-      },
-    });
-    clearRadioMetadataCache();
-  });
-
-  test("does not store an upstream failure as a shared unsupported result", async () => {
-    const { cache, put } = createMetadataCacheFixture();
-    clearRadioMetadataCache();
-    const workflow = createRadioMetadataWorkflow({
-      cache,
-      fetchImpl: () => Promise.resolve(new Response(null, { status: 503 })),
-    });
-    const response = await workflow.handle({
-      origin: "https://app.example",
-      request: createRequest(["https://metadata.example/live-info"]),
-      requestId: "failed",
-    });
-    expect(response.status).toBe(502);
-    expect(put).not.toHaveBeenCalled();
-    clearRadioMetadataCache();
-  });
-
-  test("rejects excessive Airtime metadata URL fan-out", async () => {
-    const workflow = createRadioMetadataWorkflow();
-    const response = await workflow.handle({
-      origin: "https://app.example",
-      request: createRequest([
-        "https://one.example/api/live-info",
-        "https://two.example/api/live-info",
-        "https://three.example/api/live-info",
-        "https://four.example/api/live-info",
-        "https://five.example/api/live-info",
-        "https://six.example/api/live-info",
-      ]),
-      requestId: "test-request",
-    });
-
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({
-      error: { code: "RADIO_METADATA_INVALID_URL" },
-      ok: false,
-    });
-  });
-
-  test("rejects duplicate Airtime metadata URLs", async () => {
-    const workflow = createRadioMetadataWorkflow();
-    const response = await workflow.handle({
-      origin: "https://app.example",
-      request: createRequest([
-        "https://one.example/api/live-info",
-        "https://one.example/api/live-info",
-      ]),
-      requestId: "test-request",
-    });
-
-    expect(response.status).toBe(400);
-  });
-
-  test("returns HTTP 400 RADIO_METADATA_INTERNAL_ADDRESS when a custom status URL redirects to a private address", async () => {
-    clearRadioMetadataCache();
-    const workflow = createRadioMetadataWorkflow({
-      captureError: () => undefined,
-      fetchImpl: () =>
-        Promise.resolve(
-          new Response(null, {
-            headers: { location: "http://127.0.0.1/private" },
-            status: 302,
-          })
-        ),
-      now: () => 1000,
-    });
-
-    const response = await workflow.handle({
-      origin: "https://app.example",
-      request: createRequest(["https://metadata.example/live-info"]),
-      requestId: "ssrf-redirect",
-    });
-
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({
-      error: { code: "RADIO_METADATA_INTERNAL_ADDRESS" },
-      ok: false,
-    });
-    clearRadioMetadataCache();
-  });
-});
-
-test("station-ID lookup reuses configured retrieval and cache without accepting caller overrides", async () => {
-  clearRadioMetadataCache();
-  const urls: string[] = [];
+/** A Worker that answers now-playing requests; each one starts knowing nothing. */
+function worker(dependencies: Dependencies) {
   const workflow = createRadioMetadataWorkflow({
-    fetchImpl: (url) => {
-      urls.push(url);
-      return Promise.resolve(
-        Response.json({ current: { name: "Shared programme" } })
-      );
+    captureError: () => {
+      throw new Error("Nothing unexpected should happen");
     },
-    now: () => 1000,
+    ...dependencies,
   });
-  const read = (query: string) =>
-    workflow.handle({
+  return async (params: Params) => {
+    const query = new URLSearchParams();
+    for (const [name, value] of Object.entries(params)) {
+      for (const item of [value].flat()) {
+        query.append(name, item);
+      }
+    }
+    const response = await workflow.handle({
       origin: "https://radio.avoid.quest",
       request: new Request(
         `https://radio.avoid.quest/api/radio-metadata?${query}`
       ),
-      requestId: "station",
+      requestId: "request-1",
     });
-  const byId = await read(
-    "stationId=avoid-radio-sygma-radio&url=http://127.0.0.1/private&kind=icy"
-  );
-  expect(byId.status).toBe(200);
-  const payload = (await byId.json()) as RadioMetadataResponse;
-  expect(payload).toMatchObject({
-    data: {
-      expiresAt: 901_000,
-      isLive: true,
-      sampledAt: 1000,
-      title: "Shared programme",
-    },
-    ok: true,
+    const body = (await response.json()) as RadioMetadataResponse;
+    return { body, response, status: response.status };
+  };
+}
+
+const codeOf = (body: RadioMetadataResponse) =>
+  body.ok ? body.data.title : body.error.code;
+
+const airtime = (...urls: string[]) => ({
+  kind: "airtime-live-info",
+  metadataUrl: urls,
+  url: STREAM,
+});
+
+/** A stream that names this song between its sound. */
+function icyResponse(song: string): Response {
+  const text = new TextEncoder().encode(`StreamTitle='${song}';`);
+  const blocks = Math.ceil(text.byteLength / 16);
+  const body = new Uint8Array(4 + 1 + blocks * 16);
+  body[4] = blocks;
+  body.set(text, 5);
+  return new Response(body, { headers: { "icy-metaint": "4" } });
+}
+
+const status = (code: number) => new Response(null, { status: code });
+const redirectInside = () =>
+  new Response(null, {
+    headers: { location: "http://127.0.0.1/private" },
+    status: 302,
   });
-  const configured = await read(
-    new URLSearchParams({
-      kind: "airtime-live-info",
-      metadataUrl: "https://radio.syg.ma/stats-icecast.json",
+
+afterEach(() => {
+  setSystemTime();
+});
+
+describe("radio metadata API", () => {
+  test("keeps the JSON that other players read by station ID", async () => {
+    const now = Date.parse("2026-10-23T12:50:00Z");
+    setSystemTime(now);
+    const { calls, fetchImpl } = testNetwork(() =>
+      Response.json({
+        results: [
+          {
+            channel_name: "1",
+            now: {
+              broadcast_title: "Host - Broadcast",
+              end_timestamp: "2026-10-23T13:00:00Z",
+              start_timestamp: "2026-10-23T12:00:00Z",
+            },
+          },
+        ],
+      })
+    );
+    const { body, response } = await worker({ fetchImpl })({
+      kind: "icy",
+      stationId: "avoid-radio-nts-radio-channel-1",
+      url: "https://untrusted.example/override",
+    });
+    expect(body).toEqual({
+      data: {
+        artist: "Host",
+        artworkUrl: null,
+        channelId: "avoid-radio-nts-radio-channel-1",
+        channelName: "NTS Radio | Channel 1",
+        channelUrl: "https://streams.radiomast.io/nts1",
+        endsAt: now + 600_000,
+        expiresAt: now + 600_000,
+        isLive: true,
+        metadataSource: "nts-live-api",
+        rawTitle: "Host - Broadcast",
+        sampledAt: now,
+        source: "nts-live-api",
+        startedAt: now - 3_000_000,
+        stationDescription: null,
+        stationName: "NTS Radio | Channel 1",
+        streamUrl: "https://streams.radiomast.io/nts1",
+        title: "Broadcast",
+      },
+      ok: true,
+      refreshAfterMs: 600_000,
+    });
+    expect(calls).toEqual([NTS_LIVE]);
+    expect(Object.fromEntries(response.headers)).toMatchObject({
+      "access-control-allow-origin": "https://radio.avoid.quest",
+      "cache-control": "private, no-store",
+      "x-request-id": "request-1",
+    });
+  });
+
+  test("answers from what another Worker read, until the show ends", async () => {
+    const start = Date.parse("2026-10-23T12:00:00Z");
+    setSystemTime(start);
+    const { store, ttls } = testStore();
+    const { calls, fetchImpl } = testNetwork(() =>
+      Response.json({ current: { name: `Track ${calls.length}` } })
+    );
+    const request = airtime("https://metadata.example/live-info");
+    const first = await worker({ fetchImpl, store })(request);
+    expect(first.body).toMatchObject({
+      data: { title: "Track 1" },
+      refreshAfterMs: 900_000,
+    });
+    expect(ttls).toEqual([900_000]);
+
+    setSystemTime(start + 899_000);
+    const other = worker({ fetchImpl, store });
+    expect((await other(request)).body).toEqual({
+      ...first.body,
+      refreshAfterMs: 1000,
+    } as RadioMetadataResponse);
+    expect(
+      codeOf((await other(airtime("https://other.example/live-info"))).body)
+    ).toBe("Track 2");
+
+    setSystemTime(start + 900_000);
+    expect(codeOf((await other(request)).body)).toBe("Track 3");
+  });
+
+  test("stores no failure for others", async () => {
+    const { store, ttls } = testStore();
+    const { fetchImpl } = testNetwork(() => status(503));
+    const { body, status: code } = await worker({ fetchImpl, store })(
+      airtime("https://metadata.example/live-info")
+    );
+    expect([code, codeOf(body)]).toEqual([
+      502,
+      "RADIO_METADATA_UPSTREAM_ERROR",
+    ]);
+    expect(ttls).toEqual([]);
+  });
+
+  test("reads each saved kind of now-playing source", async () => {
+    const song = { artist: "Gatto", title: "Misterioso" };
+    const { calls, fetchImpl } = testNetwork((url) =>
+      url === STREAM
+        ? icyResponse("Gatto - Misterioso")
+        : Response.json({
+            icestats: {
+              source: { listenurl: STREAM, title: "Gatto - Misterioso" },
+            },
+            now_playing: { song },
+            songtitle: "Gatto - Misterioso",
+          })
+    );
+    const read = worker({ fetchImpl });
+    const metadataUrl = "https://status.example/now.json";
+    for (const [params, asked] of [
+      [{ kind: "icy" }, STREAM],
+      [{ kind: "icecast-status", metadataUrl }, metadataUrl],
+      [{ kind: "icecast-status" }, "https://radio.example/status-json.xsl"],
+      [{ kind: "azuracast-now-playing", metadataUrl }, metadataUrl],
+      [{ kind: "shoutcast-status", metadataUrl }, metadataUrl],
+      [
+        { kind: "shoutcast-status", sid: "3" },
+        "https://radio.example/stats?sid=3&json=1",
+      ],
+    ] as const) {
+      calls.length = 0;
+      const { body } = await read({ ...params, url: STREAM });
+      expect(body).toMatchObject({
+        data: { rawTitle: "Gatto - Misterioso" },
+        ok: true,
+      });
+      expect(calls).toEqual([asked]);
+    }
+  });
+
+  test("knows the kinds that name one of its own stations", async () => {
+    const { calls, fetchImpl } = testNetwork(() => status(503));
+    const read = worker({ fetchImpl });
+    for (const [params, host] of [
+      [{ channel: "1", kind: "nts-live-api" }, "www.nts.live"],
+      [{ channel: "2", kind: "nts-live-api" }, "www.nts.live"],
+      [{ kind: "lyl-api" }, "strapi.lyl.live"],
+      [{ kind: "hkcr-schedule" }, "cms.hkcr.live"],
+      [{ kind: "radio-alhara-api" }, "ch2.radioalhara.net"],
+      [{ kind: "radio-blackout-api" }, "radioblackout.org"],
+      [{ kind: "resonance-extra-api" }, "x.resonance.fm"],
+    ] as const) {
+      calls.length = 0;
+      await read({ ...params, url: STREAM });
+      expect(new URL(calls[0] ?? "").hostname).toBe(host);
+      expect(calls).not.toContain(STREAM);
+    }
+  });
+
+  test("tells the two NTS channels apart", async () => {
+    const { fetchImpl } = testNetwork(() =>
+      Response.json({
+        results: ["1", "2"].map((channel_name) => ({
+          channel_name,
+          now: { broadcast_title: `Show ${channel_name}` },
+        })),
+      })
+    );
+    const read = worker({ fetchImpl });
+    for (const channel of ["1", "2"]) {
+      const { body } = await read({
+        channel,
+        kind: "nts-live-api",
+        url: STREAM,
+      });
+      expect(codeOf(body)).toBe(`Show ${channel}`);
+    }
+  });
+
+  test("tries each Airtime address, then the stream's own title", async () => {
+    const { calls, fetchImpl } = testNetwork((url) =>
+      url === STREAM ? icyResponse("Burial - Archangel") : status(404)
+    );
+    const one = "https://one.example/live-info";
+    const two = "https://two.example/live-info";
+    const { body } = await worker({ fetchImpl })(airtime(one, two));
+    expect(codeOf(body)).toBe("Archangel");
+    expect(calls).toEqual([one, two, STREAM]);
+  });
+
+  test("uses custom Airtime addresses on a station that it knows", async () => {
+    const custom = "https://custom.example/live-info";
+    const { calls, fetchImpl } = testNetwork(() =>
+      Response.json({ current: { name: "Custom" } })
+    );
+    const { body } = await worker({ fetchImpl })({
+      ...airtime(custom),
       url: "https://radio.syg.ma/audio.mp3",
-    }).toString()
-  );
-  expect((await configured.json()) as RadioMetadataResponse).toEqual(payload);
-  expect(urls).toEqual(["https://radio.syg.ma/stats-icecast.json"]);
-  expect(
-    (await read("stationId=not-exported&url=https://example.com/live&kind=icy"))
-      .status
-  ).toBe(404);
-  expect((await read("stationId=")).status).toBe(404);
-  expect(urls).toHaveLength(1);
-  clearRadioMetadataCache();
+    });
+    expect(codeOf(body)).toBe("Custom");
+    expect(calls).toEqual([custom]);
+  });
+
+  test("says that a station with nothing to read is unsupported, not broken", async () => {
+    const metadataUrl = "https://status.example/now.json";
+    const page = () => new Response("<!doctype html><title>Fm</title>");
+    const [icecast, icy] = ["icecast-status", "icy"];
+    for (const [kind, service, stream] of [
+      [icy, page, () => new Response("sound")],
+      [icy, page, () => status(404)],
+      [icy, page, () => status(403)],
+      [icecast, () => status(404), () => new Response("sound")],
+      [icecast, page, () => status(404)],
+    ] as const) {
+      const { fetchImpl } = testNetwork((url) =>
+        url === STREAM ? stream() : service()
+      );
+      const { body, status: code } = await worker({ fetchImpl })({
+        kind,
+        metadataUrl,
+        url: STREAM,
+      });
+      expect([code, codeOf(body)]).toEqual([200, "RADIO_METADATA_UNSUPPORTED"]);
+    }
+  });
+});
+
+describe("radio metadata API and private addresses", () => {
+  test("stops at a redirect to one, whatever else could answer", async () => {
+    const { calls, fetchImpl } = testNetwork((url) =>
+      url === STREAM ? icyResponse("Should not - Fall back") : redirectInside()
+    );
+    const read = worker({ fetchImpl });
+    const metadataUrl = "https://status.example/now.json";
+    for (const params of [
+      airtime(metadataUrl, "https://status.example/second.json"),
+      { kind: "azuracast-now-playing", metadataUrl, url: STREAM },
+      { kind: "icecast-status", metadataUrl, url: STREAM },
+      { kind: "shoutcast-status", metadataUrl, url: STREAM },
+    ]) {
+      calls.length = 0;
+      const { body, status: code } = await read(params);
+      expect([code, codeOf(body)]).toEqual([
+        400,
+        "RADIO_METADATA_INTERNAL_ADDRESS",
+      ]);
+      expect(calls).toEqual([metadataUrl]);
+    }
+  });
+
+  test("never connects to a name that leads to one or to nothing", async () => {
+    for (const [address, code] of [
+      ["10.0.0.8", "RADIO_METADATA_INTERNAL_ADDRESS"],
+      [null, "RADIO_METADATA_UPSTREAM_ERROR"],
+    ] as const) {
+      const { calls, fetchImpl } = testNetwork(() => icyResponse("Secret"), {
+        addressOf: () => address,
+      });
+      const { body } = await worker({ fetchImpl })({
+        kind: "icy",
+        url: STREAM,
+      });
+      expect(codeOf(body)).toBe(code);
+      expect(calls).toEqual([]);
+    }
+  });
+
+  test("refuses bad requests before it asks anybody", async () => {
+    const { calls, fetchImpl } = testNetwork(() => status(200));
+    const read = worker({ fetchImpl });
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) => `https://s${i}.example/info`);
+    for (const [params, expected] of [
+      [{ kind: "icy" }, "400 RADIO_METADATA_URL_REQUIRED"],
+      [
+        { kind: "icy", url: "ftp://a.example" },
+        "400 RADIO_METADATA_INVALID_URL",
+      ],
+      [
+        { kind: "icy", url: "http://127.0.0.1/" },
+        "400 RADIO_METADATA_INTERNAL_ADDRESS",
+      ],
+      [airtime(...many(6)), "400 RADIO_METADATA_INVALID_URL"],
+      [airtime(), "400 RADIO_METADATA_INVALID_URL"],
+      [
+        airtime("https://one.example/info", "https://one.example/info"),
+        "400 RADIO_METADATA_INVALID_URL",
+      ],
+      [airtime("http://10.0.0.1/info"), "400 RADIO_METADATA_INVALID_URL"],
+      [
+        { kind: "shoutcast-status", sid: "x", url: STREAM },
+        "400 RADIO_METADATA_INVALID_URL",
+      ],
+      [{ kind: "none", url: STREAM }, "200 RADIO_METADATA_UNSUPPORTED"],
+      [{ stationId: "not-exported" }, "404 RADIO_METADATA_UNSUPPORTED"],
+      [{ stationId: "" }, "404 RADIO_METADATA_UNSUPPORTED"],
+    ] as [Params, string][]) {
+      const { body, status: code } = await read(params);
+      expect(`${code} ${codeOf(body)}`).toBe(expected);
+    }
+    expect(calls).toEqual([]);
+  });
+});
+
+test("reports what it didn't expect, without telling the listener", async () => {
+  const reported: unknown[] = [];
+  const { fetchImpl } = testNetwork(() => icyResponse("Burial - Archangel"));
+  const { body, status: code } = await worker({
+    captureError: (error) => {
+      reported.push(error);
+    },
+    fetchImpl,
+    // Not a store at all: kit passes over one that fails, not over this.
+    store: {} as never,
+  })({ kind: "icy", url: STREAM });
+  expect([code, codeOf(body)]).toEqual([502, "RADIO_METADATA_UPSTREAM_ERROR"]);
+  expect(reported).toHaveLength(1);
 });

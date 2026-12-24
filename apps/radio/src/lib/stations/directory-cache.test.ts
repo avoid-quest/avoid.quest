@@ -1,7 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 
-import { cacheMetadata, DIRECTORY_SEARCH_TTL } from "@/lib/metadata/cache";
-import { createMetadataCacheFixture } from "@/lib/metadata/cache-test-fixture";
+import { testStore } from "@/lib/metadata/test-network";
 
 import {
   getCachedRadioGardenItem,
@@ -28,7 +27,7 @@ const UUID_DNS = "66666666-6666-4666-8666-666666666666";
 const UUID_PUBLIC_IP = "77777777-7777-4777-8777-777777777777";
 
 test("Radio Garden shares station attributes but resolves playback on every request", async () => {
-  const { cache, entries, put } = createMetadataCacheFixture();
+  const { entries, store, ttls } = testStore();
   let attributes = 0;
   let streams = 0;
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
@@ -54,38 +53,46 @@ test("Radio Garden shares station attributes but resolves playback on every requ
       })
     );
   });
-  expect(await getCachedRadioGardenItem(cache, "station")).toMatchObject({
+  expect(await getCachedRadioGardenItem(store, "station")).toEqual({
+    metadata: {
+      channelId: "station",
+      countryTitle: "Italy",
+      itemType: "channel",
+      name: "Station",
+      placeTitle: "Rome",
+      platform: "radiogarden",
+      subtitle: "Rome, Italy",
+      url: "https://radio.garden/listen/station/station",
+    },
     streamUrl: "https://audio.example/live?token=1",
-    success: true,
   });
-  expect(await getCachedRadioGardenItem(cache, "station")).toMatchObject({
+  expect(await getCachedRadioGardenItem(store, "station")).toMatchObject({
     streamUrl: "https://audio.example/live?token=2",
-    success: true,
   });
   expect(attributes).toBe(1);
   expect(streams).toBe(2);
-  expect(put.mock.calls[0]?.[2]).toEqual({ expirationTtl: 86_400 });
+  expect(ttls).toEqual([86_400_000]);
   expect([...entries.values()].join(",")).not.toContain("token=");
 });
 
 test("Radio Garden caches empty searches but retries upstream failures", async () => {
-  const { cache, put } = createMetadataCacheFixture();
+  const { store, ttls } = testStore();
   const fetchMock = spyOn(fetchTarget, "fetch").mockResolvedValue(
     new Response(null, { status: 503 })
   );
-  await expect(searchCachedRadioGarden(cache, "empty")).rejects.toThrow();
-  expect(put).not.toHaveBeenCalled();
+  await expect(searchCachedRadioGarden(store, "empty")).rejects.toThrow();
+  expect(ttls).toEqual([]);
   fetchMock.mockImplementation(() =>
     Promise.resolve(Response.json({ hits: { hits: [] } }))
   );
-  expect(await searchCachedRadioGarden(cache, "empty")).toEqual([]);
-  expect(await searchCachedRadioGarden(cache, "empty")).toEqual([]);
+  expect(await searchCachedRadioGarden(store, "empty")).toEqual([]);
+  expect(await searchCachedRadioGarden(store, "empty")).toEqual([]);
   expect(fetchMock).toHaveBeenCalledTimes(2);
-  expect(put.mock.calls[0]?.[2]).toEqual({ expirationTtl: 600 });
+  expect(ttls).toEqual([600_000]);
 });
 
 test("Radio Browser shares validated searches and isolates query and limit", async () => {
-  const { cache } = createMetadataCacheFixture();
+  const { store } = testStore();
   const searches: URL[] = [];
   const rows = [
     {
@@ -123,12 +130,12 @@ test("Radio Browser shares validated searches and isolates query and limit", asy
     return Promise.resolve(Response.json(rows));
   });
 
-  const first = await searchCachedRadioBrowser(cache, "ambient", 10);
+  const first = await searchCachedRadioBrowser(store, "ambient", 10);
   expect(first.map((station) => station.stationUuid)).toEqual([UUID_VALID]);
-  expect(await searchCachedRadioBrowser(cache, "ambient", 10)).toEqual(first);
+  expect(await searchCachedRadioBrowser(store, "ambient", 10)).toEqual(first);
   expect(searches).toHaveLength(1);
-  await searchCachedRadioBrowser(cache, "ambient", 20);
-  await searchCachedRadioBrowser(cache, "jazz", 10);
+  await searchCachedRadioBrowser(store, "ambient", 20);
+  await searchCachedRadioBrowser(store, "jazz", 10);
   expect(
     searches.map((url) => [
       url.searchParams.get("name"),
@@ -142,7 +149,7 @@ test("Radio Browser shares validated searches and isolates query and limit", asy
 });
 
 test("Radio Browser lists what one search found, and asks nothing more on a cache hit", async () => {
-  const { cache, put } = createMetadataCacheFixture();
+  const { store, ttls } = testStore();
   const requests: string[] = [];
   const rows = [
     {
@@ -183,7 +190,7 @@ test("Radio Browser lists what one search found, and asks nothing more on a cach
     return Promise.resolve(Response.json(rows));
   });
 
-  const found = await searchCachedRadioBrowser(cache, "facts", 10);
+  const found = await searchCachedRadioBrowser(store, "facts", 10);
   expect(found).toEqual([
     {
       bitrate: 192,
@@ -218,13 +225,13 @@ test("Radio Browser lists what one search found, and asks nothing more on a cach
       urlResolved: "https://93.184.216.34/live",
     },
   ]);
-  expect(await searchCachedRadioBrowser(cache, "facts", 10)).toEqual(found);
+  expect(await searchCachedRadioBrowser(store, "facts", 10)).toEqual(found);
   expect(requests).toEqual(["/json/stations/search"]);
-  expect(put).toHaveBeenCalledTimes(1);
+  expect(ttls).toHaveLength(1);
 });
 
 test("Radio Browser retries a DNS outage instead of caching a partial search", async () => {
-  const { cache, put } = createMetadataCacheFixture();
+  const { store, ttls } = testStore();
   const dnsResponse = mock(() => new Response(null, { status: 503 }));
   let searches = 0;
   const rows = [
@@ -254,10 +261,10 @@ test("Radio Browser retries a DNS outage instead of caching a partial search", a
     return Promise.resolve(Response.json(rows));
   });
 
-  await expect(searchCachedRadioBrowser(cache, "dns", 10)).rejects.toThrow(
+  await expect(searchCachedRadioBrowser(store, "dns", 10)).rejects.toThrow(
     "Radio Browser DNS lookup failed"
   );
-  expect(put).not.toHaveBeenCalled();
+  expect(ttls).toEqual([]);
 
   dnsResponse.mockImplementation(() =>
     Response.json({
@@ -265,18 +272,18 @@ test("Radio Browser retries a DNS outage instead of caching a partial search", a
       Status: 0,
     })
   );
-  const recovered = await searchCachedRadioBrowser(cache, "dns", 10);
+  const recovered = await searchCachedRadioBrowser(store, "dns", 10);
   expect(recovered.map((station) => station.stationUuid)).toEqual([
     UUID_DNS,
     UUID_PUBLIC_IP,
   ]);
-  expect(await searchCachedRadioBrowser(cache, "dns", 10)).toEqual(recovered);
+  expect(await searchCachedRadioBrowser(store, "dns", 10)).toEqual(recovered);
   expect(searches).toBe(2);
-  expect(put).toHaveBeenCalledTimes(1);
+  expect(ttls).toHaveLength(1);
 });
 
 test("Radio Browser checks three addresses at a time and each hostname once, in the directory's order", async () => {
-  const { cache } = createMetadataCacheFixture();
+  const { store } = testStore();
   const hosts = ["a", "inside", "a", "b", "inside", "c", "d"];
   spyOn(fetchTarget, "fetch").mockImplementation((input) =>
     Promise.resolve(
@@ -295,7 +302,7 @@ test("Radio Browser checks three addresses at a time and each hostname once, in 
   let open = 0;
   let mostOpen = 0;
   const found = await searchCachedRadioBrowser(
-    cache,
+    store,
     "side by side",
     10,
     async (hostname) => {
@@ -323,14 +330,8 @@ test("Radio Browser checks three addresses at a time and each hostname once, in 
   expect(mostOpen).toBeLessThanOrEqual(3);
 });
 
-test("Radio Browser caches valid empty searches and skips entries saved without an address", async () => {
-  const { cache, put } = createMetadataCacheFixture();
-  await cacheMetadata({
-    cache,
-    key: ["radio-browser", "search-v3", "empty", 10],
-    retrieve: async () => [{ stationUuid: UUID_SIGNED, url: "" }],
-    ttl: DIRECTORY_SEARCH_TTL,
-  });
+test("Radio Browser caches valid empty searches", async () => {
+  const { store, ttls } = testStore();
   let searches = 0;
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
     if (String(input).includes("/json/servers")) {
@@ -341,8 +342,47 @@ test("Radio Browser caches valid empty searches and skips entries saved without 
     searches += 1;
     return Promise.resolve(Response.json([]));
   });
-  expect(await searchCachedRadioBrowser(cache, "empty", 10)).toEqual([]);
-  expect(await searchCachedRadioBrowser(cache, "empty", 10)).toEqual([]);
+  expect(await searchCachedRadioBrowser(store, "empty", 10)).toEqual([]);
+  expect(await searchCachedRadioBrowser(store, "empty", 10)).toEqual([]);
   expect(searches).toBe(1);
-  expect(put).toHaveBeenCalledTimes(2);
+  expect(ttls).toHaveLength(1);
+});
+
+test("Radio Garden's search keeps a place with a comma whole", async () => {
+  const { store } = testStore();
+  spyOn(fetchTarget, "fetch").mockImplementation(() =>
+    Promise.resolve(
+      Response.json({
+        hits: {
+          hits: [
+            {
+              _source: {
+                page: {
+                  country: { title: "United States" },
+                  place: { title: "Washington, D.C." },
+                  title: "Example FM",
+                  url: "/listen/example-fm/abc12345",
+                  website: "https://fm.example/",
+                },
+                type: "channel",
+              },
+            },
+          ],
+        },
+      })
+    )
+  );
+  const expected = [
+    {
+      channelId: "abc12345",
+      countryTitle: "United States",
+      placeTitle: "Washington, D.C.",
+      subtitle: "Washington, D.C., United States",
+      title: "Example FM",
+      url: "https://radio.garden/listen/example-fm/abc12345",
+      website: "https://fm.example/",
+    },
+  ];
+  expect(await searchCachedRadioGarden(store, "comma")).toEqual(expected);
+  expect(await searchCachedRadioGarden(store, "comma")).toEqual(expected);
 });

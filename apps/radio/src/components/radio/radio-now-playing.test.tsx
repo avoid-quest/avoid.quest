@@ -21,7 +21,6 @@ import { JSDOM } from "jsdom";
 import type { Radio } from "@/lib/audio";
 import {
   radioMetadataKeys,
-  radioMetadataPreviewRefreshInterval,
   radioMetadataRefreshInterval,
 } from "@/lib/hooks/use-radio-metadata";
 import type { RadioNowPlaying as RadioNowPlayingMetadata } from "@/lib/metadata/types";
@@ -125,88 +124,41 @@ const radio: Radio = {
   streamUrl: "https://radio.example/live",
 };
 
-test("polls at the server's remaining cache lifetime in the browser's clock", () => {
+test("asks again when the server says that the show can change, in the browser's clock", () => {
   const response = {
     data: metadata,
     ok: true,
     refreshAfterMs: 900_000,
   } as const;
-  expect(radioMetadataRefreshInterval(response, 1000, 30_000)).toBe(871_000);
-  expect(radioMetadataRefreshInterval(response, 1000, 901_000)).toBe(30_000);
-  expect(
-    radioMetadataRefreshInterval(
-      { data: metadata, ok: true, refreshAfterMs: 0 },
-      1000,
-      1000
-    )
-  ).toBe(30_000);
-  expect(
-    radioMetadataRefreshInterval(
-      {
-        error: {
-          code: "RADIO_METADATA_UNSUPPORTED",
-          message: "No source",
-        },
-        ok: false,
-      },
-      1000,
-      1000
-    )
-  ).toBe(60_000);
-  expect(radioMetadataRefreshInterval(response, 1000, 30_000, true)).toBe(
-    60_000
-  );
-  expect(
-    radioMetadataRefreshInterval({ data: metadata, ok: true }, 1000, 1000)
-  ).toBe(30_000);
-  expect(
-    radioMetadataRefreshInterval(
-      { data: metadata, ok: true, refreshAfterMs: Number.NaN },
-      1000,
-      1000
-    )
-  ).toBe(30_000);
-  expect(
-    radioMetadataRefreshInterval(
-      { data: metadata, ok: true, refreshAfterMs: 10_000_000 },
-      1000,
-      1000
-    )
-  ).toBe(3_600_000);
+  for (const poll of [true, false]) {
+    expect(radioMetadataRefreshInterval(response, 1000, 30_000, { poll })).toBe(
+      871_000
+    );
+    // It ran out while this computer slept.
+    expect(
+      radioMetadataRefreshInterval(response, 1000, 901_000, { poll })
+    ).toBe(30_000);
+  }
 });
 
-test("refreshes previews after the server deadline, never faster than 5 minutes", () => {
-  const ok = (refreshAfterMs: number) => ({
-    data: metadata,
-    ok: true as const,
-    refreshAfterMs,
-  });
-  // A show ending in an hour: refetch when it ends.
-  expect(radioMetadataPreviewRefreshInterval(ok(3_600_000), 0, 0)).toBe(
-    3_600_000
-  );
-  // Short deadlines (e.g. per-track ICY) are held to the 5-minute floor.
-  expect(radioMetadataPreviewRefreshInterval(ok(60_000), 0, 0)).toBe(300_000);
-  // Time already spent counts toward the deadline.
-  expect(radioMetadataPreviewRefreshInterval(ok(3_600_000), 0, 3_000_000)).toBe(
-    600_000
-  );
-  // No metadata, or no deadline: no background requests.
-  expect(
-    radioMetadataPreviewRefreshInterval(
-      { error: { code: "X", message: "" }, ok: false } as never,
-      0,
-      0
-    )
-  ).toBeFalse();
-  expect(radioMetadataPreviewRefreshInterval(undefined, 0, 0)).toBeFalse();
-  expect(
-    radioMetadataPreviewRefreshInterval(
-      { data: metadata, ok: true } as never,
-      0,
-      0
-    )
-  ).toBeFalse();
+test("asks a station that said nothing again after a minute, or five if it isn't playing", () => {
+  const unsupported = {
+    error: { code: "RADIO_METADATA_UNSUPPORTED", message: "No source" },
+    ok: false,
+  } as const;
+  const known = { data: metadata, ok: true, refreshAfterMs: 1000 } as const;
+  for (const [poll, wait] of [
+    [true, 60_000],
+    [false, 300_000],
+  ] as const) {
+    expect(radioMetadataRefreshInterval(unsupported, 0, 0, { poll })).toBe(
+      wait
+    );
+    expect(radioMetadataRefreshInterval(undefined, 0, 0, { poll })).toBe(wait);
+    expect(
+      radioMetadataRefreshInterval(known, 0, 0, { hasError: true, poll })
+    ).toBe(wait);
+  }
 });
 
 test("gates preview requests and refreshes metadata when polling starts", async () => {

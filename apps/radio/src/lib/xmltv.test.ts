@@ -56,3 +56,40 @@ test("XMLTV escapes XML 1.0 text/attributes and aligns channel IDs with M3U", ()
   );
   dom.window.close();
 });
+
+test("the guide holds the shows of the coming day, 48 at most", () => {
+  const now = Date.parse("2026-10-23T12:30:00Z");
+  const hour = 60 * 60_000;
+  const [station] = getPublicKodiStations(radios);
+  if (!station) {
+    throw new Error("Expected default stations");
+  }
+  const titles = (programmes: BroadcastProgramme[]) =>
+    [
+      ...renderXmltv(
+        [station],
+        new Map([[station.id, programmes]]),
+        now
+      ).matchAll(/<title>(.*?)<\/title>/g),
+    ].map(([, title]) => title);
+  expect(
+    titles([
+      { end: now, start: now - hour, title: "Over" },
+      { end: now + 1, start: now - hour, title: "On air" },
+      { end: now + 2 * hour, title: "Without a start" },
+      { start: now + hour, title: "Without an end" },
+      { end: now + 26 * hour, start: now + hour, title: "Longer than a day" },
+      { end: now + 25 * hour, start: now + 24 * hour - 1, title: "Tomorrow" },
+      { end: now + 25 * hour, start: now + 24 * hour, title: "Later" },
+    ])
+  ).toEqual(["On air", "Tomorrow"]);
+  expect(
+    titles(
+      Array.from({ length: 60 }, (_, index) => ({
+        end: now + (index + 1) * 60_000,
+        start: now + index * 60_000,
+        title: `Show ${index}`,
+      }))
+    )
+  ).toHaveLength(48);
+});

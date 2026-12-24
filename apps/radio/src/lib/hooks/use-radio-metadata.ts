@@ -10,57 +10,28 @@ import type {
   RadioMetadataResponse,
 } from "@/lib/metadata/types";
 
-const POLL_INTERVAL_MS = 30_000;
-const ERROR_RETRY_INTERVAL_MS = 60_000;
-const UNSUPPORTED_RETRY_INTERVAL_MS = 60_000;
+const RETRY_INTERVAL_MS = 60_000;
+const PREVIEW_RETRY_INTERVAL_MS = 5 * 60_000;
+/** A service may name the last song for a while: at most 120 requests an hour. */
 const MIN_REFRESH_INTERVAL_MS = 30_000;
-const MAX_REFRESH_INTERVAL_MS = 60 * 60_000;
-const PREVIEW_MIN_REFRESH_INTERVAL_MS = 5 * 60_000;
 
-function refreshAfterMs(
-  response: RadioMetadataResponse | undefined
-): number | null {
-  const delay = response?.ok ? response.refreshAfterMs : undefined;
-  return typeof delay === "number" && Number.isFinite(delay) && delay >= 0
-    ? Math.min(delay, MAX_REFRESH_INTERVAL_MS)
-    : null;
-}
-
+/**
+ * The server says when what it told can change: when the show or the song
+ * ends. A station that said nothing is asked again later, and one that isn't
+ * playing much later.
+ */
 export function radioMetadataRefreshInterval(
   response: RadioMetadataResponse | undefined,
   dataUpdatedAt: number,
   now: number,
-  hasError = false
+  { hasError = false, poll }: { hasError?: boolean; poll: boolean }
 ): number {
-  if (hasError) {
-    return ERROR_RETRY_INTERVAL_MS;
-  }
-  if (response && !response.ok) {
-    return UNSUPPORTED_RETRY_INTERVAL_MS;
-  }
-  const delay = refreshAfterMs(response);
-  return delay === null
-    ? POLL_INTERVAL_MS
-    : Math.max(MIN_REFRESH_INTERVAL_MS, delay - (now - dataUpdatedAt));
-}
-
-/**
- * List rows don't poll, but they shouldn't show a show that ended hours ago
- * either: refetch once the server's deadline passes (at most every 5 min, and
- * only for stations that returned metadata with a deadline).
- */
-export function radioMetadataPreviewRefreshInterval(
-  response: RadioMetadataResponse | undefined,
-  dataUpdatedAt: number,
-  now: number
-): number | false {
-  const delay = refreshAfterMs(response);
-  if (!response?.ok || delay === null) {
-    return false;
+  if (hasError || !response?.ok || response.refreshAfterMs === undefined) {
+    return poll ? RETRY_INTERVAL_MS : PREVIEW_RETRY_INTERVAL_MS;
   }
   return Math.max(
-    PREVIEW_MIN_REFRESH_INTERVAL_MS,
-    delay - (now - dataUpdatedAt)
+    MIN_REFRESH_INTERVAL_MS,
+    response.refreshAfterMs - (now - dataUpdatedAt)
   );
 }
 
@@ -188,27 +159,21 @@ export function useRadioMetadata({
       if (!(enabled && (poll || visible))) {
         return false;
       }
-      return poll
-        ? radioMetadataRefreshInterval(
-            current.state.data,
-            current.state.dataUpdatedAt,
-            Date.now(),
-            current.state.error !== null
-          )
-        : radioMetadataPreviewRefreshInterval(
-            current.state.data,
-            current.state.dataUpdatedAt,
-            Date.now()
-          );
+      return radioMetadataRefreshInterval(
+        current.state.data,
+        current.state.dataUpdatedAt,
+        Date.now(),
+        { hasError: current.state.error !== null, poll }
+      );
     },
     refetchIntervalInBackground: poll && background,
     refetchOnReconnect: poll,
     refetchOnWindowFocus: poll,
     retry: 1,
-    staleTime: (current) =>
-      current.state.data && !current.state.data.ok
-        ? UNSUPPORTED_RETRY_INTERVAL_MS
-        : (refreshAfterMs(current.state.data) ?? 15_000),
+    staleTime: ({ state: { data } }) =>
+      data?.ok
+        ? (data.refreshAfterMs ?? MIN_REFRESH_INTERVAL_MS)
+        : RETRY_INTERVAL_MS,
   });
 
   const wasPolling = useRef(poll);

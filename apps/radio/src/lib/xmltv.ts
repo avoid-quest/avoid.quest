@@ -1,8 +1,9 @@
 import type { BroadcastProgramme } from "@avoid.quest/sources";
 
 import type { PublicStation } from "./kodi-playlist";
-import { normalizeProgrammes } from "./metadata/programmes";
 
+const DAY_MS = 24 * 60 * 60_000;
+const MAX_PROGRAMMES_PER_CHANNEL = 48;
 const INVALID_XML_CHARACTER =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 forbids these characters even when escaped.
   /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
@@ -21,14 +22,30 @@ function timestamp(value: number): string {
   return `${new Date(value).toISOString().slice(0, 19).replaceAll(/[-:T]/g, "")} +0000`;
 }
 
+type TimedProgramme = BroadcastProgramme & { end: number; start: number };
+
+/** Kit sorts and cleans a schedule; a player gets the shows of the coming day. */
+function comingDay(
+  programmes: readonly BroadcastProgramme[],
+  now: number
+): TimedProgramme[] {
+  return programmes
+    .filter(
+      (programme): programme is TimedProgramme =>
+        programme.start !== undefined &&
+        programme.end !== undefined &&
+        programme.end > now &&
+        programme.end - programme.start <= DAY_MS &&
+        programme.start < now + DAY_MS
+    )
+    .slice(0, MAX_PROGRAMMES_PER_CHANNEL);
+}
+
 function appendProgrammeLines(
   lines: string[],
   stationId: string,
-  programme: BroadcastProgramme
+  programme: TimedProgramme
 ) {
-  if (programme.start === undefined || programme.end === undefined) {
-    return;
-  }
   lines.push(
     `<programme start="${timestamp(programme.start)}" stop="${timestamp(programme.end)}" channel="${xml(stationId)}">`,
     `<title>${xml(programme.title)}</title>`
@@ -62,10 +79,7 @@ export function renderXmltv(
     );
   }
   for (const station of stations) {
-    for (const programme of normalizeProgrammes(
-      schedules.get(station.id) ?? [],
-      now
-    )) {
+    for (const programme of comingDay(schedules.get(station.id) ?? [], now)) {
       appendProgrammeLines(lines, station.id, programme);
     }
   }

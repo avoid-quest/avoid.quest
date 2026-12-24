@@ -127,10 +127,7 @@ export function WhatsNew() {
           What's new
         </TooltipContent>
       </Tooltip>
-      <PopoverContent
-        align="end"
-        className="max-h-(--available-height) w-80 gap-0 overflow-hidden p-0"
-      >
+      <PopoverContent align="end" className="w-80" flush>
         <PopoverHeader className="px-3 pt-2.5 pb-1">
           <PopoverTitle className="text-xs">What&apos;s new</PopoverTitle>
         </PopoverHeader>

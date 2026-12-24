@@ -190,7 +190,8 @@ export function createScreen(
   const follow = (player: Player<DeckTrack>): void => {
     const { mix, state } = player;
     const before = saved;
-    saved = savedOf(mix, addresses.playing);
+    // With where each song is: whatever happens to a deck, that is kept too.
+    saved = savedOf(player.save(), addresses.playing);
     if (before) {
       save(saved, before);
     }

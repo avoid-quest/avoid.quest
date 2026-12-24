@@ -129,6 +129,8 @@ const playbackChannelSchema = z.object({
   muted: z.boolean(),
   order: z.number().default(0),
   pan: z.number(),
+  /** The second a song was at. */
+  position: z.number().nonnegative().optional(),
   radio: radioSchema,
   repeat: z.boolean().default(false),
   role: playbackChannelRoleSchema,

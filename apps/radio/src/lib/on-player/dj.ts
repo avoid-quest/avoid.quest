@@ -1,5 +1,6 @@
 import type { Player } from "@avoid.quest/media/player";
 
+import { onPageLeave } from "@/lib/collections/node-session-persistence";
 import {
   getPlaybackSession,
   playbackSessionsCollection,
@@ -54,12 +55,15 @@ export function createDjModeLifecycleWorkflow({
         decksOnPlayer.open(session, speakerSettings())
       );
       const stopSpeakers = followSpeakers(decksOnPlayer.setOutputs);
+      const stopKeeping = onPageLeave(decksOnPlayer.keep);
       stopFollowing = () => {
+        stopKeeping();
         stopSpeakers();
         unbindMidi();
       };
     },
     deactivate: () => {
+      decksOnPlayer.keep();
       stopFollowing?.();
       stopFollowing = undefined;
       decksOnPlayer.close();

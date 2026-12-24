@@ -26,6 +26,7 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     createPlaybackSessionPersistence,
     getPlaybackSessionPersistence,
     flushPlaybackSessionWrites,
+    onPageLeave,
   } = await import("./node-session-persistence");
 
   beforeAll(async () => {
@@ -241,6 +242,8 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     expect(localStorage.getItem(PLAYBACK_SESSIONS_STORAGE_KEY)).toContain(
       '"masterVolume":0.2'
     );
+    const left = mock(() => undefined);
+    const stopListening = onPageLeave(left);
     if (boundary === "hidden") {
       Object.defineProperty(dom.window.document, "visibilityState", {
         configurable: true,
@@ -254,6 +257,11 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     } else {
       dom.window.dispatchEvent(new dom.window.Event(boundary));
     }
+    stopListening();
+    // A click or a key is no reason to look where each song is.
+    expect(left).toHaveBeenCalledTimes(
+      boundary === "hidden" || boundary === "pagehide" ? 1 : 0
+    );
     expect(localStorage.getItem(PLAYBACK_SESSIONS_STORAGE_KEY)).toContain(
       '"masterVolume":0.7'
     );

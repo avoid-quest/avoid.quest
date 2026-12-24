@@ -559,6 +559,12 @@ export function createDecksOnPlayer({
   return {
     close,
     decks,
+    /** Saves the decks as they are now, with where each song is. */
+    keep: (): void => {
+      if (open) {
+        screen.follow(open.value);
+      }
+    },
     /** Opens the saved session. Nothing in it starts by itself. */
     open: (
       session: PlaybackSessionRecord,
@@ -591,6 +597,7 @@ export function createDecksOnPlayer({
           put(deckId, null);
           updatePlaybackChannel("dj", deckId, (draft) => {
             draft.radio = null;
+            draft.position = undefined;
           });
         }
       }

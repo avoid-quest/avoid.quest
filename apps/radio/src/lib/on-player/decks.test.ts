@@ -707,8 +707,12 @@ describe("files", () => {
     first.a.change({ enabled: true, type: "repeat" });
     first.a.change({ pan: 0.5, type: "pan" });
     first.close();
+    updatePlaybackChannel("dj", "deck-a", (deck) => {
+      deck.position = 33;
+    });
     openDecks({ loadFile });
     expect(saved()).toMatchObject({ pan: 0.5, radio: null, repeat: false });
+    expect(saved()?.position).toBeUndefined();
     expect(runtime().soundId).toBeNull();
   });
 

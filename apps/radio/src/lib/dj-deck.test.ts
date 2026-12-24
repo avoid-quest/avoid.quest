@@ -523,9 +523,13 @@ describe("DjDeckModule", () => {
     };
 
     await deck.load({ radio: first, type: "radio" });
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.position = 42;
+    });
     await deck.load({ radio: second, type: "radio" });
 
     expect(getPlaybackChannel("dj", "deck-a")?.radio).toEqual(second);
+    expect(getPlaybackChannel("dj", "deck-a")?.position).toBeUndefined();
     expect(getPlaybackChannelRuntime("deck-a").soundId).toBe(
       "left_station-2:2"
     );

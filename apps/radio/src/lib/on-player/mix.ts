@@ -142,6 +142,7 @@ const channelOf = (
     queue: saved.radio && !isGone ? queueOf(saved.radio) : undefined,
     side,
     speed: clampSpeed(saved.speed),
+    startAt: saved.position,
     volume: saved.volume,
     wet: saved.effectsDryWet,
   };
@@ -228,6 +229,7 @@ export function savedOf(
       filter: filterOf(channel.effects),
       muted: channel.muted ?? false,
       pan: channel.pan ?? 0,
+      position: channel.startAt,
       radio: track ? (playing(track) as SavedDeck["radio"]) : null,
       repeat: channel.loop ?? false,
       speed: channel.speed ?? 1,

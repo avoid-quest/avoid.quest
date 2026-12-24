@@ -189,6 +189,7 @@ const SHAPES: Readonly<Record<string, PlaybackSessionRecord>> = {
   "with an album at its second time of one song": sessionWith({
     radio: album(3),
   }),
+  "with a song in the middle": sessionWith({ position: 42.5, radio: station }),
   "with an exact filter": sessionWith({
     filter: {
       enabled: true,

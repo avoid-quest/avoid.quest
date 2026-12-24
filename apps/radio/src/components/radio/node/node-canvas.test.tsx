@@ -770,7 +770,7 @@ describe("NodeCanvas: the view", () => {
     });
     await settle();
     expect(viewportTransform(view.container)).toBe(
-      "translate(10px,20px) scale(1)"
+      "translate(10px, 20px) scale(1)"
     );
 
     act(() => {
@@ -783,7 +783,7 @@ describe("NodeCanvas: the view", () => {
     await settle();
 
     expect(viewportTransform(view.container)).toBe(
-      "translate(120px,40px) scale(0.5)"
+      "translate(120px, 40px) scale(0.5)"
     );
   });
 
@@ -824,7 +824,7 @@ describe("NodeCanvas: the view", () => {
       await settle();
 
       expect(viewportTransform(view.container)).toBe(
-        "translate(10px,20px) scale(1)"
+        "translate(10px, 20px) scale(1)"
       );
     } finally {
       frame.mockRestore();

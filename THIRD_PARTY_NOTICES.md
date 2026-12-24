@@ -33,7 +33,7 @@ These files under `apps/radio/src/lib/audio/dsp/` contain openDAW adaptations an
 
 ### Build the shipped application
 
-Use Bun 1.4.3 (as pinned in `package.json`) and a current Node installation. Extract radio's `/legal/source.tar.gz`, then from its root:
+Use Bun 1.5.0 (as pinned in `package.json`) and a current Node installation. Extract radio's `/legal/source.tar.gz`, then from its root:
 
 ```sh
 bun install --frozen-lockfile

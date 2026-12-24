@@ -1831,11 +1831,6 @@ export function createDjDeckModule(
       flushPlaybackSessionWrites();
       for (const deckId of ["deck-a", "deck-b"] as const) {
         setPendingSource(deckId, null);
-        for (const fileUrl of localAudioUrls(
-          getPlaybackChannel("dj", deckId)?.radio
-        )) {
-          releaseFileUrl(fileUrl);
-        }
         beginLoad(deckId);
         beginGeneration(deckId);
         deactivateDeck(deckId);

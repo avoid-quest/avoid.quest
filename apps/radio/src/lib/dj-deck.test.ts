@@ -2325,7 +2325,7 @@ describe("DjDeckModule", () => {
     );
   });
 
-  test("deactivation releases Deck bindings, CUE, Effects, and file URLs", async () => {
+  test("deactivation releases Deck bindings, CUE and Effects, and leaves a file on its Deck", async () => {
     const audio = createAudioAdapter();
     audio.loadFile = mock(() =>
       Promise.resolve({
@@ -2360,13 +2360,14 @@ describe("DjDeckModule", () => {
     });
     expect(output.releaseCue).toHaveBeenCalledTimes(1);
     expect(getPlaybackChannelRuntime("deck-a").soundId).toBeNull();
+    expect(audio.releaseFileUrl).not.toHaveBeenCalled();
+
+    // Back in DJ mode, it goes once something else is there.
+    await module.deck("deck-a").load({ radio: null, type: "radio" });
     expect(audio.releaseFileUrl).toHaveBeenCalledTimes(1);
     expect(audio.releaseFileUrl).toHaveBeenCalledWith(
       "blob:https://radio.example/local"
     );
-
-    module.deactivate();
-    expect(audio.releaseFileUrl).toHaveBeenCalledTimes(1);
   });
 
   test("replaces the registered CUE tap when a new source becomes playable", async () => {

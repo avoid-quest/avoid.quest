@@ -11,35 +11,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ios26:
-    runs-on: macos-26
-    timeout-minutes: 30
+  # One machine after the other, as the page is opened once at a time: iOS 26.5 on macos-26, then iOS 27.2 on xcode-27.
+  preview:
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
-        stages: [radio, decode, live, context safari, context-with-background-audio]
-    steps: &steps
+        machine: [macos-26, xcode-27]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - run: bash tmp/iphone-lab/run.sh $STAGES
+      - run: bash tmp/iphone-lab/run.sh preview
         timeout-minutes: 26
-        env:
-          STAGES: ${{ matrix.stages }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: ${{ github.job }} ${{ matrix.stages }}
+          name: preview ${{ matrix.machine }}
           path: tmp/iphone-lab/out
           retention-days: 5
-
-  # The newest iOS, after the other one: these machines are few, and a public page is opened once at a time.
-  ios27:
-    needs: ios26
-    if: always()
-    runs-on: xcode-27
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        stages: [radio decode context safari]
-    steps: *steps

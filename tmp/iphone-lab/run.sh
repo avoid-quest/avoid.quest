@@ -17,7 +17,7 @@ echo "built after ${SECONDS}s"
 xcrun simctl bootstatus "$UDID" -b | tail -1
 node web/server.mjs > "$OUT/web.txt" 2>&1 &
 export TEST_RUNNER_LAB_UA="Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/$IOS Mobile/15E148 Safari/604.1"
-TEST_RUNNER_LAB_START_SCRIPT="$PWD/web/watch.js" xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build > "$OUT/taps.txt" 2>&1 &
+cp web/watch.js web/start.js; TEST_RUNNER_LAB_START_SCRIPT="$PWD/web/start.js" xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build > "$OUT/taps.txt" 2>&1 &
 set +e
 . ./lab.sh
 for i in $(seq 120); do T=2 info > /dev/null 2>&1 && T=2 finger /state > /dev/null 2>&1 && break; sleep 1; done

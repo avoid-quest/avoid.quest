@@ -2,3 +2,4 @@ out/
 build/
 Lab.xcodeproj/
 app/Info.plist
+web/start.js

@@ -208,10 +208,6 @@ export function StationNodeBody({
         </div>
       ) : null}
 
-      {error?.trim() && !disabled ? (
-        <InlineError className="mx-3 mb-2">{error}</InlineError>
-      ) : null}
-
       {disabled ? (
         <p className="border-border-subtle text-muted-foreground border-t px-3 py-2 text-xs">
           Hidden. Show it to play here.
@@ -230,6 +226,10 @@ export function StationNodeBody({
           volume={volume}
         />
       )}
+      {/* Below the controls, which it would push away as it comes and goes. */}
+      {error?.trim() && !disabled ? (
+        <InlineError className="mx-3 mb-3">{error}</InlineError>
+      ) : null}
     </div>
   );
 }

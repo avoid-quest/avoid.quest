@@ -166,10 +166,10 @@ export function TrackCard({
           <SongLine className="mb-2 px-3" place={songPlace} radio={radio} />
         </div>
       ) : null}
-      {error?.trim() ? (
-        <InlineError className="mx-3 mb-2">{error}</InlineError>
-      ) : null}
       <SourceTransport target={radio.name} {...transport} />
+      {error?.trim() ? (
+        <InlineError className="mx-3 mb-3">{error}</InlineError>
+      ) : null}
     </div>
   );
 }

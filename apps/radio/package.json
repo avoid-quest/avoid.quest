@@ -60,8 +60,9 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.21",
     "@cloudflare/vite-plugin": "^1.64.0",
-    "@rolldown/plugin-babel": "^0.2.4",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@sentry/core": "11.29.0",
     "@sentry/tanstackstart-react": "11.29.0",
     "@tailwindcss/vite": "catalog:",

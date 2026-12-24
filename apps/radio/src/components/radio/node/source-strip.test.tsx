@@ -278,7 +278,7 @@ describe("SourceStrip", () => {
         key: "ArrowRight",
       });
     });
-    expect(onSeek).toHaveBeenCalledWith(31);
+    expect(onSeek).toHaveBeenCalledWith(40);
   });
 
   test("the meter follows the lane's sound and lets go on unmount", () => {

@@ -102,9 +102,10 @@ describe("DeckTransport", () => {
     };
     const html = renderTransport();
 
-    expect(
-      html.includes("flex-1 flex-col justify-center gap-0.5 overflow-hidden")
-    ).toBeTrue();
+    // It shrinks for a long title, and cuts off nothing of the seek bar.
+    expect(html).toContain(
+      '"flex min-w-0 flex-1 flex-col justify-center gap-0.5"'
+    );
     expect(html.includes("block w-full truncate")).toBeTrue();
     expect(html.includes(`title="${LONG_TITLE}"`)).toBeTrue();
     expect(html.includes("Details for")).toBeFalse();

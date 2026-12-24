@@ -26,14 +26,19 @@ const MOBILE_USER_AGENT = /(android|iphone|ipad|ipod|mobile)/;
  */
 type ContextStateCallback = (state: NormalizedContextState) => void;
 
-/** Keep openDAW's 48 kHz profile and use the lowest measured-stable mobile hint. */
+/** Keep openDAW's 48 kHz profile and use the lowest latency, except on Android. */
 export function getAudioContextOptions(): AudioContextOptions {
   const userAgent =
     typeof navigator === "undefined" ? "" : navigator.userAgent.toLowerCase();
-  return createAudioContextOptions({
+  const options = createAudioContextOptions({
     isFirefox: userAgent.includes("firefox"),
     isMobile: MOBILE_USER_AGENT.test(userAgent),
   });
+  // Chrome fits its usual buffer to the phone's own. A number of seconds skips that, down to 128
+  // frames on any phone, and left ten holes a second.
+  return userAgent.includes("android")
+    ? { ...options, latencyHint: "interactive" }
+    : options;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

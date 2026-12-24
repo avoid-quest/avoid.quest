@@ -28,7 +28,10 @@ const ask = <A>(work: (signal: AbortSignal) => Promise<A>) =>
     try: work,
   });
 
-/** YouTube's songs first, which few servers know, and any video beside them. */
+/**
+ * YouTube's songs first, which few servers know, and any video beside them. As two sources, or songs
+ * that don't play would use up the tries of the videos, too.
+ */
 const youtubeSources = (youtube: SpotifyYouTubeSource) =>
   (["songs", "videos"] as const).map(
     (filter): SongSource<{ item?: undefined; streamUrl: string }> => ({
@@ -40,7 +43,7 @@ const youtubeSources = (youtube: SpotifyYouTubeSource) =>
           }
           return { streamUrl };
         }),
-      id: "youtube",
+      id: `youtube-${filter}`,
       search: (query) =>
         ask(async (signal) => {
           const videos = await youtube.search(query, filter, signal);
@@ -50,7 +53,7 @@ const youtubeSources = (youtube: SpotifyYouTubeSource) =>
               durationSec: duration,
               id: videoId,
               kind: "video" as const,
-              source: "youtube",
+              source: `youtube-${filter}`,
               title,
               type: "media" as const,
               url: videoId,

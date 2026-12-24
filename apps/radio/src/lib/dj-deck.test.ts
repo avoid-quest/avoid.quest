@@ -1776,11 +1776,48 @@ describe("DjDeckModule", () => {
     audio.emit("left_station-1:1", playing);
     expect(getPlaybackChannel("dj", "deck-a")?.speed).toBe(1.32);
     audio.emit("left_station-1:1", { ...playing, speed: 1 });
+    await Bun.sleep(0);
     expect(getPlaybackChannel("dj", "deck-a")?.speed).toBe(1);
     // A sound that is gone has no say.
     deck.change({ speed: 1.2, type: "speed" });
     audio.emit("left_station-0:0", { ...playing, speed: 1 });
+    await Bun.sleep(0);
     expect(getPlaybackChannel("dj", "deck-a")?.speed).toBe(1.2);
+  });
+
+  test("goes back to 1x when a station can't go faster at all", async () => {
+    const audio = createAudioAdapter();
+    const playing = { ...ENDED, hasEnded: false, isPlaying: true };
+    audio.change = (soundId, change) => {
+      if (change.type === "speed" && change.speed > 1) {
+        audio.emit(soundId, { ...playing, speed: 1 });
+      }
+    };
+    const module = createDjDeckModule({
+      audio,
+      context: createContext(),
+      effects: createEffects(),
+      output: createOutput(),
+      platform: createPlatform(),
+    });
+    const deck = module.deck("deck-a");
+    await deck.load({
+      radio: {
+        id: "station-1",
+        name: "Station 1",
+        streamUrl: "https://radio.example/one.mp3",
+      },
+      type: "radio",
+    });
+    audio.emit("left_station-1:1", playing);
+    for (const speed of [1.01, 1.02, 1.03]) {
+      deck.change({ speed, type: "speed" });
+    }
+    await Bun.sleep(0);
+    expect(getPlaybackChannel("dj", "deck-a")?.speed).toBe(1);
+    flushPlaybackSessionWrites();
+    await Bun.sleep(300);
+    expect(getPlaybackChannel("dj", "deck-a")?.speed).toBe(1);
   });
 
   test("repeats an ended Deck without reconstructing its source", async () => {

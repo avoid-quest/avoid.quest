@@ -730,8 +730,13 @@ export function createDjDeckModule(
     }
     const { speed } = state;
     if (speed !== undefined) {
-      updatePlaybackChannel("dj", deckId, (draft) => {
-        draft.speed = speed;
+      // This may be the answer to a knob, whose own change has to be through first.
+      queueMicrotask(() => {
+        if (isCurrent(deckId, generation)) {
+          updatePlaybackChannel("dj", deckId, (draft) => {
+            draft.speed = speed;
+          });
+        }
       });
     }
     const radio = getPlaybackChannel("dj", deckId)?.radio ?? null;

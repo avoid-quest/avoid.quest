@@ -1,22 +1,27 @@
 import { Popover, PopoverContent } from "@avoid.quest/ui";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
+
+import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { FoundSongs } from "./found-songs";
 
 export type FoundSongsPopoverProps = {
   /** What it opens at. */
   anchor: RefObject<HTMLElement | null>;
+  /** The list, where a song can do more than be copied. */
+  children?: ReactNode;
   onOpenChange: (open: boolean) => void;
   open: boolean;
 };
 
 export function FoundSongsPopover({
   anchor,
+  children = <FoundSongs />,
   onOpenChange,
   open,
 }: FoundSongsPopoverProps) {
   return (
-    <Popover onOpenChange={onOpenChange} open={open}>
+    <Popover onOpenChange={ignoreToastDismiss(onOpenChange)} open={open}>
       <PopoverContent
         align="end"
         anchor={anchor}
@@ -24,7 +29,7 @@ export function FoundSongsPopover({
         collisionPadding={12}
         finalFocus={anchor}
       >
-        <FoundSongs />
+        {children}
       </PopoverContent>
     </Popover>
   );

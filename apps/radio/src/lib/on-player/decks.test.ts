@@ -416,6 +416,14 @@ describe("an album", () => {
 });
 
 describe("how a deck is set", () => {
+  test("saves the speed that the player went back to by itself", () => {
+    const { a, player } = openDecks();
+    a.change({ speed: 1.32, type: "speed" });
+    expect(saved()?.speed).toBe(1.32);
+    player.change((mix) => edit(mix, "deck-a", { speed: 1 }));
+    expect(saved()?.speed).toBe(1);
+  });
+
   test("goes to the player and into what is saved", () => {
     const { a, player } = openDecks();
     a.change({ type: "volume", volume: 0.7 });

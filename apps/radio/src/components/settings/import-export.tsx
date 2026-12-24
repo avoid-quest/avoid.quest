@@ -186,7 +186,7 @@ export function ImportExport({
             <div className="space-y-1.5">
               <Label htmlFor="share-url">Share link</Label>
               <Input
-                className="font-mono text-xs"
+                className="font-mono md:text-xs"
                 id="share-url"
                 readOnly
                 value={shareUrl}

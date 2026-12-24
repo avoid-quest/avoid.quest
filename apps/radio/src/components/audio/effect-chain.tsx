@@ -96,7 +96,7 @@ function EffectTempoControl({
         Sync tempo
       </Label>
       <Input
-        className="h-7 w-16 text-xs"
+        className="h-7 w-20 md:w-16 md:text-xs"
         defaultValue={tempo}
         id={`${deckId}-effects-tempo`}
         key={tempo}

@@ -44,6 +44,7 @@ import {
 import { migrateNodeGraphSession } from "./migrations/node-graph-v2";
 import { flushPlaybackSessionWrites } from "./node-session-persistence";
 import { radiosCollection } from "./radios";
+import { repairRow } from "./repair-row";
 import { platformMetadataSchema } from "./schemas";
 import {
   addSessionRadio,
@@ -625,12 +626,22 @@ export function takeOtherTabNodeGraph(
   }
 }
 
+/** Node's patch isn't here: it has migrations and a backup of its own. */
+const EMPTY_SESSIONS = new Map<string | number, PlaybackSessionRecord>([
+  ["dj", buildDjSessionFromLegacyState()],
+  ["single", buildSingleSessionFromLegacyState()],
+]);
+
 const getSessionKey = (session: PlaybackSessionRecord) => session.id;
-const playbackSessionsStorage = createMemoryFallbackStorage(
-  getSessionKey,
-  // Stored rows load unvalidated, also when a tab with an older release writes.
-  { read: convertStoredSessions, write: withPitchFactor }
-);
+const playbackSessionsStorage = createMemoryFallbackStorage(getSessionKey, {
+  // Also when a tab with an older release writes.
+  read: convertStoredSessions,
+  repair: (session, key) => {
+    const empty = EMPTY_SESSIONS.get(key);
+    return empty && repairRow(playbackSessionSchema, session, empty);
+  },
+  write: withPitchFactor,
+});
 
 const playbackSessionsCollectionOptions = localStorageCollectionOptions({
   // Keep rows resident: the app reads `.state` outside live queries, and

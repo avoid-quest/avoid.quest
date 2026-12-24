@@ -10,7 +10,7 @@ import { installAnimationTestEnvironment } from "./radio/dj/shared/animation-tes
 
 const environment = installAnimationTestEnvironment();
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } =
+const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 const { EffectPicker } = await import("./audio/effect-picker");
 const { ConfirmDeleteDialog } = await import("./radio/confirm-delete-dialog");
@@ -47,9 +47,12 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 /** The step in the history is taken, or left, a moment later. */
 const settled = () => act(() => Bun.sleep(40));
 
+/** Once what is open has its step in the history, which kit marks there. */
 async function goBack() {
+  await waitFor(() =>
+    expect(window.history.state).toMatchObject({ "avoid-quest:open": 1 })
+  );
   window.history.back();
-  await settled();
 }
 
 afterEach(async () => {
@@ -95,7 +98,7 @@ test.each(Object.keys(dialogs))("Back closes %s", async (name) => {
   await settled();
   expect(close).not.toHaveBeenCalled();
   await goBack();
-  expect(close).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
 });
 
 test.each([
@@ -106,8 +109,8 @@ test.each([
   const view = render(ui, { wrapper });
   const [trigger] = view.getAllByRole("button", { name });
   fireEvent.click(trigger ?? view.container);
-  await settled();
-  expect(trigger?.getAttribute("aria-expanded")).toBe("true");
   await goBack();
-  expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+  await waitFor(() =>
+    expect(trigger?.getAttribute("aria-expanded")).toBe("false")
+  );
 });

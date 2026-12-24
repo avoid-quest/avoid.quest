@@ -8,9 +8,9 @@ import { isEffectType } from "./types.js";
 export type EffectsFallbackCause = OpenDawFallbackCause;
 
 /**
- * Whether openDAW plays the effects on Radio's own audio manager. It could in Safari, too, but nobody
- * has tried that there: Safari keeps Radio's own engine, and the levels of that, until the new player
- * takes over.
+ * Whether openDAW plays the effects on Radio's own audio manager, as it never does in Safari. That
+ * stays so when the new player takes over there: this says how loud old sessions were where they were
+ * saved, and they are converted by it.
  */
 export const openDawPlays = (): boolean =>
   globalThis.crossOriginIsolated === true &&

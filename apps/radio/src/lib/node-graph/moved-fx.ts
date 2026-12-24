@@ -6,11 +6,9 @@
  * settles both here, once, and not the storage every page reads.
  */
 
-import {
-  isOpenDawSupported,
-  visitEffectTree,
-} from "@avoid.quest/media/opendaw";
+import { visitEffectTree } from "@avoid.quest/media/opendaw";
 
+import { openDawPlays } from "@/lib/audio/dsp/effects/effects-fallback";
 import { equalPower } from "@/lib/audio/dsp/effects/retired-effects";
 
 import { branchBasePan, branchCables, isSplitNode } from "./branches";
@@ -99,9 +97,7 @@ function settle({ moved, ...graph }: NodeGraph): NodeGraph {
 /** `migrateNodeGraph` for a patch about to play. */
 export function openNodeGraph(raw: unknown): NodeGraphMigration {
   const migration = migrateNodeGraph(raw);
-  return migration.status === "ok" &&
-    migration.graph.moved &&
-    isOpenDawSupported()
+  return migration.status === "ok" && migration.graph.moved && openDawPlays()
     ? { graph: settle(migration.graph), status: "ok" }
     : migration;
 }

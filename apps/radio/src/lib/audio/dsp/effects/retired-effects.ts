@@ -7,10 +7,10 @@
 
 import {
   createDefaultEffectConfig,
-  isOpenDawSupported,
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
 
+import { openDawPlays } from "./effects-fallback.js";
 import type { EffectConfig, EffectType } from "./types.js";
 
 type Stored = Record<string, unknown>;
@@ -224,7 +224,7 @@ function playsRetired(effects: readonly unknown[]): boolean {
 /** One chain of stored effects, converted. */
 export function convertRetiredChain(effects: readonly unknown[]): unknown[] {
   // A retired effect alone kept it on Radio's own engine.
-  const moves = isOpenDawSupported() && playsRetired(effects);
+  const moves = openDawPlays() && playsRetired(effects);
   return effects.map((effect) => convertRetiredEffect(effect, moves));
 }
 

@@ -20,6 +20,7 @@ class CacophonyProcessor extends AudioWorkletProcessor {
   private readonly dsp: DSPProcessor;
   // Pre-allocated empty buffer to avoid GC pressure when no input
   private readonly emptyBuffer = new Float32Array(128);
+  private isOver = false;
 
   constructor() {
     super();
@@ -32,7 +33,11 @@ class CacophonyProcessor extends AudioWorkletProcessor {
 
     // Handle messages from main thread
     this.port.onmessage = (event: MessageEvent) => {
-      this.dsp.handleMessage(event.data);
+      if (event.data?.type === "END") {
+        this.isOver = true;
+      } else {
+        this.dsp.handleMessage(event.data);
+      }
     };
   }
 
@@ -41,6 +46,9 @@ class CacophonyProcessor extends AudioWorkletProcessor {
     outputs: Float32Array[][],
     _parameters: Record<string, Float32Array>
   ): boolean {
+    if (this.isOver) {
+      return false;
+    }
     const [input, sidechain] = inputs;
     const [output] = outputs;
 

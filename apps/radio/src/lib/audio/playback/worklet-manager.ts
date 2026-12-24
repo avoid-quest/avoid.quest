@@ -440,6 +440,8 @@ export class WorkletManager {
   cleanup(): void {
     if (this.workletNode) {
       this.workletNode.disconnect();
+      // Browsers run a disconnected worklet for as long as it says that it goes on.
+      this.workletNode.port.postMessage({ type: "END" });
       this.workletNode.port.onmessage = null;
       this.workletNode = null;
     }

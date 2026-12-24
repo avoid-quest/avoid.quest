@@ -11,7 +11,6 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-  useCloseOnBack,
 } from "@avoid.quest/ui";
 import {
   ArrowUpRightIcon,
@@ -112,7 +111,6 @@ export function RadioNowPlayingDetailsButton({
 }: Pick<RadioNowPlayingProps, "radio" | "metadata" | "className">) {
   const identity = getIdentity(radio, metadata);
   const [isOpen, setIsOpen] = useState(false);
-  useCloseOnBack(isOpen, () => setIsOpen(false));
 
   return (
     <Dialog onOpenChange={setIsOpen} open={isOpen}>
@@ -249,7 +247,6 @@ export function RadioNowPlaying({
   const { hasNowPlaying, subtitle, title } = identity;
   const Heading = featured ? "h2" : "h3";
   const [isOpen, setIsOpen] = useState(false);
-  useCloseOnBack(isOpen, () => setIsOpen(false));
 
   return (
     <Dialog onOpenChange={setIsOpen} open={isOpen}>

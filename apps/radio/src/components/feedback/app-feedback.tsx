@@ -18,7 +18,6 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  useCloseOnBack,
 } from "@avoid.quest/ui";
 import type {
   FeedbackActionsSlotProps,
@@ -75,7 +74,6 @@ function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
   const handleOpenChange = ignoreToastDismiss((open) =>
     open ? viewModel.show() : viewModel.close()
   );
-  useCloseOnBack(viewModel.open, viewModel.close);
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={viewModel.open}>

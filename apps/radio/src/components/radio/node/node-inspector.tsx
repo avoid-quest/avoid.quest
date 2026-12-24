@@ -8,7 +8,6 @@ import {
   DrawerHeader,
   DrawerTitle,
   Switch,
-  useCloseOnBack,
 } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { XIcon } from "lucide-react";
@@ -430,7 +429,6 @@ export function NodeInspector({
 }: NodeInspectorProps) {
   const node = useStore(store, (state) => findNode(state, nodeId));
   const inspected = isInspectable(node) ? node : undefined;
-  useCloseOnBack(isPhone && open && inspected !== undefined, onClose);
 
   if (isPhone) {
     const title = inspected ? inspectorTitle(inspected) : "";

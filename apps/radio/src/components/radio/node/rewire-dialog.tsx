@@ -13,7 +13,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  useCloseOnBack,
 } from "@avoid.quest/ui";
 import { useState } from "react";
 
@@ -48,7 +47,6 @@ export function RewireDialog({
 }) {
   const graph = useNodeGraph(store);
   const edge = graph?.edges.find((entry) => entry.id === edgeId);
-  useCloseOnBack(Boolean(edge), onClose);
   const [end, setEnd] = useState<"source" | "target">("target");
   const [targetKey, setTargetKey] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);

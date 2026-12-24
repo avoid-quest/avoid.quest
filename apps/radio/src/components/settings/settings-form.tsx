@@ -25,7 +25,6 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   useIsMobile,
-  useCloseOnBack,
 } from "@avoid.quest/ui";
 import {
   DatabaseIcon,
@@ -459,8 +458,6 @@ function ResetSettings({
   SectionContentProps,
   "isResetting" | "showResetDialog" | "onResetDialogChange" | "onReset"
 >) {
-  useCloseOnBack(showResetDialog, () => onResetDialogChange(false));
-
   return (
     <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
       <span className="text-sm">

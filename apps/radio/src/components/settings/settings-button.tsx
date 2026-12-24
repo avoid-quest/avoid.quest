@@ -49,6 +49,15 @@ function CustomSettingsTrigger({
   });
 }
 
+/**
+ * Lets Back take the request back while the drawer loads, and when it can't.
+ * Then the drawer takes this place, and closes on Back by itself.
+ */
+function BackCancels({ onBack }: { onBack: () => void }) {
+  useCloseOnBack(true, onBack);
+  return null;
+}
+
 export function SettingsButton({
   defaultTab,
   className,
@@ -56,7 +65,6 @@ export function SettingsButton({
 }: SettingsButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
-  useCloseOnBack(isOpen, () => setIsOpen(false));
   const triggerRef = useRef<HTMLButtonElement>(null);
   const failureRef = useRef<HTMLDivElement>(null);
   const drawerId = useId();
@@ -142,6 +150,7 @@ export function SettingsButton({
                 className="bg-popover text-popover-foreground fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border pb-3 shadow-lg"
                 ref={failureRef}
               >
+                <BackCancels onBack={() => setIsOpen(false)} />
                 {failed}
                 <div className="flex justify-center">
                   <Button
@@ -163,7 +172,11 @@ export function SettingsButton({
           }
           label="settings"
         >
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              isOpen ? <BackCancels onBack={() => setIsOpen(false)} /> : null
+            }
+          >
             <SettingsDrawer
               defaultTab={defaultTab}
               id={drawerId}

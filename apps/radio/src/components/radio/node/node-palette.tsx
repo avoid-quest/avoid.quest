@@ -10,7 +10,6 @@ import {
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
-  useCloseOnBack,
 } from "@avoid.quest/ui";
 import { LayoutTemplateIcon } from "lucide-react";
 import { useEffect } from "react";
@@ -324,7 +323,6 @@ export function NodePalette({
 }: NodePaletteProps) {
   const graph = useNodeGraph(store);
   const open = request !== null && graph !== null;
-  useCloseOnBack(open, onClose);
   // Each input and output the browser lists gets its own entry.
   const devices = useNodeDevices({ enabled: open });
   const from = request?.from ?? null;

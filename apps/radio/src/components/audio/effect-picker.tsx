@@ -20,7 +20,6 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  useCloseOnBack,
   useIsMobile,
 } from "@avoid.quest/ui";
 import { FilterIcon, SearchIcon } from "lucide-react";
@@ -198,7 +197,6 @@ export function EffectPicker({
   onClose,
   allowContainers = true,
 }: EffectPickerProps) {
-  useCloseOnBack(true, onClose);
   const effects: EffectItem[] = AVAILABLE_EFFECTS.filter(
     (effect) => allowContainers || !isEffectContainerType(effect.type)
   ).map((effect) => ({

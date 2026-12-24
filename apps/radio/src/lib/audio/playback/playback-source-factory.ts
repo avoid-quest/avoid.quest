@@ -1,7 +1,7 @@
 import { AppError } from "@avoid.quest/error";
-import { canRouteThroughWebAudio } from "@avoid.quest/media/playback";
 
-import { streamFormatOf } from "../../source-strip.js";
+import { shouldUseNativeSinglePlayback } from "../../collections/settings.js";
+import { blameApple, isAppleToBlame } from "./browser-support.js";
 import { MediaElementPlaybackSource } from "./media-element-playback-source.js";
 import type {
   PlaybackSource,
@@ -13,21 +13,28 @@ import type { Radio } from "./types.js";
 
 export type { RadioSourceKind } from "./radio-source-kind.js";
 
-/** Safari's graph receives no samples from live radio or HLS. */
+const whyRefused = (radio: Radio, sourceKind?: RadioSourceKind): string => {
+  if (!isLiveRadioSource(radio, sourceKind)) {
+    return blameApple("can't play this here");
+  }
+  // Single needs no Web Audio, until somebody chooses a speaker or a delay.
+  return shouldUseNativeSinglePlayback()
+    ? blameApple(
+        "play live radio only in Single",
+        "plays live radio only in Single"
+      )
+    : blameApple("can't play live radio with your output settings");
+};
+
 function assertSupportedRadioGraph(
   radio: Radio,
   sourceKind?: RadioSourceKind
 ): void {
-  const canRoute = canRouteThroughWebAudio({
-    live: isLiveRadioSource(radio, sourceKind),
-    protocol: streamFormatOf(radio, radio.streamUrl),
-  });
-  if (!canRoute) {
+  if (isAppleToBlame(radio, sourceKind)) {
     throw new AppError({
       category: "validation",
       code: "UNSUPPORTED_RADIO_GRAPH",
-      safeMessage:
-        "Safari plays live radio and HLS only in Single, with the default output and zero output delay. Use desktop Chrome or Firefox for Node, DJ and output settings.",
+      safeMessage: whyRefused(radio, sourceKind),
     });
   }
 }

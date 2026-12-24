@@ -1,5 +1,7 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 
+// biome-ignore lint/performance/noNamespaceImport: stands in for a chosen delay
+import * as settingsStore from "@/lib/collections/settings";
 import type { StaticAudioMetadata } from "@/lib/platform-types";
 
 import { installBrowser } from "./fake-media-browser.js";
@@ -78,7 +80,9 @@ test.each([
   try {
     const assert = () => assertSupportedRadioGraph(radio);
     if (blocked) {
-      expect(assert).toThrow("Safari plays live radio and HLS only in Single");
+      expect(assert).toThrow(
+        / Get a serious phone\.$| Use a serious browser\.$/
+      );
     } else {
       expect(assert).not.toThrow();
     }
@@ -126,9 +130,7 @@ test.each([
     try {
       const assert = () => assertSupportedRadioGraph(radio, sourceKind);
       if (blocked) {
-        expect(assert).toThrow(
-          "Safari plays live radio and HLS only in Single"
-        );
+        expect(assert).toThrow("Use a serious browser.");
       } else {
         expect(assert).not.toThrow();
       }
@@ -137,3 +139,49 @@ test.each([
     }
   }
 );
+
+const iPhone =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/161.0 Mobile/15E148 Safari/604.1";
+const iPad =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15";
+
+test.each([
+  [
+    iPhone,
+    station,
+    "iPhones play live radio only in Single. Get a serious phone.",
+  ],
+  [
+    iPad,
+    station,
+    "Safari plays live radio only in Single. Use a serious browser.",
+  ],
+  // Single has no recordings of other platforms, so it isn't the way out for those.
+  [iPhone, playlist, "iPhones can't play this here. Get a serious phone."],
+  [iPad, playlist, "Safari can't play this here. Use a serious browser."],
+] as const)("%s says what is true of %j", (userAgent, radio, words) => {
+  const browser = installBrowser();
+  Object.defineProperty(navigator, "userAgent", { value: userAgent });
+  try {
+    expect(() => assertSupportedRadioGraph(radio)).toThrow(words);
+  } finally {
+    browser.restore();
+  }
+});
+
+test("with a delay not even Single plays live radio there, and nobody is sent to it", () => {
+  const browser = installBrowser();
+  Object.defineProperty(navigator, "userAgent", { value: iPhone });
+  const settings = spyOn(
+    settingsStore,
+    "shouldUseNativeSinglePlayback"
+  ).mockReturnValue(false);
+  try {
+    expect(() => assertSupportedRadioGraph(station)).toThrow(
+      "iPhones can't play live radio with your output settings. Get a serious phone."
+    );
+  } finally {
+    settings.mockRestore();
+    browser.restore();
+  }
+});

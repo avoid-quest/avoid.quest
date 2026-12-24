@@ -11,7 +11,6 @@ import { Suspense } from "react";
 import type { RefObject } from "react";
 
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import { shouldIgnoreToastDismiss } from "@/lib/toast-layer";
 
 const SettingsForm = lazyWithRetry(() =>
   import("./settings-form").then((module) => ({ default: module.SettingsForm }))
@@ -43,15 +42,14 @@ export function SettingsDrawer({
   return (
     <Drawer
       onOpenChange={(nextOpen, eventDetails) => {
-        if (!nextOpen) {
-          // Escape during a keyboard reorder cancels the drag, not the drawer.
-          if (eventDetails.reason === "escape-key" && isKeyboardReordering()) {
-            eventDetails.cancel();
-            return;
-          }
-          if (shouldIgnoreToastDismiss(nextOpen, eventDetails)) {
-            return;
-          }
+        // Escape during a keyboard reorder cancels the drag, not the drawer.
+        if (
+          !nextOpen &&
+          eventDetails.reason === "escape-key" &&
+          isKeyboardReordering()
+        ) {
+          eventDetails.cancel();
+          return;
         }
         onOpenChange(nextOpen);
       }}

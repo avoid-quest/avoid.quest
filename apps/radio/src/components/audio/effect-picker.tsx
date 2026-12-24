@@ -27,7 +27,6 @@ import type { LucideIcon } from "lucide-react";
 
 import { AVAILABLE_EFFECTS } from "@/lib/audio";
 import type { EffectType } from "@/lib/audio";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { EFFECT_ICONS } from "./effect-constants";
 
@@ -209,11 +208,11 @@ export function EffectPicker({
 
   return (
     <Dialog
-      onOpenChange={ignoreToastDismiss((open) => {
+      onOpenChange={(open) => {
         if (!open) {
           onClose();
         }
-      })}
+      }}
       open
     >
       <DialogContent className="flex flex-col overflow-hidden sm:max-w-3xl">

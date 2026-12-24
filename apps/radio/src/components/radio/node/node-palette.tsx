@@ -42,7 +42,6 @@ import { NATIVE_NODE_TYPES } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeType } from "@/lib/node-graph/schema";
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { platformSourceIcon } from "../platform-source-icon";
 import { formatLocation } from "../station-row";
@@ -394,11 +393,11 @@ export function NodePalette({
       onAdded?.(added, current);
     }
   };
-  const handleOpenChange = ignoreToastDismiss((next) => {
+  const handleOpenChange = (next: boolean) => {
     if (!next) {
       onClose();
     }
-  });
+  };
 
   const { description, empty, placeholder, title } = paletteCopy(request);
   const body = (

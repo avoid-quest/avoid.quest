@@ -7,13 +7,11 @@ import {
 } from "@avoid.quest/ui";
 import { SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { ComponentProps } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { openVersion } from "@/lib/found-songs/find-versions";
 import { useFoundSongs } from "@/lib/hooks/use-found-songs";
 import { loadSearchSource } from "@/lib/node-source-loaders";
-import { shouldIgnoreToastDismiss } from "@/lib/toast-layer";
 
 import { ExternalSearch } from "../dj/external-search";
 import { FoundSongs } from "../found-songs";
@@ -43,15 +41,7 @@ export function SourceSearchPopover({
     setError(null);
     return () => current === generation.current;
   };
-  const handleOpenChange = (
-    nextOpen: boolean,
-    eventDetails?: Parameters<
-      NonNullable<ComponentProps<typeof Popover>["onOpenChange"]>
-    >[1]
-  ) => {
-    if (shouldIgnoreToastDismiss(nextOpen, eventDetails)) {
-      return;
-    }
+  const handleOpenChange = (nextOpen: boolean) => {
     invalidate();
     setOpen(nextOpen);
   };

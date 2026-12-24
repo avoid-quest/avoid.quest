@@ -23,7 +23,6 @@ import type { MouseEvent } from "react";
 
 import { DEFAULT_TRANSFORM, getMidiControl } from "@/lib/midi";
 import type { MidiTargetId } from "@/lib/midi";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { MidiBadge } from "./midi-badge";
 import { MidiTransformEditor } from "./midi-transform-editor";
@@ -96,10 +95,7 @@ export function MidiControlWrapper({
   }
 
   return (
-    <Dialog
-      onOpenChange={ignoreToastDismiss(setTransformOpen)}
-      open={transformOpen}
-    >
+    <Dialog onOpenChange={setTransformOpen} open={transformOpen}>
       <ContextMenu>
         <ContextMenuTrigger
           render={

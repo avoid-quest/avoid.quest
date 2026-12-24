@@ -21,7 +21,6 @@ import {
   getAdditionDependencies,
 } from "@/lib/collections/radios";
 import type { SyncChanges } from "@/lib/collections/radios";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 type SyncDialogProps = {
   changes: SyncChanges;
@@ -237,11 +236,11 @@ export function SyncDialog({
 
   return (
     <Dialog
-      onOpenChange={ignoreToastDismiss((nextOpen) => {
+      onOpenChange={(nextOpen) => {
         if (!isApplying) {
           onOpenChange(nextOpen);
         }
-      })}
+      }}
       open={open}
     >
       <DialogContent className="flex flex-col overflow-hidden sm:max-w-md">

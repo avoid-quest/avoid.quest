@@ -43,7 +43,6 @@ import type { GraphNode, StripSourceNode } from "@/lib/node-graph/schema";
 import { isLocalFileGone } from "@/lib/node-graph/sources";
 import { getNodePlayback } from "@/lib/node-playback";
 import type { PlatformTrack } from "@/lib/platform-types";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import {
   calculateHasTracklist,
@@ -434,11 +433,11 @@ export function NodeInspector({
     const title = inspected ? inspectorTitle(inspected) : "";
     return (
       <Drawer
-        onOpenChange={ignoreToastDismiss((next) => {
+        onOpenChange={(next) => {
           if (!next) {
             onClose();
           }
-        })}
+        }}
         open={open && inspected !== undefined}
         showSwipeHandle
       >

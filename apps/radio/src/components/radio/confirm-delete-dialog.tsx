@@ -11,7 +11,6 @@ import {
 } from "@avoid.quest/ui";
 
 import type { Radio } from "@/lib/audio";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 type ConfirmDeleteDialogProps = {
   radio: Radio | null;
@@ -24,11 +23,11 @@ export function ConfirmDeleteDialog({
   onCancel,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
-  const handleOpenChange = ignoreToastDismiss((open: boolean) => {
+  const handleOpenChange = (open: boolean) => {
     if (!open) {
       onCancel();
     }
-  });
+  };
 
   return (
     <AlertDialog onOpenChange={handleOpenChange} open={Boolean(radio)}>

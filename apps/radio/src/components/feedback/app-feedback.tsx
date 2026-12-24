@@ -38,7 +38,6 @@ import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import { FEEDBACK_ENDPOINT } from "@/lib/feedback/config";
 import type { FEEDBACK_CATEGORIES } from "@/lib/feedback/config";
 import { usePlayerMode } from "@/lib/hooks/use-settings";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 const feedbackCategoryLabels: Record<
   (typeof FEEDBACK_CATEGORIES)[number],
@@ -71,9 +70,8 @@ function preloadFeedback() {
 }
 
 function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
-  const handleOpenChange = ignoreToastDismiss((open) =>
-    open ? viewModel.show() : viewModel.close()
-  );
+  const handleOpenChange = (open: boolean) =>
+    open ? viewModel.show() : viewModel.close();
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={viewModel.open}>

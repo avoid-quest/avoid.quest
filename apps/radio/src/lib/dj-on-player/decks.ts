@@ -42,7 +42,7 @@ import { sanitizeForBluetooth } from "@/lib/hooks/use-media-session";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
 import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
-import type { Platform } from "@/lib/platform-types";
+import type { DeviceInputMetadata, Platform } from "@/lib/platform-types";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 import { createPlaybackActionError } from "@/lib/playback-action-errors.js";
 import { clampSpeed } from "@/lib/source-strip";
@@ -153,6 +153,14 @@ export function createDecksOnPlayer({
     wish: DeckChannel | ((channel: DeckChannel) => DeckChannel)
   ): void => player().change((mix) => edit(mix, deckId, wish));
 
+  const editInput = (
+    deckId: DeckId,
+    fields: Partial<DeviceInputMetadata>
+  ): void =>
+    editDeck(deckId, ({ queue }) => ({
+      queue: queue && update(queue, (track) => withInput(track, fields)),
+    }));
+
   // What a deck is asked for.
 
   /** The newest load of a deck. The one before it ends without a word. */
@@ -203,6 +211,10 @@ export function createDecksOnPlayer({
     }
     if (Result.isSuccess(answer)) {
       forms.set(deckId, null);
+      const channelCount = player().state.channels[deckId]?.inputChannels;
+      if (channelCount) {
+        editInput(deckId, { channelCount });
+      }
       return;
     }
     const { failure } = answer;
@@ -448,11 +460,7 @@ export function createDecksOnPlayer({
         break;
       }
       case "device-channel-selection": {
-        editDeck(deckId, ({ queue }) => ({
-          queue:
-            queue &&
-            update(queue, (track) => withChannels(track, input.selection)),
-        }));
+        editInput(deckId, { channelSelection: input.selection });
         break;
       }
       case "effect": {
@@ -599,9 +607,9 @@ export function createDecksOnPlayer({
   };
 }
 
-const withChannels = (
+const withInput = (
   track: DeckTrack,
-  channelSelection: { left: number; right: number }
+  fields: Partial<DeviceInputMetadata>
 ): DeckTrack => {
   const metadata = track.radio.platformMetadata;
   return isDeviceInputMetadata(metadata)
@@ -609,7 +617,7 @@ const withChannels = (
         ...track,
         radio: {
           ...track.radio,
-          platformMetadata: { ...metadata, channelSelection },
+          platformMetadata: { ...metadata, ...fields },
         },
       }
     : track;

@@ -46,6 +46,7 @@ const IDLE: ChannelState<DeckTrack> = {
   effects: "off",
   effectsProblem: undefined,
   error: undefined,
+  inputChannels: undefined,
   item: undefined,
   next: undefined,
   paused: true,
@@ -683,6 +684,15 @@ describe("a microphone or a shared tab", () => {
     expect(await resolve("deck-a")).toMatchObject({
       success: { input: "tab" },
     });
+  });
+
+  test("offers all inputs that a sound card has", async () => {
+    const { a, say, whenPlayed } = openDecks();
+    whenPlayed((id) =>
+      Effect.sync(() => say(id, { inputChannels: 4, status: "playing" }))
+    );
+    await a.load(mic);
+    expect(saved()?.radio?.platformMetadata).toMatchObject({ channelCount: 4 });
   });
 
   test("what the deck had comes back when the picker is closed, and its form says nothing", async () => {

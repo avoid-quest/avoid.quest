@@ -79,11 +79,45 @@ export function startFirstScreen(
   );
   screen.classList.remove("invisible");
 
-  list.addEventListener("click", ({ target }) => {
-    const button = target instanceof Element && target.closest("button");
+  const press = (button?: Element | null | false) => {
     if (button) {
       list.querySelector("[aria-current]")?.removeAttribute("aria-current");
       button.setAttribute("aria-current", "true");
+    }
+  };
+  list.addEventListener("click", ({ target }) =>
+    press(target instanceof Element && target.closest("button"))
+  );
+
+  // In the middle of a deploy the page may load again before the app is there.
+  const key = "radio-first-screen";
+  const search = screen.querySelector("input");
+  try {
+    const { pressed, query } = JSON.parse(
+      window.sessionStorage.getItem(key) ?? "{}"
+    );
+    window.sessionStorage.removeItem(key);
+    press(
+      [...list.querySelectorAll("button")].find(
+        ({ dataset }) => dataset.station === pressed
+      )
+    );
+    if (search && query) {
+      search.value = query;
+    }
+  } catch {
+    // Then it starts as any other page.
+  }
+  window.addEventListener("pagehide", ({ persisted }) => {
+    if (screen.isConnected && !persisted) {
+      const pressed = list.querySelector<HTMLElement>("[aria-current]");
+      window.sessionStorage.setItem(
+        key,
+        JSON.stringify({
+          pressed: pressed?.dataset.station,
+          query: search?.value,
+        })
+      );
     }
   });
 }

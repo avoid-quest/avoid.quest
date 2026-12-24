@@ -71,6 +71,15 @@ describe("resolveClientStaticAudio", () => {
     });
   });
 
+  test("a mistyped address couldn't be reached either", async () => {
+    await expect(
+      resolveClientStaticAudio("https://audoi.example/track.mp3", {
+        fetchImpl: mock(() => Promise.reject(new Error("not to be fetched"))),
+        resolveHostname: async () => [],
+      })
+    ).rejects.toMatchObject({ message: "The link couldn't be reached" });
+  });
+
   test("rejects an upstream hostname that resolves to a private address", async () => {
     const fetchImpl = mock(() =>
       Promise.reject(new Error("private hosts must not be fetched"))

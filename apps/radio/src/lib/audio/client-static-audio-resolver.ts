@@ -27,6 +27,7 @@ const HLS_DIRECTIVE_PATTERN = /^#EXT-X-/m;
 const HLS_URI_ATTRIBUTE_PATTERN = /[,:](?:URI|SERVER-URI)="([^"]+)"/g;
 const HTML_PATTERN = /^\s*(?:<!doctype\s+html|<html|<body)/i;
 const LINE_BREAK_PATTERN = /\r?\n/;
+const UNREACHABLE = "The link couldn't be reached";
 const PLAYLIST_CONTENT_TYPES = new Set([
   "",
   "application/octet-stream",
@@ -394,9 +395,7 @@ function resolverError(
     );
   }
   // A browser's own words, such as "Failed to fetch", are only for the report.
-  return new ClientStaticAudioResolverError("The link couldn't be reached", {
-    cause: error,
-  });
+  return new ClientStaticAudioResolverError(UNREACHABLE, { cause: error });
 }
 
 async function validateUpstreamHost(
@@ -416,9 +415,10 @@ async function validateUpstreamHost(
       requestSignal.signal
     );
     if (!validation.ok) {
+      const isUnknown = validation.reason === "hostname-resolution-failed";
       throw new ClientStaticAudioResolverError(
-        "Audio URL must resolve to a public host",
-        { expected: validation.reason !== "hostname-resolution-failed" }
+        isUnknown ? UNREACHABLE : "Audio URL must resolve to a public host",
+        { expected: !isUnknown }
       );
     }
   } catch (error) {

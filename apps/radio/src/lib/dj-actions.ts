@@ -8,6 +8,7 @@
 
 import { createAudioEngineFacade, getAudioContext } from "@/lib/audio";
 import type { AudioManager } from "@/lib/audio";
+import { snapshotAudioContext } from "@/lib/audio/playback/audio-context";
 import { channelEffects } from "@/lib/channel-effects.js";
 import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
 import { getDjDeckModule } from "@/lib/dj-deck.js";
@@ -132,8 +133,9 @@ function getLatencySeconds(): number {
     // Single plays without a context of its own, and mustn't get one only to be measured.
     return player.latency() ?? 0;
   }
-  const context = getAudioContext();
-  return (context.outputLatency ?? 0) + (context.baseLatency ?? 0);
+  const { baseLatencyMs, outputLatencyMs } =
+    snapshotAudioContext(getAudioContext());
+  return (baseLatencyMs + (outputLatencyMs ?? 0)) / 1000;
 }
 
 function detectSystemLatency(): number | null {

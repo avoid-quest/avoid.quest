@@ -71,6 +71,13 @@ let elementUnderPointer: Element | null = null;
 dom.window.document.elementFromPoint = () => elementUnderPointer;
 dom.window.DOMMatrixReadOnly = MatrixStub;
 
+/** The phone's orientation, which JSDOM has no media queries for. */
+const orientation = new dom.window.EventTarget();
+Object.defineProperty(dom.window, "matchMedia", {
+  configurable: true,
+  value: () => orientation,
+});
+
 for (const [key, value] of Object.entries({
   CustomEvent: dom.window.CustomEvent,
   cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
@@ -803,6 +810,64 @@ describe("NodeCanvas: the view", () => {
       await settle();
 
       expect(viewportTransform(view.container)).not.toContain("-50000px");
+    } finally {
+      frame.mockRestore();
+    }
+  });
+
+  test("a phone on its side opens fitted too, though it is as wide as a tablet", async () => {
+    const frame = spyOn(
+      dom.window.HTMLElement.prototype,
+      "getBoundingClientRect"
+    ).mockImplementation(() => new dom.window.DOMRect(0, 0, 480, 140));
+    try {
+      const view = mountGraph({
+        ...templates.buildNodeGraphFromTemplate("starter"),
+        viewport: { x: 10, y: 400, zoom: 1 },
+      });
+      await settle();
+
+      expect(viewportTransform(view.container)).not.toContain("400px");
+    } finally {
+      frame.mockRestore();
+    }
+  });
+
+  test("a phone that is turned shows the patch again, and keeps a view that still shows it", async () => {
+    let height = 600;
+    const frame = spyOn(
+      dom.window.HTMLElement.prototype,
+      "getBoundingClientRect"
+    ).mockImplementation(() => new dom.window.DOMRect(0, 0, 390, height));
+    const turn = async (next: number) => {
+      height = next;
+      act(() => {
+        orientation.dispatchEvent(new dom.window.Event("change"));
+      });
+      await settle();
+    };
+    try {
+      const view = mountGraph(
+        {
+          ...templates.buildNodeGraphFromTemplate("starter"),
+          viewport: { x: 10, y: 400, zoom: 1 },
+        },
+        { isPhone: true }
+      );
+      await settle();
+      const upright = "translate(10px, 400px) scale(1)";
+      expect(viewportTransform(view.container)).toBe(upright);
+
+      await turn(500);
+      expect(viewportTransform(view.container)).toBe(upright);
+
+      await turn(140);
+      const sideways = viewportTransform(view.container);
+      expect(sideways).not.toContain("400px");
+
+      // That view was the canvas's own, so turning back fits it again.
+      await turn(600);
+      expect(viewportTransform(view.container)).not.toBe(sideways);
     } finally {
       frame.mockRestore();
     }

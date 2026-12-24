@@ -1,49 +1,42 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import type { Radio } from "@/lib/audio";
-import { getDjDeckModule } from "@/lib/dj-deck";
 import type { DeckId } from "@/lib/dj-deck";
-import { showArrivalOn } from "@/lib/stores/deck-arrival-store";
-import {
-  getPlaybackChannelRuntime,
-  usePlaybackChannelRuntimeView,
-} from "@/lib/stores/playback-runtime-store";
+import { openVersion } from "@/lib/found-songs/find-versions";
+import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
+import { sendSong } from "@/lib/stores/song-deck-store";
 
 import { FoundSongs } from "../found-songs";
 import { SongVersions } from "../song-versions";
 
-const isBusy = ({
-  isLoading,
-  isPlaying,
-}: {
-  isLoading: boolean;
-  isPlaying: boolean;
-}) => isPlaying || isLoading;
-
-/** The kept songs, for a deck that doesn't play: a song never takes the place of what is heard. */
+/** The kept songs, for a deck: a song goes there, or is next while something plays. */
 export function DeckFoundSongs({
   deckId,
+  label,
   onLoaded,
 }: {
   deckId: DeckId;
-  /** A song from here is on the deck. */
+  /** What the buttons say, where it isn't clear which deck they are for. */
+  label?: string;
+  /** A song from here is on the deck, or next. */
   onLoaded?: () => void;
 }) {
-  const isDeckBusy = isBusy(usePlaybackChannelRuntimeView(deckId));
-  const handleLoad = async (radio: Radio) => {
-    if (!isBusy(getPlaybackChannelRuntime(deckId))) {
-      await getDjDeckModule()
-        .deck(deckId)
-        .load({ autoPlay: false, radio, type: "track" });
-      onLoaded?.();
-    }
-  };
+  const { isLoading, isPlaying } = usePlaybackChannelRuntimeView(deckId);
   return (
     <FoundSongs
       versions={(song) => (
         <SongVersions
-          blocked={isDeckBusy ? "This deck is playing. Pause it first." : null}
-          onArriving={showArrivalOn(deckId)}
-          onLoad={handleLoad}
+          label={label ?? (isPlaying || isLoading ? "Next" : "Load")}
+          onLoad={async ({ url }) => {
+            const result = await sendSong(
+              deckId,
+              song,
+              async (signal) => (await openVersion(url, signal))?.radio ?? null,
+              "Doesn't play here"
+            );
+            if (result === "loaded") {
+              onLoaded?.();
+            }
+            return result;
+          }}
           song={song}
         />
       )}

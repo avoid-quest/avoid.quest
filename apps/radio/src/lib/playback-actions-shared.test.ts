@@ -25,6 +25,7 @@ describe("resetManagedAudioState", () => {
 
     expect(getPlaybackChannelRuntime("single:primary")).toEqual({
       error: null,
+      hasEnded: false,
       isBuffering: false,
       isLoading: false,
       isPlaying: false,

@@ -26,6 +26,7 @@ import { DeckChannelStrip } from "./deck-channel-strip";
 import { useDeckContext } from "./deck-context";
 import { DeckFooter } from "./deck-footer";
 import { DeckMenu } from "./deck-header";
+import { DeckNextLine } from "./deck-next-line";
 import {
   AccordionSection,
   buildChannelOptions,
@@ -88,23 +89,26 @@ export function DeviceInputContent({
 
   const sharedControls = (
     <>
-      <div className="border-border-subtle bg-muted/30 flex items-center gap-2 rounded-md border p-2">
-        <MicIcon className="text-muted-foreground size-4 shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {deviceLabel}
-        </span>
-        <Badge
-          className="shrink-0"
-          variant={isPlaying ? "default" : "secondary"}
-        >
-          {isPlaying ? "Live" : "Muted"}
-        </Badge>
-        <DeckMenu
-          className="lg:hidden"
-          deckId={deckId}
-          onReset={reset}
-          radio={radio}
-        />
+      <div>
+        <div className="border-border-subtle bg-muted/30 flex items-center gap-2 rounded-md border p-2">
+          <MicIcon className="text-muted-foreground size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+            {deviceLabel}
+          </span>
+          <Badge
+            className="shrink-0"
+            variant={isPlaying ? "default" : "secondary"}
+          >
+            {isPlaying ? "Live" : "Muted"}
+          </Badge>
+          <DeckMenu
+            className="lg:hidden"
+            deckId={deckId}
+            onReset={reset}
+            radio={radio}
+          />
+        </div>
+        <DeckNextLine deckId={deckId} />
       </div>
       {radio?.platformMetadata?.platform === "device-input" &&
       radio.platformMetadata.capture === "display" ? (

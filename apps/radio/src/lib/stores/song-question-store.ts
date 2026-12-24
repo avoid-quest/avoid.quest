@@ -59,12 +59,6 @@ export const announceSong = (text: string) =>
 export const stationKey = (radio: Radio): string =>
   radio.publicId ?? radio.streamUrl;
 
-/** Whether `song` is the answer there now. */
-export function isAnswer(place: string, song: RecognizedSong): boolean {
-  const question = songQuestions.state[place]?.question;
-  return question?.phase === "found" && question.song === song;
-}
-
 /** The question about what plays there now, and nothing about what played before it. */
 export function useSongQuestion(
   place: string,

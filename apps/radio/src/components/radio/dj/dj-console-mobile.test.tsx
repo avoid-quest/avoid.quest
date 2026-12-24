@@ -14,7 +14,11 @@ import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { setDjError } from "@/lib/stores/dj-runtime-store";
-import { setPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
+import {
+  resetPlaybackChannelRuntime,
+  setPlaybackChannelRuntime,
+} from "@/lib/stores/playback-runtime-store";
+import { sendSong, undoSong } from "@/lib/stores/song-deck-store";
 
 import { installAnimationTestEnvironment } from "./shared/animation-test-utils";
 
@@ -108,6 +112,31 @@ describe("DjConsoleMobile", () => {
     fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
     expect(view.queryByRole("img", { name: words })).toBeNull();
     act(() => setDjError(null, "deck-b"));
+    fireEvent.click(view.getByRole("tab", { name: DECK_A_TAB }));
+    act(() => clock.advance(1000));
+  });
+
+  test("a deck out of sight says on its tab that a song is next there", async () => {
+    setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: true }));
+    const view = render(consoleView());
+    await act(async () => {
+      await sendSong("deck-b", { title: "Xtal" }, async () => ({
+        name: "Xtal",
+        streamUrl: "https://track.test/xtal",
+      }));
+    });
+    expect(
+      [
+        ...view
+          .getByRole("tab", { name: DECK_B_TAB })
+          .querySelectorAll("[aria-label]"),
+      ].map((sign) => sign.getAttribute("aria-label"))
+    ).toEqual(["Next: Xtal", "Playing"]);
+    // Opened, the deck shows it itself.
+    fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
+    expect(view.queryByRole("img", { name: "Next: Xtal" })).toBeNull();
+    resetPlaybackChannelRuntime("deck-b");
+    await act(() => undoSong("deck-b"));
     fireEvent.click(view.getByRole("tab", { name: DECK_A_TAB }));
     act(() => clock.advance(1000));
   });

@@ -55,6 +55,8 @@ export type ChannelRuntimeState = {
   isPlaying: boolean;
   isLoading: boolean;
   isBuffering: boolean;
+  /** It played to its end, and nothing of its own follows. */
+  hasEnded: boolean;
   error: AudioError | null;
   peakLevel: RuntimePeakLevel;
 };
@@ -67,6 +69,7 @@ type PlaybackRuntimeState = {
 
 export const initialChannelRuntimeState: ChannelRuntimeState = {
   error: null,
+  hasEnded: false,
   isBuffering: false,
   isLoading: false,
   isPlaying: false,
@@ -98,8 +101,9 @@ export function usePlaybackChannelRuntime(channelId: string) {
 export function selectChannelRuntimeView(
   runtime: ChannelRuntimeState = initialChannelRuntimeState
 ): ChannelRuntimeView {
-  const { error, isBuffering, isLoading, isPlaying, soundId } = runtime;
-  return { error, isBuffering, isLoading, isPlaying, soundId };
+  const { error, hasEnded, isBuffering, isLoading, isPlaying, soundId } =
+    runtime;
+  return { error, hasEnded, isBuffering, isLoading, isPlaying, soundId };
 }
 
 export function usePlaybackChannelRuntimeView(channelId: string) {
@@ -170,8 +174,6 @@ export function setPlaybackChannelPeakLevel(
 }
 
 export function resetPlaybackChannelRuntime(channelId: string): void {
-  setPlaybackChannelPeakLevel(channelId, silentPeak);
-  peakLevels.delete(channelId);
   playbackRuntimeStore.setState((state) => {
     const nextChannels = { ...state.channels };
     delete nextChannels[channelId];
@@ -180,6 +182,9 @@ export function resetPlaybackChannelRuntime(channelId: string): void {
       channels: nextChannels,
     };
   });
+  // Last, so that whoever hears of the silence finds the channel empty.
+  setPlaybackChannelPeakLevel(channelId, silentPeak);
+  peakLevels.delete(channelId);
 }
 
 export function resetPlaybackRuntimeForChannels(channelIds: string[]): void {

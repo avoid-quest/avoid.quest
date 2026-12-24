@@ -4,6 +4,7 @@ import { EffectChain } from "@/components/audio/effect-chain";
 import type { EffectConfig, EffectType, Radio } from "@/lib/audio";
 
 import { DjRadioList } from "../dj-radio-list";
+import { DeckNextLine } from "./deck-next-line";
 
 type DeckEmptyProps = {
   deckId: "deck-a" | "deck-b";
@@ -31,6 +32,7 @@ export function DeckEmpty({
 }: DeckEmptyProps) {
   return (
     <div className={cn("flex h-full min-h-0 flex-col", className)}>
+      <DeckNextLine className="mt-0 mb-1.5" deckId={deckId} />
       <div className="flex min-h-0 flex-1 flex-col">
         <DjRadioList deckId={deckId} radios={radios} />
       </div>

@@ -194,9 +194,12 @@ function RowList({
 export function DjRadioList({
   radios,
   deckId,
+  onSongLoaded,
 }: {
   radios: Radio[];
   deckId: DeckId;
+  /** A found song is on the deck, or next. */
+  onSongLoaded?: () => void;
 }) {
   const [activeTab, setActiveTab] = useState("stations");
   const sessionRadios = useSessionRadios((state) => state.radios);
@@ -248,7 +251,7 @@ export function DjRadioList({
           tabIndex={-1}
           value="songs"
         >
-          <DeckFoundSongs deckId={deckId} />
+          <DeckFoundSongs deckId={deckId} onLoaded={onSongLoaded} />
         </TabsContent>
         <TabsContent
           className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden"

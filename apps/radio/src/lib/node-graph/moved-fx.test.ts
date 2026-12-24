@@ -427,6 +427,12 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       expect(open(JSON.parse(JSON.stringify(opened)))).toEqual(opened);
     });
 
+    test("turns a branch down once beside a cable that leads nowhere", () => {
+      openDawRuns(false);
+      const { edges } = open(splitPatch({}, {}, [branch(1, "loose")]));
+      expect(edges[1]?.gain).toBeCloseTo(EQUAL_POWER, 10);
+    });
+
     test("keeps both ears of a panned branch, also on top of a learned pan", () => {
       openDawRuns(false);
       const split = fx("fxComposite", "split");

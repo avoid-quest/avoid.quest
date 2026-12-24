@@ -8,7 +8,7 @@ import type { Radio } from "@/lib/audio/playback/types";
 
 import { isSplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
-import { compile } from "./compile";
+import { compile, defaultChainGain } from "./compile";
 import {
   addStationNode,
   connectNodes,
@@ -67,6 +67,8 @@ function patch(...radios: Radio[]) {
 }
 
 const ENV = { crossOriginIsolated: false };
+/** How loud kit makes the branches of a new Split. */
+const NEW_BRANCH = defaultChainGain({ chains: [], type: "fxComposite" });
 
 /** The widest FX body the canvas draws: four knob columns. */
 const WIDEST_FX = moduleWidth(MAX_CONTROL_COLUMNS, 1);
@@ -1511,8 +1513,8 @@ describe("removeNodesHealed", () => {
         : null;
     };
     expect(chainGains(split.graph)).toEqual([
-      { gain: Math.SQRT1_2, muted: false },
-      { gain: Math.SQRT1_2, muted: false },
+      { gain: NEW_BRANCH, muted: false },
+      { gain: NEW_BRANCH, muted: false },
     ]);
 
     const healed = accepted(

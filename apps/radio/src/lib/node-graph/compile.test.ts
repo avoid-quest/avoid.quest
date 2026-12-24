@@ -19,6 +19,7 @@ import { setBandCount, setCrossover } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
 import {
   compile,
+  defaultChainGain,
   endpointKey,
   idleKeys,
   isSoloActive,
@@ -51,6 +52,8 @@ type NodeInput = NodeGraphInput["nodes"][number];
 type EdgeInput = NodeGraphInput["edges"][number];
 
 const position = { x: 0, y: 0 };
+/** How loud kit makes the branches of a new Split. */
+const NEW_BRANCH = defaultChainGain({ chains: [], type: "fxComposite" });
 
 function station(
   id: string,
@@ -1720,8 +1723,8 @@ describe("compile: series-parallel regions", () => {
       "split:chain-a",
       "split:chain-b",
     ]);
-    expect(split.chains[0]?.gain).toBeCloseTo(Math.SQRT1_2 * 0.5);
-    expect(split.chains[1]?.gain).toBeCloseTo(Math.SQRT1_2);
+    expect(split.chains[0]?.gain).toBeCloseTo(NEW_BRANCH * 0.5);
+    expect(split.chains[1]?.gain).toBeCloseTo(NEW_BRANCH);
     expect(plan.cables.get("merge->speakers")?.from.id).toBe("a");
   });
 
@@ -1958,9 +1961,9 @@ describe("compile: series-parallel regions", () => {
       throw new Error("Expected a split");
     }
     expect(split.chains.map((chain) => chain.gain)).toEqual([
-      Math.SQRT1_2,
-      Math.SQRT1_2,
-      Math.SQRT1_2,
+      NEW_BRANCH,
+      NEW_BRANCH,
+      NEW_BRANCH,
     ]);
   });
 

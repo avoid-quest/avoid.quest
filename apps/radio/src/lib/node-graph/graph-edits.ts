@@ -1083,7 +1083,7 @@ const NO_HEAL_BRANCH: HealBranch = { gain: 1, muted: false, solo: false };
 
 /**
  * A split's branch: the cable's pan and solo, with the chain config under
- * them (a Split's -3 dB by default, or a MIDI-learned gain, mute, pan or
+ * them (a Split's own by default, or a MIDI-learned gain, mute, pan or
  * solo) that the compiler applies too. Any other node adds nothing, and
  * pan or solo on its cables is not drawn, so it doesn't count.
  */

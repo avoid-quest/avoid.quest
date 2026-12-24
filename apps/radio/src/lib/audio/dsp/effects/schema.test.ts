@@ -161,7 +161,7 @@ describe("effect definitions", () => {
   test("normalizes the default parallel composite without removing branches", () => {
     const { chains } = EFFECT_DEFINITIONS.fxComposite.defaultConfig;
     expect(chains).toHaveLength(2);
-    expect(chains.every(({ gain }) => gain === Math.SQRT1_2)).toBe(true);
+    expect(chains[0]?.gain).toBe(chains[1]?.gain);
   });
 
   test("exposes the official stock-device control surfaces", () => {

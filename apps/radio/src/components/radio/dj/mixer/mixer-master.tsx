@@ -1,12 +1,11 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { AudioKnob, AudioSlider as Slider } from "@avoid.quest/ui";
+import { AudioKnob, LevelMeter, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import { masterPeakLevelSource } from "@/lib/hooks/use-master-peak-level";
+import { MASTER, useLevel } from "@/lib/hooks/use-level";
 
 import { formatPercent } from "../shared/format-utils";
-import { PeakMeter } from "../shared/peak-meter";
 
 type MixerMasterProps = {
   masterVolume: number;
@@ -29,6 +28,7 @@ export function MixerMaster({
 }: MixerMasterProps) {
   const handleMasterVolumeChange = ([value]: number[]) =>
     onMasterVolumeChange((value ?? 0) / 100);
+  const readLevel = useLevel(MASTER);
 
   return (
     <div className="row-span-4 grid grid-rows-subgrid justify-items-center">
@@ -88,7 +88,11 @@ export function MixerMaster({
               </span>
             </div>
             <div className="flex w-4 py-5">
-              <PeakMeter className="w-full" source={masterPeakLevelSource} />
+              <LevelMeter
+                className="h-full"
+                label="Master level"
+                read={readLevel}
+              />
             </div>
           </div>
         )}

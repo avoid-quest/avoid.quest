@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, cn } from "@avoid.quest/ui";
+import { Button, cn, LevelMeter } from "@avoid.quest/ui";
 import { useEffect, useState } from "react";
 
 import { VolumeControl } from "@/components/audio/volume-control";
@@ -7,10 +7,8 @@ import {
   getAudioContextManager,
   resumeAudioContext,
 } from "@/lib/audio/playback/audio-context";
-import { useMasterPeakLevel } from "@/lib/hooks/use-master-peak-level";
+import { MASTER, useLevel } from "@/lib/hooks/use-level";
 import { useNodeMaster } from "@/lib/hooks/use-node-session";
-
-import { PeakMeter } from "../dj/shared/peak-meter";
 
 /** The raw context state; iOS reports "interrupted" after a call or Siri. */
 function readContextState(): string | null {
@@ -29,17 +27,12 @@ function useAudioContextState(): string | null {
   return state;
 }
 
-/** Post-master stereo level, from the main output's MeterService tap. */
+/** How loud everything is, after the master volume. */
 function MasterMeter() {
-  const level = useMasterPeakLevel();
+  const read = useLevel(MASTER);
   return (
     <div title="Master level">
-      <PeakMeter
-        compact
-        left={level.left}
-        orientation="horizontal"
-        right={level.right}
-      />
+      <LevelMeter label="Master level" orientation="horizontal" read={read} />
     </div>
   );
 }

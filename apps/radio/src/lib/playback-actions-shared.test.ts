@@ -29,7 +29,6 @@ describe("resetManagedAudioState", () => {
       isBuffering: false,
       isLoading: false,
       isPlaying: false,
-      peakLevel: { left: 0, right: 0 },
       soundId: null,
     });
   });

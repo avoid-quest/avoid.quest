@@ -14,9 +14,14 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 
 import { AudioManager } from "@/lib/audio";
+import type { MeterLevel } from "@/lib/audio/manager/meter-service";
+import { getAudioContextManager } from "@/lib/audio/playback/audio-context";
 import { initializePlaybackSessions } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";
-import { setPlaybackChannelPeakLevel } from "@/lib/stores/playback-runtime-store";
+import {
+  resetPlaybackChannelRuntime,
+  setPlaybackChannelSoundId,
+} from "@/lib/stores/playback-runtime-store";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { MixerMaster } from "./mixer-master";
@@ -47,6 +52,7 @@ for (const [key, value] of Object.entries({
   getComputedStyle: dom.window.getComputedStyle,
   HTMLElement: dom.window.HTMLElement,
   HTMLFormElement: dom.window.HTMLFormElement,
+  IntersectionObserver: ObserverStub,
   MutationObserver: dom.window.MutationObserver,
   Node: dom.window.Node,
   navigator: dom.window.navigator,
@@ -95,74 +101,79 @@ describe("MixerChannel", () => {
 
   afterEach(() => {
     cleanup();
-    setPlaybackChannelPeakLevel("deck-a", { left: 0, right: 0 });
+    resetPlaybackChannelRuntime("deck-a");
   });
 
-  test("sixty meter samples animate without rendering channel controls", () => {
-    const clock = installAnimationTestEnvironment();
-    const formatPercent = spyOn(formatUtils, "formatPercent");
-    try {
-      const view = renderDeckAChannel();
-      const meter = () =>
-        view.container.querySelector<HTMLElement>("[data-meter-fill]")?.style
-          .transform;
-      const channelRenders = formatPercent.mock.calls.length;
-      for (let tick = 1; tick <= 60; tick += 1) {
-        act(() =>
-          setPlaybackChannelPeakLevel("deck-a", {
-            left: tick / 100,
-            right: tick / 100,
-          })
-        );
-        clock.advance(1000 / 60);
-      }
-      expect(meter()).not.toBe("scaleY(0)");
-      expect(formatPercent.mock.calls.length).toBe(channelRenders);
-    } finally {
-      cleanup();
-      formatPercent.mockRestore();
-      clock.restore();
-    }
-  });
-
-  test("master samples do not render master volume or cue controls", () => {
-    const clock = installAnimationTestEnvironment();
-    let publish: ((level: { left: number; right: number }) => void) | undefined;
-    const subscribe = spyOn(
-      AudioManager.getInstance(),
-      "subscribeMasterMeter"
-    ).mockImplementation((listener) => {
-      publish = listener;
-      return () => undefined;
-    });
-    const formatPercent = spyOn(formatUtils, "formatPercent");
-    try {
-      const view = render(
-        <MixerMaster
-          headphoneVolume={1}
-          isCueActive={true}
-          masterVolume={1}
-          onHeadphoneVolumeChange={handleCueChange}
-          onMasterVolumeChange={handleCueChange}
-        />
+  test.each(["Deck A level", "Master level"])(
+    "sixty samples move the meter %s without rendering the controls",
+    async (name) => {
+      const clock = installAnimationTestEnvironment();
+      let publish: ((level: MeterLevel) => void) | undefined;
+      const audio = AudioManager.getInstance();
+      const deck = spyOn(audio, "subscribeMeter").mockImplementation(
+        (soundId, listener) => {
+          expect(soundId).toBe("sound-a");
+          publish = listener;
+          return () => undefined;
+        }
       );
-      const baseline = formatPercent.mock.calls.length;
-      for (let tick = 1; tick <= 60; tick += 1) {
-        publish?.({ left: tick / 100, right: tick / 100 });
-        clock.advance(1000 / 60);
+      const master = spyOn(audio, "subscribeMasterMeter").mockImplementation(
+        (listener) => {
+          publish = listener;
+          return () => undefined;
+        }
+      );
+      const formatPercent = spyOn(formatUtils, "formatPercent");
+      Object.defineProperty(getAudioContextManager(), "state", {
+        configurable: true,
+        value: "running",
+      });
+      try {
+        setPlaybackChannelSoundId("deck-a", "sound-a");
+        const view =
+          name === "Master level"
+            ? render(
+                <MixerMaster
+                  headphoneVolume={1}
+                  isCueActive={true}
+                  masterVolume={1}
+                  onHeadphoneVolumeChange={handleCueChange}
+                  onMasterVolumeChange={handleCueChange}
+                />
+              )
+            : renderDeckAChannel();
+        const meter = view.getByRole("meter", { name });
+        const baseline = formatPercent.mock.calls.length;
+        const play = (loud: number) =>
+          publish?.({
+            leftPeak: loud,
+            leftRms: loud,
+            rightPeak: loud,
+            rightRms: loud,
+          });
+        play(0.01);
+        // Silent, a meter looks only ten times a second.
+        await Bun.sleep(150);
+        for (let tick = 1; tick <= 60; tick += 1) {
+          play(tick / 100);
+          clock.advance(1000 / 60);
+        }
+        const bar = meter.querySelector<HTMLElement>(
+          "[data-slot=level-meter-rms]"
+        );
+        // 0.6 of full scale is -4.4 dBFS: 16 % of the scale lies above it.
+        expect(bar?.style.clipPath).toMatch(/^inset\(1[5-8]\.\d% /);
+        expect(formatPercent.mock.calls.length).toBe(baseline);
+      } finally {
+        Reflect.deleteProperty(getAudioContextManager(), "state");
+        cleanup();
+        deck.mockRestore();
+        master.mockRestore();
+        formatPercent.mockRestore();
+        clock.restore();
       }
-      expect(
-        view.container.querySelector<HTMLElement>("[data-meter-fill]")?.style
-          .transform
-      ).not.toBe("scaleY(0)");
-      expect(formatPercent.mock.calls.length).toBe(baseline);
-    } finally {
-      cleanup();
-      subscribe.mockRestore();
-      formatPercent.mockRestore();
-      clock.restore();
     }
-  });
+  );
 
   test.each([
     "Deck A volume",

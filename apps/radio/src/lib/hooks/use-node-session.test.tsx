@@ -36,7 +36,6 @@ let buildNodeSessionFromTemplate: (typeof import("@/lib/node-graph/template-sess
 let playbackSessionsCollection: (typeof import("@/lib/collections/playback-sessions"))["playbackSessionsCollection"];
 let resetAllPlaybackRuntime: (typeof import("@/lib/stores/playback-runtime-store"))["resetAllPlaybackRuntime"];
 let setPlaybackChannelRuntime: (typeof import("@/lib/stores/playback-runtime-store"))["setPlaybackChannelRuntime"];
-let setPlaybackChannelPeakLevel: (typeof import("@/lib/stores/playback-runtime-store"))["setPlaybackChannelPeakLevel"];
 let playbackRuntimeStore: (typeof import("@/lib/stores/playback-runtime-store"))["playbackRuntimeStore"];
 let useNodeSession: (typeof import("./use-node-session"))["useNodeSession"];
 
@@ -48,7 +47,6 @@ beforeAll(async () => {
   ({
     resetAllPlaybackRuntime,
     setPlaybackChannelRuntime,
-    setPlaybackChannelPeakLevel,
     playbackRuntimeStore,
   } = await import("@/lib/stores/playback-runtime-store"));
   ({ useNodeSession } = await import("./use-node-session"));
@@ -126,7 +124,7 @@ describe("useNodeSession", () => {
     expect(playbackRuntimeStore.state).toBe(runtimeBefore);
   });
 
-  test("ignores meter ticks and unrelated channels while observing source changes", async () => {
+  test("ignores unrelated channels while observing source changes", async () => {
     const station = {
       id: "metered",
       name: "Metered Station",
@@ -146,15 +144,6 @@ describe("useNodeSession", () => {
     await waitFor(() => expect(result.current.sources).toHaveLength(1));
     const initialRenders = renders;
 
-    for (let tick = 1; tick <= 30; tick += 1) {
-      act(() => {
-        setPlaybackChannelPeakLevel(channelId, {
-          left: tick / 30,
-          right: tick / 60,
-        });
-      });
-    }
-    expect(renders - initialRenders).toBe(0);
     act(() => {
       setPlaybackChannelRuntime("left", () => ({ isPlaying: true }));
       setPlaybackChannelRuntime("n:removed", () => ({ isPlaying: true }));

@@ -504,7 +504,10 @@ describe("DeckPanel source picker", () => {
       expect(isPickerOpen(view)).toBeTrue();
       expect(load).not.toHaveBeenCalled();
       fireEvent.click(view.getByRole("button", { name: "Cancel" }));
-      expect(load).toHaveBeenCalledTimes(1);
+      // After a second of silence.
+      await waitFor(() => expect(load).toHaveBeenCalledTimes(1), {
+        timeout: 4000,
+      });
       await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
     } finally {
       load.mockRestore();

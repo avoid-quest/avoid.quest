@@ -10,8 +10,7 @@ describe("audio performance diagnostics", () => {
       effects: null,
       inputs: [],
       meter: {
-        activeFallbackMeters: 1,
-        activeOpenDawMeters: 2,
+        activeMeters: 2,
         listenerCount: 3,
       },
       soundCount: 5,
@@ -20,9 +19,8 @@ describe("audio performance diagnostics", () => {
     expect(diagnostics.topology).toEqual({
       bypassSounds: 1,
       compatibilityWorklets: 1,
-      meterFallbacks: 1,
       meterListeners: 3,
-      meterWorklets: 2,
+      meters: 2,
       officialSounds: 2,
       soundCount: 5,
     });

@@ -94,7 +94,6 @@ import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import {
   getPlaybackChannelRuntime,
   resetPlaybackChannelRuntime,
-  setPlaybackChannelPeakLevel,
   setPlaybackChannelRuntime,
   setPlaybackChannelSoundId,
 } from "@/lib/stores/playback-runtime-store";
@@ -158,7 +157,6 @@ export type DjDeckAudioChange =
 export type DjDeckAudioAdapter = {
   activate: (input: {
     deckId: DeckId;
-    onMeter: (level: { left: number; right: number }) => void;
     onState: (state: AudioState) => void;
     radio: Radio;
     soundId: string;
@@ -293,22 +291,17 @@ export function createBrowserAudioAdapter(
   context: PlaybackActionContext
 ): DjDeckAudioAdapter {
   return {
-    activate({ onMeter, onState, radio, soundId }) {
+    activate({ onState, radio, soundId }) {
       context.audio.createSound(radio, soundId, "audio-graph");
-      let stateCleanup: (() => void) | null = null;
-      let meterCleanup: (() => void) | null = null;
+      let stateCleanup: () => void;
       try {
         stateCleanup = context.audio.subscribe(soundId, onState);
-        meterCleanup = context.audio.subscribeMeter(soundId, onMeter);
       } catch (error) {
-        stateCleanup?.();
-        meterCleanup?.();
         context.audio.cleanupSound(soundId);
         throw error;
       }
       return () => {
-        stateCleanup?.();
-        meterCleanup?.();
+        stateCleanup();
         context.audio.cleanupSound(soundId);
       };
     },
@@ -970,7 +963,6 @@ export function createDjDeckModule(
     try {
       activationCleanup = options.audio.activate({
         deckId,
-        onMeter: (level) => setPlaybackChannelPeakLevel(deckId, level),
         onState: (state) =>
           handleAudioState(deckId, generation, soundId, state),
         radio,

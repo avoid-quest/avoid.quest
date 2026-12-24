@@ -58,9 +58,7 @@ export function resetAllDjRuntime() {
 export function getDjRuntimeState() {
   return {
     deckA: getPlaybackChannelRuntime(DECK_A_CHANNEL_ID),
-    deckAPeakLevel: getPlaybackChannelRuntime(DECK_A_CHANNEL_ID).peakLevel,
     deckB: getPlaybackChannelRuntime(DECK_B_CHANNEL_ID),
-    deckBPeakLevel: getPlaybackChannelRuntime(DECK_B_CHANNEL_ID).peakLevel,
     ui: {
       activeDragRadio: djUiStore.state.activeDragRadio,
     },

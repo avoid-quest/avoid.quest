@@ -9,7 +9,13 @@ import {
 } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react";
 import { toast } from "sonner";
 import type { Action } from "sonner";
 
@@ -23,7 +29,7 @@ import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
-import type { ChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
+import type { ChannelRuntimeState } from "@/lib/stores/playback-runtime-store";
 import { undoSong } from "@/lib/stores/song-deck-store";
 import type { SongResult } from "@/lib/stores/song-deck-store";
 
@@ -280,7 +286,7 @@ const oneVersion = () => {
 };
 
 /** Deck A as it is, and what is loaded on it. */
-const deckA = (state: Partial<ChannelRuntimeView> = {}) => {
+const deckA = (state: Partial<ChannelRuntimeState> = {}) => {
   const load = mock(async (_: unknown) => ({ type: "loaded" }));
   spies.push(
     spyOn(decks, "getDjDeckModule").mockReturnValue({
@@ -349,8 +355,10 @@ test("a deck's menu has the songs too, and while it plays one is next", async ()
       isPlaying: false,
     }))
   );
-  await settle();
-  expect(load.mock.calls).toEqual([XTAL_PAUSED]);
+  // After a second of silence.
+  await waitFor(() => expect(load.mock.calls).toEqual([XTAL_PAUSED]), {
+    timeout: 4000,
+  });
 });
 
 test("the answer's list names the deck a song goes to", async () => {

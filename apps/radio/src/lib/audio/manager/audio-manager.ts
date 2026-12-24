@@ -8,7 +8,7 @@ import { AudioPlaybackError } from "@avoid.quest/media";
  *
  * Audio routing (post-effects CUE):
  *   PlaybackSource → Pan → Filter → Effects → PreFaderSend (CUE tap) → Gain (fader) → MainDelayNode → Destination
- *                                                                            ↘ openDAW MeterWorklet
+ *                                                                            ↘ meter
  *
  * The CUE tap point is now AFTER effects processing, so headphone monitoring
  * includes the effects but is still independent of the channel fader.
@@ -70,6 +70,7 @@ import { createAudioPerformanceDiagnostics } from "./audio-performance.js";
 import type { AudioPerformanceDiagnostics } from "./audio-performance.js";
 import { EffectsController } from "./effects-controller.js";
 import { MeterService } from "./meter-service.js";
+import type { MeterLevel } from "./meter-service.js";
 import { SoundRegistry } from "./sound-registry.js";
 import { VolumeController } from "./volume-controller.js";
 
@@ -614,7 +615,7 @@ export class AudioManager {
       notifyListeners: this.notifyListeners,
     });
     if (connected && isCurrent() && instance.nodes) {
-      await this.meters.setSoundSource(instance.sourceId, instance.nodes.gain);
+      this.meters.setSoundSource(instance.sourceId, instance.nodes.gain);
     }
     return connected;
   }
@@ -1120,22 +1121,18 @@ export class AudioManager {
   }
 
   /**
-   * Subscribe to master output meter (post-fader, post-crossfader, post-master volume).
-   * Returns left/right peak levels (0-1) computed by openDAW's MeterWorklet.
+   * Subscribe to how loud everything is (post-fader, post-crossfader, post-master volume).
    */
-  subscribeMasterMeter(
-    callback: (level: { left: number; right: number }) => void
-  ): Unsubscribe {
+  subscribeMasterMeter(callback: (level: MeterLevel) => void): Unsubscribe {
     return this.meters.subscribeMasterMeter(callback);
   }
 
   /**
-   * Subscribe to peak meter updates for a sound
-   * Returns left/right peak levels (0-1)
+   * Subscribe to how loud a sound is, after its fader
    */
   subscribeMeter(
     soundId: string,
-    callback: (level: { left: number; right: number }) => void
+    callback: (level: MeterLevel) => void
   ): Unsubscribe {
     return this.meters.subscribeMeter(soundId, callback);
   }
@@ -1331,7 +1328,7 @@ export class AudioManager {
         surface: "ui",
       });
     });
-    await this.meters.setMasterSource(this.output.getMainMeterSource(context));
+    this.meters.setMasterSource(this.output.getMainMeterSource(context));
     this.audioSystemInitialized = true;
   }
 

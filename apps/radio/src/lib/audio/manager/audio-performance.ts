@@ -15,9 +15,8 @@ export type AudioPerformanceDiagnostics = {
   topology: {
     bypassSounds: number;
     compatibilityWorklets: number;
-    meterFallbacks: number;
     meterListeners: number;
-    meterWorklets: number;
+    meters: number;
     officialSounds: number;
     soundCount: number;
   };
@@ -29,8 +28,7 @@ type AudioPerformanceInputs = Pick<
 > & {
   backends: readonly ("bypass" | "compatibility" | "official" | null)[];
   meter: {
-    activeFallbackMeters: number;
-    activeOpenDawMeters: number;
+    activeMeters: number;
     listenerCount: number;
   };
   soundCount: number;
@@ -53,9 +51,8 @@ export function createAudioPerformanceDiagnostics({
       compatibilityWorklets: backends.filter(
         (backend) => backend === "compatibility"
       ).length,
-      meterFallbacks: meter.activeFallbackMeters,
       meterListeners: meter.listenerCount,
-      meterWorklets: meter.activeOpenDawMeters,
+      meters: meter.activeMeters,
       officialSounds: backends.filter((backend) => backend === "official")
         .length,
       soundCount,

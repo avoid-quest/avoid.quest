@@ -17,12 +17,11 @@ import {
   getPlaybackChannelRuntime,
   getPlaybackRuntimeChannelIds,
   resetPlaybackChannelRuntime,
-  setPlaybackChannelPeakLevel,
   setPlaybackChannelRuntime,
   setPlaybackChannelSoundId,
   usePlaybackChannelRuntimeView,
 } from "@/lib/stores/playback-runtime-store";
-import type { ChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
+import type { ChannelRuntimeState } from "@/lib/stores/playback-runtime-store";
 
 import { channelEffects } from "./channel-effects.js";
 import {
@@ -36,10 +35,8 @@ import {
   toRuntimeAudioError,
 } from "./playback-action-errors.js";
 
-export { selectChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
-
-/** A channel as views render it: everything but its meter-rate peak level. */
-export type ChannelViewState = PlaybackChannelRecord & ChannelRuntimeView;
+/** A channel as views render it. */
+export type ChannelViewState = PlaybackChannelRecord & ChannelRuntimeState;
 
 export type ChannelOutputMode = "audio-graph" | "native";
 
@@ -291,24 +288,7 @@ export function subscribeChannelRuntime(
     }
   });
 
-  let meterCleanup: (() => void) | null = null;
-  try {
-    meterCleanup =
-      sessionId === "dj"
-        ? manager.subscribeMeter(soundId, (level) => {
-            setPlaybackChannelPeakLevel(channelId, level);
-          })
-        : null;
-
-    setChannelSubscriptionCleanup(channelId, () => {
-      cleanup();
-      meterCleanup?.();
-    });
-  } catch (error) {
-    cleanup();
-    meterCleanup?.();
-    throw error;
-  }
+  setChannelSubscriptionCleanup(channelId, cleanup);
 }
 
 export function activateChannel(

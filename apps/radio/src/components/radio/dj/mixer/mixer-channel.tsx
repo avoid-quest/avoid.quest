@@ -5,16 +5,15 @@ import { HeadphonesIcon } from "lucide-react";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import { useDeckAState, useDeckBState } from "@/lib/hooks/use-deck-state";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
-import { getPlaybackChannelMeterSource } from "@/lib/stores/playback-runtime-store";
 
 import { ChannelSlider } from "../shared/channel-slider";
+import { DeckMeter } from "../shared/deck-meter";
 import {
   formatChannelFilter,
   formatPan,
   formatPercent,
   formatSpeed,
 } from "../shared/format-utils";
-import { PeakMeter } from "../shared/peak-meter";
 
 type MixerChannelProps = {
   deckId: "deck-a" | "deck-b";
@@ -45,15 +44,6 @@ function MixerChannelA(props: MixerChannelProps) {
 function MixerChannelB(props: MixerChannelProps) {
   const deck = useDeckBState();
   return <ChannelBody deck={deck} {...props} />;
-}
-
-function ChannelPeakMeter({ deckId }: { deckId: MixerChannelProps["deckId"] }) {
-  return (
-    <PeakMeter
-      className="w-full"
-      source={getPlaybackChannelMeterSource(deckId)}
-    />
-  );
 }
 
 function ChannelBody({
@@ -167,7 +157,7 @@ function ChannelBody({
           )}
         </MidiControlWrapper>
         <div className="flex w-4 py-5">
-          <ChannelPeakMeter deckId={deckId} />
+          <DeckMeter className="h-full" deckId={deckId} />
         </div>
       </div>
       <Button

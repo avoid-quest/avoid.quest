@@ -10,7 +10,7 @@ import { useSessionRadios } from "@/lib/hooks/use-session-radios";
 import { getSinglePlayback } from "@/lib/single-playback";
 import type { SingleSelectionFailure } from "@/lib/single-playback";
 import { findLiveStation } from "@/lib/stations/external-station-workflow";
-import { usePlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
+import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
 function useSingleSessionRecord(): PlaybackSessionRecord | undefined {
   const result = useLiveQuery((q) =>
@@ -37,7 +37,7 @@ export function useSingleSession() {
   const activeChannel = session?.channels.find(
     (channel) => channel.id === activeChannelId
   );
-  const activeRuntime = usePlaybackChannelRuntime(
+  const activeRuntime = usePlaybackChannelRuntimeView(
     activeChannelId ?? "__none__"
   );
 

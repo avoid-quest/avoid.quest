@@ -1,116 +1,58 @@
-import {
-  ensureOpenDawAudioWorklets,
-  retainOpenDawAnimationFrames,
-} from "@avoid.quest/media/opendaw";
-import type { OpenDawAudioWorkletsFactory } from "@avoid.quest/media/opendaw";
 import { createStereoMeter } from "@avoid.quest/media/routing";
+import type { MeterWorkletFrame } from "@avoid.quest/media/routing";
 
 import { acquireScopedSync } from "../../effect-scope.js";
 import type { Unsubscribe } from "../playback/index.js";
 
-type MeterLevel = { left: number; right: number };
+/** The highest sample and the loudness, left and right, where 1 is 0 dBFS. */
+export type MeterLevel = MeterWorkletFrame;
 type MeterListener = (level: MeterLevel) => void;
-type MeterSubscription = { terminate: () => void };
-type OpenDawMeterNode = AudioWorkletNode & {
-  subscribe: (
-    observer: (values: { peak: Float32Array }) => void
-  ) => MeterSubscription;
-  terminate: () => void;
-};
-type MeterNodeFactory = (
-  context: BaseAudioContext
-) => Promise<OpenDawMeterNode>;
-type FallbackMeterFactory = (
+/** Measures a sound until you call what it gives. */
+export type Measure = (
   source: AudioNode,
-  observer: (level: MeterLevel) => void
+  listener: MeterListener
 ) => Unsubscribe;
 type MeterSlot = {
-  fallback: Unsubscribe | null;
-  generation: number;
-  initialization: Promise<void> | null;
-  listeners: Set<MeterListener>;
-  node: OpenDawMeterNode | null;
+  readonly listeners: Set<MeterListener>;
   source: AudioNode | null;
-  subscription: MeterSubscription | null;
+  stop: Unsubscribe | null;
 };
 
-const createMeterSlot = (): MeterSlot => ({
-  fallback: null,
-  generation: 0,
-  initialization: null,
-  listeners: new Set(),
-  node: null,
-  source: null,
-  subscription: null,
-});
-
-type OpenDawAudioWorkletsLoader = () => Promise<OpenDawAudioWorkletsFactory>;
-
-const loadOpenDawAudioWorklets: OpenDawAudioWorkletsLoader = async () =>
-  (await import("@opendaw/studio-core")).AudioWorklets;
-
-/**
- * openDAW's meters read their peaks on its shared AnimationFrame loop, so
- * each meter holds that loop until it is terminated: a runtime cleaning up
- * meanwhile must not freeze it.
- */
-const createOpenDawMeterNode = async (
-  context: BaseAudioContext,
-  loadAudioWorklets: OpenDawAudioWorkletsLoader = loadOpenDawAudioWorklets
-): Promise<OpenDawMeterNode> => {
-  const releaseFrames = await retainOpenDawAnimationFrames();
-  try {
-    const worklets = await ensureOpenDawAudioWorklets(
-      context,
-      await loadAudioWorklets()
-    );
-    const node: OpenDawMeterNode = worklets.createMeter(2);
-    const terminate = node.terminate.bind(node);
-    node.terminate = () => {
-      releaseFrames();
-      terminate();
-    };
-    return node;
-  } catch (error) {
-    releaseFrames();
-    throw error;
-  }
+const SILENCE: MeterLevel = {
+  leftPeak: 0,
+  leftRms: 0,
+  rightPeak: 0,
+  rightRms: 0,
 };
 
-const createNativeFallbackMeter: FallbackMeterFactory = (source, observer) => {
+const measureWithKit: Measure = (source, listener) => {
   const { release, value: meter } = acquireScopedSync(
-    createStereoMeter(source.context, source, { mode: "analyser" })
+    createStereoMeter(source.context, source)
   );
-  meter.subscribe(({ leftPeak, rightPeak }) =>
-    observer({ left: leftPeak, right: rightPeak })
-  );
+  meter.subscribe(listener);
   return release;
 };
 
-class MeterService {
+const createMeterSlot = (): MeterSlot => ({
+  listeners: new Set(),
+  source: null,
+  stop: null,
+});
+
+/** One meter for each sound that somebody watches, and one for all of them together. */
+export class MeterService {
   private readonly master = createMeterSlot();
   private readonly sounds = new Map<string, MeterSlot>();
-  private readonly createMeterNode: MeterNodeFactory;
-  private readonly createFallbackMeter: FallbackMeterFactory;
+  private readonly measure: Measure;
 
-  constructor(
-    createMeterNode: MeterNodeFactory = createOpenDawMeterNode,
-    createFallbackMeter: FallbackMeterFactory = createNativeFallbackMeter
-  ) {
-    this.createMeterNode = createMeterNode;
-    this.createFallbackMeter = createFallbackMeter;
+  constructor(measure: Measure = measureWithKit) {
+    this.measure = measure;
   }
 
-  getDiagnostics(): {
-    activeFallbackMeters: number;
-    activeOpenDawMeters: number;
-    listenerCount: number;
-  } {
+  getDiagnostics(): { activeMeters: number; listenerCount: number } {
     const slots = [this.master, ...this.sounds.values()];
     return {
-      activeFallbackMeters: slots.filter(({ fallback }) => fallback !== null)
-        .length,
-      activeOpenDawMeters: slots.filter(({ node }) => node !== null).length,
+      activeMeters: slots.filter(({ stop }) => stop !== null).length,
       listenerCount: slots.reduce(
         (count, { listeners }) => count + listeners.size,
         0
@@ -118,132 +60,61 @@ class MeterService {
     };
   }
 
-  setMasterSource(source: AudioNode | null): Promise<void> {
-    return this.setSource(this.master, source, "master");
+  setMasterSource(source: AudioNode | null): void {
+    this.setSource(this.master, source);
   }
 
   subscribeMasterMeter(callback: MeterListener): Unsubscribe {
-    return this.subscribe(this.master, callback, "master");
+    return this.subscribe(this.master, callback);
   }
 
   subscribeMeter(soundId: string, callback: MeterListener): Unsubscribe {
-    const slot = this.sounds.get(soundId) ?? createMeterSlot();
-    this.sounds.set(soundId, slot);
-    return this.subscribe(slot, callback, soundId);
+    return this.subscribe(this.soundSlot(soundId), callback);
   }
 
-  setSoundSource(soundId: string, source: AudioNode): Promise<void> {
-    const slot = this.sounds.get(soundId) ?? createMeterSlot();
-    this.sounds.set(soundId, slot);
-    return this.setSource(slot, source, soundId);
+  setSoundSource(soundId: string, source: AudioNode): void {
+    this.setSource(this.soundSlot(soundId), source);
   }
 
   clearSoundSource(soundId: string): void {
     const slot = this.sounds.get(soundId);
-    if (!slot) {
-      return;
+    if (slot) {
+      this.setSource(slot, null);
+      this.notify(slot, SILENCE);
     }
-
-    this.deactivate(slot);
-    slot.source = null;
-    this.notify(slot, { left: 0, right: 0 });
   }
 
   clear(): void {
-    this.deactivate(this.master);
-    this.master.source = null;
-    this.master.listeners.clear();
-    for (const slot of this.sounds.values()) {
-      this.deactivate(slot);
+    for (const slot of [this.master, ...this.sounds.values()]) {
+      this.setSource(slot, null);
       slot.listeners.clear();
     }
     this.sounds.clear();
   }
 
-  private activate(slot: MeterSlot, label: string): Promise<void> {
-    if (slot.initialization) {
-      return slot.initialization.then(() => this.activate(slot, label));
-    }
-    if (
-      !(slot.source && slot.listeners.size > 0) ||
-      slot.node ||
-      slot.fallback
-    ) {
-      return Promise.resolve();
-    }
-
-    const { generation, source } = slot;
-    const initialization = this.createMeterNode(source.context)
-      .then((node) => {
-        if (
-          slot.generation !== generation ||
-          slot.source !== source ||
-          slot.listeners.size === 0
-        ) {
-          node.terminate();
-          return;
-        }
-
-        slot.node = node;
-        try {
-          slot.subscription = node.subscribe(({ peak: peaks }) => {
-            this.notify(slot, {
-              left: peaks[0] ?? 0,
-              right: peaks[1] ?? peaks[0] ?? 0,
-            });
-          });
-          source.connect(node);
-        } catch (error) {
-          // Release the half-wired meter, so its AnimationFrame hold ends
-          // before the fallback meter takes over.
-          this.releaseNode(slot);
-          throw error;
-        }
-      })
-      .catch((error) => {
-        console.warn(
-          `[MeterService] openDAW meter unavailable for ${label}`,
-          error
-        );
-        if (
-          slot.generation === generation &&
-          slot.source === source &&
-          slot.listeners.size > 0
-        ) {
-          slot.fallback = this.createFallbackMeter(source, (level) =>
-            this.notify(slot, level)
-          );
-        }
-      })
-      .finally(() => {
-        if (slot.initialization === initialization) {
-          slot.initialization = null;
-        }
-      });
-    slot.initialization = initialization;
-    return initialization;
+  private soundSlot(soundId: string): MeterSlot {
+    const slot = this.sounds.get(soundId) ?? createMeterSlot();
+    this.sounds.set(soundId, slot);
+    return slot;
   }
 
-  private deactivate(slot: MeterSlot): void {
-    slot.generation += 1;
-    slot.fallback?.();
-    slot.fallback = null;
-    this.releaseNode(slot);
+  private setSource(slot: MeterSlot, source: AudioNode | null): void {
+    this.stop(slot);
+    slot.source = source;
+    this.start(slot);
   }
 
-  private releaseNode(slot: MeterSlot): void {
-    slot.subscription?.terminate();
-    slot.subscription = null;
-    if (slot.node) {
-      try {
-        slot.source?.disconnect(slot.node);
-      } catch {
-        // The graph may already have been disconnected during a source swap.
-      }
-      slot.node.disconnect();
-      slot.node.terminate();
-      slot.node = null;
+  private start(slot: MeterSlot): void {
+    if (slot.source && !slot.stop && slot.listeners.size > 0) {
+      slot.stop = this.measure(slot.source, (level) =>
+        this.notify(slot, level)
+      );
     }
+  }
+
+  private stop(slot: MeterSlot): void {
+    slot.stop?.();
+    slot.stop = null;
   }
 
   private notify(slot: MeterSlot, level: MeterLevel): void {
@@ -252,32 +123,14 @@ class MeterService {
     }
   }
 
-  private setSource(
-    slot: MeterSlot,
-    source: AudioNode | null,
-    label: string
-  ): Promise<void> {
-    this.deactivate(slot);
-    slot.source = source;
-    return this.activate(slot, label);
-  }
-
-  private subscribe(
-    slot: MeterSlot,
-    callback: MeterListener,
-    label: string
-  ): Unsubscribe {
+  private subscribe(slot: MeterSlot, callback: MeterListener): Unsubscribe {
     slot.listeners.add(callback);
-    this.activate(slot, label);
-
+    this.start(slot);
     return () => {
       slot.listeners.delete(callback);
       if (slot.listeners.size === 0) {
-        this.deactivate(slot);
+        this.stop(slot);
       }
     };
   }
 }
-
-export type { FallbackMeterFactory, MeterNodeFactory, OpenDawMeterNode };
-export { createOpenDawMeterNode, MeterService };

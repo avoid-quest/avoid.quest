@@ -72,6 +72,19 @@ export function getCurrentTrackIndex(
   return Math.max(0, findTrackIndex(metadata, currentStreamUrl));
 }
 
+/** What plays there by its own name: of an album or a folder the track that it is at. */
+export function playingName({
+  name,
+  platformMetadata,
+  streamUrl,
+}: Pick<Radio, "name" | "platformMetadata" | "streamUrl">): string {
+  const track =
+    platformMetadata && "tracks" in platformMetadata
+      ? platformMetadata.tracks?.[findTrackIndex(platformMetadata, streamUrl)]
+      : undefined;
+  return (track && ("title" in track ? track.title : track.name)) || name;
+}
+
 /** `radio` with `trackIndex` kept as the position it plays in its tracks. */
 export function atTrack(radio: Radio, trackIndex: number): Radio {
   const metadata = radio.platformMetadata;

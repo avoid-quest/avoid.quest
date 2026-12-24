@@ -37,6 +37,20 @@ export function formatRadioDocumentTitle(input: {
   return `${truncateTitle(title)}${RADIO_DOCUMENT_TITLE_SUFFIX}`;
 }
 
+/** Its pictures for the lock screen, the best first: of the song, the album, the station. */
+export function getArtwork(
+  { logoUrl, platformMetadata }: Radio,
+  metadata?: LiveStatus | null
+): readonly MediaImage[] {
+  const album =
+    platformMetadata && "artwork" in platformMetadata
+      ? platformMetadata.artwork
+      : undefined;
+  return [...new Set([metadata?.images?.[0]?.url, album, logoUrl])].flatMap(
+    (src) => (src ? [{ src }] : [])
+  );
+}
+
 export function getMediaSessionText(input: {
   radio: Radio;
   metadata?: LiveStatus | null;

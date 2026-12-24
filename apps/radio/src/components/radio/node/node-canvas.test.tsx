@@ -169,7 +169,7 @@ beforeAll(async () => {
 });
 
 const noop = () => undefined;
-const EMPTY_HINT = "Search tracks, shows or stations, or press / to add a node";
+const EMPTY_HINT = /^Search tracks, shows or stations, or/;
 const CABLE_HINT =
   "Drag between ports to connect, or to empty space to add a node";
 
@@ -657,22 +657,32 @@ describe("NodeCanvas", () => {
       <NodeCanvasHint graph={templates.buildNodeGraphFromTemplate("blank")} />
     );
 
-    expect(
-      view.getByText("Search to add a source, or press / to add a node")
-    ).toBeTruthy();
+    expect(view.getByText(/^Search to add a source, or/)).toBeTruthy();
   });
 
-  test("a phone says to tap +, since / needs a keyboard", () => {
-    const view = render(
+  test("a finger is told of +, and never of a key or of dragging to empty space", () => {
+    const starter = templates.buildNodeGraphFromTemplate("starter");
+    const view = render(<NodeCanvasHint graph={starter} />);
+    const withoutTouch = "[@media(pointer:coarse)]:hidden";
+    expect(view.getByText("press /").classList.contains(withoutTouch)).toBe(
+      true
+    );
+    expect(
+      view
+        .getByText("tap +")
+        .classList.contains("[@media(pointer:coarse)]:inline")
+    ).toBe(true);
+
+    view.rerender(
       <NodeCanvasHint
-        graph={templates.buildNodeGraphFromTemplate("starter")}
-        isPhone
+        graph={templates.buildNodeGraphFromTemplate("start-from-multiple", {
+          saved: [kexp],
+        })}
       />
     );
-
-    expect(
-      view.getByText("Search tracks, shows or stations, or tap + to add a node")
-    ).toBeTruthy();
+    expect(view.getByText(CABLE_HINT).classList.contains(withoutTouch)).toBe(
+      true
+    );
   });
 });
 

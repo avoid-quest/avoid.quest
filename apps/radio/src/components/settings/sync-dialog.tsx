@@ -48,7 +48,10 @@ function SyncUpdateRow({
   return (
     <div className="flex items-start gap-3 rounded-lg border p-3">
       <Checkbox checked={checked} id={id} onCheckedChange={handleToggle} />
-      <Label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
+      <Label
+        className="min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1"
+        htmlFor={id}
+      >
         <div className="truncate font-medium">{existing.name}</div>
         <div className="text-muted-foreground text-xs">
           {existing.streamUrl === incoming.streamUrl ? null : (
@@ -90,7 +93,10 @@ function SyncAdditionRow({
   return (
     <div className="flex items-start gap-3 rounded-lg border p-3">
       <Checkbox checked={checked} id={id} onCheckedChange={handleToggle} />
-      <Label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
+      <Label
+        className="min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1"
+        htmlFor={id}
+      >
         <div className="truncate font-medium">{radio.name}</div>
         {radio.description ? (
           <div className="text-muted-foreground line-clamp-2 text-xs">

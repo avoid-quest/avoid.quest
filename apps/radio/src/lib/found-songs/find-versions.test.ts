@@ -5,7 +5,12 @@ import * as search from "@/lib/hooks/use-external-search";
 import * as loaders from "@/lib/node-source-loaders";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
 
-import { findVersions, loadBestVersion, openVersion } from "./find-versions";
+import {
+  findVersions,
+  loadBestVersion,
+  openVersion,
+  platformOf,
+} from "./find-versions";
 
 const SONG = { artist: "Aphex Twin", title: "Xtal" };
 
@@ -62,8 +67,12 @@ class FakeAudio {
 
 type Platform = "bandcamp" | "soundcloud" | "youtube";
 type Uploads = Upload[] | Error | Promise<Upload[]>;
-type Upload = { seconds?: number; stream?: string; uploader?: string };
-const loaded: string[] = [];
+type Upload = {
+  seconds?: number;
+  stream?: string;
+  streamable?: boolean;
+  uploader?: string;
+};
 /** The lengths that the platforms tell with a stream. */
 let lengths: Record<string, number> = {};
 let uploads: Partial<Record<Platform, Uploads>> = {};
@@ -77,9 +86,9 @@ beforeEach(() => {
     configurable: true,
     value: FakeAudio,
   });
-  // Nobody waits seconds for a server that never answers.
+  // Nobody waits six seconds for a stream that never opens.
   globalThis.setTimeout = ((run: () => void, ms = 0) =>
-    realTimeout(run, ms > 1000 ? 60 : ms)) as typeof setTimeout;
+    realTimeout(run, ms === 6000 ? 600 : ms)) as typeof setTimeout;
   const searching = spyOn(
     search.externalPlatformSearchWorkflow,
     "search"
@@ -90,24 +99,23 @@ beforeEach(() => {
       throw found;
     }
     return found.map(
-      ({ seconds, stream, uploader = "Aphex Twin" }, index) =>
+      ({ seconds, stream, streamable, uploader = "Aphex Twin" }, index) =>
         ({
           artist: uploader,
           duration: seconds,
           id: `${platform}-${index}`,
           platform,
+          streamable,
           title: uploader === "Aphex Twin" ? "Xtal" : "Aphex Twin - Xtal",
           type: "track",
           url: `${platform}-${index}|${stream ?? ""}`,
         }) as UnifiedSearchResult
     );
   });
-  loaded.length = 0;
   opening.clear();
   lengths = {};
   const loading = spyOn(loaders, "loadSourceUrl").mockImplementation(
     async (url) => {
-      loaded.push(url.split("|")[0] ?? "");
       const [name = "", streamUrl = ""] = url.split("|");
       if (!streamUrl) {
         return { error: "SoundCloud track has no playable transcodings" };
@@ -164,17 +172,6 @@ test("takes the best one that really plays", async () => {
   ).toBe("soundcloud-0");
 });
 
-test("tries two of a platform, each once", async () => {
-  const refuses = { seconds: 295 };
-  expect(
-    await best({
-      soundcloud: [refuses, refuses, refuses],
-      youtube: [{ seconds: 295, stream: "gone.m3u8" }],
-    })
-  ).toBeNull();
-  expect(loaded).toEqual(["soundcloud-0", "soundcloud-1", "youtube-0"]);
-});
-
 test("Bandcamp's stream isn't opened just to hear how long it is", async () => {
   uploads = {
     bandcamp: [{ stream: "file#broken" }],
@@ -204,12 +201,17 @@ test("a preview or a recording of another length isn't the song", async () => {
   expect(await best({ bandcamp: [{ stream: "file#212" }] })).toBe("bandcamp-0");
 });
 
-test("what isn't certain is found, but not loaded", async () => {
+test("lists what plays here, also what isn't certain, but loads only what is", async () => {
   uploads = {
-    soundcloud: [{ seconds: 295, stream: "whole.m3u8", uploader: "somebody" }],
+    soundcloud: [
+      { seconds: 212, stream: "whole.m3u8", uploader: "somebody" },
+      { seconds: 295, stream: "whole.m3u8", streamable: false },
+    ],
   };
   const versions = await findVersions(SONG, signal());
-  expect(versions.map(({ isCertain }) => isCertain)).toEqual([false]);
+  expect(
+    versions.map((version) => [version.certain, platformOf(version)])
+  ).toEqual([[false, "soundcloud"]]);
   expect(await loadBestVersion(SONG, signal())).toBeNull();
 });
 
@@ -238,29 +240,8 @@ test("one platform that fails is no trouble, all of them are", async () => {
     })
   ).toBe("bandcamp-0");
   uploads = { bandcamp: down, soundcloud: down, youtube: down };
-  expect(loadBestVersion(SONG, signal())).rejects.toThrow(
-    "No platform answered"
-  );
-});
-
-test("a slow platform is waited for only when the others don't help", async () => {
-  const never = new Promise<Upload[]>(() => {});
-  expect(
-    await best({
-      bandcamp: [{ stream: "file#295" }],
-      soundcloud: [{ seconds: 295 }],
-      youtube: never,
-    })
-  ).toBe("bandcamp-0");
-  const late = Bun.sleep(90).then(() => [{ seconds: 295, stream: "file#295" }]);
-  expect(await best({ soundcloud: [{ seconds: 295 }], youtube: late })).toBe(
-    "youtube-0"
-  );
-  // Nobody has said yet how long it is, so somebody may still disagree.
-  const other = Bun.sleep(90).then(() => [{ seconds: 295 }]);
-  expect(
-    await best({ bandcamp: [{ stream: "file#212" }], youtube: other })
-  ).toBeNull();
+  expect(loadBestVersion(SONG, signal())).rejects.toThrow("down");
+  expect(findVersions(SONG, signal())).rejects.toThrow("down");
 });
 
 test("stops when nobody waits any more", async () => {

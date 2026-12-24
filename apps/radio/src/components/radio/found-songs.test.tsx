@@ -8,6 +8,7 @@ import {
   test,
 } from "bun:test";
 
+import type { SongVersion } from "@avoid.quest/sources";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -22,7 +23,6 @@ import type { Action } from "sonner";
 import { foundSongsCollection } from "@/lib/collections/found-songs";
 import * as decks from "@/lib/dj-deck";
 import * as finder from "@/lib/found-songs/find-versions";
-import type { SongVersion } from "@/lib/found-songs/match-song";
 import * as loaders from "@/lib/node-source-loaders";
 import { useArrival } from "@/lib/stores/deck-arrival-store";
 import {
@@ -51,17 +51,18 @@ const at = (day: number, hour: number, minute: number) =>
   new Date(2026, 11, day, hour, minute).getTime();
 const version = (
   id: string,
-  platform: SongVersion["platform"],
-  duration?: number
+  source: "bandcamp" | "soundcloud",
+  durationSec?: number
 ): SongVersion => ({
-  artist: "Aphex Twin",
-  duration,
+  certain: true,
+  creator: { name: "Aphex Twin" },
+  durationSec,
   id,
-  isCertain: true,
-  platform,
+  kind: "track",
+  source,
   title: "Xtal",
-  type: "track",
-  url: `https://${platform}.test/${id}`,
+  type: "media",
+  url: `https://${source}.test/${id}`,
 });
 
 let environment: ReturnType<typeof installAnimationTestEnvironment>;
@@ -197,8 +198,8 @@ const openXtal = async (view: View) => {
 };
 
 test("one press opens a song to its versions, and one more loads one", async () => {
-  const loaded = mock(async ({ platform }: SongVersion) =>
-    platform === "bandcamp" ? ("loaded" as const) : ("refused" as const)
+  const loaded = mock(async ({ source }: SongVersion) =>
+    source === "bandcamp" ? ("loaded" as const) : ("refused" as const)
   );
   const view = render(
     versionList(

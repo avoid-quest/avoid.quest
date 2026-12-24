@@ -438,16 +438,17 @@ export async function resolveSpotifyItem(
   if (metadata.platform !== "spotify") {
     throw new Error("Platform returned mismatched metadata");
   }
-  const result = await resolveSpotifyItemStream(metadata, { signal, youtube });
-  if (!result.success) {
+  try {
+    return await resolveSpotifyItemStream(metadata, { signal, youtube });
+  } catch (cause) {
+    signal?.throwIfAborted();
     throw new AppError({
       category: "dependency",
-      cause: new Error(result.error),
+      cause,
       code: "SPOTIFY_MATCH_FAILED",
       safeMessage: "Couldn't get it from YouTube.",
     });
   }
-  return { metadata: result.metadata, streamUrl: result.streamUrl };
 }
 
 export async function searchBandcamp(

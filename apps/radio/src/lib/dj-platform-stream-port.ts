@@ -6,10 +6,7 @@ import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { resolvePlatformItem } from "@/lib/platform-client";
 import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";
 import { isSpotifyMetadata } from "@/lib/platform-types";
-import {
-  resolveSpotifyTrackStream,
-  toSpotifyMatchTrack,
-} from "@/lib/spotify-mirror";
+import { resolveSpotifyTrackStream } from "@/lib/spotify-mirror";
 import { getYouTubeClient, YouTubeProviderAggregateError } from "@/lib/youtube";
 
 type StreamResolutionReason =
@@ -106,23 +103,11 @@ async function resolveSpotifyStream(
     return null;
   }
   try {
-    const stream = await resolveSpotifyTrackStream(
-      toSpotifyMatchTrack({
-        artist: track.artist ?? "",
-        duration: track.duration,
-        name: track.name,
-      }),
-      {
-        signal: input.signal,
-        youtube: getClient(),
-      }
+    const { streamUrl, youtubeVideoId } = await resolveSpotifyTrackStream(
+      { ...track, artist: track.artist ?? "", name: track.name },
+      { signal: input.signal, youtube: getClient() }
     );
-    return stream.success
-      ? {
-          ...resolvedStream(stream.streamUrl),
-          youtubeVideoId: stream.match.videoId,
-        }
-      : null;
+    return { ...resolvedStream(streamUrl), youtubeVideoId };
   } catch {
     return null;
   }

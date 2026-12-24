@@ -1,76 +1,27 @@
+import { findSong, openSong, Upstream } from "@avoid.quest/sources";
+import type { KnownSong, SongSource, SongVersion } from "@avoid.quest/sources";
+import { Effect, Option, Stream } from "effect";
+
 import type { Radio } from "@/lib/audio";
 import { externalPlatformSearchWorkflow } from "@/lib/hooks/use-external-search";
 import { loadSourceUrl } from "@/lib/node-source-loaders";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
+import { runtime } from "@/lib/runtime";
 
-import { sameLength, songQuery, songVersions } from "./match-song";
-import type { KnownSong, SongVersion } from "./match-song";
-
-/** Where single songs are. Of equals, the one that plays most reliably goes first. */
-const PLATFORMS = ["soundcloud", "bandcamp", "youtube"] as const;
-const SEARCH_TIMEOUT_MS = 8000;
-/** Most answers are there by then. The slow ones only count when the others don't help. */
-const QUICK_SEARCH_MS = 2000;
+/**
+ * Where single songs are. Of equals, the one that plays most reliably goes first. YouTube's songs
+ * are the releases, and its videos have what isn't among them.
+ */
+const SEARCHES = [
+  { platform: "soundcloud" },
+  { bandcampFilter: "t", platform: "bandcamp" },
+  { platform: "youtube", youtubeFilter: "songs" },
+  { platform: "youtube", youtubeFilter: "videos" },
+] as const;
 const OPEN_TIMEOUT_MS = 6000;
-/** Tried at once: the best one can be gone, or its server down. */
-const TRIES_PER_PLATFORM = 2;
 
-const within = <T>(ms: number, work: Promise<T>): Promise<T> =>
-  Promise.race([
-    work,
-    new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error("It took too long")), ms);
-    }),
-  ]);
-
-type Answer = { readonly results?: UnifiedSearchResult[] };
-
-/** Asks every platform, and tells which versions are there after `ms`, the best first. */
-function searchVersions(song: KnownSong, signal: AbortSignal) {
-  const query = songQuery(song);
-  const answers: Answer[] = [];
-  const all = Promise.all(
-    PLATFORMS.map(async (platform, index) => {
-      answers[index] = {};
-      try {
-        answers[index] = {
-          results: await externalPlatformSearchWorkflow.search(
-            { bandcampFilter: "t", platform, query },
-            signal
-          ),
-        };
-      } catch {
-        // One that is down doesn't hold the others up.
-      }
-    })
-  );
-  return async (ms: number) => {
-    await within(ms, all).catch(() => undefined);
-    signal.throwIfAborted();
-    return {
-      isAnswered: answers.some(({ results }) => results),
-      versions: songVersions(
-        song,
-        answers.flatMap(({ results = [] }) => results)
-      ),
-    };
-  };
-}
-
-/** The versions of a song on the platforms Radio plays, the best first. Rejects when none answers. */
-export async function findVersions(
-  song: KnownSong,
-  signal: AbortSignal
-): Promise<SongVersion[]> {
-  const { isAnswered, versions } = await searchVersions(
-    song,
-    signal
-  )(SEARCH_TIMEOUT_MS);
-  if (!isAnswered) {
-    throw new Error("No platform answered the search");
-  }
-  return versions;
-}
+export const platformOf = ({ source }: SongVersion) =>
+  SEARCHES.find(({ platform }) => platform === source)?.platform;
 
 /** Opens a stream without a sound. Tells how long it is, and rejects when it doesn't play here. */
 async function openSilently(
@@ -142,63 +93,77 @@ export async function openVersion(
   }
 }
 
-const isOneOf = (lengths: readonly number[], seconds: number) =>
-  lengths.some((length) => sameLength(length, seconds));
+const toUpload = ({
+  artist,
+  duration,
+  platform,
+  thumbnail,
+  type: _,
+  ...result
+}: UnifiedSearchResult) => ({
+  ...result,
+  creator: { name: artist },
+  durationSec: duration,
+  images: thumbnail ? [{ url: thumbnail }] : undefined,
+  kind: "track" as const,
+  source: platform,
+  type: "media" as const,
+});
+
+type OpenedVersion = {
+  readonly item: { readonly durationSec: number };
+  readonly radio: Radio;
+};
+
+const ask = <A>(work: (signal: AbortSignal) => Promise<A>) =>
+  Effect.tryPromise({
+    catch: (cause) => new Upstream({ message: String(cause) }),
+    try: work,
+  });
+
+/** Radio's own search and loader, which know its server and what plays in this browser. */
+const SOURCES = SEARCHES.map((search): SongSource<OpenedVersion> => ({
+  getMedia: (url) =>
+    ask(async (signal) => {
+      const opened = await openVersion(url, signal);
+      if (!opened) {
+        throw new Error("It doesn't play here");
+      }
+      return { item: { durationSec: opened.seconds }, radio: opened.radio };
+    }),
+  id: search.platform,
+  search: (query) =>
+    ask(async (signal) => {
+      const results = await externalPlatformSearchWorkflow.search(
+        { ...search, query },
+        signal
+      );
+      return { items: results.map(toUpload) };
+    }),
+}));
+
+/** The versions of a song on the platforms Radio plays, the best first. Rejects when none answers. */
+export const findVersions = (
+  { artist, title }: KnownSong,
+  signal: AbortSignal
+): Promise<readonly SongVersion[]> =>
+  runtime.runPromise(
+    findSong({ artist, title }, SOURCES).pipe(
+      Stream.runLast,
+      Effect.map(Option.getOrElse(() => []))
+    ),
+    { signal }
+  );
 
 /** The best version of a song that surely is it and plays, or `null`. */
-export async function loadBestVersion(
-  song: KnownSong,
+export const loadBestVersion = (
+  { artist, title }: KnownSong,
   signal: AbortSignal
-): Promise<Radio | null> {
-  const versionsAfter = searchVersions(song, signal);
-  /** Stops the others once one is found. */
-  const others = new AbortController();
-  const opens = AbortSignal.any([signal, others.signal]);
-  const tried = new Set<string>();
-  /** They play, but nobody has confirmed how long they are. */
-  let likely: Opened[] = [];
-  for (const ms of [QUICK_SEARCH_MS, SEARCH_TIMEOUT_MS]) {
-    // biome-ignore lint/performance/noAwaitInLoops: the slow answers only when the quick ones don't help
-    const { isAnswered, versions } = await versionsAfter(ms);
-    if (!isAnswered && ms === SEARCH_TIMEOUT_MS) {
-      throw new Error("No platform answered the search");
-    }
-    const lengths = versions.flatMap(({ duration }) =>
-      duration ? [duration] : []
-    );
-    const certain = versions.filter(({ isCertain }) => isCertain);
-    const tries = new Set(
-      PLATFORMS.flatMap((name) =>
-        certain
-          .filter(({ platform }) => platform === name)
-          .slice(0, TRIES_PER_PLATFORM)
-      )
-    );
-    const attempts = certain
-      .filter((version) => tries.has(version) && !tried.has(version.id))
-      .map((version) => {
-        tried.add(version.id);
-        return {
-          // Bandcamp's search says no length, so it has to be one of the others'.
-          known: version.duration ? [version.duration] : lengths,
-          opening: openVersion(version.url, opens).catch(() => null),
-        };
-      });
-    likely = likely.filter(
-      ({ seconds }) =>
-        !(seconds && lengths.length > 0) || isOneOf(lengths, seconds)
-    );
-    for (const { known, opening } of attempts) {
-      const opened = await opening;
-      signal.throwIfAborted();
-      if (opened && isOneOf(known, opened.seconds)) {
-        others.abort();
-        return opened.radio;
-      }
-      if (opened && !(opened.seconds && known.length > 0)) {
-        likely.push(opened);
-      }
-    }
-  }
-  return likely[0]?.radio ?? null;
-}
+): Promise<Radio | null> =>
+  runtime.runPromise(
+    openSong({ artist, title }, SOURCES).pipe(
+      Effect.map(({ media }) => media.radio),
+      Effect.catchTags({ NotFound: () => Effect.succeed(null) })
+    ),
+    { signal }
+  );

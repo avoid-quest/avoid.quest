@@ -135,7 +135,7 @@ describe("DJ platform stream port", () => {
     expect(search).toHaveBeenCalledWith(
       "Leonard Cohen You Want It Darker",
       "songs",
-      undefined
+      expect.any(AbortSignal)
     );
   });
 

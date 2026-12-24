@@ -471,12 +471,13 @@ describe("DeckPanel source picker", () => {
     const load = spyOn(getDjDeckModule().deck("deck-a"), "load");
     const find = spyOn(finder, "findVersions").mockResolvedValue([
       {
-        artist: "Aphex Twin",
+        certain: true,
+        creator: { name: "Aphex Twin" },
         id: "1",
-        isCertain: true,
-        platform: "bandcamp",
+        kind: "track",
+        source: "bandcamp",
         title: "Xtal",
-        type: "track",
+        type: "media",
         url: "https://bandcamp.test/xtal",
       },
     ]);

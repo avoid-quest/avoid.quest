@@ -138,18 +138,11 @@ export type SoundCloudSearchResult = {
   thumbnail?: string;
   url: string;
   duration: number;
+  /** `false` when it is encrypted: it is there, but doesn't play here. */
+  streamable?: boolean;
 };
 
 export type SpotifyItemType = "track" | "album" | "playlist";
-
-export type SpotifyYouTubeMatch = {
-  videoId: string;
-  title: string;
-  author: string;
-  duration?: number;
-  durationDelta?: number;
-  score: number;
-};
 
 export type SpotifyTrackInfo = {
   name: string;
@@ -161,7 +154,6 @@ export type SpotifyTrackInfo = {
   streamUrl: string;
   thumbnail?: string;
   youtubeVideoId?: string;
-  youtubeMatch?: SpotifyYouTubeMatch;
 };
 
 export type SpotifyMetadata = {
@@ -180,7 +172,6 @@ export type SpotifyMetadata = {
   currentTrackIndex?: number;
   streamUrl?: string;
   youtubeVideoId?: string;
-  youtubeMatch?: SpotifyYouTubeMatch;
 };
 
 export type SpotifyYouTubeCandidate = Pick<
@@ -259,6 +250,7 @@ export type UnifiedSearchResult = {
   duration?: number;
   url: string;
   albumTitle?: string;
+  streamable?: boolean;
 };
 
 export type SearchablePlatform = Exclude<SearchPlatform, "all">;

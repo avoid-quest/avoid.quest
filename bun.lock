@@ -179,7 +179,7 @@
   },
   "catalog": {
     "@avoid.quest/media": "0.1.0-beta.15",
-    "@avoid.quest/sources": "0.1.1-beta.29",
+    "@avoid.quest/sources": "0.1.1-beta.30",
     "@avoid.quest/ui": "0.1.1-beta.22",
     "@base-ui/react": "^1.10.0",
     "@cloudflare/workers-types": "^5.20261217.1",
@@ -262,7 +262,7 @@
 
     "@avoid.quest/radio": ["@avoid.quest/radio@workspace:apps/radio"],
 
-    "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.29", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "~4.2.0", "undici": "^8.14.1", "youtubei.js": "^18.3.0" }, "optionalPeers": ["undici", "youtubei.js"] }, "sha512-VXOqqUVYy9KmIgEZutVIh4wiAaS+08MCP9L7qSJbgM6yozIWsDi6mhjTs56JQSmKUUUqnJu5eL5sumkeyD7PvQ=="],
+    "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.30", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "~4.2.0", "undici": "^8.14.1", "youtubei.js": "^18.3.0" }, "optionalPeers": ["undici", "youtubei.js"] }, "sha512-XdIVeQ7ZLMyxOqBjZvklkgPs6utMTBocLLZltHYKw/S0ai3u5kpaiQ7MA7BkoEGyFTLVFMUeS5v0KkdIUrA+WQ=="],
 
     "@avoid.quest/ui": ["@avoid.quest/ui@0.1.1-beta.22", "", { "dependencies": { "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.96.0", "react-resizable-panels": "^4.28.0", "tailwind-merge": "^3.7.3", "tw-animate-css": "^1.5.0" }, "peerDependencies": { "@base-ui/react": "^1.9.0", "react": "^19.0.0", "react-dom": "^19.0.0", "sonner": "^2.0.0" }, "optionalPeers": ["@base-ui/react", "react", "react-dom", "sonner"] }, "sha512-OPwUyXdQUE48JXZVf7GWNxrglaIUKafidTjyuVwsEppHnu/9wE7VVSsaiZTvGsuMlxAb6cLJ1xkHJj91Qafkwg=="],
 

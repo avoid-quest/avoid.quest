@@ -215,7 +215,9 @@ function NotedLine({
       {note?.text ? (
         <span
           className={cn(
-            "text-foreground min-w-0 truncate",
+            "text-foreground min-w-0",
+            // Why it doesn't play has to be read to its end.
+            note.isTrouble ? "line-clamp-2" : "truncate",
             // Beside a name in the middle, which stays in the middle.
             isCentered &&
               !note.isTrouble &&
@@ -355,8 +357,10 @@ export function RadioNowPlaying({
                 className={cn(
                   "mt-0.5",
                   featured && "mt-2 text-sm lg:text-base",
-                  // Without a line of its own, the note hangs below the name.
+                  // Without a line of its own, the note hangs below the name. Two lines of trouble would
+                  // hang out of a deck's card, and beside its cover there is room for them.
                   !subtitle &&
+                    (featured || !note.isTrouble) &&
                     "absolute inset-x-0 top-full mt-1 text-xs lg:text-xs"
                 )}
                 isCentered={featured}

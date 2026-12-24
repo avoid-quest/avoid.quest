@@ -13,6 +13,13 @@ const SOUND = "insert";
 
 type Status = ReturnType<Insert["status"]>;
 
+/** How often the worklet's file didn't load. */
+let misses = 0;
+/** Chromium and Firefox never ask again for an address that failed on a context, so each try has another one. */
+const addressNow = (): string => `${PROCESSOR_URL}#${misses}`;
+/** Milliseconds until the next try: longer each time, up to a minute. */
+const waitNow = (): number => Math.min(60, 2 ** misses) * 1000;
+
 /**
  * Radio's own effect engine, for where openDAW can't run. It knows openDAW's effects, and plays them
  * less exactly.
@@ -34,6 +41,7 @@ export const ownEffects: EffectsHost = {
           wet: 1,
         };
         let key: AudioNode | undefined;
+        let again: ReturnType<typeof setTimeout> | undefined;
 
         const become = (next: Status): void => {
           if (next !== status) {
@@ -63,9 +71,11 @@ export const ownEffects: EffectsHost = {
           listenTo(node, channel === undefined ? undefined : sound(channel));
         };
         const start = async (): Promise<void> => {
-          const made = new WorkletManager(context, PROCESSOR_URL);
+          const made = new WorkletManager(context, addressNow());
           manager = made;
-          become("starting");
+          if (status !== "failed") {
+            become("starting");
+          }
           try {
             await made.init();
             if (manager !== made || !made.node || !made.outputNode) {
@@ -81,8 +91,10 @@ export const ownEffects: EffectsHost = {
             lanes.switchTo(SOUND);
             onChange();
           } catch {
+            misses += 1;
             if (manager === made) {
               manager = undefined;
+              again = setTimeout(start, waitNow());
               become("failed");
             }
           }
@@ -90,6 +102,7 @@ export const ownEffects: EffectsHost = {
         const stop = (): void => {
           const last = manager;
           manager = undefined;
+          clearTimeout(again);
           has = [];
           if (last?.node) {
             listenTo(last.node, undefined);
@@ -100,6 +113,7 @@ export const ownEffects: EffectsHost = {
 
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
+            clearTimeout(again);
             manager?.cleanup();
             manager = undefined;
             lanes.dispose();
@@ -118,7 +132,7 @@ export const ownEffects: EffectsHost = {
               }
             } else if (manager) {
               follow();
-            } else {
+            } else if (status !== "failed") {
               void start();
             }
           },

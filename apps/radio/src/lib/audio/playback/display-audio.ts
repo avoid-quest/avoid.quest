@@ -27,7 +27,8 @@ export function isDisplayAudioCancel(error: unknown): boolean {
   return error instanceof DisplayAudioError && error.cancelled;
 }
 
-function mapCaptureError(error: AudioCaptureError): Error {
+/** A failed capture, worded for the listener. */
+export function mapCaptureError(error: AudioCaptureError): Error {
   if (error.cancelled) {
     return new DisplayAudioError("Sharing was cancelled.", { cancelled: true });
   }

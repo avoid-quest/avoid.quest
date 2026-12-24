@@ -485,6 +485,26 @@ describe("how a deck is set", () => {
     expect(getMixer()?.crossfadePosition).toBe(1);
   });
 
+  test("the place in a song isn't saved with another tab's song", async () => {
+    const { a, player, say } = openDecks();
+    const goTo = (startAt: number) =>
+      player.change((mix) => edit(mix, "deck-a", { startAt }));
+    await a.load({ radio: station("one"), type: "library" });
+    say("deck-a", { status: "playing" });
+    goTo(12);
+    expect(saved()?.position).toBe(12);
+    await a.load({ radio: station("two"), type: "library" });
+    expect(saved()).toMatchObject({
+      position: undefined,
+      radio: { id: "two" },
+    });
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      Object.assign(draft, { position: 7, radio: station("theirs") });
+    });
+    goTo(61);
+    expect(saved()).toMatchObject({ position: 7, radio: { id: "theirs" } });
+  });
+
   test("leaves alone the effects and the filter that another tab has saved meanwhile", () => {
     const { a, say } = openDecks();
     const theirs = createDefaultEffectConfig("compressor", "theirs", 0);

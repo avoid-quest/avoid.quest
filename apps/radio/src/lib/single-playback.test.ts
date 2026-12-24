@@ -217,13 +217,20 @@ function changePendingControls(playback: SinglePlayback, muted: boolean): void {
   }
 }
 
+/** Safari can't delay a station, so the delay these tests set needs another browser. */
+let userAgent: ReturnType<typeof spyOn>;
+
 beforeEach(async () => {
+  userAgent = spyOn(navigator, "userAgent", "get").mockReturnValue(
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+  );
   await resetPlaybackSessions();
   resetAllPlaybackRuntime();
   insertSettings();
 });
 
 afterEach(async () => {
+  userAgent.mockRestore();
   await resetPlaybackSessions();
   resetAllPlaybackRuntime();
 });

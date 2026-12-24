@@ -31,6 +31,9 @@ test.each([
 ] as const)(
   "Single on output %s with delay %s uses native playback: %s",
   (mainOutputId, mainDelayMs, native) => {
+    const userAgent = spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+    );
     settingsCollection.insert({
       audio: {
         cueOutputId: null,
@@ -41,8 +44,34 @@ test.each([
       player: { mode: "single", restoreStateOnLoad: true },
     });
     expect(shouldUseNativeSinglePlayback()).toBe(native);
+    userAgent.mockRestore();
   }
 );
+
+test("a delay doesn't stop Single in Safari, which plays no station through Web Audio", () => {
+  const userAgent = spyOn(navigator, "userAgent", "get").mockReturnValue(
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"
+  );
+  try {
+    const delay = { cueDelayMs: 0, mainDelayMs: 50 };
+    expect(
+      shouldUseNativeSinglePlayback({
+        cueOutputId: null,
+        delay,
+        mainOutputId: "default",
+      })
+    ).toBe(true);
+    expect(
+      shouldUseNativeSinglePlayback({
+        cueOutputId: null,
+        delay,
+        mainOutputId: "custom",
+      })
+    ).toBe(false);
+  } finally {
+    userAgent.mockRestore();
+  }
+});
 
 describe("player mode", () => {
   test("accepts node alongside the existing modes", () => {

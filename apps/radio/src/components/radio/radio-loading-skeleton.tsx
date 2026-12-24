@@ -1,6 +1,8 @@
 import { Skeleton } from "@avoid.quest/ui";
+import { useLayoutEffect } from "react";
 
 import type { SettingsRecord } from "@/lib/collections/settings";
+import { holdFirstScreen } from "@/lib/first-screen";
 
 type RadioMode = SettingsRecord["player"]["mode"];
 
@@ -56,7 +58,19 @@ export function StationRowSkeletons() {
   );
 }
 
-function SingleRadioLoadingSkeleton() {
+export function SingleRadioLoadingSkeleton({
+  search = <Skeleton className="h-8 w-full" />,
+  stations = (
+    <div className="flex flex-col gap-1 px-1.5">
+      {ROWS.map((row) => (
+        <StationRowSkeleton key={row} />
+      ))}
+    </div>
+  ),
+}: {
+  search?: React.ReactNode;
+  stations?: React.ReactNode;
+}) {
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl px-3 py-3">
       <div className="border-border-subtle bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border lg:flex-row sm:[@media(max-height:600px)]:flex-row">
@@ -77,15 +91,9 @@ function SingleRadioLoadingSkeleton() {
             </div>
           </div>
         </section>
-        <section className="border-border-subtle flex min-h-0 w-full flex-1 flex-col lg:w-80 lg:flex-none lg:shrink-0 lg:border-r xl:w-96">
-          <div className="px-3 py-2">
-            <Skeleton className="h-8 w-full" />
-          </div>
-          <div className="flex flex-col gap-1 px-1.5">
-            {ROWS.map((row) => (
-              <StationRowSkeleton key={row} />
-            ))}
-          </div>
+        <section className="border-border-subtle flex min-h-0 w-full min-w-0 flex-1 flex-col lg:w-80 lg:flex-none lg:shrink-0 lg:border-r xl:w-96">
+          <div className="px-3 py-2">{search}</div>
+          {stations}
         </section>
         <section className="hidden min-h-0 flex-1 items-center justify-center p-6 lg:flex">
           <div className="flex w-full max-w-lg flex-col items-center gap-5">
@@ -209,6 +217,8 @@ export function RadioLoadingSkeleton({
   mode?: RadioMode;
   phase?: "database" | "mode";
 }) {
+  useLayoutEffect(holdFirstScreen, []);
+
   return (
     <LoadingFrame mode={mode} phase={phase}>
       {mode === "single" && <SingleRadioLoadingSkeleton />}

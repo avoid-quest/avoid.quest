@@ -25,8 +25,11 @@ export type RowFormat = {
   write?: (key: string, value: unknown) => unknown;
 };
 
-/** The good rows of a saved collection, each under its own key. */
-function readRows<TRow>(
+/**
+ * The good rows of a saved collection, each under its own key. The page carries
+ * this function as text too (first-screen.tsx), so it uses only its arguments.
+ */
+export function readRows<TRow>(
   stored: unknown,
   getKey: (row: TRow) => string | number
 ): { isDamaged: boolean; rows: Record<string, unknown> } {

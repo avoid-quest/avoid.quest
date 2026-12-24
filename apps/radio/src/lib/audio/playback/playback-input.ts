@@ -1,6 +1,7 @@
+import { isMixcloudStreamUrl } from "@avoid.quest/sources/mixcloud";
+
 import {
   isSoundCloudCorsAllowedCdnHostname,
-  validateMixcloudStreamUrl,
   validateSoundCloudCdnUrl,
 } from "@/lib/platform-url-policy";
 import { mimeTypeOf } from "@/lib/source-strip";
@@ -77,8 +78,7 @@ export function toPlaybackInput(
     isSoundCloudCorsAllowedCdnHostname(soundCloudValidation.parsed.hostname);
   // Mixcloud's stream hosts send ACAO * (see mixcloud/RESEARCH.md).
   const isTrustedMixcloudHls =
-    radio.platformMetadata?.platform === "mixcloud" &&
-    validateMixcloudStreamUrl(src).ok;
+    radio.platformMetadata?.platform === "mixcloud" && isMixcloudStreamUrl(src);
   const allowNativeHls =
     format === "hls" &&
     (isSameOriginPlaybackPath(src) ||

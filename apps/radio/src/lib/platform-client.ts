@@ -4,6 +4,7 @@ import {
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/sources";
 import type { PublicHostnameResolver } from "@avoid.quest/sources";
+import { isMixcloudStreamUrl } from "@avoid.quest/sources/mixcloud";
 
 import {
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
@@ -23,7 +24,6 @@ import {
   detectPlayablePlatformFromUrl,
   isSoundCloudCorsAllowedCdnHostname,
   validateBandcampCdnUrl,
-  validateMixcloudStreamUrl,
   validateSoundCloudCdnUrl,
 } from "@/lib/platform-url-policy";
 import { resolveSpotifyItemStream } from "@/lib/spotify-mirror";
@@ -266,7 +266,7 @@ function validateMixcloudItem(item: PlatformItem): PlatformItem {
     item.streamUrl,
     ...(item.metadata.streamUrl === undefined ? [] : [item.metadata.streamUrl]),
   ];
-  if (streamUrls.some((url) => !validateMixcloudStreamUrl(url).ok)) {
+  if (streamUrls.some((url) => !isMixcloudStreamUrl(url))) {
     throw new Error("Mixcloud returned an unsafe media URL");
   }
   return item;

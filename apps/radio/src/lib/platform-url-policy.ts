@@ -5,7 +5,7 @@ import {
 } from "@avoid.quest/sources";
 import type { StreamFormat } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
-import { Mixcloud } from "@avoid.quest/sources/mixcloud";
+import { isMixcloudPageUrl, Mixcloud } from "@avoid.quest/sources/mixcloud";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import {
@@ -30,11 +30,6 @@ export const SPOTIFY_UNSUPPORTED_LINK_MESSAGE =
   "Only Spotify track, album, and playlist links are supported.";
 
 const SPOTIFY_TRACK_PLACEHOLDER_PREFIX = "spotify:track:";
-const MIXCLOUD_PAGE_HOSTS = new Set([
-  "mixcloud.com",
-  "www.mixcloud.com",
-  "m.mixcloud.com",
-]);
 const SPOTIFY_PAGE_HOSTS = new Set([
   "open.spotify.com",
   "play.spotify.com",
@@ -44,14 +39,6 @@ const SPOTIFY_PAGE_HOSTS = new Set([
 const SOUNDCLOUD_CORS_ALLOWED_HOSTS = new Set([
   "cf-hls-media.sndcdn.com",
   "playback.media-streaming.soundcloud.cloud",
-]);
-const MAX_MIXCLOUD_STREAM_URL_LENGTH = 2048;
-// `dl` serves progressive M4A, `aod` serves HLS and DASH.
-const MIXCLOUD_STREAM_HOSTNAMES = new Set([
-  "dl.mixcloud.com",
-  "aod.mixcloud.com",
-  "dl.mixcloud.stream",
-  "aod.mixcloud.stream",
 ]);
 const SOUNDCLOUD_CDN_SUFFIXES = [
   ".sndcdn.com",
@@ -119,11 +106,6 @@ export function isSpotifyPageUrl(url: string): boolean {
   return isSpotifyShortLink(url) || parseSpotifyRef(url) !== undefined;
 }
 
-export function isMixcloudPageUrl(url: string): boolean {
-  const host = getNormalizedHost(url);
-  return host !== null && MIXCLOUD_PAGE_HOSTS.has(host);
-}
-
 export function isMixcloudShowUrl(url: string): boolean {
   return Mixcloud.parseUrl(url)?.kind === "mix";
 }
@@ -169,20 +151,6 @@ export function validateBandcampCdnUrl(url: string): ValidatedPlatformUrl {
     return { ok: false, reason: "disallowed-host" };
   }
   return base;
-}
-
-export function validateMixcloudStreamUrl(url: string): ValidatedPlatformUrl {
-  if (url.length > MAX_MIXCLOUD_STREAM_URL_LENGTH) {
-    return { ok: false, reason: "invalid-url" };
-  }
-  const base = parseHttpsUrlNoCreds(url);
-  if (!base.ok) {
-    return base;
-  }
-  const host = normalizeHostname(base.parsed.hostname);
-  return MIXCLOUD_STREAM_HOSTNAMES.has(host)
-    ? base
-    : { ok: false, reason: "disallowed-host" };
 }
 
 export function isSoundCloudCorsAllowedCdnHostname(hostname: string): boolean {

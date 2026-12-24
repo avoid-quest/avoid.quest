@@ -44,8 +44,9 @@ test("reads a station from its page, best stream first and without its videos", 
 });
 
 test("still names a station whose player only its scripts know", async () => {
-  const { page } = read(`${HEAD}<div id="app"></div>`);
+  const { calls, page } = read(`${HEAD}<div id="app"></div>`);
   expect(await page).toMatchObject({ name: "Example FM", streams: [] });
+  expect(calls).toEqual([PAGE]);
 });
 
 test("reads no page inside a private network", async () => {

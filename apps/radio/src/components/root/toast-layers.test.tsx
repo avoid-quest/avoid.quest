@@ -12,7 +12,7 @@ if (scenario) {
     value: () => ({
       addEventListener: () => undefined,
       addListener: () => undefined,
-      matches: false,
+      matches: scenario === "phone",
       removeEventListener: () => undefined,
       removeListener: () => undefined,
     }),
@@ -23,7 +23,7 @@ if (scenario) {
   const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
   const { toast } = await import("sonner");
-  const { Toaster } = await import("@avoid.quest/ui/sonner");
+  const { Messages } = await import("./messages");
   const {
     Dialog,
     DialogContent,
@@ -53,6 +53,8 @@ if (scenario) {
         </DrawerContent>
       </Drawer>
     ),
+    phone: (onOpenChange: (open: boolean) => void) =>
+      layers.dialog(onOpenChange),
     popover: (onOpenChange: (open: boolean) => void) => (
       <Popover onOpenChange={ignoreToastDismiss(onOpenChange)} open={true}>
         <PopoverTrigger>Open</PopoverTrigger>
@@ -67,7 +69,7 @@ if (scenario) {
     const view = render(
       <>
         {layers[scenario as keyof typeof layers](onOpenChange)}
-        <Toaster />
+        <Messages />
       </>
     );
     try {
@@ -79,11 +81,11 @@ if (scenario) {
       });
       const action = await view.findByRole("button", { name: "Undo" });
       // Modal layers disable pointer events on <body>; the toaster opts back in.
-      expect(
-        action
-          .closest("[data-sonner-toaster]")
-          ?.classList.contains("pointer-events-auto")
-      ).toBe(true);
+      const toaster = action.closest<HTMLElement>("[data-sonner-toaster]");
+      expect(toaster?.classList.contains("pointer-events-auto")).toBe(true);
+      expect(toaster?.dataset.yPosition).toBe(
+        scenario === "phone" ? "top" : "bottom"
+      );
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
       fireEvent.pointerDown(action);
@@ -110,7 +112,7 @@ if (scenario) {
     }
   });
 } else {
-  test.each(["dialog", "drawer", "popover"])(
+  test.each(["dialog", "drawer", "phone", "popover"])(
     "toast actions stay usable over a %s",
     async (layer) => {
       const child = Bun.spawn([process.execPath, "test", import.meta.path], {

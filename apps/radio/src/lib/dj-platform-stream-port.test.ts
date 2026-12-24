@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { fromProblemError } from "@avoid.quest/error";
+
 import type { Radio } from "@/lib/audio";
 import {
   YouTubeProviderAggregateError,
@@ -313,6 +315,34 @@ describe("DJ platform stream port", () => {
         }
       )
     ).rejects.toBeInstanceOf(PlatformUnreachableError);
+  });
+
+  test("a platform that Radio's server can't reach may still have the track, one that says no hasn't", async () => {
+    const ask = (category: "dependency" | "network") =>
+      resolveDjPlatformStreamUrl(
+        {
+          canonicalUrl: "https://soundcloud.com/artist/track",
+          platform: "soundcloud",
+          radio: { name: "Track", streamUrl: "https://media.example/old.mp3" },
+          reason: "stream-refresh",
+        },
+        {
+          resolvePlatformItem: () =>
+            Promise.reject(
+              fromProblemError({
+                category,
+                code: "SOUNDCLOUD_ITEM_LOAD_FAILED",
+                message: "HTTP request failed",
+                requestId: "request",
+                status: 502,
+              })
+            ),
+        }
+      );
+    await expect(ask("network")).rejects.toBeInstanceOf(
+      PlatformUnreachableError
+    );
+    expect(await ask("dependency")).toBeNull();
   });
 
   test("fails canonical refresh closed when platform resolution fails", async () => {

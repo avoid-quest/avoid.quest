@@ -1153,6 +1153,42 @@ describe("a platform track whose address expires", () => {
     );
   });
 
+  test("says why a fresh address doesn't play, not why there was none before", async () => {
+    let answer = (): Promise<PlatformStreamResolution> =>
+      Promise.reject(
+        new PlatformUnreachableError({
+          cause: new TypeError("Failed to fetch"),
+        })
+      );
+    await withPlatform(
+      () => answer(),
+      async ({ browser, manager }) => {
+        const soundId = manager.createSound(providerTrack, "track", "native");
+        const states: AudioState[] = [];
+        manager.subscribe(soundId, (state) => states.push(state));
+        const starting = manager.playSound(soundId);
+        await flushMicrotasks();
+        const audio = browser.audio();
+        audio.emit("canplay");
+        await starting;
+        audio.emit("playing");
+        failWith(audio, 2);
+        await later();
+        failWith(audio, 2);
+        await later();
+        answer = fresh;
+        for (let turn = 0; turn < 30 && !states.at(-1)?.error; turn += 1) {
+          failWith(audio, 2);
+          await later();
+        }
+        expect(audio.src).toBe(FRESH);
+        expect(states.at(-1)?.error?.message).toBe(
+          "Audio stream failed to load"
+        );
+      }
+    );
+  });
+
   test("keeps to a graph Safari can play", async () => {
     await withPlatform(
       async () => ({

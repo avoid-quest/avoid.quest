@@ -1014,7 +1014,12 @@ async function importWithNamModels(
       namModels: undefined,
       sessions: {
         ...validated.sessions,
-        node: { ...validated.sessions?.node, graph: prepared.graph },
+        node: {
+          ...validated.sessions?.node,
+          // `graph` is settled, and is read once more.
+          balanced: true,
+          graph: prepared.graph,
+        },
       },
     });
   } catch (error) {

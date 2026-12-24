@@ -57,20 +57,6 @@ const usesSidechain = (effect: EffectConfig): boolean =>
     ? effect.chains.some((chain) => chain.effects.some(usesSidechain))
     : false);
 
-const branchPanGains = (
-  type: "fxComposite" | "stereoSplit" | "frequencySplit",
-  pan: number
-): readonly [number, number] => {
-  if (type === "stereoSplit") {
-    return [pan <= 0 ? 1 : 1 - pan, pan >= 0 ? 1 : 1 + pan];
-  }
-  if (type === "frequencySplit") {
-    return [pan <= 0 ? 1 : 1 - pan, pan >= 0 ? 1 : 1 + pan];
-  }
-  const angle = ((pan + 1) * Math.PI) / 4;
-  return [Math.cos(angle), Math.sin(angle)];
-};
-
 export class ContainerEffect implements EffectProcessor {
   private readonly type: "fxComposite" | "stereoSplit" | "frequencySplit";
   private readonly sampleRate: number;
@@ -319,9 +305,9 @@ export class ContainerEffect implements EffectProcessor {
       }
       return;
     }
-    const [leftPanGain, rightPanGain] = branchPanGains(this.type, pan);
-    const leftGain = leftPanGain * chain.config.gain;
-    const rightGain = rightPanGain * chain.config.gain;
+    // As openDAW balances its branches, so both engines are as loud.
+    const leftGain = (1 - Math.max(0, pan)) * chain.config.gain;
+    const rightGain = (1 + Math.min(0, pan)) * chain.config.gain;
     for (let i = fromIndex; i < toIndex; i += 1) {
       output[0][i] = (output[0][i] ?? 0) + (result[0][i] ?? 0) * leftGain;
       output[1][i] = (output[1][i] ?? 0) + (result[1][i] ?? 0) * rightGain;

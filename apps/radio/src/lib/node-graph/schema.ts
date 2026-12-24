@@ -518,6 +518,8 @@ export const viewportSchema = z.object({
 export const nodeGraphSchema = z
   .object({
     edges: z.array(graphEdgeSchema),
+    /** From before Radio's own engine balanced branches, until `openNodeGraph` settles them. */
+    equalPower: z.literal(true).optional(),
     /** FX converted from Radio's own engine, until `openNodeGraph` settles them. */
     moved: z.array(z.string()).optional(),
     nodes: z.array(graphNodeSchema),

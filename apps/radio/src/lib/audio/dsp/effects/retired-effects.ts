@@ -148,17 +148,25 @@ export const RETIRED_PARAMS: Partial<Record<EffectType, RetiredParam>> = {
   },
 };
 
-/** What equal power leaves of the louder side: 3 dB less in the middle. */
-export function equalPower(pan: unknown): number {
-  return Math.cos(((1 - Math.abs(read(pan, 0, -1, 1))) * Math.PI) / 4);
+/**
+ * Radio's own engine panned branches by equal power, 3 dB down in the middle.
+ * This gain and pan sound the same where the louder side stays as it is.
+ */
+export function fromEqualPower(stored: unknown) {
+  const pan = read(stored, 0, -1, 1);
+  const angle = ((1 - Math.abs(pan)) * Math.PI) / 4;
+  return {
+    gain: Math.cos(angle),
+    pan: Math.sign(pan) * (1 - Math.tan(angle)),
+  };
 }
 
 /**
  * A stored effect with every retired one in its tree converted. Deeper
  * nesting than the schema takes is left for it to refuse.
  *
- * `moves` says that openDAW takes over from Radio's own engine, which pans an
- * FX Composite's branches by equal power: they are turned down to match.
+ * `moves` says that Radio's own engine played it by equal power, and that the
+ * branches of an FX Composite are to sound the same without.
  */
 export function convertRetiredEffect(
   stored: unknown,
@@ -187,20 +195,19 @@ export function convertRetiredEffect(
   const quieter = moves && stored.type === "fxComposite";
   return {
     ...stored,
-    chains: stored.chains.map((chain: unknown) =>
-      isStored(chain) && Array.isArray(chain.effects)
-        ? {
-            ...chain,
-            effects: chain.effects.map((effect: unknown) =>
-              convertRetiredEffect(effect, moves, depth + 1)
-            ),
-            gain:
-              quieter && typeof chain.gain === "number"
-                ? chain.gain * equalPower(chain.pan)
-                : chain.gain,
-          }
-        : chain
-    ),
+    chains: stored.chains.map((chain: unknown) => {
+      if (!(isStored(chain) && Array.isArray(chain.effects))) {
+        return chain;
+      }
+      const effects = chain.effects.map((effect: unknown) =>
+        convertRetiredEffect(effect, moves, depth + 1)
+      );
+      if (!(quieter && typeof chain.gain === "number")) {
+        return { ...chain, effects };
+      }
+      const { gain, pan } = fromEqualPower(chain.pan);
+      return { ...chain, effects, gain: chain.gain * gain, pan };
+    }),
   };
 }
 

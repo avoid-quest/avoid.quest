@@ -4,7 +4,6 @@ import LZString from "lz-string";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
-import { withPitchFactor } from "@/lib/audio/dsp/effects/retired-effects";
 import { getBrowserStorage, whyNotSaved } from "@/lib/browser-storage";
 import {
   getSettings,
@@ -30,6 +29,10 @@ import {
 } from "@/lib/collections/node-session-graph";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
+import {
+  readStoredSession,
+  withBalanceMark,
+} from "@/lib/collections/stored-retired-effects";
 import { openNodeGraph } from "@/lib/node-graph/moved-fx";
 import {
   commitNodeGraph,
@@ -140,9 +143,8 @@ function readImportedNodePatch(importData: DatabaseExport): NodeGraph | null {
     throw new Error("Invalid sessions data");
   }
   if (sessions.node !== undefined) {
-    return parseImportedNodeGraph(
-      isRecord(sessions.node) ? sessions.node.graph : undefined
-    );
+    const node = readStoredSession(sessions.node);
+    return parseImportedNodeGraph(isRecord(node) ? node.graph : undefined);
   }
   const { multiple } = sessions;
   if (multiple === undefined) {
@@ -446,7 +448,7 @@ export const createDatabaseExport = async (): Promise<DatabaseExport> => {
 
 /** What a backup file holds. The last release reads a pitch from it, too. */
 export const backupText = (backup: DatabaseExport): string =>
-  JSON.stringify(backup, withPitchFactor, 2);
+  JSON.stringify(backup, withBalanceMark, 2);
 
 /**
  * Export the entire database to a JSON file

@@ -182,6 +182,29 @@ describe("a patch as a mix", () => {
     expect(sendsOf(loud(0), "n:a")).toEqual({ main: 4 });
   });
 
+  test("what goes through a Split and what goes past it count as one, however loud they are", () => {
+    const heard = (gain: number) => {
+      const mix = mixOf(
+        graphOf(
+          [
+            station("a"),
+            fx("st", "stereoSplit", { dryWet: 0.5, outputGain: 2 }),
+            node("out", "deviceOut", { deviceId: "kitchen" }),
+          ],
+          [
+            cable("a", "st"),
+            cable("st", "speakers", { ...from("left"), gain, id: "l" }),
+            cable("st", "out", { ...from("right"), id: "r" }),
+          ]
+        )
+      );
+      return loudness(mix, "port:0:st");
+    };
+    expect(heard(1)).toBeCloseTo(2);
+    // A cable leaves the dry way alone, as in openDAW.
+    expect(heard(4)).toBeCloseTo(5);
+  });
+
   test("a Gain that a modulator lifts keeps the way it has then", () => {
     const graph = graphOf(
       [station("a"), node("g", "gain")],
@@ -266,6 +289,35 @@ describe("a patch as a mix", () => {
     expect(sendsOf(delayed, "n:mic")).toEqual({ direct: 1 });
     expect(sendsOf(delayed, "n:a")).toEqual({ main: 1 });
     expect(sendsOf(mixOf(graph), "n:mic")).toEqual({ main: 1 });
+  });
+
+  test("a microphone does so too in place of a device that doesn't play", () => {
+    const graph = graphOf(
+      [
+        node("mic", "deviceIn", { deviceId: "default" }),
+        station("a"),
+        node("out", "deviceOut", { deviceId: "kitchen", muted: true }),
+      ],
+      [cable("mic", "out"), cable("a", "out")]
+    );
+    const down = new Set(["out"]);
+    const speakers = {
+      ...SPEAKERS,
+      mainDelayMs: 90,
+      mainOutputId: "hall",
+    };
+    const mix = mixOf(graph, { down, speakers });
+    expect(sendsOf(mix, "n:mic")).toEqual({ "live:out": 1 });
+    expect(sendsOf(mix, "n:a")).toEqual({ "spare:out": 1 });
+    expect(mix.outputs?.["live:out"]).toMatchObject({
+      delayMs: 0,
+      deviceId: "hall",
+      muted: true,
+      volume: 0.8,
+    });
+    expect(sendsOf(mixOf(graph, { down }), "n:mic")).toEqual({
+      "spare:out": 1,
+    });
   });
 
   test("what moves for now is heard, and isn't in the patch", () => {

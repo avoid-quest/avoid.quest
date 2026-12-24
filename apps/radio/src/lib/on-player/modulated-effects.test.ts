@@ -104,13 +104,39 @@ test("finds the engine of an effect, also when it moves, until its channel goes"
 
   deck.set("hall");
   expect(places.of("echo")).toBeUndefined();
+  expect(heard).toHaveBeenCalledTimes(3);
   stop();
   deck.run(undefined);
   expect(places.of("hall")).toBeUndefined();
-  expect(heard).toHaveBeenCalledTimes(2);
+  expect(heard).toHaveBeenCalledTimes(3);
   deck.run(first);
   await deck.close();
   expect(places.of("hall")).toBeUndefined();
+});
+
+test("tells when effects of a channel that runs come and go", async () => {
+  const { add, places } = await setUp();
+  const found: unknown[] = [];
+  const deck = await add("echo");
+  const place = { host: engine(), soundId: "seat-0" };
+  deck.run(place);
+  places.follow(() => {
+    found.push([places.of("echo"), places.of("hall")]);
+  });
+  deck.set("echo");
+  expect(found).toEqual([]);
+  deck.set("echo", "hall");
+  deck.set("hall");
+  await deck.close();
+  expect(found).toEqual([
+    [place, place],
+    [undefined, place],
+    [undefined, undefined],
+  ]);
+  const quiet = await add("echo");
+  quiet.set("hall");
+  await quiet.close();
+  expect(found).toHaveLength(3);
 });
 
 test("finds an effect in a branch of another one", async () => {

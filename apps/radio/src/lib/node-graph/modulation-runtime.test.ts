@@ -1051,3 +1051,17 @@ test("on kit's player it runs in the player's context, and leaves Radio's own al
     resume.mockRestore();
   }
 });
+
+test("disposal while the player's context is pending starts nothing", async () => {
+  const context = Promise.withResolvers<AudioContext>();
+  const h = harness(undefined, undefined, {
+    getContext: () => context.promise,
+  });
+  h.runtime.sync(graph(palette("midiIn", "cc", { x: 0, y: 0 })));
+  h.runtime.dispose();
+  h.context.loaded.resolve();
+  context.resolve(h.context as unknown as AudioContext);
+  await h.runtime.whenSettled();
+  expect(modulationReadouts.state.status).toBe("idle");
+  expect(h.context.audioWorklet.addModule).not.toHaveBeenCalled();
+});

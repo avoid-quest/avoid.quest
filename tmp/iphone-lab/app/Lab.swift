@@ -199,7 +199,11 @@ final class Lab: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDel
       gpu = (webView.value(forKey: "_gpuProcessIdentifier") as? Int) ?? 0
     }
     // Where the page starts in the window: a tap is given in the window's points.
+    #if os(macOS)
+    let origin = CGPoint.zero  // There /tap takes the page's own points.
+    #else
     let origin = webView.map { $0.convert(CGPoint.zero, to: nil) } ?? .zero
+    #endif
     return [
       "origin": [Double(origin.x), Double(origin.y)], "gpuProcess": gpu, "mutedState": webView.map { Int(Self.mutedState($0)) } ?? 0,
       "url": webView?.url?.absoluteString ?? "", "options": options, "webProcess": pid,

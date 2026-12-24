@@ -74,6 +74,7 @@
     const [sources, outputs] = await Promise.all([
       Promise.all(lab.sources.map((source) => lab.level(source.analyser, ms))),
       Promise.all(lab.outputs.map((out) => lab.level(out.analyser, ms))),
+      new Promise((resolve) => setTimeout(resolve, ms)),
     ]);
     return {
       crossOriginIsolated,

@@ -41,7 +41,6 @@ export const toSource = ({
   mimeType,
   src,
 }: PlaybackInput): MediaEngineSource => ({
-  // Undefined while nobody knows: its server may still say so.
   live,
   mimeType,
   protocol: format,

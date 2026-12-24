@@ -1,5 +1,6 @@
 import { isMixcloudStreamUrl } from "@avoid.quest/sources/mixcloud";
 
+import { isStaticAudioMetadata } from "@/lib/platform-types";
 import {
   isSoundCloudCorsAllowedCdnHostname,
   validateSoundCloudCdnUrl,
@@ -86,8 +87,10 @@ export function toPlaybackInput(
       isTrustedMixcloudHls);
   return {
     ...(allowNativeHls ? { allowNativeHls: true } : {}),
-    ...(isLiveRadioSource(radio, sourceKind) ? { live: true as const } : {}),
     format,
+    live:
+      isLiveRadioSource(radio, sourceKind) ||
+      (isStaticAudioMetadata(radio.platformMetadata) ? undefined : false),
     mimeType: mimeTypeOf(radio, radio.streamUrl),
     src,
   };

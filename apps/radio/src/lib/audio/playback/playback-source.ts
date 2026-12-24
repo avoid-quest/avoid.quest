@@ -6,8 +6,8 @@ import type {
 type PlaybackInput = {
   allowNativeHls?: boolean;
   format: "hls" | "progressive";
-  /** Live provenance takes precedence over the browser's reported duration. */
-  live?: true;
+  /** Undefined for a pasted link: only its server knows whether it is a station. */
+  live?: boolean;
   /** Of a file: Safari mixes no WebM. */
   mimeType?: string;
   /** Another address, for one that expires. */

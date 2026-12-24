@@ -21,7 +21,7 @@ import { SONG_TROUBLE_MS } from "@/lib/stores/song-question-store";
 import type { createAddresses } from "./address";
 import { DECKS, savedOf } from "./mix";
 import type { DjMix, SavedMix } from "./mix";
-import { createPlayState, createTroubles, newIn } from "./telling";
+import { createTroubles, newIn, playStateOf } from "./telling";
 import type { DeckTrack } from "./track";
 
 const UNPLUGGED =
@@ -95,7 +95,6 @@ export function createScreen(
   /** Files somebody picked, until no deck plays them. */
   const files = new Set<string>();
   let saved: SavedMix | undefined;
-  const playStates = forBothDecks(createPlayState);
   let troubles = troublesOf(addresses);
   let failures: Partial<Record<DeckId, PlaybackActionError>> = {};
   let speakers: Outputs = {};
@@ -128,7 +127,7 @@ export function createScreen(
     const queue = mix.channels[deckId]?.queue;
     const track = queue && current(queue);
     const { error, status } = state;
-    const playState = playStates[deckId](state);
+    const playState = playStateOf(state);
     setPlaybackChannelRuntime(deckId, () => ({
       ...playState,
       error: error && status === "failed" ? toRuntimeAudioError(error) : null,

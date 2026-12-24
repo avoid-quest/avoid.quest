@@ -26,30 +26,20 @@ export const newIn = <T extends object>(now: T, before: T): Partial<T> =>
   ) as Partial<T>;
 
 /** What a channel does, in the words of Radio's screens. */
-export function createPlayState() {
-  /** What was heard since it last stood still: waiting for more of that isn't loading it. */
-  let heard: string | undefined;
-  return ({
-    item,
-    next,
-    status,
-  }: State): Omit<ChannelRuntimeState, "error" | "soundId"> => {
-    const isWaiting = status === "loading" || status === "blocked";
-    if (status === "playing") {
-      heard = item?.id;
-    } else if (!isWaiting) {
-      heard = undefined;
-    }
-    const isBuffering = isWaiting && item !== undefined && heard === item.id;
-    return {
-      // An album goes on by itself, so this is the end of all that the channel has.
-      hasEnded: status === "ended",
-      isBuffering,
-      isLoading: next !== undefined || (isWaiting && !isBuffering),
-      isPlaying: status === "playing" || isWaiting,
-    };
+export const playStateOf = ({
+  buffering,
+  next,
+  status,
+}: State): Omit<ChannelRuntimeState, "error" | "soundId"> => {
+  const isWaiting = status === "loading" || status === "blocked";
+  return {
+    // An album goes on by itself, so this is the end of all that the channel has.
+    hasEnded: status === "ended",
+    isBuffering: buffering,
+    isLoading: next !== undefined || (isWaiting && !buffering),
+    isPlaying: status === "playing" || isWaiting,
   };
-}
+};
 
 /** Why something doesn't play. */
 export type Trouble = {
@@ -66,11 +56,13 @@ export function createTroubles(
   otherStep?: string
 ) {
   let told: AudioError | undefined;
-  /** What was last to take over from what plays. */
-  let coming: DeckTrack | undefined;
-  return ({ error, item, next, status }: State): Trouble | null | undefined => {
-    coming = next ?? coming;
-    const playsOn = status === "playing";
+  return ({
+    error,
+    item,
+    refused,
+    status,
+  }: State): Trouble | null | undefined => {
+    const playsOn = refused !== undefined;
     // Otherwise it is still trying, or somebody ended it.
     const now = playsOn || status === "failed" ? error : undefined;
     if (now === told) {
@@ -80,7 +72,7 @@ export function createTroubles(
     if (!now) {
       return null;
     }
-    const track = playsOn ? coming : item;
+    const track = refused ?? item;
     const failure = createPlaybackActionError({
       ...about,
       cause: addresses.reason(track, now),

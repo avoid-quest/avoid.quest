@@ -134,7 +134,8 @@ describe("what a deck plays", () => {
       }))
     );
     const later = spyOn(globalThis, "setTimeout");
-    say("deck-a", { error: gone(), item, status: "playing" });
+    const refused = { id: "it", radio: station("two") };
+    say("deck-a", { error: gone(), item, refused, status: "playing" });
     expect(saved()?.radio?.id).toBe("one");
     expect(getDjError("deck-a")).toBe("Couldn't reach it. Try another one.");
     expect(runtime()).toMatchObject({ isLoading: false, isPlaying: true });
@@ -345,7 +346,8 @@ describe("an album", () => {
     const { item } = player.state.channels["deck-a"] ?? {};
     await a.load({ autoPlay: true, radio: playlist(), type: "track" });
     await resolve("deck-a");
-    say("deck-a", { error: gone(), item, status: "playing" });
+    const { next } = player.state.channels["deck-a"] ?? {};
+    say("deck-a", { error: gone(), item, refused: next, status: "playing" });
     expect(getDjError("deck-a")).toBe("YouTube doesn't give it out right now.");
     // It does after all, and then the line fails.
     answer = "https://video.example/one";
@@ -722,7 +724,11 @@ describe("what the screen shows", () => {
     say("deck-a", { status: "playing" });
     expect(runtime()).toMatchObject({ isBuffering: false, isLoading: false });
     expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
-    say("deck-a", { error: gone(), status: "loading" });
+    // What was loaded still plays, and then it runs out.
+    say("deck-a", { error: gone(), status: "playing" });
+    expect(runtime()).toMatchObject({ isBuffering: false, isPlaying: true });
+    expect(getDjError("deck-a")).toBeNull();
+    say("deck-a", { buffering: true, error: gone(), status: "loading" });
     expect(runtime()).toMatchObject({ isBuffering: true, isPlaying: true });
     // It is still trying.
     expect(getDjError("deck-a")).toBeNull();

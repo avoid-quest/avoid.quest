@@ -14,6 +14,7 @@ import { Effect } from "effect";
 import type { DeckTrack } from "./track";
 
 const IDLE: ChannelState<DeckTrack> = {
+  buffering: false,
   duration: undefined,
   effects: "off",
   effectsProblem: undefined,
@@ -22,6 +23,7 @@ const IDLE: ChannelState<DeckTrack> = {
   item: undefined,
   next: undefined,
   paused: true,
+  refused: undefined,
   status: "idle",
   tracks: [],
   url: undefined,

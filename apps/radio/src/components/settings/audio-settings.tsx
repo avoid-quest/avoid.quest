@@ -42,6 +42,7 @@ import {
   setCueOutputDelay,
   setMainOutputDelay,
 } from "@/lib/dj-actions";
+import { onPlayer } from "@/lib/on-player/current";
 import { getOutputRouting } from "@/lib/output-routing.js";
 
 /**
@@ -75,6 +76,31 @@ export function AudioSettings() {
   const [cueDelayMs, setCueDelayMsState] = useState(delaySettings.cueDelayMs);
   const [diagnostic, setDiagnostic] = useState<string | null>(null);
   const [isCapturingDiagnostic, setIsCapturingDiagnostic] = useState(false);
+
+  /**
+   * The speakers to choose from. With the new player a chosen one stays in the list while it is
+   * unplugged, as it plays there again once it is back: a list without it would go back to another.
+   */
+  const speakersFor = (chosen: string | null, taken: string) => [
+    ...outputDevices
+      .filter(({ deviceId }) => deviceId && deviceId !== taken)
+      .map(({ deviceId, label }) => ({ label, value: deviceId })),
+    ...(onPlayer.player &&
+    permissionState === "granted" &&
+    chosen !== null &&
+    chosen !== "default" &&
+    !outputDevices.some(({ deviceId }) => deviceId === chosen)
+      ? [{ label: "Unplugged", value: chosen }]
+      : []),
+  ];
+  const mainOutputs = [
+    { label: "System default", value: "default" },
+    ...speakersFor(mainOutputId, "default"),
+  ];
+  const cueOutputs = [
+    { label: "Off", value: "none" },
+    ...speakersFor(cueOutputId, mainOutputId),
+  ];
 
   const handleMainOutputChange = async (value: string | null) => {
     if (value === null) {
@@ -204,18 +230,7 @@ export function AudioSettings() {
           {sinkIdSupported ? (
             <div className="flex min-w-0 gap-2">
               <Select
-                items={[
-                  { label: "System default", value: "default" },
-                  ...outputDevices
-                    .filter(
-                      (device) =>
-                        device.deviceId && device.deviceId !== "default"
-                    )
-                    .map((device) => ({
-                      label: device.label,
-                      value: device.deviceId,
-                    })),
-                ]}
+                items={mainOutputs}
                 onValueChange={handleMainOutputChange}
                 value={mainOutputId}
               >
@@ -223,17 +238,11 @@ export function AudioSettings() {
                   <SelectValue placeholder="Select output device" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="default">System default</SelectItem>
-                  {outputDevices
-                    .filter(
-                      (device) =>
-                        device.deviceId && device.deviceId !== "default"
-                    )
-                    .map((device) => (
-                      <SelectItem key={device.deviceId} value={device.deviceId}>
-                        {device.label}
-                      </SelectItem>
-                    ))}
+                  {mainOutputs.map(({ label, value }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {permissionState === "granted" && (
@@ -291,18 +300,7 @@ export function AudioSettings() {
         >
           {sinkIdSupported ? (
             <Select
-              items={[
-                { label: "Off", value: "none" },
-                ...outputDevices
-                  .filter(
-                    (device) =>
-                      device.deviceId && device.deviceId !== mainOutputId
-                  )
-                  .map((device) => ({
-                    label: device.label,
-                    value: device.deviceId,
-                  })),
-              ]}
+              items={cueOutputs}
               onValueChange={handleCueOutputChange}
               value={cueOutputId ?? "none"}
             >
@@ -313,17 +311,11 @@ export function AudioSettings() {
                 <SelectValue placeholder="Select CUE output" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Off</SelectItem>
-                {outputDevices
-                  .filter(
-                    (device) =>
-                      device.deviceId && device.deviceId !== mainOutputId
-                  )
-                  .map((device) => (
-                    <SelectItem key={device.deviceId} value={device.deviceId}>
-                      {device.label}
-                    </SelectItem>
-                  ))}
+                {cueOutputs.map(({ label, value }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           ) : (

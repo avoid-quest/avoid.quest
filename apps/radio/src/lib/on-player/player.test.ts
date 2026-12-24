@@ -3,7 +3,11 @@ import { beforeEach, expect, mock, test } from "bun:test";
 import type { Player } from "@avoid.quest/media/player";
 import { Effect } from "effect";
 
-import { settingsCollection } from "@/lib/collections/settings";
+import {
+  getAudioSettings,
+  settingsCollection,
+} from "@/lib/collections/settings";
+import { applyMainOutputDevice } from "@/lib/dj-actions";
 import { acquireScopedSync } from "@/lib/effect-scope";
 
 import { onPlayer } from "./current";
@@ -76,4 +80,72 @@ test("a mode follows the speakers for as long as it wants", () => {
   heed.mockClear();
   choose("kitchen");
   expect(heed).not.toHaveBeenCalled();
+});
+
+/** Single as its screen has it, which hears of a new speaker, too. */
+const borrowSingle = () => {
+  const { single } = onPlayer;
+  onPlayer.single = {
+    reconcileRouting: () => Promise.resolve(),
+  } as NonNullable<typeof single>;
+  const lent = borrow("single");
+  return {
+    ...lent,
+    release: () => {
+      lent.release();
+      onPlayer.single = single;
+    },
+  };
+};
+
+/** Speakers that this page has, and what an `<audio>` says of any. */
+const installSpeakers = (...ids: string[]) => {
+  const list = ids.map((deviceId) => ({
+    deviceId,
+    groupId: "",
+    kind: "audiooutput",
+    label: deviceId,
+  }));
+  const media = Object.assign(new EventTarget(), {
+    enumerateDevices: () => Promise.resolve(list),
+  });
+  const devices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+  const { Audio } = globalThis;
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: media,
+  });
+  globalThis.Audio = class {
+    setSinkId = () => Promise.resolve();
+  } as never;
+  return () => {
+    globalThis.Audio = Audio;
+    if (devices) {
+      Object.defineProperty(navigator, "mediaDevices", devices);
+    } else {
+      Reflect.deleteProperty(navigator, "mediaDevices");
+    }
+  };
+};
+
+test("a speaker that isn't there is refused before anything is saved or played", async () => {
+  settingsCollection.insert({
+    audio: { cueOutputId: null, mainOutputId: "default" },
+    id: "app-settings",
+    player: { mode: "single", restoreStateOnLoad: true },
+  });
+  const uninstall = installSpeakers("hall");
+  const lent = borrowSingle();
+  try {
+    await applyMainOutputDevice("hall");
+    expect(getAudioSettings().mainOutputId).toBe("hall");
+    await expect(applyMainOutputDevice("kitchen")).rejects.toMatchObject({
+      code: "NO_DEVICE",
+    });
+    expect(getAudioSettings().mainOutputId).toBe("hall");
+  } finally {
+    lent.release();
+    uninstall();
+  }
+  expect(onPlayer.setSpeakers).toBeUndefined();
 });

@@ -43,6 +43,8 @@ type PlaybackSourceCallbacks = {
   onBuffering?: (isBuffering: boolean) => void;
   onError?: (error: Error) => void;
   onEnded?: () => void;
+  /** It went to another speed by itself: a live station can't play faster for long. */
+  onSpeed?: (speed: number) => void;
 };
 
 export type { PlaybackInput, PlaybackSource, PlaybackSourceCallbacks };

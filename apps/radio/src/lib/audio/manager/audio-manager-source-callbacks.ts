@@ -84,6 +84,11 @@ function createPlaybackSourceCallbacks({
         isPlaying: true,
       });
     },
+    onSpeed: (speed) => {
+      if (isCurrent()) {
+        notifySoundState(notifyListeners, soundId, instance, { speed });
+      }
+    },
   };
 }
 

@@ -728,6 +728,12 @@ export function createDjDeckModule(
     if (!isCurrent(deckId, generation)) {
       return;
     }
+    const { speed } = state;
+    if (speed !== undefined) {
+      updatePlaybackChannel("dj", deckId, (draft) => {
+        draft.speed = speed;
+      });
+    }
     const radio = getPlaybackChannel("dj", deckId)?.radio ?? null;
     if (
       state.isPlaying &&

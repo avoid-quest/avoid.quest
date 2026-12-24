@@ -42,6 +42,7 @@ import { besideOthers, channelOf, CLOCK, nodeMixOf } from "./node-mix";
 import type { NodeMix, Overlay } from "./node-mix";
 import { followSpeakers, speakerSettings } from "./player";
 import type { OpenPlayer } from "./player";
+import { pressPause } from "./press";
 import { getDeckProgress } from "./sound";
 import { createTroubles, playStateOf } from "./telling";
 import { queueOf } from "./track";
@@ -582,11 +583,22 @@ export const createNodeEngineOnPlayer =
       paramUnavailable,
       pause(laneId) {
         const source = sources.get(laneId);
-        if (source) {
-          open?.value.pause(source.plan.channelId);
+        if (source && open) {
+          pressPause(open.value, source.plan.channelId);
         }
       },
-      pauseAll: () => open?.value.pause(),
+      pauseAll() {
+        const isOn = ({ plan: { channelId } }: Source): boolean =>
+          open?.value.state.channels[channelId]?.paused === false;
+        const on = [...sources.values()].filter(isOn);
+        for (const { plan: lane } of on) {
+          engine.pause(lane.id);
+        }
+        // This press may have let some of them play, but was meant for those that did before.
+        if (!on.every(isOn)) {
+          open?.value.pause();
+        }
+      },
       get plan() {
         return plan;
       },

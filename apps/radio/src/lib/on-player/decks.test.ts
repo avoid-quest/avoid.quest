@@ -744,6 +744,52 @@ describe("what the screen shows", () => {
     expect(getDjError("deck-a")).toBeNull();
   });
 
+  test("a browser that wants a tap offers Play, and that press doesn't pause it", async () => {
+    const { a, decks, paused, played, say, tap } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    await decks.deck("deck-b").load({ radio: station("two"), type: "library" });
+    paused.mockClear();
+    say("deck-a", { status: "blocked" });
+    say("deck-b", {
+      // The last one couldn't take over, and the next one still loads.
+      error: gone(),
+      next: { id: "next", radio: station("next") },
+      refused: { id: "last", radio: station("last") },
+      status: "blocked",
+    });
+    for (const deckId of ["deck-a", "deck-b"]) {
+      expect(runtime(deckId)).toMatchObject({
+        isLoading: false,
+        isPlaying: false,
+      });
+      expect(getDjError(deckId)).toBe(
+        "Your browser held the sound back. Press Play again."
+      );
+    }
+    expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
+    tap();
+    expect(getDjError("deck-a")).toBeNull();
+    // The button says Pause by the time its click comes.
+    expect(runtime().isPlaying).toBe(true);
+    await a.transport({ type: "pause" });
+    expect(played).toHaveBeenCalledTimes(1);
+    expect(paused).not.toHaveBeenCalled();
+    say("deck-a", { paused: true, status: "paused" });
+    await a.transport({ type: "pause" });
+    expect(played).toHaveBeenCalledTimes(1);
+  });
+
+  test("a microphone that waits for a tap isn't one that is refused", async () => {
+    const { a, say } = openDecks();
+    await a.load({
+      deviceId: "desk",
+      deviceLabel: "Desk",
+      type: "device-input",
+    });
+    say("deck-a", { status: "blocked" });
+    expect(getDjError("deck-a")).toContain("held the sound back");
+  });
+
   test("that the headphones are unplugged, until they are back", () => {
     const { sayOutputs } = openDecks();
     sayOutputs({ cue: { state: "unplugged" }, main: { state: "running" } });

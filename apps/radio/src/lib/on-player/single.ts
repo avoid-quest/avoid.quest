@@ -207,12 +207,9 @@ export function createSingleOnPlayer({
     } else if (trouble !== undefined) {
       shown = trouble && toRuntimeAudioError(trouble.error);
     }
-    const isBlocked = now.status === "blocked";
     setPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID, () => ({
       ...playStateOf(now),
-      ...(isBlocked ? { isLoading: false, isPlaying: false } : {}),
-      // Any tap will do, and Play is the one that people know.
-      error: isBlocked ? held(sourceIn(mix)?.radio) : shown,
+      error: shown,
       here: saved,
       soundId: sourceIn(mix)?.id ?? null,
     }));
@@ -358,13 +355,5 @@ export function createSingleOnPlayer({
       ),
   };
 }
-
-/** What a browser wants that plays nothing without a tap. */
-const held = (radio: Radio | undefined): AudioError =>
-  toRuntimeAudioError(
-    new DOMException("The browser wants a tap.", "NotAllowedError"),
-    "PLAY_ERROR",
-    radio
-  );
 
 onPlayer.single = createSingleOnPlayer({ openPlayer: lendPlayer });

@@ -60,6 +60,7 @@ import {
 } from "./mix";
 import type { DeckChannel } from "./mix";
 import type { OpenPlayer } from "./player";
+import { pressPause } from "./press";
 import { createScreen, createShown } from "./screen";
 import { queueOf } from "./track";
 import type { DeckTrack } from "./track";
@@ -412,7 +413,7 @@ export function createDecksOnPlayer({
         break;
       }
       case "pause": {
-        player().pause(deckId);
+        pressPause(player(), deckId);
         break;
       }
       case "toggle": {

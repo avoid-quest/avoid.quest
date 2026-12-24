@@ -6,7 +6,6 @@ dist
 build
 .astro
 .tanstack
-.worklet-build
 *.tsbuildinfo
 
 # Generated source and license distribution

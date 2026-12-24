@@ -1,4 +1,3 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -21,8 +20,6 @@ import { oldNamesPlugin } from "./old-names.ts";
 const SITE = "https://radio.avoid.quest";
 const PRELOAD_HELPER_MODULE = /\0vite\/preload-helper\.js$/;
 const SHARED_AUDIO_MODULE = /\/node_modules\/@opendaw\/lib-(?:std|dsp)\//;
-const WORKLET_OUT_DIR = ".worklet-build";
-const WORKLET_FILENAME = "dsp-processor-bundle.js";
 const APP_VERSION = process.env.npm_package_version || "0.7.2";
 
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;
@@ -148,96 +145,40 @@ function manualClientVendorChunks(id: string): string | undefined {
 }
 
 /**
- * Plugin to build the AudioWorklet processor bundle
+ * In development a worklet would load each of its imports by itself, and among them is Effect, which
+ * doesn't run there. So Radio's own sound processor comes as one file, as Vite makes it for a release.
  */
-function audioWorkletPlugin(): Plugin {
-  let workletContent: string | null = null;
-  let resolvedRootDir = process.cwd();
-  let resolvedOutDir = path.resolve(process.cwd(), "dist");
-
+function bundledWorkletPlugin(): Plugin {
   return {
-    async buildStart() {
-      // Build worklet to a temporary directory
-      await build({
-        build: {
-          copyPublicDir: false,
-          emptyOutDir: true,
-          lib: {
-            entry: "src/lib/audio/dsp/worklet-entry.ts",
-            fileName: () => WORKLET_FILENAME,
-            formats: ["iife"],
-            name: "DSPWorklet",
+    apply: "serve",
+    enforce: "pre",
+    load: {
+      filter: { id: /\/worklet-entry\.ts\?worker_file/ },
+      async handler(id) {
+        const built = await build({
+          build: {
+            lib: {
+              entry: id.replace(/\?.*/, ""),
+              formats: ["iife"],
+              name: "DSPWorklet",
+            },
+            minify: false,
+            write: false,
           },
-          minify: "esbuild",
-          outDir: path.resolve(resolvedRootDir, WORKLET_OUT_DIR),
-          sourcemap: false,
-        },
-        configFile: false,
-        logLevel: "warn",
-        publicDir: false,
-      });
-
-      // Read the built worklet for serving in dev mode
-      const workletPath = path.resolve(
-        resolvedRootDir,
-        WORKLET_OUT_DIR,
-        WORKLET_FILENAME
-      );
-      if (existsSync(workletPath)) {
-        workletContent = readFileSync(workletPath, "utf-8");
-      }
+          configFile: false,
+          logLevel: "warn",
+          publicDir: false,
+        });
+        const [result] = Array.isArray(built) ? built : [];
+        return result?.output[0].code;
+      },
     },
-
-    configResolved(config) {
-      resolvedRootDir = config.root;
-      resolvedOutDir = path.resolve(config.root, config.build.outDir);
-    },
-
-    // Serve the worklet during development
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (req.url === `/${WORKLET_FILENAME}` && workletContent) {
-          res.setHeader("Content-Type", "application/javascript");
-          res.end(workletContent);
-          return;
-        }
-        next();
-      });
-    },
-    name: "audio-worklet-plugin",
-
-    // Copy worklet to dist during production build
-    writeBundle(options) {
-      if (!workletContent) {
-        return;
-      }
-
-      const targetDirs = new Set<string>([resolvedOutDir]);
-      if (path.basename(resolvedOutDir) === "server") {
-        targetDirs.add(path.resolve(resolvedOutDir, "..", "client"));
-      } else if (path.basename(resolvedOutDir) !== "client") {
-        targetDirs.add(path.resolve(resolvedOutDir, "client"));
-      }
-
-      if (options.dir) {
-        const bundleDir = path.resolve(options.dir);
-        targetDirs.add(bundleDir);
-        if (path.basename(bundleDir) === "server") {
-          targetDirs.add(path.resolve(bundleDir, "..", "client"));
-        }
-      }
-
-      for (const targetDir of targetDirs) {
-        const outPath = path.resolve(targetDir, WORKLET_FILENAME);
-        mkdirSync(path.dirname(outPath), { recursive: true });
-        writeFileSync(outPath, workletContent);
-      }
-    },
+    name: "bundled-worklet",
   };
 }
 
-/** Give content-hashed client output its own cache namespace. Stable audio
- * artifacts emitted by the worklet/openDAW plugins keep their existing URLs.
+/** Give content-hashed client output its own cache namespace. openDAW's files
+ * keep their existing URLs.
  */
 function clientChunkBoundariesPlugin(): Plugin {
   return {
@@ -310,7 +251,7 @@ export default defineConfig({
     __SENTRY_RELEASE__: JSON.stringify(sentryReleaseName),
   },
   plugins: [
-    audioWorkletPlugin(),
+    bundledWorkletPlugin(),
     openDawAssetsPlugin({ resolveFrom: import.meta.url }),
     oldNamesPlugin(SITE),
     quietUpdates({ site: SITE }),
@@ -356,5 +297,14 @@ export default defineConfig({
   ],
   resolve: {
     tsconfigPaths: true,
+  },
+  worker: {
+    rolldownOptions: {
+      // Radio's own sound processor, with a hash like every other script.
+      output: {
+        assetFileNames: "assets/immutable-[name]-[hash][extname]",
+        entryFileNames: "assets/immutable-[name]-[hash].js",
+      },
+    },
   },
 });

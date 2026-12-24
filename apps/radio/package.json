@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.21",
-    "@cloudflare/vite-plugin": "^1.64.0",
+    "@cloudflare/vite-plugin": "^1.72.3",
     "@rolldown/plugin-babel": "^0.3.2",
     "@sentry/core": "11.29.0",
     "@sentry/tanstackstart-react": "11.29.0",

@@ -17,7 +17,7 @@
     "typecheck": "astro sync && effect-tsgo tsrs -p tsconfig.astro.json --noEmit --runExternalCode"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.3.3",
+    "@astrojs/cloudflare": "^14.4.11",
     "@astrojs/react": "^7.1.11",
     "@avoid.quest/brand": "workspace:*",
     "@avoid.quest/ui": "catalog:",

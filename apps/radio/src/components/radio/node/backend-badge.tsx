@@ -8,6 +8,12 @@ import type {
   NodeBackendBadgeStore,
 } from "@/lib/node-playback";
 
+const reasonOf = (badge: BackendBadgeValue): string =>
+  badge.kind === "bypassed"
+    ? (badge.why ??
+      "Effects bypassed: the effects engine couldn't start, so this lane plays dry")
+    : `Runs on the compatibility effects engine${badge.cause ? ` because ${describeFallback(badge.cause)}` : ""}`;
+
 /** A lowercase sans tag, `compat` or `bypassed`, titled with why. */
 export function BackendBadgeLabel({
   badge,
@@ -25,12 +31,7 @@ export function BackendBadgeLabel({
           : "bg-muted text-muted-foreground",
         className
       )}
-      title={
-        badge.kind === "bypassed"
-          ? (badge.why ??
-            "Effects bypassed: the effects engine couldn't start, so this lane plays dry")
-          : `Runs on the compatibility effects engine${badge.cause ? ` because ${describeFallback(badge.cause)}` : ""}`
-      }
+      title={reasonOf(badge)}
     >
       {badge.kind}
     </span>
@@ -54,5 +55,13 @@ export function BackendBadge({
   const badge = useStore(store, (state) => state[nodeId] ?? null);
   return badge ? (
     <BackendBadgeLabel badge={badge} className={className} />
+  ) : null;
+}
+
+/** What the badge's title says, in words: a finger opens no title. */
+export function BackendBadgeReason({ nodeId }: { nodeId: string }) {
+  const badge = useStore(nodeBackendBadges, (state) => state[nodeId] ?? null);
+  return badge ? (
+    <p className="text-muted-foreground text-xs">{reasonOf(badge)}</p>
   ) : null;
 }

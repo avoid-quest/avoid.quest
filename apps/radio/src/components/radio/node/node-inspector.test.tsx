@@ -1056,6 +1056,29 @@ describe("NodeInspector", () => {
   });
 });
 
+describe("NodeInspector: an effect that isn't heard", () => {
+  const why = "Effects are off: this device is too slow.";
+
+  afterEach(async () => {
+    const { nodeBackendBadges } = await import("@/lib/node-playback");
+    act(() => nodeBackendBadges.setState(() => ({})));
+  });
+
+  test("a phone says why in words, as a finger opens no title", async () => {
+    setViewportWidth(390);
+    const { nodeBackendBadges } = await import("@/lib/node-playback");
+    const view = renderHarness(createStore());
+    fireEvent.click(view.getByRole("button", { name: "Compressor settings" }));
+    const drawer = view.getByRole("dialog", { name: "Compressor settings" });
+    expect(within(drawer).queryByText(why)).toBeNull();
+
+    act(() =>
+      nodeBackendBadges.setState(() => ({ comp: { kind: "bypassed", why } }))
+    );
+    expect(within(drawer).getByText(why).tagName).toBe("P");
+  });
+});
+
 describe("NodeInspector: a Track's tracklist", () => {
   function albumStore(): NodeStore {
     const { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE, SPEAKERS_NODE_ID } = templates;

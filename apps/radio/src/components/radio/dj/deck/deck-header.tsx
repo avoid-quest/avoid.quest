@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  LateSpinner,
 } from "@avoid.quest/ui";
 import {
   CopyIcon,
@@ -14,7 +15,7 @@ import {
   MoreHorizontalIcon,
   RefreshCwIcon,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
@@ -41,6 +42,7 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
   const label = deckId === "deck-a" ? "A" : "B";
   const trigger = useRef<HTMLButtonElement>(null);
   const [isListOpen, setIsListOpen] = useState(false);
+  const [isListLoading, startOpening] = useTransition();
 
   const handleStopPropagation = (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -88,7 +90,13 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
             />
           }
         >
-          <MoreHorizontalIcon />
+          {isListLoading ? (
+            <LateSpinner>
+              <MoreHorizontalIcon />
+            </LateSpinner>
+          ) : (
+            <MoreHorizontalIcon />
+          )}
         </DropdownMenuTrigger>
         {radio ? (
           <DropdownMenuContent
@@ -96,7 +104,9 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
             className="w-auto"
           >
             <IdentifySongItem opener={trigger} place={deckId} radio={radio} />
-            <FoundSongsItem onOpen={() => setIsListOpen(true)} />
+            <FoundSongsItem
+              onOpen={() => startOpening(() => setIsListOpen(true))}
+            />
             <DropdownMenuItem onClick={handleCopyStreamLink}>
               <CopyIcon />
               Copy stream URL

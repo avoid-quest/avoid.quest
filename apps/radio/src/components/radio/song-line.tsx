@@ -1,7 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, cn, Collapsible, CollapsibleContent } from "@avoid.quest/ui";
+import {
+  Button,
+  cn,
+  Collapsible,
+  CollapsibleContent,
+  LateSpinner,
+} from "@avoid.quest/ui";
 import { XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 
 import type { Radio } from "@/lib/audio";
@@ -115,13 +121,15 @@ function Answer({
 }: Pick<SongLineProps, "list" | "note" | "trouble"> & { song: FoundSong }) {
   const answer = useRef<HTMLButtonElement>(null);
   const [isListOpen, setIsListOpen] = useState(false);
+  const [isListLoading, startOpening] = useTransition();
   // The list closes on the way down, so a click alone would open it again.
   const wasOpen = useRef(false);
   const handlePointerDown = () => {
     wasOpen.current = isListOpen;
   };
   const handleClick = () => {
-    setIsListOpen(!wasOpen.current);
+    const isOpening = !wasOpen.current;
+    startOpening(() => setIsListOpen(isOpening));
     wasOpen.current = false;
   };
   return (
@@ -136,6 +144,7 @@ function Answer({
         type="button"
       >
         <SongNames {...song} note={note} trouble={trouble} />
+        {isListLoading ? <LateSpinner className="shrink-0" /> : null}
       </button>
       <FoundSongsPanel
         anchor={answer}

@@ -40,7 +40,7 @@ if (scenario === "drawer-fails") {
       throw new TypeError("Failed to fetch dynamically imported module");
     },
   }));
-  const { cleanup, fireEvent, render, waitFor } =
+  const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
   const { SettingsButton } = await import("./settings-button");
 
@@ -52,6 +52,8 @@ if (scenario === "drawer-fails") {
     const trigger = view.getByRole("button", { name: "Open settings" });
     fireEvent.click(trigger, { detail: 0 });
     await view.findByRole("button", { name: "Close" });
+    // The notice takes over the step of the pending open, two timers later.
+    await act(() => Bun.sleep(10));
     await waitFor(() => expect(window.history.length).toBe(length + 1));
     window.history.back();
     await waitFor(() =>
@@ -125,6 +127,19 @@ if (scenario === "drawer-fails") {
     await waitFor(() =>
       expect(trigger.getAttribute("aria-expanded")).toBe("false")
     );
+  });
+
+  test("a pending open turns the gear into a spinner after a moment", async () => {
+    const view = render(<SettingsButton />);
+    const trigger = view.getByRole("button", { name: "Open settings" });
+    const spinner = () => trigger.querySelector('[data-slot="spinner"]');
+    fireEvent.click(trigger, { detail: 0 });
+    expect(trigger.getAttribute("aria-busy")).toBe("true");
+    expect(spinner()).toBeNull();
+    await waitFor(() => expect(spinner()).not.toBeNull());
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(spinner()).toBeNull();
+    expect(trigger.hasAttribute("aria-busy")).toBe(false);
   });
 
   test("Escape or a second activation cancels a pending open", async () => {

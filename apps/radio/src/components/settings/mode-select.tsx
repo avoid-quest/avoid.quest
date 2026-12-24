@@ -2,8 +2,8 @@
 
 import {
   cn,
+  LateSpinner,
   Skeleton,
-  Spinner,
   ToggleGroup,
   ToggleGroupItem,
   Tooltip,
@@ -11,7 +11,7 @@ import {
   TooltipTrigger,
 } from "@avoid.quest/ui";
 import { CableIcon, ListMusicIcon, SwordsIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { waitForSettings } from "@/lib/collections/settings";
@@ -41,15 +41,6 @@ export function ModeSelect({ className }: { className?: string }) {
     (isTransitioning && modeTransition.currentMode !== null);
   const pendingMode =
     requestedMode ?? (isTransitioning ? modeTransition.requestedMode : null);
-  const [spinnerMode, setSpinnerMode] = useState<string | null>(null);
-  useEffect(() => {
-    setSpinnerMode(null);
-    if (!pendingMode) {
-      return;
-    }
-    const timer = setTimeout(() => setSpinnerMode(pendingMode), 150);
-    return () => clearTimeout(timer);
-  }, [pendingMode]);
 
   const handleModeChange = async (values: string[]) => {
     const [value] = values;
@@ -97,6 +88,7 @@ export function ModeSelect({ className }: { className?: string }) {
     >
       {playerModes.map((mode) => {
         const Icon = modeIcons[mode.value];
+        const icon = <Icon className="size-3.5" />;
         return (
           <Tooltip key={mode.value}>
             <ToggleGroupItem
@@ -107,10 +99,10 @@ export function ModeSelect({ className }: { className?: string }) {
               render={<TooltipTrigger />}
               value={mode.value}
             >
-              {spinnerMode === mode.value && pendingMode === mode.value ? (
-                <Spinner className="size-3.5" />
+              {pendingMode === mode.value ? (
+                <LateSpinner className="size-3.5">{icon}</LateSpinner>
               ) : (
-                <Icon className="size-3.5" />
+                icon
               )}
               <span className="text-2xs hidden font-mono tracking-wider uppercase sm:block">
                 {mode.label}

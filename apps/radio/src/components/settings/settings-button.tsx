@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
+  LateSpinner,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -58,6 +59,22 @@ function BackCancels({ onBack }: { onBack: () => void }) {
   return null;
 }
 
+/** Stands in for the drawer while it loads, which only React's `fallback` knows, and tells the button. */
+function DrawerLoading({
+  onBack,
+  onLoadingChange,
+}: {
+  onBack: () => void;
+  onLoadingChange: (isLoading: boolean) => void;
+}) {
+  // The button lies outside the Suspense that waits for the drawer.
+  useEffect(() => {
+    onLoadingChange(true);
+    return () => onLoadingChange(false);
+  }, [onLoadingChange]);
+  return <BackCancels onBack={onBack} />;
+}
+
 export function SettingsButton({
   defaultTab,
   className,
@@ -65,6 +82,7 @@ export function SettingsButton({
 }: SettingsButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const failureRef = useRef<HTMLDivElement>(null);
   const drawerId = useId();
@@ -91,7 +109,9 @@ export function SettingsButton({
     return () => document.removeEventListener("keydown", cancelPendingOpen);
   }, [isOpen]);
 
+  const icon = <Settings2Icon className="size-3.5" />;
   const sharedTriggerProps = {
+    "aria-busy": isLoading || undefined,
     "aria-controls": hasOpened ? drawerId : undefined,
     "aria-expanded": isOpen,
     "aria-haspopup": "dialog" as const,
@@ -131,7 +151,11 @@ export function SettingsButton({
               />
             }
           >
-            <Settings2Icon className="size-3.5" />
+            {isLoading ? (
+              <LateSpinner className="size-3.5">{icon}</LateSpinner>
+            ) : (
+              icon
+            )}
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={6}>
             Settings
@@ -174,7 +198,12 @@ export function SettingsButton({
         >
           <Suspense
             fallback={
-              isOpen ? <BackCancels onBack={() => setIsOpen(false)} /> : null
+              isOpen ? (
+                <DrawerLoading
+                  onBack={() => setIsOpen(false)}
+                  onLoadingChange={setIsLoading}
+                />
+              ) : null
             }
           >
             <SettingsDrawer

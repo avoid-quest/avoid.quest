@@ -40,7 +40,10 @@ const RADIO: Radio = {
 };
 
 let environment: ReturnType<typeof installAnimationTestEnvironment>;
-let found: { progress: (results: SourceSearchResult[]) => void };
+let found: {
+  fail: (message: string) => void;
+  progress: (results: SourceSearchResult[]) => void;
+};
 let loading = Promise.withResolvers<LoadPlatformItemResult>();
 const spies: { mockRestore: () => void }[] = [];
 
@@ -52,8 +55,14 @@ beforeEach(() => {
   spies.push(
     spyOn(searching, "useExternalSearch").mockReturnValue({
       isPending: false,
-      mutate: (params: { onProgress: typeof found.progress }) => {
-        found = { progress: params.onProgress };
+      mutate: (
+        params: { onProgress: typeof found.progress },
+        on: { onError: (error: Error) => void }
+      ) => {
+        found = {
+          fail: (message) => on.onError(new Error(message)),
+          progress: params.onProgress,
+        };
       },
       reset: () => undefined,
     } as unknown as ReturnType<typeof searching.useExternalSearch>),
@@ -173,6 +182,21 @@ test("a link shows where it leads until its names are known", async () => {
   expect(deck(view)).toBe("");
 });
 
+test("a link that lands late leaves the pick after it alone", async () => {
+  const landing = Promise.withResolvers<undefined>();
+  const { view } = open(mock(() => landing.promise));
+  await type(view, "https://aphextwin.bandcamp.com/track/xtal");
+  loading.resolve({ radio: RADIO, success: true });
+  await settle();
+  loading = Promise.withResolvers();
+  await search(view, "b");
+  await pick(view, "b");
+  expect(deck(view)).toBe("Song b 294");
+  landing.resolve(undefined);
+  await settle();
+  expect(deck(view)).toBe("Song b 294");
+});
+
 test("a link that was stopped comes too late", async () => {
   const { onLoad, view } = open();
   await type(view, "https://aphextwin.bandcamp.com/track/xtal");
@@ -248,7 +272,32 @@ test("results keep their places when more come in, and rows stand in for them on
   expect(titles(view)).toEqual(["Song b", "Song c", "Song a", "Song d"]);
 });
 
-test("a station that fails gives the deck back, also when its row is gone", async () => {
+test("a pick stays in the list, and lands, when better results push it out", async () => {
+  const { onLoad, view } = open();
+  await search(view, "a", "b");
+  await pick(view, "a");
+  act(() => found.progress(["b", "c"].map(result)));
+  expect(titles(view)).toEqual(["Song a", "Song b", "Song c"]);
+  loading.resolve({ radio: RADIO, success: true });
+  await settle();
+  expect(onLoad.mock.calls).toMatchObject([[{ id: "loaded" }]]);
+  expect(deck(view)).toBe("");
+  act(() => found.progress(["b", "c"].map(result)));
+  expect(titles(view)).toEqual(["Song b", "Song c"]);
+});
+
+test("a search that fails gives the deck back", async () => {
+  const { onLoad, view } = open();
+  await search(view, "a");
+  await pick(view, "a");
+  act(() => found.fail("Nobody answers."));
+  expect(deck(view)).toBe("");
+  loading.resolve({ radio: RADIO, success: true });
+  await settle();
+  expect(onLoad).not.toHaveBeenCalled();
+});
+
+test("a station that fails gives the deck back, also when others push it out", async () => {
   const station = (id: string): SourceSearchResult => ({
     ...result(id),
     platform: "radio-browser",

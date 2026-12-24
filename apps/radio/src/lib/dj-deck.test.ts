@@ -1339,6 +1339,28 @@ describe("DjDeckModule", () => {
     // Said once, by the mixer, and not over the seek bar of a deck that plays.
     expect(getDjError()).toBe("Saved CUE output unavailable");
     expect(getDjError("deck-a")).toBeNull();
+
+    // The next source tries again, and this time the output is there.
+    output.applySettings = createOutput().applySettings;
+    await module.deck("deck-a").load({
+      radio: {
+        id: "station-2",
+        name: "Station 2",
+        streamUrl: "https://radio.example/two.mp3",
+      },
+      type: "radio",
+    });
+    audio.emit("left_station-2:2", {
+      error: null,
+      hasEnded: false,
+      isBuffering: false,
+      isLoading: false,
+      isPlaying: true,
+      volume: 1,
+    });
+    await Promise.resolve();
+    expect(output.applySettings).toHaveBeenCalled();
+    expect(getDjError()).toBeNull();
   });
 
   test("reports output routing failures while a Deck is active", async () => {

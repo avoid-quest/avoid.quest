@@ -50,10 +50,13 @@ type ExternalSearchContentProps = Omit<
 /** The results that are shown keep their places, and the ones that come late go below them. */
 function inPlace(
   shown: readonly UnifiedSearchResult[],
-  next: readonly UnifiedSearchResult[]
+  next: readonly UnifiedSearchResult[],
+  pickedId: string | null
 ): UnifiedSearchResult[] {
   const byId = new Map(next.map((result) => [result.id, result]));
-  const kept = shown.flatMap(({ id }) => byId.get(id) ?? []);
+  const kept = shown.flatMap(
+    (result) => byId.get(result.id) ?? (result.id === pickedId ? result : [])
+  );
   const keptIds = new Set(kept.map(({ id }) => id));
   return [...kept, ...next.filter(({ id }) => !keptIds.has(id))];
 }
@@ -98,7 +101,10 @@ function ExternalSearchContent({
   // Counts the picks that were stopped; the rows of a stopped one start anew.
   const [stops, setStops] = useState(0);
   const endArrival = useRef<(() => void) | null>(null);
+  // A row loads its own pick, so it stays until that is done.
+  const pickedId = useRef<string | null>(null);
   const settle = () => {
+    pickedId.current = null;
     endArrival.current?.();
     endArrival.current = null;
   };
@@ -146,12 +152,14 @@ function ExternalSearchContent({
     setYoutubeFilter(filter);
   };
   const handleError = (message: string) => {
+    dropPick();
     setError(message);
     setResults([]);
   };
   const handleResults = (nextResults: UnifiedSearchResult[]) => {
     setError(null);
-    setResults((shown) => inPlace(shown, nextResults));
+    const picked = pickedId.current;
+    setResults((shown) => inPlace(shown, nextResults, picked));
     setHasSearched(true);
   };
 
@@ -169,10 +177,14 @@ function ExternalSearchContent({
     },
     onLoad: async (radio) => {
       if (latestPick.current === "link" && isCurrentPick()) {
+        const mine = endArrival.current;
         try {
           await onLoad(radio);
         } finally {
-          settle();
+          // A pick made meanwhile has its own.
+          if (endArrival.current === mine) {
+            settle();
+          }
         }
       }
     },
@@ -256,6 +268,7 @@ function ExternalSearchContent({
             title: result.title,
           })
     );
+    pickedId.current = result.id;
     streamGeneration.current += 1;
     sourceRequest.current = onSearchChange?.();
     latestPick.current = "result";
@@ -295,7 +308,7 @@ function ExternalSearchContent({
         );
       }
     } finally {
-      // Not left to its row, which better results may have pushed out.
+      // Not left to its row, which a new search may have taken away.
       if (isCurrent()) {
         settle();
       }

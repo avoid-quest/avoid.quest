@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { getDjError } from "@/lib/stores/dj-runtime-store";
+import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 
-import { clearDjErrorSurface, reportDjErrorSurface } from "./dj-error-surface";
+import {
+  clearDjErrorSurface,
+  clearDjOutputError,
+  reportDjErrorSurface,
+  reportDjOutputError,
+} from "./dj-error-surface";
 
 describe("dj-error-surface", () => {
   beforeEach(() => {
@@ -42,5 +47,17 @@ describe("dj-error-surface", () => {
     clearDjErrorSurface("deck-b");
 
     expect(getDjError("deck-b")).toBeNull();
+  });
+
+  test("a new try at the outputs takes back what the last one said, and nothing else", () => {
+    reportDjOutputError(new Error("Speaker is gone"));
+    expect(getDjError()).toBe("Speaker is gone");
+    clearDjOutputError();
+    expect(getDjError()).toBeNull();
+
+    reportDjOutputError(new Error("Speaker is gone"));
+    setDjError("The headphones were unplugged.");
+    clearDjOutputError();
+    expect(getDjError()).toBe("The headphones were unplugged.");
   });
 });

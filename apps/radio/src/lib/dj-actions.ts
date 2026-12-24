@@ -12,7 +12,10 @@ import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
 import { getDjDeckModule } from "@/lib/dj-deck.js";
 import type { DeckId } from "@/lib/dj-deck.js";
 import { createDjOutputDeviceActions } from "@/lib/dj-output-device-actions.js";
-import { reportDjErrorSurface } from "@/lib/dj/dj-error-surface";
+import {
+  clearDjOutputError,
+  reportDjOutputError,
+} from "@/lib/dj/dj-error-surface";
 import {
   getDeckA,
   getDeckB,
@@ -42,16 +45,11 @@ const getAudioManager = (): AudioManager => {
 const getAudioEngine = () => createAudioEngineFacade(getAudioManager());
 
 async function applyOutputSettings(patch: Partial<OutputRoutingSettings> = {}) {
+  clearDjOutputError();
   try {
     return await getOutputRouting().applySettings(patch);
   } catch (error) {
-    reportDjErrorSurface(
-      error instanceof Error
-        ? error.message
-        : "Failed to apply output settings",
-      "DJ_OUTPUT_ROUTER_ERROR",
-      error
-    );
+    reportDjOutputError(error);
     throw error;
   }
 }
@@ -59,16 +57,11 @@ async function applyOutputSettings(patch: Partial<OutputRoutingSettings> = {}) {
 async function applyMainOutputSettings(
   patch: Partial<MainOutputRoutingSettings>
 ) {
+  clearDjOutputError();
   try {
     return await getOutputRouting().applyMainSettings(patch);
   } catch (error) {
-    reportDjErrorSurface(
-      error instanceof Error
-        ? error.message
-        : "Failed to apply output settings",
-      "DJ_OUTPUT_ROUTER_ERROR",
-      error
-    );
+    reportDjOutputError(error);
     throw error;
   }
 }

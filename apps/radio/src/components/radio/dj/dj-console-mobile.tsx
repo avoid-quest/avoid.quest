@@ -73,20 +73,21 @@ function DeckTabState({
 }) {
   const { isLoading, isPlaying } = usePlaybackChannelRuntimeView(deckId);
   const error = useDjError(deckId);
-  if (isPlaying && !isLoading) {
+  if (isLoading) {
+    return null;
+  }
+  // The deck may still play the track before the one that failed.
+  if (error && !isOpen) {
     return (
-      <AudioLinesIcon
-        aria-label="Playing"
-        className="ml-auto size-3 shrink-0"
+      <TriangleAlertIcon
+        aria-label={error}
+        className="text-destructive ml-auto size-3 shrink-0"
+        role="img"
       />
     );
   }
-  return error && !(isOpen || isLoading) ? (
-    <TriangleAlertIcon
-      aria-label={error}
-      className="text-destructive ml-auto size-3 shrink-0"
-      role="img"
-    />
+  return isPlaying ? (
+    <AudioLinesIcon aria-label="Playing" className="ml-auto size-3 shrink-0" />
   ) : null;
 }
 

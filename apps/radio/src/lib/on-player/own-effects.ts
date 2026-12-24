@@ -4,10 +4,10 @@ import type { EffectsHost, Insert } from "@avoid.quest/media/player";
 import { Effect } from "effect";
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { workletUrl } from "@/lib/audio/dsp/worklet-url";
 import { syncCompatibilityEffects } from "@/lib/audio/manager/compatibility-sync";
 import { WorkletManager } from "@/lib/audio/playback/worklet-manager";
 
-const PROCESSOR_URL = "/dsp-processor-bundle.js";
 /** Each insert has a worklet of its own, with one sound in it. */
 const SOUND = "insert";
 
@@ -16,7 +16,7 @@ type Status = ReturnType<Insert["status"]>;
 /** How often the worklet's file didn't load. */
 let misses = 0;
 /** Chromium and Firefox never ask again for an address that failed on a context, so each try has another one. */
-const addressNow = (): string => `${PROCESSOR_URL}#${misses}`;
+const addressNow = (): string => `${workletUrl}#${misses}`;
 
 /**
  * Radio's own effect engine, for where openDAW can't run. It knows openDAW's effects, and plays them

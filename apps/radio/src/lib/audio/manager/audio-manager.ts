@@ -26,6 +26,7 @@ import type {
 } from "../../channel-effects.js";
 import { getOutputRouting } from "../../output-routing.js";
 import type { OutputRouting } from "../../output-routing.js";
+import { workletUrl } from "../dsp/worklet-url.js";
 import {
   assertSupportedRadioGraph,
   createDeviceSource,
@@ -73,11 +74,6 @@ import { MeterService } from "./meter-service.js";
 import type { MeterLevel } from "./meter-service.js";
 import { SoundRegistry } from "./sound-registry.js";
 import { VolumeController } from "./volume-controller.js";
-
-/**
- * Worklet processor URL - should be set before use
- */
-const workletProcessorUrl = "/dsp-processor-bundle.js";
 
 /** A prepared stream that is still not open by then hangs, and Play opens it anew. */
 const PREPARE_MS = 6000;
@@ -167,7 +163,7 @@ export class AudioManager {
     this.effects = new EffectsController({
       notifyListeners: this.notifyListeners,
       sounds: this.soundRegistry.asMap(),
-      workletProcessorUrl: () => workletProcessorUrl,
+      workletProcessorUrl: () => workletUrl,
     });
   }
 

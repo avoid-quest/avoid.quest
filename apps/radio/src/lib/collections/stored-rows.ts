@@ -21,9 +21,13 @@ export function preserveCorruptData(
 export type RowFormat = {
   /** Turns what any release saved into this release's rows. */
   read?: (stored: unknown) => unknown;
+  /** A good row in place of a damaged one, or undefined for one that is good. */
+  repair?: (row: unknown, key: string | number) => unknown;
   /** A `JSON.stringify` replacer for what an older release reads differently. */
   write?: (key: string, value: unknown) => unknown;
 };
+
+type StoredRow<TRow> = { data: TRow; versionKey: string };
 
 /**
  * The good rows of a saved collection, each under its own key. The page carries
@@ -32,12 +36,12 @@ export type RowFormat = {
 export function readRows<TRow>(
   stored: unknown,
   getKey: (row: TRow) => string | number
-): { isDamaged: boolean; rows: Record<string, unknown> } {
+): { isDamaged: boolean; rows: Record<string, StoredRow<TRow>> } {
   if (stored === null || typeof stored !== "object" || Array.isArray(stored)) {
     throw new TypeError("Saved rows have to be an object");
   }
   const entries = Object.values(stored);
-  const rows: Record<string, unknown> = {};
+  const rows: Record<string, StoredRow<TRow>> = {};
   for (const row of entries) {
     const key: unknown =
       row?.data && typeof row.versionKey === "string"
@@ -56,8 +60,10 @@ export function readRows<TRow>(
  * TanStack DB refuses a whole collection when one row is damaged or filed
  * under another key than its own, and then the app can't open. So a collection
  * gets the good rows, and nothing is written over damaged text before it has a
- * backup. Text that is gone or can't be read at all leaves the rows from before,
- * and the next save writes them all again.
+ * backup. A repaired row is saved as it was until this page changes it, as a
+ * newer release in another tab may read what this one can't. Text that is gone
+ * or can't be read at all leaves the rows from before, and the next save writes
+ * them all again.
  */
 export function createRowStorage<TRow>(
   storage: StorageApi,
@@ -66,6 +72,7 @@ export function createRowStorage<TRow>(
 ): StorageApi {
   let saved: string | null = null;
   let readable: string | null = null;
+  const damaged = new Map<string, StoredRow<TRow>>();
   let withoutBackup: string | null = null;
 
   const backUp = (key: string, text: string) => {
@@ -78,9 +85,21 @@ export function createRowStorage<TRow>(
     let isDamaged = true;
     try {
       const stored: unknown = JSON.parse(text);
-      const result = readRows(format.read?.(stored) ?? stored, getKey);
-      readable = JSON.stringify(result.rows);
-      ({ isDamaged } = result);
+      const { rows, ...result } = readRows(
+        format.read?.(stored) ?? stored,
+        getKey
+      );
+      const good: Record<string, unknown> = { ...rows };
+      damaged.clear();
+      for (const [name, row] of Object.entries(rows)) {
+        const data = format.repair?.(row.data, getKey(row.data));
+        if (data !== undefined) {
+          damaged.set(name, row);
+          good[name] = { ...row, data };
+        }
+      }
+      isDamaged = result.isDamaged || damaged.size > 0;
+      readable = JSON.stringify(good);
     } catch (error) {
       console.warn(`[${key}] Could not read the saved rows`, error);
     }
@@ -114,9 +133,13 @@ export function createRowStorage<TRow>(
       if (withoutBackup !== null) {
         backUp(key, withoutBackup);
       }
-      const text = format.write
-        ? JSON.stringify(JSON.parse(value), format.write)
-        : value;
+      const rows = JSON.parse(value);
+      for (const [name, row] of damaged) {
+        if (rows[name]?.versionKey === row.versionKey) {
+          rows[name] = row;
+        }
+      }
+      const text = JSON.stringify(rows, format.write);
       storage.setItem(key, text);
       saved = text;
       readable = value;

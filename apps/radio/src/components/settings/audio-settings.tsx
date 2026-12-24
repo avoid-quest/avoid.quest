@@ -47,7 +47,6 @@ import { getOutputRouting } from "@/lib/output-routing.js";
 /**
  * Audio settings panel for the main settings form.
  * Manages input/output device selection with persistence.
-
  */
 export function AudioSettings() {
   const sinkIdSupported =

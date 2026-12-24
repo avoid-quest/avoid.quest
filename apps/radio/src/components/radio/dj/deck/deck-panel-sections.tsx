@@ -9,6 +9,14 @@ import { useDjError } from "@/lib/stores/dj-runtime-store";
 
 import { useDeckContext } from "./deck-context";
 
+/** Shows what a press opened below the edge. Fits it all, nothing moves. */
+function revealSection(event: React.AnimationEvent<HTMLElement>) {
+  // An animation inside the section says so here, too.
+  if (event.target === event.currentTarget) {
+    event.currentTarget.parentElement?.scrollIntoView({ block: "nearest" });
+  }
+}
+
 export function AccordionSection({
   value,
   title,
@@ -36,7 +44,9 @@ export function AccordionSection({
           </div>
         ) : null}
       </div>
-      <AccordionContent className="px-2 pb-2">{children}</AccordionContent>
+      <AccordionContent className="px-2 pb-2" onAnimationEnd={revealSection}>
+        {children}
+      </AccordionContent>
     </AccordionItem>
   );
 }

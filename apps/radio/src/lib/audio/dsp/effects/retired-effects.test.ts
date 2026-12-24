@@ -177,6 +177,18 @@ describe("a stored Distortion", () => {
     }
   });
 
+  test("at 0 lets the sound through, however it is mixed", () => {
+    const input = music();
+    const raw = { amount: 0, dryWet: 0.5, oversample: "4x" };
+    const now = playsNow(stored("distortion", raw), input);
+    expect(levelDb(now)).toBeCloseTo(levelDb(input), 5);
+  });
+
+  test("keeps a level above the slider, as Node saves it for a loud cable", () => {
+    const raw = stored("distortion", { amount: 50, outputGain: 8 });
+    expect(effectConfigSchema.parse(raw).outputGain).toBe(8);
+  });
+
   test("its saved MIDI knob moves drive and level together", () => {
     const { deviceInputGain, deviceOutputGain, mix } =
       RETIRED_AMOUNT.patch(100);

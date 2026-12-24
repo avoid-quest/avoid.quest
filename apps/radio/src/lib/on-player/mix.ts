@@ -28,7 +28,7 @@ export type DjMix = Mix<DeckTrack>;
 /** Where both decks meet. As a group it asks for Web Audio from the start, which the meters need. */
 const ROOM = "room";
 /** The main speaker without the main delay: a voice that comes back later is hard to talk over. */
-const DIRECT = "direct";
+export const DIRECT = "direct";
 /** The exact filter of older sessions, as an effect before all others. */
 const STRIP_FILTER = "strip-filter";
 
@@ -83,14 +83,14 @@ export const radioOn = (mix: DjMix, deckId: DeckId): Radio | null => {
 };
 
 /** The speakers as they are set, for all modes. */
-export function withOutputs(
-  mix: DjMix,
-  settings: OutputRoutingSettings
-): DjMix {
+export const speakersOf = (
+  settings: OutputRoutingSettings,
+  main?: Output,
+  cue?: Output
+) => {
   const { cueDelayMs, cueOutputId, mainDelayMs, mainOutputId } = settings;
   const deviceId = mainOutputId === "default" ? undefined : mainOutputId;
-  const { cue, main } = mix.outputs ?? {};
-  const outputs: Record<string, Output> = {
+  return {
     cue: {
       ...cue,
       delayMs: cueDelayMs,
@@ -98,7 +98,15 @@ export function withOutputs(
     },
     [DIRECT]: { ...main, delayMs: 0, deviceId },
     main: { ...main, delayMs: mainDelayMs, deviceId },
-  };
+  } satisfies Record<string, Output>;
+};
+
+export function withOutputs(
+  mix: DjMix,
+  settings: OutputRoutingSettings
+): DjMix {
+  const { mainDelayMs } = settings;
+  const { cue, main } = mix.outputs ?? {};
   return {
     ...mix,
     channels: Object.fromEntries(
@@ -112,7 +120,7 @@ export function withOutputs(
         ];
       })
     ),
-    outputs,
+    outputs: speakersOf(settings, main, cue),
   };
 }
 

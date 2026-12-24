@@ -20,6 +20,8 @@ export interface DeckTrack {
   readonly radio: Radio;
   /** What the lock screen shows of it, such as the song of a station. */
   readonly shown?: MediaSessionMetadataInput | undefined;
+  /** For a microphone that hears its own speaker. */
+  readonly echoCancellation?: boolean | undefined;
 }
 
 export const trackOf = (radio: Radio): DeckTrack => ({

@@ -1,4 +1,13 @@
-import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 
 import type { Insert } from "@avoid.quest/media/player";
 import { Effect } from "effect";
@@ -27,7 +36,7 @@ const wish = (enabled: boolean): Parameters<Insert["set"]>[0] => ({
   wet: 1,
 });
 /** An insert whose worklet takes until the test lets it come. */
-const openInsert = () => {
+const openInsert = (onChange: () => void = () => undefined) => {
   init.mockImplementation(() => {
     const load = Promise.withResolvers<void>();
     loading.push(load);
@@ -38,7 +47,7 @@ const openInsert = () => {
     Effect.flatMap(
       ownEffects.open({
         context: new FakeSpeakerContext() as unknown as AudioContext,
-        onChange: () => undefined,
+        onChange,
         sound: () => undefined,
       } as unknown as Parameters<typeof ownEffects.open>[0]),
       ({ insert }) => insert
@@ -69,4 +78,69 @@ test("so is one that comes after the mode was left", async () => {
   cleanup.mockClear();
   await come();
   expect(cleanup).toHaveBeenCalledTimes(1);
+});
+
+describe("one that can't load", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  const fail = async () => {
+    loading.at(-1)?.reject(new Error("No such file"));
+    await loading.at(-1)?.promise.catch(() => null);
+    await Promise.resolve();
+  };
+  /** As the player does it: whatever changes, it says again what should play. */
+  const openPlaying = () => {
+    const told: string[] = [];
+    const { release, value: insert } = openInsert(() => {
+      told.push(insert.status());
+      insert.set(wish(true));
+    });
+    insert.set(wish(true));
+    return { insert, release, told };
+  };
+
+  test("is asked for again after a while, and says nothing until it is there", async () => {
+    const { insert, release, told } = openPlaying();
+    await fail();
+    expect(insert.status()).toBe("failed");
+    expect(loading).toHaveLength(1);
+    jest.advanceTimersByTime(60_000);
+    expect(loading).toHaveLength(2);
+    await fail();
+    expect(loading).toHaveLength(2);
+    expect(told).toEqual(["starting", "failed"]);
+    jest.advanceTimersByTime(60_000);
+    expect(loading).toHaveLength(3);
+    // Browsers never ask again for an address that failed.
+    const addresses = init.mock.contexts.map(
+      (manager) => (manager as { processorUrl: string }).processorUrl
+    );
+    expect(new Set(addresses.slice(-3)).size).toBe(3);
+    release();
+  });
+
+  test("is asked for at once when its effects are turned off and on", async () => {
+    const { value: insert } = openInsert();
+    insert.set(wish(true));
+    await fail();
+    insert.set(wish(false));
+    expect(insert.status()).toBe("off");
+    insert.set(wish(true));
+    expect(insert.status()).toBe("starting");
+    expect(loading).toHaveLength(2);
+    jest.advanceTimersByTime(60_000);
+    expect(loading).toHaveLength(2);
+  });
+
+  test("isn't asked for once the mode was left", async () => {
+    const { release } = openPlaying();
+    await fail();
+    release();
+    jest.advanceTimersByTime(60_000);
+    expect(loading).toHaveLength(1);
+  });
 });

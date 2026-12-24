@@ -433,6 +433,13 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       expect(edges[1]?.gain).toBeCloseTo(EQUAL_POWER, 10);
     });
 
+    test("leaves a Split that is off alone in Chromium, and not in Safari", () => {
+      const off = splitPatch({ enabled: false }, {});
+      expect(open(off).edges[1]?.gain).toBe(1);
+      openDawRuns(false);
+      expect(open(off).edges[1]?.gain).toBeCloseTo(EQUAL_POWER, 10);
+    });
+
     test("keeps both ears of a panned branch, also on top of a learned pan", () => {
       openDawRuns(false);
       const split = fx("fxComposite", "split");

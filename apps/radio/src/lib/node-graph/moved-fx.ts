@@ -52,7 +52,9 @@ function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
         fx.add(id);
       }
     }
-    if (hasMoved || (equalPower && chain.backend !== "official")) {
+    // With all its FX off, a chain has no backend: this browser's would play it.
+    const isOwn = chain.backend === "compat" || !openDawPlays();
+    if (hasMoved || (equalPower && isOwn)) {
       visitEffectTree(chain.effects, (effect) => {
         if (effect.type !== "fxComposite") {
           return;

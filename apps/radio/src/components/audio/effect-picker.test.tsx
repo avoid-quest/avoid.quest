@@ -4,13 +4,15 @@ import { installAnimationTestEnvironment } from "../radio/dj/shared/animation-te
 
 const environment = installAnimationTestEnvironment();
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { cleanup, render } = await import("@testing-library/react");
+const { act, cleanup, render } = await import("@testing-library/react");
 const { EffectPicker } = await import("./effect-picker");
 
 const noop = () => undefined;
 
-afterAll(() => {
+afterAll(async () => {
   cleanup();
+  // The dialog gives back the focus and its step in the history a moment later, and needs the page for both.
+  await act(() => Bun.sleep(40));
   environment.restore();
 });
 

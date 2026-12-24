@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 
 import type { AudioEngineFacade, AudioManager, Radio } from "@/lib/audio";
 import {
+  extractFileMetadata,
+  revokeFileObjectUrl,
+} from "@/lib/audio/file-metadata";
+import {
   createDefaultChannel,
   DECK_A_CHANNEL_ID,
   DECK_B_CHANNEL_ID,
@@ -250,6 +254,63 @@ describe("createDjModeLifecycleWorkflow", () => {
     expect(decks.load).toHaveBeenCalledTimes(1);
     expect(decks.load).toHaveBeenCalledWith({ radio: null, type: "radio" });
     expect(getPlaybackChannel("dj", DECK_A_CHANNEL_ID)?.radio).toBeNull();
+  });
+
+  test("puts a file back on its deck for as long as this page has it", async () => {
+    await playbackSessionsCollection.stateWhenReady();
+    const audio = Object.getOwnPropertyDescriptor(globalThis, "Audio");
+    Object.defineProperty(globalThis, "Audio", {
+      configurable: true,
+      value: class extends EventTarget {
+        duration = 10;
+        constructor() {
+          super();
+          queueMicrotask(() => this.dispatchEvent(new Event("loadedmetadata")));
+        }
+      },
+    });
+    const { objectUrl, ...file } = await extractFileMetadata(
+      new File([], "mine.mp3", { type: "audio/mpeg" })
+    );
+    if (audio) {
+      Object.defineProperty(globalThis, "Audio", audio);
+    } else {
+      Reflect.deleteProperty(globalThis, "Audio");
+    }
+    const radio = {
+      id: "local-1",
+      name: "mine",
+      platformMetadata: {
+        ...file,
+        itemType: "track",
+        objectUrl,
+        platform: "local-file",
+        url: "",
+      },
+      streamUrl: objectUrl,
+    } satisfies Radio;
+    playbackSessionsCollection.insert({
+      activeChannelId: null,
+      channels: [
+        { ...createDefaultChannel(DECK_A_CHANNEL_ID, "deck-a", 0), radio },
+      ],
+      crossfadePosition: 0.5,
+      headphoneVolume: 0.5,
+      id: "dj",
+      masterVolume: 0.7,
+    });
+    const context = createTestContext();
+    context.getMainOutputRouter = () =>
+      ({ setHeadphoneVolume: () => undefined }) as unknown as OutputRouting;
+    const decks = createTestDecks();
+    const workflow = createDjModeLifecycleWorkflow({ ctx: context, decks });
+
+    await workflow.activate();
+    expect(decks.load).toHaveBeenLastCalledWith({ radio, type: "radio" });
+
+    revokeFileObjectUrl(objectUrl);
+    await workflow.activate();
+    expect(decks.load).toHaveBeenLastCalledWith({ radio: null, type: "radio" });
   });
 
   test("clears stale surfaced errors during activation even when no decks restore", async () => {

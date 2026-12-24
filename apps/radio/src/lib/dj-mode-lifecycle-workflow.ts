@@ -1,5 +1,6 @@
 import { fadeOut } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
+import { isFileAlive } from "@/lib/audio/file-metadata";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import {
   DECK_A_CHANNEL_ID,
@@ -89,8 +90,8 @@ async function restoreDjDeckRadio(
     return;
   }
 
-  // A picked file or folder's object URLs die with deactivation or a reload.
-  if (localAudioUrls(radio).length > 0) {
+  // A picked file or folder's object URLs die with a reload.
+  if (!localAudioUrls(radio).every(isFileAlive)) {
     await decks.deck(deckId).load({ radio: null, type: "radio" });
     return;
   }

@@ -53,7 +53,7 @@ type EdgeInput = NodeGraphInput["edges"][number];
 
 const position = { x: 0, y: 0 };
 /** How loud kit makes the branches of a new Split. */
-const NEW_BRANCH = defaultChainGain({ chains: [], type: "fxComposite" });
+const NEW_BRANCH = defaultChainGain("fxComposite");
 
 function station(
   id: string,
@@ -3740,6 +3740,28 @@ describe("compile: patches main accepted", () => {
     };
   const exceptions = new Map<string, (plan: EnginePlan) => EnginePlan>([
     ["44luft7ndle1", beyondFour("s5", 2)],
+    [
+      // A third branch, which has no chain, was at 0.707, kit's default then.
+      // `openNodeGraph` gives the rest to the cable of a patch from that time.
+      "5elgxm0t9av9",
+      (plan) => {
+        const last = lane(plan, "a");
+        const effects = last.effects.map((effect) =>
+          effect.type === "fxComposite"
+            ? {
+                ...effect,
+                chains: effect.chains.map((chain, index) =>
+                  index === 2 ? { ...chain, gain: Math.SQRT1_2 } : chain
+                ),
+              }
+            : effect
+        );
+        return {
+          ...plan,
+          lanes: new Map([...plan.lanes, ["a", { ...last, effects }]]),
+        };
+      },
+    ],
     // Its key goes with it.
     ["82fbi7ektqf", beyondFour("music", 4)],
     [

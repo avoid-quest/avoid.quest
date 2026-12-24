@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import type { EffectType } from "@/lib/audio/dsp/effects/types";
 
+import { branchBaseGain, isSplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
 import { openNodeGraph } from "./moved-fx";
 
@@ -431,6 +432,37 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       openDawRuns(false);
       const { edges } = open(splitPatch({}, {}, [branch(1, "loose")]));
       expect(edges[1]?.gain).toBeCloseTo(EQUAL_POWER, 10);
+    });
+
+    test("keeps a third branch as loud as it was, whatever its Split's chains are at", () => {
+      const { chains } = createNodeEffectConfig("fxComposite", "split");
+      const old = (gain: number, third = 1) =>
+        splitPatch(
+          { chains: chains.map((chain) => ({ ...chain, gain })) },
+          {},
+          [branch(3, "loose", { gain: third }), cable("loose", "mix")]
+        );
+      /** What the third branch lets through: no chain is saved for it. */
+      const third = (raw: unknown) => {
+        const { edges, nodes } = open(raw);
+        const split = nodes.find(({ id }) => id === "split");
+        if (!isSplitNode(split)) {
+          throw new Error("The Split is gone");
+        }
+        const cableOut = edges.find(({ target }) => target === "loose");
+        return (
+          (cableOut?.gain ?? 0) * branchBaseGain(split, "out:audio:branch-3")
+        );
+      };
+      for (const gain of [Math.SQRT1_2, 0.3]) {
+        openDawRuns(true);
+        expect(third(old(gain))).toBeCloseTo(Math.SQRT1_2, 10);
+        openDawRuns(false);
+        expect(third(old(gain))).toBeCloseTo(0.5, 10);
+      }
+      openDawRuns(true);
+      const loudest = open(old(0.3, 4));
+      expect(open(JSON.parse(JSON.stringify(loudest)))).toEqual(loudest);
     });
 
     test("leaves a Split that is off alone in Chromium, and not in Safari", () => {

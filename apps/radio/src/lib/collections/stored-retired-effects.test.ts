@@ -1,7 +1,11 @@
-import { expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 
-import { convertStoredSessions } from "./stored-retired-effects";
+import {
+  convertStoredSessions,
+  readStoredSession,
+  withBalanceMark,
+} from "./stored-retired-effects";
 
 /**
  * A page of its own, because the sessions collection reads storage once, as
@@ -117,4 +121,103 @@ test("a patch from a newer release stays as it is", () => {
   });
   expect(convertStoredSessions(stored(3))).toEqual(stored(3));
   expect(convertStoredSessions(stored(2))).not.toEqual(stored(2));
+});
+
+describe("a session from before Radio's own engine balanced its branches", () => {
+  const page = globalThis as { crossOriginIsolated?: boolean };
+  const { AudioWorkletNode } = globalThis;
+
+  /** Whether openDAW runs here, as in Chromium, or not, as in Safari. */
+  function openDawRuns(runs: boolean) {
+    page.crossOriginIsolated = runs;
+    Object.assign(globalThis, {
+      AudioWorkletNode: runs ? class {} : AudioWorkletNode,
+    });
+  }
+  afterEach(() => {
+    delete page.crossOriginIsolated;
+    Object.assign(globalThis, { AudioWorkletNode });
+  });
+
+  type Composite = {
+    chains: { effects: Composite[]; gain: number; pan: number }[];
+  };
+  const composite = (
+    id: string,
+    pans: number[],
+    effects: Composite[] = []
+  ) => ({
+    chains: pans.map((pan, order) => ({
+      effects,
+      gain: Math.SQRT1_2,
+      id: `${id}${order}`,
+      order,
+      pan,
+    })),
+    enabled: true,
+    id,
+    type: "fxComposite",
+  });
+  const session = {
+    channels: [
+      { effects: [composite("out", [0, 0.5, -1], [composite("in", [0])])] },
+    ],
+    crossfadePosition: 0.5,
+    graph: { edges: [], nodes: [], version: 2 },
+  };
+  type Session = {
+    channels: { effects: Composite[] }[];
+    graph: { equalPower?: boolean };
+  };
+  /** What each branch leaves of the left and the right side. */
+  const ears = ({ chains }: Composite) =>
+    chains.map(({ gain, pan }) => [
+      gain * (1 - Math.max(0, pan)),
+      gain * (1 + Math.min(0, pan)),
+    ]);
+  /** The same, as that engine played it until now. */
+  const earsBefore = ({ chains }: Composite) =>
+    chains.map(({ gain, pan }) =>
+      [Math.cos, Math.sin].map((side) =>
+        expect.closeTo(gain * side(((pan + 1) * Math.PI) / 4), 10)
+      )
+    );
+
+  test("sounds the same in Safari, also in a container, and is converted once", () => {
+    openDawRuns(false);
+    const open = (data: unknown) => {
+      const rows = convertStoredSessions({ "s:dj": { data, versionKey: "k" } });
+      return (rows as Record<string, { data: unknown }>)["s:dj"]?.data;
+    };
+    const read = open(session) as Session;
+    const [before] = session.channels[0]?.effects ?? [];
+    const [after] = read.channels[0]?.effects ?? [];
+    if (!(before && after)) {
+      throw new Error("The composite is gone");
+    }
+    expect(ears(after)).toEqual(earsBefore(before));
+    expect(after.chains[0]?.effects.map(ears)).toEqual([
+      [[expect.closeTo(0.5, 10), expect.closeTo(0.5, 10)]],
+    ]);
+    expect(read.graph.equalPower).toBe(true);
+
+    const { graph, ...withoutPatch } = read;
+    // As storage has them, and a backup its patch.
+    for (const part of [read, withoutPatch, { graph }]) {
+      const stored = JSON.parse(JSON.stringify(part, withBalanceMark));
+      expect(open(stored)).toEqual(part);
+    }
+  });
+
+  test("keeps its levels where openDAW played it, and leaves the patch to Node", () => {
+    openDawRuns(true);
+    const read = readStoredSession(session) as Session;
+    expect(read.channels).toEqual(session.channels);
+    expect(read.graph.equalPower).toBe(true);
+  });
+
+  test("leaves a patch from a newer release alone", () => {
+    const graph = { ...session.graph, version: 3 };
+    expect(readStoredSession({ graph })).toEqual({ graph });
+  });
 });

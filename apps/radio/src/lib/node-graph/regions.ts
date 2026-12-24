@@ -38,6 +38,7 @@ import {
   MAX_EFFECT_TREE_DEPTH,
   usesDirectEffectLayout,
 } from "@avoid.quest/media/opendaw";
+import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
@@ -111,14 +112,17 @@ export function effectOf(node: GraphNode | undefined): EffectConfig | null {
 }
 
 /**
- * A Split's branches mix at −3 dB each, as its first two chains come from
- * the registry, so added branches match them. Stereo and band
- * splits divide the signal, so theirs stay at unity.
+ * How loud a branch is that a Split has no chain for: as the two it was made
+ * with, which come from the registry. Those of older Splits are at −3 dB.
+ * Stereo and band splits divide the signal, so theirs stay at unity.
  */
-export function defaultChainGain(
-  type: "fxComposite" | "stereoSplit" | "frequencySplit"
-): number {
-  return EFFECT_DEFINITIONS[type].defaultConfig.chains[0]?.gain ?? 1;
+export function defaultChainGain({
+  chains,
+  type,
+}: Pick<ContainerEffectConfig, "chains" | "type">): number {
+  return chains.some(({ gain }) => gain === Math.SQRT1_2)
+    ? Math.SQRT1_2
+    : (EFFECT_DEFINITIONS[type].defaultConfig.chains[0]?.gain ?? 1);
 }
 
 const REVAMP_BANDS = [
@@ -439,7 +443,7 @@ function splitPortsOf(
       ? { ...own, id: ids?.claim(own.id) ?? own.id }
       : {
           effects: [],
-          gain: defaultChainGain(base.type),
+          gain: defaultChainGain(base),
           id: ids?.fresh(fallback) ?? fallback,
           muted: false,
           name: `Branch ${branchNumber}`,

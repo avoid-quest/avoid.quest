@@ -1011,11 +1011,7 @@ describe("compile: lanes in series", () => {
       const branchGain = split.chains[0]?.gain ?? 0;
       const level = 0.5 * 10 ** (-6 / 20);
       expect(render(effects)).toBeCloseTo(
-        0.2 *
-          branchGain *
-          Math.SQRT1_2 *
-          level *
-          (1 - dryWet + 10 ** (6 / 20) * dryWet)
+        0.2 * branchGain * level * (1 - dryWet + 10 ** (6 / 20) * dryWet)
       );
     }
   );

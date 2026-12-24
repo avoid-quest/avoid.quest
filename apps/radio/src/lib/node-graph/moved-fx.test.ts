@@ -319,11 +319,116 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
     expect(empty.moved).toBeUndefined();
     expect(open(empty)).toEqual(empty);
 
+    const settled = open(parallel());
     openDawRuns(false);
-    const safari = open(parallel());
-    expect(safari.edges.map(({ gain }) => gain)).toEqual([1, 1, 1]);
-    openDawRuns(true);
-    expect(open(safari)).toEqual(open(parallel()));
+    expect(open(parallel())).toEqual(settled);
+    expect(open(settled)).toEqual(settled);
+  });
+
+  describe("from before Radio's own engine balanced its branches", () => {
+    /** A delay beside the dry sound, and an LFO that never moved it in Safari. */
+    const echo = {
+      edges: [
+        cable("src", "echo"),
+        cable("src", "out"),
+        cable("echo", "out"),
+        cable("lfo", "echo", {
+          parameter: "feedback",
+          sourceHandle: "out:control:main",
+          targetHandle: "in:control:parameter",
+        }),
+      ],
+      equalPower: true,
+      nodes: [
+        station("src", KEXP),
+        fx("delay", "echo"),
+        node("lfo", "lfo"),
+        speakers,
+      ],
+      version: 2,
+    };
+
+    test("is as loud as it was there, once, and its modulation plays", () => {
+      openDawRuns(false);
+      const opened = open(echo);
+      expect(opened.edges.map(({ gain }) => gain)).toEqual(
+        [EQUAL_POWER, EQUAL_POWER, 1, 1].map((gain) => expect.closeTo(gain, 10))
+      );
+      expect(opened.edges.filter(({ muted }) => muted)).toEqual([]);
+      expect(open(opened)).toEqual(opened);
+    });
+
+    test("stays as it is where openDAW played it", () => {
+      const { equalPower: _, ...now } = echo;
+      expect(open(echo)).toEqual(open(now));
+    });
+
+    test("is turned down in Chromium, too, where openDAW had no room left", () => {
+      const ids = Array.from({ length: 10 }, (_, index) => `${index}`);
+      const { edges } = open({
+        edges: ids.flatMap((id) => [
+          cable(`src${id}`, `echo${id}`),
+          cable(`src${id}`, "out"),
+          cable(`echo${id}`, "out"),
+        ]),
+        equalPower: true,
+        nodes: [
+          ...ids.flatMap((id) => [
+            station(`src${id}`, { ...KEXP, id }),
+            fx("delay", `echo${id}`),
+          ]),
+          speakers,
+        ],
+        version: 2,
+      });
+      expect(
+        edges.filter(({ gain }) => gain < 1).map(({ source }) => source)
+      ).toEqual(["src8", "src8", "src9", "src9"]);
+    });
+
+    test("keeps both ears of a panned branch, also on top of a learned pan", () => {
+      openDawRuns(false);
+      const split = fx("fxComposite", "split");
+      const { effect } = split.data as {
+        effect: { chains: { pan: number }[] };
+      };
+      for (const chain of effect.chains) {
+        chain.pan = 0.25;
+      }
+      const { edges } = open({
+        edges: [
+          cable("src", "split"),
+          branch(1, "one", { pan: 0.25 }),
+          branch(2, "two", { pan: -0.75 }),
+          cable("one", "mix"),
+          cable("two", "mix"),
+          cable("mix", "out"),
+        ],
+        equalPower: true,
+        nodes: [
+          station("src", KEXP),
+          split,
+          fx("delay", "one"),
+          fx("delay", "two"),
+          node("merge", "mix"),
+          speakers,
+        ],
+        version: 2,
+      });
+      const ears = edges.slice(1, 3).map(({ gain, pan = 0 }) => {
+        const total = 0.25 + pan;
+        return [
+          gain * (1 - Math.max(0, total)),
+          gain * (1 + Math.min(0, total)),
+        ];
+      });
+      const near = expect.closeTo(Math.cos(Math.PI / 8), 10);
+      const far = expect.closeTo(Math.sin(Math.PI / 8), 10);
+      expect(ears).toEqual([
+        [far, near],
+        [near, far],
+      ]);
+    });
   });
 
   test("leaves a patch whose Limiter was off", () => {

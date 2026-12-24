@@ -18,7 +18,6 @@ import {
 import { z } from "zod";
 
 import { effectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
-import { withPitchFactor } from "@/lib/audio/dsp/effects/retired-effects";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
@@ -57,6 +56,7 @@ import { settingsCollection } from "./settings";
 import {
   convertStoredSession,
   convertStoredSessions,
+  withBalanceMark,
 } from "./stored-retired-effects";
 
 export const PLAYBACK_SESSIONS_STORAGE_KEY = "radio-app-playback-sessions";
@@ -642,7 +642,7 @@ const playbackSessionsStorage = createMemoryFallbackStorage(getSessionKey, {
     const empty = EMPTY_SESSIONS.get(key);
     return empty && repairRow(playbackSessionSchema, session, empty);
   },
-  write: withPitchFactor,
+  write: withBalanceMark,
 });
 
 const playbackSessionsCollectionOptions = localStorageCollectionOptions({

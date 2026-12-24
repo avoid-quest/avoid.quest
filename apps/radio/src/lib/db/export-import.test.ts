@@ -998,6 +998,45 @@ describe("Node patch backups", () => {
     );
   });
 
+  test("a patch from Safari is turned down once, and a new backup keeps it", async () => {
+    seedLocalPatch();
+    const graph = {
+      edges: [
+        cable("src-kexp", "echo"),
+        cable("src-kexp", "speakers"),
+        cable("echo", "speakers"),
+      ],
+      nodes: [
+        stationInput("kexp"),
+        {
+          data: {
+            effect: {
+              ...createNodeEffectConfig("delay", "echo"),
+              enabled: true,
+            },
+          },
+          id: "echo",
+          position,
+          type: "delay",
+        },
+        speakersInput,
+      ],
+      version: 2,
+    };
+    const open = async (text: string) => {
+      await replaceImportedData(parseImportData(text));
+      return getPlaybackSession("node")?.graph?.edges.map(({ gain }) => gain);
+    };
+    const settled = [Math.SQRT1_2, Math.SQRT1_2, 1].map((gain) =>
+      expect.closeTo(gain, 10)
+    );
+
+    const before = JSON.stringify(rawBackup({ sessions: { node: { graph } } }));
+    expect(await open(before)).toEqual(settled);
+    const now = backupText(await createDatabaseExport());
+    expect(await open(now)).toEqual(settled);
+  });
+
   test("a large Start from Multiple patch round-trips", async () => {
     // Start from Multiple preserves every saved Station through export and import.
     const radios = Array.from({ length: 26 }, (_, index) =>

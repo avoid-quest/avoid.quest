@@ -106,18 +106,31 @@ describe("compatibility effect containers", () => {
     expect(output[1]).toEqual(input[1]);
   });
 
-  test("keeps both default parallel branches without summing above unity", () => {
-    const effect = createContainer("fxComposite");
-    const input = buffers();
-    const output = buffers();
-    input[0].fill(0.25);
-    input[1].fill(-0.5);
+  test("balances a parallel branch as openDAW does", () => {
+    for (const [pan, left, right] of [
+      [0, 0.5, 0.5],
+      [-0.4, 0.5, 0.3],
+      [1, 0, 0.5],
+    ] as const) {
+      const config = createDefaultEffectConfig("fxComposite", "split", 0);
+      config.chains = config.chains
+        .slice(0, 1)
+        .map((chain) => ({ ...chain, gain: 0.5, pan }));
+      const effect = new ContainerEffect(
+        "fxComposite",
+        SAMPLE_RATE,
+        config,
+        () => null
+      );
+      const input = buffers();
+      const output = buffers();
+      input[0].fill(1);
+      input[1].fill(1);
 
-    effect.process(input, output, 0, BLOCK_SIZE);
+      effect.process(input, output, 0, BLOCK_SIZE);
 
-    for (let index = 0; index < BLOCK_SIZE; index += 1) {
-      expect(output[0][index]).toBeCloseTo(input[0][index] ?? 0, 6);
-      expect(output[1][index]).toBeCloseTo(input[1][index] ?? 0, 6);
+      expect(output[0].at(-1)).toBeCloseTo(left, 6);
+      expect(output[1].at(-1)).toBeCloseTo(right, 6);
     }
   });
 
@@ -129,7 +142,7 @@ describe("compatibility effect containers", () => {
     }
     config.chains = Array.from({ length: 12 }, (_, order) => ({
       ...chain,
-      gain: Math.SQRT2 / 12,
+      gain: 1 / 12,
       id: `chain-${order}`,
       order,
     }));

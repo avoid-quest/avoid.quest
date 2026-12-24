@@ -1,15 +1,17 @@
 /**
- * Opens a patch whose FX moved from Radio's own engine to openDAW with their
- * Limiter or Distortion. The own engine never applied modulation, and it
- * played the branches of a Split, or of any fan-out that meets again, by
- * equal power. Which FX share a chain only the compiler knows, so Node mode
- * settles both here, once, and not the storage every page reads.
+ * Opens a patch that Radio's own engine played, so that it sounds as it did.
+ * That engine never applied modulation, which matters to FX that moved to
+ * openDAW with their Limiter or Distortion. And until it balanced them as
+ * openDAW does, it played the branches of a Split, or of any fan-out that
+ * meets again, by equal power. Which FX share a chain only the compiler
+ * knows, so Node mode settles both here, once, and not the storage every
+ * page reads.
  */
 
 import { visitEffectTree } from "@avoid.quest/media/opendaw";
 
 import { openDawPlays } from "@/lib/audio/dsp/effects/effects-fallback";
-import { equalPower } from "@/lib/audio/dsp/effects/retired-effects";
+import { fromEqualPower } from "@/lib/audio/dsp/effects/retired-effects";
 
 import { branchBasePan, branchCables, isSplitNode } from "./branches";
 import { compile } from "./compile";
@@ -34,21 +36,25 @@ function withSource(node: GraphNode): GraphNode {
     : node;
 }
 
-function settle({ moved, ...graph }: NodeGraph): NodeGraph {
+function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
   const filled = { ...graph, nodes: graph.nodes.map(withSource) };
-  const plan = compile(filled, { crossOriginIsolated: true });
-  const chains = [...plan.lanes.values(), ...plan.units.values()].filter(
-    ({ backend, nodes }) =>
-      backend === "official" && nodes.some((id) => moved?.includes(id))
-  );
-  const fx = new Set(chains.flatMap(({ nodes }) => nodes));
+  const plan = compile(filled, { crossOriginIsolated: openDawPlays() });
+  const fx = new Set<string>();
   const splits = new Set<string>();
-  for (const { effects } of chains) {
-    visitEffectTree(effects, ({ id, type }) => {
-      if (type === "fxComposite") {
-        splits.add(id);
+  for (const chain of [...plan.lanes.values(), ...plan.units.values()]) {
+    const hasMoved = chain.nodes.some((id) => moved?.includes(id));
+    if (hasMoved) {
+      for (const id of chain.nodes) {
+        fx.add(id);
       }
-    });
+    }
+    if (hasMoved || (equalPower && chain.backend !== "official")) {
+      visitEffectTree(chain.effects, ({ id, type }) => {
+        if (type === "fxComposite") {
+          splits.add(id);
+        }
+      });
+    }
   }
   const byId = new Map(filled.nodes.map((node) => [node.id, node]));
 
@@ -64,22 +70,27 @@ function settle({ moved, ...graph }: NodeGraph): NodeGraph {
     );
   };
 
-  /** What the own engine left of a cable's level: its branch ends in it. */
-  const kept = ({ id, pan = 0, source, sourceHandle }: GraphEdge): number => {
+  /** The cable as loud as the own engine left it: its branch ends in it. */
+  const kept = (edge: GraphEdge): GraphEdge => {
+    const { gain, id, pan = 0, source, sourceHandle } = edge;
     if (splits.has(`${source}:fan-out`)) {
-      return equalPower(0);
+      return { ...edge, gain: gain * fromEqualPower(0).gain };
     }
     const split = byId.get(source);
     const cables = splits.has(source) ? branchCables(graph, source) : [];
     if (!(isSplitNode(split) && cables.some((cable) => cable.id === id))) {
-      return 1;
+      return edge;
     }
     const base = branchBasePan(split, sourceHandle);
     // Several cables on one port are a fan-out of their own inside it.
-    return cables.filter((cable) => cable.sourceHandle === sourceHandle)
-      .length > 1
-      ? equalPower(base) * equalPower(pan)
-      : equalPower(base + pan);
+    const isNested =
+      cables.filter((cable) => cable.sourceHandle === sourceHandle).length > 1;
+    const own = fromEqualPower(isNested ? pan : base + pan);
+    return {
+      ...edge,
+      gain: gain * own.gain * (isNested ? fromEqualPower(base).gain : 1),
+      pan: isNested ? own.pan : own.pan - base,
+    };
   };
   return {
     ...graph,
@@ -87,9 +98,7 @@ function settle({ moved, ...graph }: NodeGraph): NodeGraph {
       if (edge.targetHandle === "in:control:parameter") {
         return isDormant(edge) ? { ...edge, muted: true } : edge;
       }
-      return edge.targetHandle.startsWith("in:audio:")
-        ? { ...edge, gain: edge.gain * kept(edge) }
-        : edge;
+      return edge.targetHandle.startsWith("in:audio:") ? kept(edge) : edge;
     }),
   };
 }
@@ -97,7 +106,8 @@ function settle({ moved, ...graph }: NodeGraph): NodeGraph {
 /** `migrateNodeGraph` for a patch about to play. */
 export function openNodeGraph(raw: unknown): NodeGraphMigration {
   const migration = migrateNodeGraph(raw);
-  return migration.status === "ok" && migration.graph.moved && openDawPlays()
+  return migration.status === "ok" &&
+    (migration.graph.moved || migration.graph.equalPower)
     ? { graph: settle(migration.graph), status: "ok" }
     : migration;
 }

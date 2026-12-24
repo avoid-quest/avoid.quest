@@ -61,8 +61,12 @@ const WHY_DRY: Readonly<Record<EffectsProblem, string>> = {
   unsupported: "This browser can't run effects.",
 };
 const noEffectsAtApple = (): string => blameApple("can't add effects here");
-const past = ({ item, url }: Pick<State, "item" | "url">): string => {
-  if (!item || isLiveRadioSource(item.radio)) {
+const past = ({
+  item,
+  live,
+  url,
+}: Pick<State, "item" | "live" | "url">): string => {
+  if (!item || live || isLiveRadioSource(item.radio)) {
     // The player reads live radio itself where Apple gives none, so mostly the server lets nobody.
     return "Effects don't reach this station here.";
   }
@@ -73,7 +77,10 @@ const past = ({ item, url }: Pick<State, "item" | "url">): string => {
 
 /** Why the effects of a channel don't run, for as long as they don't. */
 export const whyDry = (
-  state: Pick<State, "effects" | "effectsProblem" | "item" | "url" | "without">
+  state: Pick<
+    State,
+    "effects" | "effectsProblem" | "item" | "live" | "url" | "without"
+  >
 ): string | undefined => {
   if (state.effects !== "failed") {
     return;

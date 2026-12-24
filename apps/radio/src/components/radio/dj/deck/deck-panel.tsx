@@ -31,6 +31,7 @@ import {
 } from "@/lib/platform-types";
 import { showArrivalOn, useArrival } from "@/lib/stores/deck-arrival-store";
 import { setDjError, useDjError } from "@/lib/stores/dj-runtime-store";
+import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
 import { BrowserAudioForm } from "../../browser-audio-form";
 import { InlineError } from "../../inline-error";
@@ -215,9 +216,10 @@ function DeckPanelInner({
   const [isChangingFile, setIsChangingFile] = useState(false);
 
   const isDeviceInput = radio?.platformMetadata?.platform === "device-input";
+  const { isStation } = usePlaybackChannelRuntimeView(deckId);
   const isFileSource =
     isFileMetadata(radio?.platformMetadata) ||
-    isStaticAudioMetadata(radio?.platformMetadata);
+    (isStaticAudioMetadata(radio?.platformMetadata) && !isStation);
   const changeSourceSearchPlatform = getChangeSourceSearchPlatform(
     radio?.platformMetadata
   );

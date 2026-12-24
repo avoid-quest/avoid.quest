@@ -54,13 +54,20 @@ function cancelledDb({ dryWet, oversample }: Stored): number {
 }
 
 const CONVERSIONS = {
-  distortion: (stored: Stored) => ({
-    ...shapeByAmount(read(stored.amount, 50, 0, 100)),
-    outputGain:
-      read(stored.outputGain, 1, 0, 4) * 10 ** (-cancelledDb(stored) / 20),
-    equation: "arctan",
-    type: "waveshaper" as const,
-  }),
+  distortion: (stored: Stored) => {
+    const amount = read(stored.amount, 50, 0, 100);
+    // At 0 it wasn't oversampled, so nothing was late.
+    const cancelled = amount > 0 ? cancelledDb(stored) : 0;
+    return {
+      ...shapeByAmount(amount),
+      // A Node patch folds cables into it, past the slider's 4.
+      outputGain:
+        read(stored.outputGain, 1, 0, Number.POSITIVE_INFINITY) *
+        10 ** (-cancelled / 20),
+      equation: "arctan",
+      type: "waveshaper" as const,
+    };
+  },
   // Not a Maximizer: that raises what it limits, and with the gain taken back
   // its slow release still left music 5 dB below the old Limiter. The deeper
   // the threshold, the faster the attack, or sound after silence bursts

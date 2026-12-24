@@ -1,0 +1,30 @@
+name: Lab
+options: { bundleIdPrefix: lab.sound, deploymentTarget: { iOS: "26.0" } }
+settings: { SWIFT_VERSION: "5.0", CODE_SIGN_IDENTITY: "-", GENERATE_INFOPLIST_FILE: YES }
+targets:
+  Lab:
+    type: application
+    platform: iOS
+    sources: [app]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: lab.sound.app }
+    info:
+      path: app/Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - { UISceneConfigurationName: Default, UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate }
+  Taps:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [taps]
+    dependencies: [{ target: Lab }]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: lab.sound.taps, TEST_TARGET_NAME: Lab }
+schemes:
+  Lab:
+    build: { targets: { Lab: all, Taps: [test] } }
+    test: { targets: [Taps] }

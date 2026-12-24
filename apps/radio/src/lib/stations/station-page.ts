@@ -12,14 +12,17 @@ export type StationPage = {
 /** What a station's web page says of it. */
 export const readStationPage = Effect.fnUntraced(function* (url: string) {
   const playing = yield* Web.getMedia(url).pipe(
-    Effect.catchTags({ PlaybackUnavailable: () => Effect.succeed(null) })
+    Effect.catchTags({
+      PlaybackUnavailable: ({ item }) =>
+        Effect.succeed({ audio: undefined, item }),
+    })
   );
-  const item = playing?.item ?? (yield* Web.get(url));
+  const item = playing.item ?? (yield* Web.get(url));
   return {
     description: item.description ?? "",
     logoUrl: item.images?.[0]?.url ?? "",
     name: item.title,
-    streams: (playing?.audio ?? []).map((format) => ({
+    streams: (playing.audio ?? []).map((format) => ({
       label: [format.protocol.toUpperCase(), format.mimeType, format.url]
         .filter(Boolean)
         .join(" · "),

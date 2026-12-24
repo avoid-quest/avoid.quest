@@ -1,3 +1,4 @@
+import { captureError } from "@avoid.quest/error";
 import { nativeEffects } from "@avoid.quest/media/effects";
 import { openDaw } from "@avoid.quest/media/opendaw";
 import { createPlayer } from "@avoid.quest/media/player";
@@ -27,6 +28,9 @@ const decksOnPlayer = createDecksOnPlayer({
     createPlayer({
       ...options,
       effects: [openDaw, ownEffects, nativeEffects],
+      onError: (error) => {
+        captureError(error, { operation: "djEffects", surface: "ui" });
+      },
     }),
 });
 djOnPlayer.decks = decksOnPlayer.decks;

@@ -18,10 +18,10 @@ import type { SongResult } from "@/lib/stores/song-deck-store";
 const MAX_VERSIONS = 6;
 const FRESH_MS = 10 * 60 * 1000;
 
-const platformName = ({ source }: SongVersion) =>
+const platformName = (version: SongVersion) =>
   PLATFORM_SOURCE_DEFINITIONS.find(
-    ({ pendingPlatform }) => pendingPlatform === source
-  )?.radio.name ?? source;
+    ({ pendingPlatform }) => pendingPlatform === platformOf(version)
+  )?.radio.name ?? version.source;
 
 /** Where a found song is on the platforms, each with one press to load it, paused. */
 export function SongVersions({

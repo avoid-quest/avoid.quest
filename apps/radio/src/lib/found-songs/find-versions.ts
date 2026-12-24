@@ -14,15 +14,15 @@ import { runtime } from "@/lib/runtime";
  * are the releases, and its videos have what isn't among them.
  */
 const SEARCHES = [
-  { platform: "soundcloud" },
-  { bandcampFilter: "t", platform: "bandcamp" },
-  { platform: "youtube", youtubeFilter: "songs" },
-  { platform: "youtube", youtubeFilter: "videos" },
+  { id: "soundcloud", platform: "soundcloud" },
+  { bandcampFilter: "t", id: "bandcamp", platform: "bandcamp" },
+  { id: "youtube-songs", platform: "youtube", youtubeFilter: "songs" },
+  { id: "youtube-videos", platform: "youtube", youtubeFilter: "videos" },
 ] as const;
 const OPEN_TIMEOUT_MS = 6000;
 
 export const platformOf = ({ source }: SongVersion) =>
-  SEARCHES.find(({ platform }) => platform === source)?.platform;
+  SEARCHES.find(({ id }) => id === source)?.platform;
 
 /** Opens a stream without a sound. Tells how long it is, and rejects when it doesn't play here. */
 async function openSilently(
@@ -99,7 +99,6 @@ export async function openVersion(
 const toUpload = ({
   artist,
   duration,
-  platform,
   thumbnail,
   type: _,
   ...result
@@ -109,7 +108,6 @@ const toUpload = ({
   durationSec: duration,
   images: thumbnail ? [{ url: thumbnail }] : undefined,
   kind: "track" as const,
-  source: platform,
   type: "media" as const,
 });
 
@@ -125,25 +123,29 @@ const ask = <A>(work: (signal: AbortSignal) => Promise<A>) =>
   });
 
 /** Radio's own search and loader, which know its server and what plays in this browser. */
-const SOURCES = SEARCHES.map((search): SongSource<OpenedVersion> => ({
-  getMedia: (url) =>
-    ask(async (signal) => {
-      const opened = await openVersion(url, signal);
-      if (!opened) {
-        throw new Error("It doesn't play here");
-      }
-      return { item: { durationSec: opened.seconds }, radio: opened.radio };
-    }),
-  id: search.platform,
-  search: (query) =>
-    ask(async (signal) => {
-      const results = await externalPlatformSearchWorkflow.search(
-        { ...search, query },
-        signal
-      );
-      return { items: results.map(toUpload) };
-    }),
-}));
+const SOURCES = SEARCHES.map(
+  ({ id, ...search }): SongSource<OpenedVersion> => ({
+    getMedia: (url) =>
+      ask(async (signal) => {
+        const opened = await openVersion(url, signal);
+        if (!opened) {
+          throw new Error("It doesn't play here");
+        }
+        return { item: { durationSec: opened.seconds }, radio: opened.radio };
+      }),
+    id,
+    search: (query) =>
+      ask(async (signal) => {
+        const results = await externalPlatformSearchWorkflow.search(
+          { ...search, query },
+          signal
+        );
+        return {
+          items: results.map((result) => ({ ...toUpload(result), source: id })),
+        };
+      }),
+  })
+);
 
 /** The versions of a song on the platforms Radio plays, the best first. Rejects when none answers. */
 export const findVersions = (

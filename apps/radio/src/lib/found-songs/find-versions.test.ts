@@ -75,7 +75,8 @@ type Upload = {
 };
 /** The lengths that the platforms tell with a stream. */
 let lengths: Record<string, number> = {};
-let uploads: Partial<Record<Platform, Uploads>> = {};
+/** `videos`: what YouTube has there, when it isn't the same as among its songs. */
+let uploads: Partial<Record<Platform | "videos", Uploads>> = {};
 const originalAudio = Object.getOwnPropertyDescriptor(globalThis, "Audio");
 const { setTimeout: realTimeout } = globalThis;
 const restore: (() => void)[] = [];
@@ -92,9 +93,11 @@ beforeEach(() => {
   const searching = spyOn(
     search.externalPlatformSearchWorkflow,
     "search"
-  ).mockImplementation(async ({ platform, query }) => {
+  ).mockImplementation(async ({ platform, query, youtubeFilter }) => {
     expect(query).toBe("Aphex Twin Xtal");
-    const found = (await uploads[platform as Platform]) ?? [];
+    const { [platform as Platform]: all, videos = all } = uploads;
+    const isVideo = youtubeFilter === "videos";
+    const found = (await (isVideo ? videos : all)) ?? [];
     if (found instanceof Error) {
       throw found;
     }
@@ -108,7 +111,7 @@ beforeEach(() => {
           streamable,
           title: uploader === "Aphex Twin" ? "Xtal" : "Aphex Twin - Xtal",
           type: "track",
-          url: `${platform}-${index}|${stream ?? ""}`,
+          url: `${isVideo && uploads.videos ? "videos" : platform}-${index}|${stream ?? ""}`,
         }) as UnifiedSearchResult
     );
   });
@@ -170,6 +173,16 @@ test("takes the best one that really plays", async () => {
       youtube: [{ seconds: 295, stream: "file#295" }],
     })
   ).toBe("soundcloud-0");
+});
+
+test("songs on YouTube that don't play leave its videos their tries", async () => {
+  const gone = { seconds: 295 };
+  expect(
+    await best({
+      videos: [{ seconds: 295, stream: "file#295" }],
+      youtube: [gone, gone, gone],
+    })
+  ).toBe("videos-0");
 });
 
 test("Bandcamp's stream isn't opened just to hear how long it is", async () => {

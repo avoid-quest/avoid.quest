@@ -390,6 +390,52 @@ describe("curated YouTube client", () => {
     );
   });
 
+  test.each([
+    ["AppleWebKit/605.1.15 Version/27.0 Safari/605.1.15", "aac.m4a"],
+    ["AppleWebKit/537.36 Chrome/139.0", "opus.webm"],
+  ])("takes the sound that %s can mix", async (userAgent, expected) => {
+    const before = navigator.userAgent;
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: userAgent,
+    });
+    const audioStreams = [
+      { codec: "opus", mimeType: "audio/webm", name: "opus.webm" },
+      { codec: "mp4a.40.2", mimeType: "audio/mp4", name: "aac.m4a" },
+    ].map(({ name, ...stream }) => ({
+      ...stream,
+      bitrate: 128_000,
+      url: `https://proxy.piped.example/${name}`,
+    }));
+    const client = createCuratedYouTubeClient(
+      [{ baseUrl: "https://api.piped.example", id: "piped", kind: "piped" }],
+      {
+        fetchImpl: mock(() =>
+          Promise.resolve(
+            Response.json({
+              audioStreams,
+              duration: 125,
+              livestream: false,
+              title: "Track",
+              uploader: "Artist",
+            })
+          )
+        ) as unknown as typeof fetch,
+        verifyMedia: false,
+      }
+    );
+    try {
+      await expect(client.resolveStream("abcdefghijk")).resolves.toBe(
+        `https://proxy.piped.example/${expected}`
+      );
+    } finally {
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value: before,
+      });
+    }
+  });
+
   test("fails over song search from Piped to Invidious providers", async () => {
     const requests: string[] = [];
     const fetchImpl = mock((input: RequestInfo | URL) => {

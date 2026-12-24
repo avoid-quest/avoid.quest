@@ -100,6 +100,7 @@ export function createPlaybackSessionPersistence(
 }
 
 type SessionWriter = ReturnType<typeof createPlaybackSessionPersistence>;
+const leaveListeners = new Set<() => void>();
 const writers = new Set<{ flush: () => unknown }>();
 const sessionWriters = new Map<PlaybackSessionId, SessionWriter>();
 let listeningWindow: Window | undefined;
@@ -110,15 +111,29 @@ export function flushPlaybackSessionWrites(): void {
   }
 }
 
+/** Calls `listener` when the page is hidden or closed, in time to save, until you call what it gives. */
+export function onPageLeave(listener: () => void): () => void {
+  leaveListeners.add(listener);
+  installFlushListeners();
+  return () => leaveListeners.delete(listener);
+}
+
+function leavePage(): void {
+  for (const listener of leaveListeners) {
+    listener();
+  }
+  flushPlaybackSessionWrites();
+}
+
 function installFlushListeners(): void {
   if (typeof window === "undefined" || listeningWindow === window) {
     return;
   }
   listeningWindow = window;
-  window.addEventListener("pagehide", flushPlaybackSessionWrites);
+  window.addEventListener("pagehide", leavePage);
   window.document.addEventListener("visibilitychange", () => {
     if (window.document.visibilityState === "hidden") {
-      flushPlaybackSessionWrites();
+      leavePage();
     }
   });
   // Wheel and MIDI have no release signal and use the trailing write.

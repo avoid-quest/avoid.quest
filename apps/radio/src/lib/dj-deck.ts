@@ -977,6 +977,8 @@ export function createDjDeckModule(
       runtimes[deckId].bindingCleanup = activationCleanup;
       updatePlaybackChannel("dj", deckId, (draft) => {
         draft.radio = radio;
+        // Only the other engine keeps one, and it is of the song before.
+        draft.position = undefined;
       });
       setPlaybackChannelSoundId(deckId, soundId);
       options.effects

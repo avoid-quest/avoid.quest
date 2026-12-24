@@ -3,10 +3,13 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { edit } from "@avoid.quest/media/player";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
-import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
+// biome-ignore lint/performance/noNamespaceImport: this test leaves the page by hand.
+import * as persistence from "@/lib/collections/node-session-persistence";
 import {
   createDefaultChannel,
+  getPlaybackChannel,
   playbackSessionsCollection,
+  updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
 import { settingsCollection } from "@/lib/collections/settings";
 // biome-ignore lint/performance/noNamespaceImport: swap only what a controller moves.
@@ -21,7 +24,7 @@ const { decks } = onPlayer;
 
 beforeEach(async () => {
   // What another test file still had to save would come over the rows below.
-  flushPlaybackSessionWrites();
+  persistence.flushPlaybackSessionWrites();
   await playbackSessionsCollection.stateWhenReady();
   await settingsCollection.stateWhenReady();
   for (const id of playbackSessionsCollection.state.keys()) {
@@ -137,4 +140,43 @@ test("a controller moves the decks and their effects from when DJ mode is on, wh
   } finally {
     getControl.mockRestore();
   }
+});
+
+test("a song goes on where it was when the page was left", async () => {
+  updatePlaybackChannel("dj", "deck-a", (deck) => {
+    deck.position = 42;
+  });
+  const listening = spyOn(persistence, "onPageLeave");
+  const workflow = createDjModeLifecycleWorkflow({
+    ctx: { lifecycle: {} } as PlaybackActionContext,
+  });
+  await workflow.activate();
+  const { player } = onPlayer;
+  if (!player) {
+    throw new Error("DJ mode has no player");
+  }
+  expect(player.mix.channels["deck-a"]?.startAt).toBe(42);
+
+  const leavePage = listening.mock.calls[0]?.[0];
+  let second = 0;
+  spyOn(player, "save").mockImplementation(() =>
+    edit(player.mix, "deck-a", { startAt: second })
+  );
+  // The later one is written at once, too: the page may be gone in a moment.
+  for (second of [50, 51]) {
+    leavePage?.();
+    persistence.flushPlaybackSessionWrites();
+    await Bun.sleep(0);
+    expect(getPlaybackChannel("dj", "deck-a")?.position).toBe(second);
+    expect(playbackSessionsCollection.state.get("dj")).toMatchObject({
+      $hasPendingWrites: false,
+    });
+  }
+  expect(getPlaybackChannel("dj", "deck-b")?.position).toBeUndefined();
+
+  // Another mode comes on.
+  second = 52;
+  await workflow.deactivate();
+  expect(getPlaybackChannel("dj", "deck-a")?.position).toBe(52);
+  mock.restore();
 });

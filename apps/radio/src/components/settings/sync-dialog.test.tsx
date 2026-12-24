@@ -117,37 +117,42 @@ test("keeps the dialog open and prevents another apply until persistence succeed
   expect(onApply).toHaveBeenCalledWith(changes);
 });
 
-test("shows a save error, keeps the dialog open and lets the listener retry", async () => {
-  const onApply = mock((): Promise<void> =>
-    Promise.reject(new Error("Storage full"))
-  );
-  const onOpenChange = mock((_open: boolean) => undefined);
-  const errorToast = spyOn(toast, "error").mockImplementation(() => "toast-id");
-  const view = render(
-    <SyncDialog
-      changes={changes}
-      onApply={onApply}
-      onOpenChange={onOpenChange}
-      open
-    />
-  );
+test.each([
+  [new Error("other"), "Couldn't update stations. Please try again."],
+  [
+    new DOMException("exceeded the quota", "QuotaExceededError"),
+    "This browser's storage is full",
+  ],
+])(
+  "%s keeps the dialog open and lets the listener retry",
+  async (error, said) => {
+    const onApply = mock((): Promise<void> => Promise.reject(error));
+    const onOpenChange = mock((_open: boolean) => undefined);
+    const errorToast = spyOn(toast, "error").mockImplementation(
+      () => "toast-id"
+    );
+    const view = render(
+      <SyncDialog
+        changes={changes}
+        onApply={onApply}
+        onOpenChange={onOpenChange}
+        open
+      />
+    );
 
-  fireEvent.click(view.getByRole("button", { name: "Apply (1)" }));
-  await waitFor(() =>
-    expect(errorToast).toHaveBeenCalledWith(
-      "Couldn't update stations. Please try again."
-    )
-  );
-  expect(onOpenChange).not.toHaveBeenCalled();
-  expect(
-    view.getByRole("button", { name: "Apply (1)" }).hasAttribute("disabled")
-  ).toBe(false);
+    fireEvent.click(view.getByRole("button", { name: "Apply (1)" }));
+    await waitFor(() => expect(errorToast).toHaveBeenCalledWith(said));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(
+      view.getByRole("button", { name: "Apply (1)" }).hasAttribute("disabled")
+    ).toBe(false);
 
-  onApply.mockImplementation(() => Promise.resolve());
-  fireEvent.click(view.getByRole("button", { name: "Apply (1)" }));
-  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-  expect(onApply).toHaveBeenCalledTimes(2);
-});
+    onApply.mockImplementation(() => Promise.resolve());
+    fireEvent.click(view.getByRole("button", { name: "Apply (1)" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(onApply).toHaveBeenCalledTimes(2);
+  }
+);
 
 test("closes after a saved apply even when skipped stations can't be remembered", async () => {
   const twoAdditions: SyncChanges = {

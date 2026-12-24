@@ -15,3 +15,10 @@ export function getBrowserStorage(
     return undefined;
   }
 }
+
+/** What to say when something couldn't be saved. */
+export function whyNotSaved(error: unknown, otherwise: string): string {
+  return error instanceof Error && error.name === "QuotaExceededError"
+    ? "This browser's storage is full"
+    : otherwise;
+}

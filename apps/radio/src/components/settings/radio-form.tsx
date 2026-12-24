@@ -16,6 +16,7 @@ import type { Control } from "react-hook-form";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
+import { whyNotSaved } from "@/lib/browser-storage";
 import { updateRadio } from "@/lib/hooks/use-radios";
 import { radioSchema } from "@/lib/schemas/radio-schema";
 import type { RadioFormData } from "@/lib/schemas/radio-schema";
@@ -50,13 +51,15 @@ const handleFormSubmit = async (
       notifyStationSave(result.data, `Added "${data.name}"`);
     } else if (mode === "edit" && radio?.id) {
       // An edited default station is the user's now; sync must not revert it.
-      updateRadio(String(radio.id), { ...data, isSystem: false });
+      await updateRadio(String(radio.id), { ...data, isSystem: false });
       toast.success(`Saved "${data.name}"`);
     }
     onSuccess();
-  } catch {
+  } catch (error) {
     toast.error(
-      mode === "create" ? "Couldn't add station" : "Couldn't save station"
+      mode === "create"
+        ? "Couldn't add station"
+        : whyNotSaved(error, "Couldn't save station")
     );
   }
 };

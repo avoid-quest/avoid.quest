@@ -56,15 +56,20 @@ test("the reorder action persists all changed stations together", async () => {
   expect(radiosCollection.state.get("reorder-2")?.order).toBe(0);
 });
 
-test("the reorder action reports async failure and rolls the order back", async () => {
+const FULL = new DOMException("exceeded the quota", "QuotaExceededError");
+
+test.each([
+  [new Error("other"), "Couldn't reorder stations"],
+  [FULL, "This browser's storage is full"],
+])("the reorder action rolls the order back after %s", async (error, said) => {
   await seedRadios();
   const errorToast = spyOn(toast, "error").mockImplementation(() => "toast-id");
   spyOn(radiosCollection.utils, "acceptMutations").mockImplementation(() => {
-    throw new Error("Storage full");
+    throw error;
   });
   reorderRadios(["reorder-2", "reorder-1", "reorder-0"]);
   await Bun.sleep(0);
-  expect(errorToast).toHaveBeenCalledWith("Couldn't reorder stations");
+  expect(errorToast).toHaveBeenCalledWith(said);
   expect(radiosCollection.state.get("reorder-0")?.order).toBe(0);
   expect(radiosCollection.state.get("reorder-2")?.order).toBe(2);
 });

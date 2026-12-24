@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
+import { whyNotSaved } from "@/lib/browser-storage";
 import { detectPlatformFromUrl } from "@/lib/external-url/detect";
 import { createDiscoveredStationActions } from "@/lib/hooks/use-discovered-station-actions";
 import { deleteRadio } from "@/lib/hooks/use-radios";
@@ -385,8 +386,8 @@ export function useNodeRadioManagement({
       removeStations(deleteConfirm);
       toast.success(`Deleted "${deleteConfirm.name}"`);
       setDeleteConfirm(null);
-    } catch {
-      toast.error("Couldn't delete station");
+    } catch (error) {
+      toast.error(whyNotSaved(error, "Couldn't delete station"));
     }
   };
 

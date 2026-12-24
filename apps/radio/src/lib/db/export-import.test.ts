@@ -512,12 +512,13 @@ describe("failed imports", () => {
           // TanStack DB takes rows only through the collection's own function.
           accept.mockRestore();
           await originalAccept(pending);
-          throw new Error("persistence failed");
+          throw new DOMException("persistence failed", "QuotaExceededError");
         });
         const errors = spyOn(console, "error").mockImplementation(
           () => undefined
         );
         const success = spyOn(toast, "success");
+        const refused = spyOn(toast, "error");
         try {
           await expect(
             apply(
@@ -540,10 +541,14 @@ describe("failed imports", () => {
           expect(nodeStore.state).toBe(editor);
           expect(getCachedNamModel(modelId)).toBe('{"saved":true}');
           expect(success).not.toHaveBeenCalled();
+          expect(refused).toHaveBeenCalledWith(
+            "This browser's storage is full"
+          );
         } finally {
           accept.mockRestore();
           errors.mockRestore();
           success.mockRestore();
+          refused.mockRestore();
         }
       }
     );

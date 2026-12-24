@@ -2,6 +2,7 @@ import { captureError } from "@avoid.quest/error";
 import { eq, useLiveQuery } from "@tanstack/react-db";
 import { toast } from "sonner";
 
+import { whyNotSaved } from "@/lib/browser-storage";
 import {
   addDismissedRadio,
   reorderRadios as persistRadioOrder,
@@ -35,16 +36,16 @@ export function useAllRadios() {
   );
 }
 
-/**
- * Update a radio
- */
-export function updateRadio(
+/** Update a radio. Rejects if it can't be saved; then it is as it was. */
+export async function updateRadio(
   id: string,
   updates: Partial<Omit<RadioRecord, "id">>
-): void {
-  radiosCollection.update(id, (draft) => {
-    Object.assign(draft, updates);
-  });
+): Promise<void> {
+  await radiosCollection
+    .update(id, (draft) => {
+      Object.assign(draft, updates);
+    })
+    .when("settled");
 }
 
 /**
@@ -65,6 +66,6 @@ export function deleteRadio(id: string): void {
 export function reorderRadios(orderedIds: string[]): void {
   persistRadioOrder(orderedIds).catch((error) => {
     captureError(error, { operation: "reorderRadios", surface: "ui" });
-    toast.error("Couldn't reorder stations");
+    toast.error(whyNotSaved(error, "Couldn't reorder stations"));
   });
 }

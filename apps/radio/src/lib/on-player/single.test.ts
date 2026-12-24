@@ -344,8 +344,9 @@ describe("choosing a station", () => {
       channels: { single: { ...mix.channels.single, source: first } },
     }));
     const error = gone();
-    say({ error, item: first, status: "playing" });
-    say({ error, item: first, status: "playing" });
+    const refused = { id: "it", radio: station("two") };
+    say({ error, item: first, refused, status: "playing" });
+    say({ error, item: first, refused, status: "playing" });
     expect(onSwitchFailed.mock.calls).toEqual([
       [
         {
@@ -355,6 +356,17 @@ describe("choosing a station", () => {
       ],
     ]);
     expect(saved()?.radio).toEqual(station("one"));
+    expect(runtime()).toMatchObject({ error: null, isPlaying: true });
+  });
+
+  test("a line that breaks for a moment isn't one that can't play", async () => {
+    const { say, single } = openSingle();
+    const onSwitchFailed = mock((_failure: object) => undefined);
+    await single.activate();
+    await single.selectStation(station("two"), { onSwitchFailed });
+    say({ status: "playing" });
+    say({ error: gone(), status: "playing" });
+    expect(onSwitchFailed).not.toHaveBeenCalled();
     expect(runtime()).toMatchObject({ error: null, isPlaying: true });
   });
 
@@ -447,8 +459,11 @@ describe("what the screen shows", () => {
   test("loading, playing, a dropout and what comes after a pause", async () => {
     const { say, single } = openSingle();
     await single.activate();
-    const seen = (status: "loading" | "paused" | "playing") => {
-      say({ paused: status === "paused", status });
+    const seen = (
+      status: "loading" | "paused" | "playing",
+      buffering = false
+    ) => {
+      say({ buffering, paused: status === "paused", status });
       const { isBuffering, isLoading, isPlaying } = runtime();
       return { isBuffering, isLoading, isPlaying };
     };
@@ -459,9 +474,7 @@ describe("what the screen shows", () => {
       isPlaying: true,
     });
     expect(seen("playing")).toEqual({ ...off, isPlaying: true });
-    // A song's title is new meanwhile: it is still the same station that drops out.
-    single.show({ title: "A song" });
-    expect(seen("loading")).toEqual({
+    expect(seen("loading", true)).toEqual({
       ...off,
       isBuffering: true,
       isPlaying: true,

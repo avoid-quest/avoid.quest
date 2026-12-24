@@ -40,7 +40,7 @@ import { createAddresses } from "./address";
 import { onPlayer } from "./current";
 import { followSpeakers, lendPlayer, speakerSettings } from "./player";
 import type { OpenPlayer } from "./player";
-import { createPlayState, createTroubles, newIn } from "./telling";
+import { createTroubles, newIn, playStateOf } from "./telling";
 import { trackOf } from "./track";
 import type { DeckTrack } from "./track";
 
@@ -131,7 +131,6 @@ export function createSingleOnPlayer({
   /** Another mode is on: what still comes from the screen is too late. */
   let isLeft = false;
   let saved: ReturnType<typeof savedOf> | undefined;
-  let playState = createPlayState();
   let troubleOf = createTroubles(addresses, { mode: "single" });
   /** Why it doesn't play, as the screen shows it until somebody tries something. */
   let shown: AudioError | null = null;
@@ -209,9 +208,8 @@ export function createSingleOnPlayer({
       shown = trouble && toRuntimeAudioError(trouble.error);
     }
     const isBlocked = now.status === "blocked";
-    const play = playState(now);
     setPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID, () => ({
-      ...play,
+      ...playStateOf(now),
       ...(isBlocked ? { isLoading: false, isPlaying: false } : {}),
       // Any tap will do, and Play is the one that people know.
       error: isBlocked ? held(sourceIn(mix)?.radio) : shown,
@@ -279,7 +277,6 @@ export function createSingleOnPlayer({
       saved = undefined;
       shown = null;
       whenSwitchFails = undefined;
-      playState = createPlayState();
       troubleOf = createTroubles(addresses, { mode: "single" });
       resetPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID);
       // Speakers may have been set meanwhile, which the other modes hear of from here.

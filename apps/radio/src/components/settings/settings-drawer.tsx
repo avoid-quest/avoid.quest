@@ -5,7 +5,7 @@ import {
   DrawerDescription,
   DrawerHeader,
   DrawerTitle,
-  Skeleton,
+  LateSpinner,
 } from "@avoid.quest/ui";
 import { Suspense } from "react";
 import type { RefObject } from "react";
@@ -72,7 +72,9 @@ export function SettingsDrawer({
           <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
             <LazyBoundary className="min-h-0 flex-1" label="settings">
               <Suspense
-                fallback={<Skeleton className="min-h-0 w-full flex-1" />}
+                fallback={
+                  <LateSpinner className="text-muted-foreground m-auto size-5" />
+                }
               >
                 <SettingsForm defaultTab={defaultTab} />
               </Suspense>

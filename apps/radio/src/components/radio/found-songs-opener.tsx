@@ -14,19 +14,22 @@ const FoundSongsPopover = lazyWithRetry(() =>
   }))
 );
 
-/** The kept songs in place, for those who don't mix. Loads the first time somebody opens it. */
+/**
+ * The kept songs in place, for those who don't mix. Loads the first time somebody opens it: open it in
+ * a transition, which is pending until it is there, and show that where the press was.
+ */
 export function FoundSongsPanel(props: FoundSongsPopoverProps) {
   const [isNeeded, setIsNeeded] = useState(false);
   if (props.open && !isNeeded) {
     setIsNeeded(true);
   }
-  return isNeeded ? (
+  return (
     <LazyBoundary label="found songs" variant="icon">
       <Suspense fallback={null}>
-        <FoundSongsPopover {...props} />
+        {isNeeded ? <FoundSongsPopover {...props} /> : null}
       </Suspense>
     </LazyBoundary>
-  ) : null;
+  );
 }
 
 /** The entry of a "…" menu that opens them, once there is one. */

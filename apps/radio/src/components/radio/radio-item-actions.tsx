@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  LateSpinner,
 } from "@avoid.quest/ui";
 import {
   BookmarkPlusIcon,
@@ -18,7 +19,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
@@ -74,6 +75,7 @@ export function RadioItemActions({
   const trigger = useRef<HTMLButtonElement>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isListOpen, setIsListOpen] = useState(false);
+  const [isListLoading, startOpening] = useTransition();
   const isSession = isSessionRadio(radio);
 
   const show = async (enabled: boolean): Promise<boolean> => {
@@ -144,7 +146,13 @@ export function RadioItemActions({
             />
           }
         >
-          <MoreHorizontalIcon />
+          {isListLoading ? (
+            <LateSpinner>
+              <MoreHorizontalIcon />
+            </LateSpinner>
+          ) : (
+            <MoreHorizontalIcon />
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {isSession && onSave ? (
@@ -161,7 +169,9 @@ export function RadioItemActions({
             <IdentifySongItem {...song} opener={trigger} radio={radio} />
           ) : null}
           {hasSongList ? (
-            <FoundSongsItem onOpen={() => setIsListOpen(true)} />
+            <FoundSongsItem
+              onOpen={() => startOpening(() => setIsListOpen(true))}
+            />
           ) : null}
           <DropdownMenuItem onClick={handleCopyStreamLink}>
             <CopyIcon />

@@ -13,12 +13,12 @@ import { toast } from "sonner";
 import { getEffectMetadata } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
-import { getPlaybackChannel } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import type { DeckId } from "@/lib/dj-deck";
 import { getMidiControl } from "@/lib/midi";
 import type { MidiMapping } from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions";
+import { getDjDeck } from "@/lib/stores/dj-desk-store";
 
 type Position = { chainId: string | null; index: number; siblings: string[] };
 type Snapshot = { effect: EffectConfig; positions: Position[] };
@@ -292,7 +292,7 @@ export function changeDjEffectWithUndo(
   change: EffectEdit,
   reset = false
 ): void {
-  const readTree = () => getPlaybackChannel("dj", deckId)?.effects ?? [];
+  const readTree = () => getDjDeck(deckId)?.effects ?? [];
   const before = readTree();
   // Read before the deck's MIDI binding reconciles the change away.
   const { mappings } = getMidiControl().getSnapshot();

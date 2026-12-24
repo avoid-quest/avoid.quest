@@ -27,8 +27,11 @@ import {
   getPlaybackSession,
   playbackSessionsCollection,
   updatePlaybackChannel,
+  updatePlaybackSession,
 } from "@/lib/collections/playback-sessions";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
+import { getDeckA, getMixer } from "@/lib/hooks/use-dj-state";
+import { djDesk } from "@/lib/stores/dj-desk-store";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
@@ -95,7 +98,11 @@ const gone = (message = "It failed") =>
   new AudioPlaybackError({ code: "MEDIA_ERR_NETWORK", message });
 
 let leaveBrowser = (): void => undefined;
-afterEach(() => leaveBrowser());
+afterEach(() => {
+  leaveBrowser();
+  // Other tests share this page, and no deck of theirs plays.
+  djDesk.setState(() => undefined);
+});
 beforeEach(async () => {
   leaveBrowser = pretendBrowser(CHROME);
   flushPlaybackSessionWrites();
@@ -430,6 +437,27 @@ describe("how a deck is set", () => {
     });
     a.change({ type: "volume", volume: 0.5 });
     expect(saved()).toMatchObject({ pan: 0.9, volume: 0.5 });
+  });
+
+  test("the screens show what this tab plays, whatever another one has saved since", () => {
+    const { a, close } = openDecks();
+    updatePlaybackSession("dj", (draft) => {
+      draft.crossfadePosition = 1;
+    });
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.pan = -1;
+      draft.volume = 0;
+    });
+    expect(getDeckA()).toMatchObject({ pan: 0, volume: 1 });
+    a.change({ type: "volume", volume: 0.8 });
+    expect(getDeckA()).toMatchObject({ pan: 0, volume: 0.8 });
+    expect(getMixer()?.crossfadePosition).toBe(0.5);
+    // Nothing new to save, but it is to show.
+    a.change({ type: "volume", volume: 0 });
+    expect(getDeckA()?.volume).toBe(0);
+    close();
+    expect(getDeckA()?.pan).toBe(-1);
+    expect(getMixer()?.crossfadePosition).toBe(1);
   });
 
   test("leaves alone the effects and the filter that another tab has saved meanwhile", () => {

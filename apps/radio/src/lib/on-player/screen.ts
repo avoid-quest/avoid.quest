@@ -11,6 +11,7 @@ import {
 } from "@/lib/dj/dj-error-surface";
 import { toRuntimeAudioError } from "@/lib/playback-action-errors.js";
 import type { PlaybackActionError } from "@/lib/playback-action-errors.js";
+import { djDesk } from "@/lib/stores/dj-desk-store";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import {
   resetPlaybackChannelRuntime,
@@ -94,7 +95,6 @@ export function createScreen(
   const tracks = createShown<string | null>(null);
   /** Files somebody picked, until no deck plays them. */
   const files = new Set<string>();
-  let saved: SavedMix | undefined;
   let troubles = troublesOf(addresses);
   let failures: Partial<Record<DeckId, PlaybackActionError>> = {};
   let speakers: Outputs = {};
@@ -189,11 +189,12 @@ export function createScreen(
 
   const follow = (player: Player<DeckTrack>): void => {
     const { mix, state } = player;
-    const before = saved;
+    const before = djDesk.state;
     // With where each song is: whatever happens to a deck, that is kept too.
-    saved = savedOf(player.save(), addresses.playing);
+    const now = savedOf(player.save(), addresses.playing);
+    djDesk.setState(() => now);
     if (before) {
-      save(saved, before);
+      save(now, before);
     }
     for (const deckId of DECKS) {
       const deck = state.channels[deckId];
@@ -209,7 +210,7 @@ export function createScreen(
   return {
     /** DJ mode was left. */
     close: (): void => {
-      saved = undefined;
+      djDesk.setState(() => undefined);
       speakers = {};
       troubles = troublesOf(addresses);
       failures = {};

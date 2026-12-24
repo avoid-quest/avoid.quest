@@ -10,9 +10,8 @@ import {
 import { MASTER, useLevel } from "@/lib/hooks/use-level";
 import { useNodeMaster } from "@/lib/hooks/use-node-session";
 
-/** The raw context state; iOS reports "interrupted" after a call or Siri. */
 function readContextState(): string | null {
-  return getAudioContextManager().getPerformanceSnapshot()?.state ?? null;
+  return getAudioContextManager().contextState;
 }
 
 function useAudioContextState(): string | null {

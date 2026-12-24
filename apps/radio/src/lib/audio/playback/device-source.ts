@@ -6,6 +6,9 @@
  * Supports enumerating both input and output devices.
  */
 
+import { requestMicrophoneAccess } from "@avoid.quest/media/routing";
+import { Effect, Result } from "effect";
+
 import { safeDisconnect } from "../utils.js";
 import { DisplayAudioError } from "./display-audio.js";
 
@@ -370,23 +373,14 @@ export class DeviceSource {
    * This triggers the browser permission prompt
    */
   static async requestPermission(): Promise<DevicePermissionState> {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Immediately stop tracks - we just needed to trigger permission
-      for (const track of stream.getTracks()) {
-        track.stop();
-      }
+    // On an iPhone a page that plays gets no microphone, unless it says so first. This does.
+    const answer = await Effect.runPromise(
+      Effect.result(requestMicrophoneAccess())
+    );
+    if (Result.isSuccess(answer)) {
       return "granted";
-    } catch (error) {
-      if (
-        error instanceof DOMException &&
-        (error.name === "NotAllowedError" ||
-          error.name === "PermissionDeniedError")
-      ) {
-        return "denied";
-      }
-      return "error";
     }
+    return answer.failure.code === "PERMISSION_DENIED" ? "denied" : "error";
   }
 
   /**

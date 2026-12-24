@@ -15,7 +15,10 @@
  */
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import { BROWSER_AUDIO_SOURCES } from "@/lib/audio/playback/display-audio";
+import {
+  BROWSER_AUDIO_SOURCES,
+  canShareTabAudio,
+} from "@/lib/audio/playback/display-audio";
 import type { Radio } from "@/lib/audio/playback/types";
 import { PLATFORM_SOURCE_DEFINITIONS } from "@/lib/dj-library-sources";
 
@@ -507,13 +510,6 @@ export type PaletteOptions = ValidateOptions & {
   swap?: string | null;
 };
 
-/** Whether this browser can share another tab's audio. */
-function canCaptureDisplayAudio(): boolean {
-  return (
-    typeof globalThis.navigator?.mediaDevices?.getDisplayMedia === "function"
-  );
-}
-
 /** Whether a new node of `type` could take the cable, or go into it. */
 function fits(
   graph: NodeGraph,
@@ -616,7 +612,7 @@ export function paletteEntries(
     radios = [],
     devices = { inputs: [], outputs: [] },
     sinkSelection = false,
-    displayCapture = canCaptureDisplayAudio(),
+    displayCapture = canShareTabAudio(),
     from = null,
     into = null,
     swap = null,

@@ -1,0 +1,79 @@
+import { beforeEach, expect, mock, test } from "bun:test";
+
+import type { Player } from "@avoid.quest/media/player";
+import { Effect } from "effect";
+
+import { settingsCollection } from "@/lib/collections/settings";
+import { acquireScopedSync } from "@/lib/effect-scope";
+
+import { onPlayer } from "./current";
+import { followSpeakers, lendPlayer } from "./player";
+import type { ModeOptions } from "./player";
+import type { DeckTrack } from "./track";
+
+const resolve: ModeOptions["resolve"] = () => Effect.never;
+const borrow = (id: string, onChange?: (now: Player<DeckTrack>) => void) =>
+  acquireScopedSync(
+    lendPlayer({ mix: { channels: { [id]: {} } }, onChange, resolve })
+  );
+const channels = () => Object.keys(onPlayer.player?.mix.channels ?? {});
+
+beforeEach(async () => {
+  await settingsCollection.stateWhenReady();
+  for (const id of settingsCollection.state.keys()) {
+    settingsCollection.delete(id);
+  }
+});
+
+test("every mode gets the same player, and only the one that is on hears of it", () => {
+  const heard = mock(() => undefined);
+  const first = borrow("deck-a", heard);
+  expect(channels()).toEqual(["deck-a"]);
+  expect(heard).toHaveBeenCalled();
+  first.release();
+  expect(onPlayer.player).toBeUndefined();
+  expect(first.value.mix.channels).toEqual({});
+
+  heard.mockClear();
+  const second = borrow("single");
+  expect(second.value).toBe(first.value);
+  expect(channels()).toEqual(["single"]);
+  expect(heard).not.toHaveBeenCalled();
+  second.release();
+});
+
+test("a mode that lets go late leaves the next one alone", () => {
+  const first = borrow("deck-a");
+  const second = borrow("single");
+  first.release();
+  expect(channels()).toEqual(["single"]);
+  second.release();
+  expect(onPlayer.player).toBeUndefined();
+});
+
+test("a mode follows the speakers for as long as it wants", () => {
+  settingsCollection.insert({
+    audio: { cueOutputId: null, mainOutputId: "default" },
+    id: "app-settings",
+    player: { mode: "single", restoreStateOnLoad: true },
+  });
+  const heed = mock((_settings: object) => undefined);
+  const choose = (deviceId: string) =>
+    settingsCollection.update("app-settings", (draft) => {
+      if (draft.audio) {
+        draft.audio.mainOutputId = deviceId;
+      }
+    });
+  const stop = followSpeakers(heed);
+  choose("hall");
+  expect(heed).toHaveBeenLastCalledWith({
+    cueDelayMs: 0,
+    cueOutputId: null,
+    mainDelayMs: 0,
+    mainOutputId: "hall",
+  });
+  stop();
+  heed.mockClear();
+  choose("kitchen");
+  expect(heed).not.toHaveBeenCalled();
+});

@@ -156,7 +156,7 @@ export function NodeToolbar({
             </>
           ) : null}
           <DropdownMenuGroup>
-            {isPhone ? <DropdownMenuLabel>Templates</DropdownMenuLabel> : null}
+            <DropdownMenuLabel>Replace this patch with</DropdownMenuLabel>
             {PALETTE_TEMPLATES.map((template) => (
               <DropdownMenuItem
                 className="flex-col items-start gap-0.5"

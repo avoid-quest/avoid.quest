@@ -104,7 +104,7 @@ export function FoundSongs({
       tabIndex={-1}
     >
       {songs.length === 0 ? (
-        <EmptyHint>No songs yet</EmptyHint>
+        <EmptyHint>Songs you identify are kept here</EmptyHint>
       ) : (
         <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-x-hidden">
           <ul className="flex w-0 min-w-full flex-col gap-1">

@@ -292,6 +292,9 @@ function manualWorkerVendorChunks(id: string): string | undefined {
 
 export default defineConfig({
   build: {
+    // One stylesheet, which the page carries. Split, every lazy chunk would
+    // fetch it again and wait for it.
+    cssCodeSplit: false,
     // Vite's own minifier: the Cloudflare plugin targets syntax esbuild lacks.
     // Set explicitly so the Worker (SSR) bundle is minified as well.
     minify: true,
@@ -309,10 +312,24 @@ export default defineConfig({
     gitChangelogPlugin(),
     clientChunkBoundariesPlugin(),
     cloudflare({
+      // Any free port: the prerender step opens a preview server, and two
+      // builds side by side both took the default one.
+      inspectorPort: 0,
       viteEnvironment: { name: "ssr" },
     }),
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      // `/` is the same for everyone, so it is a file and the Worker draws
+      // nothing. public/_headers repeats the headers __root.tsx gives it.
+      pages: [{ path: "/" }],
+      prerender: {
+        autoStaticPathsDiscovery: false,
+        crawlLinks: false,
+        enabled: true,
+      },
+      // The first screen waits for no second file.
+      server: { build: { inlineCss: true } },
+    }),
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     ...(sentryBuildEnabled

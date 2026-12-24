@@ -100,7 +100,9 @@ const failures: string[] = [];
 const serverScripts = listFiles(SERVER_DIR).filter(isScript);
 for (const file of serverScripts) {
   const source = readFileSync(file, "utf-8");
-  if (hasXyflow(source)) {
+  // The manifest holds the page's stylesheet, which names React Flow's classes.
+  const isManifest = path.basename(file).startsWith("_tanstack-start-manifest");
+  if (!isManifest && hasXyflow(source)) {
     failures.push(
       `React Flow reached the Worker bundle: ${path.relative(DIST, file)}`
     );

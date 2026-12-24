@@ -3,6 +3,7 @@ import { nativeEffects } from "@avoid.quest/media/effects";
 import { openDaw } from "@avoid.quest/media/opendaw";
 import { createPlayer } from "@avoid.quest/media/player";
 import type { Player, PlayerOptions } from "@avoid.quest/media/player";
+import { checkAudioOutput } from "@avoid.quest/media/routing";
 import { Effect, Scope } from "effect";
 
 import {
@@ -10,6 +11,7 @@ import {
   getDelaySettings,
   settingsCollection,
 } from "@/lib/collections/settings";
+import { saveOutputSettings } from "@/lib/output-routing.js";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 
 import { onPlayer } from "./current";
@@ -50,6 +52,19 @@ const thePlayer = (): Player<DeckTrack> => {
   return player;
 };
 
+/**
+ * Saves how the speakers are set, and the mode that is on follows. A speaker that isn't there is
+ * refused before that, whether anything plays or not.
+ */
+export const setSpeakers = async (patch: Partial<OutputRoutingSettings>) => {
+  for (const deviceId of [patch.mainOutputId, patch.cueOutputId]) {
+    if (deviceId) {
+      await Effect.runPromise(checkAudioOutput(deviceId));
+    }
+  }
+  return saveOutputSettings(patch);
+};
+
 /** The one player, for as long as a mode is on: what it played fades out when that is left. */
 export const lendPlayer: OpenPlayer = (options) =>
   Effect.acquireRelease(
@@ -57,6 +72,7 @@ export const lendPlayer: OpenPlayer = (options) =>
       const lent = thePlayer();
       mode = options;
       onPlayer.player = lent;
+      onPlayer.setSpeakers = setSpeakers;
       lent.change(options.mix ?? SILENCE);
       return lent;
     }),
@@ -65,6 +81,7 @@ export const lendPlayer: OpenPlayer = (options) =>
         if (mode === options) {
           mode = undefined;
           onPlayer.player = undefined;
+          onPlayer.setSpeakers = undefined;
           lent.change(SILENCE);
         }
       })

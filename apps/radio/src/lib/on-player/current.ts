@@ -2,6 +2,7 @@ import type { Player } from "@avoid.quest/media/player";
 
 import type { DjDeckModuleWithPendingTrack } from "@/lib/dj-deck";
 
+import type { setSpeakers } from "./player";
 import type { SingleOnPlayer } from "./single";
 import type { DeckTrack } from "./track";
 
@@ -14,6 +15,8 @@ interface OnPlayer {
   decks?: DjDeckModuleWithPendingTrack | undefined;
   /** While a mode that plays on it is on. */
   player?: Player<DeckTrack> | undefined;
+  /** As long as `player`. */
+  setSpeakers?: typeof setSpeakers | undefined;
   /** From before the Single screen first shows. */
   single?: SingleOnPlayer | undefined;
 }

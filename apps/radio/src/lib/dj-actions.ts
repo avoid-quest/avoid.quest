@@ -26,7 +26,7 @@ import {
   updateMixer,
 } from "@/lib/hooks/use-dj-state";
 import { onPlayer } from "@/lib/on-player/current";
-import { getOutputRouting, saveOutputSettings } from "@/lib/output-routing.js";
+import { getOutputRouting } from "@/lib/output-routing.js";
 import type {
   MainOutputRoutingSettings,
   OutputRoutingSettings,
@@ -50,8 +50,8 @@ const getAudioEngine = () => createAudioEngineFacade(getAudioManager());
 
 async function applyOutputSettings(patch: Partial<OutputRoutingSettings> = {}) {
   clearDjOutputError();
-  if (onPlayer.player) {
-    return saveOutputSettings(patch);
+  if (onPlayer.setSpeakers) {
+    return await onPlayer.setSpeakers(patch);
   }
   try {
     return await getOutputRouting().applySettings(patch);
@@ -65,8 +65,8 @@ async function applyMainOutputSettings(
   patch: Partial<MainOutputRoutingSettings>
 ) {
   clearDjOutputError();
-  if (onPlayer.player) {
-    return saveOutputSettings(patch);
+  if (onPlayer.setSpeakers) {
+    return await onPlayer.setSpeakers(patch);
   }
   try {
     return await getOutputRouting().applyMainSettings(patch);

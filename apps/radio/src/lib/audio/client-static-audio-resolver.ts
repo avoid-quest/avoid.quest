@@ -28,6 +28,7 @@ const HLS_URI_ATTRIBUTE_PATTERN = /[,:](?:URI|SERVER-URI)="([^"]+)"/g;
 const HTML_PATTERN = /^\s*(?:<!doctype\s+html|<html|<body)/i;
 const LINE_BREAK_PATTERN = /\r?\n/;
 const UNREACHABLE = "The link couldn't be reached";
+const NOT_HERE = "This link doesn't play here";
 const PLAYLIST_CONTENT_TYPES = new Set([
   "",
   "application/octet-stream",
@@ -394,8 +395,9 @@ function resolverError(
       { cancelled: parentAborted && !timedOut, cause: error }
     );
   }
-  // A browser's own words, such as "Failed to fetch", are only for the report.
-  return new ClientStaticAudioResolverError(UNREACHABLE, { cause: error });
+  // A browser's own words, such as "Failed to fetch", are only for the report. It doesn't say whether
+  // nobody answered, or a server that lets no other site read it.
+  return new ClientStaticAudioResolverError(NOT_HERE, { cause: error });
 }
 
 async function validateUpstreamHost(

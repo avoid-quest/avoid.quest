@@ -4,7 +4,7 @@ import { AudioManager } from "@/lib/audio";
 import type { MeterLevel } from "@/lib/audio/manager/meter-service";
 import { getAudioContextManager } from "@/lib/audio/playback/audio-context";
 import type { DeckId } from "@/lib/dj-deck";
-import { djOnPlayer } from "@/lib/dj-on-player/current";
+import { onPlayer } from "@/lib/on-player/current";
 
 /** Everything that plays, after the master volume. */
 export const MASTER = "master";
@@ -58,13 +58,13 @@ export function useDeskLevel(
   id: DeckId | "main",
   soundId: string | null
 ): () => MeterLevel | undefined {
-  const isOnPlayer = djOnPlayer.decks !== undefined;
+  const isOnPlayer = onPlayer.decks !== undefined;
   const read = useLevel(isOnPlayer ? null : soundId);
   if (!isOnPlayer) {
     return read;
   }
   return () => {
-    const { player } = djOnPlayer;
+    const { player } = onPlayer;
     const level = player?.level(id);
     // A microphone goes past the delay of the main speaker, by an output of its own.
     return id === "main" ? louderOf(level, player?.level("direct")) : level;

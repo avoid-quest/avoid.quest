@@ -6,7 +6,7 @@ import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/an
 import { AudioManager } from "@/lib/audio";
 import type { MeterLevel } from "@/lib/audio/manager/meter-service";
 import { getAudioContextManager } from "@/lib/audio/playback/audio-context";
-import { djOnPlayer } from "@/lib/dj-on-player/current";
+import { onPlayer } from "@/lib/on-player/current";
 
 import { MASTER, useDeskLevel, useLevel } from "./use-level";
 
@@ -87,24 +87,24 @@ describe("useLevel", () => {
 
   test("the desk on kit's player never asks the engine of today, and shows the level once it is on", () => {
     // The screen is there before DJ mode is.
-    djOnPlayer.decks = {} as NonNullable<typeof djOnPlayer.decks>;
+    onPlayer.decks = {} as NonNullable<typeof onPlayer.decks>;
     try {
       const { result } = renderHook(() => useDeskLevel("main", MASTER));
       expect(result.current()).toBeUndefined();
-      djOnPlayer.player = {
+      onPlayer.player = {
         level: (id: string) => (id === "main" ? LOUD : undefined),
-      } as NonNullable<typeof djOnPlayer.player>;
+      } as NonNullable<typeof onPlayer.player>;
       expect(result.current()).toEqual(LOUD);
       // A microphone goes past the main delay, by an output of its own.
       const quiet = { leftPeak: 0, leftRms: 0, rightPeak: 0.1, rightRms: 0.1 };
-      djOnPlayer.player = {
+      onPlayer.player = {
         level: (id: string) => ({ direct: LOUD, main: quiet })[id],
-      } as NonNullable<typeof djOnPlayer.player>;
+      } as NonNullable<typeof onPlayer.player>;
       expect(result.current()).toEqual(LOUD);
       expect(audio.subscribeMasterMeter).not.toHaveBeenCalled();
     } finally {
-      djOnPlayer.decks = undefined;
-      djOnPlayer.player = undefined;
+      onPlayer.decks = undefined;
+      onPlayer.player = undefined;
     }
     const { result } = renderHook(() => useDeskLevel("main", MASTER));
     listeners.get("out")?.(LOUD);

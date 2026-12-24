@@ -35,10 +35,10 @@ async function pageAt(
     },
   });
   try {
-    const { isDjOnPlayer } = (await import(
+    const { isOnPlayer } = (await import(
       `./switch.ts?${search}${JSON.stringify(kept)}${isFull}`
     )) as typeof import("./switch");
-    return { isOn: isDjOnPlayer(), kept: Object.fromEntries(store) };
+    return { isOn: isOnPlayer(), kept: Object.fromEntries(store) };
   } finally {
     for (const [name, descriptor] of before) {
       if (descriptor) {

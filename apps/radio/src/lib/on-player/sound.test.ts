@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 
 import type { Player } from "@avoid.quest/media/player";
 
-import { djOnPlayer } from "./current";
+import { onPlayer } from "./current";
 import { getDeckProgress, getDeckSound } from "./sound";
 import type { DeckTrack } from "./track";
 
@@ -16,7 +16,7 @@ const playerOf = (duration?: number) =>
   }) as unknown as Open;
 
 afterEach(() => {
-  djOnPlayer.player = undefined;
+  onPlayer.player = undefined;
 });
 
 test("without the player everything asks the engine of today", () => {
@@ -25,12 +25,12 @@ test("without the player everything asks the engine of today", () => {
 });
 
 test("a sound is found by its track, and a station has no end", () => {
-  djOnPlayer.player = playerOf();
+  onPlayer.player = playerOf();
   expect(getDeckProgress("sound")).toEqual({
     duration: Number.POSITIVE_INFINITY,
     position: 7,
   });
-  djOnPlayer.player = playerOf(60);
+  onPlayer.player = playerOf(60);
   expect(getDeckProgress("sound")).toEqual({ duration: 60, position: 7 });
   expect(getDeckSound("sound")?.deckId).toBe("deck-a");
   // One that a deck doesn't play yet, or no more.

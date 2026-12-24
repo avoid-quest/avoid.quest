@@ -13,7 +13,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { AudioManager } from "@/lib/audio";
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
-import { getDeckSound } from "@/lib/dj-on-player/sound";
+import { getDeckSound } from "@/lib/on-player/sound";
 import { runtime } from "@/lib/runtime";
 
 const readAnswer = HttpClientResponse.schemaBodyJson(

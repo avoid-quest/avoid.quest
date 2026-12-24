@@ -9,7 +9,6 @@ import type {
 import { useEffect, useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
-import { djOnPlayer } from "@/lib/dj-on-player/current";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import {
   formatRadioDocumentTitle,
@@ -18,6 +17,7 @@ import {
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
 import type { LiveStatus } from "@/lib/metadata/types";
+import { onPlayer } from "@/lib/on-player/current";
 
 /**
  * Sanitizes a string for safe use in AVRCP/Bluetooth metadata.
@@ -137,7 +137,7 @@ function isAnyPlaying(options: MediaSessionOptions): boolean {
 export function useMediaSession(options: MediaSessionOptions): void {
   const controllerRef = useRef<MediaSessionController | null>(null);
   // Kit's player looks after the lock screen by itself.
-  const isOnPlayer = options.mode === "dj" && djOnPlayer.decks !== undefined;
+  const isOnPlayer = options.mode === "dj" && onPlayer.decks !== undefined;
 
   useEffect(() => {
     if (isOnPlayer) {

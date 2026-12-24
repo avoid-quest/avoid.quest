@@ -1,7 +1,7 @@
 import type { Radio } from "@/lib/audio";
 import { preparePlaybackSessions } from "@/lib/collections/initialize";
-import { isDjOnPlayer } from "@/lib/dj-on-player/switch";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
+import { isOnPlayer } from "@/lib/on-player/switch";
 
 type ModeComponentProps = { radios?: Radio[] };
 
@@ -56,7 +56,7 @@ export function loadDjPlayer() {
     import("./dj/dj-player"),
     preparePlaybackSessions(),
     // The screen asks for its decks as it first shows.
-    isDjOnPlayer() ? import("@/lib/dj-on-player") : undefined,
+    isOnPlayer() ? import("@/lib/on-player/dj") : undefined,
   ])
     .then(([component]) => ({ default: component.DjPlayer }))
     .catch((error: unknown) => {

@@ -40,6 +40,7 @@ import {
 } from "./audio-manager-effects.js";
 import { attachWorkletManagerListeners } from "./audio-manager-graph.js";
 import type { SoundInstance } from "./audio-manager-types.js";
+import { syncCompatibilityEffects } from "./compatibility-sync.js";
 import { createOfficialOpenDawRuntime } from "./opendaw-runtime.js";
 
 type SidechainConnection = { source: AudioNode; target: AudioNode };
@@ -573,35 +574,7 @@ class EffectsController {
     if (!manager) {
       return;
     }
-    const previous = withCompatibilityKey(previousTree);
-    const next = withCompatibilityKey(nextTree);
-    const previousById = new Map(previous.map((effect) => [effect.id, effect]));
-    const nextById = new Map(next.map((effect) => [effect.id, effect]));
-
-    for (const effect of previous) {
-      const replacement = nextById.get(effect.id);
-      if (!replacement || replacement.type !== effect.type) {
-        manager.removeEffect(soundId, effect.id);
-      }
-    }
-    for (const effect of next) {
-      const existing = previousById.get(effect.id);
-      if (!existing || existing.type !== effect.type) {
-        manager.addEffect(
-          soundId,
-          effect.id,
-          effect.type,
-          convertEffectConfig(effect),
-          effect.order
-        );
-      } else if (JSON.stringify(existing) !== JSON.stringify(effect)) {
-        manager.updateEffect(soundId, effect.id, convertEffectConfig(effect));
-      }
-    }
-    manager.reorderEffects(
-      soundId,
-      next.map((effect) => effect.id)
-    );
+    syncCompatibilityEffects(manager, soundId, previousTree, nextTree);
     manager.setEffectsDryWet(soundId, state.dryWet);
     manager.setTempo(soundId, state.tempo);
     this.bindCompatibilitySidechain(state);

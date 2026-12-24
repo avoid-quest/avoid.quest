@@ -10,8 +10,10 @@ import { useEffect, useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { acquireScopedSync } from "@/lib/effect-scope";
+import { playingName } from "@/lib/external-url/metadata-helpers";
 import {
   formatRadioDocumentTitle,
+  getArtwork,
   getMediaSessionText,
   IDLE_RADIO_DOCUMENT_TITLE,
   RADIO_DOCUMENT_TITLE_SUFFIX,
@@ -64,16 +66,10 @@ function buildTitle(options: MediaSessionOptions): string {
       : IDLE_RADIO_DOCUMENT_TITLE;
   }
   // dj
-  if (options.deckA && options.deckB) {
-    return `${options.deckA.name} | ${options.deckB.name}${RADIO_DOCUMENT_TITLE_SUFFIX}`;
-  }
-  if (options.deckA) {
-    return `${options.deckA.name}${RADIO_DOCUMENT_TITLE_SUFFIX}`;
-  }
-  if (options.deckB) {
-    return `${options.deckB.name}${RADIO_DOCUMENT_TITLE_SUFFIX}`;
-  }
-  return IDLE_RADIO_DOCUMENT_TITLE;
+  const deckInfo = buildDjDeckInfo(options.deckA, options.deckB);
+  return deckInfo
+    ? `${deckInfo}${RADIO_DOCUMENT_TITLE_SUFFIX}`
+    : IDLE_RADIO_DOCUMENT_TITLE;
 }
 
 function buildDjDeckInfo(
@@ -81,13 +77,13 @@ function buildDjDeckInfo(
   deckB: Radio | null
 ): string | null {
   if (deckA && deckB) {
-    return `${deckA.name} | ${deckB.name}`;
+    return `${playingName(deckA)} | ${playingName(deckB)}`;
   }
   if (deckA) {
-    return deckA.name;
+    return playingName(deckA);
   }
   if (deckB) {
-    return deckB.name;
+    return playingName(deckB);
   }
   return null;
 }
@@ -106,6 +102,7 @@ function buildMetadataInput(
     return {
       ...(options.metadata?.album ? { album: options.metadata.album } : {}),
       artist: text.artist,
+      artwork: getArtwork(options.radio, options.metadata),
       title: text.title,
     };
   }
@@ -122,8 +119,12 @@ function buildMetadataInput(
   if (!deckInfo) {
     return null;
   }
-  return { title: deckInfo };
+  const radio = options.deckA ?? options.deckB;
+  return { artwork: radio ? getArtwork(radio) : [], title: deckInfo };
 }
+
+const toImages = (addresses: string): MediaImage[] =>
+  addresses.split("\n").map((src) => ({ src }));
 
 function isAnyPlaying(options: MediaSessionOptions): boolean {
   if (options.mode === "node") {
@@ -174,6 +175,8 @@ export function useMediaSession(options: MediaSessionOptions): void {
   const metaTitle = metadata?.title ?? null;
   const metaArtist = metadata?.artist ?? null;
   const metaAlbum = metadata?.album ?? null;
+  // By its address, as every render makes another list.
+  const metaArtwork = metadata?.artwork?.map(({ src }) => src).join("\n") ?? "";
 
   const isSingle = options.mode === "single";
   const soundId = options.mode === "single" ? options.soundId : undefined;
@@ -184,10 +187,11 @@ export function useMediaSession(options: MediaSessionOptions): void {
       onPlayer.single?.show({
         ...(metaAlbum ? { album: metaAlbum } : {}),
         ...(metaArtist ? { artist: metaArtist } : {}),
+        ...(metaArtwork ? { artwork: toImages(metaArtwork) } : {}),
         title: metaTitle,
       });
     }
-  }, [isSingle, metaAlbum, metaArtist, metaTitle, soundId]);
+  }, [isSingle, metaAlbum, metaArtist, metaArtwork, metaTitle, soundId]);
 
   useEffect(() => {
     document.title = documentTitle;
@@ -200,10 +204,18 @@ export function useMediaSession(options: MediaSessionOptions): void {
       controller.setMetadata({
         ...(metaAlbum ? { album: metaAlbum } : {}),
         ...(metaArtist ? { artist: metaArtist } : {}),
+        ...(metaArtwork ? { artwork: toImages(metaArtwork) } : {}),
         title: metaTitle,
       });
     } else if (typeof navigator !== "undefined" && navigator.mediaSession) {
       navigator.mediaSession.metadata = null;
     }
-  }, [documentTitle, metaAlbum, metaArtist, metaTitle, playbackState]);
+  }, [
+    documentTitle,
+    metaAlbum,
+    metaArtist,
+    metaArtwork,
+    metaTitle,
+    playbackState,
+  ]);
 }

@@ -19,10 +19,12 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 /** Records what the hook hands the platform, like the browser class. */
 class MediaMetadataStub {
   artist?: string;
+  artwork?: readonly MediaImage[];
   title?: string;
 
   constructor(init: MediaMetadataInit = {}) {
     this.artist = init.artist;
+    this.artwork = init.artwork;
     this.title = init.title;
   }
 }
@@ -157,6 +159,33 @@ describe("useMediaSession in node mode", () => {
     expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
     expect(mediaSession.metadata).toBeNull();
   });
+});
+
+test("in Single the song's picture comes before the station's", () => {
+  const picture = (id: string) => `https://radio.example/${id}.png`;
+  const view = renderHook(() =>
+    useMediaSession({
+      isPlaying: true,
+      metadata: {
+        expiresAt: 1,
+        images: [{ url: picture("song") }],
+        isLive: true,
+        sampledAt: 0,
+        title: "A song",
+      },
+      mode: "single",
+      radio: {
+        logoUrl: picture("logo"),
+        name: "KEXP",
+        streamUrl: "https://radio.example/kexp.mp3",
+      },
+    })
+  );
+  expect(mediaSession.metadata?.artwork).toEqual([
+    { src: picture("song") },
+    { src: picture("logo") },
+  ]);
+  view.unmount();
 });
 
 describe("useMediaSession in Single on kit's player", () => {

@@ -37,7 +37,6 @@ import { captureDjError, clearDjErrorSurface } from "@/lib/dj/dj-error-surface";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import type { ScopedValue } from "@/lib/effect-scope";
 import { refreshTrackProgress } from "@/lib/hooks/track-progress-state";
-import { sanitizeForBluetooth } from "@/lib/hooks/use-media-session";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
 import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
@@ -62,6 +61,7 @@ import type { DeckChannel } from "./mix";
 import type { OpenPlayer } from "./player";
 import { pressPause } from "./press";
 import { createScreen, createShown } from "./screen";
+import { shownTogether } from "./shown";
 import { queueOf } from "./track";
 import type { DeckTrack } from "./track";
 
@@ -574,13 +574,8 @@ export function createDecksOnPlayer({
       open = acquireScopedSync(
         openPlayer({
           mix: mixOf(session, settings),
-          nowPlaying: ({ mix }) => ({
-            title: sanitizeForBluetooth(
-              DECKS.flatMap((deckId) => radioOn(mix, deckId)?.name ?? []).join(
-                " | "
-              )
-            ),
-          }),
+          nowPlaying: ({ mix }) =>
+            shownTogether(DECKS.flatMap((id) => radioOn(mix, id) ?? [])),
           onChange: screen.follow,
           resolve: addresses.resolve,
         })

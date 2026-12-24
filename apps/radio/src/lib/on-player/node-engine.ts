@@ -11,7 +11,6 @@ import { isDisplayAudioCancel } from "@/lib/device-input-playback";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import type { ScopedValue } from "@/lib/effect-scope";
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
-import { sanitizeForBluetooth } from "@/lib/hooks/use-media-session";
 import { clearManagedPlaybackErrors } from "@/lib/managed-playback-internals.js";
 import { EMPTY_PLAN, enabledEffectIds } from "@/lib/node-engine/engine";
 import type {
@@ -43,6 +42,7 @@ import type { NodeMix, Overlay } from "./node-mix";
 import { followSpeakers, speakerSettings } from "./player";
 import type { OpenPlayer } from "./player";
 import { pressPause } from "./press";
+import { shownTogether } from "./shown";
 import { getDeckProgress } from "./sound";
 import { createTroubles, playStateOf, whyDry, whyPast } from "./telling";
 import { queueOf } from "./track";
@@ -698,17 +698,13 @@ export const createNodeEngineOnPlayer =
 
     open = acquireScopedSync(
       openPlayer({
-        nowPlaying: ({ state }) => ({
-          title: sanitizeForBluetooth(
-            [...sources.values()]
-              .filter(
-                ({ plan: { channelId } }) =>
-                  state.channels[channelId]?.paused === false
-              )
-              .map(({ plan: { radio } }) => radio.name)
-              .join(" | ")
+        nowPlaying: ({ state }) =>
+          shownTogether(
+            [...sources.values()].flatMap(({ plan: { channelId, radio } }) => {
+              const { item, paused } = state.channels[channelId] ?? {};
+              return paused === false ? [item?.radio ?? radio] : [];
+            })
           ),
-        }),
         onChange: follow,
         resolve: addresses.resolve,
       })

@@ -521,15 +521,22 @@ describe("what the screen shows", () => {
       artist: "Station one",
       title: "Station one",
     });
-    single.show({ album: "Área", artist: "Café", title: "“Ça va”" });
+    const artwork = [{ src: "https://radio.example/song.jpg" }];
+    single.show({ album: "Área", artist: "Café", artwork, title: "“Ça va”" });
     expect(nowPlaying()).toEqual({
       album: "Area",
       artist: "Cafe",
+      artwork,
       title: '"Ca va"',
     });
     expect(saved()?.radio).toEqual(station("one"));
-    await single.selectStation(station("two"));
-    expect(nowPlaying()).toMatchObject({ title: "Station two" });
+    await single.selectStation(
+      station("two", { logoUrl: "https://radio.example/two.png" })
+    );
+    expect(nowPlaying()).toMatchObject({
+      artwork: [{ src: "https://radio.example/two.png" }],
+      title: "Station two",
+    });
   });
 });
 

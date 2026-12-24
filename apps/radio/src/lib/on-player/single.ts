@@ -16,8 +16,7 @@ import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port.js";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import type { ScopedValue } from "@/lib/effect-scope";
 import { validateRadioForMode } from "@/lib/external-url/utils";
-import { sanitizeForBluetooth } from "@/lib/hooks/use-media-session";
-import { getMediaSessionText } from "@/lib/metadata/display";
+import { getArtwork, getMediaSessionText } from "@/lib/metadata/display";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
 import {
@@ -40,6 +39,7 @@ import { createAddresses } from "./address";
 import { onPlayer } from "./current";
 import { followSpeakers, lendPlayer, speakerSettings } from "./player";
 import type { OpenPlayer } from "./player";
+import { inPlainLetters } from "./shown";
 import { createTroubles, newIn, playStateOf } from "./telling";
 import { trackOf } from "./track";
 import type { DeckTrack } from "./track";
@@ -102,18 +102,14 @@ const isOneStation = (
 ): one is Radio =>
   Boolean(one && (isSameRadio(one, other) || isSameStation(one, other)));
 
-const inPlainLetters = ({
-  album,
-  artist,
-  title,
-}: MediaSessionMetadataInput): MediaSessionMetadataInput => ({
-  ...(album ? { album: sanitizeForBluetooth(album) } : {}),
-  ...(artist ? { artist: sanitizeForBluetooth(artist) } : {}),
-  title: sanitizeForBluetooth(title),
-});
 const describe = (track: DeckTrack | undefined): MediaSessionMetadataInput =>
   track
-    ? inPlainLetters(track.shown ?? getMediaSessionText({ radio: track.radio }))
+    ? inPlainLetters(
+        track.shown ?? {
+          ...getMediaSessionText({ radio: track.radio }),
+          artwork: getArtwork(track.radio),
+        }
+      )
     : { title: "" };
 
 /**

@@ -231,6 +231,58 @@ describe("a patch on kit's player", () => {
     });
   });
 
+  test("a browser that wants a tap offers Play, and no press pauses what waits", async () => {
+    const { engine, paused, player, say, tap } = openNode();
+    const ids = ["n:a", "n:b"];
+    engine.apply(
+      planOf(
+        ["a", "b"].map((id) => node(id, "station", { radio: radio(id) })),
+        ["a", "b"].map((id) => cable(id, "speakers"))
+      ),
+      true
+    );
+    const wait = () => {
+      for (const id of ids) {
+        say(id, { status: "blocked" });
+      }
+    };
+    wait();
+    for (const id of ids) {
+      expect(getPlaybackChannelRuntime(id)).toMatchObject({
+        error: {
+          message: "Your browser held the sound back. Press Play again.",
+        },
+        isLoading: false,
+        isPlaying: false,
+      });
+    }
+    tap();
+    expect(getPlaybackChannelRuntime("n:a")).toMatchObject({
+      error: null,
+      isPlaying: true,
+    });
+    // By now the button says Pause, and Space means it for all of them.
+    engine.pause("a");
+    engine.pauseAll();
+    expect(paused).not.toHaveBeenCalled();
+    // One that played before stops, and the press starts no other one.
+    say("n:c", { status: "idle" });
+    wait();
+    tap();
+    engine.apply(
+      planOf(
+        ["a", "b", "c"].map((id) => node(id, "station", { radio: radio(id) })),
+        ["a", "b", "c"].map((id) => cable(id, "speakers"))
+      ),
+      false
+    );
+    say("n:c", { status: "playing" });
+    engine.pauseAll();
+    expect(
+      [...ids, "n:c"].map((id) => player.state.channels[id]?.paused)
+    ).toEqual([true, true, true]);
+  });
+
   test("seeks, and tells where it is once it is there", () => {
     const { engine, player, playing, say, sought } = openNode();
     onPlayer.player = player;

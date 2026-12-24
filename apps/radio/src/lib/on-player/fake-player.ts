@@ -46,6 +46,8 @@ export function openFake() {
   const paused = mock((_id: string) => undefined);
   const played = mock((_id: string) => undefined);
   const sought = mock((_id: string, _seconds: number) => undefined);
+  /** Those that a tap has just let play. */
+  const freed = new Set<string>();
   const tell = () => options.onChange?.(player);
   const stateOf = (id: string) => states[id] ?? IDLE;
   const change: Player<DeckTrack>["change"] = (wish) => {
@@ -107,7 +109,7 @@ export function openFake() {
     turn: (address, travel) => {
       const id = address.slice(0, address.lastIndexOf(":"));
       if (address.endsWith(":play")) {
-        if (stateOf(id).paused) {
+        if (stateOf(id).paused || freed.has(id)) {
           played(id);
         } else {
           player.pause(id);
@@ -159,6 +161,16 @@ export function openFake() {
       tell();
     },
     sought,
+    /** A press anywhere on the page, before its click comes: what waited for one plays. */
+    tap: () => {
+      for (const [id, state] of Object.entries(states)) {
+        if (state.status === "blocked") {
+          freed.add(id);
+          states[id] = { ...state, status: "loading" };
+        }
+      }
+      tell();
+    },
     whenPlayed: (next: typeof answer) => {
       answer = next;
     },

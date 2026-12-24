@@ -31,13 +31,15 @@ export const playStateOf = ({
   next,
   status,
 }: State): Omit<ChannelRuntimeState, "error" | "soundId"> => {
-  const isWaiting = status === "loading" || status === "blocked";
+  const isLoading = status === "loading";
   return {
     // An album goes on by itself, so this is the end of all that the channel has.
     hasEnded: status === "ended",
     isBuffering: buffering,
-    isLoading: next !== undefined || (isWaiting && !buffering),
-    isPlaying: status === "playing" || isWaiting,
+    // One that waits for a tap stands still: any tap will do, and Play is the one that people know.
+    isLoading:
+      status !== "blocked" && (next !== undefined || (isLoading && !buffering)),
+    isPlaying: status === "playing" || isLoading,
   };
 };
 
@@ -48,6 +50,9 @@ export type Trouble = {
   readonly playsOn: boolean;
 };
 
+/** What a browser says that plays nothing without a tap. */
+const HELD = new DOMException("The browser wants a tap.", "NotAllowedError");
+
 /** Tells and reports each trouble of a channel once: `null` once it is over, undefined in between. */
 export function createTroubles(
   addresses: ReturnType<typeof createAddresses>,
@@ -55,16 +60,18 @@ export function createTroubles(
   /** What helps while something else plays on, where that isn't Play. */
   otherStep?: string
 ) {
-  let told: AudioError | undefined;
+  let told: AudioError | typeof HELD | undefined;
   return ({
     error,
     item,
     refused,
     status,
   }: State): Trouble | null | undefined => {
-    const playsOn = refused !== undefined;
+    const isHeld = status === "blocked";
+    const playsOn = refused !== undefined && !isHeld;
     // Otherwise it is still trying, or somebody ended it.
-    const now = playsOn || status === "failed" ? error : undefined;
+    const failed = playsOn || status === "failed" ? error : undefined;
+    const now = isHeld ? HELD : failed;
     if (now === told) {
       return;
     }
@@ -75,9 +82,10 @@ export function createTroubles(
     const track = refused ?? item;
     const failure = createPlaybackActionError({
       ...about,
-      cause: addresses.reason(track, now),
+      cause: failed ? addresses.reason(track, failed) : HELD,
       nextStep: playsOn ? otherStep : undefined,
-      radio: track?.radio,
+      // Of a microphone it would say that somebody has to allow it.
+      radio: failed && track?.radio,
     });
     capturePlaybackActionError(failure);
     return { error: failure, playsOn };

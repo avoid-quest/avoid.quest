@@ -53,7 +53,7 @@ export type MidiBrowserAdapter = {
   ) => () => void;
 };
 
-export type MidiActionDescriptor = Omit<MidiAction, "dispatch">;
+export type MidiActionDescriptor = Omit<MidiAction, "dispatch" | "knob">;
 
 export type MidiControlSnapshot = {
   actions: readonly MidiActionDescriptor[];
@@ -79,6 +79,8 @@ export type MidiControlSnapshot = {
 export type MidiTargetSnapshot = {
   mapping: MidiMapping | undefined;
   isLearning: boolean;
+  /** The value where its knob stands, while that hasn't met the one there is. */
+  ghostValue: number | undefined;
 };
 
 export type MidiControlChange =
@@ -196,6 +198,7 @@ const toMapping = ({
   channel,
   control,
   messageType,
+  sends,
   targetId,
   transform,
 }: MidiBinding): MidiMapping => ({
@@ -203,6 +206,7 @@ const toMapping = ({
   control,
   targetId,
   type: messageType === "cc" ? "cc" : "note",
+  ...(sends ? { sends } : {}),
   ...(transform ? { transform: { ...DEFAULT_TRANSFORM, ...transform } } : {}),
 });
 
@@ -267,14 +271,20 @@ const makeMidiControl = function* ({
     const current = targetSnapshots.get(targetId);
     const mapping = mappingsByTarget.get(targetId);
     const isLearning = learningTarget === targetId;
+    const travel = midi.getWaiting(targetId);
+    const ghostValue =
+      travel === undefined
+        ? undefined
+        : actions.get(targetId)?.knob?.mapping.y(travel);
     if (
       current &&
       current.mapping === mapping &&
-      current.isLearning === isLearning
+      current.isLearning === isLearning &&
+      current.ghostValue === ghostValue
     ) {
       return current;
     }
-    const next = { isLearning, mapping };
+    const next = { ghostValue, isLearning, mapping };
     targetSnapshots.set(targetId, next);
     return next;
   };
@@ -282,7 +292,7 @@ const makeMidiControl = function* ({
     staticActions.map((action) => [action.targetId, action] as const)
   );
   let actionDescriptors = staticActions.map(
-    ({ dispatch: _, ...action }) => action
+    ({ dispatch: _, knob: __, ...action }) => action
   );
   const effectBindings = new Map<DeckId, EffectBinding>();
   const actionSources = new Set<ActionSource>();
@@ -304,8 +314,16 @@ const makeMidiControl = function* ({
   const dispatch = ({ binding, value }: MidiDispatchEvent) =>
     actions.get(binding.targetId)?.dispatch(value);
   const midi = yield* createMidiController({
+    getValue: ({ targetId }) => {
+      const knob = actions.get(targetId)?.knob;
+      const value = knob?.now();
+      return value === undefined ? undefined : knob?.mapping.x(value);
+    },
     onButton: dispatch,
-    onChange: () => syncDevices(),
+    onChange: () => {
+      syncDevices();
+      notifyTargets();
+    },
     onContinuous: dispatch,
     onMessage: (data) => {
       if (persisted.enabled && nodeActive && parseMidiMessage(data)) {
@@ -324,6 +342,7 @@ const makeMidiControl = function* ({
         control: mapping.control,
         messageType: messageTypeOf(mapping),
         scope: mappingScope(mapping.targetId),
+        sends: mapping.sends,
         targetId: mapping.targetId,
         transform: mapping.transform,
         version: MIDI_BINDING_SCHEMA_VERSION,
@@ -350,8 +369,7 @@ const makeMidiControl = function* ({
       status,
     };
   };
-  const notify = () => {
-    rebuildSnapshot();
+  const notifyTargets = () => {
     for (const [targetId, subscribers] of targetListeners) {
       const previous = targetSnapshots.get(targetId);
       if (getTargetSnapshot(targetId) !== previous) {
@@ -360,6 +378,10 @@ const makeMidiControl = function* ({
         }
       }
     }
+  };
+  const notify = () => {
+    rebuildSnapshot();
+    notifyTargets();
     for (const listener of listeners) {
       listener();
     }
@@ -401,7 +423,7 @@ const makeMidiControl = function* ({
       }
     }
     const nextDescriptors = [...actions.values()].map(
-      ({ dispatch: _, ...action }) => action
+      ({ dispatch: _, knob: __, ...action }) => action
     );
     if (JSON.stringify(nextDescriptors) !== JSON.stringify(actionDescriptors)) {
       actionDescriptors = nextDescriptors;
@@ -493,6 +515,7 @@ const makeMidiControl = function* ({
         binding.tree = result.desired.tree;
         binding.actions = createEffectMidiActions({
           change: (next, key) => enqueueEffectChange(binding, next, key),
+          treeNow: () => binding.tree,
           deckId: binding.deckId,
           tree: binding.tree,
         });
@@ -637,6 +660,7 @@ const makeMidiControl = function* ({
           );
           binding.actions = createEffectMidiActions({
             change: (next, key) => enqueueEffectChange(binding, next, key),
+            treeNow: () => binding.tree,
             deckId,
             tree,
           });

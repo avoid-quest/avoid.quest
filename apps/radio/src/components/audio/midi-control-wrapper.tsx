@@ -30,7 +30,8 @@ import { MidiTransformEditor } from "./midi-transform-editor";
 
 type MidiControlWrapperProps = {
   targetId: MidiTargetId;
-  children: React.ReactNode;
+  /** A knob or fader shows `ghostValue`: where its MIDI knob stands that hasn't met the value. */
+  children: React.ReactNode | ((ghostValue?: number) => React.ReactNode);
 };
 
 export function MidiControlWrapper({
@@ -38,7 +39,11 @@ export function MidiControlWrapper({
   children,
 }: MidiControlWrapperProps) {
   const control = getMidiControl();
-  const { mapping, isLearning: isThisLearning } = useSyncExternalStore(
+  const {
+    ghostValue,
+    mapping,
+    isLearning: isThisLearning,
+  } = useSyncExternalStore(
     (listener) => control.subscribeTarget(targetId, listener),
     () => control.getTargetSnapshot(targetId),
     () => control.getTargetSnapshot(targetId)
@@ -110,7 +115,7 @@ export function MidiControlWrapper({
           {!!isThisLearning && (
             <span className="border-primary pointer-events-none absolute inset-0 z-10 animate-pulse rounded border-2 border-dashed" />
           )}
-          {children}
+          {typeof children === "function" ? children(ghostValue) : children}
         </ContextMenuTrigger>
         <ContextMenuContent className="w-52" finalFocus={resolveMenuFinalFocus}>
           {isThisLearning ? (

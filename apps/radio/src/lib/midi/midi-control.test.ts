@@ -1,6 +1,8 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
+import type { DjDeckChange } from "@/lib/dj-deck";
+import type { DeckRecord, MixerRecord } from "@/lib/hooks/use-dj-state";
 
 import { createMidiControl } from "./midi-control.fixture";
 import type {
@@ -53,6 +55,59 @@ test("MIDI learn publishes a held note's release to Node modulation", async () =
     control.cleanup();
   }
 });
+
+/** The actions of two decks and a mixer that keep what they are set to. */
+function createDecks(start: { volume?: number }): MidiAction[] {
+  const deck = Object.assign(start, {
+    channelFilter: 0,
+    effectsDryWet: 1,
+    pan: 0,
+    speed: 1,
+    volume: start.volume ?? 1,
+  });
+  const mixer = { crossfadePosition: 0.5, headphoneVolume: 1, masterVolume: 1 };
+  const change = (input: DjDeckChange) => {
+    switch (input.type) {
+      case "volume": {
+        deck.volume = input.volume;
+        break;
+      }
+      case "speed": {
+        deck.speed = input.speed;
+        break;
+      }
+      case "pan": {
+        deck.pan = input.pan;
+        break;
+      }
+      case "channel-filter": {
+        deck.channelFilter = input.value;
+        break;
+      }
+      case "effects-dry-wet": {
+        deck.effectsDryWet = input.value;
+        break;
+      }
+      default: {
+        break;
+      }
+    }
+  };
+  return createStaticMidiActions({
+    decks: { deck: () => ({ change, load: mock(), transport: mock() }) },
+    getDeck: () => deck as DeckRecord,
+    getMixer: () => mixer as MixerRecord,
+    setCrossfadePosition: (value) => {
+      mixer.crossfadePosition = value;
+    },
+    setHeadphoneVolume: (value) => {
+      mixer.headphoneVolume = value;
+    },
+    setMasterVolume: (value) => {
+      mixer.masterVolume = value;
+    },
+  });
+}
 
 class MemoryPersistence implements MidiMappingPersistence {
   value: PersistedMidiControl | null;
@@ -378,7 +433,7 @@ describe("MidiControl", () => {
 
     control.change({ targetId: mapping.targetId, type: "start-learn" });
     await control.connect();
-    browser.emit([0xb0, 9, 127]);
+    browser.emit([0xb0, 9, 90]);
 
     expect(control.getSnapshot().learningTarget).toBeNull();
     expect(control.getSnapshot().mappings).toEqual([
@@ -638,7 +693,7 @@ describe("MidiControl", () => {
     browser.time += 100;
     browser.moveTwice();
     control.change({ targetId: mapping.targetId, type: "start-learn" });
-    browser.emit([0xb0, 9, 127]);
+    browser.emit([0xb0, 9, 90]);
 
     browser.passTurn();
     expect(browser.hasPendingFrame).toBe(false);
@@ -780,6 +835,107 @@ describe("MidiControl", () => {
     expect(change).not.toHaveBeenCalled();
   });
 
+  test("a fader moves a deck once it meets its volume, and shows where it stands until then", async () => {
+    const browser = new FakeBrowser();
+    const deck = { volume: 0.8 };
+    const control = createMidiControl({
+      browser,
+      persistence: new MemoryPersistence({
+        state: { activePresetId: null, enabled: true, mappings: [mapping] },
+        version: 2,
+      }),
+      staticActions: createDecks(deck),
+    });
+    control.activateDj();
+    await control.connect();
+    const all = mock(() => undefined);
+    const own = mock(() => undefined);
+    control.subscribe(all);
+    control.subscribeTarget(mapping.targetId, own);
+    const seen: unknown[] = [];
+    for (const place of [19, 60, 110, 40]) {
+      browser.time += 34;
+      browser.emit([0xb0, 7, place]);
+      const { ghostValue } = control.getTargetSnapshot(mapping.targetId);
+      seen.push([deck.volume, ghostValue]);
+    }
+    expect(seen).toEqual([
+      [0.8, 19 / 127],
+      [0.8, 60 / 127],
+      [110 / 127, undefined],
+      [40 / 127, undefined],
+    ]);
+    expect(own).toHaveBeenCalledTimes(3);
+    expect(all).not.toHaveBeenCalled();
+  });
+
+  test("an endless knob is learned, saved, and moves a deck after a reload", async () => {
+    const browser = new FakeBrowser();
+    const deck = { volume: 0.5 };
+    const persistence = new MemoryPersistence();
+    const options = {
+      browser,
+      persistence,
+      staticActions: createDecks(deck),
+    };
+    const control = createMidiControl(options);
+    control.change({ enabled: true, type: "set-enabled" });
+    await control.connect();
+    control.change({ targetId: mapping.targetId, type: "start-learn" });
+    for (const step of [65, 65, 65, 63]) {
+      browser.emit([0xb0, 7, step]);
+    }
+    const learned = [{ ...mapping, sends: "offset" as const }];
+    expect(persistence.value?.state.mappings).toEqual(learned);
+    control.cleanup();
+
+    const reloaded = createMidiControl(options);
+    reloaded.activateDj();
+    await reloaded.connect();
+    browser.emit([0xb0, 7, 67]);
+    expect(deck.volume).toBeCloseTo(0.5 + 3 / 127);
+  });
+
+  test("a button that sends a control is heard at its first press after a reload", async () => {
+    const browser = new FakeBrowser();
+    const deck = { volume: 0.5 };
+    const persistence = new MemoryPersistence();
+    const options = {
+      browser,
+      persistence,
+      staticActions: createDecks(deck),
+    };
+    const control = createMidiControl(options);
+    control.change({ enabled: true, type: "set-enabled" });
+    await control.connect();
+    control.change({ targetId: mapping.targetId, type: "start-learn" });
+    browser.emit([0xb0, 7, 127]);
+    browser.emit([0xb0, 7, 0]);
+    expect(persistence.value?.state.mappings).toEqual([
+      { ...mapping, sends: "press" },
+    ]);
+    control.cleanup();
+
+    const reloaded = createMidiControl(options);
+    reloaded.activateDj();
+    await reloaded.connect();
+    browser.emit([0xb0, 7, 127]);
+    expect(deck.volume).toBe(1);
+  });
+
+  test("every deck and mixer knob reads back where it was put", () => {
+    for (const { dispatch, knob, targetId, type } of createDecks({})) {
+      for (const travel of type === "continuous" ? [0, 0.3, 1] : []) {
+        dispatch(travel);
+        const place = knob?.mapping.x(knob.now() ?? Number.NaN);
+        expect([targetId, place?.toFixed(9)]).toEqual([
+          targetId,
+          travel.toFixed(9),
+        ]);
+      }
+    }
+  });
+
   test("resolves the current DJ Deck handle for every static dispatch", async () => {
     const browser = new FakeBrowser();
     const firstTransport = mock(() => Promise.resolve());
@@ -890,7 +1046,11 @@ describe("MidiControl", () => {
 
   test("coalesces queued continuous Effect changes to the latest target value", async () => {
     const browser = new FakeBrowser();
-    const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
+    // Where the knob starts, so that it needn't meet it first.
+    const compressor = {
+      ...createDefaultEffectConfig("compressor", "compressor", 0),
+      threshold: -30,
+    };
     const result = (threshold: number) => ({
       desired: {
         dryWet: 1,
@@ -949,9 +1109,67 @@ describe("MidiControl", () => {
     await second.promise;
   });
 
-  test("cancels queued Effect changes when MIDI is disabled", async () => {
+  test("a knob waits for an Effect value that the mouse moved", async () => {
     const browser = new FakeBrowser();
     const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
+    const effectChange = mock(async () => ({
+      desired: {
+        dryWet: 1,
+        sidechainSoundId: null,
+        tempo: 120,
+        tree: [{ ...compressor, threshold: 0 }],
+      },
+      runtime: { backend: null, ready: false, status: "inactive" as const },
+    }));
+    const targetId = "deck-a:effect:compressor:threshold";
+    const control = createMidiControl({
+      browser,
+      effects: { change: effectChange },
+      persistence: new MemoryPersistence({
+        state: {
+          activePresetId: null,
+          enabled: true,
+          mappings: [{ channel: 0, control: 21, targetId, type: "cc" }],
+        },
+        version: 2,
+      }),
+      staticActions: [],
+    });
+    const binding = control.bindDeckEffects("deck-a");
+    binding.reconcile([{ ...compressor, threshold: -30 }]);
+    binding.reconcile([{ ...compressor, threshold: -6 }]);
+    control.activateDj();
+    await control.connect();
+    browser.emit([0xb0, 21, 64]);
+    await Promise.resolve();
+
+    expect(effectChange).not.toHaveBeenCalled();
+    // In the threshold's own unit, -60 to 0 dB, as the knob on screen draws it.
+    expect(control.getTargetSnapshot(targetId).ghostValue).toBeCloseTo(
+      -60 + (64 / 127) * 60
+    );
+
+    // Again once the knob has moved it.
+    browser.time += 34;
+    browser.emit([0xb0, 21, 127]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    binding.reconcile([{ ...compressor, threshold: -50 }]);
+    browser.time += 34;
+    browser.emit([0xb0, 21, 120]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(effectChange).toHaveBeenCalledTimes(1);
+    expect(control.getTargetSnapshot(targetId).ghostValue).toBeCloseTo(
+      -60 + (120 / 127) * 60
+    );
+  });
+
+  test("cancels queued Effect changes when MIDI is disabled", async () => {
+    const browser = new FakeBrowser();
+    // Where the knob starts, so that it needn't meet it first.
+    const compressor = {
+      ...createDefaultEffectConfig("compressor", "compressor", 0),
+      threshold: -30,
+    };
     const result = {
       desired: {
         dryWet: 1,
@@ -998,7 +1216,11 @@ describe("MidiControl", () => {
 
   test("keeps button Effect changes ordered between continuous updates", async () => {
     const browser = new FakeBrowser();
-    const compressor = createDefaultEffectConfig("compressor", "compressor", 0);
+    // Where the knob starts, so that it needn't meet it first.
+    const compressor = {
+      ...createDefaultEffectConfig("compressor", "compressor", 0),
+      threshold: -30,
+    };
     const result = {
       desired: {
         dryWet: 1,
@@ -1362,6 +1584,8 @@ describe("MidiControl", () => {
 
     control.activateDj();
     await control.connect();
+    browser.emit([0xb0, 22, 0]);
+    browser.time += 34;
     browser.emit([0xb0, 22, 127]);
     browser.flushFrame();
     await Promise.resolve();
@@ -1468,9 +1692,9 @@ describe("MidiControl", () => {
     control.activateDj();
     await control.connect();
     control.change({ targetId: "mixer:master-volume", type: "start-learn" });
-    browser.emit([0xb0, 40, 1]);
+    browser.emit([0xb0, 40, 30]);
     control.change({ targetId: mapping.targetId, type: "start-learn" });
-    browser.emit([0xb0, 40, 1]);
+    browser.emit([0xb0, 40, 30]);
 
     const kept = [pan, crossfader, { ...mapping, control: 40 }];
     expect(control.getSnapshot().mappings).toEqual(kept);

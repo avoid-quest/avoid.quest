@@ -30,11 +30,12 @@ import {
   setModulatorParams,
 } from "@/lib/node-graph/modulation-parameters";
 import { isModulationType } from "@/lib/node-graph/modulation-schema";
-import { commitNodeGraph } from "@/lib/node-graph/node-store";
+import { commitNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
 import type { NodeCommitHistory } from "@/lib/node-graph/node-store";
 import { isModulationNode } from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 
+import { findChain, readNumber } from "./effect-actions";
 import { NODE_TARGET_PREFIX } from "./midi-control";
 import type { MidiAction, MidiTargetId } from "./types";
 /** Applies an edit to the patch; the default commits to the node store. */
@@ -42,6 +43,12 @@ export type NodeMidiCommit = (
   update: (graph: NodeGraph) => NodeGraph,
   history?: NodeCommitHistory
 ) => void;
+
+/** The data of a node as it is when a knob moves. */
+type NodeDataNow = () => GraphNode["data"] | undefined;
+
+const effectIn = (data: ReturnType<NodeDataNow>) =>
+  (data as { effect?: EffectConfig } | undefined)?.effect;
 
 type NativeNodeType = "filter" | "pan" | "gain";
 
@@ -65,7 +72,8 @@ function effectActions(
   nodeId: string,
   effect: EffectConfig,
   group: string,
-  commit: NodeMidiCommit
+  commit: NodeMidiCommit,
+  now: NodeDataNow
 ): MidiAction[] {
   const prefix = nodeMidiTargetPrefix(nodeId);
   const actions: MidiAction[] = [
@@ -97,6 +105,7 @@ function effectActions(
           } as Partial<EffectConfig>)
         ),
       group,
+      knob: { mapping, now: () => readNumber(effectIn(now()), param.key) },
       label: param.label,
       range: { max: param.max, min: param.min, step: param.step },
       targetId: `${prefix}:${param.key}`,
@@ -144,6 +153,10 @@ function effectActions(
             } as Partial<EffectConfig>);
           }),
         group,
+        knob: {
+          mapping,
+          now: () => readNumber(findChain(effectIn(now()), chain.id), key),
+        },
         label: `${chain.name || "Branch"} ${label}`,
         range: { max, min, step },
         targetId: `${prefix}:chain:${chain.id}:${key}`,
@@ -157,7 +170,8 @@ function effectActions(
 function nativeActions(
   node: Extract<GraphNode, { type: NativeNodeType }>,
   group: string,
-  commit: NodeMidiCommit
+  commit: NodeMidiCommit,
+  now: NodeDataNow
 ): MidiAction[] {
   const prefix = nodeMidiTargetPrefix(node.id);
   return NATIVE_PARAM_RANGES[node.type].map((range) => {
@@ -170,6 +184,7 @@ function nativeActions(
           } as NativeParams)
         ),
       group,
+      knob: { mapping, now: () => readNumber(now(), range.key) },
       label: range.label,
       range: { max: range.max, min: range.min, step: range.step },
       targetId: `${prefix}:${range.key}`,
@@ -243,7 +258,8 @@ const commitToNodeStore: NodeMidiCommit = (update, history) => {
  */
 export function createNodeMidiActions(
   graph: NodeGraph,
-  commit: NodeMidiCommit = commitToNodeStore
+  commit: NodeMidiCommit = commitToNodeStore,
+  graphNow: () => NodeGraph | null = () => nodeStore.state.graph
 ): MidiAction[] {
   const groups = nodeMidiGroups(graph);
   return graph.nodes.flatMap((node) => {
@@ -251,26 +267,28 @@ export function createNodeMidiActions(
     if (!group) {
       return [];
     }
+    const now: NodeDataNow = () =>
+      graphNow()?.nodes.find(({ id }) => id === node.id)?.data;
     if (isNativeNode(node)) {
-      return nativeActions(node, group, commit);
+      return nativeActions(node, group, commit, now);
     }
     if (isModulationNode(node)) {
       return modulationFields(node).flatMap((field): MidiAction[] => {
         if (field.kind !== "number") {
           return [];
         }
+        const mapping = scaleMapping(field.min, field.max, field.scale);
         return [
           {
             dispatch: (value) =>
-              commit((current) => {
-                const next = scaleMapping(field.min, field.max, field.scale).y(
-                  value
-                );
-                return setModulatorParams(current, node.id, {
-                  [field.key]: Math.round(next / field.step) * field.step,
-                });
-              }),
+              commit((current) =>
+                setModulatorParams(current, node.id, {
+                  [field.key]:
+                    Math.round(mapping.y(value) / field.step) * field.step,
+                })
+              ),
             group,
+            knob: { mapping, now: () => readNumber(now(), field.key) },
             label: field.label,
             range: { max: field.max, min: field.min, step: field.step },
             targetId: `${nodeMidiTargetPrefix(node.id)}:${field.key}`,
@@ -280,6 +298,6 @@ export function createNodeMidiActions(
       });
     }
     const { effect } = node.data as { effect: EffectConfig };
-    return effectActions(node.id, effect, group, commit);
+    return effectActions(node.id, effect, group, commit, now);
   });
 }

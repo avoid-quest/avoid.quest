@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { OPENDAW_EFFECT_TYPES } from "@avoid.quest/media/opendaw";
+
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
@@ -30,6 +32,46 @@ function patchFor(
 }
 
 describe("deck effect MIDI actions", () => {
+  test("every knob reads back where it was put, a branch's too", () => {
+    for (const type of OPENDAW_EFFECT_TYPES) {
+      let tree: EffectConfig[] = [createDefaultEffectConfig(type, "x", 0)];
+      const actions = createEffectMidiActions({
+        change: (factory) => {
+          const change = factory(tree);
+          tree = tree.map((effect) => {
+            if (change?.type === "update") {
+              return { ...effect, ...change.patch } as EffectConfig;
+            }
+            return change?.type === "update-chain" && "chains" in effect
+              ? ({
+                  ...effect,
+                  chains: effect.chains.map((chain) =>
+                    chain.id === change.chainId
+                      ? { ...chain, ...change.patch }
+                      : chain
+                  ),
+                } as EffectConfig)
+              : effect;
+          });
+        },
+        treeNow: () => tree,
+        deckId: "deck-a",
+        tree,
+      });
+      const knobs = actions.filter(
+        (action) => action.type === "continuous" && !action.retired
+      );
+      for (const { dispatch, knob, targetId } of knobs) {
+        dispatch(0.3);
+        const travel = knob?.mapping.x(knob.now() ?? Number.NaN);
+        expect([targetId, travel?.toFixed(9)]).toEqual([
+          targetId,
+          "0.300000000",
+        ]);
+      }
+    }
+  });
+
   test("a frequency knob spreads by ratio, as its knob does", () => {
     expect(patchFor("midBellFrequency", 0.5).midBellFrequency).toBeCloseTo(
       Math.sqrt(20 * 20_000),

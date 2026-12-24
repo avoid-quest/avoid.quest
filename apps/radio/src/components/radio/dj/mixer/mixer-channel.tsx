@@ -136,32 +136,35 @@ function ChannelBody({
       </div>
       <div className="flex min-h-0 items-stretch gap-2">
         <MidiControlWrapper targetId={`${prefix}volume`}>
-          <div
-            className="flex h-full min-h-0 flex-col items-center gap-1"
-            style={{ touchAction: "none" }}
-            title="Volume. Double-click the handle for 100%."
-          >
-            <span className="text-2xs w-8 shrink-0 text-center font-mono tabular-nums">
-              {formatPercent(deck.volume)}
-            </span>
-            <Slider
-              aria-label={`Deck ${label} volume`}
-              className="min-h-0 flex-1"
-              defaultMarkerValue={1}
-              defaultValue={[1]}
-              max={MAX_VOLUME}
-              min={0}
-              onValueChange={handleVolume}
-              orientation="vertical"
-              snapToDefault
-              step={0.01}
-              value={[deck.volume]}
-              variant="fader"
-            />
-            <span className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
-              vol
-            </span>
-          </div>
+          {(ghostValue) => (
+            <div
+              className="flex h-full min-h-0 flex-col items-center gap-1"
+              style={{ touchAction: "none" }}
+              title="Volume. Double-click the handle for 100%."
+            >
+              <span className="text-2xs w-8 shrink-0 text-center font-mono tabular-nums">
+                {formatPercent(deck.volume)}
+              </span>
+              <Slider
+                aria-label={`Deck ${label} volume`}
+                className="min-h-0 flex-1"
+                defaultMarkerValue={1}
+                defaultValue={[1]}
+                ghostValue={ghostValue}
+                max={MAX_VOLUME}
+                min={0}
+                onValueChange={handleVolume}
+                orientation="vertical"
+                snapToDefault
+                step={0.01}
+                value={[deck.volume]}
+                variant="fader"
+              />
+              <span className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
+                vol
+              </span>
+            </div>
+          )}
         </MidiControlWrapper>
         <div className="flex w-4 py-5">
           <ChannelPeakMeter deckId={deckId} />

@@ -24,9 +24,27 @@ export type EffectChangeFactory = (
 
 type EffectActionOptions = {
   change: (factory: EffectChangeFactory, coalesceKey?: MidiTargetId) => void;
+  /** The effects as they are when a knob moves: `tree` with other values. */
+  treeNow?: () => readonly EffectConfig[];
   deckId: DeckId;
   tree: readonly EffectConfig[];
 };
+
+export function readNumber(
+  owner: object | null | undefined,
+  key: string
+): number | undefined {
+  const value: unknown = owner ? Reflect.get(owner, key) : undefined;
+  return typeof value === "number" ? value : undefined;
+}
+
+export const findChain = (
+  effect: EffectConfig | null | undefined,
+  chainId: string
+) =>
+  effect && isEffectContainer(effect)
+    ? effect.chains.find(({ id }) => id === chainId)
+    : undefined;
 
 export function collectEffectIds(
   effects: readonly EffectConfig[]
@@ -40,8 +58,10 @@ function collectActions(
   effect: EffectConfig,
   targetPrefix: string,
   group: string,
-  change: EffectActionOptions["change"]
+  change: EffectActionOptions["change"],
+  treeNow: () => readonly EffectConfig[]
 ): MidiAction[] {
+  const effectNow = () => findEffectInTree(treeNow(), effect.id);
   const schema = getEffectSchema(effect.type);
   if (!schema) {
     return [];
@@ -80,6 +100,7 @@ function collectActions(
           targetId
         ),
       group,
+      knob: { mapping, now: () => readNumber(effectNow(), param.key) },
       label: `${schema.name} - ${param.label}`,
       range: { max: param.max, min: param.min, step: param.step },
       targetId,
@@ -133,6 +154,10 @@ function collectActions(
             targetId
           ),
         group,
+        knob: {
+          mapping,
+          now: () => readNumber(findChain(effectNow(), chain.id), key),
+        },
         label: `${schema.name} - ${chain.name} ${label}`,
         range: { max, min, step },
         targetId,
@@ -145,7 +170,8 @@ function collectActions(
           child,
           `${chainPrefix}:effect:${child.id}`,
           group,
-          change
+          change,
+          treeNow
         )
       );
     }
@@ -157,13 +183,15 @@ export function createEffectMidiActions({
   change,
   deckId,
   tree,
+  treeNow = () => tree,
 }: EffectActionOptions): MidiAction[] {
   return tree.flatMap((effect) =>
     collectActions(
       effect,
       `${deckId}:effect:${effect.id}`,
       `${deckId}-effects`,
-      change
+      change,
+      treeNow
     )
   );
 }

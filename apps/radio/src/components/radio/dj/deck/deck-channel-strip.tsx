@@ -38,28 +38,31 @@ export function DeckChannelStrip({ className }: { className?: string }) {
   return (
     <div className={className}>
       <MidiControlWrapper targetId={`${prefix}volume`}>
-        <div className="flex h-7 items-center gap-2 [@media(pointer:coarse)]:h-10">
-          <span className="text-muted-foreground text-2xs w-8 shrink-0 font-mono tracking-wider uppercase">
-            vol
-          </span>
-          <div className="min-w-0 flex-1" style={{ touchAction: "none" }}>
-            <Slider
-              aria-label={`Deck ${deckLabel} volume`}
-              defaultMarkerValue={1}
-              defaultValue={[1]}
-              max={MAX_VOLUME}
-              min={0}
-              onValueChange={handleVolume}
-              snapToDefault
-              step={0.01}
-              value={[volume]}
-              variant="fader"
-            />
+        {(ghostValue) => (
+          <div className="flex h-7 items-center gap-2 [@media(pointer:coarse)]:h-10">
+            <span className="text-muted-foreground text-2xs w-8 shrink-0 font-mono tracking-wider uppercase">
+              vol
+            </span>
+            <div className="min-w-0 flex-1" style={{ touchAction: "none" }}>
+              <Slider
+                aria-label={`Deck ${deckLabel} volume`}
+                defaultMarkerValue={1}
+                defaultValue={[1]}
+                ghostValue={ghostValue}
+                max={MAX_VOLUME}
+                min={0}
+                onValueChange={handleVolume}
+                snapToDefault
+                step={0.01}
+                value={[volume]}
+                variant="fader"
+              />
+            </div>
+            <span className="text-2xs w-12 shrink-0 text-right font-mono tabular-nums">
+              {formatPercent(volume)}
+            </span>
           </div>
-          <span className="text-2xs w-12 shrink-0 text-right font-mono tabular-nums">
-            {formatPercent(volume)}
-          </span>
-        </div>
+        )}
       </MidiControlWrapper>
       <div className="flex items-start justify-around pt-1">
         <ChannelSlider

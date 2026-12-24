@@ -243,6 +243,44 @@ describe("createNodeMidiActions", () => {
     expect(effectOf(store, "comp").enabled).toBe(!enabled);
   });
 
+  test("every knob reads back where it was put", () => {
+    const graph = buildGraph();
+    const store = createNodeStore(
+      nodeGraphSchema.parse({
+        ...graph,
+        nodes: [
+          ...graph.nodes,
+          {
+            data: { effect: createNodeEffectConfig("fxComposite", "split") },
+            id: "split",
+            position,
+            type: "fxComposite",
+          },
+          { data: {}, id: "lfo", position, type: "lfo" },
+        ],
+      })
+    );
+    const actions = createNodeMidiActions(
+      store.state.graph as NodeGraph,
+      storeCommit(store),
+      () => store.state.graph
+    );
+    const targets = actions.map(({ targetId }) => targetId);
+    expect(targets.some((id) => id.startsWith("node:split:chain:"))).toBe(true);
+    expect(targets).toContain("node:lfo:tempo");
+    for (const { dispatch, knob, targetId, type } of actions) {
+      if (type === "continuous") {
+        const read = () => knob?.mapping.x(knob.now() ?? Number.NaN);
+        dispatch(0.3);
+        const travel = read() ?? Number.NaN;
+        // An LFO's are rounded to their step.
+        expect([targetId, travel.toFixed(1)]).toEqual([targetId, "0.3"]);
+        dispatch(travel);
+        expect(read()).toBeCloseTo(travel, 9);
+      }
+    }
+  });
+
   test("an FX frequency knob spreads by ratio, as its knob does", () => {
     const graph = buildGraph();
     const store = createNodeStore({
@@ -516,9 +554,9 @@ describe("node MIDI through the MIDI control", () => {
       createNodeMidiActions(store.state.graph as NodeGraph, storeCommit(store))
     );
     control.change({ targetId: "deck-a:volume", type: "start-learn" });
-    browser.emit([0xb0, 7, 0]);
+    browser.emit([0xb0, 7, 30]);
     control.change({ targetId: "node:comp:threshold", type: "start-learn" });
-    browser.emit([0xb0, 7, 0]);
+    browser.emit([0xb0, 7, 30]);
 
     // Learning it for the node param left the DJ mapping in place.
     const deactivateDj = control.activateDj();
@@ -540,9 +578,9 @@ describe("node MIDI through the MIDI control", () => {
   test("learning a knob for a second node param takes it off the first", async () => {
     const { browser, control } = await connectedControl();
     control.change({ targetId: "node:comp:threshold", type: "start-learn" });
-    browser.emit([0xb0, 7, 0]);
+    browser.emit([0xb0, 7, 30]);
     control.change({ targetId: "node:comp-2:threshold", type: "start-learn" });
-    browser.emit([0xb0, 7, 0]);
+    browser.emit([0xb0, 7, 30]);
 
     const { mappingsByTarget } = control.getSnapshot();
     expect(mappingsByTarget.has("node:comp:threshold")).toBe(false);
@@ -561,7 +599,7 @@ describe("node MIDI through the MIDI control", () => {
   test("loading a DJ preset keeps learned node params", async () => {
     const { browser, control } = await connectedControl();
     control.change({ targetId: "node:comp:threshold", type: "start-learn" });
-    browser.emit([0xb0, 21, 0]);
+    browser.emit([0xb0, 21, 30]);
 
     control.change({ presetId: "generic-2-deck", type: "load-preset" });
 

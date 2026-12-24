@@ -71,6 +71,27 @@ describe("createLocalMidiMappingPersistence", () => {
     );
   });
 
+  test("keeps what a control sends", () => {
+    const mappings = (["signed", "offset", "press", undefined] as const).map(
+      (sends, control) => ({
+        channel: 0,
+        control,
+        sends,
+        targetId: `deck-a:effect:${control}:mix`,
+        type: "cc" as const,
+      })
+    );
+    const stored = JSON.stringify({
+      state: { activePresetId: null, enabled: true, mappings },
+      version: 2,
+    });
+    withLocalStorage({ getItem: () => stored }, () => {
+      expect(
+        createLocalMidiMappingPersistence().read()?.state.mappings
+      ).toEqual(mappings);
+    });
+  });
+
   test("reloads partial transform updates written through MidiControl", () => {
     let stored = JSON.stringify({
       state: {
@@ -80,6 +101,7 @@ describe("createLocalMidiMappingPersistence", () => {
           {
             channel: 0,
             control: 7,
+            sends: "offset",
             targetId: "deck-a:volume",
             type: "cc",
           },
@@ -116,6 +138,7 @@ describe("createLocalMidiMappingPersistence", () => {
         expect(
           reloaded.mappingsByTarget.get("deck-a:volume")?.transform
         ).toEqual({ curve: "linear", invert: true, max: 1, min: 0 });
+        expect(reloaded.mappings[0]?.sends).toBe("offset");
       }
     );
   });
@@ -129,6 +152,22 @@ describe("createLocalMidiMappingPersistence", () => {
           activePresetId: null,
           enabled: true,
           mappings: [{ channel: 0, control: 1, targetId: 42, type: "cc" }],
+        },
+        version: 2,
+      },
+      {
+        state: {
+          activePresetId: null,
+          enabled: true,
+          mappings: [
+            {
+              channel: 0,
+              control: 1,
+              sends: "sideways",
+              targetId: "deck-a:volume",
+              type: "cc",
+            },
+          ],
         },
         version: 2,
       },

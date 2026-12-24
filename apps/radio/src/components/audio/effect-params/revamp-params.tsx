@@ -114,11 +114,12 @@ export function RevampParams({
       bipolar?: boolean;
     }
   ) => {
-    const control = (
+    const control = (ghostValue?: number) => (
       <ParamSlider
         bipolar={props.bipolar}
         defaultValue={defaults[key]}
         formatKey={props.formatKey}
+        ghostValue={ghostValue}
         label={label}
         max={props.max}
         min={props.min}
@@ -132,7 +133,7 @@ export function RevampParams({
         {control}
       </MidiControlWrapper>
     ) : (
-      <div key={key}>{control}</div>
+      <div key={key}>{control()}</div>
     );
   };
 

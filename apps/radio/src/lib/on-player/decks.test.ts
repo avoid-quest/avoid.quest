@@ -763,16 +763,58 @@ describe("files", () => {
       ? Promise.reject(new Error("Failed to load audio file: broken"))
       : Promise.resolve(fileNamed(given.name.replace(".mp3", "")));
 
-  test("keep their address until no deck plays them", async () => {
+  test("are on their deck again when DJ mode comes back, until something else is", async () => {
+    const releaseFileUrl = mock((_url: string) => undefined);
+    const { a, close, keep, open, player, say } = openDecks({
+      loadFile,
+      releaseFileUrl,
+    });
+    const comeBack = () => {
+      const session = getPlaybackSession("dj");
+      if (session) {
+        open(session, SPEAKERS);
+      }
+    };
+    await a.load({ files: [file("a"), file("b")], type: "files" });
+    player.change((mix) => edit(mix, "deck-a", { startAt: 33 }));
+    keep();
+    close();
+    expect(releaseFileUrl).not.toHaveBeenCalled();
+    comeBack();
+    const { queue, startAt } = player.mix.channels["deck-a"] ?? {};
+    expect(queue?.entries.map(({ radio }) => radio.streamUrl)).toEqual([
+      "blob:a",
+      "blob:b",
+    ]);
+    expect(startAt).toBe(33);
+    expect(releaseFileUrl).not.toHaveBeenCalled();
+    await a.load({ radio: station("one"), type: "library" });
+    say("deck-a", { status: "playing" });
+    expect(releaseFileUrl.mock.calls).toEqual([["blob:a"], ["blob:b"]]);
+  });
+
+  test("that gave way to another one don't wait for DJ mode to come back", async () => {
     const releaseFileUrl = mock((_url: string) => undefined);
     const { a, close, say } = openDecks({ loadFile, releaseFileUrl });
     await a.load({ file: file("one"), type: "file" });
     say("deck-a", { status: "playing" });
     await a.load({ file: file("two"), type: "file" });
     expect(releaseFileUrl).not.toHaveBeenCalled();
+    close();
+    expect(releaseFileUrl.mock.calls).toEqual([["blob:one"]]);
+  });
+
+  test("keep their address until no deck plays them", async () => {
+    const releaseFileUrl = mock((_url: string) => undefined);
+    const { a, say } = openDecks({ loadFile, releaseFileUrl });
+    await a.load({ file: file("one"), type: "file" });
+    say("deck-a", { status: "playing" });
+    await a.load({ file: file("two"), type: "file" });
+    expect(releaseFileUrl).not.toHaveBeenCalled();
     say("deck-a", { status: "playing" });
     expect(releaseFileUrl.mock.calls).toEqual([["blob:one"]]);
-    close();
+    await a.load({ autoPlay: false, radio: null, type: "track" });
+    say("deck-a", { item: undefined, status: "idle" });
     expect(releaseFileUrl.mock.calls).toEqual([["blob:one"], ["blob:two"]]);
   });
 
@@ -816,7 +858,7 @@ describe("files", () => {
     expect(saved()?.autoplay).toBe(false);
   });
 
-  test("are off the deck when DJ mode comes back, as their address is gone", async () => {
+  test("are off the deck after a reload, as their address is gone", async () => {
     const first = openDecks({ loadFile });
     await first.a.load({ file: file("one"), type: "file" });
     first.a.change({ enabled: true, type: "repeat" });

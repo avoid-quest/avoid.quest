@@ -126,10 +126,11 @@ export function withOutputs(
 
 const channelOf = (
   saved: PlaybackChannelRecord,
-  side: "a" | "b"
+  side: "a" | "b",
+  hasFile: (url: string) => boolean
 ): DeckChannel => {
   // The addresses of a picked file or folder die with the page.
-  const isGone = localAudioUrls(saved.radio).length > 0;
+  const isGone = !localAudioUrls(saved.radio).every(hasFile);
   return {
     ...filterFields(saved.filter, saved.effects),
     cue: saved.cueEnabled,
@@ -151,11 +152,12 @@ const channelOf = (
 /** The saved DJ session, as what should sound. */
 export function mixOf(
   session: PlaybackSessionRecord,
-  settings: OutputRoutingSettings
+  settings: OutputRoutingSettings,
+  hasFile: (url: string) => boolean = () => false
 ): DjMix {
   const deck = (id: DeckId, side: "a" | "b"): DeckChannel => {
     const saved = session.channels.find((channel) => channel.id === id);
-    return saved ? channelOf(saved, side) : { side };
+    return saved ? channelOf(saved, side, hasFile) : { side };
   };
   return withOutputs(
     {

@@ -616,7 +616,8 @@ export function createDecksOnPlayer({
                 volume: loudFaders.known(channel),
               })),
             },
-            settings
+            settings,
+            screen.has
           ),
           nowPlaying: ({ mix }) =>
             shownTogether(DECKS.flatMap((id) => radioOn(mix, id) ?? [])),

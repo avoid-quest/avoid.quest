@@ -81,6 +81,8 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     shouldUseNativeSinglePlayback(audioSettings) && isMediaVolumeLocked();
 
   const { metadata } = useRadioMetadata({
+    // The tab's title and the lock screen show the song.
+    background: true,
     poll: isPlaying && !isLoading,
     radio: currentRadio,
   });

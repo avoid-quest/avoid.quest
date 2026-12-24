@@ -1,6 +1,7 @@
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, jest, test } from "bun:test";
 
 import {
+  environmentManager,
   focusManager,
   QueryClient,
   QueryClientProvider,
@@ -317,6 +318,70 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
     client.clear();
   }
 });
+
+test.each([
+  { background: true, poll: true, requested: 3 },
+  { background: true, poll: false, requested: 1 },
+  { background: false, poll: true, requested: 1 },
+])(
+  "in a hidden tab, asks for the next songs only for what plays and shows there: %o",
+  async ({ background, poll, requested }) => {
+    const client = new QueryClient();
+    const originalFetch = globalThis.fetch;
+    const realSetImmediate = setImmediate;
+    const wasServer = environmentManager.isServer();
+    let requests = 0;
+    globalThis.fetch = Object.assign(
+      () => {
+        requests += 1;
+        return Promise.resolve(
+          Response.json({
+            data: { ...metadata, title: `Song ${requests}` },
+            ok: true,
+            refreshAfterMs: 200_000,
+          })
+        );
+      },
+      { preconnect: originalFetch.preconnect }
+    );
+    // Query loaded before this file's window, and a server doesn't poll.
+    environmentManager.setIsServer(() => false);
+    jest.useFakeTimers();
+
+    try {
+      const view = renderHook(
+        () => useRadioMetadata({ background, poll, radio }),
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={client}>
+              {children}
+            </QueryClientProvider>
+          ),
+        }
+      );
+      // The answer comes on the real clock; the query reports it in a timer.
+      const pass = (ms: number) =>
+        act(async () => {
+          jest.advanceTimersByTime(ms);
+          await new Promise((resolve) => realSetImmediate(resolve));
+          jest.advanceTimersByTime(1);
+        });
+      await pass(1);
+      act(() => focusManager.setFocused(false));
+      await pass(200_001);
+      await pass(200_001);
+      expect(requests).toBe(requested);
+      expect(view.result.current.metadata?.title).toBe(`Song ${requested}`);
+    } finally {
+      cleanup();
+      jest.useRealTimers();
+      environmentManager.setIsServer(() => wasServer);
+      act(() => focusManager.setFocused(undefined));
+      globalThis.fetch = originalFetch;
+      client.clear();
+    }
+  }
+);
 
 describe("RadioNowPlaying", () => {
   for (const variant of ["featured", "compact"] as const) {

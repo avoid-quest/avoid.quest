@@ -263,10 +263,13 @@ describe("a patch on kit's player", () => {
     });
     // By now the button says Pause, and Space means it for all of them.
     engine.pause("a");
+    wait();
+    tap();
     engine.pauseAll();
     expect(paused).not.toHaveBeenCalled();
+    engine.pause("a");
+    expect(paused).toHaveBeenLastCalledWith("n:a");
     // One that played before stops, and the press starts no other one.
-    say("n:c", { status: "idle" });
     wait();
     tap();
     engine.apply(
@@ -281,6 +284,50 @@ describe("a patch on kit's player", () => {
     expect(
       [...ids, "n:c"].map((id) => player.state.channels[id]?.paused)
     ).toEqual([true, true, true]);
+  });
+
+  test("says of a station that effects don't reach it, wherever they are on its way", () => {
+    const { badges, engine, say } = openNode();
+    const source = (id: string) => node(id, "station", { radio: radio(id) });
+    const past = { status: "playing", without: ["mixing"] } as const;
+    const words = () => getPlaybackChannelRuntime("n:a").error?.message;
+    engine.apply(alone(radio("one")), true);
+    say("n:a", past);
+    expect(words()).toBeUndefined();
+    engine.apply(
+      planOf([source("a"), echo], [cable("a", "e"), cable("e", "speakers")]),
+      false
+    );
+    say("n:a", { ...past, effects: "failed" });
+    expect(words()).toBe("Effects don't reach this station here.");
+    expect(badges.state.e).toMatchObject({ why: words() });
+    const { error } = getPlaybackChannelRuntime("n:a");
+    say("n:a", { ...past, effects: "failed", muted: true } as typeof past);
+    // The same words don't draw the station anew.
+    expect(getPlaybackChannelRuntime("n:a").error).toBe(error);
+    say("n:a", {
+      ...past,
+      effects: "failed",
+      error: new AudioPlaybackError({ message: "Gone" }),
+      refused: { id: "other", radio: radio("other") },
+    });
+    expect(words()).toContain("Try another one.");
+    say("n:a", { ...past, effects: "starting" });
+    expect(words()).toBeUndefined();
+    // One that two stations share, and that only the other one gets to.
+    engine.apply(
+      planOf(
+        [source("a"), source("b"), echo],
+        [cable("a", "e"), cable("b", "e"), cable("e", "speakers")]
+      ),
+      false
+    );
+    say("n:a", past);
+    say("n:b", { status: "playing" });
+    expect(words()).toBe("Effects don't reach this station here.");
+    expect(getPlaybackChannelRuntime("n:b").error).toBeNull();
+    say("n:a", { ...past, paused: true, status: "paused" });
+    expect(words()).toBeUndefined();
   });
 
   test("seeks, and tells where it is once it is there", () => {
@@ -384,7 +431,9 @@ describe("a patch on kit's player", () => {
     await tick();
     expect(channel("unit:e")?.volume).toBeUndefined();
     say("unit:e", { effects: "failed" });
-    expect(badges.state).toEqual({ e: { kind: "bypassed" } });
+    expect(badges.state).toEqual({
+      e: { kind: "bypassed", why: "The effects couldn't load." },
+    });
     // Another one by the same name waits as well.
     engine.apply(planOf(sources, [cable("a", "speakers")]), false);
     say("unit:e", { effects: "starting" });
@@ -500,7 +549,7 @@ describe("a patch on kit's player", () => {
       ReturnType<Places["of"]>
     >;
     let isThere = false;
-    const { engine, say } = openNode({
+    const { badges, engine, say } = openNode({
       follow: () => () => undefined,
       of: (id) => (isThere && id === "e" ? place : undefined),
     });
@@ -520,8 +569,18 @@ describe("a patch on kit's player", () => {
     expect(why("dryWet")).toBeNull();
     expect(why("cross")).toBe("openDAW has no control for this here");
     expect(why("feedback", "gone")).toBe("Nothing plays through it yet");
-    say("n:a", { effects: "failed" });
-    expect(why("feedback")).toContain("plays dry");
+    say("n:a", { effects: "failed", effectsProblem: "too-slow" });
+    expect(why("feedback")).toBe("Effects are off: this device is too slow.");
+    expect(badges.state.e).toEqual({
+      kind: "bypassed",
+      why: "Effects are off: this device is too slow.",
+    });
+    say("n:a", { effects: "failed", effectsProblem: "not-loaded" });
+    expect(badges.state.e).toMatchObject({
+      why: "The effects couldn't load.",
+    });
+    say("n:a", { effects: "running" });
+    expect(badges.state).toEqual({});
   });
 
   test("finds the engine for openDAW's modulators, or says that there is none", async () => {

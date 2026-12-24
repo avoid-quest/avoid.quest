@@ -43,6 +43,8 @@ export function openFake() {
   let options: PlayerOptions<DeckTrack> = {};
   let mix: Player<DeckTrack>["mix"] = { channels: {} };
   const closed = mock(() => undefined);
+  /** Web Audio runs. */
+  const latency = mock((): number | undefined => 0);
   const paused = mock((_id: string) => undefined);
   const played = mock((_id: string) => undefined);
   const sought = mock((_id: string, _seconds: number) => undefined);
@@ -73,7 +75,7 @@ export function openFake() {
     change,
     controls: (id) => controlsOf(mix, id),
     follow: () => undefined,
-    latency: () => undefined,
+    latency,
     level: () => undefined,
     loaded: () => 0,
     get mix() {
@@ -109,7 +111,7 @@ export function openFake() {
     turn: (address, travel) => {
       const id = address.slice(0, address.lastIndexOf(":"));
       if (address.endsWith(":play")) {
-        if (stateOf(id).paused || freed.has(id)) {
+        if (stateOf(id).paused || freed.delete(id)) {
           played(id);
         } else {
           player.pause(id);
@@ -125,6 +127,7 @@ export function openFake() {
   };
   return {
     closed,
+    latency,
     /** What the lock screen shows. */
     nowPlaying: () => options.nowPlaying?.(player),
     open: (given: PlayerOptions<DeckTrack>) =>

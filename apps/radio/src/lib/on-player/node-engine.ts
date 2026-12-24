@@ -44,7 +44,7 @@ import { followSpeakers, speakerSettings } from "./player";
 import type { OpenPlayer } from "./player";
 import { pressPause } from "./press";
 import { getDeckProgress } from "./sound";
-import { createTroubles, playStateOf } from "./telling";
+import { createTroubles, playStateOf, whyDry, whyPast } from "./telling";
 import { queueOf } from "./track";
 import type { DeckTrack } from "./track";
 
@@ -55,6 +55,8 @@ interface Source {
   /** The track that the patch has, or gets. */
   trackId: string | undefined;
   error: ReturnType<typeof toRuntimeAudioError> | null;
+  /** It plays, but past its effects. */
+  past: ReturnType<typeof toRuntimeAudioError> | null;
   readonly troubleOf: ReturnType<typeof createTroubles>;
 }
 
@@ -151,8 +153,10 @@ export const createNodeEngineOnPlayer =
     };
     const tellSource = (
       source: Source,
-      state: ChannelState<DeckTrack>
+      state: ChannelState<DeckTrack>,
+      player: Player<DeckTrack>
     ): void => {
+      const { channelId } = source.plan;
       const trouble = source.troubleOf(state);
       if (trouble !== undefined) {
         const isCancelled =
@@ -160,9 +164,23 @@ export const createNodeEngineOnPlayer =
         source.error =
           trouble && !isCancelled ? toRuntimeAudioError(trouble.error) : null;
       }
-      setPlaybackChannelRuntime(source.plan.channelId, () => ({
-        ...playStateOf(state),
-        error: source.error,
+      const playState = playStateOf(state);
+      const isHeard = playState.isPlaying && !playState.isLoading;
+      const past = isHeard ? whyPast(player, channelId) : undefined;
+      if (past !== source.past?.message) {
+        source.past = past
+          ? toRuntimeAudioError(
+              createPlaybackActionError({
+                cause: undefined,
+                fallbackMessage: past,
+                mode: "node",
+              })
+            )
+          : null;
+      }
+      setPlaybackChannelRuntime(channelId, () => ({
+        ...playState,
+        error: source.error ?? source.past,
         soundId: current(source.queue)?.id ?? null,
       }));
     };
@@ -264,9 +282,11 @@ export const createNodeEngineOnPlayer =
         })),
       ];
       for (const { channelId, ids } of chains) {
-        if (state.channels[channelId]?.effects === "failed") {
+        const channel = state.channels[channelId];
+        const why = channel && whyDry(channel);
+        if (why) {
           for (const id of ids) {
-            badges[id] = { kind: "bypassed" };
+            badges[id] = { kind: "bypassed", why };
           }
         }
       }
@@ -346,7 +366,7 @@ export const createNodeEngineOnPlayer =
         const { channelId } = source.plan;
         const state = player.state.channels[channelId];
         if (state) {
-          tellSource(source, state);
+          tellSource(source, state, player);
           tellTrack(id, source, state);
         }
       }
@@ -367,6 +387,7 @@ export const createNodeEngineOnPlayer =
         const about = { channelId: lane.channelId, mode: "node" } as const;
         sources.set(lane.id, {
           error: null,
+          past: null,
           plan: lane,
           queue,
           trackId: current(queue)?.id,
@@ -462,13 +483,14 @@ export const createNodeEngineOnPlayer =
       const { laneId: id } = target;
       const kind = plan.lanes.has(id) ? "lane" : "unit";
       const channelId = channelOf({ id, kind });
-      const status = open.value.state.channels[channelId]?.effects;
-      if (status === "failed") {
-        return "The effects engine couldn't start, so this effect plays dry";
+      const channel = open.value.state.channels[channelId];
+      const why = channel && whyDry(channel);
+      if (why) {
+        return why;
       }
       const place = places.of(target.effectId);
       const effect = authoredOf(target)?.effect;
-      if (!(status === "running" && place && effect)) {
+      if (!(channel?.effects === "running" && place && effect)) {
         return NOT_RUNNING;
       }
       return isCoupledParameter(effect, target) ||

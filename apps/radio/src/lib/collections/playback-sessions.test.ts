@@ -1706,6 +1706,7 @@ describe("session persistence and init", () => {
     expect(djSession?.masterVolume).toBe(1);
     expect(djSession?.crossfadePosition).toBe(0.5);
     expect(djSession?.headphoneVolume).toBe(1);
+    expect(djSession?.startedAt).toBeNumber();
     expect(deckA?.radio).toBeNull();
     expect(deckA?.cueEnabled).toBe(false);
     expect(deckB?.radio).toBeNull();

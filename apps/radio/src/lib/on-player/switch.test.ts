@@ -88,6 +88,14 @@ test("a tab keeps the engine it asked for", async () => {
   expect((await pageAt("?engine=other")).isOn).toBe(false);
 });
 
+test("the decks a tab keeps go where Radio's own engine saves newer ones", async () => {
+  const kept = { "radio-dj-desk": "{}", "radio-engine": "kit" };
+  expect((await pageAt("", { kept })).kept).toEqual(kept);
+  expect((await pageAt("?engine=radio", { kept })).kept).toEqual({
+    "radio-engine": "radio",
+  });
+});
+
 test("without room to keep it, it counts for the page that asked", async () => {
   expect(await pageAt("?engine=kit", { isFull: true })).toEqual({
     isOn: true,

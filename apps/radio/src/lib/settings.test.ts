@@ -94,6 +94,8 @@ describe("resetAllSettings", () => {
     for (const id of ["single", "node", "dj"] as const) {
       const session = getPlaybackSession(id);
       expect(session?.masterVolume).toBe(1);
+      // By this a tab knows that what it kept of the last one is void.
+      expect(session?.startedAt).toBeNumber();
       expect(
         session?.channels.some((channel) => channel.id === `${id}:stale`)
       ).toBe(false);

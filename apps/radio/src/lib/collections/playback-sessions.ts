@@ -147,6 +147,8 @@ const playbackSessionSchema = z
     headphoneVolume: z.number().default(1),
     id: z.enum(PLAYBACK_SESSION_IDS),
     masterVolume: z.number().default(1),
+    /** When it was last set up from nothing, as by a Reset: what a tab kept of it before is void. */
+    startedAt: z.number().optional(),
     tempo: z.number().positive().default(DEFAULT_EFFECT_TEMPO),
   })
   .transform((session) => ({
@@ -443,13 +445,14 @@ function upsertSession(session: PlaybackSessionRecord): void {
     return;
   }
   const existing = playbackSessionsCollection.state.get(session.id);
+  const fresh = { ...session, startedAt: Date.now() };
   if (existing) {
     playbackSessionsCollection.update(session.id, (draft) => {
-      Object.assign(draft, session);
+      Object.assign(draft, fresh);
     });
     return;
   }
-  playbackSessionsCollection.insert(session);
+  playbackSessionsCollection.insert(fresh);
 }
 
 /** Ids of the session radios Stations in `graph` hold. */

@@ -1,0 +1,38 @@
+import { getBrowserStorage } from "@/lib/browser-storage";
+import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
+import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
+
+import { DESK_KEY } from "./switch";
+
+const storage = () => getBrowserStorage("sessionStorage");
+
+export const forgetDesk = (): void => storage()?.removeItem(DESK_KEY);
+
+/**
+ * Keeps the decks of this tab for when DJ mode comes back, also after a reload: in the saved session
+ * another tab may have put its own there since.
+ */
+export const keepDesk = (desk: PlaybackSessionRecord): void => {
+  try {
+    storage()?.setItem(DESK_KEY, JSON.stringify(desk));
+  } catch {
+    // It is full, so what is saved has to do.
+  }
+};
+
+/** The saved session as this tab had it, unless somebody has reset it since. */
+export const keptDesk = (
+  saved: PlaybackSessionRecord
+): PlaybackSessionRecord => {
+  const kept = storage()?.getItem(DESK_KEY);
+  if (!kept) {
+    return saved;
+  }
+  try {
+    const desk = parsePlaybackSessionRecord(JSON.parse(kept));
+    return desk.startedAt === saved.startedAt ? desk : saved;
+  } catch {
+    // An older release wrote it.
+    return saved;
+  }
+};

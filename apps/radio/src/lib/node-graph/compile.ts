@@ -84,6 +84,8 @@ const LANE_CHANNELS = 2;
 export type CompileEnv = ValidateOptions & {
   /** openDAW needs cross-origin isolation; read once by the caller. */
   crossOriginIsolated: boolean;
+  /** Another openDAW opens once one is full, as on kit's player. */
+  hasRoom?: boolean;
 };
 
 /** A display estimate only; the effects controller still decides. */
@@ -640,6 +642,7 @@ function estimateBackend(
     fallback = "unsupported";
   } else if (
     !fallback &&
+    !env.hasRoom &&
     monitoringChannels + added > MAX_MONITORING_CHANNELS
   ) {
     fallback = "capacity";

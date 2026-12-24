@@ -41,6 +41,7 @@ test("an edit and every compile environment get their own plan", () => {
     base
   );
   expect(compiledPlan(graph, { ...env, release: "v1" })).not.toBe(base);
+  expect(compiledPlan(graph, { ...env, hasRoom: true })).not.toBe(base);
   expect(compiledPlan(graph, { ...env })).toBe(base);
 });
 

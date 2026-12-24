@@ -42,8 +42,9 @@ function effectParamOwner(config: EffectConfig, target: EffectTarget) {
  * What an effects owner's parameters read their authored values from: a
  * lane's plan, or a graph unit's, which has no strip.
  */
-type ParamPlan = Pick<LanePlan, "effects" | "backend" | "fallback"> &
+type AuthoredPlan = Pick<LanePlan, "effects"> &
   Partial<Pick<LanePlan, "pan" | "filter">>;
+type ParamPlan = AuthoredPlan & Pick<LanePlan, "backend" | "fallback">;
 
 type ParamHost = {
   /** The owner's effects id: a lane's sound, or a unit's insert. */
@@ -58,8 +59,11 @@ type ParamHost = {
   effects: Pick<AudioManager, "setEffectFields">;
 };
 
-function readAuthored(host: ParamHost, target: LaneParamTarget) {
-  const plan = host.plan();
+/** What the patch says of a parameter, and how far it goes. */
+export function authoredParam(
+  plan: AuthoredPlan | null,
+  target: LaneParamTarget
+) {
   if (target.kind === "pan" || target.kind === "filter") {
     const field = target.kind === "pan" ? "pan" : target.field;
     const value =
@@ -126,7 +130,7 @@ export function createParameters(host: ParamHost) {
   }
 
   function resolves(target: LaneParamTarget): boolean {
-    const authored = readAuthored(host, target);
+    const authored = authoredParam(host.plan(), target);
     return Boolean(
       authored &&
       (!authored.effect ||
@@ -139,7 +143,7 @@ export function createParameters(host: ParamHost) {
   }
 
   function set(target: LaneParamTarget, requested?: number): EffectWriteResult {
-    const authored = readAuthored(host, target);
+    const authored = authoredParam(host.plan(), target);
     const supported = unavailable(target) === null;
     if (requested !== undefined && !(authored && supported)) {
       return "unavailable";
@@ -232,7 +236,7 @@ export function createParameters(host: ParamHost) {
         : !scope || ("effectId" in target && target.effectId === scope.effectId)
     );
     for (const { target, value } of overlays) {
-      const authored = readAuthored(host, target);
+      const authored = authoredParam(host.plan(), target);
       if (!(unavailable(target) === null && authored)) {
         clear(target);
       } else if (authored.effect) {

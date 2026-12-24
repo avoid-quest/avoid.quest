@@ -77,7 +77,6 @@ import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { deriveNodeChannels } from "@/lib/node-graph/session-channels";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { getOutputRouting } from "@/lib/output-routing.js";
-import { seekSound } from "@/lib/source-strip";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import {
@@ -147,6 +146,7 @@ export type NodePlayback = {
 
 export type NodePlaybackEnv = {
   crossOriginIsolated: boolean;
+  hasRoom?: boolean;
 };
 
 type FadeOutSound = (
@@ -606,6 +606,7 @@ function createNodePlayback(
         engine,
         getNativeHost: () => ctx.audio.getModulationHost(),
         getWorkletProcessorUrl: () => ctx.audio.getWorkletProcessorUrl(),
+        ...engine.modulation,
       });
       active = true;
       subscription = store.subscribe(onStoreChange);
@@ -666,9 +667,8 @@ function createNodePlayback(
     jumpToCue(nodeId) {
       const node = findSource(store.state.graph, nodeId);
       const cue = node && "cue" in node.data.strip ? node.data.strip.cue : null;
-      const soundId = engine?.soundOf(nodeId);
-      if (lanePlan(nodeId)?.transport && soundId && cue !== null) {
-        seekSound(ctx.audioEngine.playback, soundId, cue);
+      if (lanePlan(nodeId)?.transport && cue !== null) {
+        engine?.seek(nodeId, cue);
       }
     },
     masterVolumeChanged: () => engine?.masterVolumeChanged(),
@@ -691,16 +691,12 @@ function createNodePlayback(
       engine?.retryOutputDevice(nodeId);
     },
     seek(nodeId, position) {
-      const soundId = engine?.soundOf(nodeId);
-      if (lanePlan(nodeId)?.transport && soundId) {
-        seekSound(ctx.audioEngine.playback, soundId, position);
+      if (lanePlan(nodeId)?.transport) {
+        engine?.seek(nodeId, position);
       }
     },
     setCue(nodeId) {
-      const soundId = engine?.soundOf(nodeId);
-      const position = soundId
-        ? ctx.audio.getTrackProgress(soundId)?.position
-        : undefined;
+      const position = engine?.position(nodeId);
       if (
         !lanePlan(nodeId)?.transport ||
         position === undefined ||

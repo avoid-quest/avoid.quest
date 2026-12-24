@@ -1,7 +1,7 @@
-import { InstallPrompt } from "@avoid.quest/ui";
+import { InstallPrompt, missingFilesScript } from "@avoid.quest/ui";
 import { Toaster } from "@avoid.quest/ui/sonner";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { HeadContent, Scripts } from "@tanstack/react-router";
+import { HeadContent, ScriptOnce, Scripts } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
 
 import { ClientOnly } from "@/components/client-only";
@@ -42,6 +42,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <ScriptOnce>{missingFilesScript}</ScriptOnce>
         <HeadContent />
         <script
           data-do-not-track="true"

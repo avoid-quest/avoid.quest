@@ -1,8 +1,6 @@
 import { Popover, PopoverContent } from "@avoid.quest/ui";
 import type { ReactNode, RefObject } from "react";
 
-import { ignoreToastDismiss } from "@/lib/toast-layer";
-
 import { FoundSongs } from "./found-songs";
 
 export type FoundSongsPopoverProps = {
@@ -21,7 +19,7 @@ export function FoundSongsPopover({
   open,
 }: FoundSongsPopoverProps) {
   return (
-    <Popover onOpenChange={ignoreToastDismiss(onOpenChange)} open={open}>
+    <Popover onOpenChange={onOpenChange} open={open}>
       <PopoverContent
         align="end"
         anchor={anchor}

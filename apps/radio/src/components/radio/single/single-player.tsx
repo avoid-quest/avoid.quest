@@ -24,7 +24,6 @@ import {
 } from "@/lib/hooks/use-session-radios";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { useSingleSession } from "@/lib/hooks/use-single-session";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import {
   prefetchStationDialogOnIntent,
@@ -282,11 +281,11 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
         <LazyBoundary
           frame={(failed) => (
             <Dialog
-              onOpenChange={ignoreToastDismiss((open) => {
+              onOpenChange={(open) => {
                 if (!open) {
                   handleCancelDelete();
                 }
-              })}
+              }}
               open
             >
               <DialogContent

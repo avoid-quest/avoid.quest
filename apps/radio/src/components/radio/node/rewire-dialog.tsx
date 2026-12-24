@@ -26,7 +26,6 @@ import {
 import type { NodeStore } from "@/lib/node-graph/node-store";
 import { rewireTargets } from "@/lib/node-graph/palette";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 const REWIRE_END_LABELS: Record<"source" | "target", string> = {
   source: "Source",
@@ -79,11 +78,11 @@ export function RewireDialog({
 
   return (
     <Dialog
-      onOpenChange={ignoreToastDismiss((open) => {
+      onOpenChange={(open) => {
         if (!open) {
           onClose();
         }
-      })}
+      }}
       open={Boolean(edge)}
     >
       <DialogContent className="sm:max-w-md">

@@ -23,7 +23,6 @@ import {
 import type { ChangelogEntry, ChangelogSeenAt } from "@/lib/changelog";
 import { CHANGELOG_STORAGE_KEY } from "@/lib/const";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 // Unknown on the server, so nothing renders as new before hydration.
 const getServerSeenAt = (): ChangelogSeenAt => undefined;
@@ -80,14 +79,14 @@ export function WhatsNew() {
     setIsHintOpen(open && !isOpen);
   };
 
-  const handleOpenChange = ignoreToastDismiss((open) => {
+  const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
     if (!open) {
       return;
     }
     setSeenBeforeOpen(seenAt);
     loadEntries();
-  });
+  };
 
   useEffect(() => {
     if (isOpen && entries && newestDate && hasUnseen) {

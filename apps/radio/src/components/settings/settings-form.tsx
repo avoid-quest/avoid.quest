@@ -47,7 +47,6 @@ import { setRestoreStateOnLoad } from "@/lib/collections";
 import type { SettingsRecord } from "@/lib/collections";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { resetAllSettings } from "@/lib/settings";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { LoadingFallback, RadioManagement } from "./radio-management";
 
@@ -463,10 +462,7 @@ function ResetSettings({
       <span className="text-sm">
         Reset stations and playback settings to defaults
       </span>
-      <AlertDialog
-        onOpenChange={ignoreToastDismiss(onResetDialogChange)}
-        open={showResetDialog}
-      >
+      <AlertDialog onOpenChange={onResetDialogChange} open={showResetDialog}>
         <AlertDialogTrigger render={<Button size="sm" variant="destructive" />}>
           <RotateCcwIcon /> Reset
         </AlertDialogTrigger>

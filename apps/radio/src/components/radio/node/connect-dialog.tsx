@@ -26,7 +26,6 @@ import {
 import type { NodeStore } from "@/lib/node-graph/node-store";
 import { connectPorts } from "@/lib/node-graph/palette";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
-import { ignoreToastDismiss } from "@/lib/toast-layer";
 
 import { EmptyHint } from "../empty-hint";
 
@@ -69,11 +68,11 @@ export function ConnectDialog({
     setTargetKey(null);
     onClose();
   };
-  const handleOpenChange = ignoreToastDismiss((open: boolean) => {
+  const handleOpenChange = (open: boolean) => {
     if (!open) {
       close();
     }
-  });
+  };
   const handlePortChange = (handle: string | null) => {
     if (handle !== null) {
       setPortHandle(handle);

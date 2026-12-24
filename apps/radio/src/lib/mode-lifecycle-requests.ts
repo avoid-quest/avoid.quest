@@ -116,11 +116,16 @@ export function createModeLifecycleRequests({
       }
       // Already on its way there, e.g. the renderer and the cross-tab
       // settings listener both following one legacy mode write.
-      if (manager.getSnapshot().requestedMode === value) {
+      const { currentMode, phase, requestedMode } = manager.getSnapshot();
+      if (requestedMode === value) {
         return;
       }
 
       try {
+        // The page has just opened: what somebody chose comes after the mode that is starting.
+        if (currentMode === null && phase !== "inactive") {
+          await manager.whenSettled();
+        }
         await manager.switchTo(value);
       } catch (error) {
         reportFailure(error, value, "requestMode");

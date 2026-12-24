@@ -114,3 +114,36 @@ test("a mode chosen before a first visit has settings starts once it has", async
   expect(requestMode.mock.calls).toEqual([["node"]]);
   requestMode.mockRestore();
 });
+
+test("another mode can be chosen while the page's first one starts", async () => {
+  const { modeLifecycleRequests } =
+    await import("@/lib/mode-lifecycle-requests");
+  const requestMode = spyOn(
+    modeLifecycleRequests,
+    "requestMode"
+  ).mockResolvedValue();
+  const snapshot = spyOn(modeLifecycleRequests, "getTransitionSnapshot");
+  const settle = () => act(() => Bun.sleep(5));
+  storedMode = "single";
+
+  for (const [currentMode, isTaken] of [
+    [null, true],
+    ["single", false],
+  ] as const) {
+    snapshot.mockReturnValue({
+      currentMode,
+      error: null,
+      phase: "activating",
+      requestedMode: "node",
+    });
+    const view = render(<ModeSelect />);
+    await settle();
+    fireEvent.click(view.getByRole("button", { name: "DJ" }));
+    await settle();
+    expect(requestMode.mock.calls).toEqual(isTaken ? [["dj"]] : []);
+    requestMode.mockClear();
+    view.unmount();
+  }
+  snapshot.mockRestore();
+  requestMode.mockRestore();
+});

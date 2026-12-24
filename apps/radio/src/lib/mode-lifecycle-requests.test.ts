@@ -436,6 +436,33 @@ describe("settings synchronization during a transition", () => {
     });
   });
 
+  test("what somebody chooses while the first mode starts comes after it", async () => {
+    const starting = Promise.withResolvers<void>();
+    const lifecycles = {
+      dj: fakeLifecycle(),
+      node: fakeLifecycle(),
+      single: { ...fakeLifecycle(), activate: mock(() => starting.promise) },
+    };
+    const manager = createModeManager({
+      commitMode: () => undefined,
+      lifecycles,
+    });
+    const requests = createModeLifecycleRequests({ manager });
+    const first = manager.activateInitialMode("single");
+    const toDj = requests.requestMode("dj");
+    await flushTasks();
+    expect(lifecycles.dj.activate).not.toHaveBeenCalled();
+
+    starting.resolve();
+    await Promise.all([first, toDj]);
+    expect(lifecycles.single.deactivate).toHaveBeenCalledTimes(1);
+    expect(manager.getSnapshot()).toMatchObject({
+      currentMode: "dj",
+      error: null,
+      phase: "active",
+    });
+  });
+
   test("replays a change made while a requested DJ load fails", async () => {
     for (const mode of ["dj", "node", "single"] as const) {
       insertPlaybackSession(mode);

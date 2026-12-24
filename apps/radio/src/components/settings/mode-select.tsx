@@ -35,6 +35,10 @@ export function ModeSelect({ className }: { className?: string }) {
     modeTransition.phase === "deactivating";
 
   const [requestedMode, setRequestedMode] = useState<string | null>(null);
+  // While the page's first mode starts, another one can be chosen already.
+  const isLocked =
+    requestedMode !== null ||
+    (isTransitioning && modeTransition.currentMode !== null);
   const pendingMode =
     requestedMode ?? (isTransitioning ? modeTransition.requestedMode : null);
   const [spinnerMode, setSpinnerMode] = useState<string | null>(null);
@@ -49,7 +53,7 @@ export function ModeSelect({ className }: { className?: string }) {
 
   const handleModeChange = async (values: string[]) => {
     const [value] = values;
-    if (!value || requestedMode || isTransitioning) {
+    if (!value || isLocked) {
       return;
     }
 
@@ -99,7 +103,7 @@ export function ModeSelect({ className }: { className?: string }) {
               aria-busy={pendingMode === mode.value || undefined}
               aria-label={mode.label}
               className="min-w-0 flex-1 gap-1.5"
-              disabled={isTransitioning || requestedMode !== null}
+              disabled={isLocked}
               render={<TooltipTrigger />}
               value={mode.value}
             >

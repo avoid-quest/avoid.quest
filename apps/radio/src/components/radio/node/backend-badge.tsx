@@ -1,5 +1,6 @@
 import { cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
+import { toast } from "sonner";
 
 import { describeFallback } from "@/lib/audio/dsp/effects/effects-fallback";
 import { nodeBackendBadges } from "@/lib/node-playback";
@@ -8,13 +9,15 @@ import type {
   NodeBackendBadgeStore,
 } from "@/lib/node-playback";
 
+import { INTERACTIVE, keepControlKeys } from "./module-frame";
+
 const reasonOf = (badge: BackendBadgeValue): string =>
   badge.kind === "bypassed"
     ? (badge.why ??
       "Effects bypassed: the effects engine couldn't start, so this lane plays dry")
     : `Runs on the compatibility effects engine${badge.cause ? ` because ${describeFallback(badge.cause)}` : ""}`;
 
-/** A lowercase sans tag, `compat` or `bypassed`, titled with why. */
+/** A lowercase sans tag, `compat` or `bypassed`, titled with why; a finger opens no title, so a tap says it too. */
 export function BackendBadgeLabel({
   badge,
   className,
@@ -22,19 +25,25 @@ export function BackendBadgeLabel({
   badge: BackendBadgeValue;
   className?: string;
 }) {
+  const why = reasonOf(badge);
   return (
-    <span
+    <button
       className={cn(
-        "text-2xs inline-flex shrink-0 rounded px-1 py-0.5 leading-none font-medium",
+        // Taller for a finger than it looks.
+        "text-2xs relative inline-flex shrink-0 rounded px-1 py-0.5 leading-none font-medium after:absolute after:-inset-x-1 after:-inset-y-2",
+        INTERACTIVE,
         badge.kind === "bypassed"
           ? "bg-destructive/10 text-destructive"
           : "bg-muted text-muted-foreground",
         className
       )}
-      title={reasonOf(badge)}
+      onClick={() => toast(why)}
+      onKeyDown={keepControlKeys}
+      title={why}
+      type="button"
     >
       {badge.kind}
-    </span>
+    </button>
   );
 }
 
@@ -55,13 +64,5 @@ export function BackendBadge({
   const badge = useStore(store, (state) => state[nodeId] ?? null);
   return badge ? (
     <BackendBadgeLabel badge={badge} className={className} />
-  ) : null;
-}
-
-/** What the badge's title says, in words: a finger opens no title. */
-export function BackendBadgeReason({ nodeId }: { nodeId: string }) {
-  const badge = useStore(nodeBackendBadges, (state) => state[nodeId] ?? null);
-  return badge ? (
-    <p className="text-muted-foreground text-xs">{reasonOf(badge)}</p>
   ) : null;
 }

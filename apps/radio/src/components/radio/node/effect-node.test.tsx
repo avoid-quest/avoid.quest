@@ -573,6 +573,23 @@ describe("BackendBadge", () => {
     );
   });
 
+  test("a tap says why, as a finger opens no title", async () => {
+    const { toast } = await import("sonner");
+    const why = "Effects are off: this device is too slow.";
+    const view = render(
+      <BackendBadge
+        nodeId="comp"
+        store={
+          new Store<NodeBackendBadges>({ comp: { kind: "bypassed", why } })
+        }
+      />
+    );
+
+    fireEvent.click(view.getByRole("button", { name: "bypassed" }));
+    expect(toast.getToasts().at(-1)).toMatchObject({ title: why });
+    toast.dismiss();
+  });
+
   test.each([
     ["unsupported-config:delay", "this Delay configuration only runs there"],
     [

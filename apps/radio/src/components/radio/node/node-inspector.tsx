@@ -50,7 +50,7 @@ import {
 } from "../dj/deck/deck-panel-helpers";
 import { TracklistView } from "../dj/deck/deck-tracklist";
 import { AudioInputNodeContent } from "./audio-input-content";
-import { BackendBadge, BackendBadgeReason } from "./backend-badge";
+import { BackendBadge } from "./backend-badge";
 import { ModulationControls } from "./control-node";
 import { FileNodeContent } from "./file-content";
 import { feedsOutput } from "./flow-elements";
@@ -451,9 +451,6 @@ export function NodeInspector({
               <div className="flex h-8 items-center gap-1.5">
                 <InspectorTitle node={inspected} store={store} />
               </div>
-              {isEffectNodeType(inspected.type) ? (
-                <BackendBadgeReason nodeId={inspected.id} />
-              ) : null}
               <InspectorParams node={inspected} store={store} />
             </div>
           ) : null}

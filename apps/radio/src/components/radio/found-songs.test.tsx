@@ -346,6 +346,18 @@ test("a deck that waits gets a song, paused", async () => {
   expect(load.mock.calls).toEqual([XTAL_PAUSED]);
 });
 
+test("a deck offers no other tab's sound to a browser that can't share it", async () => {
+  const view = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DjRadioList deckId="deck-a" radios={[]} />
+    </QueryClientProvider>
+  );
+  fireEvent.click(view.getByRole("tab", { name: "Other sources" }));
+  await settle();
+  expect(view.queryByText("Audio file")).toBeTruthy();
+  expect(view.queryByText("Browser tab audio")).toBeNull();
+});
+
 test("a deck's menu has the songs too, and while it plays one is next", async () => {
   oneVersion();
   const load = deckA({ isPlaying: true });

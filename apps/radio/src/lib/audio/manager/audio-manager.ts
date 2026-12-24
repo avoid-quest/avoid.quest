@@ -102,6 +102,7 @@ function renewInput(instance: SoundInstance): PlaybackInput["renew"] {
           }
           // A later start begins with this one.
           instance.renewed = radio;
+          instance.renewalFailure = undefined;
           return toSource(toPlaybackInput(radio, sourceKind));
         },
       })

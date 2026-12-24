@@ -149,7 +149,8 @@ function mapSourceErrorToAppError(
     }
     default: {
       return providerError(platform, error.message, {
-        category: "dependency",
+        // A track that plays asks again for as long as its platform can't be reached.
+        category: error._tag === "NetworkError" ? "network" : "dependency",
         cause: error,
         expected: false,
         status: 502,

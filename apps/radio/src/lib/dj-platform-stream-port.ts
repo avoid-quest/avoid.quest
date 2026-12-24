@@ -1,3 +1,5 @@
+import { AppError } from "@avoid.quest/error";
+
 import type { Radio } from "@/lib/audio";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
 import type { StreamFormat } from "@/lib/audio/playback/stream-format";
@@ -126,11 +128,18 @@ async function resolveSpotifyStream(
   }
 }
 
-/** Whether no server answered `error`'s request. A failed `fetch` is a `TypeError`. */
-const isUnreachable = (error: unknown): boolean =>
-  error instanceof YouTubeProviderAggregateError
-    ? error.isUnreachable
+/**
+ * Whether no server answered `error`'s request. A failed `fetch` is a `TypeError`, and Radio's
+ * server says "network" when it couldn't reach the platform itself.
+ */
+const isUnreachable = (error: unknown): boolean => {
+  if (error instanceof YouTubeProviderAggregateError) {
+    return error.isUnreachable;
+  }
+  return error instanceof AppError
+    ? error.category === "network"
     : error instanceof TypeError;
+};
 
 export async function resolveDjPlatformStreamUrl(
   input: PlatformStreamResolutionInput,

@@ -32,10 +32,22 @@ describe("AudioContextManager latency policy", () => {
     expect(getAudioContextOptions()).toEqual({ latencyHint: 0 });
   });
 
-  test("uses the measured 2.67 ms latency hint on mobile", () => {
+  test("leaves the buffer to Chrome on Android, which fits it to the phone", () => {
     Object.defineProperty(globalThis, "navigator", {
       configurable: true,
       value: { userAgent: "Mozilla/5.0 (Linux; Android 16) Mobile" },
+    });
+
+    expect(getAudioContextOptions()).toEqual({
+      latencyHint: "interactive",
+      sampleRate: 48_000,
+    });
+  });
+
+  test("uses the measured 2.67 ms latency hint on an iPhone", () => {
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0) Mobile" },
     });
 
     expect(getAudioContextOptions()).toEqual({

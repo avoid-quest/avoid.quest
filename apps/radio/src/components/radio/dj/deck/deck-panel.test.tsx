@@ -411,6 +411,23 @@ describe("DeckPanel source picker", () => {
     act(() => setDjError(null, "deck-a"));
   });
 
+  test("beside Effects stands why nobody hears them, unless something worse does", () => {
+    const words = "Effects are off: this device is too slow.";
+    const view = renderDeckA();
+    act(() => setDjError(words, "deck-a:effects"));
+    const [note] = view.getAllByRole("alert");
+    expect(note?.textContent).toBe(words);
+    expect(view.getAllByText(words)).toHaveLength(1);
+    // It lies beside the title and takes no room, so nothing moves.
+    expect(note?.closest(".absolute")).not.toBeNull();
+    act(() => setDjError("Couldn't reach it.", "deck-a"));
+    expect(view.queryByText(words)).toBeNull();
+    act(() => setDjError(null, "deck-a"));
+    expect(view.getAllByText(words)).toHaveLength(1);
+    act(() => setDjError(null, "deck-a:effects"));
+    expect(view.queryByRole("alert")).toBeNull();
+  });
+
   test("a click on a repeated song loads it at its place in the list", () => {
     const song = (title: string) => ({
       streamUrl: `https://radio.test/${title}.mp3`,

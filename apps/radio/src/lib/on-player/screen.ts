@@ -97,8 +97,6 @@ export function createScreen(
   let saved: SavedMix | undefined;
   let troubles = troublesOf(addresses);
   let failures: Partial<Record<DeckId, PlaybackActionError>> = {};
-  /** What each deck has to say of its effects, where nothing worse is said. */
-  const dry: Partial<Record<DeckId, string | null>> = {};
   let speakers: Outputs = {};
 
   const tellEffects = (
@@ -107,14 +105,12 @@ export function createScreen(
     state: DeckState
   ): void => {
     const { isLoading, isPlaying } = playStateOf(state);
-    // Of a deck that stands still, the same place says why it does.
     const isHeard = isPlaying && !isLoading;
-    const now = (isHeard && (whyDry(state) ?? whyPast(player, deckId))) || null;
-    const shown = getDjError(deckId);
-    if (shown !== now && (shown === null || shown === dry[deckId])) {
-      setDjError(now, deckId);
+    const why = isHeard ? (whyDry(state) ?? whyPast(player, deckId)) : null;
+    const place = `${deckId}:effects`;
+    if (getDjError(place) !== (why ?? null)) {
+      setDjError(why ?? null, place);
     }
-    dry[deckId] = now;
   };
   const tellError = (deckId: DeckId, state: DeckState): void => {
     const trouble = troubles[deckId](state);
@@ -135,7 +131,7 @@ export function createScreen(
           failures[deckId] === error &&
           getDjError(deckId) === error.userMessage
         ) {
-          setDjError(dry[deckId] ?? null, deckId);
+          setDjError(null, deckId);
         }
       }, SONG_TROUBLE_MS);
     }

@@ -13,7 +13,10 @@ import {
 
 type DjUiState = {
   activeDragRadio: Radio | null;
-  /** What went wrong, by the deck it belongs to, and under "" for the whole mixer. */
+  /**
+   * What went wrong, by the deck it belongs to, and under "" for the whole mixer. Under
+   * "deck-a:effects" is why nobody hears the effects of a deck that plays.
+   */
   errors: Readonly<Record<string, string | undefined>>;
 };
 

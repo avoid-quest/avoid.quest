@@ -5,14 +5,20 @@ import {
 } from "@avoid.quest/ui";
 
 import type { ChannelSelection } from "@/lib/audio";
+import { useDjError } from "@/lib/stores/dj-runtime-store";
+
+import { useDeckContext } from "./deck-context";
 
 export function AccordionSection({
   value,
   title,
+  note,
   children,
 }: {
   value: string;
   title: string;
+  /** Stands beside the title, where it moves nothing. There is room for two lines. */
+  note?: string | null;
   children: React.ReactNode;
 }) {
   return (
@@ -20,11 +26,34 @@ export function AccordionSection({
       className="border-border-subtle bg-muted/30 rounded-md border"
       value={value}
     >
-      <AccordionTrigger className="px-2 py-2 text-xs font-medium hover:no-underline">
-        {title}
-      </AccordionTrigger>
+      <div className="relative">
+        <AccordionTrigger className="px-2 py-2 text-xs font-medium hover:no-underline">
+          {title}
+        </AccordionTrigger>
+        {note ? (
+          <div className="text-destructive pointer-events-none absolute inset-y-0 right-8 left-20 flex items-center justify-end text-right text-xs leading-tight text-balance">
+            <p role="alert">{note}</p>
+          </div>
+        ) : null}
+      </div>
       <AccordionContent className="px-2 pb-2">{children}</AccordionContent>
     </AccordionItem>
+  );
+}
+
+/** A deck's effects, and why nobody hears them, unless the deck has something worse to say. */
+export function EffectsSection({ children }: { children: React.ReactNode }) {
+  const { deckId, effects, isArriving } = useDeckContext();
+  const trouble = useDjError(deckId);
+  const why = useDjError(`${deckId}:effects`);
+  return (
+    <AccordionSection
+      note={isArriving || trouble ? null : why}
+      title={`Effects${effects.length > 0 ? ` (${effects.length})` : ""}`}
+      value="effects"
+    >
+      {children}
+    </AccordionSection>
   );
 }
 

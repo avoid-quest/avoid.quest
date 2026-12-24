@@ -21,6 +21,8 @@ type SongLineProps = {
   /** What else a listener can do with the answer, before "Close". */
   action?: ReactNode;
   className?: string;
+  /** The kept songs, where one can do more than be copied. */
+  list?: (close: () => void) => ReactNode;
   /** Said beside the artist, instead of where the song is kept. */
   note?: string | null;
   /** Where it plays, e.g. a deck: each place has one question. */
@@ -32,11 +34,85 @@ type SongLineProps = {
 
 type FoundSong = Extract<SongQuestion, { phase: "found" }>["song"];
 
+/** A song's cover and names, and one more thing to say of it. */
+export function SongNames({
+  artist,
+  artworkUrl,
+  note,
+  title,
+  trouble,
+}: Pick<SongLineProps, "note" | "trouble"> &
+  Pick<FoundSong, "artist" | "artworkUrl" | "title">) {
+  return (
+    <>
+      <SongCover url={artworkUrl} />
+      <div className="min-w-0 flex-1">
+        <p
+          className="truncate text-sm leading-tight font-medium"
+          dir="auto"
+          title={title}
+        >
+          {title}
+        </p>
+        <p className="text-muted-foreground flex min-w-0 items-baseline gap-2 text-xs">
+          {artist && !trouble ? (
+            // Where it gets narrow, news makes the artist shorter, and the artist the rest.
+            <span
+              className={cn("min-w-0 truncate", note && "shrink-[99]")}
+              dir="auto"
+              title={artist}
+            >
+              {artist}
+            </span>
+          ) : null}
+          <span
+            className={cn(
+              "text-2xs min-w-0 truncate",
+              !trouble && "font-mono",
+              trouble || note ? "text-foreground" : "shrink-[99]"
+            )}
+          >
+            {trouble ?? note ?? "Kept in Found songs"}
+          </span>
+        </p>
+      </div>
+    </>
+  );
+}
+
+/** Room for one song, which is only there while it is `open`. */
+export function SongRow({
+  children,
+  className,
+  open,
+}: {
+  children: ReactNode;
+  className?: string;
+  open: boolean;
+}) {
+  return (
+    <Collapsible open={open}>
+      <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
+        <div
+          className={cn(
+            "flex h-9 min-w-0 items-center gap-2.5 pr-1",
+            className
+          )}
+          data-slot="song-line"
+        >
+          {children}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 function Answer({
+  list,
   note,
   song,
   trouble,
-}: Pick<SongLineProps, "note" | "trouble"> & { song: FoundSong }) {
+}: Pick<SongLineProps, "list" | "note" | "trouble"> & { song: FoundSong }) {
   const answer = useRef<HTMLButtonElement>(null);
   const [isListOpen, setIsListOpen] = useState(false);
   // The list closes on the way down, so a click alone would open it again.
@@ -59,43 +135,15 @@ function Answer({
         ref={answer}
         type="button"
       >
-        <SongCover url={song.artworkUrl} />
-        <div className="min-w-0">
-          <p
-            className="truncate text-sm leading-tight font-medium"
-            dir="auto"
-            title={song.title}
-          >
-            {song.title}
-          </p>
-          <p className="text-muted-foreground flex min-w-0 items-baseline gap-2 text-xs">
-            {song.artist && !trouble ? (
-              // Where it gets narrow, news makes the artist shorter, and the artist the rest.
-              <span
-                className={cn("min-w-0 truncate", note && "shrink-[99]")}
-                dir="auto"
-                title={song.artist}
-              >
-                {song.artist}
-              </span>
-            ) : null}
-            <span
-              className={cn(
-                "text-2xs min-w-0 truncate",
-                !trouble && "font-mono",
-                trouble || note ? "text-foreground" : "shrink-[99]"
-              )}
-            >
-              {trouble ?? note ?? "Kept in Found songs"}
-            </span>
-          </p>
-        </div>
+        <SongNames {...song} note={note} trouble={trouble} />
       </button>
       <FoundSongsPanel
         anchor={answer}
         onOpenChange={setIsListOpen}
         open={isListOpen}
-      />
+      >
+        {list?.(() => setIsListOpen(false))}
+      </FoundSongsPanel>
     </>
   );
 }
@@ -123,6 +171,7 @@ function Waiting({ question }: { question: SongQuestion }) {
 export function SongLine({
   action,
   className,
+  list,
   note,
   place,
   radio,
@@ -134,38 +183,33 @@ export function SongLine({
   useEffect(() => followStation(place, station), [place, station]);
 
   return (
-    <Collapsible open={question !== null}>
-      <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
-        <div
-          className={cn(
-            "flex h-9 min-w-0 items-center gap-2.5 pr-1",
-            className
-          )}
-          data-slot="song-line"
+    <SongRow className={className} open={question !== null}>
+      {question?.phase === "found" ? (
+        <>
+          <Answer
+            list={list}
+            note={note}
+            song={question.song}
+            trouble={trouble}
+          />
+          {action}
+        </>
+      ) : null}
+      {question && question.phase !== "found" ? (
+        <Waiting question={question} />
+      ) : null}
+      {question ? (
+        <Button
+          aria-label={"attempt" in question ? "Stop listening" : "Close"}
+          className="text-muted-foreground hover:text-foreground shrink-0"
+          onClick={() => closeSongQuestion(place, true)}
+          size="icon-sm"
+          variant="ghost"
         >
-          {question?.phase === "found" ? (
-            <>
-              <Answer note={note} song={question.song} trouble={trouble} />
-              {action}
-            </>
-          ) : null}
-          {question && question.phase !== "found" ? (
-            <Waiting question={question} />
-          ) : null}
-          {question ? (
-            <Button
-              aria-label={"attempt" in question ? "Stop listening" : "Close"}
-              className="text-muted-foreground hover:text-foreground shrink-0"
-              onClick={() => closeSongQuestion(place, true)}
-              size="icon-sm"
-              variant="ghost"
-            >
-              <XIcon aria-hidden="true" className="size-3.5" />
-            </Button>
-          ) : null}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+          <XIcon aria-hidden="true" className="size-3.5" />
+        </Button>
+      ) : null}
+    </SongRow>
   );
 }
 

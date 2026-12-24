@@ -3,18 +3,16 @@ import { Button, Skeleton, Spinner } from "@avoid.quest/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import type { Radio } from "@/lib/audio";
 import type { FoundSong } from "@/lib/collections/found-songs";
 import {
   getPlatformSourceColor,
   PLATFORM_SOURCE_DEFINITIONS,
 } from "@/lib/dj-library-sources";
 import { formatPlatformDuration } from "@/lib/external-url/utils";
-import { findVersions, openVersion } from "@/lib/found-songs/find-versions";
+import { findVersions } from "@/lib/found-songs/find-versions";
 import type { SongVersion } from "@/lib/found-songs/match-song";
 import { useIsSlow } from "@/lib/hooks/use-is-slow";
-import { arrivingRadio } from "@/lib/stores/deck-arrival-store";
-import type { ShowArrival } from "@/lib/stores/deck-arrival-store";
+import type { SongResult } from "@/lib/stores/song-deck-store";
 
 /** More only repeat the first ones. */
 const MAX_VERSIONS = 6;
@@ -27,19 +25,12 @@ const platformName = (platform: SongVersion["platform"]) =>
 
 /** Where a found song is on the platforms, each with one press to load it, paused. */
 export function SongVersions({
-  blocked,
-  onArriving,
+  label = "Load",
   onLoad,
-  onPick,
   song,
 }: {
-  /** Why nothing can be loaded now. */
-  blocked?: string | null;
-  /** Shows a version where it goes while it loads. */
-  onArriving?: ShowArrival;
-  onLoad: (radio: Radio) => void | Promise<unknown>;
-  /** Tells of a press. What it returns says whether the version is still wanted once it is open. */
-  onPick?: () => () => boolean;
+  label?: string;
+  onLoad: (version: SongVersion, signal: AbortSignal) => Promise<SongResult>;
   song: FoundSong;
 }) {
   const { artist, title } = song;
@@ -59,38 +50,23 @@ export function SongVersions({
   const latest = useRef<AbortController | null>(null);
   useEffect(() => () => latest.current?.abort(), []);
 
-  const handleLoad = async ({ id, url, ...version }: SongVersion) => {
-    const isWanted = onPick?.() ?? (() => true);
+  const handleLoad = async (version: SongVersion) => {
     latest.current?.abort();
     const attempt = new AbortController();
     latest.current = attempt;
     const { signal } = attempt;
-    setLoadingId(id);
-    const end = onArriving?.(
-      arrivingRadio({ ...version, artwork: version.thumbnail }),
-      () => {
-        attempt.abort();
-        setLoadingId(null);
-      }
-    );
-    signal.addEventListener("abort", () => end?.());
-    const opened = await openVersion(url, signal).catch(() => null);
+    setLoadingId(version.id);
+    const result = await onLoad(version, signal).catch(() => "refused");
     if (signal.aborted) {
       return;
     }
-    if (!opened) {
-      setRefused((ids) => [...ids, id]);
-    } else if (isWanted()) {
-      await onLoad(opened.radio);
+    if (result === "refused") {
+      setRefused((ids) => [...ids, version.id]);
     }
-    if (!signal.aborted) {
-      end?.();
-      setLoadingId(null);
-    }
+    setLoadingId(null);
   };
 
   const status =
-    blocked ??
     (isError && !isLooking ? "Couldn't look for it." : null) ??
     (data?.length === 0 ? "Not found here." : null);
 
@@ -145,9 +121,8 @@ export function SongVersions({
                   </span>
                 ) : (
                   <Button
-                    aria-label={`Load ${title} from ${name}${length ? `, ${length}` : ""}`}
+                    aria-label={`${label}: ${title} from ${name}${length ? `, ${length}` : ""}`}
                     className="min-w-14 shrink-0"
-                    disabled={Boolean(blocked)}
                     onClick={() => handleLoad(version)}
                     size="xs"
                     variant="outline"
@@ -155,7 +130,7 @@ export function SongVersions({
                     {version.id === loadingId ? (
                       <Spinner className="size-3" />
                     ) : (
-                      "Load"
+                      label
                     )}
                   </Button>
                 )}

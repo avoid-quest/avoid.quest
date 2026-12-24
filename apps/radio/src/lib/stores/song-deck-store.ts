@@ -1,6 +1,6 @@
 import type { RecognizedSong } from "@avoid.quest/media/recognize";
 import { Store, useStore } from "@tanstack/react-store";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
@@ -15,32 +15,44 @@ import {
   arrivingRadio,
   isSameSource,
   showArrivalOn,
+  useArrival,
 } from "./deck-arrival-store";
 import {
+  getPlaybackChannelMeterSource,
   getPlaybackChannelRuntime,
   usePlaybackChannelRuntimeView,
 } from "./playback-runtime-store";
-import { announceSong, isAnswer, SONG_TROUBLE_MS } from "./song-question-store";
+import type {
+  ChannelRuntimeView,
+  RuntimePeakLevel,
+} from "./playback-runtime-store";
+import { announceSong, SONG_TROUBLE_MS } from "./song-question-store";
 
-type SongOnDeck =
-  | { readonly phase: "searching" }
-  | { readonly phase: "trouble"; readonly text: string }
-  | {
-      readonly phase: "loaded";
-      readonly before: Radio | null;
-      readonly radio: Radio;
-    };
+/** Nobody hears less than this, 60 dB down. */
+const SILENCE = 0.001;
 
-type Placed = { readonly song: RecognizedSong; readonly state: SongOnDeck };
+/** What a song is called, whichever version of it plays. */
+type SongNames = Pick<RecognizedSong, "artist" | "artworkUrl" | "title">;
 
-/** What became of an answer, by the deck whose question it was. */
-const placedSongs = new Store<Readonly<Record<DeckId, Placed | undefined>>>({
-  "deck-a": undefined,
-  "deck-b": undefined,
-});
+/** What became of a song for a deck. */
+export type SongResult = "loaded" | "refused" | "stopped";
 
-const put = (from: DeckId, placed: Placed | undefined) =>
-  placedSongs.setState((all) => ({ ...all, [from]: placed }));
+type DeckSong = {
+  readonly attempt: AbortController;
+  /** What the deck had and can have back, from when the song takes its place. */
+  readonly before?: Radio | null;
+  readonly isFound: boolean;
+  /** Only its names, until it is found. */
+  readonly radio: Radio;
+  readonly song: SongNames;
+  readonly trouble?: string;
+};
+
+/** The last song that was sent to each deck: on its way, next, or there. */
+const deckSongs = new Store<Readonly<Partial<Record<DeckId, DeckSong>>>>({});
+
+const put = (deckId: DeckId, song: DeckSong | undefined) =>
+  deckSongs.setState((all) => ({ ...all, [deckId]: song }));
 
 export const otherDeck = (deckId: DeckId): DeckId =>
   deckId === "deck-a" ? "deck-b" : "deck-a";
@@ -48,122 +60,33 @@ export const otherDeck = (deckId: DeckId): DeckId =>
 export const deckName = (deckId: DeckId) =>
   deckId === "deck-a" ? "Deck A" : "Deck B";
 
+const isSameSong = (one: SongNames, other: SongNames) =>
+  one.title === other.title && one.artist === other.artist;
+
+const radioOn = (deckId: DeckId) =>
+  getPlaybackChannel("dj", deckId)?.radio ?? null;
+
+const isInUse = ({ isLoading, isPlaying }: ChannelRuntimeView) =>
+  isPlaying || isLoading;
+
 /** A microphone and files from this device wouldn't come back with Undo. */
 const canComeBack = (radio: Radio | null) =>
   !isDeviceInputMetadata(radio?.platformMetadata) &&
   localAudioUrls(radio).length === 0;
 
-const radioOn = (deckId: DeckId) =>
-  getPlaybackChannel("dj", deckId)?.radio ?? null;
-
+/** Nothing is heard there, and nothing would be lost. Without a sound, DJ isn't open. */
 const isFree = (deckId: DeckId) => {
-  const { isLoading, isPlaying } = getPlaybackChannelRuntime(deckId);
-  return !(isPlaying || isLoading) && canComeBack(radioOn(deckId));
-};
-
-type Search = {
-  readonly attempt: AbortController;
-  /** Whether its answer is there, and costs nothing more. */
-  isDone: boolean;
-  readonly radio: Promise<Radio | null>;
-  readonly song: RecognizedSong;
-};
-
-/** What is being looked for, or was found, by the deck whose answer it is. */
-const searches: Partial<Record<DeckId, Search>> = {};
-/** Each is looked for once before anybody asks, so that it never costs more than the one press. */
-const lookedAhead = new WeakSet<RecognizedSong>();
-
-function endSearch(from: DeckId): void {
-  searches[from]?.attempt.abort();
-  delete searches[from];
-}
-
-/** Joins the search that runs for `song` already, or takes what it found. */
-function searchFor(from: DeckId, song: RecognizedSong): Search {
-  const running = searches[from];
-  if (running?.song === song) {
-    return running;
-  }
-  endSearch(from);
-  const attempt = new AbortController();
-  const search: Search = {
-    attempt,
-    isDone: false,
-    radio: loadBestVersion(song, attempt.signal).finally(() => {
-      search.isDone = true;
-    }),
-    song,
-  };
-  search.radio.catch(() => {
-    // The next press looks again.
-    if (searches[from] === search) {
-      delete searches[from];
-    }
-  });
-  searches[from] = search;
-  return search;
-}
-
-const searchingFor = (from: DeckId, song: RecognizedSong | null) => {
-  const placed = placedSongs.state[from];
-  return placed?.song === song && placed?.state.phase === "searching";
-};
-
-/**
- * Looks for the answer on `from` before it is asked for, while the other deck could take it.
- * Without a sound, and without a word. Returns what ends it.
- */
-function lookAhead(from: DeckId, song: RecognizedSong): () => void {
-  if (!lookedAhead.has(song)) {
-    lookedAhead.add(song);
-    searchFor(from, song);
-  }
-  return () => {
-    // What it found already stays, and so does what a press waits for.
-    if (!(searches[from]?.isDone || searchingFor(from, song))) {
-      endSearch(from);
-    }
-  };
-}
-
-/** What the answer on `from` says about the other deck, and what one press does there. */
-export function useSongOnDeck(
-  from: DeckId,
-  song: RecognizedSong | null
-): {
-  action: "load" | "stop" | "undo" | null;
-  note?: string;
-  trouble?: string | null;
-} {
-  const target = otherDeck(from);
-  const { radio } = useDjMediaDeck(target);
-  const { isLoading, isPlaying } = usePlaybackChannelRuntimeView(target);
-  const placed = useStore(placedSongs, (all) => all[from]);
-  const state = song && placed?.song === song ? placed.state : null;
-  const isOpen = !(isPlaying || isLoading) && canComeBack(radio);
-
-  useEffect(
-    () => (song && isOpen ? lookAhead(from, song) : undefined),
-    [from, isOpen, song]
+  const radio = radioOn(deckId);
+  const runtime = getPlaybackChannelRuntime(deckId);
+  return (
+    !isInUse(runtime) &&
+    canComeBack(radio) &&
+    (radio === null || runtime.soundId !== null)
   );
-  // The answer is gone, or nobody looks at it any more.
-  useEffect(() => () => stopSongForDeck(from), [from, song]);
-
-  if (state?.phase === "searching") {
-    return { action: "stop", note: "Looking for it…" };
-  }
-  if (state?.phase === "loaded" && isOpen && isSameSource(radio, state.radio)) {
-    return { action: "undo", note: `Waiting on ${deckName(target)}` };
-  }
-  return {
-    action: song && isOpen ? "load" : null,
-    trouble: state?.phase === "trouble" ? state.text : null,
-  };
-}
+};
 
 /** Shows a version under the names and the cover that were found, so that nothing changes when it is there. */
-function withSong(radio: Radio, song: RecognizedSong): Radio {
+function withSong(radio: Radio, song: SongNames): Radio {
   const artwork = song.artworkUrl ?? radio.logoUrl;
   return {
     ...radio,
@@ -178,108 +101,269 @@ function withSong(radio: Radio, song: RecognizedSong): Radio {
   };
 }
 
-/** Ends what the other deck shows of the song on its way. */
-const endArrival: Partial<Record<DeckId, () => void>> = {};
+function takeOff(deckId: DeckId): void {
+  deckSongs.state[deckId]?.attempt.abort();
+  put(deckId, undefined);
+}
 
-/** Stops looking for the answer on `from`. */
-export function stopSongForDeck(from: DeckId): void {
-  endSearch(from);
-  endArrival[from]?.();
-  if (placedSongs.state[from]?.state.phase === "searching") {
-    put(from, undefined);
-  }
+function showTrouble(deckId: DeckId, song: DeckSong, trouble: string): void {
+  const failed = { ...song, trouble };
+  put(deckId, failed);
+  announceSong(trouble);
+  setTimeout(() => {
+    if (deckSongs.state[deckId] === failed) {
+      put(deckId, undefined);
+    }
+  }, SONG_TROUBLE_MS);
 }
 
 /**
- * Puts the best version of `song` on the deck beside `from`, paused. A deck that plays, or that got
- * something else in the meantime, stays as it is.
+ * Sends a song to a deck, where it waits, paused. While something is heard there, it is next. The
+ * newest one takes the place of the one before.
  */
-export async function loadSongOnDeck(
-  from: DeckId,
-  song: RecognizedSong
-): Promise<void> {
-  const target = otherDeck(from);
-  if (!isFree(target)) {
-    return;
-  }
-  const before = radioOn(target);
-  const show = (state: SongOnDeck, spoken: string): Placed => {
-    const placed = { song, state };
-    put(from, placed);
-    announceSong(spoken);
-    return placed;
-  };
-  const showTrouble = (text: string) => {
-    const placed = show({ phase: "trouble", text }, text);
-    setTimeout(() => {
-      if (placedSongs.state[from] === placed) {
-        put(from, undefined);
-      }
-    }, SONG_TROUBLE_MS);
-  };
-  const { attempt, radio: found } = searchFor(from, song);
-  show({ phase: "searching" }, "Looking for it");
-  const end = showArrivalOn(target)(
-    arrivingRadio({
+export async function sendSong(
+  deckId: DeckId,
+  song: SongNames,
+  find: (signal: AbortSignal) => Promise<Radio | null>,
+  /** What the deck says when there is none. */
+  nothing = "Not found here. It's in Found songs."
+): Promise<SongResult> {
+  takeOff(deckId);
+  const before = radioOn(deckId);
+  const wasFree = isFree(deckId);
+  const attempt = new AbortController();
+  const { signal } = attempt;
+  const sent: DeckSong = {
+    attempt,
+    isFound: false,
+    radio: arrivingRadio({
       artist: song.artist,
       artwork: song.artworkUrl,
       title: song.title,
     }),
-    () => stopSongForDeck(from)
+    song,
+  };
+  const end = wasFree
+    ? showArrivalOn(deckId)(sent.radio, () => takeOff(deckId))
+    : () => undefined;
+  signal.addEventListener("abort", end);
+  put(deckId, sent);
+  announceSong(wasFree ? "Looking for it" : `Next on ${deckName(deckId)}`);
+  // Whoever waits for it hears of a stop at once, however long the search takes to end.
+  const stopped = new Promise<undefined>((resolve) => {
+    signal.addEventListener("abort", () => resolve(undefined));
+  });
+  const found = await Promise.race([find(signal), stopped]).catch(
+    () => undefined
   );
-  endArrival[from] = end;
-  try {
-    const version = await found;
-    if (!isAnswer(from, song)) {
-      // Nobody would see what came to the deck, nor could undo it.
-      put(from, undefined);
-      return;
+  if (signal.aborted) {
+    return "stopped";
+  }
+  if (found) {
+    put(deckId, { ...sent, isFound: true, radio: withSong(found, song) });
+    // An empty deck takes it by itself, and one that was used since keeps what it has.
+    if (
+      before &&
+      wasFree &&
+      isFree(deckId) &&
+      isSameSource(radioOn(deckId), before)
+    ) {
+      await loadNextSong(deckId);
     }
-    if (!version) {
-      // Another press looks again.
-      endSearch(from);
-      showTrouble("Not found here. It's in Found songs.");
-      return;
+  } else {
+    showTrouble(
+      deckId,
+      sent,
+      found === null ? nothing : "Couldn't look for it. Try again in a bit."
+    );
+  }
+  end();
+  return found ? "loaded" : "refused";
+}
+
+type Search = {
+  readonly attempt: AbortController;
+  readonly radio: Promise<Radio | null>;
+};
+
+/** The best version of each answer. One that was found stays, so that a second press is quick, too. */
+const searches = new WeakMap<RecognizedSong, Search>();
+
+function searchFor(song: RecognizedSong): Search {
+  const running = searches.get(song);
+  if (running) {
+    return running;
+  }
+  const attempt = new AbortController();
+  const search = { attempt, radio: loadBestVersion(song, attempt.signal) };
+  const forget = () => {
+    if (searches.get(song) === search) {
+      searches.delete(song);
     }
-    if (!(isFree(target) && isSameSource(radioOn(target), before))) {
-      showTrouble(`${deckName(target)} is in use now. It's in Found songs.`);
-      return;
+  };
+  attempt.signal.addEventListener("abort", forget);
+  search.radio.then((found) => {
+    if (found) {
+      attempt.signal.removeEventListener("abort", forget);
+    } else {
+      forget();
     }
-    const radio = withSong(version, song);
-    await getDjDeckModule()
-      .deck(target)
-      .load({ autoPlay: false, radio, type: "track" });
-    if (!isSameSource(radioOn(target), radio)) {
-      showTrouble("Couldn't load it. It's in Found songs.");
-      return;
-    }
-    show({ before, phase: "loaded", radio }, `Waiting on ${deckName(target)}`);
-  } catch {
-    if (!attempt.signal.aborted) {
-      endSearch(from);
-      showTrouble("Couldn't look for it. Try again in a bit.");
-    }
-  } finally {
-    end();
+  }, forget);
+  searches.set(song, search);
+  return search;
+}
+
+/** Sends the answer on `from` to the deck beside it. */
+export function sendAnswer(from: DeckId, song: RecognizedSong): void {
+  void sendSong(otherDeck(from), song, (signal) => {
+    const { attempt, radio } = searchFor(song);
+    signal.addEventListener("abort", () => attempt.abort());
+    return radio;
+  });
+}
+
+/** Puts the song that is next on its deck, paused. */
+export async function loadNextSong(deckId: DeckId): Promise<void> {
+  const next = deckSongs.state[deckId];
+  if (
+    !next?.isFound ||
+    next.before !== undefined ||
+    isInUse(getPlaybackChannelRuntime(deckId))
+  ) {
+    return;
+  }
+  const before = radioOn(deckId);
+  const isOther = canComeBack(before) && !isSameSource(before, next.radio);
+  const landed = { ...next, before: isOther ? before : null };
+  put(deckId, landed);
+  await getDjDeckModule()
+    .deck(deckId)
+    .load({ autoPlay: false, radio: next.radio, type: "track" });
+  if (deckSongs.state[deckId] !== landed) {
+    return;
+  }
+  if (isSameSource(radioOn(deckId), next.radio)) {
+    announceSong(`${next.song.title} waits on ${deckName(deckId)}`);
+  } else {
+    // The deck says why itself.
+    put(deckId, undefined);
   }
 }
 
-/** Brings back what was on the deck before, while the song still waits there. */
-export async function undoSongOnDeck(from: DeckId): Promise<void> {
-  const target = otherDeck(from);
-  const state = placedSongs.state[from]?.state;
+/** Takes the song off the deck again, which has what it had before. */
+export async function undoSong(deckId: DeckId): Promise<void> {
+  const song = deckSongs.state[deckId];
+  takeOff(deckId);
   if (
-    state?.phase !== "loaded" ||
-    !isFree(target) ||
-    !isSameSource(radioOn(target), state.radio)
+    song?.before === undefined ||
+    isInUse(getPlaybackChannelRuntime(deckId)) ||
+    !isSameSource(radioOn(deckId), song.radio)
   ) {
     return;
   }
   await getDjDeckModule()
-    .deck(target)
-    .load({ autoPlay: false, radio: state.before, type: "track" });
-  if (isSameSource(radioOn(target), state.before)) {
-    put(from, undefined);
-    announceSong(`${deckName(target)} is as it was`);
+    .deck(deckId)
+    .load({ autoPlay: false, radio: song.before, type: "track" });
+  announceSong(`${deckName(deckId)} is as it was`);
+}
+
+type DeckSongView = {
+  /** What comes back with Undo, while the song waits there. */
+  before?: Radio | null;
+  /** Whether the song that is next can go there now. */
+  canLoad?: boolean;
+  /** The song, while the deck still has something else. */
+  next?: Radio | undefined;
+  /** What was sent there, unless the deck was used since. */
+  song?: SongNames;
+  trouble?: string | undefined;
+};
+
+/** What a deck shows of the song that was sent to it. */
+export function useDeckSong(deckId: DeckId): DeckSongView {
+  const sent = useStore(deckSongs, (all) => all[deckId]);
+  const { radio } = useDjMediaDeck(deckId);
+  const runtime = usePlaybackChannelRuntimeView(deckId);
+  // A free deck shows it as if it were there.
+  const isArriving = useArrival(deckId) !== null;
+  if (!sent) {
+    return {};
   }
+  const { before, isFound, song, trouble } = sent;
+  const next = isArriving ? undefined : sent.radio;
+  if (before === undefined) {
+    return { canLoad: isFound && !isInUse(runtime), next, song, trouble };
+  }
+  if (isSameSource(radio, sent.radio)) {
+    return { before, song };
+  }
+  return isSameSource(radio, before) ? { next, song } : {};
+}
+
+/** The same for the deck itself, which takes the song once it has nothing of its own left to play. */
+export function useNextSong(deckId: DeckId): DeckSongView {
+  const sent = useDeckSong(deckId);
+  const { radio } = useDjMediaDeck(deckId);
+  const { hasEnded, isPlaying } = usePlaybackChannelRuntimeView(deckId);
+  const isDue =
+    sent.canLoad && (radio === null || (hasEnded && canComeBack(radio)));
+  // Before an empty deck is drawn. What rings on in the effects of another is heard, and ends first.
+  useLayoutEffect(() => {
+    if (!isDue) {
+      return;
+    }
+    const meter = getPlaybackChannelMeterSource(deckId);
+    const loadInSilence = ({ left, right }: RuntimePeakLevel) => {
+      // It is silent, too, while something else goes on the deck.
+      const isOver =
+        radioOn(deckId) === null || getPlaybackChannelRuntime(deckId).hasEnded;
+      if (isOver && Math.max(left, right) < SILENCE) {
+        void loadNextSong(deckId);
+      }
+    };
+    loadInSilence(meter.getSnapshot());
+    return meter.subscribe(loadInSilence);
+  }, [deckId, isDue]);
+  // Once it plays there, there is nothing to undo.
+  useEffect(() => {
+    if (isPlaying && deckSongs.state[deckId]?.before !== undefined) {
+      put(deckId, undefined);
+    }
+  }, [deckId, isPlaying]);
+  return sent;
+}
+
+/** Whether the answer on `from` is on the deck beside it, or on its way there. */
+export function useAnswerOnDeck(
+  from: DeckId,
+  song: RecognizedSong | null
+): {
+  isSent: boolean;
+  note?: string | undefined;
+  trouble?: string | undefined;
+} {
+  const target = otherDeck(from);
+  const { next, song: sent, trouble } = useDeckSong(target);
+  const isArriving = useArrival(target) !== null;
+
+  // It is looked for before anybody asks, without a word, so that one press is quick.
+  useEffect(() => {
+    if (!song) {
+      return;
+    }
+    const { attempt } = searchFor(song);
+    return () => {
+      if (deckSongs.state[target]?.song !== song) {
+        attempt.abort();
+      }
+    };
+  }, [song, target]);
+
+  if (!(song && sent && isSameSong(song, sent))) {
+    return { isSent: false };
+  }
+  if (isArriving) {
+    return { isSent: true, note: "Looking for it…" };
+  }
+  return { isSent: !trouble, note: next && "Next", trouble };
 }

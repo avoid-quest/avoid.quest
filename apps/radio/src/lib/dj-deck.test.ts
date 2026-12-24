@@ -16,7 +16,10 @@ import {
   reportDjErrorSurface,
 } from "@/lib/dj/dj-error-surface";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
-import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
+import {
+  getPlaybackChannelRuntime,
+  playbackRuntimeStore,
+} from "@/lib/stores/playback-runtime-store";
 
 import { createChannelEffects } from "./channel-effects";
 import type {
@@ -1786,6 +1789,87 @@ describe("DjDeckModule", () => {
       volume: calculateDjCrossfadeVolumes(0.5, 1, 1)[0],
     });
     expect(audio.activeSounds).toEqual(new Set(["left_station-1:1"]));
+  });
+
+  test("a Deck is over when nothing of its own follows, and not between tracks", async () => {
+    const audio = createAudioAdapter();
+    const module = createDjDeckModule({
+      audio,
+      context: createContext(),
+      effects: createEffects(),
+      output: createOutput(),
+      platform: createPlatform(),
+    });
+    const deck = module.deck("deck-a");
+    const tracks = ["one", "two"].map((name) => ({
+      name,
+      streamUrl: `https://radio.example/${name}.mp3`,
+    }));
+    const album: Radio = {
+      id: "album",
+      name: "Album",
+      platformMetadata: {
+        itemType: "album",
+        platform: "bandcamp",
+        tracks,
+        url: "https://artist.bandcamp.com/album/album",
+      },
+      streamUrl: tracks[0]?.streamUrl ?? "",
+    };
+    const playing: AudioState = {
+      error: null,
+      hasEnded: false,
+      isBuffering: false,
+      isLoading: false,
+      isPlaying: true,
+      volume: 1,
+    };
+    const hasEnded = () => getPlaybackChannelRuntime("deck-a").hasEnded;
+    const seen: boolean[] = [];
+    const unsubscribe = playbackRuntimeStore.subscribe(() =>
+      seen.push(hasEnded())
+    );
+    const end = async () => {
+      seen.length = 0;
+      const { soundId } = getPlaybackChannelRuntime("deck-a");
+      audio.emit(soundId ?? "", {
+        ...playing,
+        hasEnded: true,
+        isPlaying: false,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    try {
+      await deck.load({ radio: album, type: "radio" });
+      await end();
+      expect(getPlaybackChannel("dj", "deck-a")?.radio?.streamUrl).toBe(
+        "https://radio.example/two.mp3"
+      );
+      expect(seen).not.toContain(true);
+
+      deck.change({ enabled: true, type: "repeat" });
+      await end();
+      expect(seen).not.toContain(true);
+
+      deck.change({ enabled: false, type: "repeat" });
+      await end();
+      expect(hasEnded()).toBe(true);
+
+      const { soundId } = getPlaybackChannelRuntime("deck-a");
+      // A fader that moves then tells of the sound, too.
+      audio.emit(soundId ?? "", { ...playing, isPlaying: false, volume: 0.5 });
+      expect(hasEnded()).toBe(true);
+      audio.emit(soundId ?? "", playing);
+      expect(hasEnded()).toBe(false);
+
+      // Without autoplay each track is the last one.
+      await deck.load({ radio: album, type: "radio" });
+      deck.change({ enabled: false, type: "autoplay" });
+      await end();
+      expect(hasEnded()).toBe(true);
+    } finally {
+      unsubscribe.unsubscribe();
+    }
   });
 
   test("does not continue a repeated source after a replacement wins during seek", async () => {

@@ -10,6 +10,7 @@ import {
 import {
   AudioLinesIcon,
   HeadphonesIcon,
+  SkipForwardIcon,
   TriangleAlertIcon,
   Volume2Icon,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import {
   getPlaybackChannelMeterSource,
   usePlaybackChannelRuntimeView,
 } from "@/lib/stores/playback-runtime-store";
+import { useDeckSong } from "@/lib/stores/song-deck-store";
 
 import { InlineError } from "../inline-error";
 import { DeckPanel } from "./deck/deck-panel";
@@ -61,6 +63,18 @@ function MiniMixerMeters() {
       />
     </div>
   );
+}
+
+/** That a song is next on a deck, while the deck itself is out of sight. */
+function DeckTabNext({ deckId }: { deckId: "deck-a" | "deck-b" }) {
+  const { next } = useDeckSong(deckId);
+  return next ? (
+    <SkipForwardIcon
+      aria-label={`Next: ${next.name}`}
+      className="size-3"
+      role="img"
+    />
+  ) : null;
 }
 
 /** Whether a deck plays, or why it doesn't while its own words are out of sight. */
@@ -223,7 +237,10 @@ export function DjConsoleMobile({
             <span className="truncate">
               {(arrivingOnA ?? deckA)?.radio?.name ?? "Empty"}
             </span>
-            <DeckTabState deckId="deck-a" isOpen={mobileTab === "left"} />
+            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+              {mobileTab === "left" ? null : <DeckTabNext deckId="deck-a" />}
+              <DeckTabState deckId="deck-a" isOpen={mobileTab === "left"} />
+            </span>
           </TabsTrigger>
           <TabsTrigger
             className="min-w-0 justify-start gap-1.5 text-xs"
@@ -233,7 +250,10 @@ export function DjConsoleMobile({
             <span className="truncate">
               {(arrivingOnB ?? deckB)?.radio?.name ?? "Empty"}
             </span>
-            <DeckTabState deckId="deck-b" isOpen={mobileTab === "right"} />
+            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+              {mobileTab === "right" ? null : <DeckTabNext deckId="deck-b" />}
+              <DeckTabState deckId="deck-b" isOpen={mobileTab === "right"} />
+            </span>
           </TabsTrigger>
         </TabsList>
       </Tabs>

@@ -1,8 +1,15 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  within,
+} from "@testing-library/react";
 
 import type { Radio } from "@/lib/audio";
+import { getFoundSongs } from "@/lib/collections/found-songs";
 import {
   createDefaultChannel,
   getPlaybackChannel,
@@ -14,8 +21,10 @@ import * as versions from "@/lib/found-songs/find-versions";
 import * as recognizer from "@/lib/recognize/identify-sound";
 import {
   resetPlaybackChannelRuntime,
+  setPlaybackChannelPeakLevel,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+import { undoSong } from "@/lib/stores/song-deck-store";
 import {
   closeSongQuestion,
   SONG_TROUBLE_MS,
@@ -26,6 +35,7 @@ import { installAnimationTestEnvironment } from "../shared/animation-test-utils"
 const environments: ReturnType<typeof installAnimationTestEnvironment>[] = [];
 const importing = installAnimationTestEnvironment();
 const { DeckMenu } = await import("./deck-header");
+const { DeckNextLine } = await import("./deck-next-line");
 const { DeckSongLine } = await import("./deck-song-line");
 const { SongAnnouncement } = await import("@/components/radio/song-line");
 const { useArrival } = await import("@/lib/stores/deck-arrival-store");
@@ -49,12 +59,48 @@ const SONG = {
 } as const;
 const radioOn = (deckId: string) =>
   getPlaybackChannel("dj", deckId)?.radio ?? null;
-const put = (deckId: string, radio: Radio | null) =>
+/** What a deck has after a load: a sound that waits. */
+const put = (deckId: string, radio: Radio | null) => {
+  resetPlaybackChannelRuntime(deckId);
+  setPlaybackChannelRuntime(deckId, () => ({
+    soundId: radio && String(radio.id),
+  }));
   updatePlaybackChannel("dj", deckId, (draft) => {
     draft.radio = radio;
   });
-
-const IDLE = { isLoading: false, isPlaying: false };
+};
+const now = (state: Parameters<typeof setPlaybackChannelRuntime>[1]) =>
+  act(async () => {
+    setPlaybackChannelRuntime("deck-b", state);
+    await Bun.sleep(5);
+  });
+const plays = () => now(() => ({ hasEnded: false, isPlaying: true }));
+const pauses = () => now(() => ({ isPlaying: false }));
+const ends = () => now(() => ({ hasEnded: true, isPlaying: false }));
+/** What is heard of Deck B, as its meter shows it. */
+const rings = (level: number) =>
+  act(async () => {
+    setPlaybackChannelPeakLevel("deck-b", { left: 0, right: level });
+    await Bun.sleep(5);
+  });
+const FILE = {
+  displayName: "mine",
+  duration: 1,
+  fileName: "mine.mp3",
+  fileSize: 1,
+  itemType: "track",
+  mimeType: "audio/mpeg",
+  objectUrl: "blob:mine",
+  platform: "local-file",
+  url: "",
+};
+const MICROPHONE = {
+  deviceId: "1",
+  deviceLabel: "Mic",
+  itemType: "track",
+  platform: "device-input",
+  url: "",
+};
 
 /** What was asked of the decks. */
 const loads: string[] = [];
@@ -84,11 +130,8 @@ beforeEach(async () => {
     tempo: 120,
   });
   put("deck-a", station);
-  setPlaybackChannelRuntime("deck-a", () => ({
-    isPlaying: true,
-    soundId: "a",
-  }));
-  resetPlaybackChannelRuntime("deck-b");
+  setPlaybackChannelRuntime("deck-a", () => ({ isPlaying: true }));
+  put("deck-b", null);
   loads.length = 0;
   looked.length = 0;
   isDeckBroken = false;
@@ -101,9 +144,14 @@ beforeEach(async () => {
     })),
     spyOn(versions, "loadBestVersion").mockImplementation((song, signal) => {
       looked.push(song.title);
-      signal.addEventListener("abort", () => looked.push("stopped"));
       const mine = answer;
-      signal.addEventListener("abort", () => mine.reject(signal.reason));
+      const stop = () => {
+        looked.push("stopped");
+        mine.reject(signal.reason);
+      };
+      signal.addEventListener("abort", stop);
+      const settled = () => signal.removeEventListener("abort", stop);
+      mine.promise.then(settled, settled);
       return mine.promise;
     }),
     spyOn(decks, "getDjDeckModule").mockReturnValue({
@@ -126,6 +174,8 @@ beforeEach(async () => {
 afterEach(async () => {
   cleanup();
   closeSongQuestion("deck-a");
+  put("deck-b", null);
+  await undoSong("deck-b");
   await act(() => Bun.sleep(2));
   for (const spy of spies.splice(0)) {
     spy.mockRestore();
@@ -137,9 +187,14 @@ type View = ReturnType<typeof render>;
 const line = (radio = station) => (
   <>
     <DeckMenu deckId="deck-a" onReset={async () => {}} radio={radio} />
-    <DeckSongLine deckId="deck-a" radio={radio} />
+    <div aria-label="Deck A" role="group" tabIndex={-1}>
+      <DeckSongLine deckId="deck-a" radio={radio} />
+    </div>
     <SongAnnouncement />
     <Arriving />
+    <div aria-label="Deck B" role="group" tabIndex={-1}>
+      <DeckNextLine deckId="deck-b" />
+    </div>
   </>
 );
 const press = (view: View, name: string) =>
@@ -149,18 +204,38 @@ const press = (view: View, name: string) =>
     fireEvent.click(button);
     await Bun.sleep(5);
   });
-/** The line as a listener reads it, buttons in brackets. */
-const reads = (view: View) => {
-  const shown = view.container.querySelector('[data-slot="song-line"]');
-  return [
+/** Presses what Deck B shows. */
+const pressOnB = (view: View, name: string) =>
+  act(async () => {
+    const button = within(
+      view.getByRole("group", { name: "Deck B" })
+    ).getByRole("button", { name });
+    button.focus();
+    fireEvent.click(button);
+    await Bun.sleep(5);
+  });
+const hasKeyboard = () =>
+  document.activeElement?.getAttribute("aria-label") ??
+  document.activeElement?.textContent;
+/** A line as a listener reads it, buttons in brackets, a lit one with a star. */
+const readsIn = (shown: Element | null) =>
+  [
     ...[...(shown?.querySelectorAll("p, p > span:last-child") ?? [])]
       .map(({ textContent }) => textContent)
       .filter((_, index) => index !== 1),
     ...[...(shown?.querySelectorAll("button:not([aria-haspopup])") ?? [])].map(
-      (button) => `[${button.textContent || button.getAttribute("aria-label")}]`
+      (button) =>
+        `[${button.textContent || button.getAttribute("aria-label")}${button.getAttribute("aria-pressed") === "true" ? "*" : ""}]`
     ),
   ].join(" ");
-};
+const lineOn = (view: View, name: string) =>
+  readsIn(
+    view.getByRole("group", { name }).querySelector('[data-slot="song-line"]')
+  );
+/** The answer on Deck A. */
+const reads = (view: View) => lineOn(view, "Deck A");
+/** What Deck B says is next, or what it had before. */
+const readsB = (view: View) => lineOn(view, "Deck B");
 /** What Deck B shows of a song on its way. */
 function Arriving() {
   const arriving = useArrival("deck-b");
@@ -198,19 +273,26 @@ test("the song waits on the free deck, paused, and one press brings back what wa
   const view = await ask();
   expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
   await press(view, "Load it on Deck B");
-  expect(reads(view)).toBe("Xtal Looking for it… [Stop] [Close]");
+  expect(reads(view)).toBe("Xtal Looking for it… [Deck B*] [Close]");
+  expect(readsB(view)).toBe("");
   expect(loads).toEqual([]);
   await settle(track("xtal"));
-  expect(reads(view)).toBe("Xtal Waiting on Deck B [Undo] [Close]");
-  expect(says(view)).toBe("Waiting on Deck B");
-  expect(document.activeElement?.textContent).toBe("Undo");
-  await press(view, "Undo");
+  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B*] [Close]");
+  expect(readsB(view)).toBe("before Previous [Undo]");
+  expect(says(view)).toBe("Xtal waits on Deck B");
+  // The button that was pressed is still there, and has the keyboard.
+  expect(document.activeElement?.textContent).toBe("Deck B");
+  await act(async () => {
+    fireEvent.click(document.activeElement as HTMLElement);
+    await Bun.sleep(5);
+  });
   expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
+  expect(readsB(view)).toBe("");
   expect(says(view)).toBe("Deck B is as it was");
   expect(loads).toEqual(["deck-b xtal", "deck-b before"]);
   // It was found once, and once is enough.
   await press(view, "Load it on Deck B");
-  expect(reads(view)).toBe("Xtal Waiting on Deck B [Undo] [Close]");
+  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B*] [Close]");
   expect(looked).toEqual(["Xtal"]);
 });
 
@@ -222,46 +304,150 @@ test("the song is looked for before anybody asks, without a word", async () => {
   await settle(track("xtal"));
   expect(loads).toEqual([]);
   await press(view, "Load it on Deck B");
-  expect(reads(view)).toBe("Xtal Waiting on Deck B [Undo] [Close]");
+  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B*] [Close]");
   expect(looked).toEqual(["Xtal"]);
 });
 
-test("Stop frees the other deck at once, however long the search takes to end", async () => {
+test("nobody looks any more once the answer is closed, unless the song was sent", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Close");
+  expect(looked).toEqual(["Xtal", "stopped"]);
+  answer = Promise.withResolvers();
+  await askAgain(view);
+  await press(view, "Load it on Deck B");
+  await press(view, "Close");
+  expect(looked).toEqual(["Xtal", "stopped", "Xtal"]);
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+});
+
+test("while the other deck plays the song is next there, and goes on it at its end", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
+  await press(view, "Load it on Deck B");
+  expect(reads(view)).toBe("Xtal Next [Deck B*] [Close]");
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  expect(says(view)).toBe("Next on Deck B");
+  // What plays there is what the deck shows.
+  expect(arrives(view)?.textContent).toBe("");
+  await settle(track("xtal"));
+  await press(view, "Close");
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  expect(loads).toEqual([]);
+  await ends();
+  expect(loads).toEqual(["deck-b xtal"]);
+  expect(readsB(view)).toBe("busy Previous [Undo]");
+  expect(says(view)).toBe("Xtal waits on Deck B");
+  expect(radioOn("deck-b")).toMatchObject({
+    name: "Xtal",
+    platformMetadata: { artist: "Aphex Twin", name: "Xtal" },
+  });
+  await pressOnB(view, "Undo");
+  expect(loads).toEqual(["deck-b xtal", "deck-b busy"]);
+  expect(readsB(view)).toBe("");
+});
+
+test("a pause isn't the end: the deck goes on, or one press puts the song there", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await pauses();
+  // It isn't found yet.
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  await settle(track("xtal"));
+  expect(readsB(view)).toBe("Xtal Next [Load] [Take Xtal off]");
+  await now(() => ({ isLoading: true }));
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  await now(() => ({ isLoading: false, isPlaying: true }));
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  await pauses();
+  expect(loads).toEqual([]);
+  await pressOnB(view, "Load");
+  expect(loads).toEqual(["deck-b xtal"]);
+  expect(readsB(view)).toBe("busy Previous [Undo]");
+  // The keyboard goes on from the deck, where Play is.
+  expect(hasKeyboard()).toBe("Deck B");
+});
+
+test("an ejected deck takes the song, and has nothing to bring back", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  await act(async () => {
+    put("deck-b", null);
+    await Bun.sleep(5);
+  });
+  expect(loads).toEqual(["deck-b xtal"]);
+  expect(readsB(view)).toBe("");
+  await press(view, "Load it on Deck B");
+  expect(loads).toEqual(["deck-b xtal", "deck-b nothing"]);
+  expect(radioOn("deck-b")).toBeNull();
+});
+
+test("a deck that ends before the song is found gets it then", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await ends();
+  expect(loads).toEqual([]);
+  await settle(track("xtal"));
+  expect(loads).toEqual(["deck-b xtal"]);
+});
+
+test("the x only takes the song off the deck", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  await pressOnB(view, "Take Xtal off");
+  expect(readsB(view)).toBe("");
+  expect(hasKeyboard()).toBe("Deck B");
+  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
+  await ends();
+  expect(loads).toEqual([]);
+  expect(getFoundSongs().map((song) => song.title)).toContain("Xtal");
+  // What was found stays with the answer.
+  await press(view, "Load it on Deck B");
+  expect(loads).toEqual(["deck-b xtal"]);
+  expect(looked).toEqual(["Xtal"]);
+});
+
+test("the newest song is the next one", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  title = "Ageispolis";
+  answer = Promise.withResolvers();
+  await askAgain(view);
+  expect(reads(view)).toBe("Ageispolis Kept in Found songs [Deck B] [Close]");
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  await press(view, "Load it on Deck B");
+  expect(looked).toEqual(["Xtal", "Ageispolis", "stopped"]);
+  await settle(track("ageispolis"));
+  expect(readsB(view)).toBe("Ageispolis Next [Take Ageispolis off]");
+  await ends();
+  expect(loads).toEqual(["deck-b ageispolis"]);
+});
+
+test("a second press frees the other deck at once, however long the search takes to end", async () => {
   spies.push(
     spyOn(versions, "loadBestVersion").mockReturnValue(new Promise(() => {}))
   );
   const view = await ask();
   await press(view, "Load it on Deck B");
   expect(arrives(view)?.textContent).toBe("Xtal Aphex Twin");
-  await press(view, "Stop");
+  await press(view, "Load it on Deck B");
   expect(arrives(view)?.textContent).toBe("");
-});
-
-test("nobody looks while the other deck is taken, and never twice", async () => {
-  setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: true }));
-  const view = await ask();
-  expect(looked).toEqual([]);
-  const other = (isPlaying: boolean) =>
-    act(() => setPlaybackChannelRuntime("deck-b", () => ({ isPlaying })));
-  other(false);
-  expect(looked).toEqual(["Xtal"]);
-  other(true);
-  expect(looked).toEqual(["Xtal", "stopped"]);
-  other(false);
-  expect(looked).toEqual(["Xtal", "stopped"]);
-  answer = Promise.withResolvers();
-  await press(view, "Load it on Deck B");
-  expect(looked).toEqual(["Xtal", "stopped", "Xtal"]);
-});
-
-test("what was found stays when the other deck was taken for a while", async () => {
-  const view = await ask();
-  await settle(track("xtal"));
-  act(() => setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: true })));
-  act(() => setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: false })));
-  await press(view, "Load it on Deck B");
-  expect(loads).toEqual(["deck-b xtal"]);
-  expect(looked).toEqual(["Xtal"]);
+  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
 });
 
 test("the other deck shows the song from the press on, and can stop it", async () => {
@@ -286,19 +472,55 @@ test("the other deck shows the song from the press on, and can stop it", async (
   });
 });
 
-test("the other deck shows its own as soon as it has or plays something else", async () => {
+test("a deck that starts to play while the song is looked for keeps what it plays", async () => {
+  put("deck-b", track("before"));
   const view = await ask();
   await press(view, "Load it on Deck B");
-  expect(arrives(view)?.textContent).toBe("Xtal Aphex Twin");
-  act(() => put("deck-b", track("my pick")));
+  await plays();
   expect(arrives(view)?.textContent).toBe("");
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
   await settle(track("xtal"));
-  answer = Promise.withResolvers();
-  await askAgain(view);
-  await press(view, "Load it on Deck B");
-  expect(arrives(view)?.textContent).toBe("Xtal Aphex Twin");
-  act(() => setPlaybackChannelRuntime("deck-b", () => ({ isLoading: true })));
-  expect(arrives(view)?.textContent).toBe("");
+  // It waits for the end now, like any other.
+  await pauses();
+  expect(loads).toEqual([]);
+  expect(readsB(view)).toBe("Xtal Next [Load] [Take Xtal off]");
+});
+
+test("a deck that gets something else while the song is looked for keeps it", async () => {
+  for (const before of [null, track("before")]) {
+    answer = Promise.withResolvers();
+    put("deck-b", before);
+    // biome-ignore lint/performance/noAwaitInLoops: one deck after the other
+    const view = await ask();
+    await press(view, "Load it on Deck B");
+    act(() => put("deck-b", track("my pick")));
+    expect(arrives(view)?.textContent).toBe("");
+    await settle(track("xtal"));
+    expect(loads).toEqual([]);
+    expect(readsB(view)).toBe("Xtal Next [Load] [Take Xtal off]");
+    await pressOnB(view, "Take Xtal off");
+    view.unmount();
+  }
+});
+
+test("nothing takes the place of a file or a microphone by itself, for want of an Undo", async () => {
+  for (const platformMetadata of [FILE, MICROPHONE]) {
+    loads.length = 0;
+    answer = Promise.withResolvers();
+    put("deck-b", { ...track("mine"), platformMetadata } as unknown as Radio);
+    // biome-ignore lint/performance/noAwaitInLoops: one deck after the other
+    const view = await ask();
+    await press(view, "Load it on Deck B");
+    expect(arrives(view)?.textContent).toBe("");
+    await settle(track("xtal"));
+    await ends();
+    expect(loads).toEqual([]);
+    expect(readsB(view)).toBe("Xtal Next [Load] [Take Xtal off]");
+    await pressOnB(view, "Load");
+    expect(loads).toEqual(["deck-b xtal"]);
+    expect(readsB(view)).toBe("");
+    view.unmount();
+  }
 });
 
 test("a look ahead that failed isn't what the press gets", async () => {
@@ -310,141 +532,49 @@ test("a look ahead that failed isn't what the press gets", async () => {
   expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
   answer = Promise.withResolvers();
   await press(view, "Load it on Deck B");
-  expect(reads(view)).toBe("Xtal Looking for it… [Stop] [Close]");
+  expect(reads(view)).toBe("Xtal Looking for it… [Deck B*] [Close]");
   await settle(track("xtal"));
   expect(loads).toEqual(["deck-b xtal"]);
 });
 
-test("an empty deck is empty again after Undo", async () => {
-  const view = await ask();
-  await press(view, "Load it on Deck B");
-  await settle(track("xtal"));
-  await press(view, "Undo");
-  expect(loads).toEqual(["deck-b xtal", "deck-b nothing"]);
-  expect(radioOn("deck-b")).toBeNull();
-});
-
-test("a deck that plays or loads is never offered, nor one whose sound wouldn't come back", async () => {
-  put("deck-b", track("busy"));
-  const view = await ask();
-  const states = [{ isPlaying: true }, { isLoading: true, isPlaying: false }];
-  for (const state of states) {
-    act(() => setPlaybackChannelRuntime("deck-b", () => state));
-    expect(reads(view)).toBe("Xtal Kept in Found songs [Close]");
-  }
-  act(() => setPlaybackChannelRuntime("deck-b", () => ({ isLoading: false })));
-  expect(reads(view)).toContain("[Deck B]");
-  act(() =>
-    put("deck-b", {
-      ...track("mine"),
-      platformMetadata: {
-        displayName: "mine",
-        duration: 1,
-        fileName: "mine.mp3",
-        fileSize: 1,
-        itemType: "track",
-        mimeType: "audio/mpeg",
-        objectUrl: "blob:mine",
-        platform: "local-file",
-        url: "",
-      },
-    } as unknown as Radio)
-  );
-  expect(reads(view)).toBe("Xtal Kept in Found songs [Close]");
-  act(() =>
-    put("deck-b", {
-      ...track("mic"),
-      platformMetadata: {
-        deviceId: "1",
-        deviceLabel: "Mic",
-        itemType: "track",
-        platform: "device-input",
-        url: "",
-      },
-    } as unknown as Radio)
-  );
-  expect(reads(view)).toBe("Xtal Kept in Found songs [Close]");
-});
-
-test("a deck that starts to play while it looks stays as it is", async () => {
+test("once the song plays there, there is nothing to undo, also after a pause", async () => {
   put("deck-b", track("before"));
-  const view = render(line());
-  for (const state of [{ isPlaying: true }, { isLoading: true }]) {
-    act(() => setPlaybackChannelRuntime("deck-b", () => IDLE));
-    answer = Promise.withResolvers();
-    // biome-ignore lint/performance/noAwaitInLoops: one press after the other
-    await askAgain(view);
-    await press(view, "Load it on Deck B");
-    act(() => setPlaybackChannelRuntime("deck-b", () => state));
-    await settle(track("xtal"));
-    expect(reads(view)).toBe(
-      "Xtal Deck B is in use now. It's in Found songs. [Close]"
-    );
-  }
-  expect(loads).toEqual([]);
-});
-
-test("a deck that gets something else while it looks keeps it", async () => {
-  const view = await ask();
-  await press(view, "Load it on Deck B");
-  act(() => put("deck-b", track("my pick")));
-  await settle(track("xtal"));
-  expect(reads(view)).toContain("Deck B is in use now.");
-  expect(loads).toEqual([]);
-});
-
-test("once the song plays there, there is nothing to undo", async () => {
   const view = await ask();
   await press(view, "Load it on Deck B");
   await settle(track("xtal"));
-  act(() => setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: true })));
-  expect(reads(view)).toBe("Xtal Kept in Found songs [Close]");
-  act(() => {
-    setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: false }));
-    put("deck-b", track("next"));
-  });
+  await plays();
   expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
+  await pauses();
+  expect(readsB(view)).toBe("");
   expect(loads).toEqual(["deck-b xtal"]);
 });
 
-test("the next song has its own way to the deck", async () => {
+test("closing the answer or another station doesn't undo what was sent", async () => {
   const view = await ask();
   await press(view, "Load it on Deck B");
+  view.rerender(line({ ...station, streamUrl: "https://nts.test/2" }));
+  expect(reads(view)).toBe("");
   await settle(track("xtal"));
-  await press(view, "Close");
-  title = "Ageispolis";
-  await askAgain(view);
-  expect(reads(view)).toBe("Ageispolis Kept in Found songs [Deck B] [Close]");
+  expect(loads).toEqual(["deck-b xtal"]);
 });
 
-test("nothing comes to a deck that nobody looks at", async () => {
+test("nothing comes to a deck that nobody looks at, and the song is next there", async () => {
+  put("deck-b", track("before"));
   const view = await ask();
   await press(view, "Load it on Deck B");
   view.unmount();
+  // Another mode: the deck keeps its source, without a sound.
+  resetPlaybackChannelRuntime("deck-b");
   await settle(track("xtal"));
   expect(loads).toEqual([]);
-});
-
-test("Stop, closing the answer and another station end the search", async () => {
-  const view = await ask();
-  await press(view, "Load it on Deck B");
-  await press(view, "Stop");
-  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
-  answer = Promise.withResolvers();
-  await press(view, "Load it on Deck B");
-  await press(view, "Close");
-  await settle(track("xtal"));
-  expect(reads(view)).toBe("");
-  answer = Promise.withResolvers();
-  await askAgain(view);
-  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
-  await press(view, "Load it on Deck B");
-  view.rerender(line({ ...station, streamUrl: "https://nts.test/2" }));
-  await settle(track("xtal"));
+  const back = render(line());
+  await act(() => Bun.sleep(5));
+  await now(() => ({ soundId: "before" }));
   expect(loads).toEqual([]);
+  expect(readsB(back)).toBe("Xtal Next [Load] [Take Xtal off]");
 });
 
-test("says in the same place when it can't, and for a moment only", async () => {
+test("says on both decks when it can't, and for a moment only", async () => {
   const { setTimeout: later } = globalThis;
   let passTime = () => {};
   globalThis.setTimeout = ((run: () => void, ms?: number) => {
@@ -458,31 +588,124 @@ test("says in the same place when it can't, and for a moment only", async () => 
     const view = await ask();
     await press(view, "Load it on Deck B");
     await settle(null);
-    expect(reads(view)).toBe(
-      "Xtal Not found here. It's in Found songs. [Deck B] [Close]"
-    );
+    const trouble = "Xtal Not found here. It's in Found songs.";
+    expect(reads(view)).toBe(`${trouble} [Deck B] [Close]`);
+    expect(readsB(view)).toBe(`${trouble} [Take Xtal off]`);
     expect(document.activeElement?.textContent).toBe("Deck B");
     act(() => passTime());
     expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
+    expect(readsB(view)).toBe("");
 
     answer = Promise.withResolvers();
     await press(view, "Load it on Deck B");
     // The first trouble is over and takes nothing away.
     act(() => passTime());
-    expect(reads(view)).toBe("Xtal Looking for it… [Stop] [Close]");
+    expect(reads(view)).toBe("Xtal Looking for it… [Deck B*] [Close]");
     await act(async () => {
       answer.reject(new Error("No platform answered"));
       await Bun.sleep(5);
     });
     expect(reads(view)).toContain("Couldn't look for it. Try again in a bit.");
-
-    answer = Promise.withResolvers();
-    isDeckBroken = true;
-    await press(view, "Load it on Deck B");
-    await settle(track("xtal"));
-    expect(reads(view)).toContain("Couldn't load it. It's in Found songs.");
-    expect(looked).toEqual(["Xtal", "stopped", "Xtal", "Xtal"]);
   } finally {
     globalThis.setTimeout = later;
   }
+});
+
+test("a deck that can't load the song says so itself", async () => {
+  isDeckBroken = true;
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  expect(loads).toEqual(["deck-b xtal"]);
+  expect(readsB(view)).toBe("");
+  expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
+});
+
+test("what somebody picks on the deck stays, also when the song is found first", async () => {
+  put("deck-b", track("before"));
+  const view = render(
+    <>
+      <DeckMenu deckId="deck-a" onReset={async () => {}} radio={station} />
+      <div aria-label="Deck A" role="group" tabIndex={-1}>
+        <DeckSongLine deckId="deck-a" radio={station} />
+      </div>
+    </>
+  );
+  await askAgain(view);
+  await press(view, "Load it on Deck B");
+  // Deck B shows its list of sources, without the line.
+  await settle(track("xtal"));
+  expect(loads).toEqual(["deck-b xtal"]);
+  act(() => put("deck-b", track("my pick")));
+  view.rerender(line());
+  await act(() => Bun.sleep(5));
+  expect(loads).toEqual(["deck-b xtal"]);
+  expect(readsB(view)).toBe("");
+});
+
+test("the keyboard goes on from the deck when its line changes by itself", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  view.getByRole("button", { name: "Take Xtal off" }).focus();
+  await ends();
+  expect(readsB(view)).toBe("busy Previous [Undo]");
+  expect(hasKeyboard()).toBe("Deck B");
+});
+
+test("a file that made room doesn't come back broken", async () => {
+  put("deck-b", {
+    ...track("mine"),
+    platformMetadata: FILE,
+  } as unknown as Radio);
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  await pressOnB(view, "Load");
+  await press(view, "Load it on Deck B");
+  expect(loads).toEqual(["deck-b xtal", "deck-b nothing"]);
+});
+
+test("an echo rings out before the song takes its place", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  await rings(0.5);
+  await ends();
+  await rings(0.01);
+  expect(loads).toEqual([]);
+  expect(readsB(view)).toBe("Xtal Next [Load] [Take Xtal off]");
+  await rings(0);
+  expect(loads).toEqual(["deck-b xtal"]);
+});
+
+test("a station picked while an echo rings stays on the deck", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  await rings(0.5);
+  await ends();
+  await act(async () => {
+    put("deck-b", track("picked"));
+    await Bun.sleep(5);
+  });
+  expect(loads).toEqual([]);
+  expect(readsB(view)).toBe("Xtal Next [Load] [Take Xtal off]");
+});
+
+test("sent again after it played, the song starts over and has no Undo of itself", async () => {
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  await plays();
+  await pauses();
+  await press(view, "Load it on Deck B");
+  expect(loads).toEqual(["deck-b xtal", "deck-b xtal"]);
+  expect(readsB(view)).toBe("");
 });

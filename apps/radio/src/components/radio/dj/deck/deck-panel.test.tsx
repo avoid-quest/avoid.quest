@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
 
 import type { Radio } from "@/lib/audio";
+import { foundSongsCollection } from "@/lib/collections/found-songs";
 import {
   DECK_A_CHANNEL_ID,
   DECK_B_CHANNEL_ID,
@@ -28,6 +29,7 @@ import {
 } from "@/lib/collections/session-radios";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
+import * as finder from "@/lib/found-songs/find-versions";
 import { getMidiControl } from "@/lib/midi";
 import { arrivingRadio, showArrivalOn } from "@/lib/stores/deck-arrival-store";
 import { setDjError } from "@/lib/stores/dj-runtime-store";
@@ -36,6 +38,7 @@ import {
   setPlaybackChannelRuntime,
   setPlaybackChannelSoundId,
 } from "@/lib/stores/playback-runtime-store";
+import { undoSong } from "@/lib/stores/song-deck-store";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -449,6 +452,66 @@ describe("DeckPanel source picker", () => {
       );
     } finally {
       load.mockRestore();
+    }
+  });
+
+  test("closes for a found song that is next, and holds one back while somebody chooses", async () => {
+    landSource(STATION);
+    setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({ isPlaying: true }));
+    // Another test file's songs can still be there.
+    for (const id of foundSongsCollection.state.keys()) {
+      foundSongsCollection.delete(id);
+    }
+    foundSongsCollection.insert({
+      foundAt: 1,
+      id: "xtal",
+      station: "NTS",
+      title: "Xtal",
+    });
+    const load = spyOn(getDjDeckModule().deck("deck-a"), "load");
+    const find = spyOn(finder, "findVersions").mockResolvedValue([
+      {
+        artist: "Aphex Twin",
+        id: "1",
+        isCertain: true,
+        platform: "bandcamp",
+        title: "Xtal",
+        type: "track",
+        url: "https://bandcamp.test/xtal",
+      },
+    ]);
+    const open = spyOn(finder, "openVersion").mockResolvedValue({
+      radio: { id: "x", name: "x", streamUrl: "https://track.test/x.mp3" },
+      seconds: 1,
+    });
+    try {
+      load.mockResolvedValue({ type: "loaded" });
+      const view = renderDeckA();
+      openSourcePicker(view);
+      fireEvent.click(view.getByRole("tab", { name: "Found songs" }));
+      fireEvent.click(await view.findByRole("button", { name: /^Xtal/ }));
+      fireEvent.click(await view.findByRole("button", { name: /^Next: Xtal/ }));
+      await waitFor(() => expect(isPickerOpen(view)).toBeFalse());
+      expect(view.getByRole("button", { name: "Take Xtal off" })).toBeTruthy();
+
+      openSourcePicker(view);
+      act(() =>
+        setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({
+          hasEnded: true,
+          isPlaying: false,
+        }))
+      );
+      expect(isPickerOpen(view)).toBeTrue();
+      expect(load).not.toHaveBeenCalled();
+      fireEvent.click(view.getByRole("button", { name: "Cancel" }));
+      expect(load).toHaveBeenCalledTimes(1);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    } finally {
+      load.mockRestore();
+      find.mockRestore();
+      open.mockRestore();
+      foundSongsCollection.delete("xtal");
+      await act(() => undoSong("deck-a"));
     }
   });
 

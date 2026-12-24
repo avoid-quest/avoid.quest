@@ -542,7 +542,11 @@ function DeckPanelInner({
       content = (
         <div className="flex h-full min-h-0 flex-col gap-2">
           <div className="flex min-h-0 flex-1 flex-col">
-            <DjRadioList deckId={deckId} radios={radios} />
+            <DjRadioList
+              deckId={deckId}
+              onSongLoaded={handleCancelPickSource}
+              radios={radios}
+            />
           </div>
           <div className="border-border-subtle flex justify-end border-t pt-2">
             <Button onClick={handleCancelPickSource} size="sm" variant="ghost">

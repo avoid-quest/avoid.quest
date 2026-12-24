@@ -12,6 +12,7 @@ import type { PlatformMetadata } from "@/lib/platform-types";
 import { formatTime } from "../shared/format-utils";
 import { useDeckContext } from "./deck-context";
 import { DeckMenu } from "./deck-header";
+import { DeckNextLine } from "./deck-next-line";
 import { DeckSongLine } from "./deck-song-line";
 
 function TransportArtwork({
@@ -324,7 +325,12 @@ export function DeckTransport({
             radio={isArriving ? null : radio}
           />
         </div>
-        {isArriving ? null : <DeckSongLine deckId={deckId} radio={radio} />}
+        {isArriving ? null : (
+          <>
+            <DeckSongLine deckId={deckId} radio={radio} />
+            <DeckNextLine deckId={deckId} />
+          </>
+        )}
       </div>
       {isRadioSource && liveTime === null ? (
         <TransportProgress onSeek={seek} trackProgress={trackProgress} />

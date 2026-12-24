@@ -1,0 +1,86 @@
+// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
+import { Button, cn } from "@avoid.quest/ui";
+import { XIcon } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
+
+import { SongNames, SongRow } from "@/components/radio/song-line";
+import type { DeckId } from "@/lib/dj-deck";
+import {
+  loadNextSong,
+  undoSong,
+  useNextSong,
+} from "@/lib/stores/song-deck-store";
+
+/** The song that is next on a deck. Once it is there: what it took the place of, one press away. */
+export function DeckNextLine({
+  className,
+  deckId,
+}: {
+  className?: string;
+  deckId: DeckId;
+}) {
+  const { before, canLoad, next, trouble } = useNextSong(deckId);
+  const shown = next ?? before;
+  const metadata = shown?.platformMetadata;
+  const note = next ? "Next" : "Previous";
+
+  // Its buttons go away with a press, or when the track ends. The keyboard goes on from the deck.
+  const line = useRef<HTMLDivElement>(null);
+  const hasFocus = useRef(false);
+  const state = shown && note;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the line says something else
+  useLayoutEffect(() => {
+    if (hasFocus.current) {
+      line.current?.closest<HTMLElement>('[role="group"]')?.focus();
+    }
+  }, [state]);
+
+  return (
+    <div
+      onBlur={() => {
+        hasFocus.current = false;
+      }}
+      onFocus={() => {
+        hasFocus.current = true;
+      }}
+      ref={line}
+    >
+      <SongRow className={cn("mt-1.5 px-2", className)} open={Boolean(shown)}>
+        {shown ? (
+          <>
+            <SongNames
+              artist={
+                metadata && "artist" in metadata ? metadata.artist : undefined
+              }
+              artworkUrl={shown.logoUrl}
+              note={note}
+              title={shown.name}
+              trouble={trouble}
+            />
+            {canLoad || !next ? (
+              <Button
+                className="min-w-14 shrink-0"
+                onClick={() => (next ? loadNextSong(deckId) : undoSong(deckId))}
+                size="xs"
+                variant="outline"
+              >
+                {next ? "Load" : "Undo"}
+              </Button>
+            ) : null}
+            {next ? (
+              <Button
+                aria-label={`Take ${next.name} off`}
+                className="text-muted-foreground hover:text-foreground shrink-0"
+                onClick={() => undoSong(deckId)}
+                size="icon-sm"
+                variant="ghost"
+              >
+                <XIcon aria-hidden="true" className="size-3.5" />
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </SongRow>
+    </div>
+  );
+}

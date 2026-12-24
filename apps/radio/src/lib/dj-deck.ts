@@ -743,10 +743,12 @@ export function createDjDeckModule(
       // What it waited for came after all.
       clearDjErrorSurface(deckId);
     }
-    setPlaybackChannelRuntime(deckId, () => ({
+    setPlaybackChannelRuntime(deckId, ({ hasEnded }) => ({
       error: state.error
         ? toRuntimeAudioError(state.error, state.error.code)
         : null,
+      // A fader that moves tells of the sound, too.
+      hasEnded: hasEnded && !(state.isPlaying || state.isLoading),
       isBuffering: state.isBuffering,
       isLoading: state.isLoading,
       isPlaying: state.isPlaying,
@@ -1207,11 +1209,9 @@ export function createDjDeckModule(
       await repeatAfterEnd(deckId, generation, soundId, channel.radio);
       return;
     }
-    if (!channel.autoplay) {
-      return;
-    }
-    const next = findNextTrack(channel.radio);
+    const next = channel.autoplay ? findNextTrack(channel.radio) : null;
     if (!next) {
+      setPlaybackChannelRuntime(deckId, () => ({ hasEnded: true }));
       return;
     }
     try {

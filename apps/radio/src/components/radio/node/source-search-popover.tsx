@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { openVersion } from "@/lib/found-songs/find-versions";
 import { useFoundSongs } from "@/lib/hooks/use-found-songs";
 import { loadSearchSource } from "@/lib/node-source-loaders";
 import { shouldIgnoreToastDismiss } from "@/lib/toast-layer";
@@ -112,8 +113,14 @@ export function SourceSearchPopover({
               <FoundSongs
                 versions={(song) => (
                   <SongVersions
-                    onLoad={(radio) => load(radio, { isPaused: true })}
-                    onPick={invalidate}
+                    onLoad={async ({ url }, signal) => {
+                      const isCurrent = invalidate();
+                      const opened = await openVersion(url, signal);
+                      if (opened && !signal.aborted && isCurrent()) {
+                        await load(opened.radio, { isPaused: true });
+                      }
+                      return opened ? "loaded" : "refused";
+                    }}
                     song={song}
                   />
                 )}

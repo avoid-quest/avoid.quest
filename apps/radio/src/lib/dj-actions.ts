@@ -6,8 +6,6 @@
  * TanStack Store for runtime state.
  */
 
-import { Effect } from "effect";
-
 import { createAudioEngineFacade, getAudioContext } from "@/lib/audio";
 import type { AudioManager } from "@/lib/audio";
 import { channelEffects } from "@/lib/channel-effects.js";
@@ -128,25 +126,23 @@ export async function setCueOutputDelay(ms: number): Promise<void> {
   await applyOutputSettings({ cueDelayMs: ms });
 }
 
-/** The context that plays now. */
-async function getPlayingContext(): Promise<AudioContext> {
+function getLatencySeconds(): number {
   const { player } = onPlayer;
-  // Single plays without one, and mustn't get one only to be measured.
-  return player?.mix.channels.room
-    ? (await Effect.runPromise(player.tap("room"))).context
-    : getAudioContext();
+  if (player) {
+    // Single plays without a context of its own, and mustn't get one only to be measured.
+    return player.latency() ?? 0;
+  }
+  const context = getAudioContext();
+  return (context.outputLatency ?? 0) + (context.baseLatency ?? 0);
 }
 
-async function detectSystemLatency(): Promise<number | null> {
-  const context = await getPlayingContext();
-  const latencyMs = Math.round(
-    ((context.outputLatency ?? 0) + (context.baseLatency ?? 0)) * 1000
-  );
+function detectSystemLatency(): number | null {
+  const latencyMs = Math.round(getLatencySeconds() * 1000);
   return latencyMs === 0 ? null : latencyMs;
 }
 
 export async function autoCompensateLatency(): Promise<number | null> {
-  const latency = await detectSystemLatency();
+  const latency = detectSystemLatency();
   if (latency !== null) {
     await applyMainOutputSettings({ mainDelayMs: latency });
     await getSinglePlayback().reconcileRouting();

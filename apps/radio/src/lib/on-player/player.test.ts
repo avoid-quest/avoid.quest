@@ -7,7 +7,7 @@ import {
   getAudioSettings,
   settingsCollection,
 } from "@/lib/collections/settings";
-import { applyMainOutputDevice } from "@/lib/dj-actions";
+import { applyMainOutputDevice, autoCompensateLatency } from "@/lib/dj-actions";
 import { acquireScopedSync } from "@/lib/effect-scope";
 
 import { onPlayer } from "./current";
@@ -148,4 +148,17 @@ test("a speaker that isn't there is refused before anything is saved or played",
     uninstall();
   }
   expect(onPlayer.setSpeakers).toBeUndefined();
+});
+
+test("the delay is what the player says of itself, and none where it has nothing to measure", async () => {
+  const lent = borrowSingle();
+  const latency = mock((): number | undefined => undefined);
+  onPlayer.player = { ...lent.value, latency };
+  try {
+    expect(await autoCompensateLatency()).toBeNull();
+    latency.mockReturnValue(0.0449);
+    expect(await autoCompensateLatency()).toBe(45);
+  } finally {
+    lent.release();
+  }
 });

@@ -25,7 +25,7 @@ let SongLine: (typeof import("./song-line"))["SongLine"];
 let RadioItemActions: (typeof import("./radio-item-actions"))["RadioItemActions"];
 let SongAnnouncement: (typeof import("./song-line"))["SongAnnouncement"];
 
-/** 5.5 seconds of MP3 frames, or a station that sends one second and then nothing. */
+/** 5.5 seconds of MP3 frames, or a station that sends one second and waits with the others. */
 const frame = new Uint8Array(417).fill(0x55);
 frame.set([0xff, 0xfb, 0x90, 0x00]);
 const seconds = (length: number) =>
@@ -35,6 +35,7 @@ const seconds = (length: number) =>
 
 const asked: string[] = [];
 let answer: { body?: unknown; status?: number } = {};
+let others = Promise.withResolvers<void>();
 const server = Bun.serve({
   fetch: async (request) => {
     const { pathname, search } = new URL(request.url);
@@ -51,6 +52,11 @@ const server = Bun.serve({
     if (pathname === "/slow") {
       return new Response(
         new ReadableStream({
+          pull: async (controller) => {
+            await others.promise;
+            controller.enqueue(seconds(4.5));
+            controller.close();
+          },
           start: (controller) => controller.enqueue(seconds(1)),
         })
       );
@@ -138,6 +144,7 @@ beforeEach(() => {
   restore.push(() => manager.mockRestore());
   asked.length = 0;
   answer = {};
+  others = Promise.withResolvers();
   station = "/live.mp3";
   duration = Number.POSITIVE_INFINITY;
 });
@@ -203,6 +210,13 @@ const reads = (view: View, text: string) =>
   waitFor(() => expect(said(view)).toBe(text), { timeout: 4000 });
 const gone = (view: View) => waitFor(() => expect(said(view)).toBeNull());
 const FOUND = "SongBandKept in Found songs";
+/** Waits until the slow station was asked this often, and nothing else was. */
+const requests = (count: number) =>
+  waitFor(
+    () =>
+      expect(asked).toEqual(Array.from({ length: count }, () => "GET /slow")),
+    { timeout: 4000 }
+  );
 
 // The tests share the module's store, so each leaves its place empty.
 afterEach(async () => {
@@ -349,14 +363,6 @@ test("listens through Radio's server where the page may not", async () => {
 test("the menu, the line's button and another station stop it", async () => {
   station = "/slow";
   const view = render(line());
-  const requests = (count: number) =>
-    waitFor(
-      () =>
-        expect(asked).toEqual(Array.from({ length: count }, () => "GET /slow")),
-      {
-        timeout: 4000,
-      }
-    );
   await ask(view);
   await requests(1);
   await choose(view, "Stop listening");
@@ -375,19 +381,23 @@ test("the menu, the line's button and another station stop it", async () => {
 });
 
 test("nobody asks for a song that nobody waits for", async () => {
+  station = "/slow";
   answer.body = { match: SONG };
   const view = render(line());
   await ask(view);
+  await requests(1);
   // A pause doesn't take the way to stop away.
   view.rerender(line("One", null));
   await choose(view, "Stop listening");
   view.rerender(line());
   await ask(view);
+  await requests(2);
   view.unmount();
   const again = render(line());
   expect(said(again)).toBeNull();
+  others.resolve();
   await settle(900);
-  expect(asked).toEqual(["GET /live.mp3", "GET /live.mp3"]);
+  await requests(2);
   expect(said(again)).toBeNull();
 });
 

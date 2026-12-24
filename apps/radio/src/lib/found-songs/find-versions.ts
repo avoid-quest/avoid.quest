@@ -5,6 +5,7 @@ import { Effect, Option, Stream } from "effect";
 import type { Radio } from "@/lib/audio";
 import { externalPlatformSearchWorkflow } from "@/lib/hooks/use-external-search";
 import { loadSourceUrl } from "@/lib/node-source-loaders";
+import { loadPlatformItem } from "@/lib/platform-item-loader";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
 import { runtime } from "@/lib/runtime";
 
@@ -64,7 +65,9 @@ export async function openVersion(
   url: string,
   signal: AbortSignal
 ): Promise<Opened | null> {
-  const loaded = await loadSourceUrl(url);
+  const loaded = await loadSourceUrl(url, {
+    loadItem: (itemUrl) => loadPlatformItem(itemUrl, { signal }),
+  });
   signal.throwIfAborted();
   if ("error" in loaded) {
     return null;

@@ -26,13 +26,16 @@ type PlatformItemPayloadResult =
   | { error: { code: string; message: string; cause?: unknown }; ok: false };
 
 type PlatformItemLoadOptions = {
-  /** Stops a Spotify match, which can run many YouTube requests. */
+  /** Stops what it asks, which can be many YouTube requests. */
   signal?: AbortSignal;
 };
 
 type PlatformItemLoaderDependencies = {
   getYouTubeClient: () => Pick<YouTubeClient, "resolveItem">;
-  resolvePlatformItem: (url: string) => Promise<PlatformItem>;
+  resolvePlatformItem: (
+    url: string,
+    signal?: AbortSignal
+  ) => Promise<PlatformItem>;
   /** Spotify metadata from the server, matched to YouTube in the browser. */
   resolveSpotifyItem: (
     url: string,
@@ -68,10 +71,11 @@ async function resolveStaticAudioItem(
 
 async function resolveYouTube(
   url: string,
-  getClient: PlatformItemLoaderDependencies["getYouTubeClient"]
+  getClient: PlatformItemLoaderDependencies["getYouTubeClient"],
+  signal?: AbortSignal
 ): Promise<PlatformItemPayloadResult> {
   try {
-    const result = await getClient().resolveItem(url);
+    const result = await getClient().resolveItem(url, signal);
     return {
       data: { metadata: result.metadata, streamUrl: result.streamUrl },
       ok: true,
@@ -91,7 +95,7 @@ async function resolveYouTube(
 
 async function resolveExternalPlatform(
   url: string,
-  resolver: PlatformItemLoaderDependencies["resolvePlatformItem"]
+  resolver: (url: string) => Promise<PlatformItem>
 ): Promise<PlatformItemPayloadResult> {
   try {
     const result = await resolver(url);
@@ -190,7 +194,7 @@ export function createPlatformItemLoader({
         return await resolveStaticAudioItem(normalizedUrl, resolveStaticAudio);
       }
       if (platform === "youtube") {
-        return await resolveYouTube(normalizedUrl, getClient);
+        return await resolveYouTube(normalizedUrl, getClient, signal);
       }
       if (
         platform === "bandcamp" ||
@@ -198,9 +202,8 @@ export function createPlatformItemLoader({
         platform === "radiogarden" ||
         platform === "soundcloud"
       ) {
-        return await resolveExternalPlatform(
-          normalizedUrl,
-          resolveExternalItem
+        return await resolveExternalPlatform(normalizedUrl, (itemUrl) =>
+          resolveExternalItem(itemUrl, signal)
         );
       }
       if (platform === "spotify") {

@@ -67,6 +67,22 @@ describe("browser platform item loader", () => {
     expect(resolvePlatformItem).not.toHaveBeenCalled();
   });
 
+  test("stops a YouTube video's requests with its load", async () => {
+    const url = "https://youtube.com/watch?v=abcdefghijk";
+    const resolveItem = mock(() => Promise.reject(new Error("stopped")));
+    const load = createPlatformItemLoader({
+      getYouTubeClient: () => youtubeClient(resolveItem),
+      resolvePlatformItem: () => Promise.reject(new Error("unused")),
+      resolveSpotifyItem: unusedSpotify,
+      resolveStaticAudio: () => Promise.reject(new Error("unused")),
+    });
+    const { signal } = new AbortController();
+    await expect(load(url, { signal })).resolves.toMatchObject({
+      success: false,
+    });
+    expect(resolveItem).toHaveBeenCalledWith(url, signal);
+  });
+
   test("returns an actionable failure when YouTube client initialization fails", async () => {
     const load = createPlatformItemLoader({
       getYouTubeClient: () => {
@@ -206,7 +222,8 @@ describe("browser platform item loader", () => {
       ),
     });
 
-    await expect(load(fixture.url)).resolves.toMatchObject({
+    const { signal } = new AbortController();
+    await expect(load(fixture.url, { signal })).resolves.toMatchObject({
       radio: {
         name: fixture.name,
         streamUrl: "https://media.example/track.mp3",
@@ -214,7 +231,7 @@ describe("browser platform item loader", () => {
       success: true,
     });
     expect(getYouTubeClient).not.toHaveBeenCalled();
-    expect(resolvePlatformItem).toHaveBeenCalledWith(fixture.url);
+    expect(resolvePlatformItem).toHaveBeenCalledWith(fixture.url, signal);
   });
 
   test("resolves static audio in the browser without calling the app server", async () => {

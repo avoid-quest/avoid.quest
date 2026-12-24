@@ -8,8 +8,8 @@ Use a Chromium browser for the primary pass. Test both the local development ser
 - [ ] Confirm the document has `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`.
 - [ ] Load built-in NTS Channel 1 and Channel 2. Network requests must use `https://streams.radiomast.io/nts1` and `https://streams.radiomast.io/nts2`, not the historical `stream-relay-geo.ntslive.net` redirect.
 - [ ] Let each NTS stream play long enough to see transport time, programme metadata, deck meters, and the master meter advance. Confirm there is no media-element CORS error.
-- [ ] Confirm `/opendaw/processors.js`, `/opendaw/wasm-processor.js`, `/opendaw/wasm-offline-worker.js`, and `/opendaw/wasm/engine.wasm` return `200` with JavaScript or WASM MIME types as appropriate.
-- [ ] While adding all 20 devices, confirm requested files beneath `/opendaw/wasm/plugins/` return `200` without CORS or MIME errors.
+- [ ] Confirm `/opendaw/processors.js`, `/opendaw/wasm-processor.js`, `/opendaw/wasm-offline-worker.js`, `/opendaw/wasm/engine.wasm`, and `/opendaw/plugins/catalogue.json` return `200` with JavaScript, WASM, or JSON MIME types as appropriate.
+- [ ] While adding all 20 devices, confirm requested files beneath `/opendaw/wasm/plugins/` and `/opendaw/plugins/` return `200` without CORS or MIME errors.
 - [ ] Confirm the console has no `Workers are not installed`, `unwrap failed`, uncaught worklet, or repeated engine-initialization error after the current page load.
 - [ ] Confirm no request uploads deck audio for processing.
 - [ ] Confirm Pitch Shifter is offered after Autotune.

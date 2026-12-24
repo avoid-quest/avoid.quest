@@ -290,6 +290,7 @@ export type StaticAudioTrack = {
   title: string;
   streamUrl: string;
   duration?: number;
+  mimeType?: string;
 };
 
 // Static audio metadata (local files and remote URLs)

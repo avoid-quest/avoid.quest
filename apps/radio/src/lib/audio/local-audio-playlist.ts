@@ -90,6 +90,7 @@ export async function loadLocalAudioPlaylist(
     streamUrl: first.objectUrl,
     tracks: loaded.map((file) => ({
       duration: file.duration,
+      mimeType: file.mimeType,
       streamUrl: file.objectUrl,
       title: file.displayName,
     })),

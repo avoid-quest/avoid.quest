@@ -8,6 +8,8 @@ type PlaybackInput = {
   format: "hls" | "progressive";
   /** Live provenance takes precedence over the browser's reported duration. */
   live?: true;
+  /** Of a file: Safari mixes no WebM. */
+  mimeType?: string;
   /** Another address, for one that expires. */
   renew?: MediaEngineLoadOptions["renew"];
   src: string;

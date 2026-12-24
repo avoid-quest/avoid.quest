@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { findNextTrack } from "@/lib/dj-actions-playlist";
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
+import { mimeTypeOf } from "@/lib/source-strip";
 
 import { loadLocalAudioPlaylist, localAudioUrls } from "./local-audio-playlist";
 
@@ -20,7 +21,7 @@ const probe = (picked: File) => {
     duration: 10,
     fileName: picked.name,
     fileSize: picked.size,
-    mimeType: "audio/mpeg",
+    mimeType: picked.name.endsWith(".wav") ? "audio/wav" : "audio/mpeg",
     objectUrl: `blob:${picked.webkitRelativePath}`,
   });
 };
@@ -54,6 +55,8 @@ describe("local folder playlist", () => {
     expect(
       findNextTrack({ ...radio, streamUrl: "blob:Mix/sub/1.wav" })
     ).toBeNull();
+    expect(mimeTypeOf(radio, "blob:Mix/10.mp3")).toBe("audio/mpeg");
+    expect(mimeTypeOf(radio, "blob:Mix/sub/1.wav")).toBe("audio/wav");
   });
 
   test("reads a malformed stored track list as no tracks", () => {

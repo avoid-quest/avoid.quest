@@ -26,6 +26,11 @@ const fileMetadata: StaticAudioMetadata = {
   url: station.streamUrl,
 };
 const file: Radio = { ...station, platformMetadata: fileMetadata };
+const picked = (mimeType: string): Radio => ({
+  ...station,
+  platformMetadata: { ...fileMetadata, isLocal: true, mimeType },
+  streamUrl: "blob:https://radio.example/song",
+});
 // Provider metadata marks an HLS track whatever its URL says.
 const playlist: Radio = {
   ...station,
@@ -33,6 +38,16 @@ const playlist: Radio = {
     ...fileMetadata,
     tracks: [{ format: "hls", streamUrl: station.streamUrl, title: "Track" }],
   },
+};
+
+// A list from a server says no types.
+const listed: Radio = {
+  ...station,
+  platformMetadata: {
+    ...fileMetadata,
+    tracks: [{ streamUrl: "https://radio.example/song.webm", title: "Track" }],
+  },
+  streamUrl: "https://radio.example/song.webm",
 };
 
 test.each([
@@ -74,6 +89,10 @@ test.each([
   [safari, { ...file, streamUrl: "https://radio.example/live.m3u8" }, true],
   [safari, playlist, true],
   [safari, file, false],
+  [safari, picked("audio/webm"), true],
+  [safari, picked("audio/mp4"), false],
+  ["AppleWebKit/537.36 Chrome/139.0", picked("audio/webm"), false],
+  [safari, listed, true],
 ] as const)("%s / %j blocked=%s", (userAgent, radio, blocked) => {
   const browser = installBrowser();
   Object.defineProperty(navigator, "userAgent", { value: userAgent });

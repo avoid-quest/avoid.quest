@@ -17,8 +17,6 @@ type Status = ReturnType<Insert["status"]>;
 let misses = 0;
 /** Chromium and Firefox never ask again for an address that failed on a context, so each try has another one. */
 const addressNow = (): string => `${PROCESSOR_URL}#${misses}`;
-/** Milliseconds until the next try: longer each time, up to a minute. */
-const waitNow = (): number => Math.min(60, 2 ** misses) * 1000;
 
 /**
  * Radio's own effect engine, for where openDAW can't run. It knows openDAW's effects, and plays them
@@ -42,6 +40,8 @@ export const ownEffects: EffectsHost = {
         };
         let key: AudioNode | undefined;
         let again: ReturnType<typeof setTimeout> | undefined;
+        /** Since these effects were turned on. */
+        let failures = 0;
 
         const become = (next: Status): void => {
           if (next !== status) {
@@ -94,7 +94,9 @@ export const ownEffects: EffectsHost = {
             misses += 1;
             if (manager === made) {
               manager = undefined;
-              again = setTimeout(start, waitNow());
+              failures += 1;
+              // Longer each time, up to a minute.
+              again = setTimeout(start, Math.min(60, 2 ** failures) * 1000);
               become("failed");
             }
           }
@@ -103,6 +105,7 @@ export const ownEffects: EffectsHost = {
           const last = manager;
           manager = undefined;
           clearTimeout(again);
+          failures = 0;
           has = [];
           if (last?.node) {
             listenTo(last.node, undefined);

@@ -386,6 +386,47 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       ).toEqual(["src8", "src8", "src9", "src9"]);
     });
 
+    /** A Split into two FX and back, its first branch at 0.707 as every old one. */
+    const splitPatch = (
+      effect: object,
+      first: object,
+      more: object[] = []
+    ) => ({
+      edges: [
+        cable("src", "split"),
+        branch(1, "one", first),
+        branch(2, "two"),
+        cable("one", "mix"),
+        cable("two", "mix"),
+        cable("mix", "out"),
+        ...more,
+      ],
+      equalPower: true,
+      nodes: [
+        station("src", KEXP),
+        fx("fxComposite", "split", effect),
+        fx("delay", "one", { enabled: false }),
+        fx("delay", "two", { enabled: false }),
+        fx("delay", "loose"),
+        node("merge", "mix"),
+        speakers,
+      ],
+      version: 2,
+    });
+
+    test("can be saved when a learned pan and its cable's pull apart", () => {
+      openDawRuns(false);
+      const { chains } = createNodeEffectConfig("fxComposite", "split");
+      const opened = open(
+        splitPatch(
+          { chains: chains.map((chain) => ({ ...chain, pan: 0.5 })) },
+          { pan: -1 }
+        )
+      );
+      expect(opened.edges[1]?.pan).toBe(-1);
+      expect(open(JSON.parse(JSON.stringify(opened)))).toEqual(opened);
+    });
+
     test("keeps both ears of a panned branch, also on top of a learned pan", () => {
       openDawRuns(false);
       const split = fx("fxComposite", "split");

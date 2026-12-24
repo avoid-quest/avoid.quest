@@ -5,6 +5,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
   ScrollArea,
+  useDefaultLayout,
   useIsMobile,
 } from "@avoid.quest/ui";
 import type { ResizablePanelHandle } from "@avoid.quest/ui";
@@ -14,6 +15,7 @@ import { toast } from "sonner";
 import { ClientOnly } from "@/components/client-only";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
+import { getBrowserStorage } from "@/lib/browser-storage";
 import { useMediaSession } from "@/lib/hooks/use-media-session";
 import { useNodeMidi } from "@/lib/hooks/use-node-midi";
 import { useNodeSources } from "@/lib/hooks/use-node-session";
@@ -58,6 +60,12 @@ const NodeCanvas = lazyWithRetry(() =>
     : import("./node-canvas")
 );
 
+// The panes read it while they draw, which throws where site data is blocked.
+const paneStorage = getBrowserStorage("localStorage") ?? {
+  getItem: () => null,
+  setItem: () => {},
+};
+
 /** Space toggles playback unless the key already activates something else. */
 const SPACE_SHORTCUT_IGNORED_TARGETS =
   "input, textarea, select, button, a, summary, [role=slider], [role=menuitem], [role=option], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=combobox], [role=dialog], [role=menu], .react-flow__node, .react-flow__edge";
@@ -75,6 +83,11 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
   const [portDrop, setPortDrop] = useState<PortDrop | null>(null);
   const isPhone = useIsMobile();
   const inspectorPanel = useRef<ResizablePanelHandle | null>(null);
+  const paneLayout = useDefaultLayout({
+    id: "node-panes",
+    onlySaveAfterUserInteractions: true,
+    storage: paneStorage,
+  });
   const inspector = useNodeInspector({
     isPhone,
     onInspect: () => inspectorPanel.current?.expand(),
@@ -254,13 +267,19 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
         {isPhone ? (
           <div className="min-h-0 flex-1">{canvas}</div>
         ) : (
-          <ResizablePanelGroup className="border-border min-h-0 flex-1 border-t">
-            <ResizablePanel minSize="50">{canvas}</ResizablePanel>
+          <ResizablePanelGroup
+            className="border-border min-h-0 flex-1 border-t"
+            {...paneLayout}
+          >
+            <ResizablePanel id="canvas" minSize="50">
+              {canvas}
+            </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel
               collapsedSize={0}
               collapsible
               defaultSize={360}
+              id="rack"
               maxSize="40"
               minSize={240}
               panelRef={inspectorPanel}

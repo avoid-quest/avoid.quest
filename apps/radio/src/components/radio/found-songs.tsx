@@ -1,10 +1,11 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn, ScrollArea } from "@avoid.quest/ui";
-import { XIcon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 
-import { removeSong } from "@/lib/collections/found-songs";
+import { putSongBack, removeSong } from "@/lib/collections/found-songs";
 import type { FoundSong } from "@/lib/collections/found-songs";
 import { useFoundSongs } from "@/lib/hooks/use-found-songs";
 import { announceSong } from "@/lib/stores/song-question-store";
@@ -87,7 +88,9 @@ export function FoundSongs({
 
   const handleRemove = (song: FoundSong) => {
     removeSong(song.id);
-    announceSong(`${song.title} is taken out`);
+    toast.success(`Removed "${song.title}"`, {
+      action: { label: "Undo", onClick: () => putSongBack(song) },
+    });
     // Its button is gone, and the keyboard goes on from the list.
     list.current?.focus();
   };
@@ -151,13 +154,13 @@ export function FoundSongs({
                       </>
                     )}
                     <Button
-                      aria-label={`Take ${song.title} out`}
+                      aria-label={`Remove ${song.title}`}
                       className="text-muted-foreground shrink-0"
                       onClick={() => handleRemove(song)}
                       size="icon-sm"
                       variant="ghost"
                     >
-                      <XIcon aria-hidden="true" className="size-3.5" />
+                      <Trash2Icon aria-hidden="true" className="size-3.5" />
                     </Button>
                   </div>
                   {isOpen ? versions?.(song) : null}

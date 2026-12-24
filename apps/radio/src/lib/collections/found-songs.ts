@@ -109,6 +109,20 @@ export function removeSong(id: string): void {
   }
 }
 
+/** Undoes `removeSong`: the song is back in its place. */
+export function putSongBack(song: FoundSong): void {
+  if (!foundSongsCollection.state.has(song.id)) {
+    foundSongsStorage
+      .persistOrKeepInMemory(
+        () => foundSongsCollection.insert(song).isPersisted.promise,
+        "found-songs"
+      )
+      .catch((error: unknown) =>
+        captureError(error, { operation: "putFoundSongBack", surface: "ui" })
+      );
+  }
+}
+
 /** The songs in a backup, without what doesn't read as one. */
 export const readFoundSongs = (raw: unknown): FoundSong[] =>
   Array.isArray(raw)

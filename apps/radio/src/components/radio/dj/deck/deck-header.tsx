@@ -14,13 +14,15 @@ import {
   MoreHorizontalIcon,
   RefreshCwIcon,
 } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
 
+import { FoundSongsItem, FoundSongsPanel } from "../../found-songs-opener";
 import { IdentifySongItem } from "../../identify-song-item";
 import { copyStreamUrl, openStationWebsite } from "../../radio-item-actions";
+import { DeckFoundSongs } from "../deck-found-songs";
 
 type DeckId = "deck-a" | "deck-b";
 
@@ -38,6 +40,7 @@ type DeckMenuProps = {
 export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
   const label = deckId === "deck-a" ? "A" : "B";
   const trigger = useRef<HTMLButtonElement>(null);
+  const [isListOpen, setIsListOpen] = useState(false);
 
   const handleStopPropagation = (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -66,50 +69,60 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Deck ${label} options`}
-            className={cn(
-              "shrink-0 [@media(pointer:coarse)]:size-9",
-              className
-            )}
-            disabled={!radio}
-            onClick={handleStopPropagation}
-            ref={trigger}
-            size="icon-sm"
-            style={{ visibility: radio ? "visible" : "hidden" }}
-            variant="ghost"
-          />
-        }
-      >
-        <MoreHorizontalIcon />
-      </DropdownMenuTrigger>
-      {radio ? (
-        <DropdownMenuContent
-          align={deckId === "deck-b" ? "start" : "end"}
-          className="w-auto"
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={`Deck ${label} options`}
+              className={cn(
+                "shrink-0 [@media(pointer:coarse)]:size-9",
+                className
+              )}
+              disabled={!radio}
+              onClick={handleStopPropagation}
+              ref={trigger}
+              size="icon-sm"
+              style={{ visibility: radio ? "visible" : "hidden" }}
+              variant="ghost"
+            />
+          }
         >
-          <IdentifySongItem opener={trigger} place={deckId} radio={radio} />
-          <DropdownMenuItem onClick={handleCopyStreamLink}>
-            <CopyIcon />
-            Copy stream URL
-          </DropdownMenuItem>
-          {Boolean(radio.websiteUrl?.trim()) && (
-            <DropdownMenuItem onClick={handleGoToWebsite}>
-              <ExternalLinkIcon />
-              Website
+          <MoreHorizontalIcon />
+        </DropdownMenuTrigger>
+        {radio ? (
+          <DropdownMenuContent
+            align={deckId === "deck-b" ? "start" : "end"}
+            className="w-auto"
+          >
+            <IdentifySongItem opener={trigger} place={deckId} radio={radio} />
+            <FoundSongsItem onOpen={() => setIsListOpen(true)} />
+            <DropdownMenuItem onClick={handleCopyStreamLink}>
+              <CopyIcon />
+              Copy stream URL
             </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleReset}>
-            <RefreshCwIcon />
-            Reset effects &amp; channel
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      ) : null}
-    </DropdownMenu>
+            {Boolean(radio.websiteUrl?.trim()) && (
+              <DropdownMenuItem onClick={handleGoToWebsite}>
+                <ExternalLinkIcon />
+                Website
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleReset}>
+              <RefreshCwIcon />
+              Reset effects &amp; channel
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        ) : null}
+      </DropdownMenu>
+      <FoundSongsPanel
+        anchor={trigger}
+        onOpenChange={setIsListOpen}
+        open={isListOpen}
+      >
+        <DeckFoundSongs deckId={deckId} onLoaded={() => setIsListOpen(false)} />
+      </FoundSongsPanel>
+    </>
   );
 }
 

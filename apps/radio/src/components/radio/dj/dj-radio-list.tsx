@@ -26,23 +26,18 @@ import {
   useSessionRadios,
 } from "@/lib/hooks/use-session-radios";
 import { showArrivalOn } from "@/lib/stores/deck-arrival-store";
-import {
-  getPlaybackChannelRuntime,
-  usePlaybackChannelRuntimeView,
-} from "@/lib/stores/playback-runtime-store";
 
 import { EmptyHint } from "../empty-hint";
-import { FoundSongs } from "../found-songs";
 import { platformSourceIcon } from "../platform-source-icon";
 import { RadioListItemMetadata } from "../radio-list-item-metadata";
 import { RadioLogo } from "../radio-logo";
-import { SongVersions } from "../song-versions";
 import {
   StationRowSubtitle,
   StationRowText,
   stationFallbackSubtitle,
   stationRowButtonOnlyClassName,
 } from "../station-row";
+import { DeckFoundSongs } from "./deck-found-songs";
 import { ExternalSearch } from "./external-search";
 
 type DeckId = "deck-a" | "deck-b";
@@ -81,38 +76,6 @@ function loadIntoDeck(deckId: DeckId, radio: Radio): Promise<unknown> {
     .catch((error) => {
       console.error("[dj] Failed to load source:", error);
     });
-}
-
-const isBusy = ({
-  isLoading,
-  isPlaying,
-}: {
-  isLoading: boolean;
-  isPlaying: boolean;
-}) => isPlaying || isLoading;
-
-/** The kept songs, for a deck that doesn't play: a song never takes the place of what is heard. */
-function DeckFoundSongs({ deckId }: { deckId: DeckId }) {
-  const isDeckBusy = isBusy(usePlaybackChannelRuntimeView(deckId));
-  const handleLoad = async (radio: Radio) => {
-    if (!isBusy(getPlaybackChannelRuntime(deckId))) {
-      await getDjDeckModule()
-        .deck(deckId)
-        .load({ autoPlay: false, radio, type: "track" });
-    }
-  };
-  return (
-    <FoundSongs
-      versions={(song) => (
-        <SongVersions
-          blocked={isDeckBusy ? "This deck is playing. Pause it first." : null}
-          onArriving={showArrivalOn(deckId)}
-          onLoad={handleLoad}
-          song={song}
-        />
-      )}
-    />
-  );
 }
 
 function SourceRow({ radio, deckId }: { radio: Radio; deckId: DeckId }) {

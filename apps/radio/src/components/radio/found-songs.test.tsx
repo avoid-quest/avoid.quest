@@ -10,6 +10,8 @@ import {
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { toast } from "sonner";
+import type { Action } from "sonner";
 
 import type { Radio } from "@/lib/audio";
 import { foundSongsCollection } from "@/lib/collections/found-songs";
@@ -29,6 +31,7 @@ const importing = installAnimationTestEnvironment();
 const { FoundSongs, foundWhen } = await import("./found-songs");
 const { SongVersions } = await import("./song-versions");
 const { RadioItemActions } = await import("./radio-item-actions");
+const { DeckMenu } = await import("./dj/deck/deck-header");
 const { DjRadioList } = await import("./dj/dj-radio-list");
 const { SourceSearchPopover } = await import("./node/source-search-popover");
 importing.restore();
@@ -121,15 +124,35 @@ test("a song can be copied and taken out, and an empty list says how songs get t
   expect(copied).toEqual(["Aphex Twin – Xtal", "Naima"]);
   expect(view.getByRole("button", { name: "Copied Xtal" })).toBeTruthy();
 
-  fireEvent.click(view.getByRole("button", { name: "Take Xtal out" }));
+  fireEvent.click(view.getByRole("button", { name: "Remove Xtal" }));
   await settle();
   expect(rows(view)).toEqual(["Naima | FIP"]);
   expect(document.activeElement).toBe(
     view.getByRole("group", { name: "Found songs" })
   );
-  fireEvent.click(view.getByRole("button", { name: "Take Naima out" }));
+  fireEvent.click(view.getByRole("button", { name: "Remove Naima" }));
   await settle();
   expect(view.container.textContent).toContain("Identify song");
+});
+
+test("a song that was removed comes back with Undo, in its place", async () => {
+  const said = spyOn(toast, "success").mockReturnValue(1);
+  spies.push(said);
+  const view = render(<FoundSongs />);
+  const before = rows(view);
+  fireEvent.click(view.getByRole("button", { name: "Remove Naima" }));
+  await settle();
+  expect(rows(view)).toEqual(["Xtal | Aphex Twin · NTS 1"]);
+  const [words, options] = said.mock.calls[0] ?? [];
+  expect(words).toBe('Removed "Naima"');
+  const action = options?.action as Action;
+  const undo = () =>
+    act(() => action.onClick({} as Parameters<Action["onClick"]>[0]));
+  undo();
+  // Pressed twice, it is there once.
+  undo();
+  await settle();
+  expect(rows(view)).toEqual(before);
 });
 
 const versionList = (
@@ -301,6 +324,40 @@ test("a deck loads a song paused, and none while it plays", async () => {
   await settle();
   expect(load).toHaveBeenCalledTimes(1);
   act(() => resetPlaybackChannelRuntime("deck-a"));
+});
+
+test("a deck's menu has the songs too, while it plays, and loads one once it doesn't", async () => {
+  const radio = oneVersion();
+  const load = mock(async (_: unknown) => ({ type: "loaded" }));
+  spies.push(
+    spyOn(decks, "getDjDeckModule").mockReturnValue({
+      deck: () => ({ load }),
+    } as unknown as ReturnType<typeof decks.getDjDeckModule>)
+  );
+  resetPlaybackChannelRuntime("deck-a");
+  setPlaybackChannelRuntime("deck-a", () => ({ isPlaying: true }));
+  const station = { id: "1", name: "One", streamUrl: "https://one.test" };
+  const view = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DeckMenu deckId="deck-a" onReset={async () => {}} radio={station} />
+    </QueryClientProvider>
+  );
+  fireEvent.click(view.getByRole("button", { name: "Deck A options" }));
+  await settle();
+  fireEvent.click(view.getByRole("menuitem", { name: "Found songs" }));
+  const list = await view.findByRole("group", { name: "Found songs" });
+  await openXtal(view);
+  const button = () =>
+    view.getByRole("button", { name: /^Load/ }) as HTMLButtonElement;
+  expect(button().disabled).toBe(true);
+  act(() => resetPlaybackChannelRuntime("deck-a"));
+  fireEvent.click(button());
+  await settle();
+  expect(load.mock.calls).toEqual([
+    [{ autoPlay: false, radio, type: "track" }],
+  ]);
+  // The song is on the deck, so the list has nothing more to do.
+  expect(list.closest("[data-open]")).toBeNull();
 });
 
 test("a version is on its deck from the press on, and can be stopped", async () => {

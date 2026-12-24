@@ -26,6 +26,47 @@ test("native mute works when iOS ignores media volume writes", () => {
   }
 });
 
+test("says when a live station is back at 1x by itself", async () => {
+  const browser = installBrowser();
+  const onSpeed = mock((_speed: number) => undefined);
+  const source = new MediaElementPlaybackSource(null, "deck", { onSpeed });
+  const audio = browser.audio();
+  const left = { seconds: 10 };
+  Object.defineProperty(audio, "buffered", {
+    get: () => ({
+      end: () => audio.currentTime + left.seconds,
+      length: 1,
+      start: () => 0,
+    }),
+  });
+  try {
+    source.load({
+      format: "progressive",
+      live: true,
+      src: "https://radio.example/live.mp3",
+    });
+    await Bun.sleep(0);
+    const playing = source.play();
+    audio.emit("canplay");
+    await playing;
+    source.setPlaybackRate(1.32);
+    audio.currentTime = 5;
+    audio.emit("timeupdate");
+    expect(onSpeed).not.toHaveBeenCalled();
+    left.seconds = 1;
+    audio.emit("timeupdate");
+    expect(onSpeed.mock.calls).toEqual([[1]]);
+    // There is nothing to play faster with.
+    source.setPlaybackRate(1.2);
+    expect(onSpeed.mock.calls).toEqual([[1], [1]]);
+    source.setPlaybackRate(0.9);
+    expect(onSpeed).toHaveBeenCalledTimes(2);
+  } finally {
+    source.cleanup();
+    browser.restore();
+  }
+});
+
 type HlsErrorData = {
   details: string;
   fatal: boolean;

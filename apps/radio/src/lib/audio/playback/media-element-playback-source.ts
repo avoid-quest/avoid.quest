@@ -25,6 +25,8 @@ export class MediaElementPlaybackSource implements PlaybackSource {
   private readonly releasePlayer: () => void;
   hasPlayed = false;
   private last: MediaEngineSnapshot;
+  /** As its owner knows it. */
+  private speed = 1;
 
   constructor(
     context: AudioContext | null,
@@ -121,7 +123,8 @@ export class MediaElementPlaybackSource implements PlaybackSource {
   }
 
   setPlaybackRate(rate: number): void {
-    this.player.setPlaybackRate(rate);
+    this.speed = rate;
+    this.tellSpeed(this.player.setPlaybackRate(rate));
   }
 
   setPreservesPitch(preservesPitch: boolean): void {
@@ -140,9 +143,17 @@ export class MediaElementPlaybackSource implements PlaybackSource {
     this.output?.disconnect();
   }
 
+  private tellSpeed(speed: number): void {
+    if (speed !== this.speed) {
+      this.speed = speed;
+      this.callbacks.onSpeed?.(speed);
+    }
+  }
+
   private handleChange(now: MediaEngineSnapshot): void {
     const { callbacks, last } = this;
     this.last = now;
+    this.tellSpeed(now.playbackRate);
     const { error, status } = now;
     this.hasPlayed ||= status === "playing";
     if (status === last.status) {

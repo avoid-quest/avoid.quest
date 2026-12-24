@@ -84,6 +84,8 @@ export type AudioState = {
   volume: number;
   error: AudioError | null;
   hasEnded: boolean;
+  /** Only when it went to another speed by itself. */
+  speed?: number;
 };
 
 /**

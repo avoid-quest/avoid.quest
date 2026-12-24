@@ -1753,6 +1753,36 @@ describe("DjDeckModule", () => {
     );
   });
 
+  test("shows and saves the speed that a station went back to by itself", async () => {
+    const audio = createAudioAdapter();
+    const module = createDjDeckModule({
+      audio,
+      context: createContext(),
+      effects: createEffects(),
+      output: createOutput(),
+      platform: createPlatform(),
+    });
+    const deck = module.deck("deck-a");
+    await deck.load({
+      radio: {
+        id: "station-1",
+        name: "Station 1",
+        streamUrl: "https://radio.example/one.mp3",
+      },
+      type: "radio",
+    });
+    deck.change({ speed: 1.32, type: "speed" });
+    const playing = { ...ENDED, hasEnded: false, isPlaying: true };
+    audio.emit("left_station-1:1", playing);
+    expect(getPlaybackChannel("dj", "deck-a")?.speed).toBe(1.32);
+    audio.emit("left_station-1:1", { ...playing, speed: 1 });
+    expect(getPlaybackChannel("dj", "deck-a")?.speed).toBe(1);
+    // A sound that is gone has no say.
+    deck.change({ speed: 1.2, type: "speed" });
+    audio.emit("left_station-0:0", { ...playing, speed: 1 });
+    expect(getPlaybackChannel("dj", "deck-a")?.speed).toBe(1.2);
+  });
+
   test("repeats an ended Deck without reconstructing its source", async () => {
     const audio = createAudioAdapter();
     const module = createDjDeckModule({

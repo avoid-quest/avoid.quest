@@ -1,5 +1,4 @@
 import { InstallPrompt, missingFilesScript } from "@avoid.quest/ui";
-import { Toaster } from "@avoid.quest/ui/sonner";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HeadContent, ScriptOnce, Scripts } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
@@ -12,6 +11,8 @@ import { SongAnnouncement } from "@/components/radio/song-line";
 import { Header } from "@/components/theme/header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { createRootQueryClient } from "@/lib/root/root-query-client";
+
+import { Messages } from "./messages";
 
 const RootClientEffects = lazyWithRetry(() =>
   import("./root-client-effects").then((module) => ({
@@ -77,7 +78,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
               <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden pt-12">
                 <FirstScreen>{children}</FirstScreen>
               </main>
-              <Toaster />
+              <Messages />
               <SongAnnouncement />
             </div>
           </ThemeProvider>

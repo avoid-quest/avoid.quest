@@ -11,7 +11,7 @@ describe("toPlaybackInput", () => {
     };
     expect(toPlaybackInput(radio).live).toBe(true);
     expect(toPlaybackInput(radio, "station").live).toBe(true);
-    expect(toPlaybackInput(radio, "media").live).toBeUndefined();
+    expect(toPlaybackInput(radio, "media").live).toBe(false);
     expect(
       toPlaybackInput(
         {
@@ -39,7 +39,7 @@ describe("toPlaybackInput", () => {
         },
         "station"
       ).live
-    ).toBeUndefined();
+    ).toBe(false);
   });
 
   test("upgrades the retired Sygma Ogg mount to its current MP3 stream", () => {
@@ -185,6 +185,7 @@ describe("toPlaybackInput", () => {
       })
     ).toEqual({
       format: "hls",
+      live: false,
       src: "https://provider.example/audio",
     });
   });

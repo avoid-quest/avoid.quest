@@ -11,10 +11,11 @@
     "jsxImportSource": "react"
   },
   "include": [
+    ".astro/types.d.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
     "src/**/*.astro",
     "astro.config.ts"
   ],
-  "exclude": ["node_modules", "dist", ".astro", ".wrangler"]
+  "exclude": ["node_modules", "dist", ".wrangler"]
 }

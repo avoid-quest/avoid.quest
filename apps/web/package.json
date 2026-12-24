@@ -14,7 +14,7 @@
     "dev": "doppler run -- astro dev --port 3000",
     "preview": "astro preview",
     "test": "bun run build && grep -qF '<!DOCTYPE html>' dist/client/index.html",
-    "typecheck": "astro check && effect-tsgo tsrs --noEmit"
+    "typecheck": "astro sync && effect-tsgo tsrs -p tsconfig.astro.json --noEmit --runExternalCode"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.3.3",
@@ -27,7 +27,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
+    "@astrojs/ts-content-mapper": "^0.2.1",
     "@cloudflare/workers-types": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",

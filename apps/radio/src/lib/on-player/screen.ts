@@ -1,6 +1,7 @@
 import type { ChannelState, Player } from "@avoid.quest/media/player";
 import { current } from "@avoid.quest/media/queue";
 
+import type { Radio } from "@/lib/audio";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-persistence";
 import type { DeckId } from "@/lib/dj-deck";
@@ -183,13 +184,10 @@ export function createScreen(
       }
     }
   };
-  const releaseFiles = ({ mix, state }: Player<DeckTrack>): void => {
-    const inUse = new Set(
-      DECKS.flatMap((deckId) => [
-        ...(mix.channels[deckId]?.queue?.entries ?? []),
-        state.channels[deckId]?.item,
-      ]).flatMap((track) => localAudioUrls(track?.radio))
-    );
+  const releaseFilesBut = (
+    radios: readonly (Radio | null | undefined)[]
+  ): void => {
+    const inUse = new Set(radios.flatMap(localAudioUrls));
     for (const url of files) {
       if (!inUse.has(url)) {
         files.delete(url);
@@ -216,11 +214,22 @@ export function createScreen(
       }
     }
     tellOutputs(state.outputs);
-    releaseFiles(player);
+    releaseFilesBut(
+      DECKS.flatMap((deckId) => [
+        ...(mix.channels[deckId]?.queue?.entries ?? []),
+        state.channels[deckId]?.item,
+      ]).map((track) => track?.radio)
+    );
   };
   return {
-    /** DJ mode was left. */
+    /** DJ mode was left. The files on its decks are there again when it comes back. */
     close: (): void => {
+      const desk = djDesk.state;
+      if (desk) {
+        releaseFilesBut(
+          DECKS.map((deckId) => desk.decks[deckId].radio as Radio | null)
+        );
+      }
       djDesk.setState(() => undefined);
       speakers = {};
       troubles = troublesOf(addresses);
@@ -229,13 +238,11 @@ export function createScreen(
         tracks.set(deckId, null);
         resetPlaybackChannelRuntime(deckId);
       }
-      for (const url of files) {
-        releaseFileUrl(url);
-      }
-      files.clear();
       clearDjErrorSurface();
     },
     follow,
+    /** Whether this page picked that file, and still has it. */
+    has: (url: string): boolean => files.has(url),
     /** Keeps the addresses of picked files until no deck plays them. */
     hold: (urls: readonly string[]): void => {
       for (const url of urls) {

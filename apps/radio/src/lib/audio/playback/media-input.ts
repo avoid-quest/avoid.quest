@@ -38,9 +38,11 @@ export function toRadioError(error: AudioPlaybackError): Error {
 export const toSource = ({
   format,
   live,
+  mimeType,
   src,
 }: PlaybackInput): MediaEngineSource => ({
   live: live === true,
+  mimeType,
   protocol: format,
   url: src,
 });

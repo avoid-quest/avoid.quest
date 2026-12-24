@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { toSource } from "./media-input";
 import { toPlaybackInput } from "./playback-input";
 
 describe("toPlaybackInput", () => {
@@ -263,5 +264,27 @@ describe("toPlaybackInput", () => {
         streamUrl: "/\n/unknown.example/live.m3u8",
       })
     ).not.toHaveProperty("allowNativeHls");
+  });
+
+  test("tells the player what a picked file is", () => {
+    const streamUrl = "blob:https://radio.example/song";
+    const picked = {
+      displayName: "Song",
+      duration: 60,
+      fileName: "song.webm",
+      fileSize: 1024,
+      itemType: "track" as const,
+      mimeType: "audio/webm",
+      objectUrl: streamUrl,
+      platform: "local-file" as const,
+      url: "" as const,
+    };
+    const radio = { name: "Song", platformMetadata: picked, streamUrl };
+    expect(toSource(toPlaybackInput(radio))).toEqual({
+      live: false,
+      mimeType: "audio/webm",
+      protocol: "progressive",
+      url: streamUrl,
+    });
   });
 });

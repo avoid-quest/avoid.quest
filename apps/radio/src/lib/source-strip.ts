@@ -18,7 +18,11 @@ import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
 import type { Radio } from "@/lib/audio/playback/types";
 import { STRIP_SPEED } from "@/lib/node-graph/schema";
-import { isRadioBrowserMetadata } from "@/lib/platform-types";
+import {
+  isFileMetadata,
+  isRadioBrowserMetadata,
+  isStaticAudioMetadata,
+} from "@/lib/platform-types";
 
 /** Keeps a speed inside what the engine plays (0.5–2x). */
 export function clampSpeed(speed: number): number {
@@ -117,4 +121,18 @@ export function streamFormatOf(radio: Radio, streamUrl: string): StreamFormat {
     return "hls";
   }
   return inferStreamFormat(streamUrl);
+}
+
+/** What a file is, as the `blob:` address of a picked one doesn't tell. */
+export function mimeTypeOf(
+  { platformMetadata: metadata }: Radio,
+  streamUrl: string
+): string | undefined {
+  if (isStaticAudioMetadata(metadata) && metadata.tracks) {
+    return metadata.tracks.find((track) => track.streamUrl === streamUrl)
+      ?.mimeType;
+  }
+  return isStaticAudioMetadata(metadata) || isFileMetadata(metadata)
+    ? metadata.mimeType
+    : undefined;
 }

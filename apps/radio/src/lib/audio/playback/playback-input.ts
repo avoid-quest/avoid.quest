@@ -3,6 +3,7 @@ import {
   validateMixcloudStreamUrl,
   validateSoundCloudCdnUrl,
 } from "@/lib/platform-url-policy";
+import { mimeTypeOf } from "@/lib/source-strip";
 
 import type { PlaybackInput } from "./playback-source.js";
 import {
@@ -87,6 +88,7 @@ export function toPlaybackInput(
     ...(allowNativeHls ? { allowNativeHls: true } : {}),
     ...(isLiveRadioSource(radio, sourceKind) ? { live: true as const } : {}),
     format,
+    mimeType: mimeTypeOf(radio, radio.streamUrl),
     src,
   };
 }

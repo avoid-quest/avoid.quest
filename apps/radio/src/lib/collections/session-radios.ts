@@ -10,6 +10,7 @@ import { getBrowserStorage } from "@/lib/browser-storage";
 import { radioMetadataConfigSchema } from "@/lib/metadata/schema";
 
 import { platformMetadataSchema } from "./schemas";
+import { createRowStorage } from "./stored-rows";
 
 const SESSION_RADIOS_STORAGE_KEY = "radio-session-radios";
 const REMOVED_SESSION_RADIOS_STORAGE_KEY = "radio-session-radios-removed";
@@ -96,8 +97,8 @@ function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function parseSessionRadiosStorage(data: string): unknown {
-  const parsed = JSON.parse(data) as unknown;
+/** Older releases saved a list under `state`. */
+function convertSessionRadios(parsed: unknown): unknown {
   if (!(isObjectRecord(parsed) && "state" in parsed)) {
     return parsed;
   }
@@ -134,19 +135,19 @@ function parseSessionRadiosStorage(data: string): unknown {
   );
 }
 
+const getSessionRadioKey = (radio: SessionRadioRecord) => String(radio.id);
+
 const sessionRadiosCollectionOptions = localStorageCollectionOptions({
   // Keep rows resident: the app reads `.state` outside live queries, and
   // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
-  getKey: (item) => String(item.id),
+  getKey: getSessionRadioKey,
   id: "session-radios",
-  parser: {
-    parse: parseSessionRadiosStorage,
-    stringify: JSON.stringify,
-  },
   schema: sessionRadioSchema,
   startSync: true,
-  storage: sessionStorageApi,
+  storage: createRowStorage(sessionStorageApi, getSessionRadioKey, {
+    read: convertSessionRadios,
+  }),
   storageEventApi: sessionStorageEventApi,
   storageKey: SESSION_RADIOS_STORAGE_KEY,
 });

@@ -372,7 +372,7 @@ describe("failed imports", () => {
             backup.radios.unshift(stationRadio("new"));
           }
           expect(() => validateImportData(backup)).toThrow();
-          expect(() => apply(backup)).toThrow();
+          await expect(apply(backup)).rejects.toThrow();
           expect([...radiosCollection.state.values()].map(recordData)).toEqual(
             library
           );
@@ -391,7 +391,7 @@ describe("failed imports", () => {
     }
   );
 
-  test("replace rejects duplicate station IDs before deleting local data", () => {
+  test("replace rejects duplicate station IDs before deleting local data", async () => {
     seedLocalPatch();
     const library = [...radiosCollection.state.values()].map(recordData);
     const session = recordData(getPlaybackSession("node"));
@@ -403,7 +403,9 @@ describe("failed imports", () => {
     });
     const errors = spyOn(console, "error").mockImplementation(() => undefined);
     try {
-      expect(() => replaceImportedData(backup)).toThrow("Duplicate radio IDs");
+      await expect(replaceImportedData(backup)).rejects.toThrow(
+        "Duplicate radio IDs"
+      );
       expect([...radiosCollection.state.values()].map(recordData)).toEqual(
         library
       );
@@ -432,7 +434,7 @@ describe("failed imports", () => {
         () => undefined
       );
       try {
-        expect(() =>
+        await expect(
           apply(
             rawBackup({
               radios: [stationRadio("new"), stationRadio("other")],
@@ -442,7 +444,7 @@ describe("failed imports", () => {
               settings: { player: { mode: "dj" } },
             })
           )
-        ).toThrow("insert failed");
+        ).rejects.toThrow("insert failed");
         await Promise.resolve();
         await Promise.resolve();
         expect([...radiosCollection.state.values()].map(recordData)).toEqual(
@@ -459,9 +461,9 @@ describe("failed imports", () => {
     }
   );
 
-  test("a historic replacement with numeric and omitted station IDs imports successfully", () => {
+  test("a historic replacement with numeric and omitted station IDs imports successfully", async () => {
     seedLocalPatch();
-    replaceImportedData(
+    await replaceImportedData(
       validateImportData(
         rawBackup({
           radios: [
@@ -480,7 +482,7 @@ describe("failed imports", () => {
       )
     );
     expect(
-      [...radiosCollection.state.values()].map((radio) => radio.name)
+      [...radiosCollection.state.values()].map((radio) => radio.name).sort()
     ).toEqual(["NUMERIC", "No ID"]);
     expect(radiosCollection.state.get("42")?.enabled).toBe(true);
     expect(getSettings()?.player).toEqual({
@@ -506,8 +508,10 @@ describe("failed imports", () => {
         const accept = spyOn(
           collection.utils,
           "acceptMutations"
-        ).mockImplementationOnce((pending) => {
-          originalAccept(pending);
+        ).mockImplementationOnce(async (pending) => {
+          // TanStack DB takes rows only through the collection's own function.
+          accept.mockRestore();
+          await originalAccept(pending);
           throw new Error("persistence failed");
         });
         const errors = spyOn(console, "error").mockImplementation(
@@ -515,7 +519,7 @@ describe("failed imports", () => {
         );
         const success = spyOn(toast, "success");
         try {
-          expect(() =>
+          await expect(
             apply(
               rawBackup({
                 radios: [stationRadio("new")],
@@ -525,7 +529,7 @@ describe("failed imports", () => {
                 settings: { player: { mode: "dj", restoreStateOnLoad: false } },
               })
             )
-          ).toThrow("persistence failed");
+          ).rejects.toThrow("persistence failed");
           await Promise.resolve();
           await Promise.resolve();
           expect([...radiosCollection.state.values()].map(recordData)).toEqual(
@@ -629,7 +633,7 @@ describe("mergeImportedData", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    mergeImportedData(
+    await mergeImportedData(
       validateImportData({
         exportDate: "2026-04-16T00:00:00.000Z",
         radios: [],
@@ -802,10 +806,10 @@ describe("Node patch backups", () => {
     ["replace", replaceImportedData],
   ])(
     "%s restores the authored master level, including mute",
-    (_label, apply) => {
+    async (_label, apply) => {
       seedLocalPatch();
       for (const masterVolume of [0, 0.42, 1]) {
-        apply(
+        await apply(
           rawBackup({
             sessions: {
               node: {
@@ -825,13 +829,13 @@ describe("Node patch backups", () => {
     ["replace", replaceImportedData],
   ])(
     "%s imports a Multiple backup as Node with an equivalent patch",
-    (_label, apply) => {
+    async (_label, apply) => {
       settingsCollection.insert({
         id: SETTINGS_ID,
         player: { mode: "single", restoreStateOnLoad: true },
       });
 
-      apply(
+      await apply(
         validateImportData(
           rawBackup({
             radios: [stationRadio("kexp"), stationRadio("nts")],
@@ -905,7 +909,7 @@ describe("Node patch backups", () => {
     playbackSessionsCollection.insert(
       buildNodeSessionFromGraph(buildNodeGraphFromTemplate("blank"))
     );
-    replaceImportedData(parseImportData(json));
+    await replaceImportedData(parseImportData(json));
 
     expect(graph?.nodes.map((node) => node.id)).toContain("room");
     expect(getPlaybackSession("node")?.graph).toEqual(graph);
@@ -921,7 +925,7 @@ describe("Node patch backups", () => {
     ]);
   });
 
-  test("a v1 patch imports as v2, with a default strip on every source", () => {
+  test("a v1 patch imports as v2, with a default strip on every source", async () => {
     seedLocalPatch();
     const v1 = {
       edges: [cable("src-kexp", "speakers")],
@@ -932,7 +936,7 @@ describe("Node patch backups", () => {
       version: 1,
     };
 
-    replaceImportedData(rawBackup({ sessions: { node: { graph: v1 } } }));
+    await replaceImportedData(rawBackup({ sessions: { node: { graph: v1 } } }));
 
     const graph = getPlaybackSession("node")?.graph;
     expect(graph?.version).toBe(2);
@@ -941,7 +945,7 @@ describe("Node patch backups", () => {
     ).toMatchObject({ strip: { pan: 0, solo: false, trimDb: 0 } });
   });
 
-  test("a backup with a Distortion beside the dry sound plays as loud as before", () => {
+  test("a backup with a Distortion beside the dry sound plays as loud as before", async () => {
     seedLocalPatch();
     const page = globalThis as { crossOriginIsolated?: boolean };
     const { AudioWorkletNode } = globalThis;
@@ -972,7 +976,7 @@ describe("Node patch backups", () => {
       version: 2,
     };
     try {
-      replaceImportedData(
+      await replaceImportedData(
         parseImportData(
           JSON.stringify(rawBackup({ sessions: { node: { graph } } }))
         )
@@ -1010,12 +1014,12 @@ describe("Node patch backups", () => {
       buildNodeSessionFromGraph(buildNodeGraphFromTemplate("blank"))
     );
 
-    replaceImportedData(parseImportData(json));
+    await replaceImportedData(parseImportData(json));
 
     expect(getPlaybackSession("node")?.graph).toEqual(graph);
   });
 
-  test("a share link never carries a patch", () => {
+  test("a share link never carries a patch", async () => {
     const local = seedLocalPatch();
     const imported = buildNodeGraphFromTemplate("blank");
     const payload = LZString.compressToBase64(
@@ -1025,7 +1029,7 @@ describe("Node patch backups", () => {
     const data = importFromUrl(
       `https://radio.example/import#data=${encodeURIComponent(payload)}`
     );
-    mergeImportedData(data);
+    await mergeImportedData(data);
 
     expect(data.sessions).toBeUndefined();
     expect(getPlaybackSession("node")?.graph).toEqual(local);
@@ -1049,7 +1053,7 @@ describe("Node patch backups", () => {
     expect(data.radios.map((radio) => radio.name)).toEqual(["KEXP"]);
   });
 
-  test("a merge points imported Stations at the records it keeps", () => {
+  test("a merge points imported Stations at the records it keeps", async () => {
     // Renamed here since the backup, so the backup's KEXP merges as new.
     saveRadio({ ...stationRadio("kexp"), name: "KEXP at home" });
     // Saved here under another id; the merge matches it by name.
@@ -1065,7 +1069,7 @@ describe("Node patch backups", () => {
       version: 2,
     });
 
-    mergeImportedData(
+    await mergeImportedData(
       rawBackup({
         radios: [stationRadio("kexp"), nts],
         sessions: { node: { graph } },
@@ -1087,12 +1091,14 @@ describe("Node patch backups", () => {
     expect(stationIds).toEqual([inserted.id, "nts-local"]);
   });
 
-  test("an import replaces the open patch as one undo step", () => {
+  test("an import replaces the open patch as one undo step", async () => {
     const local = seedLocalPatch();
     loadNodeGraph(local);
     const imported = buildNodeGraphFromTemplate("blank");
 
-    mergeImportedData(rawBackup({ sessions: { node: { graph: imported } } }));
+    await mergeImportedData(
+      rawBackup({ sessions: { node: { graph: imported } } })
+    );
 
     expect(nodeStore.state.graph).toEqual(imported);
     expect(getPlaybackSession("node")?.graph).toEqual(imported);
@@ -1105,13 +1111,13 @@ describe("Node patch backups", () => {
     ["replace", replaceImportedData],
   ])(
     "%s restores the default level for a legacy graph-only backup",
-    (_label, apply) => {
+    async (_label, apply) => {
       seedLocalPatch();
       playbackSessionsCollection.update("node", (draft) => {
         draft.masterVolume = 0.2;
       });
 
-      apply(
+      await apply(
         rawBackup({
           sessions: { node: { graph: buildNodeGraphFromTemplate("blank") } },
         })
@@ -1136,7 +1142,7 @@ describe("Node patch backups", () => {
       // Node applies its master at its outputs, which re-read the session.
       const outputs = spyOn(getNodePlayback(), "masterVolumeChanged");
 
-      apply(
+      await apply(
         rawBackup({
           sessions: {
             node: {
@@ -1163,7 +1169,7 @@ describe("Node patch backups", () => {
     const audio = AudioManager.getInstance();
     audio.setGlobalVolume(0.9);
 
-    mergeImportedData(
+    await mergeImportedData(
       rawBackup({
         sessions: {
           node: {
@@ -1187,7 +1193,7 @@ describe("Node patch backups", () => {
     const audio = AudioManager.getInstance();
     audio.setGlobalVolume(0.9);
 
-    mergeImportedData(
+    await mergeImportedData(
       rawBackup({
         sessions: {
           node: {
@@ -1206,7 +1212,7 @@ describe("Node patch backups", () => {
 
   test.each([-0.01, 1.01, Number.NaN, Number.POSITIVE_INFINITY, "0.3", null])(
     "an invalid master level %p fails before changing the library, patch or history",
-    (masterVolume) => {
+    async (masterVolume) => {
       const local = seedLocalPatch();
       loadNodeGraph(local);
       const { history } = nodeStore.state;
@@ -1222,10 +1228,10 @@ describe("Node patch backups", () => {
         expect(() => validateImportData(backup)).toThrow(
           "Invalid Node master volume"
         );
-        expect(() => mergeImportedData(backup)).toThrow(
+        await expect(mergeImportedData(backup)).rejects.toThrow(
           "Invalid Node master volume"
         );
-        expect(() => replaceImportedData(backup)).toThrow(
+        await expect(replaceImportedData(backup)).rejects.toThrow(
           "Invalid Node master volume"
         );
       } finally {
@@ -1271,7 +1277,9 @@ describe("Node patch backups", () => {
     loadNodeGraphMigration(migrateNodeGraph(graph));
     const imported = buildNodeGraphFromTemplate("blank");
 
-    mergeImportedData(rawBackup({ sessions: { node: { graph: imported } } }));
+    await mergeImportedData(
+      rawBackup({ sessions: { node: { graph: imported } } })
+    );
 
     expect(getPlaybackSession("node")?.graph).toEqual(imported);
     expect(nodeStore.state.graph).toEqual(imported);
@@ -1370,7 +1378,7 @@ describe("Node patch backups", () => {
 
   test.each(invalidGraphs)(
     "refuses %s and changes nothing",
-    (_label, graph, message) => {
+    async (_label, graph, message) => {
       const local = seedLocalPatch();
       const backup = rawBackup({
         radios: [stationRadio("new")],
@@ -1379,8 +1387,8 @@ describe("Node patch backups", () => {
       });
 
       expect(() => validateImportData(backup)).toThrow(message);
-      expect(() => mergeImportedData(backup)).toThrow(message);
-      expect(() => replaceImportedData(backup)).toThrow(message);
+      await expect(mergeImportedData(backup)).rejects.toThrow(message);
+      await expect(replaceImportedData(backup)).rejects.toThrow(message);
 
       expect([...radiosCollection.state.keys()]).toEqual(["kexp"]);
       expect(getSettings()?.player).toEqual({
@@ -1398,10 +1406,12 @@ describe("Node patch backups", () => {
     expect(() => validateImportData(rawBackup(fields))).toThrow();
   });
 
-  test("a backup without a patch leaves the stored one alone", () => {
+  test("a backup without a patch leaves the stored one alone", async () => {
     const local = seedLocalPatch();
 
-    mergeImportedData(rawBackup({ settings: { player: { mode: "node" } } }));
+    await mergeImportedData(
+      rawBackup({ settings: { player: { mode: "node" } } })
+    );
 
     expect(getPlaybackSession("node")?.graph).toEqual(local);
     expect(getSettings()?.player.mode).toBe("node");
@@ -1566,7 +1576,7 @@ describe("local NAM file backups", () => {
         () => undefined
       );
       try {
-        expect(() =>
+        await expect(
           apply(
             rawBackup({
               namModels: { [modelId]: "[]" },
@@ -1575,7 +1585,7 @@ describe("local NAM file backups", () => {
               settings: { player: { mode: "dj" } },
             })
           )
-        ).toThrow("NAM model must contain a JSON object");
+        ).rejects.toThrow("NAM model must contain a JSON object");
         expect(dataSnapshot([...radiosCollection.state.values()])).toBe(
           library
         );
@@ -1610,8 +1620,10 @@ describe("local NAM file backups", () => {
       const accept = spyOn(
         settingsCollection.utils,
         "acceptMutations"
-      ).mockImplementationOnce((pending) => {
-        originalAccept(pending);
+      ).mockImplementationOnce(async (pending) => {
+        // TanStack DB takes rows only through the collection's own function.
+        accept.mockRestore();
+        await originalAccept(pending);
         throw new Error("model import persistence failed");
       });
       const errors = spyOn(console, "error").mockImplementation(
@@ -1619,15 +1631,13 @@ describe("local NAM file backups", () => {
       );
       try {
         await expect(
-          Promise.resolve(
-            apply(
-              rawBackup({
-                namModels: { [modelId]: bytes },
-                radios: [stationRadio("new")],
-                sessions: { node: { graph: patchWithModel(modelId) } },
-                settings: { player: { mode: "dj" } },
-              })
-            )
+          apply(
+            rawBackup({
+              namModels: { [modelId]: bytes },
+              radios: [stationRadio("new")],
+              sessions: { node: { graph: patchWithModel(modelId) } },
+              settings: { player: { mode: "dj" } },
+            })
           )
         ).rejects.toThrow("model import persistence failed");
         expect(dataSnapshot([...radiosCollection.state.values()])).toBe(
@@ -1688,12 +1698,10 @@ describe("local NAM file backups", () => {
     const errors = spyOn(console, "error").mockImplementation(() => undefined);
     try {
       await expect(
-        Promise.resolve(
-          replaceImportedData(
-            rawBackup({
-              sessions: { node: { graph: patchWithModel(missingId) } },
-            })
-          )
+        replaceImportedData(
+          rawBackup({
+            sessions: { node: { graph: patchWithModel(missingId) } },
+          })
         )
       ).rejects.toThrow("Missing local NAM model: amp.nam");
       expect(errorToast).toHaveBeenCalledWith(
@@ -1785,12 +1793,12 @@ describe("found songs in a backup", () => {
     const [radio] = radiosCollection.toArray;
     const twice = { id: "same", name: "One", streamUrl: "https://one.test" };
     expect(radio).toBeUndefined();
-    expect(() =>
+    await expect(
       replaceImportedData({
         ...backup,
         radios: [twice, { ...twice, name: "Two" }],
       })
-    ).toThrow();
+    ).rejects.toThrow();
     expect(ids()).toEqual(["b"]);
   });
 });

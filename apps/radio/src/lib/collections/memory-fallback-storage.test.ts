@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 
+const getKey = (row: { id: string }) => row.id;
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 type StorageListener = (event: Partial<StorageEvent>) => void;
 let browserWindow: object;
@@ -46,7 +47,7 @@ afterEach(() => {
 });
 
 function expectMemoryStorage() {
-  const { storage } = createMemoryFallbackStorage();
+  const { storage } = createMemoryFallbackStorage(getKey);
   expect(storage).toBeDefined();
   expect(storage?.getItem("rows")).toBeNull();
   storage?.setItem("rows", "defaults");
@@ -72,10 +73,11 @@ test("keeps rows in memory when the first storage read throws", () => {
 
 test("stays in memory and ignores storage events after a later read fails", () => {
   data.set("rows", "saved");
-  const { storage, storageEventApi } = createMemoryFallbackStorage();
+  const { storage, storageEventApi } = createMemoryFallbackStorage(getKey);
   expect(storage?.getItem("rows")).toBe("saved");
   readsBlocked = true;
   expect(storage?.getItem("unread")).toBeNull();
+  expect(storage?.getItem("rows")).toBe("saved");
   readsBlocked = false;
   storage?.setItem("rows", "edited");
   expect(storage?.getItem("rows")).toBe("edited");
@@ -97,7 +99,7 @@ test("stays in memory and ignores storage events after a later read fails", () =
 
 test("uses browser storage while it is available", () => {
   data.set("rows", "saved");
-  const { storage } = createMemoryFallbackStorage();
+  const { storage } = createMemoryFallbackStorage(getKey);
   expect(storage?.getItem("rows")).toBe("saved");
   storage?.setItem("rows", "edited");
   expect(data.get("rows")).toBe("edited");
@@ -107,7 +109,7 @@ test("uses browser storage while it is available", () => {
 
 test("leaves storage undefined without a browser window", () => {
   Reflect.deleteProperty(globalThis, "window");
-  const adapter = createMemoryFallbackStorage();
+  const adapter = createMemoryFallbackStorage(getKey);
   expect(adapter.storage).toBeUndefined();
   expect(adapter.storageEventApi).toBeUndefined();
 });

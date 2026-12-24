@@ -264,18 +264,20 @@ test("DJ selectors isolate channel strips, mixer fields, media, and tempo", asyn
   const { useDeckA, useDeckB, useMixer, useDjMediaDeck } =
     await import("./use-dj-state");
   const { useDjTempo } = await import("./use-dj-session");
-  await playbackSessionsCollection.insert({
-    activeChannelId: null,
-    channels: [
-      createDefaultChannel("deck-a", "deck-a", 0),
-      createDefaultChannel("deck-b", "deck-b", 1),
-    ],
-    crossfadePosition: 0.5,
-    headphoneVolume: 1,
-    id: "dj",
-    masterVolume: 1,
-    tempo: 120,
-  }).isPersisted.promise;
+  await playbackSessionsCollection
+    .insert({
+      activeChannelId: null,
+      channels: [
+        createDefaultChannel("deck-a", "deck-a", 0),
+        createDefaultChannel("deck-b", "deck-b", 1),
+      ],
+      crossfadePosition: 0.5,
+      headphoneVolume: 1,
+      id: "dj",
+      masterVolume: 1,
+      tempo: 120,
+    })
+    .when("settled");
   const renders = { a: 0, b: 0, media: 0, mixer: 0, tempo: 0 };
   const a = renderHook(() => {
     renders.a += 1;
@@ -299,13 +301,15 @@ test("DJ selectors isolate channel strips, mixer fields, media, and tempo", asyn
   });
   const before = { ...renders };
   await act(async () => {
-    await playbackSessionsCollection.update("dj", (session) => {
-      const [channel] = session.channels;
-      if (channel) {
-        channel.volume = 0.3;
-        channel.pan = 0.4;
-      }
-    }).isPersisted.promise;
+    await playbackSessionsCollection
+      .update("dj", (session) => {
+        const [channel] = session.channels;
+        if (channel) {
+          channel.volume = 0.3;
+          channel.pan = 0.4;
+        }
+      })
+      .when("settled");
   });
   expect(a.result.current).toMatchObject({ pan: 0.4, volume: 0.3 });
   expect(renders.a).toBeGreaterThan(before.a);
@@ -315,9 +319,11 @@ test("DJ selectors isolate channel strips, mixer fields, media, and tempo", asyn
   expect(renders.tempo).toBe(before.tempo);
   const afterStrip = { ...renders };
   await act(async () => {
-    await playbackSessionsCollection.update("dj", (session) => {
-      session.crossfadePosition = 0.8;
-    }).isPersisted.promise;
+    await playbackSessionsCollection
+      .update("dj", (session) => {
+        session.crossfadePosition = 0.8;
+      })
+      .when("settled");
   });
   expect(renders.a).toBe(afterStrip.a);
   expect(renders.b).toBe(afterStrip.b);
@@ -328,9 +334,9 @@ test("DJ selectors isolate channel strips, mixer fields, media, and tempo", asyn
 
 test("Node source summaries ignore graph-only edits and master volume", async () => {
   const { useNodeSources, useNodeMaster } = await import("./use-node-session");
-  await playbackSessionsCollection.insert(
-    buildNodeSessionFromTemplate("starter")
-  ).isPersisted.promise;
+  await playbackSessionsCollection
+    .insert(buildNodeSessionFromTemplate("starter"))
+    .when("settled");
   let sourceRenders = 0;
   let masterRenders = 0;
   renderHook(() => {
@@ -344,19 +350,23 @@ test("Node source summaries ignore graph-only edits and master volume", async ()
   const beforeSources = sourceRenders;
   const beforeMaster = masterRenders;
   await act(async () => {
-    await playbackSessionsCollection.update("node", (session) => {
-      const node = session.graph?.nodes.at(0);
-      if (node) {
-        node.position.x += 1;
-      }
-    }).isPersisted.promise;
+    await playbackSessionsCollection
+      .update("node", (session) => {
+        const node = session.graph?.nodes.at(0);
+        if (node) {
+          node.position.x += 1;
+        }
+      })
+      .when("settled");
   });
   expect(sourceRenders).toBe(beforeSources);
   expect(masterRenders).toBe(beforeMaster);
   await act(async () => {
-    await playbackSessionsCollection.update("node", (session) => {
-      session.masterVolume = 0.4;
-    }).isPersisted.promise;
+    await playbackSessionsCollection
+      .update("node", (session) => {
+        session.masterVolume = 0.4;
+      })
+      .when("settled");
   });
   expect(sourceRenders).toBe(beforeSources);
   expect(master.result.current.masterVolume).toBe(0.4);
@@ -365,11 +375,13 @@ test("Node source summaries ignore graph-only edits and master volume", async ()
 
 test("session selectors keep server markup independent of local restored sessions", async () => {
   const { useDjTempo } = await import("./use-dj-session");
-  await playbackSessionsCollection.insert({
-    ...buildNodeSessionFromTemplate("starter"),
-    id: "dj",
-    tempo: 145,
-  }).isPersisted.promise;
+  await playbackSessionsCollection
+    .insert({
+      ...buildNodeSessionFromTemplate("starter"),
+      id: "dj",
+      tempo: 145,
+    })
+    .when("settled");
   function Tempo() {
     return <span>{useDjTempo()}</span>;
   }

@@ -685,7 +685,7 @@ describe("migrateMultipleSession", () => {
         record: Parameters<typeof playbackSessionsCollection.insert>[0]
       ) => {
         playbackSessionsCollection.insert(record);
-        return { isPersisted: { promise: persisted } };
+        return { when: () => persisted };
       },
       get state() {
         return playbackSessionsCollection.state;

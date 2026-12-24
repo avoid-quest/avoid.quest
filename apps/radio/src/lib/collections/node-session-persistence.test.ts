@@ -39,9 +39,9 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
   });
 
   test("a knob burst stays live and flush writes only the latest session", async () => {
-    await playbackSessionsCollection.insert(
-      buildNodeSessionFromTemplate("starter")
-    ).isPersisted.promise;
+    await playbackSessionsCollection
+      .insert(buildNodeSessionFromTemplate("starter"))
+      .when("settled");
     const write = spyOn(dom.window.Storage.prototype, "setItem");
     const persistence = createNodeSessionPersistence();
     try {
@@ -79,11 +79,13 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     } as const;
     for (const id of ["single", "node", "dj"] as const) {
       // biome-ignore lint/performance/noAwaitInLoops: each session must be seeded before observing its writes.
-      await playbackSessionsCollection.insert({
-        ...buildNodeSessionFromTemplate("starter"),
-        channels: [createDefaultChannel(id.concat("-a"), roles[id], 0)],
-        id,
-      }).isPersisted.promise;
+      await playbackSessionsCollection
+        .insert({
+          ...buildNodeSessionFromTemplate("starter"),
+          channels: [createDefaultChannel(id.concat("-a"), roles[id], 0)],
+          id,
+        })
+        .when("settled");
       const writer = createPlaybackSessionPersistence(id);
       let audio = 1;
       const apply = () => {
@@ -138,14 +140,16 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     const { getOutputRouting } = await import("@/lib/output-routing");
     const { setPlaybackChannelSoundId } =
       await import("@/lib/stores/playback-runtime-store");
-    await playbackSessionsCollection.insert({
-      ...buildNodeSessionFromTemplate("starter"),
-      channels: [
-        createDefaultChannel("deck-a", "deck-a", 0),
-        createDefaultChannel("deck-b", "deck-b", 1),
-      ],
-      id: "dj",
-    }).isPersisted.promise;
+    await playbackSessionsCollection
+      .insert({
+        ...buildNodeSessionFromTemplate("starter"),
+        channels: [
+          createDefaultChannel("deck-a", "deck-a", 0),
+          createDefaultChannel("deck-b", "deck-b", 1),
+        ],
+        id: "dj",
+      })
+      .when("settled");
     setPlaybackChannelSoundId("deck-a", "sound-a");
     setPlaybackChannelSoundId("deck-b", "sound-b");
     const events: string[] = [];
@@ -222,9 +226,9 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     "hidden",
     "explicit",
   ])("%s flushes the final optimistic value", async (boundary) => {
-    await playbackSessionsCollection.insert(
-      buildNodeSessionFromTemplate("starter")
-    ).isPersisted.promise;
+    await playbackSessionsCollection
+      .insert(buildNodeSessionFromTemplate("starter"))
+      .when("settled");
     const writer = getPlaybackSessionPersistence("node");
     writer.update((draft) => {
       draft.masterVolume = 0.2;
@@ -257,9 +261,9 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
 
   test("an immediate session change preserves pending control values", async () => {
     const { updatePlaybackSession } = await import("./playback-sessions");
-    await playbackSessionsCollection.insert(
-      buildNodeSessionFromTemplate("starter")
-    ).isPersisted.promise;
+    await playbackSessionsCollection
+      .insert(buildNodeSessionFromTemplate("starter"))
+      .when("settled");
     const writer = getPlaybackSessionPersistence("node");
     writer.update((draft) => {
       draft.masterVolume = 0.2;
@@ -282,9 +286,9 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
   });
 
   test("settling waits for a write made while it waits", async () => {
-    await playbackSessionsCollection.insert(
-      buildNodeSessionFromTemplate("starter")
-    ).isPersisted.promise;
+    await playbackSessionsCollection
+      .insert(buildNodeSessionFromTemplate("starter"))
+      .when("settled");
     const persistence = createNodeSessionPersistence();
     persistence.update((draft) => {
       draft.masterVolume = 0.3;
@@ -300,9 +304,9 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
   });
 
   test("a failed trailing write rolls back to the last persisted session", async () => {
-    await playbackSessionsCollection.insert(
-      buildNodeSessionFromTemplate("starter")
-    ).isPersisted.promise;
+    await playbackSessionsCollection
+      .insert(buildNodeSessionFromTemplate("starter"))
+      .when("settled");
     const report = mock(() => undefined);
     const persistence = createNodeSessionPersistence(report);
     let audioVolume = 1;

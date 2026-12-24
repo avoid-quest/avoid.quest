@@ -625,22 +625,22 @@ export function takeOtherTabNodeGraph(
   }
 }
 
-const playbackSessionsStorage = createMemoryFallbackStorage();
+const getSessionKey = (session: PlaybackSessionRecord) => session.id;
+const playbackSessionsStorage = createMemoryFallbackStorage(
+  getSessionKey,
+  // Stored rows load unvalidated, also when a tab with an older release writes.
+  { read: convertStoredSessions, write: withPitchFactor }
+);
 
 const playbackSessionsCollectionOptions = localStorageCollectionOptions({
   // Keep rows resident: the app reads `.state` outside live queries, and
   // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
-  getKey: (item) => item.id,
+  getKey: getSessionKey,
   id: "playback-sessions",
-  // Stored rows load unvalidated, also when a tab with an older release writes.
-  parser: {
-    parse: (text) => convertStoredSessions(JSON.parse(text)),
-    stringify: (rows) => JSON.stringify(rows, withPitchFactor),
-  },
   schema: playbackSessionSchema,
   startSync: true,
-  storage: playbackSessionsStorage.storage,
+  storage: playbackSessionsStorage.rows,
   storageEventApi: playbackSessionsStorage.storageEventApi,
   storageKey: PLAYBACK_SESSIONS_STORAGE_KEY,
 });
@@ -924,20 +924,16 @@ function applyStoredNamModels(
 /** Persist each preparation step as one storage write, or roll all its rows back. */
 async function persistSessionPreparation(write: () => void): Promise<void> {
   const transaction = createTransaction({
-    mutationFn: ({ transaction: pending }) => {
-      playbackSessionsCollection.utils.acceptMutations(pending);
-      return Promise.resolve();
-    },
+    mutationFn: ({ transaction: pending }) =>
+      playbackSessionsCollection.utils.acceptMutations(pending),
   });
   try {
     transaction.mutate(write);
   } catch (error) {
     transaction.rollback();
-    // Rollback rejects this promise too; consume it before propagating the cause.
-    await transaction.isPersisted.promise.catch(() => undefined);
     throw error;
   }
-  await transaction.isPersisted.promise;
+  await transaction.when("settled");
 }
 
 let stopWatchingLegacyWrites: (() => void) | null = null;

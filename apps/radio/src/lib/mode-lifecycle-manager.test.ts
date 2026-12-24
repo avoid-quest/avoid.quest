@@ -760,8 +760,7 @@ describe("mode lifecycle manager", () => {
     const requests = createModeLifecycleRequests({ manager });
 
     const firstSynchronization = requests.synchronizeMode("node");
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(manager.getSnapshot()).toMatchObject({
       currentMode: null,
       phase: "activating",

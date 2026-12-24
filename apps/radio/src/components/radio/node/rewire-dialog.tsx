@@ -84,8 +84,7 @@ export function RewireDialog({
         <DialogHeader>
           <DialogTitle>Rewire cable</DialogTitle>
           <DialogDescription>
-            {graph && edge ? edgeLabel(graph, edge) : "That cable is gone"}.
-            Pick which end to move, then its new port.
+            {graph && edge ? edgeLabel(graph, edge) : "That cable is gone"}
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={handleRewire}>

@@ -3,7 +3,6 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   Tabs,
@@ -88,11 +87,6 @@ export function RadioDialog({
       <DialogContent className="flex flex-col overflow-hidden" size="2xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>{isEdit ? "Edit station" : "Add station"}</DialogTitle>
-          <DialogDescription>
-            {isEdit
-              ? "Update station details."
-              : "Search Radio Garden, fetch from a URL, or enter details manually."}
-          </DialogDescription>
         </DialogHeader>
         <DialogBody>
           {isEdit ? (

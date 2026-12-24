@@ -7,7 +7,6 @@
 
 import {
   Alert,
-  AlertAction,
   AlertDescription,
   AlertTitle,
   Button,
@@ -323,23 +322,14 @@ export function MidiSettings() {
       )}
 
       {!permissionGranted && (
-        <Alert className="py-2.5">
-          <InfoIcon />
-          <AlertDescription className="text-xs">
-            Grant MIDI permission to detect controllers and receive MIDI
-            messages.
-          </AlertDescription>
-          <AlertAction>
-            <Button
-              disabled={isLoading}
-              onClick={handleConnect}
-              size="sm"
-              variant="outline"
-            >
-              {isLoading ? "Requesting…" : "Grant MIDI permission"}
-            </Button>
-          </AlertAction>
-        </Alert>
+        <Button
+          disabled={isLoading}
+          onClick={handleConnect}
+          size="sm"
+          variant="outline"
+        >
+          {isLoading ? "Requesting…" : "Grant MIDI permission"}
+        </Button>
       )}
 
       <div className="divide-y border-y">

@@ -102,6 +102,7 @@ describe("DjConsoleMobile", () => {
       "BEmpty"
     );
     expect(view.getByRole("img", { name: words })).toBeTruthy();
+    expect(view.getByRole("status").textContent).toBe(`Deck B: ${words}`);
     // Also while the track before the one that failed still plays.
     act(() => setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: true })));
     expect(view.getByRole("img", { name: words })).toBeTruthy();
@@ -111,6 +112,7 @@ describe("DjConsoleMobile", () => {
     // Opened, the deck says it itself.
     fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
     expect(view.queryByRole("img", { name: words })).toBeNull();
+    expect(view.getByRole("status").textContent).toBe("");
     act(() => setDjError(null, "deck-b"));
     fireEvent.click(view.getByRole("tab", { name: DECK_A_TAB }));
     act(() => clock.advance(1000));

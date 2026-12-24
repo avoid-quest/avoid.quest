@@ -35,6 +35,8 @@ export function SongVersions({
 }) {
   const { artist, title } = song;
   const { data, isError, isFetching, refetch } = useQuery({
+    // Offline it says so at once, instead of waiting without a word.
+    networkMode: "always",
     queryFn: ({ signal }) => findVersions({ artist, title }, signal),
     queryKey: ["song-versions", artist, title],
     refetchOnWindowFocus: false,

@@ -9,7 +9,11 @@ import {
 } from "bun:test";
 
 import type { SongVersion } from "@avoid.quest/sources";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   act,
   cleanup,
@@ -251,8 +255,11 @@ test("says when a song isn't there, or nobody answers", async () => {
   await openXtal(none);
   expect(none.container.textContent).toContain("Not found here.");
   none.unmount();
+  // Offline it is asked too, and says so at once.
+  onlineManager.setOnline(false);
   const down = render(versionList(new Error("down")));
   await openXtal(down);
+  onlineManager.setOnline(true);
   expect(down.container.textContent).toContain("Couldn't look for it.");
 });
 

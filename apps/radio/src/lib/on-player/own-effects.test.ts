@@ -107,14 +107,15 @@ describe("one that can't load", () => {
     const { insert, release, told } = openPlaying();
     await fail();
     expect(insert.status()).toBe("failed");
-    expect(loading).toHaveLength(1);
-    jest.advanceTimersByTime(60_000);
-    expect(loading).toHaveLength(2);
-    await fail();
-    expect(loading).toHaveLength(2);
+    // Longer each time, whatever failed before these effects.
+    for (const [tries, seconds] of [2, 4, 8, 16, 32, 60, 60].entries()) {
+      jest.advanceTimersByTime(seconds * 1000 - 1);
+      expect(loading).toHaveLength(tries + 1);
+      jest.advanceTimersByTime(1);
+      expect(loading).toHaveLength(tries + 2);
+      await fail();
+    }
     expect(told).toEqual(["starting", "failed"]);
-    jest.advanceTimersByTime(60_000);
-    expect(loading).toHaveLength(3);
     // Browsers never ask again for an address that failed.
     const addresses = init.mock.contexts.map(
       (manager) => (manager as { processorUrl: string }).processorUrl
@@ -134,6 +135,9 @@ describe("one that can't load", () => {
     expect(loading).toHaveLength(2);
     jest.advanceTimersByTime(60_000);
     expect(loading).toHaveLength(2);
+    await fail();
+    jest.advanceTimersByTime(2000);
+    expect(loading).toHaveLength(3);
   });
 
   test("isn't asked for once the mode was left", async () => {

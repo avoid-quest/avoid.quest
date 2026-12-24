@@ -13,6 +13,7 @@ import { subscribeModulationMidi } from "@/lib/midi/modulation-input";
 import type { NodeEngine } from "@/lib/node-engine/engine";
 import { paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
+import { isOnPlayer } from "@/lib/on-player/switch";
 
 import type { EnginePlan } from "./compile";
 import type { ModulationMessage, ModulationProgram } from "./modulation-dsp";
@@ -64,13 +65,16 @@ export const unappliedModulation = new Store<
 const UNRESOLVED = "This parameter can't be modulated here";
 const commands = new Set<(message: ModulationMessage) => void>();
 export function runModulation(): void {
-  resumeAudioContext().catch((error: unknown) =>
-    modulationReadouts.setState((state) => ({
-      ...state,
-      error: String(error),
-      status: "error",
-    }))
-  );
+  // Kit's player has a context of its own, and any tap wakes that.
+  if (!isOnPlayer()) {
+    resumeAudioContext().catch((error: unknown) =>
+      modulationReadouts.setState((state) => ({
+        ...state,
+        error: String(error),
+        status: "error",
+      }))
+    );
+  }
   for (const send of commands) {
     send({ type: "run" });
   }

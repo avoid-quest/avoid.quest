@@ -184,12 +184,13 @@ export function createModeLifecycleRegistry({
     }
     return getSinglePlayback({ ctx, fadeOutDurationMs, fadeOutSound });
   };
-  const loadNode = async () =>
-    (await import("./node-playback.js")).getNodePlayback({
-      ctx,
-      fadeOutDurationMs,
-      fadeOutSound,
-    });
+  const loadNode = async () => {
+    if (isOnPlayer()) {
+      await import("./on-player/node.js");
+    }
+    const { getNodePlayback } = await import("./node-playback.js");
+    return getNodePlayback({ ctx, fadeOutDurationMs, fadeOutSound });
+  };
   return {
     dj: {
       ...createLifecycle(

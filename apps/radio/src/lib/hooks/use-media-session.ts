@@ -18,6 +18,7 @@ import {
 } from "@/lib/metadata/display";
 import type { LiveStatus } from "@/lib/metadata/types";
 import { onPlayer } from "@/lib/on-player/current";
+import { isOnPlayer } from "@/lib/on-player/switch";
 
 /**
  * Sanitizes a string for safe use in AVRCP/Bluetooth metadata.
@@ -139,12 +140,13 @@ function isAnyPlaying(options: MediaSessionOptions): boolean {
 export function useMediaSession(options: MediaSessionOptions): void {
   const controllerRef = useRef<MediaSessionController | null>(null);
   // Kit's player looks after the lock screen by itself.
-  const isOnPlayer =
+  const isLookedAfter =
     (options.mode === "dj" && onPlayer.decks !== undefined) ||
+    (options.mode === "node" && isOnPlayer()) ||
     (options.mode === "single" && onPlayer.single !== undefined);
 
   useEffect(() => {
-    if (isOnPlayer) {
+    if (isLookedAfter) {
       return () => {
         document.title = IDLE_RADIO_DOCUMENT_TITLE;
       };
@@ -162,7 +164,7 @@ export function useMediaSession(options: MediaSessionOptions): void {
       document.title = IDLE_RADIO_DOCUMENT_TITLE;
       release();
     };
-  }, [isOnPlayer]);
+  }, [isLookedAfter]);
 
   const documentTitle = buildTitle(options);
   const playbackState: MediaSessionPlaybackState = isAnyPlaying(options)

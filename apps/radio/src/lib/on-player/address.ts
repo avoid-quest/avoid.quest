@@ -99,6 +99,7 @@ export function createAddresses(resolveStream: ResolvePlatformStream) {
     if (isDeviceInputMetadata(metadata)) {
       return Effect.succeed({
         channels: metadata.channelSelection,
+        echoCancellation: track.echoCancellation,
         input:
           metadata.capture === "display"
             ? "tab"

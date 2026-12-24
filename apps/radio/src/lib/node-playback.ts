@@ -90,6 +90,8 @@ import {
 } from "./node-engine/engine.js";
 import type { NodeEngine, NodeEngineOptions } from "./node-engine/engine.js";
 import { reportNodeFailure } from "./node-engine/lane.js";
+import { onPlayer } from "./on-player/current";
+import { isOnPlayer } from "./on-player/switch";
 import { getDefaultPlaybackActionContext } from "./playback-action-context.js";
 import type { PlaybackActionContext } from "./playback-action-context.js";
 import { applySessionMasterVolume } from "./playback-actions-shared.js";
@@ -174,7 +176,10 @@ const instances = new WeakMap<PlaybackActionContext, NodePlayback>();
 
 /** openDAW needs cross-origin isolation, read once by the caller. */
 export function detectNodePlaybackEnv(): NodePlaybackEnv {
-  return { crossOriginIsolated: globalThis.crossOriginIsolated === true };
+  // Kit's player runs openDAW on every page, and as often as it takes.
+  return isOnPlayer()
+    ? { crossOriginIsolated: true, hasRoom: true }
+    : { crossOriginIsolated: globalThis.crossOriginIsolated === true };
 }
 
 /** Whether two values store as the same JSON, in any key order. */
@@ -280,7 +285,7 @@ function createNodePlayback(
   };
 
   const createEngine = () =>
-    createNodeEngine({
+    (onPlayer.createNodeEngine ?? createNodeEngine)({
       ...options,
       commitTrack,
       ctx,

@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { cleanup, renderHook } from "@testing-library/react";
 
@@ -7,6 +15,8 @@ import { AudioManager } from "@/lib/audio";
 import type { MeterLevel } from "@/lib/audio/manager/meter-service";
 import { getAudioContextManager } from "@/lib/audio/playback/audio-context";
 import { onPlayer } from "@/lib/on-player/current";
+// biome-ignore lint/performance/noNamespaceImport: turn the switch on for one test
+import * as playerSwitch from "@/lib/on-player/switch";
 
 import { MASTER, useDeskLevel, useLevel } from "./use-level";
 
@@ -83,6 +93,26 @@ describe("useLevel", () => {
     const { result } = renderHook(() => useLevel(MASTER));
     listeners.get("out")?.(LOUD);
     expect(result.current()).toEqual(LOUD);
+  });
+
+  test("a patch on kit's player asks that, for a source by what it plays", () => {
+    const isOn = spyOn(playerSwitch, "isOnPlayer").mockReturnValue(true);
+    onPlayer.player = {
+      level: (id: string) => (id === "n:a" || id === "main" ? LOUD : undefined),
+      state: { channels: { "n:a": { item: { id: "song" } } } },
+    } as unknown as NonNullable<typeof onPlayer.player>;
+    try {
+      const read = (id: string | null) =>
+        renderHook(() => useLevel(id)).result.current();
+      expect(read("song")).toEqual(LOUD);
+      expect(read(MASTER)).toEqual(LOUD);
+      expect(read("another")).toBeUndefined();
+      expect(read(null)).toBeUndefined();
+      expect(audio.subscribeMeter).not.toHaveBeenCalled();
+    } finally {
+      isOn.mockRestore();
+      onPlayer.player = undefined;
+    }
   });
 
   test("the desk on kit's player never asks the engine of today, and shows the level once it is on", () => {

@@ -45,7 +45,10 @@ function getSnapshot(): SessionRadiosState {
 }
 
 function subscribe(onChange: () => void) {
-  const subscription = sessionRadiosCollection.subscribeChanges(onChange);
+  // `false` stands for "I have them all": without it, nobody tells that one is taken out.
+  const subscription = sessionRadiosCollection.subscribeChanges(onChange, {
+    includeInitialState: false,
+  });
   return () => subscription.unsubscribe();
 }
 

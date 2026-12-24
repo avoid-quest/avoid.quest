@@ -144,6 +144,26 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     });
     expect(actionRenders).toBe(before.actionRenders);
   });
+
+  test("a session station from before the page opened leaves the list when it is removed", async () => {
+    const radio = {
+      id: "rb_early",
+      name: "Early",
+      streamUrl: "https://e.test",
+    };
+    addSessionRadio(radio);
+    let shown: unknown[] = [];
+    function List() {
+      shown = useSessionRadiosData().map(({ id }) => id);
+      return null;
+    }
+    render(<List />);
+    expect(shown).toContain(radio.id);
+    await act(() => {
+      removeSessionRadio(radio.id);
+    });
+    expect(shown).not.toContain(radio.id);
+  });
 } else {
   test("settings and session selectors isolate subscribers", async () => {
     // Other component suites replace these hooks; exercise their real subscriptions in isolation.

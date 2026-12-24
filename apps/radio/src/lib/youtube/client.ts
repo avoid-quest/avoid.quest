@@ -1,3 +1,4 @@
+import { canRouteThroughWebAudio } from "@avoid.quest/media/playback";
 import { Session, SourceRequestConfig } from "@avoid.quest/sources";
 import type {
   MediaDelivery,
@@ -388,7 +389,12 @@ function selectWebAudioCandidateFormats(
   for (const format of delivery.audio ?? []) {
     add(format);
   }
-  return candidates;
+  // What this browser can mix comes first: Safari gets only silence from WebM.
+  return candidates.toSorted(
+    (one, other) =>
+      Number(canRouteThroughWebAudio(other)) -
+      Number(canRouteThroughWebAudio(one))
+  );
 }
 
 async function readFirstChunk(

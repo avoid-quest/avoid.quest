@@ -67,11 +67,11 @@ describe("resolveClientStaticAudio", () => {
       })
     ).rejects.toMatchObject({
       cause: { message: "Failed to fetch" },
-      message: "The link couldn't be reached",
+      message: "This link doesn't play here",
     });
   });
 
-  test("a mistyped address couldn't be reached either", async () => {
+  test("a mistyped address couldn't be reached", async () => {
     await expect(
       resolveClientStaticAudio("https://audoi.example/track.mp3", {
         fetchImpl: mock(() => Promise.reject(new Error("not to be fetched"))),

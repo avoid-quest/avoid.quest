@@ -11,7 +11,8 @@ import type {
   ShazamLookupOptions,
   ShazamLookupSignature,
 } from "@avoid.quest/media/recognize";
-import { Effect, Exit, Result, Schema } from "effect";
+import { ByteSize, Effect, Exit, Schema } from "effect";
+import { HttpServerRequest } from "effect/http";
 
 import { getCorsHeaders } from "@/lib/middleware/cors";
 import { createProxyRequestPolicy } from "@/lib/proxy/request-policy";
@@ -56,10 +57,12 @@ const RecognizeRequestSchema = Schema.Struct({
     )
   ),
 });
-const decodeRecognizeRequest = Schema.decodeUnknownResult(
-  RecognizeRequestSchema,
+const decodeRecognizeRequest = Schema.decodeUnknownSync(
+  Schema.fromJsonString(RecognizeRequestSchema),
   { onExcessProperty: "error" }
 );
+// Refuses broken UTF-8, which `HttpServerRequest.json` would replace.
+const utf8 = new TextDecoder("utf-8", { fatal: true });
 
 export type RecognizeResponse = {
   readonly ok: true;
@@ -168,74 +171,37 @@ function isJsonContentType(request: Request): boolean {
   return mediaType === "application/json";
 }
 
-type BodyRead =
-  | { readonly kind: "text"; readonly text: string }
-  | { readonly kind: "too_large" | "aborted" | "timeout" | "invalid" };
-
 /**
- * Reads at most `maxBytes` before `timeoutMs`, stopping early when the client
- * disconnects. A stalled or abandoned body is cancelled, never left pending.
+ * The signature in the body: at most 32 KiB, read before `timeoutMs`. It fails
+ * with the response that refuses the request.
  */
-async function readBoundedText(
-  request: Request,
-  maxBytes: number,
-  timeoutMs: number
-): Promise<BodyRead> {
-  if (request.signal.aborted) {
-    return { kind: "aborted" };
-  }
-  if (!request.body) {
-    return { kind: "text", text: "" };
-  }
-  const reader = request.body.getReader();
-  let stop: (kind: "aborted" | "timeout") => void = () => undefined;
-  const stopped = new Promise<"aborted" | "timeout">((resolve) => {
-    stop = resolve;
-  });
-  const onAbort = () => stop("aborted");
-  request.signal.addEventListener("abort", onAbort, { once: true });
-  const timer = setTimeout(() => stop("timeout"), timeoutMs);
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    for (;;) {
-      const next = await Promise.race([reader.read(), stopped]);
-      if (typeof next === "string") {
-        void reader.cancel().catch(() => undefined);
-        return { kind: next };
+const readSignature = (request: Request, timeoutMs: number) =>
+  HttpServerRequest.fromWeb(request).arrayBuffer.pipe(
+    Effect.provideService(
+      HttpServerRequest.MaxBodySize,
+      ByteSize.bytes(RECOGNIZE_MAX_BODY_BYTES)
+    ),
+    Effect.timeout(timeoutMs),
+    Effect.mapError((error) => {
+      if (error._tag === "TimeoutError") {
+        return reject(request, {
+          code: "RECOGNIZE_BODY_TIMEOUT",
+          safeMessage: "Request body took too long",
+          status: 408,
+        });
       }
-      if (next.done) {
-        break;
-      }
-      size += next.value.byteLength;
-      if (size > maxBytes) {
-        void reader.cancel().catch(() => undefined);
-        return { kind: "too_large" };
-      }
-      chunks.push(next.value);
-    }
-  } catch {
-    return { kind: request.signal.aborted ? "aborted" : "invalid" };
-  } finally {
-    clearTimeout(timer);
-    request.signal.removeEventListener("abort", onAbort);
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return {
-      kind: "text",
-      text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-    };
-  } catch {
-    return { kind: "invalid" };
-  }
-}
+      return error.reason._tag === "RequestParseError" &&
+        error.reason.reason === "BodyTooLarge"
+        ? tooLarge(request)
+        : badRequest(request);
+    }),
+    Effect.flatMap((body) =>
+      Effect.try({
+        catch: () => badRequest(request),
+        try: () => decodeRecognizeRequest(utf8.decode(body)),
+      })
+    )
+  );
 
 /** Every response is per-request; 429s also say when to retry. */
 function finalizeResponse(response: Response): Response {
@@ -308,58 +274,33 @@ async function recognize(
   request: Request,
   dependencies: RecognizeDependencies
 ): Promise<Response> {
-  const body = await readBoundedText(
-    request,
-    RECOGNIZE_MAX_BODY_BYTES,
-    dependencies.bodyTimeoutMs ?? RECOGNIZE_BODY_TIMEOUT_MS
-  );
-  switch (body.kind) {
-    case "too_large": {
-      return tooLarge(request);
-    }
-    case "aborted": {
-      return aborted(request);
-    }
-    case "timeout": {
-      return reject(request, {
-        code: "RECOGNIZE_BODY_TIMEOUT",
-        safeMessage: "Request body took too long",
-        status: 408,
-      });
-    }
-    case "invalid": {
-      return badRequest(request);
-    }
-    default: {
-      break;
-    }
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(body.text);
-  } catch {
-    return badRequest(request);
-  }
-  const decoded = decodeRecognizeRequest(json);
-  if (Result.isFailure(decoded)) {
-    return badRequest(request);
-  }
-
   const exit = await runtime.runPromiseExit(
-    dependencies
-      .lookup(decoded.success, { timeoutMs: LOOKUP_TIMEOUT_MS })
-      .pipe(Effect.annotateLogs({ operation: "recognize.POST" })),
+    readSignature(
+      request,
+      dependencies.bodyTimeoutMs ?? RECOGNIZE_BODY_TIMEOUT_MS
+    ).pipe(
+      Effect.flatMap((signature) =>
+        dependencies
+          .lookup(signature, { timeoutMs: LOOKUP_TIMEOUT_MS })
+          .pipe(
+            Effect.mapError(({ code, retryable }) =>
+              lookupFailure(request, code, retryable)
+            )
+          )
+      ),
+      Effect.match({
+        onFailure: (refusal) => refusal,
+        onSuccess: (match) =>
+          Response.json({ match, ok: true } satisfies RecognizeResponse, {
+            headers: getCorsHeaders(requestOrigin(request)),
+          }),
+      }),
+      Effect.annotateLogs({ operation: "recognize.POST" })
+    ),
     { signal: request.signal }
   );
   if (Exit.isSuccess(exit)) {
-    const payload: RecognizeResponse = { match: exit.value, ok: true };
-    return Response.json(payload, {
-      headers: getCorsHeaders(requestOrigin(request)),
-    });
-  }
-  const failure = exit.cause.reasons.find((reason) => reason._tag === "Fail");
-  if (failure?._tag === "Fail") {
-    return lookupFailure(request, failure.error.code, failure.error.retryable);
+    return exit.value;
   }
   if (request.signal.aborted) {
     return aborted(request);

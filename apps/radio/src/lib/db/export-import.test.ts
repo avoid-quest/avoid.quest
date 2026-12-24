@@ -1606,6 +1606,33 @@ describe("local NAM file backups", () => {
   );
 
   test.each(importers)(
+    "%s turns an old patch with a local model down once",
+    async (_label, apply) => {
+      const modelId = createLocalNamModelId();
+      const { edges, nodes, version } = patchWithModel(modelId);
+      const beside = [...edges, cable("src-kexp", "speakers")];
+      const graph = { edges: beside, nodes, version };
+
+      await apply(
+        rawBackup({
+          namModels: { [modelId]: bytes },
+          sessions: { node: { graph } },
+        })
+      );
+
+      const saved = getPlaybackSession("node")?.graph;
+      expect(saved?.edges.map(({ gain }) => gain)).toEqual(
+        [Math.SQRT1_2, 1, Math.SQRT1_2].map((gain) => expect.closeTo(gain, 10))
+      );
+      const model = saved?.nodes.find(({ id }) => id === "amp");
+      if (model?.type !== "neuralAmp") {
+        throw new Error("Expected the imported amp");
+      }
+      await deleteNamModel(Reflect.get(model.data.effect, "modelId"));
+    }
+  );
+
+  test.each(importers)(
     "%s rejects malformed model bytes before changing any state",
     async (_label, apply) => {
       const local = seedLocalPatch();

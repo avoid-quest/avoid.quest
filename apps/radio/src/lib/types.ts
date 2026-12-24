@@ -38,7 +38,7 @@ export type DatabaseExport = {
    * stay untrusted until the import parses them.
    */
   sessions?: {
-    node?: { graph: unknown; masterVolume?: number };
+    node?: { balanced?: true; graph: unknown; masterVolume?: number };
     multiple?: unknown;
   };
 };

@@ -215,7 +215,7 @@ export function EffectPicker({
       }}
       open
     >
-      <DialogContent className="flex flex-col overflow-hidden sm:max-w-3xl">
+      <DialogContent className="flex flex-col overflow-hidden" size="3xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>Add effect</DialogTitle>
           <DialogDescription>

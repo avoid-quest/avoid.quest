@@ -399,21 +399,7 @@ export function MidiSettings() {
 
         <Field className={SETTING_ROW_CLASS} orientation="horizontal">
           <FieldLabel htmlFor="midi-preset">Preset</FieldLabel>
-          <Select
-            items={MIDI_PRESETS.map((preset) => ({
-              label: (
-                <>
-                  {preset.name}
-                  <span className="text-muted-foreground ml-1 text-xs">
-                    ({preset.vendor})
-                  </span>
-                </>
-              ),
-              value: preset.id,
-            }))}
-            onValueChange={handlePresetChange}
-            value={activePresetId}
-          >
+          <Select onValueChange={handlePresetChange} value={activePresetId}>
             <SelectTrigger className="w-full" id="midi-preset">
               <SelectValue placeholder="Select a preset…" />
             </SelectTrigger>

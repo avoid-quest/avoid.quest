@@ -243,7 +243,7 @@ export function SyncDialog({
       }}
       open={open}
     >
-      <DialogContent className="flex flex-col overflow-hidden sm:max-w-md">
+      <DialogContent className="flex flex-col overflow-hidden" size="md">
         <DialogHeader className="shrink-0 pr-8 sm:pr-0">
           <DialogTitle>Station updates</DialogTitle>
           <DialogDescription>{getDescription(changes)}</DialogDescription>

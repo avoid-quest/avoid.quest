@@ -462,7 +462,8 @@ function NowPlayingDetails({
 
   return (
     <DialogContent
-      className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
+      className="flex flex-col gap-0 overflow-hidden p-0"
+      size="3xl"
       showCloseButton={false}
     >
       <div className="border-border-subtle flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">

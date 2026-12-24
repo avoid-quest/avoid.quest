@@ -23,12 +23,6 @@ type MidiTransformEditorProps = {
   transform: MidiTransform;
 };
 
-const CURVE_LABELS: Record<MidiTransform["curve"], string> = {
-  exp: "Exponential",
-  linear: "Linear",
-  log: "Logarithmic",
-};
-
 export function MidiTransformEditor({
   targetId,
   transform,
@@ -117,11 +111,7 @@ export function MidiTransformEditor({
       {/* Curve */}
       <div className="space-y-0.5">
         <span className="text-muted-foreground text-xs">Curve</span>
-        <Select
-          items={CURVE_LABELS}
-          onValueChange={updateCurve}
-          value={transform.curve}
-        >
+        <Select onValueChange={updateCurve} value={transform.curve}>
           <SelectTrigger aria-label="Curve" size="xs">
             <SelectValue />
           </SelectTrigger>

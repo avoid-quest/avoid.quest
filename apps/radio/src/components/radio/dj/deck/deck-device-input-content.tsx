@@ -78,9 +78,6 @@ export function DeviceInputContent({
     [channelCount]
   );
   const selectedKey = serializeSelection(channelSelection);
-  const selectedLabel =
-    channelOptions.find((option) => option.key === selectedKey)?.label ??
-    selectedKey;
   const handleChannelSelectionChange = (value: string | null) => {
     if (value !== null) {
       onChannelSelectionChange(deserializeSelection(value));
@@ -141,7 +138,7 @@ export function DeviceInputContent({
             className="flex-1"
             size="xs"
           >
-            <SelectValue>{selectedLabel}</SelectValue>
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {channelOptions.map((option) => (

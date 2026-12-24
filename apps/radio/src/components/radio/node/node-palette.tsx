@@ -427,7 +427,7 @@ export function NodePalette({
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
-      <DialogContent className="flex flex-col overflow-hidden sm:max-w-3xl">
+      <DialogContent className="flex flex-col overflow-hidden" size="3xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

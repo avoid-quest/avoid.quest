@@ -92,7 +92,7 @@ export function SongRow({
 }) {
   return (
     <Collapsible open={open}>
-      <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
+      <CollapsibleContent>
         <div
           className={cn(
             "flex h-9 min-w-0 items-center gap-2.5 pr-1",

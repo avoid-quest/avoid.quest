@@ -83,10 +83,6 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
         <div className="flex items-center gap-2">
           <Select
             disabled={isLoading}
-            items={validDevices.map((device) => ({
-              label: device.label,
-              value: device.deviceId,
-            }))}
             onValueChange={(next) => setSelectedDeviceId(next)}
             value={selectedDeviceId}
           >

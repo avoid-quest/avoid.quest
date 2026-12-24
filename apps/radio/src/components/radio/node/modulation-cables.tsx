@@ -97,10 +97,6 @@ export function ModulationCableControls({
         <div className="space-y-1 text-xs">
           <p>Target parameter</p>
           <Select
-            items={parameters.map((parameter) => ({
-              label: parameter.label,
-              value: parameter.key,
-            }))}
             onValueChange={(parameter) => {
               if (parameter !== null) {
                 commit({ parameter }, true);

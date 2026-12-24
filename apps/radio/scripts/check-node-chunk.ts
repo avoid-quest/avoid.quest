@@ -114,9 +114,14 @@ for (const file of serverScripts) {
   }
 }
 
+// Files of earlier releases are there too, for tabs that are still open.
+const { files } = JSON.parse(
+  readFileSync(path.join(DIST, "client", "release-files.json"), "utf-8")
+) as { files: string[] };
 const chunks = new Map(
-  readdirSync(CLIENT_ASSETS)
-    .filter((name) => name.endsWith(".js"))
+  files
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => path.basename(file))
     .map((name) => [
       name,
       readFileSync(path.join(CLIENT_ASSETS, name), "utf-8"),

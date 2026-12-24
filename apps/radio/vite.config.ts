@@ -5,6 +5,7 @@ import {
   openDawAssetsPlugin,
   openDawManualChunks,
 } from "@avoid.quest/media/opendaw/vite";
+import { quietUpdates } from "@avoid.quest/ui/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import babel from "@rolldown/plugin-babel";
 import { sentryTanstackStart } from "@sentry/tanstackstart-react/vite";
@@ -309,6 +310,7 @@ export default defineConfig({
   plugins: [
     audioWorkletPlugin(),
     openDawAssetsPlugin({ resolveFrom: import.meta.url }),
+    quietUpdates({ site: "https://radio.avoid.quest" }),
     gitChangelogPlugin(),
     clientChunkBoundariesPlugin(),
     cloudflare({

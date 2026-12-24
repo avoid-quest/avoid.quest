@@ -94,16 +94,26 @@ export function closeSongQuestion(place: string, byHand = false): void {
   }
 }
 
+/** How many lines show each place: Node's canvas has one, and so does the panel beside it. */
+const lines = new Map<string, number>();
+
 /**
- * Another station plays there: the last one's song is over. Returns what to do once nobody looks,
- * who then waits for no song either.
+ * Another station plays there: the last one's song is over. Returns what to do once this line is
+ * gone: when it was the last one, nobody waits for a song any more.
  */
 export function followStation(place: string, station: string): () => void {
   const asked = songQuestions.state[place];
   if (asked && asked.station !== station) {
     closeSongQuestion(place);
   }
-  return () => stopSongQuestion(place);
+  lines.set(place, (lines.get(place) ?? 0) + 1);
+  return () => {
+    const left = (lines.get(place) ?? 1) - 1;
+    lines.set(place, left);
+    if (left === 0) {
+      stopSongQuestion(place);
+    }
+  };
 }
 
 /** Listens to a sound, finds its song and keeps it. A new question takes the place of the last one there. */

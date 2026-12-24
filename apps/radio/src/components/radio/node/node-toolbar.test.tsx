@@ -170,6 +170,7 @@ describe("NodeToolbar templates", () => {
     );
 
     openTemplates(view);
+    expect(view.getByText("Replace this patch with")).toBeTruthy();
     const names = view
       .getAllByRole("menuitem")
       .map((item) => item.querySelector("span")?.textContent);

@@ -254,7 +254,9 @@ test("Radio Browser retries a DNS outage instead of caching a partial search", a
     return Promise.resolve(Response.json(rows));
   });
 
-  await expect(searchCachedRadioBrowser(cache, "dns", 10)).rejects.toThrow();
+  await expect(searchCachedRadioBrowser(cache, "dns", 10)).rejects.toThrow(
+    "Radio Browser DNS lookup failed"
+  );
   expect(put).not.toHaveBeenCalled();
 
   dnsResponse.mockImplementation(() =>
@@ -271,6 +273,54 @@ test("Radio Browser retries a DNS outage instead of caching a partial search", a
   expect(await searchCachedRadioBrowser(cache, "dns", 10)).toEqual(recovered);
   expect(searches).toBe(2);
   expect(put).toHaveBeenCalledTimes(1);
+});
+
+test("Radio Browser checks three addresses at a time and each hostname once, in the directory's order", async () => {
+  const { cache } = createMetadataCacheFixture();
+  const hosts = ["a", "inside", "a", "b", "inside", "c", "d"];
+  spyOn(fetchTarget, "fetch").mockImplementation((input) =>
+    Promise.resolve(
+      Response.json(
+        String(input).includes("/json/servers")
+          ? [{ name: "de1.api.radio-browser.info" }]
+          : hosts.map((host, index) => ({
+              name: `${host} ${index}`,
+              stationuuid: `${UUID_VALID.slice(0, -1)}${index}`,
+              url_resolved: `https://${host}.example/${index}`,
+            }))
+      )
+    )
+  );
+  const asked: string[] = [];
+  let open = 0;
+  let mostOpen = 0;
+  const found = await searchCachedRadioBrowser(
+    cache,
+    "side by side",
+    10,
+    async (hostname) => {
+      asked.push(hostname);
+      open += 1;
+      mostOpen = Math.max(mostOpen, open);
+      // The first host answers last.
+      await Bun.sleep(hostname === "a.example" ? 30 : 5);
+      open -= 1;
+      return [hostname === "inside.example" ? "10.0.0.1" : "93.184.216.34"];
+    }
+  );
+
+  expect(found.map(({ name }) => name)).toEqual([
+    "a 0",
+    "a 2",
+    "b 3",
+    "c 5",
+    "d 6",
+  ]);
+  expect(asked.toSorted()).toEqual(
+    ["a", "b", "c", "d", "inside"].map((host) => `${host}.example`)
+  );
+  expect(mostOpen).toBeGreaterThan(1);
+  expect(mostOpen).toBeLessThanOrEqual(3);
 });
 
 test("Radio Browser caches valid empty searches and skips entries saved without an address", async () => {

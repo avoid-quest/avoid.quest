@@ -6,6 +6,7 @@ import {
   deleteOfficialEffectGroups,
   officialModulationField,
 } from "@avoid.quest/media/opendaw";
+import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { Option, Terminable, ValueMapping } from "@opendaw/lib-std";
 import catalogue from "@opendaw/stock-plugins/dist/plugins/catalogue.json";
 import type { ModulationBox } from "@opendaw/studio-boxes";
@@ -13,6 +14,8 @@ import type { ModulationBox } from "@opendaw/studio-boxes";
 import { JSDOM } from "jsdom";
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
+import type { Places } from "@/lib/on-player/modulated-effects";
+import { createSessionsOn } from "@/lib/on-player/modulation";
 
 import { modulationFrequency } from "./modulation-frequency";
 import { createNativeModulationSession } from "./modulation-native";
@@ -109,23 +112,25 @@ async function harness() {
     };
   });
   let current = group;
+  const asked: string[] = [];
   let endpoints: () => void = () => undefined;
   const initialBoxes = project.boxGraph.boxes().length;
-  const native = createNativeModulationSession(
-    {
-      field: (_sound, target) => officialModulationField(current, target),
-      onEndpointsChanged: (listener) => {
-        endpoints = listener;
-        return () => {
-          endpoints = () => undefined;
-        };
-      },
-      project,
-      retainOutput: () => () => undefined,
-      transaction,
+  const engine: ModulationHost = {
+    field: (sound, target) => {
+      asked.push(sound);
+      return officialModulationField(current, target);
     },
-    () => undefined
-  );
+    onEndpointsChanged: (listener) => {
+      endpoints = listener;
+      return () => {
+        endpoints = () => undefined;
+      };
+    },
+    project,
+    retainOutput: () => () => undefined,
+    transaction,
+  };
+  const native = createNativeModulationSession(engine, () => undefined);
   cleanups.push(() => native.dispose());
   const destination = (source: string) => ({
     depth: -0.25,
@@ -147,9 +152,11 @@ async function harness() {
         (box): box is ModulationBox => box instanceof boxes.ModulationBox
       );
   return {
+    asked,
     assignments,
     boxes,
     destination,
+    engine,
     initialBoxes,
     native,
     project,
@@ -337,4 +344,65 @@ test("bridge frames preserve final emitted values, leave undo empty and release 
   }
   h.native.dispose();
   expect(h.project.boxGraph.boxes()).toHaveLength(h.initialBoxes);
+});
+
+test("effects on another engine get a copy of their modulator, which starts with the first", async () => {
+  const [one, two] = [await harness(), await harness()];
+  const engines = { one: one.engine, two: two.engine };
+  /** Which engine runs each effect. */
+  const runs: Record<string, keyof typeof engines> = { a: "one" };
+  let moved = () => undefined as void;
+  const places: Places = {
+    follow: (listener) => {
+      moved = listener;
+      return () => {
+        moved = () => undefined;
+      };
+    },
+    of: (effectId) => {
+      const name = runs[effectId];
+      return name && { host: engines[name], soundId: `seat of ${effectId}` };
+    },
+  };
+  const lfoIn = (h: typeof one) =>
+    h.project.boxGraph
+      .boxes()
+      .filter((box) => box instanceof h.boxes.LfoModulatorBox);
+  const to = (effectId: string) => {
+    const known = one.destination("lfo");
+    return { ...known, id: effectId, target: { ...known.target, effectId } };
+  };
+  const sessions = createSessionsOn(places)(one.engine, () => undefined);
+  sessions.sync([spec("lfo")], [to("a"), to("b")]);
+  const [first] = lfoIn(one);
+  expect([lfoIn(one), one.assignments()].map((all) => all.length)).toEqual([
+    1, 1,
+  ]);
+  expect(lfoIn(two)).toEqual([]);
+
+  // Effect b runs now, on the other engine: both begin anew, so they are in step.
+  runs.b = "two";
+  moved();
+  const [again] = lfoIn(one);
+  expect(again).not.toBe(first);
+  expect([lfoIn(two), two.assignments()].map((all) => all.length)).toEqual([
+    1, 1,
+  ]);
+  const [copy] = lfoIn(two);
+  sessions.sync([spec("lfo", { rate: 3 }), spec("macro")], [to("a"), to("b")]);
+  expect(lfoIn(one)[0]).toBe(again);
+  expect(lfoIn(two)[0]).toBe(copy);
+  // Only what is needed there, by the name that this engine has for the effect.
+  const isMacro = (box: object) => box instanceof two.boxes.MacroModulatorBox;
+  expect(two.project.boxGraph.boxes().some(isMacro)).toBe(false);
+  expect(two.asked.at(-1)).toBe("seat of b");
+
+  // It moves to the first one, where nothing has to start anew.
+  runs.b = "one";
+  moved();
+  expect(lfoIn(two)).toEqual([]);
+  expect(lfoIn(one)).toEqual([again]);
+  expect(one.assignments()).toHaveLength(2);
+  sessions.dispose();
+  expect([one, two].flatMap(lfoIn)).toEqual([]);
 });

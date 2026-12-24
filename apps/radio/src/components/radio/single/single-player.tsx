@@ -1,14 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@avoid.quest/ui";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { isMediaVolumeLocked } from "@/lib/audio/playback/media-element-volume-control";
 import { whyNotSaved } from "@/lib/browser-storage";
@@ -29,13 +22,7 @@ import {
   prefetchStationDialogOnIntent,
   RadioDialog,
 } from "../../settings/radio-dialog";
-
-const ConfirmDeleteDialog = lazyWithRetry(() =>
-  import("../confirm-delete-dialog").then((module) => ({
-    default: module.ConfirmDeleteDialog,
-  }))
-);
-
+import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { RadioItemActions } from "../radio-item-actions";
 import { RadioNowPlayingAnnouncement } from "../radio-now-playing";
 import { RadioSearchBar } from "../radio-search-bar";
@@ -278,36 +265,11 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
       />
 
       {deleteConfirm ? (
-        <LazyBoundary
-          frame={(failed) => (
-            <Dialog
-              onOpenChange={(open) => {
-                if (!open) {
-                  handleCancelDelete();
-                }
-              }}
-              open
-            >
-              <DialogContent aria-describedby={undefined}>
-                <DialogHeader>
-                  <DialogTitle>
-                    Delete &ldquo;{deleteConfirm.name}&rdquo;?
-                  </DialogTitle>
-                </DialogHeader>
-                {failed}
-              </DialogContent>
-            </Dialog>
-          )}
-          label="the delete confirmation"
-        >
-          <Suspense fallback={null}>
-            <ConfirmDeleteDialog
-              onCancel={handleCancelDelete}
-              onConfirm={confirmDelete}
-              radio={deleteConfirm}
-            />
-          </Suspense>
-        </LazyBoundary>
+        <ConfirmDeleteDialog
+          onCancel={handleCancelDelete}
+          onConfirm={confirmDelete}
+          radio={deleteConfirm}
+        />
       ) : null}
     </>
   );

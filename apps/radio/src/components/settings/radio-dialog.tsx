@@ -44,7 +44,6 @@ export function prefetchStationDialogOnIntent(event: React.SyntheticEvent) {
     event.target.closest('[aria-haspopup="menu"]')
   ) {
     preloadRadioForm().catch(() => undefined);
-    import("../radio/confirm-delete-dialog").catch(() => undefined);
   }
 }
 

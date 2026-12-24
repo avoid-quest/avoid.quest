@@ -114,6 +114,42 @@ test("two rows with one key leave a backup of both", () => {
   expect(stored.get("rows:corrupt")).toBe(saved);
 });
 
+test("a repaired row is saved as it was until this page changes it", () => {
+  const newer = { data: { id: "b", name: ["two", "names"] }, versionKey: "v1" };
+  const stored = new Map([
+    ["rows", JSON.stringify({ "s:a": row("a"), "s:b": newer })],
+  ]);
+  const storage = createRowStorage(
+    {
+      getItem: (key) => stored.get(key) ?? null,
+      removeItem: (key) => stored.delete(key),
+      setItem: (key, value) => stored.set(key, value),
+    },
+    getKey,
+    {
+      repair: (_row, key) => (key === "b" ? { id: "b", name: "?" } : undefined),
+    }
+  );
+  const read = () => JSON.parse(storage.getItem("rows") ?? "");
+  const repaired = { data: { id: "b", name: "?" }, versionKey: "v1" };
+  expect(read()).toEqual({ "s:a": row("a"), "s:b": repaired });
+
+  const changed = { ...row("a"), versionKey: "v2" };
+  storage.setItem("rows", JSON.stringify({ ...read(), "s:a": changed }));
+  expect(JSON.parse(stored.get("rows") ?? "")).toEqual({
+    "s:a": changed,
+    "s:b": newer,
+  });
+  expect(read()).toEqual({ "s:a": changed, "s:b": repaired });
+
+  const own = { ...repaired, versionKey: "v2" };
+  storage.setItem("rows", JSON.stringify({ "s:a": changed, "s:b": own }));
+  expect(JSON.parse(stored.get("rows") ?? "")).toEqual({
+    "s:a": changed,
+    "s:b": own,
+  });
+});
+
 test("each damage has one backup, however often Radio opens", () => {
   const stored = new Map<string, string>();
   const open = () =>

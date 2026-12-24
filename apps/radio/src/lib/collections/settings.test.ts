@@ -193,6 +193,71 @@ describe("damaged saved settings", () => {
     }
   );
 
+  test.each([
+    [{}, {}],
+    [{ player: null }, {}],
+    [{ player: "dj" }, {}],
+    [{ player: { restoreStateOnLoad: false } }, { restoreStateOnLoad: false }],
+    [{ player: { mode: "dj", restoreStateOnLoad: "no" } }, { mode: "dj" }],
+    [{ player: { mode: 7 } }, {}],
+  ])("opens with %j, and keeps the rest", async (damaged, player) => {
+    const audio = { cueOutputId: "cue", mainOutputId: "speakers" };
+    const raw = JSON.stringify({
+      "s:app-settings": {
+        data: { audio, id: SETTINGS_ID, ...damaged },
+        versionKey: "v1",
+      },
+    });
+    storage.setItem(storageKey, raw);
+    const recovered = await reloadSettings();
+    await recovered.initializeSettings();
+    expect(recovered.getSettings()).toMatchObject({
+      audio,
+      player: { mode: "single", restoreStateOnLoad: true, ...player },
+    });
+    expect(storage.getItem(`${storageKey}:corrupt`)).toBe(raw);
+
+    await recovered.settingsCollection
+      .update(SETTINGS_ID, (draft) => {
+        draft.player.mode = "node";
+      })
+      .when("settled");
+    expect(JSON.parse(storage.getItem(storageKey) ?? "")).toMatchObject({
+      "s:app-settings": { data: { audio, player: { mode: "node" } } },
+    });
+  });
+
+  test("opens beside a row that isn't the settings", async () => {
+    storage.setItem(
+      storageKey,
+      JSON.stringify({ "n:7": { data: { id: 7 }, versionKey: "v1" } })
+    );
+    const recovered = await reloadSettings();
+    await recovered.initializeSettings();
+    expect(recovered.getSettings()?.player.mode).toBe("single");
+  });
+
+  test("leaves out a speaker that can't be one", async () => {
+    storage.setItem(
+      storageKey,
+      JSON.stringify({
+        "s:app-settings": {
+          data: {
+            audio: { cueOutputId: "cue", mainOutputId: 7 },
+            id: SETTINGS_ID,
+            player: { mode: "dj", restoreStateOnLoad: false },
+          },
+          versionKey: "v1",
+        },
+      })
+    );
+    const { getSettings: read } = await reloadSettings();
+    expect(read()).toMatchObject({
+      audio: { cueOutputId: "cue", mainOutputId: "default" },
+      player: { mode: "dj", restoreStateOnLoad: false },
+    });
+  });
+
   test.each(["{invalid", "[]", '{"bad":{"data":{"id":"invalid"}}}'])(
     "backs up %s before inserting defaults",
     async (raw) => {

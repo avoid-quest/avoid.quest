@@ -1,0 +1,50 @@
+import { deepEquals } from "@tanstack/react-db";
+import type { z } from "zod";
+
+const valueAt = (value: unknown, path: readonly PropertyKey[]): unknown =>
+  path.reduce<unknown>(
+    (whole, key) => (whole as Record<PropertyKey, unknown> | undefined)?.[key],
+    value
+  );
+
+/**
+ * A saved row with everything that `schema` takes, or undefined if it takes it
+ * all. What it refuses comes from `fallback`, or is left out if there is none:
+ * one value at first, and what holds it only if that isn't enough.
+ */
+export function repairRow<TRow>(
+  schema: z.ZodType<TRow>,
+  stored: unknown,
+  fallback: TRow
+): TRow | undefined {
+  let result = schema.safeParse(stored);
+  if (result.success) {
+    return undefined;
+  }
+  const row = structuredClone(stored);
+  while (!result.success) {
+    let path = result.error.issues[0]?.path ?? [];
+    // Tried already, or missing in both: it takes more.
+    while (
+      path.length > 0 &&
+      deepEquals(valueAt(row, path), valueAt(fallback, path))
+    ) {
+      path = path.slice(0, -1);
+    }
+    const key = path.at(-1);
+    if (key === undefined) {
+      return fallback;
+    }
+    const holder = valueAt(row, path.slice(0, -1));
+    const good = valueAt(fallback, path);
+    if (good === undefined && Array.isArray(holder)) {
+      holder.splice(Number(key), 1);
+    } else if (good === undefined) {
+      Reflect.deleteProperty(holder as object, key);
+    } else {
+      Reflect.set(holder as object, key, structuredClone(good));
+    }
+    result = schema.safeParse(row);
+  }
+  return result.data;
+}

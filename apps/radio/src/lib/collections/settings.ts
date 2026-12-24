@@ -10,6 +10,7 @@ import { getChangelogSeenAt, markChangelogSeen } from "@/lib/changelog";
 import { CHANGELOG_STORAGE_KEY, settings as defaultSettings } from "../const";
 import { normalizePlayerMode } from "../normalize-player-mode";
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
+import { repairRow } from "./repair-row";
 
 const playerModeSchema = z.enum(["node", "single", "dj"]);
 
@@ -52,11 +53,29 @@ const SETTINGS_ID = "app-settings";
 
 export const SETTINGS_STORAGE_KEY = "radio-app-settings";
 
+const startupSettings = (): SettingsRecord => ({
+  id: SETTINGS_ID,
+  player: {
+    mode: defaultSettings.player.mode,
+    restoreStateOnLoad: defaultSettings.player.restoreStateOnLoad ?? true,
+  },
+});
+
+/** As saved: `migrateLegacyPlayerMode` looks after a mode of another release. */
+const storedSettingsSchema = settingsSchema.extend({
+  player: playerSettingsSchema.extend({ mode: z.string() }),
+});
+
 /** The stored mode the settings migration replaced, if it replaced one. */
 let replacedPlayerMode: string | undefined;
 
 const getSettingsKey = (settings: SettingsRecord) => settings.id;
-const settingsStorage = createMemoryFallbackStorage(getSettingsKey);
+const settingsStorage = createMemoryFallbackStorage(getSettingsKey, {
+  repair: (row, key) =>
+    key === SETTINGS_ID
+      ? repairRow(storedSettingsSchema, row, startupSettings())
+      : undefined,
+});
 
 const settingsCollectionOptions = localStorageCollectionOptions({
   // Keep rows resident: the app reads `.state` outside live queries, and
@@ -101,15 +120,7 @@ export async function initializeSettings(): Promise<void> {
     if (getChangelogSeenAt(CHANGELOG_STORAGE_KEY) === null) {
       markChangelogSeen(CHANGELOG_STORAGE_KEY, getNewestChangelogDate());
     }
-    await insertStartupSettings([
-      {
-        id: SETTINGS_ID,
-        player: {
-          mode: defaultSettings.player.mode,
-          restoreStateOnLoad: defaultSettings.player.restoreStateOnLoad ?? true,
-        },
-      },
-    ]);
+    await insertStartupSettings([startupSettings()]);
   }
 
   migrateLegacyPlayerMode();

@@ -18,12 +18,17 @@ import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
 import { djOnPlayer } from "./current";
 import { createDecksOnPlayer } from "./decks";
+import { midiActionsOf } from "./midi";
 
 const decksOnPlayer = createDecksOnPlayer({
   openPlayer: (options) =>
     createPlayer({ ...options, effects: [openDaw, nativeEffects] }),
 });
 djOnPlayer.decks = decksOnPlayer.decks;
+djOnPlayer.midiActions = () =>
+  djOnPlayer.player
+    ? midiActionsOf(djOnPlayer.player, decksOnPlayer.decks)
+    : [];
 
 const outputSettings = (): OutputRoutingSettings => {
   const { cueOutputId, mainOutputId } = getAudioSettings();

@@ -131,7 +131,8 @@ export async function setCueOutputDelay(ms: number): Promise<void> {
 /** The context that plays now. */
 async function getPlayingContext(): Promise<AudioContext> {
   const { player } = onPlayer;
-  return player
+  // Single plays without one, and mustn't get one only to be measured.
+  return player?.mix.channels.room
     ? (await Effect.runPromise(player.tap("room"))).context
     : getAudioContext();
 }

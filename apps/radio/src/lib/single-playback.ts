@@ -36,6 +36,7 @@ import {
   cleanupOrphanedSounds,
   getRuntimeSoundIds,
 } from "./mode-lifecycle-cleanup.js";
+import { onPlayer } from "./on-player/current.js";
 import { getDefaultPlaybackActionContext } from "./playback-action-context.js";
 import type { PlaybackActionContext } from "./playback-action-context.js";
 import { reportPlaybackActionError } from "./playback-action-errors.js";
@@ -727,7 +728,7 @@ export function getSinglePlayback({
   fadeOutDurationMs = DEFAULT_FADE_OUT_DURATION_MS,
   fadeOutSound = fadeOut,
 }: GetSinglePlaybackOptions = {}): SinglePlayback {
-  const existing = instances.get(ctx);
+  const existing = onPlayer.single ?? instances.get(ctx);
   if (existing) {
     return existing;
   }

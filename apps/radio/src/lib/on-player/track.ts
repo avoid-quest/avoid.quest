@@ -1,3 +1,4 @@
+import type { MediaSessionMetadataInput } from "@avoid.quest/media/playback";
 import { emptyQueue } from "@avoid.quest/media/queue";
 import type { Queue } from "@avoid.quest/media/queue";
 
@@ -12,11 +13,13 @@ import type { PlatformTrack } from "@/lib/platform-types";
 import { streamFormatOf } from "@/lib/source-strip";
 import { generateId } from "@/lib/types";
 
-/** What a deck plays: a station, a song, an input, or one track of an album. */
+/** What plays: a station, a song, an input, or one track of an album. */
 export interface DeckTrack {
   /** Another one for every load, so that loading the same station again starts it anew. */
   readonly id: string;
   readonly radio: Radio;
+  /** What the lock screen shows of it, such as the song of a station. */
+  readonly shown?: MediaSessionMetadataInput | undefined;
 }
 
 export const trackOf = (radio: Radio): DeckTrack => ({

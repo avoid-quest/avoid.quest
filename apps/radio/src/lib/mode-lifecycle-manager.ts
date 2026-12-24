@@ -178,11 +178,12 @@ export function createModeLifecycleRegistry({
     });
     return djModule;
   };
-  const single = getSinglePlayback({
-    ctx,
-    fadeOutDurationMs,
-    fadeOutSound,
-  });
+  const loadSingle = async () => {
+    if (isOnPlayer()) {
+      await import("./on-player/single.js");
+    }
+    return getSinglePlayback({ ctx, fadeOutDurationMs, fadeOutSound });
+  };
   const loadNode = async () =>
     (await import("./node-playback.js")).getNodePlayback({
       ctx,
@@ -214,7 +215,15 @@ export function createModeLifecycleRegistry({
       async () => (await loadNode()).activate(),
       async () => (await loadNode()).deactivate()
     ),
-    single: createLifecycle(single.activate, single.deactivate),
+    single: {
+      ...createLifecycle(
+        async () => (await loadSingle()).activate(),
+        async () => (await loadSingle()).deactivate()
+      ),
+      async prepare() {
+        await loadSingle();
+      },
+    },
   };
 }
 

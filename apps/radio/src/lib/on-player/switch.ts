@@ -3,9 +3,9 @@ import { getBrowserStorage } from "@/lib/browser-storage";
 const KEY = "radio-engine";
 
 /**
- * Whether DJ mode plays through `createPlayer` of `@avoid.quest/media`. Off, unless `?engine=kit`
- * turned it on in this tab; `?engine=radio` turns it off again. Never for longer than the tab is open,
- * as somebody may share such a link. Read once, so that a page never changes its mind while it plays.
+ * Whether DJ mode and Single play through `createPlayer` of `@avoid.quest/media`. Off, unless
+ * `?engine=kit` turned it on in this tab; `?engine=radio` turns it off again. Never for longer than the
+ * tab is open, as somebody may share such a link. Read once: a page never changes its mind while it plays.
  */
 let isOn: boolean | undefined;
 

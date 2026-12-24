@@ -147,6 +147,11 @@ class AudioContextManager {
     return normalizeAudioContextState(this.context?.state ?? "suspended");
   }
 
+  /** The browser's own word: iOS says "interrupted" after a call or Siri. Null without a context. */
+  get contextState(): string | null {
+    return this.context?.state ?? null;
+  }
+
   /**
    * Resume the AudioContext
    *

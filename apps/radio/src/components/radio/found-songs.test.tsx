@@ -414,24 +414,22 @@ test("a version is on its deck from the press on, and can be stopped", async () 
     </QueryClientProvider>
   );
   const deck = view.getByTestId("deck");
+  const shows = (name: string) =>
+    waitFor(() => expect(deck.textContent).toBe(name));
   fireEvent.click(view.getByRole("tab", { name: "Found songs" }));
   await settle();
   await openXtal(view);
   const load = () => view.getByRole("button", { name: /^Load/ });
   fireEvent.click(load());
-  await settle();
-  expect(deck.textContent).toBe("Xtal");
+  await shows("Xtal");
   fireEvent.click(deck);
-  await settle();
-  expect(deck.textContent).toBe("");
+  await shows("");
   expect(load().textContent).toBe("Load");
   // A version that doesn't open gives the deck back.
   fireEvent.click(load());
-  await settle();
-  expect(deck.textContent).toBe("Xtal");
+  await shows("Xtal");
   opening.resolve(null);
-  await settle();
-  expect(deck.textContent).toBe("");
+  await shows("");
   expect(view.container.textContent).toContain("Doesn't play here");
 });
 

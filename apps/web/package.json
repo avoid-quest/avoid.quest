@@ -18,11 +18,11 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.3.3",
-    "@astrojs/react": "^7.0.0",
+    "@astrojs/react": "^7.1.11",
     "@avoid.quest/brand": "workspace:*",
     "@avoid.quest/ui": "catalog:",
     "@base-ui/react": "catalog:",
-    "astro": "^7.3.5",
+    "astro": "^7.5.3",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
@@ -35,7 +35,7 @@
     "@types/react-dom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "^8.3.5",
+    "vite": "^8.4.5",
     "wrangler": "catalog:"
   }
 }

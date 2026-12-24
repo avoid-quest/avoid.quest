@@ -164,6 +164,21 @@ export function getSettings(): SettingsRecord | undefined {
   return settingsCollection.state.get(SETTINGS_ID);
 }
 
+/** On a first visit the settings arrive a moment after the page. */
+export async function waitForSettings(): Promise<void> {
+  if (getSettings()) {
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    const subscription = settingsCollection.subscribeChanges(() => {
+      if (getSettings()) {
+        subscription.unsubscribe();
+        resolve();
+      }
+    });
+  });
+}
+
 /**
  * Update player mode
  */

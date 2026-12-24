@@ -14,6 +14,7 @@ import { CableIcon, ListMusicIcon, SwordsIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { waitForSettings } from "@/lib/collections/settings";
 import { DjWorkflowLoadError } from "@/lib/dj-workflow-load-error";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
@@ -48,7 +49,7 @@ export function ModeSelect({ className }: { className?: string }) {
 
   const handleModeChange = async (values: string[]) => {
     const [value] = values;
-    if (!(settings && value) || requestedMode || isTransitioning) {
+    if (!value || requestedMode || isTransitioning) {
       return;
     }
 
@@ -56,6 +57,9 @@ export function ModeSelect({ className }: { className?: string }) {
     try {
       const { modeLifecycleRequests } =
         await import("@/lib/mode-lifecycle-requests");
+      if (!settings) {
+        await waitForSettings();
+      }
       await modeLifecycleRequests.requestMode(value);
     } catch (error) {
       if (!(error instanceof DjWorkflowLoadError)) {

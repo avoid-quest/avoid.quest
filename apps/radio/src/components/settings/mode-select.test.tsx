@@ -1,6 +1,6 @@
-import { afterEach, beforeAll, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, expect, mock, spyOn, test } from "bun:test";
 
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
@@ -31,7 +31,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-let storedMode = "node";
+let storedMode: string | null = "node";
 
 // Module mocks are process-wide in bun, so this keeps the shape the MIDI
 // settings test mocks, plus the settings the toggle reads.
@@ -44,10 +44,12 @@ mock.module("@/lib/hooks/use-settings", () => ({
   }),
   usePlayerMode: () => "single",
   useSettings: () => ({
-    data: {
-      id: "app-settings",
-      player: { mode: storedMode, restoreStateOnLoad: true },
-    },
+    data: storedMode
+      ? {
+          id: "app-settings",
+          player: { mode: storedMode, restoreStateOnLoad: true },
+        }
+      : undefined,
     isReady: true,
     status: "ready",
   }),
@@ -86,4 +88,29 @@ test("shows a legacy multiple mode as Node", () => {
   expect(
     view.getByRole("button", { name: "Node" }).getAttribute("aria-pressed")
   ).toBe("true");
+});
+
+test("a mode chosen before a first visit has settings starts once it has", async () => {
+  const { modeLifecycleRequests } =
+    await import("@/lib/mode-lifecycle-requests");
+  const { getSettings, setPlayerMode, settingsCollection } =
+    await import("@/lib/collections/settings");
+  const requestMode = spyOn(
+    modeLifecycleRequests,
+    "requestMode"
+  ).mockResolvedValue();
+  const settle = () => act(() => Bun.sleep(5));
+  if (getSettings()) {
+    settingsCollection.delete("app-settings");
+  }
+  storedMode = null;
+  const view = render(<ModeSelect />);
+
+  fireEvent.click(view.getByRole("button", { name: "Node" }));
+  await settle();
+  expect(requestMode).not.toHaveBeenCalled();
+  setPlayerMode("single");
+  await settle();
+  expect(requestMode.mock.calls).toEqual([["node"]]);
+  requestMode.mockRestore();
 });

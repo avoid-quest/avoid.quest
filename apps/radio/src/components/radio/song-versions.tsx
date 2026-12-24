@@ -26,11 +26,14 @@ const platformName = (platform: SongVersion["platform"]) =>
 export function SongVersions({
   blocked,
   onLoad,
+  onPick,
   song,
 }: {
   /** Why nothing can be loaded now. */
   blocked?: string | null;
   onLoad: (radio: Radio) => void | Promise<unknown>;
+  /** Tells of a press. What it returns says whether the version is still wanted once it is open. */
+  onPick?: () => () => boolean;
   song: FoundSong;
 }) {
   const { artist, title } = song;
@@ -54,16 +57,17 @@ export function SongVersions({
   );
 
   const handleLoad = async ({ id, url }: SongVersion) => {
+    const isWanted = onPick?.() ?? (() => true);
     latest.current = id;
     setLoadingId(id);
     const opened = await openVersion(url).catch(() => null);
     if (latest.current !== id) {
       return;
     }
-    if (opened) {
-      await onLoad(opened.radio);
-    } else {
+    if (!opened) {
       setRefused((ids) => [...ids, id]);
+    } else if (isWanted()) {
+      await onLoad(opened.radio);
     }
     if (latest.current === id) {
       setLoadingId(null);

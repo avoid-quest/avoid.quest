@@ -70,6 +70,8 @@ const { SourceSearchPopover } = await import("./source-search-popover");
 const { ExternalSearch } = await import("../dj/external-search");
 const searchHook = await import("@/lib/hooks/use-external-search");
 const loaders = await import("@/lib/node-source-loaders");
+const finder = await import("@/lib/found-songs/find-versions");
+const { foundSongsCollection } = await import("@/lib/collections/found-songs");
 afterEach(() => {
   cleanup();
   mock.restore();
@@ -152,6 +154,52 @@ for (const cancellation of ["query", "close", "unmount"] as const) {
     expect(onLoad).not.toHaveBeenCalled();
   });
 }
+
+test("a query cancels a found song that still opens, and it can be loaded again", async () => {
+  const opening = Promise.withResolvers<{ radio: Radio; seconds: number }>();
+  spyOn(finder, "openVersion").mockReturnValue(opening.promise);
+  spyOn(finder, "findVersions").mockResolvedValue([
+    {
+      artist: "Aphex Twin",
+      id: "1",
+      isCertain: true,
+      platform: "bandcamp",
+      title: "Xtal",
+      type: "track",
+      url: "https://bandcamp.test/1",
+    },
+  ]);
+  spyOn(loaders, "loadSearchSource").mockResolvedValue({ radio: station });
+  await foundSongsCollection.stateWhenReady();
+  foundSongsCollection.insert({
+    foundAt: Date.now(),
+    id: "xtal",
+    station: "NTS 1",
+    title: "Xtal",
+  });
+  const settle = () => act(() => Bun.sleep(5));
+  const onLoad = mock(async (_radio: Radio): Promise<void> => undefined);
+  const view = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SourceSearchPopover onLoad={onLoad} radios={[]} />
+    </QueryClientProvider>
+  );
+  fireEvent.click(view.getByRole("button", { name: "Search sources" }));
+  fireEvent.click(view.getByRole("button", { name: /^Xtal/ }));
+  await settle();
+  fireEvent.click(view.getByRole("button", { name: /^Load/ }));
+  fireEvent.change(view.getByRole("searchbox"), { target: { value: "new" } });
+  opening.resolve({ radio: station, seconds: 293 });
+  await settle();
+  expect(onLoad).not.toHaveBeenCalled();
+  expect(view.queryByRole("searchbox")).not.toBeNull();
+  fireEvent.click(view.getByRole("button", { name: /^Load/ }));
+  await settle();
+  expect(onLoad).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    foundSongsCollection.delete("xtal");
+  });
+});
 
 test("a stale toolbar failure cannot replace the newer search", async () => {
   const pending = Promise.withResolvers<SourceLoad>();

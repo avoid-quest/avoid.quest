@@ -181,7 +181,7 @@ describe("imported patch session radios", () => {
         () => undefined
       );
       try {
-        expect(() => apply(invalid)).toThrow();
+        await expect(apply(invalid)).rejects.toThrow();
         await settle();
 
         expect(accept).not.toHaveBeenCalled();
@@ -214,8 +214,10 @@ describe("imported patch session radios", () => {
         const accept = spyOn(
           collection.utils,
           "acceptMutations"
-        ).mockImplementationOnce((pending) => {
-          originalAccept(pending);
+        ).mockImplementationOnce(async (pending) => {
+          // TanStack DB takes rows only through the collection's own function.
+          accept.mockRestore();
+          await originalAccept(pending);
           throw new Error("session-radio import persistence failed");
         });
         const errors = spyOn(console, "error").mockImplementation(
@@ -223,7 +225,7 @@ describe("imported patch session radios", () => {
         );
         const success = spyOn(toast, "success");
         try {
-          expect(() => apply(backup())).toThrow(
+          await expect(apply(backup())).rejects.toThrow(
             "session-radio import persistence failed"
           );
           await settle();

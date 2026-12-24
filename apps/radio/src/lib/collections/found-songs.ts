@@ -26,17 +26,18 @@ const foundSongSchema = z.object({
 
 export type FoundSong = z.infer<typeof foundSongSchema>;
 
-const foundSongsStorage = createMemoryFallbackStorage();
+const getSongKey = (song: FoundSong) => song.id;
+const foundSongsStorage = createMemoryFallbackStorage(getSongKey);
 
 const foundSongsCollectionOptions = localStorageCollectionOptions({
   // Keep rows resident: the app reads `.state` outside live queries, and
   // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
-  getKey: (item) => item.id,
+  getKey: getSongKey,
   id: "found-songs",
   schema: foundSongSchema,
   startSync: true,
-  storage: foundSongsStorage.storage,
+  storage: foundSongsStorage.rows,
   storageEventApi: foundSongsStorage.storageEventApi,
   storageKey: FOUND_SONGS_STORAGE_KEY,
 });
@@ -85,13 +86,13 @@ export function keepSong(
   };
   foundSongsStorage
     .persistOrKeepInMemory(
-      () => foundSongsCollection.insert(song).isPersisted.promise,
+      () => foundSongsCollection.insert(song).when("settled"),
       "found-songs"
     )
     .then(async () => {
       const oldest = kept.slice(MAX_FOUND_SONGS - 1).map(({ id }) => id);
       if (oldest.length > 0) {
-        await foundSongsCollection.delete(oldest).isPersisted.promise;
+        await foundSongsCollection.delete(oldest).when("settled");
       }
     })
     .catch((error: unknown) =>
@@ -103,7 +104,8 @@ export function removeSong(id: string): void {
   if (foundSongsCollection.state.has(id)) {
     foundSongsCollection
       .delete(id)
-      .isPersisted.promise.catch((error) =>
+      .when("settled")
+      .catch((error) =>
         captureError(error, { operation: "removeFoundSong", surface: "ui" })
       );
   }
@@ -114,7 +116,7 @@ export function putSongBack(song: FoundSong): void {
   if (!foundSongsCollection.state.has(song.id)) {
     foundSongsStorage
       .persistOrKeepInMemory(
-        () => foundSongsCollection.insert(song).isPersisted.promise,
+        () => foundSongsCollection.insert(song).when("settled"),
         "found-songs"
       )
       .catch((error: unknown) =>

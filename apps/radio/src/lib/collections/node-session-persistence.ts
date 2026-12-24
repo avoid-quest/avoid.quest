@@ -28,10 +28,8 @@ export function createPlaybackSessionPersistence(
   };
   const recoveries = new Map<Transaction, Set<() => void>>();
   const mutate = createPacedMutations<Edit>({
-    mutationFn: ({ transaction }) => {
-      playbackSessionsCollection.utils.acceptMutations(transaction);
-      return Promise.resolve();
-    },
+    mutationFn: ({ transaction }) =>
+      playbackSessionsCollection.utils.acceptMutations(transaction),
     onMutate: ({ updater, apply }) => {
       updatePlaybackSession(sessionId, updater, true);
       // Audio sees the optimistic value before even the leading storage write.
@@ -60,7 +58,7 @@ export function createPlaybackSessionPersistence(
       }
       if (pending !== transaction) {
         pending = transaction;
-        transaction.isPersisted.promise.then(
+        transaction.when("settled").then(
           () => {
             recoveries.delete(transaction);
             if (pending === transaction) {
@@ -89,7 +87,7 @@ export function createPlaybackSessionPersistence(
         settled = pending;
         throttler.flush();
         // biome-ignore lint/performance/noAwaitInLoops: a write can follow while this one persists.
-        await settled?.isPersisted.promise;
+        await settled?.when("settled");
       }
     },
   };

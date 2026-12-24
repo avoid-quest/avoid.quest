@@ -116,9 +116,11 @@ test("what isn't a song is left out and doesn't stop the rest", async () => {
   expect(kept()).toEqual(["Xtal on NTS 1"]);
 });
 
-test("a full storage keeps the song for this visit", async () => {
+test("a full storage keeps the song for this visit, beside the ones from before", async () => {
+  songs.keepSong(XTAL, "NTS 2");
+  await Bun.sleep(5);
   isFull = true;
   songs.keepSong(XTAL, "NTS 1");
   await Bun.sleep(5);
-  expect(kept()).toEqual(["Xtal on NTS 1"]);
+  expect(kept().sort()).toEqual(["Xtal on NTS 1", "Xtal on NTS 2"]);
 });

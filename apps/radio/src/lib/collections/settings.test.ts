@@ -195,18 +195,21 @@ describe("damaged saved settings", () => {
     expect(recovered.getSettings()?.player.mode).toBe("dj");
   });
 
-  test("keeps the original if its backup cannot be saved", async () => {
+  test("opens for this visit and keeps the original if its backup cannot be saved", async () => {
     const raw = "{invalid";
     storage.setItem(storageKey, raw);
-    const recovered = await reloadSettings();
-    spyOn(storage, "setItem").mockImplementation(() => {
-      throw new Error("Storage full");
+    const setItem = storage.setItem.bind(storage);
+    spyOn(storage, "setItem").mockImplementation((key, value) => {
+      if (key.includes(":corrupt")) {
+        throw new Error("Storage full");
+      }
+      setItem(key, value);
     });
-    await expect(recovered.initializeSettings()).rejects.toThrow(
-      "Storage full"
-    );
+    const recovered = await reloadSettings();
+    await recovered.initializeSettings();
+    recovered.setPlayerMode("dj");
+    expect(recovered.getSettings()?.player.mode).toBe("dj");
     expect(storage.getItem(storageKey)).toBe(raw);
-    expect(recovered.settingsCollection.state.size).toBe(0);
   });
 
   test.each(["acquisition", "read"])(

@@ -10,7 +10,7 @@ async function clearRadios() {
   await radiosCollection.stateWhenReady();
   const ids = [...radiosCollection.state.keys()];
   if (ids.length > 0) {
-    await radiosCollection.delete(ids).isPersisted.promise;
+    await radiosCollection.delete(ids).when("settled");
   }
 }
 
@@ -21,24 +21,36 @@ afterEach(async () => {
 });
 
 async function seedRadios() {
-  await radiosCollection.insert(
-    [0, 1, 2].map((order) => ({
-      enabled: true,
-      id: `reorder-${order}`,
-      isSystem: false,
-      name: `Station ${order}`,
-      order,
-      streamUrl: `https://example.com/${order}`,
-    }))
-  ).isPersisted.promise;
+  await radiosCollection
+    .insert(
+      [0, 1, 2].map((order) => ({
+        enabled: true,
+        id: `reorder-${order}`,
+        isSystem: false,
+        name: `Station ${order}`,
+        order,
+        streamUrl: `https://example.com/${order}`,
+      }))
+    )
+    .when("settled");
 }
 
 test("the reorder action persists all changed stations together", async () => {
   await seedRadios();
-  const writes = spyOn(radiosCollection.utils, "acceptMutations");
+  const { acceptMutations } = radiosCollection.utils;
+  const written: number[] = [];
+  const accept = spyOn(
+    radiosCollection.utils,
+    "acceptMutations"
+  ).mockImplementation((pending) => {
+    written.push(pending.mutations.length);
+    // TanStack DB takes rows only through the collection's own function.
+    accept.mockRestore();
+    return acceptMutations(pending);
+  });
   reorderRadios(["reorder-2", "reorder-1", "reorder-0"]);
   await Bun.sleep(0);
-  expect(writes).toHaveBeenCalledTimes(1);
+  expect(written).toEqual([2]);
   expect(radiosCollection.state.get("reorder-0")?.order).toBe(2);
   expect(radiosCollection.state.get("reorder-1")?.order).toBe(1);
   expect(radiosCollection.state.get("reorder-2")?.order).toBe(0);

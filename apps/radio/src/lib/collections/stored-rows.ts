@@ -1,0 +1,122 @@
+import type { StorageApi } from "@tanstack/react-db";
+
+/** Keeps damaged text beside `key`, once, and throws if it can't be saved. */
+export function preserveCorruptData(
+  storage: StorageApi,
+  key: string,
+  text: string
+): void {
+  let backupKey = `${key}:corrupt`;
+  let kept = storage.getItem(backupKey);
+  for (let next = 2; kept !== null && kept !== text; next += 1) {
+    backupKey = `${key}:corrupt:${next}`;
+    kept = storage.getItem(backupKey);
+  }
+  if (kept === null) {
+    storage.setItem(backupKey, text);
+  }
+}
+
+/** How a collection's rows are saved, where that isn't how the app has them. */
+export type RowFormat = {
+  /** Turns what any release saved into this release's rows. */
+  read?: (stored: unknown) => unknown;
+  /** A `JSON.stringify` replacer for what an older release reads differently. */
+  write?: (key: string, value: unknown) => unknown;
+};
+
+/** The good rows of a saved collection, each under its own key. */
+function readRows<TRow>(
+  stored: unknown,
+  getKey: (row: TRow) => string | number
+): { isDamaged: boolean; rows: Record<string, unknown> } {
+  if (stored === null || typeof stored !== "object" || Array.isArray(stored)) {
+    throw new TypeError("Saved rows have to be an object");
+  }
+  const entries = Object.values(stored);
+  const rows: Record<string, unknown> = {};
+  for (const row of entries) {
+    const key: unknown =
+      row?.data && typeof row.versionKey === "string"
+        ? getKey(row.data)
+        : undefined;
+    if (typeof key === "string" || typeof key === "number") {
+      rows[`${typeof key === "number" ? "n" : "s"}:${key}`] = row;
+    }
+  }
+  return { isDamaged: Object.keys(rows).length < entries.length, rows };
+}
+
+/**
+ * `storage` as a collection reads it, whichever release saved the rows.
+ *
+ * TanStack DB refuses a whole collection when one row is damaged or filed
+ * under another key than its own, and then the app can't open. So a collection
+ * gets the good rows, and nothing is written over damaged text before it has a
+ * backup. Text that is gone or can't be read at all leaves the rows from before,
+ * and the next save writes them all again.
+ */
+export function createRowStorage<TRow>(
+  storage: StorageApi,
+  getKey: (row: TRow) => string | number,
+  format: RowFormat = {}
+): StorageApi {
+  let saved: string | null = null;
+  let readable: string | null = null;
+  let withoutBackup: string | null = null;
+
+  const backUp = (key: string, text: string) => {
+    withoutBackup = text;
+    preserveCorruptData(storage, key, text);
+    withoutBackup = null;
+  };
+
+  const read = (key: string, text: string) => {
+    let isDamaged = true;
+    try {
+      const stored: unknown = JSON.parse(text);
+      const result = readRows(format.read?.(stored) ?? stored, getKey);
+      readable = JSON.stringify(result.rows);
+      ({ isDamaged } = result);
+    } catch (error) {
+      console.warn(`[${key}] Could not read the saved rows`, error);
+    }
+    if (isDamaged) {
+      try {
+        backUp(key, text);
+      } catch (error) {
+        console.warn(`[${key}] Could not back up damaged rows`, error);
+      }
+    }
+  };
+
+  return {
+    getItem: (key) => {
+      const text = storage.getItem(key);
+      // Every write reads first, and mostly finds this tab's own last write.
+      if (text !== saved) {
+        saved = text;
+        if (text) {
+          read(key, text);
+        }
+      }
+      return readable;
+    },
+    removeItem: (key) => {
+      storage.removeItem(key);
+      saved = null;
+      readable = null;
+    },
+    setItem: (key, value) => {
+      if (withoutBackup !== null) {
+        backUp(key, withoutBackup);
+      }
+      const text = format.write
+        ? JSON.stringify(JSON.parse(value), format.write)
+        : value;
+      storage.setItem(key, text);
+      saved = text;
+      readable = value;
+    },
+  };
+}

@@ -2,12 +2,17 @@ import type { StorageApi, StorageEventApi } from "@tanstack/react-db";
 
 import { getBrowserStorage } from "@/lib/browser-storage";
 
+import { createRowStorage } from "./stored-rows";
+import type { RowFormat } from "./stored-rows";
+
 type StorageListener = (event: StorageEvent) => void;
 
 export type MemoryFallbackStorage = {
   /** For `localStorageCollectionOptions`; undefined without a window. */
-  storage: StorageApi | undefined;
+  rows: StorageApi | undefined;
   storageEventApi: StorageEventApi | undefined;
+  /** The same place, with its text as saved. */
+  storage: StorageApi | undefined;
   /**
    * Run a startup write. If the browser refuses it, e.g. storage is full or
    * blocked, move the collection to memory for this visit and run it again,
@@ -21,7 +26,11 @@ export type MemoryFallbackStorage = {
 };
 
 /** localStorage for one collection, or memory when storage is unavailable. */
-export function createMemoryFallbackStorage(): MemoryFallbackStorage {
+export function createMemoryFallbackStorage<TRow>(
+  getKey: (row: TRow) => string | number,
+  format?: RowFormat
+): MemoryFallbackStorage {
+  // What was last read or saved, for when storage stops working during a visit.
   const memory = new Map<string, string>();
   // Resolved as TanStack DB does, so a page without a window keeps its default.
   const browserStorage =
@@ -37,7 +46,13 @@ export function createMemoryFallbackStorage(): MemoryFallbackStorage {
           getItem: (key) => {
             if (!keepInMemory && browserStorage) {
               try {
-                return browserStorage.getItem(key);
+                const text = browserStorage.getItem(key);
+                if (text === null) {
+                  memory.delete(key);
+                } else {
+                  memory.set(key, text);
+                }
+                return text;
               } catch {
                 keepInMemory = true;
               }
@@ -45,25 +60,25 @@ export function createMemoryFallbackStorage(): MemoryFallbackStorage {
             return memory.get(key) ?? null;
           },
           removeItem: (key) => {
-            if (keepInMemory || !browserStorage) {
-              memory.delete(key);
-            } else {
-              browserStorage.removeItem(key);
+            if (!keepInMemory) {
+              browserStorage?.removeItem(key);
             }
+            memory.delete(key);
           },
           setItem: (key, value) => {
-            if (keepInMemory || !browserStorage) {
-              memory.set(key, value);
-            } else {
-              browserStorage.setItem(key, value);
+            if (!keepInMemory) {
+              browserStorage?.setItem(key, value);
             }
+            memory.set(key, value);
           },
         };
+
+  const rows = storage && createRowStorage(storage, getKey, format);
 
   const forwarded = new WeakMap<StorageListener, StorageListener>();
 
   /**
-   * Other tabs' writes, presented as events from `storage`: TanStack DB only
+   * Other tabs' writes, presented as events from `rows`: TanStack DB only
    * takes events from its own storage. A collection in memory ignores them.
    */
   const storageEventApi: StorageEventApi | undefined = storage && {
@@ -75,9 +90,7 @@ export function createMemoryFallbackStorage(): MemoryFallbackStorage {
         listener(
           new Proxy(event, {
             get: (target, property) =>
-              property === "storageArea"
-                ? storage
-                : Reflect.get(target, property),
+              property === "storageArea" ? rows : Reflect.get(target, property),
           })
         );
       };
@@ -109,6 +122,7 @@ export function createMemoryFallbackStorage(): MemoryFallbackStorage {
         await write();
       }
     },
+    rows,
     storage,
     storageEventApi,
   };

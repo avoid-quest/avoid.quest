@@ -282,7 +282,7 @@ export function migrateMultipleSession(
         // The backup did not fit, so nothing else holds it: it goes only
         // once Node is stored. A full store refuses the insert and rolls it
         // back, and it stays.
-        insert.isPersisted.promise.then(
+        insert.when("settled").then(
           () => {
             // Only the record Node was built from: a newer one another tab
             // wrote meanwhile is not in Node, and no backup holds it either.

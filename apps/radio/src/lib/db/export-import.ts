@@ -215,15 +215,15 @@ function applyImportedMasterVolume(): Promise<void> {
 
 /**
  * Applies prevalidated collection changes together, then commits the imported
- * open patch as an undo step only after synchronous persistence acceptance.
+ * open patch as an undo step only once all of it is saved.
  */
-function applyImportedChanges(
+async function applyImportedChanges(
   graph: NodeGraph | null,
   writeData: () => void,
   masterVolume?: number
-): void {
+): Promise<void> {
   const transaction = createTransaction({
-    mutationFn: ({ transaction: pending }) => {
+    mutationFn: async ({ transaction: pending }) => {
       const collections = [
         radiosCollection,
         settingsCollection,
@@ -235,7 +235,7 @@ function applyImportedChanges(
       try {
         for (const collection of collections) {
           attempted.push(collection);
-          collection.utils.acceptMutations(pending);
+          await collection.utils.acceptMutations(pending);
         }
       } catch (error) {
         // Adapters can have persisted an earlier collection before one fails.
@@ -255,7 +255,7 @@ function applyImportedChanges(
         const failures = [error];
         for (const collection of attempted.reverse()) {
           try {
-            collection.utils.acceptMutations(restore);
+            await collection.utils.acceptMutations(restore);
           } catch (restoreError) {
             failures.push(restoreError);
           }
@@ -267,20 +267,7 @@ function applyImportedChanges(
               "Import failed and could not restore storage"
             );
       }
-      // Acceptance is entirely synchronous; no later rejection can change
-      // collections after this helper commits the editor/history or toast.
-      return Promise.resolve();
     },
-  });
-  // A synchronous mutation failure is rethrown below; consume its rollback
-  // promise too because the public import API is synchronous.
-  transaction.isPersisted.promise.catch((error) => {
-    if (error) {
-      captureError(error, {
-        operation: "persistImportedSettings",
-        surface: "ui",
-      });
-    }
   });
   let written: NodeGraph | null = null;
   try {
@@ -294,8 +281,14 @@ function applyImportedChanges(
     transaction.rollback();
     throw error;
   }
-  if (transaction.state === "failed") {
-    throw transaction.error?.error;
+  try {
+    await transaction.when("settled");
+  } catch (error) {
+    captureError(error, {
+      operation: "persistImportedSettings",
+      surface: "ui",
+    });
+    throw error;
   }
   const importedGraph = written;
   if (importedGraph) {
@@ -758,7 +751,7 @@ export const previewImportChanges = (
 /**
  * Replace all data with imported data
  */
-const replaceImportedDataSync = (importData: DatabaseExport): void => {
+const applyReplacement = async (importData: DatabaseExport): Promise<void> => {
   try {
     const validated = validateImportData(importData);
     const graph = readImportedNodePatch(validated);
@@ -777,7 +770,7 @@ const replaceImportedDataSync = (importData: DatabaseExport): void => {
       prepareNodeSessionGraph(graph, masterVolume);
     }
 
-    applyImportedChanges(
+    await applyImportedChanges(
       graph,
       () => {
         const importedIds = new Set(radios.map((radio) => radio.id));
@@ -865,7 +858,7 @@ function prepareMergedRadio(local: RadioRecord, imported: Radio): RadioRecord {
 /**
  * Merge imported data with existing data
  */
-const mergeImportedDataSync = (importData: DatabaseExport): void => {
+const applyMerge = async (importData: DatabaseExport): Promise<void> => {
   try {
     const validated = validateImportData(importData);
     const graph = readImportedNodePatch(validated);
@@ -936,7 +929,7 @@ const mergeImportedDataSync = (importData: DatabaseExport): void => {
     if (mergedGraph) {
       prepareNodeSessionGraph(mergedGraph, masterVolume);
     }
-    applyImportedChanges(
+    await applyImportedChanges(
       mergedGraph,
       () => {
         for (const radio of updates.values()) {
@@ -980,11 +973,11 @@ export const hasImportDataInUrl = (): boolean => {
   return window.location.hash.startsWith("#data=");
 };
 
-/** Stage local model assets before the synchronous collection transaction. */
-function importWithNamModels(
+/** Restore local model assets first, then apply the backup. */
+async function importWithNamModels(
   importData: DatabaseExport,
-  apply: (data: DatabaseExport) => void
-): void | Promise<void> {
+  apply: (data: DatabaseExport) => Promise<void>
+): Promise<void> {
   let validated: DatabaseExport;
   try {
     validated = validateImportData(importData);
@@ -995,56 +988,52 @@ function importWithNamModels(
   }
   const graph = readImportedNodePatch(validated);
   if (!(graph && hasLocalNamModels(graph))) {
-    apply(validated);
+    await apply(validated);
     return;
   }
-  return prepareImportedNamModels(
-    graph,
-    validated.namModels,
-    validated.missingNamModels
-  ).then(
-    async (prepared) => {
-      try {
-        apply({
-          ...validated,
-          missingNamModels: undefined,
-          namModels: undefined,
-          sessions: {
-            ...validated.sessions,
-            node: { ...validated.sessions?.node, graph: prepared.graph },
-          },
-        });
-        if (validated.missingNamModels) {
-          toast.warning(
-            "Some NAM models were missing from this backup; their amps load without a model"
-          );
-        }
-      } catch (error) {
-        await prepared.rollback();
-        throw error;
-      }
-    },
-    (error: unknown) => {
-      console.error("NAM model import failed:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Couldn't import NAM models"
-      );
-      throw error;
-    }
-  );
+  let prepared: Awaited<ReturnType<typeof prepareImportedNamModels>>;
+  try {
+    prepared = await prepareImportedNamModels(
+      graph,
+      validated.namModels,
+      validated.missingNamModels
+    );
+  } catch (error) {
+    console.error("NAM model import failed:", error);
+    toast.error(
+      error instanceof Error ? error.message : "Couldn't import NAM models"
+    );
+    throw error;
+  }
+  try {
+    await apply({
+      ...validated,
+      missingNamModels: undefined,
+      namModels: undefined,
+      sessions: {
+        ...validated.sessions,
+        node: { ...validated.sessions?.node, graph: prepared.graph },
+      },
+    });
+  } catch (error) {
+    await prepared.rollback();
+    throw error;
+  }
+  if (validated.missingNamModels) {
+    toast.warning(
+      "Some NAM models were missing from this backup; their amps load without a model"
+    );
+  }
 }
 
 /** Replace a backup after all required local NAM assets have been restored. */
 export const replaceImportedData = (
   importData: DatabaseExport
-): void | Promise<void> =>
-  importWithNamModels(importData, replaceImportedDataSync);
+): Promise<void> => importWithNamModels(importData, applyReplacement);
 
 /** Merge the library and replace its patch after restoring local NAM assets. */
-export const mergeImportedData = (
-  importData: DatabaseExport
-): void | Promise<void> =>
-  importWithNamModels(importData, mergeImportedDataSync);
+export const mergeImportedData = (importData: DatabaseExport): Promise<void> =>
+  importWithNamModels(importData, applyMerge);
 
 /**
  * Auto-import from URL on page load

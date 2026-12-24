@@ -5480,7 +5480,6 @@ describe("Node Playback: Track and File sources", () => {
     instantStarts(harness.context);
     await harness.playback.activate();
     await harness.playback.setPlaying("playlist", true);
-    const stored = spyOn(playbackSessionsCollection.utils, "acceptMutations");
     setPlaybackChannelRuntime(channelOf("playlist"), () => ({
       isPlaying: false,
     }));
@@ -5497,16 +5496,15 @@ describe("Node Playback: Track and File sources", () => {
     });
     await settling;
 
-    expect(
-      stored.mock.calls.at(-1)?.[0].mutations[0]?.modified.channels
-    ).toContainEqual(
+    const session = playbackSessionsCollection.state.get("node");
+    expect(session?.$hasPendingWrites).toBe(false);
+    expect(session?.channels).toContainEqual(
       expect.objectContaining({
         radio: expect.objectContaining({
           streamUrl: "https://media.example/two.m4a",
         }),
       })
     );
-    stored.mockRestore();
   });
 
   test("another Track starts alongside playing Stations and Tracks", async () => {

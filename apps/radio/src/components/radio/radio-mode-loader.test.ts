@@ -92,8 +92,9 @@ if (scenario) {
         throw new Error("Expected neural amp config");
       }
       effect.modelData = JSON.stringify({ model: "x".repeat(10_000) });
-      await sessions.playbackSessionsCollection.insert(seedSingle).isPersisted
-        .promise;
+      await sessions.playbackSessionsCollection
+        .insert(seedSingle)
+        .when("settled");
       const stored = localStorage.getItem(
         sessions.PLAYBACK_SESSIONS_STORAGE_KEY
       );
@@ -139,8 +140,7 @@ if (scenario) {
         throw new Error("Expected neural amp config");
       }
       effect.modelData = '{"model":"inline"}';
-      await sessions.playbackSessionsCollection.insert(seeds).isPersisted
-        .promise;
+      await sessions.playbackSessionsCollection.insert(seeds).when("settled");
       const store = await import("@avoid.quest/media/opendaw");
       const { writeLegacyRecord, LEGACY_MULTIPLE_SESSION_ID } =
         await import("@/lib/collections/migrations/legacy-records");
@@ -182,8 +182,7 @@ if (scenario) {
       scenario === "reset-on-boot" ||
       scenario === "storage-retry"
     ) {
-      await sessions.playbackSessionsCollection.insert(seeds).isPersisted
-        .promise;
+      await sessions.playbackSessionsCollection.insert(seeds).when("settled");
     }
 
     if (scenario === "concurrent") {

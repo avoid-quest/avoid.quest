@@ -12,6 +12,7 @@ import { radioMetadataConfigSchema } from "../metadata/schema";
 import { generateId } from "../types";
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 import { platformMetadataSchema } from "./schemas";
+import { preserveCorruptData } from "./stored-rows";
 
 const RADIOS_STORAGE_KEY = "radio-app-radios";
 const DISMISSED_RADIOS_KEY = "radio-app-dismissed-radios";
@@ -21,8 +22,9 @@ const DISMISSED_RADIOS_KEY = "radio-app-dismissed-radios";
  * shares the stations' storage, so it stays in memory when they do.
  */
 export function getDismissedRadios(): Set<string> {
-  const stored = radiosStorage.storage?.getItem(DISMISSED_RADIOS_KEY);
-  if (!stored) {
+  const { storage } = radiosStorage;
+  const stored = storage?.getItem(DISMISSED_RADIOS_KEY);
+  if (!(storage && stored)) {
     return new Set();
   }
   try {
@@ -30,7 +32,7 @@ export function getDismissedRadios(): Set<string> {
   } catch (error) {
     console.warn("[radios] Could not read dismissed stations", error);
     try {
-      preserveCorruptData(DISMISSED_RADIOS_KEY, stored);
+      preserveCorruptData(storage, DISMISSED_RADIOS_KEY, stored);
     } catch (backupError) {
       console.warn(
         "[radios] Could not back up dismissed stations",
@@ -98,17 +100,18 @@ const radioSchema = z.object({
 
 export type RadioRecord = z.infer<typeof radioSchema>;
 
-const radiosStorage = createMemoryFallbackStorage();
+const getRadioKey = (radio: RadioRecord) => radio.id;
+const radiosStorage = createMemoryFallbackStorage(getRadioKey);
 
 const radiosCollectionOptions = localStorageCollectionOptions({
   // Keep rows resident: the app reads `.state` outside live queries, and
   // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
-  getKey: (item) => item.id,
+  getKey: getRadioKey,
   id: "radios",
   schema: radioSchema,
   startSync: true,
-  storage: radiosStorage.storage,
+  storage: radiosStorage.rows,
   storageEventApi: radiosStorage.storageEventApi,
   storageKey: RADIOS_STORAGE_KEY,
 });
@@ -311,19 +314,16 @@ function createSystemRadio(radio: Radio): RadioRecord {
 /** Persist a library operation once, rolling all its rows back on failure. */
 async function persistRadioChanges(write: () => void): Promise<void> {
   const transaction = createTransaction({
-    mutationFn: ({ transaction: pending }) => {
-      radiosCollection.utils.acceptMutations(pending);
-      return Promise.resolve();
-    },
+    mutationFn: ({ transaction: pending }) =>
+      radiosCollection.utils.acceptMutations(pending),
   });
   try {
     transaction.mutate(write);
   } catch (error) {
     transaction.rollback();
-    await transaction.isPersisted.promise.catch(() => undefined);
     throw error;
   }
-  await transaction.isPersisted.promise;
+  await transaction.when("settled");
 }
 
 export function reorderRadios(orderedIds: string[]): Promise<void> {
@@ -345,44 +345,6 @@ export function reorderRadios(orderedIds: string[]): Promise<void> {
   });
 }
 
-/** Backs up `raw` beside it: in memory for this visit when storage is too. */
-function preserveCorruptData(key: string, raw: string): void {
-  const { storage } = radiosStorage;
-  const backupKey = `${key}:corrupt`;
-  const previous = storage?.getItem(backupKey);
-  if (previous === raw) {
-    return;
-  }
-  storage?.setItem(previous ? `${backupKey}:${generateId()}` : backupKey, raw);
-}
-
-function recoverStoredRadios(): RadioRecord[] {
-  const raw = radiosStorage.storage?.getItem(RADIOS_STORAGE_KEY);
-  if (!raw) {
-    return [];
-  }
-  // An empty adapter result may hide a broken envelope. Back up before any write.
-  preserveCorruptData(RADIOS_STORAGE_KEY, raw);
-  const recovered = new Map<string, RadioRecord>();
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      for (const entry of Object.values(parsed)) {
-        if (!(entry && typeof entry === "object" && "data" in entry)) {
-          continue;
-        }
-        const radio = radioSchema.safeParse(entry.data);
-        if (radio.success) {
-          recovered.set(radio.data.id, radio.data);
-        }
-      }
-    }
-  } catch (error) {
-    console.warn("[radios] Could not recover saved stations", error);
-  }
-  return [...recovered.values()];
-}
-
 /**
  * Initialize the radios collection with default data if empty.
  * Returns sync changes if collection has data and changes are detected.
@@ -392,18 +354,13 @@ export async function initializeRadios(): Promise<SyncChanges | null> {
   const existing = await radiosCollection.stateWhenReady();
 
   if (existing.size === 0) {
-    const recovered = recoverStoredRadios();
-    const radios =
-      recovered.length > 0 ? recovered : defaultRadios.map(createSystemRadio);
+    const radios = defaultRadios.map(createSystemRadio);
     // The app still opens with these stations if the browser cannot save them.
     await radiosStorage.persistOrKeepInMemory(
       () => persistRadioChanges(() => radiosCollection.insert(radios)),
       "radios"
     );
-    if (recovered.length === 0) {
-      return null;
-    }
-    // Recovered rows may have lost defaults; sync them like a loaded library.
+    return null;
   }
 
   // Collection has data - check for sync changes

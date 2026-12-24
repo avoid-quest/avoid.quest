@@ -436,7 +436,7 @@ describe("bulk library persistence", () => {
       updates: [],
     });
     expect(radiosCollection.state.size).toBe(1);
-    await radiosCollection.delete(existing.id).isPersisted.promise;
+    await radiosCollection.delete(existing.id).when("settled");
     await expect(
       applySyncChanges({
         additions: [],
@@ -531,7 +531,6 @@ describe("damaged local storage", () => {
     saved[lostKey] = { invalid: true };
     storage.setItem(STORAGE_KEY, JSON.stringify(saved));
     const { initializeRadios, radiosCollection } = await reloadRadios();
-    expect(radiosCollection.state.size).toBe(0);
     const changes = await initializeRadios();
     expect(radiosCollection.state.size).toBe(defaultRadios.length - 1);
     expect(changes?.additions).toEqual([lost]);
@@ -548,16 +547,20 @@ describe("damaged local storage", () => {
     }
   );
 
-  test("does not overwrite unreadable data if its backup fails", async () => {
+  test("opens for this visit and keeps unreadable data if its backup fails", async () => {
     const raw = "{invalid";
     storage.setItem(STORAGE_KEY, raw);
-    const { initializeRadios, radiosCollection } = await reloadRadios();
-    spyOn(storage, "setItem").mockImplementation(() => {
-      throw new Error("Storage full");
+    const setItem = storage.setItem.bind(storage);
+    spyOn(storage, "setItem").mockImplementation((key, value) => {
+      if (key.includes(":corrupt")) {
+        throw new Error("Storage full");
+      }
+      setItem(key, value);
     });
-    await expect(initializeRadios()).rejects.toThrow("Storage full");
+    const { initializeRadios, radiosCollection } = await reloadRadios();
+    await initializeRadios();
+    expect(radiosCollection.state.size).toBe(defaultRadios.length);
     expect(storage.getItem(STORAGE_KEY)).toBe(raw);
-    expect(radiosCollection.state.size).toBe(0);
   });
 });
 
@@ -600,14 +603,16 @@ describe("storage that refuses writes at startup", () => {
     expect(ids.map((id) => radiosCollection.state.get(id)?.order)).toEqual(
       ids.map((_, index) => index)
     );
-    await radiosCollection.insert({
-      enabled: true,
-      id: "added",
-      isSystem: false,
-      name: "Added station",
-      order: ids.length,
-      streamUrl: "https://example.com/added",
-    }).isPersisted.promise;
+    await radiosCollection
+      .insert({
+        enabled: true,
+        id: "added",
+        isSystem: false,
+        name: "Added station",
+        order: ids.length,
+        streamUrl: "https://example.com/added",
+      })
+      .when("settled");
     expect(radiosCollection.state.size).toBe(defaultRadios.length + 1);
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
   });

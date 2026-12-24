@@ -151,11 +151,14 @@ function getMetadataErrorMessage(error: unknown): string | null {
 export function useRadioMetadata({
   radio,
   poll,
+  background = false,
   enabled: requested = true,
   visible = true,
 }: {
   radio: Radio | null;
   poll: boolean;
+  /** Poll in a hidden tab too, for a song that shows outside of it. */
+  background?: boolean;
   enabled?: boolean;
   visible?: boolean;
 }): {
@@ -198,6 +201,7 @@ export function useRadioMetadata({
             Date.now()
           );
     },
+    refetchIntervalInBackground: poll && background,
     refetchOnReconnect: poll,
     refetchOnWindowFocus: poll,
     retry: 1,

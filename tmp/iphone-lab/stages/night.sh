@@ -5,6 +5,8 @@ bands() { file < web/bands.js; }
 turn() { { cat web/turn.js; echo "return await turn('$1','$2');"; } | file; }
 effect() { js 'return [...document.querySelectorAll("button")].some(e=>e.textContent.trim()==="Add effect")' | grep -q true || { press Effects; sleep 1; }; press "Add effect"; sleep 2; js 'document.activeElement?.blur(); return 1' > /dev/null; sleep 1; press "js:[...document.querySelectorAll('[role=gridcell]')].find(e=>e.textContent.startsWith('$1'))"; sleep 3; press "$1 enabled"; sleep 1; }
 words() { js 'return [...new Set([...document.querySelectorAll("*")].filter((e) => !e.children.length && !/SCRIPT|STYLE/.test(e.tagName) && e.getBoundingClientRect().width > 2 && /Safari|serious|can.t|cannot|couldn|unavailable|failed|error|too slow/i.test(e.textContent)).map((e) => e.textContent.trim().slice(0, 200)))].slice(0, 6)'; }
+# How fast the sound's clock runs against the wall's (1 is right), over five seconds
+clock() { js 'const c = (window.__lab?.contexts ?? []).filter((x) => x.state === "running").at(-1); if (!c) return "no context"; const a = c.currentTime, t = performance.now(); await new Promise((r) => setTimeout(r, 5000)); return Math.round(1000 * (c.currentTime - a) / ((performance.now() - t) / 1000)) / 1000'; }
 elements() { js 'return [...(window.__lab?.elements ?? [])].map((e) => ({ src: (e.getAttribute("src") ?? "").slice(0, 70), paused: e.paused, network: e.networkState, time: Math.round(e.currentTime * 10) / 10 }))'; }
 station() { js 'return window.__toneStation'; }
 peak() { js 'const l = await Promise.all(__lab.outputs.map((o) => __lab.level(o.analyser, 3000))); return l.filter((x) => x.peak !== null)'; }
@@ -22,16 +24,16 @@ press Pause; sleep 15; echo "paused for 15 s (hung up?): $(elements)"; picture n
 
 echo "######## DJ, by itself on the new engine: a station of two tones in place of Lyl"
 { cat web/watch.js; sed "s|@SONG@|$(base64 < audio/song.mp3 | tr -d '\n')|" web/tone-station.js; } > web/start.js
-deck "Lyl Radio"; echo "plain: $(tones)"; echo "connections: $(station)"
+deck "Lyl Radio"; echo "clock without an effect: $(clock), load $(uptime | sed 's/.*averages*: //')"; echo "plain: $(tones)"; echo "connections: $(station)"
 press "Pause deck A"; sleep 15; echo "paused for 15 s, connections: $(station)"; press "Play deck A"; sleep 6; echo "played again: $(tones) $(station)"
-effect "Pitch Shifter"; turn Pitch End; sleep 1; echo "Pitch right up: $(tones)"; picture night-pitch; press "Remove Pitch Shifter"; sleep 1
+effect "Pitch Shifter"; turn Pitch End; sleep 1; echo "Pitch right up: $(tones)"; echo "clock with it: $(clock), load $(uptime | sed 's/.*averages*: //'), words $(words)"; picture night-pitch; press "Remove Pitch Shifter"; sleep 1
 echo "speed: $(turn 'Deck A speed' PageUp)"; holes 24; echo "speed at the end: $(js 'return document.querySelector("[aria-label=\"Deck A speed\"]")?.getAttribute("aria-valuetext")')"
 effect Compressor; echo "before the knob, peak: $(peak)"; turn Makeup End; sleep 2; echo "Makeup right up, peak (0 at most): $(peak)"; picture night-makeup; press "Remove Compressor"; sleep 2; echo "without it: $(peak) $(tones)"
 
 cp web/watch.js web/start.js
 song() { # song <name> <link>
   echo "######## $1"; load "$address" 1; sleep 5; press DJ; sleep 4; echo "link: $(link "$2")"; sleep 9; press "Play deck A"; sleep 9; echo "plain: $(bands)"; echo "words: $(words)"
-  turn "Deck A filter" Home; sleep 2; echo "low-pass: $(bands)"; js 'const k=document.querySelector("[aria-label=\"Deck A filter\"]"); k?.dispatchEvent(new MouseEvent("dblclick",{bubbles:true})); return k?.getAttribute("aria-valuetext")'; sleep 1; effect Crusher; echo "Crusher: $(bands)"; echo "words: $(words)"; picture "night-$1"; press "Pause deck A"
+  turn "Deck A filter" Home; sleep 2; echo "low-pass: $(bands)"; js 'const k=document.querySelector("[aria-label=\"Deck A filter\"]"); k?.dispatchEvent(new MouseEvent("dblclick",{bubbles:true})); return k?.getAttribute("aria-valuetext")'; sleep 1; effect Crusher; echo "Crusher: $(bands)"; echo "words: $(words), clock $(clock)"; picture "night-$1"; press "Pause deck A"
 }
 song SoundCloud "https://soundcloud.com/djjonnyd/2012-with-little-old-school"
 song Mixcloud "https://www.mixcloud.com/NTSRadio/temporal-cove-w-carissas-wierd-5th-november-2026/"

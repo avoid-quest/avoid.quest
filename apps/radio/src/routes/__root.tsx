@@ -15,7 +15,7 @@ import { NotFoundView, RootErrorView } from "@/components/root/root-error-view";
 import { RootShell } from "@/components/root/root-shell";
 import type { SyncChanges } from "@/lib/collections/radios";
 
-import globalsCss from "../styles/app.css?url";
+import "../styles/app.css";
 
 const SyncDialog = lazyWithRetry(() =>
   import("@/components/settings/sync-dialog").then((module) => ({
@@ -32,11 +32,6 @@ export const Route = createRootRoute({
   errorComponent: RootErrorView,
   head: () => ({
     links: [
-      {
-        href: globalsCss,
-        precedence: "default",
-        rel: "stylesheet",
-      },
       {
         href: "/manifest.json",
         rel: "manifest",

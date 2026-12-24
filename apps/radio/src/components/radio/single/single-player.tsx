@@ -20,7 +20,7 @@ import { deleteRadio } from "@/lib/hooks/use-radios";
 import {
   isSessionRadio,
   removeSessionRadio,
-  useSessionRadiosData,
+  useSessionRadios,
 } from "@/lib/hooks/use-session-radios";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { useSingleSession } from "@/lib/hooks/use-single-session";
@@ -98,7 +98,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     soundId,
   });
 
-  const sessionRadios = useSessionRadiosData();
+  const sessionRadios = useSessionRadios();
   // A search pick means "listen to it", so it plays even when paused.
   const { saveDiscoveredStation, selectDiscoveredStation } =
     createDiscoveredStationActions(playRadio);

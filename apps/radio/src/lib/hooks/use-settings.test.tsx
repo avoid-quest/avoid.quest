@@ -12,8 +12,8 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     sessionRadiosCollection,
     toSessionRadio,
   } = await import("@/lib/collections/session-radios");
-  const { useSessionRadios, useSessionRadiosData } =
-    await import("./use-session-radios");
+  const { createCollectionSelector } = await import("./collection-selector");
+  const { useSessionRadios } = await import("./use-session-radios");
   const {
     useAudioSettings,
     useDelaySettings,
@@ -89,60 +89,34 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     expect(renders.state).toBeGreaterThan(before.state);
   });
 
-  test("session action and equal selector consumers ignore unrelated list changes", async () => {
+  test("the session stations are drawn again only when they are others", async () => {
     await sessionRadiosCollection.stateWhenReady();
-    const id = "rb_subscription-regression";
-    removeSessionRadio(id);
-    let actionRenders = 0;
-    let dataRenders = 0;
-    let selectedRenders = 0;
-    function Actions() {
-      actionRenders += 1;
-      useSessionRadios((state) => state.removeSessionRadio);
+    const radio = {
+      id: "rb_subscription-regression",
+      name: "Regression",
+      streamUrl: "https://radio.example/regression",
+    };
+    removeSessionRadio(radio.id);
+    let renders = 0;
+    function List() {
+      renders += 1;
+      useSessionRadios();
       return null;
     }
-    function Data() {
-      dataRenders += 1;
-      useSessionRadiosData();
-      return null;
-    }
-    function Selected() {
-      selectedRenders += 1;
-      useSessionRadios(
-        (state) => ({
-          radio: state.radios.find((radio) => radio.id === "absent"),
-        }),
-        (a, b) => a.radio === b.radio
-      );
-      return null;
-    }
-    render(
-      <>
-        <Actions />
-        <Data />
-        <Selected />
-      </>
-    );
-    const before = { actionRenders, dataRenders, selectedRenders };
-    await act(() => {
-      addSessionRadio({
-        id,
-        name: "Regression",
-        streamUrl: "https://radio.example/regression",
-      });
-    });
-    expect(actionRenders).toBe(before.actionRenders);
-    expect(selectedRenders).toBe(before.selectedRenders);
-    expect(dataRenders).toBeGreaterThan(before.dataRenders);
-    const record = sessionRadiosCollection.state.get(id);
+    render(<List />);
+    const before = renders;
+    await act(() => addSessionRadio(radio));
+    expect(renders).toBe(before + 1);
+    // Saved anew, as the newest it already was.
+    await act(() => addSessionRadio({ ...radio }));
+    expect(renders).toBe(before + 1);
+    const record = sessionRadiosCollection.state.get(radio.id);
     if (!record) {
       throw new Error("Missing session radio");
     }
     expect(toSessionRadio(record)).toBe(toSessionRadio(record));
-    await act(() => {
-      removeSessionRadio(id);
-    });
-    expect(actionRenders).toBe(before.actionRenders);
+    await act(() => removeSessionRadio(radio.id));
+    expect(renders).toBe(before + 2);
   });
 
   test("a session station from before the page opened leaves the list when it is removed", async () => {
@@ -154,7 +128,7 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     addSessionRadio(radio);
     let shown: unknown[] = [];
     function List() {
-      shown = useSessionRadiosData().map(({ id }) => id);
+      shown = useSessionRadios().map(({ id }) => id);
       return null;
     }
     render(<List />);
@@ -163,6 +137,37 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
       removeSessionRadio(radio.id);
     });
     expect(shown).not.toContain(radio.id);
+  });
+
+  test("a selector hears of the collection's status, and of nothing once it is gone", async () => {
+    const heard = {
+      rows: new Set<() => void>(),
+      status: new Set<() => void>(),
+    };
+    const listen = (to: Set<() => void>, listener: () => void) => {
+      to.add(listener);
+      return () => to.delete(listener);
+    };
+    let status = "loading";
+    const useRows = createCollectionSelector({
+      on: (_event, listener) => listen(heard.status, listener),
+      state: new Map<string, string>(),
+      subscribeChanges: (listener) => ({
+        unsubscribe: listen(heard.rows, listener),
+      }),
+    });
+    const Status = () => <p>{useRows(() => status)}</p>;
+    const view = render(<Status />);
+    expect(heard.rows.size).toBe(1);
+    status = "ready";
+    await act(() => {
+      for (const tell of heard.status) {
+        tell();
+      }
+    });
+    expect(view.container.textContent).toBe("ready");
+    view.unmount();
+    expect([heard.rows.size, heard.status.size]).toEqual([0, 0]);
   });
 } else {
   test("settings and session selectors isolate subscribers", async () => {

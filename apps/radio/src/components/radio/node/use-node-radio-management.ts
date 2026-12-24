@@ -9,6 +9,7 @@ import { createDiscoveredStationActions } from "@/lib/hooks/use-discovered-stati
 import { deleteRadio } from "@/lib/hooks/use-radios";
 import {
   isSessionRadio,
+  removeSessionRadio,
   useSessionRadios,
 } from "@/lib/hooks/use-session-radios";
 import { laneChannelId } from "@/lib/node-graph/compile";
@@ -161,10 +162,7 @@ export function useNodeRadioManagement({
   onStationAdded,
   loaders,
 }: UseNodeRadioManagementOptions = {}) {
-  const sessionRadios = useSessionRadios((state) => state.radios);
-  const removeSessionRadio = useSessionRadios(
-    (state) => state.removeSessionRadio
-  );
+  const sessionRadios = useSessionRadios();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");

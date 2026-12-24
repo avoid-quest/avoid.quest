@@ -53,8 +53,10 @@ export const foundSongsCollection = createCollection(
 );
 
 /** Newest first, without what no longer reads as a song. */
-export function getFoundSongs(): FoundSong[] {
-  return [...foundSongsCollection.state.values()]
+export function getFoundSongs(
+  songs: ReadonlyMap<string, FoundSong> = foundSongsCollection.state
+): FoundSong[] {
+  return [...songs.values()]
     .flatMap((stored) => foundSongSchema.safeParse(stored).data ?? [])
     .sort((a, b) => b.foundAt - a.foundAt);
 }

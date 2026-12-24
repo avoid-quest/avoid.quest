@@ -169,7 +169,7 @@ function DeckPanelInner({
     pendingPlatform,
     cancelPendingSource,
   } = deckState;
-  const sessionRadios = useSessionRadios((state) => state.radios);
+  const sessionRadios = useSessionRadios();
   const searchRadios = [...radios, ...sessionRadios];
   const deck = getDjDeckModule().deck(deckId);
   const deckError = useDjError(deckId);

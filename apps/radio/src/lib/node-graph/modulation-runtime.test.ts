@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
 import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
@@ -11,9 +11,12 @@ import {
   FakeGainNode,
 } from "../audio/routing/fake-audio-nodes";
 import { publishModulationMidi } from "../midi/modulation-input";
+// biome-ignore lint/performance/noNamespaceImport: turn the switch on for one test
+import * as playerSwitch from "../on-player/switch";
 import { compile } from "./compile";
 import { ModulationDsp } from "./modulation-dsp";
 import type { ModulationMessage } from "./modulation-dsp";
+import { createNativeModulationSession } from "./modulation-native";
 import {
   createModulationRuntime,
   gateModulator,
@@ -102,7 +105,8 @@ function graph(...nodes: unknown[]): NodeGraph {
 }
 function harness(
   getNativeHost: () => Promise<ModulationHost | null> = async () => null,
-  available: () => boolean = () => true
+  available: () => boolean = () => true,
+  more: Partial<Parameters<typeof createModulationRuntime>[0]> = {}
 ) {
   const context = new ModulationContext();
   (
@@ -141,6 +145,7 @@ function harness(
     },
     getNativeHost,
     getWorkletProcessorUrl: () => "/assets/custom-dsp.js",
+    ...more,
   });
   const runtime = {
     ...owned,
@@ -1021,3 +1026,28 @@ test.each(["resolve", "reject"])(
     expect(modulationReadouts.state.nativeWarning).toBeNull();
   }
 );
+
+test("on kit's player it runs in the player's context, and leaves Radio's own alone", async () => {
+  const isOn = spyOn(playerSwitch, "isOnPlayer").mockReturnValue(true);
+  const resume = spyOn(AudioContextManager.getInstance(), "resume");
+  const players = new ModulationContext();
+  const session = mock(createNativeModulationSession);
+  const native = nativeHost();
+  try {
+    const h = harness(() => Promise.resolve(native.host), undefined, {
+      getContext: () => Promise.resolve(players as unknown as AudioContext),
+      loadSession: () => Promise.resolve(session),
+    });
+    h.runtime.sync(graph(palette("macro", "macro", { x: 0, y: 0 })));
+    runModulation();
+    await start(players);
+    expect(players.addEventListener).toHaveBeenCalledTimes(1);
+    expect(h.context.addEventListener).not.toHaveBeenCalled();
+    expect(resume).not.toHaveBeenCalled();
+    expect(session).toHaveBeenCalledTimes(1);
+    expect(native.sources.size).toBe(1);
+  } finally {
+    isOn.mockRestore();
+    resume.mockRestore();
+  }
+});

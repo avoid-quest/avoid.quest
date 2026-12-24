@@ -9,7 +9,7 @@ import type {
   PlayerOptions,
 } from "@avoid.quest/media/player";
 import { current, next as nextIn } from "@avoid.quest/media/queue";
-import { Effect } from "effect";
+import { Effect, Equal } from "effect";
 
 import type { DeckTrack } from "./track";
 
@@ -37,6 +37,7 @@ const itemOf = ({ queue, source }: Channel<DeckTrack> = {}) =>
 export function openFake() {
   const states: Record<string, ChannelState<DeckTrack>> = {};
   let outputs: Player<DeckTrack>["state"]["outputs"] = {};
+  let told: Player<DeckTrack>["state"] = { channels: {}, outputs };
   let answer: (id: string) => ReturnType<Player<DeckTrack>["play"]> = () =>
     Effect.void;
   let options: PlayerOptions<DeckTrack> = {};
@@ -76,10 +77,12 @@ export function openFake() {
     get mix() {
       return mix;
     },
-    pause: (id = "") => {
-      paused(id);
-      const { item, next } = stateOf(id);
-      states[id] = { ...IDLE, item: next ?? item, status: "paused" };
+    pause: (only) => {
+      for (const id of only === undefined ? Object.keys(states) : [only]) {
+        paused(id);
+        const { item, next } = stateOf(id);
+        states[id] = { ...IDLE, item: next ?? item, status: "paused" };
+      }
       tell();
     },
     play: (id = "") => {
@@ -91,7 +94,10 @@ export function openFake() {
     set: (address, value) => change((now) => set(now, address, value)),
     show: () => () => undefined,
     get state() {
-      return { channels: { ...states }, outputs };
+      // The same object while nothing is new, as kit's player gives.
+      const now = { channels: { ...states }, outputs };
+      told = Equal.equals(now, told) ? told : now;
+      return told;
     },
     subscribe: () => () => undefined,
     tap: () =>

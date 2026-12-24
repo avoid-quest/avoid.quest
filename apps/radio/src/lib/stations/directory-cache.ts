@@ -1,24 +1,17 @@
 import {
   resolvePublicHostnameWithDoh,
+  Session,
   SourceRequestConfig,
   validatePublicHttpUrl,
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/sources";
-import type { Media, PublicHostnameResolver } from "@avoid.quest/sources";
+import type { PublicHostnameResolver } from "@avoid.quest/sources";
 import { RadioBrowser } from "@avoid.quest/sources/radio-browser";
 import type { RadioBrowserMedia } from "@avoid.quest/sources/radio-browser";
-import {
-  parseRadioGardenChannelId,
-  RadioGarden,
-} from "@avoid.quest/sources/radio-garden";
-import { Effect } from "effect";
+import { RadioGarden } from "@avoid.quest/sources/radio-garden";
+import type { RadioGardenMedia } from "@avoid.quest/sources/radio-garden";
+import { Effect, Schema } from "effect";
 
-import {
-  cacheMetadata,
-  DIRECTORY_SEARCH_TTL,
-  STATION_METADATA_TTL,
-} from "@/lib/metadata/cache";
-import type { MetadataCache } from "@/lib/metadata/cache";
 import type {
   RadioBrowserStation,
   RadioGardenMetadata,
@@ -26,17 +19,39 @@ import type {
 } from "@/lib/platform-types";
 import { runtime } from "@/lib/worker-runtime";
 
-const RADIO_GARDEN_ID_PREFIX = "radio-garden:";
 /** Each asks DNS two questions, and a Worker waits for six answers at a time. */
 const ADDRESS_CHECK_CONCURRENCY = 3;
+const SEARCH_TTL_MS = 10 * 60_000;
+const STATION_TTL_MS = 24 * 60 * 60_000;
 
-type CachedRadioGardenMetadataResult =
-  | { success: true; metadata: RadioGardenMetadata }
-  | { success: false; error: string };
+const RadioBrowserStations = Schema.Array(
+  Schema.Struct({
+    bitrate: Schema.Number,
+    codec: Schema.String,
+    country: Schema.String,
+    favicon: Schema.String,
+    hls: Schema.Boolean,
+    homepage: Schema.String,
+    lastCheckOk: Schema.Boolean,
+    lastCheckTime: Schema.String,
+    name: Schema.String,
+    state: Schema.String,
+    stationUuid: Schema.String,
+    tags: Schema.mutable(Schema.Array(Schema.String)),
+    url: Schema.String,
+    urlResolved: Schema.String,
+  })
+);
 
-export type CachedRadioGardenItemResult =
-  | { success: true; metadata: RadioGardenMetadata; streamUrl: string }
-  | { success: false; error: string };
+const RadioGardenChannel = Schema.Struct({
+  channelId: Schema.String,
+  countryTitle: Schema.optionalKey(Schema.String),
+  name: Schema.String,
+  placeTitle: Schema.optionalKey(Schema.String),
+  subtitle: Schema.optionalKey(Schema.String),
+  url: Schema.String,
+  website: Schema.optionalKey(Schema.String),
+});
 
 function asSafePublicHttpUrl(value: string | undefined): string {
   if (!value) {
@@ -50,33 +65,6 @@ function asSafePublicHttpUrl(value: string | undefined): string {
     return "";
   }
   return validation.url;
-}
-
-function splitPlaceCountry(subtitle: string | undefined): {
-  placeTitle: string;
-  countryTitle: string;
-} {
-  if (!subtitle) {
-    return { countryTitle: "", placeTitle: "" };
-  }
-  const parts = subtitle
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (parts.length >= 2) {
-    return {
-      countryTitle: parts.slice(1).join(", "),
-      placeTitle: parts[0] ?? "",
-    };
-  }
-  return { countryTitle: "", placeTitle: parts[0] ?? "" };
-}
-
-function extractRadioGardenId(media: Media): string {
-  const stripped = media.id.startsWith(RADIO_GARDEN_ID_PREFIX)
-    ? media.id.slice(RADIO_GARDEN_ID_PREFIX.length)
-    : media.id;
-  return parseRadioGardenChannelId(stripped) ?? stripped;
 }
 
 async function validatePublicHttpsStreamUrl(
@@ -130,22 +118,20 @@ function shareLookups(
 }
 
 /** The found stations whose stream passes the address check. */
-async function toSafeRadioBrowserStations(
+const toSafeRadioBrowserStations = Effect.fnUntraced(function* (
   items: readonly RadioBrowserMedia[],
   resolveHostname: PublicHostnameResolver | false
-): Promise<RadioBrowserStation[]> {
+) {
   const sharedResolver =
     resolveHostname === false ? false : shareLookups(resolveHostname);
-  const urls = await runtime.runPromise(
-    Effect.forEach(
-      items,
-      ({ station }) =>
-        // Rejects with the DNS failure itself, which is what gets reported.
-        Effect.promise(() =>
-          validatePublicHttpsStreamUrl(station.streamUrl, sharedResolver)
-        ),
-      { concurrency: ADDRESS_CHECK_CONCURRENCY }
-    )
+  const urls = yield* Effect.forEach(
+    items,
+    ({ station }) =>
+      // Rejects with the DNS failure itself, which is what gets reported.
+      Effect.promise(() =>
+        validatePublicHttpsStreamUrl(station.streamUrl, sharedResolver)
+      ),
+    { concurrency: ADDRESS_CHECK_CONCURRENCY }
   );
   const stations: RadioBrowserStation[] = [];
   for (const [index, { station }] of items.entries()) {
@@ -170,58 +156,43 @@ async function toSafeRadioBrowserStations(
     }
   }
   return stations;
-}
+});
 
 export function searchCachedRadioBrowser(
-  cache: MetadataCache,
+  store: Session.StoreShape,
   query: string,
   limit: number,
   resolveHostname: PublicHostnameResolver | false = resolvePublicHostnameWithDoh
-): Promise<RadioBrowserStation[]> {
-  return cacheMetadata({
-    cache,
-    key: ["radio-browser", "search-v4", query, limit],
-    retrieve: async () => {
-      const page = await runtime.runPromise(
-        RadioBrowser.search(query, { httpsOnly: true, limit }).pipe(
-          Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 })
-        )
-      );
-      return toSafeRadioBrowserStations(page.items, resolveHostname);
-    },
-    // Asking again sooner brings no fresher address, not even a signed one:
-    // the directory renews it when it checks the station, about once a day.
-    ttl: DIRECTORY_SEARCH_TTL,
-  });
+): Promise<readonly RadioBrowserStation[]> {
+  const search = RadioBrowser.search(query, { httpsOnly: true, limit }).pipe(
+    Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 }),
+    Effect.flatMap(({ items }) =>
+      toSafeRadioBrowserStations(items, resolveHostname)
+    )
+  );
+  return runtime.runPromise(
+    Session.remember({
+      key: `radio-browser/search ${JSON.stringify([query, limit])}`,
+      load: search,
+      schema: RadioBrowserStations,
+      // Asking again sooner brings no fresher address, not even a signed one:
+      // the directory renews it when it checks the station, about once a day.
+      until: (_stations, now) => now + SEARCH_TTL_MS,
+    }).pipe(Effect.provideService(Session.Store, store))
+  );
 }
 
-function mapRadioGardenSearchMedia(media: Media): RadioGardenSearchResult {
-  const channelId = extractRadioGardenId(media);
-  const { countryTitle, placeTitle } = splitPlaceCountry(media.subtitle);
+function toSearchResult({
+  channel,
+}: Pick<RadioGardenMedia, "channel">): RadioGardenSearchResult {
   return {
-    channelId,
-    countryTitle,
-    placeTitle,
-    subtitle: media.subtitle ?? "",
-    title: media.title,
-    url: media.url,
-    ...(media.description ? { website: media.description } : {}),
-  };
-}
-
-function mapRadioGardenMetadata(media: Media): RadioGardenMetadata {
-  const channelId = extractRadioGardenId(media);
-  const { countryTitle, placeTitle } = splitPlaceCountry(media.subtitle);
-  return {
-    channelId,
-    ...(countryTitle ? { countryTitle } : {}),
-    itemType: "channel",
-    name: media.title,
-    ...(placeTitle ? { placeTitle } : {}),
-    platform: "radiogarden",
-    ...(media.subtitle ? { subtitle: media.subtitle } : {}),
-    url: media.url,
-    ...(media.description ? { website: media.description } : {}),
+    channelId: channel.channelId,
+    countryTitle: channel.countryTitle ?? "",
+    placeTitle: channel.placeTitle ?? "",
+    subtitle: channel.subtitle ?? "",
+    title: channel.name,
+    url: channel.url,
+    ...(channel.website ? { website: channel.website } : {}),
   };
 }
 
@@ -236,39 +207,41 @@ export async function resolveRadioGardenStreamUrl(
   return streamUrl;
 }
 
-export function searchCachedRadioGarden(
-  cache: MetadataCache,
+export async function searchCachedRadioGarden(
+  store: Session.StoreShape,
   query: string
 ): Promise<RadioGardenSearchResult[]> {
-  return cacheMetadata({
-    cache,
-    key: ["radio-garden", "search", query],
-    retrieve: async () => {
-      const page = await runtime.runPromise(RadioGarden.search(query));
-      return page.items.map(mapRadioGardenSearchMedia);
-    },
-    ttl: DIRECTORY_SEARCH_TTL,
-  });
+  const channels = await runtime.runPromise(
+    Session.remember({
+      key: `radio-garden/search ${query}`,
+      load: Effect.map(RadioGarden.search(query), ({ items }) =>
+        items.map(({ channel }) => channel)
+      ),
+      schema: Schema.Array(RadioGardenChannel),
+      until: (_channels, now) => now + SEARCH_TTL_MS,
+    }).pipe(Effect.provideService(Session.Store, store))
+  );
+  return channels.map((channel) => toSearchResult({ channel }));
 }
 
 export async function getCachedRadioGardenItem(
-  cache: MetadataCache,
+  store: Session.StoreShape,
   channelId: string
-): Promise<CachedRadioGardenItemResult> {
-  const result = await cacheMetadata<CachedRadioGardenMetadataResult>({
-    cache,
-    key: ["radio-garden", "station", channelId],
-    retrieve: async () => {
-      const media = await runtime.runPromise(RadioGarden.get(channelId));
-      return {
-        metadata: mapRadioGardenMetadata(media),
-        success: true,
-      };
-    },
-    shouldCache: (value) => value.success,
-    ttl: STATION_METADATA_TTL,
-  });
-  return result.success
-    ? { ...result, streamUrl: await resolveRadioGardenStreamUrl(channelId) }
-    : result;
+): Promise<{ metadata: RadioGardenMetadata; streamUrl: string }> {
+  const channel = await runtime.runPromise(
+    Session.remember({
+      key: `radio-garden/channel ${channelId}`,
+      load: Effect.map(
+        RadioGarden.get(channelId),
+        // The place's id has never been saved with a station.
+        ({ channel: { placeId: _, ...facts } }) => facts
+      ),
+      schema: RadioGardenChannel,
+      until: (_channel, now) => now + STATION_TTL_MS,
+    }).pipe(Effect.provideService(Session.Store, store))
+  );
+  return {
+    metadata: { ...channel, itemType: "channel", platform: "radiogarden" },
+    streamUrl: await resolveRadioGardenStreamUrl(channelId),
+  };
 }

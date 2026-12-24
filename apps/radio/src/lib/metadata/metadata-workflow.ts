@@ -1,34 +1,28 @@
 import { captureError } from "@avoid.quest/error";
+import { Session } from "@avoid.quest/sources";
+import type { LiveStatus, SourceError } from "@avoid.quest/sources";
+import { Effect } from "effect";
 
 import { radios } from "@/lib/const";
 import { findPublicRadio } from "@/lib/kodi-playlist";
 import { validatePublicStreamUrl } from "@/lib/proxy/url-policy";
-import type { StreamUrlValidationResult } from "@/lib/proxy/url-policy";
+import type {
+  StreamUrlValidationFailure,
+  StreamUrlValidationResult,
+} from "@/lib/proxy/url-policy";
 import { makeMetadataRuntime, metadataRuntime } from "@/lib/worker-runtime";
 
-import {
-  cacheMetadata,
-  getOrSetCachedRadioMetadata,
-  getRadioMetadataCacheKey,
-  RADIO_METADATA_FAILURE_TTL_MS,
-  RADIO_METADATA_SUCCESS_TTL_MS,
-  RADIO_METADATA_UNSUPPORTED_TTL_MS,
-} from "./cache";
-import type { MetadataCache } from "./cache";
-import {
-  createRadioMetadataRetrieval,
-  validationErrorForReason,
-} from "./retrieval";
+import { readNowPlaying } from "./now-playing";
+import type { NowPlayingConfig } from "./now-playing";
 import type {
-  RadioMetadataConfig,
   RadioMetadataErrorCode,
   RadioMetadataResponse,
+  RadioNowPlaying,
 } from "./types";
-
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 const MAX_METADATA_URLS = 5;
 const SHOUTCAST_SID_PATTERN = /^\d{1,5}$/;
+const TIMEOUT_PATTERN = /timed?\s*out|abort/i;
 
 type RadioMetadataWorkflowContext = {
   origin: string;
@@ -37,33 +31,110 @@ type RadioMetadataWorkflowContext = {
 };
 
 type RadioMetadataWorkflowDependencies = {
-  cache?: MetadataCache;
   captureError?: typeof captureError;
-  fetchImpl?: FetchLike;
-  now?: () => number;
-  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+  store?: Session.StoreShape | null;
 };
 
-function ttlForResponse(response: RadioMetadataResponse, now: number): number {
-  if (response.ok) {
-    return Math.max(0, response.data.expiresAt - now);
+type FailedResponse = Extract<RadioMetadataResponse, { ok: false }>;
+
+function errorResponse(
+  code: RadioMetadataErrorCode,
+  message: string
+): FailedResponse {
+  return { error: { code, message }, ok: false };
+}
+
+function invalidStreamResponse(
+  reason: StreamUrlValidationFailure
+): FailedResponse {
+  switch (reason) {
+    case "required": {
+      return errorResponse(
+        "RADIO_METADATA_URL_REQUIRED",
+        "URL parameter is required"
+      );
+    }
+    case "internal-address": {
+      return errorResponse(
+        "RADIO_METADATA_INTERNAL_ADDRESS",
+        "Internal addresses are not allowed"
+      );
+    }
+    default: {
+      return errorResponse("RADIO_METADATA_INVALID_URL", "Invalid stream URL");
+    }
   }
-  return response.error.code === "RADIO_METADATA_UNSUPPORTED"
-    ? RADIO_METADATA_UNSUPPORTED_TTL_MS
-    : RADIO_METADATA_FAILURE_TTL_MS;
+}
+
+function nothingFoundResponse(): FailedResponse {
+  return errorResponse(
+    "RADIO_METADATA_UNSUPPORTED",
+    "No standard now-playing metadata was found for this stream"
+  );
+}
+
+function failedReadResponse(error: SourceError): FailedResponse {
+  switch (error._tag) {
+    case "Blocked": {
+      return error.reason === "ssrf"
+        ? invalidStreamResponse("internal-address")
+        : nothingFoundResponse();
+    }
+    // The address answered, but there is nothing to read there.
+    case "NotFound":
+    case "PlaybackUnavailable":
+    case "SchemaDrift": {
+      return nothingFoundResponse();
+    }
+    case "InvalidInput": {
+      return errorResponse("RADIO_METADATA_INVALID_URL", error.message);
+    }
+    default: {
+      return error._tag === "NetworkError" &&
+        TIMEOUT_PATTERN.test(error.message)
+        ? errorResponse(
+            "RADIO_METADATA_TIMEOUT",
+            "Timed out while reading radio metadata"
+          )
+        : errorResponse(
+            "RADIO_METADATA_UPSTREAM_ERROR",
+            "Metadata upstream returned an error"
+          );
+    }
+  }
+}
+
+function toRadioNowPlaying(
+  streamUrl: string,
+  status: LiveStatus,
+  kind: NowPlayingConfig["kind"]
+): RadioNowPlaying {
+  const rawTitle =
+    status.artist && status.title
+      ? `${status.artist} - ${status.title}`
+      : (status.title ?? status.artist ?? null);
+  return {
+    ...status,
+    artworkUrl: status.images?.[0]?.url ?? null,
+    rawTitle,
+    source: status.metadataSource ?? kind,
+    stationDescription: status.description ?? null,
+    stationName: status.channelName ?? null,
+    streamUrl,
+  };
 }
 
 function jsonResponse(
   response: RadioMetadataResponse,
   origin: string,
   requestId: string,
-  status = response.ok ? 200 : 400,
-  servedAt = Date.now()
+  status = response.ok ? 200 : statusForError(response.error.code)
 ): Response {
   const payload = response.ok
     ? {
         ...response,
-        refreshAfterMs: Math.max(0, response.data.expiresAt - servedAt),
+        refreshAfterMs: Math.max(0, response.data.expiresAt - Date.now()),
       }
     : response;
   return Response.json(payload, {
@@ -100,8 +171,8 @@ function statusForError(code: RadioMetadataErrorCode): number {
 }
 
 type MetadataConfigResult =
-  | { ok: true; config: Exclude<RadioMetadataConfig, { kind: "none" }> }
-  | { ok: false; response: Extract<RadioMetadataResponse, { ok: false }> };
+  | { ok: true; config: NowPlayingConfig }
+  | { ok: false; response: FailedResponse };
 
 function validateOptionalPublicUrl(
   url: string | null
@@ -109,17 +180,13 @@ function validateOptionalPublicUrl(
   return url ? validatePublicStreamUrl(url) : null;
 }
 
-function invalidConfigResponse(message = "Invalid metadata configuration") {
+function invalidConfigResponse(
+  message = "Invalid metadata configuration"
+): MetadataConfigResult {
   return {
     ok: false,
-    response: {
-      error: {
-        code: "RADIO_METADATA_INVALID_URL",
-        message,
-      },
-      ok: false,
-    },
-  } satisfies MetadataConfigResult;
+    response: errorResponse("RADIO_METADATA_INVALID_URL", message),
+  };
 }
 
 function parseAirtimeConfig(params: URLSearchParams): MetadataConfigResult {
@@ -175,13 +242,10 @@ function parseShoutcastConfig(params: URLSearchParams): MetadataConfigResult {
 function unsupportedConfigResponse(): MetadataConfigResult {
   return {
     ok: false,
-    response: {
-      error: {
-        code: "RADIO_METADATA_UNSUPPORTED",
-        message: "No metadata source is configured for this stream",
-      },
-      ok: false,
-    },
+    response: errorResponse(
+      "RADIO_METADATA_UNSUPPORTED",
+      "No metadata source is configured for this stream"
+    ),
   };
 }
 
@@ -228,19 +292,44 @@ function parseMetadataConfig(params: URLSearchParams): MetadataConfigResult {
 }
 
 export function createRadioMetadataWorkflow({
-  cache,
   captureError: captureErrorImpl = captureError,
   fetchImpl,
-  now = Date.now,
-  timeoutMs,
+  store = null,
 }: RadioMetadataWorkflowDependencies = {}) {
-  const retrieval = createRadioMetadataRetrieval({
-    cache,
-    captureError: captureErrorImpl,
-    now,
-    runtime: fetchImpl ? makeMetadataRuntime(fetchImpl) : metadataRuntime,
-    timeoutMs,
-  });
+  const runtime = fetchImpl ? makeMetadataRuntime(fetchImpl) : metadataRuntime;
+
+  const read = async (
+    streamUrl: string,
+    config: NowPlayingConfig
+  ): Promise<RadioMetadataResponse> => {
+    try {
+      return await runtime.runPromise(
+        readNowPlaying(streamUrl, config).pipe(
+          Effect.match({
+            onFailure: failedReadResponse,
+            onSuccess: (status): RadioMetadataResponse =>
+              status
+                ? {
+                    data: toRadioNowPlaying(streamUrl, status, config.kind),
+                    ok: true,
+                  }
+                : nothingFoundResponse(),
+          }),
+          Effect.provideService(Session.Store, store)
+        )
+      );
+    } catch (error) {
+      captureErrorImpl(error, {
+        operation: "radio-metadata.resolve",
+        surface: "api-route",
+        tags: { endpoint: "radio-metadata", metadataKind: config.kind },
+      });
+      return errorResponse(
+        "RADIO_METADATA_UPSTREAM_ERROR",
+        "Failed to read radio metadata"
+      );
+    }
+  };
 
   const handle = async ({
     origin,
@@ -253,77 +342,36 @@ export function createRadioMetadataWorkflow({
       stationId === null ? undefined : findPublicRadio(radios, stationId);
     if (stationId !== null && !station) {
       return jsonResponse(
-        {
-          error: {
-            code: "RADIO_METADATA_UNSUPPORTED",
-            message: "Public station not found",
-          },
-          ok: false,
-        },
+        errorResponse("RADIO_METADATA_UNSUPPORTED", "Public station not found"),
         origin,
         requestId,
         404
       );
     }
-    const urlParam = station ? station.streamUrl : params.get("url");
-    const validation = validatePublicStreamUrl(urlParam);
+    const validation = validatePublicStreamUrl(
+      station ? station.streamUrl : params.get("url")
+    );
     if (!validation.ok) {
-      const response = validationErrorForReason(validation.reason);
       return jsonResponse(
-        response,
+        invalidStreamResponse(validation.reason),
         origin,
-        requestId,
-        statusForError(response.error.code)
+        requestId
       );
     }
 
-    let configResult: MetadataConfigResult;
+    let config: MetadataConfigResult;
     if (station) {
-      configResult =
+      config =
         station.metadataConfig && station.metadataConfig.kind !== "none"
           ? { config: station.metadataConfig, ok: true }
           : unsupportedConfigResponse();
     } else {
-      configResult = parseMetadataConfig(params);
+      config = parseMetadataConfig(params);
     }
-    if (!configResult.ok) {
-      return jsonResponse(
-        configResult.response,
-        origin,
-        requestId,
-        statusForError(configResult.response.error.code)
-      );
-    }
-
-    const cacheKey = getRadioMetadataCacheKey(
-      `${validation.url}#${JSON.stringify(configResult.config)}`
-    );
-    const response = await getOrSetCachedRadioMetadata(cacheKey, {
-      now,
-      retrieve: () =>
-        cacheMetadata({
-          cache,
-          expiresAt: (result) => (result.ok ? result.data.expiresAt : 0),
-          key: [
-            configResult.config.kind,
-            "now-playing",
-            validation.url,
-            configResult.config,
-          ],
-          now,
-          retrieve: () =>
-            retrieval.retrieve(validation.url, configResult.config),
-          shouldCache: (result) => result.ok,
-          ttl: RADIO_METADATA_SUCCESS_TTL_MS / 1000,
-        }),
-      ttlForResponse: (result) => ttlForResponse(result, now()),
-    });
     return jsonResponse(
-      response,
+      config.ok ? await read(validation.url, config.config) : config.response,
       origin,
-      requestId,
-      response.ok ? 200 : statusForError(response.error.code),
-      now()
+      requestId
     );
   };
 

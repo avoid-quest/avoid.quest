@@ -3,7 +3,7 @@ import type { AppResult } from "@avoid.quest/error";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { workerMetadataCache } from "@/lib/metadata/edge-cache";
+import { edgeStore } from "@/lib/metadata/edge-store";
 import type { RadioGardenSearchResult } from "@/lib/platform-types";
 import {
   resolveRadioGardenStreamUrl,
@@ -49,10 +49,7 @@ export const radioGardenSearch = createServerFn({ method: "POST" })
       },
       operation: "radioGardenSearch",
       run: async () => {
-        const results = await searchCachedRadioGarden(
-          workerMetadataCache,
-          data.query
-        );
+        const results = await searchCachedRadioGarden(edgeStore, data.query);
         const candidates = await Promise.all(
           results.slice(0, RADIO_GARDEN_SEARCH_LIMIT).map(async (result) => {
             try {

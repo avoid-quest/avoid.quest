@@ -1,9 +1,8 @@
-import { resolvePublicHostnameWithDoh, Session } from "@avoid.quest/sources";
+import { PublicHttpLayer, Session } from "@avoid.quest/sources";
 import { Layer, ManagedRuntime } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { ServerLoggerLayer } from "@/lib/logger";
-import { createMetadataUpstreamFetch } from "@/lib/metadata/upstream-fetch";
 
 /**
  * The Worker's kit sources: the platform `fetch` and one Session per isolate.
@@ -14,33 +13,20 @@ export const runtime = ManagedRuntime.make(
 );
 
 /**
- * Now-playing and guide lookups: `fetch` checks every upstream hop against the
- * public-URL policy, and the lookups keep their own Session.
+ * For addresses that listeners give: now-playing sources, the guide and
+ * stations' web pages. Every hop has to lead to a public address, and these
+ * reads keep their own Session.
  */
-export function makeMetadataRuntime(
-  ...args: Parameters<typeof createMetadataUpstreamFetch>
-) {
-  const upstream = Object.assign(createMetadataUpstreamFetch(...args), {
-    preconnect: () => undefined,
-  });
+export function makeMetadataRuntime(fetchImpl?: typeof fetch) {
   return ManagedRuntime.make(
     Layer.mergeAll(
       Session.layer,
-      FetchHttpClient.layer,
+      PublicHttpLayer.pipe(Layer.provide(FetchHttpClient.layer)),
       ServerLoggerLayer,
-      Layer.succeed(FetchHttpClient.Fetch, upstream)
+      fetchImpl ? Layer.succeed(FetchHttpClient.Fetch, fetchImpl) : Layer.empty
     )
   );
 }
 
-export type MetadataRuntime = ReturnType<typeof makeMetadataRuntime>;
-
-/**
- * One per isolate, so the metadata API and the guide share cached responses.
- * Pass `resolvePublicHostnameWithDoh` explicitly so instrumentation wrapping
- * `globalThis.fetch` after module load (e.g. Sentry) cannot switch DNS checks off.
- */
-export const metadataRuntime = makeMetadataRuntime(
-  (input, init) => globalThis.fetch(input, init),
-  resolvePublicHostnameWithDoh
-);
+/** One per isolate, so the metadata API and the guide share what they read. */
+export const metadataRuntime = makeMetadataRuntime();

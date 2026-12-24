@@ -1,0 +1,47 @@
+import { afterEach, expect, mock, test } from "bun:test";
+
+import { Effect } from "effect";
+
+const waiting: Promise<unknown>[] = [];
+mock.module("cloudflare:workers", () => ({
+  env: {},
+  waitUntil: (promise: Promise<unknown>) => {
+    waiting.push(promise);
+  },
+}));
+
+const originalCaches = globalThis.caches;
+afterEach(() => {
+  globalThis.caches = originalCaches;
+});
+
+test("keeps an entry in the edge cache under a short address, for a minute at least", async () => {
+  const { edgeStore } = await import("./edge-store");
+  const kept = new Map<string, Response>();
+  globalThis.caches = {
+    default: {
+      match: async (url: string) => kept.get(url)?.clone(),
+      put: async (url: string, response: Response) => {
+        kept.set(url, response);
+      },
+    },
+  } as never;
+  const key = `radio/live-status ${"https://radio.example/".repeat(200)}`;
+
+  expect(await Effect.runPromise(edgeStore.get(key))).toBeUndefined();
+  await Effect.runPromise(edgeStore.set(key, "{}", 90_500));
+  await Effect.runPromise(edgeStore.set("other", "[]", 1000));
+  expect(await Effect.runPromise(edgeStore.get(key))).toBe("{}");
+  expect(await Effect.runPromise(edgeStore.get("other"))).toBe("[]");
+
+  expect(
+    [...kept].map(([url, response]) => [
+      new URL(url).pathname.length,
+      response.headers.get("cache-control"),
+    ])
+  ).toEqual([
+    ["/__sources/".length + 64, "public, max-age=91"],
+    ["/__sources/".length + 64, "public, max-age=60"],
+  ]);
+  expect(waiting).toHaveLength(2);
+});

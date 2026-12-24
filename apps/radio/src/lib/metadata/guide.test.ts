@@ -1,10 +1,10 @@
-import { expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
-import { createMetadataCacheFixture } from "./cache-test-fixture";
 import { createRadioGuide } from "./guide";
+import { testNetwork, testStore } from "./test-network";
 
 const now = Date.parse("2026-10-23T12:30:00Z");
 const nts = {
@@ -18,23 +18,22 @@ const nts = {
   })),
 };
 
+beforeEach(() => {
+  setSystemTime(now);
+});
+
+afterEach(() => {
+  setSystemTime();
+});
+
 test("public guide tolerates partial failures and caches without sessions", async () => {
-  let requests = 0;
-  let time = now;
-  const { cache } = createMetadataCacheFixture();
-  const fetchImpl = (input: string | URL | Request) => {
-    requests += 1;
-    return Promise.resolve(
-      String(input).includes("nts.live")
-        ? Response.json(nts)
-        : new Response(null, { status: 503 })
-    );
-  };
-  const dependencies = {
-    cache,
-    fetchImpl: fetchImpl as typeof fetch,
-    now: () => time,
-  };
+  const { store } = testStore();
+  const { calls, fetchImpl } = testNetwork((url) =>
+    url.includes("nts.live")
+      ? Response.json(nts)
+      : new Response(null, { status: 503 })
+  );
+  const dependencies = { fetchImpl, store };
   const guide = createRadioGuide(dependencies);
   const firstResponse = await guide.handle();
   const secondResponse = await guide.handle();
@@ -50,20 +49,20 @@ test("public guide tolerates partial failures and caches without sessions", asyn
   const dom = new JSDOM(xml, { contentType: "text/xml" });
   expect(dom.window.document.querySelectorAll("channel")).toHaveLength(10);
   expect(dom.window.document.querySelectorAll("programme")).toHaveLength(2);
-  const coldRequests = requests;
+  const coldRequests = calls.length;
   // 8 schedule-enabled stations + Cashmere /api/live-info fallback + HKCR speculative replay probe on 503.
   expect(coldRequests).toBeLessThanOrEqual(10);
   await guide.handle();
-  expect(requests).toBe(coldRequests);
-  time += 299_000;
+  expect(calls).toHaveLength(coldRequests);
+  setSystemTime(now + 299_000);
   const anotherWorker = createRadioGuide(dependencies);
   expect((await anotherWorker.handle()).headers.get("Cache-Control")).toBe(
     "public, max-age=1"
   );
-  expect(requests).toBe(coldRequests);
-  time += 1001;
+  expect(calls).toHaveLength(coldRequests);
+  setSystemTime(now + 300_001);
   await anotherWorker.handle();
-  expect(requests).toBeGreaterThan(coldRequests);
+  expect(calls.length).toBeGreaterThan(coldRequests);
   dom.window.close();
 });
 
@@ -71,26 +70,24 @@ test("slow providers have a hard deadline and at most three concurrent fetches",
   let active = 0;
   let maximum = 0;
   let aborted = 0;
-  const fetchImpl = (
-    _input: string | URL | Request,
-    init?: RequestInit
-  ): Promise<Response> =>
-    new Promise((_resolve, reject) => {
-      active += 1;
-      maximum = Math.max(maximum, active);
-      init?.signal?.addEventListener(
-        "abort",
-        () => {
-          active -= 1;
-          aborted += 1;
-          reject(new DOMException("Aborted", "AbortError"));
-        },
-        { once: true }
-      );
-    });
+  const { fetchImpl } = testNetwork(
+    (_url, init) =>
+      new Promise((_resolve, reject) => {
+        active += 1;
+        maximum = Math.max(maximum, active);
+        init?.signal?.addEventListener(
+          "abort",
+          () => {
+            active -= 1;
+            aborted += 1;
+            reject(new DOMException("Aborted", "AbortError"));
+          },
+          { once: true }
+        );
+      })
+  );
   const guide = createRadioGuide({
-    fetchImpl: fetchImpl as typeof fetch,
-    now: () => now,
+    fetchImpl,
     providerTimeoutMs: 30,
     timeoutMs: 45,
   });
@@ -105,10 +102,9 @@ test("slow providers have a hard deadline and at most three concurrent fetches",
 
 test("oversized and stalled bodies are cancelled while other channels remain available", async () => {
   let cancelled = 0;
-  const fetchImpl = (input: string | URL | Request) => {
-    const url = String(input);
+  const { fetchImpl } = testNetwork((url) => {
     if (url.includes("nts.live")) {
-      return Promise.resolve(Response.json(nts));
+      return Response.json(nts);
     }
     if (url.includes("radio.syg.ma")) {
       return Promise.resolve(
@@ -159,12 +155,11 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
         )
       );
     }
-    return Promise.resolve(new Response(null, { status: 503 }));
-  };
+    return new Response(null, { status: 503 });
+  });
   const xml = await (
     await createRadioGuide({
-      fetchImpl: fetchImpl as typeof fetch,
-      now: () => now,
+      fetchImpl,
       providerTimeoutMs: 30,
       timeoutMs: 200,
     }).handle()
@@ -174,40 +169,35 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
 });
 
 test("guide retrieval still blocks private redirects", async () => {
-  const requests: string[] = [];
-  const fetchImpl = (input: string | URL | Request) => {
-    requests.push(String(input));
-    return Promise.resolve(Response.redirect("http://127.0.0.1/private", 302));
-  };
+  const { calls, fetchImpl } = testNetwork(() =>
+    Response.redirect("http://127.0.0.1/private", 302)
+  );
   const xml = await (
     await createRadioGuide({
-      fetchImpl: fetchImpl as typeof fetch,
-      now: () => now,
+      fetchImpl,
     }).handle()
   ).text();
-  expect(requests.some((url) => url.includes("127.0.0.1"))).toBe(false);
+  expect(calls.some((url) => url.includes("127.0.0.1"))).toBe(false);
   expect(xml).not.toContain("<programme ");
   expect(xml.match(/<channel /g)).toHaveLength(10);
 });
 
 test("cold guide build fetches the shared NTS live feed once for both channels", async () => {
-  const ntsRequests: string[] = [];
-  const fetchImpl = async (input: string | URL | Request) => {
-    const url = String(input);
-    if (url === "https://www.nts.live/api/v2/live") {
-      ntsRequests.push(url);
-      await Bun.sleep(5);
-      return Response.json(nts);
+  const { calls, fetchImpl } = testNetwork(async (url) => {
+    if (url !== "https://www.nts.live/api/v2/live") {
+      return new Response(null, { status: 503 });
     }
-    return new Response(null, { status: 503 });
-  };
+    await Bun.sleep(5);
+    return Response.json(nts);
+  });
   const xml = await (
     await createRadioGuide({
-      fetchImpl: fetchImpl as typeof fetch,
-      now: () => now,
+      fetchImpl,
     }).handle()
   ).text();
-  expect(ntsRequests).toEqual(["https://www.nts.live/api/v2/live"]);
+  expect(calls.filter((url) => url.includes("nts.live"))).toEqual([
+    "https://www.nts.live/api/v2/live",
+  ]);
   expect(xml).toContain("Channel 1 show");
   expect(xml).toContain("Channel 2 show");
 });

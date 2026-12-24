@@ -17,10 +17,10 @@ import { CheckCircleIcon, LinkIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import type { RadioMetadata } from "@/lib/platform-types";
 import { stationIntake } from "@/lib/stations/external-station-workflow";
-import { createBrowserManualWebsiteImportWorkflow } from "@/lib/stations/manual-website-import-workflow";
+import type { StationPage } from "@/lib/stations/station-page";
 import { notifyStationSave } from "@/lib/stations/station-save-notification";
+import { stationPage } from "@/utils/station-page.functions";
 
 import { InlineError } from "../radio/inline-error";
 import { RadioFieldPreview } from "./radio-field-preview";
@@ -29,19 +29,18 @@ type RadioFromUrlTabProps = {
   onSuccess: () => void;
 };
 
-const createWorkflow = createBrowserManualWebsiteImportWorkflow;
-
-const FIELD_LABELS: Record<string, string> = {
-  description: "Description",
-  logoUrl: "Logo URL",
-  name: "Name",
-  streamUrl: "Stream URL",
-};
+function missingFields({ description, logoUrl, name, streams }: StationPage) {
+  return [
+    !name && "Name",
+    streams.length === 0 && "Stream URL",
+    !logoUrl && "Logo URL",
+    !description && "Description",
+  ].filter((label) => label !== false);
+}
 
 type ScrapedStationEditorProps = {
-  data: RadioMetadata;
+  data: StationPage;
   description: string;
-  hasMultipleStreams: boolean;
   isAdding: boolean;
   logoUrl: string;
   name: string;
@@ -58,7 +57,6 @@ type ScrapedStationEditorProps = {
 function ScrapedStationEditor({
   data,
   description,
-  hasMultipleStreams,
   isAdding,
   logoUrl,
   name,
@@ -70,7 +68,8 @@ function ScrapedStationEditor({
   setStreamUrl,
   streamUrl,
 }: ScrapedStationEditorProps) {
-  const streamOptions = data.streamUrl ?? [];
+  const { streams } = data;
+  const missing = missingFields(data);
 
   return (
     <div className="space-y-4 rounded-md border p-4">
@@ -78,7 +77,7 @@ function ScrapedStationEditor({
         <Field className="gap-1.5">
           <FieldLabel htmlFor="url-name">
             Name
-            {(data.name?.length ?? 0) > 0 ? (
+            {data.name ? (
               <span className="text-primary flex items-center gap-1 text-xs">
                 <CheckCircleIcon className="size-3" />
                 Found
@@ -96,21 +95,18 @@ function ScrapedStationEditor({
         <Field className="gap-1.5">
           <FieldLabel htmlFor="url-stream">
             Stream URL
-            {streamOptions.length > 0 ? (
+            {streams.length > 0 ? (
               <span className="text-primary flex items-center gap-1 text-xs">
                 <CheckCircleIcon className="size-3" />
-                Found{" "}
-                {streamOptions.length > 1
-                  ? `(${streamOptions.length} options)`
-                  : ""}
+                Found {streams.length > 1 ? `(${streams.length} options)` : ""}
               </span>
             ) : null}
           </FieldLabel>
-          {hasMultipleStreams ? (
+          {streams.length > 1 ? (
             <Select
-              items={streamOptions.map((option) => ({
-                label: option.label || option.value,
-                value: option.value,
+              items={streams.map((stream) => ({
+                label: stream.label,
+                value: stream.url,
               }))}
               onValueChange={(value) => {
                 if (value !== null) {
@@ -123,9 +119,9 @@ function ScrapedStationEditor({
                 <SelectValue placeholder="Select a stream URL" />
               </SelectTrigger>
               <SelectContent>
-                {streamOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label || option.value}
+                {streams.map((stream) => (
+                  <SelectItem key={stream.url} value={stream.url}>
+                    {stream.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -188,13 +184,10 @@ function ScrapedStationEditor({
         ) : null}
       </div>
 
-      {data.missingFields.length > 0 ? (
+      {missing.length > 0 ? (
         <div className="border-t pt-3">
           <p className="text-muted-foreground text-xs">
-            Couldn't detect:{" "}
-            {data.missingFields
-              .map((field) => FIELD_LABELS[field] ?? field)
-              .join(", ")}
+            Couldn't detect: {missing.join(", ")}
           </p>
         </div>
       ) : null}
@@ -214,7 +207,7 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
   const [url, setUrl] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [scrapedData, setScrapedData] = useState<RadioMetadata | null>(null);
+  const [scrapedData, setScrapedData] = useState<StationPage | null>(null);
 
   const [fetchedSource, setFetchedSource] = useState<string | null>(null);
 
@@ -228,10 +221,8 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
   const handleFetch = async () => {
     setScrapedData(null);
     setFetchedSource(null);
-    const workflow = createWorkflow();
-    const validatedUrl = workflow.validateWebsiteUrl(url);
-    if (!validatedUrl.ok) {
-      setError(validatedUrl.error.message);
+    if (!URL.canParse(url)) {
+      setError("Enter a valid URL");
       return;
     }
 
@@ -240,18 +231,18 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
     setScrapedData(null);
 
     try {
-      const result = await workflow.fetchDefaults(validatedUrl.data);
+      const result = await stationPage({ data: { url: url.trim() } });
       if (!result.ok) {
-        setError(result.error.message);
+        setError("Couldn't reach that site");
         return;
       }
 
       setFetchedSource(url);
-      setScrapedData(result.data.metadata);
-      setName(result.data.fields.name);
-      setStreamUrl(result.data.fields.streamUrl);
-      setLogoUrl(result.data.fields.logoUrl);
-      setDescription(result.data.fields.description);
+      setScrapedData(result.data);
+      setName(result.data.name);
+      setStreamUrl(result.data.streams[0]?.url ?? "");
+      setLogoUrl(result.data.logoUrl);
+      setDescription(result.data.description);
     } catch {
       setError("Couldn't reach that site");
     } finally {
@@ -322,10 +313,6 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
     setDescription(event.target.value);
   };
 
-  const hasMultipleStreams = Boolean(
-    scrapedData?.streamUrl && scrapedData.streamUrl.length > 1
-  );
-
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!isLoading && url.trim()) {
@@ -366,7 +353,6 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
         <ScrapedStationEditor
           data={scrapedData}
           description={description}
-          hasMultipleStreams={hasMultipleStreams}
           isAdding={isAdding}
           logoUrl={logoUrl}
           name={name}

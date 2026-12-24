@@ -407,20 +407,3 @@ export type PlatformTrack =
   | SpotifyTrackInfo
   | YouTubeTrackInfo
   | StaticAudioTrack;
-
-export type ScrapedOption = {
-  value: string;
-  label: string;
-  confidence: number;
-  preview?: string;
-};
-
-export type RadioMetadata = {
-  name?: ScrapedOption[];
-  streamUrl?: ScrapedOption[];
-  logoUrl?: ScrapedOption[];
-  description?: ScrapedOption[];
-  websiteUrl?: string;
-  foundFields: string[];
-  missingFields: string[];
-};

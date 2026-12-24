@@ -96,27 +96,17 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   mock.module("./radio-field-preview", () => ({
     RadioFieldPreview: () => null,
   }));
-  mock.module("@/lib/stations/manual-website-import-workflow", () => ({
-    createBrowserManualWebsiteImportWorkflow: () => ({
-      fetchDefaults: (url: string) =>
-        Promise.resolve({
-          data: {
-            fields: {
-              description: "",
-              logoUrl: "",
-              name: url,
-              streamUrl: `${url}/live.mp3`,
-            },
-            metadata: {
-              missingFields: [],
-              name: [{ value: url }],
-              streamUrl: [{ value: `${url}/live.mp3` }],
-            },
-          },
-          ok: true,
-        }),
-      validateWebsiteUrl: (url: string) => ({ data: url, ok: true }),
-    }),
+  mock.module("@/utils/station-page.functions", () => ({
+    stationPage: ({ data: { url } }: { data: { url: string } }) =>
+      Promise.resolve({
+        data: {
+          description: "",
+          logoUrl: "",
+          name: url,
+          streams: [{ label: "Live", url: `${url}/live.mp3` }],
+        },
+        ok: true,
+      }),
   }));
   const { RadioFromUrlTab } = await import("./radio-from-url-tab");
   const { SettingsForm } = await import("./settings-form");

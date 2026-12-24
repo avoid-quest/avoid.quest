@@ -15,12 +15,16 @@ import {
 import { DisplayAudioError } from "@/lib/audio/playback/display-audio";
 import type { Radio } from "@/lib/audio/playback/types";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
+import { getBrowserStorage } from "@/lib/browser-storage";
 import { changeEffectTree } from "@/lib/channel-effects";
 import {
   getPlaybackChannel,
   updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
-import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
+import type {
+  PlaybackChannelRecord,
+  PlaybackSessionRecord,
+} from "@/lib/collections/playback-sessions";
 import type {
   DeckId,
   DjDeckChange,
@@ -57,7 +61,7 @@ import {
   sourceFields,
   withOutputs,
 } from "./mix";
-import type { DeckChannel } from "./mix";
+import type { DeckChannel, DjMix } from "./mix";
 import type { OpenPlayer } from "./player";
 import { pressPause } from "./press";
 import { createScreen, createShown } from "./screen";
@@ -113,6 +117,38 @@ const deviceInput = (
   streamUrl: "",
 });
 
+const LOUD_KEY = "radio-dj-loud-";
+/**
+ * Radio's own engine stops at full level after the crossfader, and this one doesn't: a fader left
+ * above 100 % there would be up to 4 dB louder here than anybody has heard it. It opens at 100 %,
+ * unless it stood there on this engine.
+ */
+const createLoudFaders = () => {
+  /** For as long as the page is open, where nothing can be saved. */
+  const here = new Map<string, string>();
+  const storage = getBrowserStorage("localStorage");
+  return {
+    known: ({ id, volume }: PlaybackChannelRecord): number =>
+      volume <= 1 ||
+      [here.get(id), storage?.getItem(LOUD_KEY + id)].includes(String(volume))
+        ? volume
+        : 1,
+    note: ({ channels }: DjMix): void => {
+      for (const id of DECKS) {
+        const { volume = 1 } = channels[id] ?? {};
+        if (volume > 1 && here.get(id) !== String(volume)) {
+          here.set(id, String(volume));
+          try {
+            storage?.setItem(LOUD_KEY + id, String(volume));
+          } catch {
+            // It is full, so the next page opens at 100 %.
+          }
+        }
+      }
+    },
+  };
+};
+
 const messageOf = (error: unknown, otherwise: string): string =>
   error instanceof Error ? error.message : otherwise;
 
@@ -130,13 +166,12 @@ export function createDecksOnPlayer({
   const addresses = createAddresses(resolveStream);
   const forms = createShown<Platform | null>(null);
   const screen = createScreen(addresses, releaseFileUrl);
+  const loudFaders = createLoudFaders();
   const attempts = {
     "deck-a": new AbortController(),
     "deck-b": new AbortController(),
   };
   let open: ScopedValue<Player<DeckTrack>> | undefined;
-  /** On this page. What somebody turns up by hand after that stays there. */
-  let isFirst = true;
 
   const player = (): Player<DeckTrack> => {
     if (!open) {
@@ -573,19 +608,26 @@ export function createDecksOnPlayer({
       close();
       open = acquireScopedSync(
         openPlayer({
-          mix: mixOf(session, settings),
+          mix: mixOf(
+            {
+              ...session,
+              channels: session.channels.map((channel) => ({
+                ...channel,
+                volume: loudFaders.known(channel),
+              })),
+            },
+            settings
+          ),
           nowPlaying: ({ mix }) =>
             shownTogether(DECKS.flatMap((id) => radioOn(mix, id) ?? [])),
-          onChange: screen.follow,
+          onChange: (now) => {
+            loudFaders.note(now.mix);
+            screen.follow(now);
+          },
           resolve: addresses.resolve,
         })
       );
       for (const deckId of DECKS) {
-        if (isFirst && (open.value.mix.channels[deckId]?.volume ?? 1) > 1) {
-          // Radio's own engine stops at full level after the crossfader, and this one doesn't: as it
-          // was saved, a deck could be up to 4 dB louder than anybody has heard it.
-          open.value.set(`${deckId}:volume`, 1);
-        }
         const wasThere = getPlaybackChannel("dj", deckId)?.radio;
         if (wasThere && !radioOn(open.value.mix, deckId)) {
           // A file from before: its address is gone, so the deck is empty.
@@ -596,7 +638,6 @@ export function createDecksOnPlayer({
           });
         }
       }
-      isFirst = false;
       return open.value;
     },
     /** The speakers were set another way. */

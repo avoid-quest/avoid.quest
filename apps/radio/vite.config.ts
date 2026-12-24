@@ -16,7 +16,9 @@ import { build, defineConfig } from "vite";
 import type { Plugin } from "vite";
 
 import { gitChangelogPlugin } from "./git-changelog.ts";
+import { oldNamesPlugin } from "./old-names.ts";
 
+const SITE = "https://radio.avoid.quest";
 const PRELOAD_HELPER_MODULE = /\0vite\/preload-helper\.js$/;
 const SHARED_AUDIO_MODULE = /\/node_modules\/@opendaw\/lib-(?:std|dsp)\//;
 const WORKLET_OUT_DIR = ".worklet-build";
@@ -310,7 +312,8 @@ export default defineConfig({
   plugins: [
     audioWorkletPlugin(),
     openDawAssetsPlugin({ resolveFrom: import.meta.url }),
-    quietUpdates({ site: "https://radio.avoid.quest" }),
+    oldNamesPlugin(SITE),
+    quietUpdates({ site: SITE }),
     gitChangelogPlugin(),
     clientChunkBoundariesPlugin(),
     cloudflare({

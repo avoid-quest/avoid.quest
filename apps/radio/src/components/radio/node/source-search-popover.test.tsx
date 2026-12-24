@@ -160,12 +160,12 @@ test("a query cancels a found song that still opens, and it can be loaded again"
   spyOn(finder, "openVersion").mockReturnValue(opening.promise);
   spyOn(finder, "findVersions").mockResolvedValue([
     {
-      artist: "Aphex Twin",
+      certain: true,
       id: "1",
-      isCertain: true,
-      platform: "bandcamp",
+      kind: "track",
+      source: "bandcamp",
       title: "Xtal",
-      type: "track",
+      type: "media",
       url: "https://bandcamp.test/1",
     },
   ]);

@@ -1,4 +1,5 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
+import type { SongVersion } from "@avoid.quest/sources";
 import { Button, Skeleton, Spinner } from "@avoid.quest/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -9,8 +10,7 @@ import {
   PLATFORM_SOURCE_DEFINITIONS,
 } from "@/lib/dj-library-sources";
 import { formatPlatformDuration } from "@/lib/external-url/utils";
-import { findVersions } from "@/lib/found-songs/find-versions";
-import type { SongVersion } from "@/lib/found-songs/match-song";
+import { findVersions, platformOf } from "@/lib/found-songs/find-versions";
 import { useIsSlow } from "@/lib/hooks/use-is-slow";
 import type { SongResult } from "@/lib/stores/song-deck-store";
 
@@ -18,10 +18,10 @@ import type { SongResult } from "@/lib/stores/song-deck-store";
 const MAX_VERSIONS = 6;
 const FRESH_MS = 10 * 60 * 1000;
 
-const platformName = (platform: SongVersion["platform"]) =>
+const platformName = ({ source }: SongVersion) =>
   PLATFORM_SOURCE_DEFINITIONS.find(
-    ({ pendingPlatform }) => pendingPlatform === platform
-  )?.radio.name ?? platform;
+    ({ pendingPlatform }) => pendingPlatform === source
+  )?.radio.name ?? source;
 
 /** Where a found song is on the platforms, each with one press to load it, paused. */
 export function SongVersions({
@@ -90,24 +90,26 @@ export function SongVersions({
       {data && data.length > 0 ? (
         <ul>
           {data.slice(0, MAX_VERSIONS).map((version) => {
-            const name = platformName(version.platform);
-            const length = formatPlatformDuration(version.duration);
+            const name = platformName(version);
+            const length = formatPlatformDuration(version.durationSec);
             return (
               <li className="flex h-8 items-center gap-2" key={version.id}>
                 <span
                   aria-hidden="true"
                   className="size-1.5 shrink-0 rounded-full"
                   style={{
-                    backgroundColor: getPlatformSourceColor(version.platform),
+                    backgroundColor: getPlatformSourceColor(
+                      platformOf(version) ?? null
+                    ),
                   }}
                 />
                 <span className="shrink-0">{name}</span>
                 <span
                   className="text-muted-foreground min-w-0 flex-1 truncate"
                   dir="auto"
-                  title={version.artist}
+                  title={version.creator?.name}
                 >
-                  {version.artist}
+                  {version.creator?.name}
                 </span>
                 <span className="text-muted-foreground text-2xs shrink-0 font-mono tabular-nums">
                   {length}

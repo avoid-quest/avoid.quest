@@ -104,6 +104,7 @@ function transformSoundCloudResults(
     duration: item.duration,
     id: `sc-${item.id}`,
     platform: "soundcloud",
+    ...(item.streamable === false ? { streamable: false } : {}),
     ...(item.thumbnail ? { thumbnail: item.thumbnail } : {}),
     title: item.title,
     type: "track",

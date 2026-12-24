@@ -123,6 +123,7 @@ export const soundcloudSearch = createServerFn({ method: "POST" })
           artist: item.creator?.name ?? "",
           duration: item.durationSec ?? 0,
           id: item.id,
+          ...(item.streamable === false ? { streamable: false } : {}),
           ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
           title: item.title,
           url: item.url,

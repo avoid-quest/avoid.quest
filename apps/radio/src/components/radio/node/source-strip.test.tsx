@@ -399,6 +399,7 @@ describe("CompactSourceStrip", () => {
       expect.any(Function)
     );
     expect(view.getByTitle("Level after the fader")).toBeTruthy();
+    expect(view.getByRole("meter", { name: "KEXP level" })).toBeTruthy();
   });
 
   test("another source's solo shows this one silenced, S still unpressed", () => {
@@ -468,11 +469,11 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
     const view = render(
       <div className="react-flow">
         <Profiler id="meter" onRender={rendered}>
-          <StripMeter soundId="sound" />
+          <StripMeter soundId="sound" target="KEXP" />
         </Profiler>
       </div>
     );
-    // PeakMeter observes its own bars to pause animation; pick the strip's.
+    // The meter also watches whether it is in view; pick the strip's.
     const observer = observers.find(
       (entry) => entry.target?.getAttribute("data-slot") === "strip-meter"
     );
@@ -483,8 +484,14 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
     expect(subscribeMeter).toHaveBeenCalledTimes(1);
     const listener = subscribeMeter.mock.calls[0]?.[1];
     act(() => {
-      listener?.({ left: 0.5, right: 0.5 });
-      listener?.({ left: 0.9, right: 0.9 });
+      for (const loud of [0.5, 0.9]) {
+        listener?.({
+          leftPeak: loud,
+          leftRms: loud,
+          rightPeak: loud,
+          rightRms: loud,
+        });
+      }
     });
     act(() =>
       observer.callback(

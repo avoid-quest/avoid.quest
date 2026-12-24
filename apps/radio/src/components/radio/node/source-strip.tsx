@@ -1,5 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { AudioKnob, Button, cn, Switch, Toggle } from "@avoid.quest/ui";
+import {
+  AudioKnob,
+  Button,
+  cn,
+  LevelMeter,
+  Switch,
+  Toggle,
+} from "@avoid.quest/ui";
 import {
   HeadphonesIcon,
   MapPinIcon,
@@ -9,7 +16,7 @@ import {
 import { useId, useRef } from "react";
 
 import type { ChannelSelection } from "@/lib/audio";
-import { usePeakLevel } from "@/lib/hooks/use-peak-level";
+import { useLevel } from "@/lib/hooks/use-level";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
 import { STRIP_SPEED, STRIP_TRIM_DB } from "@/lib/node-graph/schema";
@@ -22,7 +29,6 @@ import type {
 import { SeekableProgress } from "../dj/deck/deck-transport";
 import { ChannelSlider } from "../dj/shared/channel-slider";
 import { formatPan, formatSpeed, formatTime } from "../dj/shared/format-utils";
-import { PeakMeter } from "../dj/shared/peak-meter";
 import { InputChannelSelect, InputLiveButton } from "./audio-input-controls";
 import { useNodeVisibility } from "./use-node-visibility";
 
@@ -106,13 +112,16 @@ function formatTrim(db: number): string {
   return `${rounded > 0 ? "+" : ""}${rounded} dB`;
 }
 
-/** The lane's stereo level, subscribed while shown. */
+/** The lane's stereo level, measured while shown. */
 export function StripMeter({
+  target,
   soundId,
   className,
   title = METER_HINT,
   soloedOut = false,
 }: {
+  /** What it measures, e.g. the station: its name for a screen reader. */
+  target: string;
   soundId: string | null;
   className?: string;
   title?: string;
@@ -120,21 +129,19 @@ export function StripMeter({
   soloedOut?: boolean;
 }) {
   const { ref, visible } = useNodeVisibility<HTMLDivElement>();
-  const level = usePeakLevel(visible ? soundId : null);
+  const read = useLevel(visible ? soundId : null);
   return (
     <div
-      aria-hidden="true"
       className={cn("min-w-0", soloedOut && "opacity-40", className)}
       data-slot="strip-meter"
       data-soloed-out={soloedOut || undefined}
       ref={ref}
       title={soloedOut ? SOLOED_OUT_HINT : title}
     >
-      <PeakMeter
-        compact
-        left={level.left}
+      <LevelMeter
+        label={`${target} level`}
         orientation="horizontal"
-        right={level.right}
+        read={read}
       />
     </div>
   );
@@ -274,7 +281,12 @@ export function CompactSourceStrip({
       className={cn("flex min-w-0 items-center gap-1.5", className)}
       data-slot="compact-source-strip"
     >
-      <StripMeter className="flex-1" soloedOut={soloedOut} soundId={soundId} />
+      <StripMeter
+        className="flex-1"
+        soloedOut={soloedOut}
+        soundId={soundId}
+        target={target}
+      />
       <StripMuteSolo
         muted={muted}
         onToggleMute={onToggleMute}
@@ -567,6 +579,7 @@ export function SourceStrip({
           className="flex-1"
           soloedOut={soloedOut}
           soundId={soundId}
+          target={target}
           title={
             kind === "deviceIn" ? "Input level, after its fader" : METER_HINT
           }

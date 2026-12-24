@@ -7,7 +7,6 @@ import { laneChannelId } from "@/lib/node-graph/compile";
 import {
   resetAllPlaybackRuntime,
   resetPlaybackChannelRuntime,
-  setPlaybackChannelPeakLevel,
   setPlaybackChannelRuntime,
   usePlaybackChannelRuntimeView,
 } from "@/lib/stores/playback-runtime-store";
@@ -42,7 +41,7 @@ afterEach(() => {
   resetAllPlaybackRuntime();
 });
 
-test("source controls ignore meter ticks while following transport and errors", () => {
+test("source controls follow transport and errors", () => {
   const channelId = laneChannelId("source");
   let renders = 0;
   const { result } = renderHook(() => {
@@ -50,16 +49,6 @@ test("source controls ignore meter ticks while following transport and errors", 
     return useSourceLane("source");
   });
   const initialRenders = renders;
-
-  for (let tick = 1; tick <= 30; tick += 1) {
-    act(() => {
-      setPlaybackChannelPeakLevel(channelId, {
-        left: tick / 30,
-        right: tick / 60,
-      });
-    });
-  }
-  expect(renders - initialRenders).toBe(0);
 
   act(() => {
     setPlaybackChannelRuntime(channelId, () => ({ isLoading: true }));

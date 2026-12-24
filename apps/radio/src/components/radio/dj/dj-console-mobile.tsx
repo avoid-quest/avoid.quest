@@ -19,15 +19,12 @@ import { useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { useDeckA, useDeckB, useDjError } from "@/lib/hooks/use-dj-state";
 import { useArrival } from "@/lib/stores/deck-arrival-store";
-import {
-  getPlaybackChannelMeterSource,
-  usePlaybackChannelRuntimeView,
-} from "@/lib/stores/playback-runtime-store";
+import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 import { useDeckSong } from "@/lib/stores/song-deck-store";
 
 import { InlineError } from "../inline-error";
 import { DeckPanel } from "./deck/deck-panel";
-import { PeakMeter } from "./shared/peak-meter";
+import { DeckMeter } from "./shared/deck-meter";
 
 type DjConsoleMobileProps = {
   radios: Radio[];
@@ -41,29 +38,6 @@ type DjConsoleMobileProps = {
   onDeckACueChange: (enabled: boolean) => void;
   onDeckBCueChange: (enabled: boolean) => void;
 };
-
-/**
- * The A and B meters over the crossfader. They update at meter rate, so they
- * read peak levels here rather than re-rendering the whole console.
- */
-function MiniMixerMeters() {
-  return (
-    <div className="flex items-center gap-2 px-7">
-      <PeakMeter
-        className="flex-1"
-        compact={true}
-        orientation="horizontal"
-        source={getPlaybackChannelMeterSource("deck-a")}
-      />
-      <PeakMeter
-        className="flex-1"
-        compact={true}
-        orientation="horizontal"
-        source={getPlaybackChannelMeterSource("deck-b")}
-      />
-    </div>
-  );
-}
 
 /** That a song is next on a deck, while the deck itself is out of sight. */
 function DeckTabNext({ deckId }: { deckId: "deck-a" | "deck-b" }) {
@@ -137,7 +111,10 @@ export function DjConsoleMobile({
       {/* Mini Mixer Bar */}
       <div className="border-border-subtle bg-card/50 flex shrink-0 flex-col gap-2 rounded-lg border p-2">
         {/* Meters line up over the crossfader track, A left, B right */}
-        <MiniMixerMeters />
+        <div className="flex items-center gap-2 px-7">
+          <DeckMeter deckId="deck-a" orientation="horizontal" />
+          <DeckMeter deckId="deck-b" orientation="horizontal" />
+        </div>
 
         {/* Crossfader: the big cap, full width */}
         <div

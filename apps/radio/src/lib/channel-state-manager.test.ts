@@ -10,7 +10,6 @@ import {
 
 // biome-ignore lint/performance/noNamespaceImport: observe the real reporting pipeline
 import * as Sentry from "@sentry/core";
-import { shallow } from "@tanstack/react-store";
 
 import { AudioManager, createDefaultEffectConfig } from "@/lib/audio";
 import type { AudioState } from "@/lib/audio";
@@ -19,16 +18,12 @@ import {
   getPlaybackChannel,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
-import {
-  initialChannelRuntimeState,
-  setPlaybackChannelSoundId,
-} from "@/lib/stores/playback-runtime-store";
+import { setPlaybackChannelSoundId } from "@/lib/stores/playback-runtime-store";
 
 import type { DesiredEffectsState } from "./channel-effects";
 import {
   activateChannel,
   deactivateAllChannels,
-  selectChannelRuntimeView,
   setChannelVolume,
   subscribeChannelRuntime,
 } from "./channel-state-manager";
@@ -109,29 +104,6 @@ describe("channel state manager", () => {
       capture.mockRestore();
       enabled.mockRestore();
     }
-  });
-
-  test("leaves meter-rate peak levels out of the channel view", () => {
-    const playing = {
-      ...initialChannelRuntimeState,
-      isPlaying: true,
-      soundId: "left_station-1:1",
-    };
-    const view = selectChannelRuntimeView(playing);
-
-    expect(view).not.toHaveProperty("peakLevel");
-    expect(
-      shallow(
-        view,
-        selectChannelRuntimeView({
-          ...playing,
-          peakLevel: { left: 0.8, right: 0.6 },
-        })
-      )
-    ).toBeTrue();
-    expect(
-      shallow(view, selectChannelRuntimeView({ ...playing, isBuffering: true }))
-    ).toBeFalse();
   });
 
   test("does not expose an alternate Effects mutation interface", async () => {

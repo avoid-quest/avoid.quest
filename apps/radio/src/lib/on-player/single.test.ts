@@ -505,7 +505,7 @@ describe("what the screen shows", () => {
     say({ status: "blocked" });
     expect(runtime()).toMatchObject({
       error: {
-        message: "Your browser held the sound back. Press Play again.",
+        message: "Press Play again.",
       },
       isLoading: false,
       isPlaying: false,

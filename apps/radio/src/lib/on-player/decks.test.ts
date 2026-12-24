@@ -762,9 +762,7 @@ describe("what the screen shows", () => {
         isLoading: false,
         isPlaying: false,
       });
-      expect(getDjError(deckId)).toBe(
-        "Your browser held the sound back. Press Play again."
-      );
+      expect(getDjError(deckId)).toBe("Press Play again.");
     }
     expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
     tap();
@@ -787,7 +785,7 @@ describe("what the screen shows", () => {
       type: "device-input",
     });
     say("deck-a", { status: "blocked" });
-    expect(getDjError("deck-a")).toContain("held the sound back");
+    expect(getDjError("deck-a")).toBe("Press Play again.");
   });
 
   test("that its effects are off, for as long as it plays without them", async () => {

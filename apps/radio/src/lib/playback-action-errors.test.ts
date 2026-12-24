@@ -54,6 +54,8 @@ test("support limits preserve guidance; ordinary media failures still reach Sent
     expect(unreachableAction.userMessage).toBe(
       "Couldn't reach it. Press Play again."
     );
+    const refused = new DOMException("tap first", "NotAllowedError");
+    expect(toRuntimeAudioError(refused).message).toBe("Press Play again.");
     capturePlaybackActionError(unsupportedAction);
     expect(capture).toHaveBeenCalledTimes(2);
     expect(capture.mock.calls[1]?.[0]).toBe(unsupportedStream);

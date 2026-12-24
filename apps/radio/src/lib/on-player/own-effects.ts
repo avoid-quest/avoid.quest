@@ -14,8 +14,8 @@ const SOUND = "insert";
 type Status = ReturnType<Insert["status"]>;
 
 /**
- * Radio's own effect engine, for where openDAW can't run, such as Safari. It knows openDAW's effects,
- * and plays them less exactly.
+ * Radio's own effect engine, for where openDAW can't run. It knows openDAW's effects, and plays them
+ * less exactly.
  */
 export const ownEffects: EffectsHost = {
   controls: openDaw.controls,

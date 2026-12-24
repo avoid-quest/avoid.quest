@@ -570,7 +570,7 @@ describe("BackendBadge", () => {
       "openDAW's 16 monitoring input channels are in use: each stereo FX lane or unit takes two, and so does each distinct key input",
     ],
     ["startup-failed", "openDAW couldn't start"],
-    ["not-isolated", "this browser can't run openDAW"],
+    ["unsupported", "this browser can't run openDAW"],
   ] as const)("a compat badge says why: %s", (cause, why) => {
     const view = render(
       <BackendBadge

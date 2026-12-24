@@ -637,7 +637,7 @@ function estimateBackend(
   }
   let fallback = openDawFallback(effects);
   if (!(fallback || env.crossOriginIsolated)) {
-    fallback = "not-isolated";
+    fallback = "unsupported";
   } else if (
     !fallback &&
     monitoringChannels + added > MAX_MONITORING_CHANNELS

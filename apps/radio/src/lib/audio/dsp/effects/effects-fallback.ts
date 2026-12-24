@@ -7,12 +7,21 @@ import { isEffectType } from "./types.js";
 /** Why effects run on the compatibility engine instead of openDAW. */
 export type EffectsFallbackCause = OpenDawFallbackCause;
 
+/**
+ * Whether openDAW plays the effects on Radio's own audio manager. It could in Safari, too, but nobody
+ * has tried that there: Safari keeps Radio's own engine, and the levels of that, until the new player
+ * takes over.
+ */
+export const openDawPlays = (): boolean =>
+  globalThis.crossOriginIsolated === true &&
+  typeof AudioWorkletNode === "function";
+
 /** `cause` in plain words, as a clause after "because". */
 export function describeFallback(cause: EffectsFallbackCause): string {
   if (cause === "capacity") {
     return `openDAW's ${MAX_MONITORING_CHANNELS} monitoring input channels are in use: each stereo FX lane or unit takes two, and so does each distinct key input`;
   }
-  if (cause === "not-isolated") {
+  if (cause === "unsupported") {
     return "this browser can't run openDAW";
   }
   if (cause === "startup-failed") {

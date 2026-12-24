@@ -1023,14 +1023,14 @@ class EffectsController {
     generation: number
   ): Promise<EffectsFallbackCause | null> {
     if (this.officialRuntimeUnavailable) {
-      return "not-isolated";
+      return "unsupported";
     }
     if (globalThis.crossOriginIsolated !== true) {
       this.officialRuntimeUnavailable = true;
       this.reportOfficialRuntimeFailure(
         new Error("Cross-origin isolation is unavailable")
       );
-      return "not-isolated";
+      return "unsupported";
     }
     const { graph } = state;
     // A stale attempt's cause is never shown: its newer one's is.

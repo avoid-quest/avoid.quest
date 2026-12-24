@@ -3067,7 +3067,7 @@ describe("Node Playback FX lanes", () => {
 
     await harness.playback.activate();
 
-    const compat = { cause: "not-isolated", kind: "compat" } as const;
+    const compat = { cause: "unsupported", kind: "compat" } as const;
     expect(badges.state).toEqual({ a: compat, comp: compat });
 
     // With the FX off there is no effects runtime, so no badge.

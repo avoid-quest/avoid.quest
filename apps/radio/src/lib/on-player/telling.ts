@@ -7,6 +7,11 @@ import type {
 } from "@avoid.quest/media/player";
 import { Equal } from "effect";
 
+import {
+  blameApple,
+  isAppleToBlame,
+  isWebKitBrowser,
+} from "@/lib/audio/playback/browser-support.js";
 import { isLiveRadioSource } from "@/lib/audio/playback/radio-source-kind.js";
 import {
   capturePlaybackActionError,
@@ -55,18 +60,31 @@ const WHY_DRY: Readonly<Record<EffectsProblem, string>> = {
   "unknown-effect": "One of these effects isn't known here.",
   unsupported: "This browser can't run effects.",
 };
-const past = ({ item }: Pick<State, "item">): string =>
-  `Effects don't reach this ${item && !isLiveRadioSource(item.radio) ? "track" : "station"} here.`;
+const noEffectsAtApple = (): string => blameApple("can't add effects here");
+const past = ({ item, url }: Pick<State, "item" | "url">): string => {
+  if (!item || isLiveRadioSource(item.radio)) {
+    // The player reads live radio itself where Apple gives none, so mostly the server lets nobody.
+    return "Effects don't reach this station here.";
+  }
+  return isAppleToBlame(item.radio, undefined, url)
+    ? noEffectsAtApple()
+    : "Effects don't reach this track here.";
+};
 
 /** Why the effects of a channel don't run, for as long as they don't. */
 export const whyDry = (
-  state: Pick<State, "effects" | "effectsProblem" | "item" | "without">
+  state: Pick<State, "effects" | "effectsProblem" | "item" | "url" | "without">
 ): string | undefined => {
-  if (state.effects === "failed") {
-    return state.without.includes("mixing")
-      ? past(state)
-      : WHY_DRY[state.effectsProblem ?? "not-loaded"];
+  if (state.effects !== "failed") {
+    return;
   }
+  if (state.without.includes("mixing")) {
+    return past(state);
+  }
+  const problem = state.effectsProblem ?? "not-loaded";
+  return problem === "unsupported" && isWebKitBrowser()
+    ? noEffectsAtApple()
+    : WHY_DRY[problem];
 };
 
 /** Whether something is to change how a channel sounds, on its whole way to the speakers. */
@@ -92,7 +110,7 @@ const isShaped = (
 };
 
 /**
- * That a channel plays past all that is to shape it: Safari does so with live stations, and every
+ * That a channel plays past all that is to shape it: Safari does so with recorded HLS, and every
  * browser with a server that lets no other site read what it sends.
  */
 export const whyPast = (

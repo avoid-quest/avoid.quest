@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import {
   AudioCaptureError,
@@ -26,7 +34,7 @@ import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { createDecksOnPlayer } from "./decks";
 import type { DecksOnPlayerOptions } from "./decks";
-import { openFake } from "./fake-player";
+import { CHROME, openFake, pretendBrowser } from "./fake-player";
 
 const SPEAKERS = {
   cueDelayMs: 0,
@@ -86,7 +94,10 @@ const runtime = (deckId = "deck-a") => getPlaybackChannelRuntime(deckId);
 const gone = (message = "It failed") =>
   new AudioPlaybackError({ code: "MEDIA_ERR_NETWORK", message });
 
+let leaveBrowser = (): void => undefined;
+afterEach(() => leaveBrowser());
 beforeEach(async () => {
+  leaveBrowser = pretendBrowser(CHROME);
   flushPlaybackSessionWrites();
   await playbackSessionsCollection.stateWhenReady();
   for (const id of playbackSessionsCollection.state.keys()) {
@@ -883,6 +894,43 @@ describe("what the screen shows", () => {
     a.change({ change: { effectId: "echo", type: "remove" }, type: "effect" });
     say("deck-a", past);
     expect(getDjError("deck-a:effects")).toBeNull();
+  });
+
+  test("that Apple is the reason, only where it is", async () => {
+    const { a, say } = openDecks();
+    const why = async (
+      radio: Radio,
+      state: Parameters<typeof say>[1],
+      userAgent: string
+    ) => {
+      pretendBrowser(userAgent);
+      await a.load({ radio, type: "track" });
+      say("deck-a", { effects: "failed", status: "playing", ...state });
+      return getDjError("deck-a:effects");
+    };
+    const past = { without: ["mixing"] } as const;
+    const iPhone = "(iPhone; CPU iPhone OS 27_0) AppleWebKit/605 CriOS/161";
+    const safari = "(Macintosh) AppleWebKit/605 Version/27.0 Safari/605";
+    const onPhone = "iPhones can't add effects here. Get a serious phone.";
+    const onMac = "Safari can't add effects here. Use a serious browser.";
+    // A server that lets no page read it does so in every browser, to stations and files.
+    const dry = "Effects don't reach this";
+    expect(await why(station("one"), past, iPhone)).toBe(
+      `${dry} station here.`
+    );
+    expect(await why(station("one"), past, CHROME)).toBe(
+      `${dry} station here.`
+    );
+    expect(await why(playlist(), past, iPhone)).toBe(`${dry} track here.`);
+    const url = "https://radio.test/one.m3u8";
+    expect(await why(playlist(), { ...past, url }, iPhone)).toBe(onPhone);
+    expect(await why(playlist(), { ...past, url }, safari)).toBe(onMac);
+    expect(await why(playlist(), { ...past, url }, CHROME)).toContain(dry);
+    const cant = { effectsProblem: "unsupported" } as const;
+    expect(await why(playlist(), cant, safari)).toBe(onMac);
+    expect(await why(playlist(), cant, CHROME)).toContain("This browser");
+    const missing = { effectsProblem: "not-loaded" } as const;
+    expect(await why(playlist(), missing, iPhone)).toContain("load");
   });
 
   test("that its effects are off, apart from why something else doesn't play", async () => {

@@ -230,7 +230,6 @@ export function AudioSettings() {
           {sinkIdSupported ? (
             <div className="flex min-w-0 gap-2">
               <Select
-                items={mainOutputs}
                 onValueChange={handleMainOutputChange}
                 value={mainOutputId}
               >
@@ -278,6 +277,7 @@ export function AudioSettings() {
               onValueChange={handleMainDelayValues}
               step={1}
               value={[mainDelayMs]}
+              wheelStep={1}
             />
             <span className="text-muted-foreground text-2xs w-10 text-right font-mono tabular-nums">
               {mainDelayMs} ms
@@ -300,7 +300,6 @@ export function AudioSettings() {
         >
           {sinkIdSupported ? (
             <Select
-              items={cueOutputs}
               onValueChange={handleCueOutputChange}
               value={cueOutputId ?? "none"}
             >
@@ -338,6 +337,7 @@ export function AudioSettings() {
                 onValueChange={handleCueDelayValues}
                 step={1}
                 value={[cueDelayMs]}
+                wheelStep={1}
               />
               <span className="text-muted-foreground text-2xs w-10 text-right font-mono tabular-nums">
                 {cueDelayMs} ms

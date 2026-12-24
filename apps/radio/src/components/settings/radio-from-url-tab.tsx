@@ -104,10 +104,6 @@ function ScrapedStationEditor({
           </FieldLabel>
           {streams.length > 1 ? (
             <Select
-              items={streams.map((stream) => ({
-                label: stream.label,
-                value: stream.url,
-              }))}
               onValueChange={(value) => {
                 if (value !== null) {
                   setStreamUrl(value);

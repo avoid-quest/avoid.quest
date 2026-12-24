@@ -142,7 +142,7 @@ export function MidiControlWrapper({
           )}
         </ContextMenuContent>
       </ContextMenu>
-      <DialogContent className="sm:max-w-sm" finalFocus={returnFocusRef}>
+      <DialogContent finalFocus={returnFocusRef}>
         <DialogHeader>
           <DialogTitle>Edit MIDI transform</DialogTitle>
           <DialogDescription>

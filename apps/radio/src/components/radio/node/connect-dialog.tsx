@@ -94,7 +94,7 @@ export function ConnectDialog({
 
   return (
     <Dialog onOpenChange={handleOpenChange} open={Boolean(node)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="md">
         <DialogHeader>
           <DialogTitle>Connect {name}</DialogTitle>
           <DialogDescription>
@@ -107,14 +107,7 @@ export function ConnectDialog({
               <Label className="text-xs" htmlFor="node-connect-port">
                 Port
               </Label>
-              <Select
-                items={ports.map((entry) => ({
-                  label: entry.label,
-                  value: entry.handle,
-                }))}
-                onValueChange={handlePortChange}
-                value={port.handle}
-              >
+              <Select onValueChange={handlePortChange} value={port.handle}>
                 <SelectTrigger
                   aria-label={`${name} port`}
                   className="w-full"
@@ -136,14 +129,7 @@ export function ConnectDialog({
               <Label className="text-xs" htmlFor="node-connect-target">
                 Connect to
               </Label>
-              <Select
-                items={port.targets.map((entry) => ({
-                  label: entry.label,
-                  value: entry.key,
-                }))}
-                onValueChange={setTargetKey}
-                value={target?.key ?? null}
-              >
+              <Select onValueChange={setTargetKey} value={target?.key ?? null}>
                 <SelectTrigger
                   aria-label="Connect to"
                   className="w-full"

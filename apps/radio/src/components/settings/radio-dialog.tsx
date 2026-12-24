@@ -85,7 +85,7 @@ export function RadioDialog({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="flex flex-col overflow-hidden sm:max-w-2xl">
+      <DialogContent className="flex flex-col overflow-hidden" size="2xl">
         <DialogHeader className="shrink-0">
           <DialogTitle>{isEdit ? "Edit station" : "Add station"}</DialogTitle>
           <DialogDescription>

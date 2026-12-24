@@ -44,7 +44,6 @@ export function ParamSelect({
       </Label>
       <Select
         disabled={disabled}
-        items={options}
         onValueChange={handleValueChange}
         value={value}
       >

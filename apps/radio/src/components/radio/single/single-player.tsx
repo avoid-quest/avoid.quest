@@ -288,10 +288,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
               }}
               open
             >
-              <DialogContent
-                aria-describedby={undefined}
-                className="sm:max-w-sm"
-              >
+              <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                   <DialogTitle>
                     Delete &ldquo;{deleteConfirm.name}&rdquo;?

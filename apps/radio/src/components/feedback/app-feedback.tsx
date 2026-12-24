@@ -78,7 +78,8 @@ function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
       <DialogContent
         aria-describedby={viewModel.statusId}
         aria-labelledby={viewModel.titleId}
-        className="gap-0 p-0 sm:max-w-md"
+        className="gap-0 p-0"
+        size="md"
       >
         {children}
       </DialogContent>
@@ -133,11 +134,6 @@ function FeedbackCategoryField({ viewModel }: FeedbackCategoryFieldSlotProps) {
     return null;
   }
 
-  const selectedLabel =
-    feedbackCategoryLabels[
-      viewModel.category as (typeof FEEDBACK_CATEGORIES)[number]
-    ] ?? viewModel.category;
-
   return (
     <div className="grid gap-2">
       <Label htmlFor={viewModel.categoryId}>
@@ -153,7 +149,7 @@ function FeedbackCategoryField({ viewModel }: FeedbackCategoryFieldSlotProps) {
         value={viewModel.category}
       >
         <SelectTrigger className="w-full" id={viewModel.categoryId}>
-          <SelectValue>{selectedLabel}</SelectValue>
+          <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {viewModel.categories.map((category) => (
@@ -266,10 +262,7 @@ export function AppFeedback() {
         <LazyBoundary
           frame={(failed) => (
             <Dialog onOpenChange={setOpen} open={open}>
-              <DialogContent
-                aria-describedby={undefined}
-                className="sm:max-w-md"
-              >
+              <DialogContent aria-describedby={undefined} size="md">
                 <DialogHeader>
                   <DialogTitle>{feedbackCopy.title}</DialogTitle>
                 </DialogHeader>
@@ -282,7 +275,7 @@ export function AppFeedback() {
           <Suspense
             fallback={
               <Dialog onOpenChange={setOpen} open={open}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent size="md">
                   <DialogHeader>
                     <DialogTitle>{feedbackCopy.title}</DialogTitle>
                     <DialogDescription>Loading feedback…</DialogDescription>

@@ -78,17 +78,6 @@ const PLATFORM_OPTIONS = [
   "youtube",
 ] as const satisfies SearchPlatform[];
 
-const BANDCAMP_FILTER_LABELS: Record<"all" | "t" | "a", string> = {
-  a: "Albums",
-  all: "All",
-  t: "Tracks",
-};
-
-const YOUTUBE_FILTER_LABELS: Record<"songs" | "videos", string> = {
-  songs: "Songs",
-  videos: "Videos",
-};
-
 function isSearchPlatform(value: string): value is SearchPlatform {
   return value in PLATFORM_LABELS;
 }
@@ -203,63 +192,13 @@ export function SearchInput({
     }
   };
 
-  const platformItems: Record<SearchPlatform, React.ReactNode> = {
-    all: PLATFORM_LABELS.all,
-    bandcamp: (
-      <span className="flex items-center gap-1.5">
-        <PlatformDot platform="bandcamp" />
-        {PLATFORM_LABELS.bandcamp}
-      </span>
-    ),
-    local: (
-      <span className="flex items-center gap-1.5">
-        <PlatformDot platform="local" />
-        {PLATFORM_LABELS.local}
-      </span>
-    ),
-    mixcloud: (
-      <span className="flex items-center gap-1.5">
-        <PlatformDot platform="mixcloud" />
-        {PLATFORM_LABELS.mixcloud}
-      </span>
-    ),
-    "radio-browser": (
-      <span className="flex items-center gap-1.5">
-        <PlatformDot platform="radio-browser" />
-        {PLATFORM_LABELS["radio-browser"]}
-      </span>
-    ),
-    radiogarden: (
-      <span className="flex items-center gap-1.5">
-        <PlatformDot platform="radiogarden" />
-        {PLATFORM_LABELS.radiogarden}
-      </span>
-    ),
-    soundcloud: (
-      <span className="flex items-center gap-1.5">
-        <PlatformDot platform="soundcloud" />
-        {PLATFORM_LABELS.soundcloud}
-      </span>
-    ),
-    youtube: (
-      <span className="flex items-center gap-1.5">
-        <PlatformDot platform="youtube" />
-        {PLATFORM_LABELS.youtube}
-      </span>
-    ),
-  };
-
   const platformControl = locked ? (
     <div className="border-input dark:bg-input/30 flex h-8 w-[120px] shrink-0 items-center gap-1.5 rounded-md border px-3 text-xs">
       <PlatformDot platform={platform} />
       <span className="truncate">{PLATFORM_LABELS[platform]}</span>
     </div>
   ) : (
-    <Select
-      items={platformItems}
-      onValueChange={handlePlatformChange}
-      value={platform}
-    >
+    <Select onValueChange={handlePlatformChange} value={platform}>
       <SelectTrigger
         aria-label="Platform"
         className="w-full shrink-0 text-xs"
@@ -322,7 +261,6 @@ export function SearchInput({
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground text-xs">Type</span>
           <Select
-            items={BANDCAMP_FILTER_LABELS}
             onValueChange={handleBandcampFilterChange}
             value={bandcampFilter === "" ? "all" : bandcampFilter}
           >
@@ -346,7 +284,6 @@ export function SearchInput({
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground text-xs">Type</span>
           <Select
-            items={YOUTUBE_FILTER_LABELS}
             onValueChange={handleYoutubeFilterChange}
             value={youtubeFilter}
           >

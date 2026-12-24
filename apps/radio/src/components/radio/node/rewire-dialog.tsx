@@ -27,11 +27,6 @@ import type { NodeStore } from "@/lib/node-graph/node-store";
 import { rewireTargets } from "@/lib/node-graph/palette";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
 
-const REWIRE_END_LABELS: Record<"source" | "target", string> = {
-  source: "Source",
-  target: "Destination",
-};
-
 /** A cable can be rewired with taps or a keyboard, without dragging its ends. */
 export function RewireDialog({
   edgeId,
@@ -85,7 +80,7 @@ export function RewireDialog({
       }}
       open={Boolean(edge)}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="md">
         <DialogHeader>
           <DialogTitle>Rewire cable</DialogTitle>
           <DialogDescription>
@@ -97,7 +92,6 @@ export function RewireDialog({
           <div className="grid gap-2">
             <Label htmlFor="node-rewire-end">Cable end</Label>
             <Select
-              items={REWIRE_END_LABELS}
               onValueChange={(value) => {
                 if (value === "source" || value === "target") {
                   setEnd(value);

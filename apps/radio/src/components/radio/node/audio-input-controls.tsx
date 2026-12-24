@@ -149,10 +149,6 @@ export function DeviceSelect({
     <div className="flex min-w-0 items-center gap-1.5">
       <Select
         disabled={isLoading || devices.length === 0}
-        items={devices.map((device) => ({
-          label: device.label,
-          value: device.deviceId,
-        }))}
         onValueChange={(deviceId) => {
           const device = devices.find((entry) => entry.deviceId === deviceId);
           if (device) {
@@ -207,10 +203,6 @@ export function InputChannelSelect({
         Channel
       </label>
       <Select
-        items={options.map((option) => ({
-          label: option.label,
-          value: option.key,
-        }))}
         onValueChange={(key) => {
           if (key !== null) {
             onChange(deserializeSelection(key));

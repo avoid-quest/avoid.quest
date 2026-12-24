@@ -611,9 +611,6 @@ export function applyEffectConfig(
       if (typeof config.modulatorGain === "number") {
         vocoder.setModulatorGain(config.modulatorGain);
       }
-      if (typeof config.noise === "number") {
-        vocoder.setNoise(config.noise);
-      }
       if (typeof config.carrierMinFreq === "number") {
         vocoder.setCarrierMinFreq(config.carrierMinFreq);
       }

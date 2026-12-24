@@ -79,6 +79,39 @@ describe("stock compatibility processors", () => {
     ).toBe(filterBank);
   });
 
+  test.each(["noise-pink", "noise-white", "noise-brown", "self"] as const)(
+    "Vocoder with %s is about as loud as what goes in",
+    (modulatorSource) => {
+      const effect = new VocoderEffect(48_000);
+      applyEffectConfig(effect, "vocoder", {
+        ...createDefaultEffectConfig("vocoder", "vocoder", 0),
+        modulatorSource,
+      });
+      const input = stereo(0);
+      const output = stereo(0);
+      let heard = 0;
+      let played = 0;
+      for (let block = 0; block < 750; block += 1) {
+        for (let index = 0; index < 128; index += 1) {
+          const time = (block * 128 + index) / 48_000;
+          const sample =
+            0.15 *
+            (Math.sin(691 * time) +
+              Math.sin(1382 * time) +
+              Math.sin(2073 * time));
+          input[0][index] = sample;
+          input[1][index] = sample;
+          played += sample ** 2;
+        }
+        effect.process(input, output, 0, 128);
+        heard += output[0].reduce((sum, sample) => sum + sample ** 2, 0);
+      }
+      const decibels = 10 * Math.log10(heard / played);
+      expect(decibels).toBeGreaterThan(-12);
+      expect(decibels).toBeLessThan(6);
+    }
+  );
+
   test("Werkstatt hot-swaps bounded expressions and bypasses unsafe source", () => {
     const effect = new WerkstattEffect(48_000);
     const output = stereo(0);

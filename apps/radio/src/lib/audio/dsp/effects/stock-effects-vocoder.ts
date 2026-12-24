@@ -2,6 +2,11 @@ import { BiquadFilter } from "./biquad-filter.js";
 import { clamp, dbToGain } from "./stock-effect-utils.js";
 import type { StereoChannels } from "./types.js";
 
+/** How loud each noise is, so that they drive the bands about alike. */
+const NOISE_LEVEL = { brown: 1, pink: 1, white: 0.3 } as const;
+/** A band's envelope is small: 40 dB bring the bands together back to about the level of the input. */
+const MAKEUP_GAIN = 100;
+
 export class VocoderEffect {
   private readonly sampleRate: number;
   private bands = 12;
@@ -9,7 +14,6 @@ export class VocoderEffect {
   private release = 80;
   private carrierGain = 1;
   private modulatorGain = 1;
-  private noise = 0.3;
   private noiseKind: "white" | "pink" | "brown" = "white";
   private pinkNoise = 0;
   private brownNoise = 0;
@@ -149,10 +153,6 @@ export class VocoderEffect {
     this.modulatorGain = clamp(value, 0, 4);
   }
 
-  setNoise(value: number): void {
-    this.noise = clamp(value, 0, 1);
-  }
-
   setGain(value: number): void {
     this.gain = dbToGain(clamp(value, -20, 20));
   }
@@ -206,6 +206,7 @@ export class VocoderEffect {
       -1 / (this.sampleRate * this.release * 0.001)
     );
     const attackCoeff = Math.exp(-1 / (this.sampleRate * this.attack * 0.001));
+    const noiseLevel = NOISE_LEVEL[this.noiseKind];
     for (let band = 0; band < this.bands; band += 1) {
       const carrierFilter = this.carrierFilters[band];
       const modulatorFilter = this.modulatorFilters[band];
@@ -217,7 +218,7 @@ export class VocoderEffect {
           this.noiseState ^= this.noiseState << 13;
           this.noiseState ^= this.noiseState >>> 17;
           this.noiseState ^= this.noiseState << 5;
-          const white = (this.noiseState / 0x7f_ff_ff_ff) * this.noise;
+          const white = (this.noiseState / 0x7f_ff_ff_ff) * noiseLevel;
           this.pinkNoise = this.pinkNoise * 0.98 + white * 0.02;
           this.brownNoise = clamp(this.brownNoise + white * 0.02, -1, 1);
           let noise = white;
@@ -260,7 +261,7 @@ export class VocoderEffect {
       }
       this.envelopes[band] = envelope;
     }
-    const gain = 2 / Math.sqrt(this.bands);
+    const gain = (2 * MAKEUP_GAIN) / Math.sqrt(this.bands);
     for (let i = fromIndex; i < toIndex; i += 1) {
       output[0][i] =
         (input[0][i] ?? 0) * (1 - this.mix) +

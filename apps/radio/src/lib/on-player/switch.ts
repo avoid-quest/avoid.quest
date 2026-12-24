@@ -1,11 +1,12 @@
+import { isWebKitBrowser } from "@/lib/audio/playback/browser-support";
 import { getBrowserStorage } from "@/lib/browser-storage";
 
 const KEY = "radio-engine";
 
 /**
- * Whether DJ mode and Single play through `createPlayer` of `@avoid.quest/media`. Off, unless
- * `?engine=kit` turned it on in this tab; `?engine=radio` turns it off again. Never for longer than the
- * tab is open, as somebody may share such a link. Read once: a page never changes its mind while it plays.
+ * Whether all sound goes through `createPlayer` of `@avoid.quest/media`. It does in Safari and on iPhones,
+ * where only it can put effects on a live station. `?engine=kit` or `?engine=radio` chooses for this tab,
+ * never for longer, as somebody may share such a link. Read once: a page never changes its mind while it plays.
  */
 let isOn: boolean | undefined;
 
@@ -16,16 +17,15 @@ export function isOnPlayer(): boolean {
       typeof location === "undefined"
         ? null
         : new URLSearchParams(location.search).get("engine");
-    isOn = asked === null ? storage?.getItem(KEY) === "kit" : asked === "kit";
-    if (asked === "kit") {
+    if (asked !== null) {
       try {
-        storage?.setItem(KEY, "kit");
+        storage?.setItem(KEY, asked);
       } catch {
         // It is full, so this page alone plays that way.
       }
-    } else if (asked !== null) {
-      storage?.removeItem(KEY);
     }
+    const engine = asked ?? storage?.getItem(KEY);
+    isOn = engine === "kit" || (engine !== "radio" && isWebKitBrowser());
   }
   return isOn;
 }

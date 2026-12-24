@@ -1,19 +1,39 @@
 import type { StorageApi } from "@tanstack/react-db";
 
-/** Keeps damaged text beside `key`, once, and throws if it can't be saved. */
+/**
+ * Keeps damaged text beside `key`, once, and throws if it can't be saved. It
+ * takes the place of a backup only where `isSpare` says that nobody needs that.
+ */
 export function preserveCorruptData(
   storage: StorageApi,
   key: string,
-  text: string
+  text: string,
+  isSpare: (backup: string) => boolean = () => false
 ): void {
   let backupKey = `${key}:corrupt`;
   let kept = storage.getItem(backupKey);
-  for (let next = 2; kept !== null && kept !== text; next += 1) {
+  for (
+    let next = 2;
+    kept !== null && kept !== text && !isSpare(kept);
+    next += 1
+  ) {
     backupKey = `${key}:corrupt:${next}`;
     kept = storage.getItem(backupKey);
   }
-  if (kept === null) {
+  if (kept !== text) {
     storage.setItem(backupKey, text);
+  }
+}
+
+/** Removes all that `preserveCorruptData` kept beside `key`. */
+export function removeCorruptData(
+  storage: Pick<StorageApi, "getItem" | "removeItem">,
+  key: string
+): void {
+  let backupKey = `${key}:corrupt`;
+  for (let next = 2; storage.getItem(backupKey) !== null; next += 1) {
+    storage.removeItem(backupKey);
+    backupKey = `${key}:corrupt:${next}`;
   }
 }
 
@@ -75,9 +95,17 @@ export function createRowStorage<TRow>(
   const damaged = new Map<string, StoredRow<TRow>>();
   let withoutBackup: string | null = null;
 
+  /** Only values in it were damaged: the collection still has all its rows. */
+  const hasAllRows = (backup: string) => {
+    try {
+      return !readRows(JSON.parse(backup), getKey).isDamaged;
+    } catch {
+      return false;
+    }
+  };
   const backUp = (key: string, text: string) => {
     withoutBackup = text;
-    preserveCorruptData(storage, key, text);
+    preserveCorruptData(storage, key, text, hasAllRows);
     withoutBackup = null;
   };
 

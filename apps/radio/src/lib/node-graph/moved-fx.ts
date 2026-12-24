@@ -13,7 +13,7 @@ import { visitEffectTree } from "@avoid.quest/media/opendaw";
 import { openDawPlays } from "@/lib/audio/dsp/effects/effects-fallback";
 import { fromEqualPower } from "@/lib/audio/dsp/effects/retired-effects";
 
-import { branchBasePan, branchCables, isSplitNode } from "./branches";
+import { branchBasePan, isSplitNode } from "./branches";
 import { compile } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
 import { bindParam } from "./param-binding";
@@ -40,8 +40,11 @@ function withSource(node: GraphNode): GraphNode {
 function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
   const filled = { ...graph, nodes: graph.nodes.map(withSource) };
   const plan = compile(filled, { crossOriginIsolated: openDawPlays() });
+  const byId = new Map(filled.nodes.map((node) => [node.id, node]));
   const fx = new Set<string>();
   const splits = new Set<string>();
+  /** Cables that play as one of several out of the same port. */
+  const fanned = new Set<string>();
   for (const chain of [...plan.lanes.values(), ...plan.units.values()]) {
     const hasMoved = chain.nodes.some((id) => moved?.includes(id));
     if (hasMoved) {
@@ -50,14 +53,18 @@ function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
       }
     }
     if (hasMoved || (equalPower && chain.backend !== "official")) {
-      visitEffectTree(chain.effects, ({ id, type }) => {
-        if (type === "fxComposite") {
-          splits.add(id);
+      visitEffectTree(chain.effects, (effect) => {
+        if (effect.type !== "fxComposite") {
+          return;
+        }
+        splits.add(effect.id);
+        // A fan-out names each of its chains after the cable in it.
+        for (const { id } of effect.chains) {
+          fanned.add(id.slice(effect.id.length + 1));
         }
       });
     }
   }
-  const byId = new Map(filled.nodes.map((node) => [node.id, node]));
 
   /** Whether a control cable would only now move something. Pans and Filters always obeyed. */
   const isDormant = ({ parameter, target }: GraphEdge): boolean => {
@@ -78,14 +85,12 @@ function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
       return { ...edge, gain: gain * fromEqualPower(0).gain };
     }
     const split = byId.get(source);
-    const cables = splits.has(source) ? branchCables(graph, source) : [];
-    if (!(isSplitNode(split) && cables.some((cable) => cable.id === id))) {
+    if (!(isSplitNode(split) && splits.has(source))) {
       return edge;
     }
     const base = branchBasePan(split, sourceHandle);
     // Several cables on one port are a fan-out of their own inside it.
-    const isNested =
-      cables.filter((cable) => cable.sourceHandle === sourceHandle).length > 1;
+    const isNested = fanned.has(id);
     const own = fromEqualPower(isNested ? pan : base + pan);
     return {
       ...edge,

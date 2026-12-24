@@ -24,10 +24,8 @@ const UUID_VALID = "11111111-1111-4111-8111-111111111111";
 const UUID_PRIVATE = "22222222-2222-4222-8222-222222222222";
 const UUID_SIGNED = "33333333-3333-4333-8333-333333333333";
 const UUID_PUBLIC = "44444444-4444-4444-8444-444444444444";
-const UUID_ATTRIBUTED = "55555555-5555-4555-8555-555555555555";
 const UUID_DNS = "66666666-6666-4666-8666-666666666666";
 const UUID_PUBLIC_IP = "77777777-7777-4777-8777-777777777777";
-const UUID_STATION = "88888888-8888-4888-8888-888888888888";
 
 test("Radio Garden shares station attributes but resolves playback on every request", async () => {
   const { cache, entries, put } = createMetadataCacheFixture();
@@ -89,28 +87,22 @@ test("Radio Garden caches empty searches but retries upstream failures", async (
 test("Radio Browser shares validated searches and isolates query and limit", async () => {
   const { cache } = createMetadataCacheFixture();
   const searches: URL[] = [];
-  const stationByUuid = new Map([
-    [
-      UUID_VALID,
-      {
-        codec: "MP3",
-        lastcheckok: 1,
-        name: "Public",
-        stationuuid: UUID_VALID,
-        url_resolved: "https://radio.example/live",
-      },
-    ],
-    [
-      UUID_PRIVATE,
-      {
-        codec: "MP3",
-        lastcheckok: 1,
-        name: "Private",
-        stationuuid: UUID_PRIVATE,
-        url_resolved: "https://127.0.0.1/live",
-      },
-    ],
-  ]);
+  const rows = [
+    {
+      codec: "MP3",
+      lastcheckok: 1,
+      name: "Public",
+      stationuuid: UUID_VALID,
+      url_resolved: "https://radio.example/live",
+    },
+    {
+      codec: "MP3",
+      lastcheckok: 1,
+      name: "Private",
+      stationuuid: UUID_PRIVATE,
+      url_resolved: "https://127.0.0.1/live",
+    },
+  ];
 
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
     const url = new URL(String(input));
@@ -127,13 +119,8 @@ test("Radio Browser shares validated searches and isolates query and limit", asy
         })
       );
     }
-    if (url.pathname === "/json/stations/byuuid") {
-      const uuid = url.searchParams.get("uuids") ?? "";
-      const row = stationByUuid.get(uuid);
-      return Promise.resolve(Response.json(row ? [row] : []));
-    }
     searches.push(url);
-    return Promise.resolve(Response.json([...stationByUuid.values()]));
+    return Promise.resolve(Response.json(rows));
   });
 
   const first = await searchCachedRadioBrowser(cache, "ambient", 10);
@@ -154,126 +141,104 @@ test("Radio Browser shares validated searches and isolates query and limit", asy
   ]);
 });
 
-test("Radio Browser caches mixed searches and refreshes query-bearing playback on cache hits", async () => {
-  const { cache, entries, put } = createMetadataCacheFixture();
-  const searches: URL[] = [];
-  const lookups: string[] = [];
-  let signedToken = 0;
-
+test("Radio Browser lists what one search found, and asks nothing more on a cache hit", async () => {
+  const { cache, put } = createMetadataCacheFixture();
+  const requests: string[] = [];
+  const rows = [
+    {
+      bitrate: 192,
+      codec: "AAC+",
+      country: "Taiwan, Republic Of China",
+      favicon: "https://radio.example/logo.png",
+      hls: 1,
+      homepage: "https://radio.example/",
+      lastcheckok: 1,
+      lastchecktime: "2026-12-23 19:44:48",
+      name: "Signed",
+      state: "Taipei",
+      stationuuid: UUID_SIGNED,
+      tags: "news,talk",
+      url: "https://93.184.216.34/list.pls",
+      url_resolved: "https://93.184.216.34/live.m3u8?token=signed",
+    },
+    {
+      bitrate: 128,
+      codec: "MP3",
+      country: "",
+      homepage: "http://127.0.0.1/admin",
+      lastcheckok: 1,
+      name: "No place",
+      stationuuid: UUID_PUBLIC,
+      url_resolved: "https://93.184.216.34/live",
+    },
+  ];
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
-    const url = new URL(String(input));
-    if (url.pathname === "/json/servers") {
+    const { pathname } = new URL(String(input));
+    if (pathname === "/json/servers") {
       return Promise.resolve(
         Response.json([{ name: "de1.api.radio-browser.info" }])
       );
     }
-    const buildSigned = () => {
-      signedToken += 1;
-      return {
-        codec: "MP3",
-        lastcheckok: 1,
-        name: "Signed",
-        stationuuid: UUID_SIGNED,
-        url_resolved: `https://93.184.216.34/live?token=${signedToken}`,
-      };
-    };
-    const publicRow = {
-      codec: "MP3",
-      lastcheckok: 1,
-      name: "Public",
-      stationuuid: UUID_PUBLIC,
-      url_resolved: "https://93.184.216.34/public",
-    };
-    const attributedRow = {
-      codec: "MP3",
-      lastcheckok: 1,
-      name: "Attributed",
-      stationuuid: UUID_ATTRIBUTED,
-      url_resolved: "https://93.184.216.34/live?utm_source=radio-browser",
-    };
-    if (url.pathname === "/json/stations/byuuid") {
-      const uuid = url.searchParams.get("uuids") ?? "";
-      lookups.push(uuid);
-      if (uuid === UUID_SIGNED) {
-        return Promise.resolve(Response.json([buildSigned()]));
-      }
-      if (uuid === UUID_PUBLIC) {
-        return Promise.resolve(Response.json([publicRow]));
-      }
-      if (uuid === UUID_ATTRIBUTED) {
-        return Promise.resolve(Response.json([attributedRow]));
-      }
-      return Promise.resolve(Response.json([]));
-    }
-    searches.push(url);
-    return Promise.resolve(
-      Response.json([
-        {
-          codec: "MP3",
-          lastcheckok: 1,
-          name: "Signed",
-          stationuuid: UUID_SIGNED,
-          url_resolved: "https://93.184.216.34/live?token=search",
-        },
-        publicRow,
-        attributedRow,
-      ])
-    );
+    requests.push(pathname);
+    return Promise.resolve(Response.json(rows));
   });
 
-  const first = await searchCachedRadioBrowser(cache, "mixed", 10);
-  expect(first.map((station) => station.stationUuid)).toEqual([
-    UUID_SIGNED,
-    UUID_PUBLIC,
-    UUID_ATTRIBUTED,
+  const found = await searchCachedRadioBrowser(cache, "facts", 10);
+  expect(found).toEqual([
+    {
+      bitrate: 192,
+      codec: "AAC+",
+      country: "Taiwan, Republic Of China",
+      favicon: "https://radio.example/logo.png",
+      hls: true,
+      homepage: "https://radio.example/",
+      lastCheckOk: true,
+      lastCheckTime: "2026-12-23 19:44:48",
+      name: "Signed",
+      state: "Taipei",
+      stationUuid: UUID_SIGNED,
+      tags: ["news", "talk"],
+      url: "https://93.184.216.34/live.m3u8?token=signed",
+      urlResolved: "https://93.184.216.34/live.m3u8?token=signed",
+    },
+    {
+      bitrate: 128,
+      codec: "MP3",
+      country: "",
+      favicon: "",
+      hls: false,
+      homepage: "",
+      lastCheckOk: true,
+      lastCheckTime: "",
+      name: "No place",
+      state: "",
+      stationUuid: UUID_PUBLIC,
+      tags: [],
+      url: "https://93.184.216.34/live",
+      urlResolved: "https://93.184.216.34/live",
+    },
   ]);
-  expect(first[0]?.urlResolved).toContain("token=1");
+  expect(await searchCachedRadioBrowser(cache, "facts", 10)).toEqual(found);
+  expect(requests).toEqual(["/json/stations/search"]);
   expect(put).toHaveBeenCalledTimes(1);
-
-  lookups.length = 0;
-  const second = await searchCachedRadioBrowser(cache, "mixed", 10);
-  const third = await searchCachedRadioBrowser(cache, "mixed", 10);
-  expect(second.map((station) => station.stationUuid)).toEqual(
-    first.map((station) => station.stationUuid)
-  );
-  expect(second[2]?.urlResolved).toBe(first[2]?.urlResolved);
-  expect(second[0]?.urlResolved).toContain("token=2");
-  expect(third[0]?.urlResolved).toContain("token=3");
-  expect(searches).toHaveLength(1);
-  // Public station was served from cache; only query-bearing stations refreshed.
-  expect(lookups).not.toContain(UUID_PUBLIC);
-  expect(lookups.filter((id) => id === UUID_SIGNED)).toHaveLength(2);
-  expect(lookups.filter((id) => id === UUID_ATTRIBUTED)).toHaveLength(2);
-  expect(put).toHaveBeenCalledTimes(1);
-
-  const persisted = [...entries.values()].join(",");
-  expect(persisted).toContain("Attributed");
-  expect(persisted).not.toContain("token=");
-  expect(persisted).not.toContain("utm_source=");
 });
 
 test("Radio Browser retries a DNS outage instead of caching a partial search", async () => {
   const { cache, put } = createMetadataCacheFixture();
   const dnsResponse = mock(() => new Response(null, { status: 503 }));
   let searches = 0;
-  const rows = new Map([
-    [
-      UUID_DNS,
-      {
-        name: "Needs DNS",
-        stationuuid: UUID_DNS,
-        url_resolved: "https://radio.example/live",
-      },
-    ],
-    [
-      UUID_PUBLIC_IP,
-      {
-        name: "Public IP",
-        stationuuid: UUID_PUBLIC_IP,
-        url_resolved: "https://93.184.216.34/live",
-      },
-    ],
-  ]);
+  const rows = [
+    {
+      name: "Needs DNS",
+      stationuuid: UUID_DNS,
+      url_resolved: "https://radio.example/live",
+    },
+    {
+      name: "Public IP",
+      stationuuid: UUID_PUBLIC_IP,
+      url_resolved: "https://93.184.216.34/live",
+    },
+  ];
 
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
     const url = new URL(String(input));
@@ -285,13 +250,8 @@ test("Radio Browser retries a DNS outage instead of caching a partial search", a
     if (url.hostname === "cloudflare-dns.com") {
       return Promise.resolve(dnsResponse());
     }
-    if (url.pathname === "/json/stations/byuuid") {
-      const uuid = url.searchParams.get("uuids") ?? "";
-      const row = rows.get(uuid);
-      return Promise.resolve(Response.json(row ? [row] : []));
-    }
     searches += 1;
-    return Promise.resolve(Response.json([...rows.values()]));
+    return Promise.resolve(Response.json(rows));
   });
 
   await expect(searchCachedRadioBrowser(cache, "dns", 10)).rejects.toThrow();
@@ -313,87 +273,12 @@ test("Radio Browser retries a DNS outage instead of caching a partial search", a
   expect(put).toHaveBeenCalledTimes(1);
 });
 
-test("Radio Browser retries failed refreshes and only filters unavailable stations from successful lookups", async () => {
-  const { cache, put } = createMetadataCacheFixture();
-  let state: "initial" | "outage" | "unsafe" | "missing" | "recovered" =
-    "initial";
-  let searches = 0;
-
-  spyOn(fetchTarget, "fetch").mockImplementation((input) => {
-    const url = new URL(String(input));
-    if (url.pathname === "/json/servers") {
-      return Promise.resolve(
-        Response.json([{ name: "de1.api.radio-browser.info" }])
-      );
-    }
-    const stationRow = {
-      name: "Station",
-      stationuuid: UUID_STATION,
-      url_resolved:
-        state === "unsafe"
-          ? "https://127.0.0.1/live?token=unsafe"
-          : `https://93.184.216.34/live?token=${state}`,
-    };
-    const publicRow = {
-      name: "Public",
-      stationuuid: UUID_PUBLIC,
-      url_resolved: "https://93.184.216.34/public",
-    };
-    if (url.pathname === "/json/stations/search") {
-      searches += 1;
-      return Promise.resolve(Response.json([stationRow, publicRow]));
-    }
-    if (state === "outage") {
-      return Promise.resolve(new Response(null, { status: 503 }));
-    }
-    if (state === "missing") {
-      return Promise.resolve(Response.json([]));
-    }
-    const uuid = url.searchParams.get("uuids") ?? "";
-    if (uuid === UUID_STATION) {
-      return Promise.resolve(Response.json([stationRow]));
-    }
-    if (uuid === UUID_PUBLIC) {
-      return Promise.resolve(Response.json([publicRow]));
-    }
-    return Promise.resolve(Response.json([]));
-  });
-
-  const first = await searchCachedRadioBrowser(cache, "refresh", 10);
-  expect(first).toHaveLength(2);
-  state = "outage";
-  await expect(
-    searchCachedRadioBrowser(cache, "refresh", 10)
-  ).rejects.toThrow();
-  state = "unsafe";
-  expect(
-    (await searchCachedRadioBrowser(cache, "refresh", 10)).map(
-      (station) => station.stationUuid
-    )
-  ).toEqual([UUID_PUBLIC]);
-  state = "missing";
-  expect(
-    (await searchCachedRadioBrowser(cache, "refresh", 10)).map(
-      (station) => station.stationUuid
-    )
-  ).toEqual([UUID_PUBLIC]);
-  state = "recovered";
-  const recovered = await searchCachedRadioBrowser(cache, "refresh", 10);
-  expect(recovered.map((station) => station.stationUuid)).toEqual([
-    UUID_STATION,
-    UUID_PUBLIC,
-  ]);
-  expect(recovered[0]?.urlResolved).toContain("token=recovered");
-  expect(searches).toBe(1);
-  expect(put).toHaveBeenCalledTimes(1);
-});
-
-test("Radio Browser caches valid empty searches and bypasses the old failure-prone key", async () => {
+test("Radio Browser caches valid empty searches and skips entries saved without an address", async () => {
   const { cache, put } = createMetadataCacheFixture();
   await cacheMetadata({
     cache,
-    key: ["radio-browser", "search", "empty", 10],
-    retrieve: async () => [{ stationUuid: "old-partial-result" }],
+    key: ["radio-browser", "search-v3", "empty", 10],
+    retrieve: async () => [{ stationUuid: UUID_SIGNED, url: "" }],
     ttl: DIRECTORY_SEARCH_TTL,
   });
   let searches = 0;

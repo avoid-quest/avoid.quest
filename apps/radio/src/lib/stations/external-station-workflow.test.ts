@@ -787,6 +787,7 @@ describe("createStationIntake", () => {
         // Kept for the channel strip's stream details.
         platformMetadata: { bitrate: 192, codec: "MP3" },
         streamUrl: "https://cdn.radio.example/live.mp3",
+        websiteUrl: "https://radio.example",
       });
     }
   });

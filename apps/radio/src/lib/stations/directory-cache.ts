@@ -6,10 +6,8 @@ import {
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/sources";
 import type { Media, PublicHostnameResolver } from "@avoid.quest/sources";
-import {
-  parseRadioBrowserUuid,
-  RadioBrowser,
-} from "@avoid.quest/sources/radio-browser";
+import { RadioBrowser } from "@avoid.quest/sources/radio-browser";
+import type { RadioBrowserMedia } from "@avoid.quest/sources/radio-browser";
 import {
   parseRadioGardenChannelId,
   RadioGarden,
@@ -29,9 +27,7 @@ import type {
 } from "@/lib/platform-types";
 import { runtime } from "@/lib/worker-runtime";
 
-const RADIO_BROWSER_ID_PREFIX = "radio-browser:";
 const RADIO_GARDEN_ID_PREFIX = "radio-garden:";
-const RADIO_BROWSER_MEDIA_CONCURRENCY = 6;
 
 type CachedRadioGardenMetadataResult =
   | { success: true; metadata: RadioGardenMetadata }
@@ -55,15 +51,6 @@ function asSafePublicHttpUrl(value: string | undefined): string {
   return validation.url;
 }
 
-function hasPublicPlaybackUrl(value: string): boolean {
-  if (!value) {
-    return true;
-  }
-  const url = new URL(value);
-  // Query-bearing playback URLs may contain expiring signatures or sessions.
-  return !(url.search || url.username || url.password);
-}
-
 function splitPlaceCountry(subtitle: string | undefined): {
   placeTitle: string;
   countryTitle: string;
@@ -82,37 +69,6 @@ function splitPlaceCountry(subtitle: string | undefined): {
     };
   }
   return { countryTitle: "", placeTitle: parts[0] ?? "" };
-}
-
-function parseRadioBrowserLocation(subtitle: string | undefined): {
-  state: string;
-  country: string;
-} {
-  if (!subtitle) {
-    return { country: "", state: "" };
-  }
-  const locationPart = subtitle.split(" · ")[0]?.trim() ?? "";
-  if (!locationPart) {
-    return { country: "", state: "" };
-  }
-  const parts = locationPart
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (parts.length >= 2) {
-    return {
-      country: parts.at(-1) ?? "",
-      state: parts.slice(0, -1).join(", "),
-    };
-  }
-  return { country: parts[0] ?? "", state: "" };
-}
-
-function extractRadioBrowserUuid(media: Media): string {
-  const stripped = media.id.startsWith(RADIO_BROWSER_ID_PREFIX)
-    ? media.id.slice(RADIO_BROWSER_ID_PREFIX.length)
-    : media.id;
-  return parseRadioBrowserUuid(stripped) ?? stripped;
 }
 
 function extractRadioGardenId(media: Media): string {
@@ -160,157 +116,64 @@ async function validatePublicHttpsStreamUrl(
   return validation.ok ? validation.url : null;
 }
 
-async function resolveRadioBrowserMediaList(
-  items: readonly Media[],
+/** The found stations whose stream passes the address check. */
+async function toSafeRadioBrowserStations(
+  items: readonly RadioBrowserMedia[],
   resolveHostname: PublicHostnameResolver | false
 ): Promise<RadioBrowserStation[]> {
-  const cachedResolver: PublicHostnameResolver | false =
+  const cachedResolver =
     resolveHostname === false
       ? false
       : cachePublicHostnameResolver(resolveHostname);
-
-  const resolvedDeliveries = await runtime.runPromise(
-    Effect.forEach(
-      items,
-      (item) => {
-        const uuid = extractRadioBrowserUuid(item);
-        return RadioBrowser.getMedia(uuid).pipe(
-          Effect.map((delivery) => ({ delivery, item, uuid })),
-          Effect.catchTags({
-            InvalidInput: () => Effect.succeed(null),
-            NotFound: () => Effect.succeed(null),
-          })
-        );
-      },
-      { concurrency: RADIO_BROWSER_MEDIA_CONCURRENCY }
-    )
-  );
-
   const stations: RadioBrowserStation[] = [];
-  for (const entry of resolvedDeliveries) {
-    if (!entry) {
-      continue;
-    }
-    const primary = entry.delivery.primary ?? entry.delivery.audio?.[0];
-    if (!primary?.url) {
-      continue;
-    }
-    // biome-ignore lint/performance/noAwaitInLoops: fail closed on DNS outage without caching partial results
-    const safeUrl = await validatePublicHttpsStreamUrl(
-      primary.url,
+  for (const { station } of items) {
+    // One by one: the resolver remembers a hostname only once it has settled.
+    const url = await validatePublicHttpsStreamUrl(
+      station.streamUrl,
       cachedResolver
     );
-    if (!safeUrl) {
-      continue;
+    if (url) {
+      stations.push({
+        bitrate: station.bitrate,
+        codec: station.codec,
+        country: station.country,
+        favicon: asSafePublicHttpUrl(station.favicon),
+        hls: station.hls,
+        homepage: asSafePublicHttpUrl(station.homepage),
+        lastCheckOk: station.lastCheckOk,
+        lastCheckTime: station.lastCheckTime ?? "",
+        name: station.name,
+        state: station.state,
+        stationUuid: station.stationUuid,
+        tags: [...station.tags],
+        url,
+        urlResolved: url,
+      });
     }
-    const { country, state } = parseRadioBrowserLocation(entry.item.subtitle);
-    const bitrateKbps =
-      primary.bitrate !== undefined && primary.bitrate > 0
-        ? Math.round(primary.bitrate / 1000)
-        : 0;
-    stations.push({
-      bitrate: bitrateKbps,
-      codec: primary.codec ?? "",
-      country,
-      favicon: asSafePublicHttpUrl(entry.item.images?.[0]?.url),
-      hls: primary.protocol === "hls",
-      homepage: "",
-      lastCheckOk: true,
-      lastCheckTime: "",
-      name: entry.item.title,
-      state,
-      stationUuid: entry.uuid,
-      tags: entry.item.tags ? [...entry.item.tags] : [],
-      url: safeUrl,
-      urlResolved: safeUrl,
-    });
   }
   return stations;
 }
 
-export async function searchCachedRadioBrowser(
+export function searchCachedRadioBrowser(
   cache: MetadataCache,
   query: string,
   limit: number,
   resolveHostname: PublicHostnameResolver | false = resolvePublicHostnameWithDoh
 ): Promise<RadioBrowserStation[]> {
-  let retrieved: RadioBrowserStation[] | undefined;
-  const stations = await cacheMetadata({
+  return cacheMetadata({
     cache,
-    key: ["radio-browser", "search-v3", query, limit],
+    key: ["radio-browser", "search-v4", query, limit],
     retrieve: async () => {
       const page = await runtime.runPromise(
         RadioBrowser.search(query, { httpsOnly: true, limit }).pipe(
           Effect.provideService(SourceRequestConfig, { cacheTtlMs: 0 })
         )
       );
-      retrieved = await resolveRadioBrowserMediaList(
-        page.items,
-        resolveHostname
-      );
-      return retrieved.map((station) =>
-        hasPublicPlaybackUrl(station.url) &&
-        hasPublicPlaybackUrl(station.urlResolved)
-          ? station
-          : { ...station, url: "", urlResolved: "" }
-      );
+      return toSafeRadioBrowserStations(page.items, resolveHostname);
     },
+    // Asking again sooner brings no fresher address, not even a signed one:
+    // the directory renews it when it checks the station, about once a day.
     ttl: DIRECTORY_SEARCH_TTL,
-  });
-  if (retrieved) {
-    return retrieved;
-  }
-  const refresh = stations.filter(
-    (station) => !(station.url || station.urlResolved)
-  );
-  if (refresh.length === 0) {
-    return stations;
-  }
-  // Keep search metadata shared without persisting expiring/session URLs.
-  const cachedResolver: PublicHostnameResolver | false =
-    resolveHostname === false
-      ? false
-      : cachePublicHostnameResolver(resolveHostname);
-  const refreshedEntries = await runtime.runPromise(
-    Effect.forEach(
-      refresh,
-      (station) =>
-        RadioBrowser.getMedia(station.stationUuid).pipe(
-          Effect.map((delivery) => ({
-            delivery,
-            stationUuid: station.stationUuid,
-          })),
-          Effect.catchTags({
-            InvalidInput: () => Effect.succeed(null),
-            NotFound: () => Effect.succeed(null),
-          })
-        ),
-      { concurrency: RADIO_BROWSER_MEDIA_CONCURRENCY }
-    )
-  );
-  const freshUrls = new Map<string, string>();
-  for (const entry of refreshedEntries) {
-    const streamUrl = entry?.delivery.primary?.url;
-    if (!(entry && streamUrl)) {
-      continue;
-    }
-    // biome-ignore lint/performance/noAwaitInLoops: validate refreshed stream URLs before returning
-    const safeUrl = await validatePublicHttpsStreamUrl(
-      streamUrl,
-      cachedResolver
-    );
-    if (safeUrl) {
-      freshUrls.set(entry.stationUuid, safeUrl);
-    }
-  }
-  return stations.flatMap((station) => {
-    if (station.url || station.urlResolved) {
-      return [station];
-    }
-    const freshUrl = freshUrls.get(station.stationUuid);
-    return freshUrl
-      ? [{ ...station, url: freshUrl, urlResolved: freshUrl }]
-      : [];
   });
 }
 

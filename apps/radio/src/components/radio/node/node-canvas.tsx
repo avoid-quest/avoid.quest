@@ -67,9 +67,10 @@ import type {
   FlowConnectionEnd,
   FlowConnectStart,
   FlowEdge,
-  FlowEdgeChange,
+  FlowEdgeChangeset,
   FlowEdgeTypes,
   FlowNodeChange,
+  FlowNodeChangeset,
   FlowNodeTypes,
   FlowRect,
   FlowViewport,
@@ -141,7 +142,7 @@ const SERIES_PARALLEL_EDITS = {
 
 /** Station node width, so a node fed from an input lands with its port at the cursor. */
 const STATION_WIDTH = 240;
-const FIT_VIEW_OPTIONS = { maxZoom: 1, padding: 0.2 };
+const FIT_VIEW_OPTIONS = { maxZoom: 1, padding: "8.3%" } as const;
 /**
  * On a phone the fit stops at a zoom where text reads and ports take a
  * tap, and the patch pans instead of shrinking past it.
@@ -602,7 +603,7 @@ function Canvas({
   // React Flow can call onNodesChange and onEdgesChange back to back in one
   // event (select a node, deselect a cable), so each handler reads the
   // current selection and state instead of this render's copy.
-  const handleNodesChange = (changes: FlowNodeChange[]) => {
+  const handleNodesChange = (changes: FlowNodeChangeset) => {
     const current = nodeStore.state.selection;
     const batch: NodeChangeBatch = {
       dragging: new Map(),
@@ -670,7 +671,7 @@ function Canvas({
     }
   };
 
-  const handleEdgesChange = (changes: FlowEdgeChange[]) => {
+  const handleEdgesChange = (changes: FlowEdgeChangeset) => {
     const current = nodeStore.state.selection;
     const selected = new Set(current.edges);
     const removed: string[] = [];

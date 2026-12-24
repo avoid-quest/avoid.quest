@@ -393,7 +393,7 @@ describe("EffectNode on the canvas", () => {
         version: 2,
       })
     );
-    const onNodesChange = mock((_changes: unknown[]) => undefined);
+    const onNodesChange = mock((_changes: Iterable<unknown>) => undefined);
     const actions = {
       fillSource: noop,
       fillStation: noop,
@@ -444,7 +444,7 @@ describe("EffectNode on the canvas", () => {
     );
     const moves = () =>
       onNodesChange.mock.calls
-        .flatMap(([changes]) => changes as { type: string }[])
+        .flatMap(([changes]) => [...(changes as Iterable<{ type: string }>)])
         .filter((change) => change.type === "position");
     // React Flow keeps a node hidden until it is measured, which JSDOM
     // never is, and a hidden element has no accessible name.

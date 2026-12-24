@@ -45,7 +45,7 @@
     "@tanstack/react-router": "^1.170.41",
     "@tanstack/react-start": "^1.168.60",
     "@tanstack/react-store": "^0.11.4",
-    "@xyflow/react": "^12.12.0",
+    "@xyflow/react": "^13.1.0",
     "effect": "catalog:",
     "git-feedback": "^0.5.1",
     "hls.js": "^1.7.5",

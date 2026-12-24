@@ -1,5 +1,4 @@
 import {
-  cachePublicHostnameResolver,
   resolvePublicHostnameWithDoh,
   SourceRequestConfig,
   validatePublicHttpUrl,
@@ -28,6 +27,8 @@ import type {
 import { runtime } from "@/lib/worker-runtime";
 
 const RADIO_GARDEN_ID_PREFIX = "radio-garden:";
+/** Each asks DNS two questions, and a Worker waits for six answers at a time. */
+const ADDRESS_CHECK_CONCURRENCY = 3;
 
 type CachedRadioGardenMetadataResult =
   | { success: true; metadata: RadioGardenMetadata }
@@ -116,22 +117,39 @@ async function validatePublicHttpsStreamUrl(
   return validation.ok ? validation.url : null;
 }
 
+/** Asks for each hostname once, also while its answer is still on the way. */
+function shareLookups(
+  resolveHostname: PublicHostnameResolver
+): PublicHostnameResolver {
+  const lookups = new Map<string, ReturnType<PublicHostnameResolver>>();
+  return (hostname, options) => {
+    const lookup = lookups.get(hostname) ?? resolveHostname(hostname, options);
+    lookups.set(hostname, lookup);
+    return lookup;
+  };
+}
+
 /** The found stations whose stream passes the address check. */
 async function toSafeRadioBrowserStations(
   items: readonly RadioBrowserMedia[],
   resolveHostname: PublicHostnameResolver | false
 ): Promise<RadioBrowserStation[]> {
-  const cachedResolver =
-    resolveHostname === false
-      ? false
-      : cachePublicHostnameResolver(resolveHostname);
+  const sharedResolver =
+    resolveHostname === false ? false : shareLookups(resolveHostname);
+  const urls = await runtime.runPromise(
+    Effect.forEach(
+      items,
+      ({ station }) =>
+        // Rejects with the DNS failure itself, which is what gets reported.
+        Effect.promise(() =>
+          validatePublicHttpsStreamUrl(station.streamUrl, sharedResolver)
+        ),
+      { concurrency: ADDRESS_CHECK_CONCURRENCY }
+    )
+  );
   const stations: RadioBrowserStation[] = [];
-  for (const { station } of items) {
-    // One by one: the resolver remembers a hostname only once it has settled.
-    const url = await validatePublicHttpsStreamUrl(
-      station.streamUrl,
-      cachedResolver
-    );
+  for (const [index, { station }] of items.entries()) {
+    const url = urls[index];
     if (url) {
       stations.push({
         bitrate: station.bitrate,

@@ -95,6 +95,12 @@ describe("useLevel", () => {
         level: (id: string) => (id === "main" ? LOUD : undefined),
       } as NonNullable<typeof djOnPlayer.player>;
       expect(result.current()).toEqual(LOUD);
+      // A microphone goes past the main delay, by an output of its own.
+      const quiet = { leftPeak: 0, leftRms: 0, rightPeak: 0.1, rightRms: 0.1 };
+      djOnPlayer.player = {
+        level: (id: string) => ({ direct: LOUD, main: quiet })[id],
+      } as NonNullable<typeof djOnPlayer.player>;
+      expect(result.current()).toEqual(LOUD);
       expect(audio.subscribeMasterMeter).not.toHaveBeenCalled();
     } finally {
       djOnPlayer.decks = undefined;

@@ -1,7 +1,6 @@
 import type { Player } from "@avoid.quest/media/player";
 
 import type { DjDeckModuleWithPendingTrack } from "@/lib/dj-deck";
-import type { MidiAction } from "@/lib/midi/types";
 
 import type { DeckTrack } from "./track";
 
@@ -12,8 +11,6 @@ import type { DeckTrack } from "./track";
 interface DjOnPlayer {
   /** From before the DJ screen first shows. */
   decks?: DjDeckModuleWithPendingTrack | undefined;
-  /** All that a MIDI controller can move on the decks, as they are now. */
-  midiActions?: (() => readonly MidiAction[]) | undefined;
   /** While DJ mode is on. */
   player?: Player<DeckTrack> | undefined;
 }

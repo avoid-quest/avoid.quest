@@ -16,12 +16,16 @@ export function isDjOnPlayer(): boolean {
       typeof location === "undefined"
         ? null
         : new URLSearchParams(location.search).get("engine");
+    isOn = asked === null ? storage?.getItem(KEY) === "kit" : asked === "kit";
     if (asked === "kit") {
-      storage?.setItem(KEY, "kit");
+      try {
+        storage?.setItem(KEY, "kit");
+      } catch {
+        // It is full, so this page alone plays that way.
+      }
     } else if (asked !== null) {
       storage?.removeItem(KEY);
     }
-    isOn = asked === null ? storage?.getItem(KEY) === "kit" : asked === "kit";
   }
   return isOn;
 }

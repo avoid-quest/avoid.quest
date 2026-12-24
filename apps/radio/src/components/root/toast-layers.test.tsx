@@ -35,7 +35,8 @@ if (scenario) {
     PopoverContent,
     PopoverTrigger,
   } = await import("@avoid.quest/ui");
-  const { ignoreToastDismiss } = await import("@/lib/toast-layer");
+  const { ignoreToastDismiss, shouldIgnoreToastDismiss } =
+    await import("@/lib/toast-layer");
 
   const layers = {
     dialog: (onOpenChange: (open: boolean) => void) => (
@@ -90,6 +91,14 @@ if (scenario) {
       fireEvent.click(action);
       expect(undo).toHaveBeenCalledTimes(1);
       expect(onOpenChange).not.toHaveBeenCalled();
+      // A browser says it as focus that leaves the layer, which JSDOM doesn't.
+      const leavesFor = (relatedTarget: Element) =>
+        shouldIgnoreToastDismiss(false, {
+          event: new window.FocusEvent("focusout", { relatedTarget }),
+          reason: "focus-out",
+        });
+      expect(leavesFor(action)).toBe(true);
+      expect(leavesFor(document.body)).toBe(false);
 
       fireEvent.pointerDown(document.body);
       fireEvent.click(document.body);

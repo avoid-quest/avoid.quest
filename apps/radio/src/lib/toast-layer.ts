@@ -5,14 +5,19 @@ type DismissEventDetails = {
 };
 
 /**
- * Whether an outside pointer/click event landed inside a Sonner toast.
+ * Whether a layer would close because somebody pressed a Sonner toast, or the focus went there.
  * Toasts float above dialogs, sheets, and popovers, so pressing one (e.g. Undo)
  * must not dismiss the layer underneath.
  */
-export function isToastInteraction(event: Event | undefined): boolean {
+function isToastInteraction({ event, reason }: DismissEventDetails): boolean {
+  const target =
+    reason === "focus-out" && event && "relatedTarget" in event
+      ? event.relatedTarget
+      : event?.target;
   return (
-    event?.target instanceof Element &&
-    event.target.closest("[data-sonner-toaster]") !== null
+    (reason === "outside-press" || reason === "focus-out") &&
+    target instanceof Element &&
+    target.closest("[data-sonner-toaster]") !== null
   );
 }
 
@@ -20,11 +25,7 @@ export function shouldIgnoreToastDismiss(
   open: boolean,
   eventDetails?: DismissEventDetails
 ): boolean {
-  if (
-    !open &&
-    eventDetails?.reason === "outside-press" &&
-    isToastInteraction(eventDetails.event)
-  ) {
+  if (!open && eventDetails && isToastInteraction(eventDetails)) {
     eventDetails.cancel?.();
     return true;
   }

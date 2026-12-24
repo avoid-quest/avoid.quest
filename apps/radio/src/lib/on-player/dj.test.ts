@@ -19,7 +19,7 @@ import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
 import { onPlayer } from "./current";
 import { createDjModeLifecycleWorkflow } from "./dj";
-import { forgetDesk } from "./kept-desk";
+import { forgetDesk } from "./switch";
 
 const { decks } = onPlayer;
 

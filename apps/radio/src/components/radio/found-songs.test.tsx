@@ -25,6 +25,8 @@ import { toast } from "sonner";
 import type { Action } from "sonner";
 
 import { foundSongsCollection } from "@/lib/collections/found-songs";
+import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
+import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
 import * as decks from "@/lib/dj-deck";
 import * as finder from "@/lib/found-songs/find-versions";
 import * as loaders from "@/lib/node-source-loaders";
@@ -81,6 +83,12 @@ beforeEach(async () => {
   environment = installAnimationTestEnvironment();
   // jsdom has none, and the scroll area asks for them.
   Element.prototype.getAnimations = () => [];
+  // A deck that changes after the press, by a late save of the tests before, shows no arrival.
+  flushPlaybackSessionWrites();
+  await playbackSessionsCollection.stateWhenReady();
+  for (const id of playbackSessionsCollection.state.keys()) {
+    playbackSessionsCollection.delete(id);
+  }
   await foundSongsCollection.stateWhenReady();
   empty();
   foundSongsCollection.insert([

@@ -8,6 +8,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  useCloseOnBack,
 } from "@avoid.quest/ui";
 
 import type { Radio } from "@/lib/audio";
@@ -24,6 +25,7 @@ export function ConfirmDeleteDialog({
   onCancel,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
+  useCloseOnBack(Boolean(radio), onCancel);
   const handleOpenChange = ignoreToastDismiss((open: boolean) => {
     if (!open) {
       onCancel();

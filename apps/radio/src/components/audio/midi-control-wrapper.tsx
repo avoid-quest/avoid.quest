@@ -17,6 +17,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  useCloseOnBack,
 } from "@avoid.quest/ui";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { MouseEvent } from "react";
@@ -50,6 +51,7 @@ export function MidiControlWrapper({
   );
   const hasMidi = !!mapping;
   const [transformOpen, setTransformOpen] = useState(false);
+  useCloseOnBack(transformOpen, () => setTransformOpen(false));
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const openingDialogRef = useRef<boolean>(false);
   function rememberControl(event: MouseEvent<HTMLDivElement>) {

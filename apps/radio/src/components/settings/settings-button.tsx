@@ -4,6 +4,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  useCloseOnBack,
 } from "@avoid.quest/ui";
 import { useRender } from "@base-ui/react/use-render";
 import { Settings2Icon } from "lucide-react";
@@ -55,6 +56,7 @@ export function SettingsButton({
 }: SettingsButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
+  useCloseOnBack(isOpen, () => setIsOpen(false));
   const triggerRef = useRef<HTMLButtonElement>(null);
   const failureRef = useRef<HTMLDivElement>(null);
   const drawerId = useId();

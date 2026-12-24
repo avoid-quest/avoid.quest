@@ -118,6 +118,8 @@ export const Route = createRootRoute({
 
   shellComponent: RootShell,
   ssr: false,
+  // Read once: a Back that closes a dialog is no reason to read the stations again.
+  staleTime: Number.POSITIVE_INFINITY,
 });
 
 function RootContent() {

@@ -127,6 +127,7 @@ beforeAll(async () => {
         media.permission === "granted"
           ? media.devices
           : media.devices.map((device) => ({ ...device, label: "" })),
+      dispatchEvent: () => true,
       getUserMedia: media.getUserMedia,
       removeEventListener: (_type: string, handler: () => void) => {
         media.handlers.delete(handler);
@@ -266,7 +267,9 @@ describe("Audio input node", () => {
     fireEvent.click(allow);
     await flush();
 
-    expect(media.getUserMedia).toHaveBeenCalledWith({ audio: true });
+    expect(media.getUserMedia).toHaveBeenCalledWith({
+      audio: { echoCancellation: false },
+    });
     expect(view.queryByRole("button", { name: "Allow microphone" })).toBeNull();
   });
 

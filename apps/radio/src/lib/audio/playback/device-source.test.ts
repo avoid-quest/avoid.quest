@@ -342,3 +342,46 @@ describe("DeviceSource capture policy", () => {
     expect(listeners.size).toBe(0);
   });
 });
+
+describe("asking for the microphone", () => {
+  const ask = async (
+    getUserMedia: () => Promise<unknown>,
+    audioSession = { type: "auto" }
+  ) => {
+    const mediaDevices = { dispatchEvent: () => true, getUserMedia };
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { audioSession, mediaDevices },
+    });
+    return await DeviceSource.requestPermission();
+  };
+
+  test("lets go of it again", async () => {
+    const stop = mock(() => undefined);
+    const stream = { getTracks: () => [{ stop }] };
+    expect(await ask(() => Promise.resolve(stream))).toBe("granted");
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  test("works on an iPhone that plays", async () => {
+    // Safari refuses a page that says it only plays, as kit's player does.
+    const session = { type: "playback" };
+    const answer = await ask(
+      () =>
+        session.type === "playback"
+          ? Promise.reject(new DOMException("no", "InvalidStateError"))
+          : Promise.resolve({ getTracks: () => [] }),
+      session
+    );
+    expect(answer).toBe("granted");
+    expect(session.type).toBe("playback");
+  });
+
+  test.each([
+    ["NotAllowedError", "denied"],
+    ["NotFoundError", "error"],
+  ] as const)("says after %s that it is %s", async (name, answer) => {
+    const refuse = () => Promise.reject(new DOMException("no", name));
+    expect(await ask(refuse)).toBe(answer);
+  });
+});

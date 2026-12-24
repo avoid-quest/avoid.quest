@@ -404,12 +404,13 @@ export function ModuleKnob({
   if (low !== stray.low || high !== stray.high) {
     setStray({ high, low });
   }
-  const knob = (
+  const knob = (ghostValue?: number) => (
     <AudioKnob
       ariaLabel={name}
       bipolar={bipolar ?? (defaultValue !== undefined && min < 0 && max > 0)}
       defaultValue={defaultValue}
       format={format}
+      ghostValue={ghostValue}
       max={Math.max(max, high)}
       min={Math.min(min, low)}
       onChange={throttle ? throttledOnChange : onChange}
@@ -426,7 +427,7 @@ export function ModuleKnob({
       {midiTargetId ? (
         <MidiControlWrapper targetId={midiTargetId}>{knob}</MidiControlWrapper>
       ) : (
-        knob
+        knob()
       )}
     </ControlColumn>
   );

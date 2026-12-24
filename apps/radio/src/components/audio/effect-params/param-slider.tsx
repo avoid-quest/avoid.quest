@@ -23,6 +23,8 @@ type ParamSliderProps = {
   description?: string;
   /** Fill the knob's arc from the default outward (pan, filter, offsets). */
   bipolar?: boolean;
+  /** Where a MIDI knob stands that hasn't met `value`. */
+  ghostValue?: number;
 };
 
 /** A numeric effect parameter, shown as a knob like every other DJ control. */
@@ -40,6 +42,7 @@ export function ParamSlider({
   defaultValue,
   description,
   bipolar,
+  ghostValue,
 }: ParamSliderProps) {
   // Throttle onChange to ~30fps to prevent overwhelming audio manager
   const throttledOnChange = useThrottledParam(onChange);
@@ -55,6 +58,7 @@ export function ParamSlider({
       defaultValue={defaultValue}
       disabled={disabled}
       format={format}
+      ghostValue={ghostValue}
       label={label}
       max={max}
       min={min}

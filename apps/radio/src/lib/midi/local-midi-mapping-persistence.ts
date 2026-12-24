@@ -39,6 +39,10 @@ function isMidiMapping(value: unknown): value is StoredMidiMapping {
     typeof value.control === "number" &&
     typeof value.targetId === "string" &&
     (value.type === "cc" || value.type === "note") &&
+    (value.sends === undefined ||
+      value.sends === "offset" ||
+      value.sends === "press" ||
+      value.sends === "signed") &&
     (value.transform === undefined || isMidiTransform(value.transform))
   );
 }

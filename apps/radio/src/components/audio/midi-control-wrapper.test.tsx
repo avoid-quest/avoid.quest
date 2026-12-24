@@ -1,4 +1,12 @@
-import { afterEach, beforeAll, beforeEach, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import {
   act,
@@ -52,6 +60,67 @@ test("effect parameter edits and another target's learning leave wrapped control
   expect(commits.mock.calls.length).toBe(baseline);
   act(() => control.change({ targetId: "deck-a:volume", type: "start-learn" }));
   expect(commits.mock.calls.length).toBeGreaterThan(baseline);
+});
+
+test("a fader and a knob show where a MIDI knob stands that hasn't met their value", async () => {
+  // Not above: they load the wrapper, which needs the environment of beforeAll.
+  const [{ MixerCrossfader }, { MixerMaster }, { ChannelSlider }] =
+    await Promise.all([
+      import("@/components/radio/dj/mixer/mixer-crossfader"),
+      import("@/components/radio/dj/mixer/mixer-master"),
+      import("@/components/radio/dj/shared/channel-slider"),
+    ]);
+  const control = getMidiControl();
+  const snapshots = spyOn(control, "getTargetSnapshot");
+  const marksAt = (ghostValue?: number) => {
+    const snapshot = { ghostValue, isLearning: false, mapping: undefined };
+    snapshots.mockImplementation(() => snapshot);
+    const view = render(
+      <>
+        <MixerCrossfader
+          crossfadePosition={0.5}
+          onCrossfadeChange={() => undefined}
+        />
+        <MixerMaster
+          headphoneVolume={1}
+          isCueActive
+          masterVolume={1}
+          onHeadphoneVolumeChange={() => undefined}
+          onMasterVolumeChange={() => undefined}
+        />
+        <ChannelSlider
+          formatValue={String}
+          label="SPD"
+          max={2}
+          min={0.5}
+          onChange={() => undefined}
+          scale="log"
+          step={0.01}
+          targetId="deck-a:speed"
+          value={0.5}
+        />
+      </>
+    );
+    const marks = [
+      ...view.container.querySelectorAll('[data-slot$="-ghost"]'),
+    ].map(
+      (mark) => mark.getAttribute("style") ?? mark.getAttribute("transform")
+    );
+    view.unmount();
+    return marks;
+  };
+  try {
+    expect(marksAt()).toEqual([]);
+    // A volume of 1 is all the way up, a speed of 1 in the middle.
+    expect(marksAt(1)).toEqual([
+      "left: 100%;",
+      "rotate(135 18 18)",
+      "bottom: 100%;",
+      "rotate(0 18 18)",
+    ]);
+  } finally {
+    snapshots.mockRestore();
+  }
 });
 
 test("keyboard menu selection opens a labelled transform dialog and restores control focus", async () => {

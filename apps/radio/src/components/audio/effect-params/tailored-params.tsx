@@ -65,12 +65,13 @@ function Control({
     if (typeof value !== "number") {
       return null;
     }
-    const knob = (
+    const knob = (ghostValue?: number) => (
       <ParamSlider
         bipolar={bipolar}
         defaultValue={readDefault(schema, param.key)}
         description={param.description}
         formatKey={param.formatKey ?? "default"}
+        ghostValue={ghostValue}
         label={label}
         max={param.max}
         min={param.min}
@@ -85,7 +86,7 @@ function Control({
         {knob}
       </MidiControlWrapper>
     ) : (
-      knob
+      knob()
     );
   }
   if (param.type === "select") {

@@ -33,12 +33,13 @@ export function ChannelSlider({
   targetId,
   scale,
 }: ChannelSliderProps) {
-  const knob = (
+  const knob = (ghostValue?: number) => (
     <AudioKnob
       ariaLabel={ariaLabel}
       bipolar={fillFromDefault}
       defaultValue={defaultValue}
       format={formatValue}
+      ghostValue={ghostValue}
       label={label}
       max={max}
       min={min}
@@ -51,7 +52,7 @@ export function ChannelSlider({
   );
 
   if (!targetId) {
-    return knob;
+    return knob();
   }
 
   return <MidiControlWrapper targetId={targetId}>{knob}</MidiControlWrapper>;

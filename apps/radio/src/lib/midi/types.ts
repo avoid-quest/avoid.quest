@@ -4,6 +4,8 @@
  * Shared type definitions for the MIDI subsystem.
  */
 
+import type { MidiBinding } from "@avoid.quest/media/midi";
+
 /** Target address for a MIDI-controllable parameter (e.g. "deck-a:volume", "deck-a:effect:<id>:delayTime") */
 export type MidiTargetId = string;
 
@@ -28,6 +30,8 @@ export type MidiMapping = {
   control: number;
   type: MidiMessageType;
   targetId: MidiTargetId;
+  /** What an endless knob or a button sends instead of where it stands. */
+  sends?: MidiBinding["sends"];
   transform?: MidiTransform;
 };
 
@@ -37,6 +41,11 @@ export type MidiAction = {
   group: string;
   type: "button" | "continuous";
   dispatch: (value: number) => void;
+  /** Its value now, and the one that a knob gives from 0 to 1: a knob waits until it meets it. */
+  knob?: {
+    mapping: { x: (value: number) => number; y: (travel: number) => number };
+    now: () => number | undefined;
+  };
   range?: { min: number; max: number; step: number };
   /** Only for mappings saved before the control went; not offered to learn. */
   retired?: boolean;

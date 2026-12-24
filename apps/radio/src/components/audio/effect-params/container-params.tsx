@@ -387,10 +387,11 @@ function ChainEditor({
     updateChain(chain.id, { effects: [...chain.effects, child] });
     setPickerChainId(null);
   }
-  const gainSlider = (
+  const gainSlider = (ghostValue?: number) => (
     <ParamSlider
       defaultValue={defaultChain.gain}
       formatKey="linearGain"
+      ghostValue={ghostValue}
       label="Branch gain"
       max={4}
       min={0}
@@ -399,10 +400,11 @@ function ChainEditor({
       value={chain.gain}
     />
   );
-  const panSlider = (
+  const panSlider = (ghostValue?: number) => (
     <ParamSlider
       defaultValue={defaultChain.pan}
       formatKey="pan"
+      ghostValue={ghostValue}
       label="Branch pan"
       max={1}
       min={-1}
@@ -440,14 +442,14 @@ function ChainEditor({
             {gainSlider}
           </MidiControlWrapper>
         ) : (
-          gainSlider
+          gainSlider()
         )}
         {targetPrefix ? (
           <MidiControlWrapper targetId={`${targetPrefix}:pan`}>
             {panSlider}
           </MidiControlWrapper>
         ) : (
-          panSlider
+          panSlider()
         )}
       </div>
 

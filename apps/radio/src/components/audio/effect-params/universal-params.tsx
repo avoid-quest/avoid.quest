@@ -43,11 +43,12 @@ function UniversalParamSlider({
   const defaultValue = defaultConfig
     ? (defaultConfig as Record<string, unknown>)[param.key]
     : undefined;
-  const slider = (
+  const slider = (ghostValue?: number) => (
     <ParamSlider
       defaultValue={typeof defaultValue === "number" ? defaultValue : undefined}
       description={param.description}
       formatKey={param.formatKey ?? "default"}
+      ghostValue={ghostValue}
       label={SHORT_LABELS[param.key] ?? param.label}
       max={param.max}
       min={param.min}
@@ -58,7 +59,7 @@ function UniversalParamSlider({
   );
 
   if (!midiTargetPrefix) {
-    return slider;
+    return slider();
   }
 
   return (

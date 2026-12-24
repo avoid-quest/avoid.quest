@@ -78,11 +78,12 @@ function SliderControl({
     return null;
   }
 
-  const slider = (
+  const slider = (ghostValue?: number) => (
     <ParamSlider
       defaultValue={getDefaultValue(ctx.defaultConfig, param.key)}
       description={param.description}
       formatKey={param.formatKey ?? "default"}
+      ghostValue={ghostValue}
       label={param.label}
       max={param.max}
       min={param.min}
@@ -109,7 +110,7 @@ function SliderControl({
     );
   }
 
-  return slider;
+  return slider();
 }
 
 function SelectControl({

@@ -12,6 +12,7 @@ let dispatchEpoch = 0;
 type MidiRuntime = {
   actions: typeof import("@/lib/dj-actions");
   decks: typeof import("@/lib/dj-deck");
+  state: typeof import("@/lib/hooks/use-dj-state");
 };
 let runtime: MidiRuntime | undefined;
 let runtimePromise: Promise<MidiRuntime> | undefined;
@@ -21,9 +22,10 @@ export function preloadMidiRuntime(): Promise<MidiRuntime> {
   runtimePromise ??= Promise.all([
     import("@/lib/dj-actions"),
     import("@/lib/dj-deck"),
+    import("@/lib/hooks/use-dj-state"),
   ])
-    .then(([actions, decks]) => {
-      runtime = { actions, decks };
+    .then(([actions, decks, state]) => {
+      runtime = { actions, decks, state };
       return runtime;
     })
     .catch((error: unknown) => {
@@ -65,6 +67,11 @@ export function getMidiControl(): MidiControl {
           deck: (deckId) =>
             requireRuntime().decks.getDjDeckModule().deck(deckId),
         },
+        getDeck: (deckId) =>
+          deckId === "deck-a"
+            ? runtime?.state.getDeckA()
+            : runtime?.state.getDeckB(),
+        getMixer: () => runtime?.state.getMixer(),
         setCrossfadePosition: (value) =>
           requireRuntime().actions.setCrossfadePosition(value),
         setHeadphoneVolume: (value) =>
@@ -83,6 +90,8 @@ export function getMidiControl(): MidiControl {
             .then(() => {
               const snapshot = defaultMidiControl?.getSnapshot();
               if (
+                // A knob has yet to meet what the decks are set to.
+                action.type === "button" &&
                 snapshot?.djActive &&
                 snapshot.enabled &&
                 epoch === dispatchEpoch

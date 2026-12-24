@@ -125,7 +125,10 @@ function renderSearch({
   onSaveDiscovered,
   radios = [kexp],
   onSubmitUrl,
+  ...initial
 }: {
+  initialQuery?: string;
+  isInitiallyFocused?: boolean;
   onSelectLocal?: (radio: Radio) => void;
   onSelectDiscovered?: (radio: Radio) => void;
   onSaveDiscovered?: (radio: Radio) => void;
@@ -138,6 +141,7 @@ function renderSearch({
   const view = render(
     <QueryClientProvider client={client}>
       <RadioSearchBar
+        {...initial}
         onSaveDiscovered={onSaveDiscovered}
         onSelectDiscovered={onSelectDiscovered}
         onSelectLocal={onSelectLocal}
@@ -158,6 +162,23 @@ function renderSearch({
   };
   return { search, type, view };
 }
+
+describe("RadioSearchBar after the first screen", () => {
+  test("goes on with what was typed, cursor at its end", () => {
+    const { search } = renderSearch({
+      initialQuery: "kex",
+      isInitiallyFocused: true,
+    });
+    expect(search.value).toBe("kex");
+    expect(document.activeElement).toBe(search);
+    expect(search.selectionStart).toBe(3);
+  });
+
+  test("leaves focus alone when nobody was typing", () => {
+    const { search } = renderSearch({ initialQuery: "kex" });
+    expect(document.activeElement).not.toBe(search);
+  });
+});
 
 describe("RadioSearchBar pasted links", () => {
   test("a newer query aborts the pending link and ignores its outcome", async () => {

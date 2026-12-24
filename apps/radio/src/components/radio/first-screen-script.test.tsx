@@ -1,0 +1,246 @@
+import { describe, expect, test } from "bun:test";
+import { resolve } from "node:path";
+
+// @ts-expect-error jsdom types are not installed in this workspace.
+import { JSDOM } from "jsdom";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { radios } from "@/lib/const";
+
+import { FirstScreenMarkup } from "./first-screen";
+
+type Stores = Record<
+  "local" | "session" | "settings",
+  object | string | undefined
+>;
+
+const html = renderToStaticMarkup(<FirstScreenMarkup />);
+const defaultNames = radios
+  .toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  .map(({ name }) => name);
+
+/** TanStack DB's stored shape. */
+const stored = (rows: Record<string, unknown>[]) =>
+  Object.fromEntries(
+    rows.map((data) => [`s:${String(data.id)}`, { data, versionKey: "v" }])
+  );
+
+/** Runs the page's script as a browser does: from its text, on its own. */
+function open({ local, session, settings }: Partial<Stores> = {}) {
+  const { window } = new JSDOM(
+    `<div class="invisible" data-first-screen>${html}</div>`,
+    {
+      url: "https://radio.test",
+    }
+  );
+  const save = (storage: Storage, key: string, value?: object | string) =>
+    value !== undefined &&
+    storage.setItem(
+      key,
+      typeof value === "string" ? value : JSON.stringify(value)
+    );
+  save(window.localStorage, "radio-app-radios", local);
+  save(window.localStorage, "radio-app-settings", settings);
+  save(window.sessionStorage, "radio-session-radios", session);
+  const document: Document = window.document;
+  const currentScript = document.querySelector("script");
+  // Not in this module's scope, as in the page.
+  new Function("document", "window", "Element", currentScript?.text ?? "")(
+    { currentScript },
+    window,
+    window.Element
+  );
+  const buttons = () => [
+    ...document.querySelectorAll<HTMLElement>("[data-stations] button"),
+  ];
+  return {
+    buttons,
+    document,
+    names: () =>
+      buttons().map((button) => button.querySelector("p")?.textContent),
+  };
+}
+
+/**
+ * A page of its own, because other tests share the collections. The app lists
+ * stations from damaged storage, then saves and lists more itself; each time the
+ * script reads the same storage.
+ */
+const APP_PAGE = `
+import { JSDOM } from "jsdom";
+const { window } = new JSDOM("", { pretendToBeVisual: true, url: "https://radio.test" });
+Object.assign(globalThis, { document: window.document, IS_REACT_ACT_ENVIRONMENT: true, localStorage: window.localStorage, sessionStorage: window.sessionStorage, window });
+const wait = () => new Promise((done) => setTimeout(done, 20));
+const row = (id, name, order, more) => ({ data: { enabled: true, id, isSystem: false, name, order, streamUrl: "https://radio.test/" + id, ...more }, versionKey: "v" });
+window.localStorage.setItem("radio-app-radios", JSON.stringify({
+  "s:zz": row("zz", "Tied, saved first", 4), "s:Mm": row("Mm", "Tied, saved second", 4), "s:10": row("10", "Tied, saved third", 4),
+  "s:off": row("off", "Hidden", 0, { enabled: false }), "s:null": null, "s:five": { data: 5, versionKey: "v" }, "s:noversion": { data: row("noversion", "No version", 1).data },
+  "s:noid": row(undefined, "No id", 1), "s:elsewhere": row("own", "Filed under another key", 2), "s:own": row("own", "Its later copy", 3), "s:noname": row("noname", undefined, 5),
+  "s:number": row("number", 7, 6), "s:unset": row("unset", "Neither shown nor hidden", 1, { enabled: undefined }), "s:noorder": row("noorder", "No order"),
+}));
+window.localStorage.setItem("radio-app-settings", JSON.stringify({ "s:other": { data: { id: "other", player: { mode: "dj" } }, versionKey: "v" }, "s:damaged": { data: { id: "app-settings", player: { mode: "node" } } }, "s:app-settings": { data: { id: "app-settings", player: { mode: "multiple", restoreStateOnLoad: true } }, versionKey: "v" } }));
+const stores = () => ({ local: window.localStorage.getItem("radio-app-radios"), session: window.sessionStorage.getItem("radio-session-radios") ?? undefined, settings: window.localStorage.getItem("radio-app-settings") });
+const damaged = stores();
+const { radiosCollection } = await import("./src/lib/collections/radios.ts");
+const { settingsCollection } = await import("./src/lib/collections/settings.ts");
+const { addSessionRadio, getSessionRadios } = await import("./src/lib/collections/session-radios.ts");
+const { useEnabledRadios } = await import("./src/lib/hooks/use-radios.ts");
+const { act, renderHook } = await import("@testing-library/react");
+const { usePlayerModeState } = await import("./src/lib/hooks/use-settings.ts");
+const { result } = renderHook(() => ({ mode: usePlayerModeState().mode, radios: useEnabledRadios().data }));
+const list = async (stores) => {
+  await act(wait);
+  const session = getSessionRadios();
+  const shown = [...session, ...result.current.radios.filter(({ id }) => !session.some((radio) => radio.id === id))];
+  return { mode: result.current.mode, shown: shown.map(({ id, name }) => [id, String(name ?? "")]), stores };
+};
+const first = await list(damaged);
+radiosCollection.insert([row("last", "Last", 9).data, row("rb_1", "Saved copy", 1).data, row("moved", "Moved up", 8).data]);
+radiosCollection.update("moved", (draft) => { draft.order = 2; });
+radiosCollection.update("zz", (draft) => { draft.enabled = false; });
+addSessionRadio({ id: "rb_1", name: "This tab, older", streamUrl: "https://radio.test/1" });
+addSessionRadio({ id: "rb_2", name: "This tab, newer", streamUrl: "https://radio.test/2" });
+settingsCollection.update("app-settings", (draft) => { draft.player.mode = "dj"; });
+await act(wait);
+console.log("RESULT" + JSON.stringify([first, await list(stores())]));
+process.exit(0);
+`;
+
+test("shows damaged and saved stations as the app itself lists them", async () => {
+  const page = Bun.spawn([process.execPath, "-e", APP_PAGE], {
+    cwd: resolve(import.meta.dir, "../../.."),
+    stderr: "pipe",
+    stdout: "pipe",
+  });
+  const [output, errors] = await Promise.all([
+    new Response(page.stdout).text(),
+    new Response(page.stderr).text(),
+  ]);
+  const line = output.split("\n").find((entry) => entry.startsWith("RESULT"));
+  if (!line) {
+    throw new Error(errors);
+  }
+  const visits = JSON.parse(line.slice("RESULT".length));
+  expect(visits).toHaveLength(2);
+  for (const app of visits) {
+    const { buttons, document, names } = open(app.stores);
+    expect(app.shown.length).toBeGreaterThan(5);
+    expect(
+      buttons().map((button, index) => [button.dataset.station, names()[index]])
+    ).toEqual(app.shown);
+    expect(
+      document.querySelector<HTMLElement>("[data-mode]:not([hidden])")?.dataset
+        .mode
+    ).toBe(app.mode);
+  }
+}, 30_000);
+
+describe("the first screen's script", () => {
+  test("shows the default stations on a first visit", () => {
+    const { document, names } = open();
+    expect(names()).toEqual(defaultNames);
+    expect(
+      document
+        .querySelector("[data-first-screen]")
+        ?.classList.contains("invisible")
+    ).toBe(false);
+  });
+
+  test("shows the listener's own stations, in order, without hidden ones", () => {
+    const { buttons, names } = open({
+      local: stored([
+        { enabled: true, id: "b", name: "Second", order: 2 },
+        { enabled: false, id: "c", name: "Hidden", order: 0 },
+        {
+          countryTitle: "France",
+          enabled: true,
+          id: "a",
+          name: "First",
+          order: 1,
+          placeTitle: "Lyon",
+        },
+      ]),
+    });
+    expect(names()).toEqual(["First", "Second"]);
+    expect(buttons().map((button) => button.dataset.station)).toEqual([
+      "a",
+      "b",
+    ]);
+    const [, details] = buttons()[0]?.querySelectorAll("p") ?? [];
+    expect(details?.textContent).toBe("Lyon, France");
+    const [, none] = buttons()[1]?.querySelectorAll("p") ?? [];
+    expect(none?.hidden).toBe(true);
+  });
+
+  test("writes a name as text, never as markup", () => {
+    const name = "<img src=x onerror=alert(1)>&amp;";
+    const { document, names } = open({
+      local: stored([{ enabled: true, id: "a", name, order: 0 }]),
+    });
+    expect(names()).toEqual([name]);
+    expect(document.querySelector("[data-stations] img")).toBeNull();
+  });
+
+  test("puts this tab's stations first, newest on top, and each once", () => {
+    const { names } = open({
+      local: stored([
+        { enabled: true, id: "a", name: "Saved", order: 0 },
+        { enabled: true, id: "rb_1", name: "Saved copy", order: 1 },
+      ]),
+      session: stored([
+        { addedAt: 1, id: "rb_1", name: "Older" },
+        { addedAt: 2, id: "rb_2", name: "Newer" },
+      ]),
+    });
+    expect(names()).toEqual(["Newer", "Older", "Saved"]);
+  });
+
+  test.each([
+    ["broken JSON", "{nope"],
+    ["null", "null"],
+    ["a list", "[1, 2]"],
+    ["odd rows", { a: null, b: { data: 5 }, c: { data: { name: 7 } } }],
+  ])("shows the default stations for %s", (_, local) => {
+    expect(open({ local }).names()).toEqual(defaultNames);
+  });
+
+  test("draws a hundred of thousands", () => {
+    const rows = Array.from({ length: 5000 }, (_, order) => ({
+      enabled: true,
+      id: `${order}`,
+      name: `Station ${order}`,
+      order,
+    }));
+    expect(open({ local: stored(rows) }).names()).toHaveLength(100);
+  });
+
+  test.each([
+    ["dj", "dj"],
+    ["node", "node"],
+    ["multiple", "node"],
+    ["single", "single"],
+    ["gone", "single"],
+  ])("left in %s, shows %s", (mode, shown) => {
+    const { document } = open({
+      settings: stored([{ id: "app-settings", player: { mode } }]),
+    });
+    expect(
+      [...document.querySelectorAll<HTMLElement>("[data-mode]")]
+        .filter((part) => !part.hidden)
+        .map((part) => part.dataset.mode)
+    ).toEqual([shown]);
+  });
+
+  test("marks the station pressed last, and pressing again keeps it", () => {
+    const { buttons } = open();
+    const pressed = () =>
+      buttons()
+        .filter((button) => button.getAttribute("aria-current") === "true")
+        .map((button) => button.dataset.station);
+    buttons()[1]?.click();
+    buttons()[1]?.click();
+    expect(pressed()).toEqual([defaultNames[1]]);
+    buttons()[2]?.querySelector("p")?.click();
+    expect(pressed()).toEqual([defaultNames[2]]);
+  });
+});

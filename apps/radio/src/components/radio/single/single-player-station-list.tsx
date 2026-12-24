@@ -75,6 +75,7 @@ function StationRow({
       <button
         aria-current={isCurrent ? "true" : undefined}
         className={stationRowButtonClassName}
+        data-station={radio.id}
         onClick={handleSelect}
         type="button"
       >

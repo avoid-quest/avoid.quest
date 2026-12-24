@@ -5,7 +5,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@avoid.quest/ui";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
@@ -44,6 +44,7 @@ import {
   NowPlayingPanel,
 } from "./single-player-now-playing";
 import { StationList } from "./single-player-station-list";
+import { useFirstScreenTakeover } from "./use-first-screen-takeover";
 
 type SinglePlayerProps = {
   radios?: Radio[];
@@ -67,6 +68,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     isMuted,
     error,
     volume,
+    play,
     playRadio,
     selectRadio,
     togglePlayPause,
@@ -103,14 +105,22 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
   const [selectedRadio, setSelectedRadio] = useState<Radio | undefined>();
   const [deleteConfirm, setDeleteConfirm] = useState<Radio | null>(null);
+  const player = useRef<HTMLDivElement>(null);
+  const { isSearching, isStartingPressed, query } = useFirstScreenTakeover({
+    play,
+    player,
+    selectRadio,
+    stations: [...sessionRadios, ...(radios ?? [])],
+  });
+
   // Nothing selected (cold start, or the station was deleted): show the
   // first station paused instead of an empty panel.
   useEffect(() => {
     const [first] = radios ?? [];
-    if (!currentRadio && first) {
+    if (!currentRadio && first && !isStartingPressed.current) {
       selectRadio(first);
     }
-  }, [currentRadio, radios, selectRadio]);
+  }, [currentRadio, isStartingPressed, radios, selectRadio]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -196,6 +206,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
         className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col px-3 py-3 lg:flex-row"
         onFocusCapture={prefetchStationDialogOnIntent}
         onPointerOverCapture={prefetchStationDialogOnIntent}
+        ref={player}
       >
         <div className="border-border-subtle bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border lg:flex-row sm:[@media(max-height:600px)]:flex-row">
           <MobileNowPlayingPanel
@@ -226,6 +237,8 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
             radios={radios}
             searchBar={
               <RadioSearchBar
+                initialQuery={query}
+                isInitiallyFocused={isSearching}
                 onSaveDiscovered={saveDiscoveredStation}
                 onSelectDiscovered={selectDiscoveredStation}
                 onSelectLocal={playRadio}

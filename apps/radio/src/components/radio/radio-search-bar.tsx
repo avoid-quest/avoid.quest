@@ -1,7 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, ScrollArea } from "@avoid.quest/ui";
 import { BookmarkPlusIcon, CheckIcon, LinkIcon, PlayIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { useUnifiedRadioSearch } from "@/lib/hooks/use-unified-radio-search";
@@ -35,6 +35,9 @@ type RadioSearchBarProps = {
   /** The results list; e.g. wider than a narrow field. */
   dropdownClassName?: string;
   placeholder?: string;
+  /** What was typed before this field was there, and whether to go on typing. */
+  initialQuery?: string;
+  isInitiallyFocused?: boolean;
 };
 
 const PASTED_URL = /^https?:\/\/\S+$/i;
@@ -382,8 +385,10 @@ export function RadioSearchBar({
   className,
   dropdownClassName,
   placeholder = "Search stations…",
+  initialQuery = "",
+  isInitiallyFocused = false,
 }: RadioSearchBarProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [isOpen, setIsOpen] = useState(false);
   // The result Enter plays; arrow keys move it.
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -392,6 +397,13 @@ export function RadioSearchBar({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pointerType = useRef("mouse");
+  useLayoutEffect(() => {
+    if (isInitiallyFocused) {
+      const end = initialQuery.length;
+      inputRef.current?.focus({ preventScroll: true });
+      inputRef.current?.setSelectionRange(end, end);
+    }
+  }, [initialQuery, isInitiallyFocused]);
   // Focus stays in the input, so typing again reopens the results.
   const resetSearch = () => {
     setIsOpen(false);

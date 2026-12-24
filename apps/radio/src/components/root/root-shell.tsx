@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ClientOnly } from "@/components/client-only";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import { SWRegister } from "@/components/pwa/sw-register";
+import { FirstScreen } from "@/components/radio/first-screen";
 import { SongAnnouncement } from "@/components/radio/song-line";
 import { Header } from "@/components/theme/header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
@@ -73,7 +74,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
             <div className="relative flex h-dvh flex-col">
               <Header />
               <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden pt-12">
-                {children}
+                <FirstScreen>{children}</FirstScreen>
               </main>
               <Toaster />
               <SongAnnouncement />

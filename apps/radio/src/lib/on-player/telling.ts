@@ -1,7 +1,13 @@
 import type { AudioError } from "@avoid.quest/media";
-import type { ChannelState } from "@avoid.quest/media/player";
+import type {
+  ChannelState,
+  EffectsProblem,
+  Mix,
+  Player,
+} from "@avoid.quest/media/player";
 import { Equal } from "effect";
 
+import { isLiveRadioSource } from "@/lib/audio/playback/radio-source-kind.js";
 import {
   capturePlaybackActionError,
   createPlaybackActionError,
@@ -41,6 +47,67 @@ export const playStateOf = ({
       status !== "blocked" && (next !== undefined || (isLoading && !buffering)),
     isPlaying: status === "playing" || isLoading,
   };
+};
+
+const WHY_DRY: Readonly<Record<EffectsProblem, string>> = {
+  "not-loaded": "The effects couldn't load.",
+  "too-slow": "Effects are off: this device is too slow.",
+  "unknown-effect": "One of these effects isn't known here.",
+  unsupported: "This browser can't run effects.",
+};
+const past = ({ item }: Pick<State, "item">): string =>
+  `Effects don't reach this ${item && !isLiveRadioSource(item.radio) ? "track" : "station"} here.`;
+
+/** Why the effects of a channel don't run, for as long as they don't. */
+export const whyDry = (
+  state: Pick<State, "effects" | "effectsProblem" | "item" | "without">
+): string | undefined => {
+  if (state.effects === "failed") {
+    return state.without.includes("mixing")
+      ? past(state)
+      : WHY_DRY[state.effectsProblem ?? "not-loaded"];
+  }
+};
+
+/** Whether something is to change how a channel sounds, on its whole way to the speakers. */
+const isShaped = (
+  mix: Pick<Mix<DeckTrack>, "channels" | "outputs">,
+  id: string
+): boolean => {
+  const {
+    cue = false,
+    effects = [],
+    filter = 0,
+    pan = 0,
+    to = {},
+    wet = 1,
+  } = mix.channels[id] ?? {};
+  return (
+    (cue && Boolean(mix.outputs?.cue?.deviceId)) ||
+    filter !== 0 ||
+    pan !== 0 ||
+    (wet > 0 && effects.some(({ enabled }) => enabled)) ||
+    Object.keys(to).some((next) => isShaped(mix, next))
+  );
+};
+
+/**
+ * That a channel plays past all that is to shape it: Safari does so with live stations, and every
+ * browser with a server that lets no other site read what it sends.
+ */
+export const whyPast = (
+  { latency, mix, state }: Pick<Player<DeckTrack>, "latency" | "mix" | "state">,
+  id: string
+): string | undefined => {
+  const channel = state.channels[id];
+  // Safari lets Web Audio run only once the finger that turns the knob is up. Until then, and while
+  // its effects start, it is on its way to them.
+  return channel?.without.includes("mixing") &&
+    latency() !== undefined &&
+    channel.effects !== "starting" &&
+    isShaped(mix, id)
+    ? past(channel)
+    : undefined;
 };
 
 /** Why something doesn't play. */

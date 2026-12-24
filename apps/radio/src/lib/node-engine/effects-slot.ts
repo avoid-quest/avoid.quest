@@ -24,11 +24,12 @@ import type { LanePlan } from "@/lib/node-graph/compile";
 /**
  * What an FX node's badge says. None while its lane runs as planned or has
  * no effects runtime; `compat` on the compatibility worklet, with why when
- * known; `bypassed` when the controller fell back dry.
+ * known; `bypassed` when the controller fell back dry, with why when that isn't
+ * the engine that couldn't start.
  */
 export type BackendBadge =
   | { kind: "compat"; cause?: EffectsFallbackCause }
-  | { kind: "bypassed" };
+  | { kind: "bypassed"; why?: string };
 
 /**
  * A lane's or unit's badge: the controller's outcome once it reported one,

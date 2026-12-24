@@ -27,7 +27,8 @@ export function BackendBadgeLabel({
       )}
       title={
         badge.kind === "bypassed"
-          ? "Effects bypassed: the effects engine couldn't start, so this lane plays dry"
+          ? (badge.why ??
+            "Effects bypassed: the effects engine couldn't start, so this lane plays dry")
           : `Runs on the compatibility effects engine${badge.cause ? ` because ${describeFallback(badge.cause)}` : ""}`
       }
     >

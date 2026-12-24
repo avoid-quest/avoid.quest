@@ -790,6 +790,125 @@ describe("what the screen shows", () => {
     expect(getDjError("deck-a")).toContain("held the sound back");
   });
 
+  test("that its effects are off, for as long as it plays without them", async () => {
+    const { a, close, say } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    const slow = { effects: "failed", effectsProblem: "too-slow" } as const;
+    const words = "Effects are off: this device is too slow.";
+    say("deck-a", { ...slow, status: "loading" });
+    expect(getDjError("deck-a")).toBeNull();
+    say("deck-a", { ...slow, status: "playing" });
+    expect(getDjError("deck-a")).toBe(words);
+    expect(getDjError("deck-b")).toBeNull();
+    say("deck-a", { ...slow, buffering: true, status: "loading" });
+    expect(getDjError("deck-a")).toBe(words);
+    say("deck-a", { effects: "starting", status: "playing" });
+    expect(getDjError("deck-a")).toBeNull();
+    for (const [effectsProblem, why] of [
+      ["not-loaded", "The effects couldn't load."],
+      ["unsupported", "This browser can't run effects."],
+      ["unknown-effect", "One of these effects isn't known here."],
+    ] as const) {
+      say("deck-a", { effects: "failed", effectsProblem, status: "playing" });
+      expect(getDjError("deck-a")).toBe(why);
+    }
+    // Beside Play it would say why the deck doesn't play.
+    say("deck-a", { ...slow, paused: true, status: "paused" });
+    expect(getDjError("deck-a")).toBeNull();
+    say("deck-a", { ...slow, status: "playing" });
+    close();
+    expect(getDjError("deck-a")).toBeNull();
+  });
+
+  test("that effects don't reach a station which plays past them, while one is on", async () => {
+    const { a, latency, player, say } = openDecks(
+      {},
+      { ...SPEAKERS, cueOutputId: "hp" }
+    );
+    await a.load({ radio: station("one"), type: "library" });
+    const words = "Effects don't reach this station here.";
+    const past = { status: "playing", without: ["mixing"] } as const;
+    say("deck-a", past);
+    expect(getDjError("deck-a")).toBeNull();
+    for (const [on, off] of [
+      [
+        { type: "pan", pan: 0.5 },
+        { type: "pan", pan: 0 },
+      ],
+      [
+        { type: "channel-filter", value: -0.4 },
+        { type: "channel-filter", value: 0 },
+      ],
+      [
+        { enabled: true, type: "cue" },
+        { enabled: false, type: "cue" },
+      ],
+    ] as const) {
+      a.change(on);
+      expect(getDjError("deck-a")).toBe(words);
+      a.change(off);
+      expect(getDjError("deck-a")).toBeNull();
+    }
+    const effect = createDefaultEffectConfig("delay", "echo", 0);
+    const isOn = (enabled: boolean) =>
+      a.change({
+        change: { effectId: "echo", patch: { enabled }, type: "update" },
+        type: "effect",
+      });
+    a.change({ change: { effect, type: "add" }, type: "effect" });
+    isOn(false);
+    expect(getDjError("deck-a")).toBeNull();
+    isOn(true);
+    expect(getDjError("deck-a")).toBe(words);
+    a.change({ type: "effects-dry-wet", value: 0 });
+    expect(getDjError("deck-a")).toBeNull();
+    a.change({ type: "effects-dry-wet", value: 1 });
+    // As Safari has it while a finger still turns the first knob.
+    latency.mockReturnValue(undefined);
+    say("deck-a", past);
+    expect(getDjError("deck-a")).toBeNull();
+    latency.mockReturnValue(0);
+    say("deck-a", { ...past, effects: "starting" });
+    expect(getDjError("deck-a")).toBeNull();
+    say("deck-a", { ...past, effects: "failed" });
+    expect(getDjError("deck-a")).toBe(words);
+    say("deck-a", { effects: "running", status: "playing" });
+    expect(getDjError("deck-a")).toBeNull();
+    await a.load({ radio: playlist(), type: "track" });
+    say("deck-a", { ...past, effects: "failed" });
+    expect(getDjError("deck-a")).toBe("Effects don't reach this track here.");
+    // A CUE from before, without headphones now, asks for nothing.
+    player.set("deck-a:cue", true);
+    player.change((mix) => ({ ...mix, outputs: { cue: { deviceId: null } } }));
+    a.change({ change: { effectId: "echo", type: "remove" }, type: "effect" });
+    say("deck-a", past);
+    expect(getDjError("deck-a")).toBeNull();
+  });
+
+  test("what is worse first, and then that its effects are off", async () => {
+    const { a, player, say } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    const playing = {
+      effects: "failed",
+      effectsProblem: "too-slow",
+      status: "playing",
+    } as const;
+    const words = "Effects are off: this device is too slow.";
+    say("deck-a", playing);
+    const refused = player.state.channels["deck-a"]?.item;
+    const later = spyOn(globalThis, "setTimeout");
+    say("deck-a", { ...playing, error: gone(), refused });
+    expect(getDjError("deck-a")).toBe("Couldn't reach it. Try another one.");
+    const over = later.mock.calls.at(-1)?.[0];
+    later.mockRestore();
+    expect(typeof over === "function" && over()).toBeUndefined();
+    expect(getDjError("deck-a")).toBe(words);
+    say("deck-a", { error: gone(), paused: true, status: "failed" });
+    expect(getDjError("deck-a")).toBe("Couldn't reach it. Press Play again.");
+    say("deck-a", playing);
+    expect(getDjError("deck-a")).toBe(words);
+  });
+
   test("that the headphones are unplugged, until they are back", () => {
     const { sayOutputs } = openDecks();
     sayOutputs({ cue: { state: "unplugged" }, main: { state: "running" } });

@@ -21,7 +21,7 @@ import { SONG_TROUBLE_MS } from "@/lib/stores/song-question-store";
 import type { createAddresses } from "./address";
 import { DECKS, savedOf } from "./mix";
 import type { DjMix, SavedMix } from "./mix";
-import { createTroubles, newIn, playStateOf } from "./telling";
+import { createTroubles, newIn, playStateOf, whyDry, whyPast } from "./telling";
 import type { DeckTrack } from "./track";
 
 const UNPLUGGED =
@@ -97,8 +97,25 @@ export function createScreen(
   let saved: SavedMix | undefined;
   let troubles = troublesOf(addresses);
   let failures: Partial<Record<DeckId, PlaybackActionError>> = {};
+  /** What each deck has to say of its effects, where nothing worse is said. */
+  const dry: Partial<Record<DeckId, string | null>> = {};
   let speakers: Outputs = {};
 
+  const tellEffects = (
+    deckId: DeckId,
+    player: Player<DeckTrack>,
+    state: DeckState
+  ): void => {
+    const { isLoading, isPlaying } = playStateOf(state);
+    // Of a deck that stands still, the same place says why it does.
+    const isHeard = isPlaying && !isLoading;
+    const now = (isHeard && (whyDry(state) ?? whyPast(player, deckId))) || null;
+    const shown = getDjError(deckId);
+    if (shown !== now && (shown === null || shown === dry[deckId])) {
+      setDjError(now, deckId);
+    }
+    dry[deckId] = now;
+  };
   const tellError = (deckId: DeckId, state: DeckState): void => {
     const trouble = troubles[deckId](state);
     if (trouble === undefined) {
@@ -118,7 +135,7 @@ export function createScreen(
           failures[deckId] === error &&
           getDjError(deckId) === error.userMessage
         ) {
-          setDjError(null, deckId);
+          setDjError(dry[deckId] ?? null, deckId);
         }
       }, SONG_TROUBLE_MS);
     }
@@ -186,6 +203,7 @@ export function createScreen(
       if (deck) {
         tellState(deckId, mix, deck);
         tellError(deckId, deck);
+        tellEffects(deckId, player, deck);
       }
     }
     tellOutputs(state.outputs);

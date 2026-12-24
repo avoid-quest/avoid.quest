@@ -558,8 +558,18 @@ describe("BackendBadge", () => {
     });
 
     expect(view.queryByText("compat")).toBeNull();
-    expect(view.getByText("bypassed").getAttribute("title")).toContain(
-      "plays dry"
+    expect(view.getByText("bypassed").getAttribute("title")).toBe(
+      "Effects bypassed: the effects engine couldn't start, so this lane plays dry"
+    );
+
+    act(() => {
+      store.setState(() => ({
+        comp: { kind: "bypassed", why: "The effects couldn't load." },
+      }));
+    });
+
+    expect(view.getByText("bypassed").getAttribute("title")).toBe(
+      "The effects couldn't load."
     );
   });
 

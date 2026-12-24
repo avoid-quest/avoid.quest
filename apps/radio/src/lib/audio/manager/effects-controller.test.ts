@@ -62,6 +62,7 @@ class TestGainNode extends TestAudioNode {
 }
 
 class TestConstantSourceNode extends TestAudioNode {
+  readonly offset = new TestAudioParam();
   private readonly endedListeners: (() => void)[] = [];
 
   addEventListener(_type: "ended", listener: () => void): void {
@@ -86,6 +87,7 @@ class TestConstantSourceNode extends TestAudioNode {
 
 class TestAudioContext {
   currentTime = 0;
+  readonly destination = new TestAudioNode(this);
 
   createConstantSource(): ConstantSourceNode {
     return new TestConstantSourceNode(this) as unknown as ConstantSourceNode;

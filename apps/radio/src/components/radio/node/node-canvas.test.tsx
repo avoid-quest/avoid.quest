@@ -30,24 +30,40 @@ class ObserverStub {
  * sizes below are made up.
  */
 class MeasuringObserver {
+  private static readonly live = new Set<MeasuringObserver>();
   private readonly callback: (entries: ResizeEntry[]) => void;
+  private readonly targets = new Set<Element>();
 
   constructor(callback: (entries: ResizeEntry[]) => void) {
     this.callback = callback;
   }
 
+  /** Reports everything again, as after a change of the screen. */
+  static report() {
+    for (const { callback, targets } of [...MeasuringObserver.live]) {
+      callback([...targets].map(entryOf));
+    }
+  }
+
   disconnect() {
-    // Nothing to stop.
+    MeasuringObserver.live.delete(this);
   }
 
   observe(target: Element) {
-    this.callback([{ contentRect: { height: 600, width: 800 }, target }]);
+    MeasuringObserver.live.add(this);
+    this.targets.add(target);
+    this.callback([entryOf(target)]);
   }
 
-  unobserve() {
-    // Nothing to stop.
+  unobserve(target: Element) {
+    this.targets.delete(target);
   }
 }
+
+const entryOf = (target: Element): ResizeEntry => ({
+  contentRect: { height: 600, width: 800 },
+  target,
+});
 
 type ResizeEntry = {
   contentRect: { width: number; height: number };
@@ -70,13 +86,6 @@ class MatrixStub {
 let elementUnderPointer: Element | null = null;
 dom.window.document.elementFromPoint = () => elementUnderPointer;
 dom.window.DOMMatrixReadOnly = MatrixStub;
-
-/** The phone's orientation, which JSDOM has no media queries for. */
-const orientation = new dom.window.EventTarget();
-Object.defineProperty(dom.window, "matchMedia", {
-  configurable: true,
-  value: () => orientation,
-});
 
 for (const [key, value] of Object.entries({
   CustomEvent: dom.window.CustomEvent,
@@ -114,7 +123,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render } =
+const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 
 afterEach(() => {
@@ -695,6 +704,39 @@ describe("NodeCanvas: the view", () => {
     expect(handled).toBe(1);
   });
 
+  test.each([
+    ["Fit view", { fitRequest: 1 }],
+    ["the F key", {}],
+    ["adding a node", { reveal: { nodeId: "speakers" } }],
+  ] as const)(
+    "a view that the listener asks for is saved: %s",
+    async (how, props) => {
+      mountGraph(templates.buildNodeGraphFromTemplate("starter"), props);
+      await settle();
+      if (how === "the F key") {
+        fireEvent.keyDown(dom.window.document.body, { key: "f" });
+      }
+
+      // It glides there first.
+      const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
+      await waitFor(() => expect(saved()?.x).not.toBe(0), { timeout: 5000 });
+    }
+  );
+
+  test("a view that the listener zooms to is saved, also from the canvas's own", async () => {
+    const view = mountGraph(templates.buildNodeGraphFromTemplate("starter"));
+    await settle();
+    const pane = view.container.querySelector(".react-flow__pane");
+    if (!pane) {
+      throw new Error("no canvas");
+    }
+    // Fitted to JSDOM's made-up sizes, it can only come closer.
+    fireEvent.wheel(pane, { deltaY: -100 });
+
+    const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
+    await waitFor(() => expect(saved()?.zoom).not.toBe(1), { timeout: 5000 });
+  });
+
   test("a node picked for a cable let go in space moves its port level with the drop", async () => {
     // A port 40 px down a node, as a module's sits under its header.
     const rect = spyOn(
@@ -815,6 +857,16 @@ describe("NodeCanvas: the view", () => {
     }
   });
 
+  test("a patch that nobody moved opens fitted, and is fitted again on the next screen", async () => {
+    const view = mountGraph(templates.buildNodeGraphFromTemplate("starter"));
+    await settle();
+
+    const untouched = "translate(0px, 0px) scale(1)";
+    expect(viewportTransform(view.container)).not.toBe(untouched);
+    const { graph } = nodeStoreModule.nodeStore.state;
+    expect(graph?.viewport).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
   test("a phone on its side opens fitted too, though it is as wide as a tablet", async () => {
     const frame = spyOn(
       dom.window.HTMLElement.prototype,
@@ -828,12 +880,14 @@ describe("NodeCanvas: the view", () => {
       await settle();
 
       expect(viewportTransform(view.container)).not.toContain("400px");
+      // It is this screen's view only, so upright the saved one is back.
+      expect(nodeStoreModule.nodeStore.state.graph?.viewport.y).toBe(400);
     } finally {
       frame.mockRestore();
     }
   });
 
-  test("a phone that is turned shows the patch again, and keeps a view that still shows it", async () => {
+  test("a phone that is turned shows the patch, and turned back the listener's own view", async () => {
     let height = 600;
     const frame = spyOn(
       dom.window.HTMLElement.prototype,
@@ -841,9 +895,7 @@ describe("NodeCanvas: the view", () => {
     ).mockImplementation(() => new dom.window.DOMRect(0, 0, 390, height));
     const turn = async (next: number) => {
       height = next;
-      act(() => {
-        orientation.dispatchEvent(new dom.window.Event("change"));
-      });
+      act(() => MeasuringObserver.report());
       await settle();
     };
     try {
@@ -862,12 +914,16 @@ describe("NodeCanvas: the view", () => {
       expect(viewportTransform(view.container)).toBe(upright);
 
       await turn(140);
-      const sideways = viewportTransform(view.container);
-      expect(sideways).not.toContain("400px");
+      expect(viewportTransform(view.container)).not.toContain("400px");
+      // A canvas that opens anew, as on a wider phone, reads the saved view.
+      expect(nodeStoreModule.nodeStore.state.graph?.viewport).toEqual({
+        x: 10,
+        y: 400,
+        zoom: 1,
+      });
 
-      // That view was the canvas's own, so turning back fits it again.
       await turn(600);
-      expect(viewportTransform(view.container)).not.toBe(sideways);
+      expect(viewportTransform(view.container)).toBe(upright);
     } finally {
       frame.mockRestore();
     }

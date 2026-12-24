@@ -6,8 +6,9 @@ import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/an
 import { AudioManager } from "@/lib/audio";
 import type { MeterLevel } from "@/lib/audio/manager/meter-service";
 import { getAudioContextManager } from "@/lib/audio/playback/audio-context";
+import { djOnPlayer } from "@/lib/dj-on-player/current";
 
-import { MASTER, useLevel } from "./use-level";
+import { MASTER, useDeskLevel, useLevel } from "./use-level";
 
 const LOUD: MeterLevel = {
   leftPeak: 0.8,
@@ -80,6 +81,26 @@ describe("useLevel", () => {
 
   test("MASTER is everything that plays", () => {
     const { result } = renderHook(() => useLevel(MASTER));
+    listeners.get("out")?.(LOUD);
+    expect(result.current()).toEqual(LOUD);
+  });
+
+  test("the desk on kit's player never asks the engine of today, and shows the level once it is on", () => {
+    // The screen is there before DJ mode is.
+    djOnPlayer.decks = {} as NonNullable<typeof djOnPlayer.decks>;
+    try {
+      const { result } = renderHook(() => useDeskLevel("main", MASTER));
+      expect(result.current()).toBeUndefined();
+      djOnPlayer.player = {
+        level: (id: string) => (id === "main" ? LOUD : undefined),
+      } as NonNullable<typeof djOnPlayer.player>;
+      expect(result.current()).toEqual(LOUD);
+      expect(audio.subscribeMasterMeter).not.toHaveBeenCalled();
+    } finally {
+      djOnPlayer.decks = undefined;
+      djOnPlayer.player = undefined;
+    }
+    const { result } = renderHook(() => useDeskLevel("main", MASTER));
     listeners.get("out")?.(LOUD);
     expect(result.current()).toEqual(LOUD);
   });

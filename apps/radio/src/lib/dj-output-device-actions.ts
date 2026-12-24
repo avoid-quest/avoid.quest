@@ -1,9 +1,19 @@
-import type { OutputRouting } from "./output-routing.js";
+import type {
+  MainOutputRoutingSnapshot,
+  OutputRoutingSettings,
+} from "./output-routing.js";
 
 type DjOutputDeviceActionOptions = {
   disableCueDecks: () => void;
   reconcileSingleRouting: () => Promise<void>;
-  routing: Pick<OutputRouting, "applyMainSettings" | "applySettings">;
+  routing: {
+    applyMainSettings: (
+      patch: Pick<OutputRoutingSettings, "mainOutputId">
+    ) => Promise<Pick<MainOutputRoutingSnapshot, "cueOutputCleared">>;
+    applySettings: (
+      patch: Pick<OutputRoutingSettings, "cueOutputId">
+    ) => Promise<Pick<MainOutputRoutingSnapshot, "settings">>;
+  };
 };
 
 export function createDjOutputDeviceActions({

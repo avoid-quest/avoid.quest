@@ -6,11 +6,15 @@
  * TanStack Store for runtime state.
  */
 
+import { Effect } from "effect";
+
 import { createAudioEngineFacade, getAudioContext } from "@/lib/audio";
 import type { AudioManager } from "@/lib/audio";
+import { channelEffects } from "@/lib/channel-effects.js";
 import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
 import { getDjDeckModule } from "@/lib/dj-deck.js";
 import type { DeckId } from "@/lib/dj-deck.js";
+import { djOnPlayer } from "@/lib/dj-on-player/current";
 import { createDjOutputDeviceActions } from "@/lib/dj-output-device-actions.js";
 import {
   clearDjOutputError,
@@ -22,7 +26,7 @@ import {
   getMixer,
   updateMixer,
 } from "@/lib/hooks/use-dj-state";
-import { getOutputRouting } from "@/lib/output-routing.js";
+import { getOutputRouting, saveOutputSettings } from "@/lib/output-routing.js";
 import type {
   MainOutputRoutingSettings,
   OutputRoutingSettings,
@@ -46,6 +50,9 @@ const getAudioEngine = () => createAudioEngineFacade(getAudioManager());
 
 async function applyOutputSettings(patch: Partial<OutputRoutingSettings> = {}) {
   clearDjOutputError();
+  if (djOnPlayer.player) {
+    return saveOutputSettings(patch);
+  }
   try {
     return await getOutputRouting().applySettings(patch);
   } catch (error) {
@@ -58,6 +65,9 @@ async function applyMainOutputSettings(
   patch: Partial<MainOutputRoutingSettings>
 ) {
   clearDjOutputError();
+  if (djOnPlayer.player) {
+    return saveOutputSettings(patch);
+  }
   try {
     return await getOutputRouting().applyMainSettings(patch);
   } catch (error) {
@@ -96,6 +106,10 @@ function setDeckCueEnabled(deckId: DeckId, enabled: boolean): void {
 
 export function setHeadphoneVolume(volume: number): void {
   const clampedVolume = Math.max(0, Math.min(1, volume));
+  if (djOnPlayer.player) {
+    djOnPlayer.player.set("cue:volume", clampedVolume);
+    return;
+  }
   updateMixer(
     (draft) => {
       draft.headphoneVolume = clampedVolume;
@@ -114,8 +128,16 @@ export async function setCueOutputDelay(ms: number): Promise<void> {
   await applyOutputSettings({ cueDelayMs: ms });
 }
 
-function detectSystemLatency(): number | null {
-  const context = getAudioContext();
+/** The context that plays now. */
+async function getPlayingContext(): Promise<AudioContext> {
+  const { player } = djOnPlayer;
+  return player
+    ? (await Effect.runPromise(player.tap("room"))).context
+    : getAudioContext();
+}
+
+async function detectSystemLatency(): Promise<number | null> {
+  const context = await getPlayingContext();
   const latencyMs = Math.round(
     ((context.outputLatency ?? 0) + (context.baseLatency ?? 0)) * 1000
   );
@@ -123,7 +145,7 @@ function detectSystemLatency(): number | null {
 }
 
 export async function autoCompensateLatency(): Promise<number | null> {
-  const latency = detectSystemLatency();
+  const latency = await detectSystemLatency();
   if (latency !== null) {
     await applyMainOutputSettings({ mainDelayMs: latency });
     await getSinglePlayback().reconcileRouting();
@@ -168,6 +190,10 @@ export function setCrossfadePosition(
   position: number,
   ctx = getDefaultPlaybackActionContext()
 ) {
+  if (djOnPlayer.player) {
+    djOnPlayer.player.set("crossfader", position);
+    return;
+  }
   updateMixer(
     (draft) => {
       draft.crossfadePosition = position;
@@ -177,6 +203,12 @@ export function setCrossfadePosition(
 }
 
 export function setMasterVolume(volume: number, ctx?: PlaybackActionContext) {
+  if (djOnPlayer.player) {
+    djOnPlayer.player.set("main:volume", volume);
+    // The way past the main delay, for a microphone.
+    djOnPlayer.player.set("direct:volume", volume);
+    return;
+  }
   const engine = ctx?.audioEngine ?? getAudioEngine();
   updateMixer(
     (draft) => {
@@ -184,4 +216,20 @@ export function setMasterVolume(volume: number, ctx?: PlaybackActionContext) {
     },
     () => engine.volume.setMasterVolume(getMixer()?.masterVolume ?? 1)
   );
+}
+
+/** Beats a minute, for the effects that keep time. */
+export function setDjTempo(tempo: number): void {
+  if (djOnPlayer.player) {
+    djOnPlayer.player.set("tempo", tempo);
+    return;
+  }
+  channelEffects
+    .setTempo("dj", tempo)
+    .catch((error: unknown) =>
+      console.warn(
+        "[ChannelEffects] Could not reconcile Channel Effects",
+        error
+      )
+    );
 }

@@ -49,6 +49,7 @@ import type {
   DeckSourceLoadResult,
 } from "@/lib/dj-library-sources.js";
 import { getDeckLibrarySourceIntent } from "@/lib/dj-library-sources.js";
+import { djOnPlayer } from "@/lib/dj-on-player/current";
 import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port.js";
 import type {
   PlatformStreamResolution,
@@ -210,7 +211,7 @@ export type DjDeckModule = {
   };
 };
 
-type DjDeckModuleWithPendingTrack = DjDeckModule & {
+export type DjDeckModuleWithPendingTrack = DjDeckModule & {
   pendingTrack: {
     getSnapshot: () => Readonly<Record<DeckId, string | null>>;
     subscribe: (listener: () => void) => () => void;
@@ -1858,6 +1859,9 @@ const instances = new WeakMap<
 export function getDjDeckModule(
   context = getDefaultPlaybackActionContext()
 ): DjDeckModuleWithPendingTrack {
+  if (djOnPlayer.decks) {
+    return djOnPlayer.decks;
+  }
   const existing = instances.get(context);
   if (existing) {
     return existing;

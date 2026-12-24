@@ -16,7 +16,7 @@ import type {
 } from "@/lib/audio";
 import { isAudioFile } from "@/lib/audio/file-metadata";
 import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
-import { channelEffects } from "@/lib/channel-effects";
+import { setDjTempo } from "@/lib/dj-actions";
 import { createDjDeckEffectChange, getDjDeckModule } from "@/lib/dj-deck";
 import { atTrack } from "@/lib/external-url/metadata-helpers";
 import { useDeckAState, useDeckBState } from "@/lib/hooks/use-deck-state";
@@ -343,16 +343,6 @@ function DeckPanelInner({
     await handleLoadPlatformItem(newRadio);
     setIsChangingUrl(false);
   };
-  const handleTempoChange = (tempo: number) => {
-    channelEffects
-      .setTempo("dj", tempo)
-      .catch((error: unknown) =>
-        console.warn(
-          "[ChannelEffects] Could not reconcile Channel Effects",
-          error
-        )
-      );
-  };
   const handleCancelFileChange = () => setIsChangingFile(false);
   // Keep the change form open until the new file loads, so a failure shows
   // in the form with what the user typed still there.
@@ -458,7 +448,7 @@ function DeckPanelInner({
     setAutoplay,
     setChannelFilter: throttledSetChannelFilter,
     setEffectsDryWet: throttledSetEffectsDryWet,
-    setEffectsTempo: handleTempoChange,
+    setEffectsTempo: setDjTempo,
     setPan: throttledSetPan,
     setRepeat,
     setSpeed: throttledSetSpeed,

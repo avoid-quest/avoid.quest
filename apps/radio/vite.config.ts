@@ -177,9 +177,7 @@ function bundledWorkletPlugin(): Plugin {
   };
 }
 
-/** Give content-hashed client output its own cache namespace. openDAW's files
- * keep their existing URLs.
- */
+/** Give content-hashed client output its own cache namespace. */
 function clientChunkBoundariesPlugin(): Plugin {
   return {
     configEnvironment(name) {

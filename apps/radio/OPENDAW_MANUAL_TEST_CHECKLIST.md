@@ -8,8 +8,8 @@ Use a Chromium browser for the primary pass. Test both the local development ser
 - [ ] Confirm the document has `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`.
 - [ ] Load built-in NTS Channel 1 and Channel 2. Network requests must use `https://streams.radiomast.io/nts1` and `https://streams.radiomast.io/nts2`, not the historical `stream-relay-geo.ntslive.net` redirect.
 - [ ] Let each NTS stream play long enough to see transport time, programme metadata, deck meters, and the master meter advance. Confirm there is no media-element CORS error.
-- [ ] Confirm `/opendaw/processors.js`, `/opendaw/wasm-processor.js`, `/opendaw/wasm-offline-worker.js`, `/opendaw/wasm/engine.wasm`, and `/opendaw/plugins/catalogue.json` return `200` with JavaScript, WASM, or JSON MIME types as appropriate.
-- [ ] While adding all 20 devices, confirm requested files beneath `/opendaw/wasm/plugins/` and `/opendaw/plugins/` return `200` without CORS or MIME errors.
+- [ ] Below `/opendaw/<hash>/`, confirm `processors.js`, `wasm-processor.js`, `wasm-offline-worker.js`, `wasm/engine.wasm`, and `plugins/catalogue.json` return `200` with JavaScript, WASM, or JSON MIME types as appropriate.
+- [ ] While adding all 20 devices, confirm requested files beneath `/opendaw/<hash>/wasm/plugins/` and `/opendaw/<hash>/plugins/` return `200` without CORS or MIME errors.
 - [ ] Confirm the console has no `Workers are not installed`, `unwrap failed`, uncaught worklet, or repeated engine-initialization error after the current page load.
 - [ ] Confirm no request uploads deck audio for processing.
 - [ ] Confirm Pitch Shifter is offered after Autotune.
@@ -73,7 +73,7 @@ DJ sessions are not included in file backups; use reload for the deck tests abov
 ## Tone3000 and Werkstatt prerequisites
 
 - [ ] Provide a valid local `.nam` JSON model for the Tone3000 DSP test. The repository intentionally contains no model or credential.
-- [ ] Select the model with the Local NAM model file input. Confirm `/opendaw/nam.wasm` loads, the UI reports the local filename, the model is restored after reload, and no Tone3000 credential/model request is made.
+- [ ] Select the model with the Local NAM model file input. Confirm `/opendaw/<hash>/nam.wasm` loads, the UI reports the local filename, the model is restored after reload, and no Tone3000 credential/model request is made.
 - [ ] Clear the model and verify recoverable pass-through.
 - [ ] Select invalid JSON and a JSON array in separate attempts. Each must show a local validation message and leave unrelated audio/effects running.
 - [ ] For Chrome automation, record Tone3000 DSP as unverified unless a valid, user-provided `.nam` fixture is available to the browser file-upload action. Picker presence and invalid-file recovery alone do not prove NAM processing.
@@ -116,16 +116,13 @@ bun test \
   apps/radio/src/lib/audio/playback/playback-input.test.ts
 ```
 
-After the production build, verify the client output contains the stable openDAW assets:
+After the production build, verify the client output contains the openDAW assets, in a folder for this release and for each earlier one that differs:
 
 ```sh
-test -f apps/radio/dist/client/opendaw/processors.js
-test -f apps/radio/dist/client/opendaw/wasm-processor.js
-test -f apps/radio/dist/client/opendaw/wasm-offline-worker.js
-test -f apps/radio/dist/client/opendaw/wasm/engine.wasm
-test -f apps/radio/dist/client/opendaw/nam.wasm
-test -f apps/radio/dist/client/opendaw/plugins/catalogue.json
-find apps/radio/dist/client/opendaw/plugins -type f -name '*.wasm'
+for file in processors.js wasm-processor.js wasm-offline-worker.js wasm/engine.wasm nam.wasm plugins/catalogue.json; do
+  ls apps/radio/dist/client/opendaw/*/$file
+done
+find apps/radio/dist/client/opendaw/*/plugins -type f -name '*.wasm'
 ```
 
 Verify Cloudflare can package the complete build without uploading it:

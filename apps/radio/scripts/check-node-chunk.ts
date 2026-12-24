@@ -12,7 +12,8 @@
  * - it and another chunk import each other.
  *
  * It also fails when a vendor used only by lazy features (see
- * LAZY_VENDORS) loads eagerly with the page.
+ * LAZY_VENDORS) loads eagerly with the page, and when openDAW's files have no
+ * hash, as browsers keep them for a year (public/_headers).
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -53,6 +54,7 @@ const DYNAMIC_IMPORT = /import\(\s*["']\.\/([^"']+\.js)["']\s*\)/g;
 const MAPPED_DEP = /["'](?:\/assets\/|assets\/)?([\w.-]+\.js)["']/g;
 const MANIFEST_ASSET = /\/assets\/([\w.-]+\.js)/g;
 const SCRIPT_FILE = /\.m?js$/;
+const HASHED_OPENDAW_FILE = /^opendaw\/[\da-f]{16}\//;
 const HOME_FEATURE_CHUNK =
   /^(?:immutable-)?(?:single-|dj-player-|root-client-effects-|root-bootstrap-|mode-lifecycle-requests-|settings-button-)/;
 const SINGLE_FEATURE_CHUNK =
@@ -120,13 +122,16 @@ const { files } = JSON.parse(
 ) as { files: string[] };
 const chunks = new Map(
   files
-    .filter((file) => file.endsWith(".js"))
+    .filter((file) => file.startsWith("assets/") && file.endsWith(".js"))
     .map((file) => path.basename(file))
     .map((name) => [
       name,
       readFileSync(path.join(CLIENT_ASSETS, name), "utf-8"),
     ])
 );
+if (!files.some((file) => HASHED_OPENDAW_FILE.test(file))) {
+  failures.push("openDAW's files have no hash: kit's media or ui is too old");
+}
 for (const [name, source] of chunks) {
   if (hasNodeSources(source)) {
     failures.push(`Node-only sources reached client chunk ${name}`);

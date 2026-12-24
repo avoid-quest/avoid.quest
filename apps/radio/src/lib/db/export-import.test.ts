@@ -46,6 +46,7 @@ import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import type { DatabaseExport } from "@/lib/types";
 
 import {
+  backupText,
   createDatabaseExport,
   importFromUrl,
   mergeImportedData,
@@ -1459,6 +1460,41 @@ describe("local NAM file backups", () => {
     expect(exported.namModels).toEqual({ [modelId]: bytes });
     expect(exported.missingNamModels).toBeUndefined();
     await deleteNamModel(modelId);
+  });
+
+  test("the last release reads a pitch from a backup file, too", async () => {
+    playbackSessionsCollection.insert(
+      buildNodeSessionFromGraph(
+        nodeGraphSchema.parse({
+          edges: [cable("src-kexp", "pitch"), cable("pitch", "speakers")],
+          nodes: [
+            stationInput("kexp"),
+            {
+              data: {
+                effect: {
+                  ...createNodeEffectConfig("pitchShifter", "pitch"),
+                  semitones: -12,
+                },
+              },
+              id: "pitch",
+              position,
+              type: "pitchShifter",
+            },
+            speakersInput,
+          ],
+          version: 2,
+        })
+      )
+    );
+
+    const text = backupText(await createDatabaseExport());
+    const holding = (effect: object) => ({
+      sessions: { node: { graph: { nodes: [{}, { data: { effect } }, {}] } } },
+    });
+    expect(JSON.parse(text)).toMatchObject(
+      holding({ pitchFactor: 0.5, semitones: -12 })
+    );
+    expect(parseImportData(text)).toMatchObject(holding({ semitones: -12 }));
   });
 
   test("a backup with Node data is version 3, a library-only one version 2", async () => {

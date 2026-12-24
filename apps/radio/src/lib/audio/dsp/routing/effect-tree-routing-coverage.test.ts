@@ -26,7 +26,7 @@ function pitch(id: string, order: number): PitchShifterConfig {
     inputGain: 1,
     order,
     outputGain: 1,
-    pitchFactor: 2,
+    semitones: 12,
     type: "pitchShifter",
   };
 }

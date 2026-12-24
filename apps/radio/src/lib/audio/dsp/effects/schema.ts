@@ -1,6 +1,6 @@
 /**
- * Radio's effect catalog (kit's openDAW definitions plus Radio's own), the
- * lookups its controls read, and conversion for the compatibility worklet.
+ * Kit's effect catalog, the lookups its controls read, and conversion for the
+ * compatibility worklet.
  */
 
 export {

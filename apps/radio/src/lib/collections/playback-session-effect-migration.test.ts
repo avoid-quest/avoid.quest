@@ -57,7 +57,7 @@ describe("playback session effect migration", () => {
     );
   });
 
-  test("adds tempo and keeps legacy radio effects, two of them as openDAW's", () => {
+  test("adds tempo and keeps legacy radio effects, as openDAW's", () => {
     const legacyEffects = [
       {
         ...baseEffect("delay", "delay", 3),
@@ -92,7 +92,7 @@ describe("playback session effect migration", () => {
       "delay",
     ]);
     expect(migrated.channels[0]?.effects).toMatchObject([
-      { ...legacyEffects[1], order: 0 },
+      { order: 0, semitones: 3.86, type: "pitchShifter" },
       { equation: "arctan", mix: 1, order: 1, type: "waveshaper" },
       { order: 2, ratio: 24, threshold: -3, type: "compressor" },
       { ...legacyEffects[0], order: 3 },

@@ -4,6 +4,7 @@ import {
 } from "@avoid.quest/media/opendaw";
 
 import { BiquadFilter } from "./biquad-filter.js";
+import { mixesItself } from "./late-effects.js";
 import type {
   EffectChainConfig,
   EffectConfig,
@@ -263,17 +264,19 @@ export class ContainerEffect implements EffectProcessor {
           current[1][i] = (current[1][i] ?? 0) * signalGain;
         }
       }
-      if (config.dryWet < 1) {
+      const isMixed = mixesItself(processor, config);
+      const needsDryMix = config.dryWet < 1 && !isMixed;
+      if (needsDryMix) {
         copy(current, chain.dry, fromIndex, toIndex);
       }
-      if (config.inputGain !== 1) {
+      if (config.inputGain !== 1 && !isMixed) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           current[0][i] = (current[0][i] ?? 0) * config.inputGain;
           current[1][i] = (current[1][i] ?? 0) * config.inputGain;
         }
       }
       processor.process(current, target, fromIndex, toIndex);
-      if (config.dryWet < 1) {
+      if (needsDryMix) {
         const dry = 1 - config.dryWet;
         for (let i = fromIndex; i < toIndex; i += 1) {
           target[0][i] =

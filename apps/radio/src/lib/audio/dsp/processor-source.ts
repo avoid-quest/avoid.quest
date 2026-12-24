@@ -5,6 +5,7 @@ import {
   createEffectProcessor,
 } from "./effect-processor-factory.js";
 import { ContainerEffect } from "./effects/container-effects.js";
+import { mixesItself } from "./effects/late-effects.js";
 import type {
   EffectConfig,
   EffectProcessor,
@@ -288,7 +289,8 @@ export class EffectSource {
         }
       }
 
-      const needsDryMix = config.dryWet < 1;
+      const isMixed = mixesItself(effect, config);
+      const needsDryMix = config.dryWet < 1 && !isMixed;
       if (needsDryMix) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           this.dryL[i] = current[0][i] ?? 0;
@@ -296,7 +298,7 @@ export class EffectSource {
         }
       }
 
-      if (config.inputGain !== 1) {
+      if (config.inputGain !== 1 && !isMixed) {
         for (let i = fromIndex; i < toIndex; i += 1) {
           current[0][i] = (current[0][i] ?? 0) * config.inputGain;
           current[1][i] = (current[1][i] ?? 0) * config.inputGain;

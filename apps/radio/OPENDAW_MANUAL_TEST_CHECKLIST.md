@@ -9,14 +9,14 @@ Use a Chromium browser for the primary pass. Test both the local development ser
 - [ ] Load built-in NTS Channel 1 and Channel 2. Network requests must use `https://streams.radiomast.io/nts1` and `https://streams.radiomast.io/nts2`, not the historical `stream-relay-geo.ntslive.net` redirect.
 - [ ] Let each NTS stream play long enough to see transport time, programme metadata, deck meters, and the master meter advance. Confirm there is no media-element CORS error.
 - [ ] Confirm `/opendaw/processors.js`, `/opendaw/wasm-processor.js`, `/opendaw/wasm-offline-worker.js`, and `/opendaw/wasm/engine.wasm` return `200` with JavaScript or WASM MIME types as appropriate.
-- [ ] While adding all 19 devices, confirm requested files beneath `/opendaw/wasm/plugins/` return `200` without CORS or MIME errors.
+- [ ] While adding all 20 devices, confirm requested files beneath `/opendaw/wasm/plugins/` return `200` without CORS or MIME errors.
 - [ ] Confirm the console has no `Workers are not installed`, `unwrap failed`, uncaught worklet, or repeated engine-initialization error after the current page load.
 - [ ] Confirm no request uploads deck audio for processing.
-- [ ] Confirm Pitch Shifter is offered after the 19 openDAW entries.
+- [ ] Confirm Pitch Shifter is offered after Autotune.
 
-## Exact 19-device catalog
+## Exact 20-device catalog
 
-Add every entry to one deck. The chain header must report 19 effects, with one instance of every label below. Enable and expand one at a time, change at least the signature control listed, and confirm audio, transport, and meters continue. Then bypass and re-enable it.
+Add every entry to one deck. The chain header must report 20 effects, with one instance of every label below. Enable and expand one at a time, change at least the signature control listed, and confirm audio, transport, and meters continue. Then bypass and re-enable it.
 
 - [ ] **Dattorro Reverb** — Pre-delay, Decay, Dry, and Wet.
 - [ ] **Crusher** — Bit Depth, Boost, and Auto Gain.
@@ -34,6 +34,7 @@ Add every entry to one deck. The chain header must report 19 effects, with one i
 - [ ] **Tone3000** (`Neural Amp`) — Local NAM model, input/output gain, Mono, and Mix. See the prerequisite below.
 - [ ] **Werkstatt** — Pass Through plus all six official examples, source editor, declaration-driven controls, and runtime status. See the sample limit below.
 - [ ] **Autotune** — Key, Scale, Amount, Retune, Manual shift, and Smooth.
+- [ ] **Pitch Shifter** — Pitch and Effect Mix.
 - [ ] **FX Composite** — Chain A, Chain B, and Add parallel chain.
 - [ ] **Stereo Split** — fixed Left and Right chains.
 - [ ] **Frequency Split** — Bands and Crossover 1.
@@ -63,10 +64,9 @@ Do not record nested drag reorder, branch reorder, cyclic drag rejection, or a d
 
 ## Persistence, migration, and compatibility
 
-- [ ] Build a tree containing all 19 openDAW entries, nested children, non-default branch state, sidechains, tempo, enabled state, dry/wet, and non-default parameters. Reload and confirm the persisted tree is restored.
-- [ ] Start from a session produced by the previous radio release with Pitch/Speed, Distortion, Limiter, and a flat effect chain. Open the current app and confirm IDs and order are retained, Distortion shows as Waveshaper and Limiter as Compressor, all sound as before, and tempo defaults to 120 BPM.
-- [ ] Add and enable Pitch Shifter in a chain that contains openDAW effects. This deliberately selects the compatibility runtime for the whole active tree, including nested containers. Verify effects stay present, ordered, editable, audible where applicable, and persistent after reload.
-- [ ] Disable or remove the last active radio-only effect and confirm the stock-only chain reconnects without dropping state or stopping playback.
+- [ ] Build a tree containing all 20 entries, nested children, non-default branch state, sidechains, tempo, enabled state, dry/wet, and non-default parameters. Reload and confirm the persisted tree is restored.
+- [ ] Start from a session produced by the previous radio release with Pitch/Speed, Distortion, Limiter, and a flat effect chain. Open the current app and confirm IDs and order are retained, Distortion shows as Waveshaper, Limiter as Compressor and Pitch/Speed as Pitch Shifter in semitones, all sound as before (Pitch without its clicks), and tempo defaults to 120 BPM.
+- [ ] Add and enable Pitch Shifter in a chain that contains openDAW effects. The chain stays on openDAW, the pitch moves without clicks while its knob turns, and the tempo stays. Repeat in Safari, where the compatibility runtime plays it.
 
 DJ sessions are not included in file backups; use reload for the deck tests above. File backups include the Node patch and referenced NAM assets; use the [current Node contract](src/components/radio/NODE_MODE_PROPOSAL.md) for that separate round-trip. Focused schema tests cover DJ migration and JSON parsing.
 

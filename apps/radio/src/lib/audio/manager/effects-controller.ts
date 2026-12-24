@@ -12,7 +12,6 @@ import {
   hasEnabledEffects,
   isOfficialOpenDawEffect,
   openDawFallback,
-  selectOfficialEffects,
   updateEffectFieldsInTree,
 } from "@avoid.quest/media/opendaw";
 import type {
@@ -31,7 +30,6 @@ import type { EffectsFallbackCause } from "../dsp/effects/effects-fallback.js";
 import type { EffectConfig } from "../dsp/effects/types.js";
 import {
   effectFieldsAreStructural,
-  officialEffectConfig,
   withCompatibilityKey,
 } from "../dsp/routing/effect-tree.js";
 import { getAudioContext, WorkletManager } from "../playback/index.js";
@@ -376,15 +374,10 @@ class EffectsController {
     if (!(before && this.hasInsert(soundId))) {
       return "unavailable";
     }
-    const official = officialEffectConfig(config);
     if (transient) {
-      return state.officialConnected && official
-        ? (this.officialRuntime?.writeEffect(
-            soundId,
-            effectId,
-            official,
-            true
-          ) ?? "unavailable")
+      return state.officialConnected
+        ? (this.officialRuntime?.writeEffect(soundId, effectId, config, true) ??
+            "unavailable")
         : "unavailable";
     }
     if (effectFieldsAreStructural(before, config)) {
@@ -424,8 +417,7 @@ class EffectsController {
       return "applied";
     }
     const result =
-      (official &&
-        this.officialRuntime?.writeEffect(soundId, effectId, official)) ??
+      this.officialRuntime?.writeEffect(soundId, effectId, config) ??
       "unavailable";
     if (result === "applied") {
       state.effects = next;
@@ -1093,7 +1085,7 @@ class EffectsController {
         state.inputChannels,
         {
           dryWet: state.dryWet,
-          effects: selectOfficialEffects(state.effects),
+          effects: state.effects,
           tempo: state.tempo,
         }
       );
@@ -1116,7 +1108,7 @@ class EffectsController {
 
       // Knobs may have changed while the worklet initialized; connect used a snapshot.
       if (state.effects !== connectingEffects) {
-        runtime.syncEffects(soundId, selectOfficialEffects(state.effects));
+        runtime.syncEffects(soundId, state.effects);
       }
       this.officialRegisteredSoundIds.add(soundId);
       state.officialConnected = true;

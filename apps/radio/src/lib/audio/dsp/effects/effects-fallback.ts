@@ -18,9 +18,7 @@ export function describeFallback(cause: EffectsFallbackCause): string {
   if (cause === "startup-failed") {
     return "openDAW couldn't start";
   }
-  const [kind, type] = cause.split(":");
+  const [, type] = cause.split(":");
   const name = isEffectType(type) ? EFFECT_DEFINITIONS[type].name : "an effect";
-  return kind === "external"
-    ? `${name} only runs there`
-    : `this ${name} configuration only runs there`;
+  return `this ${name} configuration only runs there`;
 }

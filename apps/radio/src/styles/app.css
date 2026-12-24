@@ -4,6 +4,9 @@
 @source "../";
 @source "../../../../packages/brand/src/**/*.{ts,tsx}";
 
+/* A phone on its side: wide, and less high than any other screen. */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 30rem));
+
 @theme inline {
   --color-session: oklch(0.756 0.176 158.289);
 }

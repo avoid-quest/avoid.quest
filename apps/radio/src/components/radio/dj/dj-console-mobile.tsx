@@ -109,7 +109,8 @@ export function DjConsoleMobile({
     setMobileTab(value === "right" ? "right" : "left");
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-1.5 sm:gap-2">
+    // A phone on its side has no room for a deck under the mixer, so it stands beside it.
+    <div className="sideways:grid sideways:grid-cols-2 sideways:grid-rows-[auto_auto_auto_1fr] flex h-full min-h-0 flex-col gap-1.5 sm:gap-2">
       {/* Mini Mixer Bar */}
       <div className="border-border-subtle bg-card/50 flex shrink-0 flex-col gap-2 rounded-lg border p-2">
         {/* Meters line up over the crossfader track, A left, B right */}
@@ -243,7 +244,7 @@ export function DjConsoleMobile({
       </Tabs>
 
       {/* Deck content */}
-      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div className="sideways:col-start-2 sideways:row-span-4 sideways:row-start-1 min-h-0 min-w-0 flex-1 overflow-hidden">
         <div
           className="h-full min-w-0"
           hidden={mobileTab !== "left"}

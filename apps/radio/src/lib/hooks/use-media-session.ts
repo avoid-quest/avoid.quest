@@ -137,7 +137,9 @@ function isAnyPlaying(options: MediaSessionOptions): boolean {
 export function useMediaSession(options: MediaSessionOptions): void {
   const controllerRef = useRef<MediaSessionController | null>(null);
   // Kit's player looks after the lock screen by itself.
-  const isOnPlayer = options.mode === "dj" && onPlayer.decks !== undefined;
+  const isOnPlayer =
+    (options.mode === "dj" && onPlayer.decks !== undefined) ||
+    (options.mode === "single" && onPlayer.single !== undefined);
 
   useEffect(() => {
     if (isOnPlayer) {
@@ -168,6 +170,18 @@ export function useMediaSession(options: MediaSessionOptions): void {
   const metaTitle = metadata?.title ?? null;
   const metaArtist = metadata?.artist ?? null;
   const metaAlbum = metadata?.album ?? null;
+
+  const isSingle = options.mode === "single";
+
+  useEffect(() => {
+    if (isSingle && metaTitle !== null) {
+      onPlayer.single?.show({
+        ...(metaAlbum ? { album: metaAlbum } : {}),
+        ...(metaArtist ? { artist: metaArtist } : {}),
+        title: metaTitle,
+      });
+    }
+  }, [isSingle, metaAlbum, metaArtist, metaTitle]);
 
   useEffect(() => {
     document.title = documentTitle;

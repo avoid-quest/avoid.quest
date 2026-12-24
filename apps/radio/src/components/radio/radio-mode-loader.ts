@@ -20,7 +20,12 @@ let djPromise:
   | undefined;
 
 export function loadSingleRadio() {
-  singlePromise ??= Promise.all([import("./single"), preparePlaybackSessions()])
+  singlePromise ??= Promise.all([
+    import("./single"),
+    preparePlaybackSessions(),
+    // The screen asks for it as it first shows.
+    isOnPlayer() ? import("@/lib/on-player/single") : undefined,
+  ])
     .then(([component]) => ({ default: component.SingleRadio }))
     .catch((error: unknown) => {
       singlePromise = undefined;

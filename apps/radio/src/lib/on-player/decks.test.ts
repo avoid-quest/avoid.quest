@@ -4,15 +4,9 @@ import {
   AudioCaptureError,
   AudioPlaybackError,
   AudioRoutingError,
-  AudioUnsupportedError,
 } from "@avoid.quest/media";
-import { controlsOf, edit, set, turn } from "@avoid.quest/media/player";
-import type {
-  ChannelState,
-  Player,
-  PlayerOptions,
-} from "@avoid.quest/media/player";
-import { current, next as nextIn } from "@avoid.quest/media/queue";
+import { edit } from "@avoid.quest/media/player";
+import { current } from "@avoid.quest/media/queue";
 import { Effect } from "effect";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
@@ -32,7 +26,7 @@ import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { createDecksOnPlayer } from "./decks";
 import type { DecksOnPlayerOptions } from "./decks";
-import type { DeckTrack } from "./track";
+import { openFake } from "./fake-player";
 
 const SPEAKERS = {
   cueDelayMs: 0,
@@ -40,143 +34,6 @@ const SPEAKERS = {
   mainDelayMs: 0,
   mainOutputId: "default",
 };
-
-const IDLE: ChannelState<DeckTrack> = {
-  duration: undefined,
-  effects: "off",
-  effectsProblem: undefined,
-  error: undefined,
-  inputChannels: undefined,
-  item: undefined,
-  next: undefined,
-  paused: true,
-  status: "idle",
-  tracks: [],
-  url: undefined,
-  without: [],
-};
-
-/** Kit's player as far as decks see it: the mix is kit's own, and the test says what sounds. */
-function openFake() {
-  const states: Record<string, ChannelState<DeckTrack>> = {};
-  let outputs: Player<DeckTrack>["state"]["outputs"] = {};
-  let answer: (id: string) => ReturnType<Player<DeckTrack>["play"]> = () =>
-    Effect.void;
-  let options: PlayerOptions<DeckTrack> = {};
-  let mix: Player<DeckTrack>["mix"] = { channels: {} };
-  const closed = mock(() => undefined);
-  const paused = mock((_id: string) => undefined);
-  const played = mock((_id: string) => undefined);
-  const sought = mock((_id: string, _seconds: number) => undefined);
-  const tell = () => options.onChange?.(player);
-  const stateOf = (id: string) => states[id] ?? IDLE;
-  const change: Player<DeckTrack>["change"] = (wish) => {
-    mix = typeof wish === "function" ? wish(mix) : wish;
-    for (const [id, { queue }] of Object.entries(mix.channels)) {
-      const item = queue && current(queue);
-      const last = stateOf(id);
-      if (item?.id !== (last.next ?? last.item)?.id) {
-        // What plays goes on until the next one does.
-        states[id] =
-          last.status === "playing" && item
-            ? { ...last, next: item }
-            : { ...IDLE, item, status: item ? "paused" : "idle" };
-      }
-    }
-    tell();
-  };
-  const player: Player<DeckTrack> = {
-    bend: () => undefined,
-    change,
-    controls: (id) => controlsOf(mix, id),
-    follow: () => undefined,
-    level: () => undefined,
-    loaded: () => 0,
-    get mix() {
-      return mix;
-    },
-    pause: (id = "") => {
-      paused(id);
-      const { item, next } = stateOf(id);
-      states[id] = { ...IDLE, item: next ?? item, status: "paused" };
-      tell();
-    },
-    play: (id = "") => {
-      played(id);
-      return answer(id);
-    },
-    save: () => mix,
-    seek: sought,
-    set: (address, value) => change((now) => set(now, address, value)),
-    show: () => () => undefined,
-    get state() {
-      return { channels: { ...states }, outputs };
-    },
-    subscribe: () => () => undefined,
-    tap: () =>
-      Effect.fail(new AudioUnsupportedError({ feature: "", message: "" })),
-    time: () => 12,
-    travel: () => undefined,
-    turn: (address, travel) => {
-      const id = address.slice(0, address.lastIndexOf(":"));
-      if (address.endsWith(":play")) {
-        if (stateOf(id).paused) {
-          played(id);
-        } else {
-          player.pause(id);
-        }
-      } else if (address.endsWith(":next")) {
-        change((now) =>
-          edit(now, id, ({ queue }) => ({ queue: queue && nextIn(queue) }))
-        );
-      } else {
-        change((now) => turn(now, address, travel));
-      }
-    },
-  };
-  return {
-    closed,
-    open: (given: PlayerOptions<DeckTrack>) =>
-      Effect.acquireRelease(
-        Effect.sync(() => {
-          options = given;
-          change(given.mix ?? mix);
-          return player;
-        }),
-        () => Effect.sync(closed)
-      ),
-    paused,
-    played,
-    player,
-    /** What `resolve` finds for what a deck plays now. */
-    resolve: (id: string, again = false) => {
-      const queue = mix.channels[id]?.queue;
-      const track = queue && current(queue);
-      if (!(track && options.resolve)) {
-        throw new Error("Nothing to find");
-      }
-      return Effect.runPromise(Effect.result(options.resolve(track, again)));
-    },
-    say: (id: string, state: Partial<ChannelState<DeckTrack>>) => {
-      const queue = mix.channels[id]?.queue;
-      states[id] = {
-        ...IDLE,
-        item: queue && current(queue),
-        paused: false,
-        ...state,
-      };
-      tell();
-    },
-    sayOutputs: (next: typeof outputs) => {
-      outputs = next;
-      tell();
-    },
-    sought,
-    whenPlayed: (next: typeof answer) => {
-      answer = next;
-    },
-  };
-}
 
 const station = (id: string): Radio => ({
   id,

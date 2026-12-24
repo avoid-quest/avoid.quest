@@ -3,10 +3,14 @@ import { useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
-import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
+import {
+  playbackSessionsCollection,
+  SINGLE_ACTIVE_CHANNEL_ID,
+} from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import { useAllRadios } from "@/lib/hooks/use-radios";
 import { useSessionRadios } from "@/lib/hooks/use-session-radios";
+import { onPlayer } from "@/lib/on-player/current";
 import { getSinglePlayback } from "@/lib/single-playback";
 import type { SingleSelectionFailure } from "@/lib/single-playback";
 import { findLiveStation } from "@/lib/stations/external-station-workflow";
@@ -34,12 +38,12 @@ export function useSingleSession() {
   const savedRadios = useAllRadios();
   const sessionRadios = useSessionRadios((state) => state.radios);
   const activeChannelId = session?.activeChannelId;
-  const activeChannel = session?.channels.find(
-    (channel) => channel.id === activeChannelId
-  );
   const activeRuntime = usePlaybackChannelRuntimeView(
-    activeChannelId ?? "__none__"
+    onPlayer.single ? SINGLE_ACTIVE_CHANNEL_ID : (activeChannelId ?? "__none__")
   );
+  const activeChannel =
+    activeRuntime.here ??
+    session?.channels.find((channel) => channel.id === activeChannelId);
 
   // The session stores a copy of the Station. Show its current record so a
   // rename, Hide or Save shows up, and notice when the Station is gone.
@@ -94,13 +98,15 @@ export function useSingleSession() {
 
   const togglePlayPause = useCallback(
     () =>
-      playback.setPlaying(
-        !(
-          activeRuntime.isPlaying ||
-          activeRuntime.isLoading ||
-          activeRuntime.isBuffering
-        )
-      ),
+      onPlayer.single
+        ? onPlayer.single.toggle()
+        : playback.setPlaying(
+            !(
+              activeRuntime.isPlaying ||
+              activeRuntime.isLoading ||
+              activeRuntime.isBuffering
+            )
+          ),
     [
       activeRuntime.isPlaying,
       activeRuntime.isLoading,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
@@ -8,6 +8,7 @@ import {
   IDLE_RADIO_DOCUMENT_TITLE,
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
+import { onPlayer } from "@/lib/on-player/current";
 
 import { sanitizeForBluetooth, useMediaSession } from "./use-media-session";
 
@@ -155,5 +156,46 @@ describe("useMediaSession in node mode", () => {
     view.unmount();
     expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
     expect(mediaSession.metadata).toBeNull();
+  });
+});
+
+describe("useMediaSession in Single on kit's player", () => {
+  afterEach(() => {
+    onPlayer.single = undefined;
+  });
+
+  test("tells the player what plays, and leaves the lock screen to it", () => {
+    const show = mock((_song: object) => undefined);
+    onPlayer.single = { show } as unknown as NonNullable<
+      typeof onPlayer.single
+    >;
+    mediaSession.metadata = null;
+    mediaSession.playbackState = "none";
+    const radio: Radio = {
+      description: "Seattle",
+      id: "kexp",
+      name: "KEXP",
+      streamUrl: "https://radio.example/kexp.mp3",
+    };
+    const view = renderHook(
+      ({ title }: { title: string | null }) =>
+        useMediaSession({
+          isPlaying: true,
+          metadata:
+            title === null
+              ? null
+              : { expiresAt: 1, isLive: true, sampledAt: 0, title },
+          mode: "single",
+          radio,
+        }),
+      { initialProps: { title: null as string | null } }
+    );
+    expect(show.mock.calls).toEqual([[{ artist: "Seattle", title: "KEXP" }]]);
+    view.rerender({ title: "A song" });
+    expect(show).toHaveBeenLastCalledWith({ artist: "KEXP", title: "A song" });
+    view.rerender({ title: "A song" });
+    expect(show).toHaveBeenCalledTimes(2);
+    expect(document.title).toBe(`A song${RADIO_DOCUMENT_TITLE_SUFFIX}`);
+    expect(mediaSession).toEqual({ metadata: null, playbackState: "none" });
   });
 });

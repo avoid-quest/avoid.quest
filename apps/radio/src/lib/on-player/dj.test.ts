@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { edit } from "@avoid.quest/media/player";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
+import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   createDefaultChannel,
   playbackSessionsCollection,
@@ -19,6 +20,8 @@ import { createDjModeLifecycleWorkflow } from "./dj";
 const { decks } = onPlayer;
 
 beforeEach(async () => {
+  // What another test file still had to save would come over the rows below.
+  flushPlaybackSessionWrites();
   await playbackSessionsCollection.stateWhenReady();
   await settingsCollection.stateWhenReady();
   for (const id of playbackSessionsCollection.state.keys()) {

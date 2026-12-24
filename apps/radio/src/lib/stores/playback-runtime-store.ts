@@ -1,6 +1,7 @@
 import { Store, shallow, useStore } from "@tanstack/react-store";
 
 import type { AudioError } from "@/lib/audio";
+import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
 
 export type ChannelRuntimeState = {
   soundId: string | null;
@@ -10,6 +11,8 @@ export type ChannelRuntimeState = {
   /** It played to its end, and nothing of its own follows. */
   hasEnded: boolean;
   error: AudioError | null;
+  /** What Single has on this page, on kit's player: what is saved may be another tab's by now. */
+  here?: Pick<PlaybackChannelRecord, "muted" | "radio" | "volume">;
 };
 
 type PlaybackRuntimeState = {

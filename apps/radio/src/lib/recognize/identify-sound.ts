@@ -1,4 +1,5 @@
 import { AppError } from "@avoid.quest/error";
+import { AudioUnsupportedError } from "@avoid.quest/media";
 import {
   identify,
   identifyUrl,
@@ -65,7 +66,22 @@ const listenTo = Effect.fnUntraced(function* (
   };
   const deck = getDeckSound(soundId);
   if (deck) {
-    return yield* identify(deck.player, deck.deckId, lookup, { relay });
+    const { deckId, player } = deck;
+    // What plays by itself stays that way, so that it goes on in the background: then only its
+    // address is heard.
+    const isPlain = player.state.channels[deckId]?.url !== undefined;
+    const tap = isPlain
+      ? () =>
+          Effect.fail(
+            new AudioUnsupportedError({ feature: "address", message: "" })
+          )
+      : player.tap;
+    return yield* identify(
+      { state: player.state, tap, time: player.time },
+      deckId,
+      lookup,
+      { relay }
+    );
   }
   const audio = AudioManager.getInstance();
   const output = audio.getPreFaderNode(soundId);

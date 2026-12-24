@@ -35,7 +35,8 @@ export function getAudioContextOptions(): AudioContextOptions {
     isMobile: MOBILE_USER_AGENT.test(userAgent),
   });
   // Chrome fits its usual buffer to the phone's own. A number of seconds skips that, down to 128
-  // frames on any phone, and left ten holes a second.
+  // frames on any phone: enough for a microphone alone (#301), but two decks dropped out on an
+  // emulator.
   return userAgent.includes("android")
     ? { ...options, latencyHint: "interactive" }
     : options;

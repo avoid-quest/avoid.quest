@@ -52,7 +52,7 @@
     "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit && turbo typecheck"
   },
   "devDependencies": {
-    "@avoid.quest/config": "^0.1.0-beta.5",
+    "@avoid.quest/config": "^0.1.0-beta.6",
     "@effect/tsgo": "^0.79.0",
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",

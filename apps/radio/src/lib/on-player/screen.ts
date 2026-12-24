@@ -11,6 +11,7 @@ import {
 } from "@/lib/dj/dj-error-surface";
 import { toRuntimeAudioError } from "@/lib/playback-action-errors.js";
 import type { PlaybackActionError } from "@/lib/playback-action-errors.js";
+import { isSameRadio } from "@/lib/playback-actions-shared.js";
 import { djDesk } from "@/lib/stores/dj-desk-store";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import {
@@ -76,7 +77,16 @@ function save(now: SavedMix, before: SavedMix): void {
     for (const { fields, id } of decks) {
       const deck = session.channels.find((channel) => channel.id === id);
       if (deck) {
-        Object.assign(deck, fields);
+        // The place is one in this tab's song, and another tab may have put its own there since.
+        const isTheirs =
+          !("radio" in fields) &&
+          deck.radio !== null &&
+          !isSameRadio(deck.radio, now.decks[id].radio);
+        Object.assign(
+          deck,
+          fields,
+          isTheirs ? { position: deck.position } : undefined
+        );
       }
     }
   });

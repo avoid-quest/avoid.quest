@@ -385,12 +385,12 @@ describe("shared root and nested controls", () => {
     fireEvent.click(addButtons[0] as HTMLElement);
     expect(view.getByRole("dialog")).toBeTruthy();
     expect(
-      view.queryByRole("option", {
+      view.queryByRole("gridcell", {
         name: (name) => name.startsWith("Stereo Split"),
       })
     ).toBeNull();
     expect(
-      view.getByRole("option", {
+      view.getByRole("gridcell", {
         name: (name) => name.startsWith("Compressor "),
       })
     ).toBeTruthy();

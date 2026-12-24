@@ -2,6 +2,14 @@
 
 import { isEffectContainerType } from "@avoid.quest/media/opendaw";
 import {
+  Autocomplete,
+  AutocompleteEmpty,
+  AutocompleteGroup,
+  AutocompleteGroupLabel,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+  AutocompleteRow,
   Card,
   cn,
   Dialog,
@@ -9,14 +17,15 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
   useCloseOnBack,
+  useIsMobile,
 } from "@avoid.quest/ui";
-import { FilterIcon } from "lucide-react";
+import { FilterIcon, SearchIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import type { ChangeEvent, KeyboardEvent } from "react";
 
-import { SearchField } from "@/components/radio/search-field";
 import { AVAILABLE_EFFECTS } from "@/lib/audio";
 import type { EffectType } from "@/lib/audio";
 import { ignoreToastDismiss } from "@/lib/toast-layer";
@@ -39,30 +48,11 @@ export type PickerSection<TItem extends PickerItem> = {
   items: readonly TItem[];
 };
 
-function PickerOption<TItem extends PickerItem>({
-  item,
-  id,
-  active,
-  onSelect,
-}: {
-  item: TItem;
-  id: string;
-  active: boolean;
-  onSelect: (item: TItem) => void;
-}) {
+function PickerCard({ item }: { item: PickerItem }) {
   const Icon = item.icon;
 
   return (
-    <Card
-      aria-selected={active}
-      className="hover:bg-muted/40 focus-visible:ring-ring/50 data-active:bg-muted/40 data-active:border-ring cursor-pointer flex-row items-start gap-3 rounded-md p-3 transition-colors outline-none focus-visible:ring-3"
-      data-active={active || undefined}
-      id={id}
-      onClick={() => onSelect(item)}
-      role="option"
-      size="sm"
-      tabIndex={-1}
-    >
+    <>
       <div
         className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-sm"
         style={
@@ -86,7 +76,7 @@ function PickerOption<TItem extends PickerItem>({
           </p>
         ) : null}
       </div>
-    </Card>
+    </>
   );
 }
 
@@ -95,6 +85,12 @@ function matches(item: PickerItem, query: string): boolean {
   return (
     item.name.toLowerCase().includes(needle) ||
     (item.description?.toLowerCase().includes(needle) ?? false)
+  );
+}
+
+function toRows<TItem>(items: readonly TItem[], columns: number): TItem[][] {
+  return Array.from({ length: Math.ceil(items.length / columns) }, (_, row) =>
+    items.slice(row * columns, (row + 1) * columns)
   );
 }
 
@@ -115,127 +111,77 @@ export function PickerList<TItem extends PickerItem>({
   emptyText: string;
   className?: string;
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  // By id, so entries arriving around it keep it active; gone, the first is.
-  const [activeItemId, setActiveItemId] = useState<string | null>(null);
-  const listId = useId();
-  const list = useRef<HTMLDivElement>(null);
-  function updateSearchQuery(event: ChangeEvent<HTMLInputElement>) {
-    setSearchQuery(event.target.value);
-    setActiveItemId(null);
-  }
-
-  const filtered = sections
-    .map((section) => ({
-      ...section,
-      items: section.items.filter((item) => matches(item, searchQuery)),
-    }))
-    .filter((section) => section.items.length > 0);
-
-  const items = filtered.flatMap((section) => section.items);
-  const activeIndex = Math.max(
-    0,
-    items.findIndex((item) => item.id === activeItemId)
-  );
-  const active = items[activeIndex];
-  const optionId = (id: string) => `${listId}-${id}`;
-  const activeId = active ? optionId(active.id) : undefined;
-  useEffect(() => {
-    if (activeId) {
-      list.current?.ownerDocument.getElementById(activeId)?.scrollIntoView?.({
-        block: "nearest",
-      });
-    }
-  }, [activeId]);
-
-  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (items.length === 0) {
-      return;
-    }
-    if (event.key === "Enter" && active) {
-      event.preventDefault();
-      onSelect(active);
-      return;
-    }
-    let next: number;
-    switch (event.key) {
-      case "ArrowDown": {
-        next = (activeIndex + 1) % items.length;
-        break;
-      }
-      case "ArrowUp": {
-        next = (activeIndex - 1 + items.length) % items.length;
-        break;
-      }
-      case "Home": {
-        next = 0;
-        break;
-      }
-      case "End": {
-        next = items.length - 1;
-        break;
-      }
-      default: {
-        return;
-      }
-    }
-    event.preventDefault();
-    setActiveItemId(items[next]?.id ?? null);
-  }
+  // Tailwind's `sm`, where the cards stand side by side.
+  const columns = useIsMobile(640) ? 1 : 2;
 
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}>
-      <SearchField
-        aria-activedescendant={activeId}
-        aria-controls={filtered.length > 0 ? listId : undefined}
-        aria-haspopup="listbox"
-        autoFocus
-        className="shrink-0"
-        onChange={updateSearchQuery}
-        onKeyDown={handleSearchKeyDown}
-        placeholder={placeholder}
-        value={searchQuery}
-      />
-
-      {filtered.length === 0 ? (
-        <p className="text-muted-foreground py-6 text-center text-xs">
-          {emptyText}
-        </p>
-      ) : (
-        <div
+    <Autocomplete
+      autoHighlight="always"
+      filter={matches}
+      grid
+      highlightItemOnHover={false}
+      inline
+      items={sections}
+      itemToStringValue={(item: TItem) => item.name}
+      open
+    >
+      <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
+        <InputGroup className="shrink-0">
+          <InputGroupAddon>
+            <SearchIcon aria-hidden="true" className="size-3.5" />
+          </InputGroupAddon>
+          <AutocompleteInput
+            aria-label={placeholder.replace("…", "")}
+            autoFocus
+            className="[&::-webkit-search-cancel-button]:opacity-60 [&::-webkit-search-cancel-button]:grayscale"
+            // The group draws its focus ring for this slot.
+            data-slot="input-group-control"
+            maxLength={200}
+            placeholder={placeholder}
+            render={<InputGroupInput />}
+            type="search"
+            variant="flush"
+          />
+        </InputGroup>
+        <AutocompleteEmpty className="text-xs">{emptyText}</AutocompleteEmpty>
+        <AutocompleteList
           aria-label="Search results"
-          className="max-h-128 min-h-0 flex-1 space-y-4 overflow-y-auto"
-          id={listId}
-          ref={list}
-          role="listbox"
+          className="mt-4 max-h-128 min-h-0 flex-1 space-y-4 p-0 data-empty:hidden"
         >
-          {filtered.map((section) => (
-            <section
-              aria-label={section.title}
+          {(section: PickerSection<TItem>) => (
+            <AutocompleteGroup
               className="space-y-2"
+              items={section.items}
               key={section.title ?? "items"}
             >
               {section.title ? (
-                <h3 className="text-muted-foreground text-xs font-medium">
+                <AutocompleteGroupLabel className="p-0 font-medium">
                   {section.title}
-                </h3>
+                </AutocompleteGroupLabel>
               ) : null}
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {section.items.map((item) => (
-                  <PickerOption
-                    active={active?.id === item.id}
-                    id={optionId(item.id)}
-                    item={item}
-                    key={item.id}
-                    onSelect={onSelect}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-    </div>
+              {toRows(section.items, columns).map((row) => (
+                <AutocompleteRow
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  key={row[0]?.id}
+                >
+                  {row.map((item) => (
+                    <AutocompleteItem
+                      className="hover:bg-muted/40 data-highlighted:bg-muted/40 data-highlighted:border-ring data-highlighted:text-card-foreground cursor-pointer flex-row items-start gap-3 p-3 transition-colors"
+                      key={item.id}
+                      onClick={() => onSelect(item)}
+                      render={<Card size="sm" />}
+                      value={item}
+                    >
+                      <PickerCard item={item} />
+                    </AutocompleteItem>
+                  ))}
+                </AutocompleteRow>
+              ))}
+            </AutocompleteGroup>
+          )}
+        </AutocompleteList>
+      </div>
+    </Autocomplete>
   );
 }
 

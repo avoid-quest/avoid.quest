@@ -166,9 +166,9 @@ describe("NodePalette", () => {
     pressSlash(document.body);
     const dialog = view.getByRole("dialog", { name: "Add node" });
     expect(dialog).toBeTruthy();
-    expect(view.getByRole("region", { name: "Sources" })).toBeTruthy();
+    expect(view.getByRole("rowgroup", { name: "Sources" })).toBeTruthy();
     expect(
-      view.getByRole("region", { name: "Replace patch with a template" })
+      view.getByRole("rowgroup", { name: "Replace patch with a template" })
     ).toBeTruthy();
   });
 
@@ -176,7 +176,7 @@ describe("NodePalette", () => {
     const store = seededStore();
     const view = render(<PaletteHarness initial={{}} store={store} />);
 
-    const search = view.getByRole("searchbox", {
+    const search = view.getByRole("combobox", {
       name: "Search nodes and stations",
     });
     fireEvent.change(search, { target: { value: "nts" } });
@@ -214,7 +214,7 @@ describe("NodePalette", () => {
       />
     );
 
-    const search = view.getByRole("searchbox", {
+    const search = view.getByRole("combobox", {
       name: "Search nodes and stations",
     });
     fireEvent.change(search, { target: { value: "blank" } });
@@ -239,10 +239,10 @@ describe("NodePalette", () => {
       view.getByRole("dialog", { name: "Add a node to this cable" })
     ).toBeTruthy();
     expect(
-      view.queryByRole("region", { name: "Replace patch with a template" })
+      view.queryByRole("rowgroup", { name: "Replace patch with a template" })
     ).toBeNull();
-    const sources = view.getByRole("region", { name: "Sources" });
-    const names = [...sources.querySelectorAll("[role=option] h3")].map(
+    const sources = view.getByRole("rowgroup", { name: "Sources" });
+    const names = [...sources.querySelectorAll("[role=gridcell] h3")].map(
       (heading) => heading.textContent
     );
     expect(names).toEqual([
@@ -260,10 +260,10 @@ describe("NodePalette", () => {
       "NTS 1",
     ]);
     // An effect can feed Speakers too, so the FX section is on offer.
-    expect(view.getByRole("region", { name: "FX" })).toBeTruthy();
+    expect(view.getByRole("rowgroup", { name: "FX" })).toBeTruthy();
 
     fireEvent.keyDown(
-      view.getByRole("searchbox", { name: "Search nodes and stations" }),
+      view.getByRole("combobox", { name: "Search nodes and stations" }),
       { key: "Enter" }
     );
 
@@ -293,13 +293,13 @@ describe("NodePalette", () => {
     expect(
       view.getByRole("dialog", { name: "Insert into this cable" })
     ).toBeTruthy();
-    expect(view.queryByRole("region", { name: "Sources" })).toBeNull();
-    expect(view.queryByRole("region", { name: "Outputs" })).toBeNull();
+    expect(view.queryByRole("rowgroup", { name: "Sources" })).toBeNull();
+    expect(view.queryByRole("rowgroup", { name: "Outputs" })).toBeNull();
     expect(
-      view.queryByRole("region", { name: "Replace patch with a template" })
+      view.queryByRole("rowgroup", { name: "Replace patch with a template" })
     ).toBeNull();
 
-    const search = view.getByRole("searchbox", { name: "Search nodes" });
+    const search = view.getByRole("combobox", { name: "Search nodes" });
     fireEvent.change(search, { target: { value: "delay" } });
     fireEvent.keyDown(search, { key: "Enter" });
 
@@ -352,15 +352,15 @@ describe("NodePalette", () => {
     );
 
     expect(view.getByRole("dialog", { name: "Swap effect" })).toBeTruthy();
-    const fx = view.getByRole("region", { name: "FX" });
-    const names = [...fx.querySelectorAll("[role=option] h3")].map(
+    const fx = view.getByRole("rowgroup", { name: "FX" });
+    const names = [...fx.querySelectorAll("[role=gridcell] h3")].map(
       (heading) => heading.textContent
     );
     expect(names).toContain("Compressor");
     expect(names).not.toContain("Delay");
-    expect(view.queryByRole("region", { name: "Routing" })).toBeNull();
+    expect(view.queryByRole("rowgroup", { name: "Routing" })).toBeNull();
 
-    const search = view.getByRole("searchbox", { name: "Search effects" });
+    const search = view.getByRole("combobox", { name: "Search effects" });
     fireEvent.change(search, { target: { value: "crusher" } });
     fireEvent.keyDown(search, { key: "Enter" });
 
@@ -413,8 +413,8 @@ describe("NodePalette devices", () => {
     view: ReturnType<typeof render>,
     name: string
   ): string[] {
-    const section = view.getByRole("region", { name });
-    return [...section.querySelectorAll("[role=option] h3")].map(
+    const section = view.getByRole("rowgroup", { name });
+    return [...section.querySelectorAll("[role=gridcell] h3")].map(
       (heading) => heading.textContent ?? ""
     );
   }
@@ -451,7 +451,7 @@ describe("NodePalette devices", () => {
       "NTS 1",
     ]);
 
-    const search = view.getByRole("searchbox", {
+    const search = view.getByRole("combobox", {
       name: "Search nodes and stations",
     });
     fireEvent.change(search, { target: { value: "desk mic" } });
@@ -469,7 +469,7 @@ describe("NodePalette devices", () => {
   test("a platform's name adds the Track locked to it, not the plain Track", async () => {
     const { store, view } = await openPalette();
 
-    const search = view.getByRole("searchbox", {
+    const search = view.getByRole("combobox", {
       name: "Search nodes and stations",
     });
     fireEvent.change(search, { target: { value: "youtube" } });
@@ -514,7 +514,7 @@ describe("NodePalette devices", () => {
     });
     const { view } = await openPalette();
 
-    expect(view.queryByRole("region", { name: "Outputs" })).toBeNull();
+    expect(view.queryByRole("rowgroup", { name: "Outputs" })).toBeNull();
   });
 });
 
@@ -566,7 +566,7 @@ describe("isCanvasKey", () => {
       />
     );
 
-    const search = view.getByRole("searchbox", {
+    const search = view.getByRole("combobox", {
       name: "Search nodes and stations",
     });
     fireEvent.change(search, { target: { value: "pan" } });
@@ -589,7 +589,7 @@ describe("isCanvasKey", () => {
       />
     );
 
-    const search = view.getByRole("searchbox", {
+    const search = view.getByRole("combobox", {
       name: "Search nodes and stations",
     });
     fireEvent.change(search, { target: { value: "merge" } });
@@ -602,41 +602,91 @@ describe("isCanvasKey", () => {
   });
 });
 
-test("palette arrows select the second result and changing the query resets it", () => {
-  const store = seededStore();
-  const view = render(<PaletteHarness initial={{}} store={store} />);
-  const search = view.getByRole("searchbox", {
-    name: "Search nodes and stations",
+describe("palette arrows", () => {
+  function openPalette(isPhone = false) {
+    // jsdom has no matchMedia, so the cards stand in two columns without this.
+    if (isPhone) {
+      Object.defineProperty(dom.window, "matchMedia", {
+        configurable: true,
+        value: () => ({
+          addEventListener: () => undefined,
+          matches: true,
+          removeEventListener: () => undefined,
+        }),
+      });
+    }
+    const store = seededStore();
+    const view = render(<PaletteHarness initial={{}} store={store} />);
+    const search = view.getByRole("combobox", {
+      name: "Search nodes and stations",
+    });
+    const names = () =>
+      view.getAllByRole("gridcell").map((card) => card.querySelector("h3"));
+    const press = (key: string) => {
+      fireEvent.keyDown(search, { key });
+      const active = search.getAttribute("aria-activedescendant");
+      return document.getElementById(active ?? "")?.querySelector("h3")
+        ?.textContent;
+    };
+    const type = (value: string) =>
+      fireEvent.input(search, { inputType: "insertText", target: { value } });
+    return { names, press, search, store, type, view };
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(dom.window, "matchMedia");
   });
-  fireEvent.change(search, { target: { value: "station" } });
-  const matches = view.getAllByRole("option");
-  expect(matches.length).toBeGreaterThan(1);
-  fireEvent.keyDown(search, { key: "End" });
-  expect(search.getAttribute("aria-activedescendant")).toBe(
-    matches.at(-1)?.id ?? ""
-  );
-  fireEvent.keyDown(search, { key: "Home" });
-  fireEvent.keyDown(search, { key: "ArrowDown" });
-  expect(search.getAttribute("aria-activedescendant")).toBe(
-    matches[1]?.id ?? ""
-  );
-  expect(matches[1]?.getAttribute("aria-selected")).toBe("true");
-  expect(matches.every((item) => item.tabIndex === -1)).toBe(true);
-  fireEvent.change(search, { target: { value: "nts" } });
-  expect(search.getAttribute("aria-activedescendant")).toBe(
-    view.getAllByRole("option")[0]?.id ?? ""
-  );
-  fireEvent.change(search, { target: { value: "" } });
-  fireEvent.keyDown(search, { key: "ArrowDown" });
-  const selected = view
-    .getAllByRole("option")[1]
-    ?.querySelector("h3")?.textContent;
-  fireEvent.keyDown(search, { key: "Enter" });
-  expect(view.queryByRole("dialog")).toBeNull();
-  expect(selected).toBe("Track");
-  expect(
-    store.state.graph?.nodes.some((node) => node.type === "platform")
-  ).toBe(true);
+
+  test("go where they point in two columns, across sections too", () => {
+    const { names, press } = openPalette();
+    expect(
+      names()
+        .slice(0, 4)
+        .map((name) => name?.textContent)
+    ).toEqual(["Station", "Track", "YouTube", "SoundCloud"]);
+
+    expect(press("ArrowRight")).toBe("Track");
+    expect(press("ArrowDown")).toBe("SoundCloud");
+    expect(press("ArrowLeft")).toBe("YouTube");
+    expect(press("ArrowUp")).toBe("Station");
+    // Up from the first row is the last one, under another heading.
+    press("ArrowUp");
+    expect(press("ArrowDown")).toBe("Station");
+  });
+
+  test("go one by one in a phone's single column", () => {
+    const { press } = openPalette(true);
+    expect(press("ArrowDown")).toBe("Track");
+    expect(press("ArrowDown")).toBe("YouTube");
+    expect(press("ArrowUp")).toBe("Track");
+  });
+
+  test("start at the first match again after typing, and Enter picks what they are on", () => {
+    const { press, store, type, view } = openPalette();
+    press("ArrowDown");
+    type("nts");
+    const [first] = view.getAllByRole("gridcell");
+    expect(first?.hasAttribute("data-highlighted")).toBe(true);
+
+    type("");
+    expect(press("ArrowRight")).toBe("Track");
+    press("Enter");
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect(
+      store.state.graph?.nodes.some((node) => node.type === "platform")
+    ).toBe(true);
+  });
+
+  test("have nothing to go to when nothing matches", () => {
+    const { press, type, view } = openPalette();
+    type("nothing like this");
+    expect(
+      view.getByText("No nodes found. Try a different search term.")
+    ).toBeTruthy();
+    expect(press("ArrowDown")).toBeUndefined();
+    press("Enter");
+    expect(view.getByRole("dialog")).toBeTruthy();
+  });
 });
 
 test("effect picker chooses the second match from the search field", async () => {
@@ -646,14 +696,14 @@ test("effect picker chooses the second match from the search field", async () =>
   const view = render(
     <EffectPicker onClose={() => undefined} onSelect={onSelect} />
   );
-  const search = view.getByRole("searchbox", { name: "Search effects" });
+  const search = view.getByRole("combobox", { name: "Search effects" });
   fireEvent.change(search, { target: { value: "a" } });
-  const results = view.getAllByRole("option");
+  const results = view.getAllByRole("gridcell");
   expect(results.length).toBeGreaterThan(1);
   const expected = AVAILABLE_EFFECTS.find(
     (effect) => effect.name === results[1]?.querySelector("h3")?.textContent
   );
-  fireEvent.keyDown(search, { key: "ArrowDown" });
+  fireEvent.keyDown(search, { key: "ArrowRight" });
   expect(search.getAttribute("aria-activedescendant")).toBe(
     results[1]?.id ?? ""
   );
@@ -684,8 +734,8 @@ test("the active result stays on its item when entries arrive before it", async 
     />
   );
   const view = render(list([item("station", "Station")]));
-  const search = view.getByRole("searchbox", { name: "Search nodes" });
-  fireEvent.keyDown(search, { key: "End" });
+  const search = view.getByRole("combobox", { name: "Search nodes" });
+  fireEvent.keyDown(search, { key: "ArrowUp" });
   view.rerender(
     list([
       item("station", "Station"),
@@ -694,7 +744,7 @@ test("the active result stays on its item when entries arrive before it", async 
     ])
   );
   expect(search.getAttribute("aria-activedescendant")).toBe(
-    view.getAllByRole("option").at(-1)?.id ?? ""
+    view.getAllByRole("gridcell").at(-1)?.id ?? ""
   );
   fireEvent.keyDown(search, { key: "Enter" });
   expect(onSelect).toHaveBeenCalledWith(blank);

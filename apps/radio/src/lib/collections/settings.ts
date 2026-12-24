@@ -4,6 +4,7 @@ import {
 } from "@tanstack/react-db";
 import { z } from "zod";
 
+import { isWebKitBrowser } from "@/lib/audio/playback/browser-support";
 import { getChangelogSeenAt, markChangelogSeen } from "@/lib/changelog";
 
 import { CHANGELOG_STORAGE_KEY, settings as defaultSettings } from "../const";
@@ -270,7 +271,10 @@ export function shouldUseNativeSinglePlayback(
   audio = getAudioSettings()
 ): boolean {
   const mainDelayMs = audio.delay?.mainDelayMs ?? 0;
-  return audio.mainOutputId === "default" && mainDelayMs === 0;
+  // Safari can't delay a station, and one without its delay is better than none.
+  return (
+    audio.mainOutputId === "default" && (mainDelayMs === 0 || isWebKitBrowser())
+  );
 }
 
 /**

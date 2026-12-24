@@ -8,6 +8,7 @@ import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import { getPlaybackChannel } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import type { DeckId } from "@/lib/dj-deck";
+import { djOnPlayer } from "@/lib/dj-on-player/current";
 import { loadBestVersion } from "@/lib/found-songs/find-versions";
 import { useDjMediaDeck } from "@/lib/hooks/use-dj-state";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
@@ -316,7 +317,8 @@ export function useNextSong(deckId: DeckId): DeckSongView {
     const goOn = () => {
       void loadNextSong(deckId);
     };
-    if (ringing === null) {
+    // On kit's player what rings on isn't cut off by what comes next.
+    if (ringing === null || djOnPlayer.player) {
       goOn();
       return;
     }

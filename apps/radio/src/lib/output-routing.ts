@@ -899,6 +899,20 @@ const collectionOutputSettings: OutputSettingsAdapter = {
   },
 };
 
+/** Saves how the speakers are set, for DJ mode on kit's player, which follows the settings. */
+export function saveOutputSettings(
+  patch: Partial<OutputRoutingSettings>
+): Pick<MainOutputRoutingSnapshot, "cueOutputCleared" | "settings"> {
+  const before = collectionOutputSettings.read();
+  const settings = normalizeSettings({ ...before, ...patch });
+  collectionOutputSettings.write(settings);
+  return {
+    cueOutputCleared:
+      before.cueOutputId !== null && settings.cueOutputId === null,
+    settings,
+  };
+}
+
 let defaultOutputRouting: OutputRouting | null = null;
 
 export function getOutputRouting(): OutputRouting {

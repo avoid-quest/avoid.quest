@@ -3,7 +3,7 @@ import { AudioKnob, LevelMeter, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import { MASTER, useLevel } from "@/lib/hooks/use-level";
+import { MASTER, useDeskLevel } from "@/lib/hooks/use-level";
 
 import { formatPercent } from "../shared/format-utils";
 
@@ -28,7 +28,7 @@ export function MixerMaster({
 }: MixerMasterProps) {
   const handleMasterVolumeChange = ([value]: number[]) =>
     onMasterVolumeChange((value ?? 0) / 100);
-  const readLevel = useLevel(MASTER);
+  const readLevel = useDeskLevel("main", MASTER);
 
   return (
     <div className="row-span-4 grid grid-rows-subgrid justify-items-center">

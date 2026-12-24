@@ -13,6 +13,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { AudioManager } from "@/lib/audio";
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
+import { getDeckSound } from "@/lib/dj-on-player/sound";
 import { runtime } from "@/lib/runtime";
 
 const readAnswer = HttpClientResponse.schemaBodyJson(
@@ -58,11 +59,15 @@ const listenTo = Effect.fnUntraced(function* (
   soundId: string,
   onHeard: () => void
 ) {
-  const audio = AudioManager.getInstance();
   const lookup = (heard: ShazamSignatureResult) => {
     onHeard();
     return askServer(heard);
   };
+  const deck = getDeckSound(soundId);
+  if (deck) {
+    return yield* identify(deck.player, deck.deckId, lookup, { relay });
+  }
+  const audio = AudioManager.getInstance();
   const output = audio.getPreFaderNode(soundId);
   if (output) {
     return yield* identify(

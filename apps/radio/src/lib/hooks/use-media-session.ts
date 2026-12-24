@@ -9,6 +9,7 @@ import type {
 import { useEffect, useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { djOnPlayer } from "@/lib/dj-on-player/current";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import {
   formatRadioDocumentTitle,
@@ -135,8 +136,15 @@ function isAnyPlaying(options: MediaSessionOptions): boolean {
  */
 export function useMediaSession(options: MediaSessionOptions): void {
   const controllerRef = useRef<MediaSessionController | null>(null);
+  // Kit's player looks after the lock screen by itself.
+  const isOnPlayer = options.mode === "dj" && djOnPlayer.decks !== undefined;
 
   useEffect(() => {
+    if (isOnPlayer) {
+      return () => {
+        document.title = IDLE_RADIO_DOCUMENT_TITLE;
+      };
+    }
     const { release, value: controller } = acquireScopedSync(
       createMediaSessionController({
         avrcpFallback: "Radio",
@@ -150,7 +158,7 @@ export function useMediaSession(options: MediaSessionOptions): void {
       document.title = IDLE_RADIO_DOCUMENT_TITLE;
       release();
     };
-  }, []);
+  }, [isOnPlayer]);
 
   const documentTitle = buildTitle(options);
   const playbackState: MediaSessionPlaybackState = isAnyPlaying(options)

@@ -5,6 +5,7 @@ import type { RefObject } from "react";
 
 import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
+import { getDeckProgress } from "@/lib/dj-on-player/sound";
 import { usePlayingSound } from "@/lib/stores/playback-runtime-store";
 import {
   askSong,
@@ -21,7 +22,9 @@ function saysItsSong(radio: Radio, soundId: string): boolean {
   if (!platform || platform === "radiogarden" || platform === "radio-browser") {
     return false;
   }
-  const progress = AudioManager.getInstance().getTrackProgress(soundId);
+  const progress =
+    getDeckProgress(soundId) ??
+    AudioManager.getInstance().getTrackProgress(soundId);
   return !(progress && progress.duration >= MIX_SECONDS);
 }
 

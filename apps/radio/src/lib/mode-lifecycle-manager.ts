@@ -11,6 +11,8 @@ import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
 import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
 import type { DjModeLifecycleWorkflow } from "./dj-mode-lifecycle-workflow.js";
+import { djOnPlayer } from "./dj-on-player/current.js";
+import { isDjOnPlayer } from "./dj-on-player/switch.js";
 import { DjWorkflowLoadError } from "./dj-workflow-load-error";
 import { isPlaybackActionError } from "./playback-action-errors";
 import { resetManagedAudioState } from "./playback-actions-shared.js";
@@ -44,7 +46,10 @@ type CreateModeLifecycleRegistryOptions = {
   fadeOutDurationMs?: number;
   fadeOutSound?: FadeOutSound;
   loadDjWorkflow?: () => Promise<
-    typeof import("./dj-mode-lifecycle-workflow.js")
+    Pick<
+      typeof import("./dj-mode-lifecycle-workflow.js"),
+      "createDjModeLifecycleWorkflow"
+    >
   >;
 };
 
@@ -154,7 +159,10 @@ export function createModeLifecycleRegistry({
   ctx = getDefaultPlaybackActionContext(),
   fadeOutDurationMs = MODE_FADE_OUT_DURATION_MS,
   fadeOutSound = fadeOut,
-  loadDjWorkflow = () => import("./dj-mode-lifecycle-workflow.js"),
+  loadDjWorkflow = () =>
+    isDjOnPlayer()
+      ? import("./dj-on-player/index.js")
+      : import("./dj-mode-lifecycle-workflow.js"),
 }: CreateModeLifecycleRegistryOptions = {}): Record<
   PlaybackSessionId,
   ModeLifecycle
@@ -411,5 +419,7 @@ export const modeManager = createModeManager();
 export function resetPlaybackLifecycleState(
   ctx = getDefaultPlaybackActionContext()
 ): void {
+  // It goes on from there when the page comes back from the browser's cache.
+  djOnPlayer.player?.pause();
   resetManagedAudioState(ctx);
 }

@@ -1,0 +1,902 @@
+import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+
+import {
+  AudioCaptureError,
+  AudioPlaybackError,
+  AudioRoutingError,
+  AudioUnsupportedError,
+} from "@avoid.quest/media";
+import { controlsOf, edit, set, turn } from "@avoid.quest/media/player";
+import type {
+  ChannelState,
+  Player,
+  PlayerOptions,
+} from "@avoid.quest/media/player";
+import { current, next as nextIn } from "@avoid.quest/media/queue";
+import { Effect } from "effect";
+
+import { createDefaultEffectConfig } from "@/lib/audio";
+import type { Radio } from "@/lib/audio";
+import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
+import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
+import {
+  createDefaultChannel,
+  getPlaybackChannel,
+  getPlaybackSession,
+  playbackSessionsCollection,
+  updatePlaybackChannel,
+} from "@/lib/collections/playback-sessions";
+import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
+import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
+import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
+
+import { createDecksOnPlayer } from "./decks";
+import type { DecksOnPlayerOptions } from "./decks";
+import type { DeckTrack } from "./track";
+
+const SPEAKERS = {
+  cueDelayMs: 0,
+  cueOutputId: null as string | null,
+  mainDelayMs: 0,
+  mainOutputId: "default",
+};
+
+const IDLE: ChannelState<DeckTrack> = {
+  duration: undefined,
+  effects: "off",
+  effectsProblem: undefined,
+  error: undefined,
+  item: undefined,
+  next: undefined,
+  paused: true,
+  status: "idle",
+  tracks: [],
+  url: undefined,
+  without: [],
+};
+
+/** Kit's player as far as decks see it: the mix is kit's own, and the test says what sounds. */
+function openFake() {
+  const states: Record<string, ChannelState<DeckTrack>> = {};
+  let outputs: Player<DeckTrack>["state"]["outputs"] = {};
+  let answer: (id: string) => ReturnType<Player<DeckTrack>["play"]> = () =>
+    Effect.void;
+  let options: PlayerOptions<DeckTrack> = {};
+  let mix: Player<DeckTrack>["mix"] = { channels: {} };
+  const closed = mock(() => undefined);
+  const paused = mock((_id: string) => undefined);
+  const played = mock((_id: string) => undefined);
+  const sought = mock((_id: string, _seconds: number) => undefined);
+  const tell = () => options.onChange?.(player);
+  const stateOf = (id: string) => states[id] ?? IDLE;
+  const change: Player<DeckTrack>["change"] = (wish) => {
+    mix = typeof wish === "function" ? wish(mix) : wish;
+    for (const [id, { queue }] of Object.entries(mix.channels)) {
+      const item = queue && current(queue);
+      const last = stateOf(id);
+      if (item?.id !== (last.next ?? last.item)?.id) {
+        // What plays goes on until the next one does.
+        states[id] =
+          last.status === "playing" && item
+            ? { ...last, next: item }
+            : { ...IDLE, item, status: item ? "paused" : "idle" };
+      }
+    }
+    tell();
+  };
+  const player: Player<DeckTrack> = {
+    bend: () => undefined,
+    change,
+    controls: (id) => controlsOf(mix, id),
+    follow: () => undefined,
+    level: () => undefined,
+    loaded: () => 0,
+    get mix() {
+      return mix;
+    },
+    pause: (id = "") => {
+      paused(id);
+      const { item, next } = stateOf(id);
+      states[id] = { ...IDLE, item: next ?? item, status: "paused" };
+      tell();
+    },
+    play: (id = "") => {
+      played(id);
+      return answer(id);
+    },
+    save: () => mix,
+    seek: sought,
+    set: (address, value) => change((now) => set(now, address, value)),
+    show: () => () => undefined,
+    get state() {
+      return { channels: { ...states }, outputs };
+    },
+    subscribe: () => () => undefined,
+    tap: () =>
+      Effect.fail(new AudioUnsupportedError({ feature: "", message: "" })),
+    time: () => 12,
+    travel: () => undefined,
+    turn: (address, travel) => {
+      const id = address.slice(0, address.lastIndexOf(":"));
+      if (address.endsWith(":play")) {
+        if (stateOf(id).paused) {
+          played(id);
+        } else {
+          player.pause(id);
+        }
+      } else if (address.endsWith(":next")) {
+        change((now) =>
+          edit(now, id, ({ queue }) => ({ queue: queue && nextIn(queue) }))
+        );
+      } else {
+        change((now) => turn(now, address, travel));
+      }
+    },
+  };
+  return {
+    closed,
+    open: (given: PlayerOptions<DeckTrack>) =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          options = given;
+          change(given.mix ?? mix);
+          return player;
+        }),
+        () => Effect.sync(closed)
+      ),
+    paused,
+    played,
+    player,
+    /** What `resolve` finds for what a deck plays now. */
+    resolve: (id: string, again = false) => {
+      const queue = mix.channels[id]?.queue;
+      const track = queue && current(queue);
+      if (!(track && options.resolve)) {
+        throw new Error("Nothing to find");
+      }
+      return Effect.runPromise(Effect.result(options.resolve(track, again)));
+    },
+    say: (id: string, state: Partial<ChannelState<DeckTrack>>) => {
+      const queue = mix.channels[id]?.queue;
+      states[id] = {
+        ...IDLE,
+        item: queue && current(queue),
+        paused: false,
+        ...state,
+      };
+      tell();
+    },
+    sayOutputs: (next: typeof outputs) => {
+      outputs = next;
+      tell();
+    },
+    sought,
+    whenPlayed: (next: typeof answer) => {
+      answer = next;
+    },
+  };
+}
+
+const station = (id: string): Radio => ({
+  id,
+  name: `Station ${id}`,
+  streamUrl: `https://radio.example/${id}.mp3`,
+});
+const playlist = (): Radio => ({
+  id: "list",
+  name: "List",
+  platformMetadata: {
+    itemType: "playlist",
+    platform: "youtube",
+    tracks: ["one", "two", "three"].map((videoId) => ({
+      name: videoId,
+      streamUrl: "",
+      videoId,
+    })),
+    url: "https://youtube.example/list",
+  },
+  streamUrl: "yt:one",
+});
+const fileNamed = (name: string): FileAudioMetadata => ({
+  displayName: name,
+  duration: 60,
+  fileName: `${name}.mp3`,
+  fileSize: 1,
+  mimeType: "audio/mpeg",
+  objectUrl: `blob:${name}`,
+});
+
+function openDecks(
+  options: Partial<DecksOnPlayerOptions> = {},
+  speakers = SPEAKERS
+) {
+  const fake = openFake();
+  const session = getPlaybackSession("dj");
+  if (!session) {
+    throw new Error("Expected a DJ session");
+  }
+  const all = createDecksOnPlayer({ openPlayer: fake.open, ...options });
+  all.open(session, speakers);
+  return { ...fake, ...all, a: all.decks.deck("deck-a") };
+}
+
+type LoadedItem = Awaited<
+  ReturnType<NonNullable<DecksOnPlayerOptions["loadItem"]>>
+>;
+const saved = (deckId = "deck-a") => getPlaybackChannel("dj", deckId);
+const runtime = (deckId = "deck-a") => getPlaybackChannelRuntime(deckId);
+const gone = (message = "It failed") =>
+  new AudioPlaybackError({ code: "MEDIA_ERR_NETWORK", message });
+
+beforeEach(async () => {
+  flushPlaybackSessionWrites();
+  await playbackSessionsCollection.stateWhenReady();
+  for (const id of playbackSessionsCollection.state.keys()) {
+    playbackSessionsCollection.delete(id);
+  }
+  playbackSessionsCollection.insert({
+    activeChannelId: null,
+    channels: [
+      createDefaultChannel("deck-a", "deck-a", 0),
+      createDefaultChannel("deck-b", "deck-b", 1),
+    ],
+    crossfadePosition: 0.5,
+    headphoneVolume: 1,
+    id: "dj",
+    masterVolume: 1,
+    tempo: 120,
+  });
+});
+
+describe("what a deck plays", () => {
+  test("is saved as Radio saves it, and opened ahead when nothing plays", async () => {
+    const { a, paused } = openDecks();
+    expect(await a.load({ radio: station("one"), type: "library" })).toEqual({
+      type: "loaded",
+    });
+    expect(saved()?.radio).toEqual(station("one"));
+    expect(paused).toHaveBeenCalledWith("deck-a");
+    expect(runtime()).toMatchObject({ isLoading: false, isPlaying: false });
+  });
+
+  test("goes on until the next station plays, and stays when that one can't", async () => {
+    const { a, paused, player, say } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    say("deck-a", { status: "playing" });
+    paused.mockClear();
+    const { item } = player.state.channels["deck-a"] ?? {};
+    await a.load({ radio: station("two"), type: "library" });
+    expect(paused).not.toHaveBeenCalled();
+    expect(runtime()).toMatchObject({ isLoading: true, isPlaying: true });
+    expect(saved()?.radio?.id).toBe("two");
+    // As the player does by itself.
+    player.change((mix) =>
+      edit(mix, "deck-a", ({ queue }) => ({
+        queue: queue && item && { ...queue, entries: [item] },
+      }))
+    );
+    const later = spyOn(globalThis, "setTimeout");
+    say("deck-a", { error: gone(), item, status: "playing" });
+    expect(saved()?.radio?.id).toBe("one");
+    expect(getDjError("deck-a")).toBe("Couldn't reach it. Try another one.");
+    expect(runtime()).toMatchObject({ isLoading: false, isPlaying: true });
+    // It goes by itself, as what plays is all right.
+    const [goAway] = later.mock.calls.find(([, ms]) => ms === 6000) ?? [];
+    if (typeof goAway === "function") {
+      goAway();
+    }
+    later.mockRestore();
+    expect(getDjError("deck-a")).toBeNull();
+  });
+
+  test("a song that is to wait takes the place of what plays, and doesn't start", async () => {
+    const { a, paused, played, say } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    say("deck-a", { status: "playing" });
+    paused.mockClear();
+    await a.load({ autoPlay: false, radio: station("two"), type: "track" });
+    expect(paused).toHaveBeenCalledTimes(1);
+    expect(played).not.toHaveBeenCalled();
+    await a.load({ autoPlay: true, radio: station("three"), type: "track" });
+    expect(played).toHaveBeenCalledTimes(1);
+    say("deck-a", { status: "playing" });
+    paused.mockClear();
+    await a.load({ autoPlay: true, radio: station("four"), type: "track" });
+    expect(paused).not.toHaveBeenCalled();
+  });
+
+  test("the same station again starts anew", async () => {
+    const { a, player } = openDecks();
+    const load = () => a.load({ radio: station("one"), type: "library" });
+    await load();
+    const { item } = player.state.channels["deck-a"] ?? {};
+    await load();
+    expect(player.state.channels["deck-a"]?.item?.id).not.toBe(item?.id);
+  });
+
+  test("Eject keeps how the deck is set, without repeat", async () => {
+    const { a } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    a.change({ pan: 0.5, type: "pan" });
+    a.change({ enabled: true, type: "repeat" });
+    a.change({ enabled: false, type: "autoplay" });
+    await a.load({ autoPlay: false, radio: null, type: "track" });
+    expect(saved()).toMatchObject({
+      autoplay: true,
+      pan: 0.5,
+      radio: null,
+      repeat: false,
+    });
+    expect(runtime()).toMatchObject({ isPlaying: false, soundId: null });
+  });
+
+  test("a source with a form of its own only opens that", async () => {
+    const { a, decks } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    setDjError("Still there", "deck-a");
+    const [form] = PLATFORM_ITEMS;
+    expect(form && (await a.load({ radio: form, type: "library" }))).toEqual({
+      platform: "external",
+      type: "pending-platform",
+    });
+    expect(decks.pendingSource.getSnapshot()["deck-a"]).toBe("external");
+    expect(saved()?.radio?.id).toBe("one");
+    expect(getDjError("deck-a")).toBe("Still there");
+    decks.pendingSource.cancel("deck-a");
+    expect(decks.pendingSource.getSnapshot()["deck-a"]).toBeNull();
+    await a.load({ radio: form ?? null, type: "library" });
+    await a.load({ radio: station("two"), type: "library" });
+    expect(decks.pendingSource.getSnapshot()["deck-a"]).toBeNull();
+  });
+
+  test("an address that takes a while lands only if nobody asked for anything else", async () => {
+    const answers: ((answer: LoadedItem) => void)[] = [];
+    const signals: (AbortSignal | undefined)[] = [];
+    const { a, decks } = openDecks({
+      loadItem: (_url, options) => {
+        signals.push(options?.signal);
+        return new Promise((resolve) => {
+          answers.push(resolve);
+        });
+      },
+    });
+    const url = "https://radio.example/file.mp3";
+    const first = a.load({ type: "static-audio-url", url });
+    // Opening another form is asking for something else.
+    const [form] = PLATFORM_ITEMS;
+    await a.load({ radio: form ?? null, type: "library" });
+    expect(signals[0]?.aborted).toBe(true);
+    answers[0]?.({ radio: station("late"), success: true });
+    expect(await first).toEqual({ type: "loaded" });
+    expect(saved()?.radio).toBeNull();
+    expect(decks.pendingSource.getSnapshot()["deck-a"]).toBe("external");
+
+    const second = a.load({ type: "static-audio-url", url });
+    await a.load({ radio: station("one"), type: "library" });
+    answers[1]?.({ code: "GONE", error: "It is gone", success: false });
+    expect(await second).toEqual({ type: "loaded" });
+
+    const third = a.load({ type: "static-audio-url", url });
+    answers[2]?.({ code: "GONE", error: "It is gone", success: false });
+    expect(await third).toEqual({ message: "It is gone", type: "failed" });
+    expect(saved()?.radio?.id).toBe("one");
+  });
+});
+
+describe("an album", () => {
+  test("goes on by itself, and what plays is what is saved", async () => {
+    const { a, player, resolve, say } = openDecks({
+      resolveStream: (input) =>
+        Promise.resolve({
+          streamFormat: "progressive",
+          streamUrl: `https://video.example/${"videoId" in input ? input.videoId : ""}`,
+        }),
+    });
+    await a.load({ autoPlay: true, radio: playlist(), type: "track" });
+    expect(await resolve("deck-a")).toMatchObject({
+      success: { url: "https://video.example/one" },
+    });
+    say("deck-a", { status: "playing" });
+    expect(saved()?.radio).toMatchObject({
+      platformMetadata: { currentTrackIndex: 0 },
+      streamUrl: "https://video.example/one",
+    });
+    player.turn("deck-a:next");
+    expect(saved()?.radio?.platformMetadata).toMatchObject({
+      currentTrackIndex: 1,
+    });
+    expect(player.mix.channels["deck-a"]?.playOn).toBe(true);
+  });
+
+  test("a track that somebody picks from its list doesn't start the list anew", async () => {
+    const { a, decks, player } = openDecks();
+    await a.load({ autoPlay: true, radio: playlist(), type: "track" });
+    const before = player.mix.channels["deck-a"]?.queue?.entries;
+    const now = saved()?.radio;
+    if (!now?.platformMetadata) {
+      throw new Error("Expected the list");
+    }
+    await a.load({
+      autoPlay: true,
+      radio: {
+        ...(now as Radio),
+        platformMetadata: {
+          ...now.platformMetadata,
+          currentTrackIndex: 2,
+        } as Radio["platformMetadata"],
+      },
+      streamUrl: "yt:three",
+      type: "track-url",
+    });
+    const { queue } = player.mix.channels["deck-a"] ?? {};
+    expect(queue?.entries).toBe(before);
+    expect(queue?.currentIndex).toBe(2);
+    expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
+  });
+
+  test("a track of a list that the deck doesn't have starts there", async () => {
+    const { a, player } = openDecks();
+    await a.load({
+      autoPlay: true,
+      radio: playlist(),
+      streamUrl: "yt:two",
+      type: "track-url",
+    });
+    const { queue } = player.mix.channels["deck-a"] ?? {};
+    expect(queue && current(queue)?.radio.streamUrl).toBe("yt:two");
+    expect(queue?.entries).toHaveLength(3);
+  });
+
+  test("asks its platform again once an address has run out", async () => {
+    const asked: string[] = [];
+    const { a, resolve, say } = openDecks({
+      resolveStream: ({ reason }) => {
+        asked.push(reason);
+        return Promise.resolve({
+          streamFormat: "progressive",
+          streamUrl: `https://video.example/${asked.length}`,
+        });
+      },
+    });
+    await a.load({ autoPlay: true, radio: playlist(), type: "track" });
+    await resolve("deck-a");
+    // The address is known by now.
+    expect(await resolve("deck-a")).toMatchObject({
+      success: { url: "https://video.example/1" },
+    });
+    expect(await resolve("deck-a", true)).toMatchObject({
+      success: { url: "https://video.example/2" },
+    });
+    expect(asked).toEqual(["initial-load", "stream-refresh"]);
+    say("deck-a", { status: "playing" });
+    expect(saved()?.radio?.streamUrl).toBe("https://video.example/2");
+  });
+
+  test("a platform that says no is quoted, also while something else plays on, and only then", async () => {
+    let answer: string | null = null;
+    const { a, player, resolve, say } = openDecks({
+      resolveStream: () =>
+        Promise.resolve(
+          answer === null
+            ? null
+            : { streamFormat: "progressive", streamUrl: answer }
+        ),
+    });
+    await a.load({ radio: station("one"), type: "library" });
+    say("deck-a", { status: "playing" });
+    const { item } = player.state.channels["deck-a"] ?? {};
+    await a.load({ autoPlay: true, radio: playlist(), type: "track" });
+    await resolve("deck-a");
+    say("deck-a", { error: gone(), item, status: "playing" });
+    expect(getDjError("deck-a")).toBe("YouTube doesn't give it out right now.");
+    // It does after all, and then the line fails.
+    answer = "https://video.example/one";
+    await resolve("deck-a");
+    say("deck-a", { error: gone(), paused: true, status: "failed" });
+    expect(getDjError("deck-a")).toBe("Couldn't reach it. Press Play again.");
+  });
+
+  test("says that a platform doesn't give a track out, and doesn't ask for ever", async () => {
+    const { a, resolve, say } = openDecks({
+      resolveStream: () => Promise.resolve(null),
+    });
+    await a.load({ autoPlay: true, radio: playlist(), type: "track" });
+    const answer = await resolve("deck-a");
+    expect(answer).toMatchObject({ failure: { recoverable: false } });
+    say("deck-a", { error: gone(), paused: true, status: "failed" });
+    expect(getDjError("deck-a")).toBe("YouTube doesn't give it out right now.");
+  });
+});
+
+describe("how a deck is set", () => {
+  test("goes to the player and into what is saved", () => {
+    const { a, player } = openDecks();
+    a.change({ type: "volume", volume: 0.7 });
+    a.change({ pan: -0.5, type: "pan" });
+    a.change({ speed: 9, type: "speed" });
+    a.change({ type: "channel-filter", value: 0.3 });
+    a.change({ muted: true, type: "mute" });
+    a.change({ type: "effects-dry-wet", value: 0.2 });
+    expect(player.mix.channels["deck-a"]).toMatchObject({
+      filter: 0.3,
+      muted: true,
+      pan: -0.5,
+      speed: 2,
+      volume: 0.7,
+      wet: 0.2,
+    });
+    expect(saved()).toMatchObject({
+      channelFilter: 0.3,
+      effectsDryWet: 0.2,
+      muted: true,
+      pan: -0.5,
+      speed: 2,
+      volume: 0.7,
+    });
+    expect(saved("deck-b")).toEqual(
+      createDefaultChannel("deck-b", "deck-b", 1)
+    );
+  });
+
+  test("the mixer is saved too", () => {
+    const { player } = openDecks();
+    player.set("crossfader", 0.1);
+    player.set("main:volume", 0.4);
+    player.set("cue:volume", 0.3);
+    player.set("tempo", 90);
+    expect(getPlaybackSession("dj")).toMatchObject({
+      crossfadePosition: 0.1,
+      headphoneVolume: 0.3,
+      masterVolume: 0.4,
+      tempo: 90,
+    });
+  });
+
+  test("leaves alone what another tab has saved meanwhile", () => {
+    const { a } = openDecks();
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.pan = 0.9;
+    });
+    a.change({ type: "volume", volume: 0.5 });
+    expect(saved()).toMatchObject({ pan: 0.9, volume: 0.5 });
+  });
+
+  test("leaves alone the effects and the filter that another tab has saved meanwhile", () => {
+    const { a, say } = openDecks();
+    const theirs = createDefaultEffectConfig("compressor", "theirs", 0);
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.effects = [theirs];
+      draft.filter = { ...draft.filter, enabled: true };
+    });
+    say("deck-a", { status: "playing" });
+    a.change({ pan: 0.5, type: "pan" });
+    expect(saved()).toMatchObject({
+      effects: [{ id: "theirs" }],
+      filter: { enabled: true },
+      pan: 0.5,
+    });
+  });
+
+  test("a fader saved above 100 % opens at 100 %, which is what was heard of it", () => {
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.volume = 1.4;
+    });
+    const { a, open, player } = openDecks();
+    expect(player.mix.channels["deck-a"]?.volume).toBe(1);
+    expect(saved()?.volume).toBe(1);
+    // By hand it goes there, and stays when somebody leaves DJ mode and comes back.
+    a.change({ type: "volume", volume: 1.4 });
+    expect(saved()?.volume).toBe(1.4);
+    const session = getPlaybackSession("dj");
+    expect(
+      session && open(session, SPEAKERS).mix.channels["deck-a"]?.volume
+    ).toBe(1.4);
+  });
+
+  test("effects come, change, move and go, and the exact filter stays first", () => {
+    const { a, player } = openDecks();
+    a.change({
+      filter: {
+        enabled: true,
+        frequency: 500,
+        gain: 0,
+        Q: 1,
+        type: "highpass",
+      },
+      type: "filter",
+    });
+    for (const id of ["one", "two"]) {
+      const effect = createDefaultEffectConfig("delay", id, 0);
+      a.change({ change: { effect, type: "add" }, type: "effect" });
+    }
+    a.change({
+      change: { effectId: "one", patch: { enabled: true }, type: "update" },
+      type: "effect",
+    });
+    a.change({
+      change: { effectIds: ["two", "one"], type: "reorder" },
+      type: "effect",
+    });
+    const ids = () =>
+      player.mix.channels["deck-a"]?.effects?.map(({ id }) => id);
+    expect(ids()).toEqual(["strip-filter", "two", "one"]);
+    expect(saved()?.effects.map(({ enabled, id }) => [id, enabled])).toEqual([
+      ["two", false],
+      ["one", true],
+    ]);
+    expect(saved()?.filter).toMatchObject({ enabled: true, frequency: 500 });
+    a.change({ change: { effectId: "two", type: "remove" }, type: "effect" });
+    expect(ids()).toEqual(["strip-filter", "one"]);
+  });
+
+  test("Reset puts everything back and starts the track again", async () => {
+    const { a, sought } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    a.change({ type: "volume", volume: 0.2 });
+    a.change({
+      change: {
+        effect: createDefaultEffectConfig("delay", "one", 0),
+        type: "add",
+      },
+      type: "effect",
+    });
+    await a.transport({ type: "reset" });
+    expect(saved()).toMatchObject({ effects: [], volume: 1 });
+    expect(saved()?.radio?.id).toBe("one");
+    expect(sought).toHaveBeenCalledWith("deck-a", 0);
+  });
+
+  test("a key for the cue does nothing without headphones", () => {
+    const without = openDecks();
+    without.a.change({ type: "cue" });
+    expect(saved()?.cueEnabled).toBe(false);
+    without.close();
+    const { a } = openDecks({}, { ...SPEAKERS, cueOutputId: "phones" });
+    a.change({ type: "cue" });
+    expect(saved()?.cueEnabled).toBe(true);
+    a.change({ type: "cue" });
+    expect(saved()?.cueEnabled).toBe(false);
+  });
+});
+
+describe("a microphone or a shared tab", () => {
+  const input = { deviceId: "desk", deviceLabel: "Desk", type: "device-input" };
+  const mic = { ...input, type: "device-input" } as const;
+  const tab = { ...mic, capture: "display", sourceUrl: "" } as const;
+  const off = new AudioPlaybackError({ code: "AbortError", message: "Off" });
+
+  test("plays at once, with the channels that were picked", async () => {
+    const { a, played, resolve } = openDecks();
+    await a.load(mic);
+    expect(played).toHaveBeenCalledWith("deck-a");
+    a.change({
+      selection: { left: 1, right: 1 },
+      type: "device-channel-selection",
+    });
+    expect(await resolve("deck-a")).toMatchObject({
+      success: { channels: { left: 1, right: 1 }, input: "desk" },
+    });
+    expect(saved()?.radio?.platformMetadata).toMatchObject({
+      channelSelection: { left: 1, right: 1 },
+    });
+    await a.load(tab);
+    expect(await resolve("deck-a")).toMatchObject({
+      success: { input: "tab" },
+    });
+  });
+
+  test("what the deck had comes back when the picker is closed, and its form says nothing", async () => {
+    const { a, decks, player, whenPlayed } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    const track = player.state.channels["deck-a"]?.item;
+    // As the player answers it.
+    whenPlayed(() => Effect.fail(off));
+    const sharing = a.load(tab);
+    await expect(sharing).rejects.toMatchObject({ cancelled: true });
+    expect(player.state.channels["deck-a"]?.item).toBe(track);
+    expect(player.mix.channels["deck-a"]?.startAt).toBe(12);
+    expect(saved()?.radio?.id).toBe("one");
+    expect(getDjError("deck-a")).toBeNull();
+    expect(decks.pendingSource.getSnapshot()["deck-a"]).toBeNull();
+  });
+
+  test("a microphone that is paused before it opens stays, without a word", async () => {
+    const { a, whenPlayed } = openDecks();
+    whenPlayed(() => Effect.fail(off));
+    await a.load(mic);
+    expect(saved()?.radio?.name).toBe("Desk");
+    expect(getDjError("deck-a")).toBeNull();
+  });
+
+  test("a tab without sound says so in its form, and the deck stays as it was", async () => {
+    const { a, whenPlayed } = openDecks();
+    whenPlayed(() =>
+      Effect.fail(
+        new AudioCaptureError({ code: "NO_AUDIO_TRACK", message: "" })
+      )
+    );
+    await expect(a.load(tab)).rejects.toMatchObject({
+      cancelled: false,
+      message: expect.stringContaining("enable Share tab audio"),
+    });
+    expect(saved()?.radio).toBeNull();
+  });
+
+  test("a microphone that is refused late leaves alone what came after it", async () => {
+    const { a, whenPlayed } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    const asked = Promise.withResolvers<undefined>();
+    const refused = new AudioCaptureError({
+      code: "PERMISSION_DENIED",
+      message: "No",
+    });
+    whenPlayed(() =>
+      Effect.promise(() => asked.promise).pipe(
+        Effect.andThen(Effect.fail(refused))
+      )
+    );
+    const microphone = a.load(mic);
+    await a.load({ radio: station("two"), type: "library" });
+    asked.resolve(undefined);
+    await microphone;
+    expect(saved()?.radio?.id).toBe("two");
+    expect(getDjError("deck-a")).toBeNull();
+  });
+
+  test("a microphone that is refused says so on its deck", async () => {
+    const { a, whenPlayed } = openDecks();
+    whenPlayed(() =>
+      Effect.fail(
+        new AudioCaptureError({
+          code: "PERMISSION_DENIED",
+          message: "Audio capture failed: NotAllowedError",
+        })
+      )
+    );
+    await a.load(mic);
+    expect(getDjError("deck-a")).toBe(
+      "Microphone blocked. Allow it in your browser settings."
+    );
+    expect(saved()?.radio).toBeNull();
+  });
+});
+
+describe("files", () => {
+  const file = (name: string) => new File([], `${name}.mp3`);
+  const loadFile = (given: File) =>
+    given.name.startsWith("broken")
+      ? Promise.reject(new Error("Failed to load audio file: broken"))
+      : Promise.resolve(fileNamed(given.name.replace(".mp3", "")));
+
+  test("keep their address until no deck plays them", async () => {
+    const releaseFileUrl = mock((_url: string) => undefined);
+    const { a, close, say } = openDecks({ loadFile, releaseFileUrl });
+    await a.load({ file: file("one"), type: "file" });
+    say("deck-a", { status: "playing" });
+    await a.load({ file: file("two"), type: "file" });
+    expect(releaseFileUrl).not.toHaveBeenCalled();
+    say("deck-a", { status: "playing" });
+    expect(releaseFileUrl.mock.calls).toEqual([["blob:one"]]);
+    close();
+    expect(releaseFileUrl.mock.calls).toEqual([["blob:one"], ["blob:two"]]);
+  });
+
+  test("tell their form what is wrong with them, and the deck stays as it is", async () => {
+    const { a } = openDecks({ loadFile });
+    await a.load({ radio: station("one"), type: "library" });
+    expect(await a.load({ file: file("broken"), type: "file" })).toEqual({
+      message: "Failed to load audio file: broken",
+      type: "failed",
+    });
+    expect(saved()?.radio?.id).toBe("one");
+  });
+
+  test("don't land on a deck that got something else meanwhile", async () => {
+    const releaseFileUrl = mock((_url: string) => undefined);
+    const { promise, resolve } = Promise.withResolvers<FileAudioMetadata>();
+    const { a } = openDecks({ loadFile: () => promise, releaseFileUrl });
+    const loading = a.load({ file: file("late"), type: "file" });
+    await a.load({ radio: station("one"), type: "library" });
+    resolve(fileNamed("late"));
+    expect(await loading).toEqual({ type: "loaded" });
+    expect(saved()?.radio?.id).toBe("one");
+    expect(releaseFileUrl).toHaveBeenCalledWith("blob:late");
+  });
+
+  test("are off the deck when DJ mode comes back, as their address is gone", async () => {
+    const first = openDecks({ loadFile });
+    await first.a.load({ file: file("one"), type: "file" });
+    first.a.change({ enabled: true, type: "repeat" });
+    first.a.change({ pan: 0.5, type: "pan" });
+    first.close();
+    openDecks({ loadFile });
+    expect(saved()).toMatchObject({ pan: 0.5, radio: null, repeat: false });
+    expect(runtime().soundId).toBeNull();
+  });
+
+  test("a folder plays from its first file, and goes on", async () => {
+    const { a, player } = openDecks({ loadFile });
+    a.change({ enabled: false, type: "autoplay" });
+    await a.load({ files: [file("b"), file("a")], type: "files" });
+    const { playOn, queue } = player.mix.channels["deck-a"] ?? {};
+    expect(playOn).toBe(true);
+    expect(queue?.entries.map(({ radio }) => radio.streamUrl)).toEqual([
+      "blob:a",
+      "blob:b",
+    ]);
+  });
+});
+
+describe("what the screen shows", () => {
+  test("waiting for more of a track isn't loading it", async () => {
+    const { a, decks, say } = openDecks();
+    await a.load({ autoPlay: true, radio: playlist(), type: "track" });
+    say("deck-a", { status: "loading" });
+    expect(runtime()).toMatchObject({ isBuffering: false, isLoading: true });
+    expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBe("yt:one");
+    say("deck-a", { status: "playing" });
+    expect(runtime()).toMatchObject({ isBuffering: false, isLoading: false });
+    expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
+    say("deck-a", { error: gone(), status: "loading" });
+    expect(runtime()).toMatchObject({ isBuffering: true, isPlaying: true });
+    // It is still trying.
+    expect(getDjError("deck-a")).toBeNull();
+  });
+
+  test("why a deck stopped, until it plays again", async () => {
+    const { a, say } = openDecks();
+    await a.load({ autoPlay: true, radio: station("one"), type: "track" });
+    say("deck-a", { error: gone(), paused: true, status: "failed" });
+    expect(getDjError("deck-a")).toBe("Couldn't reach it. Press Play again.");
+    expect(runtime()).toMatchObject({ isPlaying: false });
+    say("deck-a", { status: "playing" });
+    expect(getDjError("deck-a")).toBeNull();
+  });
+
+  test("that the headphones are unplugged, until they are back", () => {
+    const { sayOutputs } = openDecks();
+    sayOutputs({ cue: { state: "unplugged" }, main: { state: "running" } });
+    expect(getDjError()).toContain("headphones were unplugged");
+    sayOutputs({ cue: { state: "running" }, main: { state: "running" } });
+    expect(getDjError()).toBeNull();
+    const failed = (code: "DEVICE_FAILED" | "USER_GESTURE_REQUIRED") => ({
+      error: new AudioRoutingError({ code, message: "The speaker is busy" }),
+      state: "failed" as const,
+    });
+    // The next tap opens it.
+    sayOutputs({ main: failed("USER_GESTURE_REQUIRED") });
+    expect(getDjError()).toBeNull();
+    sayOutputs({ main: failed("DEVICE_FAILED") });
+    expect(getDjError()).toBe("The speaker is busy");
+    sayOutputs({ main: { state: "running" } });
+    expect(getDjError()).toBeNull();
+  });
+
+  test("that a deck has nothing left to play, and not when it is paused", async () => {
+    const { a, say } = openDecks();
+    await a.load({ autoPlay: true, radio: station("one"), type: "track" });
+    say("deck-a", { paused: true, status: "paused" });
+    expect(runtime().hasEnded).toBe(false);
+    say("deck-a", { paused: true, status: "ended" });
+    expect(runtime()).toMatchObject({ hasEnded: true, isPlaying: false });
+    say("deck-a", { status: "playing" });
+    expect(runtime().hasEnded).toBe(false);
+  });
+
+  test("nothing any more once DJ mode is left", async () => {
+    const { a, close, closed, say } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    say("deck-a", { status: "playing" });
+    close();
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(runtime()).toMatchObject({ isPlaying: false, soundId: null });
+    expect(saved()?.radio?.id).toBe("one");
+    // A knob's last move comes a moment later.
+    a.change({ type: "volume", volume: 0.1 });
+    await a.transport({ type: "play" });
+    expect(await a.load({ radio: null, type: "radio" })).toEqual({
+      type: "loaded",
+    });
+    expect(saved()).toMatchObject({ radio: { id: "one" }, volume: 1 });
+  });
+});

@@ -10,7 +10,7 @@ import { radios } from "@/lib/const";
 import { FirstScreenMarkup } from "./first-screen";
 
 type Stores = Record<
-  "local" | "session" | "settings",
+  "kept" | "local" | "session" | "settings",
   object | string | undefined
 >;
 
@@ -26,7 +26,7 @@ const stored = (rows: Record<string, unknown>[]) =>
   );
 
 /** Runs the page's script as a browser does: from its text, on its own. */
-function open({ local, session, settings }: Partial<Stores> = {}) {
+function open({ kept, local, session, settings }: Partial<Stores> = {}) {
   const { window } = new JSDOM(
     `<div class="invisible" data-first-screen>${html}</div>`,
     {
@@ -42,6 +42,7 @@ function open({ local, session, settings }: Partial<Stores> = {}) {
   save(window.localStorage, "radio-app-radios", local);
   save(window.localStorage, "radio-app-settings", settings);
   save(window.sessionStorage, "radio-session-radios", session);
+  save(window.sessionStorage, "radio-first-screen", kept);
   const document: Document = window.document;
   const currentScript = document.querySelector("script");
   // Not in this module's scope, as in the page.
@@ -56,8 +57,20 @@ function open({ local, session, settings }: Partial<Stores> = {}) {
   return {
     buttons,
     document,
+    /** Goes to another page, and says what the next one finds. */
+    leave: (persisted = false): string | undefined => {
+      window.dispatchEvent(
+        new window.PageTransitionEvent("pagehide", { persisted })
+      );
+      return window.sessionStorage.getItem("radio-first-screen") ?? undefined;
+    },
     names: () =>
       buttons().map((button) => button.querySelector("p")?.textContent),
+    pressed: () =>
+      buttons()
+        .filter((button) => button.getAttribute("aria-current") === "true")
+        .map((button) => button.dataset.station),
+    search: () => document.querySelector("input"),
   };
 }
 
@@ -232,15 +245,38 @@ describe("the first screen's script", () => {
   });
 
   test("marks the station pressed last, and pressing again keeps it", () => {
-    const { buttons } = open();
-    const pressed = () =>
-      buttons()
-        .filter((button) => button.getAttribute("aria-current") === "true")
-        .map((button) => button.dataset.station);
+    const { buttons, pressed } = open();
     buttons()[1]?.click();
     buttons()[1]?.click();
     expect(pressed()).toEqual([defaultNames[1]]);
     buttons()[2]?.querySelector("p")?.click();
     expect(pressed()).toEqual([defaultNames[2]]);
   });
+
+  test("a page that loads again keeps what was pressed and typed, once", () => {
+    const first = open();
+    first.buttons()[1]?.click();
+    first.search()?.setAttribute("value", "jazz");
+    const again = open({ kept: first.leave() });
+    expect(again.pressed()).toEqual([defaultNames[1]]);
+    expect(again.search()?.value).toBe("jazz");
+    // It read what was kept; its own first screen is what the next one gets.
+    again.document.querySelector("[data-first-screen]")?.remove();
+    expect(again.leave()).toBeUndefined();
+  });
+
+  test("keeps nothing of a page that the browser keeps itself", () => {
+    const { buttons, leave } = open();
+    buttons()[1]?.click();
+    expect(leave(true)).toBeUndefined();
+  });
+
+  test.each(["{nope", "null", { pressed: "gone" }])(
+    "presses nothing for %p",
+    (kept) => {
+      const { names, pressed } = open({ kept });
+      expect(pressed()).toEqual([]);
+      expect(names()).toEqual(defaultNames);
+    }
+  );
 });

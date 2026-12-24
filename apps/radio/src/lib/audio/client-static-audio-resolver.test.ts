@@ -55,17 +55,20 @@ describe("resolveClientStaticAudio", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  test("rejects direct audio when the no-redirect probe fails", async () => {
+  test("rejects direct audio when the no-redirect probe fails, not in the browser's words", async () => {
     const fetchImpl = mock((_input: RequestInfo | URL, init?: RequestInit) => {
       expect(init?.redirect).toBe("error");
-      return Promise.reject(new TypeError("Redirect blocked"));
+      return Promise.reject(new TypeError("Failed to fetch"));
     });
 
     await expect(
       resolveClientStaticAudio("https://audio.example/track.mp3", {
         fetchImpl,
       })
-    ).rejects.toThrow("Redirect blocked");
+    ).rejects.toMatchObject({
+      cause: { message: "Failed to fetch" },
+      message: "The link couldn't be reached",
+    });
   });
 
   test("rejects an upstream hostname that resolves to a private address", async () => {

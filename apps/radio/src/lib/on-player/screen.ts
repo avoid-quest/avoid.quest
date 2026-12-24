@@ -22,9 +22,9 @@ import {
 import { SONG_TROUBLE_MS } from "@/lib/stores/song-question-store";
 
 import type { createAddresses } from "./address";
-import { forgetDesk } from "./kept-desk";
 import { DECKS, savedOf } from "./mix";
 import type { DjMix, SavedMix } from "./mix";
+import { forgetDesk } from "./switch";
 import { createTroubles, newIn, playStateOf, whyDry, whyPast } from "./telling";
 import type { DeckTrack } from "./track";
 

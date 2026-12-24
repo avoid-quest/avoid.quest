@@ -6,8 +6,6 @@ import { DESK_KEY } from "./switch";
 
 const storage = () => getBrowserStorage("sessionStorage");
 
-export const forgetDesk = (): void => storage()?.removeItem(DESK_KEY);
-
 /**
  * Keeps the decks of this tab for when DJ mode comes back, also after a reload: in the saved session
  * another tab may have put its own there since.

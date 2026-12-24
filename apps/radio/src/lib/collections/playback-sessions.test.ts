@@ -24,6 +24,7 @@ import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromTemplate } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
+import { DESK_KEY } from "@/lib/on-player/switch";
 
 import {
   LEGACY_MULTIPLE_SESSION_ID,
@@ -1673,7 +1674,9 @@ describe("session persistence and init", () => {
       headphoneVolume: 0.3,
       id: "dj",
       masterVolume: 0.4,
+      startedAt: 5,
     });
+    sessionStorage.setItem(DESK_KEY, "{}");
     // Unvalidated writes land once the inserts above persist.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(
@@ -1706,7 +1709,9 @@ describe("session persistence and init", () => {
     expect(djSession?.masterVolume).toBe(1);
     expect(djSession?.crossfadePosition).toBe(0.5);
     expect(djSession?.headphoneVolume).toBe(1);
-    expect(djSession?.startedAt).toBeNumber();
+    // What this tab kept of its decks goes. The other tabs still know theirs by this.
+    expect(sessionStorage.getItem(DESK_KEY)).toBeNull();
+    expect(djSession?.startedAt).toBe(5);
     expect(deckA?.radio).toBeNull();
     expect(deckA?.cueEnabled).toBe(false);
     expect(deckB?.radio).toBeNull();

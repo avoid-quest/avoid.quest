@@ -34,6 +34,7 @@ import type { NodeGraph } from "@/lib/node-graph/schema";
 import { nodeSessionRecord } from "@/lib/node-graph/session-record";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
+import { forgetDesk } from "@/lib/on-player/switch";
 
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 import {
@@ -147,7 +148,7 @@ const playbackSessionSchema = z
     headphoneVolume: z.number().default(1),
     id: z.enum(PLAYBACK_SESSION_IDS),
     masterVolume: z.number().default(1),
-    /** When it was last set up from nothing, as by a Reset: what a tab kept of it before is void. */
+    /** When it was made, as by a Reset: what a tab kept of the one before is void. */
     startedAt: z.number().optional(),
     tempo: z.number().positive().default(DEFAULT_EFFECT_TEMPO),
   })
@@ -445,14 +446,13 @@ function upsertSession(session: PlaybackSessionRecord): void {
     return;
   }
   const existing = playbackSessionsCollection.state.get(session.id);
-  const fresh = { ...session, startedAt: Date.now() };
   if (existing) {
     playbackSessionsCollection.update(session.id, (draft) => {
-      Object.assign(draft, fresh);
+      Object.assign(draft, session);
     });
     return;
   }
-  playbackSessionsCollection.insert(fresh);
+  playbackSessionsCollection.insert({ ...session, startedAt: Date.now() });
 }
 
 /** Ids of the session radios Stations in `graph` hold. */
@@ -999,6 +999,8 @@ export async function initializePlaybackSessions(): Promise<void> {
     migrateNodeGraphSession(playbackSessionsCollection);
     applyStoredNamModels(modelUpdates);
     if (!shouldRestore) {
+      // Only this tab loads. The others keep what is on their decks.
+      forgetDesk();
       upsertSession(buildSingleSessionFromLegacyState());
       // Playback starts paused; disabling restoration must not erase a patch.
       if (!hasStoredNodeGraph) {

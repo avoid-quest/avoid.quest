@@ -57,7 +57,9 @@ import type {
 import {
   captureDjError,
   clearDjErrorSurface,
+  clearDjOutputError,
   reportDjErrorSurface,
+  reportDjOutputError,
 } from "@/lib/dj/dj-error-surface";
 import { atTrack, findTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { getMixer } from "@/lib/hooks/use-dj-state";
@@ -425,7 +427,6 @@ function reportEffectsError(error: unknown): void {
 const HEADPHONES_UNPLUGGED =
   "The headphones were unplugged. CUE comes back when you plug them in.";
 
-/** Every deck goes through the same outputs, so the mixer says it, once. */
 function reportOutputError(error: unknown): void {
   if (
     error instanceof ReferenceError &&
@@ -434,11 +435,7 @@ function reportOutputError(error: unknown): void {
     return;
   }
   console.warn("[DjDeck] Could not restore CUE output", error);
-  reportDjErrorSurface(
-    error instanceof Error ? error.message : "Failed to restore CUE output",
-    "DJ_OUTPUT_ROUTER_ERROR",
-    error
-  );
+  reportDjOutputError(error);
 }
 
 const LAZY_TRACK_FAILURES = {
@@ -490,9 +487,7 @@ export function createDjDeckModule(
     if (outputErrorCleanup) {
       return;
     }
-    const stopErrors = options.output.subscribeErrors((error) => {
-      reportDjErrorSurface(error.message, "DJ_OUTPUT_ROUTER_ERROR", error);
-    });
+    const stopErrors = options.output.subscribeErrors(reportDjOutputError);
     const stopUnplugged = options.output.subscribeUnplugged((unplugged) => {
       if (unplugged) {
         setDjError(HEADPHONES_UNPLUGGED);
@@ -707,6 +702,7 @@ export function createDjDeckModule(
       } catch (error) {
         console.warn("[DjDeck] Could not restore channel strip", error);
       }
+      clearDjOutputError();
       options.output.applySettings().catch(reportOutputError);
     }
     const tap = options.audio.getCueTap(soundId);

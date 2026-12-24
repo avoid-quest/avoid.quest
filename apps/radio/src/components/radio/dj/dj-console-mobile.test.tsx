@@ -14,6 +14,7 @@ import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { setDjError } from "@/lib/stores/dj-runtime-store";
+import { setPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { installAnimationTestEnvironment } from "./shared/animation-test-utils";
 
@@ -97,6 +98,12 @@ describe("DjConsoleMobile", () => {
       "BEmpty"
     );
     expect(view.getByRole("img", { name: words })).toBeTruthy();
+    // Also while the track before the one that failed still plays.
+    act(() => setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: true })));
+    expect(view.getByRole("img", { name: words })).toBeTruthy();
+    act(() =>
+      setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: false }))
+    );
     // Opened, the deck says it itself.
     fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
     expect(view.queryByRole("img", { name: words })).toBeNull();

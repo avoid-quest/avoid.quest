@@ -393,10 +393,10 @@ function resolverError(
       { cancelled: parentAborted && !timedOut, cause: error }
     );
   }
-  return new ClientStaticAudioResolverError(
-    error instanceof Error ? error.message : "Playlist request failed",
-    { cause: error }
-  );
+  // A browser's own words, such as "Failed to fetch", are only for the report.
+  return new ClientStaticAudioResolverError("The link couldn't be reached", {
+    cause: error,
+  });
 }
 
 async function validateUpstreamHost(

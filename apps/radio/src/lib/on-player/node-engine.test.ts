@@ -1,4 +1,12 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import {
   AudioCaptureError,
@@ -30,7 +38,7 @@ import {
 } from "@/lib/stores/playback-runtime-store";
 
 import { onPlayer } from "./current";
-import { openFake } from "./fake-player";
+import { CHROME, openFake, pretendBrowser } from "./fake-player";
 import type { Places } from "./modulated-effects";
 import { createNodeEngineOnPlayer } from "./node-engine";
 import { CLOCK } from "./node-mix";
@@ -134,7 +142,12 @@ const openNode = (places = nowhere) => {
   };
 };
 
+let leaveBrowser = (): void => undefined;
+beforeEach(() => {
+  leaveBrowser = pretendBrowser(CHROME);
+});
 afterEach(() => {
+  leaveBrowser();
   onPlayer.player = undefined;
   resetAllPlaybackRuntime();
 });

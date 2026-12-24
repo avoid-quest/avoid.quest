@@ -33,6 +33,22 @@ const IDLE: ChannelState<DeckTrack> = {
 const itemOf = ({ queue, source }: Channel<DeckTrack> = {}) =>
   queue ? current(queue) : source;
 
+export const CHROME = "(X11; Linux) AppleWebKit/537 Chrome/161 Safari/537";
+/** Runs what follows in this browser, whatever another test file left behind, until you call what it gives. */
+export const pretendBrowser = (userAgent: string): (() => void) => {
+  const real = Object.getOwnPropertyDescriptor(navigator, "userAgent");
+  Object.defineProperty(navigator, "userAgent", {
+    configurable: true,
+    value: userAgent,
+  });
+  return () => {
+    Reflect.deleteProperty(navigator, "userAgent");
+    if (real) {
+      Object.defineProperty(navigator, "userAgent", real);
+    }
+  };
+};
+
 /** Kit's player as far as a mode sees it: the mix is kit's own, and the test says what sounds. */
 export function openFake() {
   const states: Record<string, ChannelState<DeckTrack>> = {};

@@ -13,12 +13,12 @@ import { visitEffectTree } from "@avoid.quest/media/opendaw";
 import { openDawPlays } from "@/lib/audio/dsp/effects/effects-fallback";
 import { fromEqualPower } from "@/lib/audio/dsp/effects/retired-effects";
 
-import { branchBasePan, isSplitNode } from "./branches";
+import { branchBasePan, branchIndex, isSplitNode } from "./branches";
 import { compile } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
 import { bindParam } from "./param-binding";
-import { clampPan } from "./regions";
-import { isRadioSourceNode, migrateNodeGraph } from "./schema";
+import { clampPan, defaultChainGain, effectOf } from "./regions";
+import { isRadioSourceNode, MAX_EDGE_GAIN, migrateNodeGraph } from "./schema";
 import type {
   GraphEdge,
   GraphNode,
@@ -101,13 +101,33 @@ function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
       pan: isNested ? own.pan : clampPan(own.pan - base),
     };
   };
+  /**
+   * A Split's third branch has no chain, only its cable: it was at kit's
+   * default, 0.707 until a new chain got 0.5. The cable takes the rest.
+   */
+  const onOldDefault = (edge: GraphEdge): GraphEdge => {
+    const split = effectOf(byId.get(edge.source));
+    return equalPower &&
+      split?.type === "fxComposite" &&
+      branchIndex(edge.sourceHandle) > split.chains.length
+      ? {
+          ...edge,
+          gain: Math.min(
+            MAX_EDGE_GAIN,
+            (edge.gain * Math.SQRT1_2) / defaultChainGain(split.type)
+          ),
+        }
+      : edge;
+  };
   return {
     ...graph,
     edges: graph.edges.map((edge) => {
       if (edge.targetHandle === "in:control:parameter") {
         return isDormant(edge) ? { ...edge, muted: true } : edge;
       }
-      return edge.targetHandle.startsWith("in:audio:") ? kept(edge) : edge;
+      return onOldDefault(
+        edge.targetHandle.startsWith("in:audio:") ? kept(edge) : edge
+      );
     }),
   };
 }

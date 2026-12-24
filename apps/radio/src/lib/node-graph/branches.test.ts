@@ -99,15 +99,6 @@ describe("branch base gain", () => {
     expect(branchBaseGain(configured, "out:audio:branch-1")).toBe(0.5);
     expect(branchBaseGain(configured, "out:audio:branch-2")).toBe(0.25);
   });
-
-  test("keeps the third branch of an older Split as loud as its first two", () => {
-    const node = nodeOf(patch([split("s", "fxComposite")]), "s");
-    const effect = node.data.effect as FxCompositeConfig;
-    for (const chain of effect.chains) {
-      chain.gain = Math.SQRT1_2;
-    }
-    expect(branchBaseGain(node, "out:audio:branch-3")).toBe(Math.SQRT1_2);
-  });
 });
 
 describe("branch base pan", () => {

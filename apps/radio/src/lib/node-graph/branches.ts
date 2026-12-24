@@ -185,11 +185,10 @@ function branchChain(
 
 /** The configured chain gain underneath a branch cable's additional trim. */
 export function branchBaseGain(node: SplitNode, handle: string): number {
-  const effect = effectOf(node);
-  if (!isEffectContainer(effect)) {
+  if (!isEffectContainer(effectOf(node))) {
     return 1;
   }
-  return branchChain(node, handle)?.gain ?? defaultChainGain(effect);
+  return branchChain(node, handle)?.gain ?? defaultChainGain(node.type);
 }
 
 /** Whether the configured chain under a branch cable is muted. */

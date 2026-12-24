@@ -68,7 +68,7 @@ function patch(...radios: Radio[]) {
 
 const ENV = { crossOriginIsolated: false };
 /** How loud kit makes the branches of a new Split. */
-const NEW_BRANCH = defaultChainGain({ chains: [], type: "fxComposite" });
+const NEW_BRANCH = defaultChainGain("fxComposite");
 
 /** The widest FX body the canvas draws: four knob columns. */
 const WIDEST_FX = moduleWidth(MAX_CONTROL_COLUMNS, 1);

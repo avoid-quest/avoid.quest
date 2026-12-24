@@ -268,7 +268,7 @@ export function createDecksOnPlayer({
     deckId: DeckId,
     find: (signal: AbortSignal) => Promise<DjDeckLoadResult | Radio>,
     [code, otherwise]: readonly [code: string, otherwise: string],
-    waits = false
+    take = (radio: Radio): void => put(deckId, radio)
   ): Promise<DjDeckLoadResult> => {
     clearDjErrorSurface(deckId);
     const signal = attempt(deckId);
@@ -282,7 +282,7 @@ export function createDecksOnPlayer({
           releaseFileUrl(url);
         }
       } else {
-        put(deckId, found, waits);
+        take(found);
       }
       return LOADED;
     } catch (error) {
@@ -338,7 +338,7 @@ export function createDecksOnPlayer({
         );
       }
       case "files": {
-        const result = await loadLater(
+        return await loadLater(
           deckId,
           (signal) =>
             loadLocalAudioPlaylist(
@@ -346,19 +346,19 @@ export function createDecksOnPlayer({
               loadFile,
               () => !signal.aborted
             ),
-          ["DJ_FOLDER_LOAD_FAILED", "Failed to load folder"]
+          ["DJ_FOLDER_LOAD_FAILED", "Failed to load folder"],
+          (radio) => {
+            put(deckId, radio);
+            editDeck(deckId, { playOn: true });
+          }
         );
-        if (result.type === "loaded") {
-          editDeck(deckId, { playOn: true });
-        }
-        return result;
       }
       case "static-audio-url": {
         return await loadLater(
           deckId,
           findStatic(deckId, intent.url),
           ["DJ_STATIC_AUDIO_RESOLVE_FAILED", "Failed to resolve audio URL"],
-          true
+          (radio) => put(deckId, radio, true)
         );
       }
       case "radio":

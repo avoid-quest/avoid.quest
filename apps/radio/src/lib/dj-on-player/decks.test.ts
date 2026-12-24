@@ -803,6 +803,24 @@ describe("files", () => {
     expect(releaseFileUrl).toHaveBeenCalledWith("blob:late");
   });
 
+  type Decks = ReturnType<typeof openDecks>;
+  test.each([
+    [
+      "another station is on the deck",
+      ({ a }: Decks) => a.load({ radio: station("two"), type: "library" }),
+    ],
+    ["DJ mode was left", ({ close }: Decks) => close()],
+  ])("a folder that is read after %s leaves autoplay off", async (_, act) => {
+    const { promise, resolve } = Promise.withResolvers<FileAudioMetadata>();
+    const decks = openDecks({ loadFile: () => promise });
+    decks.a.change({ enabled: false, type: "autoplay" });
+    const loading = decks.a.load({ files: [file("late")], type: "files" });
+    await act(decks);
+    resolve(fileNamed("late"));
+    expect(await loading).toEqual({ type: "loaded" });
+    expect(saved()?.autoplay).toBe(false);
+  });
+
   test("are off the deck when DJ mode comes back, as their address is gone", async () => {
     const first = openDecks({ loadFile });
     await first.a.load({ file: file("one"), type: "file" });

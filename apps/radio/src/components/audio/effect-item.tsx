@@ -99,7 +99,7 @@ export function EffectItem({
           <button
             aria-label={`Reorder ${effectName}`}
             className={cn(
-              "text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring/50 cursor-grab touch-manipulation rounded-md p-1.5 transition-all outline-none focus-visible:ring-3 active:cursor-grabbing",
+              "text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring/50 relative cursor-grab touch-manipulation rounded-md p-1.5 transition-all outline-none focus-visible:ring-3 active:cursor-grabbing [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-1.5",
               isDragging && "bg-primary/20 text-primary"
             )}
             ref={dragHandleRef}

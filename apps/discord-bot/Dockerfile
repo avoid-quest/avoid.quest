@@ -27,10 +27,7 @@ WORKDIR /app
 COPY --from=prepare /app/out/json/ .
 COPY --from=prepare /app/out/bun.lock ./bun.lock
 RUN printf '[install]\nlinker = "hoisted"' > bunfig.toml
-# Opus 0.10 compiles its ARM64 NEON sources without enabling their declarations.
-# Keep the upstream native codec; expose those declarations for source builds.
-RUN if [ "$(uname -m)" = "aarch64" ]; then export CFLAGS="-DOPUS_ARM_MAY_HAVE_NEON_INTR"; fi; \
-    bun install --frozen-lockfile
+RUN bun install --frozen-lockfile
 
 COPY --from=prepare /app/out/full/ .
 RUN cd apps/discord-bot && bun x tsup
@@ -44,10 +41,7 @@ WORKDIR /app
 COPY --from=prepare /app/out/json/ .
 COPY --from=prepare /app/out/bun.lock ./bun.lock
 RUN printf '[install]\nlinker = "hoisted"' > bunfig.toml
-# Opus 0.10 compiles its ARM64 NEON sources without enabling their declarations.
-# Keep the upstream native codec; expose those declarations for source builds.
-RUN if [ "$(uname -m)" = "aarch64" ]; then export CFLAGS="-DOPUS_ARM_MAY_HAVE_NEON_INTR"; fi; \
-    bun install --frozen-lockfile --omit dev
+RUN bun install --frozen-lockfile --omit dev
 
 # --- RUNTIME ---
 

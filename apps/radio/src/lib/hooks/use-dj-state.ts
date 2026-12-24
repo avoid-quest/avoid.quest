@@ -6,11 +6,10 @@ import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-pe
 import {
   DECK_A_CHANNEL_ID,
   DECK_B_CHANNEL_ID,
-  getPlaybackChannel,
-  getPlaybackSession,
 } from "@/lib/collections/playback-sessions";
 import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
 import { usePlaybackSessionSelector } from "@/lib/hooks/use-dj-session";
+import { getDjDeck, getDjSession } from "@/lib/stores/dj-desk-store";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
 
 const MIXER_ID = "mixer";
@@ -44,9 +43,7 @@ export type DeckState = {
   autoplay: boolean;
 };
 
-function toMixerRecord(
-  session = getPlaybackSession("dj")
-): MixerRecord | undefined {
+function toMixerRecord(session = getDjSession()): MixerRecord | undefined {
   const deckA = session?.channels.find(
     (channel) => channel.id === DECK_A_CHANNEL_ID
   );
@@ -98,11 +95,11 @@ export function useDeckB(): DeckState | null {
 export { useDjError } from "@/lib/stores/dj-runtime-store";
 
 export function getDeckA(): DeckRecord | undefined {
-  return getPlaybackChannel("dj", DECK_A_CHANNEL_ID);
+  return getDjDeck(DECK_A_CHANNEL_ID);
 }
 
 export function getDeckB(): DeckRecord | undefined {
-  return getPlaybackChannel("dj", DECK_B_CHANNEL_ID);
+  return getDjDeck(DECK_B_CHANNEL_ID);
 }
 
 export function getMixer(): MixerRecord | undefined {

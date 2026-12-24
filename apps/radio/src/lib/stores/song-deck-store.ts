@@ -5,7 +5,6 @@ import { useEffect, useLayoutEffect } from "react";
 import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
-import { getPlaybackChannel } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import type { DeckId } from "@/lib/dj-deck";
 import { loadBestVersion } from "@/lib/found-songs/find-versions";
@@ -19,6 +18,7 @@ import {
   showArrivalOn,
   useArrival,
 } from "./deck-arrival-store";
+import { getDjDeck } from "./dj-desk-store";
 import {
   getPlaybackChannelRuntime,
   usePlaybackChannelRuntimeView,
@@ -63,8 +63,7 @@ export const deckName = (deckId: DeckId) =>
 const isSameSong = (one: SongNames, other: SongNames) =>
   one.title === other.title && one.artist === other.artist;
 
-const radioOn = (deckId: DeckId) =>
-  getPlaybackChannel("dj", deckId)?.radio ?? null;
+const radioOn = (deckId: DeckId) => getDjDeck(deckId)?.radio ?? null;
 
 const isInUse = ({ isLoading, isPlaying }: ChannelRuntimeState) =>
   isPlaying || isLoading;

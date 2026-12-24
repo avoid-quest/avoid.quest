@@ -1,11 +1,11 @@
 import { Store, useStore } from "@tanstack/react-store";
 
 import type { Radio } from "@/lib/audio";
-import { getPlaybackChannel } from "@/lib/collections/playback-sessions";
 import type { DeckId } from "@/lib/dj-deck";
 import { useDjMediaDeck } from "@/lib/hooks/use-dj-state";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
 
+import { getDjDeck } from "./dj-desk-store";
 import { setDjError } from "./dj-runtime-store";
 import { usePlaybackChannelRuntimeView } from "./playback-runtime-store";
 
@@ -47,7 +47,7 @@ export const showArrivalOn =
     // The deck shows the newest, so the one it takes the place of doesn't land any more.
     arrivals.state[deckId]?.stop();
     setDjError(null, deckId);
-    const before = getPlaybackChannel("dj", deckId)?.radio ?? null;
+    const before = getDjDeck(deckId)?.radio ?? null;
     const arrival = { before, radio, stop };
     arrivals.setState((all) => ({ ...all, [deckId]: arrival }));
     return () =>

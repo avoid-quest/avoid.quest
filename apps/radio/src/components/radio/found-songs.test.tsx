@@ -95,6 +95,7 @@ beforeEach(async () => {
   ]);
 });
 afterEach(async () => {
+  onlineManager.setOnline(true);
   cleanup();
   resetPlaybackChannelRuntime("deck-a");
   await undoSong("deck-a");
@@ -259,8 +260,12 @@ test("says when a song isn't there, or nobody answers", async () => {
   onlineManager.setOnline(false);
   const down = render(versionList(new Error("down")));
   await openXtal(down);
-  onlineManager.setOnline(true);
   expect(down.container.textContent).toContain("Couldn't look for it.");
+  // Online again it looks by itself.
+  spyOn(finder, "findVersions").mockResolvedValue([version("1", "soundcloud")]);
+  act(() => onlineManager.setOnline(true));
+  await settle();
+  expect(down.getByRole("button", { name: /SoundCloud/ })).toBeTruthy();
 });
 
 test("Single's menu opens the list, once there is a song in it", async () => {

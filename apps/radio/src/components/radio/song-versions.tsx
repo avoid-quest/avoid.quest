@@ -39,6 +39,8 @@ export function SongVersions({
     networkMode: "always",
     queryFn: ({ signal }) => findVersions({ artist, title }, signal),
     queryKey: ["song-versions", artist, title],
+    // Online again it looks by itself, which "always" would turn off.
+    refetchOnReconnect: true,
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: FRESH_MS,

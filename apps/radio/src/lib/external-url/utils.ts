@@ -258,8 +258,8 @@ export class PlatformModeError extends Error {
 
 /**
  * Validate that a radio can be played in the given mode
- * @param radio The radio to validate
- * @param mode Playback session the radio would play in
+ * @param radio - The radio to validate
+ * @param mode - Playback session the radio would play in
  * @throws {PlatformModeError} if the radio is a platform track and mode is
  * Single; DJ decks and Node mode's Track nodes play them
  */

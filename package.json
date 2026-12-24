@@ -63,20 +63,17 @@
     "typescript": "catalog:"
   },
   "overrides": {
-    "@avoid.quest/discord-bot": {
-      "undici": "^8.14.1"
+    "@discordjs/rest": {
+      "undici": "^7.30.5"
     },
-    "@effect/platform-node": {
-      "undici": "^8.14.1"
+    "brace-expansion": "^5.1.6",
+    "discord.js": {
+      "undici": "^7.30.5"
     },
-    "brace-expansion": "^5.0.12",
-    "devalue": "^5.9.4",
-    "esbuild": "^0.28.2",
     "picomatch": "^4.0.7",
-    "tar": "^7.5.22",
-    "undici": "^7.30.0",
-    "ws": "^8.22.0",
-    "yaml": "^2.9.1"
+    "tar": "^7.5.24",
+    "undici": "^8.14.1",
+    "ws": "^8.23.4"
   },
   "packageManager": "bun@1.5.0"
 }

@@ -70,7 +70,7 @@ function usePattern<T>(value: T, onChange: (next: T) => void) {
   };
 }
 
-const FIELD = "w-14 rounded border bg-background px-1.5 py-1 text-xs";
+const FIELD = "w-14 rounded border bg-background px-1.5 py-1 md:text-xs";
 
 export function StepsEditor({
   values: authoredValues,

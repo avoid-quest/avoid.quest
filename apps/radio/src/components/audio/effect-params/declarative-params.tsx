@@ -185,7 +185,7 @@ function TextControl({
         {param.label}
       </Label>
       <Control
-        className={param.multiline ? "text-xs" : "h-7 text-xs"}
+        className={param.multiline ? "md:text-xs" : "h-7 md:text-xs"}
         id={id}
         onChange={updateText}
         placeholder={param.placeholder}

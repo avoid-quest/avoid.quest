@@ -124,7 +124,7 @@ function Control({
         {label}
       </label>
       <Input
-        className="h-7 text-xs"
+        className="h-7 md:text-xs"
         id={id}
         onChange={(event) => onUpdate({ [param.key]: event.target.value })}
         value={typeof value === "string" ? value : ""}

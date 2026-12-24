@@ -211,7 +211,7 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
             JavaScript processor
           </Label>
           <Textarea
-            className="min-h-72 font-mono text-xs"
+            className="min-h-72 font-mono md:text-xs"
             id={`${effect.id}-werkstatt-source`}
             onChange={updateDraft}
             spellCheck={false}

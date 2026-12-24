@@ -318,7 +318,7 @@ export default defineConfig({
     ...(sentryBuildEnabled
       ? sentryTanstackStart({
           authToken: sentryAuthToken,
-          autoInstrumentMiddleware: false,
+          autoInstrument: { middleware: false },
           // Tracing is off (`tracesSampleRate: 0`), so skip the server-side
           // dependency instrumentation that Sentry v11 injects at build time.
           buildTimeInstrumentation: false,
@@ -326,7 +326,7 @@ export default defineConfig({
           project: sentryProject,
           release: { name: sentryReleaseName },
           sourcemaps: {
-            filesToDeleteAfterUpload: ["./dist/**/*.map"],
+            delete: true,
           },
           telemetry: false,
         })

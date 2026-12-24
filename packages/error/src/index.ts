@@ -196,21 +196,25 @@ function parseAppName(release: string): string {
 
 // Sentry v11 replaced `sendDefaultPii` with `dataCollection`, which collects
 // everything when unset. These values reproduce v10's `sendDefaultPii: false`,
-// as listed in Sentry's v10-to-v11 migration guide.
+// as listed in Sentry's v10-to-v11 migration guide. The type names every
+// category, so an update that adds one fails the type check here.
 const PII_HEADER_DENYLIST = {
   deny: ["forwarded", "-ip", "remote-", "via", "-user", "referer", "referrer"],
 };
 const DATA_COLLECTION = {
   cookies: false,
   databaseQueryData: false,
+  frameContextLines: 5,
   genAI: { inputs: false, outputs: false },
   graphQL: { document: false, variables: false },
   httpBodies: [],
   httpHeaders: { request: PII_HEADER_DENYLIST, response: PII_HEADER_DENYLIST },
+  mcp: { inputs: false, outputs: false },
   queues: false,
+  stackFrameVariables: false,
   urlQueryParams: false,
   userInfo: false,
-} satisfies NonNullable<Sentry.Options["dataCollection"]>;
+} satisfies Sentry.ExhaustiveDataCollection;
 
 export function makeSentryOptions(config: {
   dsn: string;

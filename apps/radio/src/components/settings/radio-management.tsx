@@ -113,7 +113,8 @@ function SortableRadioItem({
           {stationFallbackSubtitle(radio)}
         </p>
       </div>
-      <div className="flex items-center gap-1">
+      {/* The checkbox takes a finger 12 px beside it, too. */}
+      <div className="flex items-center gap-3">
         <RadioItemActions
           disabled={disabled}
           onDelete={onDelete}

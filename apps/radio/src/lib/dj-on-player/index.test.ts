@@ -1,16 +1,22 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
+import { edit } from "@avoid.quest/media/player";
+
+import { createDefaultEffectConfig } from "@/lib/audio";
 import {
   createDefaultChannel,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
 import { settingsCollection } from "@/lib/collections/settings";
+// biome-ignore lint/performance/noNamespaceImport: swap only what a controller moves.
+import * as midi from "@/lib/midi";
+import type { MidiAction } from "@/lib/midi/types";
 import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
 import { djOnPlayer } from "./current";
 import { createDjModeLifecycleWorkflow } from "./index";
 
-const { decks, midiActions } = djOnPlayer;
+const { decks } = djOnPlayer;
 
 beforeEach(async () => {
   await playbackSessionsCollection.stateWhenReady();
@@ -24,7 +30,11 @@ beforeEach(async () => {
   playbackSessionsCollection.insert({
     activeChannelId: null,
     channels: [
-      { ...createDefaultChannel("deck-a", "deck-a", 0), pan: 0.3 },
+      {
+        ...createDefaultChannel("deck-a", "deck-a", 0),
+        effects: [createDefaultEffectConfig("maximizer", "saved", 0)],
+        pan: 0.3,
+      },
       createDefaultChannel("deck-b", "deck-b", 1),
     ],
     crossfadePosition: 0.2,
@@ -43,13 +53,11 @@ beforeEach(async () => {
     player: { mode: "dj", restoreStateOnLoad: true },
   });
   djOnPlayer.decks = decks;
-  djOnPlayer.midiActions = midiActions;
 });
 
 afterEach(() => {
   // Other tests share this page, and are about the engine of today.
   djOnPlayer.decks = undefined;
-  djOnPlayer.midiActions = undefined;
   djOnPlayer.player = undefined;
 });
 
@@ -59,7 +67,6 @@ test("DJ mode opens kit's player with what was saved, follows the speakers, and 
     ctx: { lifecycle } as PlaybackActionContext,
   });
   expect(djOnPlayer.player).toBeUndefined();
-  expect(djOnPlayer.midiActions?.()).toEqual([]);
 
   await workflow.activate();
   const { player } = djOnPlayer;
@@ -71,9 +78,6 @@ test("DJ mode opens kit's player with what was saved, follows the speakers, and 
       main: { volume: 0.8 },
     },
   });
-  expect(
-    djOnPlayer.midiActions?.().some(({ targetId }) => targetId === "deck-b:pan")
-  ).toBe(true);
 
   settingsCollection.update("app-settings", (draft) => {
     if (draft.audio) {
@@ -97,4 +101,37 @@ test("DJ mode opens kit's player with what was saved, follows the speakers, and 
     }
   });
   expect(player?.mix).toBe(last);
+});
+
+test("a controller moves the decks and their effects from when DJ mode is on, whatever the screen does", async () => {
+  let targets: readonly string[] = [];
+  const dispose = mock(() => undefined);
+  const update = mock((actions: readonly MidiAction[]) => {
+    targets = actions.map(({ targetId }) => targetId);
+  });
+  const getControl = spyOn(midi, "getMidiControl").mockReturnValue({
+    bindActions: () => ({ dispose, update }),
+  } as unknown as ReturnType<typeof midi.getMidiControl>);
+  try {
+    const workflow = createDjModeLifecycleWorkflow();
+    await workflow.activate();
+    expect(targets).toContain("deck-b:pan");
+    expect(targets).toContain("deck-a:effect:saved:enabled");
+
+    const { player } = djOnPlayer;
+    player?.set("deck-b:pan", 0.5);
+    expect(update).toHaveBeenCalledTimes(1);
+    player?.change((mix) =>
+      edit(mix, "deck-b", {
+        effects: [createDefaultEffectConfig("maximizer", "later", 0)],
+      })
+    );
+    expect(targets).toContain("deck-b:effect:later:enabled");
+
+    await workflow.deactivate();
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(2);
+  } finally {
+    getControl.mockRestore();
+  }
 });

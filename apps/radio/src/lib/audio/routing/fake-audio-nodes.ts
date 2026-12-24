@@ -130,6 +130,11 @@ export class FakeConstantSource extends FakeGainNode {
   readonly offset = new FakeAudioParam(1);
   playing = false;
 
+  /** Its end never comes here. */
+  addEventListener(): void {
+    // Nothing to tell.
+  }
+
   start(): void {
     this.playing = true;
   }

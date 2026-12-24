@@ -69,6 +69,8 @@ export const ownEffects: EffectsHost = {
           try {
             await made.init();
             if (manager !== made || !made.node || !made.outputNode) {
+              // Turned off while it loaded: its worklet came only after `stop` had cleaned up.
+              made.cleanup();
               return;
             }
             made.createStreamSource(SOUND);

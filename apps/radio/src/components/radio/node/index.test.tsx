@@ -187,3 +187,18 @@ test("Space on the source search control or SVG cable target leaves playback alo
   expect(view.playAll).not.toHaveBeenCalled();
   expect(view.pauseAll).not.toHaveBeenCalled();
 });
+
+test("the panes open as wide as they were left", async () => {
+  localStorage.setItem(
+    "react-resizable-panels:node-panes",
+    JSON.stringify({ canvas: 60, rack: 40 })
+  );
+  const view = await renderShortcut();
+  const share = (id: string) =>
+    Number(
+      view.container.querySelector<HTMLElement>(`#${id}[data-panel]`)?.style
+        .flexGrow
+    );
+  expect(share("rack") / share("canvas")).toBeCloseTo(40 / 60, 1);
+  localStorage.clear();
+});

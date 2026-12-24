@@ -97,6 +97,31 @@ const runtime = (deckId = "deck-a") => getPlaybackChannelRuntime(deckId);
 const gone = (message = "It failed") =>
   new AudioPlaybackError({ code: "MEDIA_ERR_NETWORK", message });
 
+/** What a browser keeps from one page to the next, for one test. */
+function withStorage(
+  setItem?: (key: string, value: string) => void
+): Disposable {
+  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const kept = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem:
+        setItem ?? ((key: string, value: string) => kept.set(key, value)),
+    },
+  });
+  return {
+    [Symbol.dispose]: () => {
+      if (before) {
+        Object.defineProperty(globalThis, "localStorage", before);
+      } else {
+        Reflect.deleteProperty(globalThis, "localStorage");
+      }
+    },
+  };
+}
+
 let leaveBrowser = (): void => undefined;
 afterEach(() => {
   leaveBrowser();
@@ -476,16 +501,33 @@ describe("how a deck is set", () => {
     });
   });
 
-  test("a fader saved above 100 % opens at 100 %, which is what was heard of it", () => {
-    updatePlaybackChannel("dj", "deck-a", (draft) => {
-      draft.volume = 1.4;
-    });
-    const { a, open, player } = openDecks();
+  test("a fader that Radio's own engine left above 100 % opens at 100 %, which is what was heard of it", () => {
+    using _storage = withStorage();
+    const leave = (volume: number) =>
+      updatePlaybackChannel("dj", "deck-a", (draft) => {
+        draft.volume = volume;
+      });
+    leave(1.4);
+    const { a, close, player } = openDecks();
     expect(player.mix.channels["deck-a"]?.volume).toBe(1);
-    expect(saved()?.volume).toBe(1);
-    // By hand it goes there, and stays when somebody leaves DJ mode and comes back.
+    expect(getDeckA()?.volume).toBe(1);
+    // By hand it goes there, and stays when the page loads again.
     a.change({ type: "volume", volume: 1.4 });
-    expect(saved()?.volume).toBe(1.4);
+    close();
+    const again = openDecks();
+    expect(again.player.mix.channels["deck-a"]?.volume).toBe(1.4);
+    again.close();
+    // Somebody went back to that engine, and turned it up there.
+    leave(1.5);
+    expect(openDecks().player.mix.channels["deck-a"]?.volume).toBe(1);
+  });
+
+  test("a fader above 100 % stays when DJ mode is left and opened again, where nothing can be saved", () => {
+    using _storage = withStorage(() => {
+      throw new DOMException("It is full", "QuotaExceededError");
+    });
+    const { a, open } = openDecks();
+    a.change({ type: "volume", volume: 1.4 });
     const session = getPlaybackSession("dj");
     expect(
       session && open(session, SPEAKERS).mix.channels["deck-a"]?.volume

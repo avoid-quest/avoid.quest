@@ -7,6 +7,13 @@ export const BROWSER_AUDIO_SOURCES = [
   { id: "radio-shows", name: "Radio episodes / shows", url: "" },
 ] as const;
 
+/** Whether this browser can share another tab's audio. Phones and tablets can't. */
+export function canShareTabAudio(): boolean {
+  return (
+    typeof globalThis.navigator?.mediaDevices?.getDisplayMedia === "function"
+  );
+}
+
 export type BrowserAudioSource = (typeof BROWSER_AUDIO_SOURCES)[number]["id"];
 
 /** A sharing failure whose message is written for the user as it is. */

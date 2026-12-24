@@ -13,11 +13,11 @@ import { useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import {
+  availablePlatformItems,
   getPlatformFromPlaceholderItem,
   getPlatformSourceColor,
   getPlatformSourceDefinition,
   isPlatformPlaceholderItem,
-  PLATFORM_ITEMS,
 } from "@/lib/dj-library-sources";
 import { useHasEnteredViewport } from "@/lib/hooks/use-has-entered-viewport";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
@@ -261,7 +261,7 @@ export function DjRadioList({
           <RowList
             deckId={deckId}
             emptyLabel="No sources available"
-            items={PLATFORM_ITEMS}
+            items={availablePlatformItems()}
           />
         </TabsContent>
       </Tabs>

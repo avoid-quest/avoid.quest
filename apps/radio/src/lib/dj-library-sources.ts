@@ -1,5 +1,8 @@
 import type { Radio } from "@/lib/audio";
-import { BROWSER_AUDIO_SOURCES } from "@/lib/audio/playback/display-audio";
+import {
+  BROWSER_AUDIO_SOURCES,
+  canShareTabAudio,
+} from "@/lib/audio/playback/display-audio";
 import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
 import type { Platform } from "@/lib/platform-types";
 
@@ -247,6 +250,14 @@ export const SPOTIFY_SOURCE_STYLE = {
 export const PLATFORM_ITEMS: Radio[] = PLATFORM_SOURCE_DEFINITIONS.map(
   ({ radio }) => radio
 );
+
+/** The sources this browser can play from. */
+export function availablePlatformItems(): Radio[] {
+  const tabs: unknown[] = canShareTabAudio()
+    ? []
+    : Object.values(TAB_SHARING_PLATFORM_IDS);
+  return PLATFORM_ITEMS.filter(({ id }) => !tabs.includes(id));
+}
 
 export function getPlatformSourceDefinition(
   radio: Radio

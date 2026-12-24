@@ -15,6 +15,8 @@ import { saveOutputSettings } from "@/lib/output-routing.js";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 
 import { onPlayer } from "./current";
+import { withPlaces } from "./modulated-effects";
+import { nodeEffects } from "./node-effects";
 import { ownEffects } from "./own-effects";
 import type { DeckTrack } from "./track";
 
@@ -31,6 +33,10 @@ export type OpenPlayer = (
 
 const SILENCE = { channels: {} };
 
+const openDawEffects = withPlaces(openDaw);
+/** Where the player runs openDAW's effects. */
+export const { places } = openDawEffects;
+
 let player: Player<DeckTrack> | undefined;
 let mode: ModeOptions | undefined;
 
@@ -39,7 +45,7 @@ const thePlayer = (): Player<DeckTrack> => {
   player ??= Effect.runSync(
     createPlayer<DeckTrack>({
       // The first that can run an effect does: openDAW, or Radio's own where that can't.
-      effects: [openDaw, ownEffects, nativeEffects],
+      effects: [openDawEffects.host, ownEffects, nativeEffects, nodeEffects],
       nowPlaying: (now) => mode?.nowPlaying?.(now) ?? { title: "Radio" },
       onChange: (now) => mode?.onChange?.(now),
       onError: (error) => {

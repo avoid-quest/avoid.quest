@@ -35,6 +35,8 @@ type MediaSessionOptions =
       radio: Radio | null;
       isPlaying: boolean;
       metadata?: LiveStatus | null;
+      /** New for every station that is chosen, also for the same song. */
+      soundId?: string | null;
     }
   | { mode: "node"; radios: Radio[]; playingCount: number }
   | {
@@ -172,7 +174,9 @@ export function useMediaSession(options: MediaSessionOptions): void {
   const metaAlbum = metadata?.album ?? null;
 
   const isSingle = options.mode === "single";
+  const soundId = options.mode === "single" ? options.soundId : undefined;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a station that was just chosen has no song yet
   useEffect(() => {
     if (isSingle && metaTitle !== null) {
       onPlayer.single?.show({
@@ -181,7 +185,7 @@ export function useMediaSession(options: MediaSessionOptions): void {
         title: metaTitle,
       });
     }
-  }, [isSingle, metaAlbum, metaArtist, metaTitle]);
+  }, [isSingle, metaAlbum, metaArtist, metaTitle, soundId]);
 
   useEffect(() => {
     document.title = documentTitle;

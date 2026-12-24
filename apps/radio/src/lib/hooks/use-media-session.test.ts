@@ -178,7 +178,7 @@ describe("useMediaSession in Single on kit's player", () => {
       streamUrl: "https://radio.example/kexp.mp3",
     };
     const view = renderHook(
-      ({ title }: { title: string | null }) =>
+      ({ soundId, title }: { soundId?: string; title: string | null }) =>
         useMediaSession({
           isPlaying: true,
           metadata:
@@ -187,14 +187,23 @@ describe("useMediaSession in Single on kit's player", () => {
               : { expiresAt: 1, isLive: true, sampledAt: 0, title },
           mode: "single",
           radio,
+          soundId,
         }),
-      { initialProps: { title: null as string | null } }
+      {
+        initialProps: { title: null } as {
+          soundId?: string;
+          title: string | null;
+        },
+      }
     );
     expect(show.mock.calls).toEqual([[{ artist: "Seattle", title: "KEXP" }]]);
     view.rerender({ title: "A song" });
     expect(show).toHaveBeenLastCalledWith({ artist: "KEXP", title: "A song" });
     view.rerender({ title: "A song" });
     expect(show).toHaveBeenCalledTimes(2);
+    // Another station with the same song.
+    view.rerender({ soundId: "next", title: "A song" });
+    expect(show).toHaveBeenCalledTimes(3);
     expect(document.title).toBe(`A song${RADIO_DOCUMENT_TITLE_SUFFIX}`);
     expect(mediaSession).toEqual({ metadata: null, playbackState: "none" });
   });

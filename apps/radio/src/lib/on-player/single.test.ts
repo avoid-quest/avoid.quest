@@ -392,6 +392,28 @@ describe("the station's record", () => {
     expect(channel()).toBe(now);
   });
 
+  test("leaves alone what another tab chose since", async () => {
+    const { channel, single } = openSingle();
+    await single.activate();
+    const chooseElsewhere = (id: string) =>
+      updatePlaybackSession("single", (draft) => {
+        for (const each of draft.channels) {
+          each.radio = station(id) as never;
+        }
+      });
+    chooseElsewhere("other tab");
+    const edited = station("one", { description: "Newer" });
+    await single.rebindStation(edited);
+    expect(channel()?.source?.radio).toEqual(edited);
+    expect(saved()?.radio?.id).toBe("other tab");
+    await single.releaseStation(station("one"));
+    expect(channel()?.source).toBeUndefined();
+    expect(saved()?.radio?.id).toBe("other tab");
+    // What is chosen here counts again.
+    await single.selectStation(station("two"));
+    expect(saved()?.radio?.id).toBe("two");
+  });
+
   test("counts from when the screen first shows, before the mode is on", async () => {
     const { channel, nowPlaying, single } = openSingle();
     const edited = station("one", { streamUrl: "https://radio.example/new" });

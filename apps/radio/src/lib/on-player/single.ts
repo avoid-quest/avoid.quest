@@ -69,11 +69,16 @@ const withSpeaker = (
     deviceId: mainOutputId === "default" ? undefined : mainOutputId,
   });
 
+const savedChannel = () => {
+  const session = getPlaybackSession("single");
+  const activeId = session?.activeChannelId ?? SINGLE_ACTIVE_CHANNEL_ID;
+  return session?.channels.find(({ id }) => id === activeId);
+};
+
 /** The saved session as what should sound: a plain element, unless a speaker or a delay is set. */
 const savedMix = (): SingleMix => {
   const session = getPlaybackSession("single");
-  const activeId = session?.activeChannelId ?? SINGLE_ACTIVE_CHANNEL_ID;
-  const saved = session?.channels.find(({ id }) => id === activeId);
+  const saved = savedChannel();
   const mix: SingleMix = {
     channels: {
       [SINGLE]: {
@@ -89,6 +94,13 @@ const savedMix = (): SingleMix => {
   };
   return withSpeaker(mix, speakerSettings());
 };
+
+/** The same one, also under another id. */
+const isOneStation = (
+  one: Radio | null | undefined,
+  other: Radio
+): one is Radio =>
+  Boolean(one && (isSameRadio(one, other) || isSameStation(one, other)));
 
 const inPlainLetters = ({
   album,
@@ -157,6 +169,22 @@ export function createSingleOnPlayer({
         surface: "ui",
       });
     }
+  };
+
+  /**
+   * Follows the list of stations, where one was edited or deleted. That happens in every tab: what
+   * another tab chose since stays saved.
+   */
+  const replace = (now: Player<DeckTrack>, station: Radio | null): void => {
+    const track = sourceIn(now.mix);
+    if (saved && track && !isOneStation(savedChannel()?.radio, track.radio)) {
+      saved = { ...saved, radio: station };
+    }
+    now.change((mix) =>
+      edit(mix, SINGLE, {
+        source: track && station ? { ...track, radio: station } : undefined,
+      })
+    );
   };
 
   const showError = (error: AudioError | null): void => {
@@ -260,16 +288,14 @@ export function createSingleOnPlayer({
     },
     rebindStation: async (station) => {
       const now = player();
-      const track = now && sourceIn(now.mix);
-      const isIt =
-        track &&
-        (isSameRadio(track.radio, station) ||
-          isSameStation(track.radio, station));
-      if (isIt && !Equal.equals(track.radio, station)) {
+      const radio = now && sourceIn(now.mix)?.radio;
+      if (
+        now &&
+        isOneStation(radio, station) &&
+        !Equal.equals(radio, station)
+      ) {
         // The same track plays on, and moves to another address if it has one now.
-        now.change((mix) =>
-          edit(mix, SINGLE, { source: { ...track, radio: station } })
-        );
+        replace(now, station);
       }
     },
     // The player follows the settings by itself.
@@ -278,7 +304,7 @@ export function createSingleOnPlayer({
       const now = player();
       if (now && isSameRadio(sourceIn(now.mix)?.radio, station)) {
         showError(null);
-        now.change((mix) => edit(mix, SINGLE, { source: undefined }));
+        replace(now, null);
       }
     },
     selectStation: async (station, { onSwitchFailed, play: plays } = {}) => {

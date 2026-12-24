@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 
 import type { Insert } from "@avoid.quest/media/player";
 import { Effect } from "effect";
@@ -14,9 +14,11 @@ const loading: PromiseWithResolvers<void>[] = [];
 const init = spyOn(WorkletManager.prototype, "init");
 const cleanup = spyOn(WorkletManager.prototype, "cleanup");
 afterEach(() => {
-  init.mockReset();
-  cleanup.mockReset();
   loading.length = 0;
+});
+afterAll(() => {
+  init.mockRestore();
+  cleanup.mockRestore();
 });
 
 const wish = (enabled: boolean): Parameters<Insert["set"]>[0] => ({

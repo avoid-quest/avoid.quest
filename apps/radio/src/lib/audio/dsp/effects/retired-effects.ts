@@ -1,6 +1,6 @@
 /**
- * Radio's own Limiter and Distortion, read as the openDAW effects that took
- * their place. Every way in from storage, backups and share links converts
+ * Radio's own Limiter, Distortion and Pitch Shifter, read as the effects of
+ * kit's openDAW catalog that took their place. Every way in from storage, backups and share links converts
  * here, so nothing past it knows the old types. The settings were matched on
  * recordings, to sound alike and never louder.
  */
@@ -11,7 +11,7 @@ import {
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
 
-import { isRadioEffectType } from "./types.js";
+import type { EffectConfig, EffectType } from "./types.js";
 
 type Stored = Record<string, unknown>;
 
@@ -37,6 +37,11 @@ function shapeByAmount(amount: number) {
     deviceOutputGain: -driveDb / 2,
     mix: amount > 0 ? 1 : 0,
   };
+}
+
+/** Pitch Shifter's knob was the factor itself; whole cents are what the new one shows. */
+function semitonesByFactor(factor: number) {
+  return { semitones: Math.round(1200 * Math.log2(factor)) / 100 };
 }
 
 /**
@@ -86,23 +91,61 @@ const CONVERSIONS = {
       type: "compressor" as const,
     };
   },
+  pitchShifter: (stored: Stored) => ({
+    ...semitonesByFactor(read(stored.pitchFactor, 1, 0.25, 4)),
+    type: "pitchShifter" as const,
+  }),
 };
 
-function isRetired(type: unknown): type is keyof typeof CONVERSIONS {
+function isRetiredType(type: unknown): type is keyof typeof CONVERSIONS {
   return typeof type === "string" && Object.hasOwn(CONVERSIONS, type);
 }
 
+/** Whether Radio's own engine still played it. The two Pitch Shifters share a name. */
+function isRetired({ semitones, type }: Stored): boolean {
+  return isRetiredType(type) && semitones === undefined;
+}
+
 /**
- * Distortion's Amount, for the MIDI mappings saved on it: a Waveshaper's drive
- * alone would get louder as the knob goes up. A Limiter's Threshold is the
- * Compressor's, range and all.
+ * For `JSON.stringify`: writes a pitch the way the last release reads it, too.
+ * What that release then saves is read back from there.
  */
-export const RETIRED_AMOUNT = {
-  key: "amount",
-  label: "Amount",
-  max: 100,
-  min: 0,
-  patch: shapeByAmount,
+export function withPitchFactor(_key: string, value: unknown): unknown {
+  return isStored(value) &&
+    value.type === "pitchShifter" &&
+    typeof value.semitones === "number"
+    ? { ...value, pitchFactor: 2 ** (value.semitones / 12) }
+    : value;
+}
+
+interface RetiredParam {
+  key: string;
+  label: string;
+  max: number;
+  min: number;
+  patch: (value: number) => Partial<EffectConfig>;
+}
+
+/**
+ * Knobs that are gone, for the MIDI mappings saved on them, by the effect that
+ * has them now. A Waveshaper's drive alone would get louder as Distortion's
+ * Amount goes up. A Limiter's Threshold is the Compressor's, range and all.
+ */
+export const RETIRED_PARAMS: Partial<Record<EffectType, RetiredParam>> = {
+  pitchShifter: {
+    key: "pitchFactor",
+    label: "Pitch Factor",
+    max: 4,
+    min: 0.25,
+    patch: semitonesByFactor,
+  },
+  waveshaper: {
+    key: "amount",
+    label: "Amount",
+    max: 100,
+    min: 0,
+    patch: shapeByAmount,
+  },
 };
 
 /** What equal power leaves of the louder side: 3 dB less in the middle. */
@@ -125,9 +168,12 @@ export function convertRetiredEffect(
   if (!isStored(stored) || depth > MAX_EFFECT_TREE_DEPTH) {
     return stored;
   }
-  if (isRetired(stored.type)) {
-    // The old two had no key input; a Compressor would listen to one.
-    const { sidechain: _sidechain, ...kept } = stored;
+  if (
+    isRetiredType(stored.type) &&
+    (isRetired(stored) || "pitchFactor" in stored)
+  ) {
+    // None had a key input; a Compressor would listen to one.
+    const { pitchFactor: _pitch, sidechain: _sidechain, ...kept } = stored;
     const converted = CONVERSIONS[stored.type](stored);
     return {
       ...createDefaultEffectConfig(converted.type, "", 0),
@@ -158,22 +204,19 @@ export function convertRetiredEffect(
   };
 }
 
-/** Whether something enabled in a stored tree is of a type `matches` takes. */
-function plays(
-  effects: readonly unknown[],
-  matches: (type: unknown) => boolean
-): boolean {
+/** Whether something enabled in a stored tree still played on Radio's own engine. */
+function playsRetired(effects: readonly unknown[]): boolean {
   return effects.some(
     (effect) =>
       isStored(effect) &&
       effect.enabled === true &&
-      (matches(effect.type) ||
+      (isRetired(effect) ||
         (Array.isArray(effect.chains) &&
           effect.chains.some(
             (chain: unknown) =>
               isStored(chain) &&
               Array.isArray(chain.effects) &&
-              plays(chain.effects, matches)
+              playsRetired(chain.effects)
           )))
   );
 }
@@ -181,12 +224,15 @@ function plays(
 /** One chain of stored effects, converted. */
 export function convertRetiredChain(effects: readonly unknown[]): unknown[] {
   // A retired effect alone kept it on Radio's own engine.
-  const moves =
-    isOpenDawSupported() &&
-    plays(effects, isRetired) &&
-    !plays(effects, isRadioEffectType);
+  const moves = isOpenDawSupported() && playsRetired(effects);
   return effects.map((effect) => convertRetiredEffect(effect, moves));
 }
+
+/** What control cables to a knob that is gone move now. */
+const CABLE_PARAMETERS = new Map<unknown, string>([
+  ["amount", "deviceInputGain"],
+  ["pitchFactor", "semitones"],
+]);
 
 /**
  * A stored Node patch with its retired FX converted. `moved` names those that
@@ -198,7 +244,8 @@ export function convertRetiredNodes(graph: unknown): unknown {
     return graph;
   }
   const converted = new Set<unknown>();
-  const moved: unknown[] = [];
+  // One from an earlier release can still wait to be settled.
+  const moved: unknown[] = Array.isArray(graph.moved) ? [...graph.moved] : [];
   const nodes = graph.nodes.map((node: unknown) => {
     if (!(
       isStored(node) &&
@@ -210,11 +257,7 @@ export function convertRetiredNodes(graph: unknown): unknown {
     const before = node.data.effect;
     const effect = convertRetiredEffect(before);
     const next = { ...node, data: { ...node.data, effect } };
-    if (!(
-      isRetired(node.type) &&
-      before.type === node.type &&
-      isStored(effect)
-    )) {
+    if (!(isRetired(before) && before.type === node.type && isStored(effect))) {
       return next;
     }
     converted.add(node.id);
@@ -229,8 +272,8 @@ export function convertRetiredNodes(graph: unknown): unknown {
       ? graph.edges.map((edge: unknown) =>
           isStored(edge) &&
           converted.has(edge.target) &&
-          edge.parameter === RETIRED_AMOUNT.key
-            ? { ...edge, parameter: "deviceInputGain" }
+          CABLE_PARAMETERS.has(edge.parameter)
+            ? { ...edge, parameter: CABLE_PARAMETERS.get(edge.parameter) }
             : edge
         )
       : graph.edges,

@@ -56,7 +56,7 @@ The source's `packages/studio/core-wasm/build-wasm.sh` documents its link flags 
 ## Embedded DSP and other code
 
 - `@opendaw/nam-wasm` **1.2.0** is MIT, Copyright (c) 2023 Steven Atkinson. Its npm LICENSE is included in generated notices; its WASM is served at `/opendaw/nam.wasm` and `/assets/@opendaw/nam-wasm/nam.wasm`. [Source and Emscripten build instructions](https://github.com/andremichelle/nam-wasm).
-- openDAW's Signalsmith Stretch implementation retains the MIT notice, Copyright (c) 2022 Geraint Luff / Signalsmith Audio Ltd., in [LICENSES/signalsmith-stretch-MIT.txt](LICENSES/signalsmith-stretch-MIT.txt). The corresponding implementation is in the pinned openDAW `crates/signalsmith` and `crates/stretch` sources.
+- openDAW's Signalsmith Stretch implementation retains the MIT notice, Copyright (c) 2022 Geraint Luff / Signalsmith Audio Ltd., in [LICENSES/signalsmith-stretch-MIT.txt](LICENSES/signalsmith-stretch-MIT.txt). The corresponding implementation is in the pinned openDAW `crates/signalsmith` and `crates/stretch` sources. Pitch Shifter plays through a port of the same library in `@avoid.quest/media`, under the same notice; it also uses fft.js (MIT, Copyright Fedor Indutny, 2017).
 - CTAGDRC compressor algorithms originate with Patrick H. Lechner / CTAGDRC. [Upstream source](https://github.com/p-hlp/CTAGDRC) is GPL-3.0; [its license](LICENSES/CTAGDRC.txt) is preserved. openDAW's TypeScript and Rust adaptations are in the pinned source above; the combined radio work is AGPL.
 - Shared UI primitives derived from shadcn/ui retain its [MIT notice](LICENSES/shadcn-ui.txt). Lucide icons and other npm dependencies retain their own notices in the generated dependency file.
 

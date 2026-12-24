@@ -4,11 +4,7 @@ import { validateEffectTree } from "@avoid.quest/media/opendaw";
 
 import { AVAILABLE_EFFECTS, createDefaultEffectConfig } from "./registry";
 import { EFFECT_DEFINITIONS } from "./schema";
-import {
-  EFFECT_TYPES,
-  OPENDAW_EFFECT_TYPES,
-  RADIO_EFFECT_TYPES,
-} from "./types";
+import { EFFECT_TYPES } from "./types";
 import type { EffectConfig } from "./types";
 
 const EXPECTED_OPENDAW_EFFECT_TYPES = [
@@ -28,23 +24,15 @@ const EXPECTED_OPENDAW_EFFECT_TYPES = [
   "neuralAmp",
   "werkstatt",
   "autotune",
+  "pitchShifter",
   "fxComposite",
   "stereoSplit",
   "frequencySplit",
 ] as const;
 
 describe("openDAW audio effect catalog", () => {
-  test("exposes the exact 16 effects and three containers", () => {
-    expect(OPENDAW_EFFECT_TYPES).toEqual(EXPECTED_OPENDAW_EFFECT_TYPES);
-    expect(new Set(OPENDAW_EFFECT_TYPES)).toHaveLength(19);
-  });
-
-  test("adds Radio's one own effect without duplicate IDs", () => {
-    expect(RADIO_EFFECT_TYPES).toEqual(["pitchShifter"]);
-    expect(EFFECT_TYPES).toEqual([
-      ...EXPECTED_OPENDAW_EFFECT_TYPES,
-      ...RADIO_EFFECT_TYPES,
-    ]);
+  test("offers the 17 effects and three containers of kit's catalog, and none of its own", () => {
+    expect(EFFECT_TYPES).toEqual(EXPECTED_OPENDAW_EFFECT_TYPES);
     expect(new Set(EFFECT_TYPES)).toHaveLength(20);
   });
 

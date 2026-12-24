@@ -4,6 +4,7 @@ import LZString from "lz-string";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
+import { withPitchFactor } from "@/lib/audio/dsp/effects/retired-effects";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import {
   getSettings,
@@ -450,6 +451,10 @@ export const createDatabaseExport = async (): Promise<DatabaseExport> => {
   return { ...backup, version: getExportVersion(backup) };
 };
 
+/** What a backup file holds. The last release reads a pitch from it, too. */
+export const backupText = (backup: DatabaseExport): string =>
+  JSON.stringify(backup, withPitchFactor, 2);
+
 /**
  * Export the entire database to a JSON file
  */
@@ -461,7 +466,7 @@ export const exportDatabase = async (): Promise<void> => {
 
   try {
     const backup = await createDatabaseExport();
-    const jsonString = JSON.stringify(backup, null, 2);
+    const jsonString = backupText(backup);
     const blob = new Blob([jsonString], { type: "application/json" });
     const url = URL.createObjectURL(blob);
 

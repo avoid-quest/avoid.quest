@@ -242,12 +242,9 @@ describe("EffectNodeBody", () => {
   });
 
   test("shows a backend badge in its header", () => {
-    const view = renderBody(
-      createDefaultEffectConfig("pitchShifter", "p1", 0),
-      {
-        badge: { cause: "external:pitchShifter", kind: "compat" },
-      }
-    );
+    const view = renderBody(createDefaultEffectConfig("delay", "p1", 0), {
+      badge: { cause: "unsupported-config:delay", kind: "compat" },
+    });
 
     expect(view.getByText("compat")).toBeTruthy();
   });
@@ -567,7 +564,6 @@ describe("BackendBadge", () => {
   });
 
   test.each([
-    ["external:pitchShifter", "Pitch Shifter only runs there"],
     ["unsupported-config:delay", "this Delay configuration only runs there"],
     [
       "capacity",

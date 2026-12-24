@@ -3534,7 +3534,7 @@ describe("compile: backend estimate", () => {
     expect(plan.monitoringChannels).toBe(6);
   });
 
-  test("Radio's own FX forces compat, and a dry lane has no FX runtime", () => {
+  test("a Pitch Shifter runs on openDAW, and a dry lane has no FX runtime", () => {
     const plan = build(
       [
         station("a"),
@@ -3550,7 +3550,7 @@ describe("compile: backend estimate", () => {
         audio("off", "speakers"),
       ]
     );
-    expect(lane(plan, "a").backend).toBe("compat");
+    expect(lane(plan, "a").backend).toBe("official");
     expect(lane(plan, "b").backend).toBeNull();
   });
 });
@@ -3754,6 +3754,25 @@ describe("compile: patches main accepted", () => {
           lanes: new Map([...plan.lanes, [talk.id, insert]]),
           monitoringChannels: plan.monitoringChannels - 2,
           units: new Map(),
+        };
+      },
+    ],
+    [
+      // Pitch Shifter was Radio's own, so it forced its lane off openDAW.
+      "6k4ka0o8disu",
+      (plan) => {
+        const pitched = plan.lanes.get("a");
+        expect(pitched?.backend).toBe("official");
+        if (!pitched) {
+          throw new Error("Expected the pitched lane");
+        }
+        return {
+          ...plan,
+          lanes: new Map([
+            ...plan.lanes,
+            [pitched.id, { ...pitched, backend: "compat" }],
+          ]),
+          monitoringChannels: plan.monitoringChannels - 2,
         };
       },
     ],

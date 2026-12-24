@@ -9,7 +9,8 @@ import {
   convertRetiredChain,
   convertRetiredEffect,
   convertRetiredNodes,
-  RETIRED_AMOUNT,
+  RETIRED_PARAMS,
+  withPitchFactor,
 } from "./retired-effects";
 import { convertEffectConfigToEngine } from "./schema";
 import type { StereoChannels } from "./types";
@@ -190,33 +191,70 @@ describe("a stored Distortion", () => {
   });
 
   test("its saved MIDI knob moves drive and level together", () => {
-    const { deviceInputGain, deviceOutputGain, mix } =
-      RETIRED_AMOUNT.patch(100);
-    expect(deviceInputGain).toBeCloseTo(20 * Math.log10(50), 6);
-    expect(deviceOutputGain).toBeCloseTo(-10 * Math.log10(50), 6);
-    expect(mix).toBe(1);
-    expect(RETIRED_AMOUNT.patch(0)).toMatchObject({ mix: 0 });
+    expect(RETIRED_PARAMS.waveshaper?.patch(100)).toEqual({
+      deviceInputGain: expect.closeTo(20 * Math.log10(50), 6),
+      deviceOutputGain: expect.closeTo(-10 * Math.log10(50), 6),
+      mix: 1,
+    });
+    expect(RETIRED_PARAMS.waveshaper?.patch(0)).toMatchObject({ mix: 0 });
   });
 });
 
 describe("convertRetiredEffect", () => {
   test("converts inside containers and leaves every other effect alone", () => {
-    const pitch = stored("pitchShifter", { pitchFactor: 4 }, "pitch");
+    const delay = stored("delay", { feedback: 0.3 }, "echo");
     const split = {
       ...stored("fxComposite", {}, "split"),
       chains: [
         { effects: [stored("limiter", { threshold: -9 }, "in")], id: "a" },
-        { effects: [pitch], id: "b" },
+        { effects: [delay], id: "b" },
       ],
     };
     expect(convertRetiredEffect(split)).toMatchObject({
       chains: [
         { effects: [{ id: "in", threshold: -9, type: "compressor" }], id: "a" },
-        { effects: [pitch], id: "b" },
+        { effects: [delay], id: "b" },
       ],
       id: "split",
     });
-    expect(convertRetiredEffect(pitch)).toBe(pitch);
+    expect(convertRetiredEffect(delay)).toBe(delay);
+  });
+
+  test("a pitch's saved MIDI knob turns by the factor", () => {
+    expect(RETIRED_PARAMS.pitchShifter?.patch(0.5)).toEqual({ semitones: -12 });
+  });
+
+  test.each([
+    [0.25, -24],
+    [0.5, -12],
+    [0.75, -4.98],
+    [1, 0],
+    [1.5, 7.02],
+    [4, 24],
+    [9, 24],
+    ["high", 0],
+  ])("a pitch factor of %p moves by %p semitones", (pitchFactor, semitones) => {
+    const pitch = { dryWet: 0.4, pitchFactor };
+    expect(convertRetiredEffect(stored("pitchShifter", pitch))).toEqual(
+      stored("pitchShifter", { dryWet: 0.4, semitones })
+    );
+  });
+
+  test("a pitch goes back to the last release, and comes back from it", () => {
+    const now = stored("pitchShifter", { semitones: -5 }, "pitch");
+    const chain = [
+      { ...stored("fxComposite", {}), chains: [{ effects: [now] }] },
+    ];
+    const written = JSON.parse(JSON.stringify(chain, withPitchFactor));
+    const [old] = written[0].chains[0].effects;
+    expect(old.pitchFactor).toBeCloseTo(0.7492, 4);
+    expect(convertRetiredChain(written)).toEqual(chain);
+    // That release knows and saves only the factor.
+    old.pitchFactor = 2;
+    expect(convertRetiredEffect(old)).toEqual({ ...now, semitones: 12 });
+    expect(withPitchFactor("", stored("delay", { semitones: 1 }))).toEqual(
+      stored("delay", { semitones: 1 })
+    );
   });
 
   test("takes the nearest value its old control could hold", () => {
@@ -228,7 +266,7 @@ describe("convertRetiredEffect", () => {
     ).toMatchObject({ makeup: 0, threshold: 0 });
     expect(
       convertRetiredEffect(stored("distortion", { amount: 400 }))
-    ).toMatchObject(RETIRED_AMOUNT.patch(100));
+    ).toMatchObject({ deviceInputGain: 20 * Math.log10(50), mix: 1 });
   });
 
   test("leaves a tree nested past the limit for the schema to refuse", () => {
@@ -375,7 +413,12 @@ describe("FX Composite beside a retired effect", () => {
 
   test("plays its branches as Radio's own engine did once openDAW takes the chain", () => {
     openDawRuns(true);
-    for (const effects of [[split(), limiter], [split([limiter])]]) {
+    const pitch = stored("pitchShifter", { pitchFactor: 2 }, "pitch");
+    for (const effects of [
+      [split(), limiter],
+      [split([limiter])],
+      [split(), pitch],
+    ]) {
       const [middle, side] = gains(effects) ?? [];
       // Equal power: 3 dB down in the middle, nothing at a side.
       expect(middle).toBeCloseTo(0.5 * Math.SQRT1_2, 10);
@@ -385,11 +428,12 @@ describe("FX Composite beside a retired effect", () => {
 
   test("keeps its gains where the engine stays the same", () => {
     openDawRuns(true);
-    const pitch = stored("pitchShifter", { pitchFactor: 2 }, "pitch");
     expect(gains([split(), { ...limiter, enabled: false }])).toEqual([
       0.5, 0.5,
     ]);
-    expect(gains([split(), limiter, pitch])).toEqual([0.5, 0.5]);
+    // Written by this release, for the last one too: it moved before.
+    const moved = { pitchFactor: 2, semitones: 12 };
+    expect(gains([split(), stored("pitchShifter", moved)])).toEqual([0.5, 0.5]);
     // A Band Split's branches play the same on both engines.
     expect(gains([{ ...split(), type: "frequencySplit" }, limiter])).toEqual([
       0.5, 0.5,

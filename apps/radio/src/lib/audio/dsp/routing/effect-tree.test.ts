@@ -21,7 +21,7 @@ function effect(id: string, order: number): EffectConfig {
     inputGain: 1,
     order,
     outputGain: 1,
-    pitchFactor: 2,
+    semitones: 12,
     type: "pitchShifter",
   };
 }

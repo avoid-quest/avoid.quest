@@ -18,6 +18,7 @@ import {
 import { z } from "zod";
 
 import { effectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
+import { withPitchFactor } from "@/lib/audio/dsp/effects/retired-effects";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
@@ -635,7 +636,7 @@ const playbackSessionsCollectionOptions = localStorageCollectionOptions({
   // Stored rows load unvalidated, also when a tab with an older release writes.
   parser: {
     parse: (text) => convertStoredSessions(JSON.parse(text)),
-    stringify: JSON.stringify,
+    stringify: (rows) => JSON.stringify(rows, withPitchFactor),
   },
   schema: playbackSessionSchema,
   startSync: true,

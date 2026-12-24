@@ -1,11 +1,6 @@
-/**
- * Radio's effect configs: kit's official openDAW effects plus Pitch Shifter,
- * which only Radio's compatibility worklet runs.
- */
+/** The effects of kit's openDAW catalog, as Radio stores and plays them. */
 
-import { OPENDAW_EFFECT_TYPES } from "@avoid.quest/media/opendaw";
 import type {
-  BaseEffectConfig,
   EffectChainConfig as KitEffectChainConfig,
   EffectConfig as KitEffectConfig,
   FrequencySplitConfig as KitFrequencySplitConfig,
@@ -16,8 +11,9 @@ import type {
 export {
   AUTOTUNE_KEYS,
   AUTOTUNE_SCALES,
+  isOpenDawEffectType as isEffectType,
   OPENDAW_DELAY_FRACTIONS,
-  OPENDAW_EFFECT_TYPES,
+  OPENDAW_EFFECT_TYPES as EFFECT_TYPES,
   OPENDAW_TIDAL_FRACTIONS,
   OPENDAW_WAVESHAPER_EQUATIONS,
   TEMPO_DIVISIONS,
@@ -37,9 +33,10 @@ export type {
   MaximizerConfig,
   NeuralAmpConfig,
   OpenDawDelayFraction,
-  OpenDawEffectType,
+  OpenDawEffectType as EffectType,
   OpenDawTidalFraction,
   OpenDawWaveshaperEquation,
+  PitchShifterConfig,
   PlateReverbConfig,
   RevampConfig,
   StereoToolConfig,
@@ -62,42 +59,7 @@ export type FilterType =
   | "notch"
   | "allpass";
 
-/**
- * Radio's own effect, which openDAW never sees and has no match for: its
- * Autotune only transposes a single voice, and a deck's speed changes the
- * tempo too.
- */
-export const RADIO_EFFECT_TYPES = ["pitchShifter"] as const;
-
-export const EFFECT_TYPES = [
-  ...OPENDAW_EFFECT_TYPES,
-  ...RADIO_EFFECT_TYPES,
-] as const;
-
-export type EffectType = (typeof EFFECT_TYPES)[number];
-export type RadioEffectType = (typeof RADIO_EFFECT_TYPES)[number];
-
-const EFFECT_TYPE_SET: ReadonlySet<string> = new Set(EFFECT_TYPES);
-const RADIO_EFFECT_TYPE_SET: ReadonlySet<string> = new Set(RADIO_EFFECT_TYPES);
-
-/** Runtime type guard for EffectType, for store boundaries. */
-export function isEffectType(value: unknown): value is EffectType {
-  return typeof value === "string" && EFFECT_TYPE_SET.has(value);
-}
-
-export function isRadioEffectType(value: unknown): value is RadioEffectType {
-  return typeof value === "string" && RADIO_EFFECT_TYPE_SET.has(value);
-}
-
-export interface PitchShifterConfig extends BaseEffectConfig {
-  type: "pitchShifter";
-  pitchFactor: number;
-}
-
-/** Radio's own effect, as kit's openDAW catalog extends to it. */
-export type RadioExternalEffectConfig = PitchShifterConfig;
-
-export type EffectConfig = KitEffectConfig<RadioExternalEffectConfig>;
+export type EffectConfig = KitEffectConfig;
 export type EffectChainConfig = KitEffectChainConfig<EffectConfig>;
 export type FxCompositeConfig = KitFxCompositeConfig<EffectConfig>;
 export type StereoSplitConfig = KitStereoSplitConfig<EffectConfig>;

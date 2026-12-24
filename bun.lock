@@ -176,7 +176,7 @@
     "yaml": "^2.9.1",
   },
   "catalog": {
-    "@avoid.quest/media": "0.1.0-beta.9",
+    "@avoid.quest/media": "0.1.0-beta.11",
     "@avoid.quest/sources": "0.1.1-beta.28",
     "@avoid.quest/ui": "0.1.1-beta.16",
     "@base-ui/react": "^1.9.0",
@@ -258,7 +258,7 @@
 
     "@avoid.quest/error": ["@avoid.quest/error@workspace:packages/error"],
 
-    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.9", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.91", "@opendaw/lib-std": "^0.0.86", "@opendaw/studio-adapters": "^0.3.5", "@opendaw/studio-boxes": "^0.0.111", "@opendaw/studio-core": "^0.2.7", "@opendaw/studio-core-wasm": "^0.0.18", "effect": "^4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-ypl9x+xSFtX3gyIXsm9RTpgD6ciRl/smCIgWlch8TJOwOR4AdESyxthf7a43QsR8RrRbux+26VgtrR8cDVendA=="],
+    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.11", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.91", "@opendaw/lib-std": "^0.0.86", "@opendaw/studio-adapters": "^0.3.5", "@opendaw/studio-boxes": "^0.0.111", "@opendaw/studio-core": "^0.2.7", "@opendaw/studio-core-wasm": "^0.0.18", "effect": "^4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-CCyulm53gXL1+3URB92llZTPlu0HUpF5jFOL0MPqVE4E029xvbnsxJ/ofjVTnY/ot1CCTGxk4aUDmLgT0Ucukg=="],
 
     "@avoid.quest/radio": ["@avoid.quest/radio@workspace:apps/radio"],
 

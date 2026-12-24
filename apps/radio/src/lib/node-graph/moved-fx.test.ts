@@ -18,7 +18,11 @@ const fx = (type: EffectType, id: string, params: object = {}) =>
   node(type, id, {
     effect: { ...createNodeEffectConfig(type, id), enabled: true, ...params },
   });
-const retired = (type: "distortion" | "limiter", id: string, params = {}) =>
+const retired = (
+  type: "distortion" | "limiter" | "pitchShifter",
+  id: string,
+  params = {}
+) =>
   node(type, id, {
     effect: {
       dryWet: 1,
@@ -69,7 +73,7 @@ function turnedDown(nodes: object[], edges: object[]) {
 
 const DOWN = Number(EQUAL_POWER.toFixed(4));
 
-describe("a patch whose Limiter or Distortion moved to openDAW", () => {
+describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", () => {
   const page = globalThis as { crossOriginIsolated?: boolean };
   const { AudioWorkletNode } = globalThis;
 
@@ -173,7 +177,6 @@ describe("a patch whose Limiter or Distortion moved to openDAW", () => {
       cable("one", "mix"),
       cable("two", "mix"),
     ];
-    const pitch = fx("pitchShifter", "pitch");
     // A Pan parts the chain: the Split behind it always played in openDAW.
     expect(
       turnedDown(
@@ -192,44 +195,45 @@ describe("a patch whose Limiter or Distortion moved to openDAW", () => {
         ]
       )
     ).toEqual({});
-    // A Pitch Shifter keeps its chain on Radio's own engine.
-    expect(
-      turnedDown(
-        [
-          station("src", KEXP),
-          ...split,
-          retired("limiter", "limit"),
-          pitch,
-          speakers,
-        ],
-        [
-          ...into("src"),
-          cable("mix", "limit"),
-          cable("limit", "pitch"),
-          cable("pitch", "out"),
-        ]
-      )
-    ).toEqual({});
-    // On another path of the same station it doesn't.
-    expect(
-      turnedDown(
-        [
-          station("src", KEXP),
-          ...split,
-          retired("limiter", "limit"),
-          pitch,
-          speakers,
-          node("deviceOut", "booth", { deviceId: "booth", muted: false }),
-        ],
-        [
-          ...into("src"),
-          cable("mix", "limit"),
-          cable("limit", "out"),
-          cable("src", "pitch"),
-          cable("pitch", "booth"),
-        ]
-      )
-    ).toEqual({ "split>one": DOWN, "split>two": DOWN });
+  });
+
+  test("a Pitch Shifter settles its chain like the others, and its cable follows the knob", () => {
+    const { edges, nodes } = open({
+      edges: [
+        cable("src", "split"),
+        branch(1, "one"),
+        branch(2, "two"),
+        cable("one", "mix"),
+        cable("two", "mix"),
+        cable("mix", "pitch"),
+        cable("pitch", "out"),
+        cable("lfo", "pitch", {
+          parameter: "pitchFactor",
+          sourceHandle: "out:control:main",
+          targetHandle: "in:control:parameter",
+        }),
+      ],
+      nodes: [
+        station("src", KEXP),
+        fx("fxComposite", "split"),
+        fx("delay", "one"),
+        fx("delay", "two"),
+        node("merge", "mix"),
+        retired("pitchShifter", "pitch", { pitchFactor: 2 }),
+        node("lfo", "lfo"),
+        speakers,
+      ],
+      version: 2,
+    });
+    expect(nodes.find(({ id }) => id === "pitch")).toMatchObject({
+      data: { effect: { semitones: 12 } },
+      type: "pitchShifter",
+    });
+    expect(edges.filter(({ gain }) => gain !== 1).map(({ id }) => id)).toEqual([
+      "split>one",
+      "split>two",
+    ]);
+    expect(edges.at(-1)).toMatchObject({ muted: true, parameter: "semitones" });
   });
 
   test("holds modulation anywhere in the chain, as it never played there", () => {

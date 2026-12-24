@@ -6,7 +6,12 @@ import "./modulation-worklet";
  * It wraps the DSPProcessor in an AudioWorkletProcessor class.
  */
 /// <reference path="./worklet-env.d.ts" />
+import { PitchShifter } from "@avoid.quest/media/effects";
+
 import { DSPProcessor } from "./processor.js";
+
+// Makes the tables that all of them share. Later it would stop the sound.
+new PitchShifter(sampleRate).reset();
 
 /**
  * AudioWorklet processor wrapper for DSPProcessor

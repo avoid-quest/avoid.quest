@@ -113,9 +113,8 @@ export const EFFECT_LAYOUTS: Partial<Record<EffectType, EffectLayout>> = {
     rows: [{ keys: ["input", "output", "mix", "mono"] }],
   },
   pitchShifter: {
-    bipolar: ["pitchFactor"],
-    labels: { pitchFactor: "Pitch" },
-    rows: [{ keys: ["pitchFactor"] }],
+    bipolar: ["semitones"],
+    rows: [{ keys: ["semitones"] }],
   },
   plateReverb: {
     labels: {

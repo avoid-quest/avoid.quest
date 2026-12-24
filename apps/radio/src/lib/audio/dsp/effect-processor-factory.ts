@@ -1,9 +1,10 @@
+import { PitchShifter } from "@avoid.quest/media/effects";
+
 import { ContainerEffect } from "./effects/container-effects.js";
 import { CrusherEffect } from "./effects/crusher.js";
 import { CTAGCompressor } from "./effects/ctag-compressor.js";
 import { Delay } from "./effects/delay.js";
 import { FoldEffect } from "./effects/fold.js";
-import { PhaseVocoder } from "./effects/phase-vocoder.js";
 import { RevampEffect } from "./effects/revamp.js";
 import { DattorroReverb } from "./effects/reverb.js";
 import { StereoToolEffect } from "./effects/stereo-tool.js";
@@ -66,7 +67,7 @@ export function createEffectProcessor(
       return new DattorroReverb(sampleRate);
     }
     case "pitchShifter": {
-      return new PhaseVocoder();
+      return new PitchShifter(sampleRate);
     }
     case "compressor": {
       return new CTAGCompressor(sampleRate);
@@ -340,9 +341,9 @@ export function applyEffectConfig(
       break;
     }
     case "pitchShifter": {
-      const pv = processor as PhaseVocoder;
-      if (typeof config.pitchFactor === "number") {
-        pv.setPitchFactor(config.pitchFactor);
+      const shifter = processor as PitchShifter;
+      if (typeof config.semitones === "number") {
+        shifter.semitones = config.semitones;
       }
       break;
     }

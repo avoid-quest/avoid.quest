@@ -1087,26 +1087,8 @@ describe("Node engine parameters", () => {
 
   test("a compatibility plan rejects effect writes despite a stale official outcome", async () => {
     const h = await harness();
-    const patch = graph();
-    const compatible = nodeGraphSchema.parse({
-      ...patch,
-      nodes: patch.nodes.map((node) =>
-        node.id === "comp"
-          ? {
-              ...node,
-              data: {
-                effect: {
-                  ...createNodeEffectConfig("pitchShifter", "comp"),
-                  enabled: true,
-                },
-              },
-              type: "pitchShifter",
-            }
-          : node
-      ),
-    });
     h.engine.apply(
-      compiler.compile(compatible, { crossOriginIsolated: true }),
+      compiler.compile(graph(), { crossOriginIsolated: false }),
       true
     );
     await h.engine.whenSettled();

@@ -1,4 +1,5 @@
-import { PhaseVocoder } from "./phase-vocoder.js";
+import { PitchShifter } from "@avoid.quest/media/effects";
+
 import { clamp } from "./stock-effect-utils.js";
 import { AUTOTUNE_KEYS } from "./types.js";
 import type { StereoChannels } from "./types.js";
@@ -78,7 +79,7 @@ export class AutotunePitchDetector {
 
 export class AutotuneEffect {
   private readonly sampleRate: number;
-  private readonly shifter = new PhaseVocoder();
+  readonly shifter: PitchShifter;
   private readonly detector: AutotunePitchDetector;
   private key = 0;
   private scale = "chromatic";
@@ -91,6 +92,7 @@ export class AutotuneEffect {
   constructor(sampleRate: number) {
     this.sampleRate = sampleRate;
     this.detector = new AutotunePitchDetector(sampleRate);
+    this.shifter = new PitchShifter(sampleRate);
   }
 
   setKey(value: string): void {
@@ -153,7 +155,7 @@ export class AutotuneEffect {
           Math.exp(-(DETECTOR_SIZE / this.sampleRate) / (this.retune * 0.001));
     this.factor +=
       (desired - this.factor) * response * (1 - this.smoothing * 0.9);
-    this.shifter.setPitchFactor(this.factor);
+    this.shifter.semitones = 12 * Math.log2(this.factor);
   }
 
   process(

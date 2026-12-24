@@ -4,7 +4,7 @@ import { updateEffectInTree } from "@avoid.quest/media/opendaw";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
-import type { RadioExternalEffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { PitchShifterConfig } from "@/lib/audio/dsp/effects/types";
 
 import { createEffectResetPatch } from "./effect-item";
 
@@ -13,7 +13,7 @@ describe("effect reset", () => {
     const effect = createDefaultEffectConfig("gate", "gate", 0);
     effect.sidechain = { channelId: "deck-b" };
 
-    const [reset] = updateEffectInTree<RadioExternalEffectConfig>(
+    const [reset] = updateEffectInTree<PitchShifterConfig>(
       [effect],
       effect.id,
       (current) =>

@@ -1,31 +1,13 @@
 import {
   audibleSidechainIds,
-  effectFieldsAreStructural as openDawFieldsAreStructural,
   isCoupledParameter as isOpenDawCoupledParameter,
   isEffectContainer,
-  selectOfficialEffects,
 } from "@avoid.quest/media/opendaw";
-import type {
-  EffectConfig as OpenDawOnlyEffectConfig,
-  OpenDawEffectParamTarget,
-} from "@avoid.quest/media/opendaw";
+import type { OpenDawEffectParamTarget } from "@avoid.quest/media/opendaw";
 
-import type {
-  EffectConfig,
-  RadioExternalEffectConfig,
-} from "../effects/types.js";
+import type { EffectConfig } from "../effects/types.js";
 
-/** `effect` as openDAW's runtime takes it, Radio's own effects dropped; undefined for one of them. */
-export function officialEffectConfig(
-  effect: EffectConfig
-): OpenDawOnlyEffectConfig | undefined {
-  return selectOfficialEffects([effect])[0];
-}
-
-export const effectFieldsAreStructural: (
-  before: EffectConfig,
-  after: EffectConfig
-) => boolean = openDawFieldsAreStructural<RadioExternalEffectConfig>;
+export { effectFieldsAreStructural } from "@avoid.quest/media/opendaw";
 
 export function isCoupledParameter(
   effect: EffectConfig,

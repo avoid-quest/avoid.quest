@@ -346,6 +346,13 @@ afterEach(() => {
   Reflect.deleteProperty(globalThis, "crossOriginIsolated");
 });
 
+/** openDAW's Delay takes no key, so Radio's own engine plays one that has it. */
+const compatibilityOnly = () => ({
+  ...createDefaultEffectConfig("delay", "keyed", 0),
+  enabled: true,
+  sidechain: { channelId: "key" },
+});
+
 describe("EffectsController", () => {
   test("a shared graph unit's insert runs without creating a playback sound", async () => {
     const context = new TestAudioContext();
@@ -993,49 +1000,6 @@ describe("EffectsController", () => {
     }
   );
 
-  test("knobs on a disabled Radio-only effect keep the official lane and its authored state", async () => {
-    const context = new TestAudioContext();
-    const source = new TestAudioNode(context);
-    const runtime = createRuntime();
-    const controller = new EffectsController({
-      createOfficialRuntime: () => runtime,
-      notifyListeners: () => undefined,
-      sounds: new Map([["lane", sound("lane", source)]]),
-      workletProcessorUrl: () => "/worklet.js",
-    });
-    const comp = {
-      ...createDefaultEffectConfig("compressor", "comp", 0),
-      enabled: true,
-    };
-    const pitch = {
-      ...createDefaultEffectConfig("pitchShifter", "dist", 1),
-      enabled: false,
-    };
-    await controller.reconcile("lane", desiredEffects([comp, pitch]));
-    await controller.connectGraph(
-      "lane",
-      source as unknown as AudioNode,
-      new TestAudioNode(context) as unknown as AudioNode
-    );
-    runtime.writeEffect.mockImplementation(() => {
-      throw new Error(
-        "No official device exists for the disabled Radio-only effect"
-      );
-    });
-    const edited = { ...pitch, pitchFactor: 0.9 };
-    expect(await controller.setEffectFields("lane", edited.id, edited)).toBe(
-      "applied"
-    );
-    runtime.connectSound.mockImplementation(() => {
-      throw new Error("The selected backend must survive this knob");
-    });
-    expect(
-      (await controller.reconcile("lane", desiredEffects([comp, edited])))
-        .backend
-    ).toBe("official");
-    controller.cleanup();
-  });
-
   test("a knob edited during connection becomes the connected authored value", async () => {
     const context = new TestAudioContext();
     const source = new TestAudioNode(context);
@@ -1394,13 +1358,12 @@ describe("EffectsController", () => {
       sounds: new Map([["target", sound("target", filter)]]),
       workletProcessorUrl: () => "/worklet.js",
     });
-    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
-    pitch.enabled = true;
+    const keyedDelay = compatibilityOnly();
     const desired: DesiredEffectsState = {
       dryWet: 0.4,
       sidechainSoundId: null,
       tempo: 128,
-      tree: [pitch],
+      tree: [keyedDelay],
     };
 
     expect(await controller.reconcile("target", desired)).toEqual({
@@ -1416,7 +1379,7 @@ describe("EffectsController", () => {
 
     expect(controller.getRuntimeOutcome("target")).toEqual({
       backend: "compatibility",
-      fallback: "external:pitchShifter",
+      fallback: "unsupported-config:delay",
       ready: true,
       status: "ready",
     });
@@ -1434,9 +1397,8 @@ describe("EffectsController", () => {
       sounds: new Map([["target", sound("target", filter)]]),
       workletProcessorUrl: () => "/worklet.js",
     });
-    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
-    pitch.enabled = true;
-    await controller.reconcile("target", desiredEffects([pitch]));
+    const keyedDelay = compatibilityOnly();
+    await controller.reconcile("target", desiredEffects([keyedDelay]));
 
     expect(
       await controller.connectGraph(
@@ -1537,16 +1499,11 @@ describe("EffectsController", () => {
       enabled: true,
     };
     const disabledOfficial = createDefaultEffectConfig("delay", "disabled", 1);
-    const disabledLegacy = createDefaultEffectConfig(
-      "pitchShifter",
-      "legacy",
-      2
-    );
     const survivor = {
-      ...createDefaultEffectConfig("compressor", "survivor", 3),
+      ...createDefaultEffectConfig("compressor", "survivor", 2),
       enabled: true,
     };
-    const tree = [reverb, disabledOfficial, disabledLegacy, survivor];
+    const tree = [reverb, disabledOfficial, survivor];
     await controller.reconcile("target", desiredEffects(tree));
     await controller.connectGraph(
       "target",
@@ -1558,7 +1515,7 @@ describe("EffectsController", () => {
       // biome-ignore lint/performance/noAwaitInLoops: consecutive desired states retain the same runtime
       await controller.reconcile(
         "target",
-        desiredEffects([updated, disabledOfficial, disabledLegacy, survivor])
+        desiredEffects([updated, disabledOfficial, survivor])
       );
       expect(controller.getRuntimeOutcome("target")).toEqual({
         backend: "official",
@@ -1923,11 +1880,10 @@ describe("EffectsController", () => {
       filter as unknown as AudioNode,
       new TestAudioNode(context) as unknown as AudioNode
     );
-    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
-    pitch.enabled = true;
+    const keyedDelay = compatibilityOnly();
     const failed = await controller.reconcile(
       "target",
-      desiredEffects([pitch])
+      desiredEffects([keyedDelay])
     );
     expect(failed).toEqual({
       backend: "bypass",
@@ -1968,19 +1924,18 @@ describe("EffectsController", () => {
       filter as unknown as AudioNode,
       new TestAudioNode(context) as unknown as AudioNode
     );
-    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
-    pitch.enabled = true;
+    const keyedDelay = compatibilityOnly();
 
     const outcome = await controller.reconcile("target", {
       dryWet: 1,
       sidechainSoundId: null,
       tempo: 120,
-      tree: [pitch],
+      tree: [keyedDelay],
     });
 
     expect(outcome).toEqual({
       backend: "compatibility",
-      fallback: "external:pitchShifter",
+      fallback: "unsupported-config:delay",
       ready: true,
       status: "ready",
     });
@@ -1996,13 +1951,12 @@ describe("EffectsController", () => {
       sounds: new Map([["target", sound("target", filter)]]),
       workletProcessorUrl: () => "/worklet.js",
     });
-    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
-    pitch.enabled = true;
+    const keyedDelay = compatibilityOnly();
     const desired: DesiredEffectsState = {
       dryWet: 1,
       sidechainSoundId: null,
       tempo: 120,
-      tree: [pitch],
+      tree: [keyedDelay],
     };
     await controller.reconcile("target", desired);
     await controller.connectGraph(
@@ -2015,13 +1969,13 @@ describe("EffectsController", () => {
 
     expect(outcome).toEqual({
       backend: "compatibility",
-      fallback: "external:pitchShifter",
+      fallback: "unsupported-config:delay",
       ready: true,
       status: "ready",
     });
     expect(controller.getRuntimeOutcome("target")).toEqual({
       backend: "compatibility",
-      fallback: "external:pitchShifter",
+      fallback: "unsupported-config:delay",
       ready: true,
       status: "ready",
     });
@@ -2049,10 +2003,9 @@ describe("EffectsController", () => {
       ]),
       workletProcessorUrl: () => "/worklet.js",
     });
-    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
-    pitch.enabled = true;
-    await controller.reconcile("first", desiredEffects([pitch]));
-    await controller.reconcile("second", desiredEffects([pitch]));
+    const keyedDelay = compatibilityOnly();
+    await controller.reconcile("first", desiredEffects([keyedDelay]));
+    await controller.reconcile("second", desiredEffects([keyedDelay]));
     await controller.connectGraph(
       "first",
       firstFilter as unknown as AudioNode,
@@ -2070,11 +2023,11 @@ describe("EffectsController", () => {
 
     await controller.reconcile(
       "first",
-      desiredEffects([pitch], { tempo: 140 })
+      desiredEffects([keyedDelay], { tempo: 140 })
     );
     await controller.reconcile(
       "second",
-      desiredEffects([pitch], { tempo: 140 })
+      desiredEffects([keyedDelay], { tempo: 140 })
     );
 
     expect(firstSetTempo).toHaveBeenCalledWith("first", 140);
@@ -2196,13 +2149,12 @@ describe("EffectsController", () => {
     pending.resolve(false);
     await updating;
 
-    const pitch = createDefaultEffectConfig("pitchShifter", "pitchShifter", 0);
-    pitch.enabled = true;
+    const keyedDelay = compatibilityOnly();
     expect(
-      await controller.reconcile("target", desiredEffects([pitch]))
+      await controller.reconcile("target", desiredEffects([keyedDelay]))
     ).toEqual({
       backend: "compatibility",
-      fallback: "external:pitchShifter",
+      fallback: "unsupported-config:delay",
       ready: true,
       status: "ready",
     });

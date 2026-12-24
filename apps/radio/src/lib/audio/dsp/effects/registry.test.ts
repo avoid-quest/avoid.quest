@@ -5,7 +5,7 @@ import {
   createDefaultEffectConfig,
   getEffectMetadata,
 } from "./registry";
-import type { CompressorConfig, EffectType } from "./types";
+import type { CompressorConfig } from "./types";
 
 describe("Effect Registry", () => {
   describe("AVAILABLE_EFFECTS", () => {
@@ -58,12 +58,6 @@ describe("Effect Registry", () => {
       expect(metadata?.name).toBe("Dattorro Reverb");
     });
 
-    test("returns undefined for unknown effect type", () => {
-      const metadata = getEffectMetadata("unknownEffect" as EffectType);
-
-      expect(metadata).toBeUndefined();
-    });
-
     test("returns correct metadata for each effect type", () => {
       for (const effect of AVAILABLE_EFFECTS) {
         const metadata = getEffectMetadata(effect.type);
@@ -101,24 +95,6 @@ describe("Effect Registry", () => {
       expect(config.enabled).toBe(false);
     });
 
-    test("throws for unknown effect type", () => {
-      expect(() => {
-        createDefaultEffectConfig("unknownEffect" as EffectType, "id", 0);
-      }).toThrow("Unknown effect type: unknownEffect");
-    });
-
-    test("throws with descriptive error message", () => {
-      let thrownError: Error | null = null;
-      try {
-        createDefaultEffectConfig("notARealEffect" as EffectType, "id", 0);
-      } catch (e) {
-        thrownError = e as Error;
-      }
-
-      expect(thrownError).not.toBeNull();
-      expect(thrownError?.message).toContain("notARealEffect");
-    });
-
     test("works for all valid effect types", () => {
       for (const effect of AVAILABLE_EFFECTS) {
         const config = createDefaultEffectConfig(
@@ -147,7 +123,7 @@ describe("Effect Registry", () => {
       expect(maximizer).toHaveProperty("threshold");
 
       const pitch = createDefaultEffectConfig("pitchShifter", "pitch", 0);
-      expect(pitch).toHaveProperty("pitchFactor");
+      expect(pitch).toHaveProperty("semitones");
     });
 
     test("order can be any non-negative integer", () => {

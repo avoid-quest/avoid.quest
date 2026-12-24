@@ -75,15 +75,18 @@ test("sessions stored with retired effects open, save and arrive from another ta
     data: { effect: { equation: "arctan", id: "dist", type: "waveshaper" } },
     type: "waveshaper",
   });
-  expect(opened.pitch).toMatchObject({
-    pitchFactor: 1.5,
-    type: "pitchShifter",
-  });
+  expect(opened.pitch).toMatchObject({ semitones: 7.02, type: "pitchShifter" });
+  expect(opened.pitch).not.toHaveProperty("pitchFactor");
 
   const rows = JSON.parse(saved);
   expect(rows["s:dj"].data.channels[0]).toMatchObject({
     effects: [{ threshold: -20, type: "compressor" }],
     volume: 0.5,
+  });
+  // The last release reads the factor, should someone go back to it.
+  expect(rows["s:dj"].data.channels[1].effects[0]).toMatchObject({
+    pitchFactor: expect.closeTo(1.5, 3),
+    semitones: 7.02,
   });
   expect(saved).not.toContain('"limiter"');
   expect(saved).not.toContain('"distortion"');

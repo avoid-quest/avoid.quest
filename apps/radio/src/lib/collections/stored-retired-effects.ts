@@ -36,18 +36,27 @@ export function convertStoredSession(session: unknown): unknown {
 
 /**
  * For `JSON.stringify`: `withPitchFactor`, and a mark on each session that
- * its branches are balanced as openDAW does it, on Radio's own engine, too.
+ * its branches are balanced as openDAW does it, on Radio's own engine, too. A
+ * patch that Node mode hasn't settled yet is saved as it was, without: a tab
+ * with the last release can still save the same patch over it.
  */
 export function withBalanceMark(key: string, value: unknown): unknown {
-  return isStored(value) && ("crossfadePosition" in value || "graph" in value)
-    ? { ...value, balanced: true }
-    : withPitchFactor(key, value);
+  const graph = isStored(value) && isStored(value.graph) && value.graph;
+  // By their values: a Werkstatt script can name a parameter `graph`.
+  if (!(isStored(value) && (graph || Array.isArray(value.channels)))) {
+    return withPitchFactor(key, value);
+  }
+  if (graph && graph.equalPower === true) {
+    const { equalPower: _, ...unsettled } = graph;
+    return { ...value, graph: unsettled };
+  }
+  return { ...value, balanced: true };
 }
 
 /**
  * A session as storage or a backup has it, converted. One without the mark is
  * from when Radio's own engine played branches by equal power, and sounds as
- * it did. `openNodeGraph` settles the patch.
+ * it did. `openNodeGraph` settles the patch, and Node makes its channels anew.
  */
 export function readStoredSession(stored: unknown): unknown {
   const session = convertStoredSession(stored);
@@ -55,30 +64,30 @@ export function readStoredSession(stored: unknown): unknown {
     return session;
   }
   const { balanced, ...rest } = session;
-  if (balanced === true) {
+  const { channels, graph } = rest;
+  if (balanced === true || getNodeGraphReadOnlyVersion(graph) !== null) {
     return rest;
   }
-  const { channels, graph } = rest;
-  return {
-    ...rest,
-    ...(Array.isArray(channels) && !openDawPlays()
-      ? {
-          channels: channels.map((channel: unknown) =>
-            isStored(channel) && Array.isArray(channel.effects)
-              ? {
-                  ...channel,
-                  effects: channel.effects.map((effect: unknown) =>
-                    convertRetiredEffect(effect, true)
-                  ),
-                }
-              : channel
-          ),
-        }
-      : {}),
-    ...(isStored(graph) && getNodeGraphReadOnlyVersion(graph) === null
-      ? { graph: { ...graph, equalPower: true } }
-      : {}),
-  };
+  if (isStored(graph)) {
+    // In the schema's order, or every start would save the session again.
+    const { edges, ...others } = graph;
+    return { ...rest, graph: { edges, equalPower: true, ...others } };
+  }
+  return Array.isArray(channels) && !openDawPlays()
+    ? {
+        ...rest,
+        channels: channels.map((channel: unknown) =>
+          isStored(channel) && Array.isArray(channel.effects)
+            ? {
+                ...channel,
+                effects: channel.effects.map((effect: unknown) =>
+                  convertRetiredEffect(effect, true)
+                ),
+              }
+            : channel
+        ),
+      }
+    : rest;
 }
 
 /** What the sessions' storage holds: rows of `{ data, versionKey }`. */

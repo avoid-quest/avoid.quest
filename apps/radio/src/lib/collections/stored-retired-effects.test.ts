@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 
+import { nodeGraphSchema } from "@/lib/node-graph/schema";
+
 import {
   convertStoredSessions,
   readStoredSession,
@@ -163,12 +165,9 @@ describe("a session from before Radio's own engine balanced its branches", () =>
       { effects: [composite("out", [0, 0.5, -1], [composite("in", [0])])] },
     ],
     crossfadePosition: 0.5,
-    graph: { edges: [], nodes: [], version: 2 },
   };
-  type Session = {
-    channels: { effects: Composite[] }[];
-    graph: { equalPower?: boolean };
-  };
+  const patch = { edges: [], nodes: [], version: 2 };
+  type Session = { channels: { effects: Composite[] }[] };
   /** What each branch leaves of the left and the right side. */
   const ears = ({ chains }: Composite) =>
     chains.map(({ gain, pan }) => [
@@ -199,25 +198,46 @@ describe("a session from before Radio's own engine balanced its branches", () =>
     expect(after.chains[0]?.effects.map(ears)).toEqual([
       [[expect.closeTo(0.5, 10), expect.closeTo(0.5, 10)]],
     ]);
-    expect(read.graph.equalPower).toBe(true);
+    // As storage has them.
+    expect(open(JSON.parse(JSON.stringify(read, withBalanceMark)))).toEqual(
+      read
+    );
+  });
 
-    const { graph, ...withoutPatch } = read;
-    // As storage has them, and a backup its patch.
-    for (const part of [read, withoutPatch, { graph }]) {
-      const stored = JSON.parse(JSON.stringify(part, withBalanceMark));
-      expect(open(stored)).toEqual(part);
-    }
+  test("marks a patch only once Node has settled it, as an old tab can save it until then", () => {
+    openDawRuns(false);
+    const saved = (data: unknown) =>
+      JSON.parse(JSON.stringify(data, withBalanceMark));
+    const read = readStoredSession({ graph: patch });
+    expect(read).toEqual({ graph: { ...patch, equalPower: true } });
+    expect(saved(read)).toEqual({ graph: patch });
+    // In the schema's order: a start that changes nothing saves nothing.
+    const { graph: flagged } = read as { graph: object };
+    expect(Object.keys(flagged)).toEqual(
+      Object.keys(nodeGraphSchema.shape).filter((key) => key in flagged)
+    );
+
+    const settled = saved({ graph: patch });
+    expect(settled).toEqual({ balanced: true, graph: patch });
+    expect(readStoredSession(settled)).toEqual({ graph: patch });
+  });
+
+  test("marks nothing but sessions", () => {
+    const parameters = { channels: 2, crossfadePosition: 0, graph: 1 };
+    const stored = JSON.stringify({ parameters }, withBalanceMark);
+    expect(JSON.parse(stored)).toEqual({ parameters });
   });
 
   test("keeps its levels where openDAW played it, and leaves the patch to Node", () => {
     openDawRuns(true);
-    const read = readStoredSession(session) as Session;
-    expect(read.channels).toEqual(session.channels);
-    expect(read.graph.equalPower).toBe(true);
+    expect(readStoredSession(session)).toEqual(session);
+    expect(readStoredSession({ graph: patch })).toEqual({
+      graph: { ...patch, equalPower: true },
+    });
   });
 
   test("leaves a patch from a newer release alone", () => {
-    const graph = { ...session.graph, version: 3 };
+    const graph = { ...patch, version: 3 };
     expect(readStoredSession({ graph })).toEqual({ graph });
   });
 });

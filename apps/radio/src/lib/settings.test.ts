@@ -99,4 +99,39 @@ describe("resetAllSettings", () => {
       ).toBe(false);
     }
   });
+
+  test("removes the copies of damaged stations, settings and sessions", async () => {
+    const stored = new Map(
+      [
+        "radio-app-playback-sessions:corrupt",
+        "radio-app-radios:corrupt",
+        "radio-app-radios:corrupt:2",
+        "radio-app-settings:corrupt",
+        // Found songs aren't reset.
+        "radio-found-songs:corrupt",
+      ].map((key) => [key, "{damaged"])
+    );
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "localStorage"
+    );
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        removeItem: (key: string) => stored.delete(key),
+        setItem: () => undefined,
+      },
+    });
+    try {
+      await resetAllSettings();
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, "localStorage", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "localStorage");
+      }
+    }
+    expect([...stored.keys()]).toEqual(["radio-found-songs:corrupt"]);
+  });
 });

@@ -9,6 +9,7 @@ import {
 } from "./collections";
 import type { PlaybackSessionId } from "./collections";
 import { LEGACY_MULTIPLE_SESSION_ID } from "./collections/migrations/legacy-records";
+import { removeCorruptData } from "./collections/stored-rows";
 
 const SETTINGS_ID = "app-settings";
 
@@ -41,6 +42,12 @@ export const resetAllSettings = async (): Promise<void> => {
   storage?.removeItem("radio-app-dj-decks");
   storage?.removeItem("radio-app-dj-mixer");
   storage?.removeItem("radio-app-single-state");
+  if (storage) {
+    // The copies of what was damaged in them, too.
+    removeCorruptData(storage, "radio-app-playback-sessions");
+    removeCorruptData(storage, "radio-app-radios");
+    removeCorruptData(storage, "radio-app-settings");
+  }
 
   // Reinitialize with defaults
   initializeSettings();

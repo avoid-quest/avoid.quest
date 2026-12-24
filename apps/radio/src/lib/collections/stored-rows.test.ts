@@ -174,6 +174,41 @@ test("each damage has one backup, however often Radio opens", () => {
   ]);
 });
 
+test("a backup makes room for the next one only if no row was lost", () => {
+  const stored = new Map<string, string>();
+  const open = (rows: string) => {
+    stored.set("rows", rows);
+    createRowStorage(
+      {
+        getItem: (key) => stored.get(key) ?? null,
+        removeItem: (key) => stored.delete(key),
+        setItem: (key, value) => stored.set(key, value),
+      },
+      getKey,
+      {
+        repair: (saved) =>
+          JSON.stringify(saved).includes('"name":"')
+            ? undefined
+            : { id: "a", name: "?" },
+      }
+    ).getItem("rows");
+  };
+  const backups = () => [...stored.values()].slice(1);
+  const damagedName = (name: number) =>
+    JSON.stringify({ "s:a": { data: { id: "a", name }, versionKey: "v1" } });
+  const lostRow = JSON.stringify({ "s:a": row("a"), "s:b": null });
+
+  open(damagedName(1));
+  open(damagedName(2));
+  expect(backups()).toEqual([damagedName(2)]);
+  open(lostRow);
+  expect(backups()).toEqual([lostRow]);
+  open(damagedName(3));
+  open("{cut off");
+  open(damagedName(4));
+  expect(backups()).toEqual([lostRow, "{cut off", damagedName(4)]);
+});
+
 test("rows are saved for older releases, and read back as this one's", () => {
   const stored = new Map<string, string>();
   const storage = {

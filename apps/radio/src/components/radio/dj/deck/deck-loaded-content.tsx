@@ -60,7 +60,7 @@ export function LoadedDeckContent({
   if (isMobile) {
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth">
           <div className="flex w-full max-w-full min-w-0 flex-col gap-1.5 pr-0 sm:gap-2 sm:pr-3">
             <DeckTransport nowPlaying={metadata} />
             <div className="border-border-subtle bg-muted/30 rounded-md border px-2 py-2">

@@ -22,6 +22,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
+import { whyNotSaved } from "@/lib/browser-storage";
 import { updateRadio } from "@/lib/hooks/use-radios";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
 
@@ -75,37 +76,28 @@ export function RadioItemActions({
   const [isListOpen, setIsListOpen] = useState(false);
   const isSession = isSessionRadio(radio);
 
-  const handleToggle = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    if (!radio.id) {
-      return;
-    }
-    if (!onToggle) {
-      return;
-    }
-
+  const show = async (enabled: boolean): Promise<boolean> => {
     setIsUpdating(true);
     try {
-      const newEnabled = !radio.enabled;
-      const id = String(radio.id);
-      updateRadio(id, { enabled: newEnabled });
-      onToggle(radio, newEnabled);
-      toast.success(
-        newEnabled ? `Showing "${radio.name}"` : `Hid "${radio.name}"`,
-        {
-          action: {
-            label: "Undo",
-            onClick: () => {
-              updateRadio(id, { enabled: !newEnabled });
-              onToggle(radio, !newEnabled);
-            },
-          },
-        }
-      );
-    } catch {
-      toast.error("Couldn't update station");
+      await updateRadio(String(radio.id), { enabled });
+      onToggle?.(radio, enabled);
+      return true;
+    } catch (error) {
+      toast.error(whyNotSaved(error, "Couldn't update station"));
+      return false;
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const handleToggle = async (event: React.MouseEvent) => {
+    event.stopPropagation();
+    const enabled = !radio.enabled;
+    if (await show(enabled)) {
+      toast.success(
+        enabled ? `Showing "${radio.name}"` : `Hid "${radio.name}"`,
+        { action: { label: "Undo", onClick: () => show(!enabled) } }
+      );
     }
   };
 

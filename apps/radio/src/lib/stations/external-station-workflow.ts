@@ -1,4 +1,5 @@
 import type { Radio } from "@/lib/audio";
+import { whyNotSaved } from "@/lib/browser-storage";
 import { radiosCollection } from "@/lib/collections";
 import type { RadioRecord } from "@/lib/collections";
 import {
@@ -82,13 +83,13 @@ export type StationCandidate =
 export type StationIntakeDependencies = {
   adapters: ExternalStationResolutionAdapters;
   saved: {
-    /** Stores the record under a new id and returns that id. */
-    add: (radio: Omit<RadioRecord, "id">) => string;
+    /** Stores the record under a new id and returns that id once it is saved. */
+    add: (radio: Omit<RadioRecord, "id">) => Promise<string>;
     getAll: () => Iterable<RadioRecord>;
     update: (
       id: string,
       updates: Partial<Omit<RadioRecord, "id" | "order">>
-    ) => void;
+    ) => Promise<void>;
   };
   session: {
     add: (radio: Radio) => void;
@@ -113,7 +114,7 @@ function normalizeWorkflowError(
     return {
       cause: error,
       code: fallback.code,
-      message: error.message,
+      message: whyNotSaved(error, error.message),
     };
   }
 
@@ -708,7 +709,7 @@ export function createStationIntake(dependencies: StationIntakeDependencies) {
         const updates = getSavedStationUpdates(existingSaved, radio);
         if (Object.keys(updates).length > 0) {
           try {
-            dependencies.saved.update(existingSaved.id, updates);
+            await dependencies.saved.update(existingSaved.id, updates);
           } catch (error) {
             return {
               error: normalizeWorkflowError(error, {
@@ -731,7 +732,7 @@ export function createStationIntake(dependencies: StationIntakeDependencies) {
       const order = getNextSavedRadioOrder(dependencies.saved.getAll());
       let id: string;
       try {
-        id = dependencies.saved.add(toSavedRadioRecord(radio, order));
+        id = await dependencies.saved.add(toSavedRadioRecord(radio, order));
       } catch (error) {
         return {
           error: normalizeWorkflowError(error, {
@@ -761,16 +762,19 @@ export function createBrowserStationIntake(
   return createStationIntake({
     adapters,
     saved: {
-      add: (radio) => {
+      add: async (radio) => {
         const id = generateId();
-        radiosCollection.insert({ ...radio, id });
+        await radiosCollection.insert({ ...radio, id }).when("settled");
         return id;
       },
       getAll: () => radiosCollection.state.values(),
-      update: (id, updates) =>
-        radiosCollection.update(id, (draft) => {
-          Object.assign(draft, updates);
-        }),
+      update: async (id, updates) => {
+        await radiosCollection
+          .update(id, (draft) => {
+            Object.assign(draft, updates);
+          })
+          .when("settled");
+      },
     },
     session: {
       add: addSessionRadio,

@@ -2,6 +2,7 @@ import { afterEach, beforeAll, expect, mock, spyOn, test } from "bun:test";
 
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+import { toast } from "sonner";
 
 if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
   const dom = new JSDOM("", { url: "https://radio.test" });
@@ -324,8 +325,9 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
       dom.window.Storage.prototype,
       "setItem"
     ).mockImplementation(() => {
-      throw new Error("QuotaExceededError");
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
     });
+    const said = spyOn(toast, "error");
     try {
       persistence.update((draft) => {
         draft.masterVolume = 0.8;
@@ -342,8 +344,10 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
         0.4
       );
       expect(report).toHaveBeenCalledTimes(1);
+      expect(said).toHaveBeenCalledWith("This browser's storage is full");
       expect(audioVolume).toBe(0.4);
     } finally {
+      said.mockRestore();
       write.mockRestore();
       log.mockRestore();
     }

@@ -26,6 +26,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
+import { whyNotSaved } from "@/lib/browser-storage";
 import {
   deleteRadio,
   reorderRadios,
@@ -188,16 +189,16 @@ export function RadioManagement() {
     })
   );
 
-  const handleToggleRadio = (radio: Radio, enabled: boolean) => {
+  const handleToggleRadio = async (radio: Radio, enabled: boolean) => {
     if (!radio.id) {
       return;
     }
 
     setIsUpdating(true);
     try {
-      updateRadio(String(radio.id), { enabled });
-    } catch {
-      toast.error("Couldn't update station");
+      await updateRadio(String(radio.id), { enabled });
+    } catch (error) {
+      toast.error(whyNotSaved(error, "Couldn't update station"));
     } finally {
       setIsUpdating(false);
     }
@@ -264,8 +265,8 @@ export function RadioManagement() {
     try {
       deleteRadio(String(deleteConfirm.id));
       toast.success(`Deleted "${deleteConfirm.name}"`);
-    } catch {
-      toast.error("Couldn't delete station");
+    } catch (error) {
+      toast.error(whyNotSaved(error, "Couldn't delete station"));
     } finally {
       setIsUpdating(false);
       setDeleteConfirm(null);

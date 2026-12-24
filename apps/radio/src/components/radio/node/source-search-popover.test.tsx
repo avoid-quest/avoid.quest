@@ -260,7 +260,11 @@ for (const cancellation of ["query", "unmount"] as const) {
     const remove = mock(() => undefined);
     const intake = createStationIntake({
       adapters: {},
-      saved: { add: () => "unused", getAll: () => [], update: () => undefined },
+      saved: {
+        add: () => Promise.resolve("unused"),
+        getAll: () => [],
+        update: () => Promise.resolve(),
+      },
       session: { add, getAll: () => [], remove },
     });
     const create = spyOn(stationIntake, "createSession").mockImplementation(
@@ -297,7 +301,11 @@ for (const canceled of [false, true]) {
     const session: Radio[] = [];
     const intake = createStationIntake({
       adapters: {},
-      saved: { add: () => "unused", getAll: () => [], update: () => undefined },
+      saved: {
+        add: () => Promise.resolve("unused"),
+        getAll: () => [],
+        update: () => Promise.resolve(),
+      },
       session: {
         add: (radio) => {
           session.push(radio);

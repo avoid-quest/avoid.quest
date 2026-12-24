@@ -1,9 +1,12 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio";
-import type { RadioRecord } from "@/lib/collections";
+import { radiosCollection } from "@/lib/collections/radios";
+import type { RadioRecord } from "@/lib/collections/radios";
+import { updateRadio } from "@/lib/hooks/use-radios";
 
 import {
+  createBrowserStationIntake,
   createStationIntake,
   findLiveStation,
   isSameStation,
@@ -17,13 +20,13 @@ function createHarness(options?: {
 }) {
   const saved = [...(options?.saved ?? [])];
   const session = [...(options?.session ?? [])];
-  const addSaved = mock((radio: Omit<RadioRecord, "id">) => {
+  const addSaved = mock(async (radio: Omit<RadioRecord, "id">) => {
     const id = `saved-${saved.length + 1}`;
     saved.push({ id, ...radio });
     return id;
   });
   const updateSaved = mock(
-    (id: string, updates: Partial<Omit<RadioRecord, "id" | "order">>) => {
+    async (id: string, updates: Partial<Omit<RadioRecord, "id" | "order">>) => {
       const radio = saved.find((candidate) => candidate.id === id);
       if (radio) {
         Object.assign(radio, updates);
@@ -1004,5 +1007,59 @@ describe("findLiveStation", () => {
 
     expect(findLiveStation([unrelated], stored)).toBeUndefined();
     expect(isSameStation(stored, unrelated)).toBe(false);
+  });
+});
+
+describe("a browser whose storage is full", () => {
+  const full = () =>
+    Promise.reject(
+      new DOMException("exceeded the quota", "QuotaExceededError")
+    );
+  const names = () => [...radiosCollection.state.values()].map((r) => r.name);
+  const fields = {
+    description: "",
+    logoUrl: "",
+    name: "Full FM",
+    streamUrl: "https://full.example/live.mp3",
+    websiteUrl: "",
+  };
+
+  afterEach(async () => {
+    mock.restore();
+    for (const { id, name } of radiosCollection.state.values()) {
+      if (name === fields.name) {
+        await radiosCollection.delete(id).when("settled");
+      }
+    }
+  });
+
+  test("a station that can't be saved isn't called added", async () => {
+    await radiosCollection.stateWhenReady();
+    const { save } = createBrowserStationIntake();
+    spyOn(radiosCollection.config, "onInsert").mockImplementation(full);
+    expect(await save({ fields, origin: "manual" })).toMatchObject({
+      error: { message: "This browser's storage is full" },
+      ok: false,
+    });
+    expect(names()).not.toContain(fields.name);
+  });
+
+  test("an edit that can't be saved is refused, and undone", async () => {
+    await radiosCollection.stateWhenReady();
+    const { save } = createBrowserStationIntake();
+    const saved = await save({ fields, origin: "manual" });
+    const id = saved.ok ? String(saved.data.radio.id) : "";
+    await updateRadio(id, { enabled: false });
+    spyOn(radiosCollection.config, "onUpdate").mockImplementation(full);
+    await expect(updateRadio(id, { name: "New" })).rejects.toThrow("quota");
+    // Saved again, a hidden station is shown again.
+    expect(await save({ fields, origin: "manual" })).toMatchObject({
+      error: { message: "This browser's storage is full" },
+      ok: false,
+    });
+    expect(radiosCollection.state.get(id)).toMatchObject({
+      enabled: false,
+      name: fields.name,
+    });
   });
 });

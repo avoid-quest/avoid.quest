@@ -15,6 +15,7 @@ import { PlusIcon, RefreshCwIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
+import { whyNotSaved } from "@/lib/browser-storage";
 import {
   addDismissedRadios,
   getAdditionDependencies,
@@ -213,8 +214,10 @@ export function SyncDialog({
         ),
       };
       await onApply(filteredChanges);
-    } catch {
-      toast.error("Couldn't update stations. Please try again.");
+    } catch (error) {
+      toast.error(
+        whyNotSaved(error, "Couldn't update stations. Please try again.")
+      );
       return;
     } finally {
       setIsApplying(false);

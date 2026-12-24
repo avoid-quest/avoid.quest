@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
 import { withPitchFactor } from "@/lib/audio/dsp/effects/retired-effects";
-import { getBrowserStorage } from "@/lib/browser-storage";
+import { getBrowserStorage, whyNotSaved } from "@/lib/browser-storage";
 import {
   getSettings,
   radiosCollection,
@@ -799,7 +799,7 @@ const applyReplacement = async (importData: DatabaseExport): Promise<void> => {
     toast.success(`Imported ${importData.radios.length} stations`);
   } catch (error) {
     console.error("Replace import failed:", error);
-    toast.error("Couldn't import");
+    toast.error(whyNotSaved(error, "Couldn't import"));
     throw error;
   }
 };
@@ -951,7 +951,7 @@ const applyMerge = async (importData: DatabaseExport): Promise<void> => {
     );
   } catch (error) {
     console.error("Merge import failed:", error);
-    toast.error("Couldn't import");
+    toast.error(whyNotSaved(error, "Couldn't import"));
     throw error;
   }
 };

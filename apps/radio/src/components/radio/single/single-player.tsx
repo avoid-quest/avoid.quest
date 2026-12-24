@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { isMediaVolumeLocked } from "@/lib/audio/playback/media-element-volume-control";
+import { whyNotSaved } from "@/lib/browser-storage";
 import { shouldUseNativeSinglePlayback } from "@/lib/collections/settings";
 import { createDiscoveredStationActions } from "@/lib/hooks/use-discovered-station-actions";
 import { useMediaSession } from "@/lib/hooks/use-media-session";
@@ -177,8 +178,8 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
       deleteRadio(String(deleteConfirm.id));
       toast.success(`Deleted "${deleteConfirm.name}"`);
       setDeleteConfirm(null);
-    } catch {
-      toast.error("Couldn't delete station");
+    } catch (refusal) {
+      toast.error(whyNotSaved(refusal, "Couldn't delete station"));
     }
   };
 

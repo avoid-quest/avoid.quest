@@ -4,6 +4,8 @@ import type { Transaction } from "@tanstack/react-db";
 import { Throttler } from "@tanstack/react-pacer";
 import { toast } from "sonner";
 
+import { whyNotSaved } from "@/lib/browser-storage";
+
 import {
   playbackSessionsCollection,
   updatePlaybackSession,
@@ -75,7 +77,9 @@ export function createPlaybackSessionPersistence(
               writers.delete(writer);
             }
             onError(error);
-            toast.error("Your mix settings could not be saved.");
+            toast.error(
+              whyNotSaved(error, "Your mix settings could not be saved.")
+            );
           }
         );
       }

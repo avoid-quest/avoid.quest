@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { getBrowserStorage } from "./browser-storage";
+import { getBrowserStorage, whyNotSaved } from "./browser-storage";
 
 test("returns the scope's storage area", () => {
   const storage = {} as Storage;
@@ -20,4 +20,14 @@ test("treats storage the browser blocks as none", () => {
 
 test("treats a missing area as none", () => {
   expect(getBrowserStorage("localStorage", {})).toBeUndefined();
+});
+
+test("says that storage is full, and otherwise what the app says", () => {
+  const full = new DOMException("exceeded the quota", "QuotaExceededError");
+  expect(whyNotSaved(full, "Couldn't save")).toBe(
+    "This browser's storage is full"
+  );
+  expect(whyNotSaved(new Error("other"), "Couldn't save")).toBe(
+    "Couldn't save"
+  );
 });

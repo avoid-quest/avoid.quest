@@ -65,6 +65,7 @@ for (const [key, value] of Object.entries({
   HTMLElement: dom.window.HTMLElement,
   HTMLFormElement: dom.window.HTMLFormElement,
   HTMLInputElement: dom.window.HTMLInputElement,
+  MouseEvent: dom.window.MouseEvent,
   MutationObserver: dom.window.MutationObserver,
   Node: dom.window.Node,
   NodeFilter: dom.window.NodeFilter,

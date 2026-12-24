@@ -9,7 +9,7 @@ import {
   Handle,
   Position,
   useConnection,
-  useFlowStore,
+  useConnectionStore,
   useNodeConnections,
   useNodeId,
   useUpdateNodeInternals,
@@ -46,7 +46,7 @@ export function CanvasPort({
   );
   // Tap-then-tap (connectOnClick) keeps its first port outside the
   // connection state.
-  const tapFrom = useFlowStore(({ connectionClickStartHandle: tapped }) =>
+  const tapFrom = useConnectionStore(({ connectionClickStartHandle: tapped }) =>
     tapped ? portKey(tapped.nodeId, tapped.id ?? "") : null
   );
   const hint = usePortHint(dragFrom ?? tapFrom, portKey(nodeId, handle));

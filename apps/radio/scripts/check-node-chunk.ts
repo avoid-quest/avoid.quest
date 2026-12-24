@@ -8,7 +8,8 @@
  * - no client chunk holds React Flow;
  * - a React Flow chunk is loaded eagerly: reachable through static imports
  *   from the route entries and preloads in the TanStack Start manifest;
- * - no client chunk imports it lazily.
+ * - no client chunk imports it lazily;
+ * - it and another chunk import each other.
  *
  * It also fails when a vendor used only by lazy features (see
  * LAZY_VENDORS) loads eagerly with the page.
@@ -77,6 +78,21 @@ function hasNodeSources(source: string): boolean {
 
 function matches(source: string, pattern: RegExp): string[] {
   return [...source.matchAll(pattern)].map((match) => match[1] ?? "");
+}
+
+/** The chunks that load with `source`, through any number of static imports. */
+function reachedChunks(source: string): Set<string> {
+  const reached = new Set<string>();
+  const queue = matches(source, STATIC_IMPORT);
+  while (queue.length > 0) {
+    const name = queue.pop() ?? "";
+    if (reached.has(name) || !chunks.has(name)) {
+      continue;
+    }
+    reached.add(name);
+    queue.push(...matches(chunks.get(name) ?? "", STATIC_IMPORT));
+  }
+  return reached;
 }
 
 const failures: string[] = [];
@@ -245,6 +261,10 @@ for (const [name, source] of flowChunks) {
   if (!(loadedLazily && source.length > 0)) {
     failures.push(`React Flow chunk ${name} is not loaded lazily`);
   }
+  // It would run before the chunk it needs, and Node mode would not open.
+  if (reachedChunks(source).has(name)) {
+    failures.push(`React Flow chunk ${name} and another import each other`);
+  }
 }
 
 // The canvas is Node mode's only door to React Flow: the chunk that lazily
@@ -263,17 +283,7 @@ for (const [importer, source] of chunks) {
   if (!canvasChunks.some((name) => dynamic.includes(name))) {
     continue;
   }
-  const reached = new Set<string>();
-  const queue = matches(source, STATIC_IMPORT);
-  while (queue.length > 0) {
-    const name = queue.pop() ?? "";
-    if (reached.has(name) || !chunks.has(name)) {
-      continue;
-    }
-    reached.add(name);
-    queue.push(...matches(chunks.get(name) ?? "", STATIC_IMPORT));
-  }
-  for (const name of reached) {
+  for (const name of reachedChunks(source)) {
     if (flowNames.has(name)) {
       failures.push(
         `${importer} loads the canvas lazily but imports React Flow chunk ${name} statically`

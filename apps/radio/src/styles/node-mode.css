@@ -1,10 +1,10 @@
 /*
- * Node mode: React Flow's structural styles in the base layer, so Tailwind
- * utilities still win, plus the five signal tokens. Signal kind reads from
+ * Node mode: React Flow's structural styles, above Tailwind's reset and below
+ * the styles here and utilities, plus the five signal tokens. Signal kind reads from
  * the dash pattern first and colour second: idle audio is the achromatic
  * Wire, and emerald appears only on live cables.
  */
-@import "@xyflow/react/dist/base.css" layer(base);
+@import "@xyflow/react/base.css" layer(components);
 
 :root {
   --node-wire: var(--muted-foreground);

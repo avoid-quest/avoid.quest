@@ -84,7 +84,8 @@ const VENDOR_CHUNK_GROUPS: {
       id.includes("/node_modules/@xyflow/") ||
       id.includes("/node_modules/classcat/") ||
       id.includes("/node_modules/d3-") ||
-      // React Flow's own zustand.
+      // React Flow's own. In the canvas chunk the two would import each other.
+      id.includes("/node_modules/react-compiler-runtime/") ||
       id.includes("/node_modules/zustand/"),
     // Node mode's canvas only. Kept apart so it loads with the lazy canvas
     // chunk instead of joining the eager shared vendor chunk.

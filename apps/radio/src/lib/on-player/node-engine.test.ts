@@ -250,7 +250,7 @@ describe("a patch on kit's player", () => {
     for (const id of ids) {
       expect(getPlaybackChannelRuntime(id)).toMatchObject({
         error: {
-          message: "Your browser held the sound back. Press Play again.",
+          message: "Press Play again.",
         },
         isLoading: false,
         isPlaying: false,

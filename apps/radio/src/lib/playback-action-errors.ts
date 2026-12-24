@@ -70,9 +70,10 @@ function getFriendlyPlaybackErrorMessage({
   fallbackMessage = `Couldn't start it. ${nextStep}`,
   radio,
 }: PlaybackActionErrorInput): string {
+  // While a browser waits for a tap, what to do is all that people need.
   const refused = isDeviceInputMetadata(radio?.platformMetadata)
     ? "Microphone blocked. Allow it in your browser settings."
-    : `Your browser held the sound back. ${nextStep}`;
+    : nextStep;
   if (error instanceof AppError && error.code === "UNSUPPORTED_RADIO_GRAPH") {
     return error.safeMessage;
   }

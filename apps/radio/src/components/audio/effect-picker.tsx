@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  useCloseOnBack,
 } from "@avoid.quest/ui";
 import { FilterIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -251,6 +252,7 @@ export function EffectPicker({
   onClose,
   allowContainers = true,
 }: EffectPickerProps) {
+  useCloseOnBack(true, onClose);
   const effects: EffectItem[] = AVAILABLE_EFFECTS.filter(
     (effect) => allowContainers || !isEffectContainerType(effect.type)
   ).map((effect) => ({

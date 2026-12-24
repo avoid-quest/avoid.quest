@@ -10,6 +10,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  useCloseOnBack,
 } from "@avoid.quest/ui";
 import { Suspense } from "react";
 
@@ -81,6 +82,7 @@ export function RadioDialog({
   const handleClose = () => {
     onOpenChange(false);
   };
+  useCloseOnBack(open, handleClose);
 
   const isEdit = mode === "edit";
 

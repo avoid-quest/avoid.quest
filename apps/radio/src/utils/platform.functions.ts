@@ -378,8 +378,8 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   } satisfies ResolvedPlatformItem;
 });
 
-// HLS first: its URLs carry no signature, and older progressive files are
-// served as audio/mpeg although they hold M4A.
+// HLS first: it has 192 kbit/s where the progressive file has 64, its URLs carry
+// no signature, and older files are served as audio/mpeg although they hold M4A.
 const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
   url: string
 ) {

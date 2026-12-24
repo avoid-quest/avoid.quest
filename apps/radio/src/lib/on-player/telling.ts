@@ -117,8 +117,8 @@ const isShaped = (
 };
 
 /**
- * That a channel plays past all that is to shape it: Safari does so with recorded HLS, and every
- * browser with a server that lets no other site read what it sends.
+ * That a channel plays past all that is to shape it: Safari does so with WebM and with HLS that the
+ * player can't decode, and every browser with a server that lets no other site read what it sends.
  */
 export const whyPast = (
   { latency, mix, state }: Pick<Player<DeckTrack>, "latency" | "mix" | "state">,

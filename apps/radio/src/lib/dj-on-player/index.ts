@@ -19,10 +19,15 @@ import type { PlaybackActionContext } from "@/lib/playback-action-context";
 import { djOnPlayer } from "./current";
 import { createDecksOnPlayer } from "./decks";
 import { midiActionsOf } from "./midi";
+import { ownEffects } from "./own-effects";
 
 const decksOnPlayer = createDecksOnPlayer({
   openPlayer: (options) =>
-    createPlayer({ ...options, effects: [openDaw, nativeEffects] }),
+    // The first that can run an effect does: openDAW, or Radio's own where that can't.
+    createPlayer({
+      ...options,
+      effects: [openDaw, ownEffects, nativeEffects],
+    }),
 });
 djOnPlayer.decks = decksOnPlayer.decks;
 djOnPlayer.midiActions = () =>

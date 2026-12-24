@@ -17,6 +17,7 @@ import { branchBasePan, branchCables, isSplitNode } from "./branches";
 import { compile } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
 import { bindParam } from "./param-binding";
+import { clampPan } from "./regions";
 import { isRadioSourceNode, migrateNodeGraph } from "./schema";
 import type {
   GraphEdge,
@@ -89,7 +90,8 @@ function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
     return {
       ...edge,
       gain: gain * own.gain * (isNested ? fromEqualPower(base).gain : 1),
-      pan: isNested ? own.pan : own.pan - base,
+      // Past 1, Radio would refuse to save the patch.
+      pan: isNested ? own.pan : clampPan(own.pan - base),
     };
   };
   return {

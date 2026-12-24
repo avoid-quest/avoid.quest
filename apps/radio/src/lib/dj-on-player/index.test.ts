@@ -10,7 +10,7 @@ import type { PlaybackActionContext } from "@/lib/playback-action-context";
 import { djOnPlayer } from "./current";
 import { createDjModeLifecycleWorkflow } from "./index";
 
-const { decks } = djOnPlayer;
+const { decks, midiActions } = djOnPlayer;
 
 beforeEach(async () => {
   await playbackSessionsCollection.stateWhenReady();
@@ -43,11 +43,13 @@ beforeEach(async () => {
     player: { mode: "dj", restoreStateOnLoad: true },
   });
   djOnPlayer.decks = decks;
+  djOnPlayer.midiActions = midiActions;
 });
 
 afterEach(() => {
   // Other tests share this page, and are about the engine of today.
   djOnPlayer.decks = undefined;
+  djOnPlayer.midiActions = undefined;
   djOnPlayer.player = undefined;
 });
 
@@ -57,6 +59,7 @@ test("DJ mode opens kit's player with what was saved, follows the speakers, and 
     ctx: { lifecycle } as PlaybackActionContext,
   });
   expect(djOnPlayer.player).toBeUndefined();
+  expect(djOnPlayer.midiActions?.()).toEqual([]);
 
   await workflow.activate();
   const { player } = djOnPlayer;
@@ -68,6 +71,9 @@ test("DJ mode opens kit's player with what was saved, follows the speakers, and 
       main: { volume: 0.8 },
     },
   });
+  expect(
+    djOnPlayer.midiActions?.().some(({ targetId }) => targetId === "deck-b:pan")
+  ).toBe(true);
 
   settingsCollection.update("app-settings", (draft) => {
     if (draft.audio) {

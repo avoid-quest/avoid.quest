@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import GitHubIcon from "@avoid.quest/brand/github-icon";
+import { isMidiPossible } from "@avoid.quest/media/midi";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -159,8 +160,11 @@ export function SettingsForm({
   };
   // The section list is a column from md up: arrow keys follow its layout.
   const isMobile = useIsMobile();
+  const sections = SETTINGS_SECTIONS.filter(
+    ({ key }) => key !== "midi" || isMidiPossible()
+  );
   const handleSectionChange = (value: string) => {
-    const matched = SETTINGS_SECTIONS.find((section) => section.key === value);
+    const matched = sections.find((section) => section.key === value);
     if (matched) {
       setActive(matched.key);
     }
@@ -180,10 +184,10 @@ export function SettingsForm({
       >
         <div className="flex shrink-0 flex-col md:w-40">
           <TabsList
-            className="grid h-auto w-full grid-cols-5 md:flex md:w-full md:flex-col md:items-stretch md:p-0"
+            className="grid h-auto w-full auto-cols-fr grid-flow-col md:flex md:w-full md:flex-col md:items-stretch md:p-0"
             variant={isMobile ? "default" : "line"}
           >
-            {SETTINGS_SECTIONS.map((section) => {
+            {sections.map((section) => {
               const Icon = section.icon;
               return (
                 <TabsTrigger
@@ -200,16 +204,16 @@ export function SettingsForm({
         </div>
 
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto border-t px-1 pt-3 md:mx-0 md:border-t-0 md:border-l md:pt-0 md:pr-1 md:pl-4">
-          {SETTINGS_SECTIONS.filter((section) => section.key !== active).map(
-            (section) => (
+          {sections
+            .filter((section) => section.key !== active)
+            .map((section) => (
               <TabsContent
                 hidden
                 keepMounted
                 key={section.key}
                 value={section.key}
               />
-            )
-          )}
+            ))}
           <TabsContent value={active}>
             <SectionContent
               dataPanel={dataPanel}

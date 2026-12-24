@@ -182,6 +182,36 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
     }
   });
 
+  test("an iPad, where no browser has MIDI, gets no tab for it", () => {
+    const tabs = () => {
+      const view = render(
+        <Drawer open>
+          <SettingsForm defaultTab="general" />
+        </Drawer>
+      );
+      const names = view.getAllByRole("tab").map((tab) => tab.textContent);
+      view.unmount();
+      return names;
+    };
+    expect(tabs()).toContain("MIDI");
+    const { navigator } = globalThis;
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: {
+        maxTouchPoints: 5,
+        userAgent: "(Macintosh; Intel Mac OS X 10_15_7) Version/26.1 Safari",
+      },
+    });
+    try {
+      expect(tabs()).toEqual(["General", "Radios", "Playback", "Data"]);
+    } finally {
+      Object.defineProperty(globalThis, "navigator", {
+        configurable: true,
+        value: navigator,
+      });
+    }
+  });
+
   for (const result of ["commit", "rollback"]) {
     test(`mode request is busy immediately, delays its spinner, and ${result}s selection`, async () => {
       const view = render(<ModeSelect />);

@@ -3465,6 +3465,13 @@ describe("compile: backend estimate", () => {
     expect(plan.monitoringChannels).toBe(MAX_MONITORING_CHANNELS);
   });
 
+  test("kit's player has an openDAW for every lane", () => {
+    const { lanes } = fxLanes(25, { hasRoom: true });
+    expect(
+      [...lanes.values()].every((each) => each.backend === "official")
+    ).toBe(true);
+  });
+
   test("large patches keep every lane and fall back past the monitoring cap", () => {
     const plan = fxLanes(25);
     expect(plan.issues).toEqual([]);

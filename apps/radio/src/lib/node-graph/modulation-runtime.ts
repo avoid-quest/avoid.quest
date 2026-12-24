@@ -18,6 +18,7 @@ import type { EnginePlan } from "./compile";
 import type { ModulationMessage, ModulationProgram } from "./modulation-dsp";
 import { NATIVE_TYPES } from "./modulation-frequency";
 import type {
+  createNativeModulationSession,
   NativeDestination,
   NativeModulationSession,
   NativeModulationSpec,
@@ -102,11 +103,23 @@ type Options = {
   >;
   getWorkletProcessorUrl: () => string;
   getNativeHost: () => Promise<ModulationHost | null>;
+  /** The context that the patch plays in; Radio's own by default. */
+  getContext?: () => Promise<AudioContext>;
+  /** Loads what runs openDAW's modulators; one session on that host by default. */
+  loadSession?: () => Promise<typeof createNativeModulationSession>;
 };
+const loadNativeSession = async () =>
+  (await import("./modulation-native")).createNativeModulationSession;
 
 /** One serial startup owns one worklet, native session and all input subscriptions. */
 export function createModulationRuntime(options: Options) {
-  const { engine, getWorkletProcessorUrl, getNativeHost } = options;
+  const {
+    engine,
+    getContext,
+    getNativeHost,
+    getWorkletProcessorUrl,
+    loadSession = loadNativeSession,
+  } = options;
   let logical: ReturnType<typeof logicalParameters> = {
     parameters: [],
     unresolved: new Map(),
@@ -222,9 +235,7 @@ export function createModulationRuntime(options: Options) {
   let context: AudioContext | null = null;
   let pending: Promise<void> | null = null;
   let native: NativeModulationSession | null = null;
-  let createNative:
-    | (typeof import("./modulation-native"))["createNativeModulationSession"]
-    | null = null;
+  let createNative: typeof createNativeModulationSession | null = null;
   let disposed = false;
   let taps: { source: AudioNode; input: number }[] = [];
   let nativeValues: Record<string, number> = {};
@@ -471,8 +482,8 @@ export function createModulationRuntime(options: Options) {
     }
   };
   const start = async () => {
-    context = getAudioContext();
-    const audio = context;
+    const audio = getContext ? await getContext() : getAudioContext();
+    context = audio;
     modulationReadouts.setState((state) => ({
       ...state,
       error: null,
@@ -491,15 +502,14 @@ export function createModulationRuntime(options: Options) {
     }
     try {
       if (needsHost()) {
-        hostRequest ??= Promise.all([
-          getNativeHost(),
-          import("./modulation-native"),
-        ]).then(([resolved, module]) => {
-          if (!disposed) {
-            host = resolved;
-            createNative = module.createNativeModulationSession;
+        hostRequest ??= Promise.all([getNativeHost(), loadSession()]).then(
+          ([resolved, session]) => {
+            if (!disposed) {
+              host = resolved;
+              createNative = session;
+            }
           }
-        });
+        );
         await hostRequest;
       }
     } catch (error) {

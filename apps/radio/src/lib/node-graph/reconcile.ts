@@ -112,7 +112,7 @@ function same(left: unknown, right: unknown): boolean {
  * over on a new device or echo cancellation, which are capture
  * constraints; its channels switch live.
  */
-function sourceKey({ radio, source, transport }: LanePlan): string {
+export function sourceKey({ radio, source, transport }: LanePlan): string {
   if (source.kind === "device") {
     return JSON.stringify(["device", source.deviceId, source.echoCancellation]);
   }

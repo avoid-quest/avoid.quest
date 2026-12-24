@@ -39,6 +39,7 @@ const plans = new WeakMap<NodeGraph, Map<string, EnginePlan>>();
 export function compiledPlan(graph: NodeGraph, env: CompileEnv): EnginePlan {
   const key = JSON.stringify([
     env.crossOriginIsolated,
+    env.hasRoom,
     env.release,
     // Local object URLs can become playable/unavailable without an authored edit.
     graph.nodes

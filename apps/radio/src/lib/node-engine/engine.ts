@@ -46,11 +46,13 @@ import type { SendPlan } from "@/lib/audio/routing/sends";
 import { findSidechainChannelId } from "@/lib/channel-effects";
 import { atTrack } from "@/lib/external-url/metadata-helpers";
 import type { CablePlan, Endpoint, EnginePlan } from "@/lib/node-graph/compile";
+import type { createModulationRuntime } from "@/lib/node-graph/modulation-runtime";
 import { diff } from "@/lib/node-graph/reconcile";
 import type { Op } from "@/lib/node-graph/reconcile";
 import type { OutputRouting } from "@/lib/output-routing.js";
 import { radioOnTrack } from "@/lib/platform-stream-refresh";
 import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
+import { seekSound } from "@/lib/source-strip";
 import {
   getPlaybackChannelRuntime,
   getPlaybackRuntimeChannelIds,
@@ -94,7 +96,7 @@ export const nodeSinkStatuses: NodeSinkStatusStore =
   new Store<NodeSinkStatuses>({});
 
 /** Enabled effect ids in a lane's tree, containers' chains included. */
-function enabledEffectIds(effects: readonly EffectConfig[]): string[] {
+export function enabledEffectIds(effects: readonly EffectConfig[]): string[] {
   return effects.flatMap((effect) => {
     if (!effect.enabled) {
       return [];
@@ -153,10 +155,15 @@ export type NodeEngineOptions = {
 };
 
 export type NodeEngine = ReturnType<typeof createNodeEngine>;
+/** Where the modulators of a patch run, for an engine that has a place of its own for them. */
+export type EngineModulation = Pick<
+  Parameters<typeof createModulationRuntime>[0],
+  "getContext" | "getNativeHost" | "loadSession"
+>;
 
 const PLAY_ALL_CONCURRENCY = 3;
 const NODE_CHANNEL_PREFIX = "n:";
-const EMPTY_PLAN: EnginePlan = {
+export const EMPTY_PLAN: EnginePlan = {
   cables: new Map(),
   dry: { cables: new Set(), meetings: new Map() },
   gains: [],
@@ -635,6 +642,7 @@ export function createNodeEngine(options: NodeEngineOptions) {
       publishBadges();
       cleanupOrphanedSounds([...soundIds], ctx, "node");
     },
+    modulation: undefined as EngineModulation | undefined,
     /** Node's master volume changed: every Output node's gain follows. */
     masterVolumeChanged() {
       syncSinks(plan);
@@ -720,9 +728,20 @@ export function createNodeEngine(options: NodeEngineOptions) {
         "Couldn't load this track"
       );
     },
+    /** Where a lane's track is, in seconds. */
+    position: (laneId: string): number | undefined => {
+      const instance = liveInstance(laneId);
+      return instance && ctx.audio.getTrackProgress(instance.soundId)?.position;
+    },
     retryOutputDevice(sinkId: string) {
       if (!disposing && plan.sinks.get(sinkId)?.type === "deviceOut") {
         deviceSinks.retry(sinkId);
+      }
+    },
+    seek(laneId: string, position: number) {
+      const instance = liveInstance(laneId);
+      if (instance) {
+        seekSound(ctx.audioEngine.playback, instance.soundId, position);
       }
     },
     setParam(target: EngineParamTarget, value: number) {

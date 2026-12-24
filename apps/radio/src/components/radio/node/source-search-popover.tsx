@@ -113,6 +113,7 @@ export function SourceSearchPopover({
                 versions={(song) => (
                   <SongVersions
                     onLoad={(radio) => load(radio, { isPaused: true })}
+                    onPick={invalidate}
                     song={song}
                   />
                 )}

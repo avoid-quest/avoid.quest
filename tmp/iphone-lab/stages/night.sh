@@ -19,7 +19,6 @@ echo "######## Single: a station, a short pause, a long one"
 load "$address" 1; sleep 5; press "Lyl Radio"; sleep 2; press Play; sleep 7; echo "plays: $(elements)"
 press Pause; sleep 4; echo "paused for 4 s: $(elements)"; press Play; sleep 3; echo "played again: $(elements)"
 press Pause; sleep 15; echo "paused for 15 s (hung up?): $(elements)"; picture night-paused; press Play; sleep 6; echo "played again: $(elements)"; echo "words: $(words)"
-press Pause; sleep 15; finger /home > /dev/null; sleep 5; finger /front > /dev/null; sleep 2; press Play; sleep 6; echo "after a pause and a trip to the home screen: $(elements)"
 
 echo "######## DJ, by itself on the new engine: a station of two tones in place of Lyl"
 { cat web/watch.js; sed "s|@SONG@|$(base64 < audio/song.mp3 | tr -d '\n')|" web/tone-station.js; } > web/start.js
@@ -37,3 +36,7 @@ song() { # song <name> <link>
 song SoundCloud "https://soundcloud.com/djjonnyd/2012-with-little-old-school"
 song Mixcloud "https://www.mixcloud.com/NTSRadio/temporal-cove-w-carissas-wierd-5th-november-2026/"
 song Bandcamp "https://c418.bandcamp.com/track/sweden"
+
+echo "######## Single once more: a trip to the home screen, last because the simulator may lose the app there"
+load "$address" 1; sleep 5; press "Lyl Radio"; sleep 2; press Play; sleep 7
+press Pause; sleep 15; finger /home > /dev/null; sleep 5; finger /front > /dev/null; sleep 2; press Play; sleep 6; echo "after a pause and a trip to the home screen: $(elements)"

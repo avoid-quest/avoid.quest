@@ -49,7 +49,6 @@ import type {
   DeckSourceLoadResult,
 } from "@/lib/dj-library-sources.js";
 import { getDeckLibrarySourceIntent } from "@/lib/dj-library-sources.js";
-import { djOnPlayer } from "@/lib/dj-on-player/current";
 import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port.js";
 import type {
   PlatformStreamResolution,
@@ -64,6 +63,7 @@ import {
 } from "@/lib/dj/dj-error-surface";
 import { atTrack, findTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { getMixer } from "@/lib/hooks/use-dj-state";
+import { onPlayer } from "@/lib/on-player/current";
 import { getOutputRouting } from "@/lib/output-routing.js";
 import type { OutputRouting } from "@/lib/output-routing.js";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
@@ -1859,8 +1859,8 @@ const instances = new WeakMap<
 export function getDjDeckModule(
   context = getDefaultPlaybackActionContext()
 ): DjDeckModuleWithPendingTrack {
-  if (djOnPlayer.decks) {
-    return djOnPlayer.decks;
+  if (onPlayer.decks) {
+    return onPlayer.decks;
   }
   const existing = instances.get(context);
   if (existing) {

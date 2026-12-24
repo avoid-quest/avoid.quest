@@ -19,7 +19,7 @@ import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
 import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
-import { djOnPlayer } from "./current";
+import { onPlayer } from "./current";
 import { createDecksOnPlayer } from "./decks";
 import { midiActionsOf } from "./midi";
 import { DECKS } from "./mix";
@@ -37,7 +37,7 @@ const decksOnPlayer = createDecksOnPlayer({
       },
     }),
 });
-djOnPlayer.decks = decksOnPlayer.decks;
+onPlayer.decks = decksOnPlayer.decks;
 
 /** Lets a controller move the decks and their effects, those that come later too, until you call what it gives. */
 const bindMidi = (player: Player<DeckTrack>): (() => void) => {
@@ -77,7 +77,7 @@ export function createDjModeLifecycleWorkflow({
         throw new Error("DJ playback session is not ready");
       }
       const player = decksOnPlayer.open(session, outputSettings());
-      djOnPlayer.player = player;
+      onPlayer.player = player;
       unbindMidi = bindMidi(player);
       const settings = settingsCollection.subscribeChanges(() =>
         decksOnPlayer.setOutputs(outputSettings())
@@ -89,7 +89,7 @@ export function createDjModeLifecycleWorkflow({
       stopFollowing = undefined;
       unbindMidi?.();
       unbindMidi = undefined;
-      djOnPlayer.player = undefined;
+      onPlayer.player = undefined;
       decksOnPlayer.close();
       // Speakers may have been set meanwhile, which the other modes hear of from here.
       ctx.lifecycle.mainOutputSettingsApplied = false;

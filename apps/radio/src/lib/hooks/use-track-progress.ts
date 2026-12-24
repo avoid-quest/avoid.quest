@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { AudioManager } from "@/lib/audio";
-import { getDeckProgress } from "@/lib/dj-on-player/sound";
+import { getDeckProgress } from "@/lib/on-player/sound";
 
 import {
   getVisibleTrackProgress,

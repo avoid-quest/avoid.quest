@@ -13,10 +13,10 @@ import * as midi from "@/lib/midi";
 import type { MidiAction } from "@/lib/midi/types";
 import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
-import { djOnPlayer } from "./current";
-import { createDjModeLifecycleWorkflow } from "./index";
+import { onPlayer } from "./current";
+import { createDjModeLifecycleWorkflow } from "./dj";
 
-const { decks } = djOnPlayer;
+const { decks } = onPlayer;
 
 beforeEach(async () => {
   await playbackSessionsCollection.stateWhenReady();
@@ -52,13 +52,13 @@ beforeEach(async () => {
     id: "app-settings",
     player: { mode: "dj", restoreStateOnLoad: true },
   });
-  djOnPlayer.decks = decks;
+  onPlayer.decks = decks;
 });
 
 afterEach(() => {
   // Other tests share this page, and are about the engine of today.
-  djOnPlayer.decks = undefined;
-  djOnPlayer.player = undefined;
+  onPlayer.decks = undefined;
+  onPlayer.player = undefined;
 });
 
 test("DJ mode opens kit's player with what was saved, follows the speakers, and lets go of all", async () => {
@@ -66,10 +66,10 @@ test("DJ mode opens kit's player with what was saved, follows the speakers, and 
   const workflow = createDjModeLifecycleWorkflow({
     ctx: { lifecycle } as PlaybackActionContext,
   });
-  expect(djOnPlayer.player).toBeUndefined();
+  expect(onPlayer.player).toBeUndefined();
 
   await workflow.activate();
-  const { player } = djOnPlayer;
+  const { player } = onPlayer;
   expect(player?.mix).toMatchObject({
     channels: { "deck-a": { pan: 0.3 } },
     crossfader: 0.2,
@@ -91,7 +91,7 @@ test("DJ mode opens kit's player with what was saved, follows the speakers, and 
   });
 
   await workflow.deactivate();
-  expect(djOnPlayer.player).toBeUndefined();
+  expect(onPlayer.player).toBeUndefined();
   // Speakers may have been set meanwhile: the other modes read them again.
   expect(lifecycle.mainOutputSettingsApplied).toBe(false);
   const last = player?.mix;
@@ -118,7 +118,7 @@ test("a controller moves the decks and their effects from when DJ mode is on, wh
     expect(targets).toContain("deck-b:pan");
     expect(targets).toContain("deck-a:effect:saved:enabled");
 
-    const { player } = djOnPlayer;
+    const { player } = onPlayer;
     player?.set("deck-b:pan", 0.5);
     expect(update).toHaveBeenCalledTimes(1);
     player?.change((mix) =>

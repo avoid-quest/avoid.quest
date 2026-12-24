@@ -9,7 +9,7 @@ const KEY = "radio-engine";
  */
 let isOn: boolean | undefined;
 
-export function isDjOnPlayer(): boolean {
+export function isOnPlayer(): boolean {
   if (isOn === undefined) {
     const storage = getBrowserStorage("sessionStorage");
     const asked =

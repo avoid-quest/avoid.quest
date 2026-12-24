@@ -14,7 +14,6 @@ import { channelEffects } from "@/lib/channel-effects.js";
 import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
 import { getDjDeckModule } from "@/lib/dj-deck.js";
 import type { DeckId } from "@/lib/dj-deck.js";
-import { djOnPlayer } from "@/lib/dj-on-player/current";
 import { createDjOutputDeviceActions } from "@/lib/dj-output-device-actions.js";
 import {
   clearDjOutputError,
@@ -26,6 +25,7 @@ import {
   getMixer,
   updateMixer,
 } from "@/lib/hooks/use-dj-state";
+import { onPlayer } from "@/lib/on-player/current";
 import { getOutputRouting, saveOutputSettings } from "@/lib/output-routing.js";
 import type {
   MainOutputRoutingSettings,
@@ -50,7 +50,7 @@ const getAudioEngine = () => createAudioEngineFacade(getAudioManager());
 
 async function applyOutputSettings(patch: Partial<OutputRoutingSettings> = {}) {
   clearDjOutputError();
-  if (djOnPlayer.player) {
+  if (onPlayer.player) {
     return saveOutputSettings(patch);
   }
   try {
@@ -65,7 +65,7 @@ async function applyMainOutputSettings(
   patch: Partial<MainOutputRoutingSettings>
 ) {
   clearDjOutputError();
-  if (djOnPlayer.player) {
+  if (onPlayer.player) {
     return saveOutputSettings(patch);
   }
   try {
@@ -106,8 +106,8 @@ function setDeckCueEnabled(deckId: DeckId, enabled: boolean): void {
 
 export function setHeadphoneVolume(volume: number): void {
   const clampedVolume = Math.max(0, Math.min(1, volume));
-  if (djOnPlayer.player) {
-    djOnPlayer.player.set("cue:volume", clampedVolume);
+  if (onPlayer.player) {
+    onPlayer.player.set("cue:volume", clampedVolume);
     return;
   }
   updateMixer(
@@ -130,7 +130,7 @@ export async function setCueOutputDelay(ms: number): Promise<void> {
 
 /** The context that plays now. */
 async function getPlayingContext(): Promise<AudioContext> {
-  const { player } = djOnPlayer;
+  const { player } = onPlayer;
   return player
     ? (await Effect.runPromise(player.tap("room"))).context
     : getAudioContext();
@@ -190,8 +190,8 @@ export function setCrossfadePosition(
   position: number,
   ctx = getDefaultPlaybackActionContext()
 ) {
-  if (djOnPlayer.player) {
-    djOnPlayer.player.set("crossfader", position);
+  if (onPlayer.player) {
+    onPlayer.player.set("crossfader", position);
     return;
   }
   updateMixer(
@@ -203,10 +203,10 @@ export function setCrossfadePosition(
 }
 
 export function setMasterVolume(volume: number, ctx?: PlaybackActionContext) {
-  if (djOnPlayer.player) {
-    djOnPlayer.player.set("main:volume", volume);
+  if (onPlayer.player) {
+    onPlayer.player.set("main:volume", volume);
     // The way past the main delay, for a microphone.
-    djOnPlayer.player.set("direct:volume", volume);
+    onPlayer.player.set("direct:volume", volume);
     return;
   }
   const engine = ctx?.audioEngine ?? getAudioEngine();
@@ -220,8 +220,8 @@ export function setMasterVolume(volume: number, ctx?: PlaybackActionContext) {
 
 /** Beats a minute, for the effects that keep time. */
 export function setDjTempo(tempo: number): void {
-  if (djOnPlayer.player) {
-    djOnPlayer.player.set("tempo", tempo);
+  if (onPlayer.player) {
+    onPlayer.player.set("tempo", tempo);
     return;
   }
   channelEffects

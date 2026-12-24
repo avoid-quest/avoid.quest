@@ -19,6 +19,8 @@ const foundSongSchema = z.object({
   artworkUrl: z.string().optional(),
   foundAt: z.number(),
   id: z.string(),
+  /** The title in its own script, where `title` is a translation. Uploads carry this one. */
+  originalTitle: z.string().optional(),
   /** Where it played, by name. */
   station: z.string(),
   title: z.string(),
@@ -63,7 +65,12 @@ export function getFoundSongs(
 
 /** Keeps a song that was found on `station`, once per show. */
 export function keepSong(
-  { artist, artworkUrl, title }: Omit<FoundSong, "foundAt" | "id" | "station">,
+  {
+    artist,
+    artworkUrl,
+    originalTitle,
+    title,
+  }: Omit<FoundSong, "foundAt" | "id" | "station">,
   station: string
 ): void {
   const foundAt = Date.now();
@@ -83,6 +90,7 @@ export function keepSong(
     artworkUrl,
     foundAt,
     id: generateId(),
+    originalTitle,
     station,
     title,
   };

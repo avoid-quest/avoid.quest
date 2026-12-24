@@ -60,15 +60,19 @@ const kept = () =>
   songs.getFoundSongs().map(({ station, title }) => `${title} on ${station}`);
 
 test("keeps a song with its station and time, newest first, also for the next visit", async () => {
-  songs.keepSong({ ...XTAL, artworkUrl: "https://a.test/1.jpg" }, "NTS 1");
+  const xtal = {
+    ...XTAL,
+    artworkUrl: "https://a.test/1.jpg",
+    originalTitle: "クスタル",
+  };
+  songs.keepSong(xtal, "NTS 1");
   setSystemTime(START + 1000);
   songs.keepSong({ title: "Naima" }, "FIP");
   await Bun.sleep(0);
   await open();
   expect(kept()).toEqual(["Naima on FIP", "Xtal on NTS 1"]);
   expect(songs.getFoundSongs()[1]).toEqual({
-    ...XTAL,
-    artworkUrl: "https://a.test/1.jpg",
+    ...xtal,
     foundAt: START,
     id: expect.any(String),
     station: "NTS 1",

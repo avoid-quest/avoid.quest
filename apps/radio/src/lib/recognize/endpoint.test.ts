@@ -253,6 +253,34 @@ describe("handleRecognizeRequest", () => {
     expect(lookupMock).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ["the signature", '{"sampleMs":5000,"uri":"', '"}'],
+    [
+      "a field that is sent again",
+      '{"uri":"',
+      `","sampleMs":5000,"uri":"${VALID_URI}"}`,
+    ],
+  ])("rejects broken UTF-8 in %s with 400", async (_label, before, after) => {
+    const response = await call(
+      makeRequest({ body: new Blob([before, new Uint8Array([0xff]), after]) })
+    );
+
+    await expectProblem(response, 400, "RECOGNIZE_INVALID_REQUEST");
+    expect(lookupMock).not.toHaveBeenCalled();
+  });
+
+  test("rejects a body that breaks off with 400", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.error(new Error("connection lost"));
+      },
+    });
+    const response = await call(makeRequest({ body }));
+
+    await expectProblem(response, 400, "RECOGNIZE_INVALID_REQUEST");
+    expect(lookupMock).not.toHaveBeenCalled();
+  });
+
   test("accepts the shortest canonical base64 payload", async () => {
     const uri = "data:audio/vnd.shazam.sig;base64,AA==";
     const response = await call(
@@ -342,6 +370,13 @@ describe("handleRecognizeRequest", () => {
     await expectProblem(response, 499, "RECOGNIZE_ABORTED");
   });
 
+  test("returns 499 and looks nothing up when the client already left", async () => {
+    const response = await call(makeRequest({ signal: AbortSignal.abort() }));
+
+    await expectProblem(response, 499, "RECOGNIZE_ABORTED");
+    expect(lookupMock).not.toHaveBeenCalled();
+  });
+
   test("returns 499 and cancels a stalled body when the client aborts", async () => {
     const { body, cancel } = stalledBody();
     const controller = new AbortController();
@@ -353,6 +388,16 @@ describe("handleRecognizeRequest", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(request.body?.locked).toBe(false);
     expect(lookupMock).not.toHaveBeenCalled();
+  });
+
+  test("returns 413 and cancels the rest once a body grows too large", async () => {
+    const { body, cancel } = stalledBody(" ".repeat(32 * 1024 + 1));
+    const request = makeRequest({ body });
+    const response = await call(request);
+
+    await expectProblem(response, 413, "RECOGNIZE_BODY_TOO_LARGE");
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(request.body?.locked).toBe(false);
   });
 
   test("returns 408 and cancels a stalled body after the deadline", async () => {
@@ -368,12 +413,12 @@ describe("handleRecognizeRequest", () => {
 });
 
 /** A body that sends a partial chunk, then never ends. */
-function stalledBody() {
+function stalledBody(chunk = '{"sampleMs":') {
   const cancel = mock((_reason?: unknown) => undefined);
   const body = new ReadableStream<Uint8Array>({
     cancel,
     start(controller) {
-      controller.enqueue(new TextEncoder().encode('{"sampleMs":'));
+      controller.enqueue(new TextEncoder().encode(chunk));
     },
   });
   return { body, cancel };

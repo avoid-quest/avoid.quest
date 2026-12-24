@@ -3,7 +3,6 @@ import {
   Button,
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -97,9 +96,6 @@ export function ConnectDialog({
       <DialogContent size="md">
         <DialogHeader>
           <DialogTitle>Connect {name}</DialogTitle>
-          <DialogDescription>
-            Pick one of its ports, then where the cable goes.
-          </DialogDescription>
         </DialogHeader>
         {port ? (
           <form className="space-y-4" onSubmit={handleConnect}>

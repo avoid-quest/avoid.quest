@@ -104,10 +104,7 @@ export function FoundSongs({
       tabIndex={-1}
     >
       {songs.length === 0 ? (
-        <EmptyHint>
-          Press “Identify song” in the menu of a station that plays. The songs
-          you find are kept here.
-        </EmptyHint>
+        <EmptyHint>No songs yet</EmptyHint>
       ) : (
         <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-x-hidden">
           <ul className="flex w-0 min-w-full flex-col gap-1">

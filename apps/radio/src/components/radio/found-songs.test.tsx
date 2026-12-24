@@ -137,7 +137,7 @@ test("the time says the day only when it isn't today", () => {
   expect(when(new Date(2025, 11, 23).getTime())).toContain("2025");
 });
 
-test("a song can be copied and taken out, and an empty list says how songs get there", async () => {
+test("a song can be copied and taken out, and an empty list says so", async () => {
   const copied: string[] = [];
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
@@ -158,7 +158,7 @@ test("a song can be copied and taken out, and an empty list says how songs get t
   );
   fireEvent.click(view.getByRole("button", { name: "Remove Naima" }));
   await settle();
-  expect(view.container.textContent).toContain("Identify song");
+  expect(view.container.textContent).toContain("No songs yet");
 });
 
 test("a song that was removed comes back with Undo, in its place", async () => {

@@ -157,9 +157,6 @@ export function NodeToolbar({
           ) : null}
           <DropdownMenuGroup>
             {isPhone ? <DropdownMenuLabel>Templates</DropdownMenuLabel> : null}
-            <p className="text-muted-foreground px-2 py-1.5 text-xs">
-              Replaces this patch. Undo restores it.
-            </p>
             {PALETTE_TEMPLATES.map((template) => (
               <DropdownMenuItem
                 className="flex-col items-start gap-0.5"

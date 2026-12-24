@@ -46,17 +46,6 @@ type SearchInputProps = {
   onDirectLink?: (url: string) => boolean;
 };
 
-const PLATFORM_HINTS: Record<SearchPlatform, string> = {
-  all: "Tracks, shows and stations",
-  bandcamp: "Tracks & albums from independent artists",
-  local: "Curated and saved stations",
-  mixcloud: "DJ mixes, radio shows & podcasts",
-  "radio-browser": "Worldwide radio stations",
-  radiogarden: "40,000+ radio stations worldwide",
-  soundcloud: "Tracks, mixes & DJ sets",
-  youtube: "Music videos & audio",
-};
-
 const PLATFORM_LABELS: Record<SearchPlatform, string> = {
   all: "All sources",
   bandcamp: "Bandcamp",
@@ -250,11 +239,6 @@ export function SearchInput({
           Search
         </Button>
       </form>
-
-      {/* Platform hint */}
-      <p className="text-muted-foreground text-xs">
-        {PLATFORM_HINTS[platform]}
-      </p>
 
       {/* Platform-specific filters */}
       {platform === "bandcamp" && (

@@ -191,14 +191,14 @@ type FitTools = Pick<
   "fitView" | "getNodes" | "getNodesBounds" | "setViewport"
 >;
 
-/** Whether any node shows in `wrapper` at `viewport`. */
+/** Whether any node shows in `wrapper` at `viewport`; a canvas without a size can't tell, so it says yes. */
 function anyNodeInView(
   { getNodes, getNodesBounds }: FitTools,
   wrapper: HTMLElement | null,
   { x, y, zoom }: FlowViewport
 ): boolean {
   const frame = wrapper?.getBoundingClientRect();
-  if (!frame) {
+  if (!frame?.width || !frame.height) {
     return true;
   }
   return getNodes().some((node) => {
@@ -284,17 +284,15 @@ function isUntouchedViewport({ x, y, zoom }: FlowViewport): boolean {
 
 /**
  * An untouched patch opens fitted, and so does one whose saved view shows
- * none of it on a phone, e.g. a view saved on a wider screen.
+ * none of it, e.g. a view saved on a wider screen or a phone since turned.
  */
 function needsFit(
   tools: FitTools,
   wrapper: HTMLElement | null,
-  isPhone: boolean,
   viewport: FlowViewport
 ): boolean {
   return (
-    isUntouchedViewport(viewport) ||
-    (isPhone && !anyNodeInView(tools, wrapper, viewport))
+    isUntouchedViewport(viewport) || !anyNodeInView(tools, wrapper, viewport)
   );
 }
 
@@ -506,6 +504,8 @@ function Canvas({
   // The view the canvas opened on or last settled on. The patch's own
   // viewport differing from it was set elsewhere, e.g. by an import.
   const viewRef = useRef<FlowViewport>(initialViewport);
+  // Whether the canvas moved to this view by itself, e.g. by a fit.
+  const ownViewRef = useRef(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   // The nodes React Flow is dragging. A node it lets go of without having
   // dragged it was nudged with the arrow keys.
@@ -532,7 +532,7 @@ function Canvas({
     setCenter,
   } = fitTools;
   const nodesInitialized = useNodesInitialized();
-  const phoneAlignedRef = useRef(false);
+  const alignedRef = useRef(false);
   const [env] = useState(detectNodePlaybackEnv);
   // The compiler's verdict on each Merge, for its in-lane badge, on each
   // key cable, for its idle tag, and on what a solo silences, for the glow.
@@ -746,8 +746,9 @@ function Canvas({
 
   // The viewport persists when a pan, zoom or fit settles; it is never an
   // undo step of its own.
-  const handleMoveEnd = (_event: unknown, viewport: FlowViewport) => {
+  const handleMoveEnd = (event: unknown, viewport: FlowViewport) => {
     viewRef.current = viewport;
+    ownViewRef.current = !event;
     commitNodeGraph(
       (current) => setGraphViewport(current, viewport),
       nodeStore,
@@ -1053,22 +1054,43 @@ function Canvas({
     []
   );
 
-  // React Flow's first fit centres an untouched patch; on a phone it is
-  // redone once the nodes are measured, so a tall patch opens on its top. A
+  // React Flow's first fit centres an untouched patch; it is redone once the
+  // nodes are measured, so on a phone a tall patch opens on its top. A
   // pending reveal pans to its node instead, and a persisted viewport that
   // shows the patch stays.
   useEffect(() => {
-    if (!(isPhone && nodesInitialized) || phoneAlignedRef.current) {
+    if (!nodesInitialized || alignedRef.current) {
       return;
     }
-    phoneAlignedRef.current = true;
-    if (
-      !reveal &&
-      needsFit(fitTools, wrapperRef.current, isPhone, initialViewport)
-    ) {
+    alignedRef.current = true;
+    if (!reveal && needsFit(fitTools, wrapperRef.current, initialViewport)) {
       fitPatch(fitTools, wrapperRef.current, isPhone);
     }
   }, [fitTools, initialViewport, isPhone, nodesInitialized, reveal]);
+
+  // Turning a phone can leave the whole patch outside the canvas, or a view
+  // fitted to the other shape. A listener's own view stays while it shows some.
+  useEffect(() => {
+    const landscape = window.matchMedia("(orientation: landscape)");
+    let frame = 0;
+    const handleTurn = () => {
+      // A frame for the canvas to take its new size.
+      frame = requestAnimationFrame(() => {
+        const viewport = fitTools.getViewport();
+        if (
+          ownViewRef.current ||
+          !anyNodeInView(fitTools, wrapperRef.current, viewport)
+        ) {
+          fitPatch(fitTools, wrapperRef.current, isPhone);
+        }
+      });
+    };
+    landscape.addEventListener("change", handleTurn);
+    return () => {
+      cancelAnimationFrame(frame);
+      landscape.removeEventListener("change", handleTurn);
+    };
+  }, [fitTools, isPhone]);
 
   // A patch replaced in place, as an import does, brings its own view.
   const { x: viewX, y: viewY, zoom: viewZoom } = graph.viewport;
@@ -1080,7 +1102,7 @@ function Canvas({
     // A frame for the new patch's nodes to be measured.
     const frame = requestAnimationFrame(() => {
       viewRef.current = viewport;
-      if (needsFit(fitTools, wrapperRef.current, isPhone, viewport)) {
+      if (needsFit(fitTools, wrapperRef.current, viewport)) {
         fitPatch(fitTools, wrapperRef.current, isPhone);
       } else {
         fitTools.setViewport(viewport);

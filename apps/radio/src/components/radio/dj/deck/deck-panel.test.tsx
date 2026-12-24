@@ -549,6 +549,35 @@ describe("DeckPanel source picker", () => {
     expect(isPickerOpen(view)).toBeFalse();
   });
 
+  test("a link with the name of a file changes its source once it is a station", () => {
+    const url = "https://radio.test/audio.mp3";
+    setDeckRadio(DECK_A_CHANNEL_ID, {
+      enabled: true,
+      id: "link",
+      name: "audio",
+      platformMetadata: {
+        displayName: "audio",
+        duration: 0,
+        fileName: "audio.mp3",
+        fileSize: 0,
+        isLocal: false,
+        itemType: "track",
+        mimeType: "audio/mpeg",
+        platform: "static-audio",
+        streamUrl: url,
+        url,
+      },
+      streamUrl: url,
+    });
+    const view = renderDeckA();
+    expect(view.queryByRole("button", { name: "Change file" })).not.toBeNull();
+    act(() => {
+      setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({ isStation: true }));
+    });
+    expect(view.queryByRole("button", { name: "Change file" })).toBeNull();
+    openSourcePicker(view);
+  });
+
   test("closes when another device source lands under the deck's device id", () => {
     landSource(
       deviceSource({

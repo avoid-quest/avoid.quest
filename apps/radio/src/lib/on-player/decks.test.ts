@@ -1015,6 +1015,40 @@ describe("what the screen shows", () => {
     expect(getDjError("deck-a:effects")).toBeNull();
   });
 
+  test("that a link is a station, once its server says so", async () => {
+    const { a, resolve, say } = openDecks();
+    const url = "https://radio.test/audio.mp3";
+    const link: Radio = {
+      ...station("audio"),
+      platformMetadata: {
+        displayName: "audio",
+        duration: 0,
+        fileName: "audio.mp3",
+        fileSize: 0,
+        isLocal: false,
+        itemType: "track",
+        mimeType: "audio/mpeg",
+        platform: "static-audio",
+        streamUrl: url,
+        url,
+      },
+      streamUrl: url,
+    };
+    await a.load({ radio: link, type: "track" });
+    // Nobody knows yet, so kit asks.
+    expect(await resolve("deck-a")).toMatchObject({
+      success: { live: undefined },
+    });
+    const past = { status: "playing", without: ["mixing"] } as const;
+    say("deck-a", past);
+    expect(getPlaybackChannelRuntime("deck-a").isStation).toBeFalse();
+    say("deck-a", { ...past, effects: "failed", live: true });
+    expect(getPlaybackChannelRuntime("deck-a").isStation).toBeTrue();
+    expect(getDjError("deck-a:effects")).toBe(
+      "Effects don't reach this station here."
+    );
+  });
+
   test("that Apple is the reason, only where it is", async () => {
     const { a, say } = openDecks();
     const why = async (

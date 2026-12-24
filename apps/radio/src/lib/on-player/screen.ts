@@ -154,6 +154,7 @@ export function createScreen(
     setPlaybackChannelRuntime(deckId, () => ({
       ...playState,
       error: error && status === "failed" ? toRuntimeAudioError(error) : null,
+      isStation: state.live === true,
       soundId: track?.id ?? null,
     }));
     tracks.set(

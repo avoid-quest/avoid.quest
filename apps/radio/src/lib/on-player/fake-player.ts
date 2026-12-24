@@ -21,6 +21,7 @@ const IDLE: ChannelState<DeckTrack> = {
   error: undefined,
   inputChannels: undefined,
   item: undefined,
+  live: undefined,
   next: undefined,
   paused: true,
   refused: undefined,

@@ -17,10 +17,7 @@ import type { Radio } from "@/lib/audio/playback/types";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { changeEffectTree } from "@/lib/channel-effects";
-import {
-  getPlaybackChannel,
-  updatePlaybackChannel,
-} from "@/lib/collections/playback-sessions";
+import { updatePlaybackChannel } from "@/lib/collections/playback-sessions";
 import type {
   PlaybackChannelRecord,
   PlaybackSessionRecord,
@@ -47,10 +44,13 @@ import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
 import type { DeviceInputMetadata, Platform } from "@/lib/platform-types";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 import { createPlaybackActionError } from "@/lib/playback-action-errors.js";
+import { isSameRadio } from "@/lib/playback-actions-shared.js";
 import { clampSpeed } from "@/lib/source-strip";
+import { getDjSession } from "@/lib/stores/dj-desk-store";
 import { setDjError } from "@/lib/stores/dj-runtime-store";
 
 import { createAddresses } from "./address";
+import { keepDesk, keptDesk } from "./kept-desk";
 import {
   DECKS,
   effectsOf,
@@ -172,6 +172,8 @@ export function createDecksOnPlayer({
     "deck-b": new AbortController(),
   };
   let open: ScopedValue<Player<DeckTrack>> | undefined;
+  /** Of the saved session that the decks came from: a Reset makes another one. */
+  let startedAt: number | undefined;
 
   const player = (): Player<DeckTrack> => {
     if (!open) {
@@ -594,18 +596,24 @@ export function createDecksOnPlayer({
   return {
     close,
     decks,
-    /** Saves the decks as they are now, with where each song is. */
+    /** Saves the decks as they are now, with where each song is, and keeps them for this tab. */
     keep: (): void => {
       if (open) {
         screen.follow(open.value);
+        const desk = getDjSession();
+        if (desk) {
+          keepDesk({ ...desk, startedAt });
+        }
       }
     },
     /** Opens the saved session. Nothing in it starts by itself. */
     open: (
-      session: PlaybackSessionRecord,
+      saved: PlaybackSessionRecord,
       settings: OutputRoutingSettings
     ): Player<DeckTrack> => {
       close();
+      const session = keptDesk(saved);
+      ({ startedAt } = saved);
       open = acquireScopedSync(
         openPlayer({
           mix: mixOf(
@@ -629,13 +637,15 @@ export function createDecksOnPlayer({
         })
       );
       for (const deckId of DECKS) {
-        const wasThere = getPlaybackChannel("dj", deckId)?.radio;
-        if (wasThere && !radioOn(open.value.mix, deckId)) {
-          // A file from before: its address is gone, so the deck is empty.
+        const file = session.channels.find(({ id }) => id === deckId)?.radio;
+        if (file && !radioOn(open.value.mix, deckId)) {
+          // It is from before: its address is gone, so the deck is empty.
           put(deckId, null);
           updatePlaybackChannel("dj", deckId, (draft) => {
-            draft.radio = null;
-            draft.position = undefined;
+            if (isSameRadio(draft.radio, file)) {
+              draft.radio = null;
+              draft.position = undefined;
+            }
           });
         }
       }

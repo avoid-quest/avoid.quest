@@ -2,6 +2,10 @@ import { isWebKitBrowser } from "@/lib/audio/playback/browser-support";
 import { getBrowserStorage } from "@/lib/browser-storage";
 
 const KEY = "radio-engine";
+/** Where a tab keeps its decks. Radio's own engine doesn't, so after it the saved ones are newer. */
+export const DESK_KEY = "radio-dj-desk";
+export const forgetDesk = (): void =>
+  getBrowserStorage("sessionStorage")?.removeItem(DESK_KEY);
 
 /**
  * Whether all sound goes through `createPlayer` of `@avoid.quest/media`. It does in Safari and on iPhones,
@@ -26,6 +30,9 @@ export function isOnPlayer(): boolean {
     }
     const engine = asked ?? storage?.getItem(KEY);
     isOn = engine === "kit" || (engine !== "radio" && isWebKitBrowser());
+    if (!isOn) {
+      forgetDesk();
+    }
   }
   return isOn;
 }

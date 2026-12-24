@@ -22,6 +22,7 @@ import {
 import { SONG_TROUBLE_MS } from "@/lib/stores/song-question-store";
 
 import type { createAddresses } from "./address";
+import { forgetDesk } from "./kept-desk";
 import { DECKS, savedOf } from "./mix";
 import type { DjMix, SavedMix } from "./mix";
 import { createTroubles, newIn, playStateOf, whyDry, whyPast } from "./telling";
@@ -73,6 +74,8 @@ function save(now: SavedMix, before: SavedMix): void {
   if ([mixer, ...decks.map(({ fields }) => fields)].every(isEmpty)) {
     return;
   }
+  // Should the page crash, what is saved here is newer.
+  forgetDesk();
   getPlaybackSessionPersistence("dj").update((session) => {
     Object.assign(session, mixer);
     for (const { fields, id } of decks) {

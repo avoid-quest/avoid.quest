@@ -19,12 +19,14 @@ import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
 import { onPlayer } from "./current";
 import { createDjModeLifecycleWorkflow } from "./dj";
+import { forgetDesk } from "./kept-desk";
 
 const { decks } = onPlayer;
 
 beforeEach(async () => {
   // What another test file still had to save would come over the rows below.
   persistence.flushPlaybackSessionWrites();
+  forgetDesk();
   await playbackSessionsCollection.stateWhenReady();
   await settingsCollection.stateWhenReady();
   for (const id of playbackSessionsCollection.state.keys()) {

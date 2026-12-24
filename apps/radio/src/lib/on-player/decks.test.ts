@@ -14,7 +14,7 @@ import {
   AudioRoutingError,
 } from "@avoid.quest/media";
 import { edit } from "@avoid.quest/media/player";
-import { current } from "@avoid.quest/media/queue";
+import { current, emptyQueue } from "@avoid.quest/media/queue";
 import { Effect } from "effect";
 
 import { createDefaultEffectConfig } from "@/lib/audio";
@@ -38,6 +38,8 @@ import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 import { createDecksOnPlayer } from "./decks";
 import type { DecksOnPlayerOptions } from "./decks";
 import { CHROME, openFake, pretendBrowser } from "./fake-player";
+import { forgetDesk } from "./kept-desk";
+import { DESK_KEY } from "./switch";
 
 const SPEAKERS = {
   cueDelayMs: 0,
@@ -97,16 +99,18 @@ const runtime = (deckId = "deck-a") => getPlaybackChannelRuntime(deckId);
 const gone = (message = "It failed") =>
   new AudioPlaybackError({ code: "MEDIA_ERR_NETWORK", message });
 
-/** What a browser keeps from one page to the next, for one test. */
+/** What a browser, or one of its tabs, keeps from one page to the next, for one test. */
 function withStorage(
-  setItem?: (key: string, value: string) => void
+  setItem?: (key: string, value: string) => void,
+  area: "localStorage" | "sessionStorage" = "localStorage"
 ): Disposable {
-  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const before = Object.getOwnPropertyDescriptor(globalThis, area);
   const kept = new Map<string, string>();
-  Object.defineProperty(globalThis, "localStorage", {
+  Object.defineProperty(globalThis, area, {
     configurable: true,
     value: {
       getItem: (key: string) => kept.get(key) ?? null,
+      removeItem: (key: string) => kept.delete(key),
       setItem:
         setItem ?? ((key: string, value: string) => kept.set(key, value)),
     },
@@ -114,9 +118,9 @@ function withStorage(
   return {
     [Symbol.dispose]: () => {
       if (before) {
-        Object.defineProperty(globalThis, "localStorage", before);
+        Object.defineProperty(globalThis, area, before);
       } else {
-        Reflect.deleteProperty(globalThis, "localStorage");
+        Reflect.deleteProperty(globalThis, area);
       }
     },
   };
@@ -131,6 +135,7 @@ afterEach(() => {
 beforeEach(async () => {
   leaveBrowser = pretendBrowser(CHROME);
   flushPlaybackSessionWrites();
+  forgetDesk();
   await playbackSessionsCollection.stateWhenReady();
   for (const id of playbackSessionsCollection.state.keys()) {
     playbackSessionsCollection.delete(id);
@@ -884,6 +889,122 @@ describe("files", () => {
       "blob:b",
     ]);
   });
+});
+
+describe("two tabs", () => {
+  /** This tab loads a station, and leaves the page. Then the other one does something. */
+  const leave = async (theirs: Partial<Radio> | null) => {
+    const { a, close, keep, player } = openDecks();
+    await a.load({ radio: station("mine"), type: "library" });
+    a.change({ pan: 0.5, type: "pan" });
+    player.set("crossfader", 0.1);
+    keep();
+    close();
+    updatePlaybackSession("dj", (draft) => {
+      draft.crossfadePosition = 1;
+    });
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.pan = 0;
+      draft.radio = theirs && { ...station("theirs"), ...theirs };
+    });
+  };
+  const onDeck = ({ player }: ReturnType<typeof openDecks>) =>
+    current(player.mix.channels["deck-a"]?.queue ?? emptyQueue)?.radio.id;
+
+  test.each([
+    ["emptied it", null],
+    ["put something else there", {}],
+  ])(
+    "a deck is as this tab had it after a reload, though the other one %s",
+    async (_, theirs) => {
+      using _storage = withStorage(undefined, "sessionStorage");
+      await leave(theirs);
+      const again = openDecks();
+      expect(onDeck(again)).toBe("mine");
+      expect(again.player.mix).toMatchObject({
+        channels: { "deck-a": { pan: 0.5 } },
+        crossfader: 0.1,
+      });
+      // It is still what they saved last.
+      expect(saved()).toMatchObject({
+        pan: 0,
+        radio: theirs && { id: "theirs" },
+      });
+    }
+  );
+
+  test("a file that went with the page doesn't take the other tab's song along", async () => {
+    using _storage = withStorage(undefined, "sessionStorage");
+    const loadFile = () => Promise.resolve(fileNamed("mine"));
+    const { a, close, keep } = openDecks({ loadFile });
+    await a.load({ file: new File([], "mine.mp3"), type: "file" });
+    keep();
+    close();
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.radio = station("theirs");
+    });
+    expect(onDeck(openDecks({ loadFile }))).toBeUndefined();
+    expect(saved()?.radio?.id).toBe("theirs");
+  });
+
+  const reset = () =>
+    updatePlaybackSession("dj", (draft) => {
+      draft.startedAt = Date.now();
+      for (const deck of draft.channels) {
+        deck.radio = null;
+      }
+    });
+
+  test("a Reset while DJ mode is on here empties the decks for when it comes back", async () => {
+    using _storage = withStorage(undefined, "sessionStorage");
+    const { a, close, keep } = openDecks();
+    await a.load({ radio: station("mine"), type: "library" });
+    reset();
+    keep();
+    close();
+    expect(onDeck(openDecks())).toBeUndefined();
+  });
+
+  test("a Reset empties the decks of every tab", async () => {
+    using _storage = withStorage(undefined, "sessionStorage");
+    await leave(null);
+    reset();
+    const again = openDecks();
+    expect(onDeck(again)).toBeUndefined();
+    // Nor does it come back later on.
+    again.keep();
+    again.close();
+    expect(onDeck(openDecks())).toBeUndefined();
+  });
+
+  test("after a crash a deck is as it was saved, not as when the page was last hidden", async () => {
+    using _storage = withStorage(undefined, "sessionStorage");
+    const { a, keep } = openDecks();
+    await a.load({ radio: station("one"), type: "library" });
+    keep();
+    await a.load({ radio: station("two"), type: "library" });
+    expect(onDeck(openDecks())).toBe("two");
+  });
+
+  test.each([
+    ["is damaged", undefined],
+    [
+      "didn't fit",
+      () => {
+        throw new DOMException("It is full.", "QuotaExceededError");
+      },
+    ],
+  ])(
+    "a deck is as it was saved when what this tab kept %s",
+    async (_, setItem) => {
+      using _storage = withStorage(setItem, "sessionStorage");
+      await leave({});
+      if (!setItem) {
+        sessionStorage.setItem(DESK_KEY, '{"id":"dj"}');
+      }
+      expect(onDeck(openDecks())).toBe("theirs");
+    }
+  );
 });
 
 describe("what the screen shows", () => {

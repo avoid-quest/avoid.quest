@@ -96,9 +96,6 @@ for (const [key, value] of Object.entries({
     get: () => value,
   });
 }
-Object.defineProperty(dom.window, "matchMedia", {
-  value: () => new dom.window.EventTarget(),
-});
 dom.window.HTMLElement.prototype.getBoundingClientRect = () => ({
   bottom: 600,
   height: 600,

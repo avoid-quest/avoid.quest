@@ -296,6 +296,22 @@ function needsFit(
   );
 }
 
+/** Shows `viewport`, or else the fitted patch; says whether it had to fit. */
+function showView(
+  tools: FitTools,
+  wrapper: HTMLElement | null,
+  isPhone: boolean,
+  viewport: FlowViewport
+): boolean {
+  const isFitted = needsFit(tools, wrapper, viewport);
+  if (isFitted) {
+    fitPatch(tools, wrapper, isPhone);
+  } else {
+    tools.setViewport(viewport);
+  }
+  return isFitted;
+}
+
 function sameViewport(left: FlowViewport, right: FlowViewport): boolean {
   return left.x === right.x && left.y === right.y && left.zoom === right.zoom;
 }
@@ -504,8 +520,9 @@ function Canvas({
   // The view the canvas opened on or last settled on. The patch's own
   // viewport differing from it was set elsewhere, e.g. by an import.
   const viewRef = useRef<FlowViewport>(initialViewport);
-  // Whether the canvas moved to this view by itself, e.g. by a fit.
-  const ownViewRef = useRef(false);
+  // Whether the canvas shows a fit of its own, for this screen only. It isn't
+  // saved, so the listener's view is back when the phone is turned back.
+  const passingRef = useRef(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   // The nodes React Flow is dragging. A node it lets go of without having
   // dragged it was nudged with the arrow keys.
@@ -748,7 +765,12 @@ function Canvas({
   // undo step of its own.
   const handleMoveEnd = (event: unknown, viewport: FlowViewport) => {
     viewRef.current = viewport;
-    ownViewRef.current = !event;
+    if (event) {
+      passingRef.current = false;
+    }
+    if (passingRef.current) {
+      return;
+    }
     commitNodeGraph(
       (current) => setGraphViewport(current, viewport),
       nodeStore,
@@ -1064,32 +1086,27 @@ function Canvas({
     }
     alignedRef.current = true;
     if (!reveal && needsFit(fitTools, wrapperRef.current, initialViewport)) {
+      passingRef.current = true;
       fitPatch(fitTools, wrapperRef.current, isPhone);
     }
   }, [fitTools, initialViewport, isPhone, nodesInitialized, reveal]);
 
-  // Turning a phone can leave the whole patch outside the canvas, or a view
-  // fitted to the other shape. A listener's own view stays while it shows some.
+  // Turning a phone can leave the whole patch outside the canvas. Its size
+  // tells when: with "reduce motion" the CSS lets it change frames later.
   useEffect(() => {
-    const landscape = window.matchMedia("(orientation: landscape)");
-    let frame = 0;
-    const handleTurn = () => {
-      // A frame for the canvas to take its new size.
-      frame = requestAnimationFrame(() => {
-        const viewport = fitTools.getViewport();
-        if (
-          ownViewRef.current ||
-          !anyNodeInView(fitTools, wrapperRef.current, viewport)
-        ) {
-          fitPatch(fitTools, wrapperRef.current, isPhone);
-        }
-      });
-    };
-    landscape.addEventListener("change", handleTurn);
-    return () => {
-      cancelAnimationFrame(frame);
-      landscape.removeEventListener("change", handleTurn);
-    };
+    const wrapper = wrapperRef.current;
+    if (!wrapper) {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      const saved = nodeStore.state.graph?.viewport;
+      // Until the nodes are measured, the effect above has yet to open the patch.
+      if (saved && alignedRef.current) {
+        passingRef.current = showView(fitTools, wrapper, isPhone, saved);
+      }
+    });
+    observer.observe(wrapper);
+    return () => observer.disconnect();
   }, [fitTools, isPhone]);
 
   // A patch replaced in place, as an import does, brings its own view.
@@ -1102,11 +1119,12 @@ function Canvas({
     // A frame for the new patch's nodes to be measured.
     const frame = requestAnimationFrame(() => {
       viewRef.current = viewport;
-      if (needsFit(fitTools, wrapperRef.current, viewport)) {
-        fitPatch(fitTools, wrapperRef.current, isPhone);
-      } else {
-        fitTools.setViewport(viewport);
-      }
+      passingRef.current = showView(
+        fitTools,
+        wrapperRef.current,
+        isPhone,
+        viewport
+      );
     });
     return () => cancelAnimationFrame(frame);
   }, [fitTools, isPhone, viewX, viewY, viewZoom]);
@@ -1117,6 +1135,7 @@ function Canvas({
       return;
     }
     const frame = requestAnimationFrame(() => {
+      passingRef.current = false;
       fitPatch(fitTools, wrapperRef.current, isPhone, 200);
       onFitHandled?.();
     });
@@ -1139,6 +1158,7 @@ function Canvas({
         return;
       }
       event.preventDefault();
+      passingRef.current = false;
       fitPatch(fitTools, wrapperRef.current, isPhone, 200);
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -1233,6 +1253,7 @@ function Canvas({
       ) {
         return;
       }
+      passingRef.current = false;
       setCenter(x + width / 2, y + height / 2, {
         duration: 250,
         zoom: getZoom(),

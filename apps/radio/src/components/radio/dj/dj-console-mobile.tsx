@@ -20,7 +20,7 @@ import type { Radio } from "@/lib/audio";
 import { useDeckA, useDeckB, useDjError } from "@/lib/hooks/use-dj-state";
 import { useArrival } from "@/lib/stores/deck-arrival-store";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
-import { useDeckSong } from "@/lib/stores/song-deck-store";
+import { deckName, useDeckSong } from "@/lib/stores/song-deck-store";
 
 import { InlineError } from "../inline-error";
 import { DeckPanel } from "./deck/deck-panel";
@@ -97,6 +97,8 @@ export function DjConsoleMobile({
   const arrivingOnA = useArrival("deck-a");
   const arrivingOnB = useArrival("deck-b");
   const djError = useDjError();
+  const hiddenDeck = mobileTab === "left" ? "deck-b" : "deck-a";
+  const hiddenError = useDjError(hiddenDeck);
   const handleDeckACueChange = () => onDeckACueChange(!deckACueEnabled);
   const handleDeckBCueChange = () => onDeckBCueChange(!deckBCueEnabled);
   const handleCrossfadeChange = ([value]: number[]) =>
@@ -202,6 +204,11 @@ export function DjConsoleMobile({
       {djError?.trim() ? (
         <InlineError className="shrink-0">{djError}</InlineError>
       ) : null}
+
+      {/* Beside the tabs: a screen reader doesn't say what changes inside one */}
+      <span className="sr-only" role="status">
+        {hiddenError ? `${deckName(hiddenDeck)}: ${hiddenError}` : null}
+      </span>
 
       {/* Deck tabs */}
       <Tabs onValueChange={handleDeckTabChange} value={mobileTab}>

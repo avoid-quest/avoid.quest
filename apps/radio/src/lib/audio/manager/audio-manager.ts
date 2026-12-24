@@ -852,7 +852,7 @@ export class AudioManager {
       instance.startAt = undefined;
       playbackSource.seek(position);
     } else if (!instance.playing) {
-      instance.startAt = position > 0 ? position : undefined;
+      instance.startAt = Math.max(0, position);
     }
   }
 
@@ -1151,7 +1151,7 @@ export class AudioManager {
   ): { position: number; duration: number } | null {
     const instance = this.sounds.get(soundId);
     const source = instance?.playbackSource;
-    if (!(source || instance?.startAt)) {
+    if (!source && instance?.startAt === undefined) {
       return null;
     }
 

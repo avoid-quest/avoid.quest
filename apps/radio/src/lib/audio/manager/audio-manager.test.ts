@@ -1036,6 +1036,8 @@ describe("a platform track whose address expires", () => {
           browser.audio().emit("canplay");
         }
         manager.seekSound(soundId, 60);
+        manager.seekSound(soundId, 0);
+        expect(manager.getTrackProgress(soundId)?.position).toBe(0);
         manager.seekSound(soundId, 42);
         expect(manager.getTrackProgress(soundId)?.position).toBe(42);
         const starting = manager.playSound(soundId);

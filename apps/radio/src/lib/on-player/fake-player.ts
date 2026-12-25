@@ -191,8 +191,6 @@ export function openFake() {
   return {
     closed,
     latency,
-    /** What the lock screen shows. */
-    nowPlaying: () => options.nowPlaying?.(player),
     open: (given: PlayerOptions<DeckTrack>) =>
       Effect.acquireRelease(
         Effect.sync(() => {

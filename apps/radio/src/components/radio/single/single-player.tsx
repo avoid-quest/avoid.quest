@@ -86,7 +86,6 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     metadata,
     mode: "single",
     radio: currentRadio,
-    soundId,
   });
 
   const sessionRadios = useSessionRadios();

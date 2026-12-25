@@ -37,11 +37,9 @@ export function DjPlayer({ radios = [] }: DjPlayerProps) {
   const deckA = useDjMediaDeck("deck-a");
   const deckB = useDjMediaDeck("deck-b");
 
-  const isPlaying = (deckA?.isPlaying ?? false) || (deckB?.isPlaying ?? false);
   useMediaSession({
     deckA: deckA?.radio ?? null,
     deckB: deckB?.radio ?? null,
-    isPlaying,
     mode: "dj",
   });
 

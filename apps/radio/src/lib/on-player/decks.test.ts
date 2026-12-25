@@ -810,31 +810,6 @@ describe("a microphone or a shared tab", () => {
   });
 });
 
-test("the lock screen has the tracks by their names, and the first one's pictures", async () => {
-  const { a, decks, nowPlaying } = openDecks();
-  const list = playlist();
-  await a.load({
-    radio: {
-      ...list,
-      logoUrl: "https://radio.example/logo.png",
-      platformMetadata: {
-        ...list.platformMetadata,
-        artwork: "https://radio.example/album.jpg",
-        currentTrackIndex: 1,
-      } as Radio["platformMetadata"],
-      streamUrl: "yt:two",
-    },
-    type: "track",
-  });
-  const artwork = [
-    { src: "https://radio.example/album.jpg" },
-    { src: "https://radio.example/logo.png" },
-  ];
-  expect(nowPlaying()).toEqual({ artwork, title: "two" });
-  await decks.deck("deck-b").load({ radio: station("one"), type: "library" });
-  expect(nowPlaying()).toEqual({ artwork, title: "two | Station one" });
-});
-
 describe("files", () => {
   const file = (name: string) => new File([], `${name}.mp3`);
   const loadFile = (given: File) =>

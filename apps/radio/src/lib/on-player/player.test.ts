@@ -18,7 +18,7 @@ import {
 } from "@/lib/dj-actions";
 import { acquireScopedSync } from "@/lib/effect-scope";
 
-import { onPlayer } from "./current";
+import { leadStore, onPlayer } from "./current";
 import { followSpeakers, lendPlayer } from "./player";
 import type { ModeOptions } from "./player";
 import type { DeckTrack } from "./track";
@@ -187,4 +187,20 @@ test("the delay is what the player says of itself, and none where it has nothing
   } finally {
     lent.release();
   }
+});
+
+test("tells what is on only while a mode is on, and leaves the mix as it was", () => {
+  expect(onPlayer.tellOnAir).toBeUndefined();
+  const { release, value } = borrow("single");
+  const { mix } = value;
+  onPlayer.tellOnAir?.(
+    { name: "One", streamUrl: "https://radio.example/one" },
+    { title: "Night" }
+  );
+  expect(value.mix).toEqual(mix);
+  expect(value.mix).not.toBe(mix);
+  release();
+  expect(onPlayer.tellOnAir).toBeUndefined();
+  // Nothing plays, so there is nothing to follow.
+  expect(leadStore.state).toEqual({ isPlaying: false, radio: null });
 });

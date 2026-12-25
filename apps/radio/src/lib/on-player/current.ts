@@ -1,6 +1,9 @@
 import type { EffectsHost, Player } from "@avoid.quest/media/player";
+import { Store } from "@tanstack/react-store";
 
+import type { Radio } from "@/lib/audio";
 import type { DjDeckModule } from "@/lib/dj-deck";
+import type { OnAir } from "@/lib/metadata/display";
 import type { NodeEngine, NodeEngineOptions } from "@/lib/node-engine/engine";
 import type { SinglePlayback } from "@/lib/single-playback";
 
@@ -19,8 +22,16 @@ interface OnPlayer {
   player?: Player<DeckTrack> | undefined;
   /** As long as `player`. */
   setSpeakers?: typeof setSpeakers | undefined;
+  /** What is on at the one that is heard, for the lock screen. As long as `player`. */
+  tellOnAir?: ((radio: Radio, now: OnAir | null) => void) | undefined;
   /** From before the Single screen first shows. */
   single?: SinglePlayback | undefined;
 }
 
 export const onPlayer: OnPlayer = {};
+
+/** What one hears, or the loudest of it, whichever mode plays it: the lock screen shows this one. */
+export const leadStore = new Store<{
+  readonly isPlaying: boolean;
+  readonly radio: Radio | null;
+}>({ isPlaying: false, radio: null });

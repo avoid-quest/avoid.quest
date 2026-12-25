@@ -4,6 +4,7 @@ import { Store, useStore } from "@tanstack/react-store";
 
 import type { Radio } from "@/lib/audio";
 import { keepSong } from "@/lib/collections/found-songs";
+import type { OnAir } from "@/lib/metadata/display";
 
 /** Long enough to read twice; then the question is back. */
 export const SONG_TROUBLE_MS = 6000;
@@ -68,6 +69,33 @@ export function useSongQuestion(
     const asked = all[place];
     return asked?.station === station ? asked.question : null;
   });
+}
+
+/** Nobody says when an identified song ends, so it counts for about as long as songs are. */
+export const SONG_LASTS_MS = 4 * 60_000;
+const songsOnAir = new Store<Readonly<Record<string, OnAir | undefined>>>({});
+
+/** The song that somebody just identified there. */
+export const songOnAir = (radio: Radio | null): OnAir | undefined =>
+  songsOnAir.state[radio ? stationKey(radio) : ""];
+export const useSongOnAir = (radio: Radio | null): OnAir | undefined =>
+  useStore(songsOnAir, () => songOnAir(radio));
+
+function putOnAir(
+  station: string,
+  { artist, artworkUrl, title }: RecognizedSong
+) {
+  const song: OnAir = {
+    ...(artist ? { artist } : {}),
+    images: artworkUrl ? [{ url: artworkUrl }] : [],
+    title,
+  };
+  songsOnAir.setState((all) => ({ ...all, [station]: song }));
+  setTimeout(() => {
+    songsOnAir.setState((all) =>
+      all[station] === song ? { ...all, [station]: undefined } : all
+    );
+  }, SONG_LASTS_MS);
 }
 
 /** Stops listening there. An answer stays. */
@@ -140,6 +168,7 @@ export async function askSong(
     const song = await identifySound(soundId, onHeard, attempt.signal);
     if (song) {
       keepSong(song, radio.name);
+      putOnAir(station, song);
       show({ phase: "found", song });
     } else {
       showTrouble("Don't know this one. Try again in a bit.");

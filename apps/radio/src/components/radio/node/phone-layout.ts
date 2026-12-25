@@ -79,6 +79,20 @@ export function isArranged({ nodes }: Pick<NodeGraph, "nodes">): boolean {
   );
 }
 
+/** Nobody's arrangement again. On a desktop each node moves by 4 px at most. */
+export function withoutArrangement(graph: NodeGraph): NodeGraph {
+  return {
+    ...graph,
+    nodes: graph.nodes.map((node) => ({
+      ...node,
+      position: {
+        x: Math.round(node.position.x / STEP.x) * STEP.x,
+        y: Math.round(node.position.y / STEP.y) * STEP.y,
+      },
+    })),
+  };
+}
+
 /** Each output and then what feeds it, a node once all it feeds is placed, loose ones last. */
 export function signalOrder({ nodes, edges }: NodeGraph): GraphNode[] {
   const byPlace = nodes.toSorted(

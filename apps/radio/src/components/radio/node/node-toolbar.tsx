@@ -11,6 +11,7 @@ import {
 } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import {
+  AlignJustifyIcon,
   CableIcon,
   ChevronDownIcon,
   EllipsisIcon,
@@ -22,6 +23,7 @@ import {
 import { useEffect } from "react";
 
 import {
+  commitNodeGraph,
   nodeStore,
   redoNodeGraph,
   undoNodeGraph,
@@ -30,6 +32,8 @@ import {
 import type { NodeStore } from "@/lib/node-graph/node-store";
 import { PALETTE_TEMPLATES } from "@/lib/node-graph/palette";
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
+
+import { isArranged, withoutArrangement } from "./phone-layout";
 
 /** Patch shortcuts also work on non-text controls in the phone inspector. */
 function ignoresUndo(target: EventTarget | null): boolean {
@@ -97,6 +101,10 @@ export function NodeToolbar({
   const edgeId = useStore(store, (state) =>
     state.selection.edges.length === 1 ? state.selection.edges[0] : null
   );
+  const canTidy = useStore(
+    store,
+    ({ graph }) => isPhone && graph !== null && isArranged(graph)
+  );
   return (
     <div className="flex shrink-0 items-center gap-1">
       <Button
@@ -144,6 +152,15 @@ export function NodeToolbar({
               >
                 <Redo2Icon /> Redo
               </DropdownMenuItem>
+              {canTidy ? (
+                <DropdownMenuItem
+                  onClick={() =>
+                    commitNodeGraph(withoutArrangement, store, "snapshot")
+                  }
+                >
+                  <AlignJustifyIcon /> Tidy up
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuSeparator />
             </>
           ) : null}

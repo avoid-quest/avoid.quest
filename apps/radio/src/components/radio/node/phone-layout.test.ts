@@ -23,6 +23,7 @@ import {
   phoneView,
   placedByHand,
   signalOrder,
+  withoutArrangement,
 } from "./phone-layout";
 
 const stations = Array.from({ length: 11 }, (_, index): Radio => ({
@@ -100,12 +101,19 @@ describe("whether a hand arranged a patch", () => {
     }
   });
 
-  test("a drag did", () => {
+  test("a drag did, until it is tidied up, which a desktop hardly shows", () => {
     const graph = moveNodes(
       patchOf(3),
       new Map([["src-s1", { x: 311.4, y: 77.3 }]])
     );
     expect(isArranged(graph)).toBe(true);
+    const tidied = withoutArrangement(graph);
+    expect(isArranged(tidied)).toBe(false);
+    for (const [index, { position }] of tidied.nodes.entries()) {
+      const before = graph.nodes[index]?.position ?? { x: 0, y: 0 };
+      expect(Math.abs(position.x - before.x)).toBeLessThanOrEqual(4);
+      expect(Math.abs(position.y - before.y)).toBeLessThanOrEqual(4);
+    }
   });
 });
 

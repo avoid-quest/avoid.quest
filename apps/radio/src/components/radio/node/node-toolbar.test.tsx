@@ -89,6 +89,42 @@ function openTemplates(view: ReturnType<typeof render>) {
   });
 }
 
+describe("NodeToolbar on a phone", () => {
+  test("offers to tidy up what somebody arranged, as one undo step", () => {
+    const { createNodeStore, undoNodeGraph } = nodeStoreModule;
+    const template = templates.buildNodeGraphFromTemplate("starter");
+    const arranged = {
+      ...template,
+      nodes: template.nodes.map((node) => ({
+        ...node,
+        position: { x: node.position.x + 1.3, y: 62.7 },
+      })),
+    };
+    const store = createNodeStore(arranged);
+    const view = render(
+      <NodeToolbar
+        isPhone
+        onAdd={() => undefined}
+        onLoadTemplate={() => undefined}
+        store={store}
+      />
+    );
+    const open = () =>
+      act(() => {
+        fireEvent.click(view.getByRole("button", { name: "Patch actions" }));
+      });
+    open();
+    fireEvent.click(view.getByRole("menuitem", { name: "Tidy up" }));
+    expect(store.state.graph?.nodes.map((node) => node.position)).toEqual(
+      template.nodes.map(({ position: { x } }) => ({ x, y: 65 }))
+    );
+    open();
+    expect(view.queryByRole("menuitem", { name: "Tidy up" })).toBeNull();
+    act(() => expect(undoNodeGraph(store)).toBe(true));
+    expect(store.state.graph?.nodes).toEqual(arranged.nodes);
+  });
+});
+
 describe("NodeToolbar templates", () => {
   test("phone actions keep templates and undo/redo reachable", () => {
     const { commitNodeGraph, createNodeStore } = nodeStoreModule;
@@ -120,6 +156,7 @@ describe("NodeToolbar templates", () => {
     fireEvent.click(view.getByRole("button", { name: "Add" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
     openActions();
+    expect(view.queryByRole("menuitem", { name: "Tidy up" })).toBeNull();
     expect(
       view.getByRole("menuitem", { name: "Undo" }).hasAttribute("data-disabled")
     ).toBe(true);

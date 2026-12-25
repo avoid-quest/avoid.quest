@@ -71,6 +71,58 @@ describe("an effect under the name that kit had for it", () => {
   });
 });
 
+describe("what was saved damaged, or by one of two releases", () => {
+  const read = (stored: object) =>
+    effectConfigSchema.parse({ ...shared, ...stored });
+
+  test("is never louder than its knobs could make it", () => {
+    const loudest = { autoGain: false, type: "crusher" };
+    expect(read({ ...loudest, boost: 4000 })).toEqual(
+      read({ ...loudest, boost: 40 })
+    );
+    expect(read({ amount: 0, type: "fold", volume: 4000 })).toMatchObject({
+      volume: 40,
+    });
+    expect(read({ amount: 40, type: "fold", volume: 4000 })).toMatchObject({
+      volume: 20,
+    });
+  });
+
+  test("starts as it did then where a number is gone, as JSON has none for NaN", () => {
+    expect(read({ crush: null, type: "crusher" })).toEqual(
+      read({ type: "crusher" })
+    );
+    expect(read({ midBellGain: null, type: "revamp" })).toMatchObject({
+      "midBell.gain": 0,
+    });
+  });
+
+  test("keeps a Vocoder's key only where it was heard", () => {
+    const keyed = { sidechain: { channelId: "deck-b" }, type: "vocoder" };
+    expect(
+      read({ ...keyed, modulatorSource: "noise-pink" }).sidechain
+    ).toBeUndefined();
+    expect(read({ ...keyed, modulatorSource: "external" })).toMatchObject({
+      sidechain: { channelId: "deck-b" },
+    });
+    // Here it is always heard, and there only so.
+    expect(
+      withOldNames({ ...effect("Vocoder", "v"), sidechain: keyed.sidechain })
+    ).toMatchObject({ ...keyed, modulatorSource: "external" });
+  });
+
+  test("a pitch follows whichever release turned it last", () => {
+    const old = withOldNames({
+      ...effect("PitchShifter", "p"),
+      semitones: 3.337,
+    });
+    expect(old.pitchFactor).toBeCloseTo(1.2126, 4);
+    expect(withNewNames(old).semitones).toBe(3.337);
+    // Until 24 December, Radio only knew the factor.
+    expect(withNewNames({ ...old, pitchFactor: 2 }).semitones).toBe(12);
+  });
+});
+
 describe("a knob that had another name", () => {
   const renamed = OPENDAW_EFFECTS.flatMap(({ type }) =>
     knobsOf(type).flatMap(({ key }) => {

@@ -104,6 +104,9 @@ const number = (value: unknown, otherwise: number): number => {
   return typeof read === "number" && Number.isFinite(read) ? read : otherwise;
 };
 
+/** A level no higher than its slider went, or a damaged one could come out at any loudness. */
+const level = (value: unknown): number => Math.min(40, number(value, 0));
+
 /** The first that was saved. */
 const either = (...values: unknown[]): unknown =>
   values.find((value) => value !== undefined);
@@ -251,7 +254,7 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
         crush,
         // openDAW takes half of the boost back. Without "Auto Gain" that was given back behind it.
         ...(isOn(autoGain) === false && {
-          outputGain: number(outputGain, 1) * 10 ** (number(boost, 0) / 40),
+          outputGain: number(outputGain, 1) * 10 ** (level(boost) / 40),
         }),
       }),
     ],
@@ -301,8 +304,8 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
         // "Auto Gain" was Radio's own: half of the drive, taken off the volume.
         volume:
           isOn(autoGain) === false
-            ? volume
-            : number(volume, 0) - Math.max(0, number(amount, 0)) / 2,
+            ? level(volume)
+            : level(volume) - Math.max(0, level(amount)) / 2,
       }),
     ],
     frequencySplit: [
@@ -359,7 +362,19 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
         mono: isOn(mono),
       }),
     ],
-    pitchShifter: ["PitchShifter", ({ semitones = 0 }) => ({ semitones })],
+    pitchShifter: [
+      "PitchShifter",
+      // Until 24 December 2026 its knob was the factor, and the rest was kept.
+      ({ pitchFactor, semitones = 0 }) => {
+        const turned = 12 * Math.log2(number(pitchFactor, 1));
+        const isOlder =
+          pitchFactor !== undefined &&
+          Math.abs(turned - number(semitones, 0)) > 0.005;
+        return {
+          semitones: isOlder ? Math.round(turned * 100) / 100 : semitones,
+        };
+      },
+    ],
     plateReverb: [
       "DattorroReverb",
       ({
@@ -452,6 +467,7 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
         modulatorSource = "noise-pink",
         qEnd = 2,
         qStart = 20,
+        sidechain,
       }) => ({
         bandCount: number(bandCount, 16),
         carrierMaxFreq,
@@ -465,6 +481,8 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
         modulatorSource,
         qEnd,
         qStart,
+        // It kept a key that it didn't listen to. openDAW's always does.
+        sidechain: modulatorSource === "external" ? sidechain : undefined,
       }),
     ],
     waveshaper: [
@@ -521,7 +539,11 @@ export function withNewNames(stored: Stored): Stored {
   if (!(type && read)) {
     return stored;
   }
-  const fields = read(stored);
+  const fields = read(
+    Object.fromEntries(
+      Object.entries(stored).filter(([, value]) => value !== null)
+    )
+  );
   return {
     // A Free Reverb began at a third of its sound, any other at all of it.
     ...(type === "Reverb" ? { dryWet: 0.35 } : {}),
@@ -632,6 +654,9 @@ const WRITES: Partial<Record<OpenDawEffectType, Read>> = {
     lookahead: undefined,
     lookaheadEnabled: lookahead,
   }),
+  PitchShifter: ({ semitones }) => ({
+    pitchFactor: 2 ** (number(semitones, 0) / 12),
+  }),
   Revamp: (now) => ({
     highPassOrder: number(now["highPass.order"], 0) + 1,
     lowPassOrder: number(now["lowPass.order"], 0) + 1,
@@ -643,6 +668,9 @@ const WRITES: Partial<Record<OpenDawEffectType, Read>> = {
   Tidal: ({ rate }) => ({
     rate: undefined,
     rateDivision: TIDAL_FRACTIONS[Number(rate)],
+  }),
+  Vocoder: ({ modulatorSource, sidechain }) => ({
+    modulatorSource: sidechain ? "external" : modulatorSource,
   }),
 };
 

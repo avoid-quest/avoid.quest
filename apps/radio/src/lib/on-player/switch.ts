@@ -1,4 +1,3 @@
-import { isWebKitBrowser } from "@/lib/audio/playback/browser-support";
 import { getBrowserStorage } from "@/lib/browser-storage";
 
 const KEY = "radio-engine";
@@ -8,9 +7,9 @@ export const forgetDesk = (): void =>
   getBrowserStorage("sessionStorage")?.removeItem(DESK_KEY);
 
 /**
- * Whether all sound goes through `createPlayer` of `@avoid.quest/media`. It does in Safari and on iPhones,
- * where only it can put effects on a live station. `?engine=kit` or `?engine=radio` chooses for this tab,
- * never for longer, as somebody may share such a link. Read once: a page never changes its mind while it plays.
+ * Whether all sound goes through `createPlayer` of `@avoid.quest/media`. It does, unless a tab asked for
+ * Radio's own engine with `?engine=radio`: for this tab, never for longer, as somebody may share such a
+ * link. Read once: a page never changes its mind while it plays.
  */
 let isOn: boolean | undefined;
 
@@ -28,8 +27,7 @@ export function isOnPlayer(): boolean {
         // It is full, so this page alone plays that way.
       }
     }
-    const engine = asked ?? storage?.getItem(KEY);
-    isOn = engine === "kit" || (engine !== "radio" && isWebKitBrowser());
+    isOn = (asked ?? storage?.getItem(KEY)) !== "radio";
     if (!isOn) {
       forgetDesk();
     }

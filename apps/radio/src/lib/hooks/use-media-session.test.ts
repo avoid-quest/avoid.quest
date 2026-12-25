@@ -9,6 +9,7 @@ import {
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
 import { onPlayer } from "@/lib/on-player/current";
+import { onOwnEngine } from "@/lib/on-player/own-engine.test-helpers";
 
 import { sanitizeForBluetooth, useMediaSession } from "./use-media-session";
 
@@ -128,6 +129,7 @@ describe("sanitizeForBluetooth", () => {
 });
 
 describe("useMediaSession in node mode", () => {
+  onOwnEngine();
   const radios: Radio[] = [
     { id: "kexp", name: "KEXP", streamUrl: "https://radio.example/kexp.mp3" },
     { id: "nts", name: "NTS 1", streamUrl: "https://radio.example/nts.mp3" },

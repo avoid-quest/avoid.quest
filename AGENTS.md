@@ -37,8 +37,8 @@
 
 <radio_sound> Radio has two sound engines for now. The new one is `createPlayer` of `@avoid.quest/media` (`apps/radio/src/lib/on-player/`), the old one is Radio's own (`src/lib/audio/manager/`, `src/lib/dj-deck.ts`).
 
-- `isOnPlayer()` in `src/lib/on-player/switch.ts` decides alone. Safari and every browser on an iPhone or iPad have the new one since 24 December 2026, others the old one. `?engine=kit` and `?engine=radio` choose for a tab.
-- Both read and save the same data. Add nothing to the old one: it goes once every browser has the new one. What another app would want, too, belongs in `@avoid.quest/media`.
+- `isOnPlayer()` in `src/lib/on-player/switch.ts` decides alone. Every browser has the new one. `?engine=radio` gives a tab the old one, until it closes or opens `?engine=kit`.
+- Both read and save the same data. Add nothing to the old one: it goes once nobody has needed it for a while. Its tests say `onOwnEngine()`. What another app would want, too, belongs in `@avoid.quest/media`.
 - Playwright's WebKit is not Apple's Safari. Before you call something fixed there, run it in Apple's engine: a Mac, or an iPhone simulator on a GitHub `macos-26` runner. Headless Chrome needs an ordinary user agent, or it is taken for Safari.
 - Before a push, build with `CI=true` and run `wrangler deploy --dry-run` in `apps/radio`: Cloudflare refuses some builds that pass here. The build's log has to say that it took the files of earlier releases along, or tabs that are open break. </radio_sound>
 

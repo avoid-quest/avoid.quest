@@ -35,6 +35,7 @@ import {
 import type { ModeLifecycle } from "./mode-lifecycle-manager";
 import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
 import { getNodePlayback } from "./node-playback";
+import { onOwnEngine } from "./on-player/own-engine.test-helpers";
 import type { OutputRouting } from "./output-routing";
 import type { PlaybackActionContext } from "./playback-action-context";
 
@@ -197,6 +198,7 @@ function createModeLifecycleTestContext() {
   return context;
 }
 
+onOwnEngine();
 beforeEach(async () => {
   await resetPlaybackSessions();
   await resetSettings();

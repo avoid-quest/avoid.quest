@@ -18,6 +18,7 @@ import {
   DEFAULT_MEDIA_STRIP,
   DEFAULT_STATION_STRIP,
 } from "@/lib/node-graph/schema";
+import { onOwnEngine } from "@/lib/on-player/own-engine.test-helpers";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -96,6 +97,7 @@ beforeAll(async () => {
     await import("./source-strip"));
 });
 
+onOwnEngine();
 afterEach(() => {
   cleanup();
   subscribeMeter.mockClear();

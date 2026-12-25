@@ -68,15 +68,12 @@ const { insertNodeOnEdge } = await import("@/lib/node-graph/graph-edits");
 const { seriesToParallel } = await import("@/lib/node-graph/series-parallel");
 const { createNodeStore } = await import("@/lib/node-graph/node-store");
 const { createPaletteNode } = await import("@/lib/node-graph/palette");
-const { diff } = await import("@/lib/node-graph/reconcile");
 const { buildNodeGraphFromTemplate } =
   await import("@/lib/node-graph/templates");
 
 type NodeGraph = import("@/lib/node-graph/schema").NodeGraph;
 type NodeStore = import("@/lib/node-graph/node-store").NodeStore;
 type PaletteRequest = import("./node-palette").PaletteRequest;
-
-const ENV = { crossOriginIsolated: false };
 
 function radio(id: string): Radio {
   return {
@@ -175,17 +172,12 @@ function cables(graph: NodeGraph | null) {
 }
 
 describe("cable surgery shortcuts", () => {
-  test("B bypasses the first FX and rebuilds its pre-mix signal gain; one Cmd+Z undoes it", () => {
+  test("B bypasses the first FX; one Cmd+Z undoes it", () => {
     const { start, store } = setup({ nodes: ["compressor"] });
 
     press("b");
 
     expect(isEnabled(store.state.graph, "compressor")).toBe(false);
-    const ops = diff(
-      compile(start, ENV),
-      compile(store.state.graph as NodeGraph, ENV)
-    );
-    expect(ops.map((op) => op.type)).toEqual(["replaceLaneEffects"]);
 
     undo();
     expect(store.state.graph).toBe(start);
@@ -232,7 +224,7 @@ describe("cable surgery shortcuts", () => {
     expect(healed.edges.some((edge) => edge.id === "src-nts->speakers")).toBe(
       false
     );
-    expect(compile(healed, ENV).issues).toEqual([]);
+    expect(compile(healed).issues).toEqual([]);
     undo();
     expect(store.state.graph).toEqual(before.graph);
   });

@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { createDefaultEffectConfig } from "../dsp/effects/registry";
 import { OfflineGraph, residualDb, testProgram } from "./offline-graph";
 import type { OfflineNode } from "./offline-graph";
-import { delay, LANE_DUCK_MS } from "./sends";
+import { delay, LANE_DUCK_MS } from "./ramps";
 import { createSplitStage } from "./split-stage";
 import type { SplitEffect } from "./split-stage";
 

@@ -21,7 +21,7 @@ import type {
   SourceStrip as SourceStripData,
   StripSourceNode,
 } from "@/lib/node-graph/schema";
-import { NODE_ENV, getNodePlayback } from "@/lib/node-playback";
+import { getNodePlayback } from "@/lib/node-playback";
 import { isRadioBrowserMetadata } from "@/lib/platform-types";
 import { streamFormatOf } from "@/lib/source-strip";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
@@ -49,8 +49,7 @@ function useSoloedOut(nodeId: string, store: NodeStore): boolean {
   return useStore(
     store,
     ({ graph }) =>
-      graph !== null &&
-      compiledPlan(graph, NODE_ENV).soloedOut.sources.has(nodeId)
+      graph !== null && compiledPlan(graph).soloedOut.sources.has(nodeId)
   );
 }
 

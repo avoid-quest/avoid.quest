@@ -39,7 +39,6 @@ import {
 import type { GraphEdit } from "./graph-edits";
 import { commitNodeGraph, createNodeStore, undoNodeGraph } from "./node-store";
 import { addPaletteNode, createPaletteNode } from "./palette";
-import { diff } from "./reconcile";
 import { DEFAULT_INPUT_STRIP, nodeGraphSchema } from "./schema";
 import type { EffectNodeType, NodeGraph, NodeType } from "./schema";
 import { seriesToParallel } from "./series-parallel";
@@ -66,7 +65,6 @@ function patch(...radios: Radio[]) {
   return buildNodeGraphFromTemplate("start-from-multiple", { saved: radios });
 }
 
-const ENV = { crossOriginIsolated: false };
 /** How loud kit makes the branches of a new Split. */
 const NEW_BRANCH = defaultChainGain("fxComposite");
 
@@ -120,7 +118,7 @@ describe("addStationNode", () => {
       targetHandle: "in:audio:main",
     });
     expect(validate(graph)).toEqual([]);
-    expect([...compile(graph, ENV).lanes.keys()]).toEqual(["src-a", "src-b"]);
+    expect([...compile(graph).lanes.keys()]).toEqual(["src-a", "src-b"]);
   });
 
   test("reuses the Station already holding that radio", () => {
@@ -139,7 +137,7 @@ describe("addStationNode", () => {
     expect(graph.nodes).toHaveLength(2);
     expect(graph.edges).toEqual(starter.edges);
     expect(findStationNode(graph, radio("a"))?.id).toBe(STARTER_STATION_ID);
-    expect([...compile(graph, ENV).lanes.keys()]).toEqual([STARTER_STATION_ID]);
+    expect([...compile(graph).lanes.keys()]).toEqual([STARTER_STATION_ID]);
 
     // Once filled, the next search adds a second Station.
     const next = addStationNode(graph, radio("b"));
@@ -594,12 +592,12 @@ describe("reconnectEdge", () => {
       solo: true,
       target: merge.id,
     });
-    const before = compile(leveled, ENV);
-    const after = compile(edit.graph, ENV);
+    const before = compile(leveled);
+    const after = compile(edit.graph);
     expect(before.issues).toEqual([]);
     expect(after.issues).toEqual([]);
     const branchSettings = (graph: NodeGraph) => {
-      const [effect] = compile(graph, ENV).lanes.get("src-a")?.effects ?? [];
+      const [effect] = compile(graph).lanes.get("src-a")?.effects ?? [];
       if (effect?.type !== "fxComposite") {
         throw new Error("Expected a Split");
       }
@@ -742,10 +740,10 @@ describe("empty Station slots", () => {
     const nodeId = added.nodeId ?? "";
 
     expect(graph.edges).toHaveLength(1);
-    expect(compile(graph, ENV).lanes.size).toBe(0);
+    expect(compile(graph).lanes.size).toBe(0);
 
     const filled = setStationRadio(graph, nodeId, radio("a"));
-    expect([...compile(filled, ENV).lanes.keys()]).toEqual([nodeId]);
+    expect([...compile(filled).lanes.keys()]).toEqual([nodeId]);
     expect(findStationNode(filled, radio("a"))?.id).toBe(nodeId);
   });
 });
@@ -831,7 +829,7 @@ describe("syncStationSnapshots", () => {
       enabled: false,
     }));
     expect(hidden.nodes.map((node) => node.id)).toContain("src-a");
-    expect(compile(hidden, ENV).lanes.size).toBe(0);
+    expect(compile(hidden).lanes.size).toBe(0);
   });
 
   test("keeps the snapshot of a station whose record is gone", () => {
@@ -1042,7 +1040,7 @@ describe("insertNodeOnEdge", () => {
       targetHandle: "in:audio:main",
     });
     expect(validate(graph)).toEqual([]);
-    const lane = compile(graph, ENV).lanes.get("src-a");
+    const lane = compile(graph).lanes.get("src-a");
     expect(lane?.effects.map((effect) => effect.id)).toEqual(["compressor"]);
   });
 
@@ -1077,7 +1075,7 @@ describe("insertNodeOnEdge", () => {
       sourceHandle: branch?.sourceHandle,
       target: "crusher",
     });
-    expect(compile(graph, ENV).issues).toEqual([]);
+    expect(compile(graph).issues).toEqual([]);
   });
 
   test("refuses a node with cables, a node with no input, and a bad spot", () => {
@@ -1202,14 +1200,14 @@ describe("removeNodesHealed", () => {
     }
     const merge = split.graph.nodes.find((node) => node.type === "merge");
 
-    const before = compile(split.graph, ENV);
+    const before = compile(split.graph);
     expect(before.lanes.size).toBe(1);
     expect(before.cables.size).toBe(1);
     expect(before.issues).toEqual([]);
 
     // Branches straight into Speakers meet again there, still one region.
     const healed = accepted(removeNodesHealed(split.graph, [merge?.id ?? ""]));
-    const after = compile(healed, ENV);
+    const after = compile(healed);
     expect(after.issues).toEqual([]);
     expect(after.units.size + after.modules.size).toBe(0);
     expect(after.cables.size).toBe(1);
@@ -1250,7 +1248,7 @@ describe("removeNodesHealed", () => {
       "src-a",
       "speakers",
     ]);
-    expect(compile(wholeBranch, ENV).cables.size).toBe(1);
+    expect(compile(wholeBranch).cables.size).toBe(1);
   });
 
   test("deleting a Merge keeps a hidden Station's route for when it shows again", () => {
@@ -1265,12 +1263,12 @@ describe("removeNodesHealed", () => {
     }
     const merge = split.graph.nodes.find((node) => node.type === "merge");
     const hidden = setStationsEnabled(split.graph, ["src-a"], false);
-    expect(compile(hidden, ENV).cables.size).toBe(0);
+    expect(compile(hidden).cables.size).toBe(0);
 
     const edit = accepted(removeNodesHealed(hidden, [merge?.id ?? ""]));
 
     const shown = setStationsEnabled(edit, ["src-a"], true);
-    expect(compile(shown, ENV).cables.size).toBe(1);
+    expect(compile(shown).cables.size).toBe(1);
   });
 
   test("deleting a Merge keeps an empty Audio input's route for when it's set", () => {
@@ -1291,13 +1289,13 @@ describe("removeNodesHealed", () => {
         node.id === "src-a" && input ? input : node
       ),
     };
-    expect(compile(empty, ENV).cables.size).toBe(0);
+    expect(compile(empty).cables.size).toBe(0);
     const merge = empty.nodes.find((node) => node.type === "merge");
 
     const healed = accepted(removeNodesHealed(empty, [merge?.id ?? ""]));
     // Once it has a device, the healed patch plays through the region.
     const live = setDeviceParams(healed, "src-a", { deviceId: "mic" });
-    expect(compile(live, ENV).cables.size).toBe(1);
+    expect(compile(live).cables.size).toBe(1);
   });
 
   test("deleting a split turns a branch solo into mutes, never a hidden solo", () => {
@@ -1339,7 +1337,7 @@ describe("removeNodesHealed", () => {
     expect(into("compressor")?.muted).toBe(false);
     // The solo's sound stays: the branch it silenced is muted instead.
     expect(into("delay")?.muted).toBe(true);
-    const plan = compile(healed, ENV);
+    const plan = compile(healed);
     expect(plan.issues).toEqual([]);
     const [fanOut] = plan.lanes.get("src-a")?.effects ?? [];
     expect(
@@ -1470,7 +1468,7 @@ describe("removeNodesHealed", () => {
         },
       ],
     });
-    expect(compile(nested, ENV).issues).toEqual([]);
+    expect(compile(nested).issues).toEqual([]);
 
     const healed = accepted(removeNodesHealed(nested, ["inner"]));
 
@@ -1490,7 +1488,7 @@ describe("removeNodesHealed", () => {
       solo: true,
       source: "outer",
     });
-    expect(compile(healed, ENV).issues).toEqual([]);
+    expect(compile(healed).issues).toEqual([]);
   });
 
   test("deleting a split keeps each branch's chain level and mute", () => {
@@ -1507,7 +1505,7 @@ describe("removeNodesHealed", () => {
       (node) => node.type === "fxComposite"
     );
     const chainGains = (graph: NodeGraph) => {
-      const [effect] = compile(graph, ENV).lanes.get("src-a")?.effects ?? [];
+      const [effect] = compile(graph).lanes.get("src-a")?.effects ?? [];
       return effect && "chains" in effect
         ? effect.chains.map(({ gain, muted }) => ({ gain, muted }))
         : null;
@@ -1520,7 +1518,7 @@ describe("removeNodesHealed", () => {
     const healed = accepted(
       removeNodesHealed(split.graph, [splitNode?.id ?? ""])
     );
-    expect(compile(healed, ENV).issues).toEqual([]);
+    expect(compile(healed).issues).toEqual([]);
     expect(chainGains(healed)).toEqual(chainGains(split.graph));
 
     // A chain muted (or trimmed) in the Split's own config, as MIDI sets it.
@@ -1593,7 +1591,7 @@ describe("removeNodesHealed", () => {
     const loose = withLoose(patch(radio("a")), "compressor");
     const deleted = accepted(removeNodesHealed(loose.graph, [loose.nodeId]));
     expect(deleted.nodes.some((node) => node.id === loose.nodeId)).toBe(false);
-    expect(compile(deleted, ENV).cables.size).toBe(1);
+    expect(compile(deleted).cables.size).toBe(1);
 
     const insertedNode = inserted(
       patch(radio("a")),
@@ -1632,7 +1630,7 @@ describe("swapEffect", () => {
     });
     expect(effectIn(swapped, "compressor")).not.toHaveProperty("threshold");
     expect(validate(swapped)).toEqual([]);
-    const lane = compile(swapped, ENV).lanes.get("src-a");
+    const lane = compile(swapped).lanes.get("src-a");
     expect(lane?.effects.map((effect) => effect.type)).toEqual(["delay"]);
   });
 
@@ -1668,18 +1666,20 @@ describe("toggleBypass", () => {
     "src-a->speakers"
   ).graph;
 
-  test("B toggles the first FX and rebuilds its pre-mix signal gain", () => {
+  test("B toggles the first FX, which carries the lane's trim only while it is on", () => {
+    const trims = (graph: NodeGraph) =>
+      compile(graph)
+        .lanes.get("src-a")
+        ?.effects.map(({ enabled, signalGain }) => ({ enabled, signalGain }));
+    expect(trims(start)).toEqual([{ enabled: true, signalGain: 1 }]);
     const bypassed = toggleBypass(start, ["compressor", "src-a"]);
-
     expect(effectIn(bypassed, "compressor").enabled).toBe(false);
-    const ops = diff(compile(start, ENV), compile(bypassed, ENV));
-    expect(ops.map((op) => op.type)).toEqual(["replaceLaneEffects"]);
-
+    expect(trims(bypassed)).toEqual([
+      { enabled: false, signalGain: undefined },
+    ]);
     const back = toggleBypass(bypassed, ["compressor"]);
     expect(effectIn(back, "compressor").enabled).toBe(true);
-    expect(
-      diff(compile(bypassed, ENV), compile(back, ENV)).map((op) => op.type)
-    ).toEqual(["replaceLaneEffects"]);
+    expect(trims(back)).toEqual(trims(start));
   });
 
   test("a mixed selection bypasses all; nothing to bypass is a no-op", () => {
@@ -1780,7 +1780,7 @@ describe("duplicateNodes", () => {
       `${copyId}->speakers: ${copyId} out:audio:main -> speakers in:audio:main`,
     ]);
     expect(validate(graph)).toEqual([]);
-    expect([...compile(graph, ENV).lanes.keys()]).toEqual(["src-a", "src-a-2"]);
+    expect([...compile(graph).lanes.keys()]).toEqual(["src-a", "src-a-2"]);
   });
 
   test("a copied Station keeps its cables out, an occupied input included", () => {
@@ -1864,7 +1864,7 @@ describe("duplicateNodes", () => {
       { source: effectCopy, target: SPEAKERS_NODE_ID },
     ]);
     expect(validate(graph)).toEqual([]);
-    const plan = compile(graph, ENV);
+    const plan = compile(graph);
     expect(plan.issues).toEqual([]);
     expect(plan.lanes.get(sourceCopy)?.effects[0]?.id).toBe(effectCopy);
     expect(plan.cables.get(`${effectCopy}->speakers`)?.from.id).toBe(

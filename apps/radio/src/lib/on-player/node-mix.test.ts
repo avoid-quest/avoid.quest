@@ -64,8 +64,7 @@ const graphOf = (nodes: object[], edges: object[]): NodeGraph => {
   }
   return read.graph;
 };
-const planOf = (graph: NodeGraph) =>
-  compile(graph, { crossOriginIsolated: true });
+const planOf = (graph: NodeGraph) => compile(graph);
 
 const mixOf = (
   graph: NodeGraph,

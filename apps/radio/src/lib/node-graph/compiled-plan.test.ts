@@ -17,38 +17,29 @@ afterAll(() => compileSpy.mockRestore());
 
 test("playback, canvas and Rack share one compile for an immutable patch", () => {
   const graph = buildNodeGraphFromTemplate("starter");
-  const env = { crossOriginIsolated: false };
-  const plan = compiledPlan(graph, env);
-  expect(compiledPlan(graph, { ...env })).toBe(plan);
+  const plan = compiledPlan(graph);
+  expect(compiledPlan(graph)).toBe(plan);
   expect(compileSpy).toHaveBeenCalledTimes(1);
 });
 
-test("an edit and every compile environment get their own plan", () => {
+test("an edit and every release get their own plan", () => {
   const graph = buildNodeGraphFromTemplate("starter");
-  const env = { crossOriginIsolated: false };
-  const base = compiledPlan(graph, env);
-  expect(compiledPlan({ ...graph }, env)).toBe(base);
+  const base = compiledPlan(graph);
+  expect(compiledPlan({ ...graph })).toBe(base);
   expect(
-    compiledPlan(
-      {
-        ...graph,
-        nodes: graph.nodes.map((node) => ({ ...node, data: { ...node.data } })),
-      } as typeof graph,
-      env
-    )
+    compiledPlan({
+      ...graph,
+      nodes: graph.nodes.map((node) => ({ ...node, data: { ...node.data } })),
+    } as typeof graph)
   ).not.toBe(base);
-  expect(compiledPlan(graph, { ...env, crossOriginIsolated: true })).not.toBe(
-    base
-  );
-  expect(compiledPlan(graph, { ...env, release: "v1" })).not.toBe(base);
-  expect(compiledPlan(graph, { ...env, hasRoom: true })).not.toBe(base);
-  expect(compiledPlan(graph, { ...env })).toBe(base);
+  expect(compiledPlan(graph, { release: "v2" })).not.toBe(base);
+  expect(compiledPlan(graph, { release: "v1" })).not.toBe(base);
+  expect(compiledPlan(graph)).toBe(base);
 });
 
 test("position, viewport, pinning and cable colour share audio work; parameters do not", () => {
   const graph = buildNodeGraphFromTemplate("starter");
-  const env = { crossOriginIsolated: false };
-  const base = compiledPlan(graph, env);
+  const base = compiledPlan(graph);
   const moved = {
     ...graph,
     edges: graph.edges.map((edge) => ({ ...edge, color: "red" })),
@@ -59,13 +50,13 @@ test("position, viewport, pinning and cable colour share audio work; parameters 
     })),
     viewport: { x: 12, y: 24, zoom: 0.5 },
   };
-  expect(compiledPlan(moved, env)).toBe(base);
+  expect(compiledPlan(moved)).toBe(base);
   expect(compileSpy).toHaveBeenCalledTimes(1);
   expect(
-    compiledPlan(
-      { ...moved, edges: moved.edges.map((edge) => ({ ...edge, gain: 0.4 })) },
-      env
-    )
+    compiledPlan({
+      ...moved,
+      edges: moved.edges.map((edge) => ({ ...edge, gain: 0.4 })),
+    })
   ).not.toBe(base);
   expect(compileSpy).toHaveBeenCalledTimes(2);
 });
@@ -86,16 +77,15 @@ test("local-file availability invalidates even an unchanged graph", () => {
       { data: { radio }, id: "local", position: { x: 0, y: 0 }, type: "file" },
     ],
   });
-  const env = { crossOriginIsolated: false };
-  const unavailable = compiledPlan(graph, env);
+  const unavailable = compiledPlan(graph);
   expect(unavailable.lanes.has("local")).toBe(false);
   keepLocalFileUrl(radio.streamUrl);
   try {
-    const available = compiledPlan(graph, env);
+    const available = compiledPlan(graph);
     expect(available).not.toBe(unavailable);
     expect(available.lanes.has("local")).toBe(true);
   } finally {
     forgetLocalFileUrls();
   }
-  expect(compiledPlan(graph, env).lanes.has("local")).toBe(false);
+  expect(compiledPlan(graph).lanes.has("local")).toBe(false);
 });

@@ -16,10 +16,7 @@ import {
   stopLegacyMultipleListeners,
 } from "@/lib/collections/playback-sessions";
 import { settingsCollection } from "@/lib/collections/settings";
-import type {
-  NodeBackendBadges,
-  NodeSinkStatuses,
-} from "@/lib/node-engine/engine";
+import type { NodeBypasses, NodeSinkStatuses } from "@/lib/node-engine/engine";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import * as graphCompiler from "@/lib/node-graph/compile";
 import { compile } from "@/lib/node-graph/compile";
@@ -221,7 +218,7 @@ function createHarness() {
     of: () => undefined,
   });
   const playback = createNodePlayback({
-    backendBadges: new Store<NodeBackendBadges>({}),
+    bypasses: new Store<NodeBypasses>({}),
     otherTabWrites: (listener) => {
       otherTabListeners.add(listener);
       return () => otherTabListeners.delete(listener);
@@ -265,10 +262,7 @@ async function writeFromOtherTab(
     JSON.parse(
       JSON.stringify({
         ...session,
-        channels: deriveNodeChannels(
-          compile(graph, { crossOriginIsolated: false }),
-          session.channels
-        ),
+        channels: deriveNodeChannels(compile(graph), session.channels),
         graph,
       })
     )
@@ -503,7 +497,7 @@ describe("Node Playback", () => {
     await harness.playback.whenSettled();
     expect(() => harness.playback.flush()).not.toThrow();
     expect(getPlaybackSession("node")?.graph).toEqual(graph);
-    expect(compile(graph, { crossOriginIsolated: false }).issues).toEqual([
+    expect(compile(graph).issues).toEqual([
       {
         code: "split-depth",
         id: "split9",

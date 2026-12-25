@@ -18,10 +18,7 @@ import { Store } from "@tanstack/react-store";
 import { Effect } from "effect";
 
 import type { Radio } from "@/lib/audio";
-import type {
-  NodeBackendBadges,
-  NodeSinkStatuses,
-} from "@/lib/node-engine/engine";
+import type { NodeBypasses, NodeSinkStatuses } from "@/lib/node-engine/engine";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { compile } from "@/lib/node-graph/compile";
 import { migrateNodeGraph } from "@/lib/node-graph/schema";
@@ -99,7 +96,7 @@ const planOf = (nodes: object[], edges: object[]) => {
   if (read.status !== "ok") {
     throw new Error("The patch of this test is broken");
   }
-  return compile(read.graph, { crossOriginIsolated: true });
+  return compile(read.graph);
 };
 const alone = (from: Radio, data: object = {}, type = "station") =>
   planOf([node("a", type, { radio: from, ...data })], [cable("a", "speakers")]);
@@ -111,13 +108,13 @@ const openNode = (places = nowhere) => {
   const fake = openFake();
   const reported = mock((_error: unknown) => undefined);
   const commitTrack = mock((_id: string, _from: Radio, _radio: Radio) => true);
-  const badges = new Store<NodeBackendBadges>({});
+  const badges = new Store<NodeBypasses>({});
   const sinks = new Store<NodeSinkStatuses>({});
   const engine = createNodeEngineOnPlayer(
     fake.open,
     places
   )({
-    backendBadges: badges,
+    bypasses: badges,
     commitTrack,
     masterVolume: () => 1,
     reportError: reported,
@@ -177,6 +174,66 @@ describe("a patch on the player", () => {
     engine.apply(alone(radio("two")));
     expect(playing()?.id).not.toBe(before);
     expect(playing()?.radio.id).toBe("two");
+  });
+
+  /** A source on a cable to Speakers. */
+  const only = (type: string, data: object) =>
+    planOf([node("a", type, data)], [cable("a", "speakers")]);
+  const same = radio("one");
+  const input = { deviceId: "usb", deviceLabel: "Mic" };
+  test.each([
+    ["a File", only("station", { radio: same }), only("file", { radio: same })],
+    [
+      "a stream of another format",
+      only("station", { radio: same }),
+      only("station", { radio: { ...same, streamFormat: "hls" } }),
+    ],
+    [
+      "another input",
+      only("deviceIn", input),
+      only("deviceIn", { ...input, deviceId: "line" }),
+    ],
+    [
+      "an input with echo cancellation",
+      only("deviceIn", input),
+      only("deviceIn", { ...input, echoCancellation: true }),
+    ],
+  ])("%s in the same place starts anew", (_, before, after) => {
+    const { engine, playing } = openNode();
+    engine.apply(before);
+    const id = playing()?.id;
+    engine.apply(after);
+    expect(playing()?.id).toEqual(expect.any(String));
+    expect(playing()?.id).not.toBe(id);
+  });
+
+  test.each([
+    [
+      "the speed, the loop and the headphones of a File",
+      only("file", { radio: same }),
+      only("file", {
+        radio: same,
+        strip: { cueListen: true, loop: true, speed: 1.25 },
+      }),
+      { cue: true, loop: true, speed: 1.25 },
+    ],
+    [
+      "the channels and the name of an input",
+      only("deviceIn", input),
+      only("deviceIn", {
+        ...input,
+        channelSelection: { left: 1, right: 1 },
+        deviceLabel: "Desk mic",
+      }),
+      {},
+    ],
+  ])("%s change while it plays", (_, before, after, heard) => {
+    const { channel, engine, playing } = openNode();
+    engine.apply(before);
+    const id = playing()?.id;
+    engine.apply(after);
+    expect(playing()?.id).toBe(id);
+    expect(channel()).toMatchObject(heard);
   });
 
   test("says why it doesn't play, once", async () => {
@@ -306,7 +363,7 @@ describe("a patch on the player", () => {
     );
     say("n:a", { ...past, effects: "failed" });
     expect(words()).toBe("Effects don't reach this station here.");
-    expect(badges.state.e).toMatchObject({ why: words() });
+    expect(badges.state.e).toBe(words() ?? "");
     const { error } = getPlaybackChannelRuntime("n:a");
     say("n:a", { ...past, effects: "failed", muted: true } as typeof past);
     // The same words don't draw the station anew.
@@ -436,9 +493,7 @@ describe("a patch on the player", () => {
     await tick();
     expect(channel("unit:e")?.volume).toBeUndefined();
     say("unit:e", { effects: "failed" });
-    expect(badges.state).toEqual({
-      e: { kind: "bypassed", why: "The effects couldn't load." },
-    });
+    expect(badges.state).toEqual({ e: "The effects couldn't load." });
     // Another one by the same name waits as well.
     engine.apply(planOf(sources, [cable("a", "speakers")]));
     say("unit:e", { effects: "starting" });
@@ -574,14 +629,9 @@ describe("a patch on the player", () => {
     expect(why("feedback", "gone")).toBe("Nothing plays through it yet");
     say("n:a", { effects: "failed", effectsProblem: "too-slow" });
     expect(why("feedback")).toBe("Effects are off: this device is too slow.");
-    expect(badges.state.e).toEqual({
-      kind: "bypassed",
-      why: "Effects are off: this device is too slow.",
-    });
+    expect(badges.state.e).toBe("Effects are off: this device is too slow.");
     say("n:a", { effects: "failed", effectsProblem: "not-loaded" });
-    expect(badges.state.e).toMatchObject({
-      why: "The effects couldn't load.",
-    });
+    expect(badges.state.e).toBe("The effects couldn't load.");
     say("n:a", { effects: "running" });
     expect(badges.state).toEqual({});
   });

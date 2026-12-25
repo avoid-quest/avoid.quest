@@ -33,7 +33,6 @@ import type { NodeGraph } from "./schema";
 import { connectionVerdict, validate } from "./validate";
 
 const position = { x: 0, y: 0 };
-const env = { crossOriginIsolated: true };
 const audio = (source: string, target: string) => ({
   id: `${source}:${target}`,
   source,
@@ -130,7 +129,7 @@ async function harness(
     getWorkletProcessorUrl: () => "/dsp.js",
   });
   ownModulation(runtime);
-  runtime.sync(graph, compile(graph, env));
+  runtime.sync(graph, compile(graph));
   await runtime.whenSettled();
   const delivery = runtime;
   return {
@@ -197,7 +196,7 @@ describe("resolved modulation delivery", () => {
         ],
         version: 2,
       });
-      const plan = compile(graph, env);
+      const plan = compile(graph);
       expect(plan.issues).toEqual([]);
       const key = [...plan.cables.values()].find(
         (cable) => cable.kind === "key"
@@ -244,7 +243,7 @@ describe("resolved modulation delivery", () => {
           ),
         },
       ]) {
-        const silent = compile(inactive, env);
+        const silent = compile(inactive);
         expect(
           [...silent.cables.values()].some((cable) => cable.kind === "key")
         ).toBe(false);
@@ -328,7 +327,7 @@ describe("resolved modulation delivery", () => {
         ],
         version: 2,
       });
-      const plan = compile(graph, env);
+      const plan = compile(graph);
       const wet = [...plan.cables.values()].find((cable) =>
         cable.edges.includes("gain:out")
       );
@@ -384,7 +383,7 @@ describe("resolved modulation delivery", () => {
         ],
         version: 2,
       });
-      const plan = compile(graph, env);
+      const plan = compile(graph);
       const h = await harness(graph);
       h.emit({ input: 1, mix: 1, output: 1 });
       const nextMix = mix === 1 ? 0.9 : mix + 0.1;
@@ -416,7 +415,7 @@ describe("resolved modulation delivery", () => {
       graph
     );
     expect(validate(graph)).toEqual([]);
-    const plan = compile(graph, env);
+    const plan = compile(graph);
     expect(plan.issues).toEqual([]);
     expect([...plan.lanes.keys()]).toEqual(["s"]);
     expect(plan.modules.get("tap:follower")?.kind).toBe("tap");
@@ -434,7 +433,7 @@ describe("resolved modulation delivery", () => {
       ...graph,
       edges: [...graph.edges, control("macro", "cut", "frequency", -0.25)],
     });
-    runtime.delivery.sync(doubled, compile(doubled, env));
+    runtime.delivery.sync(doubled, compile(doubled));
     runtime.emit({ lfo: 1, macro: 1 });
     expect(runtime.values.has(paramKey(cutoff))).toBe(false);
     runtime.emit({ lfo: 100 });
@@ -542,15 +541,15 @@ describe("resolved modulation delivery", () => {
         edge.id.startsWith("lfo:") ? { ...edge, muted: true } : edge
       ),
     };
-    runtime.delivery.sync(muted, compile(muted, env));
+    runtime.delivery.sync(muted, compile(muted));
     expect(runtime.values.size).toBe(0);
-    runtime.delivery.sync(graph, compile(graph, env));
+    runtime.delivery.sync(graph, compile(graph));
     runtime.emit({ lfo: 1 });
     const disabled = setModulatorParams(graph, "lfo", { enabled: false });
-    runtime.delivery.sync(disabled, compile(disabled, env));
+    runtime.delivery.sync(disabled, compile(disabled));
     runtime.emit({ lfo: 1 });
     expect(runtime.values.size).toBe(0);
-    runtime.delivery.sync(graph, compile(graph, env));
+    runtime.delivery.sync(graph, compile(graph));
     runtime.emit({ lfo: 1 });
     runtime.unavailable();
     expect(runtime.values.size).toBe(0);
@@ -561,7 +560,7 @@ describe("resolved modulation delivery", () => {
     runtime.emit({ lfo: 1 });
     expect(runtime.values.size).toBe(0);
     // A muted cable moves nothing anyway: it isn't flagged.
-    runtime.delivery.sync(muted, compile(muted, env));
+    runtime.delivery.sync(muted, compile(muted));
     expect(unappliedModulation.state).toEqual({});
   });
   test("folded gain controls multiply together and exactly restore a quiet level", async () => {
@@ -578,7 +577,7 @@ describe("resolved modulation delivery", () => {
       control("macro", "g", "gainDb"),
       control("lfo", "s", "trimDb"),
     ].map((edge) => ({ gain: 1, muted: false, ...edge }));
-    const plan = compile(graph, env);
+    const plan = compile(graph);
     const runtime = await harness(graph);
     const base = plan.gains.find((entry) => entry.sources.includes("g"));
     expect(base).toBeDefined();
@@ -620,7 +619,7 @@ describe("resolved modulation delivery", () => {
         { data: {}, id: "p", position, type: "deviceOut" },
       ],
     });
-    const plan = compile(graph, env);
+    const plan = compile(graph);
     const [held, moved] = bindParam(graph, "g", "gainDb", plan).map((binding) =>
       paramKey(binding.target)
     );
@@ -697,7 +696,7 @@ test("commits retain surviving overlays and clear only removed physical keys", a
   const h = await harness(graph);
   h.emit({ lfo: 1 });
   const value = h.values.get(paramKey(cutoff));
-  h.delivery.sync({ ...graph }, compile(graph, env));
+  h.delivery.sync({ ...graph }, compile(graph));
   expect(h.cleared).toEqual([]);
   expect(h.values.get(paramKey(cutoff))).toBe(value);
   const disconnected = {
@@ -706,7 +705,7 @@ test("commits retain surviving overlays and clear only removed physical keys", a
       (edge) => edge.targetHandle !== "in:control:parameter"
     ),
   };
-  h.delivery.sync(disconnected, compile(disconnected, env));
+  h.delivery.sync(disconnected, compile(disconnected));
   expect(h.cleared).toEqual([paramKey(cutoff)]);
   expect(h.values.size).toBe(0);
 });

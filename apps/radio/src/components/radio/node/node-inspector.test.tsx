@@ -571,11 +571,7 @@ function Harness({
         />
       ) : null}
       {graph && !inspectorShown ? (
-        <NodeRack
-          controls={controls}
-          env={{ crossOriginIsolated: false }}
-          graph={graph}
-        />
+        <NodeRack controls={controls} graph={graph} />
       ) : null}
       {isPhone ? (
         <NodeInspector

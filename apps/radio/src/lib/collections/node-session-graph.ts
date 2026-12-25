@@ -22,10 +22,7 @@ export function prepareNodeSessionGraph(
       "insert"
     );
   }
-  const channels = deriveNodeChannels(
-    compile(graph, { crossOriginIsolated: false }),
-    session.channels
-  );
+  const channels = deriveNodeChannels(compile(graph), session.channels);
   return playbackSessionsCollection.validateData(
     {
       ...session,

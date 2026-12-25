@@ -1,9 +1,9 @@
-import { openDawPlays } from "@/lib/audio/dsp/effects/effects-fallback";
 import {
   convertRetiredChain,
   convertRetiredEffect,
   convertRetiredNodes,
   isStored,
+  openDawPlayed,
   withPitchFactor,
 } from "@/lib/audio/dsp/effects/retired-effects";
 import { getNodeGraphReadOnlyVersion } from "@/lib/node-graph/schema";
@@ -73,7 +73,7 @@ export function readStoredSession(stored: unknown): unknown {
     const { edges, ...others } = graph;
     return { ...rest, graph: { edges, equalPower: true, ...others } };
   }
-  return Array.isArray(channels) && !openDawPlays()
+  return Array.isArray(channels) && !openDawPlayed()
     ? {
         ...rest,
         channels: channels.map((channel: unknown) =>

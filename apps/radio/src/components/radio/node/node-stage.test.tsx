@@ -210,9 +210,7 @@ describe("NodeStage", () => {
     });
     playbackSessionsCollection.insert({
       ...session,
-      channels: deriveNodeChannels(
-        compile(graph, { crossOriginIsolated: false })
-      ),
+      channels: deriveNodeChannels(compile(graph)),
       graph,
     });
     const { controls, view } = renderStage();
@@ -273,9 +271,7 @@ describe("NodeStage", () => {
     });
     playbackSessionsCollection.insert({
       ...session,
-      channels: deriveNodeChannels(
-        compile(graph, { crossOriginIsolated: false })
-      ),
+      channels: deriveNodeChannels(compile(graph)),
       graph,
     });
     const { controls, view } = renderStage();

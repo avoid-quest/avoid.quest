@@ -7,7 +7,6 @@ import { JSDOM } from "jsdom";
 
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { compile } from "@/lib/node-graph/compile";
-import type { CompileEnv } from "@/lib/node-graph/compile";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { forgetLocalFileUrls, localFileRadio } from "@/lib/node-graph/sources";
@@ -91,7 +90,6 @@ afterEach(() => {
   revealNode.mockClear();
 });
 
-const ENV: CompileEnv = { crossOriginIsolated: false };
 const position = { x: 0, y: 0 };
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
@@ -198,7 +196,7 @@ function renderRack(graph: NodeGraph) {
   const view = render(
     <QueryClientProvider client={client}>
       <NodeActionsProvider value={actions}>
-        <NodeRack controls={controls} env={ENV} graph={graph} />
+        <NodeRack controls={controls} graph={graph} />
       </NodeActionsProvider>
     </QueryClientProvider>
   );
@@ -208,7 +206,7 @@ function renderRack(graph: NodeGraph) {
 describe("NodeRack", () => {
   test("lists one row per lane from the compiled plan, grouped by output", () => {
     const graph = buildGraph();
-    const plan = compile(graph, ENV);
+    const plan = compile(graph);
     const { view } = renderRack(graph);
 
     const direct = view.getByRole("list", { name: "To Speakers" });
@@ -289,7 +287,7 @@ describe("NodeRack", () => {
 
   test("every Station's play and volume are reachable by role", () => {
     const graph = buildGraph();
-    const plan = compile(graph, ENV);
+    const plan = compile(graph);
     setPlaybackChannelRuntime("n:nts", () => ({ isPlaying: true }));
     const { controls, view } = renderRack(graph);
 
@@ -316,7 +314,7 @@ describe("NodeRack", () => {
 
   test("every lane row has its compact strip: meter, M and S, pan, and its full strip a click away", () => {
     const graph = buildGraph();
-    const plan = compile(graph, ENV);
+    const plan = compile(graph);
     const { controls, view } = renderRack(graph);
 
     for (const lane of plan.lanes.values()) {
@@ -529,7 +527,7 @@ describe("NodeRack", () => {
       cable("comp", SPEAKERS_NODE_ID)
     );
     const graph = nodeGraphSchema.parse({ edges, nodes, version: 2 });
-    expect(compile(graph, ENV).issues).toEqual([]);
+    expect(compile(graph).issues).toEqual([]);
     const source = graph.nodes.find((node) => node.id === "source");
     if (source?.type !== "station" || !source.data.radio) {
       throw new Error("Missing station fixture");
@@ -593,7 +591,7 @@ describe("NodeRack", () => {
       ],
       version: 2,
     });
-    const plan = compile(graph, ENV);
+    const plan = compile(graph);
     const { view } = renderRack(graph);
     expect(plan.lanes.size).toBe(0);
     expect(plan.issues.length).toBeGreaterThan(0);

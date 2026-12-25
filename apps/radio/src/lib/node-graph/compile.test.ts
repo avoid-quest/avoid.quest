@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import {
   isEffectContainer,
-  MAX_MONITORING_CHANNELS,
   normalizeEffectTree,
   visitEffectTree,
 } from "@avoid.quest/media/opendaw";
@@ -24,10 +23,9 @@ import {
   isSoloActive,
   isSourceLive,
   laneChannelId,
-  layoutSignature,
   mergeRoles,
 } from "./compile";
-import type { CompileEnv, EnginePlan, LanePlan } from "./compile";
+import type { EnginePlan, LanePlan } from "./compile";
 import mainFixtures from "./compile-main-fixtures.json";
 import {
   connectNodes,
@@ -145,8 +143,6 @@ function lastEdge(patch: NodeGraph): GraphEdge {
   return edge;
 }
 
-const ENV: CompileEnv = { crossOriginIsolated: true };
-
 /** JSON with every object's keys sorted, so field order doesn't count. */
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) =>
@@ -213,24 +209,17 @@ function lanePlans(
         to: cable.to.id,
       })),
     lanes: [...plan.lanes.values()].map((entry) => ({
-      backend: entry.backend,
       effects: asMain(entry.effects),
       filter: entry.filter,
       id: entry.id,
-      layoutSignature: entry.layoutSignature,
       nodes: entry.nodes,
       pan: entry.pan,
     })),
-    monitoringChannels: plan.monitoringChannels,
   });
 }
 
-function build(
-  nodes: NodeInput[],
-  edges: EdgeInput[] = [],
-  env: Partial<CompileEnv> = {}
-): EnginePlan {
-  return compile(graph(nodes, edges), { ...ENV, ...env });
+function build(nodes: NodeInput[], edges: EdgeInput[] = []): EnginePlan {
+  return compile(graph(nodes, edges));
 }
 
 function lane(plan: EnginePlan, id: string): LanePlan {
@@ -300,7 +289,6 @@ describe("compile: the migrated Multiple layout", () => {
     expect(plan.issues).toEqual([]);
     expect([...plan.lanes.keys()]).toEqual(["a", "b"]);
     expect(lane(plan, "a")).toMatchObject({
-      backend: null,
       channelId: "n:a",
       effects: [],
       filter: null,
@@ -309,14 +297,12 @@ describe("compile: the migrated Multiple layout", () => {
       soundId: "node:n:a",
     });
     expect(plan.cables.get("a->speakers")).toEqual({
-      delay: 0,
       edges: ["a->speakers"],
       from: { id: "a", kind: "lane" },
       gain: 1,
       id: "a->speakers",
       kind: "audio",
       muted: false,
-      reenters: false,
       to: { id: "speakers", kind: "sink" },
     });
     expect([...plan.sinks.values()]).toEqual([
@@ -352,7 +338,7 @@ describe("compile: the migrated Multiple layout", () => {
       [station("a"), hidden, speakers],
       [audio("a", "speakers"), audio("hidden", "speakers")]
     );
-    const plan = compile(patch, ENV);
+    const plan = compile(patch);
     expect(plan.issues).toEqual([]);
     expect([...plan.lanes.keys()]).toEqual(["a"]);
     expect(patch.edges.map((edge) => edge.id)).toContain("hidden->speakers");
@@ -527,14 +513,14 @@ describe("compile: Track and File sources", () => {
       key("track", "comp"),
     ];
     const patch = graph(nodes, edges);
-    const plan = compile(patch, ENV);
+    const plan = compile(patch);
     expect([...plan.lanes.keys()]).toEqual(["music"]);
     expect(patch.nodes.filter(isSourceLive).map((entry) => entry.id)).toEqual([
       "music",
     ]);
     expect(idleKeys(patch, plan).get("track~>comp")).toBe("The Track is empty");
     const fromFile = graph(nodes, [...edges.slice(0, 5), key("file", "comp")]);
-    expect(idleKeys(fromFile, compile(fromFile, ENV)).get("file~>comp")).toBe(
+    expect(idleKeys(fromFile, compile(fromFile)).get("file~>comp")).toBe(
       "Pick the file again"
     );
   });
@@ -965,11 +951,6 @@ describe("compile: lanes in series", () => {
       expect(output).toBeCloseTo(
         0.2 * level * (1 - dryWet + 10 ** (6 / 20) * dryWet)
       );
-      expect(lowered.layoutSignature).toBe(
-        layoutSignature(
-          lowered.effects.map((effect) => ({ ...effect, signalGain: 1 }))
-        )
-      );
     }
   );
 
@@ -1046,7 +1027,7 @@ describe("Filter and Pan: connection and compile agree", () => {
           )
         ).toEqual([]);
       }
-      const plan = compile(patch, ENV);
+      const plan = compile(patch);
       expect(plan.issues).toEqual([]);
       expect(plan.modules.get(`${type}:native`)?.kind).toBe(type);
       expect(routes(plan)).toEqual(
@@ -1073,8 +1054,7 @@ describe("Filter and Pan: connection and compile agree", () => {
           audio("high", "wide"),
           audio("wide", "speakers"),
         ]
-      ),
-      ENV
+      )
     );
     expect(plan.issues).toEqual([]);
     // The leading Filter stays on the strip, before the insert.
@@ -1114,7 +1094,7 @@ describe("Filter and Pan: connection and compile agree", () => {
           audio("merge", "speakers"),
         ]
       );
-      const plan = compile(patch, ENV);
+      const plan = compile(patch);
       expect(plan.issues).toEqual([]);
       expect(plan.modules.get("split:split")).toMatchObject({
         kind: "split",
@@ -1148,8 +1128,7 @@ describe("Filter and Pan: connection and compile agree", () => {
             audio("native", "merge"),
             audio("merge", "speakers"),
           ]
-        ),
-        ENV
+        )
       );
       expect(plan.issues).toEqual([]);
       expect(lane(plan, "a").effects).toEqual([]);
@@ -1172,7 +1151,7 @@ describe("Filter and Pan: connection and compile agree", () => {
     const connection = lastEdge(graph(patch.nodes, [audio("crush", "cut")]));
     expect(validateConnection(patch, connection)).toEqual([]);
     const complete = { ...patch, edges: [...patch.edges, connection] };
-    const plan = compile(complete, ENV);
+    const plan = compile(complete);
     expect(plan.issues).toEqual(validate(complete));
     expect(plan.issues).toEqual([]);
     expect([...plan.cables.keys()]).toEqual(["a->speakers"]);
@@ -1210,7 +1189,7 @@ describe("Filter and Pan: connection and compile agree", () => {
         )
       ).toEqual([]);
     }
-    const plan = compile(patch, ENV);
+    const plan = compile(patch);
     expect(plan.issues).toEqual(validate(patch));
     expect(plan.issues).toEqual([]);
     expect(plan.cables.size).toBe(1);
@@ -1225,7 +1204,7 @@ describe("Filter and Pan: connection and compile agree", () => {
     const connection = lastEdge(graph(patch.nodes, [audio("a", "crush")]));
     expect(validateConnection(patch, connection)).toEqual([]);
     const complete = { ...patch, edges: [...patch.edges, connection] };
-    const plan = compile(complete, ENV);
+    const plan = compile(complete);
     expect(plan.issues).toEqual(validate(complete));
     expect(plan.issues).toEqual([]);
     expect(plan.cables.size).toBe(1);
@@ -1249,7 +1228,7 @@ describe("Filter and Pan: connection and compile agree", () => {
         connection
       )
     ).toEqual([]);
-    const plan = compile(patch, ENV);
+    const plan = compile(patch);
     expect(plan.issues).toEqual([]);
     expect(routes(plan)).toEqual([
       "filter:cut>sink:speakers",
@@ -1277,8 +1256,7 @@ describe("Filter and Pan between FX", () => {
           audio("tone", "echo"),
           audio("echo", "speakers"),
         ]
-      ),
-      ENV
+      )
     );
     expect(plan.issues).toEqual([]);
     // One insert, one trip through openDAW: nothing comes back a quantum late.
@@ -1301,7 +1279,6 @@ describe("Filter and Pan between FX", () => {
     });
     // Web Audio's Q is in dB for a high-pass; Revamp's is linear.
     expect(revamp.highPassQ).toBeCloseTo(10 ** (6 / 20), 6);
-    expect(lane(plan, "a").backend).toBe("official");
   });
 
   test("a Pan between FX stays a Web Audio module: the FX after it loop back into openDAW", () => {
@@ -1320,8 +1297,7 @@ describe("Filter and Pan between FX", () => {
           audio("width", "echo"),
           audio("echo", "speakers"),
         ]
-      ),
-      ENV
+      )
     );
     expect(plan.issues).toEqual([]);
     // Web Audio's panner moves the left side right at +1; no openDAW device
@@ -1332,9 +1308,7 @@ describe("Filter and Pan between FX", () => {
       pan: 1,
     });
     expect(plan.cables.get("width->echo")).toMatchObject({
-      delay: 0,
       from: { id: "width", kind: "pan" },
-      reenters: true,
       to: { id: "echo", kind: "unit" },
     });
   });
@@ -1349,89 +1323,10 @@ describe("Filter and Pan between FX", () => {
           speakers,
         ],
         [audio("a", "verb"), audio("verb", "tone"), audio("tone", "speakers")]
-      ),
-      ENV
+      )
     );
     expect(shape(lane(plan, "a").effects)).toEqual([["cheapReverb", "verb"]]);
     expect(plan.modules.get("filter:tone")?.kind).toBe("filter");
-  });
-});
-
-describe("compile: cables arrive in step", () => {
-  test("a path back into openDAW is a quantum late on its own, and only the paths it rejoins wait", () => {
-    const plan = compile(
-      graph(
-        [
-          station("a"),
-          station("b"),
-          fx("verb", "cheapReverb", { enabled: true }),
-          fx("comp", "compressor", { enabled: true }),
-          node("width", "pan", { pan: 0.3 }),
-          node("mix", "merge"),
-          speakers,
-        ],
-        [
-          audio("a", "verb"),
-          audio("verb", "comp"),
-          audio("verb", "mix"),
-          audio("comp", "width"),
-          audio("width", "mix"),
-          audio("b", "mix"),
-          audio("mix", "speakers"),
-        ]
-      ),
-      ENV
-    );
-    expect(plan.issues).toEqual([]);
-    // a's Reverb is its insert, in openDAW; its Compressor is a unit there.
-    expect(shape(lane(plan, "a").effects)).toEqual([["cheapReverb", "verb"]]);
-    expect(plan.units.get("comp")?.backend).toBe("official");
-    const cables = Object.fromEntries(
-      [...plan.cables.values()].map((cable) => [
-        `${endpointKey(cable.from)}>${endpointKey(cable.to)}`,
-        [cable.delay, cable.reenters],
-      ])
-    );
-    // [quanta it waits on a DelayNode, whether it loops back into openDAW]
-    expect(cables).toEqual({
-      // The Reverb's own path and station b wait the quantum its path
-      // through the Compressor comes back late, and no more.
-      "lane:a>sum:mix": [1, false],
-      // Out of openDAW and back in: late by the loop alone, with a
-      // DelayNode that adds nothing.
-      "lane:a>unit:comp": [0, true],
-      "lane:b>sum:mix": [1, false],
-      "pan:width>sum:mix": [0, false],
-      "sum:mix>sink:speakers": [0, false],
-      "unit:comp>pan:width": [0, false],
-    });
-  });
-
-  test("without openDAW nothing waits", () => {
-    const plan = compile(
-      graph(
-        [
-          station("a"),
-          station("b"),
-          fx("verb", "cheapReverb", { enabled: true }),
-          node("mix", "merge"),
-          fx("comp", "compressor", { enabled: true }),
-          speakers,
-        ],
-        [
-          audio("a", "verb"),
-          audio("verb", "mix"),
-          audio("b", "mix"),
-          audio("mix", "comp"),
-          audio("comp", "speakers"),
-        ]
-      ),
-      { crossOriginIsolated: false }
-    );
-    expect(plan.units.get("mix")?.backend).toBe("compat");
-    expect([...plan.cables.values()].every((cable) => cable.delay === 0)).toBe(
-      true
-    );
   });
 });
 
@@ -1805,7 +1700,7 @@ describe("compile: series-parallel regions", () => {
       3000
     );
 
-    const plan = compile(three, ENV);
+    const plan = compile(three);
     expect(plan.issues).toEqual([]);
     // The fourth band's cable went with its band.
     expect(three.edges.some((edge) => edge.id === "top")).toBe(false);
@@ -1965,7 +1860,7 @@ describe("compile: series-parallel regions", () => {
       [station("a"), station("b"), node("merge", "merge"), speakers],
       [audio("a", "merge"), audio("b", "merge"), audio("merge", "speakers")]
     );
-    const plan = compile(merged, ENV);
+    const plan = compile(merged);
 
     expect(plan.issues).toEqual([]);
     expect(mergeRoles(merged, plan)).toEqual(new Map([["merge", "sum"]]));
@@ -1987,7 +1882,7 @@ describe("compile: series-parallel regions", () => {
       ],
       [audio("a", "merge"), audio("b", "merge"), audio("merge", "speakers")]
     );
-    const plan = compile(merged, ENV);
+    const plan = compile(merged);
 
     expect(plan.modules.get("sum:merge")).toMatchObject({ kind: "sum" });
     expect(plan.cables.has("b->merge")).toBe(false);
@@ -2313,7 +2208,7 @@ describe("compile: series-parallel regions", () => {
       })),
       crossoverFrequencies: [100, 400, 1600, 6400],
     };
-    const plan = compile(patch, ENV);
+    const plan = compile(patch);
     expect(codes(plan)).toEqual(["split-branches@bands"]);
     expect(plan.issues[0]?.message).toBe("Band Split takes 2 to 4 bands");
   });
@@ -2457,7 +2352,7 @@ describe("compile: key cables", () => {
     if (!patch) {
       throw new Error("No patch loaded");
     }
-    return lane(compile(patch, ENV), "music").effects[0];
+    return lane(compile(patch), "music").effects[0];
   }
 
   test.each(["self", "noise-pink", "external"] as const)(
@@ -2563,14 +2458,12 @@ describe("compile: key cables", () => {
       realtime: false,
     });
     expect(plan.cables.get("talk~>comp")).toEqual({
-      delay: 0,
       edges: ["talk~>comp"],
       from: { id: "talk", kind: "lane" },
       gain: 0.5,
       id: "talk~>comp",
       kind: "key",
       muted: false,
-      reenters: false,
       to: { id: "node-key:comp", kind: "key" },
     });
     expect(plan.cables.get("news~>comp")?.to).toEqual({
@@ -2672,7 +2565,7 @@ describe("compile: key cables", () => {
     ]);
   });
 
-  test("FX one after the other keyed from the same cables each get their own key, in step", () => {
+  test("FX one after the other keyed from the same cables each get their own key", () => {
     const pan = node("pan", "pan", { pan: 0.2 });
     const started = performance.now();
     const plan = build(
@@ -2706,16 +2599,9 @@ describe("compile: key cables", () => {
     expect(plan.units.get("gate")?.effects[0]?.sidechain).toEqual({
       channelId: "node-key:gate",
     });
-    // The gate's audio comes back from openDAW once more: its key waits.
-    expect(plan.cables.get("pan->gate")).toMatchObject({
-      delay: 0,
-      reenters: true,
-    });
-    expect(plan.cables.get("talk~>comp")?.delay).toBe(0);
-    expect(plan.cables.get("talk~>gate")?.delay).toBe(1);
   });
 
-  test("FX apart keyed from the same cables share one key, and both wait for it", () => {
+  test("FX apart keyed from the same cables share one key, whatever is between them", () => {
     const plan = build(
       [
         station("a"),
@@ -2753,12 +2639,6 @@ describe("compile: key cables", () => {
     expect(
       [...plan.cables.values()].map((cable) => cable.edges)
     ).toContainEqual(["talk~>comp", "talk~>gate"]);
-    // The gate's audio is a quantum late: the key and the Compressor's
-    // audio wait for it.
-    expect(plan.cables.get("pan->gate")?.reenters).toBe(true);
-    expect(plan.cables.get("talk~>comp")?.delay).toBe(1);
-    expect(plan.cables.get("a->mix")?.delay).toBe(1);
-    expect(plan.cables.get("b->mix")?.delay).toBe(1);
   });
 
   test("FX keyed from the same cables share one key", () => {
@@ -2799,7 +2679,7 @@ describe("compile: key cables", () => {
         { ...key("talk", "gate"), id: "talk~>gate" },
       ]
     );
-    expect(idleKeys(playing, compile(playing, ENV))).toEqual(new Map());
+    expect(idleKeys(playing, compile(playing))).toEqual(new Map());
   });
 
   test("a key's id is never a sound's, whatever the node ids", () => {
@@ -2843,7 +2723,7 @@ describe("compile: key cables", () => {
         { ...key("talk", "gate"), id: "talk+gate" },
       ]
     );
-    const plan = compile(playing, ENV);
+    const plan = compile(playing);
     expect([...plan.modules.keys()]).toEqual(["key:node-key:comp"]);
     expect(idleKeys(playing, plan)).toEqual(new Map());
   });
@@ -2932,7 +2812,7 @@ describe("compile: key cables", () => {
           { ...key(source, "comp"), sourceHandle: `out:audio:${port}` },
         ]
       );
-      const plan = compile(patch, ENV);
+      const plan = compile(patch);
       expect(plan.issues).toEqual([]);
       expect(plan.modules.has("split:split")).toBe(true);
       expect(lane(plan, "a").effects).toEqual([]);
@@ -3080,45 +2960,6 @@ describe("compile: key cables", () => {
     });
   });
 
-  test("a processed key and its effect's audio arrive in step", () => {
-    const plan = build(
-      [
-        station("music"),
-        station("news"),
-        station("talk"),
-        node("mix", "merge"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("eq", "revamp", { enabled: true }),
-        speakers,
-      ],
-      [
-        audio("music", "mix"),
-        audio("news", "mix"),
-        audio("mix", "comp"),
-        audio("comp", "speakers"),
-        audio("talk", "eq"),
-        audio("eq", "speakers"),
-        key("eq", "comp"),
-      ]
-    );
-    expect(plan.issues).toEqual([]);
-    expect(lane(plan, "talk").backend).toBe("official");
-    expect(plan.units.get("mix")?.backend).toBe("official");
-    const cables = Object.fromEntries(
-      [...plan.cables.values()].map((cable) => [
-        cable.id,
-        [cable.delay, cable.reenters],
-      ])
-    );
-    // The key comes back into openDAW from Talk's insert a quantum late on
-    // its own; the Compressor's audio waits that quantum for it.
-    expect(cables).toMatchObject({
-      "eq~>comp": [0, true],
-      "music->mix": [1, false],
-      "news->mix": [1, false],
-    });
-  });
-
   test("muting every key restores a Vocoder's authored mode", () => {
     const vocoderKeys = (muted: boolean) =>
       nodeGraphSchema.parse({
@@ -3136,7 +2977,7 @@ describe("compile: key cables", () => {
     const unkeyed = vocoderOf(vocoderKeys(true));
     expect(unkeyed).toMatchObject({ modulatorSource: "noise-pink" });
     expect(unkeyed?.sidechain).toBeUndefined();
-    expect(compile(vocoderKeys(true), ENV).modules.size).toBe(0);
+    expect(compile(vocoderKeys(true)).modules.size).toBe(0);
   });
 
   test("a key into shared FX connects", () => {
@@ -3201,7 +3042,7 @@ describe("compile: key cables", () => {
         key("music", "loose"),
       ]
     );
-    const plan = compile(patch, ENV);
+    const plan = compile(patch);
 
     expect(Object.fromEntries(idleKeys(patch, plan))).toEqual({
       "empty~>idle": "The station slot is empty",
@@ -3212,9 +3053,9 @@ describe("compile: key cables", () => {
       [station("music"), station("talk"), fx("off", "compressor"), speakers],
       [audio("music", "off"), audio("off", "speakers"), key("talk", "off")]
     );
-    expect(
-      Object.fromEntries(idleKeys(keyedOff, compile(keyedOff, ENV)))
-    ).toEqual({ "talk~>off": "Switch the effect on to use its key" });
+    expect(Object.fromEntries(idleKeys(keyedOff, compile(keyedOff)))).toEqual({
+      "talk~>off": "Switch the effect on to use its key",
+    });
 
     const muted = graph(
       [station("music"), station("talk"), fx("on", "compressor"), speakers],
@@ -3224,51 +3065,9 @@ describe("compile: key cables", () => {
         { ...key("talk", "on"), muted: true },
       ]
     );
-    expect(Object.fromEntries(idleKeys(muted, compile(muted, ENV)))).toEqual({
+    expect(Object.fromEntries(idleKeys(muted, compile(muted)))).toEqual({
       "talk~>on": "This key is muted",
     });
-  });
-
-  test("the compatibility engine keys one FX a chain; the next says so", () => {
-    const patch = graph(
-      [
-        station("music"),
-        station("talk"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("gate", "gate", { enabled: true }),
-        speakers,
-      ],
-      [
-        audio("music", "comp"),
-        audio("comp", "gate"),
-        audio("gate", "speakers"),
-        key("talk", "comp"),
-        { ...key("talk", "gate"), gain: 0.5 },
-      ]
-    );
-    const compat = compile(patch, { crossOriginIsolated: false });
-    expect(Object.fromEntries(idleKeys(patch, compat))).toEqual({
-      "talk~>gate": "This key needs the openDAW engine",
-    });
-    expect(idleKeys(patch, compile(patch, ENV)).size).toBe(0);
-    // An openDAW chain the runtime moved to compatibility says so too.
-    expect(
-      Object.fromEntries(
-        idleKeys(patch, compile(patch, ENV), {
-          comp: { kind: "compat" },
-          gate: { kind: "compat" },
-        })
-      )
-    ).toEqual({ "talk~>gate": "This key needs the openDAW engine" });
-    // FX sharing its one key both hear it.
-    const shared = {
-      ...patch,
-      edges: patch.edges.map((edge) =>
-        edge.id === "talk~>gate" ? { ...edge, gain: 1 } : edge
-      ),
-    };
-    const sharedPlan = compile(shared, { crossOriginIsolated: false });
-    expect(idleKeys(shared, sharedPlan).size).toBe(0);
   });
 
   test("a chain the runtime plays dry keys nothing", () => {
@@ -3288,20 +3087,14 @@ describe("compile: key cables", () => {
         { ...key("talk", "gate"), gain: 0.5 },
       ]
     );
-    const bypassed = {
-      comp: { kind: "bypassed" },
-      gate: { kind: "bypassed" },
-    } as const;
-    for (const env of [ENV, { crossOriginIsolated: false }]) {
-      expect(
-        Object.fromEntries(idleKeys(patch, compile(patch, env), bypassed))
-      ).toEqual({
-        "talk~>comp":
-          "The effects engine couldn't start, so the key isn't used",
-        "talk~>gate":
-          "The effects engine couldn't start, so the key isn't used",
-      });
-    }
+    const why = "The effects couldn't load.";
+    const bypassed = { comp: why, gate: why };
+    expect(
+      Object.fromEntries(idleKeys(patch, compile(patch), bypassed))
+    ).toEqual({
+      "talk~>comp": "The effects engine couldn't start, so the key isn't used",
+      "talk~>gate": "The effects engine couldn't start, so the key isn't used",
+    });
   });
 
   test("idleKeys flags a key on an FX in a branch the runtime skips", () => {
@@ -3329,7 +3122,7 @@ describe("compile: key cables", () => {
         ]
       );
     const idle = (patch: NodeGraph) =>
-      idleKeys(patch, compile(patch, ENV)).get("talk~>comp");
+      idleKeys(patch, compile(patch)).get("talk~>comp");
     expect(idle(patchWith({}, {}))).toBeUndefined();
     for (const patch of [
       patchWith({ enabled: false }, {}),
@@ -3357,7 +3150,7 @@ describe("compile: key cables", () => {
         { ...key("talk", "comp"), id: "again" },
       ]
     );
-    const plan = compile(patch, ENV);
+    const plan = compile(patch);
 
     expect(codes(plan)).toEqual(["duplicate-edge@again"]);
     expect(lane(plan, "music").effects[0]?.sidechain).toEqual({
@@ -3385,7 +3178,7 @@ describe("compile: key cables", () => {
         key("crush", "comp"),
       ]
     );
-    const plan = compile(patch, ENV);
+    const plan = compile(patch);
 
     expect(plan.issues).toEqual([]);
     expect(lane(plan, "music").effects[0]?.sidechain).toEqual({
@@ -3411,150 +3204,6 @@ describe("compile: key cables", () => {
       [audio("music", "comp"), audio("comp", "speakers"), key("empty", "comp")]
     );
     expect(lane(plan, "music").effects[0]?.sidechain).toBeUndefined();
-  });
-});
-
-describe("compile: backend estimate", () => {
-  /** Each takes two of openDAW's channels. */
-  const MAX_OFFICIAL_LANES = MAX_MONITORING_CHANNELS / 2;
-
-  function fxLanes(count: number, env: Partial<CompileEnv> = {}) {
-    const ids = Array.from({ length: count }, (_, index) => `s${index + 1}`);
-    return build(
-      [
-        ...ids.flatMap((id) => [
-          station(id),
-          fx(`${id}-comp`, "compressor", { enabled: true }),
-        ]),
-        speakers,
-      ],
-      ids.flatMap((id) => [
-        audio(id, `${id}-comp`),
-        audio(`${id}-comp`, "speakers"),
-      ]),
-      env
-    );
-  }
-
-  test("a lane of openDAW FX is official when cross-origin isolated", () => {
-    const plan = fxLanes(1);
-    expect(lane(plan, "s1").backend).toBe("official");
-    expect(plan.monitoringChannels).toBe(2);
-  });
-
-  test("it flips to compat when crossOriginIsolated is false", () => {
-    const plan = fxLanes(1, { crossOriginIsolated: false });
-    expect(lane(plan, "s1").backend).toBe("compat");
-    expect(plan.monitoringChannels).toBe(0);
-  });
-
-  test("it flips to compat past the monitoring channels", () => {
-    const plan = fxLanes(MAX_OFFICIAL_LANES + 1);
-    expect([...plan.lanes.values()].map((entry) => entry.backend)).toEqual([
-      ...Array.from({ length: MAX_OFFICIAL_LANES }, () => "official" as const),
-      "compat",
-    ]);
-    expect(plan.monitoringChannels).toBe(MAX_MONITORING_CHANNELS);
-  });
-
-  test("kit's player has an openDAW for every lane", () => {
-    const { lanes } = fxLanes(25, { hasRoom: true });
-    expect(
-      [...lanes.values()].every((each) => each.backend === "official")
-    ).toBe(true);
-  });
-
-  test("large patches keep every lane and fall back past the monitoring cap", () => {
-    const plan = fxLanes(25);
-    expect(plan.issues).toEqual([]);
-    expect(plan.lanes.size).toBe(25);
-    expect(plan.cables.size).toBe(25);
-    expect(
-      [...plan.lanes.values()].filter((entry) => entry.backend === "official")
-    ).toHaveLength(MAX_OFFICIAL_LANES);
-    expect(
-      [...plan.lanes.values()].filter((entry) => entry.backend === "compat")
-    ).toHaveLength(25 - MAX_OFFICIAL_LANES);
-    expect(plan.monitoringChannels).toBe(MAX_MONITORING_CHANNELS);
-  });
-
-  test("a dry lane keying an official lane counts toward the cap", () => {
-    // The runtime registers the keying lane as an openDAW input as well.
-    const others = Array.from(
-      { length: MAX_OFFICIAL_LANES - 1 },
-      (_, index) => `s${index + 1}`
-    );
-    const plan = build(
-      [
-        station("talk"),
-        ...others.flatMap((id) => [
-          station(id),
-          fx(`${id}-comp`, "compressor", { enabled: true }),
-        ]),
-        station("music"),
-        fx("duck", "compressor", { enabled: true }),
-        speakers,
-      ],
-      [
-        audio("talk", "speakers"),
-        ...others.flatMap((id) => [
-          audio(id, `${id}-comp`),
-          audio(`${id}-comp`, "speakers"),
-        ]),
-        audio("music", "duck"),
-        audio("duck", "speakers"),
-        key("talk", "duck"),
-      ]
-    );
-    expect(lane(plan, "talk").backend).toBeNull();
-    expect(lane(plan, "music").backend).toBe("compat");
-    expect(plan.monitoringChannels).toBe(MAX_MONITORING_CHANNELS - 2);
-  });
-
-  test("a key counts once for every FX keyed from it", () => {
-    const plan = build(
-      [
-        station("music"),
-        fx("duck", "compressor", { enabled: true }),
-        station("news"),
-        fx("news-duck", "compressor", { enabled: true }),
-        station("talk"),
-        speakers,
-      ],
-      [
-        audio("music", "duck"),
-        audio("duck", "speakers"),
-        audio("news", "news-duck"),
-        audio("news-duck", "speakers"),
-        audio("talk", "speakers"),
-        key("talk", "duck"),
-        { ...key("talk", "news-duck"), id: "talk~>news-duck" },
-      ]
-    );
-    expect(lane(plan, "music").backend).toBe("official");
-    expect(lane(plan, "news").backend).toBe("official");
-    // Two lanes and the one key they share.
-    expect(plan.monitoringChannels).toBe(6);
-  });
-
-  test("a Pitch Shifter runs on openDAW, and a dry lane has no FX runtime", () => {
-    const plan = build(
-      [
-        station("a"),
-        fx("pitch", "pitchShifter", { enabled: true }),
-        station("b"),
-        fx("off", "compressor"),
-        speakers,
-      ],
-      [
-        audio("a", "pitch"),
-        audio("pitch", "speakers"),
-        audio("b", "off"),
-        audio("off", "speakers"),
-      ]
-    );
-    expect(lane(plan, "a").backend).toBe("official");
-    expect(lane(plan, "b").backend).toBeNull();
   });
 });
 
@@ -3609,7 +3258,6 @@ describe("compile: validation first", () => {
     expect(lane(plan, "a").effects).toEqual([]);
     // One unit for both, keyed by the node it starts at.
     expect(plan.units.get("bus")).toMatchObject({
-      backend: "official",
       nodes: ["bus", "verb"],
     });
     expect(plan.cables.get("a->bus")?.gain).toBe(0.5);
@@ -3618,8 +3266,6 @@ describe("compile: validation first", () => {
       "lane:b>unit:bus",
       "unit:bus>sink:speakers",
     ]);
-    // Two channels for the unit, whatever the number of stations.
-    expect(plan.monitoringChannels).toBe(2);
   });
 
   test("an FX input sums several cables", () => {
@@ -3662,53 +3308,13 @@ describe("compile: validation first", () => {
   });
 });
 
-describe("layoutSignature", () => {
-  const verb = createNodeEffectConfig("cheapReverb", "verb");
-  const crush = { ...createNodeEffectConfig("crusher", "crush"), order: 1 };
-
-  test("ignores params", () => {
-    expect(layoutSignature([verb, crush])).toBe(
-      layoutSignature([{ ...verb, decay: 0.9, dryWet: 0.3 }, crush])
-    );
-  });
-
-  test("toggling a unity Autotune keeps its layout", () => {
-    const tune = createNodeEffectConfig("autotune", "tune");
-    expect(layoutSignature([{ ...tune, enabled: true }])).toBe(
-      layoutSignature([{ ...tune, enabled: false }])
-    );
-  });
-
-  test("changes with ids, order and chains", () => {
-    const base = layoutSignature([verb, crush]);
-    expect(layoutSignature([verb])).not.toBe(base);
-    expect(
-      layoutSignature([
-        { ...crush, order: 0 },
-        { ...verb, order: 1 },
-      ])
-    ).not.toBe(base);
-    const split = createNodeEffectConfig("fxComposite", "split");
-    const [first, second] = split.chains;
-    if (!(first && second)) {
-      throw new Error("Expected two chains");
-    }
-    expect(
-      layoutSignature([
-        { ...split, chains: [{ ...first, effects: [verb] }, second] },
-      ])
-    ).not.toBe(layoutSignature([split]));
-  });
-});
-
 describe("compile: patches main accepted", () => {
   // compile-main-fixtures.json: every patch this file compiled that main's
-  // compiler (fedbdfb7) accepted, with its env and main's plan: each lane's
-  // insert, strip and backend, and its cables to the outputs.
+  // compiler (fedbdfb7) accepted, and main's plan: each lane's insert and
+  // strip, and its cables to the outputs.
   const fixtures = mainFixtures as unknown as Record<
     string,
     {
-      env: CompileEnv;
       graph: NodeGraph;
       plan: string;
       /** Local files picked in the page as main compiled it. */
@@ -3719,20 +3325,7 @@ describe("compile: patches main accepted", () => {
    * Patches whose plan changes on purpose: each turns its plan back into
    * main's, undoing just that change.
    */
-  /** openDAW took four sounds at once, so a lane beyond them ran on Radio's own engine. */
-  const beyondFour =
-    (id: string, channels: number) =>
-    (plan: EnginePlan): EnginePlan => {
-      const last = lane(plan, id);
-      expect(last.backend).toBe("official");
-      return {
-        ...plan,
-        lanes: new Map([...plan.lanes, [id, { ...last, backend: "compat" }]]),
-        monitoringChannels: plan.monitoringChannels - channels,
-      };
-    };
   const exceptions = new Map<string, (plan: EnginePlan) => EnginePlan>([
-    ["44luft7ndle1", beyondFour("s5", 2)],
     [
       // A third branch, which has no chain, was at 0.707, kit's default then.
       // `openNodeGraph` gives the rest to the cable of a patch from that time.
@@ -3755,27 +3348,21 @@ describe("compile: patches main accepted", () => {
         };
       },
     ],
-    // Its key goes with it.
-    ["82fbi7ektqf", beyondFour("music", 4)],
     [
       // A key taps its station after the fader, so the keyed station's
-      // own FX run after its fader too, as a unit, and the key takes two
-      // channels of its own where main's was the station's.
+      // own FX run after its fader too, as a unit.
       "1sbwrnhleu4r",
       (plan) => {
         const unit = plan.units.get("talk-comp");
         const talk = plan.lanes.get("talk");
         expect(plan.units.size).toBe(1);
         expect(talk?.effects).toEqual([]);
-        expect(plan.monitoringChannels).toBe(6);
         if (!(unit && talk)) {
           throw new Error("Expected talk's FX as a unit");
         }
         const insert = {
           ...talk,
-          backend: unit.backend,
           effects: unit.effects,
-          layoutSignature: unit.layoutSignature,
           nodes: [...talk.nodes, ...unit.nodes],
         };
         const cables = [...plan.cables.values()].filter(
@@ -3792,27 +3379,7 @@ describe("compile: patches main accepted", () => {
             ])
           ),
           lanes: new Map([...plan.lanes, [talk.id, insert]]),
-          monitoringChannels: plan.monitoringChannels - 2,
           units: new Map(),
-        };
-      },
-    ],
-    [
-      // Pitch Shifter was Radio's own, so it forced its lane off openDAW.
-      "6k4ka0o8disu",
-      (plan) => {
-        const pitched = plan.lanes.get("a");
-        expect(pitched?.backend).toBe("official");
-        if (!pitched) {
-          throw new Error("Expected the pitched lane");
-        }
-        return {
-          ...plan,
-          lanes: new Map([
-            ...plan.lanes,
-            [pitched.id, { ...pitched, backend: "compat" }],
-          ]),
-          monitoringChannels: plan.monitoringChannels - 2,
         };
       },
     ],
@@ -3826,7 +3393,7 @@ describe("compile: patches main accepted", () => {
     for (const url of fixture.picked ?? []) {
       keepLocalFileUrl(url);
     }
-    const compiled = compile(fixture.graph, fixture.env);
+    const compiled = compile(fixture.graph);
     forgetLocalFileUrls();
     const plan = exceptions.get(name)?.(compiled) ?? compiled;
     const asMain = lanePlans(plan, fixture.graph);

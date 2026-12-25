@@ -559,7 +559,7 @@ function fits(
           // Keep those in the baseline, as the unprepared insertion does.
           plan:
             options.release === "v2"
-              ? compiledPlan(probed, { crossOriginIsolated: false, ...options })
+              ? compiledPlan(probed, options)
               : insertion.plan,
         }
       ).ok;
@@ -590,10 +590,7 @@ function paletteAnalysis(graph: NodeGraph, options: PaletteOptions) {
               },
               options
             ),
-            plan: compiledPlan(graph, {
-              crossOriginIsolated: false,
-              ...options,
-            }),
+            plan: compiledPlan(graph, options),
           }
         : undefined,
   };

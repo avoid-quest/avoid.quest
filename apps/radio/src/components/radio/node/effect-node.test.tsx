@@ -13,7 +13,7 @@ import {
 import { JSDOM } from "jsdom";
 
 import type { EffectConfig } from "@/lib/audio";
-import type { NodeBackendBadges } from "@/lib/node-playback";
+import type { NodeBypasses } from "@/lib/node-playback";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -92,7 +92,7 @@ type EffectNodeModule = typeof import("./effect-node");
 let EffectNode: EffectNodeModule["EffectNode"];
 let EffectNodeBody: EffectNodeModule["EffectNodeBody"];
 let firstLayoutRow: EffectNodeModule["firstLayoutRow"];
-let BackendBadge: (typeof import("./backend-badge"))["BackendBadge"];
+let BypassedBadge: (typeof import("./bypassed-badge"))["BypassedBadge"];
 let NativeNodeBody: (typeof import("./native-strip-nodes"))["NativeNodeBody"];
 let createDefaultEffectConfig: (typeof import("@/lib/audio/dsp/effects/registry"))["createDefaultEffectConfig"];
 let EFFECT_TYPES: (typeof import("@/lib/audio/dsp/effects/types"))["EFFECT_TYPES"];
@@ -109,7 +109,7 @@ let nodePort: typeof import("./node-port");
 beforeAll(async () => {
   ({ EffectNode, EffectNodeBody, firstLayoutRow } =
     await import("./effect-node"));
-  ({ BackendBadge } = await import("./backend-badge"));
+  ({ BypassedBadge } = await import("./bypassed-badge"));
   ({ NativeNodeBody } = await import("./native-strip-nodes"));
   ({ createDefaultEffectConfig } =
     await import("@/lib/audio/dsp/effects/registry"));
@@ -241,9 +241,9 @@ describe("EffectNodeBody", () => {
     expect(plain.queryByRole("menuitem", { name: "Swap effect…" })).toBeNull();
   });
 
-  test("shows a backend badge in its header", () => {
+  test("says in its header that it plays dry", () => {
     const view = renderBody(createDefaultEffectConfig("delay", "p1", 0), {
-      badge: { kind: "bypassed" },
+      bypassed: "The effects couldn't load.",
     });
 
     expect(view.getByText("bypassed")).toBeTruthy();
@@ -539,25 +539,25 @@ describe("EffectNode on the canvas", () => {
   });
 });
 
-describe("BackendBadge", () => {
+describe("BypassedBadge", () => {
   test("shows what node playback published for the node, and nothing else", () => {
-    const store = new Store<NodeBackendBadges>({
-      comp: { kind: "bypassed" },
+    const store = new Store<NodeBypasses>({
+      comp: "This browser can't run effects.",
     });
     const view = render(
       <>
-        <BackendBadge nodeId="comp" store={store} />
-        <BackendBadge nodeId="other" store={store} />
+        <BypassedBadge nodeId="comp" store={store} />
+        <BypassedBadge nodeId="other" store={store} />
       </>
     );
 
     expect(view.getByText("bypassed").getAttribute("title")).toBe(
-      "Effects bypassed: the effects engine couldn't start, so this lane plays dry"
+      "This browser can't run effects."
     );
 
     act(() => {
       store.setState(() => ({
-        comp: { kind: "bypassed", why: "The effects couldn't load." },
+        comp: "The effects couldn't load.",
       }));
     });
 
@@ -570,11 +570,9 @@ describe("BackendBadge", () => {
     const { toast } = await import("sonner");
     const why = "Effects are off: this device is too slow.";
     const view = render(
-      <BackendBadge
+      <BypassedBadge
         nodeId="comp"
-        store={
-          new Store<NodeBackendBadges>({ comp: { kind: "bypassed", why } })
-        }
+        store={new Store<NodeBypasses>({ comp: why })}
       />
     );
 

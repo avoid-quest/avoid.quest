@@ -387,6 +387,77 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       ).toEqual(["src8", "src8", "src9", "src9"]);
     });
 
+    test("counts what an effect listened to, once for all that did", () => {
+      const ids = Array.from({ length: 6 }, (_, index) => `${index}`);
+      const keyed = (id: string, from: string) =>
+        cable(from, id, {
+          id: `${from}~>${id}`,
+          targetHandle: "in:sidechain:key",
+        });
+      const { edges } = open({
+        edges: [
+          ...ids.flatMap((id) => [
+            cable(`src${id}`, `duck${id}`),
+            cable(`src${id}`, "out"),
+            cable(`duck${id}`, "out"),
+          ]),
+          // Six sounds and the talk that two of them listen to leave one input; the last needs two.
+          keyed("duck0", "talk"),
+          keyed("duck1", "talk"),
+          cable("last", "duck"),
+          cable("last", "out"),
+          cable("duck", "out"),
+          keyed("duck", "news"),
+        ],
+        equalPower: true,
+        nodes: [
+          station("talk", { ...KEXP, id: "talk" }),
+          station("news", { ...KEXP, id: "news" }),
+          ...ids.flatMap((id) => [
+            station(`src${id}`, { ...KEXP, id }),
+            fx("compressor", `duck${id}`),
+          ]),
+          station("last", { ...KEXP, id: "last" }),
+          fx("compressor", "duck"),
+          speakers,
+        ],
+        version: 2,
+      });
+      expect(
+        edges.filter(({ gain }) => gain < 1).map(({ source }) => source)
+      ).toEqual(["last", "last"]);
+    });
+
+    test("gives openDAW's inputs to shared chains in the order of the patch", () => {
+      const ids = Array.from({ length: 10 }, (_, index) => `${index}`);
+      const { edges } = open({
+        edges: ids.flatMap((id) => [
+          cable("one", `mix${id}`),
+          cable("two", `mix${id}`),
+          cable(`mix${id}`, `echo${id}`),
+          cable(`mix${id}`, "out"),
+          cable(`echo${id}`, "out"),
+        ]),
+        equalPower: true,
+        nodes: [
+          station("one", { ...KEXP, id: "one" }),
+          station("two", { ...KEXP, id: "two" }),
+          // The last one was made first.
+          ...ids
+            .toReversed()
+            .flatMap((id) => [
+              node("merge", `mix${id}`),
+              fx("delay", `echo${id}`),
+            ]),
+          speakers,
+        ],
+        version: 2,
+      });
+      expect(
+        edges.filter(({ gain }) => gain < 1).map(({ source }) => source)
+      ).toEqual(["mix0", "mix0", "mix1", "mix1"]);
+    });
+
     /** A Split into two FX and back, its first branch at 0.707 as every old one. */
     const splitPatch = (
       effect: object,

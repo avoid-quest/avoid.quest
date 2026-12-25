@@ -321,9 +321,7 @@ describe("useNodeRadioManagement", () => {
     }
     expect(station("src-kexp")?.data.radio?.enabled).toBe(false);
     expect(edgeIds()).toContain(`src-kexp->${SPEAKERS_NODE_ID}`);
-    expect([
-      ...compile(graph, { crossOriginIsolated: false }).lanes.keys(),
-    ]).toEqual(["src-nts"]);
+    expect([...compile(graph).lanes.keys()]).toEqual(["src-nts"]);
 
     // The released lane stops playing.
     resetPlaybackChannelRuntime(laneChannelId("src-kexp"));

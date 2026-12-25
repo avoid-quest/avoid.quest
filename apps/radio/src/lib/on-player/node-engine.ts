@@ -7,12 +7,12 @@ import type { Radio } from "@/lib/audio";
 import { isCoupledParameter } from "@/lib/audio/dsp/routing/effect-tree";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import { isDisplayAudioCancel } from "@/lib/audio/playback/display-audio";
+import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import type { ScopedValue } from "@/lib/effect-scope";
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { EMPTY_PLAN, enabledEffectIds } from "@/lib/node-engine/engine";
 import type {
-  BackendBadge,
   NodeEngine,
   NodeEngineOptions,
   DeviceSinkStatus,
@@ -22,7 +22,6 @@ import { clampParam, paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 import { authoredParam, NOT_RUNNING } from "@/lib/node-engine/params";
 import type { EnginePlan, LanePlan } from "@/lib/node-graph/compile";
-import { sourceKey } from "@/lib/node-graph/reconcile";
 import { retainLocalFileUrl } from "@/lib/node-graph/sources";
 import {
   createPlaybackActionError,
@@ -62,6 +61,27 @@ interface Source {
 const radioOf = ({ radio }: LanePlan): Radio => radio as Radio;
 const trackIndexOf = ({ radio }: DeckTrack): number =>
   getCurrentTrackIndex(radio.platformMetadata, radio.streamUrl);
+
+/**
+ * The part of a lane that needs a new sound when it changes. Renaming a
+ * saved station keeps playing; a new stream, or a new stream format or
+ * platform that changes how it loads, starts over. An Audio input starts
+ * over on a new device or echo cancellation, which are capture
+ * constraints; its channels switch live.
+ */
+function sourceKey({ radio, source, transport }: LanePlan): string {
+  if (source.kind === "device") {
+    return JSON.stringify(["device", source.deviceId, source.echoCancellation]);
+  }
+  return JSON.stringify([
+    transport !== null,
+    radio.id ?? null,
+    radio.streamUrl,
+    // The same song again, later in its list, starts over.
+    getCurrentTrackIndex((radio as Radio).platformMetadata, radio.streamUrl),
+    toPlaybackInput(radio as Radio),
+  ]);
+}
 
 const queueFor = (plan: LanePlan): Queue<DeckTrack> => {
   const { source } = plan;
@@ -268,7 +288,7 @@ export const createNodeEngineOnPlayer =
     };
     /** Whose effects run, and lets those be heard that waited for them. */
     const tellEffects = ({ state }: Player<DeckTrack>): boolean => {
-      const badges: Record<string, BackendBadge> = {};
+      const bypasses: Record<string, string> = {};
       const chains = [
         ...[...plan.lanes.values()].map((lane) => ({
           channelId: lane.channelId,
@@ -284,12 +304,12 @@ export const createNodeEngineOnPlayer =
         const why = channel && whyDry(channel);
         if (why) {
           for (const id of ids) {
-            badges[id] = { kind: "bypassed", why };
+            bypasses[id] = why;
           }
         }
       }
-      if (!isSame(badges, options.backendBadges.state)) {
-        options.backendBadges.setState(() => badges);
+      if (!isSame(bypasses, options.bypasses.state)) {
+        options.bypasses.setState(() => bypasses);
       }
       let isMoved = false;
       for (const id of held) {
@@ -542,7 +562,7 @@ export const createNodeEngineOnPlayer =
         overlays.clear();
         taps.clear();
         plan = EMPTY_PLAN;
-        options.backendBadges.setState(() => ({}));
+        options.bypasses.setState(() => ({}));
         options.sinkStatuses.setState(() => ({}));
       },
       masterVolumeChanged: remix,

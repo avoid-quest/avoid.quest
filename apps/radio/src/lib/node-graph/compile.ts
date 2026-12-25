@@ -11,7 +11,7 @@
  * modules (sums, and Filters and Pans off the strip), outputs, and one
  * cable per connection between them. A key cable taps any point: it is a
  * cable into the key it feeds, a sum the keyed effect's sidechain binds to.
- * Nothing here touches audio; `reconcile.ts` diffs two plans' lanes.
+ * Nothing here touches audio: `on-player/node-mix.ts` says what a plan sounds like.
  *
  * Each source's channel strip folds in here too: its trim multiplies into
  * every cable leaving its lane (as an in-lane Gain would), its pan adds to
@@ -25,17 +25,11 @@
 
 import {
   audibleEffects,
-  audibleSidechainIds,
   findEffectInTree,
-  hasEnabledEffects,
   isEffectContainer,
-  MAX_MONITORING_CHANNELS,
-  openDawFallback,
-  usesDirectEffectLayout,
 } from "@avoid.quest/media/opendaw";
 import { Mixing, StereoMatrix } from "@opendaw/lib-dsp";
 
-import type { EffectsFallbackCause } from "@/lib/audio/dsp/effects/effects-fallback";
 import type {
   EffectChainConfig,
   EffectConfig,
@@ -79,25 +73,13 @@ import type { Issue, ValidateOptions, WiredEdge } from "./validate";
 export type { NativeFilterPlan } from "./regions";
 export { defaultChainGain, MAX_BANDS } from "./regions";
 
-const LANE_CHANNELS = 2;
-
-export type CompileEnv = ValidateOptions & {
-  /** openDAW needs cross-origin isolation; read once by the caller. */
-  crossOriginIsolated: boolean;
-  /** Another openDAW opens once one is full, as on kit's player. */
-  hasRoom?: boolean;
-};
-
-/** A display estimate only; the effects controller still decides. */
-export type LaneBackend = "official" | "compat";
-
 export type StationRadio = NonNullable<
   Extract<GraphNode, { type: "station" }>["data"]["radio"]
 >;
 
 type DeviceInNode = Extract<GraphNode, { type: "deviceIn" }>;
 
-export type ChannelSelectionPlan = DeviceInNode["data"]["channelSelection"];
+type ChannelSelectionPlan = DeviceInNode["data"]["channelSelection"];
 
 /** What a lane plays: a radio's stream, or a device's live capture. */
 export type LaneSource =
@@ -114,7 +96,7 @@ export type LaneSource =
  * A Track's or File's transport, from its strip: seekable media only. Loop
  * repeats the whole track at its end.
  */
-export type LaneTransport = {
+type LaneTransport = {
   speed: number;
   keyLock: boolean;
   loop: boolean;
@@ -146,12 +128,6 @@ export type LanePlan = {
   filter: NativeFilterPlan | null;
   /** Its insert: the FX only this source feeds, before its fader. */
   effects: EffectConfig[];
-  /** Changes only when effect ids, types, order or chains change. */
-  layoutSignature: string;
-  /** null when the lane has no enabled FX and so no effects runtime. */
-  backend: LaneBackend | null;
-  /** Why the estimate is compat. */
-  fallback?: EffectsFallbackCause;
   /** A Track's or File's transport; null for live radio and inputs. */
   transport: LaneTransport | null;
   /** Plays the lane pre-fader on the headphone cue output. */
@@ -195,17 +171,6 @@ export type CablePlan = {
   /** Muted, by its own cables or by another source's solo. */
   muted: boolean;
   /**
-   * Render quanta it waits on a DelayNode, so every cable into a point
-   * arrives in step with the slowest.
-   */
-  delay: number;
-  /**
-   * It goes back into openDAW: Web Audio reads it a render quantum late
-   * on its own, and it passes a DelayNode, at no added delay, as every
-   * loop through the worklet wants one.
-   */
-  reenters: boolean;
-  /**
    * A key cable feeds a key, not audio: another source's solo leaves it on,
    * as a detector input is never on air.
    */
@@ -218,10 +183,6 @@ type UnitPlan = {
   id: string;
   nodes: string[];
   effects: EffectConfig[];
-  layoutSignature: string;
-  backend: LaneBackend | null;
-  /** Why the estimate is compat. */
-  fallback?: EffectsFallbackCause;
   /** Every source reaching it is a live input: it skips the main delay. */
   realtime: boolean;
 };
@@ -270,7 +231,6 @@ export type EnginePlan = {
   modules: Map<string, ModulePlan>;
   cables: Map<string, CablePlan>;
   sinks: Map<string, SinkPlan>;
-  monitoringChannels: number;
   /** Validation and compile issues; the plan leaves their nodes out. */
   issues: Issue[];
   /**
@@ -444,38 +404,6 @@ function isCompiled(type: NodeType): boolean {
 
 type CompileGraph = Pick<NodeGraph, "nodes" | "edges">;
 
-/** A polynomial string hash, kept below 2^53 so it stays exact. */
-function hash(text: string): string {
-  const modulus = 2 ** 45;
-  let value = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    value = (value * 131 + (text.codePointAt(index) ?? 0)) % modulus;
-  }
-  return value.toString(36);
-}
-
-function layoutOf(effects: readonly EffectConfig[]): unknown[] {
-  return effects.map((effect) => [
-    effect.id,
-    effect.type,
-    effect.order,
-    usesDirectEffectLayout(effect),
-    effect.signalGain !== undefined,
-    isEffectContainer(effect)
-      ? effect.chains.map((chain) => [
-          chain.id,
-          chain.order,
-          layoutOf(chain.effects),
-        ])
-      : null,
-  ]);
-}
-
-/** A hash of ids, types, order and chains, with params excluded. */
-export function layoutSignature(effects: readonly EffectConfig[]): string {
-  return hash(JSON.stringify(layoutOf(effects)));
-}
-
 /**
  * A keyed FX's own key id, apart from every sound id as a graph unit's
  * effects id is.
@@ -578,13 +506,13 @@ function refuseEnclosedKeys(regions: RegionLowerer): Issue[] {
  * drop uncovers is reported too. Each round drops at least one node or
  * cable, so this always settles.
  */
-function prepare(graph: CompileGraph, env: CompileEnv): Prepared {
+function prepare(graph: CompileGraph, options?: ValidateOptions): Prepared {
   const excludedNodes = new Set<string>();
   const excludedEdges = new Set<string>();
   const issues: Issue[] = [];
   for (;;) {
     const kept = withoutExcluded(graph, excludedNodes, excludedEdges);
-    const analysis = analyseGraph(kept, env);
+    const analysis = analyseGraph(kept, options);
     const byId = new Map(kept.nodes.map((node) => [node.id, node]));
     let blocking = analysis.issues;
     if (blocking.length === 0) {
@@ -621,33 +549,6 @@ function prepare(graph: CompileGraph, env: CompileEnv): Prepared {
       (issue.target === "node" ? excludedNodes : excludedEdges).add(issue.id);
     }
   }
-}
-
-/**
- * official only when every enabled effect maps to openDAW, the page is
- * cross-origin isolated and the `added` channels the lane needs still fit
- * under the channel cap; compat with why otherwise.
- */
-function estimateBackend(
-  effects: readonly EffectConfig[],
-  env: CompileEnv,
-  monitoringChannels: number,
-  added: number
-): Pick<LanePlan, "backend" | "fallback"> {
-  if (!hasEnabledEffects(effects)) {
-    return { backend: null };
-  }
-  let fallback = openDawFallback(effects);
-  if (!(fallback || env.crossOriginIsolated)) {
-    fallback = "unsupported";
-  } else if (
-    !fallback &&
-    !env.hasRoom &&
-    monitoringChannels + added > MAX_MONITORING_CHANNELS
-  ) {
-    fallback = "capacity";
-  }
-  return fallback ? { backend: "compat", fallback } : { backend: "official" };
 }
 
 /** What a key cable hears: where it starts, a Split's port included. */
@@ -876,13 +777,11 @@ class PlanBuilder {
     }
     const effects = segment?.effects ?? [];
     this.lanes.set(node.id, {
-      backend: null,
       channelId: laneChannelId(node.id),
       cueListen: source.cueListen,
       effects,
       filter: segment?.filter ?? null,
       id: node.id,
-      layoutSignature: layoutSignature(effects),
       muted: source.muted,
       nodes: segment?.nodes ?? [node.id],
       pan: clampPan((segment?.pan ?? 0) + source.strip.pan),
@@ -1002,14 +901,12 @@ class PlanBuilder {
       });
     }
     this.cables.set(id, {
-      delay: 0,
       edges: [...ids],
       from,
       gain,
       id,
       kind,
       muted: muted === true || soloed,
-      reenters: false,
       to,
       ...(balance ? { balance } : {}),
     });
@@ -1243,10 +1140,8 @@ class PlanBuilder {
   private addUnit(id: string, segment: Segment): Endpoint {
     const { effects } = segment;
     this.units.set(id, {
-      backend: null,
       effects,
       id,
-      layoutSignature: layoutSignature(effects),
       nodes: segment.nodes,
       realtime: false,
     });
@@ -1392,7 +1287,6 @@ class PlanBuilder {
     }
     for (const chain of [...this.lanes.values(), ...this.units.values()]) {
       chain.effects = keyEffects(chain.effects, keyOf);
-      chain.layoutSignature = layoutSignature(chain.effects);
     }
   }
 
@@ -1442,136 +1336,12 @@ class PlanBuilder {
   }
 }
 
-/**
- * Delays cables so every cable into a point arrives in step. A signal that
- * came out of openDAW and goes back into it is read a render quantum late,
- * as Web Audio marks the one worklet processed before it pulls its inputs:
- * that lateness is the loop's own, so the cable adds none, and the faster
- * cables into the same point wait the difference on a DelayNode, and a
- * keyed effect's audio and its key arrive together: whichever is later, the
- * other waits. A source's own insert takes its audio first hand, so a later
- * key there can't be waited for. This aligns rejoining branches when
- * Chromium renders the faster sibling first; when it renders the loop first,
- * that sibling lands one quantum late. Web Audio leaves that order to the
- * browser, so same-source paths that rejoin across a re-entry can be off by
- * one quantum. Backends are the compile estimate.
- */
-function alignCables(
-  plan: Pick<EnginePlan, "cables" | "lanes" | "units">
-): void {
-  const into = new Map<string, CablePlan[]>();
-  for (const cable of plan.cables.values()) {
-    const key = endpointKey(cable.to);
-    into.set(key, [...(into.get(key) ?? []), cable]);
-  }
-  const official = ({ id, kind }: Endpoint) =>
-    (kind === "lane" ? plan.lanes.get(id) : plan.units.get(id))?.backend ===
-    "official";
-  const together = keyedTogether(plan);
-  /** A key goes into openDAW when an effect there listens to it. */
-  const intoOpenDaw = (to: Endpoint) =>
-    to.kind === "key"
-      ? (together.get(endpointKey(to)) ?? []).some(official)
-      : to.kind === "unit" && official(to);
-  // A keyed chain and its keys arrive together: one arrival for them all.
-  const groupOf = new Map<string, string[]>();
-  for (const [key, others] of together) {
-    const group = [
-      ...new Set([
-        ...(groupOf.get(key) ?? [key]),
-        ...others.flatMap((other) => {
-          const otherKey = endpointKey(other);
-          return groupOf.get(otherKey) ?? [otherKey];
-        }),
-      ]),
-    ];
-    for (const member of group) {
-      groupOf.set(member, group);
-    }
-  }
-  const processed = new Map<string, boolean>();
-  const arrivals = new Map<string, number>();
-  /** Whether audio out of `from` has been through openDAW. */
-  const isProcessed = (from: Endpoint): boolean => {
-    const key = endpointKey(from);
-    const known = processed.get(key);
-    if (known !== undefined) {
-      return known;
-    }
-    // Settled before its inputs, so a cycle, which validation refuses,
-    // ends here.
-    processed.set(key, false);
-    const result =
-      official(from) ||
-      (from.kind !== "lane" &&
-        (into.get(key) ?? []).some((cable) => isProcessed(cable.from)));
-    processed.set(key, result);
-    return result;
-  };
-  /** Render quanta after the sources that audio out of `from` is. */
-  const quantaOf = (from: Endpoint): number =>
-    from.kind === "lane" ? 0 : arrivalOf(endpointKey(from));
-  /** When every cable into a point, and into its group, arrives. */
-  const arrivalOf = (key: string): number => {
-    const known = arrivals.get(key);
-    if (known !== undefined) {
-      return known;
-    }
-    const group = groupOf.get(key) ?? [key];
-    // As above: a cycle ends here rather than recursing.
-    for (const member of group) {
-      arrivals.set(member, 0);
-    }
-    const quanta = Math.max(
-      0,
-      ...group.flatMap((member) =>
-        (into.get(member) ?? []).map(
-          (cable) =>
-            quantaOf(cable.from) +
-            (intoOpenDaw(cable.to) && isProcessed(cable.from) ? 1 : 0)
-        )
-      )
-    );
-    for (const member of group) {
-      arrivals.set(member, quanta);
-    }
-    return quanta;
-  };
-  for (const cable of plan.cables.values()) {
-    cable.reenters = intoOpenDaw(cable.to) && isProcessed(cable.from);
-    cable.delay =
-      arrivalOf(endpointKey(cable.to)) -
-      quantaOf(cable.from) -
-      (cable.reenters ? 1 : 0);
-  }
-}
-
-/** Each keyed chain with the keys it listens to, both ways round. */
-function keyedTogether(
-  plan: Pick<EnginePlan, "lanes" | "units">
-): Map<string, Endpoint[]> {
-  const together = new Map<string, Endpoint[]>();
-  const pair = (from: Endpoint, to: Endpoint) => {
-    const key = endpointKey(from);
-    together.set(key, [...(together.get(key) ?? []), to]);
-  };
-  for (const [kind, chains] of [
-    ["lane", plan.lanes],
-    ["unit", plan.units],
-  ] as const) {
-    for (const chain of chains.values()) {
-      for (const id of audibleSidechainIds(chain.effects)) {
-        pair({ id: chain.id, kind }, { id, kind: "key" });
-        pair({ id, kind: "key" }, { id: chain.id, kind });
-      }
-    }
-  }
-  return together;
-}
-
-/** Compiles a patch into the plan the node engine reconciles against. */
-export function compile(graph: CompileGraph, env: CompileEnv): EnginePlan {
-  const prepared = prepare(graph, env);
+/** Compiles a patch into the plan that the node engine plays. */
+export function compile(
+  graph: CompileGraph,
+  options?: ValidateOptions
+): EnginePlan {
+  const prepared = prepare(graph, options);
   const sinks = new Map<string, SinkPlan>();
   for (const node of prepared.graph.nodes) {
     if (node.type === "deviceOut") {
@@ -1596,44 +1366,6 @@ export function compile(graph: CompileGraph, env: CompileEnv): EnginePlan {
   builder.bindKeys();
   builder.markRealtime();
 
-  // Channel users in patch order: lane inserts, then units. Each takes its
-  // own input and each key its effects listen to, a key once for all.
-  let monitoringChannels = 0;
-  const monitored = new Set<string>();
-  const order = new Map(
-    prepared.graph.nodes.map((node, index) => [node.id, index])
-  );
-  const users = [
-    ...[...builder.lanes.values()].map((lane) => ({
-      channel: lane.channelId,
-      plan: lane as Pick<LanePlan, "effects" | "backend" | "fallback">,
-    })),
-    ...[...builder.units.values()]
-      .sort(
-        (left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)
-      )
-      .map((unit) => ({ channel: `unit:${unit.id}`, plan: unit })),
-  ];
-  for (const { channel, plan } of users) {
-    const inputs = new Set(
-      [channel, ...audibleSidechainIds(plan.effects)].filter(
-        (id) => !monitored.has(id)
-      )
-    );
-    const added = inputs.size * LANE_CHANNELS;
-    Object.assign(
-      plan,
-      estimateBackend(plan.effects, env, monitoringChannels, added)
-    );
-    if (plan.backend === "official") {
-      monitoringChannels += added;
-      for (const id of inputs) {
-        monitored.add(id);
-      }
-    }
-  }
-
-  alignCables(builder);
   return {
     cables: builder.cables,
     dry: { cables: builder.dryCables, meetings: builder.dryMeetings() },
@@ -1648,7 +1380,6 @@ export function compile(graph: CompileGraph, env: CompileEnv): EnginePlan {
       program: modulationProgram(prepared.graph, prepared),
     },
     modules: builder.modules,
-    monitoringChannels,
     sinks,
     soloedOut: {
       branches: new Set([
@@ -1843,40 +1574,16 @@ function chainEffects(plan: EnginePlan) {
 /**
  * Why each key cable that keys nothing is idle, by cable id, as the canvas
  * says it: the issue that refused it, a mute, an empty or hidden source, an
- * effect switched off, a chain the runtime plays dry, or a second key the
- * compatibility engine can't bind. A key that reaches its effect's
- * sidechain is left out. `badges` are the live backend badges by FX node
- * id, as node playback publishes them: a chain the runtime bypassed or
- * moved to compatibility shows it too.
+ * effect switched off, or a chain that plays without its effects. A key that
+ * reaches its effect's sidechain is left out. `bypasses` says why effects
+ * don't run, by FX node id, as node playback publishes it.
  */
 export function idleKeys(
   graph: Pick<NodeGraph, "nodes" | "edges">,
   plan: EnginePlan,
-  badges: Readonly<Record<string, { kind: "compat" | "bypassed" }>> = {}
+  bypasses: Readonly<Record<string, string>> = {}
 ): Map<string, string> {
   const { active, byId: inChain } = chainEffects(plan);
-  // What the runtime leaves unkeyed: every key of a chain it plays dry, and
-  // all but the first key of one on the compatibility engine.
-  const unbound = new Map<EffectConfig, string>();
-  for (const chain of [...plan.lanes.values(), ...plan.units.values()]) {
-    const audible = audibleEffects(chain.effects);
-    const live = new Set(audible.map((effect) => badges[effect.id]?.kind));
-    const [key] = audibleSidechainIds(chain.effects);
-    for (const effect of audible) {
-      if (live.has("bypassed")) {
-        unbound.set(
-          effect,
-          "The effects engine couldn't start, so the key isn't used"
-        );
-      } else if (
-        (chain.backend === "compat" || live.has("compat")) &&
-        effect.sidechain &&
-        effect.sidechain.channelId !== key
-      ) {
-        unbound.set(effect, "This key needs the openDAW engine");
-      }
-    }
-  }
   const issues = new Map(
     plan.issues.map((issue) => [`${issue.target}:${issue.id}`, issue.message])
   );
@@ -1908,7 +1615,9 @@ export function idleKeys(
       // The runtime binds no key under an off Split or a silent branch.
       return "Its branch is off, so the key isn't used";
     }
-    return unbound.get(effect) ?? null;
+    return bypasses[effect.id]
+      ? "The effects engine couldn't start, so the key isn't used"
+      : null;
   };
   for (const edge of graph.edges) {
     if (parseHandleId(edge.targetHandle)?.kind !== "sidechain") {

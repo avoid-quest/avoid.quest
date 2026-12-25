@@ -114,7 +114,7 @@ describe("seriesToParallel (P)", () => {
   });
 
   test("the result compiles to one fxComposite with a chain per FX", () => {
-    const plan = compile(parallel(), { crossOriginIsolated: false });
+    const plan = compile(parallel());
 
     expect(plan.issues).toEqual([]);
     const [split] = plan.lanes.get("kexp")?.effects ?? [];
@@ -194,9 +194,7 @@ describe("seriesToParallel (P): large patches", () => {
       throw new Error(result.message);
     }
     expect(result.graph.edges).toHaveLength(67);
-    expect(
-      compile(result.graph, { crossOriginIsolated: false }).issues
-    ).toEqual([]);
+    expect(compile(result.graph).issues).toEqual([]);
   });
 });
 

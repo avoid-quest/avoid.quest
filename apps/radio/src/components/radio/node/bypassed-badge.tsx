@@ -2,25 +2,19 @@ import { cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { toast } from "sonner";
 
-import { nodeBackendBadges } from "@/lib/node-playback";
-import type {
-  BackendBadge as BackendBadgeValue,
-  NodeBackendBadgeStore,
-} from "@/lib/node-playback";
+import { nodeBypasses } from "@/lib/node-playback";
+import type { NodeBypassStore } from "@/lib/node-playback";
 
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 
 /** A lowercase sans tag, `bypassed`, titled with why; a finger opens no title, so a tap says it too. */
-export function BackendBadgeLabel({
-  badge,
+export function BypassedLabel({
+  why,
   className,
 }: {
-  badge: BackendBadgeValue;
+  why: string;
   className?: string;
 }) {
-  const why =
-    badge.why ??
-    "Effects bypassed: the effects engine couldn't start, so this lane plays dry";
   return (
     <button
       className={cn(
@@ -35,26 +29,21 @@ export function BackendBadgeLabel({
       title={why}
       type="button"
     >
-      {badge.kind}
+      bypassed
     </button>
   );
 }
 
-/**
- * A node's or a lane's backend badge, as node playback publishes it.
- * Nothing while its effects run.
- */
-export function BackendBadge({
+/** Says that a node or a lane plays without its effects. Nothing while they run. */
+export function BypassedBadge({
   nodeId,
   className,
-  store = nodeBackendBadges,
+  store = nodeBypasses,
 }: {
   nodeId: string;
   className?: string;
-  store?: NodeBackendBadgeStore;
+  store?: NodeBypassStore;
 }) {
-  const badge = useStore(store, (state) => state[nodeId] ?? null);
-  return badge ? (
-    <BackendBadgeLabel badge={badge} className={className} />
-  ) : null;
+  const why = useStore(store, (state) => state[nodeId]);
+  return why ? <BypassedLabel className={className} why={why} /> : null;
 }

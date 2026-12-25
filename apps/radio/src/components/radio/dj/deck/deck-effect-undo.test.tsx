@@ -31,6 +31,7 @@ import {
 
 import { createDefaultEffectConfig } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
+import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   getPlaybackChannel,
   initializePlaybackSessions,
@@ -80,6 +81,7 @@ const storedMappings = () => midiStore?.state.mappings;
 
 beforeEach(async () => {
   clock = installAnimationTestEnvironment();
+  flushPlaybackSessionWrites();
   await initializePlaybackSessions();
   notify = spyOn(toast, "success").mockReturnValue("test-undo");
   const rack = createDefaultEffectConfig("fxComposite", "rack", 1);

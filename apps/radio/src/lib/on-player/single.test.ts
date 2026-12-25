@@ -382,6 +382,23 @@ describe("choosing a station", () => {
   });
 });
 
+test("a past show plays here, and goes where somebody wants it", async () => {
+  const { player, played, single, sought } = openSingle();
+  await single.activate();
+  const episode = station("episode", {
+    platformMetadata: {
+      itemType: "episode",
+      platform: "radio-shows",
+      url: "https://radioblackout.org/podcast/rol/",
+    },
+  });
+  await single.selectStation(episode, { play: true });
+  expect(played).toHaveBeenCalledWith("single");
+  expect(player.mix.channels.single?.source?.radio).toEqual(episode);
+  single.seek(1800);
+  expect(sought).toHaveBeenCalledWith("single", 1800);
+});
+
 describe("the station's record", () => {
   test("a new one plays on, at the address that it has now", async () => {
     const { channel, resolve, single } = openSingle();

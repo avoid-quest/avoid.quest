@@ -1,12 +1,27 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, ScrollArea } from "@avoid.quest/ui";
 import { BookmarkPlusIcon, CheckIcon, LinkIcon, PlayIcon } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import type { Radio } from "@/lib/audio";
+import { useShowSearch } from "@/lib/hooks/use-show-search";
 import { useUnifiedRadioSearch } from "@/lib/hooks/use-unified-radio-search";
 import type { UnifiedRadioSearchResult } from "@/lib/hooks/use-unified-radio-search";
+import {
+  detectPlayablePlatformFromUrl,
+  isListLink,
+  pastedLink,
+} from "@/lib/platform-url-policy";
 
+import type { OpenedList } from "./dj/external-search/source-list";
 import { EmptyHint } from "./empty-hint";
 import { InlineError } from "./inline-error";
 import { RadioLogo } from "./radio-logo";
@@ -31,6 +46,8 @@ type RadioSearchBarProps = {
    * loader must not commit afterwards.
    */
   onSubmitUrl?: (url: string, signal: AbortSignal) => Promise<string | null>;
+  /** Also finds past shows of stations, and plays them as a station. */
+  playsShows?: boolean;
   className?: string;
   /** The results list; e.g. wider than a narrow field. */
   dropdownClassName?: string;
@@ -40,7 +57,12 @@ type RadioSearchBarProps = {
   isInitiallyFocused?: boolean;
 };
 
-const PASTED_URL = /^https?:\/\/\S+$/i;
+/** With the code that loads songs, which a station needs none of. */
+const ShowRows = lazy(() => import("./single/show-rows"));
+
+/** Whether a link is to a show, which opens, and not to one episode. */
+const isShowList = (url: string): boolean =>
+  isListLink(url) && detectPlayablePlatformFromUrl(url) === "radio-shows";
 
 /** The pasted link's row: Enter or a click loads it. */
 function LinkRow({
@@ -196,8 +218,7 @@ function usePastedLink(
   // So does unmounting: a deleted Station's link must not fill a new one
   // that takes its id.
   useEffect(() => () => pending.current?.abort(), []);
-  const url =
-    onSubmitUrl && PASTED_URL.test(query.trim()) ? query.trim() : null;
+  const url = onSubmitUrl ? pastedLink(query) : null;
   const submit = () => {
     if (!(url && onSubmitUrl) || isLoading) {
       return;
@@ -384,6 +405,7 @@ export function RadioSearchBar({
   onSubmitUrl,
   className,
   dropdownClassName,
+  playsShows = false,
   placeholder = "Search stations…",
   initialQuery = "",
   isInitiallyFocused = false,
@@ -408,12 +430,24 @@ export function RadioSearchBar({
   const resetSearch = () => {
     setIsOpen(false);
     setQuery("");
+    setOpenedList(null);
     if (pointerType.current !== "touch") {
       inputRef.current?.focus({ preventScroll: true });
     }
   };
+  const [openedList, setOpenedList] = useState<OpenedList | null>(null);
   const link = usePastedLink(query, onSubmitUrl, resetSearch);
   const pastedUrl = link.url;
+  const submitLink = () => {
+    if (playsShows && pastedUrl && isShowList(pastedUrl)) {
+      link.cancel();
+      setOpenedList({ title: pastedUrl, url: pastedUrl });
+    } else {
+      link.submit();
+    }
+  };
+  const showRows = useRef<HTMLDivElement>(null);
+  const shows = useShowSearch(playsShows && isOpen && !pastedUrl ? query : "");
   const { isSearching, results, failedSources, retry } = useUnifiedRadioSearch(
     pastedUrl ? "" : query,
     radios,
@@ -460,6 +494,7 @@ export function RadioSearchBar({
   const handleQueryChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     link.cancel();
     setQuery(event.target.value);
+    setOpenedList(null);
     setActiveKey(null);
     setIsOpen(true);
   };
@@ -491,15 +526,21 @@ export function RadioSearchBar({
   };
   /** Enter: the pasted link, or the active result. False when neither. */
   const pickActive = () => {
+    if (openedList) {
+      return true;
+    }
     if (pastedUrl) {
-      link.submit();
+      submitLink();
       return true;
     }
     const active = results[clampedActiveIndex];
     if (active) {
       selectResult(active);
+      return true;
     }
-    return Boolean(active);
+    const show = showRows.current?.querySelector("button");
+    show?.click();
+    return Boolean(show);
   };
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (isComposing(event.nativeEvent)) {
@@ -520,6 +561,11 @@ export function RadioSearchBar({
     }
     if (!pastedUrl && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
+      if (event.key === "ArrowDown" && clampedActiveIndex >= lastIndex) {
+        // The past shows come after the stations.
+        showRows.current?.querySelector("button")?.focus();
+        return;
+      }
       moveActive(event.key === "ArrowDown" ? 1 : -1);
       return;
     }
@@ -528,8 +574,22 @@ export function RadioSearchBar({
     }
   };
 
+  const showRowsOf = (list: OpenedList | null) => (
+    <Suspense fallback={null}>
+      <ShowRows
+        list={list}
+        onList={setOpenedList}
+        onPlay={(radio) => {
+          onSelectDiscovered(radio);
+          resetSearch();
+        }}
+        results={shows.results}
+      />
+    </Suspense>
+  );
+
   const emptyLabel = searchEmptyLabel(
-    isSearching,
+    isSearching || shows.isSearching,
     Boolean(failedSources?.length)
   );
   const statusLabel = searchStatus(
@@ -562,7 +622,7 @@ export function RadioSearchBar({
         aria-expanded={showDropdown}
         aria-haspopup="grid"
         aria-label="Search stations"
-        isSearching={isSearching}
+        isSearching={isSearching || shows.isSearching}
         // Pasted links can be long (signed HLS, share links); text stays short.
         maxLength={onSubmitUrl ? 2048 : 200}
         onChange={handleQueryChange}
@@ -584,29 +644,41 @@ export function RadioSearchBar({
             dropdownClassName
           )}
         >
-          <ScrollArea className="max-h-72">
-            {pastedUrl ? (
-              <PastedLinkList
-                link={{ ...link, url: pastedUrl }}
-                listId={listId}
-                optionId={`${resultIdPrefix}-0`}
-              />
-            ) : null}
-            {pastedUrl ? null : (
-              <SearchResults
-                activeIndex={clampedActiveIndex}
-                canSave={Boolean(onSaveDiscovered)}
-                listId={listId}
-                onSave={saveResult}
-                onSelect={selectResult}
-                resultIdPrefix={resultIdPrefix}
-                results={results}
-              />
-            )}
-            {pastedUrl || results.length > 0 ? null : (
-              <EmptyHint>{emptyLabel}</EmptyHint>
-            )}
-          </ScrollArea>
+          {openedList ? (
+            <div className="flex h-72 flex-col p-2">
+              {showRowsOf(openedList)}
+            </div>
+          ) : (
+            <ScrollArea className="max-h-72">
+              {pastedUrl ? (
+                <PastedLinkList
+                  link={{ ...link, submit: submitLink, url: pastedUrl }}
+                  listId={listId}
+                  optionId={`${resultIdPrefix}-0`}
+                />
+              ) : (
+                <SearchResults
+                  activeIndex={clampedActiveIndex}
+                  canSave={Boolean(onSaveDiscovered)}
+                  listId={listId}
+                  onSave={saveResult}
+                  onSelect={selectResult}
+                  resultIdPrefix={resultIdPrefix}
+                  results={results}
+                />
+              )}
+              {shows.results.length > 0 ? (
+                <div className="p-1" ref={showRows}>
+                  {showRowsOf(null)}
+                </div>
+              ) : null}
+              {pastedUrl ||
+              results.length > 0 ||
+              shows.results.length > 0 ? null : (
+                <EmptyHint>{emptyLabel}</EmptyHint>
+              )}
+            </ScrollArea>
+          )}
           <DirectoryFailure
             hasResults={results.length > 0}
             retry={retry}

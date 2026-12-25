@@ -26,9 +26,9 @@ import type {
   SourceStrip as SourceStripData,
 } from "@/lib/node-graph/schema";
 
-import { SeekableProgress } from "../dj/deck/deck-transport";
 import { ChannelSlider } from "../dj/shared/channel-slider";
 import { formatPan, formatSpeed, formatTime } from "../dj/shared/format-utils";
+import { SeekableProgress } from "../seekable-progress";
 import { InputChannelSelect, InputLiveButton } from "./audio-input-controls";
 import { useNodeVisibility } from "./use-node-visibility";
 

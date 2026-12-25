@@ -167,7 +167,7 @@ export function isSessionRadio(radio: Radio): boolean {
     return false;
   }
   const id = String(radio.id);
-  return id.startsWith("rb_") || id.startsWith("rg_");
+  return id.startsWith("rb_") || id.startsWith("rg_") || id.startsWith("ep_");
 }
 
 function getOrderedSessionRadioRecords(

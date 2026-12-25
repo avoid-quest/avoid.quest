@@ -653,6 +653,45 @@ describe("RadioNowPlaying", () => {
     expect(details.queryByRole("link", { name: "Station website" })).toBeNull();
   });
 
+  test("Single shows where a past show is and whose it is, and a station no place", () => {
+    const episode: Radio = {
+      description: "ARSIDER",
+      name: "ROL",
+      platformMetadata: {
+        duration: 3600,
+        itemType: "episode",
+        platform: "radio-shows",
+        url: "https://radioblackout.org/podcast/rol/",
+      },
+      streamUrl: "https://radio.example/rol.mp3",
+    };
+    const panel = (shown: Radio) => (
+      <NowPlayingPanel
+        error={null}
+        isLoading={false}
+        isMuted={false}
+        isPlaying={false}
+        onMuteToggle={noop}
+        onPlayPause={noop}
+        onSeek={noop}
+        onVolumeChange={noop}
+        radio={shown}
+        soundId={null}
+        volume={1}
+      />
+    );
+    const view = render(panel(episode));
+    expect(view.getByRole("slider", { name: "Seek position" })).toBeTruthy();
+    expect(view.getByText("60:00")).toBeTruthy();
+    expect(view.getByText("ARSIDER")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Details for ROL" }));
+    const details = within(view.getByRole("dialog"));
+    expect(details.queryByText(/station/i)).toBeNull();
+    fireEvent.click(details.getByRole("button", { name: "Close" }));
+    view.rerender(panel(radio));
+    expect(view.queryByRole("slider", { name: "Seek position" })).toBeNull();
+  });
+
   test("recovers from a failed artwork URL when the show changes", () => {
     const view = render(<RadioNowPlaying metadata={metadata} radio={radio} />);
     fireEvent.error(view.getByRole("img", { name: "Current Show artwork" }));
@@ -738,8 +777,10 @@ describe("RadioNowPlaying", () => {
         metadata={metadata}
         onMuteToggle={noop}
         onPlayPause={noop}
+        onSeek={noop}
         onVolumeChange={noop}
         radio={radio}
+        soundId={null}
         volume={1}
       />
     );
@@ -986,8 +1027,10 @@ test("Single shows buffering distinctly and its connecting transport remains can
     onPlayPause: () => {
       clicks += 1;
     },
+    onSeek: noop,
     onVolumeChange: noop,
     radio,
+    soundId: null,
     volume: 1,
   };
   const view = render(<NowPlayingPanel {...props} isLoading={true} />);

@@ -6,6 +6,7 @@ import {
   describe,
   expect,
   mock,
+  spyOn,
   test,
 } from "bun:test";
 
@@ -72,6 +73,8 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 // Another suite replaces this module for the whole run, so pin it here.
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
+const server = await import("@/lib/platform-client");
+const items = await import("@/lib/platform-item-loader");
 const offline = { search: async () => [] };
 let browserSearch: StationDirectoryAdapter["search"] = offline.search;
 let gardenSearch: StationDirectoryAdapter["search"] = offline.search;
@@ -125,9 +128,11 @@ function renderSearch({
   onSaveDiscovered,
   radios = [kexp],
   onSubmitUrl,
+  playsShows,
   ...initial
 }: {
   initialQuery?: string;
+  playsShows?: boolean;
   isInitiallyFocused?: boolean;
   onSelectLocal?: (radio: Radio) => void;
   onSelectDiscovered?: (radio: Radio) => void;
@@ -146,6 +151,7 @@ function renderSearch({
         onSelectDiscovered={onSelectDiscovered}
         onSelectLocal={onSelectLocal}
         onSubmitUrl={onSubmitUrl}
+        playsShows={playsShows}
         radios={radios}
       />
     </QueryClientProvider>
@@ -177,6 +183,105 @@ describe("RadioSearchBar after the first screen", () => {
   test("leaves focus alone when nobody was typing", () => {
     const { search } = renderSearch({ initialQuery: "kex" });
     expect(document.activeElement).not.toBe(search);
+  });
+});
+
+describe("RadioSearchBar and past shows", () => {
+  const show = {
+    artist: "Radio BlackOut",
+    id: "radio-shows-arsider",
+    isList: true as const,
+    platform: "radio-shows" as const,
+    title: "ARSIDER",
+    type: "show" as const,
+    url: "https://radioblackout.org/shows/arsider/",
+  };
+  const episode = {
+    artist: "",
+    id: "radio-shows-rol",
+    platform: "radio-shows" as const,
+    title: "ROL",
+    type: "episode" as const,
+    url: "https://radioblackout.org/podcast/rol/",
+  };
+  const rol: Radio = {
+    id: "rol",
+    name: "ROL",
+    streamUrl: "https://media.example/rol.mp3",
+  };
+  const spies: { mockRestore: () => void }[] = [];
+  afterEach(() => {
+    for (const spy of spies.splice(0)) {
+      spy.mockRestore();
+    }
+  });
+  const withServer = () => {
+    const search = spyOn(server, "searchShows").mockResolvedValue([
+      show,
+      episode,
+    ]);
+    const open = spyOn(server, "openSourceList").mockResolvedValue({
+      page: { items: [episode] },
+      title: "ARSIDER",
+      url: show.url,
+    });
+    const load = spyOn(items, "loadPlatformItem").mockResolvedValue({
+      radio: rol,
+      success: true,
+    });
+    spies.push(search, open, load);
+    return { load, open, search };
+  };
+
+  test("asks for them once somebody stops typing, and Enter opens the first when no station fits", async () => {
+    const { load, open, search } = withServer();
+    const onSelectDiscovered = mock((_radio: Radio) => undefined);
+    const {
+      search: field,
+      type,
+      view,
+    } = renderSearch({ onSelectDiscovered, playsShows: true });
+    type("ars");
+    type("arsider");
+    await view.findByRole("region", { name: "Past shows" }, { timeout: 3000 });
+    expect(search.mock.calls.map(([query]) => query)).toEqual(["arsider"]);
+
+    fireEvent.keyDown(field, { key: "Enter" });
+    await view.findByRole("region", { name: "ARSIDER" }, { timeout: 3000 });
+    expect(open.mock.calls[0]?.[0]).toBe(show.url);
+    expect(view.queryByRole("button", { name: "Load all" })).toBeNull();
+
+    fireEvent.click(view.getByRole("button", { name: /ROL/ }));
+    await waitFor(() => expect(onSelectDiscovered).toHaveBeenCalledWith(rol));
+    expect(load.mock.calls[0]?.[0]).toBe(episode.url);
+    expect(field.value).toBe("");
+  });
+
+  test("a show's link opens it, and another link still loads", async () => {
+    const { open } = withServer();
+    const onSubmitUrl = mock(async () => null);
+    const {
+      search: field,
+      type,
+      view,
+    } = renderSearch({ onSubmitUrl, playsShows: true });
+    type(show.url);
+    fireEvent.keyDown(field, { key: "Enter" });
+    await view.findByRole("region", { name: "ARSIDER" }, { timeout: 3000 });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(onSubmitUrl).not.toHaveBeenCalled();
+
+    type(LINK);
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => expect(onSubmitUrl).toHaveBeenCalledTimes(1));
+  });
+
+  test("a field for stations alone asks nobody for shows", async () => {
+    const { search } = withServer();
+    const { type } = renderSearch({});
+    type("arsider");
+    await act(() => Bun.sleep(700));
+    expect(search).not.toHaveBeenCalled();
   });
 });
 

@@ -34,7 +34,11 @@ import type { SongPlace } from "./identify-song-item";
 /** Shared by every station menu so the copy action and its toast read the same. */
 export async function copyStreamUrl(radio: Radio) {
   try {
-    await navigator.clipboard.writeText(radio.streamUrl);
+    // An episode's own address expires.
+    const isEpisode = radio.platformMetadata?.platform === "radio-shows";
+    await navigator.clipboard.writeText(
+      (isEpisode && radio.websiteUrl) || radio.streamUrl
+    );
     toast.success("Stream URL copied");
   } catch {
     toast.error("Couldn't copy stream URL");

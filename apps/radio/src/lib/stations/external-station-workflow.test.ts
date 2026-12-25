@@ -998,6 +998,35 @@ describe("findLiveStation", () => {
     expect(isSameStation(stored, saved)).toBe(true);
   });
 
+  test("a past show is the same one at another address, which changes", async () => {
+    const episode = (streamUrl: string): Radio => ({
+      id: 1,
+      name: "ROL",
+      platformMetadata: {
+        itemType: "episode",
+        platform: "radio-shows",
+        url: "https://radioblackout.org/podcast/rol/",
+      },
+      streamUrl,
+    });
+    const harness = createHarness();
+    const kept = await harness.intake.createSession({
+      origin: "discovery",
+      radio: episode("/api/episode?url=rol"),
+    });
+    expect(kept).toMatchObject({
+      data: {
+        radio: {
+          id: "ep_https://radioblackout.org/podcast/rol/",
+          streamUrl: "/api/episode?url=rol",
+        },
+      },
+      ok: true,
+    });
+    const later = episode("https://media.example/signed-again.mp3");
+    expect(findLiveStation(harness.session, later)?.name).toBe("ROL");
+  });
+
   test("finds nothing once the Station is gone", () => {
     const unrelated = {
       id: "saved-2",

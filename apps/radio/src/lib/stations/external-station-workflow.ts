@@ -1,4 +1,5 @@
 import type { Radio } from "@/lib/audio";
+import { isSameOriginPlaybackPath } from "@/lib/audio/playback/url-validation";
 import { whyNotSaved } from "@/lib/browser-storage";
 import { radiosCollection } from "@/lib/collections";
 import type { RadioRecord } from "@/lib/collections";
@@ -188,6 +189,8 @@ function normalizeRadio(radio: Radio): Radio {
     id = `rb_${platformMetadata.stationUuid}`;
   } else if (platformMetadata?.platform === "radiogarden") {
     id = `rg_${platformMetadata.channelId}`;
+  } else if (platformMetadata?.platform === "radio-shows") {
+    id = `ep_${platformMetadata.url}`;
   }
 
   return {
@@ -219,6 +222,10 @@ function normalizeStreamIdentity(streamUrl: string): string {
 
 function getProviderIdentity(radio: Radio): string | undefined {
   const metadata = radio.platformMetadata;
+  if (metadata?.platform === "radio-shows") {
+    // Its address changes.
+    return `radio-shows:${metadata.url}`;
+  }
   if (metadata?.platform === "radio-browser") {
     return `radio-browser:${metadata.stationUuid}`;
   }
@@ -348,7 +355,9 @@ function validatePreparedRadio(radio: Radio): ExternalStationResult<Radio> {
     };
   }
 
-  if (!URL.canParse(radio.streamUrl)) {
+  if (!(
+    URL.canParse(radio.streamUrl) || isSameOriginPlaybackPath(radio.streamUrl)
+  )) {
     return {
       error: {
         code: "INVALID_STATION_CANDIDATE",

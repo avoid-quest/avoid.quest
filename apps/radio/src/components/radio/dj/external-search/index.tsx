@@ -7,6 +7,7 @@ import type { Radio } from "@/lib/audio";
 import { detectPlatformFromUrl } from "@/lib/external-url/detect";
 import { useDjTrackLoad } from "@/lib/hooks/use-dj-track-load";
 import { loadSearchSource, loadStreamStation } from "@/lib/node-source-loaders";
+import { isListLink, pastedLink } from "@/lib/platform-url-policy";
 import type {
   SourceSearchPlatform as SearchPlatform,
   SourceSearchResult as UnifiedSearchResult,
@@ -14,8 +15,11 @@ import type {
 import { arrivingRadio } from "@/lib/stores/deck-arrival-store";
 import type { ShowArrival } from "@/lib/stores/deck-arrival-store";
 
+import { InlineError } from "../../inline-error";
 import { SearchInput } from "./search-input";
 import { SearchResults } from "./search-results";
+import { SourceList } from "./source-list";
+import type { OpenedList } from "./source-list";
 
 type ExternalSearchProps = {
   mode?: "dj" | "node";
@@ -73,8 +77,6 @@ function inPlace(
 const shortLink = (link: string) =>
   link.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/[?#].*$/, "");
 
-const HTTP_LINK = /^https?:\/\/\S+$/i;
-
 function ExternalSearchContent({
   mode,
   children,
@@ -94,6 +96,8 @@ function ExternalSearchContent({
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<UnifiedSearchResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
+  // The list that is open, and those that it was opened from.
+  const [lists, setLists] = useState<readonly OpenedList[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [bandcampFilter, setBandcampFilter] = useState<"" | "t" | "a">("t");
   const [youtubeFilter, setYoutubeFilter] = useState<"songs" | "videos">(
@@ -140,6 +144,7 @@ function ExternalSearchContent({
     sourceRequest.current = onSearchChange?.();
     setError(null);
     setResults([]);
+    setLists([]);
     setHasSearched(false);
     setIsSearching(false);
   };
@@ -205,65 +210,81 @@ function ExternalSearchContent({
     cancelLink();
     settle();
   };
+  /** A link that plays by itself, or all of a list. */
+  const loadItemLink = (url: string, title = shortLink(url)) => {
+    latestPick.current = "link";
+    showArriving(arrivingRadio({ title }));
+    loadLink(url);
+  };
+  const loadStationLink = (value: string) => {
+    if (onOtherLink) {
+      onOtherLink(value);
+    } else {
+      latestPick.current = "stream";
+      const generation = streamGeneration.current;
+      setIsLoadingStream(true);
+      showArriving({ name: shortLink(value), streamUrl: "" });
+      loadStreamStation(value, {
+        isCurrent: () =>
+          isCurrentPick() &&
+          latestPick.current === "stream" &&
+          generation === streamGeneration.current,
+      })
+        .then((loaded) => {
+          if (
+            !isCurrentPick() ||
+            latestPick.current !== "stream" ||
+            generation !== streamGeneration.current
+          ) {
+            return;
+          }
+          setIsLoadingStream(false);
+          settle();
+          if ("error" in loaded) {
+            setError(loaded.error);
+          } else {
+            onLoad(loaded.radio);
+          }
+        })
+        .catch((cause: unknown) => {
+          if (
+            !isCurrentPick() ||
+            latestPick.current !== "stream" ||
+            generation !== streamGeneration.current
+          ) {
+            return;
+          }
+          setIsLoadingStream(false);
+          settle();
+          setError(
+            cause instanceof Error ? cause.message : "Couldn’t load this stream"
+          );
+        });
+    }
+  };
   const handleDirectLink = (value: string) => {
-    if (!detectPlatformFromUrl(value)) {
-      if (HTTP_LINK.test(value)) {
-        clearResults();
-        if (onOtherLink) {
-          onOtherLink(value);
-        } else {
-          latestPick.current = "stream";
-          const generation = streamGeneration.current;
-          setIsLoadingStream(true);
-          showArriving({ name: shortLink(value), streamUrl: "" });
-          loadStreamStation(value, {
-            isCurrent: () =>
-              isCurrentPick() &&
-              latestPick.current === "stream" &&
-              generation === streamGeneration.current,
-          })
-            .then((loaded) => {
-              if (
-                !isCurrentPick() ||
-                latestPick.current !== "stream" ||
-                generation !== streamGeneration.current
-              ) {
-                return;
-              }
-              setIsLoadingStream(false);
-              settle();
-              if ("error" in loaded) {
-                setError(loaded.error);
-              } else {
-                onLoad(loaded.radio);
-              }
-            })
-            .catch((cause: unknown) => {
-              if (
-                !isCurrentPick() ||
-                latestPick.current !== "stream" ||
-                generation !== streamGeneration.current
-              ) {
-                return;
-              }
-              setIsLoadingStream(false);
-              settle();
-              setError(
-                cause instanceof Error
-                  ? cause.message
-                  : "Couldn’t load this stream"
-              );
-            });
-        }
-        return true;
-      }
+    const link = pastedLink(value);
+    if (!link) {
       return false;
     }
     clearResults();
-    latestPick.current = "link";
-    showArriving(arrivingRadio({ title: shortLink(value) }));
-    loadLink(value);
+    if (isListLink(link)) {
+      setLists([{ title: shortLink(link), url: link }]);
+    } else if (detectPlatformFromUrl(link)) {
+      loadItemLink(link);
+    } else {
+      loadStationLink(link);
+    }
     return true;
+  };
+  const openList = (list: OpenedList) => {
+    dropPick();
+    setError(null);
+    setLists((open) => [...open, { title: list.title, url: list.url }]);
+  };
+  const closeList = () => {
+    dropPick();
+    setLists((open) => open.slice(0, -1));
   };
   const handleResultPick = (result: UnifiedSearchResult) => {
     showArriving(
@@ -323,6 +344,7 @@ function ExternalSearchContent({
     }
   };
 
+  const list = lists.at(-1);
   const searchContextKey = [
     presetPlatform ?? "unlocked",
     platform,
@@ -334,7 +356,7 @@ function ExternalSearchContent({
     <div
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden py-2",
-        mode === "node" && results.length > 0 && "h-80 flex-initial"
+        mode === "node" && (list || results.length > 0) && "h-80 flex-initial"
       )}
     >
       <SearchInput
@@ -355,9 +377,31 @@ function ExternalSearchContent({
         youtubeFilter={youtubeFilter}
       />
 
-      {!(hasSearched || isSearching || error || results.length) && children ? (
-        children
-      ) : (
+      {list && error ? <InlineError>{error}</InlineError> : null}
+      {list ? (
+        <SourceList
+          isCurrentPick={isCurrentPick}
+          isLoadingAll={isLoadingLink}
+          key={`${stops}:${list.url}`}
+          list={list}
+          mode={mode}
+          onBack={closeList}
+          onLoad={handleResultLoad}
+          onLoadAll={({ title, url }) => loadItemLink(url, title)}
+          onOpen={openList}
+          onPick={handleResultPick}
+          onSettled={settle}
+        />
+      ) : null}
+      {list || hasSearched || isSearching || error || results.length > 0
+        ? null
+        : children}
+      {!list &&
+      (hasSearched ||
+        isSearching ||
+        error ||
+        results.length > 0 ||
+        !children) ? (
         <SearchResults
           error={error}
           isSearching={isSearching}
@@ -365,12 +409,13 @@ function ExternalSearchContent({
           isCurrentPick={isCurrentPick}
           mode={mode}
           onLoad={handleResultLoad}
+          onOpen={openList}
           onPick={handleResultPick}
           onSettled={settle}
           results={results}
           showEmpty={hasSearched && !isSearching}
         />
-      )}
+      ) : null}
 
       {isLoadingLink || isLoadingStream || onCancel ? (
         <div className="border-border-subtle text-muted-foreground flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs">

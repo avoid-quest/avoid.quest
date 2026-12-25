@@ -3,7 +3,9 @@ import { describe, expect, mock, test } from "bun:test";
 import { radios } from "@/lib/const";
 import {
   detectPlayablePlatformFromUrl,
+  isListLink,
   MIXCLOUD_UNSUPPORTED_LINK_MESSAGE,
+  pastedLink,
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
 
@@ -42,6 +44,7 @@ describe("links to stations' own pages", () => {
   test("a recording by its own address is a file", () => {
     const recording = "https://radioblackout.org/episodes/show.mp3";
     expect(detectPlayablePlatformFromUrl(recording)).toBe("static-audio");
+    expect(isListLink(recording)).toBe(false);
   });
 
   test("an episode loads through the server, not through a shared tab", async () => {
@@ -59,6 +62,7 @@ describe("links to stations' own pages", () => {
     );
     const load = createPlatformItemLoader({
       getYouTubeClient: () => ({
+        readPlaylist: unexpected,
         resolveItem: unexpected,
       }),
       resolvePlatformItem,
@@ -89,10 +93,44 @@ describe("links to platforms", () => {
   });
 
   test.each([
+    ["https://radioblackout.org/shows/arsider", true],
+    ["https://www.cashmereradio.com/shows/", true],
+    ["https://radioblackout.org/podcast/arsider-maranzato/", false],
+    ["https://bandcamp.com/avoid", true],
+    ["https://bandcamp.com/avoid/wishlist", true],
+    ["https://c418.bandcamp.com/album/minecraft-volume-alpha", true],
+    ["https://c418.bandcamp.com/track/sweden", false],
+    ["https://soundcloud.com/bubble_wrap/sets/imballata", true],
+    ["https://soundcloud.com/bubble_wrap", true],
+    ["https://soundcloud.com/bubble_wrap/mess", false],
+    ["https://www.mixcloud.com/radioalhara/", true],
+    ["https://www.mixcloud.com/dholbach/cryptkeeper/", false],
+    ["https://open.spotify.com/album/2noRn2Aes5aoNVsU6iWThc", true],
+    ["https://open.spotify.com/track/2Foc5Q5nqNiosCNqttzHof", false],
+    ["https://www.youtube.com/playlist?list=PL1234567890ab", true],
+    ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", false],
+    ["https://hkcr.live", false],
+  ])("%s holds more than one: %s", (url, isList) =>
+    expect(isListLink(url)).toBe(isList)
+  );
+
+  test.each([
     [
-      "https://open.spotify.com/artist/4tZwfgrHOc3mvqYlEYSvVi",
-      SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
+      "radioblackout.org/shows/arsider",
+      "https://radioblackout.org/shows/arsider",
     ],
+    [" https://stream.example/live ", "https://stream.example/live"],
+    [
+      "spotify:track:2Foc5Q5nqNiosCNqttzHof",
+      "spotify:track:2Foc5Q5nqNiosCNqttzHof",
+    ],
+    ["arsider", null],
+    ["nts", null],
+    ["dj ale", null],
+    ["", null],
+  ])("%p is pasted as %p", (text, link) => expect(pastedLink(text)).toBe(link));
+
+  test.each([
     [
       "https://open.spotify.com/episode/4rOoJ6Egrf8K2IrywzwOMk",
       SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
@@ -103,6 +141,7 @@ describe("links to platforms", () => {
     async (url, message) => {
       const load = createPlatformItemLoader({
         getYouTubeClient: () => ({
+          readPlaylist: unexpected,
           resolveItem: unexpected,
         }),
         resolvePlatformItem: unexpected,

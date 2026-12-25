@@ -3,7 +3,7 @@
  * a fan's collection. kit knows the sites; this says it in Radio's words.
  */
 
-import { mediaIn, resolveAny } from "@avoid.quest/sources";
+import { listAny, mediaIn, resolveAny } from "@avoid.quest/sources";
 import type { Media, MediaDelivery, StreamFormat } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
@@ -14,12 +14,17 @@ import { Effect, Stream } from "effect";
 
 import { EPISODE_RELAY_PATH } from "@/lib/episode-relay-path";
 import { MAX_LIST_TRACKS } from "@/lib/platform-types";
-import type { PageTrackInfo, PlatformStreamFormat } from "@/lib/platform-types";
+import type {
+  OpenedList,
+  PageTrackInfo,
+  PlatformStreamFormat,
+  SourceListPage,
+} from "@/lib/platform-types";
 import {
   getPageTrackPlaceholder,
   isWebAudioCapableFormat,
 } from "@/lib/platform-url-policy";
-import { toSearchResult } from "@/lib/source-result";
+import { toListEntry, toSearchResult } from "@/lib/source-result";
 
 /** Every source whose lists the server reads. YouTube's are read in the browser. */
 const LISTS = [Radio, Bandcamp, SoundCloud, Mixcloud, Spotify];
@@ -33,6 +38,27 @@ export const searchShows = Effect.fn("radio.searchShows")(function* (
 ) {
   const page = yield* Radio.search(query, { limit: 20 });
   return page.items.flatMap(toSearchResult);
+});
+
+/** A page of a list, for people to choose from. */
+export const readList = Effect.fn("radio.readList")(function* (
+  url: string,
+  cursor?: string
+) {
+  const page = yield* listAny(url, LISTS, cursor ? { cursor } : {});
+  return {
+    items: page.items.flatMap(toListEntry),
+    ...(page.nextCursor ? { nextCursor: page.nextCursor } : {}),
+    ...(page.total === undefined ? {} : { total: page.total }),
+  } satisfies SourceListPage;
+});
+
+/** A list that somebody opens. */
+export const openList = Effect.fn("radio.openList")(function* (url: string) {
+  // One after the other: what the first one reads answers most of the second.
+  const about = yield* resolveAny(url, LISTS);
+  const page = yield* readList(url);
+  return { page, title: about.title, url: about.url } satisfies OpenedList;
 });
 
 const toPageTrack = (item: Media): PageTrackInfo => ({

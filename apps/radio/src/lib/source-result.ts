@@ -11,6 +11,7 @@ const PLATFORMS: Readonly<Record<string, UnifiedSearchResult["platform"]>> = {
   radio: "radio-shows",
   soundcloud: "soundcloud",
   spotify: "spotify",
+  youtube: "youtube",
 };
 
 function typeOf(item: SourceItem): SearchResultType {
@@ -50,6 +51,7 @@ export function toSearchResult(item: SourceItem): UnifiedSearchResult[] {
         (platform === "radio-shows" ? item.subtitle : item.creator?.name) ?? "",
       ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
       id: `${platform}-${item.id}`,
+      ...(item.type === "collection" ? { isList: true as const } : {}),
       platform,
       ...(item.type === "media" && item.streamable === false
         ? { streamable: false }
@@ -60,4 +62,13 @@ export function toSearchResult(item: SourceItem): UnifiedSearchResult[] {
       url: item.url,
     },
   ];
+}
+
+/** The same in a list, which says already whose it all is. */
+export function toListEntry(item: SourceItem): UnifiedSearchResult[] {
+  return toSearchResult(item).map((entry) => ({
+    ...entry,
+    ...(entry.platform === "radio-shows" ? { artist: "" } : {}),
+    ...(item.publishedAt ? { publishedAt: item.publishedAt } : {}),
+  }));
 }

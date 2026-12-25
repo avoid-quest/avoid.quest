@@ -4,7 +4,9 @@ import { Effect } from "effect";
 
 import { handleEpisodeRequest, relayEpisode } from "./episode-relay";
 import {
+  openList,
   readEpisode,
+  readList,
   readWholeList,
   searchShows,
   streamOf,
@@ -91,7 +93,37 @@ const nts = (total: number, brokenAt = Number.POSITIVE_INFINITY) => ({
   "/api/v2/shows/flo": () => json({ name: "Flo" }),
 });
 
-describe("a search", () => {
+describe("a list that somebody opens", () => {
+  test("a show opens with its name and its episodes, each with its day and cover", async () => {
+    const { run } = sites(blackout([row("rol"), row("cane")]));
+    const opened = await run(openList(SHOW));
+    expect(opened).toMatchObject({ title: "ARSIDER", url: `${SHOW}/` });
+    expect(opened.page).toEqual({
+      items: ["rol", "cane"].map((slug) => ({
+        artist: "",
+        id: `radio-shows-radio:${episodePage(slug)}`,
+        platform: "radio-shows",
+        publishedAt: "2026-09-24T10:00:00",
+        thumbnail:
+          "https://radioblackout.org/wp-content/uploads/2026/09/cover.jpg",
+        title: slug.toUpperCase(),
+        type: "episode",
+        url: episodePage(slug),
+      })),
+      total: 2,
+    });
+  });
+
+  test("a longer list goes on where the page before ended", async () => {
+    const { run } = sites(nts(14));
+    const { page } = await run(openList(NTS_SHOW));
+    expect(page.items).toHaveLength(12);
+    expect(page.total).toBe(14);
+    const next = await run(readList(NTS_SHOW, page.nextCursor));
+    expect(next.items.map(({ title }) => title)).toEqual(["Flo 12", "Flo 13"]);
+    expect(next.nextCursor).toBeUndefined();
+  });
+
   test("a search row says the station, the show and the day", async () => {
     const { run } = sites({
       "/podcast?per_page": () => json([row("rol")]),
@@ -104,6 +136,7 @@ describe("a search", () => {
       title: "ROL",
     });
     expect(found.find(({ type }) => type === "show")).toMatchObject({
+      isList: true,
       title: "ARSIDER",
       url: `${SHOW}/`,
     });

@@ -10,7 +10,6 @@ import type {
 import {
   parseYouTubeUrl,
   YouTube,
-  youtubeCanonicalPlaylistUrl,
   youtubeCanonicalVideoUrl,
 } from "@avoid.quest/sources/youtube";
 import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
@@ -18,13 +17,14 @@ import { Effect, Result } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import type {
+  SourceListPage,
   YouTubeMetadata,
   YouTubeSearchFilter,
   YouTubeSearchResult,
-  YouTubeTrackInfo,
 } from "@/lib/platform-types";
 import { isWebAudioCapableFormat } from "@/lib/platform-url-policy";
 import { runtime } from "@/lib/runtime";
+import { toListEntry } from "@/lib/source-result";
 
 export type YouTubeProviderKind = "invidious" | "piped";
 
@@ -50,6 +50,12 @@ export type YouTubeItemResult = {
   streamUrl: string;
 };
 
+export type YouTubeListPage = SourceListPage & {
+  artist?: string;
+  artwork?: string;
+  title?: string;
+};
+
 export type YouTubeClient = {
   providers: readonly Pick<CuratedYouTubeProvider, "id" | "kind">[];
   resolveItem: (
@@ -57,6 +63,12 @@ export type YouTubeClient = {
     signal?: AbortSignal
   ) => Promise<YouTubeItemResult>;
   resolveStream: (videoId: string, signal?: AbortSignal) => Promise<string>;
+  /** What is in a playlist or a channel; the first page says whose it is. */
+  readPlaylist: (
+    url: string,
+    cursor?: string,
+    signal?: AbortSignal
+  ) => Promise<YouTubeListPage>;
   search: (
     query: string,
     filter?: YouTubeSearchFilter,
@@ -565,6 +577,16 @@ function mapVideoItem(
   return { metadata, streamUrl, success: true };
 }
 
+const toPlaylistPage = (
+  items: readonly SourceItem[],
+  nextCursor?: string,
+  total?: number
+): SourceListPage => ({
+  items: items.flatMap(toListEntry),
+  ...(nextCursor ? { nextCursor } : {}),
+  ...(total === undefined ? {} : { total }),
+});
+
 async function runWithProviderFailover<T>(
   providers: readonly CuratedYouTubeProvider[],
   parentSignal: AbortSignal,
@@ -645,93 +667,11 @@ export function createCuratedYouTubeClient(
       withOperationDeadline(
         (operationSignal) => {
           const parsed = parseYouTubeUrl(url);
-          if (!parsed || parsed.kind === "channel") {
+          if (parsed?.kind !== "video") {
             return Promise.reject(
-              new Error(
-                "Unsupported YouTube URL. Expected a video or playlist."
-              )
+              new Error("Unsupported YouTube URL. Expected a video.")
             );
           }
-
-          const loadPlaylistWithProvider = async (
-            provider: CuratedYouTubeProvider,
-            playlistId: string,
-            playlistUrl: string,
-            callOptions: {
-              fetchImpl: YouTubeClientFetch;
-              signal: AbortSignal;
-              timeoutMs: number;
-            }
-          ): Promise<YouTubeItemResult> => {
-            const item = await runProviderEffect(
-              provider,
-              YouTube.get(playlistUrl),
-              callOptions
-            );
-            if (item.type !== "collection") {
-              throw new YouTubeProviderError(
-                "Expected YouTube playlist collection",
-                {
-                  code: "invalid-response",
-                  kind: provider.kind,
-                  providerId: provider.id,
-                }
-              );
-            }
-            const mediaItems = (item.items ?? []).filter(
-              (entry) => entry.type === "media"
-            );
-            const [firstItem] = mediaItems;
-            if (!firstItem) {
-              throw new YouTubeProviderError(
-                "YouTube playlist contains no tracks",
-                {
-                  code: "not-found",
-                  kind: provider.kind,
-                  providerId: provider.id,
-                }
-              );
-            }
-            const firstVideoId = extractVideoId(firstItem.id);
-            const firstStreamUrl = await resolveProviderStreamUrl(
-              provider,
-              firstVideoId,
-              { ...callOptions, verifyMedia }
-            );
-            const tracks: YouTubeTrackInfo[] = mediaItems.map(
-              (entry, index) => {
-                const vid = extractVideoId(entry.id);
-                return {
-                  ...(entry.durationSec === undefined
-                    ? {}
-                    : { duration: entry.durationSec }),
-                  name: entry.title,
-                  streamUrl: index === 0 ? firstStreamUrl : `yt:${vid}`,
-                  ...(entry.images?.[0]?.url
-                    ? { thumbnail: entry.images[0].url }
-                    : {}),
-                  videoId: vid,
-                };
-              }
-            );
-            const metadata: YouTubeMetadata = {
-              ...(item.creator?.name ? { artist: item.creator.name } : {}),
-              ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
-              itemType: "playlist",
-              name: item.title,
-              platform: "youtube",
-              playlistId,
-              streamUrl: firstStreamUrl,
-              trackCount: item.count ?? tracks.length,
-              tracks,
-              url: youtubeCanonicalPlaylistUrl(playlistId),
-            };
-            return {
-              metadata,
-              streamUrl: firstStreamUrl,
-              success: true,
-            };
-          };
 
           return runWithProviderFailover(
             providers,
@@ -743,29 +683,68 @@ export function createCuratedYouTubeClient(
                 signal: providerSignal,
                 timeoutMs,
               };
-              if (parsed.kind === "video") {
-                const item = await runProviderEffect(
-                  provider,
-                  YouTube.get(parsed.url),
-                  callOptions
-                );
-                const streamUrl = await resolveProviderStreamUrl(
-                  provider,
-                  parsed.videoId,
-                  { ...callOptions, verifyMedia }
-                );
-                return mapVideoItem(item, parsed.videoId, streamUrl);
-              }
-
-              return await loadPlaylistWithProvider(
+              const item = await runProviderEffect(
                 provider,
-                parsed.playlistId,
-                parsed.url,
+                YouTube.get(parsed.url),
                 callOptions
               );
+              const streamUrl = await resolveProviderStreamUrl(
+                provider,
+                parsed.videoId,
+                { ...callOptions, verifyMedia }
+              );
+              return mapVideoItem(item, parsed.videoId, streamUrl);
             }
           );
         },
+        signal,
+        operationTimeoutMs
+      ),
+
+    readPlaylist: (url, cursor, signal) =>
+      withOperationDeadline(
+        (operationSignal) =>
+          runWithProviderFailover(
+            providers,
+            operationSignal,
+            timeoutMs,
+            async (provider, providerSignal) => {
+              const callOptions = {
+                fetchImpl,
+                signal: providerSignal,
+                timeoutMs,
+              };
+              if (cursor !== undefined) {
+                const page = await runProviderEffect(
+                  provider,
+                  YouTube.list(url, { cursor }),
+                  callOptions
+                );
+                return toPlaylistPage(page.items, page.nextCursor, page.total);
+              }
+              const { about, page } = await runProviderEffect(
+                provider,
+                Effect.gen(function* () {
+                  const list = yield* YouTube.get(url);
+                  if (list.type === "collection" && list.items) {
+                    const { count: total, items, nextCursor } = list;
+                    return { about: list, page: { items, nextCursor, total } };
+                  }
+                  // A channel's own page has none of its videos.
+                  return { about: list, page: yield* YouTube.list(url) };
+                }),
+                callOptions
+              );
+              return {
+                ...(about.creator?.name ? { artist: about.creator.name } : {}),
+                ...(about.images?.[0]?.url
+                  ? { artwork: about.images[0].url }
+                  : {}),
+                ...toPlaylistPage(page.items, page.nextCursor, page.total),
+                title: about.title,
+              };
+            }
+          ),
         signal,
         operationTimeoutMs
       ),

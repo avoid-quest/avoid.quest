@@ -17,9 +17,11 @@ import type {
   BandcampSearchFilter,
   BandcampSearchResult,
   MixcloudSearchResult,
+  OpenedList,
   PlatformMetadata,
   RadioGardenSearchResult,
   SoundCloudSearchResult,
+  SourceListPage,
   SpotifyYouTubeSource,
   UnifiedSearchResult,
 } from "@/lib/platform-types";
@@ -577,4 +579,30 @@ export async function searchShows(
     throw fromProblemError(result.error);
   }
   return result.data.results;
+}
+
+/** A list by its name, with the first page of what is in it. */
+export async function openSourceList(
+  url: string,
+  signal?: AbortSignal
+): Promise<OpenedList> {
+  const { openSourceList: open } = await import("@/utils/platform.functions");
+  const result = await open({ data: { url }, signal });
+  if (!result.ok) {
+    throw fromProblemError(result.error);
+  }
+  return result.data;
+}
+
+export async function readSourceList(
+  url: string,
+  cursor: string,
+  signal?: AbortSignal
+): Promise<SourceListPage> {
+  const { readSourceList: read } = await import("@/utils/platform.functions");
+  const result = await read({ data: { cursor, url }, signal });
+  if (!result.ok) {
+    throw fromProblemError(result.error);
+  }
+  return result.data;
 }

@@ -1,7 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import { cn, ScrollArea, Spinner } from "@avoid.quest/ui";
-import { MusicIcon, PlayIcon } from "lucide-react";
+import { ChevronRightIcon, MusicIcon, PlayIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
@@ -27,8 +27,15 @@ import {
 type SearchResultsProps = {
   mode?: "dj" | "node";
   error: string | null;
+  /** What an empty list says; a search has its own words. */
+  emptyLabel?: string;
+  /** Below the rows: more of a long list. */
+  footer?: React.ReactNode;
+  label?: string;
   onLoad: (radio: Radio) => void | Promise<void>;
   isSearching?: boolean;
+  /** Called with an album, a show or another list, which opens. */
+  onOpen?: (result: UnifiedSearchResult) => void;
   /** Called when a result is picked, before it resolves. */
   onPick?: (result: UnifiedSearchResult) => void;
   /** Called once a pick is loaded, or isn't. */
@@ -49,6 +56,19 @@ const PLATFORM_LABELS = {
   spotify: "SP",
   youtube: "YT",
 };
+
+const DAY = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+  year: "numeric",
+});
+
+/** "24 Sept 2026"; null for what isn't a date. */
+function dayOf(isoDate: string | undefined): string | null {
+  const time = isoDate ? Date.parse(isoDate) : Number.NaN;
+  return Number.isNaN(time) ? null : DAY.format(time);
+}
 
 /**
  * Its cover, while the row is on the screen. One that nobody waits for any
@@ -94,6 +114,7 @@ function ResultItem({
   mode,
   result,
   onLoad,
+  onOpen,
   onPick,
 
   isCurrentPick,
@@ -105,6 +126,7 @@ function ResultItem({
   mode?: "dj" | "node";
   result: UnifiedSearchResult;
   onLoad: (radio: Radio) => void | Promise<void>;
+  onOpen?: (result: UnifiedSearchResult) => void;
   onPick?: (result: UnifiedSearchResult) => void;
   isCurrentPick?: () => boolean;
   onError: (message: string) => void;
@@ -151,8 +173,13 @@ function ResultItem({
     onLoad: finishLoad,
   });
 
+  const opens = result.isList === true && onOpen !== undefined;
   const handleClick = () => {
     onError("");
+    if (opens) {
+      onOpen(result);
+      return;
+    }
     onLoadingChange(true);
     onPick?.(result);
     if (result.radio) {
@@ -191,12 +218,10 @@ function ResultItem({
         <StationRowSubtitle>
           {[
             result.artist,
+            dayOf(result.publishedAt),
             result.duration ? formatPlatformDuration(result.duration) : null,
-            result.type === "track" ||
-            result.type === "video" ||
-            result.type === "episode"
-              ? null
-              : result.type,
+            // What plays at once needs no name: Mixcloud calls a recording a show, too.
+            result.isList || result.type === "station" ? result.type : null,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -205,7 +230,11 @@ function ResultItem({
 
       {showLoading ? (
         <Spinner className="text-muted-foreground size-3.5 shrink-0" />
-      ) : (
+      ) : null}
+      {opens ? (
+        <ChevronRightIcon className="text-muted-foreground size-3.5 shrink-0" />
+      ) : null}
+      {showLoading || opens ? null : (
         <PlayIcon className="text-muted-foreground/0 group-hover:text-muted-foreground size-3.5 shrink-0 transition-colors" />
       )}
     </button>
@@ -217,6 +246,7 @@ function ManagedResultItem({
   result,
   loadingId,
   onLoad,
+  onOpen,
   onPick,
   isCurrentPick,
   onError,
@@ -226,6 +256,7 @@ function ManagedResultItem({
   result: UnifiedSearchResult;
   loadingId: string | null;
   onLoad: (radio: Radio) => void | Promise<void>;
+  onOpen?: (result: UnifiedSearchResult) => void;
   onPick?: (result: UnifiedSearchResult) => void;
   isCurrentPick?: () => boolean;
   onError: (message: string) => void;
@@ -243,6 +274,7 @@ function ManagedResultItem({
       onError={onError}
       onLoad={onLoad}
       onLoadingChange={handleLoadingChange}
+      onOpen={onOpen}
       onPick={onPick}
       result={result}
     />
@@ -251,8 +283,12 @@ function ManagedResultItem({
 
 export function SearchResults({
   mode,
+  emptyLabel = "Nothing found. Try another search or platform.",
   error,
+  footer,
+  label = "Search results",
   onLoad,
+  onOpen,
   onPick,
   onSettled,
   isCurrentPick,
@@ -287,14 +323,12 @@ export function SearchResults({
   }
 
   if (results.length === 0) {
-    return showEmpty ? (
-      <EmptyHint>Nothing found. Try another search or platform.</EmptyHint>
-    ) : null;
+    return showEmpty ? <EmptyHint>{emptyLabel}</EmptyHint> : null;
   }
 
   return (
     <ScrollArea
-      aria-label="Search results"
+      aria-label={label}
       className="nowheel min-h-0 flex-1"
       role="region"
     >
@@ -314,12 +348,14 @@ export function SearchResults({
                 onError={setLoadError}
                 onLoad={onLoad}
                 onLoadingIdChange={handleLoadingIdChange}
+                onOpen={onOpen}
                 onPick={onPick}
                 result={result}
               />
             )
           )}
         </div>
+        {footer}
       </div>
     </ScrollArea>
   );

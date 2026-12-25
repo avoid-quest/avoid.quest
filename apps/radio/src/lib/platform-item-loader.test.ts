@@ -15,6 +15,7 @@ function youtubeClient(
 ): YouTubeClient {
   return {
     providers: [],
+    readPlaylist: mock(() => Promise.reject(new Error("unused"))),
     resolveItem,
     resolveStream: mock(() => Promise.reject(new Error("unused"))),
     search: mock(() => Promise.reject(new Error("unused"))),

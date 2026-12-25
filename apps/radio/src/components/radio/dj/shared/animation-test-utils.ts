@@ -3,6 +3,25 @@ import { spyOn } from "bun:test";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
+type TellVisible = (entries: { isIntersecting: boolean }[]) => void;
+
+/** An `IntersectionObserver` for which all that is rendered is on the screen. */
+export class AllVisible {
+  private readonly tell: TellVisible;
+
+  constructor(tell: TellVisible) {
+    this.tell = tell;
+  }
+
+  disconnect() {
+    /* Nothing is watched. */
+  }
+
+  observe() {
+    this.tell([{ isIntersecting: true }]);
+  }
+}
+
 /** Deterministic DOM and animation clock for transport and meter regressions. */
 export function installAnimationTestEnvironment() {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", {

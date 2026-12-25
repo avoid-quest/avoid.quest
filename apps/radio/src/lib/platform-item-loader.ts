@@ -9,6 +9,7 @@ import { resolvePlatformItem, resolveSpotifyItem } from "@/lib/platform-client";
 import type { PlatformItem } from "@/lib/platform-client";
 import {
   detectPlayablePlatformFromUrl,
+  isListLink,
   isPagePlatform,
   isPlayableSpotifyRef,
   MIXCLOUD_UNSUPPORTED_LINK_MESSAGE,
@@ -17,6 +18,7 @@ import {
 import { resolvePlatformStation } from "@/lib/stations/external-station-workflow";
 import { getYouTubeClient } from "@/lib/youtube";
 import type { YouTubeClient } from "@/lib/youtube";
+import { readWholeYouTubeList } from "@/lib/youtube/whole-list";
 
 type PlatformItemPayloadResult =
   | { data: PlatformItem; ok: true }
@@ -28,7 +30,7 @@ type PlatformItemLoadOptions = {
 };
 
 type PlatformItemLoaderDependencies = {
-  getYouTubeClient: () => Pick<YouTubeClient, "resolveItem">;
+  getYouTubeClient: () => Pick<YouTubeClient, "readPlaylist" | "resolveItem">;
   resolvePlatformItem: (
     url: string,
     signal?: AbortSignal
@@ -72,7 +74,10 @@ async function resolveYouTube(
   signal?: AbortSignal
 ): Promise<PlatformItemPayloadResult> {
   try {
-    const result = await getClient().resolveItem(url, signal);
+    const client = getClient();
+    const result = isListLink(url)
+      ? await readWholeYouTubeList(client, url, signal)
+      : await client.resolveItem(url, signal);
     return {
       data: { metadata: result.metadata, streamUrl: result.streamUrl },
       ok: true,

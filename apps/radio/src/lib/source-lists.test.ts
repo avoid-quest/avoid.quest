@@ -127,7 +127,7 @@ describe("a list that somebody opens", () => {
   test("a search row says the station, the show and the day", async () => {
     const { run } = sites({
       "/podcast?per_page": () => json([row("rol")]),
-      "/shows?per_page": () =>
+      "/shows?orderby": () =>
         json([{ slug: "arsider", title: { rendered: "ARSIDER" } }]),
     });
     const found = await run(searchShows("arsider"));

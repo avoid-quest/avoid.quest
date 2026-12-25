@@ -3,7 +3,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HeadContent, ScriptOnce, Scripts } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
 
-import { ClientOnly } from "@/components/client-only";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import { SWRegister } from "@/components/pwa/sw-register";
 import { FirstScreen } from "@/components/radio/first-screen";
@@ -33,7 +32,13 @@ function AfterOpening() {
       loadTheRest();
     }
   }, [isOpening]);
-  return null;
+  return isOpening ? null : (
+    <LazyBoundary frame={hideFailedEffects} label="MIDI controls">
+      <Suspense fallback={null}>
+        <RootClientEffects />
+      </Suspense>
+    </LazyBoundary>
+  );
 }
 
 export function RootShell({ children }: { children: React.ReactNode }) {
@@ -71,13 +76,6 @@ export function RootShell({ children }: { children: React.ReactNode }) {
       </head>
       <body className="bg-background min-h-dvh antialiased">
         <AfterOpening />
-        <ClientOnly>
-          <LazyBoundary frame={hideFailedEffects} label="MIDI controls">
-            <Suspense fallback={null}>
-              <RootClientEffects />
-            </Suspense>
-          </LazyBoundary>
-        </ClientOnly>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider
             attribute="class"

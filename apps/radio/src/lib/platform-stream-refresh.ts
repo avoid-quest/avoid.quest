@@ -21,6 +21,7 @@ import type {
   PlatformStreamResolutionInput,
 } from "@/lib/dj-platform-stream-port";
 import { findTrackIndex } from "@/lib/external-url/metadata-helpers";
+import { loadPlatforms } from "@/lib/later";
 import { isSpotifyMetadata, isYouTubeMetadata } from "@/lib/platform-types";
 import type { PlatformMetadata, SpotifyMetadata } from "@/lib/platform-types";
 import {
@@ -190,10 +191,16 @@ export function lazyTrackRequest(streamUrl: string): LazyTrackRequest | null {
     : null;
 }
 
-/** Loaded once a stream expires: it brings every platform's client. */
-const askPlatform: ResolvePlatformStream = async (input) => {
-  const { resolveDjPlatformStreamUrl } =
-    await import("@/lib/dj-platform-stream-port");
+/** Loaded once a stream expires, or a song of a platform plays: it brings every platform's client. */
+export const askPlatform = async (
+  input: PlatformStreamResolutionInput,
+  load: typeof loadPlatforms = loadPlatforms
+): Promise<PlatformStreamResolution | null> => {
+  const { resolveDjPlatformStreamUrl } = await load().catch(
+    (cause: unknown) => {
+      throw new PlatformUnreachableError({ cause });
+    }
+  );
   return resolveDjPlatformStreamUrl(input);
 };
 

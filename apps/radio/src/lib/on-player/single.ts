@@ -12,13 +12,13 @@ import {
   playbackSessionsCollection,
   SINGLE_ACTIVE_CHANNEL_ID,
 } from "@/lib/collections/playback-sessions";
-import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port.js";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import type { ScopedValue } from "@/lib/effect-scope";
 import { validateRadioForMode } from "@/lib/external-url/utils";
 import { refreshTrackProgress } from "@/lib/hooks/track-progress-state";
 import { getArtwork, getMediaSessionText } from "@/lib/metadata/display";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
+import { askPlatform } from "@/lib/platform-stream-refresh";
 import {
   capturePlaybackActionError,
   reportPlaybackActionError,
@@ -113,7 +113,7 @@ export function createSingleOnPlayer({
 }: {
   readonly openPlayer: OpenPlayer;
 }): SinglePlayback {
-  const addresses = createAddresses(resolveDjPlatformStreamUrl);
+  const addresses = createAddresses(askPlatform);
   let open: ScopedValue<Player<DeckTrack>> | undefined;
   let stopFollowing: (() => void) | undefined;
   /** Another mode is on: what still comes from the screen is too late. */

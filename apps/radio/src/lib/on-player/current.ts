@@ -1,4 +1,4 @@
-import type { Player } from "@avoid.quest/media/player";
+import type { EffectsHost, Player } from "@avoid.quest/media/player";
 
 import type { DjDeckModule } from "@/lib/dj-deck";
 import type { NodeEngine, NodeEngineOptions } from "@/lib/node-engine/engine";
@@ -13,6 +13,8 @@ interface OnPlayer {
   decks?: DjDeckModule | undefined;
   /** What plays a patch, from before the Node screen first shows. */
   createNodeEngine?: ((options: NodeEngineOptions) => NodeEngine) | undefined;
+  /** From when `createNodeEngine` is there. */
+  nodeEffects?: EffectsHost | undefined;
   /** While a mode that plays on it is on. */
   player?: Player<DeckTrack> | undefined;
   /** As long as `player`. */

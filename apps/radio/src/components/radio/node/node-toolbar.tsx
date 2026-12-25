@@ -40,7 +40,7 @@ function ignoresUndo(target: EventTarget | null): boolean {
   if (
     target.isContentEditable ||
     target.closest(
-      "input, textarea, select, [contenteditable=true], [role=menu], [role=listbox], [role=alertdialog]"
+      "input:not([type=range]), textarea, select, [contenteditable=true], [role=menu], [role=listbox], [role=alertdialog]"
     )
   ) {
     return true;
@@ -51,7 +51,7 @@ function ignoresUndo(target: EventTarget | null): boolean {
 
 /**
  * Cmd+Z undoes a patch edit and Shift+Cmd+Z redoes it (Ctrl elsewhere).
- * Fields keep their own text undo.
+ * Fields keep their own text undo; a fader has none.
  */
 export function useUndoShortcuts(store: NodeStore = nodeStore) {
   useEffect(() => {

@@ -222,7 +222,10 @@ test("phone inspector controls undo and redo while text and unrelated dialogs ke
   const text = document.createElement("input");
   const editable = document.createElement("div");
   editable.setAttribute("contenteditable", "true");
+  const fader = document.createElement("input");
+  fader.type = "range";
   inspector.appendChild(knob);
+  inspector.appendChild(fader);
   inspector.appendChild(text);
   inspector.appendChild(editable);
   const otherDialog = document.createElement("div");
@@ -235,10 +238,12 @@ test("phone inspector controls undo and redo while text and unrelated dialogs ke
     expect(fireEvent.keyDown(target, { key: "z", metaKey: true })).toBe(true);
     expect(store.state.graph).toBe(after);
   }
-  expect(fireEvent.keyDown(knob, { key: "z", metaKey: true })).toBe(false);
-  expect(store.state.graph).toEqual(before);
-  expect(
-    fireEvent.keyDown(knob, { ctrlKey: true, key: "z", shiftKey: true })
-  ).toBe(false);
-  expect(store.state.graph).toBe(after);
+  for (const target of [knob, fader]) {
+    expect(fireEvent.keyDown(target, { key: "z", metaKey: true })).toBe(false);
+    expect(store.state.graph).toEqual(before);
+    expect(
+      fireEvent.keyDown(target, { ctrlKey: true, key: "z", shiftKey: true })
+    ).toBe(false);
+    expect(store.state.graph).toBe(after);
+  }
 });

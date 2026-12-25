@@ -145,6 +145,9 @@ const SERIES_PARALLEL_EDITS = {
 
 /** Station node width, so a node fed from an input lands with its port at the cursor. */
 const STATION_WIDTH = 240;
+/** How far a hand may slip, in px, and it is still a click or a tap. */
+const DRAG_THRESHOLD = 5;
+
 const FIT_VIEW_OPTIONS = { maxZoom: 1, padding: "8.3%" } as const;
 /**
  * On a phone the fit stops at a zoom where text reads and ports take a
@@ -939,6 +942,10 @@ function Canvas({
       unplugInSpace(dropTarget);
       return;
     }
+    if ("changedTouches" in event) {
+      // A finger beside a port wanted to pan. It adds nodes with the +.
+      return;
+    }
     const entries =
       dropTarget?.closest(".react-flow__pane") &&
       paletteEntries(graph, { from, sinkSelection: true });
@@ -1335,7 +1342,8 @@ function Canvas({
       <ReactFlow
         ariaLabelConfig={NODE_ARIA_LABELS}
         connectionMode={ConnectionMode.Strict}
-        connectionRadius={24}
+        connectionDragThreshold={DRAG_THRESHOLD}
+        connectionRadius={40}
         defaultViewport={initialViewport}
         deleteKeyCode={null}
         edges={edges}
@@ -1345,6 +1353,7 @@ function Canvas({
         isValidConnection={isValidConnection}
         maxZoom={1.5}
         minZoom={0.25}
+        nodeDragThreshold={DRAG_THRESHOLD}
         nodes={nodes}
         nodeTypes={nodeTypes}
         onClickConnectEnd={handleClickConnectEnd}
@@ -1365,8 +1374,6 @@ function Canvas({
         onReconnectStart={handleReconnectStart}
         panActivationKeyCode={null}
         proOptions={PRO_OPTIONS}
-        // A cable end to rewire is hard to hit at a phone's zoom.
-        reconnectRadius={isPhone ? 24 : 10}
         zoomOnDoubleClick={false}
       />
     </div>

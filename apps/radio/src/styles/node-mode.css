@@ -39,7 +39,7 @@
 }
 
 @layer components {
-  /* Ports: a 10 px dot on the node edge with a 20 px hit target (28 px on
+  /* Ports: a 10 px dot on the node edge with a 20 px hit target (more on
      touch). The dot is border-box, so the target insets from its 6 px
      padding box. Labels come from the native title on hover. React Flow
      lets a port take the pointer only while it can start or end a cable;
@@ -65,11 +65,16 @@
     stroke: transparent;
   }
 
-  /* Under a finger. A cable lets it through, so that it pans, and takes a tap
-     from further off (`cableAt`). */
+  /* Under a finger. A port reaches out beside its node, where nothing else
+     is. A cable lets it through, so that it pans, and takes a tap from
+     further off (`cableAt`). */
   @media (pointer: coarse) {
     .react-flow__handle.node-port::before {
-      inset: -11px;
+      inset: -11px -19px -11px -11px;
+    }
+
+    .react-flow__handle-left.node-port::before {
+      inset: -11px -11px -11px -19px;
     }
 
     .react-flow__edge,

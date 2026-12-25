@@ -69,7 +69,7 @@ function BodyControlView({
   onStep: (patch: Partial<EffectConfig>) => void;
 }) {
   const { description, key } = parameter;
-  const value: unknown = Reflect.get(effect, key);
+  const value: unknown = Reflect.get(effect, key) ?? parameter.rest;
   const name = controlName(title, label);
   const patch = (next: unknown) => ({ [key]: next }) as Partial<EffectConfig>;
   if (parameter.kind === "choice") {

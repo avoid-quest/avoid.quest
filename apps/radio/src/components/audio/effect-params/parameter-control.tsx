@@ -41,7 +41,8 @@ export function ParameterControl({
   selectClassName,
 }: ParameterControlProps) {
   const { description, key } = parameter;
-  const value: unknown = Reflect.get(effect, key);
+  // An effect saved before openDAW had this one plays it where it starts.
+  const value: unknown = Reflect.get(effect, key) ?? parameter.rest;
   const update = (next: unknown) =>
     onUpdate({ [key]: next } as Partial<EffectConfig>);
 

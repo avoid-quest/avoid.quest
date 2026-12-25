@@ -16,6 +16,7 @@ import type { Plugin } from "vite";
 
 import { gitChangelogPlugin } from "./git-changelog.ts";
 import { oldNamesPlugin } from "./old-names.ts";
+import { openingFilesPlugin } from "./opening-files.ts";
 
 const SITE = "https://radio.avoid.quest";
 const PRELOAD_HELPER_MODULE = /\0vite\/preload-helper\.js$/;
@@ -268,6 +269,7 @@ export default defineConfig({
     oldNamesPlugin(SITE),
     quietUpdates({ site: SITE }),
     gitChangelogPlugin(),
+    openingFilesPlugin(),
     clientChunkBoundariesPlugin(),
     cloudflare({
       // Any free port: the prerender step opens a preview server, and two

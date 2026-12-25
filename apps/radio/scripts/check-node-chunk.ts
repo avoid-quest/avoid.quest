@@ -11,7 +11,8 @@
  * - no client chunk imports it lazily;
  * - it and another chunk import each other.
  *
- * It also fails when a file that the page starts with and another import each
+ * It also fails when the page doesn't name the files that each mode opens with
+ * (opening-files.ts), when a file that the page starts with and another import each
  * other, when a vendor used only by lazy features (see
  * LAZY_VENDORS) loads eagerly with the page, and when openDAW's files have no
  * hash, as browsers keep them for a year (public/_headers).
@@ -136,6 +137,12 @@ if (!files.some((file) => HASHED_OPENDAW_FILE.test(file))) {
 for (const [name, source] of chunks) {
   if (hasNodeSources(source)) {
     failures.push(`Node-only sources reached client chunk ${name}`);
+  }
+}
+const page = readFileSync(path.join(DIST, "client", "index.html"), "utf-8");
+for (const mode of ["dj", "node", "single"]) {
+  if (!page.includes(`"${mode}":["/assets/`)) {
+    failures.push(`The page doesn't name what it opens ${mode} with`);
   }
 }
 const flowChunks = [...chunks].filter(([, source]) => hasXyflow(source));

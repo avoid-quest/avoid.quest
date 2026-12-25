@@ -5,12 +5,13 @@ type Stored = Record<string, unknown> & { id: string | number };
 /**
  * Runs in the page before the app is there, as text (first-screen.tsx), so it
  * can use only its arguments. Shows the mode this browser left in and its own
- * stations, and marks the one that is pressed.
+ * stations, marks the one that is pressed, and gets what the app opens with.
  */
 export function startFirstScreen(
   screen: HTMLElement,
   formatLocation: (place?: string, country?: string) => string,
-  readRows: typeof readRowsType
+  readRows: typeof readRowsType,
+  openingFiles: Partial<Record<string, readonly string[]>>
 ) {
   const list = screen.querySelector<HTMLElement>("[data-stations]");
   const template = list?.firstElementChild;
@@ -47,6 +48,24 @@ export function startFirstScreen(
       part.hidden = part.dataset.mode !== mode;
     }
   }
+
+  const { document } = window;
+  const files =
+    openingFiles[mode === "dj" || mode === "node" ? mode : "single"];
+  // After the first paint, which so many links would hold up. Safari before 17 knows no such links, and
+  // the app would take the files for asked for: there it looks for them itself, as it always did.
+  window.setTimeout(() => {
+    for (const href of files ?? []) {
+      const link = document.createElement("link");
+      if (!link.relList.supports("modulepreload")) {
+        return;
+      }
+      link.setAttribute("fetchpriority", "low");
+      link.href = href;
+      link.rel = "modulepreload";
+      document.head.appendChild(link);
+    }
+  }, 0);
 
   const drawRow = (station: Stored) => {
     const row = template.cloneNode(true) as HTMLElement;

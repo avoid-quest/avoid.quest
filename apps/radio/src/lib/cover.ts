@@ -14,3 +14,9 @@ export function artworkOf(item: Pictured): { artwork?: string } {
   const artwork = pickImage(item?.images, { width: 500 })?.url;
   return artwork ? { artwork } : {};
 }
+
+/** The cover of what is opened: large for the player, and as its row had it for a deck. */
+export const coverOf = (item: Pictured) => ({
+  ...artworkOf(item),
+  ...thumbnailOf(item),
+});

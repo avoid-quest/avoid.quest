@@ -12,7 +12,7 @@ import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { Spotify } from "@avoid.quest/sources/spotify";
 import { Effect } from "effect";
 
-import { artworkOf } from "@/lib/cover";
+import { coverOf } from "@/lib/cover";
 import { EPISODE_RELAY_PATH } from "@/lib/episode-relay-path";
 import type {
   OpenedList,
@@ -53,7 +53,7 @@ export const openList = Effect.fn("radio.openList")(function* (url: string) {
   const page = yield* readList(url);
   return {
     ...(about.creator?.name ? { artist: about.creator.name } : {}),
-    ...artworkOf(about),
+    ...coverOf(about),
     page,
     title: about.title,
     type: typeOf(about),

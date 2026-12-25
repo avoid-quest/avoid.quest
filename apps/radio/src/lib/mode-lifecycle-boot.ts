@@ -32,3 +32,22 @@ export async function runModeLifecycleSynchronization(
   }
   await synchronizeMode(mode);
 }
+
+let last: { mode: PlaybackSessionId; started: Promise<void> } | undefined;
+
+/**
+ * Starts the mode that the settings name now, once for each time that they name another. It tells
+ * when that is done, also when it failed.
+ */
+export function startMode(mode: PlaybackSessionId): Promise<void> {
+  if (mode !== last?.mode) {
+    const started = runModeLifecycleSynchronization(
+      mode,
+      loadModeRequests
+    ).catch((error: unknown) => {
+      console.error("[radio] Failed to synchronize playback mode:", error);
+    });
+    last = { mode, started };
+  }
+  return last.started;
+}

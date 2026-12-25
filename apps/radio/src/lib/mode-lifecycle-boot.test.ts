@@ -6,8 +6,14 @@ import * as errorSdk from "@avoid.quest/error";
 import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 
-import { runModeLifecycleSynchronization } from "./mode-lifecycle-boot";
-import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
+import {
+  runModeLifecycleSynchronization,
+  startMode,
+} from "./mode-lifecycle-boot";
+import {
+  createModeLifecycleRequests,
+  modeLifecycleRequests,
+} from "./mode-lifecycle-requests";
 
 async function resetPlaybackSessions() {
   await playbackSessionsCollection.stateWhenReady();
@@ -93,4 +99,25 @@ describe("runModeLifecycleSynchronization", () => {
       capture.mockRestore();
     }
   });
+});
+
+test("a mode starts once for each time that the settings name another, and a failure is told, not thrown", async () => {
+  const log = spyOn(console, "error").mockImplementation(() => undefined);
+  const start = spyOn(
+    modeLifecycleRequests,
+    "synchronizeMode"
+  ).mockResolvedValue(undefined);
+  try {
+    // The page's loader and then its screen.
+    await Promise.all([startMode("dj"), startMode("dj")]);
+    expect(start.mock.calls).toEqual([["dj"]]);
+    start.mockRejectedValueOnce(new Error("no session"));
+    await startMode("node");
+    await startMode("dj");
+    expect(start.mock.calls).toEqual([["dj"], ["node"], ["dj"]]);
+    expect(log).toHaveBeenCalledTimes(1);
+  } finally {
+    start.mockRestore();
+    log.mockRestore();
+  }
 });

@@ -4,10 +4,7 @@ import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { useEnabledRadios } from "@/lib/hooks/use-radios";
 import { usePlayerModeState } from "@/lib/hooks/use-settings";
-import {
-  loadModeRequests,
-  runModeLifecycleSynchronization,
-} from "@/lib/mode-lifecycle-boot";
+import { startMode } from "@/lib/mode-lifecycle-boot";
 import type { PlayerMode } from "@/lib/normalize-player-mode";
 import { useModeTransitionSnapshot } from "@/lib/use-mode-transition-snapshot";
 
@@ -57,11 +54,9 @@ export function Radios() {
     // A legacy mode ("multiple", or one another tab wrote) runs as its
     // replacement. Committing that could fail on the same stale record
     // the settings step could not rewrite and roll the mode back.
-    runModeLifecycleSynchronization(mode, loadModeRequests).catch(
-      (error: unknown) => {
-        console.error("[radio] Failed to synchronize playback mode:", error);
-      }
-    );
+    // In a turn of its own, as the screen that is drawn now would come only after it.
+    const turn = setTimeout(() => startMode(mode), 0);
+    return () => clearTimeout(turn);
   }, [mode, hasSettings]);
 
   if (!(radiosQuery.isReady && isReady)) {

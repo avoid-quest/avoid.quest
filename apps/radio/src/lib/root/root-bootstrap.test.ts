@@ -1,6 +1,11 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import type { SyncChanges } from "@/lib/collections";
+import {
+  getSettings,
+  setPlayerMode,
+  settingsCollection,
+} from "@/lib/collections/settings";
 
 import {
   applyRootSyncChanges,
@@ -73,14 +78,29 @@ describe("initializeRootCollections", () => {
     await home;
   });
 
-  test("goes on without a screen that doesn't load", async () => {
+  test("DJ starts before it is drawn, once its screen is there, and Single only after", async () => {
+    await settingsCollection.stateWhenReady();
+    const before = getSettings()?.player.mode ?? "single";
     const log = spyOn(console, "error").mockImplementation(() => undefined);
+    const start = mock((_mode: string) => Promise.resolve());
+    const there = () => Promise.resolve();
     try {
-      await initializeRootCollections(true, () =>
-        Promise.reject(new Error("offline"))
+      setPlayerMode("dj");
+      await initializeRootCollections(true, there, start);
+      expect(start.mock.calls).toEqual([["dj"]]);
+      // Without the screen its session may be missing, too, and it would wait for that forever.
+      await initializeRootCollections(
+        true,
+        () => Promise.reject(new Error("offline")),
+        start
       );
+      await initializeRootCollections(false, there, start);
+      setPlayerMode("single");
+      await initializeRootCollections(true, there, start);
+      expect(start).toHaveBeenCalledTimes(1);
       expect(log).toHaveBeenCalledTimes(1);
     } finally {
+      setPlayerMode(before);
       log.mockRestore();
     }
   });

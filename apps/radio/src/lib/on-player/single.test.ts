@@ -460,6 +460,18 @@ describe("the station's record", () => {
     expect(saved()?.radio).toBeNull();
   });
 
+  test("a song doesn't start the player, and is told again once there is a sound", async () => {
+    const { nowPlaying, open } = openFake();
+    const openPlayer = mock(open);
+    const single = createSingleOnPlayer({ openPlayer });
+    single.show({ title: "A song" });
+    expect(openPlayer).not.toHaveBeenCalled();
+    await single.activate();
+    expect(openPlayer).toHaveBeenCalledTimes(1);
+    single.show({ title: "A song" });
+    expect(nowPlaying()).toEqual({ title: "A song" });
+  });
+
   test("a deleted one stops and goes, and only that one", async () => {
     const { channel, single } = openSingle();
     await single.activate();

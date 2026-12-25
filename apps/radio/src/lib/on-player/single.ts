@@ -322,8 +322,9 @@ export function createSingleOnPlayer({
         edit(mix, SINGLE, { volume, ...(volume > 0 ? { muted: false } : {}) })
       );
     },
+    // It doesn't start the player: the screen tells the song again once there is a sound.
     show: (song) =>
-      player()?.change((mix) =>
+      open?.value.change((mix) =>
         edit(mix, SINGLE, ({ source }) => ({
           source: source && { ...source, shown: song },
         }))

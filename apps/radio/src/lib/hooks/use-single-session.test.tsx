@@ -45,6 +45,20 @@ afterEach(() => {
   page.restore();
 });
 
+test("tells the player of the station only after the screen has been drawn", async () => {
+  const rebindStation = mock(async () => undefined);
+  onPlayer.single = {
+    rebindStation,
+    releaseStation: rebindStation,
+  } as unknown as NonNullable<typeof onPlayer.single>;
+  const gone = renderHook(useSingleSession);
+  gone.unmount();
+  renderHook(useSingleSession);
+  expect(rebindStation).not.toHaveBeenCalled();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+  expect(rebindStation).toHaveBeenCalledTimes(1);
+});
+
 test("shows what this page plays, also once a reset has taken what was saved", () => {
   onPlayer.single = {
     rebindStation: nothing,

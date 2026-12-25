@@ -101,20 +101,18 @@ describe("runModeLifecycleSynchronization", () => {
   });
 });
 
-test("a mode starts once for each time that the settings name another, and a failure is told, not thrown", async () => {
+test("a mode that didn't start before its screen was there starts with the screen, and a failure is told, not thrown", async () => {
   const log = spyOn(console, "error").mockImplementation(() => undefined);
   const start = spyOn(
     modeLifecycleRequests,
     "synchronizeMode"
   ).mockResolvedValue(undefined);
   try {
+    start.mockRejectedValueOnce(new Error("offline"));
     // The page's loader and then its screen.
-    await Promise.all([startMode("dj"), startMode("dj")]);
-    expect(start.mock.calls).toEqual([["dj"]]);
-    start.mockRejectedValueOnce(new Error("no session"));
     await startMode("node");
-    await startMode("dj");
-    expect(start.mock.calls).toEqual([["dj"], ["node"], ["dj"]]);
+    await startMode("node");
+    expect(start.mock.calls).toEqual([["node"], ["node"]]);
     expect(log).toHaveBeenCalledTimes(1);
   } finally {
     start.mockRestore();

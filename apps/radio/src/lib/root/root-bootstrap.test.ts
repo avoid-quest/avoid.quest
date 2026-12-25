@@ -64,11 +64,13 @@ describe("initializeRootCollections", () => {
           arrive = resolve;
         })
     );
-    await initializeRootCollections(false, loadScreen);
+    // Another test may have left a mode in the settings whose session is gone.
+    const start = () => Promise.resolve();
+    await initializeRootCollections(false, loadScreen, start);
     expect(loadScreen).toHaveBeenCalledTimes(1);
 
     let isDone = false;
-    const home = initializeRootCollections(true, loadScreen).then(() => {
+    const home = initializeRootCollections(true, loadScreen, start).then(() => {
       isDone = true;
     });
     await new Promise((resolve) => setTimeout(resolve, 20));

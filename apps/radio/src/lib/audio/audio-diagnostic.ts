@@ -1,6 +1,6 @@
 import { getAudioSettings, getDelaySettings } from "../collections/settings.js";
-import { onPlayer } from "../on-player/current.js";
 import type { OutputRoutingSettings } from "../output-routing.js";
+import { modes } from "../player/current.js";
 
 const wait = (durationMs: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, durationMs));
@@ -19,7 +19,7 @@ const redactOutputSettings = ({
   mainOutputId: redactOutputDeviceId(mainOutputId),
 });
 
-type KitPlayer = NonNullable<typeof onPlayer.player>;
+type KitPlayer = NonNullable<typeof modes.player>;
 
 /** Node calls a channel or a speaker by its kind and what is in the patch, which may be a station's name. */
 const kindOf = (id: string): string => id.replace(/:.*$/su, "");
@@ -65,12 +65,12 @@ const NOTHING: Pick<KitPlayer, "latency" | "state"> = {
 
 /** What "Capture audio diagnostic" in the settings gives, to be sent along with a complaint. */
 export async function captureAudioDiagnostic(durationMs = 5000) {
-  const start = describePlayer(onPlayer.player ?? NOTHING);
+  const start = describePlayer(modes.player ?? NOTHING);
   await wait(durationMs);
   return {
     capturedAt: new Date().toISOString(),
     durationMs,
-    end: describePlayer(onPlayer.player ?? NOTHING),
+    end: describePlayer(modes.player ?? NOTHING),
     environment: describeEnvironment(),
     output: redactOutputSettings({
       ...getAudioSettings(),

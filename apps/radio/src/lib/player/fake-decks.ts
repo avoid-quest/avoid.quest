@@ -1,7 +1,7 @@
 import { getPlaybackSession } from "@/lib/collections/playback-sessions";
 
-import { onPlayer } from "./current";
-import { createDecksOnPlayer } from "./decks";
+import { modes } from "./current";
+import { createDecks } from "./decks";
 import { openFake } from "./fake-player";
 
 const SPEAKERS = {
@@ -14,9 +14,9 @@ const SPEAKERS = {
 /** Radio's decks on a player that makes no sound, for a screen. Call `stop` at the end. */
 export function pretendDecks() {
   const fake = openFake();
-  const { close, decks, open } = createDecksOnPlayer({ openPlayer: fake.open });
-  const last = { decks: onPlayer.decks, player: onPlayer.player };
-  onPlayer.decks = decks;
+  const { close, decks, open } = createDecks({ openPlayer: fake.open });
+  const last = { decks: modes.decks, player: modes.player };
+  modes.decks = decks;
   return {
     ...fake,
     decks,
@@ -27,11 +27,11 @@ export function pretendDecks() {
         throw new Error("There is no DJ session yet");
       }
       open(session, SPEAKERS);
-      onPlayer.player = fake.player;
+      modes.player = fake.player;
     },
     stop: () => {
       close();
-      Object.assign(onPlayer, last);
+      Object.assign(modes, last);
     },
   };
 }

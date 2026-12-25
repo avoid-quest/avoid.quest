@@ -1,5 +1,5 @@
 /**
- * What plays a Node patch, as the rest of Radio sees it. `on-player/node-engine.ts` is it.
+ * What plays a Node patch, as the rest of Radio sees it. `player/node-engine.ts` is it.
  */
 
 import { isEffectContainer } from "@avoid.quest/media/opendaw";

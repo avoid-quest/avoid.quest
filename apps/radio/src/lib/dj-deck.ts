@@ -11,8 +11,8 @@ import type {
   DeckSourceLoadIntent,
   DeckSourceLoadResult,
 } from "@/lib/dj-library-sources.js";
-import { onPlayer } from "@/lib/on-player/current";
 import type { Platform } from "@/lib/platform-types";
+import { modes } from "@/lib/player/current";
 import { generateId } from "@/lib/types";
 
 export type DeckId = "deck-a" | "deck-b";
@@ -74,10 +74,10 @@ export type DjDeckModule = {
 
 /** The decks, from before the DJ screen first shows. */
 export function getDjDeckModule(): DjDeckModule {
-  if (!onPlayer.decks) {
+  if (!modes.decks) {
     throw new Error("DJ mode isn't loaded yet.");
   }
-  return onPlayer.decks;
+  return modes.decks;
 }
 
 export function createDjDeckEffectChange(

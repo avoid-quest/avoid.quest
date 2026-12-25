@@ -468,7 +468,7 @@ describe("settings synchronization during a transition", () => {
       insertPlaybackSession(mode);
     }
     insertSettings("single");
-    const module = Promise.withResolvers<typeof import("./on-player/dj")>();
+    const module = Promise.withResolvers<typeof import("./player/dj")>();
     const loading = Promise.withResolvers<void>();
     const loadDjWorkflow = mock(() => {
       loading.resolve();

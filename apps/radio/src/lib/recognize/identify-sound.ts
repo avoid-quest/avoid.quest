@@ -8,7 +8,7 @@ import type {
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import { getDeckSound } from "@/lib/on-player/sound";
+import { getDeckSound } from "@/lib/player/sound";
 import { runtime } from "@/lib/runtime";
 
 const readAnswer = HttpClientResponse.schemaBodyJson(

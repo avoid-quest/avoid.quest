@@ -26,11 +26,11 @@ import {
   resetAllPlaybackRuntime,
 } from "@/lib/stores/playback-runtime-store";
 
-import { onPlayer } from "./current";
+import { modes } from "./current";
 import { openFake } from "./fake-player";
-import { createSingleOnPlayer } from "./single";
+import { createSinglePlayback } from "./single";
 
-const { single: singleOfThePage } = onPlayer;
+const { single: singleOfThePage } = modes;
 
 const station = (id: string, more: Partial<Radio> = {}): Radio => ({
   id,
@@ -50,7 +50,7 @@ const gone = () =>
 
 const openSingle = () => {
   const fake = openFake();
-  const single = createSingleOnPlayer({ openPlayer: fake.open });
+  const single = createSinglePlayback({ openPlayer: fake.open });
   return {
     ...fake,
     /** What the mix has of Single. */
@@ -65,7 +65,7 @@ const saved = () =>
 const runtime = () => getPlaybackChannelRuntime("single-a");
 
 beforeEach(async () => {
-  onPlayer.single = undefined;
+  modes.single = undefined;
   flushPlaybackSessionWrites();
   resetAllPlaybackRuntime();
   await playbackSessionsCollection.stateWhenReady();
@@ -100,12 +100,12 @@ beforeEach(async () => {
 });
 afterEach(() => {
   // Other tests share this page.
-  onPlayer.single = undefined;
+  modes.single = undefined;
 });
 
 test("importing it is what puts Single on the player", () => {
   expect(getSinglePlayback).toThrow("isn't loaded yet");
-  onPlayer.single = singleOfThePage;
+  modes.single = singleOfThePage;
   expect(getSinglePlayback()).toBe(singleOfThePage as never);
 });
 

@@ -8,9 +8,9 @@ import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 import { updatePlayerSettings } from "@/lib/collections/settings";
 
 import { DjWorkflowLoadError } from "./dj-workflow-load-error";
-import { onPlayer } from "./on-player/current.js";
-import type { createDjModeLifecycleWorkflow } from "./on-player/dj.js";
 import { isPlaybackActionError } from "./playback-action-errors";
+import { modes } from "./player/current.js";
+import type { createDjModeLifecycleWorkflow } from "./player/dj.js";
 
 type ModePhase = "inactive" | "activating" | "active" | "deactivating";
 
@@ -30,7 +30,7 @@ export type ModeTransitionSnapshot = {
 };
 
 type CreateModeLifecycleRegistryOptions = {
-  loadDjWorkflow?: () => Promise<typeof import("./on-player/dj.js")>;
+  loadDjWorkflow?: () => Promise<typeof import("./player/dj.js")>;
 };
 
 type CreateModeManagerOptions = {
@@ -135,7 +135,7 @@ function createLifecycle(
 }
 
 export function createModeLifecycleRegistry({
-  loadDjWorkflow = () => import("./on-player/dj.js"),
+  loadDjWorkflow = () => import("./player/dj.js"),
 }: CreateModeLifecycleRegistryOptions = {}): Record<
   PlaybackSessionId,
   ModeLifecycle
@@ -152,11 +152,11 @@ export function createModeLifecycleRegistry({
     return djModule;
   };
   const loadSingle = async () => {
-    const { singleOnPlayer } = await import("./on-player/single.js");
-    return singleOnPlayer;
+    const { singlePlayback } = await import("./player/single.js");
+    return singlePlayback;
   };
   const loadNode = async () => {
-    await import("./on-player/node.js");
+    await import("./player/node.js");
     const { getNodePlayback } = await import("./node-playback.js");
     return getNodePlayback();
   };
@@ -393,5 +393,5 @@ export const modeManager = createModeManager();
 
 export function resetPlaybackLifecycleState(): void {
   // It goes on from there when the page comes back from the browser's cache.
-  onPlayer.player?.pause();
+  modes.player?.pause();
 }

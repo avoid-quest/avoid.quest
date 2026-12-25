@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
-import { pretendPlays } from "@/lib/on-player/fake-player";
+import { pretendPlays } from "@/lib/player/fake-player";
 
 import { refreshTrackProgress } from "./track-progress-state";
 import { useTrackProgress } from "./use-track-progress";

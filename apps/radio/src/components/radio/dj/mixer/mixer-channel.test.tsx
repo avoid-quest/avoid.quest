@@ -14,8 +14,8 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 
 import { initializePlaybackSessions } from "@/lib/collections/playback-sessions";
-import { pretendDecks } from "@/lib/on-player/fake-decks";
-import { pretendPlays } from "@/lib/on-player/fake-player";
+import { pretendDecks } from "@/lib/player/fake-decks";
+import { pretendPlays } from "@/lib/player/fake-player";
 import { resetPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";

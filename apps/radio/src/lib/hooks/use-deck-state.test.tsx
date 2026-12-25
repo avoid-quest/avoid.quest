@@ -10,8 +10,8 @@ import {
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
-import { pretendDecks } from "@/lib/on-player/fake-decks";
-import { savedOf } from "@/lib/on-player/mix";
+import { pretendDecks } from "@/lib/player/fake-decks";
+import { savedOf } from "@/lib/player/mix";
 import { djDesk } from "@/lib/stores/dj-desk-store";
 
 import { useDeckAState } from "./use-deck-state";

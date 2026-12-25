@@ -102,7 +102,7 @@ const isSame = (one: unknown, other: unknown): boolean =>
 /**
  * Plays a patch on `createPlayer` of `@avoid.quest/media`: the compiler's plan becomes a mix.
  */
-export const createNodeEngineOnPlayer =
+export const createNodeEngineOn =
   (openPlayer: OpenPlayer, places: Places) =>
   (options: NodeEngineOptions): NodeEngine => {
     const addresses = createAddresses(options.resolveStream);

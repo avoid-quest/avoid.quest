@@ -33,7 +33,7 @@ export function loadSingleRadio() {
     import("./single"),
     preparePlaybackSessions(),
     // The screen asks for it as it first shows.
-    import("@/lib/on-player/single"),
+    import("@/lib/player/single"),
   ])
     .then(([component]) => {
       loadedModes.single = component.SingleRadio;
@@ -76,7 +76,7 @@ export function loadDjPlayer() {
     import("./dj/dj-player"),
     preparePlaybackSessions(),
     // The screen asks for its decks as it first shows.
-    import("@/lib/on-player/dj"),
+    import("@/lib/player/dj"),
   ])
     .then(([component]) => {
       loadedModes.dj = component.DjPlayer;

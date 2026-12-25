@@ -34,7 +34,7 @@ import {
 } from "@/lib/stores/playback-runtime-store";
 
 import { createAddresses } from "./address";
-import { onPlayer } from "./current";
+import { modes } from "./current";
 import { followSpeakers, lendPlayer, speakerSettings } from "./player";
 import type { OpenPlayer } from "./player";
 import { createTroubles, newIn, playStateOf } from "./telling";
@@ -95,7 +95,7 @@ const isOneStation = (
  * Single mode on `createPlayer` of `@avoid.quest/media`. The mix says what should sound; what Radio
  * saves, and what its screens read, follows from that and from what the player says of it.
  */
-export function createSingleOnPlayer({
+export function createSinglePlayback({
   openPlayer,
 }: {
   readonly openPlayer: OpenPlayer;
@@ -325,7 +325,7 @@ export function createSingleOnPlayer({
   };
 }
 
-export const singleOnPlayer = createSingleOnPlayer({
+export const singlePlayback = createSinglePlayback({
   openPlayer: lendPlayer,
 });
-onPlayer.single = singleOnPlayer;
+modes.single = singlePlayback;

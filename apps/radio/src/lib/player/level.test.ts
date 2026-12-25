@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { onPlayer } from "./current";
+import { modes } from "./current";
 import { pretendPlays } from "./fake-player";
 import { MASTER, deskLevelReader, levelReader } from "./level";
 
@@ -47,6 +47,6 @@ describe("how loud", () => {
     ]);
     deck.level.mockImplementation((id) => outputs.get(id));
     expect(deskLevelReader("main")()).toEqual(loud(0.8));
-    expect(onPlayer.player).toBeDefined();
+    expect(modes.player).toBeDefined();
   });
 });

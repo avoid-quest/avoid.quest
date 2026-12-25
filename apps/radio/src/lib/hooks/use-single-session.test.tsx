@@ -9,7 +9,7 @@ import {
   buildSingleSessionFromLegacyState,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
-import { onPlayer } from "@/lib/on-player/current";
+import { modes } from "@/lib/player/current";
 import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
@@ -23,6 +23,8 @@ const station = (id: string): Radio => ({
   streamUrl: `https://radio.example/${id}.mp3`,
 });
 const nothing = mock(async () => undefined);
+/** Other tests share this page, and Single puts itself there only once. */
+const { single: singleOfThePage } = modes;
 let page: ReturnType<typeof installAnimationTestEnvironment>;
 
 beforeEach(async () => {
@@ -40,17 +42,17 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
-  onPlayer.single = undefined;
+  modes.single = singleOfThePage;
   resetAllPlaybackRuntime();
   page.restore();
 });
 
 test("tells the player of the station only after the screen has been drawn", async () => {
   const rebindStation = mock(async () => undefined);
-  onPlayer.single = {
+  modes.single = {
     rebindStation,
     releaseStation: rebindStation,
-  } as unknown as NonNullable<typeof onPlayer.single>;
+  } as unknown as NonNullable<typeof modes.single>;
   const gone = renderHook(useSingleSession);
   gone.unmount();
   renderHook(useSingleSession);
@@ -60,10 +62,10 @@ test("tells the player of the station only after the screen has been drawn", asy
 });
 
 test("shows what this page plays, also once a reset has taken what was saved", () => {
-  onPlayer.single = {
+  modes.single = {
     rebindStation: nothing,
     releaseStation: nothing,
-  } as unknown as NonNullable<typeof onPlayer.single>;
+  } as unknown as NonNullable<typeof modes.single>;
   const { result } = renderHook(useSingleSession);
   expect(result.current).toMatchObject({ currentRadio: { id: "theirs" } });
   const ours = { currentRadio: { id: "ours" }, isPlaying: true, volume: 0.7 };

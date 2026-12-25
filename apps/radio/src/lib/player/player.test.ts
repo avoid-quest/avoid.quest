@@ -18,7 +18,7 @@ import {
 } from "@/lib/dj-actions";
 import { acquireScopedSync } from "@/lib/effect-scope";
 
-import { leadStore, onPlayer } from "./current";
+import { leadStore, modes } from "./current";
 import { followSpeakers, lendPlayer } from "./player";
 import type { ModeOptions } from "./player";
 import type { DeckTrack } from "./track";
@@ -28,7 +28,7 @@ const borrow = (id: string, onChange?: (now: Player<DeckTrack>) => void) =>
   acquireScopedSync(
     lendPlayer({ mix: { channels: { [id]: {} } }, onChange, resolve })
   );
-const channels = () => Object.keys(onPlayer.player?.mix.channels ?? {});
+const channels = () => Object.keys(modes.player?.mix.channels ?? {});
 
 beforeEach(async () => {
   await settingsCollection.stateWhenReady();
@@ -43,7 +43,7 @@ test("every mode gets the same player, and only the one that is on hears of it",
   expect(channels()).toEqual(["deck-a"]);
   expect(heard).toHaveBeenCalled();
   first.release();
-  expect(onPlayer.player).toBeUndefined();
+  expect(modes.player).toBeUndefined();
   expect(first.value.mix.channels).toEqual({});
 
   heard.mockClear();
@@ -60,7 +60,7 @@ test("a mode that lets go late leaves the next one alone", () => {
   first.release();
   expect(channels()).toEqual(["single"]);
   second.release();
-  expect(onPlayer.player).toBeUndefined();
+  expect(modes.player).toBeUndefined();
 });
 
 test("a mode follows the speakers for as long as it wants", () => {
@@ -140,7 +140,7 @@ test("a speaker that isn't there is refused before anything is saved or played",
     lent.release();
     uninstall();
   }
-  expect(onPlayer.setSpeakers).toBeUndefined();
+  expect(modes.setSpeakers).toBeUndefined();
 });
 
 test("the mixer of DJ mode moves the player", () => {
@@ -178,7 +178,7 @@ test("the delay is what the player says of itself, and none where it has nothing
   });
   const lent = borrow("deck-a");
   const latency = mock((): number | undefined => undefined);
-  onPlayer.player = { ...lent.value, latency };
+  modes.player = { ...lent.value, latency };
   try {
     expect(await autoCompensateLatency()).toBeNull();
     latency.mockReturnValue(0.0449);
@@ -190,17 +190,17 @@ test("the delay is what the player says of itself, and none where it has nothing
 });
 
 test("tells what is on only while a mode is on, and leaves the mix as it was", () => {
-  expect(onPlayer.tellOnAir).toBeUndefined();
+  expect(modes.tellOnAir).toBeUndefined();
   const { release, value } = borrow("single");
   const { mix } = value;
-  onPlayer.tellOnAir?.(
+  modes.tellOnAir?.(
     { name: "One", streamUrl: "https://radio.example/one" },
     { title: "Night" }
   );
   expect(value.mix).toEqual(mix);
   expect(value.mix).not.toBe(mix);
   release();
-  expect(onPlayer.tellOnAir).toBeUndefined();
+  expect(modes.tellOnAir).toBeUndefined();
   // Nothing plays, so there is nothing to follow.
   expect(leadStore.state).toEqual({ isPlaying: false, radio: null });
 });
@@ -221,7 +221,7 @@ test("another station shows at once, and its next show once the picture is there
     return value.mix !== mix;
   };
   const tell = (name: string, title: string) =>
-    onPlayer.tellOnAir?.(
+    modes.tellOnAir?.(
       { name, streamUrl: `https://radio.example/${name}` },
       { images: [{ url: `https://radio.example/${title}.jpg` }], title }
     );

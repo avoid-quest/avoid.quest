@@ -139,7 +139,7 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     const { createDefaultChannel } = await import("./playback-sessions");
     const { setCrossfadePosition, setMasterVolume, setHeadphoneVolume } =
       await import("@/lib/dj-actions");
-    const { pretendDecks } = await import("@/lib/on-player/fake-decks");
+    const { pretendDecks } = await import("@/lib/player/fake-decks");
     await playbackSessionsCollection
       .insert({
         ...buildNodeSessionFromTemplate("starter"),

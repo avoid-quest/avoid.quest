@@ -1,7 +1,7 @@
 import { LevelMeter } from "@avoid.quest/ui";
 import type { LevelMeterProps } from "@avoid.quest/ui";
 
-import { deskLevelReader } from "@/lib/on-player/level";
+import { deskLevelReader } from "@/lib/player/level";
 
 /** How loud a deck is, after its fader. */
 export function DeckMeter({

@@ -16,8 +16,8 @@ import {
 } from "@testing-library/react";
 
 import type { Radio } from "@/lib/audio";
-import { pretendPlays } from "@/lib/on-player/fake-player";
 import type { PlatformMetadata } from "@/lib/platform-types";
+import { pretendPlays } from "@/lib/player/fake-player";
 
 import { installAnimationTestEnvironment } from "./dj/shared/animation-test-utils";
 

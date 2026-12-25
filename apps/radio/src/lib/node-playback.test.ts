@@ -43,9 +43,9 @@ import {
 
 import { createNodePlayback } from "./node-playback";
 import type { NodePlayback } from "./node-playback";
-import { onPlayer } from "./on-player/current";
-import { CHROME, openFake, pretendBrowser } from "./on-player/fake-player";
-import { createNodeEngineOnPlayer } from "./on-player/node-engine";
+import { modes } from "./player/current";
+import { CHROME, openFake, pretendBrowser } from "./player/fake-player";
+import { createNodeEngineOn } from "./player/node-engine";
 
 type NodeInput = NodeGraphInput["nodes"][number];
 
@@ -212,8 +212,8 @@ function createHarness() {
   const fake = openFake();
   const store = createNodeStore();
   const otherTabListeners = new Set<() => void>();
-  onPlayer.player = fake.player;
-  onPlayer.createNodeEngine = createNodeEngineOnPlayer(fake.open, {
+  modes.player = fake.player;
+  modes.createNodeEngine = createNodeEngineOn(fake.open, {
     follow: () => () => undefined,
     of: () => undefined,
   });
@@ -324,8 +324,8 @@ afterEach(async () => {
     await playback.deactivate();
   }
   harnessPlaybacks.clear();
-  onPlayer.player = undefined;
-  onPlayer.createNodeEngine = undefined;
+  modes.player = undefined;
+  modes.createNodeEngine = undefined;
   leaveBrowser();
   stopLegacyMultipleListeners();
   await resetCollections();

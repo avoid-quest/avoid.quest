@@ -24,7 +24,7 @@ import type {
   MediaStrip,
   SourceStrip as SourceStripData,
 } from "@/lib/node-graph/schema";
-import { levelReader } from "@/lib/on-player/level";
+import { levelReader } from "@/lib/player/level";
 
 import { ChannelSlider } from "../dj/shared/channel-slider";
 import { formatPan, formatSpeed, formatTime } from "../dj/shared/format-utils";

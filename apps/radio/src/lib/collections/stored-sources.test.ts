@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 
 import { z } from "zod";
 
-import { keepDesk, keptDesk } from "@/lib/on-player/kept-desk";
 import type { PlatformMetadata } from "@/lib/platform-types";
+import { keepDesk, keptDesk } from "@/lib/player/kept-desk";
 
 import {
   buildDjSessionFromLegacyState,

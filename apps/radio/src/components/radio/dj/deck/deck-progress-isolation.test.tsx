@@ -3,8 +3,8 @@ import { expect, mock, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import { Profiler } from "react";
 
-import { pretendDecks } from "@/lib/on-player/fake-decks";
-import { pretendPlays } from "@/lib/on-player/fake-player";
+import { pretendDecks } from "@/lib/player/fake-decks";
+import { pretendPlays } from "@/lib/player/fake-player";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { DeckChannelStrip } from "./deck-channel-strip";

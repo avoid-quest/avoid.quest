@@ -35,8 +35,8 @@ import { djDesk } from "@/lib/stores/dj-desk-store";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
-import { createDecksOnPlayer } from "./decks";
-import type { DecksOnPlayerOptions } from "./decks";
+import { createDecks } from "./decks";
+import type { DecksOptions } from "./decks";
 import { DESK_KEY, forgetDesk } from "./desk-key";
 import { CHROME, openFake, pretendBrowser } from "./fake-player";
 
@@ -76,23 +76,18 @@ const fileNamed = (name: string): FileAudioMetadata => ({
   objectUrl: `blob:${name}`,
 });
 
-function openDecks(
-  options: Partial<DecksOnPlayerOptions> = {},
-  speakers = SPEAKERS
-) {
+function openDecks(options: Partial<DecksOptions> = {}, speakers = SPEAKERS) {
   const fake = openFake();
   const session = getPlaybackSession("dj");
   if (!session) {
     throw new Error("Expected a DJ session");
   }
-  const all = createDecksOnPlayer({ openPlayer: fake.open, ...options });
+  const all = createDecks({ openPlayer: fake.open, ...options });
   all.open(session, speakers);
   return { ...fake, ...all, a: all.decks.deck("deck-a") };
 }
 
-type LoadedItem = Awaited<
-  ReturnType<NonNullable<DecksOnPlayerOptions["loadItem"]>>
->;
+type LoadedItem = Awaited<ReturnType<NonNullable<DecksOptions["loadItem"]>>>;
 /** What Radio's own record has once the finger is off the knob. */
 const savedSession = () => {
   flushPlaybackSessionWrites();

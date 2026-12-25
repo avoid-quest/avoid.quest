@@ -3,7 +3,7 @@ import { cn, LevelMeter } from "@avoid.quest/ui";
 
 import { VolumeControl } from "@/components/audio/volume-control";
 import { useNodeMaster } from "@/lib/hooks/use-node-session";
-import { MASTER, levelReader } from "@/lib/on-player/level";
+import { MASTER, levelReader } from "@/lib/player/level";
 
 /** How loud everything is, after the master volume. */
 function MasterMeter() {

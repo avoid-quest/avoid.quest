@@ -5,7 +5,6 @@ import { Effect } from "effect";
 import type { Radio } from "@/lib/audio";
 
 import { atTrack, getCurrentTrackIndex } from "./external-url/metadata-helpers";
-import { queueOf } from "./on-player/track";
 import {
   askPlatform,
   PlatformUnreachableError,
@@ -15,6 +14,7 @@ import {
   renewalOf,
 } from "./platform-stream-refresh";
 import type { ResolvePlatformStream } from "./platform-stream-refresh";
+import { queueOf } from "./player/track";
 
 /** What the player goes on with by itself. */
 const nextOf = (radio: Radio | null): Radio | null => {

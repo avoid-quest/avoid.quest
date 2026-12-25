@@ -11,7 +11,7 @@
  * modules (sums, and Filters and Pans off the strip), outputs, and one
  * cable per connection between them. A key cable taps any point: it is a
  * cable into the key it feeds, a sum the keyed effect's sidechain binds to.
- * Nothing here touches audio: `on-player/node-mix.ts` says what a plan sounds like.
+ * Nothing here touches audio: `player/node-mix.ts` says what a plan sounds like.
  *
  * Each source's channel strip folds in here too: its trim multiplies into
  * every cable leaving its lane (as an in-lane Gain would), its pan adds to

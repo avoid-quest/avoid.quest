@@ -14,8 +14,8 @@ import type { ModulationBox } from "@opendaw/studio-boxes";
 import { JSDOM } from "jsdom";
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
-import type { Places } from "@/lib/on-player/modulated-effects";
-import { createSessionsOn } from "@/lib/on-player/modulation";
+import type { Places } from "@/lib/player/modulated-effects";
+import { createSessionsOn } from "@/lib/player/modulation";
 
 import { modulationFrequency } from "./modulation-frequency";
 import { createNativeModulationSession } from "./modulation-native";

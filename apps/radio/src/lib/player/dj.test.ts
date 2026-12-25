@@ -16,11 +16,11 @@ import { settingsCollection } from "@/lib/collections/settings";
 import * as midi from "@/lib/midi";
 import type { MidiAction } from "@/lib/midi/types";
 
-import { onPlayer } from "./current";
+import { modes } from "./current";
 import { forgetDesk } from "./desk-key";
 import { createDjModeLifecycleWorkflow } from "./dj";
 
-const { decks } = onPlayer;
+const { decks } = modes;
 
 beforeEach(async () => {
   // What another test file still had to save would come over the rows below.
@@ -59,21 +59,21 @@ beforeEach(async () => {
     id: "app-settings",
     player: { mode: "dj", restoreStateOnLoad: true },
   });
-  onPlayer.decks = decks;
+  modes.decks = decks;
 });
 
 afterEach(() => {
   // Other tests share this page.
-  onPlayer.decks = undefined;
-  onPlayer.player = undefined;
+  modes.decks = undefined;
+  modes.player = undefined;
 });
 
 test("DJ mode opens the player with what was saved, follows the speakers, and lets go of all", async () => {
   const workflow = createDjModeLifecycleWorkflow();
-  expect(onPlayer.player).toBeUndefined();
+  expect(modes.player).toBeUndefined();
 
   await workflow.activate();
-  const { player } = onPlayer;
+  const { player } = modes;
   expect(player?.mix).toMatchObject({
     channels: { "deck-a": { pan: 0.3 } },
     crossfader: 0.2,
@@ -95,7 +95,7 @@ test("DJ mode opens the player with what was saved, follows the speakers, and le
   });
 
   await workflow.deactivate();
-  expect(onPlayer.player).toBeUndefined();
+  expect(modes.player).toBeUndefined();
   const last = player?.mix;
   settingsCollection.update("app-settings", (draft) => {
     if (draft.audio) {
@@ -120,7 +120,7 @@ test("a controller moves the decks and their effects from when DJ mode is on, wh
     expect(targets).toContain("deck-b:pan");
     expect(targets).toContain("deck-a:effect:saved:enabled");
 
-    const { player } = onPlayer;
+    const { player } = modes;
     player?.set("deck-b:pan", 0.5);
     expect(update).toHaveBeenCalledTimes(1);
     player?.change((mix) =>
@@ -145,7 +145,7 @@ test("a song goes on where it was when the page was left", async () => {
   const listening = spyOn(persistence, "onPageLeave");
   const workflow = createDjModeLifecycleWorkflow();
   await workflow.activate();
-  const { player } = onPlayer;
+  const { player } = modes;
   if (!player) {
     throw new Error("DJ mode has no player");
   }

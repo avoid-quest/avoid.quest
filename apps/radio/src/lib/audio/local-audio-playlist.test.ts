@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
-import { queueOf } from "@/lib/on-player/track";
+import { queueOf } from "@/lib/player/track";
 import { mimeTypeOf } from "@/lib/source-strip";
 
 import { loadLocalAudioPlaylist, localAudioUrls } from "./local-audio-playlist";

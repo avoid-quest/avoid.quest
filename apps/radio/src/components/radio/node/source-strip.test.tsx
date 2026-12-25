@@ -17,7 +17,7 @@ import {
   DEFAULT_MEDIA_STRIP,
   DEFAULT_STATION_STRIP,
 } from "@/lib/node-graph/schema";
-import { pretendPlays } from "@/lib/on-player/fake-player";
+import { pretendPlays } from "@/lib/player/fake-player";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,

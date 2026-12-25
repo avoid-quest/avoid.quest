@@ -46,8 +46,8 @@ import {
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
-import { onPlayer } from "@/lib/on-player/current";
-import { openFake } from "@/lib/on-player/fake-player";
+import { modes } from "@/lib/player/current";
+import { openFake } from "@/lib/player/fake-player";
 import type { DatabaseExport } from "@/lib/types";
 
 import {
@@ -1221,10 +1221,10 @@ describe("Node patch backups", () => {
       // The setting may name Node at once; Single plays until Node activates.
       const snapshot = playingMode("single");
       const outputs = spyOn(getNodePlayback(), "masterVolumeChanged");
-      const last = onPlayer.player;
+      const last = modes.player;
       const { player } = openFake();
       player.change({ channels: { single: { volume: 0.9 } } });
-      onPlayer.player = player;
+      modes.player = player;
       try {
         const { mix } = player;
         await mergeImportedData(
@@ -1243,7 +1243,7 @@ describe("Node patch backups", () => {
         expect(outputs).not.toHaveBeenCalled();
         expect(player.mix).toBe(mix);
       } finally {
-        onPlayer.player = last;
+        modes.player = last;
         outputs.mockRestore();
         snapshot.mockRestore();
       }

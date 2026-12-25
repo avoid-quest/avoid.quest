@@ -9,8 +9,9 @@
  * plus speed, key lock, loop and cue on a Track or File, and Monitor on an
  * Audio input. v1 documents upgrade to it with default strips.
  *
- * v3 calls openDAW's effects by openDAW's names. A tab from before it shows
- * such a patch and doesn't write over it.
+ * v3 calls openDAW's effects by openDAW's names. A patch is saved as v2 while
+ * that can say all of it (`withOldEffects`); a release from before v3 shows any
+ * other and doesn't write over it.
  */
 
 import {

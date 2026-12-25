@@ -1,9 +1,12 @@
 /**
  * What Radio saved until December 2026: openDAW's effects under names of
- * kit's own, some with other values and starts. Everything here only reads
- * such data; nothing past it knows these names.
+ * kit's own, some with other values and starts. It is still saved that way:
+ * a tab with an older release, or a step back to one, would empty every rack
+ * whose names it doesn't know. From February 2027 on, `withOldNames` and what
+ * only it needs can go. Nothing past here knows these names.
  */
 
+import { describeEffect } from "@avoid.quest/media/opendaw";
 import type { OpenDawEffectType } from "@avoid.quest/media/opendaw";
 
 export type Stored = Record<string, unknown>;
@@ -518,11 +521,18 @@ export function withNewNames(stored: Stored): Stored {
   if (!(type && read)) {
     return stored;
   }
+  const fields = read(stored);
   return {
     // A Free Reverb began at a third of its sound, any other at all of it.
     ...(type === "Reverb" ? { dryWet: 0.35 } : {}),
     ...sharedOf(stored),
-    ...read(stored),
+    ...fields,
+    // Kit had no knob for these.
+    ...Object.fromEntries(
+      describeEffect(type)
+        .parameters.filter(({ key }) => !(key in fields) && key in stored)
+        .map(({ key }) => [key, stored[key]])
+    ),
     type,
   };
 }
@@ -530,13 +540,19 @@ export function withNewNames(stored: Stored): Stored {
 const LEVEL = [-40, 40] as const;
 const DRY_WET = { dry: [-72, 12], wet: [-72, 12] } as const;
 
-/** How far knobs went that openDAW ends sooner. It plays such a value as it is. */
+/** How far knobs went that end elsewhere in openDAW. It plays any value as it is. */
 export const WENT_TO: Partial<
   Record<OpenDawEffectType, Record<string, readonly [number, number]>>
 > = {
   // Without "Auto Gain", half of its boost is in the trim, which went to 4.
   Crusher: { boost: LEVEL, outputGain: [0, 40] },
-  DattorroReverb: { ...DRY_WET, excursionDepth: [0, 2], excursionRate: [0, 2] },
+  DattorroReverb: {
+    ...DRY_WET,
+    decayDiffusion1: [0, 1 - 1e-6],
+    decayDiffusion2: [0, 1 - 1e-6],
+    excursionDepth: [0, 2],
+    excursionRate: [0, 2],
+  },
   Delay: DRY_WET,
   // Half of the drive can be off its volume.
   Fold: { drive: LEVEL, volume: [-60, 40] },
@@ -580,3 +596,118 @@ export const newKnob = (type: unknown, knob: unknown): unknown =>
   Object.entries(KNOBS[String(type)] ?? {}).find(
     ([, old]) => old === knob
   )?.[0] ?? knob;
+
+/** Fold's volume with what "Auto Gain" took off for its drive. */
+const withAutoGain = ({ drive, volume }: Stored): number =>
+  number(volume, 0) + Math.max(0, number(drive, 0)) / 2;
+
+/** The other way round from `EFFECTS`, where that is more than a name. A field that is undefined isn't saved. */
+const WRITES: Partial<Record<OpenDawEffectType, Read>> = {
+  Autotune: ({ key, scale }) => ({
+    key: AUTOTUNE_KEYS[Number(key)],
+    scale: AUTOTUNE_SCALES[Number(scale)],
+  }),
+  // Beyond the slider's 4 is what a boost without "Auto Gain" gave back.
+  Crusher: ({ boost, outputGain }) =>
+    number(outputGain, 1) > 4
+      ? {
+          autoGain: false,
+          outputGain: number(outputGain, 1) / 10 ** (number(boost, 0) / 40),
+        }
+      : { autoGain: true },
+  Delay: ({ delayMusical, preSyncTimeLeft, preSyncTimeRight }) => ({
+    delayMusical: DELAY_FRACTIONS[Number(delayMusical)],
+    preSyncTimeLeft: DELAY_FRACTIONS[Number(preSyncTimeLeft)],
+    preSyncTimeRight: DELAY_FRACTIONS[Number(preSyncTimeRight)],
+  }),
+  // Below the slider's -40 is what "Auto Gain" took off.
+  Fold: ({ drive, overSampling, volume }) => ({
+    overSampling: undefined,
+    oversample: 2 ** (number(overSampling, 0) + 1),
+    ...(number(volume, 0) < -40
+      ? { autoGain: true, volume: withAutoGain({ drive, volume }) }
+      : { autoGain: false }),
+  }),
+  Maximizer: ({ lookahead }) => ({
+    lookahead: undefined,
+    lookaheadEnabled: lookahead,
+  }),
+  Revamp: (now) => ({
+    highPassOrder: number(now["highPass.order"], 0) + 1,
+    lowPassOrder: number(now["lowPass.order"], 0) + 1,
+  }),
+  StereoTool: ({ panningMixing }) => ({
+    panLaw: panningMixing === 0 ? "linear" : "equalPower",
+    panningMixing: undefined,
+  }),
+  Tidal: ({ rate }) => ({
+    rate: undefined,
+    rateDivision: TIDAL_FRACTIONS[Number(rate)],
+  }),
+};
+
+const effectsIn = (chain: unknown): Stored[] =>
+  isStored(chain) && Array.isArray(chain.effects)
+    ? chain.effects.filter(isStored)
+    : [];
+const chainsOf = ({ chains }: Stored): unknown[] =>
+  Array.isArray(chains) ? chains : [];
+
+const oldType = (type: unknown): string | undefined =>
+  Object.keys(EFFECTS).find((old) => EFFECTS[old]?.[0] === type);
+
+/** Whether releases before openDAW's names have this effect and all in it, and take its values in a patch. */
+export const olderReleasesTake = (now: Stored): boolean =>
+  oldType(now.type) !== undefined &&
+  Object.entries(WENT_TO)
+    .filter(([type]) => type === now.type)
+    .flatMap(([, ranges]) => Object.entries(ranges))
+    .every(([key, [from, to]]) => {
+      const value = number(now[key], from);
+      return value >= from && value <= to;
+    }) &&
+  (now.type !== "Fold" || withAutoGain(now) >= -40) &&
+  chainsOf(now).flatMap(effectsIn).every(olderReleasesTake);
+
+/**
+ * An effect as releases before openDAW's names read and save it. One that they
+ * don't have is an effect that is off, with all of it in `newer`: they keep
+ * what they don't know, and `readNewerSource` takes it out again.
+ */
+export function withOldNames(now: Stored): Stored {
+  const type = oldType(now.type);
+  if (type === undefined) {
+    const { id, order, ...newer } = now;
+    return {
+      dryWet: 1,
+      enabled: false,
+      id,
+      inputGain: 1,
+      newer,
+      order,
+      outputGain: 1,
+      type: "waveshaper",
+    };
+  }
+  const name = String(now.type);
+  return {
+    ...Object.fromEntries(
+      Object.entries(now).map(([key, value]) => [
+        oldKnob(name, key) ??
+          key.replace(/\.(?<first>\w)/u, (_, first: string) =>
+            first.toUpperCase()
+          ),
+        value,
+      ])
+    ),
+    ...Object.entries(WRITES).find(([each]) => each === name)?.[1](now),
+    ...(Array.isArray(now.chains) && {
+      chains: now.chains.map((chain: unknown) =>
+        isStored(chain)
+          ? { ...chain, effects: effectsIn(chain).map(withOldNames) }
+          : chain
+      ),
+    }),
+    type,
+  };
+}

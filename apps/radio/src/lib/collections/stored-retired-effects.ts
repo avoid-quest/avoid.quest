@@ -1,4 +1,10 @@
-import { isStored } from "@/lib/audio/dsp/effects/old-names";
+import {
+  isStored,
+  oldKnob,
+  olderReleasesTake,
+  withOldNames,
+} from "@/lib/audio/dsp/effects/old-names";
+import type { Stored } from "@/lib/audio/dsp/effects/old-names";
 import {
   convertRetiredChain,
   convertRetiredEffect,
@@ -33,8 +39,62 @@ export function convertStoredSession(session: unknown): unknown {
   };
 }
 
+const effectOf = (node: unknown): Stored | undefined =>
+  isStored(node) && isStored(node.data) && isStored(node.data.effect)
+    ? node.data.effect
+    : undefined;
+
+/** A patch as version 2 has it. With something in it that this can't say it stays version 3, which older releases show and don't write over. */
+function withOldPatch(graph: Stored): Stored {
+  const { edges, nodes } = graph;
+  if (
+    !(graph.version === 3 && Array.isArray(edges) && Array.isArray(nodes)) ||
+    !nodes.map(effectOf).every((each) => !each || olderReleasesTake(each))
+  ) {
+    return graph;
+  }
+  const types = new Map<unknown, string>();
+  const older = nodes.map((node: unknown) => {
+    const effect = effectOf(node);
+    if (!(effect && isStored(node) && isStored(node.data))) {
+      return node;
+    }
+    types.set(node.id, String(effect.type));
+    const old = withOldNames(effect);
+    return { ...node, data: { ...node.data, effect: old }, type: old.type };
+  });
+  return {
+    ...graph,
+    edges: edges.map((edge: unknown) => {
+      const type = isStored(edge) && types.get(edge.target);
+      const parameter =
+        type && isStored(edge) && oldKnob(type, String(edge.parameter));
+      return parameter && isStored(edge) ? { ...edge, parameter } : edge;
+    }),
+    nodes: older,
+    version: 2,
+  };
+}
+
+/** A session with its effects as releases before openDAW's names read them: `convertStoredSession` the other way round. */
+export function withOldEffects(session: Stored): Stored {
+  const { channels, graph } = session;
+  return {
+    ...session,
+    ...(Array.isArray(channels) && {
+      channels: channels.map((channel: unknown) =>
+        isStored(channel) && Array.isArray(channel.effects)
+          ? { ...channel, effects: channel.effects.map(withOldNames) }
+          : channel
+      ),
+    }),
+    ...(isStored(graph) && { graph: withOldPatch(graph) }),
+  };
+}
+
 /**
- * For `JSON.stringify`: a mark on each session that its branches are balanced as openDAW does it, on Radio's own engine, too. A
+ * For `JSON.stringify`: `withOldEffects`, and a mark on each session that its
+ * branches are balanced as openDAW does it, on Radio's own engine, too. A
  * patch that Node mode hasn't settled yet is saved as it was, without: a tab
  * with the last release can still save the same patch over it.
  */
@@ -46,9 +106,9 @@ export function withBalanceMark(_key: string, value: unknown): unknown {
   }
   if (graph && graph.equalPower === true) {
     const { equalPower: _, ...unsettled } = graph;
-    return { ...value, graph: unsettled };
+    return withOldEffects({ ...value, graph: unsettled });
   }
-  return { ...value, balanced: true };
+  return { ...withOldEffects(value), balanced: true };
 }
 
 /**

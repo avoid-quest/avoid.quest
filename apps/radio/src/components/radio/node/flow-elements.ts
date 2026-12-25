@@ -123,22 +123,22 @@ export function facingPort(
 }
 
 /**
- * The cable under a point, e.g. under a node being dragged: every element
- * there is checked, so the node on top doesn't hide the cable below it.
+ * The cable at a place on the canvas, also under a node being dragged. Its
+ * own shape answers, as a finger goes through a cable to pan the canvas.
  */
-export function edgeUnderPointer(
-  pointer: Point,
-  doc: Pick<Document, "elementsFromPoint"> | undefined = globalThis.document
+export function cableAt(
+  canvas: Pick<ParentNode, "querySelectorAll"> | null,
+  at: Point
 ): string | null {
-  // JSDOM and old engines have no elementsFromPoint.
-  const below = doc?.elementsFromPoint?.(pointer.x, pointer.y) ?? [];
-  for (const element of below) {
-    const id = element.closest(".react-flow__edge")?.getAttribute("data-id");
-    if (id) {
-      return id;
-    }
-  }
-  return null;
+  const wires =
+    canvas?.querySelectorAll<SVGPathElement>(".react-flow__edge-interaction") ??
+    [];
+  return (
+    [...wires]
+      .findLast((wire) => wire.isPointInStroke(at))
+      ?.closest(".react-flow__edge")
+      ?.getAttribute("data-id") ?? null
+  );
 }
 
 /**
@@ -329,6 +329,7 @@ export function toFlowNodes(
     positions,
     measured,
     mergeRoles = NO_MERGE_ROLES,
+    byFinger = false,
   }: {
     selection: NodeSelection;
     /** Positions mid-drag, not yet committed. */
@@ -336,6 +337,8 @@ export function toFlowNodes(
     measured: ReadonlyMap<string, Size>;
     /** What the compiler made of each Merge. */
     mergeRoles?: ReadonlyMap<string, MergeRole>;
+    /** A finger that starts on a node pans, unless the node was tapped first. */
+    byFinger?: boolean;
   }
 ): FlowNode[] {
   return graphPresentation(graph).map((node) =>
@@ -345,6 +348,7 @@ export function toFlowNodes(
         node.type === "merge"
           ? { ...node.data, role: mergeRoles.get(node.id) ?? null }
           : node.data,
+      draggable: !byFinger || selection.nodes.includes(node.id),
       measured: measured.get(node.id),
       position: positions.get(node.id) ?? node.position,
       selected: selection.nodes.includes(node.id),

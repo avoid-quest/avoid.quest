@@ -57,8 +57,12 @@ import type { Position, useUpdateNodeInternals } from "./flow-adapter";
  * above an uncaptioned knob, so no mono caps reach node chrome.
  */
 
-/** React Flow skips drag, pan and wheel zoom on these, so controls work. */
-export const INTERACTIVE = "nodrag nopan nowheel";
+/**
+ * React Flow skips drag and wheel zoom on these, so controls work. What a
+ * finger slides or scrolls itself has "nopan", too: from anywhere else it
+ * moves the canvas.
+ */
+export const INTERACTIVE = "nodrag nowheel";
 
 /**
  * Keeps a node control's keys on the node: an arrow turns a knob instead of
@@ -407,6 +411,7 @@ export function ModuleKnob({
   const knob = (ghostValue?: number) => (
     <AudioKnob
       ariaLabel={name}
+      className="nopan"
       bipolar={bipolar ?? (defaultValue !== undefined && min < 0 && max > 0)}
       defaultValue={defaultValue}
       format={format}

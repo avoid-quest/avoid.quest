@@ -1,5 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
@@ -195,11 +202,12 @@ async function renderCanvas() {
   );
   const edge = view.container.querySelector(".react-flow__edge") as HTMLElement;
   const node = view.getByTestId("rf__node-delay");
-  Object.defineProperty(document, "elementsFromPoint", {
+  // The cable runs everywhere: JSDOM draws nothing.
+  Object.defineProperty(dom.window.SVGElement.prototype, "isPointInStroke", {
     configurable: true,
-    value: () => [edge],
+    value: () => true,
   });
-  return { edge, graph, node };
+  return { edge, graph, node, view };
 }
 
 function touch(node: HTMLElement, identifier: number, clientX: number) {
@@ -226,6 +234,51 @@ function dragOverCable(node: HTMLElement) {
 function release(node: HTMLElement, point: ReturnType<typeof touch>) {
   fireEvent.touchEnd(node, { changedTouches: [point], touches: [] });
 }
+
+describe("a finger on the canvas", () => {
+  beforeAll(() => {
+    dom.window.matchMedia = (media: string) => ({
+      addEventListener: noop,
+      matches: media === "(pointer: coarse)",
+      removeEventListener: noop,
+    });
+  });
+  afterAll(() => {
+    delete dom.window.matchMedia;
+  });
+
+  const shift = (view: HTMLElement) =>
+    (view.querySelector(".react-flow__viewport") as HTMLElement).style
+      .transform;
+  const slide = (from: HTMLElement) => {
+    dragOverCable(from);
+    release(from, touch(from, 1, 340));
+  };
+
+  test("pans from a node, and moves the one that was tapped first", async () => {
+    const { graph, node, view } = await renderCanvas();
+    const place = () =>
+      nodeStore.state.graph?.nodes.find(({ id }) => id === "delay")?.position;
+    const before = shift(view.container);
+    slide(node);
+    expect(shift(view.container)).not.toBe(before);
+    expect(nodeStore.state.graph?.nodes).toEqual(graph.nodes);
+
+    fireEvent.click(node);
+    const panned = shift(view.container);
+    dragOverCable(node);
+    expect(shift(view.container)).toBe(panned);
+    release(node, touch(node, 1, 340));
+    expect(place()).not.toEqual({ x: 300, y: 300 });
+  });
+
+  test("takes the cable that it taps, through which it would pan", async () => {
+    const { view } = await renderCanvas();
+    const pane = view.container.querySelector(".react-flow__pane");
+    fireEvent.click(pane as Element);
+    expect(nodeStore.state.selection.edges).toEqual(["station->speakers"]);
+  });
+});
 
 describe("canvas drag insertion", () => {
   test("a second touch cancels the aimed insertion before React Flow's aborted drop", async () => {

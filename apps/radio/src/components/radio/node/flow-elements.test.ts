@@ -10,9 +10,9 @@ import {
 } from "@/lib/node-graph/templates";
 
 import {
+  cableAt,
   DRAWN_NODE_TYPES,
   dropTargetOf,
-  edgeUnderPointer,
   facingPort,
   NODE_ARIA_LABELS,
   toFlowEdges,
@@ -141,28 +141,25 @@ describe("flow elements", () => {
     });
   });
 
-  test("the cable under a dragged node is found beneath the node", () => {
-    const element = (edgeId: string | null) =>
-      ({
-        closest: (selector: string) =>
-          selector === ".react-flow__edge" && edgeId
-            ? { getAttribute: () => edgeId }
-            : null,
-      }) as unknown as Element;
-    const seen: [number, number][] = [];
-    const doc = {
-      elementsFromPoint: (x: number, y: number) => {
-        seen.push([x, y]);
-        return [element(null), element("src-kexp->speakers")];
-      },
-    };
+  test("the cable at a place is the topmost whose wire runs there", () => {
+    const wire = (edgeId: string, from: number, to: number) => ({
+      closest: () => ({ getAttribute: () => edgeId }),
+      isPointInStroke: ({ x }: { x: number }) => x >= from && x <= to,
+    });
+    const canvas = {
+      querySelectorAll: () => [
+        wire("a->speakers", 0, 20),
+        wire("b->speakers", 10, 30),
+      ],
+    } as unknown as ParentNode;
 
-    expect(edgeUnderPointer({ x: 10, y: 20 }, doc)).toBe("src-kexp->speakers");
-    expect(seen).toEqual([[10, 20]]);
-    expect(
-      edgeUnderPointer({ x: 0, y: 0 }, { elementsFromPoint: () => [] })
-    ).toBeNull();
-    expect(edgeUnderPointer({ x: 0, y: 0 }, {} as Document)).toBeNull();
+    expect([5, 15, 25, 35].map((x) => cableAt(canvas, { x, y: 0 }))).toEqual([
+      "a->speakers",
+      "b->speakers",
+      "b->speakers",
+      null,
+    ]);
+    expect(cableAt(null, { x: 5, y: 0 })).toBeNull();
   });
 
   test("a node or cable drawn the same as last time is handed back as it was", () => {

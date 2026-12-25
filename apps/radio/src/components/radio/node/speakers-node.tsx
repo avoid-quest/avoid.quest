@@ -45,7 +45,7 @@ export function SpeakersNode({ selected }: FlowNodeProps<SpeakersFlowNode>) {
         {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
         {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
         <div onKeyDown={keepControlKeys}>
-          <NodeMasterControls className="nodrag nopan nowheel border-border-subtle bg-muted/30 border-t p-2" />
+          <NodeMasterControls className="nodrag nowheel border-border-subtle bg-muted/30 border-t p-2" />
         </div>
       </div>
     </>

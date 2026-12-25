@@ -204,3 +204,37 @@ test("tells what is on only while a mode is on, and leaves the mix as it was", (
   // Nothing plays, so there is nothing to follow.
   expect(leadStore.state).toEqual({ isPlaying: false, radio: null });
 });
+
+test("another station shows at once, and its next show once the picture is there", () => {
+  const { Image } = globalThis;
+  const pictures: Partial<HTMLImageElement>[] = [];
+  globalThis.Image = function image() {
+    const picture = {};
+    pictures.push(picture);
+    return picture;
+  } as never;
+  const { release, value } = borrow("single");
+  /** Whether the lock screen is asked for again. */
+  const asks = (act: () => void) => {
+    const { mix } = value;
+    act();
+    return value.mix !== mix;
+  };
+  const tell = (name: string, title: string) =>
+    onPlayer.tellOnAir?.(
+      { name, streamUrl: `https://radio.example/${name}` },
+      { images: [{ url: `https://radio.example/${title}.jpg` }], title }
+    );
+  const arrive = () =>
+    pictures.at(-1)?.onload?.call(globalThis as never, new Event("load"));
+  try {
+    expect(asks(() => tell("two", "Night"))).toBe(true);
+    arrive();
+    expect(asks(() => tell("two", "Morning"))).toBe(false);
+    expect(asks(arrive)).toBe(true);
+    expect(asks(() => tell("three", "Noon"))).toBe(true);
+  } finally {
+    globalThis.Image = Image;
+    release();
+  }
+});

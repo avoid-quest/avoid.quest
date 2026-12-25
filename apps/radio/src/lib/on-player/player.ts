@@ -19,11 +19,12 @@ import {
 import type { OnAir } from "@/lib/metadata/display";
 import { saveOutputSettings } from "@/lib/output-routing.js";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
+import { isSameRadio } from "@/lib/same-radio";
 
 import { leadStore, onPlayer } from "./current";
 import { withPlaces } from "./modulated-effects";
 import { nodeEffects } from "./node-effects";
-import { shownOf } from "./shown";
+import { shownOf, whenPictured } from "./shown";
 import type { DeckTrack } from "./track";
 
 /** What a mode brings along: its mix, what it plays from, and who hears of a change. */
@@ -43,6 +44,7 @@ export const { places } = openDawEffects;
 let player: Player<DeckTrack> | undefined;
 let mode: ModeOptions | undefined;
 let known: Parameters<typeof shownOf>[1];
+let stopWaiting = (): void => undefined;
 
 const leadOf = ({
   state: { channels, lead },
@@ -60,10 +62,18 @@ const followLead = (now: Player<DeckTrack>): void => {
     leadStore.setState(() => lead);
   }
 };
+/** Another station shows at once. On the same one, the next show waits for its picture. */
 const tellOnAir = (radio: Radio, now: OnAir | null): void => {
-  known = { now, radio };
-  // The lock screen is asked for again after a change, and this one changes nothing else.
-  player?.change((mix) => ({ ...mix }));
+  const tell = (pictured: OnAir | null): void => {
+    known = { now: pictured, radio };
+    // The lock screen is asked for again after a change, and this one changes nothing else.
+    player?.change((mix) => ({ ...mix }));
+  };
+  stopWaiting();
+  if (!isSameRadio(known?.radio, radio)) {
+    tell(now);
+  }
+  stopWaiting = whenPictured(radio, now, tell);
 };
 
 /** There is one for the page, as openDAW leaves memory behind each time it is opened. */

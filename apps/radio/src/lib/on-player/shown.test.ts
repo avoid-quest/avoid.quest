@@ -1,11 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, mock, test } from "bun:test";
 import { existsSync } from "node:fs";
 
 import type { Radio } from "@/lib/audio";
 import { radios } from "@/lib/const";
 import type { OnAir } from "@/lib/metadata/display";
 
-import { shownOf } from "./shown";
+import { shownOf, whenPictured } from "./shown";
 
 const station: Radio = {
   description: "Community radio",
@@ -104,5 +104,66 @@ describe("the lock screen", () => {
       artwork: [{ src: "https://radio.example/album.jpg" }],
       title: "Two",
     });
+  });
+});
+
+describe("a show and its picture", () => {
+  const { Image } = globalThis;
+  const night = {
+    images: [{ url: "https://radio.example/night.jpg" }],
+    title: "Night",
+  };
+  /** The picture that is asked for, and what the lock screen is told. */
+  const wait = (now: OnAir | null) => {
+    const picture: Partial<HTMLImageElement> = {};
+    globalThis.Image = function image() {
+      return picture;
+    } as never;
+    const tell = mock((_now: OnAir | null) => undefined);
+    return { picture, stop: whenPictured(station, now, tell), tell };
+  };
+  afterEach(() => {
+    globalThis.Image = Image;
+    jest.useRealTimers();
+  });
+
+  test("come together", () => {
+    const { picture, tell } = wait(night);
+    expect(picture.src).toBe("https://radio.example/night.jpg");
+    expect(tell).not.toHaveBeenCalled();
+    picture.onload?.call(globalThis as never, new Event("load"));
+    expect(tell.mock.calls).toEqual([[night]]);
+  });
+
+  test("go apart when the picture can't be had, for the logo", () => {
+    jest.useFakeTimers();
+    const { picture, tell } = wait(night);
+    picture.onerror?.call(globalThis as never, new Event("error"));
+    jest.advanceTimersByTime(9000);
+    expect(tell.mock.calls).toEqual([[{ images: [], title: "Night" }]]);
+  });
+
+  test("wait for nobody longer than 5 seconds", () => {
+    jest.useFakeTimers();
+    const { tell } = wait(night);
+    jest.advanceTimersByTime(4999);
+    expect(tell).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(tell.mock.calls).toEqual([[night]]);
+  });
+
+  test("are forgotten once something else is on", () => {
+    jest.useFakeTimers();
+    const { picture, stop, tell } = wait(night);
+    stop();
+    expect(picture.onload).toBeNull();
+    jest.advanceTimersByTime(9000);
+    expect(tell).not.toHaveBeenCalled();
+  });
+
+  test("without a picture it comes at once", () => {
+    expect(wait(null).tell.mock.calls).toEqual([[null]]);
+    const plain = { images: [], title: "Night" };
+    expect(wait(plain).tell.mock.calls).toEqual([[plain]]);
   });
 });

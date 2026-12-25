@@ -221,6 +221,28 @@ describe("createNodeMidiActions", () => {
     expect(effectOf(store, "dist")["device.outputGain"]).toBeCloseTo(-16.99, 2);
   });
 
+  test("a mapping saved while a knob had another name finds it on its node", () => {
+    const graph = nodeGraphSchema.parse({
+      edges: [],
+      nodes: [
+        {
+          data: { effect: createNodeEffectConfig("Revamp", "eq") },
+          id: "eq",
+          position,
+          type: "Revamp",
+        },
+        { id: "speakers", position, type: "speakers" },
+      ],
+      version: 3,
+    } satisfies NodeGraphInput);
+    expect(createNodeMidiActions(graph, () => undefined)).toContainEqual(
+      expect.objectContaining({
+        formerly: "node:eq:midBellGain",
+        targetId: "node:eq:midBell.gain",
+      })
+    );
+  });
+
   test("a dispatch commits the param, and the enable button toggles", () => {
     const store = createNodeStore(buildGraph());
     const actions = createNodeMidiActions(

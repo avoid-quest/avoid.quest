@@ -6,9 +6,10 @@
  * the same place as the effect racks in Single and DJ.
  */
 
-import { describeEffect, effect } from "@avoid.quest/media/opendaw";
+import { describeEffect } from "@avoid.quest/media/opendaw";
 import type { OpenDawEffectOfType } from "@avoid.quest/media/opendaw";
 
+import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
 import type { EffectType } from "@/lib/audio/dsp/effects/types";
 
 import { EFFECT_NODE_TYPES } from "./schema";
@@ -493,5 +494,5 @@ export function createNodeEffectConfig<TType extends EffectNodeType>(
   type: TType,
   nodeId: string
 ): OpenDawEffectOfType<TType> {
-  return { ...effect(type, nodeId), enabled: false };
+  return newEffect(type, nodeId);
 }

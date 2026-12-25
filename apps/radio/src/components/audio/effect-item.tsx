@@ -1,8 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import {
-  describeEffect,
-  effect as newEffect,
-} from "@avoid.quest/media/opendaw";
+import { describeEffect } from "@avoid.quest/media/opendaw";
 import {
   Button,
   Card,
@@ -20,6 +17,7 @@ import { GripVerticalIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import type { SyntheticEvent } from "react";
 
 import type { EffectConfig } from "@/lib/audio";
+import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
 
 import { effectIcon } from "./effect-constants";
 import { EffectParams } from "./effect-params/effect-params";
@@ -43,10 +41,7 @@ export function createEffectResetPatch(
   effect: EffectConfig
 ): Partial<EffectConfig> {
   return {
-    ...newEffect(effect.type, effect.id, {
-      enabled: false,
-      order: effect.order,
-    }),
+    ...newEffect(effect.type, effect.id, effect.order),
     sidechain: undefined,
   } as Partial<EffectConfig>;
 }

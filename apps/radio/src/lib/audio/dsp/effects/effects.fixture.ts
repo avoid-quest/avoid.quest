@@ -4,7 +4,7 @@ import type {
   OpenDawEffectType,
 } from "@avoid.quest/media/opendaw";
 
-/** An effect as openDAW starts it, but off, as Radio adds one. */
+/** An effect as openDAW starts it, but off. */
 export const offEffect = <TType extends OpenDawEffectType>(
   type: TType,
   id: string,

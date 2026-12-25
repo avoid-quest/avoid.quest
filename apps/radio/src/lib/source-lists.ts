@@ -12,6 +12,7 @@ import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { Spotify } from "@avoid.quest/sources/spotify";
 import { Effect } from "effect";
 
+import { artworkOf } from "@/lib/cover";
 import { EPISODE_RELAY_PATH } from "@/lib/episode-relay-path";
 import type {
   OpenedList,
@@ -50,10 +51,9 @@ export const openList = Effect.fn("radio.openList")(function* (url: string) {
   // One after the other: what the first one reads answers most of the second.
   const about = yield* resolveAny(url, LISTS);
   const page = yield* readList(url);
-  const artwork = about.images?.[0]?.url;
   return {
     ...(about.creator?.name ? { artist: about.creator.name } : {}),
-    ...(artwork ? { artwork } : {}),
+    ...artworkOf(about),
     page,
     title: about.title,
     type: typeOf(about),

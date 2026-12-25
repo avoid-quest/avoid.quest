@@ -1,3 +1,5 @@
+import { pickImage } from "@avoid.quest/sources";
+
 import type { Radio } from "@/lib/audio";
 
 import type { LiveStatus } from "./types";
@@ -46,9 +48,13 @@ export function getArtwork(
     platformMetadata && "artwork" in platformMetadata
       ? platformMetadata.artwork
       : undefined;
-  return [...new Set([metadata?.images?.[0]?.url, album, logoUrl])].flatMap(
-    (src) => (src ? [{ src }] : [])
-  );
+  return [
+    ...new Set([
+      pickImage(metadata?.images, { width: 512 })?.url,
+      album,
+      logoUrl,
+    ]),
+  ].flatMap((src) => (src ? [{ src }] : []));
 }
 
 export function getMediaSessionText(input: {

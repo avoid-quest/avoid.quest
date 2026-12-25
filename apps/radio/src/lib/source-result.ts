@@ -1,5 +1,6 @@
 import type { SourceItem } from "@avoid.quest/sources";
 
+import { thumbnailOf } from "@/lib/cover";
 import type {
   SearchResultType,
   UnifiedSearchResult,
@@ -56,7 +57,7 @@ export function toSearchResult(item: SourceItem): UnifiedSearchResult[] {
       ...(item.type === "media" && item.streamable === false
         ? { streamable: false }
         : {}),
-      ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
+      ...thumbnailOf(item),
       title: item.title,
       type: typeOf(item),
       url: item.url,

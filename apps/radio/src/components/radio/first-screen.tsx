@@ -4,6 +4,7 @@ import { useLocation } from "@tanstack/react-router";
 import { readRows } from "@/lib/collections/stored-rows";
 import { radios } from "@/lib/const";
 import { useIsFirstScreenUp } from "@/lib/first-screen";
+import { openingFiles } from "@/lib/opening-files";
 
 import { startFirstScreen } from "./first-screen-script";
 import {
@@ -77,7 +78,7 @@ export function FirstScreenMarkup() {
       <script
         // oxlint-disable-next-line react/no-danger -- our own functions as text; no listener data is in it
         dangerouslySetInnerHTML={{
-          __html: `(${String(startFirstScreen)})(document.currentScript.parentElement,${String(formatLocation)},${String(readRows)})`,
+          __html: `(${String(startFirstScreen)})(document.currentScript.parentElement,${String(formatLocation)},${String(readRows)},${JSON.stringify(openingFiles)})`,
         }}
       />
     </>

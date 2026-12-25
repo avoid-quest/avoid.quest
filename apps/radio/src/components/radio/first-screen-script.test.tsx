@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { radios } from "@/lib/const";
+import { openingFiles } from "@/lib/opening-files";
 
 import { FirstScreenMarkup } from "./first-screen";
 
@@ -14,7 +15,17 @@ type Stores = Record<
   object | string | undefined
 >;
 
+// As the build fills it in.
+const FILES = {
+  dj: ["/assets/dj.js"],
+  node: ["/assets/node.js"],
+  single: ["/assets/single.js", "/assets/list.js"],
+};
+Object.assign(openingFiles, FILES);
 const html = renderToStaticMarkup(<FirstScreenMarkup />);
+for (const mode of ["dj", "node", "single"] as const) {
+  delete openingFiles[mode];
+}
 const defaultNames = radios
   .toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0))
   .map(({ name }) => name);
@@ -26,13 +37,19 @@ const stored = (rows: Record<string, unknown>[]) =>
   );
 
 /** Runs the page's script as a browser does: from its text, on its own. */
-function open({ kept, local, session, settings }: Partial<Stores> = {}) {
+function open(
+  { kept, local, session, settings }: Partial<Stores> = {},
+  knowsModulepreload = true
+) {
   const { window } = new JSDOM(
     `<div class="invisible" data-first-screen>${html}</div>`,
     {
       url: "https://radio.test",
     }
   );
+  // jsdom knows none.
+  window.DOMTokenList.prototype.supports = (token: string) =>
+    token === "modulepreload" && knowsModulepreload;
   const save = (storage: Storage, key: string, value?: object | string) =>
     value !== undefined &&
     storage.setItem(
@@ -157,6 +174,35 @@ describe("the first screen's script", () => {
         .querySelector("[data-first-screen]")
         ?.classList.contains("invisible")
     ).toBe(false);
+  });
+
+  test.each([
+    [undefined, FILES.single],
+    ["single", FILES.single],
+    ["dj", FILES.dj],
+    ["node", FILES.node],
+    ["multiple", FILES.node],
+    ["constructor", FILES.single],
+  ])("asks for what the app opens with in mode %s", async (mode, files) => {
+    const { document } = open({
+      settings: mode && stored([{ id: "app-settings", player: { mode } }]),
+    });
+    const links = () =>
+      [
+        ...document.querySelectorAll<HTMLLinkElement>(
+          'link[rel="modulepreload"]'
+        ),
+      ].map((link) => link.getAttribute("href"));
+    // The first paint doesn't wait for them.
+    expect(links()).toEqual([]);
+    await Bun.sleep(5);
+    expect(links()).toEqual(files);
+  });
+
+  test("leaves the files to the app where a browser can't ask for them ahead", async () => {
+    const { document } = open({}, false);
+    await Bun.sleep(5);
+    expect(document.querySelector("link")).toBeNull();
   });
 
   test("shows the listener's own stations, in order, without hidden ones", () => {

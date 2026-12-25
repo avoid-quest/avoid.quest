@@ -10,6 +10,8 @@ import { FirstScreen } from "@/components/radio/first-screen";
 import { SongAnnouncement } from "@/components/radio/song-line";
 import { Header } from "@/components/theme/header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { useIsFirstScreenUp } from "@/lib/first-screen";
+import { loadTheRest } from "@/lib/later";
 import { loadModeRequests } from "@/lib/mode-lifecycle-boot";
 import { createRootQueryClient } from "@/lib/root/root-query-client";
 
@@ -22,6 +24,17 @@ const RootClientEffects = lazyWithRetry(() =>
 );
 // Headless: a failed load is reported, and MIDI control stays off.
 const hideFailedEffects = () => null;
+
+/** What starts once the app has taken over from the first screen. */
+function AfterOpening() {
+  const isOpening = useIsFirstScreenUp();
+  useEffect(() => {
+    if (!isOpening) {
+      loadTheRest();
+    }
+  }, [isOpening]);
+  return null;
+}
 
 export function RootShell({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(createRootQueryClient);
@@ -57,6 +70,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
         />
       </head>
       <body className="bg-background min-h-dvh antialiased">
+        <AfterOpening />
         <ClientOnly>
           <LazyBoundary frame={hideFailedEffects} label="MIDI controls">
             <Suspense fallback={null}>

@@ -36,6 +36,16 @@ describe("validatePlaybackStreamUrl", () => {
     expect(isValidPlaybackStreamUrl("spotify:track:short")).toBeFalse();
   });
 
+  test("takes a track of a long list, which is known by its page", () => {
+    const track = "page:https://radioblackout.org/podcast/rol/";
+    expect(validatePlaybackStreamUrl(track)).toEqual({
+      normalizedUrl: track,
+      ok: true,
+    });
+    expect(isValidPlaybackStreamUrl("page:")).toBeFalse();
+    expect(isValidPlaybackStreamUrl("page:rol")).toBeFalse();
+  });
+
   test("rejects reserved deck-side tokens", () => {
     expect(validatePlaybackStreamUrl("right")).toEqual({
       ok: false,

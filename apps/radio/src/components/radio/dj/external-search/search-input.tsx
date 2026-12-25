@@ -52,12 +52,14 @@ const PLATFORM_LABELS: Record<SearchPlatform, string> = {
   local: "Station library",
   mixcloud: "Mixcloud",
   "radio-browser": "Radio Browser",
+  "radio-shows": "Radio shows",
   radiogarden: "Radio Garden",
   soundcloud: "SoundCloud",
   youtube: "YouTube",
 };
 
 const PLATFORM_OPTIONS = [
+  "radio-shows",
   "bandcamp",
   "mixcloud",
   "radiogarden",

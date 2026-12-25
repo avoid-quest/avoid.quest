@@ -1,9 +1,9 @@
 import type { Radio } from "@/lib/audio";
 import {
-  BROWSER_AUDIO_SOURCES,
+  BROWSER_AUDIO_NAME,
   canShareTabAudio,
 } from "@/lib/audio/playback/display-audio";
-import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
+import { lazyTrackRequest } from "@/lib/platform-stream-refresh";
 import type { Platform } from "@/lib/platform-types";
 
 const AUDIO_INPUT_PLATFORM_ID = -3;
@@ -13,14 +13,11 @@ const RADIO_GARDEN_PLATFORM_ID = -7;
 export const BANDCAMP_PLATFORM_ID = -8;
 const SOUNDCLOUD_PLATFORM_ID = -9;
 const YOUTUBE_PLATFORM_ID = -10;
-// -11 and -14 are the tab-sharing sources below. -12 and -13 were the
-// retired Spotify and Mixcloud tab-sharing tiles; they are not reused.
+const BROWSER_AUDIO_PLATFORM_ID = -11;
+// -12, -13 and -14 were the retired Spotify, Mixcloud and radio show
+// tab-sharing tiles; they are not reused.
 const MIXCLOUD_PLATFORM_ID = -15;
-
-const TAB_SHARING_PLATFORM_IDS = {
-  "browser-audio": -11,
-  "radio-shows": -14,
-} as const satisfies Record<BrowserAudioSource, number>;
+const RADIO_SHOWS_PLATFORM_ID = -16;
 
 export type DeckSourceLoadIntent =
   | {
@@ -53,6 +50,7 @@ type PlatformSourceIcon =
   | "bandcamp"
   | "mixcloud"
   | "radio-garden"
+  | "radio-shows"
   | "search"
   | "soundcloud"
   | "static-audio"
@@ -105,6 +103,24 @@ export const PLATFORM_SOURCE_DEFINITIONS = [
     },
   },
   {
+    color: "#22c55e",
+    icon: "radio-shows",
+    id: RADIO_SHOWS_PLATFORM_ID,
+    pendingPlatform: "radio-shows",
+    radio: {
+      description: "Past shows & episodes of radio stations",
+      enabled: true,
+      id: RADIO_SHOWS_PLATFORM_ID,
+      name: "Radio shows",
+      platformMetadata: {
+        itemType: "episode",
+        platform: "radio-shows",
+        url: "",
+      },
+      streamUrl: "",
+    },
+  },
+  {
     color: "#629aa0",
     icon: "bandcamp",
     id: BANDCAMP_PLATFORM_ID,
@@ -146,7 +162,7 @@ export const PLATFORM_SOURCE_DEFINITIONS = [
     id: MIXCLOUD_PLATFORM_ID,
     pendingPlatform: "mixcloud",
     radio: {
-      description: "DJ mixes, radio shows & podcasts",
+      description: "DJ mixes & podcasts",
       enabled: true,
       id: MIXCLOUD_PLATFORM_ID,
       name: "Mixcloud",
@@ -223,19 +239,19 @@ export const PLATFORM_SOURCE_DEFINITIONS = [
       streamUrl: "",
     },
   },
-  ...BROWSER_AUDIO_SOURCES.map((source) => ({
+  {
     color: "#22c55e",
-    icon: "audio-input" as const,
-    id: TAB_SHARING_PLATFORM_IDS[source.id],
-    pendingPlatform: source.id,
+    icon: "audio-input",
+    id: BROWSER_AUDIO_PLATFORM_ID,
+    pendingPlatform: "browser-audio",
     radio: {
       description: "Share audio from another browser tab",
       enabled: true,
-      id: TAB_SHARING_PLATFORM_IDS[source.id],
-      name: source.name,
+      id: BROWSER_AUDIO_PLATFORM_ID,
+      name: BROWSER_AUDIO_NAME,
       streamUrl: "",
     },
-  })),
+  },
 ] as const satisfies readonly PlatformSourceDefinition[];
 
 /**
@@ -253,10 +269,9 @@ export const PLATFORM_ITEMS: Radio[] = PLATFORM_SOURCE_DEFINITIONS.map(
 
 /** The sources this browser can play from. */
 export function availablePlatformItems(): Radio[] {
-  const tabs: unknown[] = canShareTabAudio()
-    ? []
-    : Object.values(TAB_SHARING_PLATFORM_IDS);
-  return PLATFORM_ITEMS.filter(({ id }) => !tabs.includes(id));
+  return canShareTabAudio()
+    ? PLATFORM_ITEMS
+    : PLATFORM_ITEMS.filter(({ id }) => id !== BROWSER_AUDIO_PLATFORM_ID);
 }
 
 export function getPlatformSourceDefinition(
@@ -290,7 +305,12 @@ export function getDeckLibrarySourceIntent(
 ): DeckLibrarySourceIntent {
   const definition = getPlatformSourceDefinition(radio);
   if (!definition) {
-    return { source: { radio, type: "radio" }, type: "load" };
+    // The first of a long list is asked for its address before it is there.
+    const isLazy = lazyTrackRequest(radio.streamUrl) !== null;
+    return {
+      source: { radio, type: isLazy ? "track" : "radio" },
+      type: "load",
+    };
   }
   return { platform: definition.pendingPlatform, type: "pending-platform" };
 }

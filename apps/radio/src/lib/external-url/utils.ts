@@ -45,7 +45,21 @@ function getMixcloudDescription(
   if (metadata.platform !== "mixcloud") {
     return;
   }
-  return metadata.artist || "Mixcloud Show";
+  if (metadata.itemType === "show") {
+    return metadata.artist || "Mixcloud Show";
+  }
+  return `${metadata.trackCount ?? 0} shows`;
+}
+
+function getRadioShowsDescription(
+  metadata: PlatformMetadata
+): string | undefined {
+  if (metadata.platform !== "radio-shows") {
+    return;
+  }
+  return metadata.itemType === "show"
+    ? `${metadata.trackCount ?? 0} episodes`
+    : metadata.artist;
 }
 
 function getSpotifyDescription(metadata: PlatformMetadata): string | undefined {
@@ -96,6 +110,7 @@ function getDescription(metadata: PlatformMetadata): string | undefined {
     getMixcloudDescription(metadata) ??
     getRadioBrowserDescription(metadata) ??
     getRadioGardenDescription(metadata) ??
+    getRadioShowsDescription(metadata) ??
     getSoundCloudDescription(metadata) ??
     getSpotifyDescription(metadata) ??
     getYouTubeDescription(metadata)
@@ -195,7 +210,16 @@ export function getPlatformItemTypeLabel(metadata: PlatformMetadata): string {
   }
 
   if (metadata.platform === "mixcloud") {
-    return "Show";
+    const labels: Record<typeof metadata.itemType, string> = {
+      playlist: "Playlist",
+      show: "Show",
+      user: "User",
+    };
+    return labels[metadata.itemType];
+  }
+
+  if (metadata.platform === "radio-shows") {
+    return metadata.itemType === "show" ? "Show" : "Episode";
   }
 
   if (metadata.platform === "spotify") {
@@ -271,10 +295,7 @@ export function validateRadioForMode(
     return;
   }
 
-  // Platform radios (SoundCloud/Bandcamp/YouTube/Mixcloud/Spotify) need a
-  // stream refresh when their URL expires, which DJ decks and Node lanes run
-  // and Single does not. Radio Garden stations are live streams — they work
-  // in all modes
+  // Single plays radio: live stations and their past shows.
   const djOnlyPlatforms: Record<string, string> = {
     bandcamp: "Bandcamp",
     mixcloud: "Mixcloud",

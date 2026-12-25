@@ -12,7 +12,9 @@ import type {
 
 export type SourceSearchPlatform = SearchPlatform | "radio-browser" | "local";
 export type SourceSearchResult = Omit<UnifiedSearchResult, "platform"> & {
-  platform: Exclude<SourceSearchPlatform, "all">;
+  platform: UnifiedSearchResult["platform"] | "local" | "radio-browser";
+  /** It isn't known yet what will stand here. */
+  isPending?: true;
   /** Directory results have already passed station intake and audio probing. */
   radio?: Radio;
 };
@@ -29,11 +31,27 @@ export type SourceSearchParams = Omit<
   playbackNeedsNetwork?: boolean;
 };
 const TRACK_PROVIDERS = [
+  "radio-shows",
   "bandcamp",
   "mixcloud",
   "soundcloud",
   "youtube",
 ] as const;
+
+/**
+ * The first row of a search over all sources: what somebody typed may be the
+ * name of a show. Stations answer last, and rows that show keep their places,
+ * so this one stands there, empty, until they have.
+ */
+const LEADING_SHOW: SourceSearchResult = {
+  artist: "",
+  id: "leading-show",
+  isPending: true,
+  platform: "radio-shows",
+  title: "",
+  type: "show",
+  url: "",
+};
 
 function stationResult(result: StationDiscoveryResult): SourceSearchResult {
   return {
@@ -69,19 +87,33 @@ export function createSourceSearchWorkflow({
     ): Promise<SourceSearchResult[]> {
       signal.throwIfAborted();
       const groups = new Map<string, SourceSearchResult[]>();
-      const snapshot = () => {
+      let areShowsPending = params.platform === "all";
+      const snapshot = (): SourceSearchResult[] => {
         const lists = [...groups.values()];
-        return Array.from(
+        const results = Array.from(
           { length: Math.max(0, ...lists.map((list) => list.length)) },
           (_, index) =>
             lists.flatMap((list) => (list[index] ? [list[index]] : []))
         ).flat();
+        if (params.platform !== "all") {
+          return results;
+        }
+        const [first, ...rest] = results;
+        if (areShowsPending && first) {
+          return [LEADING_SHOW, ...results];
+        }
+        return first?.platform === "radio-shows"
+          ? [{ ...first, id: LEADING_SHOW.id }, ...rest]
+          : results;
       };
       const publish = (provider: string, results: SourceSearchResult[]) => {
         if (signal.aborted) {
           return;
         }
         groups.set(provider, results);
+        if (provider === "radio-shows") {
+          areShowsPending = false;
+        }
         params.onProgress?.(snapshot());
       };
       const providers =
@@ -111,6 +143,9 @@ export function createSourceSearchWorkflow({
           failures += 1;
           if (params.platform !== "all") {
             throw error;
+          }
+          if (platform === "radio-shows") {
+            publish(platform, []);
           }
         }
       });

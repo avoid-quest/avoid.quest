@@ -6,6 +6,7 @@ import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { resolvePlatformItem } from "@/lib/platform-client";
 import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";
 import { isSpotifyMetadata } from "@/lib/platform-types";
+import type { PagePlatform } from "@/lib/platform-url-policy";
 import { resolveSpotifyTrackStream } from "@/lib/spotify-mirror";
 import { getYouTubeClient, YouTubeProviderAggregateError } from "@/lib/youtube";
 
@@ -33,8 +34,8 @@ type SpotifyStreamResolutionInput = {
 
 type CanonicalPlatformStreamResolutionInput = {
   canonicalUrl: string;
-  platform: "bandcamp" | "mixcloud" | "soundcloud";
-  reason: "stream-refresh";
+  platform: PagePlatform;
+  reason: StreamResolutionReason;
   signal?: AbortSignal;
   radio: Radio;
 };
@@ -154,6 +155,7 @@ export async function resolveDjPlatformStreamUrl(
     }
     case "bandcamp":
     case "mixcloud":
+    case "radio-shows":
     case "soundcloud": {
       try {
         const resolved = await (

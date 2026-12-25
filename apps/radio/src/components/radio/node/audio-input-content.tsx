@@ -165,11 +165,7 @@ function InputSetup({
         onKeyDown={keepControlKeys}
       >
         {isDisplay ? (
-          <BrowserAudioHelp
-            key={data.sourceUrl}
-            showRadios={data.deviceLabel === "Radio episodes / shows"}
-            url={data.sourceUrl}
-          />
+          <BrowserAudioHelp key={data.sourceUrl} url={data.sourceUrl} />
         ) : (
           <InputState devices={devices} unplugged={unplugged} />
         )}

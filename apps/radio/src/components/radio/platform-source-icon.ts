@@ -1,6 +1,7 @@
 import {
   FileAudioIcon,
   GlobeIcon,
+  HistoryIcon,
   MicIcon,
   RadioTowerIcon,
   SearchIcon,
@@ -31,6 +32,9 @@ export function platformSourceIcon(icon: PlatformSourceIcon): LucideIcon {
     }
     case "radio-garden": {
       return RadioTowerIcon;
+    }
+    case "radio-shows": {
+      return HistoryIcon;
     }
     case "search": {
       return SearchIcon;

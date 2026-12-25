@@ -6,6 +6,7 @@ import {
 import type { StreamFormat } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { isMixcloudPageUrl, Mixcloud } from "@avoid.quest/sources/mixcloud";
+import { Radio } from "@avoid.quest/sources/radio";
 import { RadioGarden } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import {
@@ -18,18 +19,27 @@ import { parseYouTubeUrl } from "@avoid.quest/sources/youtube";
 export type PlayablePlatform =
   | "bandcamp"
   | "mixcloud"
+  | "radio-shows"
   | "radiogarden"
   | "soundcloud"
   | "spotify"
   | "static-audio"
   | "youtube";
 
+/** What Radio's server gives an address for, by the page it is on. */
+export type PagePlatform =
+  | "bandcamp"
+  | "mixcloud"
+  | "radio-shows"
+  | "soundcloud";
+
 export const MIXCLOUD_UNSUPPORTED_LINK_MESSAGE =
-  "Only Mixcloud show links are supported.";
+  "Only Mixcloud shows, users and playlists play here.";
 export const SPOTIFY_UNSUPPORTED_LINK_MESSAGE =
   "Only Spotify track, album, and playlist links are supported.";
 
 const SPOTIFY_TRACK_PLACEHOLDER_PREFIX = "spotify:track:";
+const PAGE_TRACK_PREFIX = "page:";
 const SPOTIFY_PAGE_HOSTS = new Set([
   "open.spotify.com",
   "play.spotify.com",
@@ -90,6 +100,29 @@ export function getSpotifyTrackPlaceholder(spotifyId: string): string {
   return `${SPOTIFY_TRACK_PLACEHOLDER_PREFIX}${spotifyId}`;
 }
 
+/** The page of a `page:` track, whose address is asked for when it plays. */
+export function parsePageTrack(value: string): string | null {
+  const url = value.startsWith(PAGE_TRACK_PREFIX)
+    ? value.slice(PAGE_TRACK_PREFIX.length)
+    : "";
+  return URL.canParse(url) ? url : null;
+}
+
+export function getPageTrackPlaceholder(url: string): string {
+  return `${PAGE_TRACK_PREFIX}${url}`;
+}
+
+export function isPagePlatform(
+  platform: string | null
+): platform is PagePlatform {
+  return (
+    platform === "bandcamp" ||
+    platform === "mixcloud" ||
+    platform === "radio-shows" ||
+    platform === "soundcloud"
+  );
+}
+
 export function isPlayableSpotifyRef(url: string): boolean {
   const ref = parseSpotifyRef(url);
   return (
@@ -106,16 +139,17 @@ export function isSpotifyPageUrl(url: string): boolean {
   return isSpotifyShortLink(url) || parseSpotifyRef(url) !== undefined;
 }
 
-export function isMixcloudShowUrl(url: string): boolean {
-  return Mixcloud.parseUrl(url)?.kind === "mix";
-}
-
 export function detectPlayablePlatformFromUrl(
   url: string
 ): PlayablePlatform | null {
   const trimmed = url.trim();
   if (!trimmed) {
     return null;
+  }
+  // First, as one station keeps its shows on Mixcloud.
+  const station = Radio.parseUrl(trimmed);
+  if (station) {
+    return station.shape === "station" ? null : "radio-shows";
   }
   if (Bandcamp.parseUrl(trimmed)) {
     return "bandcamp";

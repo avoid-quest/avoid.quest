@@ -66,6 +66,7 @@ export const TRACK_SEARCH_PLATFORMS = [
   "soundcloud",
   "bandcamp",
   "mixcloud",
+  "radio-shows",
 ] as const;
 
 /** Every provider an empty Track can retain as its search filter. */

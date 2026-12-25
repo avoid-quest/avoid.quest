@@ -12,7 +12,9 @@ import type {
   BandcampSearchResult,
   MixcloudSearchResult,
   SoundCloudSearchResult,
+  UnifiedSearchResult,
 } from "@/lib/platform-types";
+import { searchShows } from "@/lib/source-lists";
 import { runtime } from "@/lib/worker-runtime";
 
 import { rateLimitMiddleware } from "./middleware";
@@ -168,5 +170,29 @@ export const mixcloudSearch = createServerFn({ method: "POST" })
         }));
         return { results };
       },
+    })
+  );
+
+const ShowSearchSchema = z.object({
+  query: z.string().min(1, "Search query is required").max(200),
+});
+
+/** Past shows and episodes of kit's stations. */
+export const showSearch = createServerFn({ method: "POST" })
+  .middleware([rateLimitMiddleware("show-search")])
+  .validator(validateServerInput(ShowSearchSchema))
+  .handler(({ data }): Promise<AppResult<{ results: UnifiedSearchResult[] }>> =>
+    runServerFn({
+      fallback: {
+        category: "dependency",
+        code: "SHOW_SEARCH_FAILED",
+        expected: false,
+        safeMessage: "Search failed",
+        status: 500,
+      },
+      operation: "showSearch",
+      run: async () => ({
+        results: await runtime.runPromise(searchShows(data.query)),
+      }),
     })
   );

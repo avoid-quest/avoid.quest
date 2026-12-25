@@ -5,6 +5,7 @@ import { httpStatus, isSourceError } from "@avoid.quest/sources";
 export type ServerPlatform =
   | "bandcamp"
   | "mixcloud"
+  | "radio-shows"
   | "radiogarden"
   | "soundcloud"
   | "spotify";
@@ -12,6 +13,7 @@ export type ServerPlatform =
 const PLATFORMS = {
   bandcamp: ["Bandcamp", "BANDCAMP_ITEM_LOAD_FAILED"],
   mixcloud: ["Mixcloud", "MIXCLOUD_ITEM_LOAD_FAILED"],
+  "radio-shows": ["The station", "RADIO_SHOW_LOAD_FAILED"],
   radiogarden: ["Radio Garden", "RADIO_GARDEN_ITEM_LOAD_FAILED"],
   soundcloud: ["SoundCloud", "SOUNDCLOUD_ITEM_LOAD_FAILED"],
   spotify: ["Spotify", "SPOTIFY_METADATA_LOAD_FAILED"],

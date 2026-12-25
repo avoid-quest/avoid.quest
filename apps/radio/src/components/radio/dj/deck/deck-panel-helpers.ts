@@ -1,8 +1,10 @@
 import { isCollection } from "@/lib/external-url/metadata-helpers";
 import type {
   BandcampMetadata,
+  MixcloudMetadata,
   Platform,
   PlatformMetadata,
+  RadioShowsMetadata,
   SoundCloudMetadata,
   SpotifyMetadata,
   StaticAudioMetadata,
@@ -21,10 +23,7 @@ export function resolveDeckPanelContentKind(
   hasRadio: boolean,
   pendingPlatform?: Platform
 ): DeckPanelContentKind {
-  if (
-    pendingPlatform === "browser-audio" ||
-    pendingPlatform === "radio-shows"
-  ) {
+  if (pendingPlatform === "browser-audio") {
     return "pending-browser";
   }
   if (pendingPlatform === "device-input") {
@@ -37,6 +36,7 @@ export function resolveDeckPanelContentKind(
     pendingPlatform === "external" ||
     pendingPlatform === "bandcamp" ||
     pendingPlatform === "mixcloud" ||
+    pendingPlatform === "radio-shows" ||
     pendingPlatform === "soundcloud" ||
     pendingPlatform === "youtube" ||
     pendingPlatform === "radiogarden"
@@ -46,11 +46,13 @@ export function resolveDeckPanelContentKind(
   return hasRadio ? "loaded" : "empty";
 }
 
-/** Metadata that can list tracks; a Mixcloud show is one recording. */
+/** Metadata that can list tracks. */
 export function isStreamingMetadata(
   metadata?: PlatformMetadata
 ): metadata is
   | BandcampMetadata
+  | MixcloudMetadata
+  | RadioShowsMetadata
   | SoundCloudMetadata
   | SpotifyMetadata
   | StaticAudioMetadata
@@ -58,6 +60,8 @@ export function isStreamingMetadata(
   return (
     metadata !== undefined &&
     (metadata.platform === "bandcamp" ||
+      metadata.platform === "mixcloud" ||
+      metadata.platform === "radio-shows" ||
       metadata.platform === "soundcloud" ||
       metadata.platform === "spotify" ||
       metadata.platform === "static-audio" ||
@@ -81,13 +85,21 @@ export function calculateHasTracklist(metadata?: PlatformMetadata): boolean {
  */
 export function getChangeSourceSearchPlatform(
   metadata?: PlatformMetadata
-): "all" | "bandcamp" | "mixcloud" | "soundcloud" | "youtube" | null {
+):
+  | "all"
+  | "bandcamp"
+  | "mixcloud"
+  | "radio-shows"
+  | "soundcloud"
+  | "youtube"
+  | null {
   const platform = metadata?.platform;
   if (platform === "spotify") {
     return "all";
   }
   return platform === "bandcamp" ||
     platform === "mixcloud" ||
+    platform === "radio-shows" ||
     platform === "soundcloud" ||
     platform === "youtube"
     ? platform

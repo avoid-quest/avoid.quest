@@ -1,4 +1,7 @@
-import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
+import {
+  parsePageTrack,
+  parseSpotifyTrackPlaceholder,
+} from "@/lib/platform-url-policy";
 
 const RESERVED_STREAM_TOKENS = new Set(["left", "right", "deck-a", "deck-b"]);
 const YOUTUBE_LAZY_PREFIX = "yt:";
@@ -41,8 +44,12 @@ export function validatePlaybackStreamUrl(
     return { normalizedUrl: `${YOUTUBE_LAZY_PREFIX}${videoId}`, ok: true };
   }
 
-  // An album or playlist track matched to YouTube only when it plays.
-  if (parseSpotifyTrackPlaceholder(normalizedUrl)) {
+  // A Spotify track is matched to YouTube only when it plays, and a page's
+  // address asked for.
+  if (
+    parsePageTrack(normalizedUrl) ??
+    parseSpotifyTrackPlaceholder(normalizedUrl)
+  ) {
     return { normalizedUrl, ok: true };
   }
 

@@ -42,11 +42,7 @@ test("Cancel is held while a share loads, so the share cannot land after it", as
   const pending = Promise.withResolvers<void>();
   const onCancel = mock(() => undefined);
   const view = render(
-    <BrowserAudioForm
-      onCancel={onCancel}
-      onLoad={() => pending.promise}
-      source="radio-shows"
-    />
+    <BrowserAudioForm onCancel={onCancel} onLoad={() => pending.promise} />
   );
   const cancel = view.getByRole("button", { name: "Cancel" });
 
@@ -68,7 +64,6 @@ test("closing the share picker leaves the form without an error", async () => {
           new DisplayAudioError("Sharing was cancelled.", { cancelled: true })
         )
       }
-      source="browser-audio"
     />
   );
 

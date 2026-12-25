@@ -70,12 +70,13 @@ test("All fans out to every searchable source and includes known stations with v
   );
   expect(
     fixture.searchPlatform.mock.calls.map(([params]) => params.platform)
-  ).toEqual(["bandcamp", "mixcloud", "soundcloud", "youtube"]);
+  ).toEqual(["radio-shows", "bandcamp", "mixcloud", "soundcloud", "youtube"]);
   expect(fixture.radioBrowser.search).toHaveBeenCalledTimes(1);
   expect(fixture.radioGarden.search).toHaveBeenCalledTimes(1);
   expect(fixture.streamProbe.prepare).toHaveBeenCalledTimes(2);
   expect(new Set(results.map((result) => result.platform))).toEqual(
     new Set([
+      "radio-shows",
       "bandcamp",
       "mixcloud",
       "soundcloud",
@@ -201,4 +202,46 @@ test("directory failures are reported with available results and reject an other
   await expect(
     workflow.search(params, new AbortController().signal)
   ).rejects.toThrow("reach the station directory");
+});
+
+test("the first row is kept for a show, which stations tell last", async () => {
+  const fixture = setup();
+  const original = fixture.searchPlatform.getMockImplementation();
+  const search = async (shows: Promise<unknown>) => {
+    const steps: string[][] = [];
+    fixture.searchPlatform.mockImplementation(async (params) => {
+      if (params.platform === "radio-shows") {
+        await shows;
+      }
+      return (await original?.(params)) ?? [];
+    });
+    const results = await fixture.workflow.search(
+      {
+        onProgress: (partial) => {
+          const [first] = partial;
+          if (first) {
+            steps.push([first.isPending ? "empty" : first.platform, first.id]);
+          }
+        },
+        platform: "all",
+        query: "Ambient",
+      },
+      new AbortController().signal
+    );
+    return { first: results[0], steps };
+  };
+
+  const late = await search(Bun.sleep(20));
+  expect(late.steps[0]).toEqual(["empty", "leading-show"]);
+  expect(late.steps.at(-1)).toEqual(["radio-shows", "leading-show"]);
+  expect(late.first).toMatchObject({ title: "Ambient track" });
+
+  const silent = await search(
+    Bun.sleep(20).then(() => {
+      throw new Error("offline");
+    })
+  );
+  expect(silent.steps[0]).toEqual(["empty", "leading-show"]);
+  expect(silent.steps.at(-1)?.[0]).toBe("bandcamp");
+  expect(silent.first?.platform).toBe("bandcamp");
 });

@@ -352,3 +352,30 @@ test("an arrival that is over takes no newer one away", () => {
   act(() => end());
   expect(deck(view)).toBe("");
 });
+
+test("the place kept for a show fills without moving a row, with a show or without", async () => {
+  const waiting = {
+    ...result("show"),
+    id: "leading-show",
+    isPending: true as const,
+  };
+  const { view } = open();
+  await type(view, "aphex twin");
+  act(() => found.progress([waiting, result("a"), result("b")]));
+  expect(titles(view)).toEqual(["Song a", "Song b"]);
+  act(() =>
+    found.progress([
+      { ...result("show"), id: "leading-show" },
+      result("c"),
+      result("a"),
+      result("b"),
+    ])
+  );
+  expect(titles(view)).toEqual(["Song show", "Song a", "Song b", "Song c"]);
+
+  await type(view, "autechre");
+  act(() => found.progress([waiting, result("a"), result("b"), result("c")]));
+  act(() => found.progress([result("a"), result("b"), result("c")]));
+  // As before: a and b are the second and third row.
+  expect(titles(view)).toEqual(["Song c", "Song a", "Song b"]);
+});

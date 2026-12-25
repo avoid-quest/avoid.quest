@@ -2,6 +2,23 @@ import type { ChannelSelection } from "@/lib/audio";
 
 export type PlatformStreamFormat = "hls" | "progressive";
 
+/** As many as a deck can hold without the saved session growing out of hand. */
+export const MAX_LIST_TRACKS = 500;
+
+/**
+ * One of a long list, known by its page. `streamUrl` is `page:<url>` until it
+ * plays: only then is its address asked for.
+ */
+export type PageTrackInfo = {
+  artist?: string;
+  duration?: number;
+  format?: PlatformStreamFormat;
+  name: string;
+  streamUrl: string;
+  thumbnail?: string;
+  url: string;
+};
+
 export type BandcampItemType =
   | "album"
   | "track"
@@ -28,7 +45,7 @@ export type BandcampMetadata = {
   trackNumber?: number;
   duration?: number;
   trackCount?: number;
-  tracks?: BandcampTrackInfo[];
+  tracks?: (BandcampTrackInfo | PageTrackInfo)[];
   currentTrackIndex?: number;
   streamUrl?: string;
 };
@@ -45,7 +62,7 @@ export type BandcampSearchResult = {
   albumTitle?: string;
 };
 
-export type MixcloudItemType = "show";
+export type MixcloudItemType = "playlist" | "show" | "user";
 
 export type MixcloudMetadata = {
   platform: "mixcloud";
@@ -55,6 +72,27 @@ export type MixcloudMetadata = {
   artist?: string;
   artwork?: string;
   duration?: number;
+  trackCount?: number;
+  tracks?: PageTrackInfo[];
+  currentTrackIndex?: number;
+  streamUrl?: string;
+};
+
+export type RadioShowsItemType = "episode" | "show";
+
+/** A past episode of one of kit's stations, or a whole show. */
+export type RadioShowsMetadata = {
+  platform: "radio-shows";
+  itemType: RadioShowsItemType;
+  url: string;
+  name?: string;
+  /** The show it is from, or whoever plays. */
+  artist?: string;
+  artwork?: string;
+  duration?: number;
+  trackCount?: number;
+  tracks?: PageTrackInfo[];
+  currentTrackIndex?: number;
   streamUrl?: string;
 };
 
@@ -126,7 +164,7 @@ export type SoundCloudMetadata = {
   albumName?: string;
   duration?: number;
   trackCount?: number;
-  tracks?: SoundCloudTrackInfo[];
+  tracks?: (PageTrackInfo | SoundCloudTrackInfo)[];
   currentTrackIndex?: number;
   streamUrl?: string;
 };
@@ -227,6 +265,7 @@ export type SearchPlatform =
   | "all"
   | "bandcamp"
   | "mixcloud"
+  | "radio-shows"
   | "radiogarden"
   | "soundcloud"
   | "youtube";
@@ -237,12 +276,22 @@ export type SearchResultType =
   | "video"
   | "playlist"
   | "artist"
+  | "collection"
+  | "episode"
   | "station"
-  | "show";
+  | "show"
+  | "user";
 
 export type UnifiedSearchResult = {
   id: string;
-  platform: "bandcamp" | "mixcloud" | "radiogarden" | "soundcloud" | "youtube";
+  platform:
+    | "bandcamp"
+    | "mixcloud"
+    | "radio-shows"
+    | "radiogarden"
+    | "soundcloud"
+    | "spotify"
+    | "youtube";
   type: SearchResultType;
   title: string;
   artist: string;
@@ -395,6 +444,7 @@ export type PlatformMetadata =
   | MixcloudMetadata
   | RadioBrowserMetadata
   | RadioGardenMetadata
+  | RadioShowsMetadata
   | SoundCloudMetadata
   | SpotifyMetadata
   | YouTubeMetadata
@@ -404,6 +454,7 @@ export type PlatformMetadata =
 
 export type PlatformTrack =
   | BandcampTrackInfo
+  | PageTrackInfo
   | SoundCloudTrackInfo
   | SpotifyTrackInfo
   | YouTubeTrackInfo

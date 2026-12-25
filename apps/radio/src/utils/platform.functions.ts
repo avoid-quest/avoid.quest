@@ -1,25 +1,25 @@
 import { AppError, runServerFn } from "@avoid.quest/error";
-import type { AppErrorInit, AppResult } from "@avoid.quest/error";
+import type { AppResult } from "@avoid.quest/error";
 import type {
   Media,
   MediaDelivery,
   SourceError,
   SourceItem,
+  SourceServices,
   StreamFormat,
 } from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
-import {
-  parseRadioGardenChannelId,
-  RadioGarden,
-} from "@avoid.quest/sources/radio-garden";
+import { Radio } from "@avoid.quest/sources/radio";
+import { parseRadioGardenChannelId } from "@avoid.quest/sources/radio-garden";
 import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { parseSpotifyRef, Spotify } from "@avoid.quest/sources/spotify";
 import { createServerFn } from "@tanstack/react-start";
-import { Effect } from "effect";
+import { Effect, identity } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { z } from "zod";
 
+import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
 import { edgeStore } from "@/lib/metadata/edge-store";
 import { providerError, toPlatformError } from "@/lib/platform-source-error";
@@ -28,19 +28,24 @@ import type {
   BandcampMetadata,
   BandcampTrackInfo,
   MixcloudMetadata,
+  PageTrackInfo,
   PlatformMetadata,
   PlatformStreamFormat,
+  RadioShowsMetadata,
   SoundCloudMetadata,
   SoundCloudTrackInfo,
   SpotifyMetadata,
   SpotifyTrackInfo,
 } from "@/lib/platform-types";
 import {
+  detectPlayablePlatformFromUrl,
   getSpotifyTrackPlaceholder,
   isSpotifyPageUrl,
   isWebAudioCapableFormat,
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
+import type { PagePlatform } from "@/lib/platform-url-policy";
+import { readEpisode, readWholeList } from "@/lib/source-lists";
 import { getCachedRadioGardenItem } from "@/lib/stations/directory-cache";
 import { runtime } from "@/lib/worker-runtime";
 
@@ -68,13 +73,6 @@ type ResolvedPlatformItem = {
   metadata: PlatformMetadata;
   streamUrl: string;
 };
-
-function appErrorFromCause(
-  cause: unknown,
-  init: Omit<AppErrorInit, "cause">
-): AppError {
-  return new AppError({ ...init, cause });
-}
 
 /** Maps a kit failure to the platform's AppError; AppErrors pass through. */
 function failAsAppError(platform: ServerPlatform) {
@@ -146,18 +144,6 @@ async function bandcampFetchWithRelayFallback(
   return direct;
 }
 
-function mapBandcampCollectionItemType(
-  kind: string
-): BandcampMetadata["itemType"] {
-  if (kind === "album") {
-    return "album";
-  }
-  if (kind === "artist") {
-    return "artist";
-  }
-  return "collection";
-}
-
 function buildBandcampTrackMetadata(
   item: Media,
   chosen: { format: PlatformStreamFormat; url: string }
@@ -198,10 +184,108 @@ function toBandcampCollectionTrack(
   };
 }
 
+/** The list as a deck names it, with `tracks` and all that every list has. */
+function longListMetadata(
+  platform: PagePlatform,
+  kind: SourceItem["kind"],
+  fields: {
+    artist?: string;
+    artwork?: string;
+    duration: number;
+    name: string;
+    streamUrl: string;
+    trackCount: number;
+    tracks: PageTrackInfo[];
+    url: string;
+  }
+): PlatformMetadata {
+  switch (platform) {
+    case "bandcamp": {
+      return {
+        ...fields,
+        itemType: kind === "artist" ? "artist" : "collection",
+        platform,
+      };
+    }
+    case "mixcloud": {
+      return {
+        ...fields,
+        itemType: kind === "playlist" ? "playlist" : "user",
+        platform,
+      };
+    }
+    case "soundcloud": {
+      return { ...fields, itemType: "user", platform };
+    }
+    default: {
+      return { ...fields, itemType: "show", platform };
+    }
+  }
+}
+
+/** A list without an end in sight: a show, a user, a fan's collection. */
+const resolveLongListEffect = Effect.fn("radio.resolveLongList")(function* (
+  url: string,
+  platform: PagePlatform
+) {
+  const { list, tracks } = yield* readWholeList(url);
+  const [first] = tracks;
+  if (!first) {
+    return yield* Effect.fail(
+      providerError(platform, "There's nothing to play in it.", {
+        category: "validation",
+        expected: true,
+        status: 404,
+      })
+    );
+  }
+  const artwork = list.images?.[0]?.url ?? first.thumbnail;
+  return {
+    metadata: longListMetadata(platform, list.kind, {
+      ...(list.creator?.name ? { artist: list.creator.name } : {}),
+      ...(artwork ? { artwork } : {}),
+      duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
+      name: list.title,
+      streamUrl: first.streamUrl,
+      trackCount: tracks.length,
+      tracks,
+      url: list.url,
+    }),
+    streamUrl: first.streamUrl,
+  } satisfies ResolvedPlatformItem;
+});
+
+const resolveRadioShowsEffect = Effect.fn("radio.resolveRadioShows")(function* (
+  url: string
+) {
+  if (Radio.parseUrl(url)?.shape === "collection") {
+    return yield* resolveLongListEffect(url, "radio-shows");
+  }
+  const { item, stream } = yield* readEpisode(url);
+  const metadata: RadioShowsMetadata = {
+    ...(item?.creator?.name ? { artist: item.creator.name } : {}),
+    ...(item?.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    ...(item?.durationSec === undefined ? {} : { duration: item.durationSec }),
+    itemType: "episode",
+    ...(item ? { name: item.title } : {}),
+    platform: "radio-shows",
+    streamUrl: stream.url,
+    url: item?.url ?? url,
+  };
+  return {
+    format: stream.format,
+    metadata,
+    streamUrl: stream.url,
+  } satisfies ResolvedPlatformItem;
+});
+
 const resolveBandcampEffect = Effect.fn("radio.resolveBandcamp")(function* (
   url: string
 ) {
   const item = yield* Bandcamp.get(url);
+  if (item.type === "collection" && item.kind !== "album") {
+    return yield* resolveLongListEffect(url, "bandcamp");
+  }
   if (item.type === "media") {
     const delivery = yield* Bandcamp.getMedia(item.url);
     const chosen = selectPreferredStream(delivery);
@@ -254,7 +338,7 @@ const resolveBandcampEffect = Effect.fn("radio.resolveBandcamp")(function* (
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
     ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
     duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
-    itemType: mapBandcampCollectionItemType(item.kind),
+    itemType: "album",
     name: item.title,
     platform: "bandcamp",
     streamUrl: firstTrack.streamUrl,
@@ -273,6 +357,9 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   url: string
 ) {
   const item = yield* SoundCloud.get(url);
+  if (item.type === "collection" && item.kind !== "playlist") {
+    return yield* resolveLongListEffect(url, "soundcloud");
+  }
   if (item.type === "media") {
     const delivery = yield* SoundCloud.getMedia(item.url, {
       protocols: ["hls", "progressive"],
@@ -300,18 +387,9 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
     } satisfies ResolvedPlatformItem;
   }
 
-  let mediaItems = (item.items ?? []).filter(
+  const mediaItems = (item.items ?? []).filter(
     (entry): entry is Media => entry.type === "media"
   );
-  if (mediaItems.length === 0 && item.kind === "profile") {
-    const page = yield* SoundCloud.list(item.url, {
-      filter: "tracks",
-      limit: 20,
-    });
-    mediaItems = page.items.filter(
-      (entry): entry is Media => entry.type === "media"
-    );
-  }
   if (mediaItems.length === 0) {
     return yield* Effect.fail(
       providerError(
@@ -363,7 +441,7 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
     ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
     duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
-    itemType: item.kind === "profile" ? "user" : "playlist",
+    itemType: "playlist",
     name: item.title,
     platform: "soundcloud",
     streamUrl: firstTrack.streamUrl,
@@ -385,13 +463,7 @@ const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
 ) {
   const item = yield* Mixcloud.get(url);
   if (item.type !== "media") {
-    return yield* Effect.fail(
-      providerError("mixcloud", "Only Mixcloud show links are supported.", {
-        category: "validation",
-        expected: true,
-        status: 400,
-      })
-    );
+    return yield* resolveLongListEffect(url, "mixcloud");
   }
   const delivery = yield* Mixcloud.getMedia(item.url, {
     protocols: ["hls", "progressive"],
@@ -440,52 +512,54 @@ async function resolveRadioGardenItem(
   }
 }
 
-function resolvePlatformItem(url: string): Promise<ResolvedPlatformItem> {
-  const trimmed = url.trim();
-  const bandcamp = Bandcamp.parseUrl(trimmed);
-  if (bandcamp) {
-    return runtime.runPromise(
-      resolveBandcampEffect(bandcamp.canonicalUrl).pipe(
-        failAsAppError("bandcamp"),
-        Effect.provideService(
-          FetchHttpClient.Fetch,
-          bandcampFetchWithRelayFallback
-        )
-      )
-    );
-  }
+/** Bandcamp's pages may have to come through a relay; the others never do. */
+const runFor = <A>(
+  platform: ServerPlatform,
+  effect: Effect.Effect<A, SourceError | AppError, SourceServices>
+): Promise<A> =>
+  runtime.runPromise(
+    effect.pipe(
+      failAsAppError(platform),
+      platform === "bandcamp"
+        ? Effect.provideService(
+            FetchHttpClient.Fetch,
+            bandcampFetchWithRelayFallback
+          )
+        : identity
+    )
+  );
 
-  const soundcloud = SoundCloud.parseUrl(trimmed);
-  if (soundcloud) {
-    return runtime.runPromise(
-      resolveSoundCloudEffect(soundcloud.canonicalUrl).pipe(
-        failAsAppError("soundcloud")
-      )
-    );
+/** Goes by the same rule as the page, which refuses an answer from another platform. */
+function resolvePlatformItem(link: string): Promise<ResolvedPlatformItem> {
+  const url = link.trim();
+  const platform = detectPlayablePlatformFromUrl(url);
+  switch (platform) {
+    case "bandcamp": {
+      return runFor(platform, resolveBandcampEffect(url));
+    }
+    case "mixcloud": {
+      return runFor(platform, resolveMixcloudEffect(url));
+    }
+    case "radio-shows": {
+      return runFor(platform, resolveRadioShowsEffect(url));
+    }
+    case "radiogarden": {
+      return resolveRadioGardenItem(url);
+    }
+    case "soundcloud": {
+      return runFor(platform, resolveSoundCloudEffect(url));
+    }
+    default: {
+      throw new AppError({
+        category: "validation",
+        code: "PLATFORM_UNSUPPORTED_URL",
+        expected: true,
+        safeMessage:
+          "Unsupported server-side URL. Please enter a Bandcamp, SoundCloud, Mixcloud, Radio Garden or station URL.",
+        status: 400,
+      });
+    }
   }
-
-  const mixcloud = Mixcloud.parseUrl(trimmed);
-  if (mixcloud) {
-    return runtime.runPromise(
-      resolveMixcloudEffect(mixcloud.canonicalUrl).pipe(
-        failAsAppError("mixcloud")
-      )
-    );
-  }
-
-  const radioGarden = RadioGarden.parseUrl(trimmed);
-  if (radioGarden) {
-    return resolveRadioGardenItem(radioGarden.canonicalUrl);
-  }
-
-  throw new AppError({
-    category: "validation",
-    code: "PLATFORM_UNSUPPORTED_URL",
-    expected: true,
-    safeMessage:
-      "Unsupported server-side URL. Please enter a Bandcamp, SoundCloud, Mixcloud or Radio Garden URL.",
-    status: 400,
-  });
 }
 
 export const loadPlatformItem = createServerFn({ method: "POST" })
@@ -514,17 +588,11 @@ export const loadPlatformItem = createServerFn({ method: "POST" })
           });
         }
 
-        try {
-          const streamUrl = new URL(item.streamUrl);
-          if (
-            streamUrl.protocol !== "http:" &&
-            streamUrl.protocol !== "https:"
-          ) {
-            throw new TypeError("Unsupported stream URL protocol");
-          }
-        } catch (error) {
-          throw appErrorFromCause(error, {
+        const address = validatePlaybackStreamUrl(item.streamUrl);
+        if (!address.ok) {
+          throw new AppError({
             category: "dependency",
+            cause: new TypeError(address.reason),
             code: "PLATFORM_INVALID_STREAM_URL",
             expected: false,
             safeMessage: "Platform returned an invalid stream URL",

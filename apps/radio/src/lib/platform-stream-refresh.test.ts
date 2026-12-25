@@ -9,6 +9,7 @@ import { atTrack, getCurrentTrackIndex } from "./external-url/metadata-helpers";
 import {
   PlatformUnreachableError,
   getRefreshRequest,
+  lazyTrackRequest,
   radioOnTrack,
   renewalOf,
 } from "./platform-stream-refresh";
@@ -344,24 +345,119 @@ test("a later Spotify occurrence picked first goes on from there", async () => {
   expect(findNextTrack(picked)?.streamUrl).toBe(last.streamUrl);
 });
 
-test("a playlist's track is still that one after its address was renewed", async () => {
-  const resolve = mock<ResolvePlatformStream>(() =>
-    Promise.resolve({
-      streamFormat: "progressive",
-      streamUrl: "https://media.example/two-again.m4a",
-    })
-  );
-  const playing = await radioOnTrack(atTrack(playlist, 1), "yt:two", () =>
-    Promise.resolve({
-      streamFormat: "progressive",
-      streamUrl: "https://media.example/two.m4a",
-    })
-  );
-  const renewal = playing && renewalOf(playing, resolve);
-  if (!renewal) {
-    throw new Error("It should renew");
-  }
-  const { platformMetadata, streamUrl } = await Effect.runPromise(renewal);
-  expect(streamUrl).toBe("https://media.example/two-again.m4a");
-  expect(getCurrentTrackIndex(platformMetadata, streamUrl)).toBe(1);
+describe("a long list, whose tracks are known by their pages", () => {
+  const page = (slug: string) => `https://radioblackout.org/podcast/${slug}/`;
+  const track = (slug: string) => ({
+    name: slug,
+    streamUrl: `page:${page(slug)}`,
+    url: page(slug),
+  });
+  const show: Radio = {
+    id: "show",
+    name: "ARSIDER",
+    platformMetadata: {
+      itemType: "show",
+      platform: "radio-shows",
+      tracks: [track("one"), track("two"), track("three")],
+      url: "https://radioblackout.org/shows/arsider/",
+    },
+    streamUrl: `page:${page("one")}`,
+  };
+  /** Another address each time, as signed ones are. */
+  const station = () => {
+    let count = 0;
+    return mock<ResolvePlatformStream>((input) => {
+      count += 1;
+      return Promise.resolve(
+        "canonicalUrl" in input
+          ? {
+              streamFormat: "hls",
+              streamUrl: `${input.canonicalUrl}${count}.m3u8`,
+            }
+          : null
+      );
+    });
+  };
+
+  test("asks for an episode by its own page, once it plays", async () => {
+    const resolve = station();
+    const playing = await radioOnTrack(
+      atTrack(show, 1),
+      `page:${page("two")}`,
+      resolve
+    );
+    expect(resolve.mock.calls[0]?.[0]).toMatchObject({
+      canonicalUrl: page("two"),
+      platform: "radio-shows",
+    });
+    expect(playing).toMatchObject({
+      platformMetadata: {
+        tracks: [
+          track("one"),
+          {
+            format: "hls",
+            streamUrl: `${page("two")}1.m3u8`,
+            url: page("two"),
+          },
+          track("three"),
+        ],
+      },
+      streamFormat: "hls",
+      streamUrl: `${page("two")}1.m3u8`,
+    });
+    expect(findNextTrack(playing)?.trackIndex).toBe(2);
+  });
+
+  test("renews an expired episode, not the show, and still knows which it is", async () => {
+    const resolve = station();
+    const playing = await radioOnTrack(
+      atTrack(show, 1),
+      `page:${page("two")}`,
+      resolve
+    );
+    if (!playing) {
+      throw new Error("It should play");
+    }
+    let radio = playing;
+    for (const time of [2, 3]) {
+      const renewal = renewalOf(radio, resolve);
+      if (!renewal) {
+        throw new Error("It should renew");
+      }
+      // biome-ignore lint/performance/noAwaitInLoops: an hour later, and another
+      radio = await Effect.runPromise(renewal);
+      expect(radio.streamUrl).toBe(`${page("two")}${time}.m3u8`);
+      expect(
+        getCurrentTrackIndex(radio.platformMetadata, radio.streamUrl)
+      ).toBe(1);
+      expect(findNextTrack(radio)?.trackIndex).toBe(2);
+    }
+  });
+
+  test("a page that Radio doesn't load is no track", async () => {
+    expect(lazyTrackRequest("page:https://example.com/a")).toBeNull();
+    expect(lazyTrackRequest("page:")).toBeNull();
+  });
+
+  test("a playlist's track is still that one after its address was renewed", async () => {
+    const resolve = mock<ResolvePlatformStream>(() =>
+      Promise.resolve({
+        streamFormat: "progressive",
+        streamUrl: "https://media.example/two-again.m4a",
+      })
+    );
+    const playing = await radioOnTrack(atTrack(playlist, 1), "yt:two", () =>
+      Promise.resolve({
+        streamFormat: "progressive",
+        streamUrl: "https://media.example/two.m4a",
+      })
+    );
+    const renewal = playing && renewalOf(playing, resolve);
+    if (!renewal) {
+      throw new Error("It should renew");
+    }
+    const { platformMetadata, streamUrl } = await Effect.runPromise(renewal);
+    expect(streamUrl).toBe("https://media.example/two-again.m4a");
+    expect(getCurrentTrackIndex(platformMetadata, streamUrl)).toBe(1);
+  });
 });

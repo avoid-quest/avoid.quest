@@ -16,6 +16,7 @@ import { Route as LegalRouteImport } from './routes/legal'
 import { Route as ManifestRouteImport } from './routes/manifest'
 import { Route as PlaylistDotm3uRouteImport } from './routes/playlist[.]m3u'
 import { Route as TunnelRouteImport } from './routes/tunnel'
+import { Route as ApiEpisodeRouteImport } from './routes/api/episode'
 import { Route as ApiFeedbackRouteImport } from './routes/api/feedback'
 import { Route as ApiRadioBlackoutStreamRouteImport } from './routes/api/radio-blackout-stream'
 import { Route as ApiRadioMetadataRouteImport } from './routes/api/radio-metadata'
@@ -57,6 +58,11 @@ const PlaylistDotm3uRoute = PlaylistDotm3uRouteImport.update({
 const TunnelRoute = TunnelRouteImport.update({
   id: '/tunnel',
   path: '/tunnel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEpisodeRoute = ApiEpisodeRouteImport.update({
+  id: '/api/episode',
+  path: '/api/episode',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiFeedbackRoute = ApiFeedbackRouteImport.update({
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/manifest': typeof ManifestRoute
   '/playlist.m3u': typeof PlaylistDotm3uRoute
   '/tunnel': typeof TunnelRoute
+  '/api/episode': typeof ApiEpisodeRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/radio-blackout-stream': typeof ApiRadioBlackoutStreamRoute
   '/api/radio-metadata': typeof ApiRadioMetadataRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/manifest': typeof ManifestRoute
   '/playlist.m3u': typeof PlaylistDotm3uRoute
   '/tunnel': typeof TunnelRoute
+  '/api/episode': typeof ApiEpisodeRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/radio-blackout-stream': typeof ApiRadioBlackoutStreamRoute
   '/api/radio-metadata': typeof ApiRadioMetadataRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/manifest': typeof ManifestRoute
   '/playlist.m3u': typeof PlaylistDotm3uRoute
   '/tunnel': typeof TunnelRoute
+  '/api/episode': typeof ApiEpisodeRoute
   '/api/feedback': typeof ApiFeedbackRoute
   '/api/radio-blackout-stream': typeof ApiRadioBlackoutStreamRoute
   '/api/radio-metadata': typeof ApiRadioMetadataRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/manifest'
     | '/playlist.m3u'
     | '/tunnel'
+    | '/api/episode'
     | '/api/feedback'
     | '/api/radio-blackout-stream'
     | '/api/radio-metadata'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/manifest'
     | '/playlist.m3u'
     | '/tunnel'
+    | '/api/episode'
     | '/api/feedback'
     | '/api/radio-blackout-stream'
     | '/api/radio-metadata'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/manifest'
     | '/playlist.m3u'
     | '/tunnel'
+    | '/api/episode'
     | '/api/feedback'
     | '/api/radio-blackout-stream'
     | '/api/radio-metadata'
@@ -203,6 +215,7 @@ export interface RootRouteChildren {
   ManifestRoute: typeof ManifestRoute
   PlaylistDotm3uRoute: typeof PlaylistDotm3uRoute
   TunnelRoute: typeof TunnelRoute
+  ApiEpisodeRoute: typeof ApiEpisodeRoute
   ApiFeedbackRoute: typeof ApiFeedbackRoute
   ApiRadioBlackoutStreamRoute: typeof ApiRadioBlackoutStreamRoute
   ApiRadioMetadataRoute: typeof ApiRadioMetadataRoute
@@ -261,6 +274,13 @@ declare module '@tanstack/react-router' {
       path: '/tunnel'
       fullPath: '/tunnel'
       preLoaderRoute: typeof TunnelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/episode': {
+      id: '/api/episode'
+      path: '/api/episode'
+      fullPath: '/api/episode'
+      preLoaderRoute: typeof ApiEpisodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/feedback': {
@@ -323,6 +343,7 @@ const rootRouteChildren: RootRouteChildren = {
   ManifestRoute: ManifestRoute,
   PlaylistDotm3uRoute: PlaylistDotm3uRoute,
   TunnelRoute: TunnelRoute,
+  ApiEpisodeRoute: ApiEpisodeRoute,
   ApiFeedbackRoute: ApiFeedbackRoute,
   ApiRadioBlackoutStreamRoute: ApiRadioBlackoutStreamRoute,
   ApiRadioMetadataRoute: ApiRadioMetadataRoute,

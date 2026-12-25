@@ -25,6 +25,12 @@ export type ExternalPlatformSearchAdapters = {
       signal?: AbortSignal
     ) => Promise<MixcloudSearchResult[]>;
   };
+  "radio-shows"?: {
+    search: (
+      query: string,
+      signal?: AbortSignal
+    ) => Promise<UnifiedSearchResult[]>;
+  };
   radiogarden: {
     search: (
       query: string,
@@ -173,6 +179,9 @@ export function createExternalPlatformSearchWorkflow({
         return transformMixcloudResults(
           await adapters.mixcloud.search(query, signal)
         );
+      }
+      case "radio-shows": {
+        return (await adapters["radio-shows"]?.search(query, signal)) ?? [];
       }
       case "radiogarden": {
         return transformRadioGardenResults(

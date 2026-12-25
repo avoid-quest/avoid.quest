@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   availablePlatformItems,
+  getDeckLibrarySourceIntent,
   PLATFORM_ITEMS,
 } from "@/lib/dj-library-sources";
 
@@ -12,6 +13,7 @@ describe("DJ browser model", () => {
     expect(PLATFORM_ITEMS.map(({ name }) => name)).toEqual([
       "Search all",
       "Radio Garden",
+      "Radio shows",
       "Bandcamp",
       "SoundCloud",
       "Mixcloud",
@@ -19,7 +21,6 @@ describe("DJ browser model", () => {
       "Audio file",
       "Audio input",
       "Browser tab audio",
-      "Radio episodes / shows",
     ]);
   });
 
@@ -35,7 +36,7 @@ describe("DJ browser model", () => {
     try {
       const all = PLATFORM_ITEMS.map(({ name }) => name);
       expect(offeredWith({ getDisplayMedia: () => undefined })).toEqual(all);
-      expect(offeredWith({})).toEqual(all.slice(0, -2));
+      expect(offeredWith({})).toEqual(all.slice(0, -1));
     } finally {
       if (before) {
         Object.defineProperty(globalThis, "navigator", before);
@@ -45,19 +46,32 @@ describe("DJ browser model", () => {
     }
   });
 
-  test("keeps the tab-sharing tiles' ids; the retired ones are not reused", () => {
+  test("keeps the tab-sharing tile's id; the retired ones are not reused", () => {
     expect(
       PLATFORM_ITEMS.filter(
         ({ description }) =>
           description === "Share audio from another browser tab"
       ).map(({ id, name }) => [id, name])
-    ).toEqual([
-      [-11, "Browser tab audio"],
-      [-14, "Radio episodes / shows"],
-    ]);
-    expect(PLATFORM_ITEMS.some(({ id }) => id === -12 || id === -13)).toBe(
-      false
-    );
+    ).toEqual([[-11, "Browser tab audio"]]);
+    const retired = new Set<unknown>([-12, -13, -14]);
+    expect(PLATFORM_ITEMS.some(({ id }) => retired.has(id))).toBe(false);
+  });
+
+  test("asks for the address of a long list's first track before a deck has it", () => {
+    const show = {
+      id: "show",
+      name: "ARSIDER",
+      streamUrl: "page:https://radioblackout.org/podcast/rol/",
+    };
+    const station = { ...show, streamUrl: "https://radio.example/live" };
+    expect(getDeckLibrarySourceIntent(show)).toEqual({
+      source: { radio: show, type: "track" },
+      type: "load",
+    });
+    expect(getDeckLibrarySourceIntent(station)).toEqual({
+      source: { radio: station, type: "radio" },
+      type: "load",
+    });
   });
 
   test("uses the unified result location in station rows", () => {

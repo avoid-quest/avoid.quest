@@ -14,7 +14,10 @@ export const getRouter = () => {
   });
   if (!router.isServer) {
     keepErrors({
-      dsn: readClientSentryDsn(window.location.hostname),
+      // Errors go to a person's mailbox, so a browser that a program drives sends none.
+      dsn: navigator.webdriver
+        ? ""
+        : readClientSentryDsn(window.location.hostname),
       environment: import.meta.env.MODE,
       release: __SENTRY_RELEASE__,
       tunnel: CLIENT_SENTRY_TUNNEL,

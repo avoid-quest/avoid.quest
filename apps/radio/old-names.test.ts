@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { oldNamesPlugin } from "./old-names";
 
 const CI = process.env.CI;
+const fetchBefore = globalThis.fetch;
 let answers: Record<string, () => Response> = {};
 let asked: string[] = [];
 let site: ReturnType<typeof Bun.serve>;
@@ -11,6 +12,8 @@ beforeEach(() => {
   answers = {};
   asked = [];
   process.env.CI = "1";
+  // Other tests take the network away for the whole process.
+  globalThis.fetch = Bun.fetch;
   site = Bun.serve({
     fetch: (request) => {
       const { pathname } = new URL(request.url);
@@ -22,6 +25,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await site.stop(true);
+  globalThis.fetch = fetchBefore;
   if (CI === undefined) {
     delete process.env.CI;
   } else {

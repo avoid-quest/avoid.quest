@@ -31,6 +31,7 @@ import {
 } from "@/lib/collections/playback-sessions";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
 import { getDeckA, getMixer } from "@/lib/hooks/use-dj-state";
+import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";
 import { djDesk } from "@/lib/stores/dj-desk-store";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
@@ -412,6 +413,19 @@ describe("an album", () => {
     expect(answer).toMatchObject({ failure: { recoverable: false } });
     say("deck-a", { error: gone(), paused: true, status: "failed" });
     expect(getDjError("deck-a")).toBe("YouTube doesn't give it out right now.");
+  });
+
+  test("a platform that couldn't be asked may still have the song, so the list doesn't go on without it", async () => {
+    const { a, resolve } = openDecks({
+      resolveStream: () =>
+        Promise.reject(
+          new PlatformUnreachableError({ cause: new TypeError("Load failed") })
+        ),
+    });
+    await a.load({ autoPlay: true, radio: playlist(), type: "track" });
+    expect(await resolve("deck-a")).toMatchObject({
+      failure: { recoverable: true },
+    });
   });
 });
 

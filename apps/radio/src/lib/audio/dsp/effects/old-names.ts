@@ -535,6 +535,10 @@ export const sharedOf = (stored: Stored): Stored =>
 
 /** One stored effect with openDAW's names. What is in its branches is the caller's. */
 export function withNewNames(stored: Stored): Stored {
+  if (isStored(stored.openDaw)) {
+    const { id, openDaw, order } = stored;
+    return { ...openDaw, id, order };
+  }
   const [type, read] = (isOldType(stored.type) && EFFECTS[stored.type]) || [];
   if (!(type && read)) {
     return stored;
@@ -699,19 +703,20 @@ export const olderReleasesTake = (now: Stored): boolean =>
 
 /**
  * An effect as releases before openDAW's names read and save it. One that they
- * don't have is an effect that is off, with all of it in `newer`: they keep
- * what they don't know, and `readNewerSource` takes it out again.
+ * don't have is an effect that is off, with all of it in `openDaw`: they keep
+ * what they don't know, and `withNewNames` takes it out again. Not in `newer`:
+ * the last release unpacks that itself, and drops an effect it doesn't know.
  */
 export function withOldNames(now: Stored): Stored {
   const type = oldType(now.type);
   if (type === undefined) {
-    const { id, order, ...newer } = now;
+    const { id, order, ...openDaw } = now;
     return {
       dryWet: 1,
       enabled: false,
       id,
       inputGain: 1,
-      newer,
+      openDaw,
       order,
       outputGain: 1,
       type: "waveshaper",

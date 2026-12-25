@@ -16,7 +16,14 @@ import { loadSentry } from "@avoid.quest/error/client";
 /** Finds the songs of YouTube, SoundCloud and the others, and the addresses they play from. */
 export const loadPlatforms = () => import("./dj-platform-stream-port");
 
-const AFTERWARDS = [loadSentry, loadPlatforms];
+/** Lets a controller that was allowed on an earlier visit move things. */
+const startMidi = async () => {
+  const { getMidiControl } = await import("./midi");
+  getMidiControl().start();
+};
+
+// Safari waits before each, and has no MIDI.
+const AFTERWARDS = [loadSentry, loadPlatforms, startMidi];
 
 /** When the page has nothing to do, or after a moment where the browser can't tell (Safari). */
 const whenIdle = () =>
@@ -28,12 +35,27 @@ const whenIdle = () =>
     }
   });
 
-/** One after another, so that a station that starts meanwhile has the line. */
+/** When the network is back, or after a while: a server that was away tells nobody. */
+const whenBack = () =>
+  new Promise<void>((resolve) => {
+    window.addEventListener("online", () => resolve(), { once: true });
+    setTimeout(resolve, 30_000);
+  });
+
+/**
+ * One after another, so that a station that starts meanwhile has the line. What fails is asked for
+ * again, as nobody else would start MIDI or tell Sentry of the last error.
+ */
 export async function loadTheRest(
   parts: readonly (() => Promise<unknown>)[] = AFTERWARDS
 ): Promise<void> {
+  const failed: (() => Promise<unknown>)[] = [];
   for (const load of parts) {
     await whenIdle();
-    await load().catch(() => undefined);
+    await load().catch(() => failed.push(load));
+  }
+  if (failed.length > 0) {
+    await whenBack();
+    await loadTheRest(failed);
   }
 }

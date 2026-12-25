@@ -55,9 +55,9 @@ const MANIFEST_ASSET = /\/assets\/([\w.-]+\.js)/g;
 const SCRIPT_FILE = /\.m?js$/;
 const HASHED_OPENDAW_FILE = /^opendaw\/[\da-f]{16}\//;
 const HOME_FEATURE_CHUNK =
-  /^(?:immutable-)?(?:single-|dj-player-|root-client-effects-|root-bootstrap-|mode-lifecycle-requests-|settings-button-)/;
+  /^(?:immutable-)?(?:single-|dj-player-|root-bootstrap-|mode-lifecycle-requests-|settings-button-)/;
 const SINGLE_FEATURE_CHUNK =
-  /^(?:immutable-)?(?:single-|root-client-effects-|root-bootstrap-|mode-lifecycle-requests-|settings-button-)/;
+  /^(?:immutable-)?(?:single-|root-bootstrap-|mode-lifecycle-requests-|settings-button-)/;
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })

@@ -12,14 +12,6 @@ export function useMidiControlSnapshot(): MidiControlSnapshot {
   );
 }
 
-export function useMidiControlLifecycle(): void {
-  useEffect(() => {
-    const control = getMidiControl();
-    control.start();
-    return () => control.cleanup();
-  }, []);
-}
-
 export function useMidi(): void {
   useEffect(() => {
     preloadMidiRuntime().catch((error: unknown) => {

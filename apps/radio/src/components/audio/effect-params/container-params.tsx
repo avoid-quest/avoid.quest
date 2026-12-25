@@ -1,6 +1,5 @@
 import {
   describeEffect,
-  effect as newEffect,
   isContainerType,
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
@@ -18,6 +17,7 @@ import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectChainConfig, EffectConfig } from "@/lib/audio";
+import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
 
 import { EffectPicker } from "../effect-picker";
 import { EffectParams } from "./effect-params";
@@ -368,10 +368,7 @@ function ChainEditor({
     if (!canAddNestedEffect(depth, type)) {
       return;
     }
-    const child = newEffect(type, createId("effect"), {
-      enabled: false,
-      order: chain.effects.length,
-    });
+    const child = newEffect(type, createId("effect"), chain.effects.length);
     updateChain(chain.id, { effects: [...chain.effects, child] });
     setPickerChainId(null);
   }

@@ -228,6 +228,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
                 onOpenConnect={setConnectNodeId}
                 onOpenPalette={openPalette}
                 onPortDropHandled={() => setPortDrop(null)}
+                onRewire={setRewireEdgeId}
                 portDrop={portDrop}
                 reveal={reveal}
               />

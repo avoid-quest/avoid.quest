@@ -5,6 +5,7 @@ import {
   beforeEach,
   describe,
   expect,
+  mock,
   test,
 } from "bun:test";
 
@@ -347,6 +348,15 @@ describe("by finger on a phone", () => {
       .transform;
   const cables = () =>
     nodeStore.state.graph?.edges.map(({ source, target }) => [source, target]);
+  const portOf = (id: string, handle: string) => {
+    const port = document.querySelector<HTMLElement>(
+      `[data-nodeid="${id}"][data-handleid="${handle}"]`
+    );
+    if (!port) {
+      throw new Error(`no port ${handle} on ${id}`);
+    }
+    return port;
+  };
   const put = (node: HTMLElement) => {
     const start = touch(node, 1, 300);
     fireEvent.touchStart(node, { changedTouches: [start], touches: [start] });
@@ -436,6 +446,24 @@ describe("by finger on a phone", () => {
     expect(nodeStore.state.graph?.nodes).toEqual(graph.nodes);
   });
 
+  test("a port tapped, then a node anywhere: the cable, and no drawer", async () => {
+    const inspectNode = mock(noop);
+    const { node, view } = await renderCanvas({ isPhone: true });
+    fireEvent.click(portOf("station", AUDIO_OUT_HANDLE));
+    fireEvent.click(view.getByRole("button", { name: "Settings of Delay" }));
+    expect(cables()).toEqual([
+      ["station", "speakers"],
+      ["station", "delay"],
+    ]);
+
+    expect(document.querySelector(".clickconnecting")).toBeNull();
+    // Nothing is started any more: the same tap opens the drawer now.
+    actions.inspectNode = inspectNode;
+    fireEvent.click(node.querySelector("button") as HTMLElement);
+    expect(inspectNode).toHaveBeenCalledWith("delay");
+    actions.inspectNode = noop;
+  });
+
   test("only ports in use are drawn until a cable could go into another", async () => {
     const { graph } = await renderCanvas({ isPhone: true });
     const parameter = () =>
@@ -453,6 +481,17 @@ describe("by finger on a phone", () => {
       clearConnectionHints();
     });
     expect(parameter()).toBeNull();
+  });
+
+  test("a cable tapped is unplugged, or takes an effect", async () => {
+    const onOpenPalette = mock(noop);
+    const { view } = await renderCanvas({ isPhone: true, onOpenPalette });
+    act(() => setNodeSelection({ edges: ["station->speakers"], nodes: [] }));
+    fireEvent.click(view.getByRole("button", { name: "Add into cable" }));
+    expect(onOpenPalette).toHaveBeenCalledWith({ into: "station->speakers" });
+    fireEvent.click(view.getByRole("button", { name: "Unplug cable" }));
+    expect(cables()).toEqual([]);
+    expect(view.queryByRole("button", { name: "Unplug cable" })).toBeNull();
   });
 
   test("in a narrow window with a mouse an arrow key moves a node by as much as one sees", async () => {

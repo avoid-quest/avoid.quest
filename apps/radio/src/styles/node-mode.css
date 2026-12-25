@@ -142,6 +142,12 @@
     border-radius: 0;
   }
 
+  .react-flow__handle.node-port.phone-port.clickconnecting {
+    background-color: var(--foreground);
+    border-color: var(--foreground);
+    opacity: 1;
+  }
+
   .react-flow__handle-left.node-port.phone-port::before {
     inset: calc(-1 * var(--reach)) -2px calc(-1 * var(--reach)) -34px;
   }

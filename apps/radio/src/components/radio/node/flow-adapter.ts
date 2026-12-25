@@ -43,5 +43,6 @@ export {
   useNodeId,
   useNodesInitialized,
   useReactFlow,
+  useReactFlowStoreApi,
   useUpdateNodeInternals,
 } from "@xyflow/react";

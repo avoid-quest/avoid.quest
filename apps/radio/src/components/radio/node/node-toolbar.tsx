@@ -164,7 +164,7 @@ export function NodeToolbar({
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      {edgeId && onRewire ? (
+      {edgeId && onRewire && !isPhone ? (
         <Button
           aria-label="Rewire selected cable"
           onClick={() => onRewire(edgeId)}

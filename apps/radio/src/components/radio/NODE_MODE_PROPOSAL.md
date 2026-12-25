@@ -48,6 +48,7 @@ A window under 768 px, and a phone on its side, get a canvas for a finger (`isPh
 
 - **Where nodes stand** ([`phone-layout.ts`](node/phone-layout.ts)). A patch nobody arranged stands in a column, Speakers first and each node above what feeds it, so that every cable runs beside the nodes; a phone on its side has two columns. An arrangement somebody made stays, with its rows closer together. The format has no flag for that: the app's own places are whole steps of 8 across and 5 down, and a drag's hardly ever are. Nothing is saved until a node is moved; then the whole column is, spaced for a desktop's cards.
 - **Moving around.** A finger pans wherever it lands. Held on a node for 300 ms, it picks the node up. The view opens on the whole patch, but never so small that Play is under 40 px, and it isn't saved: the patch's saved view belongs to a wider screen.
+- **Wiring.** A port tapped lights the nodes its cable could go to, and a tap anywhere on one of them connects. Ports nothing is plugged into appear only then. A cable tapped offers an effect into it, Rewire and Unplug.
 
 Tried and dropped: the desktop's columns with small nodes (Speakers stays off the screen, and one pans both ways), and cover tiles in a grid (cables run behind them, chains turn into knots, no room for a level).
 

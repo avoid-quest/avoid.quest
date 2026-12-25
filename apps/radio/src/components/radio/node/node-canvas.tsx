@@ -50,6 +50,7 @@ import { useCableSurgeryShortcuts } from "./cable-surgery";
 import {
   canConnect,
   clearConnectionHints,
+  connectionHints,
   startConnectionHints,
 } from "./connection-hints";
 import { ControlEdge } from "./control-edge";
@@ -62,6 +63,7 @@ import {
   ReactFlowProvider,
   useNodesInitialized,
   useReactFlow,
+  useReactFlowStoreApi,
 } from "./flow-adapter";
 import type {
   FlowConnection,
@@ -440,6 +442,8 @@ export type NodeCanvasProps = {
   isPhone?: boolean;
   /** A phone on its side. */
   isSideways?: boolean;
+  /** On a phone the cable tapped is rewired from the canvas. */
+  onRewire?: (edgeId: string) => void;
 };
 
 function Canvas({
@@ -453,6 +457,7 @@ function Canvas({
   onOpenConnect,
   isPhone = false,
   isSideways = false,
+  onRewire,
 }: NodeCanvasProps & { graph: NodeGraph }) {
   const selection = useNodeSelection();
   // Only which lanes play, as a string: a buffering flag or an error on one
@@ -501,6 +506,7 @@ function Canvas({
     screenToFlowPosition,
     setCenter,
   } = fitTools;
+  const { optionsStore } = useReactFlowStoreApi();
   const nodesInitialized = useNodesInitialized();
   const alignedRef = useRef(false);
   const [env] = useState(detectNodePlaybackEnv);
@@ -1004,6 +1010,29 @@ function Canvas({
     pickUp.start(event);
   };
 
+  // On a phone the second tap may land anywhere on a node: it takes the port that fits.
+  const handleTapCapture = (event: React.MouseEvent) => {
+    const { from } = connectionHints.state ?? {};
+    const { target } = event;
+    if (
+      !(from && target instanceof Element) ||
+      target.closest(".react-flow__handle")
+    ) {
+      return;
+    }
+    const onNode = target.closest(".react-flow__node")?.getAttribute("data-id");
+    if (!onNode) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    clearConnectionHints();
+    optionsStore.getState().updateConnectionClickStart(null);
+    if (onNode !== from.node) {
+      dropOnto(from, onNode, null);
+    }
+  };
+
   const handleDoubleClick = (event: React.MouseEvent) => {
     if (
       !(event.target instanceof Element) ||
@@ -1297,6 +1326,7 @@ function Canvas({
   return (
     <div
       className={cn("absolute inset-0", isPhone && "phone-canvas")}
+      onClickCapture={isPhone ? handleTapCapture : undefined}
       onContextMenu={isPhone ? (event) => event.preventDefault() : undefined}
       onLostPointerCapture={handleLostPointerCapture}
       onMouseDownCapture={startInsertion}
@@ -1347,7 +1377,13 @@ function Canvas({
         reconnectRadius={10}
         zoomOnDoubleClick={false}
       >
-        {isPhone ? <PhonePanels onShowAll={showAll} /> : null}
+        {isPhone ? (
+          <PhonePanels
+            onInsertInto={(into) => onOpenPalette({ into })}
+            onRewire={onRewire}
+            onShowAll={showAll}
+          />
+        ) : null}
       </ReactFlow>
     </div>
   );

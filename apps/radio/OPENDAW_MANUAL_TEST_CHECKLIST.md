@@ -84,7 +84,7 @@ DJ sessions are not included in file backups; use reload for the deck tests abov
 
 ## Failure recovery, PWA, and limits
 
-- [ ] Block one openDAW worklet or WASM asset and reload. The deck or node must say "The effects couldn't load.", and the sound must play on without effects.
+- [ ] Block one openDAW worklet or WASM asset and reload. The deck or node must say "The effects couldn't load. Reload the page.", and the sound must play on without effects.
 - [ ] Restore the asset and start a fresh app/controller lifetime without clearing saved state. Confirm the stored graph reconnects once.
 - [ ] Install the PWA and reload under service-worker control. Confirm the service worker uses network-only fetches for same-origin openDAW assets and does not intercept cross-origin audio streams.
 - [ ] Hard reload after a build change and confirm no stale engine, worklet, plugin, or NAM WASM is served. Offline launch is not an effects feature: the service worker intentionally has no asset cache.

@@ -493,7 +493,9 @@ describe("a patch on the player", () => {
     await tick();
     expect(channel("unit:e")?.volume).toBeUndefined();
     say("unit:e", { effects: "failed" });
-    expect(badges.state).toEqual({ e: "The effects couldn't load." });
+    expect(badges.state).toEqual({
+      e: "The effects couldn't load. Reload the page.",
+    });
     // Another one by the same name waits as well.
     engine.apply(planOf(sources, [cable("a", "speakers")]));
     say("unit:e", { effects: "starting" });
@@ -641,7 +643,7 @@ describe("a patch on the player", () => {
     expect(why("feedback")).toBe("Effects are off: this device is too slow.");
     expect(badges.state.e).toBe("Effects are off: this device is too slow.");
     say("n:a", { effects: "failed", effectsProblem: "not-loaded" });
-    expect(badges.state.e).toBe("The effects couldn't load.");
+    expect(badges.state.e).toBe("The effects couldn't load. Reload the page.");
     say("n:a", { effects: "running" });
     expect(badges.state).toEqual({});
   });

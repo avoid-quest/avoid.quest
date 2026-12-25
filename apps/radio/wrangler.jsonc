@@ -60,7 +60,7 @@
         "period": 10,
       },
     },
-    // Shazam is asked under the Worker's name; a person needs a few a minute.
+    // Shazam is asked under the Worker's name: twice for a press when it knows nothing of the first seconds.
     {
       "name": "recognize-rate-limit",
       "namespace_id": "2",
@@ -69,7 +69,7 @@
         "period": 60,
       },
     },
-    // A megabyte at most each; one question about an HLS station needs up to five.
+    // A megabyte at most each; one press on an HLS station needs up to ten.
     {
       "name": "station-sound-rate-limit",
       "namespace_id": "3",

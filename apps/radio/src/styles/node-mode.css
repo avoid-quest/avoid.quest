@@ -111,6 +111,11 @@
     }
   }
 
+  /* Otherwise every step of a pan paints the whole patch again. */
+  [data-moving] > .react-flow .react-flow__viewport {
+    will-change: transform;
+  }
+
   .react-flow__node:focus-visible {
     outline: none;
   }

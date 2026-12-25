@@ -12,6 +12,7 @@ import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
 import type { MeterLevel } from "@/lib/audio/manager/meter-service";
 import { getFoundSongs } from "@/lib/collections/found-songs";
+import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   createDefaultChannel,
   getPlaybackChannel,
@@ -130,6 +131,7 @@ const spies: { mockRestore: () => void }[] = [];
 
 beforeEach(async () => {
   environments.push(installAnimationTestEnvironment());
+  flushPlaybackSessionWrites();
   await playbackSessionsCollection.stateWhenReady();
   for (const id of playbackSessionsCollection.state.keys()) {
     playbackSessionsCollection.delete(id);

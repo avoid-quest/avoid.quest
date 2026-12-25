@@ -4,7 +4,7 @@ import {
   createDefaultEffectConfig,
   effectConfigSchema,
 } from "@avoid.quest/media/opendaw";
-import { mixSchema } from "@avoid.quest/media/player";
+import { edit, mixSchema } from "@avoid.quest/media/player";
 import { current } from "@avoid.quest/media/queue";
 import { Schema } from "effect";
 
@@ -239,6 +239,14 @@ describe("a saved DJ session as a mix", () => {
       expect<object>(decks["deck-b"]).toEqual(deckIn(session, "deck-b"));
     });
   }
+
+  test("a place that was rounded to just below the beginning is one that can be saved", () => {
+    const mix = mixOf(sessionWith({ radio: station }), SPEAKERS);
+    // 188 pieces of 1,024 samples at 48 kHz, added up, less all of them at once.
+    const startAt = -7.993605777301127e-15;
+    const { decks } = savedOf(edit(mix, "deck-a", { startAt }));
+    expect(decks["deck-a"].position).toBe(0);
+  });
 
   test("an album is a queue at its track, without those that can't play", () => {
     const mix = mixOf(sessionWith({ radio: album() }), SPEAKERS);

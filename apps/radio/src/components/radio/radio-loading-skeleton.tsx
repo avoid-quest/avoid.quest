@@ -77,7 +77,7 @@ export function SingleRadioLoadingSkeleton({
         <section className="border-border-subtle relative shrink-0 border-b px-4 py-4 sm:px-5 sm:py-5 lg:hidden [@media(max-height:600px)]:py-3 sm:[@media(max-height:600px)]:w-1/2 sm:[@media(max-height:600px)]:overflow-y-auto sm:[@media(max-height:600px)]:border-r sm:[@media(max-height:600px)]:border-b-0">
           <div className="mx-auto flex w-full max-w-lg flex-col gap-4 sm:gap-5">
             <div className="flex items-center gap-3 sm:gap-4">
-              <Skeleton className="size-20 shrink-0 rounded-xl sm:size-28" />
+              <Skeleton className="size-24 shrink-0 rounded-xl sm:size-28" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-3 w-20" />
                 <Skeleton className="h-6 w-3/4" />

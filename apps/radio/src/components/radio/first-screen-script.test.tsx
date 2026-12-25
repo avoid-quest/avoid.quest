@@ -6,12 +6,13 @@ import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { radios } from "@/lib/const";
+import { LAST_ON_AIR_KEY } from "@/lib/metadata/last-on-air";
 import { openingFiles } from "@/lib/opening-files";
 
 import { FirstScreenMarkup } from "./first-screen";
 
 type Stores = Record<
-  "kept" | "local" | "session" | "settings",
+  "kept" | "local" | "onAir" | "session" | "settings",
   object | string | undefined
 >;
 
@@ -38,7 +39,7 @@ const stored = (rows: Record<string, unknown>[]) =>
 
 /** Runs the page's script as a browser does: from its text, on its own. */
 function open(
-  { kept, local, session, settings }: Partial<Stores> = {},
+  { kept, local, onAir, session, settings }: Partial<Stores> = {},
   knowsModulepreload = true
 ) {
   const { window } = new JSDOM(
@@ -48,6 +49,23 @@ function open(
     }
   );
   // jsdom knows none.
+  // jsdom lays nothing out: here the list has room for seven rows, one under another.
+  const getBoundingClientRect = function getBoundingClientRect(
+    this: HTMLElement
+  ) {
+    const index = [...(this.parentElement?.children ?? [])].indexOf(this);
+    return this.matches("[data-stations]")
+      ? { bottom: 420 }
+      : { top: index * 60 };
+  };
+  Object.assign(window.HTMLElement.prototype, { getBoundingClientRect });
+  window.HTMLImageElement.prototype.decode = function decode(
+    this: HTMLImageElement
+  ) {
+    return this.src.includes("broken")
+      ? Promise.reject(new Error("broken"))
+      : Promise.resolve();
+  };
   window.DOMTokenList.prototype.supports = (token: string) =>
     token === "modulepreload" && knowsModulepreload;
   const save = (storage: Storage, key: string, value?: object | string) =>
@@ -58,6 +76,7 @@ function open(
     );
   save(window.localStorage, "radio-app-radios", local);
   save(window.localStorage, "radio-app-settings", settings);
+  save(window.localStorage, LAST_ON_AIR_KEY, onAir);
   save(window.sessionStorage, "radio-session-radios", session);
   save(window.sessionStorage, "radio-first-screen", kept);
   const document: Document = window.document;
@@ -325,4 +344,64 @@ describe("the first screen's script", () => {
       expect(names()).toEqual(defaultNames);
     }
   );
+});
+
+describe("what is on, before the app is there", () => {
+  const station = (id: string) => ({
+    enabled: true,
+    id,
+    logoUrl: `https://radio.test/${id}-logo.png`,
+    name: id,
+    placeTitle: "Torino",
+    streamUrl: `https://radio.test/${id}`,
+  });
+  const show = (id: string, endsIn: number) => ({
+    endsAt: Date.now() + endsIn,
+    line: "Night · Jack",
+    picture: `https://radio.test/${id}-show.jpg`,
+  });
+  const rows = async (onAir: object | string, ids: string[]) => {
+    const page = open({ local: stored(ids.map(station)), onAir });
+    const wait = () => new Promise((done) => setTimeout(done, 20));
+    await wait();
+    // The app's files come first.
+    expect(page.document.querySelector("[data-stations] img")).toBeNull();
+    const links = page.document.querySelectorAll<HTMLLinkElement>("link");
+    links.item(links.length - 1).onload?.(new Event("load"));
+    await wait();
+    return page.buttons().map((button) => ({
+      line: button.querySelectorAll("p")[1]?.textContent,
+      pictures: [...button.querySelectorAll("img")].map(({ src }) =>
+        src.replace("https://radio.test/", "")
+      ),
+    }));
+  };
+
+  test("is the show of the last visit while it lasts, else the logo", async () => {
+    expect(
+      await rows(
+        {
+          "https://radio.test/a": show("a", 60_000),
+          "https://radio.test/b": show("b", -1),
+        },
+        ["a", "b", "c"]
+      )
+    ).toEqual([
+      { line: "Night · Jack", pictures: ["a-show.jpg"] },
+      { line: "Torino", pictures: ["b-logo.png"] },
+      { line: "Torino", pictures: ["c-logo.png"] },
+    ]);
+  });
+
+  test("leaves the sign where a picture is broken, and reads nothing damaged", async () => {
+    const sign = { line: "Torino", pictures: [] };
+    expect(await rows("{", ["broken"])).toEqual([sign]);
+    expect(await rows("null", ["broken"])).toEqual([sign]);
+  });
+
+  test("gets pictures only for the rows that can be seen", async () => {
+    const ids = Array.from({ length: 30 }, (_, index) => `s${index}`);
+    const drawn = await rows({}, ids);
+    expect(drawn.filter(({ pictures }) => pictures.length > 0)).toHaveLength(7);
+  });
 });

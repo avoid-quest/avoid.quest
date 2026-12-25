@@ -12,6 +12,7 @@ import {
 import type { OfflineNode } from "@/lib/audio/routing/offline-graph";
 import type { SplitEffect } from "@/lib/audio/routing/split-stage";
 
+import { onPlayer } from "./current";
 import { nodeEffects } from "./node-effects";
 import type { CableEffect, SplitEffectPart } from "./node-effects";
 
@@ -101,4 +102,16 @@ test("knows its own effects only", () => {
   expect(nodeEffects.controls(part("fxComposite", 0))).toEqual({});
   const other = { enabled: true, id: "e", type: "delay" };
   expect(nodeEffects.controls(other)).toBeUndefined();
+});
+
+test("Node mode brings them to the player, which has none before", async () => {
+  const { createNodeEngine, nodeEffects: known } = onPlayer;
+  onPlayer.nodeEffects = undefined;
+  try {
+    await import(`./node.ts?${crypto.randomUUID()}`);
+    expect(onPlayer).toHaveProperty("nodeEffects", nodeEffects);
+  } finally {
+    onPlayer.createNodeEngine = createNodeEngine;
+    onPlayer.nodeEffects = known;
+  }
 });

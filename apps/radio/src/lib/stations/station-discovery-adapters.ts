@@ -1,7 +1,6 @@
 import { fromProblemError } from "@avoid.quest/error";
 
 import { probeBrowserReadableAudio } from "@/lib/audio/playback/browser-audio-probe";
-import { prepareRadioGardenSearchCandidate } from "@/lib/platform-client";
 import type { RadioGardenSearchCandidate } from "@/lib/platform-client";
 import type { RadioBrowserStation } from "@/lib/platform-types";
 
@@ -127,6 +126,8 @@ const productionStationDiscoveryAdapters: StationDiscoveryAdapters = {
         if (!searchCandidate) {
           return null;
         }
+        const { prepareRadioGardenSearchCandidate } =
+          await import("@/lib/platform-client");
         const prepared = await prepareRadioGardenSearchCandidate(
           searchCandidate,
           signal

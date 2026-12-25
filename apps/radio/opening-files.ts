@@ -6,7 +6,6 @@ const IN_ANY_MODE = [
   "/src/lib/root/root-bootstrap.ts",
   "/src/lib/collections/playback-sessions.ts",
   "/src/lib/mode-lifecycle-requests.ts",
-  "/src/components/root/root-client-effects.tsx",
   "/src/components/settings/mode-select.tsx",
   "/src/components/settings/settings-button.tsx",
 ];

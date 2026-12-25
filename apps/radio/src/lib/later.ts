@@ -13,7 +13,10 @@ import { loadSentry } from "@avoid.quest/error/client";
  * React's compiler skips one that has it, which then draws all of its parts anew at every change.
  */
 
-const AFTERWARDS = [loadSentry];
+/** Finds the songs of YouTube, SoundCloud and the others, and the addresses they play from. */
+export const loadPlatforms = () => import("./dj-platform-stream-port");
+
+const AFTERWARDS = [loadSentry, loadPlatforms];
 
 /** When the page has nothing to do, or after a moment where the browser can't tell (Safari). */
 const whenIdle = () =>

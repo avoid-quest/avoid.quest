@@ -7,6 +7,7 @@ import type { Radio } from "@/lib/audio";
 import { atTrack, getCurrentTrackIndex } from "./external-url/metadata-helpers";
 import { queueOf } from "./on-player/track";
 import {
+  askPlatform,
   PlatformUnreachableError,
   getRefreshRequest,
   lazyTrackRequest,
@@ -460,4 +461,14 @@ describe("a long list, whose tracks are known by their pages", () => {
     expect(streamUrl).toBe("https://media.example/two-again.m4a");
     expect(getCurrentTrackIndex(platformMetadata, streamUrl)).toBe(1);
   });
+});
+
+test("a platform's client that doesn't load counts as no answer, so that the player tries again", async () => {
+  await expect(
+    askPlatform({ platform: "youtube", radio: youtube, videoId: "two" }, () =>
+      Promise.reject(
+        new TypeError("Failed to fetch dynamically imported module")
+      )
+    )
+  ).rejects.toBeInstanceOf(PlatformUnreachableError);
 });

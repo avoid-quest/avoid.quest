@@ -31,7 +31,11 @@ export function OutputDeviceNode(props: FlowNodeProps<OutputDeviceFlowNode>) {
           type="deviceOut"
         />
       ) : null}
-      <OutputDeviceNodeContent {...props} />
+      <OutputDeviceNodeContent
+        data={props.data}
+        id={props.id}
+        selected={props.selected}
+      />
     </>
   );
 }

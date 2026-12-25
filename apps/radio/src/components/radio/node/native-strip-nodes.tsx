@@ -174,16 +174,9 @@ export function NativeStripNode({
   type,
   data,
   selected,
-  positionAbsoluteX,
-  positionAbsoluteY,
 }: FlowNodeProps<NativeFlowNode>) {
   const actions = useNodeActions();
-  const node = {
-    data,
-    id,
-    position: { x: positionAbsoluteX, y: positionAbsoluteY },
-    type,
-  } as NativeNode;
+  const node = { data, id, type } as NativeNode;
   const commit = (patch: NativeParams, step: boolean) => {
     commitNodeGraph(
       (graph) => setNativeParams(graph, id, patch),

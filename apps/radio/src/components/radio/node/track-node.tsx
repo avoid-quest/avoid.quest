@@ -17,7 +17,11 @@ export function TrackNode(props: FlowNodeProps<TrackFlowNode>) {
   const lane = useSourceLane(props.id);
   return (
     <>
-      <TrackNodeContent {...props} />
+      <TrackNodeContent
+        data={props.data}
+        id={props.id}
+        selected={props.selected}
+      />
       <SourceOutPort
         isLive={lane.isPlaying && !lane.isLoading}
         name={props.data.radio?.name ?? "Track"}

@@ -17,7 +17,11 @@ export function FileNode(props: FlowNodeProps<FileFlowNode>) {
   const lane = useSourceLane(props.id);
   return (
     <>
-      <FileNodeContent {...props} />
+      <FileNodeContent
+        data={props.data}
+        id={props.id}
+        selected={props.selected}
+      />
       <SourceOutPort
         isLive={lane.isPlaying && !lane.isLoading}
         name={props.data.radio?.name ?? "File"}

@@ -1,4 +1,5 @@
 import { isEffectContainerType } from "@avoid.quest/media/opendaw";
+import { useDebouncedCallback } from "@tanstack/react-pacer";
 import { useStore } from "@tanstack/react-store";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -247,6 +248,12 @@ function fitPatch(
  */
 export const NUDGE_SETTLE_MS = 300;
 
+/**
+ * How long a view rests before the patch keeps it. A node or a cable held
+ * near the edge pans the canvas at every frame.
+ */
+const VIEW_SETTLE_MS = 200;
+
 /** No React Flow attribution in the canvas corner. */
 const PRO_OPTIONS = { hideAttribution: true };
 
@@ -492,8 +499,8 @@ export type NodeCanvasProps = {
 
 /**
  * The patch's cables, and what the compiler made of each Merge, for its
- * in-lane badge. A hook of its own, so that a node on its way through a drag
- * leaves them as they are.
+ * in-lane badge. A hook of its own, with the stores asked first: only so
+ * does the React Compiler keep them while a node is dragged.
  */
 function useCables(
   graph: NodeGraph,
@@ -502,23 +509,21 @@ function useCables(
 ) {
   // Only which lanes play, as a string: a buffering flag or an error on one
   // Station must not re-render every cable.
-  const liveLanes = new Set(
-    useStore(playbackRuntimeStore, (state) =>
-      liveChannelKey(state.channels)
-    ).split(" ")
+  const live = useStore(playbackRuntimeStore, (state) =>
+    liveChannelKey(state.channels)
   );
+  const badges = useStore(nodeBackendBadges);
+  // The runtime's, on each modulation cable, for its "not applied" tag.
+  const unapplied = useStore(unappliedModulation);
   const [env] = useState(detectNodePlaybackEnv);
   // The compiler's verdict, too, on each key cable, for its idle tag, and on
   // what a solo silences, for the glow.
   const plan = compiledPlan(graph, env);
-  const badges = useStore(nodeBackendBadges);
-  // The runtime's, on each modulation cable, for its "not applied" tag.
-  const unapplied = useStore(unappliedModulation);
   return {
     edges: toFlowEdges(graph, {
       idleKeys: idleKeys(graph, plan, badges),
       insertTarget,
-      liveLanes,
+      liveLanes: new Set(live.split(" ")),
       mix: plan,
       selection,
       unappliedModulation: unapplied,
@@ -780,21 +785,37 @@ function Canvas({
     );
   };
 
+  const saveView = useDebouncedCallback(
+    (viewport: FlowViewport) => {
+      commitNodeGraph(
+        (current) => setGraphViewport(current, viewport),
+        nodeStore,
+        "rebase"
+      );
+    },
+    { onUnmount: (saving) => saving.flush(), wait: VIEW_SETTLE_MS }
+  );
+
+  // While a hand moves it, the patch is a layer that the browser only shifts
+  // (node-mode.css). Not for a wheel: a layer stays blurred until it rests.
+  const handleMoveStart = (event: MouseEvent | TouchEvent | null) => {
+    wrapperRef.current?.toggleAttribute(
+      "data-moving",
+      event !== null && event.type !== "wheel"
+    );
+  };
+
   // The viewport persists when a pan, zoom or fit settles; it is never an
   // undo step of its own.
   const handleMoveEnd = (event: unknown, viewport: FlowViewport) => {
+    wrapperRef.current?.removeAttribute("data-moving");
     viewRef.current = viewport;
     if (event) {
       passingRef.current = false;
     }
-    if (passingRef.current) {
-      return;
+    if (!passingRef.current) {
+      saveView(viewport);
     }
-    commitNodeGraph(
-      (current) => setGraphViewport(current, viewport),
-      nodeStore,
-      "rebase"
-    );
   };
 
   // Rewire: drag either end of a cable onto another port. The old cable
@@ -1316,6 +1337,7 @@ function Canvas({
         onDoubleClick={handleDoubleClick}
         onEdgesChange={handleEdgesChange}
         onMoveEnd={handleMoveEnd}
+        onMoveStart={handleMoveStart}
         onNodeDrag={handleNodeDrag}
         onNodeDragStop={handleNodeDragStop}
         onNodesChange={handleNodesChange}

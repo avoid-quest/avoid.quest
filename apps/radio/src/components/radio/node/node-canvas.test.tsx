@@ -692,13 +692,13 @@ describe("NodeCanvas: the view", () => {
     (container.querySelector(".react-flow__viewport") as HTMLElement | null)
       ?.style.transform;
 
-  /** Lets React Flow measure, then runs the canvas's next frames. */
+  /** Lets React Flow measure, and the view rest until it would be saved. */
   const settle = async () => {
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
   };
 
   test("a fit request is fitted once, then handed back", async () => {
@@ -745,6 +745,35 @@ describe("NodeCanvas: the view", () => {
 
     const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
     await waitFor(() => expect(saved()?.zoom).not.toBe(1), { timeout: 5000 });
+  });
+
+  test("a pan shifts one layer, and the patch keeps the view once it rests or the canvas goes", async () => {
+    const view = mountGraph(templates.buildNodeGraphFromTemplate("starter"));
+    await settle();
+    const pane = view.container.querySelector(".react-flow__pane") as Element;
+    const drag = (type: string, x: number) =>
+      act(() => {
+        const event = { clientX: x, clientY: x, view: dom.window };
+        (type === "mousedown" ? pane : dom.window).dispatchEvent(
+          new dom.window.MouseEvent(type, { ...event, bubbles: true })
+        );
+      });
+    const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
+    const isLayer = () =>
+      view.container.querySelector("[data-moving] .react-flow__viewport") !==
+      null;
+
+    drag("mousedown", 0);
+    expect(isLayer()).toBe(false);
+    drag("mousemove", 40);
+    expect(isLayer()).toBe(true);
+    drag("mouseup", 40);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(isLayer()).toBe(false);
+    expect(saved()).toEqual({ x: 0, y: 0, zoom: 1 });
+
+    view.unmount();
+    expect(saved()?.x).not.toBe(0);
   });
 
   test("a node picked for a cable let go in space moves its port level with the drop", async () => {

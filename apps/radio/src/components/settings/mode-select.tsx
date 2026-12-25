@@ -14,6 +14,7 @@ import { CableIcon, ListMusicIcon, SwordsIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { preloadRadioMode } from "@/components/radio/radio-mode-loader";
 import { waitForSettings } from "@/lib/collections/settings";
 import { DjWorkflowLoadError } from "@/lib/dj-workflow-load-error";
 import { useSettings } from "@/lib/hooks/use-settings";
@@ -26,6 +27,11 @@ const modeIcons = {
   node: CableIcon,
   single: ListMusicIcon,
 } as const;
+
+/** Loads a mode's screen, from the touch on. Who draws it says when that fails. */
+function prefetchMode(mode: string): Promise<unknown> {
+  return preloadRadioMode(mode).catch(() => undefined);
+}
 
 export function ModeSelect({ className }: { className?: string }) {
   const { data: settings, isReady } = useSettings();
@@ -50,8 +56,11 @@ export function ModeSelect({ className }: { className?: string }) {
 
     setRequestedMode(value);
     try {
-      const { modeLifecycleRequests } =
-        await import("@/lib/mode-lifecycle-requests");
+      const [{ modeLifecycleRequests }] = await Promise.all([
+        import("@/lib/mode-lifecycle-requests"),
+        // The mode before stays, and plays, until the next one can show.
+        prefetchMode(value),
+      ]);
       if (!settings) {
         await waitForSettings();
       }
@@ -96,6 +105,7 @@ export function ModeSelect({ className }: { className?: string }) {
               aria-label={mode.label}
               className="min-w-0 flex-1 gap-1.5"
               disabled={isLocked}
+              onPointerDown={() => prefetchMode(mode.value)}
               render={<TooltipTrigger />}
               value={mode.value}
             >

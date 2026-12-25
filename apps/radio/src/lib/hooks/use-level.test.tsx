@@ -15,6 +15,7 @@ import { AudioManager } from "@/lib/audio";
 import type { MeterLevel } from "@/lib/audio/manager/meter-service";
 import { getAudioContextManager } from "@/lib/audio/playback/audio-context";
 import { onPlayer } from "@/lib/on-player/current";
+import { onOwnEngine } from "@/lib/on-player/own-engine.test-helpers";
 // biome-ignore lint/performance/noNamespaceImport: turn the switch on for one test
 import * as playerSwitch from "@/lib/on-player/switch";
 
@@ -28,6 +29,7 @@ const LOUD: MeterLevel = {
 };
 
 describe("useLevel", () => {
+  onOwnEngine();
   const audio = AudioManager.getInstance();
   const { subscribeMasterMeter, subscribeMeter } = audio;
   const listeners = new Map<string, (level: MeterLevel) => void>();

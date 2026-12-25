@@ -18,6 +18,7 @@ import type { MeterLevel } from "@/lib/audio/manager/meter-service";
 import { getAudioContextManager } from "@/lib/audio/playback/audio-context";
 import { initializePlaybackSessions } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";
+import { onOwnEngine } from "@/lib/on-player/own-engine.test-helpers";
 import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelSoundId,
@@ -95,6 +96,7 @@ function renderDeckAChannel() {
 }
 
 describe("MixerChannel", () => {
+  onOwnEngine();
   beforeEach(async () => {
     await initializePlaybackSessions();
   });

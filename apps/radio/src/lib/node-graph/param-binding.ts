@@ -13,6 +13,13 @@ import { modulationParameters } from "./modulation-parameters";
 import { isStripSource } from "./schema";
 import type { GraphNode, NodeGraph } from "./schema";
 
+/** How much of a signal is let through at a control's value. */
+const SHARES: Partial<Record<ParamBinding["kind"], (value: number) => number>> =
+  {
+    dry: (value) => 1 - value,
+    wet: (value) => value,
+  };
+
 export type ParamBinding = {
   target: EngineParamTarget;
   base: number;
@@ -51,17 +58,16 @@ export function bindParam(
   ) {
     return [];
   }
-  let source = nodeId;
+  let own = [nodeId];
   if (isStripSource(node)) {
-    source = `${nodeId}:strip.${key}`;
+    own = [`${nodeId}:strip.${key}`];
   } else if (isEffectNodeType(node.type)) {
-    source = `${nodeId}:${key}`;
+    own = [`${nodeId}:${key}`, ...(key === "dryWet" ? [`${nodeId}:dry`] : [])];
   }
   const bindings = plan.gains
     .filter(
       (entry) =>
-        (entry.sources.includes(source) ||
-          (key === "dryWet" && entry.sources.includes(`${nodeId}:dry`))) &&
+        own.some((source) => entry.sources.includes(source)) &&
         (entry.target.kind !== "filter" || entry.target.field === key)
     )
     .map(({ target, value, factor, sources }): ParamBinding => {
@@ -149,12 +155,18 @@ function effectBinding(
   };
 }
 
+/** How much more, or less, of the signal a share lets through at `value` than as authored. */
+export function shareRatio(
+  { authored, kind }: ParamBinding,
+  value: number
+): number | undefined {
+  const share = SHARES[kind];
+  return share && share(value) / (share(authored) || 1);
+}
+
 export function mapParamValue(binding: ParamBinding, value: number): number {
-  if (binding.kind === "wet" || binding.kind === "dry") {
-    const ratio =
-      binding.kind === "dry"
-        ? (1 - value) / (1 - binding.authored || 1)
-        : value / (binding.authored || 1);
+  const ratio = shareRatio(binding, value);
+  if (ratio !== undefined) {
     return (binding.factor ?? binding.base) * ratio;
   }
   if (binding.kind === "gain") {

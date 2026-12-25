@@ -34,7 +34,7 @@ import {
 } from "./modulation-parameters";
 import type { ModulationParameter } from "./modulation-parameters";
 import { MODULATION_DATA_SCHEMAS } from "./modulation-schema";
-import { bindParam, mapParamValue } from "./param-binding";
+import { bindParam, mapParamValue, shareRatio } from "./param-binding";
 import type { ParamBinding } from "./param-binding";
 import { isModulationNode } from "./schema";
 import type { GraphEdge, GraphNode, NodeGraph } from "./schema";
@@ -886,13 +886,11 @@ function effectiveValue(
   for (const entry of updates) {
     const own = entry.binding;
     const next = modulatedValue(own.authored, entry.offset, entry.range);
+    const share = shareRatio(own, next);
     if (own.kind === "gain") {
       ratio *= dbToGain(next - own.authored);
-    } else if (own.kind === "wet" || own.kind === "dry") {
-      ratio *=
-        own.kind === "dry"
-          ? (1 - next) / (1 - own.authored || 1)
-          : next / (own.authored || 1);
+    } else if (share !== undefined) {
+      ratio *= share;
     } else if (
       own.kind === "value" &&
       own.authored !== 0 &&

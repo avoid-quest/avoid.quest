@@ -144,7 +144,7 @@ let validateModule: typeof import("@/lib/node-graph/validate");
 let sonner: typeof import("sonner");
 let catalogue: typeof import("@/lib/node-graph/catalogue");
 let schema: typeof import("@/lib/node-graph/schema");
-let nodeBackendBadges: (typeof import("@/lib/node-playback"))["nodeBackendBadges"];
+let nodeBypasses: (typeof import("@/lib/node-playback"))["nodeBypasses"];
 let unappliedModulation: (typeof import("@/lib/node-graph/modulation-runtime"))["unappliedModulation"];
 
 beforeAll(async () => {
@@ -163,7 +163,7 @@ beforeAll(async () => {
   sonner = await import("sonner");
   catalogue = await import("@/lib/node-graph/catalogue");
   schema = await import("@/lib/node-graph/schema");
-  ({ nodeBackendBadges } = await import("@/lib/node-playback"));
+  ({ nodeBypasses } = await import("@/lib/node-playback"));
   ({ unappliedModulation } =
     await import("@/lib/node-graph/modulation-runtime"));
 });
@@ -291,7 +291,7 @@ describe("NodeCanvas", () => {
     [
       "without its effects",
       "The effects engine couldn't start, so this effect plays dry",
-      { kind: "bypassed" },
+      "The effects couldn't load.",
       false,
     ],
     // No badge: the runtime's reason alone still shows.
@@ -349,7 +349,7 @@ describe("NodeCanvas", () => {
         })
       );
       act(() => {
-        nodeBackendBadges.setState(() => ({ ...(badge && { fx: badge }) }));
+        nodeBypasses.setState(() => ({ ...(badge && { fx: badge }) }));
         unappliedModulation.setState(() => ({
           ...(why && { feedback: { partly, why } }),
         }));
@@ -376,7 +376,7 @@ describe("NodeCanvas", () => {
         expect(view.queryByText("bypassed") !== null).toBe(badge !== null);
       } finally {
         act(() => {
-          nodeBackendBadges.setState(() => ({}));
+          nodeBypasses.setState(() => ({}));
           unappliedModulation.setState(() => ({}));
         });
       }

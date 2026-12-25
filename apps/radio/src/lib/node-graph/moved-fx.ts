@@ -8,13 +8,20 @@
  * page reads.
  */
 
-import { visitEffectTree } from "@avoid.quest/media/opendaw";
+import {
+  audibleSidechainIds,
+  hasEnabledEffects,
+  visitEffectTree,
+} from "@avoid.quest/media/opendaw";
 
-import { openDawPlays } from "@/lib/audio/dsp/effects/effects-fallback";
-import { fromEqualPower } from "@/lib/audio/dsp/effects/retired-effects";
+import {
+  fromEqualPower,
+  openDawPlayed,
+} from "@/lib/audio/dsp/effects/retired-effects";
 
 import { branchBasePan, branchIndex, isSplitNode } from "./branches";
 import { compile } from "./compile";
+import type { EnginePlan } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
 import { bindParam } from "./param-binding";
 import { clampPan, defaultChainGain, effectOf } from "./regions";
@@ -37,23 +44,54 @@ function withSource(node: GraphNode): GraphNode {
     : node;
 }
 
+/** How many sounds and keys openDAW listened to at once. */
+const OPENDAW_INPUTS = 8;
+
+/**
+ * The chains of a patch, in the order that openDAW took them, and whether Radio's own engine played
+ * each: all of them where openDAW didn't run, and else those that it had no input left for.
+ */
+function chainsBefore(
+  { lanes, units }: EnginePlan,
+  nodes: readonly GraphNode[]
+) {
+  const order = new Map(nodes.map((node, index) => [node.id, index]));
+  const at = ({ id }: { id: string }) => order.get(id) ?? 0;
+  const inputs = new Set<string>();
+  return [
+    ...lanes.values(),
+    ...[...units.values()].sort((left, right) => at(left) - at(right)),
+  ].map((chain) => {
+    if (!openDawPlayed()) {
+      return { chain, isOwn: true };
+    }
+    // With all its FX off, a chain took none.
+    const wanted = hasEnabledEffects(chain.effects)
+      ? [chain.id, ...audibleSidechainIds(chain.effects)]
+      : [];
+    const isOwn = new Set([...inputs, ...wanted]).size > OPENDAW_INPUTS;
+    for (const input of isOwn ? [] : wanted) {
+      inputs.add(input);
+    }
+    return { chain, isOwn };
+  });
+}
+
 function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
   const filled = { ...graph, nodes: graph.nodes.map(withSource) };
-  const plan = compile(filled, { crossOriginIsolated: openDawPlays() });
+  const plan = compile(filled);
   const byId = new Map(filled.nodes.map((node) => [node.id, node]));
   const fx = new Set<string>();
   const splits = new Set<string>();
   /** Cables that play as one of several out of the same port. */
   const fanned = new Set<string>();
-  for (const chain of [...plan.lanes.values(), ...plan.units.values()]) {
+  for (const { chain, isOwn } of chainsBefore(plan, filled.nodes)) {
     const hasMoved = chain.nodes.some((id) => moved?.includes(id));
     if (hasMoved) {
       for (const id of chain.nodes) {
         fx.add(id);
       }
     }
-    // With all its FX off, a chain has no backend: this browser's would play it.
-    const isOwn = chain.backend === "compat" || !openDawPlays();
     if (hasMoved || (equalPower && isOwn)) {
       visitEffectTree(chain.effects, (effect) => {
         if (effect.type !== "fxComposite") {

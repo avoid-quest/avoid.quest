@@ -32,7 +32,7 @@ import type {
   StereoSplitConfig,
 } from "../dsp/effects/types.js";
 import { safeDisconnect, safeDisconnectFrom } from "../utils.js";
-import { delay, LANE_DUCK_MS, rampGain, settleGain } from "./sends.js";
+import { delay, LANE_DUCK_MS, rampGain, settleGain } from "./ramps.js";
 
 export type SplitEffect =
   | FxCompositeConfig

@@ -9,7 +9,6 @@ import { nodeGraphSchema } from "./schema";
 import type { NodeGraphInput } from "./schema";
 
 const position = { x: 0, y: 0 };
-const env = { crossOriginIsolated: true };
 const audio = (source: string, target: string) => ({
   id: `${source}:${target}`,
   source,
@@ -84,7 +83,7 @@ test("compiler provenance preserves fan-out, cable gain and exact quiet restorat
       ["y", "p"],
     ]
   );
-  const plan = compile(graph, env);
+  const plan = compile(graph);
   const bindings = bindParam(graph, "g", "gainDb", plan);
   expect(bindings.length).toBe(2);
   for (const binding of bindings) {
@@ -106,7 +105,7 @@ test("strip trim and a Gain share provenance without changing the fader", () => 
       ["g", "o"],
     ]
   );
-  const plan = compile(graph, env);
+  const plan = compile(graph);
   const trim = bindParam(graph, "a", "trimDb", plan);
   const folded = bindParam(graph, "g", "gainDb", plan);
   expect(trim[0]?.target).toEqual(folded[0]?.target);
@@ -130,7 +129,7 @@ test("numeric select fields cannot bind and Autotune outer sliders can bind", ()
       ["t", "o"],
     ]
   );
-  const plan = compile(graph, env);
+  const plan = compile(graph);
   const node = graph.nodes.find((entry) => entry.id === "t");
   expect(
     node && modulationParameters(node).map((parameter) => parameter.key)
@@ -151,7 +150,7 @@ test("folded controls bind the final physical level, including a zero output gai
       ["y", "o"],
     ]
   );
-  const plan = compile(graph, env);
+  const plan = compile(graph);
   const [binding] = bindParam(graph, "x", "outputGain", plan);
   expect(binding).toBeDefined();
   if (binding) {
@@ -177,9 +176,7 @@ test("Pan after a merge binds its routed module", () => {
     ]
   );
   expect(
-    bindParam(graph, "P", "pan", compile(graph, env)).map(
-      ({ target }) => target
-    )
+    bindParam(graph, "P", "pan", compile(graph)).map(({ target }) => target)
   ).toEqual([{ kind: "pan", laneId: "P" }]);
 });
 
@@ -203,7 +200,7 @@ test("Filter on an open Split branch binds its routed module", () => {
   edge(graph, 1).sourceHandle = "out:audio:branch-1";
   edge(graph, 3).sourceHandle = "out:audio:branch-2";
   expect(
-    bindParam(graph, "F", "frequency", compile(graph, env)).map(
+    bindParam(graph, "F", "frequency", compile(graph)).map(
       ({ target }) => target
     )
   ).toEqual([{ field: "frequency", kind: "filter", laneId: "F" }]);
@@ -241,7 +238,7 @@ test("equal key levels retain distinct Gain provenance", () => {
   );
   edge(graph, 2).targetHandle = "in:sidechain:key";
   edge(graph, 3).targetHandle = "in:sidechain:key";
-  const plan = compile(graph, env);
+  const plan = compile(graph);
   const first = bindParam(graph, "g1", "gainDb", plan);
   const second = bindParam(graph, "g2", "gainDb", plan);
   expect(first.length).toBeGreaterThan(0);
@@ -277,7 +274,7 @@ test("a Follower on an unused Split port opens a tap without taking an audible d
     sourceHandle: "out:audio:branch-2",
     target: "tap",
   });
-  const after = compile(graph, env);
+  const after = compile(graph);
   const speakers = (plan: ReturnType<typeof compile>) =>
     [...plan.cables.values()].filter((cable) => cable.to.id === "o");
   expect(after.issues).toEqual([]);
@@ -324,7 +321,7 @@ test("successive Pan and Filter nodes bind their distinct compiled scalars", () 
       ["fx", "o"],
     ]
   );
-  const plan = compile(graph, env);
+  const plan = compile(graph);
   expect(bindParam(graph, "p1", "pan", plan)[0]).toMatchObject({
     target: { kind: "pan", laneId: "a" },
   });
@@ -357,7 +354,7 @@ test("a Filter lowered to Revamp keeps Q on its converted scalar path", () => {
       ["last", "o"],
     ]
   );
-  const [binding] = bindParam(graph, "F", "Q", compile(graph, env));
+  const [binding] = bindParam(graph, "F", "Q", compile(graph));
   expect(binding).toMatchObject({
     base: 10 ** (6 / 20),
     coupled: true,
@@ -408,7 +405,7 @@ test("open Split Pan provenance binds after branch FX at the new exit balance", 
     ],
     version: 2,
   });
-  const plan = compile(graph, env);
+  const plan = compile(graph);
   expect(plan.issues).toEqual([]);
   const intoFx = [...plan.cables.values()].find(
     (cable) => cable.to.id === "fx"

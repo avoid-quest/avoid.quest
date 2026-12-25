@@ -10,9 +10,16 @@ import {
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
 
-import { openDawPlays } from "./effects-fallback.js";
 import { SIDECHAIN_EFFECT_TYPES } from "./types.js";
 import type { EffectConfig, EffectType } from "./types.js";
+
+/**
+ * Whether openDAW played the effects in this browser before `createPlayer`, as it never did in Safari.
+ * This says how loud old sessions were where they were saved, and they are converted by it.
+ */
+export const openDawPlayed = (): boolean =>
+  globalThis.crossOriginIsolated === true &&
+  typeof AudioWorkletNode === "function";
 
 type Stored = Record<string, unknown>;
 
@@ -244,7 +251,7 @@ function playsRetired(effects: readonly unknown[]): boolean {
 /** One chain of stored effects, converted. */
 export function convertRetiredChain(effects: readonly unknown[]): unknown[] {
   // A retired effect alone kept it on Radio's own engine.
-  const moves = openDawPlays() && playsRetired(effects);
+  const moves = openDawPlayed() && playsRetired(effects);
   return effects.map((effect) => convertRetiredEffect(effect, moves));
 }
 

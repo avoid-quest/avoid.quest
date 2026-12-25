@@ -900,8 +900,7 @@ function issueKey(issue: Issue): string {
 /**
  * The first problem `after` has that `before` hadn't, as the compiler sees
  * it: the validator's rules plus its own (a Filter only right after the
- * station, branches joined in a Merge). The backend estimate plays no
- * part, so any environment will do.
+ * station, branches joined in a Merge).
  */
 export function newIssue(
   before: NodeGraph,
@@ -909,11 +908,10 @@ export function newIssue(
   options?: ValidateOptions,
   baseline?: EnginePlan
 ): Issue | undefined {
-  const env = { crossOriginIsolated: false, ...options };
   const known = new Set(
-    (baseline ?? compiledPlan(before, env)).issues.map(issueKey)
+    (baseline ?? compiledPlan(before, options)).issues.map(issueKey)
   );
-  return compiledPlan(after, env).issues.find(
+  return compiledPlan(after, options).issues.find(
     (issue) => !known.has(issueKey(issue))
   );
 }
@@ -1285,10 +1283,9 @@ export function removeNodesHealed(
     next = healed.graph;
   }
   if (next !== graph) {
-    const env = { crossOriginIsolated: false, ...options };
     const remaining = new Set(next.nodes.map((node) => node.id));
-    const before = laneRoutes(compile(withEveryStationLive(graph), env));
-    const after = laneRoutes(compile(withEveryStationLive(next), env));
+    const before = laneRoutes(compile(withEveryStationLive(graph), options));
+    const after = laneRoutes(compile(withEveryStationLive(next), options));
     for (const [laneId, sinks] of before) {
       if (
         remaining.has(laneId) &&

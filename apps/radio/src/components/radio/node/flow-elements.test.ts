@@ -501,7 +501,7 @@ describe("flow elements", () => {
           : node
       ),
     });
-    const plan = compile(graph, { crossOriginIsolated: false });
+    const plan = compile(graph);
     const classes = Object.fromEntries(
       toFlowEdges(graph, {
         liveLanes: new Set(["n:src-kexp", "n:src-nts"]),
@@ -579,7 +579,7 @@ describe("flow elements", () => {
         },
       ],
     });
-    const plan = compile(graph, { crossOriginIsolated: false });
+    const plan = compile(graph);
     const idle = idleKeys(graph, plan);
     const classes = Object.fromEntries(
       toFlowEdges(graph, {
@@ -672,7 +672,7 @@ describe("flow elements", () => {
           },
         ],
       });
-      const plan = compile(graph, { crossOriginIsolated: false });
+      const plan = compile(graph);
       return toFlowEdges(graph, {
         idleKeys: idleKeys(graph, plan),
         liveLanes: new Set(["n:src-kexp", "n:src-nts"]),
@@ -772,7 +772,7 @@ describe("flow elements", () => {
       const { "kexp->split": _, ...rest } = Object.fromEntries(
         toFlowEdges(patched, {
           liveLanes: new Set(["n:src-kexp"]),
-          mix: compile(patched, { crossOriginIsolated: false }),
+          mix: compile(patched),
           selection,
         })
           .filter((edge) => edge.source !== "src-nts")
@@ -940,7 +940,7 @@ describe("flow elements", () => {
       return Object.fromEntries(
         toFlowEdges(graph, {
           liveLanes: new Set(["n:src-kexp"]),
-          mix: compile(graph, { crossOriginIsolated: false }),
+          mix: compile(graph),
           selection,
         })
           .filter((edge) => edge.source !== "src-nts")
@@ -1055,7 +1055,7 @@ describe("flow elements", () => {
           },
         ],
       });
-      const plan = compile(graph, { crossOriginIsolated: false });
+      const plan = compile(graph);
       const dry = [...plan.cables.values()].find(
         (cable) => cable.edges.length === 0 && cable.from.port === 0
       );
@@ -1128,7 +1128,7 @@ describe("flow elements", () => {
         ],
         version: 2,
       });
-      const plan = compile(graph, { crossOriginIsolated: true });
+      const plan = compile(graph);
       const glow = toFlowEdges(graph, {
         liveLanes: new Set(["n:src-kexp"]),
         mix: plan,
@@ -1157,7 +1157,7 @@ describe("flow elements", () => {
         },
       ],
     });
-    const plan = compile(duck, { crossOriginIsolated: false });
+    const plan = compile(duck);
     const key = (graph: NodeGraph, idle: ReadonlyMap<string, string>) =>
       toFlowEdges(graph, { idleKeys: idle, liveLanes: new Set(), selection })
         .filter((edge) => edge.type === "key")

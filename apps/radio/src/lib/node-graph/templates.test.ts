@@ -66,9 +66,7 @@ describe("starter", () => {
   });
 
   test("compiles to Speakers alone until the slot holds a station", () => {
-    const plan = compile(buildNodeGraphFromTemplate("starter"), {
-      crossOriginIsolated: false,
-    });
+    const plan = compile(buildNodeGraphFromTemplate("starter"));
 
     expect(plan.lanes.size).toBe(0);
     expect(plan.sinks.size).toBe(1);
@@ -209,8 +207,6 @@ describe("blank", () => {
 });
 
 describe("duck", () => {
-  const env = { crossOriginIsolated: false };
-
   test("a talk station keys a Compressor on a music station", () => {
     const graph = buildNodeGraphFromTemplate("duck", {
       saved: [
@@ -235,7 +231,7 @@ describe("duck", () => {
       }),
     ]);
 
-    const plan = compile(graph, env);
+    const plan = compile(graph);
     expect(plan.issues).toEqual([]);
     const [compressor] = plan.lanes.get("src-kexp")?.effects ?? [];
     expect(compressor).toMatchObject({
@@ -321,6 +317,6 @@ describe("duck", () => {
       )
     ).toBe(true);
     expect(validate(graph)).toEqual([]);
-    expect(compile(graph, env).lanes.size).toBe(0);
+    expect(compile(graph).lanes.size).toBe(0);
   });
 });

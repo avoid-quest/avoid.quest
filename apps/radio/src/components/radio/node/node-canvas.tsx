@@ -41,7 +41,7 @@ import {
   seriesToParallel,
 } from "@/lib/node-graph/series-parallel";
 import type { Connection } from "@/lib/node-graph/validate";
-import { NODE_ENV, nodeBackendBadges } from "@/lib/node-playback";
+import { nodeBypasses } from "@/lib/node-playback";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
 
 import { AudioInputNode } from "./audio-input-node";
@@ -512,12 +512,12 @@ function useCables(
   const live = useStore(playbackRuntimeStore, (state) =>
     liveChannelKey(state.channels)
   );
-  const badges = useStore(nodeBackendBadges);
+  const badges = useStore(nodeBypasses);
   // The runtime's, on each modulation cable, for its "not applied" tag.
   const unapplied = useStore(unappliedModulation);
   // The compiler's verdict, too, on each key cable, for its idle tag, and on
   // what a solo silences, for the glow.
-  const plan = compiledPlan(graph, NODE_ENV);
+  const plan = compiledPlan(graph);
   return {
     edges: toFlowEdges(graph, {
       idleKeys: idleKeys(graph, plan, badges),

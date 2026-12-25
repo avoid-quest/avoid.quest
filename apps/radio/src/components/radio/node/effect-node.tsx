@@ -26,10 +26,9 @@ import {
 } from "@/lib/node-graph/node-store";
 import { resetEffect } from "@/lib/node-graph/palette";
 import type { EffectNodeType } from "@/lib/node-graph/schema";
-import { nodeBackendBadges } from "@/lib/node-playback";
-import type { BackendBadge } from "@/lib/node-playback";
+import { nodeBypasses } from "@/lib/node-playback";
 
-import { BackendBadgeLabel } from "./backend-badge";
+import { BypassedLabel } from "./bypassed-badge";
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import {
   controlName,
@@ -195,7 +194,8 @@ export type EffectNodeBodyProps = {
   effect: EffectConfig;
   minHeight?: number;
   selected?: boolean;
-  badge?: BackendBadge | null;
+  /** Why it plays dry, while it does. */
+  bypassed?: string | undefined;
   /** A knob turn: folds into the next undo step. */
   onChange: (patch: Partial<EffectConfig>) => void;
   /** A switch or a pick: an undo step of its own. */
@@ -215,7 +215,7 @@ export type EffectNodeBodyProps = {
 };
 
 /**
- * An effect as a node: icon tile, title, backend badge, enable switch and
+ * An effect as a node: icon tile, title, `bypassed` badge, enable switch and
  * menu, over the first row of its layout. The rest of its params wait for
  * the inspector.
  */
@@ -223,7 +223,7 @@ export function EffectNodeBody({
   effect,
   minHeight,
   selected = false,
-  badge = null,
+  bypassed,
   onChange,
   onStep,
   onRelease,
@@ -245,7 +245,7 @@ export function EffectNodeBody({
       )}
     >
       <ModuleHeader
-        badge={badge ? <BackendBadgeLabel badge={badge} /> : null}
+        badge={bypassed ? <BypassedLabel why={bypassed} /> : null}
         enabled={effect.enabled}
         icon={nodeIcon(effect.type)}
         on={effect.enabled}
@@ -281,7 +281,7 @@ export function EffectNode({
   selected,
 }: FlowNodeProps<EffectFlowNode>) {
   const actions = useNodeActions();
-  const badge = useStore(nodeBackendBadges, (state) => state[id] ?? null);
+  const bypassed = useStore(nodeBypasses, (state) => state[id]);
   const { effect } = data;
   const commit = (patch: Partial<EffectConfig>, step: boolean) => {
     commitNodeGraph(
@@ -293,7 +293,7 @@ export function EffectNode({
   return (
     <>
       <EffectNodeBody
-        badge={badge}
+        bypassed={bypassed}
         effect={effect}
         onChange={(patch) => commit(patch, false)}
         onInspect={() => actions.inspectNode(id)}

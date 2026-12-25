@@ -64,17 +64,16 @@ import {
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
 
-import { nodeBackendBadges, nodeSinkStatuses } from "./node-engine/engine.js";
+import { nodeBypasses, nodeSinkStatuses } from "./node-engine/engine.js";
 import type { NodeEngine, NodeEngineOptions } from "./node-engine/engine.js";
 import { onPlayer } from "./on-player/current";
 import { capturePlaybackActionError } from "./playback-action-errors.js";
 
 export {
-  type BackendBadge,
-  type NodeBackendBadgeStore,
-  type NodeBackendBadges,
+  type NodeBypassStore,
+  type NodeBypasses,
   type NodeSinkStatuses,
-  nodeBackendBadges,
+  nodeBypasses,
   nodeSinkStatuses,
 } from "./node-engine/engine.js";
 
@@ -124,9 +123,6 @@ type NodePlaybackOptions = Partial<
 
 /** A source's own level: a Station's, Track's, File's or Audio input's. */
 type SourceData = { volume: number; muted: boolean };
-
-/** The player runs openDAW on every page, and as often as it takes. */
-export const NODE_ENV = { crossOriginIsolated: true, hasRoom: true };
 
 const reportNodeFailure =
   (message: string) =>
@@ -202,7 +198,7 @@ const openEngine = (options: NodeEngineOptions): NodeEngine => {
 };
 
 export function createNodePlayback({
-  backendBadges = nodeBackendBadges,
+  bypasses = nodeBypasses,
   otherTabWrites = subscribeToOtherTabSessionWrites,
   reportError = capturePlaybackActionError,
   resolveStream = resolveDjPlatformStreamUrl,
@@ -250,7 +246,7 @@ export function createNodePlayback({
 
   const createEngine = () =>
     openEngine({
-      backendBadges,
+      bypasses,
       commitTrack,
       masterVolume: () => getPlaybackSession("node")?.masterVolume ?? 1,
       reportError,
@@ -309,7 +305,7 @@ export function createNodePlayback({
     if (!(graph && engine) || isReadOnly()) {
       return;
     }
-    const next = compiledPlan(graph, NODE_ENV);
+    const next = compiledPlan(graph);
     const cosmetic = next === engine.plan;
     storePatch(graph, next, cosmetic);
     if (cosmetic) {
@@ -608,7 +604,7 @@ export function createNodePlayback({
         updatePlaybackSession("node", (draft) => {
           draft.graph = pendingGraph;
           draft.channels = deriveNodeChannels(
-            compiledPlan(pendingGraph, NODE_ENV),
+            compiledPlan(pendingGraph),
             previousChannels
           );
         });

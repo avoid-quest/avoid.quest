@@ -143,8 +143,7 @@ function harness(
   });
   const runtime = {
     ...owned,
-    sync: (patch: NodeGraph) =>
-      owned.sync(patch, compile(patch, { crossOriginIsolated: true })),
+    sync: (patch: NodeGraph) => owned.sync(patch, compile(patch)),
   };
   runtimes.push(owned);
   return { context, inputs, runtime, setParam };
@@ -975,8 +974,7 @@ test("compiled outer controls keep Autotune wrapped until the last cable is remo
     version: 2,
   });
   const wrapped = () =>
-    compile(patch, { crossOriginIsolated: true }).lanes.get("lane")?.effects[0]
-      ?.keepWrapper;
+    compile(patch).lanes.get("lane")?.effects[0]?.keepWrapper;
   expect(wrapped()).toBe(true);
   patch.edges = patch.edges.filter((edge) => edge.id !== "dryWet");
   expect(wrapped()).toBe(true);

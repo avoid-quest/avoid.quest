@@ -28,16 +28,12 @@ export type DeviceSinkStatus =
   /** setSinkId or play() rejected: its cables play through Speakers. */
   | { state: "failed"; message: string };
 
-/** What a node says when its effects don't run, and why. */
-export type BackendBadge = { kind: "bypassed"; why?: string };
+/** Why effects don't run, by node id: each lane's, and each enabled FX node's in it. */
+export type NodeBypasses = Readonly<Record<string, string>>;
 
-/** Badges by node id: each lane's, and each enabled FX node's in it. */
-export type NodeBackendBadges = Readonly<Record<string, BackendBadge>>;
+export type NodeBypassStore = Store<NodeBypasses>;
 
-export type NodeBackendBadgeStore = Store<NodeBackendBadges>;
-
-export const nodeBackendBadges: NodeBackendBadgeStore =
-  new Store<NodeBackendBadges>({});
+export const nodeBypasses: NodeBypassStore = new Store<NodeBypasses>({});
 
 /** Each Output device node's sink status, by node id, for its body. */
 export type NodeSinkStatuses = Readonly<Record<string, DeviceSinkStatus>>;
@@ -64,8 +60,8 @@ export function enabledEffectIds(effects: readonly EffectConfig[]): string[] {
 
 export type NodeEngineOptions = {
   reportError: PlaybackActionErrorReporter;
-  /** Where lane backend badges are published for the canvas and Rack. */
-  backendBadges: NodeBackendBadgeStore;
+  /** Where the canvas and the Rack read why effects don't run. */
+  bypasses: NodeBypassStore;
   /** Where Output device sink statuses are published for their bodies. */
   sinkStatuses: NodeSinkStatusStore;
   /** Node's master volume, applied at every Output node. */
@@ -116,7 +112,6 @@ export const EMPTY_PLAN: EnginePlan = {
   lanes: new Map(),
   modulation: { cables: [], program: { followers: [], links: [], nodes: [] } },
   modules: new Map(),
-  monitoringChannels: 0,
   sinks: new Map(),
   soloedOut: { branches: new Set(), sources: new Set() },
   units: new Map(),

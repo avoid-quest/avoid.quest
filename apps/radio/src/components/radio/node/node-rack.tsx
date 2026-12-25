@@ -14,23 +14,14 @@ import {
   laneChannelId,
   laneRoutes,
 } from "@/lib/node-graph/compile";
-import type {
-  CompileEnv,
-  Endpoint,
-  EnginePlan,
-  LanePlan,
-} from "@/lib/node-graph/compile";
+import type { Endpoint, EnginePlan, LanePlan } from "@/lib/node-graph/compile";
 import { compiledPlan } from "@/lib/node-graph/compiled-plan";
 import { nodeLabel } from "@/lib/node-graph/describe";
 import { isStripSource } from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { isTrackRadio } from "@/lib/node-graph/sources";
-import {
-  NODE_ENV,
-  getNodePlayback,
-  nodeBackendBadges,
-} from "@/lib/node-playback";
-import type { NodeBackendBadges } from "@/lib/node-playback";
+import { getNodePlayback, nodeBypasses } from "@/lib/node-playback";
+import type { NodeBypasses } from "@/lib/node-playback";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 
 import { EmptyHint } from "../empty-hint";
@@ -41,7 +32,7 @@ import {
   StationRowText,
   stationRowClassName,
 } from "../station-row";
-import { BackendBadge } from "./backend-badge";
+import { BypassedBadge } from "./bypassed-badge";
 import { inputFeedback } from "./flow-elements";
 import { useNodeActions } from "./node-actions";
 import { isInspectable, sourceTracklist } from "./node-inspector";
@@ -125,7 +116,7 @@ function RackSection({
 function keyingStations(
   graph: NodeGraph,
   plan: EnginePlan,
-  badges: NodeBackendBadges
+  badges: NodeBypasses
 ): Map<string, string> {
   const idle = idleKeys(graph, plan, badges);
   const into = new Map<string, Endpoint[]>();
@@ -187,7 +178,7 @@ function keyingStations(
 
 /**
  * The FX lowered into a lane as chips that open the inspector, and its
- * backend badge: `compat` or `bypassed`, nothing while it runs as planned.
+ * badge: `bypassed`, or nothing while it runs.
  */
 function LaneChain({
   lane,
@@ -253,7 +244,7 @@ function LaneChain({
           </Badge>
         );
       })}
-      <BackendBadge nodeId={lane.id} />
+      <BypassedBadge nodeId={lane.id} />
     </div>
   );
 }
@@ -318,18 +309,15 @@ function HiddenStationRow({ radio, nodeId }: { radio: Radio; nodeId: string }) {
 export function NodeRack({
   graph,
   controls = getNodePlayback(),
-  env,
 }: {
   graph: NodeGraph;
   controls?: NodeLaneControls;
-  /** Defaults to this device, read once. */
-  env?: CompileEnv;
 }) {
   const actions = useNodeActions();
-  const plan = compiledPlan(graph, env ?? NODE_ENV);
+  const plan = compiledPlan(graph);
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
   const groups = groupLanes(plan, nodesById);
-  const badges = useStore(nodeBackendBadges);
+  const badges = useStore(nodeBypasses);
   const keyedBy = keyingStations(graph, plan, badges);
   const hidden = graph.nodes.flatMap((node) =>
     node.type === "station" && node.data.radio?.enabled === false

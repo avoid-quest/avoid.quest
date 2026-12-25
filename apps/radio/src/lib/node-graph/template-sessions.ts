@@ -1,7 +1,6 @@
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 
 import { compile } from "./compile";
-import type { CompileEnv } from "./compile";
 import type { NodeGraph } from "./schema";
 import { deriveNodeChannels } from "./session-channels";
 import { nodeSessionRecord } from "./session-record";
@@ -11,25 +10,22 @@ import type { NodeTemplateId, NodeTemplateSources } from "./templates";
 /** The `"node"` playback session for a template, lane channels included. */
 export function buildNodeSessionFromTemplate(
   template: NodeTemplateId,
-  sources: NodeTemplateSources = {},
-  env: CompileEnv = { crossOriginIsolated: false }
+  sources: NodeTemplateSources = {}
 ): PlaybackSessionRecord {
   return buildNodeSessionFromGraph(
     buildNodeGraphFromTemplate(template, sources),
-    sources.masterVolume,
-    env
+    sources.masterVolume
   );
 }
 
 /** The `"node"` playback session holding `graph`, lane channels included. */
 export function buildNodeSessionFromGraph(
   graph: NodeGraph,
-  masterVolume = 1,
-  env: CompileEnv = { crossOriginIsolated: false }
+  masterVolume = 1
 ): PlaybackSessionRecord {
   return nodeSessionRecord(
     graph,
-    deriveNodeChannels(compile(graph, env)),
+    deriveNodeChannels(compile(graph)),
     masterVolume
   );
 }

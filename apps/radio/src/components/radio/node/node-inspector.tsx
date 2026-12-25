@@ -50,7 +50,7 @@ import {
 } from "../dj/deck/deck-panel-helpers";
 import { TracklistView } from "../dj/deck/deck-tracklist";
 import { AudioInputNodeContent } from "./audio-input-content";
-import { BackendBadge } from "./backend-badge";
+import { BypassedBadge } from "./bypassed-badge";
 import { ModulationControls } from "./control-node";
 import { FileNodeContent } from "./file-content";
 import { feedsOutput } from "./flow-elements";
@@ -350,7 +350,7 @@ function InspectorParams({
   );
 }
 
-/** Icon tile, title, backend badge and the effect's enable switch. */
+/** Icon tile, title, `bypassed` badge and the effect's enable switch. */
 function InspectorTitle({
   node,
   store,
@@ -386,7 +386,7 @@ function InspectorTitle({
       >
         {title}
       </h2>
-      {effect ? <BackendBadge nodeId={node.id} /> : null}
+      {effect ? <BypassedBadge nodeId={node.id} /> : null}
       {effect ? (
         <Switch
           aria-label={`${title} on`}

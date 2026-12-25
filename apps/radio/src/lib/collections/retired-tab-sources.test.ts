@@ -136,9 +136,7 @@ describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
     expect(session.graph?.nodes.find((node) => node.id === "tab")).toEqual(
       graph.nodes.find((node) => node.id === "tab")
     );
-    const lane = compile(graph, { crossOriginIsolated: false }).lanes.get(
-      "tab"
-    );
+    const lane = compile(graph).lanes.get("tab");
     expect(lane?.radio).toMatchObject({
       name: "Mixcloud",
       platformMetadata: sharedTab("Mixcloud", "https://www.mixcloud.com/"),

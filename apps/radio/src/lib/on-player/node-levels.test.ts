@@ -90,8 +90,7 @@ function play(
   fx: (sample: number) => number = (sample) => sample
 ) {
   const plan = compile(
-    nodeGraphSchema.parse({ edges, nodes: nodes(splitNode), version: 2 }),
-    { crossOriginIsolated: true }
+    nodeGraphSchema.parse({ edges, nodes: nodes(splitNode), version: 2 })
   );
   expect(plan.issues).toEqual([]);
   const { channels } = nodeMixOf({

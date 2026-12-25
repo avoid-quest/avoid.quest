@@ -1,7 +1,7 @@
 import type { EffectsHost, Insert, MixEffect } from "@avoid.quest/media/player";
 import { Effect } from "effect";
 
-import { settleGain } from "@/lib/audio/routing/sends";
+import { settleGain } from "@/lib/audio/routing/ramps";
 import { createSplitStage } from "@/lib/audio/routing/split-stage";
 import type { SplitEffect, SplitStage } from "@/lib/audio/routing/split-stage";
 

@@ -32,7 +32,7 @@ import {
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
 import type { NodeStore } from "@/lib/node-graph/node-store";
-import { nodeBackendBadges } from "@/lib/node-playback";
+import { nodeBypasses } from "@/lib/node-playback";
 
 import { BranchControls } from "./branch-controls";
 import type { EffectFlowNode } from "./effect-node";
@@ -143,7 +143,7 @@ export function SplitNode({
   selected,
 }: FlowNodeProps<EffectFlowNode>) {
   const actions = useNodeActions();
-  const badge = useStore(nodeBackendBadges, (state) => state[id] ?? null);
+  const bypassed = useStore(nodeBypasses, (state) => state[id]);
   const node = { data, id, type } as SplitGraphNode;
   const outputs = usePortIds(node);
   const commit = (patch: Partial<EffectConfig>, step: boolean) => {
@@ -165,7 +165,7 @@ export function SplitNode({
   return (
     <>
       <EffectNodeBody
-        badge={badge}
+        bypassed={bypassed}
         controls={bands}
         effect={data.effect}
         minHeight={(outputs.length + 1) * 24}

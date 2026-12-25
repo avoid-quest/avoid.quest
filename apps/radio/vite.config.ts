@@ -19,6 +19,7 @@ import { oldNamesPlugin } from "./old-names.ts";
 
 const SITE = "https://radio.avoid.quest";
 const PRELOAD_HELPER_MODULE = /\0vite\/preload-helper\.js$/;
+const REACT = /\/node_modules\/(?:react|react-dom|scheduler)\//;
 const SHARED_AUDIO_MODULE = /\/node_modules\/@opendaw\/lib-(?:std|dsp)\//;
 const APP_VERSION = process.env.npm_package_version || "0.7.2";
 
@@ -202,6 +203,19 @@ function clientChunkBoundariesPlugin(): Plugin {
                     priority: 20,
                     test: PRELOAD_HELPER_MODULE,
                   },
+                  // What the page starts with comes as React and one file. Any other
+                  // library beside them would import from that file and it from the
+                  // library, and the app would never start.
+                  ...(client
+                    ? [
+                        { name: "vendor-react", priority: 16, test: REACT },
+                        {
+                          name: "start",
+                          priority: 15,
+                          tags: ["$initial" as const],
+                        },
+                      ]
+                    : []),
                   {
                     debugName: client ? "client-vendors" : "worker-vendors",
                     // A client group must not absorb shared dependencies

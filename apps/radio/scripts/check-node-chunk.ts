@@ -11,7 +11,8 @@
  * - no client chunk imports it lazily;
  * - it and another chunk import each other.
  *
- * It also fails when a vendor used only by lazy features (see
+ * It also fails when a file that the page starts with and another import each
+ * other, when a vendor used only by lazy features (see
  * LAZY_VENDORS) loads eagerly with the page, and when openDAW's files have no
  * hash, as browsers keep them for a year (public/_headers).
  */
@@ -177,6 +178,12 @@ if (manifest) {
     }
     eager.add(name);
     queue.push(...matches(chunks.get(name) ?? "", STATIC_IMPORT));
+  }
+  for (const name of eager) {
+    // One of the two would run before the other is there, and the app would not start.
+    if (reachedChunks(chunks.get(name) ?? "").has(name)) {
+      failures.push(`${name}, which the page starts with, imports itself`);
+    }
   }
   for (const [name] of flowChunks) {
     if (eager.has(name)) {

@@ -798,11 +798,14 @@ function Canvas({
 
   const saveView = useDebouncedCallback(
     (viewport: FlowViewport) => {
-      commitNodeGraph(
-        (current) => setGraphViewport(current, viewport),
-        nodeStore,
-        "rebase"
-      );
+      // Another tab's patch, or an import, may have brought its own view since.
+      if (sameViewport(viewport, viewRef.current)) {
+        commitNodeGraph(
+          (current) => setGraphViewport(current, viewport),
+          nodeStore,
+          "rebase"
+        );
+      }
     },
     { onUnmount: (saving) => saving.flush(), wait: VIEW_SETTLE_MS }
   );

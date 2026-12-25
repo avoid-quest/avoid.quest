@@ -82,6 +82,12 @@
       pointer-events: none;
     }
 
+    /* Chrome moves a tap to the nearest thing with a style for it, such as
+       the switch beside a node's name. So the rest of a node has one, too. */
+    .react-flow__node :not(.nodrag, .nodrag *):active {
+      cursor: grabbing;
+    }
+
     .react-flow__edge-interaction {
       stroke-width: 44px;
     }

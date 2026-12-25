@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, expect, test } from "bun:test";
 
 if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
-  const { act, cleanup, render } = await import("@testing-library/react");
+  const { useLiveQuery } = await import("@tanstack/react-db");
+  const { act, cleanup, render, renderHook } =
+    await import("@testing-library/react");
   // @ts-expect-error jsdom types are not installed in this workspace.
   const { JSDOM } = await import("jsdom");
   const { initializeSettings, setMainDelayMs, setPlayerMode } =
@@ -12,7 +14,9 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     sessionRadiosCollection,
     toSessionRadio,
   } = await import("@/lib/collections/session-radios");
+  const { radiosCollection } = await import("@/lib/collections/radios");
   const { createCollectionSelector } = await import("./collection-selector");
+  const { useAllRadios, useEnabledRadios } = await import("./use-radios");
   const { useSessionRadios } = await import("./use-session-radios");
   const {
     useAudioSettings,
@@ -137,6 +141,51 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
       removeSessionRadio(radio.id);
     });
     expect(shown).not.toContain(radio.id);
+  });
+
+  test("lists stations in the order in which TanStack DB's own query does", async () => {
+    await radiosCollection.stateWhenReady();
+    const { result } = renderHook(() => ({
+      all: useAllRadios(),
+      enabled: useEnabledRadios(),
+      query: useLiveQuery((q) =>
+        q
+          .from({ radio: radiosCollection })
+          .orderBy(({ radio }) => radio.order, "asc")
+      ),
+    }));
+    for (let round = 0; round < 40; round += 1) {
+      const ids = [...radiosCollection.state.keys()];
+      const rows = Array.from({ length: round % 13 }, (_, index) => ({
+        enabled: Math.random() < 0.7,
+        // Some of them tied, and ids that sort another way as words than as numbers.
+        id: `${Math.floor(Math.random() * 1000)}${"aZ-_é"[index % 5]}${index}`,
+        isSystem: false,
+        name: `Station ${index}`,
+        order: Math.floor(Math.random() * 6) - 1,
+        streamUrl: `https://radio.example/${index}`,
+      }));
+      act(() => {
+        if (ids.length > 0) {
+          radiosCollection.delete(ids);
+        }
+        for (const row of rows) {
+          radiosCollection.insert(row);
+        }
+      });
+      const check = () => {
+        const { all, enabled, query } = result.current;
+        const listed = query.data.map(({ id }) => id);
+        expect(listed).toHaveLength(rows.length);
+        expect(all).toMatchObject({ isReady: true });
+        expect(all.data.map(({ id }) => id)).toEqual(listed);
+        expect(enabled.data).toEqual(all.data.filter((radio) => radio.enabled));
+      };
+      // Before they are stored, and after.
+      check();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      check();
+    }
   });
 
   test("what stays the same within a selection stays the same object", async () => {

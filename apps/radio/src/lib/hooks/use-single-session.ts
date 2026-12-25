@@ -1,4 +1,3 @@
-import { eq, useLiveQuery } from "@tanstack/react-db";
 import { useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -8,6 +7,7 @@ import {
   SINGLE_ACTIVE_CHANNEL_ID,
 } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
+import { createCollectionSelector } from "@/lib/hooks/collection-selector";
 import { useAllRadios } from "@/lib/hooks/use-radios";
 import { useSessionRadios } from "@/lib/hooks/use-session-radios";
 import { getSinglePlayback } from "@/lib/single-playback";
@@ -15,14 +15,10 @@ import type { SingleSelectionFailure } from "@/lib/single-playback";
 import { findLiveStation } from "@/lib/stations/external-station-workflow";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
-function useSingleSessionRecord(): PlaybackSessionRecord | undefined {
-  const result = useLiveQuery((q) =>
-    q
-      .from({ session: playbackSessionsCollection })
-      .where(({ session }) => eq(session.id, "single"))
-  );
-  return result.data?.[0] as PlaybackSessionRecord | undefined;
-}
+const useSessions = createCollectionSelector(playbackSessionsCollection);
+
+const useSingleSessionRecord = (): PlaybackSessionRecord | undefined =>
+  useSessions((rows) => rows.get("single"));
 
 /** A switch that failed while the previous Station resumed is not shown inline. */
 function notifySwitchFailed(failure: SingleSelectionFailure) {

@@ -1,5 +1,4 @@
 import { captureError } from "@avoid.quest/error";
-import { eq, useLiveQuery } from "@tanstack/react-db";
 import { toast } from "sonner";
 
 import { whyNotSaved } from "@/lib/browser-storage";
@@ -10,31 +9,30 @@ import {
 } from "@/lib/collections/radios";
 import type { RadioRecord } from "@/lib/collections/radios";
 
-/**
- * Get all enabled radios sorted by order.
- * NOTE: Uses useLiveQuery which doesn't support SSR.
- * Components using this hook should be wrapped in <ClientOnly> or use ssr: false routes.
- */
-export function useEnabledRadios() {
-  return useLiveQuery((q) =>
-    q
-      .from({ radio: radiosCollection })
-      .where(({ radio }) => eq(radio.enabled, true))
-      .orderBy(({ radio }) => radio.order, "asc")
-  );
-}
+import { createCollectionSelector } from "./collection-selector";
 
-/**
- * Get all radios sorted by order.
- * NOTE: Uses useLiveQuery which doesn't support SSR.
- */
-export function useAllRadios() {
-  return useLiveQuery((q) =>
-    q
-      .from({ radio: radiosCollection })
-      .orderBy(({ radio }) => radio.order, "asc")
+const useRadioRows = createCollectionSelector(radiosCollection);
+
+/** By their number, and equal ones by id, as on the first screen. A damaged row may have none. */
+const inOrder = (rows: Iterable<RadioRecord>): RadioRecord[] =>
+  [...rows].toSorted(
+    (a, b) =>
+      (a.order || 0) - (b.order || 0) || (String(a.id) < String(b.id) ? -1 : 1)
   );
-}
+
+/** The stations that show, in their order. */
+export const useEnabledRadios = () =>
+  useRadioRows((rows) => ({
+    data: inOrder(rows.values()).filter(({ enabled }) => enabled === true),
+    isReady: radiosCollection.status === "ready",
+  }));
+
+/** All stations, in their order. */
+export const useAllRadios = () =>
+  useRadioRows((rows) => ({
+    data: inOrder(rows.values()),
+    isReady: radiosCollection.status === "ready",
+  }));
 
 /** Update a radio. Rejects if it can't be saved; then it is as it was. */
 export async function updateRadio(

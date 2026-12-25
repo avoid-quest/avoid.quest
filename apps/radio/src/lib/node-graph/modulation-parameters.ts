@@ -5,7 +5,7 @@ import type { EffectConfig } from "@/lib/audio/effects/types";
 
 import { isEffectNodeType } from "./catalogue";
 import { graphNodeSchema, isModulationNode, isStripSource } from "./schema";
-import type { GraphEdge, GraphNode, NodeGraph } from "./schema";
+import type { GraphEdge, GraphNode, NativeNodeType, NodeGraph } from "./schema";
 import { analyseGraph } from "./validate";
 import type { Connection } from "./validate";
 
@@ -29,7 +29,7 @@ export type NativeParamRange = ModulationParameter & {
 
 /** Native knobs, MIDI and modulation use the same control mapping. */
 export const NATIVE_PARAM_RANGES: Record<
-  "filter" | "pan" | "gain",
+  NativeNodeType,
   readonly NativeParamRange[]
 > = {
   filter: [

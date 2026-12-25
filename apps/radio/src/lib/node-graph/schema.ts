@@ -83,6 +83,7 @@ export const TRACK_SEARCH_PROVIDERS = [
 
 export type TrackSearchPlatform = (typeof TRACK_SEARCH_PROVIDERS)[number];
 
+/** Modules without an effects engine: a few plain values each. */
 export const NATIVE_NODE_TYPES = ["filter", "pan", "gain"] as const;
 
 /** FX nodes reuse the effect type ids, containers (Split…) included. */
@@ -577,12 +578,22 @@ export type NodeGraphInput = z.input<typeof nodeGraphSchema>;
 export type GraphNode = NodeGraph["nodes"][number];
 export type GraphEdge = NodeGraph["edges"][number];
 export type RadioSourceNode = Extract<GraphNode, { type: RadioSourceNodeType }>;
+export type NativeNodeType = (typeof NATIVE_NODE_TYPES)[number];
+export type NativeNode = Extract<GraphNode, { type: NativeNodeType }>;
 export type ModulationNode = Extract<GraphNode, { type: ModulationNodeType }>;
 
 export function isModulationNode(
   node: GraphNode | undefined
 ): node is ModulationNode {
   return node !== undefined && isModulationType(node.type);
+}
+
+export function isNativeNodeType(type: NodeType): type is NativeNodeType {
+  return (NATIVE_NODE_TYPES as readonly NodeType[]).includes(type);
+}
+
+export function isNativeNode(node: GraphNode): node is NativeNode {
+  return isNativeNodeType(node.type);
 }
 
 export function isRadioSourceNode(

@@ -13,7 +13,7 @@ import {
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
 import { graphNodeSchema } from "@/lib/node-graph/schema";
-import type { GraphNode } from "@/lib/node-graph/schema";
+import type { NativeNode, NativeNodeType } from "@/lib/node-graph/schema";
 
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import {
@@ -37,8 +37,6 @@ import { nodeIcon } from "./node-icons";
  * StereoPanner right after the station; Gain is a level trim on the path.
  */
 
-export type NativeNodeType = "filter" | "pan" | "gain";
-type NativeNode = Extract<GraphNode, { type: NativeNodeType }>;
 export type NativeFlowNode = FlowNode<NativeNode["data"], NativeNodeType>;
 
 /** A short header needs less room than an effect's switch and badge. */

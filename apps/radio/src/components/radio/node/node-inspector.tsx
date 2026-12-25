@@ -36,6 +36,7 @@ import {
 import type { NodeStore, NodeStoreState } from "@/lib/node-graph/node-store";
 import {
   isModulationNode,
+  isNativeNode,
   isRadioSourceNode,
   isStripSource,
 } from "@/lib/node-graph/schema";
@@ -79,8 +80,6 @@ import { TrackNodeContent } from "./track-content";
  * release is an undo step. Each knob learns MIDI as `node:<nodeId>:…`.
  */
 
-type NativeNode = Parameters<typeof NativeControls>[0]["node"];
-
 /** The tracks of a Track or File holding an album or playlist, if any. */
 export function sourceTracklist(
   node: GraphNode | undefined
@@ -114,9 +113,7 @@ export function isInspectable(node: GraphNode | undefined): boolean {
     node &&
     (isEffectNodeType(node.type) ||
       isModulationNode(node) ||
-      node.type === "filter" ||
-      node.type === "pan" ||
-      node.type === "gain" ||
+      isNativeNode(node) ||
       isStripSource(node) ||
       node.type === "deviceOut" ||
       node.type === "speakers")
@@ -319,11 +316,11 @@ function InspectorParams({
         />
       </>
     );
-  } else {
+  } else if (isNativeNode(node)) {
     params = (
       <div className="flex flex-wrap items-start gap-x-2 gap-y-3">
         <NativeControls
-          node={node as NativeNode}
+          node={node}
           onChange={(patch: NativeParams) => {
             commitNodeGraph(
               (graph) => setNativeParams(graph, node.id, patch),

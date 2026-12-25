@@ -393,6 +393,24 @@ describe("what is on, before the app is there", () => {
     ]);
   });
 
+  test("is Radio's own square for the logo of one of its stations", async () => {
+    const [own] = radios;
+    const page = open({
+      local: stored([{ ...station("a"), logoUrl: own?.logoUrl }]),
+    });
+    await new Promise((done) => setTimeout(done, 20));
+    const links = page.document.querySelectorAll<HTMLLinkElement>("link");
+    links.item(links.length - 1).onload?.(new Event("load"));
+    await new Promise((done) => setTimeout(done, 20));
+    const image = page.document.querySelector<HTMLImageElement>(
+      "[data-stations] img"
+    );
+    expect(image?.getAttribute("src")).toBe(
+      `/station-logos/${own?.publicId}.png`
+    );
+    expect(image?.style.objectFit).toBe("cover");
+  });
+
   test("leaves the sign where a picture is broken, and reads nothing damaged", async () => {
     const sign = { line: "Torino", pictures: [] };
     expect(await rows("{", ["broken"])).toEqual([sign]);

@@ -426,31 +426,46 @@ describe("DeckPanel source picker", () => {
     expect(view.queryByRole("alert")).toBeNull();
   });
 
-  test("a section that opens below the edge comes into sight, and nothing else moves it", () => {
+  test("on a small screen, a section that opens below the edge comes into sight, and nothing else moves it", () => {
+    const { matchMedia } = dom.window;
+    const media = spyOn(dom.window, "matchMedia");
     const shown: Element[] = [];
     dom.window.Element.prototype.scrollIntoView = function scrollIntoView(
       this: Element
     ) {
       shown.push(this);
     };
-    const view = renderDeckA();
-    const section = view
-      .getByRole("button", { name: /^Effects/ })
-      .closest('[data-slot="accordion-item"]');
-    const panel = section?.querySelector('[data-slot="accordion-content"]');
-    if (!(section && panel?.firstElementChild)) {
-      throw new Error("no Effects");
-    }
+    const openEffects = () => {
+      const trigger = renderDeckA().getByRole("button", { name: /^Effects/ });
+      if (trigger.getAttribute("aria-expanded") === "false") {
+        fireEvent.click(trigger);
+      }
+      const section = trigger.closest('[data-slot="accordion-item"]');
+      const panel = section?.querySelector('[data-slot="accordion-content"]');
+      if (!(section && panel?.firstElementChild)) {
+        throw new Error("no Effects");
+      }
+      return { inside: panel.firstElementChild, panel, section };
+    };
     // Without `AnimationEvent`, as in jsdom, React waits for WebKit's old name.
     const end = (element: Element) =>
       fireEvent(
         element,
         new dom.window.Event("webkitAnimationEnd", { bubbles: true })
       );
+    end(openEffects().panel);
+    expect(shown).toEqual([]);
+    cleanup();
+    media.mockImplementation((query: string) => ({
+      ...matchMedia(query),
+      matches: true,
+    }));
+    const { inside, panel, section } = openEffects();
     end(panel);
     expect(shown).toEqual([section]);
-    end(panel.firstElementChild);
+    end(inside);
     expect(shown).toHaveLength(1);
+    media.mockRestore();
     Reflect.deleteProperty(dom.window.Element.prototype, "scrollIntoView");
   });
 

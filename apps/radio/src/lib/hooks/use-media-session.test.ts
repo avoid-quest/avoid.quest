@@ -51,9 +51,12 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, renderHook } = await import("@testing-library/react");
+const { act, cleanup, renderHook, waitFor } =
+  await import("@testing-library/react");
 
-const client = new QueryClient();
+const client = new QueryClient({
+  defaultOptions: { queries: { retryDelay: 0 } },
+});
 const render = <Result, Props>(
   hook: (props: Props) => Result,
   options?: { initialProps: Props }
@@ -152,5 +155,47 @@ describe("what is on", () => {
     }
     expect(document.title).toBe(`A song${RADIO_DOCUMENT_TITLE_SUFFIX}`);
     expect(mediaSession).toEqual({ metadata: null, playbackState: "none" });
+  });
+
+  test("a show that is over goes when nobody says what came next", async () => {
+    // On another station nobody has identified a song.
+    const other: Radio = {
+      ...radio,
+      id: "nts",
+      streamUrl: "https://radio.example/nts.mp3",
+    };
+    const tellOnAir = mock((_radio: Radio, _now: OnAir | null) => undefined);
+    onPlayer.tellOnAir = tellOnAir;
+    const { fetch } = globalThis;
+    globalThis.fetch = mock(() => Promise.reject(new Error("down"))) as never;
+    const put = (now: object) =>
+      client.setQueryData(
+        radioMetadataKeys.stream(
+          other.streamUrl,
+          getRadioMetadataConfig(other) ?? undefined
+        ),
+        { data: now, ok: true, refreshAfterMs: 0 },
+        { updatedAt: Date.now() - 60_000 }
+      );
+    try {
+      const still = { ...show("Still on"), endsAt: Date.now() + 60_000 };
+      put(still);
+      const view = render(() =>
+        useMediaSession({ mode: "node", playingCount: 1 })
+      );
+      act(() => leadStore.setState(() => ({ isPlaying: true, radio: other })));
+      await act(() =>
+        waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(2))
+      );
+      expect(tellOnAir.mock.calls).toEqual([[other, still]]);
+      view.unmount();
+      put({ ...show("Over"), endsAt: Date.now() - 1000 });
+      render(() => useMediaSession({ mode: "node", playingCount: 1 }));
+      await act(() =>
+        waitFor(() => expect(tellOnAir).toHaveBeenLastCalledWith(other, null))
+      );
+    } finally {
+      globalThis.fetch = fetch;
+    }
   });
 });

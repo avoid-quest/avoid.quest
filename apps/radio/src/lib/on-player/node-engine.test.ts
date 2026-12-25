@@ -297,6 +297,21 @@ describe("a patch on the player", () => {
     });
   });
 
+  test("pausing all, the one that the lock screen shows is the last", () => {
+    const { engine, paused, player, say } = openNode();
+    engine.apply(
+      planOf(
+        ["a", "b"].map((id) => node(id, "station", { radio: radio(id) })),
+        ["a", "b"].map((id) => cable(id, "speakers"))
+      )
+    );
+    say("n:a", { status: "playing" });
+    say("n:b", { status: "playing" });
+    expect(player.state.lead).toBe("n:a");
+    engine.pauseAll();
+    expect(paused.mock.calls.slice(0, 2)).toEqual([["n:b"], ["n:a"]]);
+  });
+
   test("a browser that wants a tap offers Play, and no press pauses what waits", async () => {
     const { engine, paused, player, say, tap } = openNode();
     const ids = ["n:a", "n:b"];

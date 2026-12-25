@@ -28,3 +28,36 @@ export const shownOf = (
     title: sanitizeForBluetooth(title, name),
   };
 };
+
+/** A server that gives no picture in this time holds up nothing any longer. */
+const PATIENCE_MS = 5000;
+
+/**
+ * Tells what is on once its picture is there, so that both change together, until you call what it
+ * gives. Safari shows nothing in place of a picture that can't be had: that one goes, for the logo.
+ */
+export const whenPictured = (
+  radio: Radio,
+  now: OnAir | null,
+  tell: (now: OnAir | null) => void
+): (() => void) => {
+  const [picture] = now?.images?.length ? getArtwork(radio, now) : [];
+  if (!(now && picture)) {
+    tell(now);
+    return () => undefined;
+  }
+  const image = new Image();
+  const timer = setTimeout(tell, PATIENCE_MS, now);
+  const settle = (pictured: OnAir) => () => {
+    clearTimeout(timer);
+    tell(pictured);
+  };
+  image.onload = settle(now);
+  image.onerror = settle({ ...now, images: [] });
+  image.src = picture.src;
+  return () => {
+    clearTimeout(timer);
+    image.onload = null;
+    image.onerror = null;
+  };
+};

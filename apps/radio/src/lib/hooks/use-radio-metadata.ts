@@ -116,6 +116,9 @@ function getUsableMetadataConfig(
   return config;
 }
 
+const isOver = ({ endsAt }: LiveStatus): boolean =>
+  (endsAt ?? Number.POSITIVE_INFINITY) < Date.now();
+
 function getMetadataErrorMessage(error: unknown): string | null {
   if (error instanceof Error) {
     return error.message;
@@ -207,11 +210,13 @@ export function useRadioMetadata({
   const unsupported = response && !response.ok;
   const isSupported = response ? response.ok : null;
   const error = getMetadataErrorMessage(query.error);
+  const metadata = response?.ok ? response.data : null;
 
   return {
     error: unsupported ? null : error,
     isLoading: query.isLoading,
     isSupported,
-    metadata: response?.ok ? response.data : null,
+    // While nobody says what came next, a show still ends when it said it would.
+    metadata: error && metadata && isOver(metadata) ? null : metadata,
   };
 }

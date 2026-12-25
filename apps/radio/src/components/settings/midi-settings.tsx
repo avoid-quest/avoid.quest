@@ -301,8 +301,8 @@ export function MidiSettings() {
         <InfoIcon />
         <AlertTitle>Web MIDI not supported</AlertTitle>
         <AlertDescription className="text-xs">
-          MIDI controller support requires a Chromium-based browser (Chrome,
-          Edge, Opera). Firefox and Safari do not support the Web MIDI API.
+          This browser can&apos;t use MIDI controllers. Chrome, Edge, Opera and
+          Firefox can.
         </AlertDescription>
       </Alert>
     );

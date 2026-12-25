@@ -67,7 +67,7 @@
 
   /* Under a finger. A port reaches out beside its node, where nothing else
      is. A cable lets it through, so that it pans, and takes a tap from
-     further off (`cableAt`). */
+     further off (`cableAt`). A slider is taken by its grip alone. */
   @media (pointer: coarse) {
     .react-flow__handle.node-port::before {
       inset: -11px -19px -11px -11px;
@@ -84,6 +84,20 @@
 
     .react-flow__edge-interaction {
       stroke-width: 44px;
+    }
+
+    .react-flow__node [data-slot="slider"][data-orientation="horizontal"] {
+      pointer-events: none;
+
+      [data-slot="slider-thumb"] {
+        pointer-events: auto;
+
+        &::before {
+          position: absolute;
+          inset: -13px;
+          content: "";
+        }
+      }
     }
   }
 

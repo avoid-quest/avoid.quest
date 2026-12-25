@@ -360,13 +360,13 @@ describe("an album", () => {
   });
 
   test("asks its platform again once an address has run out", async () => {
-    const asked: string[] = [];
+    let asked = 0;
     const { a, resolve, say } = openDecks({
-      resolveStream: ({ reason }) => {
-        asked.push(reason);
+      resolveStream: () => {
+        asked += 1;
         return Promise.resolve({
           streamFormat: "progressive",
-          streamUrl: `https://video.example/${asked.length}`,
+          streamUrl: `https://video.example/${asked}`,
         });
       },
     });
@@ -379,7 +379,6 @@ describe("an album", () => {
     expect(await resolve("deck-a", true)).toMatchObject({
       success: { url: "https://video.example/2" },
     });
-    expect(asked).toEqual(["initial-load", "stream-refresh"]);
     say("deck-a", { status: "playing" });
     expect(saved()?.radio?.streamUrl).toBe("https://video.example/2");
   });

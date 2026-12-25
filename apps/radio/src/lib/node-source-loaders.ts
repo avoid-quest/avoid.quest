@@ -54,12 +54,7 @@ async function prepareSourceRadio(
     return { radio };
   }
   try {
-    const playable = await radioOnTrack(
-      radio,
-      radio.streamUrl,
-      resolveStream,
-      "initial-load"
-    );
+    const playable = await radioOnTrack(radio, radio.streamUrl, resolveStream);
     return playable ? { radio: playable } : { error: TRACK_UNPLAYABLE };
   } catch {
     return { error: TRACK_UNPLAYABLE };

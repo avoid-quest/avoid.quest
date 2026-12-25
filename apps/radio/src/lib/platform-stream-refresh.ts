@@ -97,7 +97,6 @@ function getSpotifyRefreshRequest(
         resolution: {
           platform: "youtube",
           radio,
-          reason: "stream-refresh",
           videoId: track.youtubeVideoId,
         },
       }
@@ -106,7 +105,6 @@ function getSpotifyRefreshRequest(
         resolution: {
           platform: "spotify",
           radio,
-          reason: "stream-refresh",
           spotifyId: track.spotifyId,
         },
       };
@@ -136,7 +134,6 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
       resolution: {
         platform: "youtube",
         radio,
-        reason: "stream-refresh",
         videoId,
       },
     };
@@ -157,11 +154,11 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
   }
   return {
     failureMessage: `${PAGE_PLATFORM_NAMES[platform]} doesn't give it out any more. Load it again.`,
-    resolution: { canonicalUrl, platform, radio, reason: "stream-refresh" },
+    resolution: { canonicalUrl, platform, radio },
   };
 }
 
-/** What resolves a lazy track, short of the radio and the reason. */
+/** What resolves a lazy track, short of the radio. */
 export type LazyTrackRequest =
   | { canonicalUrl: string; platform: PagePlatform }
   | { platform: "spotify"; spotifyId: string }
@@ -290,13 +287,12 @@ export function withTrackStream(
 export async function radioOnTrack(
   radio: Radio,
   streamUrl: string,
-  resolveStream: ResolvePlatformStream,
-  reason: "initial-load" | "playlist-next" = "playlist-next"
+  resolveStream: ResolvePlatformStream
 ): Promise<Radio | null> {
   const metadata = radio.platformMetadata;
   const request = lazyTrackRequest(streamUrl);
   if (request) {
-    const resolved = await resolveStream({ ...request, radio, reason });
+    const resolved = await resolveStream({ ...request, radio });
     if (!resolved) {
       return null;
     }

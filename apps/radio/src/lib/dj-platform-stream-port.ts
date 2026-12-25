@@ -17,14 +17,8 @@ import { resolveSpotifyTrackStream } from "@/lib/spotify-mirror";
 import { readWholeList } from "@/lib/whole-list";
 import { getYouTubeClient, YouTubeProviderAggregateError } from "@/lib/youtube";
 
-type StreamResolutionReason =
-  | "initial-load"
-  | "playlist-next"
-  | "stream-refresh";
-
 type YouTubeStreamResolutionInput = {
   platform: "youtube";
-  reason: StreamResolutionReason;
   signal?: AbortSignal;
   videoId: string;
   radio: Radio;
@@ -33,7 +27,6 @@ type YouTubeStreamResolutionInput = {
 /** A Spotify track of `radio`, matched to a YouTube upload. */
 type SpotifyStreamResolutionInput = {
   platform: "spotify";
-  reason: StreamResolutionReason;
   signal?: AbortSignal;
   spotifyId: string;
   radio: Radio;
@@ -42,7 +35,6 @@ type SpotifyStreamResolutionInput = {
 type CanonicalPlatformStreamResolutionInput = {
   canonicalUrl: string;
   platform: PagePlatform;
-  reason: StreamResolutionReason;
   signal?: AbortSignal;
   radio: Radio;
 };
@@ -146,7 +138,7 @@ export async function resolveDjPlatformStreamUrl(
         )().resolveStream(input.videoId, input.signal);
         return resolvedStream(streamUrl);
       } catch (error) {
-        throw input.reason === "stream-refresh" && isUnreachable(error)
+        throw isUnreachable(error)
           ? new PlatformUnreachableError({ cause: error })
           : error;
       }

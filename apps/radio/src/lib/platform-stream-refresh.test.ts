@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import type { Radio } from "@/lib/audio";
 
 import { findNextTrack } from "./dj-actions-playlist";
-import { atTrack } from "./external-url/metadata-helpers";
+import { atTrack, getCurrentTrackIndex } from "./external-url/metadata-helpers";
 import {
   PlatformUnreachableError,
   getRefreshRequest,
@@ -342,4 +342,26 @@ test("a later Spotify occurrence picked first goes on from there", async () => {
     }))
   );
   expect(findNextTrack(picked)?.streamUrl).toBe(last.streamUrl);
+});
+
+test("a playlist's track is still that one after its address was renewed", async () => {
+  const resolve = mock<ResolvePlatformStream>(() =>
+    Promise.resolve({
+      streamFormat: "progressive",
+      streamUrl: "https://media.example/two-again.m4a",
+    })
+  );
+  const playing = await radioOnTrack(atTrack(playlist, 1), "yt:two", () =>
+    Promise.resolve({
+      streamFormat: "progressive",
+      streamUrl: "https://media.example/two.m4a",
+    })
+  );
+  const renewal = playing && renewalOf(playing, resolve);
+  if (!renewal) {
+    throw new Error("It should renew");
+  }
+  const { platformMetadata, streamUrl } = await Effect.runPromise(renewal);
+  expect(streamUrl).toBe("https://media.example/two-again.m4a");
+  expect(getCurrentTrackIndex(platformMetadata, streamUrl)).toBe(1);
 });

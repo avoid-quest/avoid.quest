@@ -492,9 +492,16 @@ describe("handled playback and transport policy", () => {
       mechanism: { type: "auto.browser.browserapierrors.setTimeout" },
       value: "Error invoking post: Method not found",
     };
-    expect(
-      filterSentryEvent({ exception: { values: [noise] }, type: undefined }, {})
-    ).toBeNull();
+    // The second is what it looks like when the timer was set before Sentry was there.
+    for (const type of [
+      noise.mechanism.type,
+      "auto.browser.global_handlers.onerror",
+    ]) {
+      const values = [{ ...noise, mechanism: { type } }];
+      expect(
+        filterSentryEvent({ exception: { values }, type: undefined }, {})
+      ).toBeNull();
+    }
     const linked: Sentry.ErrorEvent = {
       exception: {
         values: [

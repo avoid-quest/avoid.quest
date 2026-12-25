@@ -1,10 +1,10 @@
 import {
   fail,
   fromProblemError,
+  reportException,
   shouldReportToSentry,
   toAppError,
 } from "@avoid.quest/error";
-import { captureException, isEnabled } from "@sentry/core";
 import { createSerializationAdapter } from "@tanstack/react-router";
 
 // TanStack also serializes failures it catches internally, outside Sentry's
@@ -22,9 +22,7 @@ export const appErrorSerialization = createSerializationAdapter({
     });
     const reportingHandled =
       appError.reportingHandled ||
-      (shouldReportToSentry(appError) &&
-        isEnabled() &&
-        !!captureException(error));
+      (shouldReportToSentry(appError) && reportException(error));
     return fail(appError, "", reportingHandled).error;
   },
 });

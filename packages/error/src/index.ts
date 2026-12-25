@@ -1,5 +1,5 @@
 // biome-ignore lint/performance/noNamespaceImport: namespace import required by Sentry SDK
-import * as Sentry from "@sentry/core";
+import * as Sentry from "#sentry";
 
 export type ErrorCategory =
   | "cancellation"
@@ -256,7 +256,10 @@ export function shouldDropKnownBrowserApiNoise(
   return (
     values.length === 1 &&
     values[0]?.value === "Error invoking post: Method not found" &&
-    values[0]?.mechanism?.type === "auto.browser.browserapierrors.setTimeout"
+    // Which of the two depends on whether Sentry was there when the timer was set.
+    (values[0]?.mechanism?.type ===
+      "auto.browser.browserapierrors.setTimeout" ||
+      values[0]?.mechanism?.type === "auto.browser.global_handlers.onerror")
   );
 }
 
@@ -377,6 +380,10 @@ function resolveCaptureError(error: unknown): AppError {
     status: 500,
   });
 }
+
+/** Reports what was thrown as it is, and says whether anybody took it. */
+export const reportException = (error: unknown): boolean =>
+  Sentry.isEnabled() && Boolean(Sentry.captureException(error));
 
 export function captureError(
   error: unknown,

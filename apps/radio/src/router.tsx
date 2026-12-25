@@ -1,4 +1,4 @@
-import { initClientSentry } from "@avoid.quest/error/client";
+import { keepErrors } from "@avoid.quest/error/client";
 import { createRouter } from "@tanstack/react-router";
 
 import { CLIENT_SENTRY_TUNNEL, readClientSentryDsn } from "@/lib/sentry/tunnel";
@@ -13,7 +13,7 @@ export const getRouter = () => {
     scrollRestoration: true,
   });
   if (!router.isServer) {
-    initClientSentry({
+    keepErrors({
       dsn: readClientSentryDsn(window.location.hostname),
       environment: import.meta.env.MODE,
       release: __SENTRY_RELEASE__,

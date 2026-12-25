@@ -5,6 +5,13 @@
   "license": "MIT",
   "type": "module",
   "main": "src/index.ts",
+  "imports": {
+    "#sentry": {
+      "workerd": "@sentry/core",
+      "browser": "./src/in-page.ts",
+      "default": "@sentry/core"
+    }
+  },
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts"

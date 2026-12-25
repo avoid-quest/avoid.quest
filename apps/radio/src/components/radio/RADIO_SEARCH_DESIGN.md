@@ -8,4 +8,4 @@ Radio Garden candidates must resolve directly and pass the browser-playability c
 
 Past shows of the curated stations are in the same list. They answer last, about two seconds after Bandcamp, so the first row is kept for the show that somebody may have named, and nothing moves when it arrives.
 
-A list (a show, an album, a user, a playlist) opens in place of the results, whether it was found or pasted: one of it loads, or all of it. Everything that isn't an album or a set is known by its pages (`page:<url>`), and asked for its address only when it plays.
+A list (a show, an album, a user, a playlist) opens in place of the results, whether it was found or pasted: one of it loads, or all of it. Its tracks are known by their pages (`page:<url>`), and asked for an address only when they play.

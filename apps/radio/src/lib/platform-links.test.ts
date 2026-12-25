@@ -61,10 +61,7 @@ describe("links to stations' own pages", () => {
       })
     );
     const load = createPlatformItemLoader({
-      getYouTubeClient: () => ({
-        readPlaylist: unexpected,
-        resolveItem: unexpected,
-      }),
+      getYouTubeClient: () => ({ resolveItem: unexpected }),
       resolvePlatformItem,
       resolveSpotifyItem: unexpected,
       resolveStaticAudio: unexpected,
@@ -140,10 +137,7 @@ describe("links to platforms", () => {
     "refuses %s, which doesn't play, in plain words and without asking the server",
     async (url, message) => {
       const load = createPlatformItemLoader({
-        getYouTubeClient: () => ({
-          readPlaylist: unexpected,
-          resolveItem: unexpected,
-        }),
+        getYouTubeClient: () => ({ resolveItem: unexpected }),
         resolvePlatformItem: unexpected,
         resolveSpotifyItem: unexpected,
         resolveStaticAudio: unexpected,

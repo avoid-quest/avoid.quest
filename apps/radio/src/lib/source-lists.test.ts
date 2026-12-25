@@ -1,13 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { Effect } from "effect";
-
 import { handleEpisodeRequest, relayEpisode } from "./episode-relay";
 import {
   openList,
   readEpisode,
   readList,
-  readWholeList,
   searchShows,
   streamOf,
 } from "./source-lists";
@@ -72,23 +69,21 @@ const blackout = (episodes: readonly object[]) => ({
 });
 
 /** NTS gives twelve at a time. */
-const nts = (total: number, brokenAt = Number.POSITIVE_INFINITY) => ({
+const nts = (total: number) => ({
   "/shows/flo/episodes": (url: URL) => {
     const offset = Number(url.searchParams.get("offset"));
-    return offset >= brokenAt
-      ? new Response("broken", { status: 500 })
-      : json({
-          metadata: { resultset: { count: total } },
-          results: Array.from(
-            { length: Math.min(12, total - offset) },
-            (_, index) => ({
-              broadcast: "2026-09-20T10:00:00Z",
-              episode_alias: `ep-${offset + index}`,
-              name: `Flo ${offset + index}`,
-              show_alias: "flo",
-            })
-          ),
-        });
+    return json({
+      metadata: { resultset: { count: total } },
+      results: Array.from(
+        { length: Math.min(12, total - offset) },
+        (_, index) => ({
+          broadcast: "2026-09-20T10:00:00Z",
+          episode_alias: `ep-${offset + index}`,
+          name: `Flo ${offset + index}`,
+          show_alias: "flo",
+        })
+      ),
+    });
   },
   "/api/v2/shows/flo": () => json({ name: "Flo" }),
 });
@@ -97,7 +92,11 @@ describe("a list that somebody opens", () => {
   test("a show opens with its name and its episodes, each with its day and cover", async () => {
     const { run } = sites(blackout([row("rol"), row("cane")]));
     const opened = await run(openList(SHOW));
-    expect(opened).toMatchObject({ title: "ARSIDER", url: `${SHOW}/` });
+    expect(opened).toMatchObject({
+      title: "ARSIDER",
+      type: "show",
+      url: `${SHOW}/`,
+    });
     expect(opened.page).toEqual({
       items: ["rol", "cane"].map((slug) => ({
         artist: "",
@@ -140,39 +139,6 @@ describe("a list that somebody opens", () => {
       title: "ARSIDER",
       url: `${SHOW}/`,
     });
-  });
-});
-
-describe("a whole list", () => {
-  test("has every page of it, each track known by its page, and asks for no recording", async () => {
-    const { asked, run } = sites(nts(30));
-    const { list, tracks } = await run(readWholeList(NTS_SHOW));
-    expect(list.title).toBe("Flo");
-    expect(tracks).toHaveLength(30);
-    expect(tracks[29]).toMatchObject({
-      artist: "Flo",
-      name: "Flo 29",
-      streamUrl: `page:${NTS_SHOW}/episodes/ep-29`,
-      url: `${NTS_SHOW}/episodes/ep-29`,
-    });
-    expect(asked.some((url) => url.includes("/episodes/ep-"))).toBe(false);
-  });
-
-  test("is as long as a deck can hold, and no longer", async () => {
-    const { run } = sites(nts(510));
-    expect((await run(readWholeList(NTS_SHOW))).tracks).toHaveLength(500);
-  });
-
-  test("that breaks off keeps what was read", async () => {
-    const { run } = sites(nts(30, 24));
-    const { tracks } = await run(readWholeList(NTS_SHOW));
-    expect(tracks).toHaveLength(24);
-  });
-
-  test("that can't be read at all fails", async () => {
-    const { run } = sites({});
-    const failed = await run(Effect.flip(readWholeList(NTS_SHOW)));
-    expect(failed._tag).toBe("NotFound");
   });
 });
 

@@ -24,17 +24,15 @@ import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
 import { edgeStore } from "@/lib/metadata/edge-store";
 import { providerError, toPlatformError } from "@/lib/platform-source-error";
 import type { ServerPlatform } from "@/lib/platform-source-error";
+import { LISTS_AT_ONCE, PLATFORM_ITEM_IS_LIST } from "@/lib/platform-types";
 import type {
   BandcampMetadata,
-  BandcampTrackInfo,
   MixcloudMetadata,
   OpenedList,
-  PageTrackInfo,
   PlatformMetadata,
   PlatformStreamFormat,
   RadioShowsMetadata,
   SoundCloudMetadata,
-  SoundCloudTrackInfo,
   SourceListPage,
   SpotifyMetadata,
   SpotifyTrackInfo,
@@ -47,20 +45,12 @@ import {
   isWebAudioCapableFormat,
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
-import type { PagePlatform } from "@/lib/platform-url-policy";
-import {
-  openList,
-  readEpisode,
-  readList,
-  readWholeList,
-} from "@/lib/source-lists";
+import { openList, readEpisode, readList } from "@/lib/source-lists";
 import { getCachedRadioGardenItem } from "@/lib/stations/directory-cache";
 import { runtime } from "@/lib/worker-runtime";
 
 import { rateLimitMiddleware } from "./middleware";
 import { validateServerInput } from "./server-input";
-
-const COLLECTION_TRACK_CONCURRENCY = 4;
 
 const LoadPlatformItemSchema = z.object({
   url: z
@@ -177,97 +167,27 @@ function buildBandcampTrackMetadata(
   };
 }
 
-function toBandcampCollectionTrack(
-  track: Media,
-  index: number,
-  chosen: { format: PlatformStreamFormat; url: string }
-): BandcampTrackInfo {
-  return {
-    ...(track.durationSec === undefined ? {} : { duration: track.durationSec }),
-    format: chosen.format,
-    name: track.title,
-    streamUrl: chosen.url,
-    trackNumber:
-      track.parent?.index === undefined ? index + 1 : track.parent.index + 1,
-  };
-}
-
-/** The list as a deck names it, with `tracks` and all that every list has. */
-function longListMetadata(
-  platform: PagePlatform,
-  kind: SourceItem["kind"],
-  fields: {
-    artist?: string;
-    artwork?: string;
-    duration: number;
-    name: string;
-    streamUrl: string;
-    trackCount: number;
-    tracks: PageTrackInfo[];
-    url: string;
-  }
-): PlatformMetadata {
-  switch (platform) {
-    case "bandcamp": {
-      return {
-        ...fields,
-        itemType: kind === "artist" ? "artist" : "collection",
-        platform,
-      };
-    }
-    case "mixcloud": {
-      return {
-        ...fields,
-        itemType: kind === "playlist" ? "playlist" : "user",
-        platform,
-      };
-    }
-    case "soundcloud": {
-      return { ...fields, itemType: "user", platform };
-    }
-    default: {
-      return { ...fields, itemType: "show", platform };
-    }
-  }
-}
-
-/** A list without an end in sight: a show, a user, a fan's collection. */
-const resolveLongListEffect = Effect.fn("radio.resolveLongList")(function* (
-  url: string,
-  platform: PagePlatform
-) {
-  const { list, tracks } = yield* readWholeList(url);
-  const [first] = tracks;
-  if (!first) {
-    return yield* Effect.fail(
-      providerError(platform, "There's nothing to play in it.", {
-        category: "validation",
-        expected: true,
-        status: 404,
-      })
-    );
-  }
-  const artwork = list.images?.[0]?.url ?? first.thumbnail;
-  return {
-    metadata: longListMetadata(platform, list.kind, {
-      ...(list.creator?.name ? { artist: list.creator.name } : {}),
-      ...(artwork ? { artwork } : {}),
-      duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
-      name: list.title,
-      streamUrl: first.streamUrl,
-      trackCount: tracks.length,
-      tracks,
-      url: list.url,
-    }),
-    streamUrl: first.streamUrl,
-  } satisfies ResolvedPlatformItem;
-});
+/**
+ * For a list, which the page reads step by step (`readWholeList`): a short link
+ * may lead to one. A tab with an older release, which would have all of it from
+ * here at once, shows the message.
+ */
+const refuseList = Effect.failSync(
+  () =>
+    new AppError({
+      category: "validation",
+      code: PLATFORM_ITEM_IS_LIST,
+      expected: true,
+      safeMessage: "Reload Radio to load this one.",
+      status: 409,
+    })
+);
 
 const resolveRadioShowsEffect = Effect.fn("radio.resolveRadioShows")(function* (
   url: string
 ) {
   if (Radio.parseUrl(url)?.shape === "collection") {
-    return yield* resolveLongListEffect(url, "radio-shows");
+    return yield* refuseList;
   }
   const { item, stream } = yield* readEpisode(url);
   const metadata: RadioShowsMetadata = {
@@ -291,176 +211,48 @@ const resolveBandcampEffect = Effect.fn("radio.resolveBandcamp")(function* (
   url: string
 ) {
   const item = yield* Bandcamp.get(url);
-  if (item.type === "collection" && item.kind !== "album") {
-    return yield* resolveLongListEffect(url, "bandcamp");
+  if (item.type === "collection") {
+    return yield* refuseList;
   }
-  if (item.type === "media") {
-    const delivery = yield* Bandcamp.getMedia(item.url);
-    const chosen = selectPreferredStream(delivery);
-    if (!chosen) {
-      return yield* Effect.fail(
-        providerError("bandcamp", "Bandcamp track has no playable stream")
-      );
-    }
-    return buildBandcampTrackMetadata(item, chosen);
-  }
-
-  const mediaItems = (item.items ?? []).filter(
-    (entry): entry is Media => entry.type === "media"
-  );
-  if (mediaItems.length === 0) {
+  const chosen = selectPreferredStream(yield* Bandcamp.getMedia(item.url));
+  if (!chosen) {
     return yield* Effect.fail(
-      providerError("bandcamp", "Bandcamp collection has no playable tracks")
+      providerError("bandcamp", "Bandcamp track has no playable stream")
     );
   }
-
-  const resolvedTracks = yield* Effect.forEach(
-    mediaItems,
-    (track, index) =>
-      Bandcamp.getMedia(track.url).pipe(
-        Effect.map((delivery): BandcampTrackInfo | null => {
-          const chosen = selectPreferredStream(delivery);
-          return chosen
-            ? toBandcampCollectionTrack(track, index, chosen)
-            : null;
-        }),
-        Effect.orElseSucceed(() => null)
-      ),
-    { concurrency: COLLECTION_TRACK_CONCURRENCY }
-  );
-
-  const tracks = resolvedTracks.filter(
-    (track): track is BandcampTrackInfo => track !== null
-  );
-  const [firstTrack] = tracks;
-  if (!firstTrack) {
-    return yield* Effect.fail(
-      providerError(
-        "bandcamp",
-        "Bandcamp collection has no playable track streams"
-      )
-    );
-  }
-
-  const metadata: BandcampMetadata = {
-    ...(item.creator?.name ? { artist: item.creator.name } : {}),
-    ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
-    duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
-    itemType: "album",
-    name: item.title,
-    platform: "bandcamp",
-    streamUrl: firstTrack.streamUrl,
-    trackCount: tracks.length,
-    tracks,
-    url: item.url,
-  };
-  return {
-    format: firstTrack.format,
-    metadata,
-    streamUrl: firstTrack.streamUrl,
-  } satisfies ResolvedPlatformItem;
+  return buildBandcampTrackMetadata(item, chosen);
 });
 
 const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   url: string
 ) {
   const item = yield* SoundCloud.get(url);
-  if (item.type === "collection" && item.kind !== "playlist") {
-    return yield* resolveLongListEffect(url, "soundcloud");
+  if (item.type === "collection") {
+    return yield* refuseList;
   }
-  if (item.type === "media") {
-    const delivery = yield* SoundCloud.getMedia(item.url, {
-      protocols: ["hls", "progressive"],
-    });
-    const chosen = selectPreferredStream(delivery, true);
-    if (!chosen) {
-      return yield* Effect.fail(
-        providerError("soundcloud", "SoundCloud track has no playable stream")
-      );
-    }
-    const metadata: SoundCloudMetadata = {
-      ...(item.creator?.name ? { artist: item.creator.name } : {}),
-      ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
-      ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
-      itemType: "track",
-      name: item.title,
-      platform: "soundcloud",
-      streamUrl: chosen.url,
-      url: item.url,
-    };
-    return {
-      format: chosen.format,
-      metadata,
-      streamUrl: chosen.url,
-    } satisfies ResolvedPlatformItem;
-  }
-
-  const mediaItems = (item.items ?? []).filter(
-    (entry): entry is Media => entry.type === "media"
-  );
-  if (mediaItems.length === 0) {
+  const delivery = yield* SoundCloud.getMedia(item.url, {
+    protocols: ["hls", "progressive"],
+  });
+  const chosen = selectPreferredStream(delivery, true);
+  if (!chosen) {
     return yield* Effect.fail(
-      providerError(
-        "soundcloud",
-        "SoundCloud collection has no playable tracks"
-      )
+      providerError("soundcloud", "SoundCloud track has no playable stream")
     );
   }
-
-  const resolvedTracks = yield* Effect.forEach(
-    mediaItems,
-    (track) =>
-      SoundCloud.getMedia(track.url, {
-        protocols: ["hls", "progressive"],
-      }).pipe(
-        Effect.map((delivery): SoundCloudTrackInfo | null => {
-          const chosen = selectPreferredStream(delivery, true);
-          if (!chosen) {
-            return null;
-          }
-          return {
-            ...(track.durationSec === undefined
-              ? {}
-              : { duration: track.durationSec }),
-            format: chosen.format,
-            name: track.title,
-            streamUrl: chosen.url,
-          };
-        }),
-        Effect.orElseSucceed(() => null)
-      ),
-    { concurrency: COLLECTION_TRACK_CONCURRENCY }
-  );
-
-  const tracks = resolvedTracks.filter(
-    (track): track is SoundCloudTrackInfo => track !== null
-  );
-  const [firstTrack] = tracks;
-  if (!firstTrack) {
-    return yield* Effect.fail(
-      providerError(
-        "soundcloud",
-        "SoundCloud collection has no playable track streams"
-      )
-    );
-  }
-
   const metadata: SoundCloudMetadata = {
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
     ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
-    duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
-    itemType: "playlist",
+    ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
+    itemType: "track",
     name: item.title,
     platform: "soundcloud",
-    streamUrl: firstTrack.streamUrl,
-    trackCount: tracks.length,
-    tracks,
+    streamUrl: chosen.url,
     url: item.url,
   };
   return {
-    format: firstTrack.format,
+    format: chosen.format,
     metadata,
-    streamUrl: firstTrack.streamUrl,
+    streamUrl: chosen.url,
   } satisfies ResolvedPlatformItem;
 });
 
@@ -470,8 +262,8 @@ const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
   url: string
 ) {
   const item = yield* Mixcloud.get(url);
-  if (item.type !== "media") {
-    return yield* resolveLongListEffect(url, "mixcloud");
+  if (item.type === "collection") {
+    return yield* refuseList;
   }
   const delivery = yield* Mixcloud.getMedia(item.url, {
     protocols: ["hls", "progressive"],
@@ -660,6 +452,30 @@ export const readSourceList = createServerFn({ method: "POST" })
       operation: "readSourceList",
       run: () =>
         runFor(serverPlatformOf(data.url), readList(data.url, data.cursor)),
+    })
+  );
+
+const ReadListsSchema = z.object({
+  urls: z.array(LoadPlatformItemSchema.shape.url).min(1).max(LISTS_AT_ONCE),
+});
+
+/** The first page of each of these lists, or null for one that can't be read. */
+export const readSourceLists = createServerFn({ method: "POST" })
+  .middleware([rateLimitMiddleware("read-source-lists")])
+  .validator(validateServerInput(ReadListsSchema))
+  .handler(({ data }): Promise<AppResult<(SourceListPage | null)[]>> =>
+    runServerFn({
+      fallback: LIST_FALLBACK,
+      operation: "readSourceLists",
+      run: () =>
+        Promise.all(
+          data.urls.map((url) =>
+            runFor(
+              serverPlatformOf(url),
+              readList(url).pipe(Effect.tapError(Effect.logWarning))
+            ).catch(() => null)
+          )
+        ),
     })
   );
 

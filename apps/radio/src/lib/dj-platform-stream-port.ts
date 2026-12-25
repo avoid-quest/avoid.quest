@@ -3,11 +3,17 @@ import { AppError } from "@avoid.quest/error";
 import type { Radio } from "@/lib/audio";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
 import type { StreamFormat } from "@/lib/audio/playback/stream-format";
+import {
+  findTrackIndex,
+  playingName,
+} from "@/lib/external-url/metadata-helpers";
 import { resolvePlatformItem } from "@/lib/platform-client";
 import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";
 import { isSpotifyMetadata } from "@/lib/platform-types";
+import { isListLink, parsePageTrack } from "@/lib/platform-url-policy";
 import type { PagePlatform } from "@/lib/platform-url-policy";
 import { resolveSpotifyTrackStream } from "@/lib/spotify-mirror";
+import { readWholeList } from "@/lib/whole-list";
 import { getYouTubeClient, YouTubeProviderAggregateError } from "@/lib/youtube";
 
 type StreamResolutionReason =
@@ -52,33 +58,27 @@ type PlatformStreamResolution = {
   youtubeVideoId?: string;
 };
 
-type SelectedCollectionStream = {
-  format?: StreamFormat;
-  streamUrl: string;
-};
-
-function selectRefreshedCollectionStream(
-  radio: Radio,
-  resolvedStreamUrl: string,
-  resolvedMetadata: NonNullable<Radio["platformMetadata"]>
-): SelectedCollectionStream {
-  const currentMetadata = radio.platformMetadata;
-  if (!(currentMetadata && "tracks" in currentMetadata)) {
-    return { streamUrl: resolvedStreamUrl };
+/**
+ * The page that gives `radio`'s track an address. An album or a set saved
+ * before December 2026 knows none of its songs' pages, only their addresses,
+ * which expire: there it is the page of the song by that name or place.
+ */
+async function trackPage(
+  { canonicalUrl, radio, signal }: CanonicalPlatformStreamResolutionInput,
+  readList: typeof readWholeList
+): Promise<string | null> {
+  if (!isListLink(canonicalUrl)) {
+    return canonicalUrl;
   }
-  if (!(
-    currentMetadata.tracks &&
-    "tracks" in resolvedMetadata &&
-    resolvedMetadata.tracks
-  )) {
-    return { streamUrl: resolvedStreamUrl };
-  }
-  const currentIndex = currentMetadata.tracks.findIndex(
-    (track) => track.streamUrl === radio.streamUrl
-  );
-  return (
-    resolvedMetadata.tracks[currentIndex] ?? { streamUrl: resolvedStreamUrl }
-  );
+  const saved = radio.platformMetadata;
+  const index = findTrackIndex(saved, radio.streamUrl);
+  const { metadata } = await readList(canonicalUrl, signal);
+  const tracks = "tracks" in metadata ? (metadata.tracks ?? []) : [];
+  const name = playingName(radio);
+  const track =
+    tracks.find((other) => "name" in other && other.name === name) ??
+    tracks[index];
+  return track ? parsePageTrack(track.streamUrl) : null;
 }
 
 function resolvedStream(
@@ -131,6 +131,7 @@ export async function resolveDjPlatformStreamUrl(
   input: PlatformStreamResolutionInput,
   dependencies: {
     getYouTubeClient?: typeof getYouTubeClient;
+    readWholeList?: typeof readWholeList;
     resolvePlatformItem?: typeof resolvePlatformItem;
   } = {}
 ): Promise<PlatformStreamResolution | null> {
@@ -158,21 +159,17 @@ export async function resolveDjPlatformStreamUrl(
     case "radio-shows":
     case "soundcloud": {
       try {
-        const resolved = await (
+        const page = await trackPage(
+          input,
+          dependencies.readWholeList ?? readWholeList
+        );
+        if (!page) {
+          return null;
+        }
+        const { format, streamUrl } = await (
           dependencies.resolvePlatformItem ?? resolvePlatformItem
-        )(input.canonicalUrl, input.signal);
-        const selected = selectRefreshedCollectionStream(
-          input.radio,
-          resolved.streamUrl,
-          resolved.metadata
-        );
-        return resolvedStream(
-          selected.streamUrl,
-          selected.format ??
-            (selected.streamUrl === resolved.streamUrl
-              ? (resolved.format ?? inferStreamFormat(selected.streamUrl))
-              : inferStreamFormat(selected.streamUrl))
-        );
+        )(page, input.signal);
+        return resolvedStream(streamUrl, format);
       } catch (error) {
         if (isUnreachable(error)) {
           throw new PlatformUnreachableError({ cause: error });

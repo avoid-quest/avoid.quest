@@ -1,12 +1,14 @@
 import { AppError } from "@avoid.quest/error";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
 import { isSpotifyShortLink } from "@avoid.quest/sources/spotify";
+import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
 import { resolveClientStaticAudio } from "@/lib/audio/client-static-audio-resolver";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
 import { resolvePlatformItem, resolveSpotifyItem } from "@/lib/platform-client";
 import type { PlatformItem } from "@/lib/platform-client";
+import { PLATFORM_ITEM_IS_LIST } from "@/lib/platform-types";
 import {
   detectPlayablePlatformFromUrl,
   isListLink,
@@ -16,9 +18,9 @@ import {
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
 import { resolvePlatformStation } from "@/lib/stations/external-station-workflow";
+import { readWholeList } from "@/lib/whole-list";
 import { getYouTubeClient } from "@/lib/youtube";
 import type { YouTubeClient } from "@/lib/youtube";
-import { readWholeYouTubeList } from "@/lib/youtube/whole-list";
 
 type PlatformItemPayloadResult =
   | { data: PlatformItem; ok: true }
@@ -30,7 +32,8 @@ type PlatformItemLoadOptions = {
 };
 
 type PlatformItemLoaderDependencies = {
-  getYouTubeClient: () => Pick<YouTubeClient, "readPlaylist" | "resolveItem">;
+  getYouTubeClient: () => Pick<YouTubeClient, "resolveItem">;
+  readWholeList?: typeof readWholeList;
   resolvePlatformItem: (
     url: string,
     signal?: AbortSignal
@@ -71,13 +74,13 @@ async function resolveStaticAudioItem(
 async function resolveYouTube(
   url: string,
   getClient: PlatformItemLoaderDependencies["getYouTubeClient"],
+  readList: (url: string, signal?: AbortSignal) => Promise<PlatformItem>,
   signal?: AbortSignal
 ): Promise<PlatformItemPayloadResult> {
   try {
-    const client = getClient();
     const result = isListLink(url)
-      ? await readWholeYouTubeList(client, url, signal)
-      : await client.resolveItem(url, signal);
+      ? await readList(url, signal)
+      : await getClient().resolveItem(url, signal);
     return {
       data: { metadata: result.metadata, streamUrl: result.streamUrl },
       ok: true,
@@ -174,6 +177,7 @@ function unplayablePageMessage(platform: string | null, url: string) {
 
 export function createPlatformItemLoader({
   getYouTubeClient: getClient,
+  readWholeList: readAll = readWholeList,
   resolvePlatformItem: resolveExternalItem,
   resolveSpotifyItem: resolveSpotify,
   resolveStaticAudio,
@@ -181,6 +185,27 @@ export function createPlatformItemLoader({
   url: string,
   options?: PlatformItemLoadOptions
 ) => Promise<LoadPlatformItemResult> {
+  const readList = async (url: string, signal?: AbortSignal) => {
+    const { isPartial, ...item } = await readAll(url, signal);
+    if (isPartial) {
+      toast.warning("Some of it couldn't be read, so it's not all here.");
+    }
+    return item;
+  };
+  const resolveItem = async (url: string, signal?: AbortSignal) => {
+    if (isListLink(url)) {
+      return await readList(url, signal);
+    }
+    try {
+      return await resolveExternalItem(url, signal);
+    } catch (error) {
+      // Only the server sees where a short link leads.
+      if (error instanceof AppError && error.code === PLATFORM_ITEM_IS_LIST) {
+        return await readList(url, signal);
+      }
+      throw error;
+    }
+  };
   return async (url, options) => {
     const signal = options?.signal;
     const result = await resolvePlatformStation(url, async (normalizedUrl) => {
@@ -193,11 +218,11 @@ export function createPlatformItemLoader({
         return await resolveStaticAudioItem(normalizedUrl, resolveStaticAudio);
       }
       if (platform === "youtube") {
-        return await resolveYouTube(normalizedUrl, getClient, signal);
+        return await resolveYouTube(normalizedUrl, getClient, readList, signal);
       }
       if (platform === "radiogarden" || isPagePlatform(platform)) {
         return await resolveExternalPlatform(normalizedUrl, (itemUrl) =>
-          resolveExternalItem(itemUrl, signal)
+          resolveItem(itemUrl, signal)
         );
       }
       if (platform === "spotify") {

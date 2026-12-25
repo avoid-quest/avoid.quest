@@ -32,7 +32,8 @@ This uses the browser's `getDisplayMedia`, with desktop Chrome/Edge recommended.
 A search, or a pasted link, finds the past shows and episodes of the curated stations; `@avoid.quest/sources` reads their archives. An episode plays in a deck, in a Node Track and in Single, with seeking.
 
 - **A list opens:** a show, an album, a set, a playlist, a user, a label or a fan's collection shows what is in it. One of it loads, or all of it (**Load all**, or **Load 500** of a longer one; Single takes one at a time).
-- **Addresses:** a track of a long list is saved as its page (`page:<url>`) and asked for its address when it plays. An episode, like every platform track, gets a new address when the old one has expired, so saved sessions and backups keep working.
+- **All of a list:** the page reads it in steps, and the lists in it five at a time, as Cloudflare's free plan allows the server 50 requests for each one that it answers. A message says when some of it couldn't be read.
+- **Addresses:** a track of a list is saved as its page (`page:<url>`) and asked for its address when it plays. An episode, like every platform track, gets a new address when the old one has expired, so saved sessions and backups keep working.
 - **Saved data:** an older release refuses a source it doesn't know and drops it, so new ones are saved as an audio file and read back (`src/lib/collections/stored-sources.ts`). A tab that is still open, or a step back to an older release, then costs nobody a deck.
 - **`GET /api/episode?url=<page>`** passes on the recordings of stations whose servers let no other site read them (LYL, Radio Sygma, HKCR), with ranges, so that seeking works. It takes only pages that kit knows as episodes. No other website can embed it. The others play straight from their host.
 

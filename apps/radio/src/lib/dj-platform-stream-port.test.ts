@@ -368,62 +368,88 @@ describe("DJ platform stream port", () => {
     ).resolves.toBeNull();
   });
 
-  test("refreshes the current collection track instead of restarting the first track", async () => {
-    const expiredFirst = "https://media.example/expired-first.mp3";
-    const expiredSecond = "https://media.example/expired-second.mp3";
-    const freshSecond = "https://media.example/extensionless-second";
-    const playlistRadio: Radio = {
-      enabled: true,
-      id: "soundcloud-playlist",
-      name: "SoundCloud playlist",
+  describe("a set saved with its songs' addresses, which expired", () => {
+    const SET = "https://soundcloud.com/artist/sets/one";
+    const saved = (name: string): Radio => ({
+      id: "soundcloud-set",
+      name: "A set",
       platformMetadata: {
         itemType: "playlist",
         platform: "soundcloud",
         tracks: [
-          { name: "First", streamUrl: expiredFirst },
-          { name: "Second", streamUrl: expiredSecond },
+          { name: "First", streamUrl: "https://media.example/first.mp3" },
+          { name, streamUrl: "https://media.example/second.mp3" },
         ],
-        url: "https://soundcloud.com/artist/playlist",
+        url: SET,
       },
-      streamFormat: "progressive",
-      streamUrl: expiredSecond,
-    };
-    const resolve = mock(() =>
-      Promise.resolve({
-        format: "progressive" as const,
-        metadata: {
-          itemType: "playlist" as const,
-          platform: "soundcloud" as const,
-          tracks: [
-            {
-              name: "First",
-              streamUrl: "https://media.example/fresh-first.mp3",
-            },
-            { format: "hls" as const, name: "Second", streamUrl: freshSecond },
-          ],
-          url: "https://soundcloud.com/artist/playlist",
-        },
-        streamUrl: "https://media.example/fresh-first.mp3",
-      })
-    );
-
-    await expect(
-      resolveDjPlatformStreamUrl(
+      streamUrl: "https://media.example/second.mp3",
+    });
+    const pageOf = (name: string) => `https://soundcloud.com/artist/${name}`;
+    const refresh = async (deck: Radio, names: string[]) => {
+      const tracks = names.map((name) => ({
+        name,
+        streamUrl: `page:${pageOf(name)}`,
+        url: pageOf(name),
+      }));
+      const resolve = mock((url: string) =>
+        Promise.resolve({
+          format: "hls" as const,
+          metadata: {
+            itemType: "track" as const,
+            platform: "soundcloud" as const,
+            url,
+          },
+          streamUrl: "https://media.example/fresh",
+        })
+      );
+      const resolution = await resolveDjPlatformStreamUrl(
         {
-          canonicalUrl: "https://soundcloud.com/artist/playlist",
+          canonicalUrl: SET,
           platform: "soundcloud",
-          radio: playlistRadio,
+          radio: deck,
           reason: "stream-refresh",
         },
         {
+          readWholeList: () =>
+            Promise.resolve({
+              isPartial: false,
+              metadata: {
+                itemType: "playlist",
+                platform: "soundcloud",
+                tracks,
+                url: SET,
+              },
+              streamUrl: tracks[0]?.streamUrl ?? "",
+            }),
           resolvePlatformItem: resolve,
         }
-      )
-    ).resolves.toEqual({
-      streamFormat: "hls",
-      streamUrl: freshSecond,
+      );
+      return { asked: resolve.mock.calls.map(([url]) => url), resolution };
+    };
+
+    test("asks for the page of the song that plays, also when others came or went", async () => {
+      const { asked, resolution } = await refresh(saved("Second"), [
+        "New",
+        "First",
+        "Second",
+      ]);
+      expect(asked).toEqual([pageOf("Second")]);
+      expect(resolution).toEqual({
+        streamFormat: "hls",
+        streamUrl: "https://media.example/fresh",
+      });
     });
-    expect(playlistRadio.streamFormat).toBe("progressive");
+
+    test("goes by its place when the song has another name now", async () => {
+      const { asked } = await refresh(saved("Secnod"), ["First", "Second"]);
+      expect(asked).toEqual([pageOf("Second")]);
+    });
+
+    test("has no address for a song that is gone", async () => {
+      const { asked, resolution } = await refresh(saved("Second"), ["First"]);
+      expect(asked).toEqual([]);
+      expect(resolution).toBeNull();
+    });
   });
 
   test("carries the resolved format for an extensionless stream without mutating input", async () => {

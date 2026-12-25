@@ -39,6 +39,7 @@ const listOf = (
 ): OpenedList => ({
   page: { items: names.map(episode), ...more },
   title: "ARSIDER",
+  type: "show",
   url: `${SHOW}/`,
 });
 const RADIO: Radio = {
@@ -210,6 +211,7 @@ test("a list in a list opens, and Back goes to where it was", async () => {
         : {
             page: { items: [album] },
             title: "avoid's collection",
+            type: "collection",
             url,
           }
     )

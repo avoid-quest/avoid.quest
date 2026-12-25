@@ -6,6 +6,15 @@ export type PlatformStreamFormat = "hls" | "progressive";
 export const MAX_LIST_TRACKS = 500;
 
 /**
+ * How many lists one request to Radio's server opens. Each takes it up to
+ * about eight requests of its own, and Cloudflare allows 50 in all.
+ */
+export const LISTS_AT_ONCE = 5;
+
+/** The error code for a link that leads to a list, which the page reads itself. */
+export const PLATFORM_ITEM_IS_LIST = "PLATFORM_ITEM_IS_LIST";
+
+/**
  * One of a long list, known by its page. `streamUrl` is `page:<url>` until it
  * plays: only then is its address asked for.
  */
@@ -326,7 +335,14 @@ export type SourceListPage = {
 };
 
 /** A list by its name, with the first page of what is in it. */
-export type OpenedList = { page: SourceListPage; title: string; url: string };
+export type OpenedList = {
+  artist?: string;
+  artwork?: string;
+  page: SourceListPage;
+  title: string;
+  type: SearchResultType;
+  url: string;
+};
 
 // Device input metadata
 export type DeviceInputMetadata = {

@@ -2,8 +2,9 @@
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
 import { BranchControls, branchSummary } from "./branch-controls";
+import { cablePath } from "./cable-path";
 import { EDGE_CHIP } from "./edge-chip";
-import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
+import { BaseEdge, EdgeLabelRenderer } from "./flow-adapter";
 import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { BranchEdgeData } from "./flow-elements";
 import { keepControlKeys } from "./module-frame";
@@ -34,7 +35,7 @@ export function BranchEdge({
   style,
   interactionWidth,
 }: FlowEdgeProps<BranchFlowEdge>) {
-  const [path, labelX, labelY] = getBezierPath({
+  const [path, labelX, labelY] = cablePath({
     sourcePosition,
     sourceX,
     sourceY,

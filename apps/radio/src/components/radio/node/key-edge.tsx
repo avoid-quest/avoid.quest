@@ -1,5 +1,6 @@
+import { cablePath } from "./cable-path";
 import { EDGE_CHIP } from "./edge-chip";
-import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
+import { BaseEdge, EdgeLabelRenderer } from "./flow-adapter";
 import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { KeyEdgeData } from "./flow-elements";
 
@@ -29,7 +30,7 @@ export function KeyEdge({
   style,
   interactionWidth,
 }: FlowEdgeProps<KeyFlowEdge>) {
-  const [path, labelX, labelY] = getBezierPath({
+  const [path, labelX, labelY] = cablePath({
     sourcePosition,
     sourceX,
     sourceY,

@@ -237,8 +237,7 @@ export function savedOf(
       filter: filterOf(channel.effects),
       muted: channel.muted ?? false,
       pan: channel.pan ?? 0,
-      // At its beginning kit's sums may round to just below 0, which no session takes.
-      position: channel.startAt && Math.max(0, channel.startAt),
+      position: channel.startAt,
       radio: track ? (playing(track) as SavedDeck["radio"]) : null,
       repeat: channel.loop ?? false,
       speed: channel.speed ?? 1,

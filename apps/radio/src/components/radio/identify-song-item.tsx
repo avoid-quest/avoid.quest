@@ -1,4 +1,5 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
+import { namesItsSong } from "@avoid.quest/sources";
 import { DropdownMenuItem } from "@avoid.quest/ui";
 import { Music2Icon } from "lucide-react";
 import type { RefObject } from "react";
@@ -14,18 +15,20 @@ import {
   useSongQuestion,
 } from "@/lib/stores/song-question-store";
 
-/** A song says its own name. A station doesn't, and neither does a mix, which is longer than this. */
-const MIX_SECONDS = 15 * 60;
-
-function saysItsSong(radio: Radio, soundId: string): boolean {
-  const platform = radio.platformMetadata?.platform;
-  if (!platform || platform === "radiogarden" || platform === "radio-browser") {
-    return false;
-  }
+/** Only a release says which song it is. Its length is the one of the track that plays, not of its album. */
+function saysItsSong({ platformMetadata }: Radio, soundId: string): boolean {
   const progress =
     getDeckProgress(soundId) ??
     AudioManager.getInstance().getTrackProgress(soundId);
-  return !(progress && progress.duration >= MIX_SECONDS);
+  const artist =
+    platformMetadata && "artist" in platformMetadata
+      ? platformMetadata.artist
+      : undefined;
+  return namesItsSong({
+    creator: artist ? { name: artist } : undefined,
+    durationSec: progress?.duration,
+    source: platformMetadata?.platform,
+  });
 }
 
 export type SongPlace = {

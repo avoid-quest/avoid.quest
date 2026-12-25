@@ -18,6 +18,7 @@ import {
 
 import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
+import type { PlatformMetadata } from "@/lib/platform-types";
 
 import { installAnimationTestEnvironment } from "./dj/shared/animation-test-utils";
 
@@ -304,30 +305,38 @@ test("an answer stays while the station pauses, and goes with the station", asyn
 test("the menu offers it only for what plays and doesn't say its song", async () => {
   const view = render(line("One", null));
   expect(await offer(view)).toBeNull();
-  const track = (length: number) => {
+  view.unmount();
+  const offeredFor = async (
+    platformMetadata: Partial<PlatformMetadata>,
+    length: number
+  ) => {
     duration = length;
-    return (
+    const row = render(
       <RadioItemActions
-        radio={
-          {
-            ...radioOf("Track"),
-            platformMetadata: {
-              itemType: "track",
-              platform: "soundcloud",
-              url: "https://soundcloud.com/a/b",
-            },
-          } as Radio
-        }
+        radio={{ ...radioOf("Track"), platformMetadata } as Radio}
         song={{ place: "single", soundId: "sound" }}
       />
     );
+    const offered = await offer(row);
+    row.unmount();
+    return offered;
   };
-  view.unmount();
-  const song = render(track(300));
-  expect(await offer(song)).toBeNull();
-  song.unmount();
-  const mix = render(track(3600));
-  expect(await offer(mix)).toBe("Identify song");
+  for (const [metadata, length] of [
+    [{ platform: "soundcloud" }, 300],
+    [{ platform: "bandcamp" }, 300],
+    [{ artist: "Aphex Twin - Topic", platform: "youtube" }, 294],
+  ] as const) {
+    expect(await offeredFor(metadata, length)).toBeNull();
+  }
+  for (const [metadata, length] of [
+    [{ platform: "soundcloud" }, 3600],
+    [{ platform: "mixcloud" }, 600],
+    [{ artist: "Boiler Room", platform: "youtube" }, 294],
+    [{ platform: "static-audio" }, 238],
+    [{ platform: "device-input" }, Number.POSITIVE_INFINITY],
+  ] as const) {
+    expect(await offeredFor(metadata, length)).toBe("Identify song");
+  }
 });
 
 test("says in one line why there is no answer, and goes away", async () => {

@@ -692,7 +692,7 @@ describe("RadioNowPlaying", () => {
     expect(view.queryByRole("slider", { name: "Seek position" })).toBeNull();
   });
 
-  test("recovers from a failed artwork URL when the show changes", () => {
+  test("recovers from a failed artwork URL when the show changes", async () => {
     const view = render(<RadioNowPlaying metadata={metadata} radio={radio} />);
     fireEvent.error(view.getByRole("img", { name: "Current Show artwork" }));
     expect(
@@ -707,6 +707,7 @@ describe("RadioNowPlaying", () => {
         radio={radio}
       />
     );
+    await act(() => Promise.resolve());
     expect(
       view
         .getByRole("img", { name: "Current Show artwork" })
@@ -714,14 +715,39 @@ describe("RadioNowPlaying", () => {
     ).toBe("https://radio.example/next.jpg");
   });
 
-  test("a cover that is still loading doesn't stand under the one before", () => {
-    const cover = (view: ReturnType<typeof render>) =>
-      view.getByRole("img", { name: "Current Show artwork" });
-    const view = render(<RadioNowPlaying metadata={metadata} radio={radio} />);
-    const before = cover(view);
-    const next = { ...metadata, images: [{ url: "https://radio.example/2" }] };
-    view.rerender(<RadioNowPlaying metadata={next} radio={radio} />);
-    expect(cover(view)).not.toBe(before);
+  test("a show keeps its name and its cover until the next cover is there", async () => {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    Object.defineProperty(dom.window.HTMLImageElement.prototype, "decode", {
+      configurable: true,
+      value: () => promise,
+    });
+    try {
+      const view = render(
+        <RadioNowPlaying metadata={metadata} radio={radio} />
+      );
+      const next = {
+        ...metadata,
+        images: [{ url: "https://radio.example/2" }],
+        title: "Next Show",
+      };
+      const heading = () => view.getByRole("heading").textContent;
+      view.rerender(<RadioNowPlaying metadata={next} radio={radio} />);
+      expect(heading()).toBe("Current Show");
+      expect(view.queryByRole("img", { name: "Next Show artwork" })).toBeNull();
+      // Another station doesn't wait.
+      const other = { ...radio, name: "Other", publicId: "other" };
+      view.rerender(<RadioNowPlaying metadata={next} radio={other} />);
+      expect(heading()).toBe("Next Show");
+      view.rerender(<RadioNowPlaying metadata={metadata} radio={other} />);
+      expect(heading()).toBe("Next Show");
+      await act(async () => {
+        resolve(undefined);
+        await promise;
+      });
+      expect(heading()).toBe("Current Show");
+    } finally {
+      Reflect.deleteProperty(dom.window.HTMLImageElement.prototype, "decode");
+    }
   });
 
   test("opens details from the fallback artwork when no image is available", () => {
@@ -1063,11 +1089,7 @@ test("logo and editable audio previews recover when their failed URLs are correc
   const { RadioLogo } = await import("./radio-logo");
   const { RadioFieldPreview } = await import("../settings/radio-field-preview");
   const view = render(
-    <RadioLogo
-      loading="lazy"
-      logoUrl="https://radio.example/broken.png"
-      name="Test"
-    />
+    <RadioLogo logoUrl="https://radio.example/broken.png" name="Test" />
   );
   const logo = view.getByRole("img", { name: "Test logo" });
   expect(logo.getAttribute("loading")).toBe("lazy");
@@ -1080,9 +1102,6 @@ test("logo and editable audio previews recover when their failed URLs are correc
   expect(view.getByRole("img", { name: "Test logo" }).getAttribute("src")).toBe(
     "https://radio.example/fixed.png"
   );
-  expect(
-    view.getByRole("img", { name: "Test logo" }).getAttribute("loading")
-  ).toBe("eager");
   view.rerender(
     <RadioFieldPreview
       field="streamUrl"

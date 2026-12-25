@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { keepOnAir, lastOnAir } from "@/lib/metadata/last-on-air";
 import { getRadioMetadataConfig } from "@/lib/metadata/radio-config";
 import { decodeRadioMetadataResponse } from "@/lib/metadata/response-decoder";
 import type {
@@ -100,6 +101,9 @@ async function fetchRadioMetadata(
   if (decoded.kind === "failure") {
     throw new Error(decoded.message);
   }
+  if (decoded.response.ok) {
+    keepOnAir(streamUrl, decoded.response.data);
+  }
   return decoded.response;
 }
 
@@ -140,10 +144,9 @@ export function useRadioMetadata({
 } {
   const streamUrl = radio?.streamUrl;
   const metadataConfig = getUsableMetadataConfig(getRadioMetadataConfig(radio));
-  const enabled =
-    requested &&
-    Boolean(metadataConfig) &&
-    isMetadataEligibleStreamUrl(streamUrl);
+  const isEligible =
+    Boolean(metadataConfig) && isMetadataEligibleStreamUrl(streamUrl);
+  const enabled = requested && isEligible;
 
   const query = useQuery({
     enabled: enabled && (poll || visible),
@@ -153,6 +156,11 @@ export function useRadioMetadata({
         throw new Error("Missing radio metadata configuration");
       }
       return fetchRadioMetadata(streamUrl, metadataConfig, signal);
+    },
+    // Until the answer is there, what was on at the last visit and still is.
+    placeholderData: (): RadioMetadataResponse | undefined => {
+      const data = isEligible && streamUrl ? lastOnAir(streamUrl) : undefined;
+      return data && { data, ok: true };
     },
     queryKey: radioMetadataKeys.stream(streamUrl, metadataConfig ?? undefined),
     refetchInterval: (current) => {
@@ -186,7 +194,7 @@ export function useRadioMetadata({
     }
   }, [enabled, poll, query.isFetching, query.isStale, query.refetch]);
 
-  if (!enabled) {
+  if (!isEligible) {
     return {
       error: null,
       isLoading: false,

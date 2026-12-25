@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
+import { withOldEffects } from "./stored-retired-effects";
+
 /**
  * A page of its own, as the sessions collection picks its storage when its
  * module loads. Every damaged session comes as a write from another tab, and
@@ -163,7 +165,7 @@ test("a damaged session opens with all that is good in it, and saves again", asy
     expect({ what, ...damaged[index] }).toMatchObject({
       hasBackup: true,
       opened,
-      saved: { ...opened, headphoneVolume: 0.25 },
+      saved: { ...withOldEffects({ ...opened }), headphoneVolume: 0.25 },
       what,
     });
   }

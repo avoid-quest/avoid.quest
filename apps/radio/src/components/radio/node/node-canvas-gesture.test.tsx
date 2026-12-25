@@ -274,6 +274,37 @@ describe("a finger on the canvas", () => {
     expect(place()).not.toEqual({ x: 300, y: 300 });
   });
 
+  test("pans from a node whose control it used, or that it came close to", async () => {
+    const { graph, node, view } = await renderCanvas();
+    const control = node.querySelector("button") as HTMLElement;
+    const places = (nodes = nodeStore.state.graph?.nodes) =>
+      nodes?.map(({ position }) => position);
+    const pansOnly = () => {
+      const before = shift(view.container);
+      slide(node);
+      expect(shift(view.container)).not.toBe(before);
+      expect(places()).toEqual(places(graph.nodes));
+    };
+    fireEvent.click(control);
+    // The panel beside the canvas shows it all the same.
+    expect(nodeStore.state.selection.nodes).toEqual(["delay"]);
+    pansOnly();
+
+    fireEvent.click(node);
+    expect(node.classList.contains("draggable")).toBe(true);
+    // Its menu opens elsewhere on the page, and React still calls that a click on the node.
+    fireEvent.click(
+      node.querySelector("button[aria-haspopup='menu']") as HTMLElement
+    );
+    fireEvent.click(await view.findByRole("menu"));
+    expect(node.classList.contains("draggable")).toBe(false);
+
+    fireEvent.click(node);
+    expect(node.classList.contains("draggable")).toBe(true);
+    fireEvent.doubleClick(node);
+    pansOnly();
+  });
+
   test("takes the cable that it taps, through which it would pan", async () => {
     const { view } = await renderCanvas();
     const pane = view.container.querySelector(".react-flow__pane");

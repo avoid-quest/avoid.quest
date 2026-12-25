@@ -226,13 +226,13 @@ function mountGraph(
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false } },
   });
-  return render(
-    <QueryClientProvider client={client}>
-      <NodeActionsProvider value={actions}>
-        <Patch {...props} />
-      </NodeActionsProvider>
-    </QueryClientProvider>
-  );
+  return render(<Patch {...props} />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <NodeActionsProvider value={actions}>{children}</NodeActionsProvider>
+      </QueryClientProvider>
+    ),
+  });
 }
 
 describe("NodeCanvas", () => {
@@ -803,7 +803,9 @@ describe("NodeCanvas: the view", () => {
         "translate(10px, 20px) scale(0.5)"
       )
     );
-    // Close already, there is nothing to come back from.
+    // Close, a patch that comes with a view of its own leaves the way back behind.
+    fireEvent.doubleClick(speakers);
+    await zoomed(0.84);
     act(() => {
       nodeStoreModule.commitNodeGraph(
         (graph) => ({ ...graph, viewport: { x: 0, y: 5, zoom: 1 } }),
@@ -817,6 +819,29 @@ describe("NodeCanvas: the view", () => {
     expect(viewportTransform(view.container)).toBe(
       "translate(0px, 5px) scale(1)"
     );
+  });
+
+  test("a template that is fitted leaves the way back from a node behind", async () => {
+    const graph = templates.buildNodeGraphFromTemplate("starter");
+    const view = mountGraph({
+      ...graph,
+      // In one place, so that all of it is as close as one node is.
+      nodes: graph.nodes.map((node) => ({ ...node, position: { x: 0, y: 0 } })),
+      viewport: { x: 10, y: 20, zoom: 0.5 },
+    });
+    await settle();
+    fireEvent.doubleClick(view.getByTestId("rf__node-speakers"));
+    await settle();
+    await settle();
+    const close = viewportTransform(view.container);
+    expect(close).toEndWith("scale(0.84)");
+    view.rerender(<Patch fitRequest={1} />);
+    await settle();
+    await settle();
+    fireEvent.doubleClick(view.getByTestId("rf__node-speakers"));
+    await settle();
+    await settle();
+    expect(viewportTransform(view.container)).toBe(close);
   });
 
   test("a node added out of view is panned to once, and no more when others come", async () => {

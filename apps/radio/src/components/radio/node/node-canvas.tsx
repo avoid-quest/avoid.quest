@@ -248,6 +248,12 @@ export const NUDGE_SETTLE_MS = 300;
  */
 const VIEW_SETTLE_MS = 200;
 
+/** Whether a click on a node is one on the node itself, not on a control or a menu of it. */
+const isOnNode = ({ currentTarget, target }: React.MouseEvent): boolean =>
+  target instanceof Element &&
+  currentTarget.contains(target) &&
+  !target.closest("a, button, .nodrag");
+
 /** No React Flow attribution in the canvas corner. */
 const PRO_OPTIONS = { hideAttribution: true };
 
@@ -590,10 +596,15 @@ function Canvas({
     insertTarget?.edge ?? null
   );
   const byFinger = useByFinger();
+  // The node that a tap used, e.g. its Play, or came close to. A finger pans
+  // from it, as from any other, until it taps the node itself to move it.
+  const [usedNode, setUsedNode] = useState<string | null>(null);
   const nodes = toFlowNodes(graph, {
-    byFinger,
     measured,
     mergeRoles: roles,
+    movable: byFinger
+      ? selection.nodes.filter((id) => id !== usedNode)
+      : undefined,
     positions: dragPositions,
     selection,
   });
@@ -1061,17 +1072,18 @@ function Canvas({
     }
   };
 
+  const handleNodeClick = (event: React.MouseEvent, { id }: { id: string }) =>
+    setUsedNode(isOnNode(event) ? null : id);
+
   // Comes close to a node, and from there back to where one was.
   const handleNodeDoubleClick = (
     event: React.MouseEvent,
     { id }: { id: string }
   ) => {
-    if (
-      event.target instanceof Element &&
-      event.target.closest("a, button, .nodrag")
-    ) {
+    if (!isOnNode(event)) {
       return;
     }
+    setUsedNode(id);
     const far = farViewRef.current;
     if (far && getZoom() > far.zoom) {
       farViewRef.current = null;
@@ -1198,6 +1210,7 @@ function Canvas({
     }
     // A frame for the new patch's nodes to be measured.
     const frame = requestAnimationFrame(() => {
+      farViewRef.current = null;
       viewRef.current = viewport;
       passingRef.current = showView(
         fitTools,
@@ -1215,6 +1228,7 @@ function Canvas({
       return;
     }
     const frame = requestAnimationFrame(() => {
+      farViewRef.current = null;
       passingRef.current = false;
       fitPatch(fitTools, wrapperRef.current, isPhone, 200);
       onFitHandled?.();
@@ -1354,6 +1368,7 @@ function Canvas({
         onEdgesChange={handleEdgesChange}
         onMoveEnd={handleMoveEnd}
         onMoveStart={handleMoveStart}
+        onNodeClick={handleNodeClick}
         onNodeDoubleClick={handleNodeDoubleClick}
         onNodeDrag={handleNodeDrag}
         onNodeDragStop={handleNodeDragStop}

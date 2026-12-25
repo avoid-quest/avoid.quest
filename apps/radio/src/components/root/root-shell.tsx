@@ -10,6 +10,7 @@ import { FirstScreen } from "@/components/radio/first-screen";
 import { SongAnnouncement } from "@/components/radio/song-line";
 import { Header } from "@/components/theme/header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { loadModeRequests } from "@/lib/mode-lifecycle-boot";
 import { createRootQueryClient } from "@/lib/root/root-query-client";
 
 import { Messages } from "./messages";
@@ -27,9 +28,8 @@ export function RootShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const handlePageHide = () => {
-      import("@/lib/mode-lifecycle-requests").then(
-        ({ modeLifecycleRequests }) =>
-          modeLifecycleRequests.resetPageLifecycleState()
+      loadModeRequests().then((modeLifecycleRequests) =>
+        modeLifecycleRequests.resetPageLifecycleState()
       );
     };
 

@@ -8,6 +8,7 @@ import type { Radio } from "@/lib/audio";
 import { getPlatformSourceColor } from "@/lib/dj-library-sources";
 import { formatPlatformDuration } from "@/lib/external-url/utils";
 import { useDjTrackLoad } from "@/lib/hooks/use-dj-track-load";
+import { useHasEnteredViewport } from "@/lib/hooks/use-has-entered-viewport";
 import { useIsSlow } from "@/lib/hooks/use-is-slow";
 import type { SourceSearchResult as UnifiedSearchResult } from "@/lib/source-search-workflow";
 
@@ -43,6 +44,46 @@ const PLATFORM_LABELS = {
   soundcloud: "SC",
   youtube: "YT",
 };
+
+/**
+ * Its cover, while the row is on the screen. One that nobody waits for any
+ * more is dropped: thirty of them from a station's own server kept the sound
+ * of the episode that was picked waiting for ten seconds.
+ */
+function RowCover({ url }: { url: string | undefined }) {
+  const { elementRef, hasEnteredViewport } =
+    useHasEnteredViewport<HTMLDivElement>();
+  const picture = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const image = picture.current;
+    if (!(image && url && hasEnteredViewport)) {
+      return;
+    }
+    image.src = url;
+    return () => {
+      image.removeAttribute("src");
+    };
+  }, [hasEnteredViewport, url]);
+  return (
+    <div
+      className="relative flex size-full items-center justify-center"
+      ref={elementRef}
+    >
+      <MusicIcon className="text-muted-foreground size-4" />
+      {url && hasEnteredViewport ? (
+        <img
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+          decoding="async"
+          fetchPriority="low"
+          height={40}
+          ref={picture}
+          width={40}
+        />
+      ) : null}
+    </div>
+  );
+}
 
 function ResultItem({
   mode,
@@ -132,21 +173,7 @@ function ResultItem({
       type="button"
     >
       <div className="border-border/70 bg-muted relative size-10 shrink-0 overflow-hidden rounded-sm border">
-        {result.thumbnail ? (
-          <img
-            alt=""
-            className="size-full object-cover"
-            decoding="async"
-            height={40}
-            loading="lazy"
-            src={result.thumbnail}
-            width={40}
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center">
-            <MusicIcon className="text-muted-foreground size-4" />
-          </div>
-        )}
+        <RowCover key={result.thumbnail} url={result.thumbnail} />
         <div
           className="text-2xs absolute bottom-0 left-0 px-1 font-mono font-bold text-white"
           style={{ backgroundColor: platformColor }}

@@ -353,6 +353,54 @@ test("a verified directory result loads its prepared radio without resolving a t
   expect(loadPlatformItemMock).not.toHaveBeenCalled();
 });
 
+test("a cover loads once its row is on the screen, and is dropped with it", () => {
+  const before = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "IntersectionObserver"
+  );
+  let show: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
+  class Observer {
+    constructor(tell: typeof show) {
+      show = tell;
+    }
+    disconnect() {
+      /* Nothing is watched. */
+    }
+    observe() {
+      /* The test says what is on the screen. */
+    }
+  }
+  Object.defineProperty(globalThis, "IntersectionObserver", {
+    configurable: true,
+    value: Observer,
+    writable: true,
+  });
+  try {
+    const thumbnail = "https://images.example/track.jpg";
+    const view = render(
+      <SearchResults
+        error={null}
+        onLoad={handleLoad}
+        results={[{ ...NEXT_RESULT, thumbnail }]}
+      />,
+      { wrapper: QueryProvider }
+    );
+    expect(view.container.querySelector("img")).toBeNull();
+    act(() => show([{ isIntersecting: true }]));
+    const cover = view.container.querySelector("img");
+    expect(cover?.getAttribute("src")).toBe(thumbnail);
+    view.unmount();
+    // The browser stops loading it, so that the station can send the sound.
+    expect(cover?.getAttribute("src")).toBeNull();
+  } finally {
+    if (before) {
+      Object.defineProperty(globalThis, "IntersectionObserver", before);
+    } else {
+      Reflect.deleteProperty(globalThis, "IntersectionObserver");
+    }
+  }
+});
+
 test.each([false, true])(
   "keeps result loading locked through async source preparation (prepared=%s)",
   async (prepared) => {
@@ -381,12 +429,6 @@ test.each([false, true])(
     });
     await waitFor(() => expect(onLoad).toHaveBeenCalledTimes(1));
     expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
-    expect(view.container.querySelector("img")?.getAttribute("loading")).toBe(
-      "lazy"
-    );
-    expect(view.container.querySelector("img")?.getAttribute("decoding")).toBe(
-      "async"
-    );
     await act(async () => {
       preparation.resolve();
       await preparation.promise;

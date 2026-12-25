@@ -8,6 +8,8 @@ import {
 } from "@avoid.quest/media/opendaw";
 import type { EffectParameter } from "@avoid.quest/media/opendaw";
 
+import { readNewerSource } from "@/lib/collections/stored-sources";
+
 import {
   effectConfigSchema,
   nodeEffectConfigSchema,
@@ -195,10 +197,8 @@ describe("an effect saved for releases before openDAW's names", () => {
             parameters.map((parameter) => [parameter.key, settingOf(parameter)])
           ),
         };
-        const { newer, ...old } = written(config);
-        expect(
-          rounded(withNewNames(newer ? { ...old, ...newer } : old))
-        ).toEqual(rounded(config));
+        const old = written(config);
+        expect(rounded(withNewNames(old))).toEqual(rounded(config));
       }
     }
   );
@@ -221,14 +221,16 @@ describe("an effect saved for releases before openDAW's names", () => {
   test("is one that is off where they have none, with all of it inside", () => {
     const corrode = { ...effect("Corrode", "c", { amount: 70 }), order: 2 };
     expect(olderReleasesTake(corrode)).toBe(false);
-    const { newer, ...old } = written(corrode);
+    const old = written(corrode);
     expect(old).toMatchObject({
       enabled: false,
       id: "c",
       order: 2,
       type: "waveshaper",
     });
-    expect({ ...old, ...newer }).toEqual(corrode);
+    expect(withNewNames(old)).toEqual(corrode);
+    // The last release unpacks what it reads with this, and mustn't meet a name that it lacks.
+    expect(JSON.parse(JSON.stringify(old), readNewerSource)).toEqual(old);
   });
 
   test("isn't one that they refuse", () => {

@@ -819,6 +819,40 @@ describe("NodeCanvas: the view", () => {
     );
   });
 
+  test("a node added out of view is panned to once, and no more when others come", async () => {
+    const reveal = { nodeId: "speakers" };
+    const view = mountGraph(
+      {
+        ...templates.buildNodeGraphFromTemplate("starter"),
+        viewport: { x: -5000, y: 0, zoom: 1 },
+      },
+      { reveal }
+    );
+    await waitFor(() =>
+      expect(viewportTransform(view.container)).not.toContain("-5000px")
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    const pane = view.container.querySelector(".react-flow__pane") as Element;
+    fireEvent.wheel(pane, { clientX: 10, clientY: 10, deltaY: 100 });
+    const own = viewportTransform(view.container);
+    act(() => {
+      nodeStoreModule.commitNodeGraph((graph) => ({
+        ...graph,
+        nodes: [
+          ...graph.nodes,
+          schema.graphNodeSchema.parse({
+            data: {},
+            id: "gain",
+            position: { x: 9000, y: 9000 },
+            type: "gain",
+          }),
+        ],
+      }));
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(viewportTransform(view.container)).toBe(own);
+  });
+
   test("a node picked for a cable let go in space moves its port level with the drop", async () => {
     // A port 40 px down a node, as a module's sits under its header.
     const rect = spyOn(
@@ -1020,14 +1054,15 @@ describe("NodeCanvas: the view", () => {
       const view = mountGraph(
         {
           ...templates.buildNodeGraphFromTemplate("starter"),
-          viewport: { x: 10, y: 20, zoom: 1 },
+          // Only Speakers is in it.
+          viewport: { x: -450, y: 20, zoom: 1 },
         },
         { isPhone: true }
       );
       await settle();
 
       expect(viewportTransform(view.container)).toBe(
-        "translate(10px, 20px) scale(1)"
+        "translate(-450px, 20px) scale(1)"
       );
     } finally {
       frame.mockRestore();

@@ -40,7 +40,6 @@ import {
   parallelToSeries,
   seriesToParallel,
 } from "@/lib/node-graph/series-parallel";
-import { STATION_ROW_HEIGHT } from "@/lib/node-graph/templates";
 import type { Connection } from "@/lib/node-graph/validate";
 import { detectNodePlaybackEnv, nodeBackendBadges } from "@/lib/node-playback";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
@@ -143,8 +142,6 @@ const SERIES_PARALLEL_EDITS = {
   s: parallelToSeries,
 } as const;
 
-/** Station node width, so a node fed from an input lands with its port at the cursor. */
-const STATION_WIDTH = 240;
 /** How far a hand may slip, in px, and it is still a click or a tap. */
 const DRAG_THRESHOLD = 5;
 
@@ -159,8 +156,6 @@ const PHONE_FIT_VIEW_OPTIONS = {
 const PHONE_PART = { margin: 16, zoom: 0.6 };
 /** The canvas hint's strip along the bottom, kept clear by a reveal. */
 const HINT_CLEARANCE = 32;
-/** Frames a reveal waits for a new node's measured size. */
-const REVEAL_MEASURE_FRAMES = 10;
 /** Further out than this, a double click comes close to a node. */
 const NEAR_ZOOM = 0.9;
 
@@ -190,30 +185,35 @@ export function phoneFitViewport(
 
 type FitTools = Pick<
   ReturnType<typeof useReactFlow>,
-  "fitView" | "getNodes" | "getNodesBounds" | "setViewport"
+  | "fitView"
+  | "getIntersectingNodes"
+  | "getNodes"
+  | "getNodesBounds"
+  | "setViewport"
 >;
+
+/** The part of the patch that shows in a canvas of a size. */
+const shownArea = (
+  { width, height }: Size,
+  { x, y, zoom }: FlowViewport
+): FlowRect => ({
+  height: height / zoom,
+  width: width / zoom,
+  x: -x / zoom,
+  y: -y / zoom,
+});
 
 /** Whether any node shows in `wrapper` at `viewport`; a canvas without a size can't tell, so it says yes. */
 function anyNodeInView(
-  { getNodes, getNodesBounds }: FitTools,
+  { getIntersectingNodes }: FitTools,
   wrapper: HTMLElement | null,
-  { x, y, zoom }: FlowViewport
+  viewport: FlowViewport
 ): boolean {
   const frame = wrapper?.getBoundingClientRect();
-  if (!frame?.width || !frame.height) {
-    return true;
-  }
-  return getNodes().some((node) => {
-    const box = getNodesBounds([node]);
-    const left = x + box.x * zoom;
-    const top = y + box.y * zoom;
-    return (
-      left < frame.width &&
-      top < frame.height &&
-      left + box.width * zoom > 0 &&
-      top + box.height * zoom > 0
-    );
-  });
+  return (
+    !(frame?.width && frame.height) ||
+    getIntersectingNodes(shownArea(frame, viewport)).length > 0
+  );
 }
 
 /** Fits the patch in view, on a phone as far as one can still read it. */
@@ -572,18 +572,18 @@ function Canvas({
   const fitTools = useReactFlow();
   const {
     fitView,
-    flowToScreenPosition,
     getInternalNode,
     getViewport,
     getZoom,
+    isNodeIntersecting,
     screenToFlowPosition,
-    setCenter,
     setViewport,
   } = fitTools;
   const nodesInitialized = useNodesInitialized();
   const alignedRef = useRef(false);
   // The view that a double click on a node left.
   const farViewRef = useRef<FlowViewport | null>(null);
+  const revealedRef = useRef<NodeCanvasProps["reveal"]>(null);
   const { edges, roles } = useCables(
     graph,
     selection,
@@ -1257,91 +1257,65 @@ function Canvas({
   // port the cable takes is level with where it was let go, whatever the
   // node's height. It stays the one undo step that added it.
   useEffect(() => {
-    if (!portDrop) {
+    const ports =
+      portDrop && getInternalNode(portDrop.nodeId)?.internals.handleBounds;
+    if (!(nodesInitialized && portDrop && ports)) {
       return;
     }
-    let frame = 0;
-    let framesLeft = REVEAL_MEASURE_FRAMES;
-    const level = () => {
-      const port = droppedPort(nodeStore.state.graph, portDrop);
-      const handles = getInternalNode(portDrop.nodeId)?.internals.handleBounds;
-      const bounds = port && handles?.[port.side];
-      const handle = bounds?.find((entry) => entry.id === port?.handle);
-      if (!handle && framesLeft > 0) {
-        framesLeft -= 1;
-        frame = requestAnimationFrame(level);
-        return;
-      }
-      onPortDropHandled?.();
-      if (!handle) {
-        return;
-      }
-      const y = portDrop.y - (handle.y + handle.height / 2);
-      commitNodeGraph(
-        (current) => {
-          const node = current.nodes.find(
-            (entry) => entry.id === portDrop.nodeId
-          );
-          return node
-            ? moveNodes(
-                current,
-                new Map([[node.id, { x: node.position.x, y }]])
-              )
-            : current;
-        },
-        nodeStore,
-        "rebase"
-      );
-    };
-    frame = requestAnimationFrame(level);
-    return () => cancelAnimationFrame(frame);
-  }, [getInternalNode, onPortDropHandled, portDrop]);
+    onPortDropHandled?.();
+    const port = droppedPort(nodeStore.state.graph, portDrop);
+    const handle =
+      port && ports[port.side]?.find((entry) => entry.id === port.handle);
+    if (!handle) {
+      return;
+    }
+    const y = portDrop.y - (handle.y + handle.height / 2);
+    commitNodeGraph(
+      (current) => {
+        const node = current.nodes.find(
+          (entry) => entry.id === portDrop.nodeId
+        );
+        return node
+          ? moveNodes(current, new Map([[node.id, { x: node.position.x, y }]]))
+          : current;
+      },
+      nodeStore,
+      "rebase"
+    );
+  }, [getInternalNode, nodesInitialized, onPortDropHandled, portDrop]);
 
-  // Pan to a Station added from the search bar when it lands out of view.
-  // A node not measured yet is waited for a few frames, then taken as one
-  // Station row, so a tall new node is not judged in view by its top edge.
+  // Pan to a node added out of view, once it is measured, so that a tall one
+  // is not judged in view by its top edge.
   useEffect(() => {
-    if (!reveal) {
+    const frame = wrapperRef.current?.getBoundingClientRect();
+    if (
+      !(nodesInitialized && reveal && frame) ||
+      revealedRef.current === reveal ||
+      getInternalNode(reveal.nodeId)?.measured.height === undefined
+    ) {
       return;
     }
-    let frame = 0;
-    let framesLeft = REVEAL_MEASURE_FRAMES;
-    const panTo = () => {
-      const node = getInternalNode(reveal.nodeId);
-      const bounds = wrapperRef.current?.getBoundingClientRect();
-      if (!(node && bounds)) {
-        return;
-      }
-      if (node.measured.height === undefined && framesLeft > 0) {
-        framesLeft -= 1;
-        frame = requestAnimationFrame(panTo);
-        return;
-      }
-      const { x, y } = node.internals.positionAbsolute;
-      const width = node.measured.width ?? STATION_WIDTH;
-      const height = node.measured.height ?? STATION_ROW_HEIGHT;
-      const topLeft = flowToScreenPosition({ x, y });
-      const bottomRight = flowToScreenPosition({
-        x: x + width,
-        y: y + height,
-      });
-      if (
-        topLeft.x >= bounds.left &&
-        topLeft.y >= bounds.top &&
-        bottomRight.x <= bounds.right &&
-        bottomRight.y <= bounds.bottom - HINT_CLEARANCE
-      ) {
-        return;
-      }
+    revealedRef.current = reveal;
+    const node = { id: reveal.nodeId };
+    const { height, width } = frame;
+    const shown = shownArea(
+      { height: height - HINT_CLEARANCE, width },
+      getViewport()
+    );
+    if (!isNodeIntersecting(node, shown, false)) {
       passingRef.current = false;
-      setCenter(x + width / 2, y + height / 2, {
-        duration: 250,
-        zoom: getZoom(),
-      });
-    };
-    frame = requestAnimationFrame(panTo);
-    return () => cancelAnimationFrame(frame);
-  }, [flowToScreenPosition, getInternalNode, getZoom, reveal, setCenter]);
+      const zoom = getZoom();
+      fitView({ duration: 250, maxZoom: zoom, minZoom: zoom, nodes: [node] });
+    }
+  }, [
+    fitView,
+    getInternalNode,
+    getViewport,
+    getZoom,
+    isNodeIntersecting,
+    nodesInitialized,
+    reveal,
+  ]);
 
   return (
     <div

@@ -1,13 +1,13 @@
 import { useStore } from "@tanstack/react-store";
 
 import type { EffectConfig, FilterConfig, Radio } from "@/lib/audio";
-import { useChannelState } from "@/lib/channel-state-manager";
 import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-persistence";
 import {
   DECK_A_CHANNEL_ID,
   DECK_B_CHANNEL_ID,
 } from "@/lib/collections/playback-sessions";
 import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
+import { useChannelState } from "@/lib/hooks/use-channel-state";
 import { usePlaybackSessionSelector } from "@/lib/hooks/use-dj-session";
 import { getDjDeck, getDjSession } from "@/lib/stores/dj-desk-store";
 import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";

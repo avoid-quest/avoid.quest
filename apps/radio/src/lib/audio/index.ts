@@ -1,22 +1,15 @@
 /**
  * Audio Module
  *
- * Self-contained audio system for radio streaming with DSP effects.
- *
- * Architecture:
- * - playback/: Thin playback infrastructure (context, transport, worklet)
- * - dsp/: DSP processing (effects, routing)
- * - manager/: High-level API (AudioManager, crossfade)
- * - hooks/: React integration (useAudioDevices)
+ * What a station and an effect are, for the rest of Radio. What plays them is
+ * `on-player/`, on `createPlayer` of `@avoid.quest/media`.
  */
 
-// DSP effect defaults
 export {
   AVAILABLE_EFFECTS,
   createDefaultEffectConfig,
   getEffectMetadata,
 } from "./dsp/effects/registry.js";
-// DSP types (effect configs)
 export type {
   CompressorConfig,
   EffectChainConfig,
@@ -25,26 +18,13 @@ export type {
   FrequencySplitConfig,
   RevampConfig,
 } from "./dsp/effects/types.js";
-// React hooks
 export { useAudioDevices } from "./hooks/index.js";
-// High-level API (primary exports)
-export {
-  type AudioEngineFacade,
-  AudioManager,
-  captureMobileAudioDiagnostic,
-  createAudioEngineFacade,
-  type FilterConfig,
-  fadeOut,
-} from "./manager/index.js";
-// Playback infrastructure
-export {
-  type AudioDeviceInfo,
-  type AudioError,
-  type AudioErrorCode,
-  type AudioState,
-  type ChannelSelection,
-  type DeviceAudioConstraints,
-  getAudioContext,
-  type Radio,
-  resumeAudioContext,
-} from "./playback/index.js";
+export type { AudioDeviceInfo } from "./playback/audio-devices.js";
+export type {
+  AudioError,
+  AudioErrorCode,
+  AudioState,
+  ChannelSelection,
+  FilterConfig,
+  Radio,
+} from "./playback/types.js";

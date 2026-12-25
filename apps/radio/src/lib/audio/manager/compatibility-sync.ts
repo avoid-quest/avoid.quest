@@ -1,6 +1,6 @@
 import type { EffectConfig } from "../dsp/effects/types.js";
 import { withCompatibilityKey } from "../dsp/routing/effect-tree.js";
-import type { WorkletManager } from "../playback/index.js";
+import type { WorkletManager } from "../playback/worklet-manager.js";
 import { convertEffectConfig } from "./audio-manager-effects.js";
 
 /** Tells Radio's own effect engine what is new between two trees of one sound. */

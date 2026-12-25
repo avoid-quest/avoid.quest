@@ -1,6 +1,7 @@
 import type { RadioMetadataConfig } from "@/lib/metadata/types";
 import type { PlatformMetadata } from "@/lib/platform-types";
 
+import type { FilterType } from "../dsp/effects/types.js";
 import type { StreamFormat } from "./stream-format.js";
 
 /**
@@ -73,6 +74,21 @@ export type AudioErrorCode =
   | "EFFECT_PROCESS_FAILED"
   | "UNKNOWN_ERROR";
 
+/** A deck's own filter. */
+export type FilterConfig = {
+  enabled: boolean;
+  type: FilterType;
+  frequency: number;
+  Q: number;
+  gain: number;
+};
+
+/** Which channels of an input play left and right, from 0. The same one twice is mono. */
+export type ChannelSelection = {
+  left: number;
+  right: number;
+};
+
 /**
  * Current state of audio playback for a sound
  */
@@ -86,18 +102,6 @@ export type AudioState = {
   hasEnded: boolean;
   /** Only when it went to another speed by itself. */
   speed?: number;
-};
-
-/**
- * Initial default audio state
- */
-export const initialAudioState: AudioState = {
-  error: null,
-  hasEnded: false,
-  isBuffering: false,
-  isLoading: false,
-  isPlaying: false,
-  volume: 1,
 };
 
 /**
@@ -139,11 +143,6 @@ export type SourceErrorPayload = {
   /** Timestamp when error occurred */
   timestamp: number;
 };
-
-/**
- * Callback for audio state changes
- */
-export type AudioStateCallback = (state: AudioState) => void;
 
 /**
  * Unsubscribe function returned by subscribe methods

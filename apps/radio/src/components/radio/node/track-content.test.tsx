@@ -147,7 +147,7 @@ function renderBothViews() {
           type: "speakers",
         },
       ],
-      version: 2,
+      version: 3,
     })
   );
   function TrackView({ embedded = false }: { embedded?: boolean }) {

@@ -146,16 +146,16 @@ function buildGraph(): NodeGraph {
       station("kexp", "KEXP"),
       station("nts", "NTS 1"),
       {
-        data: { effect: createNodeEffectConfig("delay", "nts-delay") },
+        data: { effect: createNodeEffectConfig("Delay", "nts-delay") },
         id: "nts-delay",
         position,
-        type: "delay",
+        type: "Delay",
       },
       station("fip", "FIP"),
       station("hidden", "Hidden FM", false),
       { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
     viewport: { x: 0, y: 0, zoom: 1 },
   } satisfies NodeGraphInput);
 }
@@ -262,7 +262,7 @@ describe("NodeRack", () => {
         },
         { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     } satisfies NodeGraphInput);
     const { controls, view } = renderRack(graph);
 
@@ -424,18 +424,18 @@ describe("NodeRack", () => {
           {
             data: {
               effect: {
-                ...createNodeEffectConfig("compressor", "comp"),
+                ...createNodeEffectConfig("Compressor", "comp"),
                 enabled: true,
               },
             },
             id: "comp",
             position,
-            type: "compressor",
+            type: "Compressor",
           },
           { data: {}, id: "tone", position, type: "filter" },
           { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       } satisfies NodeGraphInput)
     );
 
@@ -468,19 +468,19 @@ describe("NodeRack", () => {
           {
             data: {
               effect: {
-                ...createNodeEffectConfig("compressor", "comp"),
+                ...createNodeEffectConfig("Compressor", "comp"),
                 enabled: true,
               },
             },
             id: "comp",
             position,
-            type: "compressor",
+            type: "Compressor",
           },
           { data: {}, id: "tone", position, type: "filter" },
           { data: {}, id: "echo", position, type: "loop" },
           { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       } satisfies NodeGraphInput)
     );
 
@@ -498,13 +498,13 @@ describe("NodeRack", () => {
       {
         data: {
           effect: {
-            ...createNodeEffectConfig("compressor", "comp"),
+            ...createNodeEffectConfig("Compressor", "comp"),
             enabled: true,
           },
         },
         id: "comp",
         position,
-        type: "compressor",
+        type: "Compressor",
       },
       { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
     ];
@@ -526,7 +526,7 @@ describe("NodeRack", () => {
       cable("other", "comp"),
       cable("comp", SPEAKERS_NODE_ID)
     );
-    const graph = nodeGraphSchema.parse({ edges, nodes, version: 2 });
+    const graph = nodeGraphSchema.parse({ edges, nodes, version: 3 });
     expect(compile(graph).issues).toEqual([]);
     const source = graph.nodes.find((node) => node.id === "source");
     if (source?.type !== "station" || !source.data.radio) {
@@ -578,18 +578,18 @@ describe("NodeRack", () => {
 
   test("shows graph issues even when an invalid path compiles no lanes", () => {
     const graph = nodeGraphSchema.parse({
-      edges: [cable("delay", "delay")],
+      edges: [cable("Delay", "Delay")],
       nodes: [
         { data: {}, id: "empty", position, type: "station" },
         {
-          data: { effect: createNodeEffectConfig("delay", "delay") },
-          id: "delay",
+          data: { effect: createNodeEffectConfig("Delay", "Delay") },
+          id: "Delay",
           position,
-          type: "delay",
+          type: "Delay",
         },
         { id: SPEAKERS_NODE_ID, position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const plan = compile(graph);
     const { view } = renderRack(graph);
@@ -599,7 +599,7 @@ describe("NodeRack", () => {
       expect(view.getAllByText(issue.message).length).toBeGreaterThan(0);
     }
     fireEvent.click(view.getByRole("button", { name: "Delay settings" }));
-    expect(inspectNode).toHaveBeenCalledWith("delay");
+    expect(inspectNode).toHaveBeenCalledWith("Delay");
   });
 
   test("an empty patch points at the search", () => {
@@ -607,7 +607,7 @@ describe("NodeRack", () => {
       nodeGraphSchema.parse({
         edges: [],
         nodes: [{ data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" }],
-        version: 2,
+        version: 3,
         viewport: { x: 0, y: 0, zoom: 1 },
       } satisfies NodeGraphInput)
     );
@@ -638,7 +638,7 @@ describe("NodeRack", () => {
           },
           { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
         viewport: { x: 0, y: 0, zoom: 1 },
       } satisfies NodeGraphInput)
     );

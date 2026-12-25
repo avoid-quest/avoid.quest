@@ -122,7 +122,7 @@ function backup(): DatabaseExport {
       },
     },
     settings: { player: { mode: "node", restoreStateOnLoad: true } },
-    version: 2,
+    version: 3,
   };
 }
 

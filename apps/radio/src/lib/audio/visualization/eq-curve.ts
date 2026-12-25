@@ -7,7 +7,8 @@
 
 import { BiquadCoeff, gainToDb } from "@opendaw/lib-dsp";
 
-import type { RevampConfig } from "../dsp/effects/types.js";
+import type { EffectConfig } from "../dsp/effects/types.js";
+import { numberOf } from "../dsp/effects/values.js";
 
 // Floor for silent bins, so the curve stays finite (-200 dB).
 const MIN_GAIN = 1e-10;
@@ -35,13 +36,13 @@ export type EQCurveResult = {
 /**
  * Compute frequency response for the 7-band Revamp EQ.
  *
- * @param config - The RevampConfig with all band parameters
+ * @param config - A Revamp, with all band parameters
  * @param frequencies - Array of frequencies in Hz to compute response at
  * @param sampleRate - Audio sample rate (default 48000)
  * @returns Combined and individual band responses in dB
  */
 export function computeEQCurve(
-  config: RevampConfig,
+  config: EffectConfig,
   frequencies: Float32Array,
   sampleRate = 48_000
 ): EQCurveResult {
@@ -65,61 +66,50 @@ export function computeEQCurve(
     return { dbResponse, enabled };
   };
 
+  const at = (band: string) => {
+    const read = (field: string) => numberOf(config, `${band}.${field}`);
+    return {
+      enabled: Reflect.get(config, `${band}.enabled`) === true,
+      frequency: read("frequency") / sampleRate,
+      gain: read("gain"),
+      // openDAW counts the filters after the first.
+      order: read("order") + 1,
+      q: read("q"),
+    };
+  };
+  const bell = (band: string) => {
+    const { enabled, frequency, gain, q } = at(band);
+    return respond(
+      enabled,
+      new BiquadCoeff().setPeakingParams(frequency, q, gain)
+    );
+  };
+  const highPass = at("highPass");
+  const highShelf = at("highShelf");
+  const lowPass = at("lowPass");
+  const lowShelf = at("lowShelf");
   const bands: EQCurveResult["bands"] = {
-    highBell: respond(
-      config.highBellEnabled,
-      new BiquadCoeff().setPeakingParams(
-        config.highBellFrequency / sampleRate,
-        config.highBellQ,
-        config.highBellGain
-      )
-    ),
+    highBell: bell("highBell"),
     highPass: respond(
-      config.highPassEnabled,
-      new BiquadCoeff().setHighpassParams(
-        config.highPassFrequency / sampleRate,
-        config.highPassQ
-      ),
-      config.highPassOrder
+      highPass.enabled,
+      new BiquadCoeff().setHighpassParams(highPass.frequency, highPass.q),
+      highPass.order
     ),
     highShelf: respond(
-      config.highShelfEnabled,
-      new BiquadCoeff().setHighShelfParams(
-        config.highShelfFrequency / sampleRate,
-        config.highShelfGain
-      )
+      highShelf.enabled,
+      new BiquadCoeff().setHighShelfParams(highShelf.frequency, highShelf.gain)
     ),
-    lowBell: respond(
-      config.lowBellEnabled,
-      new BiquadCoeff().setPeakingParams(
-        config.lowBellFrequency / sampleRate,
-        config.lowBellQ,
-        config.lowBellGain
-      )
-    ),
+    lowBell: bell("lowBell"),
     lowPass: respond(
-      config.lowPassEnabled,
-      new BiquadCoeff().setLowpassParams(
-        config.lowPassFrequency / sampleRate,
-        config.lowPassQ
-      ),
-      config.lowPassOrder
+      lowPass.enabled,
+      new BiquadCoeff().setLowpassParams(lowPass.frequency, lowPass.q),
+      lowPass.order
     ),
     lowShelf: respond(
-      config.lowShelfEnabled,
-      new BiquadCoeff().setLowShelfParams(
-        config.lowShelfFrequency / sampleRate,
-        config.lowShelfGain
-      )
+      lowShelf.enabled,
+      new BiquadCoeff().setLowShelfParams(lowShelf.frequency, lowShelf.gain)
     ),
-    midBell: respond(
-      config.midBellEnabled,
-      new BiquadCoeff().setPeakingParams(
-        config.midBellFrequency / sampleRate,
-        config.midBellQ,
-        config.midBellGain
-      )
-    ),
+    midBell: bell("midBell"),
   };
 
   const totalDb = new Float32Array(frequencies.length);

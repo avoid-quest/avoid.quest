@@ -239,7 +239,7 @@ describe("duck", () => {
       enabled: true,
       id: DUCK_NODE_ID,
       sidechain: { channelId: `node-key:${DUCK_NODE_ID}` },
-      type: "compressor",
+      type: "Compressor",
     });
     // The talk plays dry, straight to Speakers.
     expect(plan.lanes.get("src-r4")?.effects).toEqual([]);

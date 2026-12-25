@@ -1,4 +1,4 @@
-import { isStored } from "@/lib/audio/dsp/effects/retired-effects";
+import { isStored } from "@/lib/audio/dsp/effects/old-names";
 
 /** What releases before past shows (December 2026) refuse, and drop with a deck's tracks. */
 const isNewer = ({ itemType, platform }: Record<string, unknown>): boolean =>

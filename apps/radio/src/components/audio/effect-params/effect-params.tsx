@@ -1,13 +1,15 @@
-import type { EffectConfig, RevampConfig } from "@/lib/audio";
-import { getEffectSchema } from "@/lib/audio/dsp/effects/schema";
+import { describeEffect, isEffectContainer } from "@avoid.quest/media/opendaw";
 
+import type { EffectConfig } from "@/lib/audio";
+
+import { BandParams } from "./band-params";
 import { ContainerParams } from "./container-params";
-import { DeclarativeParams } from "./declarative-params";
-import { EFFECT_LAYOUTS } from "./effect-layouts";
-import { RevampParams } from "./revamp-params";
+import { ParamGroup } from "./param-group";
+import { ParameterControl } from "./parameter-control";
+import { parameterBands, parameterRows, shortName } from "./parameter-rows";
 import { SidechainParams } from "./sidechain-params";
-import { TailoredParams } from "./tailored-params";
 import { Tone3000ModelParams } from "./tone3000-model-params";
+import { UniversalParams } from "./universal-params";
 import { WerkstattParams } from "./werkstatt-params";
 
 type EffectParamsProps = {
@@ -24,6 +26,7 @@ type EffectParamsProps = {
   midiTargetPrefix?: string;
 };
 
+/** Every setting of an effect, laid out from what openDAW says about it. */
 export function EffectParams({
   effect,
   onUpdate,
@@ -32,17 +35,7 @@ export function EffectParams({
   depth = 0,
   midiTargetPrefix,
 }: EffectParamsProps) {
-  const schema = getEffectSchema(effect.type);
-
-  if (!schema) {
-    return null;
-  }
-
-  if (
-    effect.type === "fxComposite" ||
-    effect.type === "stereoSplit" ||
-    effect.type === "frequencySplit"
-  ) {
+  if (isEffectContainer(effect)) {
     return (
       <ContainerParams
         deckId={deckId}
@@ -55,57 +48,61 @@ export function EffectParams({
     );
   }
 
-  const layout = EFFECT_LAYOUTS[effect.type];
-  let params: React.ReactNode;
-  if (effect.type === "revamp") {
-    params = (
-      <RevampParams
-        deckId={deckId}
-        effect={effect as RevampConfig}
-        effectId={effectId}
-        midiTargetPrefix={midiTargetPrefix}
-        onUpdate={onUpdate}
-      />
-    );
-  } else if (layout) {
-    params = (
-      <TailoredParams
-        deckId={deckId}
-        effect={effect}
-        effectId={effectId}
-        layout={layout}
-        midiTargetPrefix={midiTargetPrefix}
-        onUpdate={onUpdate}
-        schema={schema}
-      />
-    );
-  } else {
-    params = (
-      <DeclarativeParams
-        deckId={deckId}
-        effect={effect}
-        effectId={effectId}
-        midiTargetPrefix={midiTargetPrefix}
-        onUpdate={onUpdate}
-        schema={schema}
-      />
-    );
-  }
+  const targetPrefix =
+    midiTargetPrefix ??
+    (deckId && effectId ? `${deckId}:effect:${effectId}` : undefined);
+  const bands = parameterBands(effect.type);
 
   return (
     <div className="space-y-4">
-      {params}
-      {(effect.type === "compressor" ||
-        effect.type === "gate" ||
-        effect.type === "vocoder") && (
+      {bands.length > 0 ? (
+        <BandParams
+          bands={bands}
+          effect={effect}
+          onUpdate={onUpdate}
+          targetPrefix={targetPrefix}
+        />
+      ) : null}
+      <div className="flex flex-wrap items-start gap-x-2 gap-y-3">
+        {parameterRows(effect.type).map(
+          ({ isFolded = false, parameters, title }, index) => (
+            <ParamGroup
+              className={index === 0 ? "border-t-0 pt-0" : undefined}
+              collapsible={isFolded}
+              defaultOpen={!isFolded}
+              key={title ?? "rest"}
+              title={title}
+            >
+              {parameters.map((parameter) => (
+                <ParameterControl
+                  effect={effect}
+                  key={parameter.key}
+                  label={shortName(parameter, title)}
+                  onUpdate={onUpdate}
+                  parameter={parameter}
+                  targetPrefix={targetPrefix}
+                />
+              ))}
+            </ParamGroup>
+          )
+        )}
+        <UniversalParams
+          deckId={deckId}
+          effect={effect}
+          effectId={effectId}
+          midiTargetPrefix={midiTargetPrefix}
+          onUpdate={onUpdate}
+        />
+      </div>
+      {describeEffect(effect.type).sidechain ? (
         <SidechainParams deckId={deckId} effect={effect} onUpdate={onUpdate} />
-      )}
-      {effect.type === "werkstatt" && (
+      ) : null}
+      {effect.type === "Werkstatt" ? (
         <WerkstattParams effect={effect} onUpdate={onUpdate} />
-      )}
-      {effect.type === "neuralAmp" && (
+      ) : null}
+      {effect.type === "NeuralAmp" ? (
         <Tone3000ModelParams effect={effect} onUpdate={onUpdate} />
-      )}
+      ) : null}
     </div>
   );
 }

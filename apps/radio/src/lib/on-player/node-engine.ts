@@ -1,10 +1,10 @@
+import { isCoupledParameter } from "@avoid.quest/media/opendaw";
 import type { ChannelState, Player } from "@avoid.quest/media/player";
 import { current, skipTo, update } from "@avoid.quest/media/queue";
 import type { Queue } from "@avoid.quest/media/queue";
 import { Effect, Result } from "effect";
 
 import type { Radio } from "@/lib/audio";
-import { isCoupledParameter } from "@/lib/audio/dsp/routing/effect-tree";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import { isDisplayAudioCancel } from "@/lib/audio/playback/display-audio";
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
@@ -511,7 +511,7 @@ export const createNodeEngineOnPlayer =
       if (!(channel?.effects === "running" && place && effect)) {
         return NOT_RUNNING;
       }
-      return isCoupledParameter(effect, target) ||
+      return isCoupledParameter(target) ||
         place.host.field(place.soundId, target)
         ? null
         : "openDAW has no control for this here";

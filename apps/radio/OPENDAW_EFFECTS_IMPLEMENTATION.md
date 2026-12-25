@@ -25,42 +25,28 @@ The live-radio project intentionally does not initialize openDAW soundfont or OP
 
 ## Supported devices
 
-The picker exposes these exact 20 devices and containers:
+The pickers list `OPENDAW_EFFECTS` of `@avoid.quest/media/opendaw`: every audio effect in openDAW's own catalogue, with its name, description and tags. A panel draws `describeEffect(type).parameters`, so an effect that comes with an update of openDAW is there with its knobs, and no file of Radio's names it. [`parameter-rows.ts`](src/components/audio/effect-params/parameter-rows.ts) groups controls by what openDAW calls them, and [`effect-constants.tsx`](src/components/audio/effect-constants.tsx) picks an icon by tag.
 
-| Kind      | Radio label     | openDAW device         |
-| --------- | --------------- | ---------------------- |
-| Effect    | Dattorro Reverb | `DattorroReverb`       |
-| Effect    | Crusher         | `Crusher`              |
-| Effect    | Fold            | `Fold`                 |
-| Effect    | 7-Band EQ       | `Revamp`               |
-| Effect    | Delay           | `Delay`                |
-| Effect    | Compressor      | `Compressor`           |
-| Effect    | Stereo Tool     | `StereoTool`           |
-| Effect    | Tidal           | `Tidal`                |
-| Effect    | Free Reverb     | `Reverb`               |
-| Effect    | Gate            | `Gate`                 |
-| Effect    | Waveshaper      | `Waveshaper`           |
-| Effect    | Maximizer       | `Maximizer`            |
-| Effect    | Vocoder         | `Vocoder`              |
-| Effect    | Tone3000        | `NeuralAmp`            |
-| Effect    | Werkstatt       | `Werkstatt`            |
-| Effect    | Autotune        | `Autotune`             |
-| Effect    | Pitch Shifter   | `Werkstatt`            |
-| Container | FX Composite    | `AudioEffectComposite` |
-| Container | Stereo Split    | `StereoComposite`      |
-| Container | Frequency Split | `FrequencySplit`       |
+Radio names an effect only where it needs something of its own:
 
-FX Composite supports parallel child chains with gain, pan, mute, solo, and editable names. Stereo Split has fixed Left and Right child chains. Frequency Split supports two, three, or four bands and ordered crossover frequencies. All three containers accept recursive nested effects and containers. The current UI can add, edit, enable, and remove nested children; it does not expose nested-effect or branch drag reordering.
+- **Werkstatt** has an editor for its script, **Tone3000** (`NeuralAmp`) a picker for its model.
+- **Compressor** and **Revamp** have a curve over their knobs.
+- **Containers** hold other effects. In Node they are the Split, Stereo Split, Mid/Side Split and Band Split.
+- **Radio's own engine** plays the effects it has a processor for ([`effect-processor-factory.ts`](src/lib/audio/dsp/effect-processor-factory.ts)) and lets the sound through any other.
+
+Kit leaves out what has no use yet, with the reasons in its `exceptions.ts`: the Convolver, whose room has to be loaded, the Tuner, whose reading has to be shown, and three that need more of openDAW's studio.
+
+FX Composite supports parallel child chains with gain, pan, mute, solo, and editable names. Stereo Split has fixed Left and Right child chains, Mid/Side Split fixed Mid and Side. Frequency Split supports two, three, or four bands and ordered crossover frequencies. All containers accept recursive nested effects and containers. The current UI can add, edit, enable, and remove nested children; it does not expose nested-effect or branch drag reordering.
 
 Pitch Shifter is a script of `@avoid.quest/media` on a Werkstatt device. Its sound comes out 0.15 seconds late, and the dry sound of its own mix is as late.
 
-Compressor and Gate always expose the other live deck as a sidechain input. Vocoder exposes it when its modulator is set to External sidechain. openDAW has such an input on no other effect, so a stored one is dropped there. There is no separate sidechain-health status display.
+Compressor, Gate and Vocoder expose the other live deck as a sidechain input. A Vocoder with one listens to it, whatever its modulator is set to. openDAW has such an input on no other effect, so a stored one is dropped there. There is no separate sidechain-health status display.
 
 Tone3000 reads a user-selected local `.nam` JSON model, persists its contents locally, and passes it to the official NAM WASM runtime. No model, external credential, or Tone3000 network request is bundled.
 
 Werkstatt retains openDAW's `ScriptCompiler`, hot-swaps a stable device UUID, and derives typed/grouped controls from official source declarations. The playground includes Pass Through and all six official examples, while runtime messages surface compile and processor failures. The current official audio-effect bridge does not forward `@sample` data, so the UI explains that technical limit and only preserves legacy saved reference maps.
 
-Playback-session parsing normalizes legacy flat chains and adds the default tempo without dropping effect IDs, ordering, or known parameter values. Stored Limiters become a Compressor and stored Distortions a Waveshaper, with settings matched on recordings, and a stored pitch factor becomes semitones, which are written back as a factor too for the release before ([`retired-effects.ts`](src/lib/audio/dsp/effects/retired-effects.ts)). Nested routing, crossover state, sidechain channel IDs, and tempo round-trip through the persisted session schema. DJ sessions persist locally; verify them by reload and focused schema tests. File backups include the Node graph, master volume and referenced NAM assets, as described in the [current Node contract](src/components/radio/NODE_MODE_PROPOSAL.md).
+Playback-session parsing normalizes legacy flat chains and adds the default tempo without dropping effect IDs, ordering, or known parameter values. Stored Limiters become a Compressor and stored Distortions a Waveshaper, with settings matched on recordings, and a stored pitch factor becomes semitones ([`retired-effects.ts`](src/lib/audio/dsp/effects/retired-effects.ts)). Until December 2026, effects and their fields had names of kit's own: [`old-names.ts`](src/lib/audio/dsp/effects/old-names.ts) reads those, with the values and starts they had then, and MIDI mappings follow their knob. A Node patch with openDAW's names has version 3, which a tab with an older release opens read-only. Nested routing, crossover state, sidechain channel IDs, and tempo round-trip through the persisted session schema. DJ sessions persist locally; verify them by reload and focused schema tests. File backups include the Node graph, master volume and referenced NAM assets, as described in the [current Node contract](src/components/radio/NODE_MODE_PROPOSAL.md).
 
 ## Stream compatibility
 

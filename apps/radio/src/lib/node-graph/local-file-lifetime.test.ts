@@ -68,7 +68,7 @@ function patch(radio: Radio | null): NodeGraph {
         type: "speakers",
       },
     ],
-    version: 2,
+    version: 3,
   });
 }
 

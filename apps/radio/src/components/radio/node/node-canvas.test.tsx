@@ -272,7 +272,7 @@ describe("NodeCanvas", () => {
           },
           { id: "speakers", position: { x: 600, y: 0 }, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       })
     );
     await act(async () => {
@@ -334,18 +334,18 @@ describe("NodeCanvas", () => {
             {
               data: {
                 effect: {
-                  ...catalogue.createNodeEffectConfig("delay", "fx"),
+                  ...catalogue.createNodeEffectConfig("Delay", "fx"),
                   enabled: true,
                 },
               },
               id: "fx",
               position: { x: 300, y: 0 },
-              type: "delay",
+              type: "Delay",
             },
             { data: {}, id: "lfo", position: { x: 0, y: 300 }, type: "lfo" },
             { id: "speakers", position: { x: 600, y: 0 }, type: "speakers" },
           ],
-          version: 2,
+          version: 3,
         })
       );
       act(() => {
@@ -442,11 +442,11 @@ describe("NodeCanvas", () => {
         nodes: [
           {
             data: {
-              effect: catalogue.createNodeEffectConfig("compressor", "comp"),
+              effect: catalogue.createNodeEffectConfig("Compressor", "comp"),
             },
             id: "comp",
             position: { x: 0, y: 0 },
-            type: "compressor",
+            type: "Compressor",
           },
           {
             data: {},
@@ -455,7 +455,7 @@ describe("NodeCanvas", () => {
             type: "speakers",
           },
         ],
-        version: 2,
+        version: 3,
       })
     );
     const compressor = () => {
@@ -518,11 +518,11 @@ describe("NodeCanvas", () => {
         nodes: [
           ...fxIds.map((id, index) => ({
             data: {
-              effect: catalogue.createNodeEffectConfig("compressor", id),
+              effect: catalogue.createNodeEffectConfig("Compressor", id),
             },
             id,
             position: { x: index * 300, y: 0 },
-            type: "compressor",
+            type: "Compressor",
           })),
           {
             data: {},
@@ -531,7 +531,7 @@ describe("NodeCanvas", () => {
             type: "speakers",
           },
         ],
-        version: 2,
+        version: 3,
       })
     );
     await act(async () => {
@@ -559,11 +559,11 @@ describe("NodeCanvas", () => {
         nodes: [
           {
             data: {
-              effect: catalogue.createNodeEffectConfig("stereoSplit", "lr"),
+              effect: catalogue.createNodeEffectConfig("StereoComposite", "lr"),
             },
             id: "lr",
             position: { x: 0, y: 0 },
-            type: "stereoSplit",
+            type: "StereoComposite",
           },
           {
             data: {},
@@ -572,7 +572,7 @@ describe("NodeCanvas", () => {
             type: "speakers",
           },
         ],
-        version: 2,
+        version: 3,
       })
     );
     await act(async () => {
@@ -931,11 +931,11 @@ describe("NodeCanvas: the view", () => {
             },
             {
               data: {
-                effect: catalogue.createNodeEffectConfig("cheapReverb", "verb"),
+                effect: catalogue.createNodeEffectConfig("Reverb", "verb"),
               },
               id: "verb",
               position: { x: 300, y: 480 },
-              type: "cheapReverb",
+              type: "Reverb",
             },
             {
               data: {},
@@ -944,7 +944,7 @@ describe("NodeCanvas: the view", () => {
               type: "speakers",
             },
           ],
-          version: 2,
+          version: 3,
         }),
         {
           onPortDropHandled: () => {
@@ -1171,7 +1171,7 @@ describe("NodeCanvas: dragging a cable", () => {
     position: at,
     type: "station" as const,
   });
-  const effect = (id: string, type: "compressor" | "cheapReverb") => ({
+  const effect = (id: string, type: "Compressor" | "Reverb") => ({
     data: { effect: catalogue.createNodeEffectConfig(type, id) },
     id,
     position: at,
@@ -1203,11 +1203,11 @@ describe("NodeCanvas: dragging a cable", () => {
         station("kexp"),
         station("fip"),
         station("nts"),
-        effect("comp", "compressor"),
-        effect("verb", "cheapReverb"),
+        effect("comp", "Compressor"),
+        effect("verb", "Reverb"),
         { data: {}, id: "speakers", position: at, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
   }
 
@@ -1409,7 +1409,7 @@ describe("NodeCanvas: dragging a cable", () => {
           },
           { data: {}, id: "speakers", position: at, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       })
     );
     await act(async () => {
@@ -1527,7 +1527,7 @@ describe("NodeCanvas: dragging a cable", () => {
           { data: {}, id: "pan", position: at, type: "pan" },
           { id: "speakers", position: at, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       })
     );
     await act(async () => {

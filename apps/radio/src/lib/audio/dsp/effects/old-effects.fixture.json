@@ -1,0 +1,986 @@
+[
+  {
+    "after": {
+      "decay": 0.5,
+      "preDelay": 0.001,
+      "damp": 0.5,
+      "filter": 0,
+      "wet": 0,
+      "dry": -72,
+      "type": "Reverb"
+    },
+    "before": {
+      "type": "cheapReverb"
+    }
+  },
+  {
+    "after": {
+      "decay": 0.5,
+      "preDelay": 0.106,
+      "damp": 0.5,
+      "filter": -0.34,
+      "wet": -54.8,
+      "dry": -6,
+      "type": "Reverb"
+    },
+    "before": {
+      "damp": 0.5,
+      "damping": 0.5,
+      "decay": 0.5,
+      "dry": -6,
+      "filter": -0.34,
+      "preDelay": 0.106,
+      "roomSize": 0.5,
+      "type": "cheapReverb",
+      "wet": -54.8,
+      "width": 1
+    }
+  },
+  {
+    "after": {
+      "delayMusical": 0,
+      "feedback": 0.5,
+      "cross": 0,
+      "filter": 0,
+      "wet": 0,
+      "dry": -72,
+      "preSyncTimeLeft": 8,
+      "preMillisTimeLeft": 0,
+      "preSyncTimeRight": 0,
+      "preMillisTimeRight": 0,
+      "delayMillis": 300,
+      "lfoSpeed": 0.1,
+      "lfoDepth": 0,
+      "type": "Delay"
+    },
+    "before": {
+      "type": "delay"
+    }
+  },
+  {
+    "after": {
+      "delayMusical": 7,
+      "feedback": 0.39,
+      "cross": 0.61,
+      "filter": 0,
+      "wet": -17.9,
+      "dry": 0.7,
+      "preSyncTimeLeft": 18,
+      "preMillisTimeLeft": 751.2,
+      "preSyncTimeRight": 2,
+      "preMillisTimeRight": 124.6,
+      "delayMillis": 0,
+      "lfoSpeed": 1.55,
+      "lfoDepth": 44.6,
+      "type": "Delay"
+    },
+    "before": {
+      "cross": 0.61,
+      "crossFeedback": 0,
+      "delayMillis": 0,
+      "delayMusical": "3/64",
+      "delayTime": 0.3,
+      "dry": 0.7,
+      "feedback": 0.39,
+      "filter": 0,
+      "filterFrequency": 12000,
+      "lfoDepth": 44.6,
+      "lfoRate": 0,
+      "lfoSpeed": 1.55,
+      "preDelay": 0,
+      "preMillisTimeLeft": 751.2,
+      "preMillisTimeRight": 124.6,
+      "preSyncTimeLeft": "7/16",
+      "preSyncTimeRight": "1/96",
+      "tempoDivision": "1/4",
+      "tempoSync": false,
+      "type": "delay",
+      "wet": -17.9
+    }
+  },
+  {
+    "after": {
+      "preDelay": 0,
+      "bandwidth": 0.9999,
+      "inputDiffusion1": 0.75,
+      "inputDiffusion2": 0.625,
+      "decay": 0.5,
+      "decayDiffusion1": 0.7,
+      "decayDiffusion2": 0.5,
+      "damping": 0.005,
+      "excursionRate": 0.5,
+      "excursionDepth": 0.7,
+      "wet": 0,
+      "dry": -72,
+      "type": "DattorroReverb"
+    },
+    "before": {
+      "type": "plateReverb"
+    }
+  },
+  {
+    "after": {
+      "preDelay": 958,
+      "bandwidth": 0.9083,
+      "inputDiffusion1": 0.76,
+      "inputDiffusion2": 0.35,
+      "decay": 0.28,
+      "decayDiffusion1": 0.73,
+      "decayDiffusion2": 0.89,
+      "damping": 0.154,
+      "excursionRate": 1.83,
+      "excursionDepth": 0.38,
+      "wet": 0,
+      "dry": -17,
+      "type": "DattorroReverb"
+    },
+    "before": {
+      "bandwidth": 0.9083,
+      "damping": 0.154,
+      "decay": 0.28,
+      "decayDiffusion1": 0.73,
+      "decayDiffusion2": 0.89,
+      "dry": -17,
+      "excursionDepth": 0.38,
+      "excursionRate": 1.83,
+      "inputDiffusion1": 0.76,
+      "inputDiffusion2": 0.35,
+      "preDelayMillis": 958,
+      "type": "plateReverb",
+      "wet": 0
+    }
+  },
+  {
+    "after": {
+      "slope": -0.25,
+      "symmetry": 0.5,
+      "rate": 3,
+      "depth": 0.75,
+      "offset": 0,
+      "channelOffset": 0,
+      "type": "Tidal"
+    },
+    "before": {
+      "type": "tidal"
+    }
+  },
+  {
+    "after": {
+      "slope": -0.83,
+      "symmetry": 0.5,
+      "rate": 1,
+      "depth": 0.8,
+      "offset": 87,
+      "channelOffset": 0,
+      "type": "Tidal"
+    },
+    "before": {
+      "channelOffset": 0,
+      "depth": 0.8,
+      "offset": 87,
+      "rate": 1,
+      "rateDivision": "1/2",
+      "slope": -0.83,
+      "symmetry": 0.5,
+      "tempoDivision": "1/4",
+      "tempoSync": true,
+      "type": "tidal"
+    }
+  },
+  {
+    "after": {
+      "lookahead": false,
+      "automakeup": true,
+      "autoattack": false,
+      "autorelease": false,
+      "inputgain": 0,
+      "threshold": -10,
+      "ratio": 4,
+      "knee": 6,
+      "attack": 2,
+      "release": 140,
+      "makeup": 0,
+      "mix": 1,
+      "type": "Compressor"
+    },
+    "before": {
+      "type": "compressor"
+    }
+  },
+  {
+    "after": {
+      "lookahead": true,
+      "automakeup": true,
+      "autoattack": false,
+      "autorelease": false,
+      "inputgain": -27.3,
+      "threshold": -26,
+      "ratio": 4,
+      "knee": 6,
+      "attack": 69.4,
+      "release": 407,
+      "makeup": 0,
+      "mix": 1,
+      "type": "Compressor"
+    },
+    "before": {
+      "attack": 69.4,
+      "autoAttack": false,
+      "autoattack": false,
+      "autoMakeup": true,
+      "automakeup": true,
+      "autoRelease": false,
+      "autorelease": false,
+      "inputgain": -27.3,
+      "knee": 6,
+      "lookahead": true,
+      "makeup": 0,
+      "mix": 1,
+      "ratio": 4,
+      "release": 407,
+      "threshold": -26,
+      "type": "compressor"
+    }
+  },
+  {
+    "after": {
+      "threshold": -6,
+      "return": 0,
+      "attack": 1,
+      "hold": 50,
+      "release": 100,
+      "floor": -72,
+      "inverse": false,
+      "type": "Gate"
+    },
+    "before": {
+      "type": "gate"
+    }
+  },
+  {
+    "after": {
+      "threshold": -16.5,
+      "return": 1.3,
+      "attack": 284.7,
+      "hold": 265,
+      "release": 100,
+      "floor": -65,
+      "inverse": false,
+      "type": "Gate"
+    },
+    "before": {
+      "attack": 284.7,
+      "floor": -65,
+      "hold": 265,
+      "inverse": false,
+      "release": 100,
+      "return": 1.3,
+      "threshold": -16.5,
+      "type": "gate"
+    }
+  },
+  {
+    "after": {
+      "lookahead": true,
+      "threshold": -6,
+      "type": "Maximizer"
+    },
+    "before": {
+      "type": "maximizer"
+    }
+  },
+  {
+    "after": {
+      "lookahead": false,
+      "threshold": -6,
+      "type": "Maximizer"
+    },
+    "before": {
+      "ceiling": -0.1,
+      "lookahead": 5,
+      "lookaheadEnabled": false,
+      "release": 100,
+      "threshold": -6,
+      "type": "maximizer"
+    }
+  },
+  {
+    "after": {
+      "carrierMinFreq": 100,
+      "carrierMaxFreq": 12000,
+      "modulatorMinFreq": 100,
+      "modulatorMaxFreq": 12000,
+      "qEnd": 2,
+      "qStart": 20,
+      "envRelease": 30,
+      "mix": 1,
+      "bandCount": 16,
+      "modulatorSource": "noise-pink",
+      "envAttack": 5,
+      "gain": 0,
+      "type": "Vocoder"
+    },
+    "before": {
+      "type": "vocoder"
+    }
+  },
+  {
+    "after": {
+      "carrierMinFreq": 100,
+      "carrierMaxFreq": 19532,
+      "modulatorMinFreq": 100,
+      "modulatorMaxFreq": 12000,
+      "qEnd": 28.3,
+      "qStart": 9.8,
+      "envRelease": 464,
+      "mix": 1,
+      "bandCount": 12,
+      "modulatorSource": "noise-brown",
+      "envAttack": 53.2,
+      "gain": 14.9,
+      "type": "Vocoder"
+    },
+    "before": {
+      "bandCount": 12,
+      "bands": 16,
+      "carrierGain": 1,
+      "carrierMaxFreq": 19532,
+      "carrierMinFreq": 100,
+      "envAttack": 53.2,
+      "envRelease": 464,
+      "gain": 14.9,
+      "mix": 1,
+      "modulator": "self",
+      "modulatorGain": 1,
+      "modulatorMaxFreq": 12000,
+      "modulatorMinFreq": 100,
+      "modulatorSource": "noise-brown",
+      "noise": 0,
+      "qEnd": 28.3,
+      "qStart": 9.8,
+      "type": "vocoder"
+    }
+  },
+  {
+    "after": {
+      "key": 0,
+      "scale": 0,
+      "amount": 1,
+      "retune": 0.5,
+      "shift": 0,
+      "smooth": 0.6,
+      "type": "Autotune"
+    },
+    "before": {
+      "type": "autotune"
+    }
+  },
+  {
+    "after": {
+      "key": 0,
+      "scale": 6,
+      "amount": 0.83,
+      "retune": 0.5,
+      "shift": 1.07,
+      "smooth": 0.87,
+      "type": "Autotune"
+    },
+    "before": {
+      "amount": 0.83,
+      "key": "C",
+      "retune": 40,
+      "retuneAmount": 0.5,
+      "scale": "dorian",
+      "shift": 1.07,
+      "smooth": 0.87,
+      "smoothing": 0.5,
+      "type": "autotune"
+    }
+  },
+  {
+    "after": {
+      "crush": 0.5,
+      "bits": 8,
+      "boost": 0,
+      "mix": 1,
+      "type": "Crusher"
+    },
+    "before": {
+      "type": "crusher"
+    }
+  },
+  {
+    "after": {
+      "crush": 0.35,
+      "bits": 8,
+      "boost": 34,
+      "mix": 1,
+      "type": "Crusher",
+      "outputGain": 7.07946
+    },
+    "before": {
+      "autoGain": false,
+      "bitDepth": 8,
+      "boost": 34,
+      "crush": 0.35,
+      "type": "crusher"
+    }
+  },
+  {
+    "after": {
+      "drive": 0,
+      "overSampling": 0,
+      "volume": 0,
+      "type": "Fold"
+    },
+    "before": {
+      "type": "fold"
+    }
+  },
+  {
+    "after": {
+      "drive": -5.3,
+      "overSampling": 2,
+      "volume": 5.2,
+      "type": "Fold"
+    },
+    "before": {
+      "amount": -5.3,
+      "autoGain": true,
+      "oversample": "8",
+      "type": "fold",
+      "volume": 5.2
+    }
+  },
+  {
+    "after": {
+      "device.inputGain": 0,
+      "device.outputGain": 0,
+      "mono": true,
+      "mix": 1,
+      "modelData": null,
+      "modelId": null,
+      "modelName": null,
+      "type": "NeuralAmp"
+    },
+    "before": {
+      "type": "neuralAmp"
+    }
+  },
+  {
+    "after": {
+      "device.inputGain": -25.4,
+      "device.outputGain": -43.2,
+      "mono": true,
+      "mix": 0.71,
+      "modelData": null,
+      "modelId": null,
+      "modelName": null,
+      "type": "NeuralAmp"
+    },
+    "before": {
+      "cabinetEnabled": true,
+      "input": -25.4,
+      "mix": 0.71,
+      "modelData": null,
+      "modelId": null,
+      "modelName": null,
+      "modelUrl": null,
+      "mono": true,
+      "output": -43.2,
+      "type": "neuralAmp"
+    }
+  },
+  {
+    "after": {
+      "semitones": 0,
+      "type": "PitchShifter"
+    },
+    "before": {
+      "type": "pitchShifter"
+    }
+  },
+  {
+    "after": {
+      "semitones": 11.45,
+      "type": "PitchShifter"
+    },
+    "before": {
+      "semitones": 11.45,
+      "type": "pitchShifter"
+    }
+  },
+  {
+    "after": {
+      "highPass.enabled": true,
+      "highPass.frequency": 20,
+      "highPass.order": 0,
+      "highPass.q": 0.707107,
+      "lowShelf.enabled": true,
+      "lowShelf.frequency": 80,
+      "lowShelf.gain": 0,
+      "lowBell.enabled": true,
+      "lowBell.frequency": 200,
+      "lowBell.gain": 0,
+      "lowBell.q": 0.707107,
+      "midBell.enabled": true,
+      "midBell.frequency": 1000,
+      "midBell.gain": 0,
+      "midBell.q": 0.707107,
+      "highBell.enabled": true,
+      "highBell.frequency": 5000,
+      "highBell.gain": 0,
+      "highBell.q": 0.707107,
+      "highShelf.enabled": true,
+      "highShelf.frequency": 10000,
+      "highShelf.gain": 0,
+      "lowPass.enabled": true,
+      "lowPass.frequency": 20000,
+      "lowPass.order": 0,
+      "lowPass.q": 0.707107,
+      "type": "Revamp"
+    },
+    "before": {
+      "type": "revamp"
+    }
+  },
+  {
+    "after": {
+      "highPass.enabled": true,
+      "highPass.frequency": 13230,
+      "highPass.order": 2,
+      "highPass.q": 0.707107,
+      "lowShelf.enabled": true,
+      "lowShelf.frequency": 4506,
+      "lowShelf.gain": 0,
+      "lowBell.enabled": true,
+      "lowBell.frequency": 15708,
+      "lowBell.gain": 27.4,
+      "lowBell.q": 17,
+      "midBell.enabled": false,
+      "midBell.frequency": 109,
+      "midBell.gain": 31.9,
+      "midBell.q": 20.8,
+      "highBell.enabled": true,
+      "highBell.frequency": 4610,
+      "highBell.gain": 22,
+      "highBell.q": 9.8,
+      "highShelf.enabled": true,
+      "highShelf.frequency": 13954,
+      "highShelf.gain": 0,
+      "lowPass.enabled": true,
+      "lowPass.frequency": 20000,
+      "lowPass.order": 2,
+      "lowPass.q": 1.2,
+      "type": "Revamp"
+    },
+    "before": {
+      "highBellEnabled": true,
+      "highBellFrequency": 4610,
+      "highBellGain": 22,
+      "highBellQ": 9.8,
+      "highPassEnabled": true,
+      "highPassFrequency": 13230,
+      "highPassOrder": "3",
+      "highPassQ": 0.707107,
+      "highShelfEnabled": true,
+      "highShelfFrequency": 13954,
+      "highShelfGain": 0,
+      "lowBellEnabled": true,
+      "lowBellFrequency": 15708,
+      "lowBellGain": 27.4,
+      "lowBellQ": 17,
+      "lowPassEnabled": true,
+      "lowPassFrequency": 20000,
+      "lowPassOrder": "3",
+      "lowPassQ": 1.2,
+      "lowShelfEnabled": true,
+      "lowShelfFrequency": 4506,
+      "lowShelfGain": 0,
+      "midBellEnabled": false,
+      "midBellFrequency": 109,
+      "midBellGain": 31.9,
+      "midBellQ": 20.8,
+      "type": "revamp"
+    }
+  },
+  {
+    "after": {
+      "volume": 0,
+      "panning": 0,
+      "stereo": 0,
+      "invertL": false,
+      "invertR": false,
+      "swap": false,
+      "panningMixing": 1,
+      "type": "StereoTool"
+    },
+    "before": {
+      "type": "stereoTool"
+    }
+  },
+  {
+    "after": {
+      "volume": 0,
+      "panning": 0.87,
+      "stereo": -0.6,
+      "invertL": true,
+      "invertR": true,
+      "swap": true,
+      "panningMixing": 1,
+      "type": "StereoTool"
+    },
+    "before": {
+      "invertL": true,
+      "invertR": true,
+      "panLaw": "equalPower",
+      "panning": 0.87,
+      "stereo": -0.6,
+      "swap": true,
+      "type": "stereoTool",
+      "volume": 0
+    }
+  },
+  {
+    "after": {
+      "equation": "hardclip",
+      "device.inputGain": 0,
+      "device.outputGain": 0,
+      "mix": 1,
+      "type": "Waveshaper"
+    },
+    "before": {
+      "type": "waveshaper"
+    }
+  },
+  {
+    "after": {
+      "equation": "hardclip",
+      "device.inputGain": 0,
+      "device.outputGain": 0,
+      "mix": 0.48,
+      "type": "Waveshaper"
+    },
+    "before": {
+      "curve": "tanh",
+      "deviceInputGain": 0,
+      "deviceOutputGain": 0,
+      "drive": 0,
+      "equation": "hardclip",
+      "mix": 0.48,
+      "output": 0,
+      "type": "waveshaper"
+    }
+  },
+  {
+    "after": {
+      "crossoverFrequencies": [200, 1000, 5000],
+      "type": "FrequencySplit",
+      "chains": [
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:low",
+          "muted": false,
+          "name": "Low",
+          "order": 0,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:low-mid",
+          "muted": false,
+          "name": "Low Mid",
+          "order": 1,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:high-mid",
+          "muted": false,
+          "name": "High Mid",
+          "order": 2,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:high",
+          "muted": false,
+          "name": "High",
+          "order": 3,
+          "pan": 0,
+          "solo": false
+        }
+      ]
+    },
+    "before": {
+      "type": "frequencySplit",
+      "crossoverFrequencies": [200, 1000, 5000],
+      "chains": [
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:low",
+          "muted": false,
+          "name": "Low",
+          "order": 0,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:low-mid",
+          "muted": false,
+          "name": "Low Mid",
+          "order": 1,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:high-mid",
+          "muted": false,
+          "name": "High Mid",
+          "order": 2,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:high",
+          "muted": false,
+          "name": "High",
+          "order": 3,
+          "pan": 0,
+          "solo": false
+        }
+      ]
+    }
+  },
+  {
+    "after": {
+      "crossoverFrequencies": [200, 1000, 5000],
+      "type": "FrequencySplit",
+      "chains": [
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:low",
+          "muted": false,
+          "name": "Low",
+          "order": 0,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:low-mid",
+          "muted": false,
+          "name": "Low Mid",
+          "order": 1,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:high-mid",
+          "muted": false,
+          "name": "High Mid",
+          "order": 2,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:high",
+          "muted": false,
+          "name": "High",
+          "order": 3,
+          "pan": 0,
+          "solo": false
+        }
+      ]
+    },
+    "before": {
+      "crossoverFrequencies": [200, 1000, 5000],
+      "frequencyBandCount": 4,
+      "type": "frequencySplit",
+      "chains": [
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:low",
+          "muted": false,
+          "name": "Low",
+          "order": 0,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:low-mid",
+          "muted": false,
+          "name": "Low Mid",
+          "order": 1,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:high-mid",
+          "muted": false,
+          "name": "High Mid",
+          "order": 2,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:high",
+          "muted": false,
+          "name": "High",
+          "order": 3,
+          "pan": 0,
+          "solo": false
+        }
+      ]
+    }
+  },
+  {
+    "after": {
+      "type": "AudioEffectComposite",
+      "chains": [
+        {
+          "effects": [],
+          "gain": 0.5,
+          "id": "x:chain-a",
+          "muted": false,
+          "name": "Chain A",
+          "order": 0,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 0.5,
+          "id": "x:chain-b",
+          "muted": false,
+          "name": "Chain B",
+          "order": 1,
+          "pan": 0,
+          "solo": false
+        }
+      ]
+    },
+    "before": {
+      "type": "fxComposite",
+      "chains": [
+        {
+          "effects": [],
+          "gain": 0.5,
+          "id": "x:chain-a",
+          "muted": false,
+          "name": "Chain A",
+          "order": 0,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 0.5,
+          "id": "x:chain-b",
+          "muted": false,
+          "name": "Chain B",
+          "order": 1,
+          "pan": 0,
+          "solo": false
+        }
+      ]
+    }
+  },
+  {
+    "after": {
+      "type": "StereoComposite",
+      "chains": [
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:left",
+          "muted": false,
+          "name": "Left",
+          "order": 0,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:right",
+          "muted": false,
+          "name": "Right",
+          "order": 1,
+          "pan": 0,
+          "solo": false
+        }
+      ]
+    },
+    "before": {
+      "type": "stereoSplit",
+      "chains": [
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:left",
+          "muted": false,
+          "name": "Left",
+          "order": 0,
+          "pan": 0,
+          "solo": false
+        },
+        {
+          "effects": [],
+          "gain": 1,
+          "id": "x:right",
+          "muted": false,
+          "name": "Right",
+          "order": 1,
+          "pan": 0,
+          "solo": false
+        }
+      ]
+    }
+  },
+  {
+    "before": {
+      "type": "werkstatt",
+      "code": "class Processor {}",
+      "parameters": {
+        "gain": 0.5
+      },
+      "samples": {},
+      "source": "return input;"
+    },
+    "after": {
+      "type": "Werkstatt",
+      "code": "class Processor {}",
+      "parameters": {
+        "gain": 0.5
+      }
+    }
+  }
+]

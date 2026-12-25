@@ -1,11 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
 import { openDaw } from "@avoid.quest/media/opendaw";
-import { controlsOf, edit, travelOf, turn } from "@avoid.quest/media/player";
-import type { Act, Address } from "@avoid.quest/media/player";
+import {
+  controlsOf,
+  edit,
+  set,
+  travelOf,
+  turn,
+} from "@avoid.quest/media/player";
+import type { Act, Address, ValueAt } from "@avoid.quest/media/player";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import { changeEffectTree } from "@/lib/channel-effects";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import type { DjDeckChange } from "@/lib/dj-deck";
@@ -18,21 +24,21 @@ import { effectsOf } from "./mix";
 import type { DjMix } from "./mix";
 
 const split = {
-  ...createDefaultEffectConfig("fxComposite", "split", 1),
-} as Extract<EffectConfig, { type: "fxComposite" }>;
-const inner = createDefaultEffectConfig("revamp", "inner", 0);
+  ...offEffect("AudioEffectComposite", "split", 1),
+} as Extract<EffectConfig, { type: "AudioEffectComposite" }>;
+const inner = offEffect("Revamp", "inner", 0);
 const TREE: EffectConfig[] = [
-  createDefaultEffectConfig("compressor", "comp", 0),
+  offEffect("Compressor", "comp", 0),
   {
     ...split,
     chains: split.chains.map((chain, index) =>
       index === 0 ? { ...chain, effects: [inner] } : chain
     ),
   },
-  createDefaultEffectConfig("waveshaper", "shaper", 2),
-  createDefaultEffectConfig("pitchShifter", "pitch", 3),
+  offEffect("Waveshaper", "shaper", 2),
+  offEffect("PitchShifter", "pitch", 3),
   // It has a volume of its own, in dB.
-  createDefaultEffectConfig("stereoTool", "stereo", 4),
+  offEffect("StereoTool", "stereo", 4),
 ];
 
 function openDesk(cue: string | null = "phones") {
@@ -45,6 +51,9 @@ function openDesk(cue: string | null = "phones") {
     controls: (id?: string) => controlsOf(mix, id, [openDaw]),
     get mix() {
       return mix;
+    },
+    set: <A extends Address>(address: A, value: ValueAt<A>) => {
+      mix = set(mix, address, value, [openDaw]);
     },
     travel: (address: Act | Address) => travelOf(mix, address, [openDaw]),
     turn: (address: Act | Address, travel?: number) => {

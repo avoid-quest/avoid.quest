@@ -10,13 +10,12 @@
 
 import {
   isEffectContainer,
+  knobsOf,
   scaleMapping,
-  sliderScale,
 } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
 import { RETIRED_PARAMS } from "@/lib/audio/dsp/effects/retired-effects";
-import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import {
   getNodeDefinition,
@@ -35,7 +34,7 @@ import type { NodeCommitHistory } from "@/lib/node-graph/node-store";
 import { isModulationNode } from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 
-import { findChain, readNumber } from "./effect-params";
+import { findChain, formerTarget, readNumber } from "./effect-params";
 import { NODE_TARGET_PREFIX } from "./midi-control";
 import type { MidiAction, MidiTargetId } from "./types";
 /** Applies an edit to the patch; the default commits to the node store. */
@@ -93,11 +92,11 @@ function effectActions(
       type: "button",
     },
   ];
-  for (const param of getEffectMidiParamDefs(effect.type)) {
-    // A mapping's transform can reach past 0..1, and the patch refuses an FX
-    // param its control can't set: the mapping keeps it in range.
-    const mapping = scaleMapping(param.min, param.max, sliderScale(param));
+  for (const param of knobsOf(effect.type)) {
+    // A mapping's transform can reach past 0..1: openDAW's keeps it in range.
+    const { mapping } = param;
     actions.push({
+      ...formerTarget(prefix, effect.type, param.key),
       dispatch: (value) =>
         commit((graph) =>
           setEffectParams(graph, nodeId, {
@@ -106,7 +105,7 @@ function effectActions(
         ),
       group,
       knob: { mapping, now: () => readNumber(effectIn(now()), param.key) },
-      label: param.label,
+      label: param.name,
       range: { max: param.max, min: param.min, step: param.step },
       targetId: `${prefix}:${param.key}`,
       type: "continuous",

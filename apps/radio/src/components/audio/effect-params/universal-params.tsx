@@ -1,12 +1,10 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import type { EffectConfig } from "@/lib/audio";
-import {
-  getEffectDefaultConfig,
-  UNIVERSAL_EFFECT_PARAM_DEFS,
-} from "@/lib/audio/dsp/effects/schema";
+import { WRAPPER_PARAMETERS } from "@avoid.quest/media/opendaw";
 
-import { ParamGroup, ParamSlider } from "./";
+import type { EffectConfig } from "@/lib/audio";
+
+import { ParamGroup } from "./param-group";
+import { ParameterControl } from "./parameter-control";
+import { shortName } from "./parameter-rows";
 
 type UniversalParamsProps = {
   effect: EffectConfig;
@@ -16,59 +14,7 @@ type UniversalParamsProps = {
   midiTargetPrefix?: string;
 };
 
-type UniversalParam = (typeof UNIVERSAL_EFFECT_PARAM_DEFS)[number];
-
-const SHORT_LABELS: Record<string, string> = {
-  dryWet: "Mix",
-  inputGain: "In",
-  outputGain: "Out",
-};
-
-function UniversalParamSlider({
-  defaultConfig,
-  midiTargetPrefix,
-  onUpdate,
-  param,
-  value,
-}: {
-  defaultConfig: ReturnType<typeof getEffectDefaultConfig>;
-  midiTargetPrefix?: string;
-  onUpdate: (config: Partial<EffectConfig>) => void;
-  param: UniversalParam;
-  value: number;
-}) {
-  function updateValue(nextValue: number) {
-    onUpdate({ [param.key]: nextValue });
-  }
-  const defaultValue = defaultConfig
-    ? (defaultConfig as Record<string, unknown>)[param.key]
-    : undefined;
-  const slider = (ghostValue?: number) => (
-    <ParamSlider
-      defaultValue={typeof defaultValue === "number" ? defaultValue : undefined}
-      description={param.description}
-      formatKey={param.formatKey ?? "default"}
-      ghostValue={ghostValue}
-      label={SHORT_LABELS[param.key] ?? param.label}
-      max={param.max}
-      min={param.min}
-      onChange={updateValue}
-      step={param.step}
-      value={value}
-    />
-  );
-
-  if (!midiTargetPrefix) {
-    return slider();
-  }
-
-  return (
-    <MidiControlWrapper targetId={`${midiTargetPrefix}:${param.key}`}>
-      {slider}
-    </MidiControlWrapper>
-  );
-}
-
+/** What every effect has: how much of it is heard, and how loud it goes in and comes out. */
 export function UniversalParams({
   effect,
   onUpdate,
@@ -76,30 +22,21 @@ export function UniversalParams({
   effectId,
   midiTargetPrefix,
 }: UniversalParamsProps) {
-  const defaultConfig = getEffectDefaultConfig(effect.type);
-  const targetPrefix =
-    midiTargetPrefix ??
-    (deckId && effectId ? `${deckId}:effect:${effectId}` : undefined);
-
   return (
     <ParamGroup title="Mix">
-      {UNIVERSAL_EFFECT_PARAM_DEFS.map((param) => {
-        const value = (effect as unknown as Record<string, unknown>)[param.key];
-        if (typeof value !== "number") {
-          return null;
-        }
-
-        return (
-          <UniversalParamSlider
-            defaultConfig={defaultConfig}
-            key={param.key}
-            midiTargetPrefix={targetPrefix}
-            onUpdate={onUpdate}
-            param={param}
-            value={value}
-          />
-        );
-      })}
+      {WRAPPER_PARAMETERS.map((parameter) => (
+        <ParameterControl
+          effect={effect}
+          key={parameter.key}
+          label={shortName(parameter)}
+          onUpdate={onUpdate}
+          parameter={parameter}
+          targetPrefix={
+            midiTargetPrefix ??
+            (deckId && effectId ? `${deckId}:effect:${effectId}` : undefined)
+          }
+        />
+      ))}
     </ParamGroup>
   );
 }

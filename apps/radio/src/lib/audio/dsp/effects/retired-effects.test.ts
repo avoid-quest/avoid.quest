@@ -1,21 +1,22 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
 import {
+  describeEffect,
   MAX_EFFECT_TREE_DEPTH,
   openDawFallback,
 } from "@avoid.quest/media/opendaw";
 import { dbToGain, Waveshaper } from "@opendaw/lib-dsp";
 
 import { effectConfigSchema } from "./effect-config-schema";
-import { createDefaultEffectConfig } from "./registry";
+import { offEffect } from "./effects.fixture";
 import {
   convertRetiredChain,
   convertRetiredEffect,
   convertRetiredNodes,
   RETIRED_PARAMS,
-  withPitchFactor,
 } from "./retired-effects";
-import { EFFECT_TYPES, SIDECHAIN_EFFECT_TYPES } from "./types";
+import { EFFECT_TYPES } from "./types";
+import { numberOf } from "./values";
 
 const RATE = 48_000;
 
@@ -51,19 +52,14 @@ function music(): Float32Array {
 /** What openDAW's Waveshaper plays of a stored Distortion, with the gains and the mix around it. */
 function playsNow(raw: object, input: Float32Array): Float32Array {
   const effect = effectConfigSchema.parse(raw);
-  if (effect.type !== "waveshaper") {
-    throw new Error("Expected a Waveshaper");
-  }
-  const {
-    deviceInputGain = 0,
-    deviceOutputGain = 0,
-    dryWet,
-    equation = "tanh",
-    mix = 1,
-  } = effect;
+  expect(effect).toMatchObject({ equation: "arctan", type: "Waveshaper" });
+  const { dryWet } = effect;
+  const drive = dbToGain(numberOf(effect, "device.inputGain"));
+  const level = dbToGain(numberOf(effect, "device.outputGain"));
+  const mix = numberOf(effect, "mix");
   return input.map((x) => {
-    const shaped = Waveshaper.apply(x * dbToGain(deviceInputGain), equation);
-    const device = (1 - mix) * x + mix * dbToGain(deviceOutputGain) * shaped;
+    const shaped = Waveshaper.apply(x * drive, "arctan");
+    const device = (1 - mix) * x + mix * level * shaped;
     return effect.outputGain * ((1 - dryWet) * x + dryWet * device);
   });
 }
@@ -105,7 +101,7 @@ describe("a stored Limiter", () => {
       ratio: 24,
       release: 5,
       threshold,
-      type: "compressor",
+      type: "Compressor",
     });
   });
 
@@ -124,7 +120,7 @@ describe("a stored Limiter", () => {
       inputGain: 2,
       outputGain: 0.5,
       threshold: -24.5,
-      type: "compressor",
+      type: "Compressor",
     });
     expect(effect.sidechain).toBeUndefined();
   });
@@ -185,17 +181,17 @@ describe("a stored Distortion", () => {
   });
 
   test("its saved MIDI knob moves drive and level together", () => {
-    expect(RETIRED_PARAMS.waveshaper?.patch(100)).toEqual({
-      deviceInputGain: expect.closeTo(20 * Math.log10(50), 6),
-      deviceOutputGain: expect.closeTo(-10 * Math.log10(50), 6),
+    expect(RETIRED_PARAMS.Waveshaper?.patch(100)).toEqual({
+      "device.inputGain": expect.closeTo(20 * Math.log10(50), 6),
+      "device.outputGain": expect.closeTo(-10 * Math.log10(50), 6),
       mix: 1,
     });
-    expect(RETIRED_PARAMS.waveshaper?.patch(0)).toMatchObject({ mix: 0 });
+    expect(RETIRED_PARAMS.Waveshaper?.patch(0)).toMatchObject({ mix: 0 });
   });
 });
 
 describe("convertRetiredEffect", () => {
-  test("converts inside containers and leaves every other effect alone", () => {
+  test("converts inside containers, and gives every other effect openDAW's names", () => {
     const delay = stored("delay", { feedback: 0.3 }, "echo");
     const split = {
       ...stored("fxComposite", {}, "split"),
@@ -206,12 +202,14 @@ describe("convertRetiredEffect", () => {
     };
     expect(convertRetiredEffect(split)).toMatchObject({
       chains: [
-        { effects: [{ id: "in", threshold: -9, type: "compressor" }], id: "a" },
-        { effects: [delay], id: "b" },
+        { effects: [{ id: "in", threshold: -9, type: "Compressor" }], id: "a" },
+        { effects: [{ feedback: 0.3, id: "echo", type: "Delay" }], id: "b" },
       ],
       id: "split",
+      type: "AudioEffectComposite",
     });
-    expect(convertRetiredEffect(delay)).toBe(delay);
+    const now = convertRetiredEffect(delay);
+    expect(convertRetiredEffect(now)).toBe(now);
   });
 
   test.each(EFFECT_TYPES)(
@@ -219,18 +217,18 @@ describe("convertRetiredEffect", () => {
     (type) => {
       const sidechain = { channelId: "deck-b" };
       const saved = {
-        ...createDefaultEffectConfig(type, "keyed", 0),
+        ...offEffect(type, "keyed"),
         enabled: true,
         sidechain,
       };
-      const split = createDefaultEffectConfig("fxComposite", "split", 0);
+      const split = offEffect("AudioEffectComposite", "split");
       const [first, ...others] = split.chains;
       const parent = {
         ...split,
         chains: [{ ...first, effects: [saved] }, ...others],
         enabled: true,
       };
-      const hearsIt = SIDECHAIN_EFFECT_TYPES.some((each) => each === type);
+      const hearsIt = describeEffect(type).sidechain !== undefined;
       expect(openDawFallback([saved]) === null).toBe(hearsIt);
 
       const alone = effectConfigSchema.parse(saved);
@@ -241,7 +239,7 @@ describe("convertRetiredEffect", () => {
   );
 
   test("a pitch's saved MIDI knob turns by the factor", () => {
-    expect(RETIRED_PARAMS.pitchShifter?.patch(0.5)).toEqual({ semitones: -12 });
+    expect(RETIRED_PARAMS.PitchShifter?.patch(0.5)).toEqual({ semitones: -12 });
   });
 
   test.each([
@@ -256,24 +254,7 @@ describe("convertRetiredEffect", () => {
   ])("a pitch factor of %p moves by %p semitones", (pitchFactor, semitones) => {
     const pitch = { dryWet: 0.4, pitchFactor };
     expect(convertRetiredEffect(stored("pitchShifter", pitch))).toEqual(
-      stored("pitchShifter", { dryWet: 0.4, semitones })
-    );
-  });
-
-  test("a pitch goes back to the last release, and comes back from it", () => {
-    const now = stored("pitchShifter", { semitones: -5 }, "pitch");
-    const chain = [
-      { ...stored("fxComposite", {}), chains: [{ effects: [now] }] },
-    ];
-    const written = JSON.parse(JSON.stringify(chain, withPitchFactor));
-    const [old] = written[0].chains[0].effects;
-    expect(old.pitchFactor).toBeCloseTo(0.7492, 4);
-    expect(convertRetiredChain(written)).toEqual(chain);
-    // That release knows and saves only the factor.
-    old.pitchFactor = 2;
-    expect(convertRetiredEffect(old)).toEqual({ ...now, semitones: 12 });
-    expect(withPitchFactor("", stored("delay", { semitones: 1 }))).toEqual(
-      stored("delay", { semitones: 1 })
+      stored("PitchShifter", { dryWet: 0.4, semitones })
     );
   });
 
@@ -286,7 +267,7 @@ describe("convertRetiredEffect", () => {
     ).toMatchObject({ makeup: 0, threshold: 0 });
     expect(
       convertRetiredEffect(stored("distortion", { amount: 400 }))
-    ).toMatchObject({ deviceInputGain: 20 * Math.log10(50), mix: 1 });
+    ).toMatchObject({ "device.inputGain": 20 * Math.log10(50), mix: 1 });
   });
 
   test("leaves a tree nested past the limit for the schema to refuse", () => {
@@ -348,15 +329,15 @@ describe("convertRetiredNodes", () => {
     expect(convertRetiredNodes(graph)).toMatchObject({
       edges: [
         graph.edges[0],
-        { id: "lfo", parameter: "deviceInputGain" },
+        { id: "lfo", parameter: "device.inputGain" },
         { id: "follow", parameter: "threshold" },
-        graph.edges[3],
+        { id: "other", parameter: "drive" },
       ],
       moved: ["limit", "dist"],
       nodes: [
-        { data: { effect: { type: "compressor" } }, type: "compressor" },
-        { data: { effect: { type: "waveshaper" } }, type: "waveshaper" },
-        graph.nodes[2],
+        { data: { effect: { type: "Compressor" } }, type: "Compressor" },
+        { data: { effect: { type: "Waveshaper" } }, type: "Waveshaper" },
+        { data: { effect: { type: "Fold" } }, type: "Fold" },
       ],
     });
   });
@@ -374,8 +355,8 @@ describe("convertRetiredNodes", () => {
     ).toMatchObject({
       nodes: [
         {
-          data: { effect: { chains: [{ effects: [{ type: "compressor" }] }] } },
-          type: "fxComposite",
+          data: { effect: { chains: [{ effects: [{ type: "Compressor" }] }] } },
+          type: "AudioEffectComposite",
         },
       ],
     });
@@ -388,12 +369,12 @@ describe("convertRetiredNodes", () => {
       type: "limiter",
     };
     expect(convertRetiredNodes({ nodes: [node] })).toMatchObject({
-      nodes: [node],
+      nodes: [{ data: { effect: { type: "Delay" } }, type: "limiter" }],
     });
   });
 
-  test("leaves a patch without retired FX as it is", () => {
-    const current = { ...graph, nodes: graph.nodes.slice(2) };
+  test("leaves a patch as it is once it is converted", () => {
+    const current = convertRetiredNodes(graph);
     expect(convertRetiredNodes(current)).toEqual(current);
     expect(convertRetiredNodes("not a patch")).toBe("not a patch");
   });

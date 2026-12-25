@@ -8,13 +8,14 @@
 import { cn } from "@avoid.quest/ui";
 import { memo } from "react";
 
-import type { CompressorConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio";
+import { numberOf } from "@/lib/audio/dsp/effects/values";
 import { computeCompressorCurve } from "@/lib/audio/visualization/compressor-curve";
 
 import { useCanvasDraw } from "./use-canvas-draw";
 
 type CompressorCanvasProps = {
-  config: CompressorConfig;
+  config: EffectConfig;
   className?: string;
   /** Current gain reduction in dB (for meter) */
   gainReduction?: number;
@@ -39,7 +40,8 @@ function CompressorCanvasInner({
   const canvasRef = useCanvasDraw(
     (ctx, { width: cssWidth, height: cssHeight }) => {
       const { canvas } = ctx;
-      const thresholdDb = config.threshold - (config.inputgain ?? 0);
+      const thresholdDb =
+        numberOf(config, "threshold") - numberOf(config, "inputgain");
       const w = cssWidth;
       const h = cssHeight;
       const dbRange = maxDb - minDb;

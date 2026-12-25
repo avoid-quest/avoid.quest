@@ -1,11 +1,6 @@
-/**
- * Effect Visualization Selector
- *
- * Renders the appropriate visualization for an effect based on its schema.
- */
+/** The curve of an effect whose settings have one: only Radio draws these. */
 
-import type { CompressorConfig, EffectConfig, RevampConfig } from "@/lib/audio";
-import { getEffectSchema } from "@/lib/audio/dsp/effects/schema";
+import type { EffectConfig } from "@/lib/audio";
 
 import { CompressorCanvas } from "./compressor-canvas";
 import { EQCanvas } from "./eq-canvas";
@@ -19,24 +14,12 @@ export function EffectVisualization({
   effect,
   className,
 }: EffectVisualizationProps) {
-  const schema = getEffectSchema(effect.type);
-  const visualization = schema?.visualization;
-
-  if (!visualization || visualization === "none") {
-    return null;
-  }
-
-  switch (visualization) {
-    case "eq-curve": {
-      return <EQCanvas className={className} config={effect as RevampConfig} />;
+  switch (effect.type) {
+    case "Revamp": {
+      return <EQCanvas className={className} config={effect} />;
     }
-    case "compressor-curve": {
-      return (
-        <CompressorCanvas
-          className={className}
-          config={effect as CompressorConfig}
-        />
-      );
+    case "Compressor": {
+      return <CompressorCanvas className={className} config={effect} />;
     }
     default: {
       return null;

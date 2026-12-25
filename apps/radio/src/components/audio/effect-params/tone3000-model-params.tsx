@@ -14,7 +14,7 @@ import type { EffectConfig } from "@/lib/audio";
 export { parseNamModel } from "@avoid.quest/media/opendaw";
 
 type Tone3000ModelParamsProps = {
-  effect: Extract<EffectConfig, { type: "neuralAmp" }>;
+  effect: Extract<EffectConfig, { type: "NeuralAmp" }>;
   onUpdate: (config: Partial<EffectConfig>) => void;
 };
 
@@ -74,9 +74,7 @@ export function Tone3000ModelParams({
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loader] = useState(createNamModelLoader);
-  loader.synchronize(
-    JSON.stringify([effect.modelId, effect.modelUrl, effect.modelData])
-  );
+  loader.synchronize(JSON.stringify([effect.modelId, effect.modelData]));
 
   useEffect(() => () => loader.invalidate(), [loader]);
 
@@ -86,7 +84,7 @@ export function Tone3000ModelParams({
       if (!model) {
         return;
       }
-      onUpdate(model);
+      onUpdate({ ...model });
       setError(null);
       setStatus(`Loaded ${model.modelName} locally.`);
     } catch (cause) {

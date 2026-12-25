@@ -1,10 +1,9 @@
+import { isStored } from "@/lib/audio/dsp/effects/old-names";
 import {
   convertRetiredChain,
   convertRetiredEffect,
   convertRetiredNodes,
-  isStored,
   openDawPlayed,
-  withPitchFactor,
 } from "@/lib/audio/dsp/effects/retired-effects";
 import { getNodeGraphReadOnlyVersion } from "@/lib/node-graph/schema";
 
@@ -35,16 +34,15 @@ export function convertStoredSession(session: unknown): unknown {
 }
 
 /**
- * For `JSON.stringify`: `withPitchFactor`, and a mark on each session that
- * its branches are balanced as openDAW does it, on Radio's own engine, too. A
+ * For `JSON.stringify`: a mark on each session that its branches are balanced as openDAW does it, on Radio's own engine, too. A
  * patch that Node mode hasn't settled yet is saved as it was, without: a tab
  * with the last release can still save the same patch over it.
  */
-export function withBalanceMark(key: string, value: unknown): unknown {
+export function withBalanceMark(_key: string, value: unknown): unknown {
   const graph = isStored(value) && isStored(value.graph) && value.graph;
   // By their values: a Werkstatt script can name a parameter `graph`.
   if (!(isStored(value) && (graph || Array.isArray(value.channels)))) {
-    return withPitchFactor(key, value);
+    return value;
   }
   if (graph && graph.equalPower === true) {
     const { equalPower: _, ...unsettled } = graph;

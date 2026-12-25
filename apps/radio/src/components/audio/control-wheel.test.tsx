@@ -8,7 +8,6 @@ import { createRef, useState } from "react";
 
 import { MixerCrossfader } from "@/components/radio/dj/mixer/mixer-crossfader";
 import { ChannelSlider } from "@/components/radio/dj/shared/channel-slider";
-import { getEffectParamDefs } from "@/lib/audio/dsp/effects/schema";
 
 import { ParamSlider } from "./effect-params/param-slider";
 
@@ -203,9 +202,6 @@ describe("fine control wheel changes", () => {
     wheel(second, 120);
     wheel(second, 120);
     expect(changes).toEqual([[8, 9]]);
-    expect(
-      getEffectParamDefs("crusher").find((param) => param.key === "bitDepth")
-    ).toMatchObject({ wheelStep: 1 });
   });
 
   test("discrete effect knobs retain whole values instead of being rounded back after every tick", () => {

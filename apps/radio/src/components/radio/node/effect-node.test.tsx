@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterEach,
   beforeAll,
@@ -13,6 +12,8 @@ import {
 import { JSDOM } from "jsdom";
 
 import type { EffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { numberOf } from "@/lib/audio/dsp/effects/values";
 import type { NodeBypasses } from "@/lib/node-playback";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -91,12 +92,10 @@ for (const [key, value] of Object.entries({
 type EffectNodeModule = typeof import("./effect-node");
 let EffectNode: EffectNodeModule["EffectNode"];
 let EffectNodeBody: EffectNodeModule["EffectNodeBody"];
-let firstLayoutRow: EffectNodeModule["firstLayoutRow"];
+let bodyControls: (typeof import("@/components/audio/effect-params/parameter-rows"))["bodyControls"];
 let BypassedBadge: (typeof import("./bypassed-badge"))["BypassedBadge"];
 let NativeNodeBody: (typeof import("./native-strip-nodes"))["NativeNodeBody"];
-let createDefaultEffectConfig: (typeof import("@/lib/audio/dsp/effects/registry"))["createDefaultEffectConfig"];
 let EFFECT_TYPES: (typeof import("@/lib/audio/dsp/effects/types"))["EFFECT_TYPES"];
-let EFFECT_LAYOUTS: (typeof import("@/components/audio/effect-params/effect-layouts"))["EFFECT_LAYOUTS"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
 let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema"];
 let Store: (typeof import("@tanstack/react-store"))["Store"];
@@ -107,15 +106,12 @@ let catalogue: typeof import("@/lib/node-graph/catalogue");
 let nodePort: typeof import("./node-port");
 
 beforeAll(async () => {
-  ({ EffectNode, EffectNodeBody, firstLayoutRow } =
-    await import("./effect-node"));
+  ({ EffectNode, EffectNodeBody } = await import("./effect-node"));
+  ({ bodyControls } =
+    await import("@/components/audio/effect-params/parameter-rows"));
   ({ BypassedBadge } = await import("./bypassed-badge"));
   ({ NativeNodeBody } = await import("./native-strip-nodes"));
-  ({ createDefaultEffectConfig } =
-    await import("@/lib/audio/dsp/effects/registry"));
   ({ EFFECT_TYPES } = await import("@/lib/audio/dsp/effects/types"));
-  ({ EFFECT_LAYOUTS } =
-    await import("@/components/audio/effect-params/effect-layouts"));
   nodeStoreModule = await import("@/lib/node-graph/node-store");
   ({ nodeGraphSchema } = await import("@/lib/node-graph/schema"));
   ({ Store } = await import("@tanstack/react-store"));
@@ -129,9 +125,9 @@ beforeAll(async () => {
 const noop = () => undefined;
 const OPTIONS_BUTTON = /^Options for /;
 
-/** The controls' names end in their label: "Compressor threshold". */
+/** The controls' names end in their label: "Compressor threshold", or are it: "Delay". */
 function endsWith(label: string): RegExp {
-  return new RegExp(` ${label}$`, "i");
+  return new RegExp(`(?:^| )${label}$`, "i");
 }
 
 function renderBody(
@@ -152,33 +148,25 @@ function renderBody(
 
 /** The accessible role each kind of body control has. */
 const CONTROL_ROLES = {
-  checkbox: "switch",
-  select: "combobox",
-  slider: "slider",
+  choice: "combobox",
+  number: "slider",
+  switch: "switch",
 } as const;
 
 describe("EffectNodeBody", () => {
-  test("renders every shipped FX type with its first layout row", () => {
-    const shipped = EFFECT_TYPES.filter((type) => type !== "werkstatt");
-    expect(shipped).toHaveLength(19);
+  test("renders every shipped FX type with its first few controls", () => {
+    const shipped = EFFECT_TYPES.filter((type) => type !== "Werkstatt");
+    expect(shipped.length).toBeGreaterThan(19);
 
     for (const type of shipped) {
-      const effect = createDefaultEffectConfig(type, `fx-${type}`, 0);
+      const effect = offEffect(type, `fx-${type}`, 0);
       const view = renderBody(effect);
-      const controls = firstLayoutRow(type);
+      const controls = bodyControls(type, 4);
 
       expect(controls.length).toBeGreaterThan(0);
       expect(controls.length).toBeLessThanOrEqual(4);
-      const layoutRow = EFFECT_LAYOUTS[type]?.rows[0]?.keys;
-      if (layoutRow) {
-        expect(controls.map((control) => control.param.key)).toEqual(
-          layoutRow.slice(0, 4)
-        );
-      }
-      for (const { param, label } of controls) {
-        const role =
-          CONTROL_ROLES[param.type as keyof typeof CONTROL_ROLES] ?? "slider";
-        const control = view.getByRole(role, {
+      for (const { label, parameter } of controls) {
+        const control = view.getByRole(CONTROL_ROLES[parameter.kind], {
           name: endsWith(label),
         });
         expect(control).toBeTruthy();
@@ -192,7 +180,7 @@ describe("EffectNodeBody", () => {
 
   test("the enable switch and a select each take an undo step", () => {
     const onStep = mock((_patch: Partial<EffectConfig>) => undefined);
-    const view = renderBody(createDefaultEffectConfig("compressor", "c1", 0), {
+    const view = renderBody(offEffect("Compressor", "c1", 0), {
       onStep,
     });
 
@@ -201,26 +189,49 @@ describe("EffectNodeBody", () => {
     expect(onStep).toHaveBeenCalledWith({ enabled: true });
   });
 
+  test("a knob of a band that is off switches it on, as the body has no switch for it", () => {
+    const onChange = mock((_patch: Partial<EffectConfig>) => undefined);
+    const eq = offEffect("Revamp", "eq");
+    const view = renderBody(eq, { onChange });
+    fireEvent.keyDown(view.getByRole("slider", { name: "Revamp mid bell" }), {
+      key: "ArrowUp",
+    });
+    expect(onChange).toHaveBeenLastCalledWith({
+      "midBell.enabled": true,
+      "midBell.gain": expect.any(Number),
+    });
+
+    cleanup();
+    const next = { ...eq, "midBell.enabled": true };
+    const on = renderBody(next, { onChange });
+    fireEvent.keyDown(on.getByRole("slider", { name: "Revamp mid bell" }), {
+      key: "ArrowUp",
+    });
+    expect(Object.keys(onChange.mock.lastCall?.[0] ?? {})).toEqual([
+      "midBell.gain",
+    ]);
+  });
+
   test("a numeric select commits a number, as the effect rack does", async () => {
     const onStep = mock((_patch: Partial<EffectConfig>) => undefined);
-    const view = renderBody(createDefaultEffectConfig("fold", "f1", 0), {
+    const view = renderBody(offEffect("Fold", "f1", 0), {
       onStep,
     });
 
     fireEvent.click(
-      view.getByRole("combobox", { name: endsWith("Oversample") })
+      view.getByRole("combobox", { name: endsWith("Over Sampling") })
     );
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     const option = view.getByRole("option", { name: "8x" });
     fireEvent.pointerDown(option);
     fireEvent.click(option);
 
-    expect(onStep).toHaveBeenCalledWith({ oversample: 8 });
+    expect(onStep).toHaveBeenCalledWith({ overSampling: 2 });
   });
 
   test("its menu offers Swap effect… when the node can swap", () => {
     const onSwap = mock(() => undefined);
-    const view = renderBody(createDefaultEffectConfig("delay", "d1", 0), {
+    const view = renderBody(offEffect("Delay", "d1", 0), {
       onSwap,
     });
 
@@ -234,7 +245,7 @@ describe("EffectNodeBody", () => {
     expect(onSwap).toHaveBeenCalledTimes(1);
     cleanup();
 
-    const plain = renderBody(createDefaultEffectConfig("delay", "d1", 0));
+    const plain = renderBody(offEffect("Delay", "d1", 0));
     act(() => {
       fireEvent.click(plain.getByRole("button", { name: OPTIONS_BUTTON }));
     });
@@ -242,7 +253,7 @@ describe("EffectNodeBody", () => {
   });
 
   test("says in its header that it plays dry", () => {
-    const view = renderBody(createDefaultEffectConfig("delay", "p1", 0), {
+    const view = renderBody(offEffect("Delay", "p1", 0), {
       bypassed: "The effects couldn't load.",
     });
 
@@ -252,7 +263,7 @@ describe("EffectNodeBody", () => {
   test("arrow keys on a focused knob turn it", () => {
     const onChange = mock((_patch: Partial<EffectConfig>) => undefined);
     const outside = mock(() => undefined);
-    const effect = createDefaultEffectConfig("compressor", "c1", 0);
+    const effect = offEffect("Compressor", "c1", 0);
     const view = render(
       // biome-ignore lint/a11y/noStaticElementInteractions: stands in for the canvas node wrapper
       // biome-ignore lint/a11y/noNoninteractiveElementInteractions: stands in for the canvas node wrapper
@@ -274,7 +285,7 @@ describe("EffectNodeBody", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     const [patch] = onChange.mock.calls[0] ?? [];
     expect((patch as { threshold: number }).threshold).toBeGreaterThan(
-      (effect as { threshold: number }).threshold
+      numberOf(effect, "threshold")
     );
     expect(outside).not.toHaveBeenCalled();
   });
@@ -297,13 +308,10 @@ describe("EffectNodeBody", () => {
     try {
       const onChange = mock((_patch: Partial<EffectConfig>) => undefined);
       const onRelease = mock(() => undefined);
-      const view = renderBody(
-        createDefaultEffectConfig("compressor", "c1", 0),
-        {
-          onChange,
-          onRelease,
-        }
-      );
+      const view = renderBody(offEffect("Compressor", "c1", 0), {
+        onChange,
+        onRelease,
+      });
 
       const knob = view.getByRole("slider", { name: "Compressor threshold" });
       // A trackpad's ticks, closer together than the settle time.
@@ -325,10 +333,7 @@ describe("EffectNodeBody", () => {
     jest.useFakeTimers();
     try {
       const onRelease = mock(() => undefined);
-      const view = renderBody(
-        createDefaultEffectConfig("compressor", "c1", 0),
-        { onRelease }
-      );
+      const view = renderBody(offEffect("Compressor", "c1", 0), { onRelease });
 
       wheel(view.getByRole("slider", { name: "Compressor threshold" }));
       jest.advanceTimersByTime(10);
@@ -346,10 +351,7 @@ describe("EffectNodeBody", () => {
     jest.useFakeTimers();
     try {
       const onRelease = mock(() => undefined);
-      const view = renderBody(
-        createDefaultEffectConfig("compressor", "c1", 0),
-        { onRelease }
-      );
+      const view = renderBody(offEffect("Compressor", "c1", 0), { onRelease });
 
       fireEvent.pointerUp(
         view.getByRole("slider", { name: "Compressor threshold" })
@@ -372,7 +374,7 @@ describe("EffectNodeBody", () => {
 
 describe("EffectNode on the canvas", () => {
   const compressorEffect = () => ({
-    ...createDefaultEffectConfig("compressor", "comp", 0),
+    ...offEffect("Compressor", "comp", 0),
     enabled: true,
   });
 
@@ -386,11 +388,11 @@ describe("EffectNode on the canvas", () => {
             data: { effect },
             id: "comp",
             position: { x: 0, y: 0 },
-            type: "compressor",
+            type: "Compressor",
           },
           { id: "speakers", position: { x: 400, y: 0 }, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       })
     );
     const onNodesChange = mock((_changes: Iterable<unknown>) => undefined);
@@ -428,7 +430,7 @@ describe("EffectNode on the canvas", () => {
                   ]
                 : []
             }
-            nodeTypes={{ compressor: EffectNode }}
+            nodeTypes={{ Compressor: EffectNode }}
             onNodesChange={onNodesChange}
           />
         </div>
@@ -482,7 +484,7 @@ describe("EffectNode on the canvas", () => {
       | { effect: { threshold: number } }
       | undefined;
     expect(stored?.effect.threshold).toBeGreaterThan(
-      (effect as { threshold: number }).threshold
+      numberOf(effect, "threshold")
     );
     expect(knob.getAttribute("aria-valuenow")).toBe(
       String(stored?.effect.threshold)
@@ -711,7 +713,7 @@ describe("NodePort", () => {
     const PortsOnly = ({
       type,
     }: {
-      type: "merge" | "compressor" | "station";
+      type: "merge" | "Compressor" | "station";
     }) => <moduleFrame.ModulePorts title={type} type={type} />;
     const view = render(
       <flow.ReactFlowProvider>
@@ -721,7 +723,7 @@ describe("NodePort", () => {
               edges={edges}
               nodes={nodes}
               nodeTypes={{
-                compressor: () => <PortsOnly type="compressor" />,
+                Compressor: () => <PortsOnly type="Compressor" />,
                 merge: () => <PortsOnly type="merge" />,
                 station: () => <PortsOnly type="station" />,
               }}
@@ -791,7 +793,7 @@ describe("NodePort", () => {
     const { port } = renderPorts(
       [
         ...stations(1),
-        { data: {}, id: "comp", position: at, type: "compressor" },
+        { data: {}, id: "comp", position: at, type: "Compressor" },
       ],
       cablesInto("comp", "in:sidechain:key", 1)
     );
@@ -802,11 +804,11 @@ describe("NodePort", () => {
   });
 
   test("while a cable is dragged, a port lights up or locks by the drag's verdict", () => {
-    const input = catalogue.findPort("compressor", "in", "audio", "main");
+    const input = catalogue.findPort("Compressor", "in", "audio", "main");
     if (!input) {
       throw new Error("Expected a Compressor input");
     }
-    const props = { label: "Input", port: input, type: "compressor" } as const;
+    const props = { label: "Input", port: input, type: "Compressor" } as const;
     expect(
       moduleFrame.nodePortState({ ...props, cables: 0, hint: undefined })
     ).toEqual({

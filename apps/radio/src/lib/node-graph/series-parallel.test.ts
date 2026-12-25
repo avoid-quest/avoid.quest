@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { isEffectContainer } from "@avoid.quest/media/opendaw";
+
 import type { EffectType } from "@/lib/audio/dsp/effects/types";
 
 import { createNodeEffectConfig } from "./catalogue";
@@ -52,18 +54,18 @@ const series: NodeGraph = nodeGraphSchema.parse({
       position: { x: 0, y: 0 },
       type: "station",
     },
-    fx("comp", "compressor", 320),
-    fx("echo", "delay", 1200),
+    fx("comp", "Compressor", 320),
+    fx("echo", "Delay", 1200),
     { data: {}, id: "speakers", position: { x: 1600, y: 0 }, type: "speakers" },
   ],
-  version: 2,
+  version: 3,
 });
 
 const both = { edges: [], nodes: ["comp", "echo"] };
 
 /** A generated Split's id is fresh each time; it reads as its type. */
 function named(id: string): string {
-  return id.startsWith("fxComposite-") ? "fxComposite" : id;
+  return id.startsWith("AudioEffectComposite-") ? "AudioEffectComposite" : id;
 }
 
 function wiring(graph: NodeGraph): string[] {
@@ -76,7 +78,9 @@ function wiring(graph: NodeGraph): string[] {
 }
 
 function splitId(graph: NodeGraph): string {
-  return graph.nodes.find((node) => node.type === "fxComposite")?.id ?? "";
+  return (
+    graph.nodes.find((node) => node.type === "AudioEffectComposite")?.id ?? ""
+  );
 }
 
 function byId(edges: readonly GraphEdge[]): GraphEdge[] {
@@ -96,11 +100,11 @@ describe("seriesToParallel (P)", () => {
     const graph = parallel();
 
     expect(wiring(graph)).toEqual([
+      "AudioEffectComposite.branch-1 → comp",
+      "AudioEffectComposite.branch-2 → echo",
       "comp.main → merge",
       "echo.main → merge",
-      "fxComposite.branch-1 → comp",
-      "fxComposite.branch-2 → echo",
-      "kexp.main → fxComposite",
+      "kexp.main → AudioEffectComposite",
       "merge.main → speakers",
     ]);
     // The cable into the pair keeps its level; the one out keeps its id.
@@ -113,14 +117,14 @@ describe("seriesToParallel (P)", () => {
     ).toBe("merge");
   });
 
-  test("the result compiles to one fxComposite with a chain per FX", () => {
+  test("the result compiles to one Split with a chain per FX", () => {
     const plan = compile(parallel());
 
     expect(plan.issues).toEqual([]);
     const [split] = plan.lanes.get("kexp")?.effects ?? [];
-    expect(split?.type).toBe("fxComposite");
+    expect(split?.type).toBe("AudioEffectComposite");
     expect(
-      split && "chains" in split
+      split && isEffectContainer(split)
         ? split.chains.map((chain) => chain.effects.map((effect) => effect.id))
         : null
     ).toEqual([["comp"], ["echo"]]);
@@ -280,7 +284,9 @@ describe("P after S", () => {
 
     const again = seriesToParallel(back.graph, both);
 
-    expect(again.ok && splitId(again.graph)).toStartWith("fxComposite-");
+    expect(again.ok && splitId(again.graph)).toStartWith(
+      "AudioEffectComposite-"
+    );
     expect(again.ok && splitId(again.graph)).not.toBe(splitId(first));
   });
 });

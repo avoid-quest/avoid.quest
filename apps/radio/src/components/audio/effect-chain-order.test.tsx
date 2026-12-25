@@ -6,7 +6,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
-import { createDefaultEffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
 import { EffectChain } from "./effect-chain";
 
@@ -19,8 +19,8 @@ afterEach(() => {
   clock.restore();
 });
 const ignore = () => undefined;
-const gate = createDefaultEffectConfig("gate", "gate", 0);
-const maximizer = createDefaultEffectConfig("maximizer", "maximizer", 1);
+const gate = offEffect("Gate", "gate", 0);
+const maximizer = offEffect("Maximizer", "Maximizer", 1);
 
 function chain(effects = [gate, maximizer], onReorderEffects = ignore) {
   return (
@@ -66,10 +66,10 @@ test("an optimistic drag waits for acknowledgement, then follows external reorde
     act(() =>
       dragEnd?.({
         active: { id: "gate" },
-        over: { id: "maximizer" },
+        over: { id: "Maximizer" },
       } as dnd.DragEndEvent)
     );
-    expect(onReorder).toHaveBeenCalledWith(["maximizer", "gate"]);
+    expect(onReorder).toHaveBeenCalledWith(["Maximizer", "gate"]);
     expect(order(view.container)).toEqual([...initial].reverse());
     view.rerender(chain([{ ...gate, enabled: false }, maximizer], onReorder));
     expect(order(view.container)).toEqual([...initial].reverse());

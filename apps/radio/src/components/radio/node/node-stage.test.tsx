@@ -320,7 +320,7 @@ describe("NodeStage", () => {
             { data: { radio }, id: "tone", position, type: "file" },
             { data: {}, id: "speakers", position, type: "speakers" },
           ],
-          version: 2,
+          version: 3,
           viewport: { x: 0, y: 0, zoom: 1 },
         })
       )

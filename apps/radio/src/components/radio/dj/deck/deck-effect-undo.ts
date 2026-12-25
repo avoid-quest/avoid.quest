@@ -1,4 +1,5 @@
 import {
+  describeEffect,
   appendEffectToTree,
   findEffectChain,
   findEffectInTree,
@@ -10,7 +11,6 @@ import {
 } from "@avoid.quest/media/opendaw";
 import { toast } from "sonner";
 
-import { getEffectMetadata } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import { getDjDeckModule } from "@/lib/dj-deck";
@@ -140,8 +140,8 @@ function recoverReset(
   // Band count, chains and crossovers are one layout. Restore conflicting
   // layouts together so independent parameter edits cannot make it invalid.
   if (
-    before.type === "frequencySplit" &&
-    restored.type === "frequencySplit" &&
+    before.type === "FrequencySplit" &&
+    restored.type === "FrequencySplit" &&
     (layoutChanged ||
       !isValidFrequencySplitShape(
         restored.chains,
@@ -152,12 +152,13 @@ function recoverReset(
       ...restored,
       chains: structuredClone(before.chains),
       crossoverFrequencies: [...before.crossoverFrequencies],
-      frequencyBandCount: before.frequencyBandCount,
     };
   }
   if (
-    before.type === "stereoSplit" &&
-    restored.type === "stereoSplit" &&
+    isEffectContainer(before) &&
+    before.type !== "AudioEffectComposite" &&
+    before.type === restored.type &&
+    isEffectContainer(restored) &&
     (layoutChanged || restored.chains.length !== 2)
   ) {
     return { ...restored, chains: structuredClone(before.chains) };
@@ -266,7 +267,7 @@ export function changeDjEffectWithUndo(
     );
     let undone = false;
     toast.success(
-      `${getEffectMetadata(snapshot.effect.type)?.name ?? snapshot.effect.type} ${reset ? "reset" : "removed"}`,
+      `${describeEffect(snapshot.effect.type).name} ${reset ? "reset" : "removed"}`,
       {
         action: {
           label: "Undo",

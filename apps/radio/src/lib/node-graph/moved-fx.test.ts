@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import type { EffectType } from "@/lib/audio/dsp/effects/types";
-
 import { branchBaseGain, isSplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
 import { openNodeGraph } from "./moved-fx";
@@ -15,17 +13,13 @@ const node = (type: string, id: string, data: object = {}) => ({
   position,
   type,
 });
-const fx = (type: EffectType, id: string, params: object = {}) =>
-  node(type, id, {
-    effect: { ...createNodeEffectConfig(type, id), enabled: true, ...params },
-  });
-const retired = (
-  type: "distortion" | "limiter" | "pitchShifter",
-  id: string,
-  params = {}
-) =>
+/** An effect as a patch had it before Radio took openDAW's names. */
+const fx = (type: string, id: string, params: object = {}) =>
   node(type, id, {
     effect: {
+      ...(type === "fxComposite" && {
+        chains: createNodeEffectConfig("AudioEffectComposite", id).chains,
+      }),
       dryWet: 1,
       enabled: true,
       id,
@@ -94,7 +88,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
   /** Distortion beside the dry sound, the way to run an effect in parallel. */
   const parallel = (radio: object | null = KEXP) => ({
     edges: [cable("src", "dist"), cable("src", "out"), cable("dist", "out")],
-    nodes: [station("src", radio), retired("distortion", "dist"), speakers],
+    nodes: [station("src", radio), fx("distortion", "dist"), speakers],
     version: 2,
   });
 
@@ -115,7 +109,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
           fx("fxComposite", "split"),
           ...delays,
           node("merge", "mix"),
-          retired("limiter", "limit"),
+          fx("limiter", "limit"),
           speakers,
         ],
         [
@@ -146,7 +140,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
           fx("fxComposite", "split"),
           ...delays,
           node("merge", "mix"),
-          retired("limiter", "limit"),
+          fx("limiter", "limit"),
           speakers,
         ],
         [
@@ -183,7 +177,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       turnedDown(
         [
           station("src", KEXP),
-          retired("limiter", "limit"),
+          fx("limiter", "limit"),
           node("pan", "pan", { pan: 0.2 }),
           ...split,
           speakers,
@@ -220,7 +214,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
         fx("delay", "one"),
         fx("delay", "two"),
         node("merge", "mix"),
-        retired("pitchShifter", "pitch", { pitchFactor: 2 }),
+        fx("pitchShifter", "pitch", { pitchFactor: 2 }),
         node("lfo", "lfo"),
         speakers,
       ],
@@ -228,7 +222,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
     });
     expect(nodes.find(({ id }) => id === "pitch")).toMatchObject({
       data: { effect: { semitones: 12 } },
-      type: "pitchShifter",
+      type: "PitchShifter",
     });
     expect(edges.filter(({ gain }) => gain !== 1).map(({ id }) => id)).toEqual([
       "split>one",
@@ -261,7 +255,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       ],
       nodes: [
         station("src", KEXP),
-        retired("limiter", "limit"),
+        fx("limiter", "limit"),
         fx("delay", "echo"),
         station("other", KEXP),
         fx("delay", "free"),
@@ -303,7 +297,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       nodes: [
         station("src", KEXP),
         node("filter", "sweep", { frequency: 900, type: "lowpass" }),
-        retired("limiter", "limit"),
+        fx("limiter", "limit"),
         node("pan", "after", { pan: 0 }),
         node("lfo", "lfo"),
         speakers,
@@ -488,7 +482,10 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
 
     test("can be saved when a learned pan and its cable's pull apart", () => {
       openDawRuns(false);
-      const { chains } = createNodeEffectConfig("fxComposite", "split");
+      const { chains } = createNodeEffectConfig(
+        "AudioEffectComposite",
+        "split"
+      );
       const opened = open(
         splitPatch(
           { chains: chains.map((chain) => ({ ...chain, pan: 0.5 })) },
@@ -506,7 +503,10 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
     });
 
     test("keeps a third branch as loud as it was, whatever its Split's chains are at", () => {
-      const { chains } = createNodeEffectConfig("fxComposite", "split");
+      const { chains } = createNodeEffectConfig(
+        "AudioEffectComposite",
+        "split"
+      );
       const old = (gain: number, third = 1) =>
         splitPatch(
           { chains: chains.map((chain) => ({ ...chain, gain })) },
@@ -591,9 +591,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
   test("leaves a patch whose Limiter was off", () => {
     const { edges, nodes } = parallel();
     const off = nodes.map((entry) =>
-      entry.id === "dist"
-        ? retired("distortion", "dist", { enabled: false })
-        : entry
+      entry.id === "dist" ? fx("distortion", "dist", { enabled: false }) : entry
     );
     expect(turnedDown(off, edges)).toEqual({});
   });

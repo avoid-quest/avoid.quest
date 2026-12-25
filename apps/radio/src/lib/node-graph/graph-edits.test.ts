@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { isEffectContainer } from "@avoid.quest/media/opendaw";
+
 import {
   MAX_CONTROL_COLUMNS,
   moduleWidth,
@@ -66,7 +68,7 @@ function patch(...radios: Radio[]) {
 }
 
 /** How loud kit makes the branches of a new Split. */
-const NEW_BRANCH = defaultChainGain("fxComposite");
+const NEW_BRANCH = defaultChainGain("AudioEffectComposite");
 
 /** The widest FX body the canvas draws: four knob columns. */
 const WIDEST_FX = moduleWidth(MAX_CONTROL_COLUMNS, 1);
@@ -100,7 +102,7 @@ function modulationPatch(): NodeGraph {
       { id: "slew", position, type: "slew" },
       { id: "speakers", position, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   });
 }
 
@@ -171,9 +173,9 @@ describe("freshNodeId", () => {
     // As in Safari before 15.4, or a page served over plain http.
     globalThis.crypto = {} as Crypto;
     try {
-      const first = freshNodeId("delay");
-      expect(first).toStartWith("delay-");
-      expect(freshNodeId("delay")).not.toBe(first);
+      const first = freshNodeId("Delay");
+      expect(first).toStartWith("Delay-");
+      expect(freshNodeId("Delay")).not.toBe(first);
     } finally {
       globalThis.crypto = original;
     }
@@ -325,11 +327,11 @@ describe("where a new node lands", () => {
   test("a four-knob FX added to a Starter clears Speakers by a gap", () => {
     const start = buildNodeGraphFromTemplate("starter");
     const { graph, nodeId } = addPaletteNode(start, {
-      id: "cheapReverb",
+      id: "Reverb",
       kind: "node",
       name: "Cheap Reverb",
       section: "fx",
-      type: "cheapReverb",
+      type: "Reverb",
     });
 
     const fxX = positionOf(graph, nodeId)?.x ?? 0;
@@ -552,19 +554,19 @@ describe("reconnectEdge", () => {
 
   test("rewiring a branch preserves its compiled pan, solo and gain", () => {
     const start = inserted(
-      inserted(patch(radio("a")), "compressor", "src-a->speakers").graph,
-      "delay",
-      "compressor->speakers"
+      inserted(patch(radio("a")), "Compressor", "src-a->speakers").graph,
+      "Delay",
+      "Compressor->speakers"
     ).graph;
     const split = seriesToParallel(start, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!split.ok) {
       throw new Error(split.message);
     }
     const branch = split.graph.edges.find(
-      (edge) => edge.target === "compressor"
+      (edge) => edge.target === "Compressor"
     );
     const merge = split.graph.nodes.find((node) => node.type === "merge");
     if (!(branch && merge)) {
@@ -598,7 +600,7 @@ describe("reconnectEdge", () => {
     expect(after.issues).toEqual([]);
     const branchSettings = (graph: NodeGraph) => {
       const [effect] = compile(graph).lanes.get("src-a")?.effects ?? [];
-      if (effect?.type !== "fxComposite") {
+      if (effect?.type !== "AudioEffectComposite") {
         throw new Error("Expected a Split");
       }
       return effect.chains.map(({ gain, id, pan, solo }) => ({
@@ -617,19 +619,19 @@ describe("reconnectEdge", () => {
 
   test("a branch cable moved off its split drops the pan and solo it can't show", () => {
     const start = inserted(
-      inserted(patch(radio("a")), "compressor", "src-a->speakers").graph,
-      "delay",
-      "compressor->speakers"
+      inserted(patch(radio("a")), "Compressor", "src-a->speakers").graph,
+      "Delay",
+      "Compressor->speakers"
     ).graph;
     const split = seriesToParallel(start, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!split.ok) {
       throw new Error(split.message);
     }
     const branch = split.graph.edges.find(
-      (edge) => edge.target === "compressor"
+      (edge) => edge.target === "Compressor"
     );
     if (!branch) {
       throw new Error("Expected a branch");
@@ -643,7 +645,7 @@ describe("reconnectEdge", () => {
     const edit = reconnectEdge(soloed, branch.id, {
       source: "src-a",
       sourceHandle: "out:audio:main",
-      target: "compressor",
+      target: "Compressor",
       targetHandle: "in:audio:main",
     });
     if (!edit.ok) {
@@ -840,11 +842,11 @@ describe("syncStationSnapshots", () => {
 
 describe("setEffectParams", () => {
   const { graph: withComp, nodeId } = addPaletteNode(patch(radio("a")), {
-    id: "compressor",
+    id: "Compressor",
     kind: "node",
     name: "Compressor",
     section: "fx",
-    type: "compressor",
+    type: "Compressor",
   });
   const compId = nodeId as string;
 
@@ -869,7 +871,7 @@ describe("setEffectParams", () => {
 
 describe("connectNodes: key cables", () => {
   const start = patch(radio("a"), radio("b"));
-  const withFx = (type: "vocoder" | "compressor") =>
+  const withFx = (type: "Vocoder" | "Compressor") =>
     withLoose(start, type).graph;
   const keyFrom = (target: string) => ({
     source: "src-b",
@@ -883,15 +885,15 @@ describe("connectNodes: key cables", () => {
     };
 
   test("a key into a Vocoder preserves its authored modulator", () => {
-    const vocoder = withFx("vocoder");
-    expect(effectOf(vocoder, "vocoder").effect.modulatorSource).toBe(
+    const vocoder = withFx("Vocoder");
+    expect(effectOf(vocoder, "Vocoder").effect.modulatorSource).toBe(
       "noise-pink"
     );
 
-    const keyed = connectNodes(vocoder, keyFrom("vocoder"));
+    const keyed = connectNodes(vocoder, keyFrom("Vocoder"));
 
     expect(keyed.nodes).toBe(vocoder.nodes);
-    expect(effectOf(keyed, "vocoder").effect.modulatorSource).toBe(
+    expect(effectOf(keyed, "Vocoder").effect.modulatorSource).toBe(
       "noise-pink"
     );
     expect(keyed.edges.at(-1)).toMatchObject({
@@ -901,11 +903,11 @@ describe("connectNodes: key cables", () => {
   });
 
   test("a key into a Compressor leaves its params alone", () => {
-    const compressor = withFx("compressor");
-    const keyed = connectNodes(compressor, keyFrom("compressor"));
+    const compressor = withFx("Compressor");
+    const keyed = connectNodes(compressor, keyFrom("Compressor"));
 
     expect(keyed.nodes).toBe(compressor.nodes);
-    expect(effectOf(keyed, "compressor").effect).not.toHaveProperty(
+    expect(effectOf(keyed, "Compressor").effect).not.toHaveProperty(
       "modulatorSource"
     );
   });
@@ -1021,44 +1023,44 @@ describe("insertNodeOnEdge", () => {
       ...start,
       edges: start.edges.map((edge) => ({ ...edge, gain: 0.5 })),
     };
-    const { graph } = inserted(gained, "compressor", "src-a->speakers");
+    const { graph } = inserted(gained, "Compressor", "src-a->speakers");
 
     expect(graph.edges).toHaveLength(2);
     expect(graph.edges[0]).toMatchObject({
       gain: 0.5,
       id: "src-a->speakers",
       source: "src-a",
-      target: "compressor",
+      target: "Compressor",
       targetHandle: "in:audio:main",
     });
     expect(graph.edges[1]).toMatchObject({
       gain: 1,
-      id: "compressor->speakers",
-      source: "compressor",
+      id: "Compressor->speakers",
+      source: "Compressor",
       sourceHandle: "out:audio:main",
       target: SPEAKERS_NODE_ID,
       targetHandle: "in:audio:main",
     });
     expect(validate(graph)).toEqual([]);
     const lane = compile(graph).lanes.get("src-a");
-    expect(lane?.effects.map((effect) => effect.id)).toEqual(["compressor"]);
+    expect(lane?.effects.map((effect) => effect.id)).toEqual(["Compressor"]);
   });
 
   test("a branch cable stays the branch, with its settings", () => {
     const start = inserted(
-      inserted(patch(radio("a")), "compressor", "src-a->speakers").graph,
-      "delay",
-      "compressor->speakers"
+      inserted(patch(radio("a")), "Compressor", "src-a->speakers").graph,
+      "Delay",
+      "Compressor->speakers"
     ).graph;
     const split = seriesToParallel(start, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!split.ok) {
       throw new Error(split.message);
     }
     const branch = split.graph.edges.find(
-      (edge) => edge.target === "compressor"
+      (edge) => edge.target === "Compressor"
     );
     const soloed = {
       ...split.graph,
@@ -1066,14 +1068,14 @@ describe("insertNodeOnEdge", () => {
         edge === branch ? { ...edge, pan: -0.5, solo: true } : edge
       ),
     };
-    const { graph } = inserted(soloed, "crusher", branch?.id ?? "");
+    const { graph } = inserted(soloed, "Crusher", branch?.id ?? "");
 
     expect(graph.edges.find((edge) => edge.id === branch?.id)).toMatchObject({
       pan: -0.5,
       solo: true,
       source: branch?.source,
       sourceHandle: branch?.sourceHandle,
-      target: "crusher",
+      target: "Crusher",
     });
     expect(compile(graph).issues).toEqual([]);
   });
@@ -1081,11 +1083,11 @@ describe("insertNodeOnEdge", () => {
   test("refuses a node with cables, a node with no input, and a bad spot", () => {
     const start = inserted(
       patch(radio("a"), radio("b")),
-      "compressor",
+      "Compressor",
       "src-a->speakers"
     ).graph;
 
-    const wired = insertNodeOnEdge(start, "compressor", "src-b->speakers");
+    const wired = insertNodeOnEdge(start, "Compressor", "src-b->speakers");
     expect(wired).toEqual({
       message: "Only a node with no cables goes into a cable",
       ok: false,
@@ -1101,7 +1103,7 @@ describe("insertNodeOnEdge", () => {
     const late = insertNodeOnEdge(
       filter.graph,
       filter.nodeId,
-      "compressor->speakers"
+      "Compressor->speakers"
     );
     expect(late.ok).toBe(true);
     // The station's cable into the Compressor keeps its old id.
@@ -1117,15 +1119,15 @@ describe("insertNodeOnEdge", () => {
 describe("removeNodesHealed", () => {
   test("deleting A -> X -> B heals into A -> B with the cable in's id", () => {
     const start = patch(radio("a"));
-    const { graph } = inserted(start, "compressor", "src-a->speakers");
+    const { graph } = inserted(start, "Compressor", "src-a->speakers");
     const muted = {
       ...graph,
       edges: graph.edges.map((edge) =>
-        edge.source === "compressor" ? { ...edge, gain: 2, muted: true } : edge
+        edge.source === "Compressor" ? { ...edge, gain: 2, muted: true } : edge
       ),
     };
 
-    const healed = accepted(removeNodesHealed(muted, ["compressor"]));
+    const healed = accepted(removeNodesHealed(muted, ["Compressor"]));
 
     expect(healed.nodes.map((node) => node.id)).toEqual([
       "src-a",
@@ -1138,13 +1140,13 @@ describe("removeNodesHealed", () => {
   });
 
   test("heals through a chain deleted together", () => {
-    const one = inserted(patch(radio("a")), "compressor", "src-a->speakers");
-    const two = inserted(one.graph, "delay", "compressor->speakers");
+    const one = inserted(patch(radio("a")), "Compressor", "src-a->speakers");
+    const two = inserted(one.graph, "Delay", "Compressor->speakers");
 
     const healed = accepted(
       removeSelection(two.graph, {
         edges: [],
-        nodes: ["compressor", "delay"],
+        nodes: ["Compressor", "Delay"],
       })
     );
 
@@ -1157,16 +1159,16 @@ describe("removeNodesHealed", () => {
     const start = removeEdges(patch(radio("a"), radio("b")), [
       "src-b->speakers",
     ]);
-    const { graph } = inserted(start, "compressor", "src-a->speakers");
+    const { graph } = inserted(start, "Compressor", "src-a->speakers");
     const keyed = connectNodes(graph, {
       source: "src-b",
       sourceHandle: "out:audio:main",
-      target: "compressor",
+      target: "Compressor",
       targetHandle: "in:sidechain:key",
     });
     expect(validate(keyed)).toEqual([]);
 
-    const healed = accepted(removeNodesHealed(keyed, ["compressor"]));
+    const healed = accepted(removeNodesHealed(keyed, ["Compressor"]));
 
     expect(cables(healed)).toEqual([
       "src-a->speakers: src-a out:audio:main -> speakers in:audio:main",
@@ -1176,24 +1178,24 @@ describe("removeNodesHealed", () => {
   test("a cable deleted with the node is not healed through", () => {
     const { graph } = inserted(
       patch(radio("a")),
-      "compressor",
+      "Compressor",
       "src-a->speakers"
     );
     const healed = accepted(
       removeSelection(graph, {
-        edges: ["compressor->speakers"],
-        nodes: ["compressor"],
+        edges: ["Compressor->speakers"],
+        nodes: ["Compressor"],
       })
     );
     expect(healed.edges).toEqual([]);
   });
 
   test("deleting a Merge heals its branches to Speakers, where they meet again", () => {
-    const one = inserted(patch(radio("a")), "compressor", "src-a->speakers");
-    const two = inserted(one.graph, "delay", "compressor->speakers");
+    const one = inserted(patch(radio("a")), "Compressor", "src-a->speakers");
+    const two = inserted(one.graph, "Delay", "Compressor->speakers");
     const split = seriesToParallel(two.graph, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!split.ok) {
       throw new Error(split.message);
@@ -1252,8 +1254,8 @@ describe("removeNodesHealed", () => {
   });
 
   test("deleting a Merge keeps a hidden Station's route for when it shows again", () => {
-    const one = inserted(patch(radio("a")), "compressor", "src-a->speakers");
-    const two = inserted(one.graph, "delay", `${one.nodeId}->speakers`);
+    const one = inserted(patch(radio("a")), "Compressor", "src-a->speakers");
+    const two = inserted(one.graph, "Delay", `${one.nodeId}->speakers`);
     const split = seriesToParallel(two.graph, {
       edges: [],
       nodes: [one.nodeId, two.nodeId],
@@ -1272,8 +1274,8 @@ describe("removeNodesHealed", () => {
   });
 
   test("deleting a Merge keeps an empty Audio input's route for when it's set", () => {
-    const one = inserted(patch(radio("a")), "compressor", "src-a->speakers");
-    const two = inserted(one.graph, "delay", `${one.nodeId}->speakers`);
+    const one = inserted(patch(radio("a")), "Compressor", "src-a->speakers");
+    const two = inserted(one.graph, "Delay", `${one.nodeId}->speakers`);
     const split = seriesToParallel(two.graph, {
       edges: [],
       nodes: [one.nodeId, two.nodeId],
@@ -1299,22 +1301,22 @@ describe("removeNodesHealed", () => {
   });
 
   test("deleting a split turns a branch solo into mutes, never a hidden solo", () => {
-    const one = inserted(patch(radio("a")), "compressor", "src-a->speakers");
-    const two = inserted(one.graph, "delay", "compressor->speakers");
+    const one = inserted(patch(radio("a")), "Compressor", "src-a->speakers");
+    const two = inserted(one.graph, "Delay", "Compressor->speakers");
     const split = seriesToParallel(two.graph, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!split.ok) {
       throw new Error(split.message);
     }
     const splitNode = split.graph.nodes.find(
-      (node) => node.type === "fxComposite"
+      (node) => node.type === "AudioEffectComposite"
     );
     const soloed = {
       ...split.graph,
       edges: split.graph.edges.map((edge) =>
-        edge.source === splitNode?.id && edge.target === "compressor"
+        edge.source === splitNode?.id && edge.target === "Compressor"
           ? { ...edge, solo: true }
           : edge
       ),
@@ -1334,14 +1336,14 @@ describe("removeNodesHealed", () => {
       healed.edges.find(
         (edge) => edge.source === "src-a" && edge.target === target
       );
-    expect(into("compressor")?.muted).toBe(false);
+    expect(into("Compressor")?.muted).toBe(false);
     // The solo's sound stays: the branch it silenced is muted instead.
-    expect(into("delay")?.muted).toBe(true);
+    expect(into("Delay")?.muted).toBe(true);
     const plan = compile(healed);
     expect(plan.issues).toEqual([]);
     const [fanOut] = plan.lanes.get("src-a")?.effects ?? [];
     expect(
-      fanOut && "chains" in fanOut
+      fanOut && isEffectContainer(fanOut)
         ? fanOut.chains.map(({ muted, solo }) => ({ muted, solo }))
         : null
     ).toEqual([
@@ -1351,21 +1353,22 @@ describe("removeNodesHealed", () => {
   });
 
   test("refuses to delete a split whose branch pan a plain cable would drop", () => {
-    const one = inserted(patch(radio("a")), "compressor", "src-a->speakers");
-    const two = inserted(one.graph, "delay", "compressor->speakers");
+    const one = inserted(patch(radio("a")), "Compressor", "src-a->speakers");
+    const two = inserted(one.graph, "Delay", "Compressor->speakers");
     const split = seriesToParallel(two.graph, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!split.ok) {
       throw new Error(split.message);
     }
     const splitId =
-      split.graph.nodes.find((node) => node.type === "fxComposite")?.id ?? "";
+      split.graph.nodes.find((node) => node.type === "AudioEffectComposite")
+        ?.id ?? "";
     const withCablePan = (pan: number) => ({
       ...split.graph,
       edges: split.graph.edges.map((edge) =>
-        edge.source === splitId && edge.target === "compressor"
+        edge.source === splitId && edge.target === "Compressor"
           ? { ...edge, pan }
           : edge
       ),
@@ -1448,18 +1451,18 @@ describe("removeNodesHealed", () => {
         cable("src-a", "outer"),
         cable("outer", "inner", "branch-1", { pan: -0.5, solo: true }),
         cable("outer", "merge-outer", "branch-2"),
-        cable("inner", "delay", "branch-1", { pan: 0.25 }),
+        cable("inner", "Delay", "branch-1", { pan: 0.25 }),
         cable("inner", "crush", "branch-2", { solo: true }),
-        cable("delay", "merge-outer"),
+        cable("Delay", "merge-outer"),
         cable("crush", "merge-outer"),
         cable("merge-outer", SPEAKERS_NODE_ID),
       ],
       nodes: [
         ...start.nodes,
-        effect("outer", "fxComposite"),
-        effect("inner", "fxComposite"),
-        effect("delay", "delay"),
-        effect("crush", "crusher"),
+        effect("outer", "AudioEffectComposite"),
+        effect("inner", "AudioEffectComposite"),
+        effect("Delay", "Delay"),
+        effect("crush", "Crusher"),
         {
           data: {},
           id: "merge-outer",
@@ -1476,7 +1479,7 @@ describe("removeNodesHealed", () => {
       healed.edges.find((edge) => edge.target === target);
     // The outer branch's own pan and solo stay; the inner split's pan adds
     // on, and its solo mutes the branch it silenced.
-    expect(into("delay")).toMatchObject({
+    expect(into("Delay")).toMatchObject({
       muted: true,
       pan: -0.25,
       solo: true,
@@ -1492,21 +1495,21 @@ describe("removeNodesHealed", () => {
   });
 
   test("deleting a split keeps each branch's chain level and mute", () => {
-    const one = inserted(patch(radio("a")), "compressor", "src-a->speakers");
-    const two = inserted(one.graph, "delay", "compressor->speakers");
+    const one = inserted(patch(radio("a")), "Compressor", "src-a->speakers");
+    const two = inserted(one.graph, "Delay", "Compressor->speakers");
     const split = seriesToParallel(two.graph, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!split.ok) {
       throw new Error(split.message);
     }
     const splitNode = split.graph.nodes.find(
-      (node) => node.type === "fxComposite"
+      (node) => node.type === "AudioEffectComposite"
     );
     const chainGains = (graph: NodeGraph) => {
       const [effect] = compile(graph).lanes.get("src-a")?.effects ?? [];
-      return effect && "chains" in effect
+      return effect && isEffectContainer(effect)
         ? effect.chains.map(({ gain, muted }) => ({ gain, muted }))
         : null;
     };
@@ -1554,115 +1557,117 @@ describe("removeNodesHealed", () => {
       reheal.edges.find(
         (edge) => edge.source === "src-a" && edge.target === target
       );
-    expect(into("compressor")).toMatchObject({ muted: true });
-    expect(into("delay")).toMatchObject({ gain: 2, muted: false });
+    expect(into("Compressor")).toMatchObject({ muted: true });
+    expect(into("Delay")).toMatchObject({ gain: 2, muted: false });
   });
 
   test("refuses a heal louder than one cable can be, rather than turn it down", () => {
     const { graph } = inserted(
       patch(radio("a")),
-      "compressor",
+      "Compressor",
       "src-a->speakers"
     );
     const gained = (inGain: number, outGain: number) => ({
       ...graph,
       edges: graph.edges.map((edge) => ({
         ...edge,
-        gain: edge.target === "compressor" ? inGain : outGain,
+        gain: edge.target === "Compressor" ? inGain : outGain,
       })),
     });
 
-    expect(removeNodesHealed(gained(4, 4), ["compressor"])).toEqual({
+    expect(removeNodesHealed(gained(4, 4), ["Compressor"])).toEqual({
       message:
         "Those nodes can't be removed without changing a level: the cables around them add up past 4×. Turn one down first.",
       ok: false,
     });
     expect(
-      accepted(removeNodesHealed(gained(2, 2), ["compressor"])).edges
+      accepted(removeNodesHealed(gained(2, 2), ["Compressor"])).edges
     ).toEqual([expect.objectContaining({ gain: 4, target: SPEAKERS_NODE_ID })]);
     // With no cable out there is nothing to heal, so nothing to refuse.
-    const dangling = removeEdges(gained(4, 4), ["compressor->speakers"]);
-    expect(accepted(removeNodesHealed(dangling, ["compressor"])).edges).toEqual(
+    const dangling = removeEdges(gained(4, 4), ["Compressor->speakers"]);
+    expect(accepted(removeNodesHealed(dangling, ["Compressor"])).edges).toEqual(
       []
     );
   });
 
   test("deleting a loose node or one with no output is allowed", () => {
-    const loose = withLoose(patch(radio("a")), "compressor");
+    const loose = withLoose(patch(radio("a")), "Compressor");
     const deleted = accepted(removeNodesHealed(loose.graph, [loose.nodeId]));
     expect(deleted.nodes.some((node) => node.id === loose.nodeId)).toBe(false);
     expect(compile(deleted).cables.size).toBe(1);
 
     const insertedNode = inserted(
       patch(radio("a")),
-      "delay",
+      "Delay",
       "src-a->speakers"
     );
-    const dangling = removeEdges(insertedNode.graph, ["delay->speakers"]);
-    expect(accepted(removeNodesHealed(dangling, ["delay"])).edges).toEqual([]);
+    const dangling = removeEdges(insertedNode.graph, ["Delay->speakers"]);
+    expect(accepted(removeNodesHealed(dangling, ["Delay"])).edges).toEqual([]);
   });
 });
 
 describe("swapEffect", () => {
   const start = inserted(
     patch(radio("a"), radio("b")),
-    "compressor",
+    "Compressor",
     "src-a->speakers"
   ).graph;
 
   test("keeps the node id, every cable's id and handles, and the mix", () => {
-    const tuned = setEffectParams(start, "compressor", {
+    const tuned = setEffectParams(start, "Compressor", {
       dryWet: 0.4,
       enabled: false,
       threshold: -30,
     } as never);
 
-    const swapped = swapEffect(tuned, "compressor", "delay");
+    const swapped = swapEffect(tuned, "Compressor", "Delay");
 
     expect(swapped.edges).toBe(tuned.edges);
-    const node = swapped.nodes.find((entry) => entry.id === "compressor");
-    expect(node?.type).toBe("delay");
-    expect(effectIn(swapped, "compressor")).toMatchObject({
+    const node = swapped.nodes.find((entry) => entry.id === "Compressor");
+    expect(node?.type).toBe("Delay");
+    expect(effectIn(swapped, "Compressor")).toMatchObject({
       dryWet: 0.4,
       enabled: false,
-      id: "compressor",
-      type: "delay",
+      id: "Compressor",
+      type: "Delay",
     });
-    expect(effectIn(swapped, "compressor")).not.toHaveProperty("threshold");
+    expect(effectIn(swapped, "Compressor")).not.toHaveProperty("threshold");
     expect(validate(swapped)).toEqual([]);
     const lane = compile(swapped).lanes.get("src-a");
-    expect(lane?.effects.map((effect) => effect.type)).toEqual(["delay"]);
+    expect(lane?.effects.map((effect) => effect.type)).toEqual(["Delay"]);
   });
 
   test("drops a key the new effect has no port for, and keeps it where it has", () => {
     const keyed = connectNodes(removeEdges(start, ["src-b->speakers"]), {
       source: "src-b",
       sourceHandle: "out:audio:main",
-      target: "compressor",
+      target: "Compressor",
       targetHandle: "in:sidechain:key",
     });
 
-    const vocoder = swapEffect(keyed, "compressor", "vocoder");
+    const vocoder = swapEffect(keyed, "Compressor", "Vocoder");
     expect(vocoder.edges).toBe(keyed.edges);
-    expect(effectIn(vocoder, "compressor").modulatorSource).toBe("external");
+    expect(compile(vocoder).lanes.get("src-a")?.effects[0]?.sidechain).toEqual({
+      channelId: "node-key:Compressor",
+    });
 
-    const delay = swapEffect(keyed, "compressor", "delay");
+    const delay = swapEffect(keyed, "Compressor", "Delay");
     expect(cables(delay)).toEqual(
       cables(keyed).filter((cable) => !cable.includes("sidechain"))
     );
   });
 
   test("returns the same graph for the same type, a split or a Station", () => {
-    expect(swapEffect(start, "compressor", "compressor")).toBe(start);
-    expect(swapEffect(start, "compressor", "fxComposite")).toBe(start);
-    expect(swapEffect(start, "src-a", "delay")).toBe(start);
+    expect(swapEffect(start, "Compressor", "Compressor")).toBe(start);
+    expect(swapEffect(start, "Compressor", "AudioEffectComposite")).toBe(start);
+    expect(swapEffect(start, "src-a", "Delay")).toBe(start);
   });
 });
 
 describe("toggleBypass", () => {
   const start = inserted(
     patch(radio("a")),
-    "compressor",
+    "Compressor",
     "src-a->speakers"
   ).graph;
 
@@ -1672,22 +1677,22 @@ describe("toggleBypass", () => {
         .lanes.get("src-a")
         ?.effects.map(({ enabled, signalGain }) => ({ enabled, signalGain }));
     expect(trims(start)).toEqual([{ enabled: true, signalGain: 1 }]);
-    const bypassed = toggleBypass(start, ["compressor", "src-a"]);
-    expect(effectIn(bypassed, "compressor").enabled).toBe(false);
+    const bypassed = toggleBypass(start, ["Compressor", "src-a"]);
+    expect(effectIn(bypassed, "Compressor").enabled).toBe(false);
     expect(trims(bypassed)).toEqual([
       { enabled: false, signalGain: undefined },
     ]);
-    const back = toggleBypass(bypassed, ["compressor"]);
-    expect(effectIn(back, "compressor").enabled).toBe(true);
+    const back = toggleBypass(bypassed, ["Compressor"]);
+    expect(effectIn(back, "Compressor").enabled).toBe(true);
     expect(trims(back)).toEqual(trims(start));
   });
 
   test("a mixed selection bypasses all; nothing to bypass is a no-op", () => {
-    const two = inserted(start, "delay", "compressor->speakers").graph;
-    const mixed = toggleBypass(two, ["delay"]);
-    const all = toggleBypass(mixed, ["compressor", "delay"]);
-    expect(effectIn(all, "compressor").enabled).toBe(false);
-    expect(effectIn(all, "delay").enabled).toBe(false);
+    const two = inserted(start, "Delay", "Compressor->speakers").graph;
+    const mixed = toggleBypass(two, ["Delay"]);
+    const all = toggleBypass(mixed, ["Compressor", "Delay"]);
+    expect(effectIn(all, "Compressor").enabled).toBe(false);
+    expect(effectIn(all, "Delay").enabled).toBe(false);
 
     expect(toggleBypass(start, ["src-a", SPEAKERS_NODE_ID])).toBe(start);
   });
@@ -1754,22 +1759,22 @@ describe("duplicateNodes", () => {
   test("copies get new ids, offsets, and the cables between them", () => {
     const start = inserted(
       patch(radio("a")),
-      "compressor",
+      "Compressor",
       "src-a->speakers"
     ).graph;
 
     const { graph, nodeIds } = duplicateNodes(start, [
       "src-a",
-      "compressor",
+      "Compressor",
       SPEAKERS_NODE_ID,
     ]);
 
     const [stationCopy, copyId = ""] = nodeIds;
     expect(stationCopy).toBe("src-a-2");
-    expect(copyId).toStartWith("compressor-");
+    expect(copyId).toStartWith("Compressor-");
     expect(graph.nodes.slice(0, start.nodes.length)).toEqual(start.nodes);
     const copy = graph.nodes.find((node) => node.id === copyId);
-    const original = start.nodes.find((node) => node.id === "compressor");
+    const original = start.nodes.find((node) => node.id === "Compressor");
     expect(copy?.position).toEqual({
       x: (original?.position.x ?? 0) + DUPLICATE_OFFSET_PX,
       y: (original?.position.y ?? 0) + DUPLICATE_OFFSET_PX,
@@ -1786,7 +1791,7 @@ describe("duplicateNodes", () => {
   test("a copied Station keeps its cables out, an occupied input included", () => {
     const start = inserted(
       patch(radio("a")),
-      "compressor",
+      "Compressor",
       "src-a->speakers"
     ).graph;
 
@@ -1810,11 +1815,11 @@ describe("duplicateNodes", () => {
   test("a lone FX copy comes loose, so it can go into a cable", () => {
     const start = inserted(
       patch(radio("a"), radio("b")),
-      "compressor",
+      "Compressor",
       "src-a->speakers"
     ).graph;
 
-    const { graph, nodeIds } = duplicateNodes(start, ["compressor"]);
+    const { graph, nodeIds } = duplicateNodes(start, ["Compressor"]);
 
     const [copyId = ""] = nodeIds;
     expect(nodeIds).toHaveLength(1);
@@ -1844,7 +1849,7 @@ describe("duplicateNodes", () => {
   test("copies an internal cable past the former cable cap and keeps it playing", () => {
     const start = inserted(
       patch(...Array.from({ length: 63 }, (_, index) => radio(String(index)))),
-      "compressor",
+      "Compressor",
       "src-0->speakers"
     ).graph;
     expect(start.edges).toHaveLength(64);
@@ -1852,7 +1857,7 @@ describe("duplicateNodes", () => {
 
     const { graph, nodeIds, message } = duplicateNodes(start, [
       "src-0",
-      "compressor",
+      "Compressor",
     ]);
     const [sourceCopy = "", effectCopy = ""] = nodeIds;
 
@@ -1875,14 +1880,14 @@ describe("duplicateNodes", () => {
   test("a copy never takes a deleted copy's id, so its MIDI stays dormant", () => {
     const start = inserted(
       patch(radio("a")),
-      "compressor",
+      "Compressor",
       "src-a->speakers"
     ).graph;
-    const first = duplicateNodes(start, ["compressor"]);
+    const first = duplicateNodes(start, ["Compressor"]);
     const deleted = removeNodes(first.graph, first.nodeIds);
     expect(deleted.nodes).toEqual(start.nodes);
 
-    const second = duplicateNodes(deleted, ["compressor"]);
+    const second = duplicateNodes(deleted, ["Compressor"]);
 
     expect(second.nodeIds).toHaveLength(1);
     expect(second.nodeIds).not.toEqual(first.nodeIds);
@@ -1892,7 +1897,7 @@ describe("duplicateNodes", () => {
     const start = removeEdges(patch(radio("a"), radio("b")), [
       "src-b->speakers",
     ]);
-    const { graph, nodeId } = inserted(start, "compressor", "src-a->speakers");
+    const { graph, nodeId } = inserted(start, "Compressor", "src-a->speakers");
     const keyed = connectNodes(graph, {
       source: "src-b",
       sourceHandle: "out:audio:main",
@@ -1908,19 +1913,19 @@ describe("duplicateNodes", () => {
 
   test("a copied split scopes its chains under its own id", () => {
     const start = inserted(
-      inserted(patch(radio("a")), "compressor", "src-a->speakers").graph,
-      "delay",
-      "compressor->speakers"
+      inserted(patch(radio("a")), "Compressor", "src-a->speakers").graph,
+      "Delay",
+      "Compressor->speakers"
     ).graph;
     const split = seriesToParallel(start, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!split.ok) {
       throw new Error(split.message);
     }
     const original = split.graph.nodes.find(
-      (node) => node.type === "fxComposite"
+      (node) => node.type === "AudioEffectComposite"
     );
 
     const { graph, nodeIds } = duplicateNodes(split.graph, [
@@ -1945,10 +1950,10 @@ describe("duplicateNodes", () => {
 describe("cable surgery undo", () => {
   const start = inserted(
     patch(radio("a"), radio("b")),
-    "compressor",
+    "Compressor",
     "src-a->speakers"
   ).graph;
-  const loose = withLoose(start, "delay");
+  const loose = withLoose(start, "Delay");
   const edits: [string, NodeGraph, (graph: NodeGraph) => NodeGraph][] = [
     [
       "insert",
@@ -1962,18 +1967,18 @@ describe("cable surgery undo", () => {
       "heal",
       start,
       (graph) =>
-        accepted(removeSelection(graph, { edges: [], nodes: ["compressor"] })),
+        accepted(removeSelection(graph, { edges: [], nodes: ["Compressor"] })),
     ],
     [
       "swap",
       start,
-      (graph) => swapEffect(graph, "compressor", "delay" as EffectNodeType),
+      (graph) => swapEffect(graph, "Compressor", "Delay" as EffectNodeType),
     ],
-    ["bypass", start, (graph) => toggleBypass(graph, ["compressor"])],
+    ["bypass", start, (graph) => toggleBypass(graph, ["Compressor"])],
     [
       "duplicate",
       start,
-      (graph) => duplicateNodes(graph, ["src-a", "compressor"]).graph,
+      (graph) => duplicateNodes(graph, ["src-a", "Compressor"]).graph,
     ],
   ];
 

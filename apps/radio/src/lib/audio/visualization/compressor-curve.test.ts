@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
+import { effect } from "@avoid.quest/media/opendaw";
+
 import { computeCompressorCurve } from "./compressor-curve";
 
 const config = {
+  ...effect("Compressor", "comp"),
   inputgain: 0,
   knee: 12,
   makeup: 0,

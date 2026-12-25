@@ -353,6 +353,27 @@ const makeMidiControl = function* ({
     syncBindings();
   };
 
+  /** Moves the mappings of a knob to the name that it has now. */
+  const followKnobs = () => {
+    const renamed = new Map(
+      [...actions.values()].flatMap(({ formerly, targetId }) =>
+        formerly !== undefined &&
+        mappingsByTarget.has(formerly) &&
+        !mappingsByTarget.has(targetId)
+          ? [[formerly, targetId] as const]
+          : []
+      )
+    );
+    if (renamed.size > 0) {
+      mappings = mappings.map((mapping) => ({
+        ...mapping,
+        targetId: renamed.get(mapping.targetId) ?? mapping.targetId,
+      }));
+      rebuildMappings();
+      persist();
+    }
+  };
+
   const rebuildActions = () => {
     actions.clear();
     for (const action of staticActions) {
@@ -363,6 +384,7 @@ const makeMidiControl = function* ({
         actions.set(action.targetId, action);
       }
     }
+    followKnobs();
     const nextDescriptors = [...actions.values()].map(
       ({ dispatch: _, knob: __, ...action }) => action
     );

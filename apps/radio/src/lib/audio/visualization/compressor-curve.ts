@@ -10,32 +10,30 @@
 import { dbToGain, gainToDb } from "@opendaw/lib-dsp";
 import { GainComputer } from "@opendaw/lib-dsp/ctagdrc";
 
-import type { CompressorConfig } from "../dsp/effects/types.js";
+import type { EffectConfig } from "../dsp/effects/types.js";
+import { numberOf } from "../dsp/effects/values.js";
 
 /**
  * Compute the compressor's output level for each input level.
  *
- * @param config - Input gain, threshold, ratio, knee and makeup (dB) and the
+ * @param config - A Compressor: input gain, threshold, ratio, knee and makeup (dB) and the
  *   device's dry/wet mix
  * @param inputDb - Input levels in dB
  * @returns Output levels in dB
  */
 export function computeCompressorCurve(
-  config: Pick<
-    CompressorConfig,
-    "threshold" | "ratio" | "knee" | "makeup" | "mix" | "inputgain"
-  >,
+  config: EffectConfig,
   inputDb: Float32Array
 ): Float32Array {
+  const read = (key: string) => numberOf(config, key);
   const gainComputer = new GainComputer();
-  gainComputer.setThreshold(config.threshold);
-  gainComputer.setRatio(config.ratio);
-  gainComputer.setKnee(config.knee);
+  gainComputer.setThreshold(read("threshold"));
+  gainComputer.setRatio(read("ratio"));
+  gainComputer.setKnee(read("knee"));
+  const mix = read("mix");
   return inputDb.map((level) => {
-    const driven = level + (config.inputgain ?? 0);
-    const wet = driven + gainComputer.applyCompression(driven) + config.makeup;
-    return gainToDb(
-      config.mix * dbToGain(wet) + (1 - config.mix) * dbToGain(driven)
-    );
+    const driven = level + read("inputgain");
+    const wet = driven + gainComputer.applyCompression(driven) + read("makeup");
+    return gainToDb(mix * dbToGain(wet) + (1 - mix) * dbToGain(driven));
   });
 }

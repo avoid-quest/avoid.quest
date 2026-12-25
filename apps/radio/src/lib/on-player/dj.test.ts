@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
 import { edit } from "@avoid.quest/media/player";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 // biome-ignore lint/performance/noNamespaceImport: this test leaves the page by hand.
 import * as persistence from "@/lib/collections/node-session-persistence";
 import {
@@ -39,7 +39,7 @@ beforeEach(async () => {
     channels: [
       {
         ...createDefaultChannel("deck-a", "deck-a", 0),
-        effects: [createDefaultEffectConfig("maximizer", "saved", 0)],
+        effects: [offEffect("Maximizer", "saved", 0)],
         pan: 0.3,
       },
       createDefaultChannel("deck-b", "deck-b", 1),
@@ -125,7 +125,7 @@ test("a controller moves the decks and their effects from when DJ mode is on, wh
     expect(update).toHaveBeenCalledTimes(1);
     player?.change((mix) =>
       edit(mix, "deck-b", {
-        effects: [createDefaultEffectConfig("maximizer", "later", 0)],
+        effects: [offEffect("Maximizer", "later", 0)],
       })
     );
     expect(targets).toContain("deck-b:effect:later:enabled");

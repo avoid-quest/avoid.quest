@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 
-import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
 
 import {
   convertStoredSessions,
@@ -48,7 +48,9 @@ const saved = localStorage.getItem(KEY);
 localStorage.setItem(KEY, rows(-9, "old-2"));
 window.dispatchEvent(Object.assign(new Event("storage"), { key: KEY, storageArea: localStorage }));
 await new Promise((done) => setTimeout(done, 20));
-console.log("RESULT" + JSON.stringify({ opened, saved, taken: deck(), takenNode: sessions.getPlaybackSession("node").graph.nodes[1] }));
+sessions.updatePlaybackSession("node", (draft) => { draft.masterVolume = 0.25; });
+const nodeVolume = sessions.getPlaybackSession("node").masterVolume;
+console.log("RESULT" + JSON.stringify({ nodeVolume, opened, saved, taken: deck(), takenNode: sessions.getPlaybackSession("node").graph.nodes[1] }));
 process.exit(0);
 `;
 
@@ -66,7 +68,7 @@ test("sessions stored with retired effects open, save and arrive from another ta
   if (!line) {
     throw new Error(`${output}\n${errors}`);
   }
-  const { opened, saved, taken, takenNode } = JSON.parse(
+  const { nodeVolume, opened, saved, taken, takenNode } = JSON.parse(
     line.slice("RESULT".length)
   );
 
@@ -75,30 +77,31 @@ test("sessions stored with retired effects open, save and arrive from another ta
     lookahead: false,
     ratio: 24,
     threshold: -20,
-    type: "compressor",
+    type: "Compressor",
   });
   expect(opened.node).toMatchObject({
-    data: { effect: { equation: "arctan", id: "dist", type: "waveshaper" } },
-    type: "waveshaper",
+    data: { effect: { equation: "arctan", id: "dist", type: "Waveshaper" } },
+    type: "Waveshaper",
   });
-  expect(opened.pitch).toMatchObject({ semitones: 7.02, type: "pitchShifter" });
+  expect(opened.pitch).toMatchObject({ semitones: 7.02, type: "PitchShifter" });
   expect(opened.pitch).not.toHaveProperty("pitchFactor");
 
   const rows = JSON.parse(saved);
   expect(rows["s:dj"].data.channels[0]).toMatchObject({
-    effects: [{ threshold: -20, type: "compressor" }],
+    effects: [{ threshold: -20, type: "Compressor" }],
     volume: 0.5,
   });
-  // The last release reads the factor, should someone go back to it.
   expect(rows["s:dj"].data.channels[1].effects[0]).toMatchObject({
-    pitchFactor: expect.closeTo(1.5, 3),
     semitones: 7.02,
+    type: "PitchShifter",
   });
   expect(saved).not.toContain('"limiter"');
   expect(saved).not.toContain('"distortion"');
 
-  expect(taken).toMatchObject({ threshold: -9, type: "compressor" });
-  expect(takenNode).toMatchObject({ id: "dist", type: "waveshaper" });
+  expect(taken).toMatchObject({ threshold: -9, type: "Compressor" });
+  expect(takenNode).toMatchObject({ id: "dist", type: "Waveshaper" });
+  // The other tab's patch had the last release's version, and still takes changes here.
+  expect(nodeVolume).toBe(0.25);
 });
 
 test("a patch from a newer release stays as it is", () => {
@@ -121,8 +124,11 @@ test("a patch from a newer release stays as it is", () => {
       versionKey: "key",
     },
   });
-  expect(convertStoredSessions(stored(3))).toEqual(stored(3));
-  expect(convertStoredSessions(stored(2))).not.toEqual(stored(2));
+  const next = stored(NODE_GRAPH_VERSION + 1);
+  expect(convertStoredSessions(next)).toEqual(next);
+  expect(convertStoredSessions(stored(2))).toMatchObject({
+    "s:node": { data: { graph: { nodes: [{ type: "Compressor" }] } } },
+  });
 });
 
 describe("a session from before Radio's own engine balanced its branches", () => {
@@ -166,7 +172,7 @@ describe("a session from before Radio's own engine balanced its branches", () =>
     ],
     crossfadePosition: 0.5,
   };
-  const patch = { edges: [], nodes: [], version: 2 };
+  const patch = { edges: [], nodes: [], version: NODE_GRAPH_VERSION };
   type Session = { channels: { effects: Composite[] }[] };
   /** What each branch leaves of the left and the right side. */
   const ears = ({ chains }: Composite) =>
@@ -230,14 +236,17 @@ describe("a session from before Radio's own engine balanced its branches", () =>
 
   test("keeps its levels where openDAW played it, and leaves the patch to Node", () => {
     openDawRuns(true);
-    expect(readStoredSession(session)).toEqual(session);
+    const [channel] = (readStoredSession(session) as typeof session).channels;
+    expect(channel?.effects.map(ears)).toEqual(
+      session.channels[0]?.effects.map(ears)
+    );
     expect(readStoredSession({ graph: patch })).toEqual({
       graph: { ...patch, equalPower: true },
     });
   });
 
   test("leaves a patch from a newer release alone", () => {
-    const graph = { ...patch, version: 3 };
+    const graph = { ...patch, version: NODE_GRAPH_VERSION + 1 };
     expect(readStoredSession({ graph })).toEqual({ graph });
   });
 });

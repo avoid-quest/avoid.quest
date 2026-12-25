@@ -1,3 +1,4 @@
+import { describeEffect } from "@avoid.quest/media/opendaw";
 import {
   ClockIcon,
   FilterIcon,
@@ -7,28 +8,22 @@ import {
   WavesIcon,
   ZapIcon,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-import type { EffectType } from "@/lib/audio";
+/** By openDAW's own tags, in the order that they count. */
+const ICONS: readonly (readonly [tag: string, icon: LucideIcon])[] = [
+  ["delay", ClockIcon],
+  ["reverb", WavesIcon],
+  ["limiter", GaugeIcon],
+  ["dynamics", FireExtinguisherIcon],
+  ["distortion", ZapIcon],
+  ["pitch", RadioIcon],
+  ["vocal", RadioIcon],
+  ["stereo", RadioIcon],
+  ["modulation", WavesIcon],
+];
 
-export const EFFECT_ICONS: Record<EffectType, typeof FilterIcon> = {
-  autotune: RadioIcon,
-  cheapReverb: WavesIcon,
-  compressor: FireExtinguisherIcon,
-  crusher: ZapIcon,
-  delay: ClockIcon,
-  fold: ZapIcon,
-  frequencySplit: FilterIcon,
-  fxComposite: FilterIcon,
-  gate: FireExtinguisherIcon,
-  maximizer: GaugeIcon,
-  neuralAmp: ZapIcon,
-  pitchShifter: RadioIcon,
-  plateReverb: WavesIcon,
-  revamp: FilterIcon,
-  stereoSplit: RadioIcon,
-  stereoTool: RadioIcon,
-  tidal: WavesIcon,
-  vocoder: RadioIcon,
-  waveshaper: ZapIcon,
-  werkstatt: FilterIcon,
+export const effectIcon = (type: string): LucideIcon => {
+  const tags = describeEffect(type)?.tags ?? [];
+  return ICONS.find(([tag]) => tags.includes(tag))?.[1] ?? FilterIcon;
 };

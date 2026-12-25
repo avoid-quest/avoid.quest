@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { MAX_EFFECT_TREE_DEPTH } from "@avoid.quest/media/opendaw";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
 import {
   canAddNestedEffect,
@@ -32,20 +32,20 @@ describe("Container MIDI targets", () => {
 
 describe("Container nesting depth", () => {
   test("allows only leaf effects at the maximum child depth", () => {
-    expect(canAddNestedEffect(MAX_EFFECT_TREE_DEPTH - 1, "compressor")).toBe(
+    expect(canAddNestedEffect(MAX_EFFECT_TREE_DEPTH - 1, "Compressor")).toBe(
       true
     );
-    expect(canAddNestedEffect(MAX_EFFECT_TREE_DEPTH - 1, "fxComposite")).toBe(
-      false
-    );
-    expect(canAddNestedEffect(MAX_EFFECT_TREE_DEPTH, "compressor")).toBe(false);
+    expect(
+      canAddNestedEffect(MAX_EFFECT_TREE_DEPTH - 1, "AudioEffectComposite")
+    ).toBe(false);
+    expect(canAddNestedEffect(MAX_EFFECT_TREE_DEPTH, "Compressor")).toBe(false);
   });
 });
 
 describe("Frequency Split band resizing", () => {
   test("preserves low and high endpoint chains when adding or removing bands", () => {
     const chain = (id: string, order: number) => ({
-      effects: [createDefaultEffectConfig("maximizer", `${id}-effect`, 0)],
+      effects: [offEffect("Maximizer", `${id}-effect`, 0)],
       gain: 1,
       id,
       muted: false,

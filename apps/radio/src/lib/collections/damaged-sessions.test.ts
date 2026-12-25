@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
 /**
  * A page of its own, as the sessions collection picks its storage when its
@@ -38,7 +38,7 @@ process.exit(0);
 `;
 
 const radio = { id: "s", name: "Song", streamUrl: "https://a.test/song.mp3" };
-const compressor = createDefaultEffectConfig("compressor", "comp", 0);
+const compressor = offEffect("Compressor", "comp", 0);
 const deck = (id: "deck-a" | "deck-b", more: object = {}) => ({
   autoplay: false,
   channelFilter: 0.5,

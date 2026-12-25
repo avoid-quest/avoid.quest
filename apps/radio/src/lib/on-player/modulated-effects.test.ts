@@ -12,7 +12,7 @@ import { Effect, Exit, Scope } from "effect";
 import { withPlaces } from "./modulated-effects";
 
 const engine = (): ModulationHost => ({}) as ModulationHost;
-const echo = (id: string): MixEffect => ({ enabled: true, id, type: "delay" });
+const echo = (id: string): MixEffect => ({ enabled: true, id, type: "Delay" });
 
 /** openDAW as far as it is asked here: the test says where each channel runs. */
 const setUp = async () => {
@@ -147,7 +147,7 @@ test("finds an effect in a branch of another one", async () => {
       chains: [{ effects: [echo("inner")], id: "branch" }],
       enabled: true,
       id: "split",
-      type: "fxComposite",
+      type: "AudioEffectComposite",
     },
   ]);
   const place = { host: engine(), soundId: "seat-0" };

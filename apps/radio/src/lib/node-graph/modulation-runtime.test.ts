@@ -3,7 +3,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
-import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
 import {
   FakeAudioContext,
@@ -96,7 +96,7 @@ function graph(...nodes: unknown[]): NodeGraph {
   return nodeGraphSchema.parse({
     edges: [],
     nodes: [...nodes, palette("speakers", "speakers", { x: 0, y: 0 })],
-    version: 2,
+    version: 3,
   });
 }
 function harness(
@@ -392,8 +392,8 @@ describe("modulation runtime startup", () => {
       const patch = nodeGraphSchema.parse({
         edges: [
           ...[
-            ["lane", "delay"],
-            ["delay", "speakers"],
+            ["lane", "Delay"],
+            ["Delay", "speakers"],
           ].map(([source, target]) => ({
             id: `${source}:${target}`,
             source,
@@ -406,7 +406,7 @@ describe("modulation runtime startup", () => {
             parameter: "feedback",
             source: "cc",
             sourceHandle: "out:control:main",
-            target: "delay",
+            target: "Delay",
             targetHandle: "in:control:parameter",
           },
         ],
@@ -425,13 +425,13 @@ describe("modulation runtime startup", () => {
             type: "station",
           },
           {
-            data: { effect: createDefaultEffectConfig("delay", "delay", 0) },
-            id: "delay",
+            data: { effect: offEffect("Delay", "Delay", 0) },
+            id: "Delay",
             position: { x: 0, y: 0 },
-            type: "delay",
+            type: "Delay",
           },
         ],
-        version: 2,
+        version: 3,
       });
       h.runtime.sync(patch);
       const worklet = await start(h.context);
@@ -490,8 +490,8 @@ describe("modulation runtime startup", () => {
       ...graph(palette("envelope", "env", { x: 0, y: 0 })),
       edges: [
         ...[
-          ["lane", "delay"],
-          ["delay", "speakers"],
+          ["lane", "Delay"],
+          ["Delay", "speakers"],
         ].map(([source, target]) => ({
           id: `${source}:${target}`,
           source,
@@ -504,7 +504,7 @@ describe("modulation runtime startup", () => {
           parameter: "feedback",
           source: "env",
           sourceHandle: "out:control:main",
-          target: "delay",
+          target: "Delay",
           targetHandle: "in:control:parameter",
         },
       ],
@@ -519,10 +519,10 @@ describe("modulation runtime startup", () => {
           type: "station",
         },
         {
-          data: { effect: createDefaultEffectConfig("delay", "delay", 0) },
-          id: "delay",
+          data: { effect: offEffect("Delay", "Delay", 0) },
+          id: "Delay",
           position: { x: 0, y: 0 },
-          type: "delay",
+          type: "Delay",
         },
       ],
     });
@@ -603,13 +603,13 @@ describe("modulation runtime startup", () => {
           type: "station",
         },
         {
-          data: { effect: createDefaultEffectConfig("delay", "fx", 0) },
+          data: { effect: offEffect("Delay", "fx", 0) },
           id: "fx",
           position: { x: 0, y: 0 },
-          type: "delay",
+          type: "Delay",
         },
       ],
-      version: 2,
+      version: 3,
     });
     h.runtime.sync(patch);
     const worklet = await start(h.context);
@@ -853,8 +853,8 @@ describe("modulation runtime startup", () => {
       ...graph(palette("midiIn", "cc", { x: 0, y: 0 })),
       edges: [
         ...[
-          ["lane", "delay"],
-          ["delay", "speakers"],
+          ["lane", "Delay"],
+          ["Delay", "speakers"],
         ].map(([source, target]) => ({
           id: `${source}:${target}`,
           source,
@@ -867,7 +867,7 @@ describe("modulation runtime startup", () => {
           parameter,
           source: "cc",
           sourceHandle: "out:control:main",
-          target: "delay",
+          target: "Delay",
           targetHandle: "in:control:parameter",
         })),
       ],
@@ -882,10 +882,10 @@ describe("modulation runtime startup", () => {
           type: "station",
         },
         {
-          data: { effect: createDefaultEffectConfig("delay", "delay", 0) },
-          id: "delay",
+          data: { effect: offEffect("Delay", "Delay", 0) },
+          id: "Delay",
           position: { x: 0, y: 0 },
-          type: "delay",
+          type: "Delay",
         },
       ],
     });
@@ -965,13 +965,13 @@ test("compiled outer controls keep Autotune wrapped until the last cable is remo
         type: "station",
       },
       {
-        data: { effect: createDefaultEffectConfig("autotune", "tune", 0) },
+        data: { effect: offEffect("Autotune", "tune", 0) },
         id: "tune",
         position: { x: 0, y: 0 },
-        type: "autotune",
+        type: "Autotune",
       },
     ],
-    version: 2,
+    version: 3,
   });
   const wrapped = () =>
     compile(patch).lanes.get("lane")?.effects[0]?.keepWrapper;

@@ -171,11 +171,11 @@ function resolvePort(
  * missing as one it never had: the compiler would refuse the whole split.
  */
 function isInactiveBand(node: GraphNode, port: NodePort): boolean {
-  if (node.type !== "frequencySplit" || port.direction !== "out") {
+  if (node.type !== "FrequencySplit" || port.direction !== "out") {
     return false;
   }
   const { effect } = node.data;
-  if (effect.type !== "frequencySplit") {
+  if (effect.type !== "FrequencySplit") {
     return false;
   }
   const band = Number.parseInt(port.id.split("-").at(-1) ?? "", 10);

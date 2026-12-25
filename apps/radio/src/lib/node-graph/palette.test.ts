@@ -1,5 +1,11 @@
 import { describe, expect, spyOn, test } from "bun:test";
 
+import {
+  isContainerType,
+  isEffectContainer,
+  OPENDAW_EFFECTS,
+} from "@avoid.quest/media/opendaw";
+
 import type { Radio } from "@/lib/audio/playback/types";
 
 import { createNodeEffectConfig } from "./catalogue";
@@ -93,6 +99,7 @@ describe("paletteEntries", () => {
       "sources:Station c",
       "routing:Split",
       "routing:Stereo Split",
+      "routing:Mid/Side Split",
       "routing:Band Split",
       "routing:Merge",
       "templates:Starter",
@@ -109,29 +116,11 @@ describe("paletteEntries", () => {
       "filter",
       "pan",
       "gain",
-      "revamp",
-      "autotune",
-      "compressor",
-      "crusher",
-      "plateReverb",
-      "delay",
-      "fold",
-      "cheapReverb",
-      "gate",
-      "maximizer",
-      "pitchShifter",
-      "stereoTool",
-      "tidal",
-      "neuralAmp",
-      "vocoder",
-      "waveshaper",
+      ...OPENDAW_EFFECTS.map(({ type }) => type).filter(
+        (type) => type !== "Werkstatt" && !isContainerType(type)
+      ),
     ]);
-    expect(fx.map((entry) => entry.name).slice(0, 4)).toEqual([
-      "Filter",
-      "Pan",
-      "Gain",
-      "7-Band EQ",
-    ]);
+    expect(fx.map((entry) => entry.name)).toContain("Dattorro Reverb");
   });
 
   test("lists a station saved from the session once", () => {
@@ -171,10 +160,11 @@ describe("paletteEntries", () => {
       "Station c",
       "Split",
       "Stereo Split",
+      "Mid/Side Split",
       "Band Split",
       "Merge",
     ]);
-    expect(entries.some((entry) => entry.id === "compressor")).toBe(true);
+    expect(entries.some((entry) => entry.id === "Compressor")).toBe(true);
     expect(entries.some((entry) => entry.section === "templates")).toBe(false);
   });
 
@@ -196,16 +186,17 @@ describe("paletteEntries", () => {
 
   test("a new Split names its chains as the canvas names its branches", () => {
     const { graph, nodeId } = addPaletteNode(patch, {
-      id: "fxComposite",
+      id: "AudioEffectComposite",
       kind: "node",
       name: "Split",
       section: "routing",
-      type: "fxComposite",
+      type: "AudioEffectComposite",
     });
     const node = graph.nodes.find((entry) => entry.id === nodeId);
 
     expect(
-      node?.type === "fxComposite" && node.data.effect.type === "fxComposite"
+      node?.type === "AudioEffectComposite" &&
+        node.data.effect.type === "AudioEffectComposite"
         ? node.data.effect.chains.map((chain) => chain.name)
         : null
     ).toEqual(["Branch 1", "Branch 2"]);
@@ -213,18 +204,18 @@ describe("paletteEntries", () => {
 
   test("a new Band Split starts with three bands", () => {
     const { graph, nodeId } = addPaletteNode(patch, {
-      id: "frequencySplit",
+      id: "FrequencySplit",
       kind: "node",
       name: "Band Split",
       section: "routing",
-      type: "frequencySplit",
+      type: "FrequencySplit",
     });
     const node = graph.nodes.find((entry) => entry.id === nodeId);
 
-    expect(node?.type).toBe("frequencySplit");
+    expect(node?.type).toBe("FrequencySplit");
     expect(
-      node?.type === "frequencySplit" &&
-        node.data.effect.type === "frequencySplit"
+      node?.type === "FrequencySplit" &&
+        node.data.effect.type === "FrequencySplit"
         ? node.data.effect.crossoverFrequencies
         : null
     ).toEqual([250, 2500]);
@@ -486,7 +477,7 @@ describe("addPaletteNode", () => {
   test("a dropped source connects to branches that meet at an output", () => {
     const blank = buildNodeGraphFromTemplate("blank", {});
     const delay = (id: string) =>
-      createPaletteNode("delay", id, { x: 0, y: 0 }, null, null);
+      createPaletteNode("Delay", id, { x: 0, y: 0 }, null, null);
     const cable = (source: string, target: string) => ({
       gain: 1,
       id: `${source}->${target}`,
@@ -604,20 +595,20 @@ describe("addPaletteNode FX", () => {
     const { graph, nodeId } = addPaletteNode(
       patch,
       {
-        id: "compressor",
+        id: "Compressor",
         kind: "node",
         name: "Compressor",
         section: "fx",
-        type: "compressor",
+        type: "Compressor",
       },
       { position: { x: 240, y: 0 } }
     );
 
-    expect(nodeId).toStartWith("compressor-");
+    expect(nodeId).toStartWith("Compressor-");
     expect(graph.nodes.find((node) => node.id === nodeId)).toMatchObject({
-      data: { effect: { enabled: true, id: nodeId, type: "compressor" } },
+      data: { effect: { enabled: true, id: nodeId, type: "Compressor" } },
       position: { x: 240, y: 0 },
-      type: "compressor",
+      type: "Compressor",
     });
     // Unwired until it is cabled in.
     expect(graph.edges).toEqual(patch.edges);
@@ -735,8 +726,8 @@ describe("dropRefusal", () => {
       { x: 0, y: 400 },
       radio("fip", { name: "FIP" })
     );
-    const gate = createPaletteNode("gate", "gate", { x: 600, y: 0 });
-    const crusher = createPaletteNode("crusher", "crusher", { x: 600, y: 200 });
+    const gate = createPaletteNode("Gate", "gate", { x: 600, y: 0 });
+    const crusher = createPaletteNode("Crusher", "Crusher", { x: 600, y: 200 });
     if (!(fip && gate && crusher)) {
       throw new Error("Expected a Station, a Gate and a Crusher");
     }
@@ -783,8 +774,8 @@ describe("dropRefusal", () => {
         node: "duck",
         type: "target",
       };
-      expect(autoConnection(unkeyed, fromKey, "crusher")).toEqual({
-        source: "crusher",
+      expect(autoConnection(unkeyed, fromKey, "Crusher")).toEqual({
+        source: "Crusher",
         sourceHandle: AUDIO_OUT_HANDLE,
         target: "duck",
         targetHandle: "in:sidechain:key",
@@ -800,7 +791,7 @@ describe("dropOnNode", () => {
     node: "src-b",
     type: "source",
   };
-  const comp = createPaletteNode("compressor", "comp", { x: 400, y: 0 });
+  const comp = createPaletteNode("Compressor", "comp", { x: 400, y: 0 });
   if (!comp) {
     throw new Error("Expected a Compressor");
   }
@@ -858,7 +849,7 @@ describe("dropOnNode", () => {
 });
 
 describe("dropOnNode: occupied inputs", () => {
-  const comp = createPaletteNode("compressor", "comp", { x: 400, y: 0 });
+  const comp = createPaletteNode("Compressor", "comp", { x: 400, y: 0 });
   if (!comp) {
     throw new Error("Expected a Compressor");
   }
@@ -947,7 +938,10 @@ describe("connectPorts", () => {
   });
 
   test("offers cabled Split ports and a spare beyond the old branch cap", () => {
-    const split = createPaletteNode("fxComposite", "split", { x: 0, y: 0 });
+    const split = createPaletteNode("AudioEffectComposite", "split", {
+      x: 0,
+      y: 0,
+    });
     const merge = createPaletteNode("merge", "merge", { x: 0, y: 0 });
     if (!(split && merge)) {
       throw new Error("Expected Split and Merge nodes");
@@ -1034,7 +1028,10 @@ describe("connectPorts", () => {
         },
       ],
       nodes: [
-        createPaletteNode("fxComposite", `split-${id}`, { x: 0, y: 0 }),
+        createPaletteNode("AudioEffectComposite", `split-${id}`, {
+          x: 0,
+          y: 0,
+        }),
         createPaletteNode("merge", `merge-${id}`, { x: 0, y: 0 }),
       ],
     }));
@@ -1077,7 +1074,7 @@ describe("connectPorts", () => {
   });
 
   test("offers only the bands a Band Split has", () => {
-    const bands = createPaletteNode("frequencySplit", "bands", { x: 0, y: 0 });
+    const bands = createPaletteNode("FrequencySplit", "bands", { x: 0, y: 0 });
     if (!bands) {
       throw new Error("Expected a Band Split");
     }
@@ -1092,22 +1089,22 @@ describe("connectPorts", () => {
 
 describe("resetEffect", () => {
   test("a Split resets to the branch names it was created with", () => {
-    const effect = createNodeEffectConfig("fxComposite", "split");
+    const effect = createNodeEffectConfig("AudioEffectComposite", "split");
     const reset = resetEffect({ ...effect, chains: [], enabled: true });
 
     expect(reset.enabled).toBe(true);
     expect(
-      "chains" in reset ? reset.chains.map((chain) => chain.name) : null
+      isEffectContainer(reset) ? reset.chains.map((chain) => chain.name) : null
     ).toEqual(["Branch 1", "Branch 2"]);
   });
 
   test("a Band Split keeps its band count and resets its crossovers", () => {
-    const three = createPaletteNode("frequencySplit", "bands", { x: 0, y: 0 });
-    if (three?.type !== "frequencySplit") {
+    const three = createPaletteNode("FrequencySplit", "bands", { x: 0, y: 0 });
+    if (three?.type !== "FrequencySplit") {
       throw new Error("Expected a Band Split");
     }
     const { effect } = three.data;
-    if (effect.type !== "frequencySplit") {
+    if (effect.type !== "FrequencySplit") {
       throw new Error("Expected a Band Split effect");
     }
     const reset = resetEffect({
@@ -1158,7 +1155,7 @@ describe("rewireTargets", () => {
 });
 
 describe("cable surgery entries", () => {
-  const fxEntry = (type: "compressor" | "filter" | "delay") =>
+  const fxEntry = (type: "Compressor" | "filter" | "Delay") =>
     ({
       id: type,
       kind: "node",
@@ -1177,13 +1174,13 @@ describe("cable surgery entries", () => {
     // A Merge passes one cable through; a Split's one branch closes at
     // the output.
     expect(ids).toContain("merge");
-    expect(ids).toContain("fxComposite");
+    expect(ids).toContain("AudioEffectComposite");
 
-    const { graph, nodeId } = addPaletteNode(patch, fxEntry("delay"), {
+    const { graph, nodeId } = addPaletteNode(patch, fxEntry("Delay"), {
       into: "src-a->speakers",
       position: { x: 5, y: 5 },
     });
-    expect(nodeId).toStartWith("delay-");
+    expect(nodeId).toStartWith("Delay-");
     expect(graph.edges.map((edge) => `${edge.source}->${edge.target}`)).toEqual(
       [`src-a->${nodeId}`, `${nodeId}->speakers`, "src-b->speakers"]
     );
@@ -1193,7 +1190,7 @@ describe("cable surgery entries", () => {
   test("a cable after an FX offers a Filter, as its own module", () => {
     const { graph: withComp, nodeId } = addPaletteNode(
       patch,
-      fxEntry("compressor"),
+      fxEntry("Compressor"),
       {
         into: "src-a->speakers",
       }
@@ -1203,25 +1200,25 @@ describe("cable surgery entries", () => {
       (entry) => entry.id
     );
 
-    expect(ids).toContain("delay");
+    expect(ids).toContain("Delay");
     expect(ids).toContain("filter");
   });
 
   test("Swap effect… lists every other plain effect, no splits", () => {
     const { graph: withComp, nodeId } = addPaletteNode(
       patch,
-      fxEntry("compressor")
+      fxEntry("Compressor")
     );
 
     const entries = paletteEntries(withComp, { swap: nodeId ?? "" });
     const ids = entries.map((entry) => entry.id);
 
     expect(entries.every((entry) => entry.section === "fx")).toBe(true);
-    expect(ids).toContain("delay");
-    expect(ids).not.toContain("compressor");
-    expect(ids).not.toContain("fxComposite");
+    expect(ids).toContain("Delay");
+    expect(ids).not.toContain("Compressor");
+    expect(ids).not.toContain("AudioEffectComposite");
     expect(ids).not.toContain("filter");
-    expect(ids).not.toContain("werkstatt");
+    expect(ids).not.toContain("Werkstatt");
     expect(paletteEntries(withComp, { swap: "src-a" })).toEqual([]);
   });
 });

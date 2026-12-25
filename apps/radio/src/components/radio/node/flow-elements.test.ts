@@ -200,12 +200,12 @@ describe("flow elements", () => {
   });
 
   test("FX, the splits, Merge and the native strip are drawn; Werkstatt waits", () => {
-    expect(DRAWN_NODE_TYPES).toContain("compressor");
-    expect(DRAWN_NODE_TYPES).toContain("fxComposite");
-    expect(DRAWN_NODE_TYPES).toContain("frequencySplit");
+    expect(DRAWN_NODE_TYPES).toContain("Compressor");
+    expect(DRAWN_NODE_TYPES).toContain("AudioEffectComposite");
+    expect(DRAWN_NODE_TYPES).toContain("FrequencySplit");
     expect(DRAWN_NODE_TYPES).toContain("merge");
     expect(DRAWN_NODE_TYPES).toContain("pan");
-    expect(DRAWN_NODE_TYPES).not.toContain("werkstatt");
+    expect(DRAWN_NODE_TYPES).not.toContain("Werkstatt");
   });
 
   test("a split's cables are branches carrying their params, and a Merge gets its badge", () => {
@@ -248,10 +248,10 @@ describe("flow elements", () => {
       nodes: [
         ...patch.nodes,
         {
-          data: { effect: createNodeEffectConfig("stereoSplit", "lr") },
+          data: { effect: createNodeEffectConfig("StereoComposite", "lr") },
           id: "lr",
           position: { x: 0, y: 0 },
-          type: "stereoSplit",
+          type: "StereoComposite",
         },
         { data: {}, id: "mix", position: { x: 0, y: 0 }, type: "merge" },
       ],
@@ -337,16 +337,16 @@ describe("flow elements", () => {
       nodes: [
         ...patch.nodes,
         {
-          data: { effect: createNodeEffectConfig("compressor", "comp") },
+          data: { effect: createNodeEffectConfig("Compressor", "comp") },
           id: "comp",
           position: { x: 240, y: 0 },
-          type: "compressor",
+          type: "Compressor",
         },
         {
-          data: { effect: createNodeEffectConfig("gate", "gate") },
+          data: { effect: createNodeEffectConfig("Gate", "gate") },
           id: "gate",
           position: { x: 240, y: 200 },
-          type: "gate",
+          type: "Gate",
         },
       ],
     });
@@ -371,7 +371,7 @@ describe("flow elements", () => {
         positions: new Map(),
         selection,
       }).find((node) => node.id === "comp")
-    ).toMatchObject({ ariaLabel: "Compressor", type: "compressor" });
+    ).toMatchObject({ ariaLabel: "Compressor", type: "Compressor" });
   });
 
   test("a muted or silent cable stops the live glow, and so does what it feeds", () => {
@@ -392,10 +392,10 @@ describe("flow elements", () => {
         nodes: [
           ...patch.nodes,
           {
-            data: { effect: createNodeEffectConfig("compressor", "comp") },
+            data: { effect: createNodeEffectConfig("Compressor", "comp") },
             id: "comp",
             position: { x: 240, y: 0 },
-            type: "compressor",
+            type: "Compressor",
           },
         ],
       });
@@ -427,7 +427,7 @@ describe("flow elements", () => {
       target,
       targetHandle: "in:audio:main",
     });
-    const split = createNodeEffectConfig("fxComposite", "split");
+    const split = createNodeEffectConfig("AudioEffectComposite", "split");
     const graph = (chain: { muted?: boolean; gain?: number }): NodeGraph =>
       nodeGraphSchema.parse({
         ...patch,
@@ -452,13 +452,13 @@ describe("flow elements", () => {
             },
             id: "split",
             position: { x: 240, y: 0 },
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           {
-            data: { effect: createNodeEffectConfig("compressor", "comp") },
+            data: { effect: createNodeEffectConfig("Compressor", "comp") },
             id: "comp",
             position: { x: 480, y: 0 },
-            type: "compressor",
+            type: "Compressor",
           },
         ],
       });
@@ -569,13 +569,13 @@ describe("flow elements", () => {
         {
           data: {
             effect: {
-              ...createNodeEffectConfig("compressor", "comp"),
+              ...createNodeEffectConfig("Compressor", "comp"),
               enabled: true,
             },
           },
           id: "comp",
           position: { x: 240, y: 0 },
-          type: "compressor",
+          type: "Compressor",
         },
       ],
     });
@@ -614,7 +614,7 @@ describe("flow elements", () => {
       targetHandle: "in:audio:main",
       ...extra,
     });
-    const effect = (id: string, type: "compressor" | "cheapReverb") => ({
+    const effect = (id: string, type: "Compressor" | "Reverb") => ({
       data: {
         effect: { ...createNodeEffectConfig(type, id), enabled: true },
       },
@@ -656,13 +656,15 @@ describe("flow elements", () => {
                 }
               : node
           ),
-          effect("comp", "compressor"),
-          effect("verb", "cheapReverb"),
+          effect("comp", "Compressor"),
+          effect("verb", "Reverb"),
           {
-            data: { effect: createNodeEffectConfig("fxComposite", "split") },
+            data: {
+              effect: createNodeEffectConfig("AudioEffectComposite", "split"),
+            },
             id: "split",
             position: { x: 120, y: 0 },
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           {
             data: { deviceId: "usb" },
@@ -706,7 +708,7 @@ describe("flow elements", () => {
       targetHandle: "in:audio:main",
       ...extra,
     });
-    const split = createNodeEffectConfig("fxComposite", "split");
+    const split = createNodeEffectConfig("AudioEffectComposite", "split");
     const graph = (
       branches: { handle: string; target: string; solo?: boolean }[],
       chainSolo = false
@@ -740,25 +742,25 @@ describe("flow elements", () => {
             },
             id: "split",
             position: { x: 240, y: 0 },
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           {
-            data: { effect: createNodeEffectConfig("compressor", "comp") },
+            data: { effect: createNodeEffectConfig("Compressor", "comp") },
             id: "comp",
             position: { x: 480, y: 0 },
-            type: "compressor",
+            type: "Compressor",
           },
           {
-            data: { effect: createNodeEffectConfig("gate", "gate") },
+            data: { effect: createNodeEffectConfig("Gate", "gate") },
             id: "gate",
             position: { x: 480, y: 200 },
-            type: "gate",
+            type: "Gate",
           },
           {
-            data: { effect: createNodeEffectConfig("cheapReverb", "verb") },
+            data: { effect: createNodeEffectConfig("Reverb", "verb") },
             id: "verb",
             position: { x: 480, y: 400 },
-            type: "cheapReverb",
+            type: "Reverb",
           },
           {
             data: {},
@@ -871,7 +873,7 @@ describe("flow elements", () => {
       targetHandle: "in:audio:main",
       ...extra,
     });
-    const split = createNodeEffectConfig("fxComposite", "split");
+    const split = createNodeEffectConfig("AudioEffectComposite", "split");
     const classes = (
       dryWet: number,
       into: "merge" | "desk",
@@ -913,20 +915,20 @@ describe("flow elements", () => {
             data: { effect: { ...split, dryWet, enabled, outputGain } },
             id: "split",
             position: { x: 240, y: 0 },
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           { id: "macro", position: { x: 0, y: 200 }, type: "macro" },
           {
-            data: { effect: createNodeEffectConfig("compressor", "comp") },
+            data: { effect: createNodeEffectConfig("Compressor", "comp") },
             id: "comp",
             position: { x: 480, y: 0 },
-            type: "compressor",
+            type: "Compressor",
           },
           {
-            data: { effect: createNodeEffectConfig("gate", "gate") },
+            data: { effect: createNodeEffectConfig("Gate", "gate") },
             id: "gate",
             position: { x: 480, y: 200 },
-            type: "gate",
+            type: "Gate",
           },
           { data: {}, id: "merge", position: { x: 720, y: 0 }, type: "merge" },
           {
@@ -993,7 +995,7 @@ describe("flow elements", () => {
   });
 
   test("an open Split's muted or silent cable glows while the dry signal beside it plays, as the compiler leaves the dry cable untrimmed", () => {
-    const split = createNodeEffectConfig("fxComposite", "split");
+    const split = createNodeEffectConfig("AudioEffectComposite", "split");
     const mixOf = (dryWet: number, trim: object, through: "gate" | "desk") => {
       const graph: NodeGraph = nodeGraphSchema.parse({
         ...patch,
@@ -1034,18 +1036,18 @@ describe("flow elements", () => {
             data: { effect: { ...split, dryWet, enabled: true } },
             id: "split",
             position: { x: 240, y: 0 },
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           {
             data: {
               effect: {
-                ...createNodeEffectConfig("gate", "gate"),
+                ...createNodeEffectConfig("Gate", "gate"),
                 enabled: true,
               },
             },
             id: "gate",
             position: { x: 480, y: 0 },
-            type: "gate",
+            type: "Gate",
           },
           {
             data: { deviceId: "usb" },
@@ -1115,18 +1117,18 @@ describe("flow elements", () => {
           {
             data: {
               effect: {
-                ...createNodeEffectConfig("fxComposite", "split"),
+                ...createNodeEffectConfig("AudioEffectComposite", "split"),
                 dryWet: 0.5,
                 enabled: true,
               },
             },
             id: "split",
             position: { x: 240, y: 0 },
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           { data: {}, id: "tap", position: { x: 480, y: 0 }, type: "follower" },
         ],
-        version: 2,
+        version: 3,
       });
       const plan = compile(graph);
       const glow = toFlowEdges(graph, {
@@ -1218,7 +1220,7 @@ test("50-node drag frames reuse input feedback and Merge presentation until the 
         type: "merge",
       })),
     ],
-    version: 2,
+    version: 3,
   });
   const { edges } = graph;
   let reads = 0;
@@ -1282,7 +1284,7 @@ test("modulation cable display survives unrelated parameter edits and updates it
       { data: {}, id: "other", position: { x: 0, y: 300 }, type: "gain" },
       { id: "speakers", position: { x: 600, y: 0 }, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   });
   const options = { liveLanes: new Set<string>(), selection };
   const [initial] = toFlowEdges(graph, options);

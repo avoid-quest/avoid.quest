@@ -1,5 +1,6 @@
 import {
   clampEffectTempo,
+  describeEffect,
   MAX_EFFECT_TEMPO,
   MIN_EFFECT_TEMPO,
   visitEffectTree,
@@ -49,16 +50,21 @@ type EffectChainProps = {
   onTempoChange?: (tempo: number) => void;
 };
 
+const NOTE_LENGTH = /^\d+\/\d+$/;
+
 /**
- * Only delay-style effects follow the synced tempo. Containers forward tempo
+ * Only effects with a time in notes follow the synced tempo. Containers forward tempo
  * to their nested chains, so search the whole tree, not just the top level.
  */
 export function effectsUseTempo(effects: readonly EffectConfig[]): boolean {
   let usesTempo = false;
   visitEffectTree(effects, (effect) => {
-    if ("tempoSync" in effect || "preSyncTimeLeft" in effect) {
-      usesTempo = true;
-    }
+    const { parameters } = describeEffect(effect.type);
+    usesTempo ||= parameters.some(
+      (parameter) =>
+        parameter.kind === "choice" &&
+        parameter.options.some(({ name }) => NOTE_LENGTH.test(name))
+    );
   });
   return usesTempo;
 }

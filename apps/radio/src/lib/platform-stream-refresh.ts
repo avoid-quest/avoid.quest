@@ -21,7 +21,7 @@ import type {
 } from "@/lib/dj-platform-stream-port";
 import { findTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { isSpotifyMetadata, isYouTubeMetadata } from "@/lib/platform-types";
-import type { SpotifyMetadata } from "@/lib/platform-types";
+import type { PlatformMetadata, SpotifyMetadata } from "@/lib/platform-types";
 import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
 
 export type StreamRefreshRequest = {
@@ -220,10 +220,43 @@ export function renewalOf(
     try: (signal) => resolveStream({ ...request.resolution, signal }),
   }).pipe(
     Effect.flatMap((resolved) => {
-      const renewed = resolved && withStream(radio, resolved);
+      const renewed =
+        resolved &&
+        withStream(withTrackStream(radio, radio.streamUrl, resolved), resolved);
       return renewed ? Effect.succeed(renewed) : Effect.fail(failed());
     })
   );
+}
+
+/**
+ * `radio` with the address of the track that was at `streamUrl` kept on that
+ * track, so that it is still known as that one, and the next after it found.
+ */
+function withTrackStream(
+  radio: Radio,
+  streamUrl: string,
+  resolved: PlatformStreamResolution
+): Radio {
+  const metadata = radio.platformMetadata;
+  const index = findTrackIndex(metadata, streamUrl);
+  if (!(metadata && "tracks" in metadata && metadata.tracks) || index === -1) {
+    return radio;
+  }
+  return {
+    ...radio,
+    platformMetadata: {
+      ...metadata,
+      tracks: metadata.tracks.map((track, at) =>
+        at === index
+          ? {
+              ...track,
+              format: resolved.streamFormat,
+              streamUrl: resolved.streamUrl,
+            }
+          : track
+      ),
+    } as PlatformMetadata,
+  };
 }
 
 /**

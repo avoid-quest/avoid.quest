@@ -43,6 +43,7 @@ for (const [key, value] of Object.entries({
   HTMLFormElement: dom.window.HTMLFormElement,
   MutationObserver: dom.window.MutationObserver,
   Node: dom.window.Node,
+  NodeFilter: dom.window.NodeFilter,
   navigator: dom.window.navigator,
   ResizeObserver: ObserverStub,
   requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
@@ -200,6 +201,29 @@ describe("EffectParams selects", () => {
       expect(nodeEffectConfigSchema.safeParse(updated).success).toBe(true);
     }
   );
+
+  test("a Vocoder's key is its modulator, until another is picked", async () => {
+    const onUpdate = mock((_config: Partial<EffectConfig>) => undefined);
+    const effect = {
+      ...offEffect("Vocoder", "fx", 0),
+      sidechain: { channelId: "deck-b" },
+    };
+    const view = render(
+      <EffectParams deckId="deck-a" effect={effect} onUpdate={onUpdate} />
+    );
+    const modulator = view.getByRole("combobox", { name: "Modulator Source" });
+    expect(modulator.textContent).toContain("External");
+
+    fireEvent.click(modulator);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    const item = view.getByRole("option", { name: "Noise White" });
+    fireEvent.pointerDown(item);
+    fireEvent.click(item);
+    expect(onUpdate).toHaveBeenCalledWith({
+      modulatorSource: "noise-white",
+      sidechain: undefined,
+    });
+  });
 });
 
 type Composite = ContainerEffectConfig;

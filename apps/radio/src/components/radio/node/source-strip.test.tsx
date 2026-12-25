@@ -515,6 +515,17 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
       )
     );
     expect(subscribeMeter).toHaveBeenCalledTimes(2);
+    // Out and in again at once, as when a patch is fitted right after it opened.
+    act(() =>
+      observer.callback(
+        [
+          { isIntersecting: false } as IntersectionObserverEntry,
+          { isIntersecting: true } as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver
+      )
+    );
+    expect(unsubscribeMeter).toHaveBeenCalledTimes(1);
     view.unmount();
     expect(observer.disconnect).toHaveBeenCalledTimes(1);
   } finally {

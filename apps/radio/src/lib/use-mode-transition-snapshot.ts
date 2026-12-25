@@ -1,5 +1,6 @@
 import { startTransition, useEffect, useState } from "react";
 
+import { loadModeRequests } from "./mode-lifecycle-boot";
 import type { ModeTransitionSnapshot } from "./mode-lifecycle-manager";
 
 const INITIAL_SNAPSHOT: ModeTransitionSnapshot = {
@@ -15,7 +16,7 @@ export function useModeTransitionSnapshot(): ModeTransitionSnapshot {
   useEffect(() => {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
-    import("./mode-lifecycle-requests").then(({ modeLifecycleRequests }) => {
+    loadModeRequests().then((modeLifecycleRequests) => {
       if (cancelled) {
         return;
       }

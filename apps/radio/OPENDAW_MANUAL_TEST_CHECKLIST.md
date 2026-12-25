@@ -109,9 +109,9 @@ Focused coverage for the catalog, routing, persistence migration, and NTS URL no
 
 ```sh
 bun test \
-  apps/radio/src/lib/audio/dsp/effects/old-names.test.ts \
-  apps/radio/src/lib/audio/dsp/routing/effect-tree.test.ts \
-  apps/radio/src/lib/audio/dsp/routing/effect-tree-routing-coverage.test.ts \
+  apps/radio/src/lib/audio/effects/old-names.test.ts \
+  apps/radio/src/lib/audio/effects/effect-tree.test.ts \
+  apps/radio/src/lib/audio/effects/effect-tree-routing-coverage.test.ts \
   apps/radio/src/lib/collections/playback-session-effect-migration.test.ts \
   apps/radio/src/lib/audio/playback/playback-input.test.ts
 ```

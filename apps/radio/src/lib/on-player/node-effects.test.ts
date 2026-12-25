@@ -3,7 +3,7 @@ import { expect, mock, test } from "bun:test";
 import type { MixEffect } from "@avoid.quest/media/player";
 import { Effect, Exit, Scope } from "effect";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import {
   OfflineGraph,
   residualDb,

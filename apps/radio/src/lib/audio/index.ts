@@ -9,7 +9,7 @@ export type {
   EffectChainConfig,
   EffectConfig,
   EffectType,
-} from "./dsp/effects/types.js";
+} from "./effects/types.js";
 export { useAudioDevices } from "./hooks/index.js";
 export type { AudioDeviceInfo } from "./playback/audio-devices.js";
 export type {

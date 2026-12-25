@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { isEffectContainer } from "@avoid.quest/media/opendaw";
 
-import type { EffectType } from "@/lib/audio/dsp/effects/types";
+import type { EffectType } from "@/lib/audio/effects/types";
 
 import { createNodeEffectConfig } from "./catalogue";
 import { compile } from "./compile";

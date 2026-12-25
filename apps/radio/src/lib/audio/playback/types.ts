@@ -1,7 +1,7 @@
 import type { RadioMetadataConfig } from "@/lib/metadata/types";
 import type { PlatformMetadata } from "@/lib/platform-types";
 
-import type { FilterType } from "../dsp/effects/types.js";
+import type { FilterType } from "../effects/types.js";
 import type { StreamFormat } from "./stream-format.js";
 
 /**

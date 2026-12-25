@@ -6,7 +6,7 @@ import { current } from "@avoid.quest/media/queue";
 import { Schema } from "effect";
 
 import type { EffectConfig, Radio } from "@/lib/audio";
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import {
   buildDjSessionFromLegacyState,
   parsePlaybackSessionRecord,

@@ -12,8 +12,8 @@ import {
 import { JSDOM } from "jsdom";
 
 import type { EffectConfig } from "@/lib/audio";
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
-import { numberOf } from "@/lib/audio/dsp/effects/values";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
+import { numberOf } from "@/lib/audio/effects/values";
 import type { NodeBypasses } from "@/lib/node-playback";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -95,7 +95,7 @@ let EffectNodeBody: EffectNodeModule["EffectNodeBody"];
 let bodyControls: (typeof import("@/components/audio/effect-params/parameter-rows"))["bodyControls"];
 let BypassedBadge: (typeof import("./bypassed-badge"))["BypassedBadge"];
 let NativeNodeBody: (typeof import("./native-strip-nodes"))["NativeNodeBody"];
-let EFFECT_TYPES: (typeof import("@/lib/audio/dsp/effects/types"))["EFFECT_TYPES"];
+let EFFECT_TYPES: (typeof import("@/lib/audio/effects/types"))["EFFECT_TYPES"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
 let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema"];
 let Store: (typeof import("@tanstack/react-store"))["Store"];
@@ -111,7 +111,7 @@ beforeAll(async () => {
     await import("@/components/audio/effect-params/parameter-rows"));
   ({ BypassedBadge } = await import("./bypassed-badge"));
   ({ NativeNodeBody } = await import("./native-strip-nodes"));
-  ({ EFFECT_TYPES } = await import("@/lib/audio/dsp/effects/types"));
+  ({ EFFECT_TYPES } = await import("@/lib/audio/effects/types"));
   nodeStoreModule = await import("@/lib/node-graph/node-store");
   ({ nodeGraphSchema } = await import("@/lib/node-graph/schema"));
   ({ Store } = await import("@tanstack/react-store"));

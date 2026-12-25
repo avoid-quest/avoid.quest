@@ -11,7 +11,7 @@ import {
 import type { Act, Address, ValueAt } from "@avoid.quest/media/player";
 
 import type { EffectConfig } from "@/lib/audio";
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { changeEffectTree } from "@/lib/channel-effects";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import type { DjDeckChange } from "@/lib/dj-deck";

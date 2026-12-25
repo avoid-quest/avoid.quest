@@ -18,7 +18,7 @@ import { current, emptyQueue } from "@avoid.quest/media/queue";
 import { Effect } from "effect";
 
 import type { Radio } from "@/lib/audio";
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {

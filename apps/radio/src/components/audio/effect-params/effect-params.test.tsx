@@ -11,7 +11,7 @@ import { useState } from "react";
 
 import type { EffectConfig } from "@/lib/audio";
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -84,14 +84,14 @@ for (const [key, value] of Object.entries({
 
 let EffectParams: (typeof import("./effect-params"))["EffectParams"];
 let ParamSlider: (typeof import("./param-slider"))["ParamSlider"];
-let effectConfigSchema: (typeof import("@/lib/audio/dsp/effects/effect-config-schema"))["effectConfigSchema"];
-let nodeEffectConfigSchema: (typeof import("@/lib/audio/dsp/effects/effect-config-schema"))["nodeEffectConfigSchema"];
+let effectConfigSchema: (typeof import("@/lib/audio/effects/effect-config-schema"))["effectConfigSchema"];
+let nodeEffectConfigSchema: (typeof import("@/lib/audio/effects/effect-config-schema"))["nodeEffectConfigSchema"];
 
 beforeAll(async () => {
   ({ EffectParams } = await import("./effect-params"));
   ({ ParamSlider } = await import("./param-slider"));
   ({ effectConfigSchema, nodeEffectConfigSchema } =
-    await import("@/lib/audio/dsp/effects/effect-config-schema"));
+    await import("@/lib/audio/effects/effect-config-schema"));
 });
 
 afterEach(cleanup);

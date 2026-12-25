@@ -1,6 +1,6 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import type { DjDeckChange } from "@/lib/dj-deck";
 import type { DeckRecord, MixerRecord } from "@/lib/hooks/use-dj-state";
 

@@ -8,7 +8,7 @@ import {
   updateEffectInTree,
 } from "@avoid.quest/media/opendaw";
 
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 
 export type ChannelEffectsChange =
   | { type: "add"; effect: EffectConfig; chainId?: string }

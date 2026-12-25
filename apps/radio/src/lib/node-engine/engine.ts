@@ -6,7 +6,7 @@ import { isEffectContainer } from "@avoid.quest/media/opendaw";
 import { Store } from "@tanstack/react-store";
 
 import type { Radio } from "@/lib/audio";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { EnginePlan } from "@/lib/node-graph/compile";
 import type { createModulationRuntime } from "@/lib/node-graph/modulation-runtime";
 import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";

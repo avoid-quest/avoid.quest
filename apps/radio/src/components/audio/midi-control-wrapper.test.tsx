@@ -18,7 +18,7 @@ import {
 import { Profiler } from "react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { getMidiControl } from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
 

@@ -47,7 +47,7 @@ import type {
 import type {
   EffectChainConfig,
   EffectConfig,
-} from "@/lib/audio/dsp/effects/types";
+} from "@/lib/audio/effects/types";
 import type { SplitEffect } from "@/lib/audio/routing/split-stage";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 

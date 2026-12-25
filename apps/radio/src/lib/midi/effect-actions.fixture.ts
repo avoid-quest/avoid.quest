@@ -11,8 +11,8 @@ import {
 } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
-import { RETIRED_PARAMS } from "@/lib/audio/dsp/effects/retired-effects";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { RETIRED_PARAMS } from "@/lib/audio/effects/retired-effects";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import type { DeckId } from "@/lib/dj-deck";
 

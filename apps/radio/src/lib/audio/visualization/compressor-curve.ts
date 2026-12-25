@@ -10,8 +10,8 @@
 import { dbToGain, gainToDb } from "@opendaw/lib-dsp";
 import { GainComputer } from "@opendaw/lib-dsp/ctagdrc";
 
-import type { EffectConfig } from "../dsp/effects/types.js";
-import { numberOf } from "../dsp/effects/values.js";
+import type { EffectConfig } from "../effects/types.js";
+import { numberOf } from "../effects/values.js";
 
 /**
  * Compute the compressor's output level for each input level.

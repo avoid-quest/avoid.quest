@@ -13,7 +13,7 @@ import type { ModulationBox } from "@opendaw/studio-boxes";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import type { Places } from "@/lib/on-player/modulated-effects";
 import { createSessionsOn } from "@/lib/on-player/modulation";
 

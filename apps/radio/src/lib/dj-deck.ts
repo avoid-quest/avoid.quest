@@ -5,7 +5,7 @@ import type {
   FilterConfig,
   Radio,
 } from "@/lib/audio";
-import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
+import { newEffect } from "@/lib/audio/effects/new-effect";
 import type { ChannelEffectsChange } from "@/lib/channel-effects.js";
 import type {
   DeckSourceLoadIntent,

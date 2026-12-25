@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import { OfflineGraph, residualDb, testProgram } from "./offline-graph";
 import type { OfflineNode } from "./offline-graph";

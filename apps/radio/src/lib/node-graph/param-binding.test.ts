@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import { compile } from "./compile";
 import { modulationParameters } from "./modulation-parameters";

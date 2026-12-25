@@ -13,7 +13,7 @@ import type {
 import type { Queue } from "@avoid.quest/media/queue";
 import { Equal } from "effect";
 
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 import type {
   CablePlan,

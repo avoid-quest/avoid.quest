@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import { writeLegacyRecord } from "@/lib/collections/migrations/legacy-records";
 import {
   getPlaybackChannel,

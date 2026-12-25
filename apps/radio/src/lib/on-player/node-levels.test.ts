@@ -4,7 +4,7 @@ import type { Channel, MixEffect } from "@avoid.quest/media/player";
 import { Mixing, StereoMatrix } from "@opendaw/lib-dsp";
 import { Effect, Scope } from "effect";
 
-import type { EffectChainConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectChainConfig } from "@/lib/audio/effects/types";
 import {
   OfflineGraph,
   OfflineNode,

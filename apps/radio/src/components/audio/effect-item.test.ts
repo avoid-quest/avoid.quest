@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { updateEffectInTree } from "@avoid.quest/media/opendaw";
 
 import type { EffectConfig } from "@/lib/audio";
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import { createEffectResetPatch } from "./effect-item";
 

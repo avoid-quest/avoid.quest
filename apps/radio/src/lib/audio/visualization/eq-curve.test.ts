@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { describeEffect, effect } from "@avoid.quest/media/opendaw";
 
-import type { EffectConfig } from "../dsp/effects/types";
+import type { EffectConfig } from "../effects/types";
 import { computeEQCurve } from "./eq-curve";
 
 const SAMPLE_RATE = 48_000;

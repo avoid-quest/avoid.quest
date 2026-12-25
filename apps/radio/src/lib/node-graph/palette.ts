@@ -14,7 +14,7 @@
  * the effects an FX can become.
  */
 
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import {
   BROWSER_AUDIO_NAME,
   canShareTabAudio,

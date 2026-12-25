@@ -9,7 +9,7 @@ import { cn } from "@avoid.quest/ui";
 import { memo } from "react";
 
 import type { EffectConfig } from "@/lib/audio";
-import { numberOf } from "@/lib/audio/dsp/effects/values";
+import { numberOf } from "@/lib/audio/effects/values";
 import { computeCompressorCurve } from "@/lib/audio/visualization/compressor-curve";
 
 import { useCanvasDraw } from "./use-canvas-draw";

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
 import { edit } from "@avoid.quest/media/player";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 // biome-ignore lint/performance/noNamespaceImport: this test leaves the page by hand.
 import * as persistence from "@/lib/collections/node-session-persistence";
 import {

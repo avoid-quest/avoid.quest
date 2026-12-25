@@ -9,8 +9,8 @@
 import { describeEffect } from "@avoid.quest/media/opendaw";
 import type { OpenDawEffectOfType } from "@avoid.quest/media/opendaw";
 
-import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
-import type { EffectType } from "@/lib/audio/dsp/effects/types";
+import { newEffect } from "@/lib/audio/effects/new-effect";
+import type { EffectType } from "@/lib/audio/effects/types";
 
 import { EFFECT_NODE_TYPES } from "./schema";
 import type { EffectNodeType, NodeType } from "./schema";

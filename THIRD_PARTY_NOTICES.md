@@ -29,7 +29,7 @@ The installed manifests identify source revision [`5791449c5463d78f7468f64a44473
 
 Radio's `vite.config.ts` uses `openDawAssetsPlugin` from `@avoid.quest/media/opendaw/vite`, which strips obsolete source-map URLs from copied JS and ships processors, engine WASM and the WASM of openDAW's audio effects. The upstream engine/effect binaries themselves are not modified.
 
-`apps/radio/src/lib/audio/dsp/effects/werkstatt-presets.ts` contains openDAW code and retains AGPL-3.0-or-later terms. Its six copied Werkstatt examples come from [`a85f975d766647670ef37e4fcbe0f75901642e72`](https://github.com/andremichelle/openDAW/tree/a85f975d766647670ef37e4fcbe0f75901642e72), as recorded in `apps/radio/OPENDAW_WERKSTATT_RESEARCH.md`; Alienator and Beautifier retain Chaosmeister's authorship comments. Local wrappers and changes are in the radio source archive and git history. No proprietary openDAW license is assumed.
+`apps/radio/src/lib/audio/effects/werkstatt-presets.ts` contains openDAW code and retains AGPL-3.0-or-later terms. Its six copied Werkstatt examples come from [`a85f975d766647670ef37e4fcbe0f75901642e72`](https://github.com/andremichelle/openDAW/tree/a85f975d766647670ef37e4fcbe0f75901642e72), as recorded in `apps/radio/OPENDAW_WERKSTATT_RESEARCH.md`; Alienator and Beautifier retain Chaosmeister's authorship comments. Local wrappers and changes are in the radio source archive and git history. No proprietary openDAW license is assumed.
 
 ### Build the shipped application
 

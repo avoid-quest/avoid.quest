@@ -19,8 +19,8 @@
 
 import {
   isEffectContainer,
-  isEffectContainerType,
-  UNIVERSAL_EFFECT_PARAM_KEYS,
+  isContainerType,
+  WRAPPER_PARAMETERS,
 } from "@avoid.quest/media/opendaw";
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
@@ -1308,7 +1308,7 @@ export function removeNodesHealed(
 export function isSwappableType(
   type: GraphNode["type"]
 ): type is EffectNodeType {
-  return isEffectNodeType(type) && !isEffectContainerType(type);
+  return isEffectNodeType(type) && !isContainerType(type);
 }
 
 /**
@@ -1335,7 +1335,7 @@ export function swapEffect(
     ...(node.data as { effect: EffectConfig }).effect,
   };
   const carried = Object.fromEntries(
-    [...UNIVERSAL_EFFECT_PARAM_KEYS].flatMap((key) =>
+    ["enabled", ...WRAPPER_PARAMETERS.map(({ key }) => key)].flatMap((key) =>
       previous[key] === undefined ? [] : [[key, previous[key]]]
     )
   );
@@ -1347,16 +1347,9 @@ export function swapEffect(
         (edge.source === nodeId && !handles.has(edge.sourceHandle))
       )
   );
-  const keyed = edges.some(
-    (edge) =>
-      edge.target === nodeId &&
-      parseHandleId(edge.targetHandle)?.kind === "sidechain"
-  );
   const effect = {
     ...createNodeEffectConfig(type, nodeId),
     ...carried,
-    // A kept key into a Vocoder is its modulator, as when it was cabled.
-    ...(type === "vocoder" && keyed ? { modulatorSource: "external" } : {}),
     id: nodeId,
     type,
   } as EffectConfig;
@@ -1399,7 +1392,7 @@ export const DUPLICATE_OFFSET_PX = 40;
 
 /**
  * An FX config under a copy's id. A split's chains (and anything nested in
- * them) are scoped by its id, as `createDefaultEffectConfig` makes them, so
+ * them) are scoped by its id, as kit makes them, so
  * a copy in the same lane as its original never shares a chain id with it.
  */
 function effectCopy(effect: EffectConfig, from: string, to: string) {

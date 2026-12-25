@@ -94,7 +94,7 @@ function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
     }
     if (hasMoved || (equalPower && isOwn)) {
       visitEffectTree(chain.effects, (effect) => {
-        if (effect.type !== "fxComposite") {
+        if (effect.type !== "AudioEffectComposite") {
           return;
         }
         splits.add(effect.id);
@@ -146,7 +146,7 @@ function settle({ equalPower, moved, ...graph }: NodeGraph): NodeGraph {
   const onOldDefault = (edge: GraphEdge): GraphEdge => {
     const split = effectOf(byId.get(edge.source));
     return equalPower &&
-      split?.type === "fxComposite" &&
+      split?.type === "AudioEffectComposite" &&
       branchIndex(edge.sourceHandle) > split.chains.length
       ? {
           ...edge,

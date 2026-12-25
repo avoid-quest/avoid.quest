@@ -94,7 +94,7 @@ function graph(nodes: NodeInput[], edges: EdgeInput[] = []): NodeGraph {
   return {
     edges: edges.map((edge) => graphEdgeSchema.parse(edge)),
     nodes: nodes.map((entry) => graphNodeSchema.parse(entry)),
-    version: 2,
+    version: 3,
     viewport: { x: 0, y: 0, zoom: 1 },
   };
 }
@@ -212,7 +212,7 @@ describe("validate: port kinds", () => {
   test("audio → audio connects", () => {
     expect(
       check(
-        [station("a"), fx("verb", "cheapReverb"), speakers],
+        [station("a"), fx("verb", "Reverb"), speakers],
         [audio("a", "verb"), audio("verb", "speakers")]
       )
     ).toEqual([]);
@@ -221,7 +221,7 @@ describe("validate: port kinds", () => {
   test("audio → sidechain connects from a station lane", () => {
     expect(
       check(
-        [station("music"), station("talk"), fx("comp", "compressor"), speakers],
+        [station("music"), station("talk"), fx("comp", "Compressor"), speakers],
         [
           audio("music", "comp"),
           audio("comp", "speakers"),
@@ -238,7 +238,7 @@ describe("validate: port kinds", () => {
       station("b"),
       station("music"),
       node("bus", "merge"),
-      fx("comp", "compressor"),
+      fx("comp", "Compressor"),
       speakers,
     ];
     const edges = [
@@ -257,8 +257,8 @@ describe("validate: port kinds", () => {
       check(
         [
           station("music"),
-          fx("loose", "crusher"),
-          fx("comp", "gate"),
+          fx("loose", "Crusher"),
+          fx("comp", "Gate"),
           speakers,
         ],
         [
@@ -277,7 +277,7 @@ describe("validate: port kinds", () => {
           station("music"),
           station("talk"),
           node("level", "gain"),
-          fx("comp", "compressor"),
+          fx("comp", "Compressor"),
           speakers,
         ],
         [
@@ -297,7 +297,7 @@ describe("validate: port kinds", () => {
       station("b"),
       station("talk"),
       node("bus", "merge"),
-      fx("comp", "compressor"),
+      fx("comp", "Compressor"),
       speakers,
     ];
     const edges = [
@@ -349,7 +349,7 @@ describe("validate: port kinds", () => {
   test("control → key is refused in plain words", () => {
     const issues = validate(
       graph(
-        [node("lfo", "lfo"), fx("comp", "compressor")],
+        [node("lfo", "lfo"), fx("comp", "Compressor")],
         [cable("lfo", "out:control:main", "comp", "in:sidechain:key")]
       ),
       { release: "v2" }
@@ -391,7 +391,7 @@ describe("validate: port kinds", () => {
           node("midi", "midiIn"),
           node("macro", "macro"),
           node("cut", "filter"),
-          fx("comp", "compressor"),
+          fx("comp", "Compressor"),
           speakers,
         ],
         [edge],
@@ -403,7 +403,7 @@ describe("validate: port kinds", () => {
   test("malformed handles and unknown ports are refused", () => {
     expect(
       check(
-        [station("a"), fx("verb", "cheapReverb"), speakers],
+        [station("a"), fx("verb", "Reverb"), speakers],
         [
           cable("a", "in:audio:main", "speakers", "in:audio:main", "backwards"),
           cable("a", "out:audio", "speakers", "in:audio:main", "short"),
@@ -423,13 +423,13 @@ describe("validate: port kinds", () => {
     const threeBands = {
       data: {
         effect: withBandCount(
-          createNodeEffectConfig("frequencySplit", "bands"),
+          createNodeEffectConfig("FrequencySplit", "bands"),
           3
         ),
       },
       id: "bands",
       position,
-      type: "frequencySplit",
+      type: "FrequencySplit",
     } as NodeInput;
     const patch = graph(
       [station("a"), threeBands, speakers],
@@ -451,7 +451,7 @@ describe("validate: port kinds", () => {
   test("a module can't feed itself", () => {
     const issues = validate(
       graph(
-        [station("a"), fx("comp", "compressor"), speakers],
+        [station("a"), fx("comp", "Compressor"), speakers],
         [
           audio("a", "comp"),
           audio("comp", "speakers"),
@@ -466,7 +466,7 @@ describe("validate: port kinds", () => {
   test("a source takes no audio in, and an output gives none out", () => {
     const issues = validate(
       graph(
-        [station("a"), station("b"), fx("comp", "compressor"), speakers],
+        [station("a"), station("b"), fx("comp", "Compressor"), speakers],
         [
           audio("a", "b", { id: "into-station" }),
           key("a", "b", "key-station"),
@@ -507,7 +507,7 @@ describe("validate: per-port max", () => {
   test("an FX input sums several cables", () => {
     expect(
       check(
-        [station("a"), station("b"), fx("verb", "cheapReverb"), speakers],
+        [station("a"), station("b"), fx("verb", "Reverb"), speakers],
         [audio("a", "verb"), audio("b", "verb"), audio("verb", "speakers")]
       )
     ).toEqual([]);
@@ -520,7 +520,7 @@ describe("validate: per-port max", () => {
           station("music"),
           station("t1"),
           station("t2"),
-          fx("comp", "compressor"),
+          fx("comp", "Compressor"),
           speakers,
         ],
         [
@@ -584,7 +584,7 @@ describe("validate: one of a kind", () => {
       check(
         [
           station("a"),
-          fx("split", "fxComposite"),
+          fx("split", "AudioEffectComposite"),
           node("f1", "filter"),
           node("f2", "filter"),
           node("join", "merge"),
@@ -628,7 +628,7 @@ describe("validate: one of a kind", () => {
         [
           station("a"),
           node("p1", "pan"),
-          fx("verb", "cheapReverb"),
+          fx("verb", "Reverb"),
           node("p2", "pan"),
           speakers,
         ],
@@ -646,8 +646,8 @@ describe("validate: one of a kind", () => {
     const nodes = [
       station("music"),
       station("talk"),
-      fx("comp", "compressor"),
-      fx("gate", "gate"),
+      fx("comp", "Compressor"),
+      fx("gate", "Gate"),
       speakers,
     ];
     const edges = [
@@ -667,8 +667,8 @@ describe("validate: one of a kind", () => {
           station("a"),
           station("b"),
           station("talk"),
-          fx("ca", "compressor"),
-          fx("vb", "vocoder"),
+          fx("ca", "Compressor"),
+          fx("vb", "Vocoder"),
           speakers,
         ],
         [
@@ -737,9 +737,9 @@ describe("validate: releases", () => {
     const inLane = [
       [
         station("a"),
-        fx("split", "stereoSplit"),
-        fx("l", "crusher"),
-        fx("r", "fold"),
+        fx("split", "StereoComposite"),
+        fx("l", "Crusher"),
+        fx("r", "Fold"),
         node("join", "merge"),
         speakers,
       ],
@@ -813,7 +813,7 @@ describe("validate: feedback", () => {
   test("an audio cycle without a Loop needs a Loop", () => {
     const issues = validate(
       graph(
-        [station("a"), node("mix", "merge"), fx("echo", "delay"), speakers],
+        [station("a"), node("mix", "merge"), fx("echo", "Delay"), speakers],
         [
           audio("a", "mix"),
           audio("mix", "echo"),
@@ -838,7 +838,7 @@ describe("validate: feedback", () => {
     // Reverb's input is full too, but freeing it wouldn't help.
     const issues = validate(
       graph(
-        [station("a"), fx("verb", "cheapReverb"), fx("echo", "delay")],
+        [station("a"), fx("verb", "Reverb"), fx("echo", "Delay")],
         [
           audio("a", "verb"),
           audio("verb", "echo"),
@@ -858,7 +858,7 @@ describe("validate: feedback", () => {
         [
           station("a"),
           node("mix", "merge"),
-          fx("echo", "delay"),
+          fx("echo", "Delay"),
           node("loop", "loop"),
           speakers,
         ],
@@ -882,7 +882,7 @@ describe("validate: feedback", () => {
         [
           station("a"),
           node("mix", "merge"),
-          fx("echo", "delay"),
+          fx("echo", "Delay"),
           node("loop", "loop"),
           node("trim", "gain"),
           speakers,
@@ -909,7 +909,7 @@ describe("validate: feedback", () => {
         [
           station("a"),
           node("mix", "merge"),
-          fx("echo", "delay"),
+          fx("echo", "Delay"),
           node("trim", "gain"),
           speakers,
         ],
@@ -931,7 +931,7 @@ describe("validate: feedback", () => {
       check(
         [
           station("talk"),
-          fx("comp", "compressor"),
+          fx("comp", "Compressor"),
           node("g", "gain"),
           speakers,
         ],
@@ -951,8 +951,8 @@ describe("validate: feedback", () => {
         [
           station("a"),
           station("b"),
-          fx("ca", "compressor"),
-          fx("cb", "compressor"),
+          fx("ca", "Compressor"),
+          fx("cb", "Compressor"),
           speakers,
         ],
         [
@@ -995,7 +995,7 @@ describe("validate: feedback", () => {
 
 describe("validateConnection", () => {
   const base = graph(
-    [station("a"), node("mix", "merge"), fx("echo", "delay"), speakers],
+    [station("a"), node("mix", "merge"), fx("echo", "Delay"), speakers],
     [audio("a", "mix"), audio("mix", "echo"), audio("echo", "speakers")]
   );
 
@@ -1051,7 +1051,7 @@ describe("validateConnection", () => {
       [
         station("a"),
         station("b"),
-        fx("split", "fxComposite"),
+        fx("split", "AudioEffectComposite"),
         node("mix", "merge"),
         speakers,
       ],
@@ -1088,9 +1088,9 @@ describe("validateConnection", () => {
         station("music"),
         station("talk"),
         station("news"),
-        fx("comp", "compressor"),
-        fx("gate", "gate"),
-        fx("loose", "crusher"),
+        fx("comp", "Compressor"),
+        fx("gate", "Gate"),
+        fx("loose", "Crusher"),
         speakers,
       ],
       [
@@ -1185,12 +1185,7 @@ describe("validateConnection", () => {
 
 describe("connectionVerdict", () => {
   const chain = graph(
-    [
-      station("a"),
-      fx("comp", "compressor"),
-      fx("verb", "cheapReverb"),
-      speakers,
-    ],
+    [station("a"), fx("comp", "Compressor"), fx("verb", "Reverb"), speakers],
     [audio("a", "comp"), audio("comp", "speakers")]
   );
   test("allows a cable that fits", () => {
@@ -1252,7 +1247,7 @@ describe("connectionVerdict", () => {
 
   test("Station → Reverb → Delay → Reverb refuses the closing cable as feedback", () => {
     const loop = graph(
-      [station("a"), fx("verb", "cheapReverb"), fx("echo", "delay"), speakers],
+      [station("a"), fx("verb", "Reverb"), fx("echo", "Delay"), speakers],
       [audio("a", "verb"), audio("verb", "echo"), audio("echo", "speakers")]
     );
     const back = { ...plug("echo", "verb"), id: "back" };
@@ -1272,7 +1267,7 @@ describe("connectionVerdict", () => {
         station("a"),
         node("cut", "filter"),
         node("lfo", "lfo"),
-        fx("comp", "compressor"),
+        fx("comp", "Compressor"),
       ],
       [audio("a", "cut")]
     );
@@ -1360,12 +1355,12 @@ describe("validate: messages", () => {
         [
           station("a"),
           station("b"),
-          fx("verb", "cheapReverb"),
+          fx("verb", "Reverb"),
           node("lfo", "lfo"),
           node("midi", "midiIn"),
           node("macro", "macro"),
           node("cut", "filter"),
-          fx("comp", "compressor"),
+          fx("comp", "Compressor"),
           speakers,
           node("more", "speakers"),
         ],
@@ -1394,7 +1389,7 @@ describe("validate: messages", () => {
           station("music"),
           station("t1"),
           station("t2"),
-          fx("comp", "compressor"),
+          fx("comp", "Compressor"),
           speakers,
         ],
         [
@@ -1420,8 +1415,8 @@ describe("validate: messages", () => {
           station("music"),
           station("talk"),
           node("bus", "merge"),
-          fx("comp", "compressor"),
-          fx("gate", "gate"),
+          fx("comp", "Compressor"),
+          fx("gate", "Gate"),
           speakers,
         ],
         [
@@ -1446,8 +1441,8 @@ describe("validate: messages", () => {
           node("f2", "filter"),
           node("p1", "pan"),
           node("p2", "pan"),
-          fx("comp", "compressor"),
-          fx("gate", "gate"),
+          fx("comp", "Compressor"),
+          fx("gate", "Gate"),
           speakers,
         ],
         [
@@ -1465,7 +1460,7 @@ describe("validate: messages", () => {
     ),
     validate(
       graph(
-        [station("a"), node("mix", "merge"), fx("echo", "delay")],
+        [station("a"), node("mix", "merge"), fx("echo", "Delay")],
         [audio("a", "mix"), audio("mix", "echo"), audio("echo", "mix")]
       )
     ),
@@ -1574,7 +1569,7 @@ describe("validate: large patches", () => {
         station(`a${index}`),
         station(`b${index}`),
         node(`bus${index}`, "merge"),
-        fx(`verb${index}`, "cheapReverb")
+        fx(`verb${index}`, "Reverb")
       );
       edges.push(
         audio(`a${index}`, `bus${index}`),

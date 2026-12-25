@@ -6,11 +6,9 @@ import {
   saveNamModel,
   visitEffectTree,
 } from "@avoid.quest/media/opendaw";
+import type { NeuralAmpConfig } from "@avoid.quest/media/opendaw";
 
-import type {
-  EffectConfig,
-  NeuralAmpConfig,
-} from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import {
   EFFECT_NODE_TYPES,
   getNodeGraphReadOnlyVersion,
@@ -48,7 +46,7 @@ function graphNamModels(graph: NodeGraph | null): NeuralAmpConfig[] {
       visitEffectTree(
         [node.data.effect as unknown as EffectConfig],
         (effect) => {
-          if (effect.type === "neuralAmp") {
+          if (effect.type === "NeuralAmp") {
             models.push(effect);
           }
         }

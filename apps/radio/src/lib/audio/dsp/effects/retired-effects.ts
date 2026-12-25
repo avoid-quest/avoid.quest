@@ -1,16 +1,20 @@
 /**
- * Radio's own Limiter, Distortion and Pitch Shifter, read as the effects of
- * kit's openDAW catalog that took their place. Every way in from storage, backups and share links converts
- * here, so nothing past it knows the old types. The settings were matched on
- * recordings, to sound alike and never louder.
+ * Every way in from storage, backups and share links converts here, so
+ * nothing past it knows an old effect or an old name. Radio's own Limiter,
+ * Distortion and Pitch Shifter become the effects of openDAW's that took
+ * their place, with settings matched on recordings, to sound alike and never
+ * louder. openDAW's own get openDAW's names (`old-names.ts`).
  */
 
 import {
-  createDefaultEffectConfig,
+  describeEffect,
+  effect,
+  isOpenDawEffectType,
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
 
-import { SIDECHAIN_EFFECT_TYPES } from "./types.js";
+import { isStored, newKnob, sharedOf, withNewNames } from "./old-names.js";
+import type { Stored } from "./old-names.js";
 import type { EffectConfig, EffectType } from "./types.js";
 
 /**
@@ -20,12 +24,6 @@ import type { EffectConfig, EffectType } from "./types.js";
 export const openDawPlayed = (): boolean =>
   globalThis.crossOriginIsolated === true &&
   typeof AudioWorkletNode === "function";
-
-type Stored = Record<string, unknown>;
-
-export function isStored(value: unknown): value is Stored {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** A stored number within its old control's range. */
 function read(value: unknown, fallback: number, min: number, max: number) {
@@ -41,8 +39,8 @@ function read(value: unknown, fallback: number, min: number, max: number) {
 function shapeByAmount(amount: number) {
   const driveDb = 20 * Math.log10(1 + 49 * (amount / 100) ** 2);
   return {
-    deviceInputGain: driveDb,
-    deviceOutputGain: -driveDb / 2,
+    "device.inputGain": driveDb,
+    "device.outputGain": -driveDb / 2,
     mix: amount > 0 ? 1 : 0,
   };
 }
@@ -78,7 +76,7 @@ const CONVERSIONS = {
         read(stored.outputGain, 1, 0, Number.POSITIVE_INFINITY) *
         10 ** (-cancelled / 20),
       equation: "arctan",
-      type: "waveshaper" as const,
+      type: "Waveshaper" as const,
     };
   },
   // Not a Maximizer: that raises what it limits, and with the gain taken back
@@ -89,19 +87,18 @@ const CONVERSIONS = {
     const threshold = read(stored.threshold, 0, -60, 0);
     return {
       attack: Math.min(0.5, Math.max(0, (threshold + 54) / 80)),
-      autoMakeup: false,
       automakeup: false,
       knee: 0,
       makeup: Math.min(0, Math.max(-0.6, (threshold + 14) / 20)),
       ratio: 24,
       release: 5,
       threshold,
-      type: "compressor" as const,
+      type: "Compressor" as const,
     };
   },
   pitchShifter: (stored: Stored) => ({
     ...semitonesByFactor(read(stored.pitchFactor, 1, 0.25, 4)),
-    type: "pitchShifter" as const,
+    type: "PitchShifter" as const,
   }),
 };
 
@@ -109,21 +106,19 @@ function isRetiredType(type: unknown): type is keyof typeof CONVERSIONS {
   return typeof type === "string" && Object.hasOwn(CONVERSIONS, type);
 }
 
-/** Whether Radio's own engine still played it. The two Pitch Shifters share a name. */
+/** Whether Radio's own engine still played it. The two Pitch Shifters shared a name. */
 function isRetired({ semitones, type }: Stored): boolean {
   return isRetiredType(type) && semitones === undefined;
 }
 
-/**
- * For `JSON.stringify`: writes a pitch the way the last release reads it, too.
- * What that release then saves is read back from there.
- */
-export function withPitchFactor(_key: string, value: unknown): unknown {
-  return isStored(value) &&
-    value.type === "pitchShifter" &&
-    typeof value.semitones === "number"
-    ? { ...value, pitchFactor: 2 ** (value.semitones / 12) }
-    : value;
+function convertRetired(stored: Stored): Stored {
+  if (!isRetiredType(stored.type)) {
+    return stored;
+  }
+  const converted = CONVERSIONS[stored.type](stored);
+  // None had a key input; a Compressor would listen to one.
+  const { sidechain: _, ...shared } = sharedOf(stored);
+  return { ...effect(converted.type, ""), ...shared, ...converted };
 }
 
 interface RetiredParam {
@@ -140,14 +135,14 @@ interface RetiredParam {
  * Amount goes up. A Limiter's Threshold is the Compressor's, range and all.
  */
 export const RETIRED_PARAMS: Partial<Record<EffectType, RetiredParam>> = {
-  pitchShifter: {
+  PitchShifter: {
     key: "pitchFactor",
     label: "Pitch Factor",
     max: 4,
     min: 0.25,
     patch: semitonesByFactor,
   },
-  waveshaper: {
+  Waveshaper: {
     key: "amount",
     label: "Amount",
     max: 100,
@@ -169,19 +164,16 @@ export function fromEqualPower(stored: unknown) {
   };
 }
 
-const HEARS_KEY: ReadonlySet<unknown> = new Set(SIDECHAIN_EFFECT_TYPES);
-
 /** Radio's own engine took a key on any effect, though the others never heard it. openDAW refuses those. */
 function withoutUnheardKey(stored: Stored): Stored {
-  if (!("sidechain" in stored) || HEARS_KEY.has(stored.type)) {
-    return stored;
-  }
-  const { sidechain: _, ...effect } = stored;
-  return effect;
+  const { sidechain, ...rest } = stored;
+  const hearsIt =
+    isOpenDawEffectType(stored.type) && describeEffect(stored.type).sidechain;
+  return sidechain === undefined || hearsIt ? stored : rest;
 }
 
 /**
- * A stored effect with every retired one in its tree converted. Deeper
+ * A stored effect with every old one in its tree converted. Deeper
  * nesting than the schema takes is left for it to refuse.
  *
  * `moves` says that Radio's own engine played it by equal power, and that the
@@ -195,32 +187,21 @@ export function convertRetiredEffect(
   if (!isStored(stored) || depth > MAX_EFFECT_TREE_DEPTH) {
     return stored;
   }
-  if (
-    isRetiredType(stored.type) &&
-    (isRetired(stored) || "pitchFactor" in stored)
-  ) {
-    // None had a key input; a Compressor would listen to one.
-    const { pitchFactor: _pitch, sidechain: _sidechain, ...kept } = stored;
-    const converted = CONVERSIONS[stored.type](stored);
-    return {
-      ...createDefaultEffectConfig(converted.type, "", 0),
-      ...kept,
-      ...converted,
-    };
+  const converted = isRetired(stored)
+    ? convertRetired(stored)
+    : withoutUnheardKey(withNewNames(stored));
+  if (!Array.isArray(converted.chains)) {
+    return converted;
   }
-  const effect = withoutUnheardKey(stored);
-  if (!Array.isArray(effect.chains)) {
-    return effect;
-  }
-  const quieter = moves && effect.type === "fxComposite";
+  const quieter = moves && converted.type === "AudioEffectComposite";
   return {
-    ...effect,
-    chains: effect.chains.map((chain: unknown) => {
+    ...converted,
+    chains: converted.chains.map((chain: unknown) => {
       if (!(isStored(chain) && Array.isArray(chain.effects))) {
         return chain;
       }
-      const effects = chain.effects.map((nested: unknown) =>
-        convertRetiredEffect(nested, moves, depth + 1)
+      const effects = chain.effects.map((each: unknown) =>
+        convertRetiredEffect(each, moves, depth + 1)
       );
       if (!(quieter && typeof chain.gain === "number")) {
         return { ...chain, effects };
@@ -234,12 +215,12 @@ export function convertRetiredEffect(
 /** Whether something enabled in a stored tree still played on Radio's own engine. */
 function playsRetired(effects: readonly unknown[]): boolean {
   return effects.some(
-    (effect) =>
-      isStored(effect) &&
-      effect.enabled === true &&
-      (isRetired(effect) ||
-        (Array.isArray(effect.chains) &&
-          effect.chains.some(
+    (each) =>
+      isStored(each) &&
+      each.enabled === true &&
+      (isRetired(each) ||
+        (Array.isArray(each.chains) &&
+          each.chains.some(
             (chain: unknown) =>
               isStored(chain) &&
               Array.isArray(chain.effects) &&
@@ -252,25 +233,27 @@ function playsRetired(effects: readonly unknown[]): boolean {
 export function convertRetiredChain(effects: readonly unknown[]): unknown[] {
   // A retired effect alone kept it on Radio's own engine.
   const moves = openDawPlayed() && playsRetired(effects);
-  return effects.map((effect) => convertRetiredEffect(effect, moves));
+  return effects.map((each) => convertRetiredEffect(each, moves));
 }
 
 /** What control cables to a knob that is gone move now. */
 const CABLE_PARAMETERS = new Map<unknown, string>([
-  ["amount", "deviceInputGain"],
+  ["amount", "device.inputGain"],
   ["pitchFactor", "semitones"],
 ]);
 
 /**
- * A stored Node patch with its retired FX converted. `moved` names those that
- * played: openDAW takes their chains over from Radio's own engine, which
- * `openNodeGraph` settles when the patch is next played.
+ * A stored Node patch with its old FX converted, and the cables to their
+ * knobs. `moved` names those of Radio's own engine that played: openDAW takes
+ * their chains over from it, which `openNodeGraph` settles when the patch is
+ * next played.
  */
 export function convertRetiredNodes(graph: unknown): unknown {
   if (!(isStored(graph) && Array.isArray(graph.nodes))) {
     return graph;
   }
-  const converted = new Set<unknown>();
+  /** What a cable's parameter is called now, by the node that it leads to. */
+  const knobs = new Map<unknown, (knob: unknown) => unknown>();
   // One from an earlier release can still wait to be settled.
   const moved: unknown[] = Array.isArray(graph.moved) ? [...graph.moved] : [];
   const nodes = graph.nodes.map((node: unknown) => {
@@ -282,29 +265,35 @@ export function convertRetiredNodes(graph: unknown): unknown {
       return node;
     }
     const before = node.data.effect;
-    const effect = convertRetiredEffect(before);
-    const next = { ...node, data: { ...node.data, effect } };
-    if (!(isRetired(before) && before.type === node.type && isStored(effect))) {
+    const after = convertRetiredEffect(before);
+    const next = { ...node, data: { ...node.data, effect: after } };
+    if (!(before.type === node.type && isStored(after))) {
       return next;
     }
-    converted.add(node.id);
-    if (before.enabled === true) {
-      moved.push(node.id);
+    const { type } = after;
+    if (isRetired(before)) {
+      knobs.set(node.id, (knob) => CABLE_PARAMETERS.get(knob) ?? knob);
+      if (before.enabled === true) {
+        moved.push(node.id);
+      }
+    } else if (type !== before.type) {
+      knobs.set(node.id, (knob) => newKnob(type, knob));
     }
-    return { ...next, type: effect.type };
+    return { ...next, type };
   });
   return {
     ...graph,
     edges: Array.isArray(graph.edges)
-      ? graph.edges.map((edge: unknown) =>
-          isStored(edge) &&
-          converted.has(edge.target) &&
-          CABLE_PARAMETERS.has(edge.parameter)
-            ? { ...edge, parameter: CABLE_PARAMETERS.get(edge.parameter) }
-            : edge
-        )
+      ? graph.edges.map((edge: unknown) => {
+          const rename = isStored(edge) && knobs.get(edge.target);
+          return rename && isStored(edge) && edge.parameter !== undefined
+            ? { ...edge, parameter: rename(edge.parameter) }
+            : edge;
+        })
       : graph.edges,
     ...(moved.length > 0 ? { moved } : {}),
     nodes,
+    // openDAW's names are all that is new in version 3.
+    ...(graph.version === 2 ? { version: 3 } : {}),
   };
 }

@@ -1,8 +1,10 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import type { DjDeckChange } from "@/lib/dj-deck";
 import type { DeckRecord, MixerRecord } from "@/lib/hooks/use-dj-state";
 
+import { createEffectMidiActions } from "./effect-actions.fixture";
 import { createMidiControl } from "./midi-control.fixture";
 import type {
   MidiBrowserAccess,
@@ -987,6 +989,53 @@ describe("MidiControl", () => {
 
     expect(firstTransport).toHaveBeenCalledTimes(1);
     expect(replacementTransport).toHaveBeenCalledTimes(1);
+  });
+
+  test("a mapping saved while a knob had another name follows it, once the effect is there", () => {
+    const savedOn = (control: number, targetId: string) => ({
+      channel: 0,
+      control,
+      targetId,
+      type: "cc" as const,
+    });
+    const persistence = new MemoryPersistence({
+      state: {
+        activePresetId: null,
+        enabled: true,
+        mappings: [
+          savedOn(1, "deck-a:effect:eq:midBellFrequency"),
+          savedOn(2, "deck-a:effect:eq:dryWet"),
+          savedOn(3, "deck-b:effect:eq:midBellFrequency"),
+          // Learned again under the new name: that one counts.
+          savedOn(4, "deck-a:effect:eq:lowPassQ"),
+          savedOn(5, "deck-a:effect:eq:lowPass.q"),
+        ],
+      },
+      version: 2,
+    });
+    const control = createMidiControl({
+      browser: unsupportedBrowser,
+      persistence,
+      staticActions: [],
+    });
+    const targets = () =>
+      control.getSnapshot().mappings.map(({ targetId }) => targetId);
+    const saved = targets();
+    const binding = control.bindActions();
+    expect(targets()).toEqual(saved);
+
+    binding.update(
+      createEffectMidiActions({
+        change: () => undefined,
+        deckId: "deck-a",
+        tree: [offEffect("Revamp", "eq")],
+      })
+    );
+    const followed = ["deck-a:effect:eq:midBell.frequency", ...saved.slice(1)];
+    expect(targets()).toEqual(followed);
+    expect(
+      persistence.value?.state.mappings.map(({ targetId }) => targetId)
+    ).toEqual(followed);
   });
 
   test("filters note-off and contact bounce for button actions", async () => {

@@ -19,7 +19,7 @@ import {
   undoNodeGraph,
 } from "./node-store";
 import type { NodeStore } from "./node-store";
-import { migrateNodeGraph } from "./schema";
+import { migrateNodeGraph, NODE_GRAPH_VERSION } from "./schema";
 import type { NodeGraph } from "./schema";
 import {
   AUDIO_IN_HANDLE,
@@ -59,7 +59,10 @@ describe("node store", () => {
       store,
       "snapshot"
     );
-    const migration = migrateNodeGraph({ ...graph, version: 3 });
+    const migration = migrateNodeGraph({
+      ...graph,
+      version: NODE_GRAPH_VERSION + 1,
+    });
     expect(migration.status).toBe("read-only");
     if (migration.status === "read-only") {
       expect(migration.graph).not.toBeNull();
@@ -68,18 +71,18 @@ describe("node store", () => {
     loadNodeGraphMigration(migration, store);
 
     expect(store.state.graph).toBeNull();
-    expect(store.state.readOnlyVersion).toBe(3);
+    expect(store.state.readOnlyVersion).toBe(NODE_GRAPH_VERSION + 1);
     const edit = mock((current: NodeGraph) => current);
     expect(commitNodeGraph(edit, store, "snapshot")).toBe(false);
     expect(edit).not.toHaveBeenCalled();
     expect(undoNodeGraph(store)).toBe(false);
     expect(redoNodeGraph(store)).toBe(false);
     loadNodeGraphMigration(
-      migrateNodeGraph({ nextSchema: {}, version: 4 }),
+      migrateNodeGraph({ nextSchema: {}, version: NODE_GRAPH_VERSION + 2 }),
       store
     );
     expect(store.state.graph).toBeNull();
-    expect(store.state.readOnlyVersion).toBe(4);
+    expect(store.state.readOnlyVersion).toBe(NODE_GRAPH_VERSION + 2);
 
     loadNodeGraph(graph, store);
 

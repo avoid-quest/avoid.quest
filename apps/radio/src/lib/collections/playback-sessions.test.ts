@@ -7,7 +7,7 @@ import {
   saveNamModel,
 } from "@avoid.quest/media/opendaw";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { laneChannelId, laneSoundId } from "@/lib/node-graph/compile";
 import {
@@ -20,7 +20,7 @@ import {
   setNodeSelection,
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
-import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromTemplate } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
@@ -183,13 +183,13 @@ describe("local NAM model garbage collection", () => {
     const modelData = '{"weights":[1,2,3]}';
     await saveNamModel(modelId, modelData);
     const graph = buildNodeGraphFromTemplate("blank");
-    const effect = createNodeEffectConfig("neuralAmp", "amp");
+    const effect = createNodeEffectConfig("NeuralAmp", "amp");
     effect.modelId = modelId;
     graph.nodes.push({
       data: { effect },
       id: "amp",
       position: { x: 0, y: 0 },
-      type: "neuralAmp",
+      type: "NeuralAmp",
     });
     playbackSessionsCollection.insert({
       ...buildNodeSessionFromTemplate("blank"),
@@ -329,15 +329,15 @@ describe("local NAM model garbage collection", () => {
       saveNamModel(replacementId, '{"replacement":true}'),
     ]);
 
-    const shared = createDefaultEffectConfig("neuralAmp", "shared", 0);
+    const shared = offEffect("NeuralAmp", "shared", 0);
     shared.modelId = sharedId;
     const nestedShared = {
       ...shared,
       id: "nested-shared",
     };
-    const nestedOnly = createDefaultEffectConfig("neuralAmp", "nested-only", 1);
+    const nestedOnly = offEffect("NeuralAmp", "nested-only", 1);
     nestedOnly.modelId = nestedOnlyId;
-    const container = createDefaultEffectConfig("fxComposite", "container", 0);
+    const container = offEffect("AudioEffectComposite", "container", 0);
     const [firstChain] = container.chains;
     if (!firstChain) {
       throw new Error("Default composite requires a chain");
@@ -382,7 +382,7 @@ describe("local NAM model garbage collection", () => {
     expect(getCachedNamModel(sharedId)).toBe('{"shared":true}');
 
     updatePlaybackChannel("single", "single-a", (draft) => {
-      const replacement = createDefaultEffectConfig("neuralAmp", "shared", 0);
+      const replacement = offEffect("NeuralAmp", "shared", 0);
       replacement.modelId = replacementId;
       draft.effects = [replacement];
     });
@@ -459,9 +459,9 @@ describe("buildDjSessionFromLegacyState", () => {
   });
 
   test("reloads deck effects in persisted order", () => {
-    const delay = createDefaultEffectConfig("delay", "delay-1", 2);
-    const maximizer = createDefaultEffectConfig("maximizer", "maximizer-1", 0);
-    const crusher = createDefaultEffectConfig("crusher", "crusher-1", 1);
+    const delay = offEffect("Delay", "delay-1", 2);
+    const maximizer = offEffect("Maximizer", "maximizer-1", 0);
+    const crusher = offEffect("Crusher", "crusher-1", 1);
 
     const session = buildDjSessionFromLegacyState({
       legacyDecks: [
@@ -484,8 +484,8 @@ describe("buildDjSessionFromLegacyState", () => {
 
 describe("effect session migration", () => {
   test("adds the default tempo without changing a legacy flat chain", () => {
-    const delay = createDefaultEffectConfig("delay", "delay-1", 1);
-    const maximizer = createDefaultEffectConfig("maximizer", "maximizer-1", 0);
+    const delay = offEffect("Delay", "delay-1", 1);
+    const maximizer = offEffect("Maximizer", "maximizer-1", 0);
     const channel = createDefaultChannel(DECK_A_CHANNEL_ID, "deck-a");
 
     const migrated = parsePlaybackSessionRecord({
@@ -518,7 +518,7 @@ describe("effect session migration", () => {
       release: 100,
       sidechain: { channelId: DECK_B_CHANNEL_ID },
       threshold: -24,
-      type: "gate" as const,
+      type: "Gate" as const,
     };
     const composite = {
       chains: [
@@ -539,7 +539,7 @@ describe("effect session migration", () => {
       inputGain: 1,
       order: 0,
       outputGain: 1,
-      type: "fxComposite" as const,
+      type: "AudioEffectComposite" as const,
     };
 
     const original = parsePlaybackSessionRecord({
@@ -553,7 +553,7 @@ describe("effect session migration", () => {
 
     expect(restored).toEqual(original);
     expect(
-      restored.channels[0]?.effects[0]?.type === "fxComposite"
+      restored.channels[0]?.effects[0]?.type === "AudioEffectComposite"
         ? restored.channels[0].effects[0].chains[0]?.effects[0]?.sidechain
         : null
     ).toEqual({ channelId: DECK_B_CHANNEL_ID });
@@ -561,12 +561,7 @@ describe("effect session migration", () => {
 
   test("round-trips a three-band Frequency Split", () => {
     const channel = createDefaultChannel(DECK_A_CHANNEL_ID, "deck-a");
-    const split = createDefaultEffectConfig(
-      "frequencySplit",
-      "frequency-split-1",
-      0
-    );
-    split.frequencyBandCount = 3;
+    const split = offEffect("FrequencySplit", "frequency-split-1", 0);
     split.chains = split.chains.slice(0, 3).map((chain, order) => ({
       ...chain,
       name: ["Low", "Mid", "High"][order] ?? chain.name,
@@ -581,10 +576,9 @@ describe("effect session migration", () => {
 
     expect(restored).toMatchObject({
       crossoverFrequencies: [200, 1000],
-      frequencyBandCount: 3,
-      type: "frequencySplit",
+      type: "FrequencySplit",
     });
-    expect(restored?.type === "frequencySplit" && restored.chains).toHaveLength(
+    expect(restored?.type === "FrequencySplit" && restored.chains).toHaveLength(
       3
     );
   });
@@ -692,20 +686,20 @@ function createDuckGraph(): NodeGraphInput {
         type: "station",
       },
       {
-        data: { effect: createNodeEffectConfig("compressor", "comp") },
+        data: { effect: createNodeEffectConfig("Compressor", "comp") },
         id: "comp",
         position: { x: 240, y: 0 },
-        type: "compressor",
+        type: "Compressor",
       },
       { id: "speakers", position: { x: 480, y: 56 }, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   };
 }
 
 /** The derived channel cache: one `n:*` lane per station node. */
 function createDuckChannels() {
-  const compressor = createNodeEffectConfig("compressor", "comp");
+  const compressor = createNodeEffectConfig("Compressor", "comp");
   compressor.sidechain = { channelId: getNodeChannelId("src-talk") };
   return [
     {
@@ -792,14 +786,14 @@ describe("node session persistence", () => {
     await playbackSessionsCollection.stateWhenReady();
     const graphOnlyId = createLocalNamModelId();
     await saveNamModel(graphOnlyId, '{"graphOnly":true}');
-    const amp = createNodeEffectConfig("neuralAmp", "amp");
+    const amp = createNodeEffectConfig("NeuralAmp", "amp");
     amp.modelId = graphOnlyId;
     const graph = createDuckGraph();
     graph.nodes.push({
       data: { effect: amp },
       id: "amp",
       position: { x: 240, y: 224 },
-      type: "neuralAmp",
+      type: "NeuralAmp",
     });
 
     playbackSessionsCollection.insert({
@@ -853,14 +847,14 @@ describe("node session persistence", () => {
     // Another tab adds an amp; its write reaches this tab through storage.
     const otherModelId = createLocalNamModelId();
     await saveNamModel(otherModelId, '{"otherTab":true}');
-    const amp = createNodeEffectConfig("neuralAmp", "amp");
+    const amp = createNodeEffectConfig("NeuralAmp", "amp");
     amp.modelId = otherModelId;
     const otherGraph = createDuckGraph();
     otherGraph.nodes.push({
       data: { effect: amp },
       id: "amp",
       position: { x: 240, y: 224 },
-      type: "neuralAmp",
+      type: "NeuralAmp",
     });
     await Promise.resolve();
     writeLegacyRecord(playbackSessionsCollection, {
@@ -885,14 +879,14 @@ describe("node session persistence", () => {
     await playbackSessionsCollection.stateWhenReady();
     const modelId = createLocalNamModelId();
     await saveNamModel(modelId, '{"undoOnly":true}');
-    const amp = createNodeEffectConfig("neuralAmp", "amp");
+    const amp = createNodeEffectConfig("NeuralAmp", "amp");
     amp.modelId = modelId;
     const withAmp = createDuckGraph();
     withAmp.nodes.push({
       data: { effect: amp },
       id: "amp",
       position: { x: 240, y: 224 },
-      type: "neuralAmp",
+      type: "NeuralAmp",
     });
     playbackSessionsCollection.insert({
       activeChannelId: null,
@@ -1089,8 +1083,8 @@ describe("session persistence and init", () => {
 
       const modelId = createLocalNamModelId();
       await saveNamModel(modelId, '{"authored":true}');
-      const effect = createNodeEffectConfig("neuralAmp", "amp");
-      if (effect.type !== "neuralAmp") {
+      const effect = createNodeEffectConfig("NeuralAmp", "amp");
+      if (effect.type !== "NeuralAmp") {
         throw new Error("Expected neural amp config");
       }
       effect.modelId = modelId;
@@ -1102,7 +1096,7 @@ describe("session persistence and init", () => {
             data: { effect },
             id: "amp",
             position: { x: 240, y: 240 },
-            type: "neuralAmp",
+            type: "NeuralAmp",
           },
         ],
         viewport: { x: 32, y: -18, zoom: 0.75 },
@@ -1146,14 +1140,14 @@ describe("session persistence and init", () => {
   test("initializePlaybackSessions loads the model of an FX node no lane uses", async () => {
     await playbackSessionsCollection.stateWhenReady();
     const modelId = createLocalNamModelId();
-    const amp = createNodeEffectConfig("neuralAmp", "amp");
+    const amp = createNodeEffectConfig("NeuralAmp", "amp");
     amp.modelId = modelId;
     const graph = createDuckGraph();
     graph.nodes.push({
       data: { effect: amp },
       id: "amp",
       position: { x: 240, y: 224 },
-      type: "neuralAmp",
+      type: "NeuralAmp",
     });
     playbackSessionsCollection.insert({
       activeChannelId: null,
@@ -1226,7 +1220,7 @@ describe("session persistence and init", () => {
     await initializePlaybackSessions();
 
     const nodeSession = getPlaybackSession("node");
-    expect(nodeSession?.graph?.version).toBe(2);
+    expect(nodeSession?.graph?.version).toBe(NODE_GRAPH_VERSION);
     expect(nodeSession?.masterVolume).toBe(0.6);
     const kexp = nodeSession?.graph?.nodes.find(
       (node) => node.id === "src-kexp"
@@ -1251,10 +1245,11 @@ describe("session persistence and init", () => {
           player: { mode: "node", restoreStateOnLoad },
         });
         const session = buildNodeSessionFromTemplate("starter");
+        const version = NODE_GRAPH_VERSION + 1;
         const graph = compatible
-          ? { ...createDuckGraph(), futureField: "keep me", version: 3 }
-          : { futureDocument: { tracks: ["keep me"] }, version: 3 };
-        const effect = createDefaultEffectConfig("neuralAmp", "future", 0);
+          ? { ...createDuckGraph(), futureField: "keep me", version }
+          : { futureDocument: { tracks: ["keep me"] }, version };
+        const effect = offEffect("NeuralAmp", "future", 0);
         effect.modelData = '{"preserve":true}';
         const channels = [
           { ...createDefaultChannel("n:future", "node"), effects: [effect] },
@@ -1593,11 +1588,7 @@ describe("session persistence and init", () => {
 
     const discardedModelId = createLocalNamModelId();
     await saveNamModel(discardedModelId, '{"stored":true}');
-    const discardedModel = createDefaultEffectConfig(
-      "neuralAmp",
-      "discarded-model",
-      0
-    );
+    const discardedModel = offEffect("NeuralAmp", "discarded-model", 0);
     discardedModel.modelId = discardedModelId;
     discardedModel.modelData = '{"inline":true}';
 

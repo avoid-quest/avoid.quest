@@ -31,7 +31,7 @@ import {
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
 import type { NodeStore } from "@/lib/node-graph/node-store";
-import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { deriveNodeChannels } from "@/lib/node-graph/session-channels";
 import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
@@ -80,14 +80,14 @@ function reverb(id: string, overrides: Partial<EffectConfig> = {}): NodeInput {
   return {
     data: {
       effect: {
-        ...createNodeEffectConfig("cheapReverb", id),
+        ...createNodeEffectConfig("Reverb", id),
         enabled: true,
         ...overrides,
       },
     },
     id,
     position: { x: 240, y: 0 },
-    type: "cheapReverb",
+    type: "Reverb",
   } as NodeInput;
 }
 
@@ -106,7 +106,7 @@ function patch(stations: NodeInput[]): NodeGraph {
   return nodeGraphSchema.parse({
     edges: stations.map((node) => cable(node.id, "speakers")),
     nodes: [...stations, speakers],
-    version: 2,
+    version: 3,
   });
 }
 
@@ -162,7 +162,7 @@ function wired(nodes: NodeInput[], cables: string[]): NodeGraph {
       return cable(source, target);
     }),
     nodes,
-    version: 2,
+    version: 3,
   });
 }
 
@@ -332,6 +332,9 @@ afterEach(async () => {
   resetAllPlaybackRuntime();
 });
 
+/** The version of a patch from a later release. */
+const NEWER = NODE_GRAPH_VERSION + 1;
+
 describe("Node Playback", () => {
   test("opens a patch with nothing playing, and caches its channels", async () => {
     insertNodeSession(
@@ -380,14 +383,14 @@ describe("Node Playback", () => {
 
   test("a future patch cannot compile, edit, or play its cached channels", async () => {
     const session = buildNodeSessionFromGraph(patch([station("a")]));
-    const graph = { ...session.graph, futureField: "keep me", version: 3 };
+    const graph = { ...session.graph, futureField: "keep me", version: NEWER };
     writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
     await new Promise((resolve) => setTimeout(resolve, 0));
     const harness = createHarness();
     const { playback, store } = harness;
     await playback.activate();
     expect(store.state.graph).toBeNull();
-    expect(store.state.readOnlyVersion).toBe(3);
+    expect(store.state.readOnlyVersion).toBe(NEWER);
     expect(
       commitNodeGraph(
         (now) => ({ ...now, viewport: { ...now.viewport, x: 123 } }),
@@ -471,10 +474,10 @@ describe("Node Playback", () => {
       const meeting = `merge${level}`;
       nodes.push(
         {
-          data: { effect: createNodeEffectConfig("fxComposite", id) },
+          data: { effect: createNodeEffectConfig("AudioEffectComposite", id) },
           id,
           position: { x: 0, y: 0 },
-          type: "fxComposite",
+          type: "AudioEffectComposite",
         },
         { data: {}, id: meeting, position: { x: 0, y: 0 }, type: "merge" }
       );
@@ -490,7 +493,7 @@ describe("Node Playback", () => {
       );
     }
     nodes.push(reverb("verb"));
-    const graph = nodeGraphSchema.parse({ edges, nodes, version: 2 });
+    const graph = nodeGraphSchema.parse({ edges, nodes, version: 3 });
     expect(() =>
       commitNodeGraph(() => graph, harness.store, "snapshot")
     ).not.toThrow();
@@ -692,7 +695,7 @@ describe("Node Playback across tabs", () => {
         ],
         moved: ["verb"],
         nodes: [station("a", { volume }), reverb("verb"), speakers],
-        version: 2,
+        version: 3,
       });
     const gains = (graph?: NodeGraph | null) =>
       graph?.edges.map(({ gain }) => gain);

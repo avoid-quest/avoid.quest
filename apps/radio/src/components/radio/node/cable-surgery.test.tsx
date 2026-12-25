@@ -84,7 +84,7 @@ function radio(id: string): Radio {
   };
 }
 
-function withLoose(graph: NodeGraph, type: "compressor" | "delay") {
+function withLoose(graph: NodeGraph, type: "Compressor" | "Delay") {
   const node = createPaletteNode(type, type, { x: 240, y: 0 });
   if (!node) {
     throw new Error(`Cannot create fixture ${type}`);
@@ -98,14 +98,14 @@ function patch(): NodeGraph {
     saved: [radio("kexp"), radio("nts")],
   });
   const edit = insertNodeOnEdge(
-    withLoose(stations, "compressor"),
-    "compressor",
+    withLoose(stations, "Compressor"),
+    "Compressor",
     "src-kexp->speakers"
   );
   if (!edit.ok) {
     throw new Error(edit.message);
   }
-  return withLoose(edit.graph, "delay");
+  return withLoose(edit.graph, "Delay");
 }
 
 function Harness({
@@ -173,18 +173,18 @@ function cables(graph: NodeGraph | null) {
 
 describe("cable surgery shortcuts", () => {
   test("B bypasses the first FX; one Cmd+Z undoes it", () => {
-    const { start, store } = setup({ nodes: ["compressor"] });
+    const { start, store } = setup({ nodes: ["Compressor"] });
 
     press("b");
 
-    expect(isEnabled(store.state.graph, "compressor")).toBe(false);
+    expect(isEnabled(store.state.graph, "Compressor")).toBe(false);
 
     undo();
     expect(store.state.graph).toBe(start);
   });
 
   test("Delete heals the path; one Cmd+Z undoes it", () => {
-    const { start, store } = setup({ nodes: ["compressor"] });
+    const { start, store } = setup({ nodes: ["Compressor"] });
 
     press("Delete");
 
@@ -197,13 +197,13 @@ describe("cable surgery shortcuts", () => {
   });
 
   test("Delete heals a Merge to Speakers, where its branches meet again; undo restores it", () => {
-    const serial = insertNodeOnEdge(patch(), "delay", "compressor->speakers");
+    const serial = insertNodeOnEdge(patch(), "Delay", "Compressor->speakers");
     if (!serial.ok) {
       throw new Error(serial.message);
     }
     const parallel = seriesToParallel(serial.graph, {
       edges: [],
-      nodes: ["compressor", "delay"],
+      nodes: ["Compressor", "Delay"],
     });
     if (!parallel.ok) {
       throw new Error(parallel.message);
@@ -245,17 +245,17 @@ describe("cable surgery shortcuts", () => {
   test("I puts the selected loose node into the selected cable; one Cmd+Z undoes it", () => {
     const { onInsertInto, start, store } = setup({
       edges: ["src-nts->speakers"],
-      nodes: ["delay"],
+      nodes: ["Delay"],
     });
 
     press("i");
 
     expect(onInsertInto).not.toHaveBeenCalled();
     expect(cables(store.state.graph)).toContain(
-      "src-nts->speakers: src-nts -> delay"
+      "src-nts->speakers: src-nts -> Delay"
     );
     expect(cables(store.state.graph)).toContain(
-      "delay->speakers: delay -> speakers"
+      "Delay->speakers: Delay -> speakers"
     );
     undo();
     expect(store.state.graph).toBe(start);
@@ -281,7 +281,7 @@ describe("cable surgery shortcuts", () => {
   });
 
   test("keys typed into a field leave the patch alone", () => {
-    const { start, store, view } = setup({ nodes: ["compressor"] });
+    const { start, store, view } = setup({ nodes: ["Compressor"] });
     const field = view.getByRole("textbox", { name: "Elsewhere" });
 
     press("b", {}, field);

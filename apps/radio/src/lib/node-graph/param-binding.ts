@@ -1,8 +1,10 @@
-import { findEffectInTree } from "@avoid.quest/media/opendaw";
+import {
+  findEffectInTree,
+  isCoupledParameter,
+} from "@avoid.quest/media/opendaw";
 import { dbToGain } from "@opendaw/lib-dsp";
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import { isCoupledParameter } from "@/lib/audio/dsp/routing/effect-tree";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
 import { isEffectNodeType } from "./catalogue";
@@ -113,7 +115,7 @@ function effectBinding(
   let kind: ParamBinding["kind"] = "value";
   if (node.type === "filter") {
     kind = key === "Q" ? "gain" : "value";
-    field = `${node.data.type === "lowpass" ? "lowPass" : "highPass"}${key === "Q" ? "Q" : "Frequency"}`;
+    field = `${node.data.type === "lowpass" ? "lowPass" : "highPass"}.${key === "Q" ? "q" : "frequency"}`;
   }
   const target = {
     effectId: effect.id,
@@ -141,8 +143,7 @@ function effectBinding(
     authored,
     base: base as number,
     coupled:
-      (node.type === "filter" && key === "Q") ||
-      isCoupledParameter(effect, target),
+      (node.type === "filter" && key === "Q") || isCoupledParameter(target),
     kind,
     target,
   };

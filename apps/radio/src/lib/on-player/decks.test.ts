@@ -17,8 +17,8 @@ import { edit } from "@avoid.quest/media/player";
 import { current, emptyQueue } from "@avoid.quest/media/queue";
 import { Effect } from "effect";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
@@ -593,7 +593,7 @@ describe("how a deck is set", () => {
 
   test("leaves alone the effects and the filter that another tab has saved meanwhile", () => {
     const { a, say } = openDecks();
-    const theirs = createDefaultEffectConfig("compressor", "theirs", 0);
+    const theirs = offEffect("Compressor", "theirs", 0);
     updatePlaybackChannel("dj", "deck-a", (draft) => {
       draft.effects = [theirs];
       draft.filter = { ...draft.filter, enabled: true };
@@ -631,7 +631,7 @@ describe("how a deck is set", () => {
       type: "filter",
     });
     for (const id of ["one", "two"]) {
-      const effect = createDefaultEffectConfig("delay", id, 0);
+      const effect = offEffect("Delay", id, 0);
       a.change({ change: { effect, type: "add" }, type: "effect" });
     }
     a.change({
@@ -667,7 +667,7 @@ describe("how a deck is set", () => {
     a.change({ type: "effects-dry-wet", value: 0.5 });
     a.change({
       change: {
-        effect: createDefaultEffectConfig("delay", "one", 0),
+        effect: offEffect("Delay", "one", 0),
         type: "add",
       },
       type: "effect",
@@ -1228,7 +1228,7 @@ describe("what the screen shows", () => {
       a.change(off);
       expect(getDjError("deck-a:effects")).toBeNull();
     }
-    const effect = createDefaultEffectConfig("delay", "echo", 0);
+    const effect = offEffect("Delay", "echo", 0);
     const isOn = (enabled: boolean) =>
       a.change({
         change: { effectId: "echo", patch: { enabled }, type: "update" },

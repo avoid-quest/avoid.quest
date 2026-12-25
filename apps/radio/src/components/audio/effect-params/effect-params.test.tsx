@@ -1,12 +1,17 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
-import { MAX_EFFECT_TREE_DEPTH } from "@avoid.quest/media/opendaw";
+import {
+  describeEffect,
+  MAX_EFFECT_TREE_DEPTH,
+} from "@avoid.quest/media/opendaw";
+import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useState } from "react";
 
 import type { EffectConfig } from "@/lib/audio";
+/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -78,15 +83,12 @@ for (const [key, value] of Object.entries({
 
 let EffectParams: (typeof import("./effect-params"))["EffectParams"];
 let ParamSlider: (typeof import("./param-slider"))["ParamSlider"];
-let createDefaultEffectConfig: (typeof import("@/lib/audio/dsp/effects/registry"))["createDefaultEffectConfig"];
 let effectConfigSchema: (typeof import("@/lib/audio/dsp/effects/effect-config-schema"))["effectConfigSchema"];
 let nodeEffectConfigSchema: (typeof import("@/lib/audio/dsp/effects/effect-config-schema"))["nodeEffectConfigSchema"];
 
 beforeAll(async () => {
   ({ EffectParams } = await import("./effect-params"));
   ({ ParamSlider } = await import("./param-slider"));
-  ({ createDefaultEffectConfig } =
-    await import("@/lib/audio/dsp/effects/registry"));
   ({ effectConfigSchema, nodeEffectConfigSchema } =
     await import("@/lib/audio/dsp/effects/effect-config-schema"));
 });
@@ -112,7 +114,7 @@ function midiTargets(
 
 describe("EffectParams MIDI targets", () => {
   test("a midiTargetPrefix addresses each param as <prefix>:<paramKey>", () => {
-    const compressor = createDefaultEffectConfig("compressor", "c1", 0);
+    const compressor = offEffect("Compressor", "c1", 0);
     const targets = midiTargets(compressor, { midiTargetPrefix: "node:abc" });
 
     expect(targets).toContain("node:abc:threshold");
@@ -124,22 +126,21 @@ describe("EffectParams MIDI targets", () => {
     );
   });
 
-  test("the EQ and declarative renderers take the prefix too", () => {
-    const eq = midiTargets(createDefaultEffectConfig("revamp", "eq", 0), {
+  test("the EQ and the Werkstatt take the prefix too", () => {
+    const eq = midiTargets(offEffect("Revamp", "eq", 0), {
       midiTargetPrefix: "node:eq",
     });
     expect(eq.length).toBeGreaterThan(0);
     expect(eq.every((target) => target.startsWith("node:eq:"))).toBe(true);
 
-    const werkstatt = midiTargets(
-      createDefaultEffectConfig("werkstatt", "w", 0),
-      { midiTargetPrefix: "node:w" }
-    );
+    const werkstatt = midiTargets(offEffect("Werkstatt", "w", 0), {
+      midiTargetPrefix: "node:w",
+    });
     expect(werkstatt).toContain("node:w:dryWet");
   });
 
   test("a container's branches are node:<nodeId>:chain:<chainId>:…", () => {
-    const split = createDefaultEffectConfig("fxComposite", "split", 0);
+    const split = offEffect("AudioEffectComposite", "split", 0);
     const chainIds = (split as { chains: { id: string }[] }).chains.map(
       (chain) => chain.id
     );
@@ -153,7 +154,7 @@ describe("EffectParams MIDI targets", () => {
   });
 
   test("DJ callers without the prop keep their deck targets", () => {
-    const compressor = createDefaultEffectConfig("compressor", "fx1", 0);
+    const compressor = offEffect("Compressor", "fx1", 0);
     const deck = midiTargets(compressor, {
       deckId: "deck-a",
       effectId: "fx1",
@@ -165,7 +166,7 @@ describe("EffectParams MIDI targets", () => {
       deck.every((target) => target.startsWith("deck-a:effect:fx1:"))
     ).toBe(true);
 
-    const split = createDefaultEffectConfig("fxComposite", "split", 0);
+    const split = offEffect("AudioEffectComposite", "split", 0);
     const [chain] = (split as { chains: { id: string }[] }).chains;
     expect(
       midiTargets(split, { deckId: "deck-b", effectId: "split" })
@@ -178,13 +179,13 @@ describe("EffectParams MIDI targets", () => {
 
 describe("EffectParams selects", () => {
   test.each([
-    ["vocoder", "Bands", "12 bands", { bandCount: 12 }],
-    ["fold", "Oversample", "4x", { oversample: 4 }],
+    ["Vocoder", "Band Count", "12", { bandCount: 12 }],
+    ["Fold", "Over Sampling", "4x", { overSampling: 1 }],
   ] as const)(
     "a numeric %s select commits a number the schemas accept",
     async (type, label, option, expected) => {
       const onUpdate = mock((_config: Partial<EffectConfig>) => undefined);
-      const effect = createDefaultEffectConfig(type, "fx", 0);
+      const effect = offEffect(type, "fx", 0);
       const view = render(<EffectParams effect={effect} onUpdate={onUpdate} />);
 
       fireEvent.click(view.getByRole("combobox", { name: label }));
@@ -201,10 +202,10 @@ describe("EffectParams selects", () => {
   );
 });
 
-type Composite = Extract<EffectConfig, { type: "fxComposite" }>;
+type Composite = ContainerEffectConfig;
 
 function composite(id: string, effects: EffectConfig[]): Composite {
-  const effect = createDefaultEffectConfig("fxComposite", id, 0) as Composite;
+  const effect = offEffect("AudioEffectComposite", id, 0) as Composite;
   return {
     ...effect,
     chains: effect.chains.map((chain, index) => ({
@@ -236,18 +237,18 @@ function StatefulEditor({
 
 describe("shared root and nested controls", () => {
   test.each([false, true])(
-    "tailored controls, EQ bands and special editors (nested: %s)",
+    "rows, EQ bands and special editors (nested: %s)",
     async (nested) => {
       const cases = [
-        ["compressor", "Compressor", "Timing"],
-        ["gate", "Gate", "Envelope"],
-        ["vocoder", "Vocoder", "Carrier"],
-        ["revamp", "7-Band EQ", "HP"],
-        ["werkstatt", "Werkstatt", "Playground"],
-        ["neuralAmp", "Tone3000", "Local NAM model"],
+        ["Compressor", "Compressor", "Envelope"],
+        ["Gate", "Gate", "Envelope"],
+        ["Vocoder", "Vocoder", "Carrier"],
+        ["Revamp", "Revamp", "HP"],
+        ["Werkstatt", "Werkstatt", "Playground"],
+        ["NeuralAmp", "Tone3000", "Local NAM model"],
       ] as const;
       for (const [type, name, label] of cases) {
-        const child = createDefaultEffectConfig(type, "child", 0);
+        const child = offEffect(type, "child", 0);
         const effect = nested ? composite("root", [child]) : child;
         const view = render(
           <EffectParams deckId="deck-a" effect={effect} onUpdate={noop} />
@@ -256,12 +257,12 @@ describe("shared root and nested controls", () => {
           fireEvent.click(view.getByRole("button", { name }));
         }
         expect(view.getByText(label)).toBeTruthy();
-        if (type === "compressor" || type === "gate") {
+        if (describeEffect(type).sidechain) {
           expect(
             view.getByRole("combobox", { name: "Sidechain input" })
           ).toBeTruthy();
         }
-        if (type === "revamp") {
+        if (type === "Revamp") {
           expect(view.getAllByRole("slider", { name: "Freq" })).toHaveLength(7);
           expect(view.getByRole("switch", { name: "HP enabled" })).toBeTruthy();
         }
@@ -277,8 +278,8 @@ describe("shared root and nested controls", () => {
     "%s MIDI targets keep every chain and effect identity at two levels",
     (mode) => {
       const children = [
-        createDefaultEffectConfig("compressor", "comp", 0),
-        createDefaultEffectConfig("revamp", "eq", 1),
+        offEffect("Compressor", "comp", 0),
+        offEffect("Revamp", "eq", 1),
       ];
       const inner = composite("inner", children);
       const root = composite("root", [inner]);
@@ -293,7 +294,7 @@ describe("shared root and nested controls", () => {
           onUpdate={noop}
         />
       );
-      for (const name of ["FX Composite", "Compressor", "7-Band EQ"]) {
+      for (const name of ["FX Composite", "Compressor", "Revamp"]) {
         fireEvent.click(view.getByRole("button", { name }));
       }
       const targets = [
@@ -301,7 +302,7 @@ describe("shared root and nested controls", () => {
       ].map((element) => element.getAttribute("data-midi-target"));
       expect(targets).toContain(`${childPrefix}:comp:threshold`);
       expect(targets).toContain(`${childPrefix}:comp:dryWet`);
-      expect(targets).toContain(`${childPrefix}:eq:highPassFrequency`);
+      expect(targets).toContain(`${childPrefix}:eq:highPass.frequency`);
       expect(targets).toContain(`${childPrefix}:eq:dryWet`);
       expect(new Set(targets).size).toBe(targets.length);
       expect(targets.every((target) => target?.startsWith(`${prefix}:`))).toBe(
@@ -311,8 +312,8 @@ describe("shared root and nested controls", () => {
   );
 
   test("nested edits, bypass and removal preserve siblings and expansion", async () => {
-    const compressor = createDefaultEffectConfig("compressor", "comp", 1);
-    const gate = createDefaultEffectConfig("gate", "gate", 0);
+    const compressor = offEffect("Compressor", "comp", 1);
+    const gate = offEffect("Gate", "gate", 0);
     const inner = composite("inner", [compressor, gate]);
     const root = composite("root", [inner]);
     const onUpdate = mock((_patch: Partial<EffectConfig>) => undefined);
@@ -336,7 +337,8 @@ describe("shared root and nested controls", () => {
     let updated = lastInner();
     expect(updated.chains[0]?.effects[0]).toMatchObject({
       id: "comp",
-      threshold: (compressor as { threshold: number }).threshold + 0.5,
+      // A hundredth of its travel.
+      threshold: expect.closeTo(-9.4, 6),
     });
     expect(updated.chains[0]?.effects[1]).toEqual(gate);
     fireEvent.click(view.getByRole("combobox", { name: "Sidechain input" }));

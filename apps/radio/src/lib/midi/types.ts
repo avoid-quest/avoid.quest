@@ -47,6 +47,8 @@ export type MidiAction = {
     now: () => number | undefined;
   };
   range?: { min: number; max: number; step: number };
+  /** Where its mappings were saved while it had another name. */
+  formerly?: MidiTargetId;
   /** Only for mappings saved before the control went; not offered to learn. */
   retired?: boolean;
 };

@@ -1,5 +1,9 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
+  describeEffect,
+  effect as newEffect,
+} from "@avoid.quest/media/opendaw";
+import {
   Button,
   Card,
   CardContent,
@@ -12,18 +16,12 @@ import type {
   DraggableAttributes,
   DraggableSyntheticListeners,
 } from "@dnd-kit/core";
-import {
-  FilterIcon,
-  GripVerticalIcon,
-  RotateCcwIcon,
-  XIcon,
-} from "lucide-react";
+import { GripVerticalIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import type { SyntheticEvent } from "react";
 
-import { createDefaultEffectConfig, getEffectMetadata } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
 
-import { EFFECT_ICONS } from "./effect-constants";
+import { effectIcon } from "./effect-constants";
 import { EffectParams } from "./effect-params/effect-params";
 import { EffectVisualization } from "./visualizations/effect-visualization";
 
@@ -45,7 +43,10 @@ export function createEffectResetPatch(
   effect: EffectConfig
 ): Partial<EffectConfig> {
   return {
-    ...createDefaultEffectConfig(effect.type, effect.id, effect.order),
+    ...newEffect(effect.type, effect.id, {
+      enabled: false,
+      order: effect.order,
+    }),
     sidechain: undefined,
   } as Partial<EffectConfig>;
 }
@@ -67,19 +68,14 @@ export function EffectItem({
   dragHandleListeners,
   dragHandleAttributes,
 }: EffectItemProps) {
-  const metadata = getEffectMetadata(effect.type);
-  const effectName = metadata?.name ?? effect.type;
-
-  const Icon = EFFECT_ICONS[effect.type] ?? FilterIcon;
+  const effectName = describeEffect(effect.type).name;
+  const Icon = effectIcon(effect.type);
 
   function handleEnabledChange(enabled: boolean) {
     onUpdate({ enabled });
   }
 
   function handleReset() {
-    if (!metadata?.defaultConfig) {
-      return;
-    }
     const patch = createEffectResetPatch(effect);
     (onReset ?? onUpdate)(patch);
   }

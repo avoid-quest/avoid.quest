@@ -174,7 +174,7 @@ describe("Source nodes in the patch", () => {
         },
         { id: SPEAKERS_NODE_ID, position: { x: 400, y: 0 }, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     expect(migration.status).toBe("ok");
     const nodes = migration.status === "ok" ? migration.graph.nodes : [];
@@ -211,7 +211,7 @@ describe("Source nodes in the patch", () => {
         },
         { id: SPEAKERS_NODE_ID, position: { x: 400, y: 0 }, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const asTrack = setSourceRadio(graph, "track", youtube);
     expect(asTrack.nodes[0]).toMatchObject({
@@ -238,7 +238,7 @@ describe("Source nodes in the patch", () => {
         { id: "track", position: { x: 0, y: 0 }, type: "platform" },
         { id: SPEAKERS_NODE_ID, position: { x: 400, y: 0 }, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const locked = setTrackSearchPlatform(graph, "track", "soundcloud");
     expect(locked.nodes[0]?.data).toMatchObject({

@@ -21,8 +21,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { EFFECT_ICONS } from "@/components/audio/effect-constants";
-import type { EffectType } from "@/lib/audio";
+import { effectIcon } from "@/components/audio/effect-constants";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import type { NodeType } from "@/lib/node-graph/schema";
 
@@ -32,6 +31,7 @@ import type { NodeType } from "@/lib/node-graph/schema";
  * as routing; category reads from the tile, never from a header colour.
  */
 const NODE_ICONS: Partial<Record<NodeType, LucideIcon>> = {
+  AudioEffectComposite: SplitIcon,
   clock: ClockIcon,
   curve: ActivityIcon,
   deviceIn: MicIcon,
@@ -40,13 +40,13 @@ const NODE_ICONS: Partial<Record<NodeType, LucideIcon>> = {
   file: FileAudioIcon,
   filter: FilterIcon,
   follower: ActivityIcon,
-  frequencySplit: AudioLinesIcon,
-  fxComposite: SplitIcon,
+  FrequencySplit: AudioLinesIcon,
   gain: Volume2Icon,
   lfo: WavesIcon,
   macro: SlidersHorizontalIcon,
   merge: MergeIcon,
   midiIn: PianoIcon,
+  MidSideComposite: ArrowLeftRightIcon,
   multiEnvelope: ActivityIcon,
   pan: MoveHorizontalIcon,
   platform: MusicIcon,
@@ -56,7 +56,7 @@ const NODE_ICONS: Partial<Record<NodeType, LucideIcon>> = {
   speakers: SpeakerIcon,
   station: RadioIcon,
   steps: AudioLinesIcon,
-  stereoSplit: ArrowLeftRightIcon,
+  StereoComposite: ArrowLeftRightIcon,
 };
 
 export function nodeIcon(type: NodeType): LucideIcon {
@@ -65,7 +65,7 @@ export function nodeIcon(type: NodeType): LucideIcon {
     return own;
   }
   if (isEffectNodeType(type)) {
-    return EFFECT_ICONS[type as EffectType] ?? FilterIcon;
+    return effectIcon(type);
   }
   return RadioIcon;
 }

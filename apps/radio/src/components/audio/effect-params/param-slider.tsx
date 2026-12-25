@@ -1,11 +1,10 @@
-import { sliderScale } from "@avoid.quest/media/opendaw";
+import type { KnobMapping } from "@avoid.quest/media/opendaw";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioKnob } from "@avoid.quest/ui";
 
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 
-import { formatParam } from "./param-definitions";
-import type { ParamFormatter } from "./param-definitions";
+import { paramFormatters } from "./param-definitions";
 
 type ParamSliderProps = {
   label: string;
@@ -14,10 +13,12 @@ type ParamSliderProps = {
   max: number;
   step?: number;
   wheelStep?: number;
+  /** A travel of its own, as openDAW's decibels have. */
+  mapping?: KnobMapping;
   disabled?: boolean;
   onChange: (value: number) => void;
-  formatter?: ParamFormatter;
-  formatKey?: string;
+  formatter?: (value: number) => string;
+  formatKey?: keyof typeof paramFormatters;
   defaultValue?: number;
   /** Tooltip description shown on hover */
   description?: string;
@@ -35,6 +36,7 @@ export function ParamSlider({
   max,
   step = 0.01,
   wheelStep,
+  mapping,
   disabled = false,
   onChange,
   formatter,
@@ -46,20 +48,20 @@ export function ParamSlider({
 }: ParamSliderProps) {
   // Throttle onChange to ~30fps to prevent overwhelming the player
   const throttledOnChange = useThrottledParam(onChange);
-  const format = (next: number) =>
-    formatter ? formatter(next) : formatParam(formatKey, next, formatter);
   const fillFromDefault =
     bipolar ?? (defaultValue !== undefined && min < 0 && max > 0);
-  const scale = sliderScale({ formatKey, min });
+  // Hearing goes by ratio.
+  const scale = formatKey === "frequency" && min > 0 ? "log" : "linear";
 
   return (
     <AudioKnob
       bipolar={fillFromDefault}
       defaultValue={defaultValue}
       disabled={disabled}
-      format={format}
+      format={formatter ?? paramFormatters[formatKey]}
       ghostValue={ghostValue}
       label={label}
+      mapping={mapping}
       max={max}
       min={min}
       onChange={throttledOnChange}

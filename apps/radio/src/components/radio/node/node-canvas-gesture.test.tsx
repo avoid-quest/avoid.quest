@@ -173,13 +173,13 @@ async function renderCanvas() {
         type: "speakers",
       },
       {
-        data: { effect: createNodeEffectConfig("delay", "delay") },
-        id: "delay",
+        data: { effect: createNodeEffectConfig("Delay", "Delay") },
+        id: "Delay",
         position: { x: 300, y: 300 },
-        type: "delay",
+        type: "Delay",
       },
     ],
-    version: 2,
+    version: 3,
     viewport: { x: 0, y: 0, zoom: 1 },
   });
   loadNodeGraph(graph);
@@ -203,7 +203,7 @@ async function renderCanvas() {
     expect(view.container.querySelector(".react-flow__edge")).toBeTruthy()
   );
   const edge = view.container.querySelector(".react-flow__edge") as HTMLElement;
-  const node = view.getByTestId("rf__node-delay");
+  const node = view.getByTestId("rf__node-Delay");
   // The cable runs everywhere: JSDOM draws nothing.
   Object.defineProperty(dom.window.SVGElement.prototype, "isPointInStroke", {
     configurable: true,
@@ -260,7 +260,7 @@ describe("a finger on the canvas", () => {
   test("pans from a node, and moves the one that was tapped first", async () => {
     const { graph, node, view } = await renderCanvas();
     const place = () =>
-      nodeStore.state.graph?.nodes.find(({ id }) => id === "delay")?.position;
+      nodeStore.state.graph?.nodes.find(({ id }) => id === "Delay")?.position;
     const before = shift(view.container);
     slide(node);
     expect(shift(view.container)).not.toBe(before);
@@ -287,7 +287,7 @@ describe("a finger on the canvas", () => {
     };
     fireEvent.click(control);
     // The panel beside the canvas shows it all the same.
-    expect(nodeStore.state.selection.nodes).toEqual(["delay"]);
+    expect(nodeStore.state.selection.nodes).toEqual(["Delay"]);
     pansOnly();
 
     fireEvent.click(node);
@@ -394,8 +394,8 @@ describe("canvas drag insertion", () => {
     expect(
       nodeStore.state.graph?.edges.map((entry) => [entry.source, entry.target])
     ).toEqual([
-      ["station", "delay"],
-      ["delay", "speakers"],
+      ["station", "Delay"],
+      ["Delay", "speakers"],
     ]);
   });
 

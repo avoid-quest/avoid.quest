@@ -82,15 +82,15 @@ const cable = (source: string, target: string) => ({
   target,
   targetHandle: "in:audio:main",
 });
-const echo = node("e", "delay", {
-  effect: { ...createNodeEffectConfig("delay", "e"), enabled: true },
+const echo = node("e", "Delay", {
+  effect: { ...createNodeEffectConfig("Delay", "e"), enabled: true },
 });
 
 const planOf = (nodes: object[], edges: object[]) => {
   const read = migrateNodeGraph({
     edges,
     nodes: [...nodes, node("speakers", "speakers")],
-    version: 2,
+    version: 3,
     viewport: { x: 0, y: 0, zoom: 1 },
   });
   if (read.status !== "ok") {
@@ -505,8 +505,11 @@ describe("a patch on the player", () => {
 
   test("the ports of a Split are silent until they carry their own part", async () => {
     const { channel, engine, say } = openNode();
-    const split = node("st", "stereoSplit", {
-      effect: { ...createNodeEffectConfig("stereoSplit", "st"), enabled: true },
+    const split = node("st", "StereoComposite", {
+      effect: {
+        ...createNodeEffectConfig("StereoComposite", "st"),
+        enabled: true,
+      },
     });
     const out = node("out", "deviceOut", { deviceId: "kitchen" });
     const port = (name: string, target: string) => ({

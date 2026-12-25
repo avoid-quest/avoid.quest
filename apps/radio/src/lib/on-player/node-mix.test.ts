@@ -56,7 +56,7 @@ const graphOf = (nodes: object[], edges: object[]): NodeGraph => {
   const read = migrateNodeGraph({
     edges,
     nodes: [...nodes, node("speakers", "speakers")],
-    version: 2,
+    version: 3,
     viewport: { x: 0, y: 0, zoom: 1 },
   });
   if (read.status !== "ok") {
@@ -187,7 +187,7 @@ describe("a patch as a mix", () => {
         graphOf(
           [
             station("a"),
-            fx("st", "stereoSplit", { dryWet: 0.5, outputGain: 2 }),
+            fx("st", "StereoComposite", { dryWet: 0.5, outputGain: 2 }),
             node("out", "deviceOut", { deviceId: "kitchen" }),
           ],
           [
@@ -224,7 +224,10 @@ describe("a patch as a mix", () => {
   });
 
   test("the ports of an open Split are channels, and wait for their part", () => {
-    const split = fx("st", "stereoSplit", { dryWet: 0.75, outputGain: 0.5 });
+    const split = fx("st", "StereoComposite", {
+      dryWet: 0.75,
+      outputGain: 0.5,
+    });
     const mix = mixOf(
       graphOf(
         [
@@ -324,7 +327,7 @@ describe("a patch as a mix", () => {
       [
         station("a"),
         node("p", "pan", { pan: 0.25 }),
-        fx("e", "delay"),
+        fx("e", "Delay"),
         station("b"),
       ],
       [
@@ -354,7 +357,7 @@ describe("a patch as a mix", () => {
   test("what doesn't change stays the same object, which the player skips", () => {
     const graph = (volume: number) =>
       graphOf(
-        [station("a", { volume }), station("b"), fx("e", "delay")],
+        [station("a", { volume }), station("b"), fx("e", "Delay")],
         [cable("a", "e"), cable("b", "e"), cable("e", "speakers")]
       );
     const queues = new Map(["a", "b"].map((id) => [id, queueOf(radio(id))]));
@@ -390,7 +393,7 @@ describe("a patch as a mix", () => {
   });
 
   test("a chain waits for its effects only beside another way from the same place", () => {
-    const parts = [station("a"), station("b"), fx("e", "delay")];
+    const parts = [station("a"), station("b"), fx("e", "Delay")];
     const alone = [cable("a", "e"), cable("b", "e"), cable("e", "speakers")];
     expect(besideOthers(planOf(graphOf(parts, alone)))).toEqual([]);
     const graph = graphOf(parts, [...alone, cable("a", "speakers")]);

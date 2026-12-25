@@ -1,21 +1,17 @@
-import { sliderScale } from "@avoid.quest/media/opendaw";
 import { useStore } from "@tanstack/react-store";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { ReactNode } from "react";
 
 import {
-  EFFECT_LAYOUTS,
-  shortLabel,
-} from "@/components/audio/effect-params/effect-layouts";
-import { formatParam } from "@/components/audio/effect-params/param-definitions";
-import type { EffectConfig, EffectType } from "@/lib/audio";
+  knobTravel,
+  optionValue,
+} from "@/components/audio/effect-params/parameter-control";
 import {
-  getEffectDefaultConfig,
-  getEffectParamDefs,
-  parseSelectValue,
-  UNIVERSAL_EFFECT_PARAM_DEFS,
-} from "@/lib/audio/dsp/effects/schema";
-import type { EffectParamDef } from "@/lib/audio/dsp/effects/schema";
+  bodyControls,
+  isTwoSided,
+} from "@/components/audio/effect-params/parameter-rows";
+import type { BodyControl } from "@/components/audio/effect-params/parameter-rows";
+import type { EffectConfig, EffectType } from "@/lib/audio";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import { setEffectParams } from "@/lib/node-graph/graph-edits";
@@ -51,72 +47,16 @@ export type EffectFlowNode = FlowNode<EffectNodeData, EffectNodeType>;
 /** The header needs room for the title, a badge, the switch and the menu. */
 const MIN_EFFECT_COLUMNS = 3;
 
-/** The universal mix row, short-labelled as in the effect rack. */
-const UNIVERSAL_LABELS: Record<string, string> = {
-  dryWet: "Mix",
-  inputGain: "In",
-  outputGain: "Out",
-};
-
-export type BodyControl = {
-  param: EffectParamDef;
-  label: string;
-  bipolar: boolean;
-};
-
-/**
- * The controls a node body shows: the first EFFECT_LAYOUTS row, at most
- * four. An effect without a layout shows its first params, and a split
- * (which has none) its mix row.
- */
-export function firstLayoutRow(type: EffectType): BodyControl[] {
-  const layout = EFFECT_LAYOUTS[type];
-  const defs = getEffectParamDefs(type).filter(
-    (param) => param.type !== "text"
-  );
-  const byKey = new Map(defs.map((param) => [param.key, param]));
-  const firstRow = layout?.rows[0]?.keys.flatMap((key) => {
-    const param = byKey.get(key);
-    return param ? [param] : [];
-  });
-  if (firstRow && firstRow.length > 0) {
-    return firstRow.slice(0, MAX_CONTROL_COLUMNS).map((param) => ({
-      // As the effect rack decides it: a layout's list, or a centred range.
-      bipolar: Boolean(
-        layout?.bipolar?.includes(param.key) ??
-        (param.type === "slider" && param.min < 0 && param.max > 0)
-      ),
-      label: shortLabel(layout?.labels?.[param.key] ?? param.label),
-      param,
-    }));
-  }
-  const params: EffectParamDef[] =
-    defs.length > 0 ? defs : [...UNIVERSAL_EFFECT_PARAM_DEFS];
-  return params.slice(0, MAX_CONTROL_COLUMNS).map((param) => ({
-    bipolar: param.type === "slider" && param.min < 0 && param.max > 0,
-    label: UNIVERSAL_LABELS[param.key] ?? shortLabel(param.label),
-    param,
-  }));
-}
-
 /** How wide an effect's node body draws. */
 export function effectNodeWidth(type: EffectType): number {
-  return moduleWidth(firstLayoutRow(type).length, MIN_EFFECT_COLUMNS);
-}
-
-function readValue(effect: EffectConfig, key: string): unknown {
-  return (effect as unknown as Record<string, unknown>)[key];
-}
-
-function readDefault(type: EffectType, key: string): number | undefined {
-  const value = (
-    getEffectDefaultConfig(type) as Record<string, unknown> | undefined
-  )?.[key];
-  return typeof value === "number" ? value : undefined;
+  return moduleWidth(
+    bodyControls(type, MAX_CONTROL_COLUMNS).length,
+    MIN_EFFECT_COLUMNS
+  );
 }
 
 function BodyControlView({
-  control: { param, label, bipolar },
+  control: { label, parameter },
   effect,
   title,
   onChange,
@@ -128,66 +68,61 @@ function BodyControlView({
   onChange: (patch: Partial<EffectConfig>) => void;
   onStep: (patch: Partial<EffectConfig>) => void;
 }) {
-  const value = readValue(effect, param.key);
+  const { description, key } = parameter;
+  const value: unknown = Reflect.get(effect, key);
   const name = controlName(title, label);
-  if (param.type === "slider") {
-    if (typeof value !== "number") {
-      return null;
-    }
-    return (
-      <ModuleKnob
-        bipolar={bipolar}
-        defaultValue={readDefault(effect.type, param.key)}
-        description={param.description}
-        format={(next) => formatParam(param.formatKey ?? "default", next)}
-        label={label}
-        max={param.max}
-        midiTargetId={`${nodeMidiTargetPrefix(effect.id)}:${param.key}`}
-        min={param.min}
-        name={name}
-        onChange={(next) =>
-          onChange({ [param.key]: next } as Partial<EffectConfig>)
-        }
-        scale={sliderScale(param)}
-        step={param.step}
-        value={value}
-        wheelStep={param.wheelStep}
-      />
-    );
-  }
-  if (param.type === "select") {
+  const patch = (next: unknown) => ({ [key]: next }) as Partial<EffectConfig>;
+  if (parameter.kind === "choice") {
     return (
       <ModuleSelect
         label={label}
         name={name}
-        onChange={(next) => {
-          // As the effect rack does: a numeric select commits a number.
-          onStep({
-            [param.key]: parseSelectValue(param, next),
-          } as Partial<EffectConfig>);
-        }}
-        options={param.options.map((option) => ({
-          label: option.label,
+        onChange={(next) => onStep(patch(optionValue(parameter, next)))}
+        options={parameter.options.map((option) => ({
+          label: option.name,
           value: String(option.value),
         }))}
         value={String(value)}
       />
     );
   }
-  if (param.type === "checkbox") {
+  if (parameter.kind === "switch") {
     return (
       <ModuleSwitch
         checked={value === true}
-        description={param.description}
+        description={description}
         label={label}
         name={name}
-        onChange={(checked) =>
-          onStep({ [param.key]: checked } as Partial<EffectConfig>)
-        }
+        onChange={(checked) => onStep(patch(checked))}
       />
     );
   }
-  return null;
+  if (typeof value !== "number") {
+    return null;
+  }
+  // A node has no room for the switches of bands: turning one's knob switches it on.
+  const band = `${parameter.part}.enabled`;
+  const isBandOff = Reflect.get(effect, band) === false;
+  return (
+    <ModuleKnob
+      bipolar={isTwoSided(parameter)}
+      defaultValue={parameter.rest}
+      description={description}
+      format={parameter.text}
+      label={label}
+      mapping={knobTravel(parameter)}
+      max={parameter.max}
+      midiTargetId={`${nodeMidiTargetPrefix(effect.id)}:${key}`}
+      min={parameter.min}
+      name={name}
+      isDimmed={isBandOff}
+      onChange={(next) =>
+        onChange({ ...patch(next), ...(isBandOff && { [band]: true }) })
+      }
+      step={parameter.step}
+      value={value}
+    />
+  );
 }
 
 export type EffectNodeBodyProps = {
@@ -208,7 +143,7 @@ export type EffectNodeBodyProps = {
   /** "Swap effect…": another effect in its place, cables kept. */
   onSwap?: () => void;
   /**
-   * Replaces the first layout row, `columns` wide: a Band Split shows its
+   * Replaces these controls, `columns` wide: a Band Split shows its
    * bands and crossovers instead.
    */
   controls?: { columns: number; node: ReactNode };
@@ -216,7 +151,7 @@ export type EffectNodeBodyProps = {
 
 /**
  * An effect as a node: icon tile, title, `bypassed` badge, enable switch and
- * menu, over the first row of its layout. The rest of its params wait for
+ * menu, over its first few controls. The rest of its params wait for
  * the inspector.
  */
 export function EffectNodeBody({
@@ -233,7 +168,7 @@ export function EffectNodeBody({
   controls: custom,
 }: EffectNodeBodyProps) {
   const title = getNodeDefinition(effect.type).name;
-  const controls = custom ? [] : firstLayoutRow(effect.type);
+  const controls = custom ? [] : bodyControls(effect.type, MAX_CONTROL_COLUMNS);
   return (
     <ModuleFrame
       minHeight={minHeight}
@@ -263,7 +198,7 @@ export function EffectNodeBody({
           <BodyControlView
             control={control}
             effect={effect}
-            key={control.param.key}
+            key={control.parameter.key}
             onChange={onChange}
             onStep={onStep}
             title={title}

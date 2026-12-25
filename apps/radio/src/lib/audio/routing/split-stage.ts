@@ -24,20 +24,14 @@
  * rebuilds only what lies between them, crossfading from the old wiring.
  */
 
+import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 import { BiquadCoeff } from "@opendaw/lib-dsp";
 
-import type {
-  FrequencySplitConfig,
-  FxCompositeConfig,
-  StereoSplitConfig,
-} from "../dsp/effects/types.js";
+import type { FrequencySplitConfig } from "../dsp/effects/types.js";
 import { safeDisconnect, safeDisconnectFrom } from "../utils.js";
 import { delay, LANE_DUCK_MS, rampGain, settleGain } from "./ramps.js";
 
-export type SplitEffect =
-  | FxCompositeConfig
-  | StereoSplitConfig
-  | FrequencySplitConfig;
+export type SplitEffect = ContainerEffectConfig;
 
 export type SplitStageConfig = {
   effect: SplitEffect;
@@ -69,18 +63,24 @@ function shapeOf({ effect, cabled }: SplitStageConfig): string {
   return JSON.stringify([
     effect.type,
     [...cabled].sort((left, right) => left - right),
-    effect.type === "frequencySplit" ? effect.crossoverFrequencies : null,
+    effect.type === "FrequencySplit" ? effect.crossoverFrequencies : null,
   ]);
 }
 
 /** How many ports `effect` has: a Split grows one for each cable. */
 function portCapacity(effect: SplitEffect): number {
-  if (effect.type === "stereoSplit") {
-    return 2;
+  switch (effect.type) {
+    case "MidSideComposite":
+    case "StereoComposite": {
+      return 2;
+    }
+    case "FrequencySplit": {
+      return effect.crossoverFrequencies.length + 1;
+    }
+    default: {
+      return Number.POSITIVE_INFINITY;
+    }
   }
-  return effect.type === "frequencySplit"
-    ? effect.crossoverFrequencies.length + 1
-    : Number.POSITIVE_INFINITY;
 }
 
 /** Which part of the signal each port carries. */
@@ -148,6 +148,31 @@ export function createSplitStage(
     }
   };
 
+  const wireMidSide = (
+    entry: AudioNode,
+    between: AudioNode[],
+    cabled: readonly number[]
+  ) => {
+    const splitter = context.createChannelSplitter(2);
+    const swapped = context.createChannelMerger(2);
+    entry.connect(splitter);
+    splitter.connect(swapped, 0, 1);
+    splitter.connect(swapped, 1, 0);
+    between.push(splitter, swapped);
+    for (const position of cabled) {
+      // What both sides share, or what sets them apart: together, the input.
+      const own = context.createGain();
+      const other = context.createGain();
+      own.gain.value = 0.5;
+      other.gain.value = position === 0 ? 0.5 : -0.5;
+      entry.connect(own);
+      swapped.connect(other);
+      own.connect(portFor(position));
+      other.connect(portFor(position));
+      between.push(own, other);
+    }
+  };
+
   const wireBands = (
     entry: AudioNode,
     between: AudioNode[],
@@ -196,9 +221,11 @@ export function createSplitStage(
     const entry = context.createGain();
     const between: AudioNode[] = [];
     input.connect(entry);
-    if (effect.type === "stereoSplit") {
+    if (effect.type === "StereoComposite") {
       wireStereo(entry, between, cabled);
-    } else if (effect.type === "frequencySplit") {
+    } else if (effect.type === "MidSideComposite") {
+      wireMidSide(entry, between, cabled);
+    } else if (effect.type === "FrequencySplit") {
       wireBands(entry, between, effect, cabled);
     } else {
       for (const position of cabled) {

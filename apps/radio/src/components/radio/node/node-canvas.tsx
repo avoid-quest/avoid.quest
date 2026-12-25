@@ -1,4 +1,4 @@
-import { isEffectContainerType } from "@avoid.quest/media/opendaw";
+import { isContainerType } from "@avoid.quest/media/opendaw";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
 import { useStore } from "@tanstack/react-store";
 import { useEffect, useRef, useState } from "react";
@@ -111,7 +111,7 @@ const nodeTypes = {
   ...Object.fromEntries(
     DRAWN_NODE_TYPES.filter(isEffectNodeType).map((type) => [
       type,
-      isEffectContainerType(type) ? SplitNode : EffectNode,
+      isContainerType(type) ? SplitNode : EffectNode,
     ])
   ),
   deviceIn: AudioInputNode,

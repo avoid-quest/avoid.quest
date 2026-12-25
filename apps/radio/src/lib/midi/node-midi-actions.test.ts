@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
+import { knobsOf } from "@avoid.quest/media/opendaw";
+
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { removeNodes, setEffectParams } from "@/lib/node-graph/graph-edits";
 import { setModulatorParams } from "@/lib/node-graph/modulation-parameters";
@@ -42,21 +43,21 @@ function buildGraph(): NodeGraph {
         type: "station",
       },
       {
-        data: { effect: createNodeEffectConfig("compressor", "comp") },
+        data: { effect: createNodeEffectConfig("Compressor", "comp") },
         id: "comp",
         position,
-        type: "compressor",
+        type: "Compressor",
       },
       { data: {}, id: "lp", position, type: "filter" },
       { id: "speakers", position, type: "speakers" },
       {
-        data: { effect: createNodeEffectConfig("compressor", "comp-2") },
+        data: { effect: createNodeEffectConfig("Compressor", "comp-2") },
         id: "comp-2",
         position,
-        type: "compressor",
+        type: "Compressor",
       },
     ],
-    version: 2,
+    version: 3,
     viewport: { x: 0, y: 0, zoom: 1 },
   } satisfies NodeGraphInput);
 }
@@ -199,14 +200,14 @@ describe("createNodeMidiActions", () => {
       edges: [],
       nodes: [
         {
-          data: { effect: createNodeEffectConfig("waveshaper", "dist") },
+          data: { effect: createNodeEffectConfig("Waveshaper", "dist") },
           id: "dist",
           position,
-          type: "waveshaper",
+          type: "Waveshaper",
         },
         { id: "speakers", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     } satisfies NodeGraphInput);
     const store = createNodeStore(graph);
     const amount = createNodeMidiActions(graph, storeCommit(store)).find(
@@ -216,8 +217,8 @@ describe("createNodeMidiActions", () => {
     expect(amount?.retired).toBe(true);
     amount?.dispatch(1);
     expect(effectOf(store, "dist")).toMatchObject({ mix: 1 });
-    expect(effectOf(store, "dist").deviceInputGain).toBeCloseTo(33.98, 2);
-    expect(effectOf(store, "dist").deviceOutputGain).toBeCloseTo(-16.99, 2);
+    expect(effectOf(store, "dist")["device.inputGain"]).toBeCloseTo(33.98, 2);
+    expect(effectOf(store, "dist")["device.outputGain"]).toBeCloseTo(-16.99, 2);
   });
 
   test("a dispatch commits the param, and the enable button toggles", () => {
@@ -251,10 +252,12 @@ describe("createNodeMidiActions", () => {
         nodes: [
           ...graph.nodes,
           {
-            data: { effect: createNodeEffectConfig("fxComposite", "split") },
+            data: {
+              effect: createNodeEffectConfig("AudioEffectComposite", "split"),
+            },
             id: "split",
             position,
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           { data: {}, id: "lfo", position, type: "lfo" },
         ],
@@ -288,10 +291,10 @@ describe("createNodeMidiActions", () => {
       nodes: [
         ...graph.nodes,
         {
-          data: { effect: createNodeEffectConfig("revamp", "eq") },
+          data: { effect: createNodeEffectConfig("Revamp", "eq") },
           id: "eq",
           position,
-          type: "revamp",
+          type: "Revamp",
         },
       ],
     });
@@ -301,14 +304,14 @@ describe("createNodeMidiActions", () => {
     );
     const byTarget = new Map(actions.map((a) => [a.targetId, a]));
 
-    byTarget.get("node:eq:midBellFrequency")?.dispatch(0.5);
-    expect(effectOf(store, "eq").midBellFrequency).toBeCloseTo(
+    byTarget.get("node:eq:midBell.frequency")?.dispatch(0.5);
+    expect(effectOf(store, "eq")["midBell.frequency"]).toBeCloseTo(
       Math.sqrt(20 * 20_000),
       6
     );
-    // Gain stays linear: three quarters of -40..40 dB.
-    byTarget.get("node:eq:midBellGain")?.dispatch(0.75);
-    expect(effectOf(store, "eq").midBellGain).toBeCloseTo(20, 6);
+    // Gain stays linear: three quarters of -24..24 dB.
+    byTarget.get("node:eq:midBell.gain")?.dispatch(0.75);
+    expect(effectOf(store, "eq")["midBell.gain"]).toBeCloseTo(12, 6);
   });
 
   test("a value past 0..1 from a mapping's transform stays in the param's range", () => {
@@ -318,7 +321,7 @@ describe("createNodeMidiActions", () => {
       storeCommit(store)
     );
     const byTarget = new Map(actions.map((a) => [a.targetId, a]));
-    const threshold = getEffectMidiParamDefs("compressor").find(
+    const threshold = knobsOf("Compressor").find(
       (param) => param.key === "threshold"
     );
 
@@ -361,7 +364,7 @@ describe("createNodeMidiActions", () => {
         { data: {}, id: "env", position, type: "multiEnvelope" },
         { id: "speakers", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const points = Array.from({ length: 10 }, (_, index) => ({
       bend: 0,
@@ -401,11 +404,11 @@ describe("createNodeMidiActions", () => {
 describe("node MIDI through the MIDI control", () => {
   test("a deleted node's learned CC stays dormant for a new instance and follows Undo", async () => {
     const entry = {
-      id: "compressor",
+      id: "Compressor",
       kind: "node",
       name: "Compressor",
       section: "fx",
-      type: "compressor",
+      type: "Compressor",
     } as const;
     const original = addPaletteNode(buildNodeGraphFromTemplate("blank"), entry);
     const originalId = original.nodeId as string;

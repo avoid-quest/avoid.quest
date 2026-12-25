@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
+import { effect as openDawEffect } from "@avoid.quest/media/opendaw";
+import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
+
 import type {
   EffectType,
   FrequencySplitConfig,
-  FxCompositeConfig,
 } from "@/lib/audio/dsp/effects/types";
 
 import {
@@ -54,7 +55,7 @@ function patch(nodes: NodeInput[], edges: ReturnType<typeof out>[] = []) {
       ...nodes,
       { data: {}, id: "speakers", position: { x: 0, y: 0 }, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   });
 }
 
@@ -73,15 +74,15 @@ function bandsOf(graph: NodeGraph, id: string): FrequencySplitConfig {
 describe("branch base gain", () => {
   test("uses the configured chain in port order and defaults for extra branches", () => {
     const graph = patch([
-      split("s", "fxComposite"),
-      split("lr", "stereoSplit"),
+      split("s", "AudioEffectComposite"),
+      split("lr", "StereoComposite"),
     ]);
     const node = nodeOf(graph, "s");
-    const [first] = EFFECT_DEFINITIONS.fxComposite.defaultConfig.chains;
+    const [first] = openDawEffect("AudioEffectComposite", "s").chains;
     expect(branchBaseGain(node, "out:audio:branch-1")).toBe(first?.gain);
     expect(branchBaseGain(node, "out:audio:branch-3")).toBe(first?.gain);
     expect(branchBaseGain(nodeOf(graph, "lr"), "out:audio:left")).toBe(1);
-    const effect = node.data.effect as FxCompositeConfig;
+    const effect = node.data.effect as ContainerEffectConfig;
     const configured = {
       ...node,
       data: {
@@ -103,10 +104,10 @@ describe("branch base gain", () => {
 
 describe("branch base pan", () => {
   test("uses the configured chain's pan in port order, centred otherwise", () => {
-    const graph = patch([split("s", "fxComposite")]);
+    const graph = patch([split("s", "AudioEffectComposite")]);
     const node = nodeOf(graph, "s");
     expect(branchBasePan(node, "out:audio:branch-1")).toBe(0);
-    const effect = node.data.effect as FxCompositeConfig;
+    const effect = node.data.effect as ContainerEffectConfig;
     const configured = {
       ...node,
       data: {
@@ -127,28 +128,31 @@ describe("branch base pan", () => {
 
 describe("split ports", () => {
   test("a Split shows the branches in use plus one, starting at two", () => {
-    const empty = patch([split("s", "fxComposite")]);
+    const empty = patch([split("s", "AudioEffectComposite")]);
     expect(splitPortIds(nodeOf(empty, "s"), empty.edges)).toEqual([
       "branch-1",
       "branch-2",
     ]);
     const two = patch(
-      [split("s", "fxComposite")],
+      [split("s", "AudioEffectComposite")],
       [out("s", "branch-1"), out("s", "branch-2")]
     );
     expect(splitPortIds(nodeOf(two, "s"), two.edges)).toHaveLength(3);
-    const four = patch([split("s", "fxComposite")], [out("s", "branch-4")]);
+    const four = patch(
+      [split("s", "AudioEffectComposite")],
+      [out("s", "branch-4")]
+    );
     expect(splitPortIds(nodeOf(four, "s"), four.edges)).toEqual([
       "branch-1",
       "branch-4",
     ]);
     const twelve = patch(
-      [split("s", "fxComposite")],
+      [split("s", "AudioEffectComposite")],
       Array.from({ length: 12 }, (_, index) => out("s", `branch-${index + 1}`))
     );
     expect(splitPortIds(nodeOf(twelve, "s"), twelve.edges)).toHaveLength(13);
     const sparse = patch(
-      [split("s", "fxComposite")],
+      [split("s", "AudioEffectComposite")],
       [out("s", "branch-1000000")]
     );
     expect(splitPortIds(nodeOf(sparse, "s"), sparse.edges)).toEqual([
@@ -159,8 +163,8 @@ describe("split ports", () => {
 
   test("a Stereo Split shows left and right, a Band Split one port per band", () => {
     const graph = patch([
-      split("lr", "stereoSplit"),
-      split("bands", "frequencySplit"),
+      split("lr", "StereoComposite"),
+      split("bands", "FrequencySplit"),
     ]);
     expect(splitPortIds(nodeOf(graph, "lr"), [])).toEqual(["left", "right"]);
     expect(splitPortIds(nodeOf(graph, "bands"), [])).toEqual([
@@ -174,9 +178,9 @@ describe("split ports", () => {
   test("branches are named for the canvas tag and the inspector", () => {
     const graph = setBandCount(
       patch([
-        split("s", "fxComposite"),
-        split("lr", "stereoSplit"),
-        split("bands", "frequencySplit"),
+        split("s", "AudioEffectComposite"),
+        split("lr", "StereoComposite"),
+        split("bands", "FrequencySplit"),
       ]),
       "bands",
       3
@@ -192,7 +196,7 @@ describe("split ports", () => {
 
 describe("branch cables", () => {
   const graph = patch(
-    [split("s", "fxComposite")],
+    [split("s", "AudioEffectComposite")],
     [out("s", "branch-2"), out("s", "branch-1")]
   );
 
@@ -219,7 +223,7 @@ describe("branch cables", () => {
 
 describe("Band Split", () => {
   const base = patch(
-    [split("bands", "frequencySplit")],
+    [split("bands", "FrequencySplit")],
     [out("bands", "band-1"), out("bands", "band-4")]
   );
 
@@ -229,7 +233,6 @@ describe("Band Split", () => {
 
     expect(effect.crossoverFrequencies).toEqual([200]);
     expect(effect.chains.map((chain) => chain.name)).toEqual(["Low", "High"]);
-    expect(effect.frequencyBandCount).toBe(2);
     expect(two.edges.map((edge) => edge.id)).toEqual(["bands.band-1"]);
     expect(setBandCount(two, "bands", 2)).toBe(two);
   });

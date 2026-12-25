@@ -13,7 +13,7 @@ import type { ModulationBox } from "@opendaw/studio-boxes";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
-import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import type { Places } from "@/lib/on-player/modulated-effects";
 import { createSessionsOn } from "@/lib/on-player/modulation";
 
@@ -104,7 +104,7 @@ async function harness() {
     return {
       group: createOfficialEffectGroup(
         context,
-        createDefaultEffectConfig("compressor", "comp", 0),
+        offEffect("Compressor", "comp", 0),
         rack.wet.audioEffects,
         0
       ),

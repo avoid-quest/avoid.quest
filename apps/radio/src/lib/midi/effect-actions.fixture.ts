@@ -4,23 +4,19 @@
  */
 
 import {
+  describeEffect,
   findEffectInTree,
   isEffectContainer,
-  scaleMapping,
-  sliderScale,
+  knobsOf,
 } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
 import { RETIRED_PARAMS } from "@/lib/audio/dsp/effects/retired-effects";
-import {
-  getEffectMidiParamDefs,
-  getEffectSchema,
-} from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import type { DeckId } from "@/lib/dj-deck";
 
-import { findChain, readNumber } from "./effect-params";
+import { findChain, formerTarget, readNumber } from "./effect-params";
 import type { MidiAction, MidiTargetId } from "./types";
 
 export type EffectChangeFactory = (
@@ -43,10 +39,7 @@ function collectActions(
   treeNow: () => readonly EffectConfig[]
 ): MidiAction[] {
   const effectNow = () => findEffectInTree(treeNow(), effect.id);
-  const schema = getEffectSchema(effect.type);
-  if (!schema) {
-    return [];
-  }
+  const { name } = describeEffect(effect.type);
   const actions: MidiAction[] = [
     {
       dispatch: () =>
@@ -61,16 +54,17 @@ function collectActions(
             : null;
         }),
       group,
-      label: `${schema.name} - Enabled`,
+      label: `${name} - Enabled`,
       targetId: `${targetPrefix}:enabled`,
       type: "button",
     },
   ];
 
-  for (const param of getEffectMidiParamDefs(effect.type)) {
+  for (const param of knobsOf(effect.type)) {
     const targetId = `${targetPrefix}:${param.key}`;
-    const mapping = scaleMapping(param.min, param.max, sliderScale(param));
+    const { mapping } = param;
     actions.push({
+      ...formerTarget(targetPrefix, effect.type, param.key),
       dispatch: (value) =>
         change(
           () => ({
@@ -82,7 +76,7 @@ function collectActions(
         ),
       group,
       knob: { mapping, now: () => readNumber(effectNow(), param.key) },
-      label: `${schema.name} - ${param.label}`,
+      label: `${name} - ${param.name}`,
       range: { max: param.max, min: param.min, step: param.step },
       targetId,
       type: "continuous",
@@ -105,7 +99,7 @@ function collectActions(
           targetId
         ),
       group,
-      label: `${schema.name} - ${label}`,
+      label: `${name} - ${label}`,
       retired: true,
       targetId,
       type: "continuous",
@@ -139,7 +133,7 @@ function collectActions(
           mapping,
           now: () => readNumber(findChain(effectNow(), chain.id), key),
         },
-        label: `${schema.name} - ${chain.name} ${label}`,
+        label: `${name} - ${chain.name} ${label}`,
         range: { max, min, step },
         targetId,
         type: "continuous",

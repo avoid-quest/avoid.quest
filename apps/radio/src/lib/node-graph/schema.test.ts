@@ -31,7 +31,7 @@ test("saved v2 LFO data is clamped before strict parsing", () => {
         type: "lfo",
       },
     ],
-    version: 2,
+    version: 3,
   };
   const result = migrateNodeGraph(saved);
   expect(result.status).toBe("ok");
@@ -80,10 +80,10 @@ function migratedLayout(version: number = NODE_GRAPH_VERSION) {
       },
       { data: { radio: null }, id: "src-empty", position, type: "station" },
       {
-        data: { effect: createNodeEffectConfig("compressor", "old-id") },
+        data: { effect: createNodeEffectConfig("Compressor", "old-id") },
         id: "comp",
         position,
-        type: "compressor",
+        type: "Compressor",
       },
       { id: "speakers", position: { x: 480, y: 0 }, type: "speakers" },
     ],
@@ -101,7 +101,7 @@ describe("migrateNodeGraph", () => {
           { id: "modulator", position, type },
           { id: "speakers", position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       });
       expect(result.status).toBe("ok");
       expect(result.status === "ok" && result.graph.nodes[0]?.data).toEqual(
@@ -175,14 +175,14 @@ describe("migrateNodeGraph", () => {
     });
   });
 
-  test("accepts a v1 graph, upgrades it to v2 and fills defaults", () => {
+  test("accepts a v1 graph, upgrades it and fills defaults", () => {
     const result = migrateNodeGraph(migratedLayout(1));
     expect(result.status).toBe("ok");
     if (result.status !== "ok") {
       return;
     }
     const { graph } = result;
-    expect(graph.version).toBe(2);
+    expect(graph.version).toBe(NODE_GRAPH_VERSION);
     expect(graph.viewport).toEqual({ x: 0, y: 0, zoom: 1 });
     expect(graph.edges[0]).toMatchObject({ gain: 1, muted: false });
     expect(graph.edges[1]?.gain).toBe(0.5);
@@ -202,7 +202,7 @@ describe("migrateNodeGraph", () => {
     expect(empty?.type === "station" && empty.data.radio).toBeNull();
     expect(speakers?.data).toEqual({ muted: false });
     // The node id is the EffectConfig id, whatever the stored id said.
-    expect(comp?.type === "compressor" && comp.data.effect.id).toBe("comp");
+    expect(comp?.type === "Compressor" && comp.data.effect.id).toBe("comp");
   });
 
   test("gives every v1 source its default strip", () => {
@@ -217,7 +217,9 @@ describe("migrateNodeGraph", () => {
       ],
       version: 1,
     });
-    expect(result.status === "ok" && result.graph.version).toBe(2);
+    expect(result.status === "ok" && result.graph.version).toBe(
+      NODE_GRAPH_VERSION
+    );
     const strips = Object.fromEntries(
       (result.status === "ok" ? result.graph.nodes : []).map((node) => [
         node.id,
@@ -233,7 +235,7 @@ describe("migrateNodeGraph", () => {
     });
   });
 
-  test("keeps a v2 strip as stored", () => {
+  test("keeps a strip as stored", () => {
     const strip = {
       ...DEFAULT_MEDIA_STRIP,
       cue: 42.5,
@@ -250,7 +252,7 @@ describe("migrateNodeGraph", () => {
         { data: { radio: null, strip }, id: "file", position, type: "file" },
         { id: "speakers", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     expect(
       result.status === "ok" &&
@@ -423,10 +425,10 @@ describe("migrateNodeGraph", () => {
         ...raw,
         nodes: [
           {
-            data: { effect: createNodeEffectConfig("delay", "comp") },
+            data: { effect: createNodeEffectConfig("Delay", "comp") },
             id: "comp",
             position,
-            type: "compressor",
+            type: "Compressor",
           },
         ],
       }),
@@ -434,7 +436,7 @@ describe("migrateNodeGraph", () => {
     [
       "an effect inside a Split that has the node's id",
       (raw: ReturnType<typeof migratedLayout>) => {
-        const split = createNodeEffectConfig("fxComposite", "old-id");
+        const split = createNodeEffectConfig("AudioEffectComposite", "old-id");
         const [chain, ...rest] = split.chains;
         return {
           ...raw,
@@ -447,7 +449,7 @@ describe("migrateNodeGraph", () => {
                   chains: [
                     {
                       ...chain,
-                      effects: [createNodeEffectConfig("delay", "split")],
+                      effects: [createNodeEffectConfig("Delay", "split")],
                     },
                     ...rest,
                   ],
@@ -455,7 +457,7 @@ describe("migrateNodeGraph", () => {
               },
               id: "split",
               position,
-              type: "fxComposite",
+              type: "AudioEffectComposite",
             },
           ],
         };
@@ -559,14 +561,14 @@ describe("migrateNodeGraph", () => {
     expect(validate(result.graph)).toEqual([]);
     expect(result.graph.nodes.map(({ type }) => type)).toEqual([
       "station",
-      "compressor",
-      "waveshaper",
+      "Compressor",
+      "Waveshaper",
       "lfo",
       "speakers",
     ]);
     expect(result.graph.edges.at(-1)).toMatchObject({
       depth: 0.5,
-      parameter: "deviceInputGain",
+      parameter: "device.inputGain",
     });
   });
 

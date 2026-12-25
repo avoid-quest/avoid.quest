@@ -3,6 +3,8 @@ import { expect, mock, spyOn, test } from "bun:test";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+
 const scenarios = [
   "single-first",
   "node-first",
@@ -37,7 +39,6 @@ if (scenario) {
     await import("@/lib/collections/initialize");
   const { initializeCollections } = await import("@/lib/collections");
   const { resetAllSettings } = await import("@/lib/settings");
-  const { createDefaultEffectConfig } = await import("@/lib/audio");
   const { createLocalNamModelId, saveNamModel, getCachedNamModel } =
     await import("@avoid.quest/media/opendaw");
   const { buildNodeSessionFromTemplate } =
@@ -66,7 +67,7 @@ if (scenario) {
 
     const modelId = createLocalNamModelId();
     await saveNamModel(modelId, '{"model":"live"}');
-    const effect = createDefaultEffectConfig("neuralAmp", "live-effect", 0);
+    const effect = offEffect("NeuralAmp", "live-effect", 0);
     effect.modelId = modelId;
     const seedSingle = sessions.buildSingleSessionFromLegacyState({
       radio: station,
@@ -88,7 +89,7 @@ if (scenario) {
       );
 
     if (scenario === "quota-inline-model") {
-      if (effect.type !== "neuralAmp") {
+      if (effect.type !== "NeuralAmp") {
         throw new Error("Expected neural amp config");
       }
       effect.modelData = JSON.stringify({ model: "x".repeat(10_000) });
@@ -136,7 +137,7 @@ if (scenario) {
     }
 
     if (scenario === "legacy-during-model-load") {
-      if (effect.type !== "neuralAmp") {
+      if (effect.type !== "NeuralAmp") {
         throw new Error("Expected neural amp config");
       }
       effect.modelData = '{"model":"inline"}';

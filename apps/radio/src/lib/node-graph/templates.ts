@@ -295,14 +295,14 @@ function duck(sources: NodeTemplateSources): NodeGraph {
       {
         data: {
           effect: {
-            ...createNodeEffectConfig("compressor", DUCK_NODE_ID),
+            ...createNodeEffectConfig("Compressor", DUCK_NODE_ID),
             ...DUCK_PARAMS,
             enabled: true,
           },
         },
         id: DUCK_NODE_ID,
         position: { x: DUCK_FX_X, y: 0 },
-        type: "compressor",
+        type: "Compressor",
       },
       speakersNode({ x: DUCK_SPEAKERS_X, y: STATION_ROW_HEIGHT / 2 }),
     ],

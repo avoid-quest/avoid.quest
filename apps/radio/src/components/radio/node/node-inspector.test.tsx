@@ -125,8 +125,7 @@ let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
 let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema"];
 let createNodeEffectConfig: (typeof import("@/lib/node-graph/catalogue"))["createNodeEffectConfig"];
 let templates: typeof import("@/lib/node-graph/templates");
-let EFFECT_LAYOUTS: (typeof import("@/components/audio/effect-params/effect-layouts"))["EFFECT_LAYOUTS"];
-let getEffectParamDefs: (typeof import("@/lib/audio/dsp/effects/schema"))["getEffectParamDefs"];
+let parameterRows: (typeof import("@/components/audio/effect-params/parameter-rows"))["parameterRows"];
 
 beforeAll(async () => {
   ({ NodeInspector, isInspectable, useNodeInspector } =
@@ -142,9 +141,8 @@ beforeAll(async () => {
   ({ nodeGraphSchema } = await import("@/lib/node-graph/schema"));
   ({ createNodeEffectConfig } = await import("@/lib/node-graph/catalogue"));
   templates = await import("@/lib/node-graph/templates");
-  ({ EFFECT_LAYOUTS } =
-    await import("@/components/audio/effect-params/effect-layouts"));
-  ({ getEffectParamDefs } = await import("@/lib/audio/dsp/effects/schema"));
+  ({ parameterRows } =
+    await import("@/components/audio/effect-params/parameter-rows"));
 });
 
 afterEach(() => {
@@ -182,7 +180,7 @@ describe("modulation cable availability", () => {
         { data: {}, id: "filter", position, type: "filter" },
         { id: "out", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const store = nodeStoreModule.createNodeStore(graph);
     const view = render(
@@ -252,7 +250,7 @@ describe("modulation cable availability", () => {
         { data: {}, id: "pan", position, type: "pan" },
         { data: {}, id: "out", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     unappliedModulation.setState(() => ({
       ...(why && { control: { partly, why } }),
@@ -288,7 +286,7 @@ describe("modulation pattern editors", () => {
         { data: { points }, id: "env", position, type: "multiEnvelope" },
         { data: {}, id: "speakers", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const store = nodeStoreModule.createNodeStore(graph);
     const node = graph.nodes.find((entry) => entry.type === "multiEnvelope");
@@ -347,7 +345,7 @@ describe("modulation pattern editors", () => {
           { data: { points: added }, id: "curve", position, type: "curve" },
           { data: {}, id: "speakers", position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       }).success
     ).toBe(true);
   });
@@ -391,7 +389,7 @@ describe("modulation pattern editors", () => {
           { data: { points: edited }, id: "curve", position, type: "curve" },
           { data: {}, id: "speakers", position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       }).success
     ).toBe(true);
   });
@@ -511,14 +509,14 @@ function createStore(): NodeStore {
         },
         { data: {}, id: "lp", position, type: "filter" },
         {
-          data: { effect: createNodeEffectConfig("compressor", "comp") },
+          data: { effect: createNodeEffectConfig("Compressor", "comp") },
           id: "comp",
           position,
-          type: "compressor",
+          type: "Compressor",
         },
         { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
       viewport: { x: 0, y: 0, zoom: 1 },
     })
   );
@@ -606,16 +604,10 @@ function midiTargets(root: HTMLElement): string[] {
 
 /** The Compressor's knobs past the first row, outside collapsed rows. */
 function compressorKnobsPastFirstRow(): string[] {
-  const sliders = new Set(
-    getEffectParamDefs("compressor")
-      .filter((param) => param.type === "slider")
-      .map((param) => param.key)
-  );
-  const rows = EFFECT_LAYOUTS.compressor?.rows ?? [];
-  return rows
+  return parameterRows("Compressor")
     .slice(1)
-    .flatMap((row) => (row.collapsible ? [] : row.keys))
-    .filter((key) => sliders.has(key));
+    .flatMap(({ isFolded, parameters }) => (isFolded ? [] : parameters))
+    .flatMap(({ key, kind }) => (kind === "number" ? [key] : []));
 }
 
 describe("isInspectable", () => {
@@ -653,7 +645,7 @@ describe("isInspectable", () => {
         { data: {}, id: "merge", position, type: "merge" },
         { data: {}, id: "speakers", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     expect(
       Object.fromEntries(
@@ -696,14 +688,14 @@ describe("NodeInspector", () => {
           { id: "input", position, type: "deviceIn" },
           { id: "output", position, type: "deviceOut" },
           {
-            data: { effect: createNodeEffectConfig("compressor", "comp") },
+            data: { effect: createNodeEffectConfig("Compressor", "comp") },
             id: "comp",
             position,
-            type: "compressor",
+            type: "Compressor",
           },
           { id: "speakers", position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       })
     );
     const view = renderHarness(store);
@@ -768,7 +760,7 @@ describe("NodeInspector", () => {
           },
           { id: "speakers", position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       })
     );
     const view = renderHarness(store);
@@ -807,7 +799,7 @@ describe("NodeInspector", () => {
           },
           { id: "speakers", position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       })
     );
     const view = renderHarness(store);
@@ -1090,7 +1082,7 @@ describe("NodeInspector: a Track's tracklist", () => {
           },
           { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
         viewport: { x: 0, y: 0, zoom: 1 },
       })
     );
@@ -1212,7 +1204,7 @@ test("a running modulation context retains retry after native-host failure", asy
       { data: {}, id: "lfo-retry", position, type: "lfo" },
       { data: {}, id: "speakers", position, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   });
   const [node] = graph.nodes;
   if (node?.type !== "lfo") {
@@ -1255,7 +1247,7 @@ test("a recovered modulation context hides its stale resume error and retry", as
       { data: {}, id: "lfo-recovered", position, type: "lfo" },
       { data: {}, id: "speakers", position, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   });
   const [node] = graph.nodes;
   if (node?.type !== "lfo") {
@@ -1312,7 +1304,7 @@ test.each(["curve", "steps"] as const)(
         },
         { id: "speakers", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const store = nodeStoreModule.createNodeStore(graph);
     function Pattern() {
@@ -1414,7 +1406,7 @@ test("unrelated FX edits do not render modulation assignments or their controls"
       { data: {}, id: "other", position, type: "gain" },
       { id: "speakers", position, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   });
   const store = nodeStoreModule.createNodeStore(graph);
   const rendered = mock(() => undefined);
@@ -1499,7 +1491,7 @@ test("offscreen modulation traces stop live updates without unmounting controls"
         { id: "lfo-visible", position, type: "lfo" },
         { id: "speakers", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const [node] = graph.nodes;
     if (node?.type !== "lfo") {

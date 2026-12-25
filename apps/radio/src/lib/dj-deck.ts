@@ -1,5 +1,3 @@
-import { effect as newEffect } from "@avoid.quest/media/opendaw";
-
 import type {
   ChannelSelection,
   EffectConfig,
@@ -7,6 +5,7 @@ import type {
   FilterConfig,
   Radio,
 } from "@/lib/audio";
+import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
 import type { ChannelEffectsChange } from "@/lib/channel-effects.js";
 import type {
   DeckSourceLoadIntent,
@@ -85,6 +84,6 @@ export function createDjDeckEffectChange(
   type: EffectType,
   effectId = generateId()
 ): DjDeckChange {
-  const effect: EffectConfig = newEffect(type, effectId, { enabled: false });
+  const effect: EffectConfig = newEffect(type, effectId);
   return { change: { effect, type: "add" }, type: "effect" };
 }

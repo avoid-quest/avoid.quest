@@ -405,6 +405,31 @@ describe("shared root and nested controls", () => {
     expect(view.queryByRole("button", { name: "Compressor" })).toBeNull();
   });
 
+  test("an Autotune added to a branch starts chromatic, as on a deck", () => {
+    const onUpdate = mock((_patch: Partial<EffectConfig>) => undefined);
+    const view = render(
+      <EffectParams effect={composite("root", [])} onUpdate={onUpdate} />
+    );
+    fireEvent.click(
+      view.getAllByRole("button", {
+        name: "Add nested effect",
+      })[0] as HTMLElement
+    );
+    fireEvent.click(
+      view.getByRole("gridcell", {
+        name: (name) => name.startsWith("Autotune "),
+      })
+    );
+    expect(onUpdate).toHaveBeenLastCalledWith({
+      chains: [
+        expect.objectContaining({
+          effects: [expect.objectContaining({ enabled: false, scale: 0 })],
+        }),
+        expect.anything(),
+      ],
+    });
+  });
+
   test("nested containers retain the depth limit through the shared renderer", () => {
     const root = composite("root", [composite("inner", [])]);
     const view = render(

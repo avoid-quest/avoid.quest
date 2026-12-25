@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { describeEffect, OPENDAW_EFFECTS } from "@avoid.quest/media/opendaw";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
 
 import {
   createNodeEffectConfig,
@@ -40,7 +40,7 @@ describe("NODE_DEFINITIONS", () => {
     expect(NODE_DEFINITIONS.Werkstatt.ship).toBe("later");
   });
 
-  test("each FX node starts as openDAW starts it, but off", () => {
+  test("each FX node starts as an effect that is added anywhere else", () => {
     for (const definition of definitions) {
       const { effectType } = definition;
       if (!effectType) {
@@ -48,7 +48,7 @@ describe("NODE_DEFINITIONS", () => {
       }
       expect(effectType).toBe(definition.type as typeof effectType);
       expect(createNodeEffectConfig(effectType, "node-1")).toEqual(
-        offEffect(effectType, "node-1", 0)
+        newEffect(effectType, "node-1")
       );
     }
   });

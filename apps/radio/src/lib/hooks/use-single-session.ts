@@ -57,21 +57,20 @@ export function useSingleSession() {
     if (!(storedRadio && savedRadios.isReady)) {
       return;
     }
-    if (liveRadio) {
-      // Saving a Session station stores it under a new id; an edit can
-      // change its stream.
-      playback.rebindStation(liveRadio).catch((rebindError: unknown) => {
-        console.error("[single] Failed to rebind the Station", rebindError);
-      });
-      return;
-    }
+    // Saving a Session station stores it under a new id; an edit can
+    // change its stream.
     // Deleted or removed: stop it so another Station can be selected.
-    playback.releaseStation(storedRadio).catch((releaseError: unknown) => {
-      console.error(
-        "[single] Failed to release a removed Station",
-        releaseError
-      );
-    });
+    const tell = () =>
+      liveRadio
+        ? playback.rebindStation(liveRadio)
+        : playback.releaseStation(storedRadio);
+    // That starts the player, so the screen that has just been drawn shows first.
+    const turn = setTimeout(() => {
+      tell().catch((failure: unknown) => {
+        console.error("[single] Failed to follow the Station", failure);
+      });
+    }, 0);
+    return () => clearTimeout(turn);
   }, [liveRadio, playback, savedRadios.isReady, storedRadio]);
 
   const selectRadio = useCallback(

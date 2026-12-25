@@ -9,7 +9,6 @@ import {
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
 import { onPlayer } from "@/lib/on-player/current";
-import { onOwnEngine } from "@/lib/on-player/own-engine.test-helpers";
 
 import { sanitizeForBluetooth, useMediaSession } from "./use-media-session";
 
@@ -129,70 +128,62 @@ describe("sanitizeForBluetooth", () => {
 });
 
 describe("useMediaSession in node mode", () => {
-  onOwnEngine();
   const radios: Radio[] = [
     { id: "kexp", name: "KEXP", streamUrl: "https://radio.example/kexp.mp3" },
     { id: "nts", name: "NTS 1", streamUrl: "https://radio.example/nts.mp3" },
   ];
 
-  test("reads Node patch with the playing count while the patch plays", () => {
+  test("the title counts what plays of the patch", () => {
     const view = renderHook(
       ({ playingCount }: { playingCount: number }) =>
         useMediaSession({ mode: "node", playingCount, radios }),
       { initialProps: { playingCount: 2 } }
     );
-
     expect(document.title).toBe(`Node patch (2)${RADIO_DOCUMENT_TITLE_SUFFIX}`);
-    expect(mediaSession.playbackState).toBe("playing");
-    expect(mediaSession.metadata?.title).toBe("Node patch");
-    expect(mediaSession.metadata?.artist).toBe("2 stations playing");
-
     view.rerender({ playingCount: 1 });
     expect(document.title).toBe(`Node patch (1)${RADIO_DOCUMENT_TITLE_SUFFIX}`);
-    expect(mediaSession.metadata?.artist).toBe("1 station playing");
-
     view.rerender({ playingCount: 0 });
     expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
-    expect(mediaSession.playbackState).toBe("paused");
-    expect(mediaSession.metadata?.title).toBe("Node patch");
-    expect(mediaSession.metadata?.artist).toBe("");
-
+    view.rerender({ playingCount: 1 });
     view.unmount();
     expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
-    expect(mediaSession.metadata).toBeNull();
   });
 });
 
-test("in Single the song's picture comes before the station's", () => {
-  const picture = (id: string) => `https://radio.example/${id}.png`;
-  const view = renderHook(() =>
-    useMediaSession({
-      isPlaying: true,
-      metadata: {
-        expiresAt: 1,
-        images: [{ url: picture("song") }],
-        isLive: true,
-        sampledAt: 0,
-        title: "A song",
-      },
-      mode: "single",
-      radio: {
-        logoUrl: picture("logo"),
-        name: "KEXP",
-        streamUrl: "https://radio.example/kexp.mp3",
-      },
-    })
-  );
-  expect(mediaSession.metadata?.artwork).toEqual([
-    { src: picture("song") },
-    { src: picture("logo") },
-  ]);
-  view.unmount();
-});
-
-describe("useMediaSession in Single on kit's player", () => {
+describe("useMediaSession in Single", () => {
   afterEach(() => {
     onPlayer.single = undefined;
+  });
+
+  test("the song's picture comes before the station's", () => {
+    const show = mock((_song: object) => undefined);
+    onPlayer.single = { show } as unknown as NonNullable<
+      typeof onPlayer.single
+    >;
+    const picture = (id: string) => `https://radio.example/${id}.png`;
+    renderHook(() =>
+      useMediaSession({
+        isPlaying: true,
+        metadata: {
+          expiresAt: 1,
+          images: [{ url: picture("song") }],
+          isLive: true,
+          sampledAt: 0,
+          title: "A song",
+        },
+        mode: "single",
+        radio: {
+          logoUrl: picture("logo"),
+          name: "KEXP",
+          streamUrl: "https://radio.example/kexp.mp3",
+        },
+      })
+    );
+    expect(show).toHaveBeenCalledWith({
+      artist: "KEXP",
+      artwork: [{ src: picture("song") }, { src: picture("logo") }],
+      title: "A song",
+    });
   });
 
   test("tells the player what plays, and leaves the lock screen to it", () => {

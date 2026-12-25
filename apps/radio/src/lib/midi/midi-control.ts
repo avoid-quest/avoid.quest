@@ -10,15 +10,8 @@ import type {
   MidiDeviceInfo,
   MidiDispatchEvent,
 } from "@avoid.quest/media/midi";
-import { isEffectContainer } from "@avoid.quest/media/opendaw";
 import { Effect } from "effect";
 
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
-import type { ChannelEffects } from "@/lib/channel-effects";
-import type { DeckId } from "@/lib/dj-deck";
-
-import { collectEffectIds, createEffectMidiActions } from "./effect-actions";
-import type { EffectChangeFactory } from "./effect-actions";
 import { publishModulationMidi, resetModulationMidi } from "./modulation-input";
 import { getMidiPresetById } from "./presets";
 import { DEFAULT_TRANSFORM } from "./types";
@@ -110,38 +103,15 @@ export type MidiControlChange =
     }
   | {
       type: "clear-mappings";
-    }
-  | {
-      /** Brings back mappings an effect removal dropped, e.g. on Undo. */
-      type: "restore-mappings";
-      mappings: readonly MidiMapping[];
     };
 
 type CreateMidiControlOptions = {
   browser: MidiBrowserAdapter;
-  effects?: Pick<ChannelEffects, "change">;
   persistence: MidiMappingPersistence;
   staticActions: readonly MidiAction[];
 };
 
-type EffectBinding = {
-  actions: MidiAction[];
-  deckId: DeckId;
-  disposed: boolean;
-  pending: Promise<void>;
-  queuedContinuous: Map<MidiTargetId, QueuedEffectChange>;
-  revision: number;
-  tree: readonly EffectConfig[];
-  structureKey: string;
-};
-
-type QueuedEffectChange = {
-  coalesceKey?: MidiTargetId;
-  dispatchRevision: number;
-  factory: EffectChangeFactory;
-};
-
-/** Actions another module owns and replaces wholesale, e.g. node params. */
+/** Actions another module owns and replaces wholesale, e.g. a deck's effects or node params. */
 type ActionSource = { actions: readonly MidiAction[] };
 
 /** Node mode's targets: `node:<nodeId>:<paramKey>`. */
@@ -160,20 +130,6 @@ const LEGACY_TARGET_IDS: Record<string, string> = {
   "headphone-volume": "mixer:headphone-volume",
   "master-volume": "mixer:master-volume",
 };
-
-function effectStructure(tree: readonly EffectConfig[]): unknown {
-  return tree.map((effect) => ({
-    chains: isEffectContainer(effect)
-      ? effect.chains.map((chain) => ({
-          effects: effectStructure(chain.effects),
-          id: chain.id,
-          name: chain.name,
-        }))
-      : undefined,
-    id: effect.id,
-    type: effect.type,
-  }));
-}
 
 type MidiScope = "dj" | "node";
 
@@ -246,7 +202,6 @@ function migratePersistedControl(
 
 const makeMidiControl = function* ({
   browser,
-  effects,
   persistence,
   staticActions,
 }: CreateMidiControlOptions) {
@@ -294,7 +249,6 @@ const makeMidiControl = function* ({
   let actionDescriptors = staticActions.map(
     ({ dispatch: _, knob: __, ...action }) => action
   );
-  const effectBindings = new Map<DeckId, EffectBinding>();
   const actionSources = new Set<ActionSource>();
   let access: MidiAccessLike | null = null;
   let connectRevision = 0;
@@ -302,7 +256,6 @@ const makeMidiControl = function* ({
   let djActive = false;
   let nodeActive = false;
   let error: Error | null = null;
-  let effectDispatchRevision = 0;
   let learningTarget: MidiTargetId | null = null;
   let lifecycleRevision = 0;
   let permissionCleanup: (() => void) | null = null;
@@ -393,13 +346,6 @@ const makeMidiControl = function* ({
     persistence.write({ state: persisted, version: 2 });
   };
 
-  const cancelPendingDispatch = () => {
-    effectDispatchRevision += 1;
-    for (const binding of effectBindings.values()) {
-      binding.queuedContinuous.clear();
-    }
-  };
-
   const rebuildMappings = () => {
     mappingsByTarget = new Map(
       mappings.map((mapping) => [mapping.targetId, mapping] as const)
@@ -411,11 +357,6 @@ const makeMidiControl = function* ({
     actions.clear();
     for (const action of staticActions) {
       actions.set(action.targetId, action);
-    }
-    for (const binding of effectBindings.values()) {
-      for (const action of binding.actions) {
-        actions.set(action.targetId, action);
-      }
     }
     for (const source of actionSources) {
       for (const action of source.actions) {
@@ -433,109 +374,7 @@ const makeMidiControl = function* ({
     }
   };
 
-  const removeMappingsForEffects = (effectIds: ReadonlySet<string>) => {
-    if (effectIds.size === 0) {
-      return;
-    }
-    const next = mappings.filter((mapping) => {
-      for (const effectId of effectIds) {
-        if (mapping.targetId.includes(`:effect:${effectId}:`)) {
-          return false;
-        }
-      }
-      return true;
-    });
-    if (next.length === mappings.length) {
-      return;
-    }
-    cancelPendingDispatch();
-    mappings = next;
-    rebuildMappings();
-    persist();
-  };
-
-  const enqueueEffectChange = (
-    binding: EffectBinding,
-    factory: EffectChangeFactory,
-    coalesceKey?: MidiTargetId
-  ) => {
-    const queued = coalesceKey
-      ? binding.queuedContinuous.get(coalesceKey)
-      : undefined;
-    if (queued) {
-      queued.factory = factory;
-      return;
-    }
-    if (!coalesceKey) {
-      binding.queuedContinuous.clear();
-    }
-    const changeRequest: QueuedEffectChange = {
-      dispatchRevision: effectDispatchRevision,
-      factory,
-    };
-    if (coalesceKey) {
-      changeRequest.coalesceKey = coalesceKey;
-      binding.queuedContinuous.set(coalesceKey, changeRequest);
-    }
-    const lifecycle = lifecycleRevision;
-    binding.pending = binding.pending
-      .then(async () => {
-        if (
-          changeRequest.coalesceKey &&
-          binding.queuedContinuous.get(changeRequest.coalesceKey) ===
-            changeRequest
-        ) {
-          binding.queuedContinuous.delete(changeRequest.coalesceKey);
-        }
-        if (
-          binding.disposed ||
-          changeRequest.dispatchRevision !== effectDispatchRevision
-        ) {
-          return;
-        }
-        const change = changeRequest.factory(binding.tree);
-        if (!change) {
-          return;
-        }
-        if (!effects) {
-          throw new Error("ChannelEffects is unavailable");
-        }
-        const { revision } = binding;
-        const result = await effects.change(
-          { channelId: binding.deckId, sessionId: "dj" },
-          change
-        );
-        if (
-          effectBindings.get(binding.deckId) !== binding ||
-          binding.revision !== revision
-        ) {
-          return;
-        }
-        binding.revision += 1;
-        binding.tree = result.desired.tree;
-        binding.actions = createEffectMidiActions({
-          change: (next, key) => enqueueEffectChange(binding, next, key),
-          treeNow: () => binding.tree,
-          deckId: binding.deckId,
-          tree: binding.tree,
-        });
-        rebuildActions();
-      })
-      .catch((caught) => {
-        if (
-          lifecycleRevision !== lifecycle ||
-          binding.disposed ||
-          effectBindings.get(binding.deckId) !== binding
-        ) {
-          return;
-        }
-        error = caught instanceof Error ? caught : new Error(String(caught));
-        notify();
-      });
-  };
-
   const learned = (binding: MidiBinding) => {
-    cancelPendingDispatch();
     const mapping = toMapping(binding);
     const key = controlKey(mapping);
     mappings = [
@@ -571,7 +410,6 @@ const makeMidiControl = function* ({
       syncScopes();
       notify();
       return () => {
-        cancelPendingDispatch();
         djActive = false;
         syncScopes();
         notify();
@@ -586,7 +424,6 @@ const makeMidiControl = function* ({
       syncScopes();
       notify();
       return () => {
-        cancelPendingDispatch();
         nodeActive = false;
         syncScopes();
         resetModulationMidi();
@@ -616,58 +453,6 @@ const makeMidiControl = function* ({
         },
       };
     },
-    bindDeckEffects(deckId: DeckId) {
-      const existing = effectBindings.get(deckId);
-      if (existing) {
-        existing.disposed = true;
-      }
-      const binding: EffectBinding = {
-        actions: [],
-        deckId,
-        disposed: false,
-        pending: Promise.resolve(),
-        queuedContinuous: new Map(),
-        revision: 0,
-        structureKey: "",
-        tree: [],
-      };
-      effectBindings.set(deckId, binding);
-      return {
-        dispose() {
-          if (effectBindings.get(deckId) !== binding) {
-            return;
-          }
-          binding.disposed = true;
-          effectBindings.delete(deckId);
-          rebuildActions();
-        },
-        reconcile(tree: readonly EffectConfig[]) {
-          if (binding.disposed) {
-            return;
-          }
-          binding.revision += 1;
-          const previousTree = binding.tree;
-          binding.tree = tree;
-          const structureKey = JSON.stringify(effectStructure(tree));
-          if (structureKey === binding.structureKey) {
-            return;
-          }
-          binding.structureKey = structureKey;
-          const previousIds = collectEffectIds(previousTree);
-          const nextIds = collectEffectIds(tree);
-          removeMappingsForEffects(
-            new Set([...previousIds].filter((id) => !nextIds.has(id)))
-          );
-          binding.actions = createEffectMidiActions({
-            change: (next, key) => enqueueEffectChange(binding, next, key),
-            treeNow: () => binding.tree,
-            deckId,
-            tree,
-          });
-          rebuildActions();
-        },
-      };
-    },
     change(change: MidiControlChange): void {
       switch (change.type) {
         case "start-learn": {
@@ -689,7 +474,6 @@ const makeMidiControl = function* ({
         }
         case "set-enabled": {
           if (!change.enabled) {
-            cancelPendingDispatch();
             resetModulationMidi();
           }
           persisted.enabled = change.enabled;
@@ -703,7 +487,6 @@ const makeMidiControl = function* ({
           if (!preset) {
             return;
           }
-          cancelPendingDispatch();
           // A preset is DJ controls only: learned node params stay.
           mappings = [
             ...mappings.filter(
@@ -718,7 +501,6 @@ const makeMidiControl = function* ({
           return;
         }
         case "remove-mapping": {
-          cancelPendingDispatch();
           mappings = mappings.filter(
             (mapping) => mapping.targetId !== change.targetId
           );
@@ -729,29 +511,8 @@ const makeMidiControl = function* ({
           return;
         }
         case "clear-mappings": {
-          cancelPendingDispatch();
           mappings = [];
           persisted.activePresetId = null;
-          rebuildMappings();
-          persist();
-          notify();
-          return;
-        }
-        case "restore-mappings": {
-          // A target or control learned since the removal keeps its newer
-          // mapping.
-          const taken = new Set(mappings.map(controlKey));
-          const restored = change.mappings.filter(
-            (mapping) =>
-              !(
-                mappingsByTarget.has(mapping.targetId) ||
-                taken.has(controlKey(mapping))
-              )
-          );
-          if (restored.length === 0) {
-            return;
-          }
-          mappings = [...mappings, ...restored];
           rebuildMappings();
           persist();
           notify();
@@ -761,7 +522,6 @@ const makeMidiControl = function* ({
           break;
         }
       }
-      cancelPendingDispatch();
       mappings = mappings.map((mapping) =>
         mapping.targetId === change.targetId
           ? {
@@ -781,7 +541,6 @@ const makeMidiControl = function* ({
     cleanup(): void {
       lifecycleRevision += 1;
       connectRevision += 1;
-      cancelPendingDispatch();
       permissionCleanup?.();
       permissionCleanup = null;
       djActive = false;
@@ -792,10 +551,6 @@ const makeMidiControl = function* ({
       midi.disconnectAccess();
       access = null;
       error = null;
-      for (const binding of effectBindings.values()) {
-        binding.disposed = true;
-      }
-      effectBindings.clear();
       actionSources.clear();
       status = browser.isSupported() ? "prompt" : "unsupported";
       rebuildActions();

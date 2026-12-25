@@ -1,10 +1,6 @@
 import { AppError } from "@avoid.quest/error";
 import { AudioUnsupportedError } from "@avoid.quest/media";
-import {
-  identify,
-  identifyUrl,
-  RecognizedSongSchema,
-} from "@avoid.quest/media/recognize";
+import { identify, RecognizedSongSchema } from "@avoid.quest/media/recognize";
 import type {
   RecognizedSong,
   ShazamSignatureResult,
@@ -12,8 +8,6 @@ import type {
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import { AudioManager } from "@/lib/audio";
-import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
 import { getDeckSound } from "@/lib/on-player/sound";
 import { runtime } from "@/lib/runtime";
 
@@ -65,41 +59,25 @@ const listenTo = Effect.fnUntraced(function* (
     return askServer(heard);
   };
   const deck = getDeckSound(soundId);
-  if (deck) {
-    const { deckId, player } = deck;
-    // What plays by itself stays that way, so that it goes on in the background: then only its
-    // address is heard.
-    const isPlain = player.state.channels[deckId]?.url !== undefined;
-    const tap = isPlain
-      ? () =>
-          Effect.fail(
-            new AudioUnsupportedError({ feature: "address", message: "" })
-          )
-      : player.tap;
-    return yield* identify(
-      { state: player.state, tap, time: player.time },
-      deckId,
-      lookup,
-      { relay }
-    );
-  }
-  const audio = AudioManager.getInstance();
-  const output = audio.getPreFaderNode(soundId);
-  if (output) {
-    return yield* identify(
-      { tap: () => Effect.succeed({ output }) },
-      soundId,
-      lookup
-    );
-  }
-  const radio = audio.getSoundRadio(soundId);
-  if (!radio) {
+  if (!deck) {
     return yield* Effect.fail(failWith("RECOGNIZE_NO_AUDIO"));
   }
-  // Single plays without Web Audio, so that it goes on in the background.
-  const { duration, position } = audio.getTrackProgress(soundId) ?? {};
-  const url = new URL(toPlaybackInput(radio).src, location.href).href;
-  return yield* identifyUrl(url, lookup, { at: position, duration, relay });
+  const { deckId, player } = deck;
+  // What plays by itself stays that way, so that it goes on in the background: then only its address
+  // is heard.
+  const isPlain = player.state.channels[deckId]?.url !== undefined;
+  const tap = isPlain
+    ? () =>
+        Effect.fail(
+          new AudioUnsupportedError({ feature: "address", message: "" })
+        )
+    : player.tap;
+  return yield* identify(
+    { state: player.state, tap, time: player.time },
+    deckId,
+    lookup,
+    { relay }
+  );
 });
 
 /**

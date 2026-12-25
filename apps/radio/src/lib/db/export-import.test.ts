@@ -10,7 +10,6 @@ import {
 import LZString from "lz-string";
 import { toast } from "sonner";
 
-import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
 import {
   createDefaultChannel,
@@ -43,6 +42,8 @@ import { migrateNodeGraph, nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
+import { onPlayer } from "@/lib/on-player/current";
+import { openFake } from "@/lib/on-player/fake-player";
 import type { DatabaseExport } from "@/lib/types";
 
 import {
@@ -1206,53 +1207,42 @@ describe("Node patch backups", () => {
     }
   );
 
-  test("an import that selects Node leaves the playing mode's level alone", async () => {
-    seedLocalPatch();
-    // The setting names Node at once; Single plays until Node activates.
-    const snapshot = playingMode("single");
-    const audio = AudioManager.getInstance();
-    audio.setGlobalVolume(0.9);
-
-    await mergeImportedData(
-      rawBackup({
-        sessions: {
-          node: {
-            graph: buildNodeGraphFromTemplate("blank"),
-            masterVolume: 0.1,
-          },
-        },
-        settings: { player: { mode: "node" } },
-      })
-    );
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(getSettings()?.player.mode).toBe("node");
-    expect(audio.getGlobalVolume()).toBe(0.9);
-    snapshot.mockRestore();
-    AudioManager.resetInstance();
-  });
-
-  test("an import leaves another mode's level alone", async () => {
-    seedLocalPatch();
-    const audio = AudioManager.getInstance();
-    audio.setGlobalVolume(0.9);
-
-    await mergeImportedData(
-      rawBackup({
-        sessions: {
-          node: {
-            graph: buildNodeGraphFromTemplate("blank"),
-            masterVolume: 0.1,
-          },
-        },
-        settings: { player: { mode: "single" } },
-      })
-    );
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(audio.getGlobalVolume()).toBe(0.9);
-    AudioManager.resetInstance();
-  });
+  test.each(["node", "single"] as const)(
+    "an import that names %s leaves the level alone while Single plays",
+    async (mode) => {
+      const { getNodePlayback } = await import("../node-playback");
+      seedLocalPatch();
+      // The setting may name Node at once; Single plays until Node activates.
+      const snapshot = playingMode("single");
+      const outputs = spyOn(getNodePlayback(), "masterVolumeChanged");
+      const last = onPlayer.player;
+      const { player } = openFake();
+      player.change({ channels: { single: { volume: 0.9 } } });
+      onPlayer.player = player;
+      try {
+        const { mix } = player;
+        await mergeImportedData(
+          rawBackup({
+            sessions: {
+              node: {
+                graph: buildNodeGraphFromTemplate("blank"),
+                masterVolume: 0.1,
+              },
+            },
+            settings: { player: { mode } },
+          })
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(getSettings()?.player.mode).toBe(mode);
+        expect(outputs).not.toHaveBeenCalled();
+        expect(player.mix).toBe(mix);
+      } finally {
+        onPlayer.player = last;
+        outputs.mockRestore();
+        snapshot.mockRestore();
+      }
+    }
+  );
 
   test.each([-0.01, 1.01, Number.NaN, Number.POSITIVE_INFINITY, "0.3", null])(
     "an invalid master level %p fails before changing the library, patch or history",

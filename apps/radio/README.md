@@ -98,7 +98,7 @@ Sentry's shared configuration follows its documented [`dataCollection` controls]
 
 When changing Node Mode graph rules, playback, persistence or editing, read the [current v1 contract and source map](src/components/radio/NODE_MODE_PROPOSAL.md). It links to historical design and future roadmap material only when those are needed.
 
-Single replacement is owned by [`single-playback.ts`](src/lib/single-playback.ts). It preserves play/pause intent, cancels superseded selections, and attempts to restore the previous station after a failed replacement when a prior sound existed. There is no overlapping station crossfade.
+In Single the last station plays on until the next one does, and stays when that one can't play ([`on-player/single.ts`](src/lib/on-player/single.ts)).
 
 ### State layers
 
@@ -117,20 +117,14 @@ Single replacement is owned by [`single-playback.ts`](src/lib/single-playback.ts
 └─────────────────────────────────────────────┘
 ```
 
-### Audio signal path (DJ mode)
+### Sound
 
-```
-Media source → Pan → Filter → Effects backend
-Device input → Filter → Effects backend → Pan
-  → PreFaderSend (CUE tap) → Gain (fader)
-  → Main output (delay for media; direct for device input)
-  → Destination (speakers)
+All of it is `createPlayer` of `@avoid.quest/media`, which has its own README. [`src/lib/on-player/`](src/lib/on-player/) says what should sound:
 
-CueBus: PreFaderSend → CueSumNode → CueDelayNode
-  → HeadphoneGain → MediaStreamDest → Headphones (setSinkId)
-```
-
-The effects backend selects bypass, official openDAW, or compatibility for the whole active effect tree, including nested containers. See [effects architecture and limits](OPENDAW_EFFECTS_IMPLEMENTATION.md) and [`audio-manager-graph.ts`](src/lib/audio/manager/audio-manager-graph.ts). Meters tap the signal separately from the output path.
+- `mix.ts` turns the DJ session into the player's mix, and `node-mix.ts` a compiled patch. `single.ts` has one channel.
+- `decks.ts`, `node-engine.ts` and `single.ts` take what the screens ask, and tell them what became of it.
+- `address.ts` finds the address of a platform's track, again once it has run out.
+- openDAW runs the effects ([architecture and limits](OPENDAW_EFFECTS_IMPLEMENTATION.md)), and `own-effects.ts` where it can't.
 
 ## Environment variables
 

@@ -35,7 +35,7 @@ import type { NodeCommitHistory } from "@/lib/node-graph/node-store";
 import { isModulationNode } from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 
-import { findChain, readNumber } from "./effect-actions";
+import { findChain, readNumber } from "./effect-params";
 import { NODE_TARGET_PREFIX } from "./midi-control";
 import type { MidiAction, MidiTargetId } from "./types";
 /** Applies an edit to the patch; the default commits to the node store. */

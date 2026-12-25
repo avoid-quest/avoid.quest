@@ -2,14 +2,12 @@ import type { RecognizedSong } from "@avoid.quest/media/recognize";
 import { Store, useStore } from "@tanstack/react-store";
 import { useEffect, useLayoutEffect } from "react";
 
-import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import { getDjDeckModule } from "@/lib/dj-deck";
 import type { DeckId } from "@/lib/dj-deck";
 import { loadBestVersion } from "@/lib/found-songs/find-versions";
 import { useDjMediaDeck } from "@/lib/hooks/use-dj-state";
-import { onPlayer } from "@/lib/on-player/current";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 
 import {
@@ -25,11 +23,6 @@ import {
 } from "./playback-runtime-store";
 import type { ChannelRuntimeState } from "./playback-runtime-store";
 import { announceSong, SONG_TROUBLE_MS } from "./song-question-store";
-
-/** Nobody hears less than this, 60 dB down. */
-const SILENCE = 0.001;
-/** An echo is over when nothing was heard for so long: between two of its beats it is quiet, too. */
-export const SILENCE_MS = 1000;
 
 /** What a song is called, whichever version of it plays. */
 type SongNames = Pick<RecognizedSong, "artist" | "artworkUrl" | "title">;
@@ -303,39 +296,15 @@ export function useDeckSong(deckId: DeckId): DeckSongView {
 export function useNextSong(deckId: DeckId): DeckSongView {
   const sent = useDeckSong(deckId);
   const { radio } = useDjMediaDeck(deckId);
-  const { hasEnded, isPlaying, soundId } =
-    usePlaybackChannelRuntimeView(deckId);
+  const { hasEnded, isPlaying } = usePlaybackChannelRuntimeView(deckId);
   const isDue =
     sent.canLoad && (radio === null || (hasEnded && canComeBack(radio)));
-  const ringing = radio === null ? null : soundId;
-  // Before an empty deck is drawn. What rings on in the effects of another is heard, and ends first.
+  // Before an empty deck is drawn. What rings on in the effects of the last one isn't cut off by it.
   useLayoutEffect(() => {
-    if (!isDue) {
-      return;
-    }
-    const goOn = () => {
+    if (isDue) {
       void loadNextSong(deckId);
-    };
-    // On kit's player what rings on isn't cut off by what comes next.
-    if (ringing === null || onPlayer.player) {
-      goOn();
-      return;
     }
-    let silence = setTimeout(goOn, SILENCE_MS);
-    const stop = AudioManager.getInstance().subscribeMeter(
-      ringing,
-      ({ leftPeak, rightPeak }) => {
-        if (Math.max(leftPeak, rightPeak) >= SILENCE) {
-          clearTimeout(silence);
-          silence = setTimeout(goOn, SILENCE_MS);
-        }
-      }
-    );
-    return () => {
-      clearTimeout(silence);
-      stop();
-    };
-  }, [deckId, isDue, ringing]);
+  }, [deckId, isDue]);
   // Once it plays there, there is nothing to undo.
   useEffect(() => {
     if (isPlaying && deckSongs.state[deckId]?.before !== undefined) {

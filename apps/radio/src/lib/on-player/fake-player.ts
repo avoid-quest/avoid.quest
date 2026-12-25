@@ -11,6 +11,7 @@ import type {
 import { current, next as nextIn } from "@avoid.quest/media/queue";
 import { Effect, Equal } from "effect";
 
+import { onPlayer } from "./current";
 import type { DeckTrack } from "./track";
 
 const IDLE: ChannelState<DeckTrack> = {
@@ -47,6 +48,46 @@ export const pretendBrowser = (userAgent: string): (() => void) => {
     if (real) {
       Object.defineProperty(navigator, "userAgent", real);
     }
+  };
+};
+
+interface Heard {
+  duration?: number | undefined;
+  /** How loud it is on both sides, from 0 to 1. */
+  level?: number | undefined;
+  position?: number | undefined;
+  /** What it plays by itself, past Web Audio. */
+  url?: string | undefined;
+}
+/** A deck that plays `soundId`, for a screen that only reads it: change `heard`, and call `stop` at the end. */
+export const pretendPlays = (soundId: string, deckId = "deck-a") => {
+  const heard: Heard = {};
+  const level = mock((id: string) => {
+    const { level: loud } = heard;
+    return loud === undefined || !["main", deckId].includes(id)
+      ? undefined
+      : { leftPeak: loud, leftRms: loud, rightPeak: loud, rightRms: loud };
+  });
+  const time = mock((_id: string) => heard.position ?? 0);
+  const last = onPlayer.player;
+  onPlayer.player = {
+    level,
+    get state() {
+      const { duration, url } = heard;
+      return {
+        channels: { [deckId]: { duration, item: { id: soundId }, url } },
+        outputs: {},
+      };
+    },
+    time,
+  } as unknown as NonNullable<typeof onPlayer.player>;
+  return {
+    heard,
+    level,
+    stop: () => {
+      onPlayer.player = last;
+    },
+    time,
   };
 };
 

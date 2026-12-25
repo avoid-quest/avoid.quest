@@ -7,8 +7,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { AudioDeviceInfo } from "../playback/device-source.js";
-import { DeviceSource } from "../playback/device-source.js";
+import {
+  getAudioDevices,
+  requestDevicePermission,
+} from "../playback/audio-devices.js";
+import type { AudioDeviceInfo } from "../playback/audio-devices.js";
 
 type PermissionState = "prompt" | "granted" | "denied" | "error";
 
@@ -44,14 +47,11 @@ export function useAudioDevices(
 
   const loadDevices = useCallback(async () => {
     try {
-      const [inputs, outputs] = await Promise.all([
-        DeviceSource.getInputDevices(),
-        DeviceSource.getOutputDevices(),
-      ]);
-      setInputDevices(inputs);
-      setOutputDevices(outputs);
+      const devices = await getAudioDevices();
+      setInputDevices(devices.filter(({ kind }) => kind === "audioinput"));
+      setOutputDevices(devices.filter(({ kind }) => kind === "audiooutput"));
 
-      const hasRealLabels = [...inputs, ...outputs].some(
+      const hasRealLabels = devices.some(
         (d) =>
           d.label &&
           !d.label.startsWith("Input ") &&
@@ -68,7 +68,7 @@ export function useAudioDevices(
   const requestPermission = useCallback(async () => {
     setIsLoading(true);
     try {
-      const state = await DeviceSource.requestPermission();
+      const state = await requestDevicePermission();
       setPermissionState(state);
       if (state === "granted") {
         await loadDevices();

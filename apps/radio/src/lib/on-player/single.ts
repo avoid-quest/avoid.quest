@@ -19,13 +19,12 @@ import { validateRadioForMode } from "@/lib/external-url/utils";
 import { refreshTrackProgress } from "@/lib/hooks/track-progress-state";
 import { getArtwork, getMediaSessionText } from "@/lib/metadata/display";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
-import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
 import {
   capturePlaybackActionError,
   reportPlaybackActionError,
   toRuntimeAudioError,
 } from "@/lib/playback-action-errors.js";
-import { isSameRadio } from "@/lib/playback-actions-shared.js";
+import { isSameRadio } from "@/lib/same-radio";
 import type {
   SinglePlayback,
   SingleSelectionFailure,
@@ -49,14 +48,6 @@ import type { DeckTrack } from "./track";
 const SINGLE = "single";
 
 type SingleMix = Mix<DeckTrack>;
-
-/** Single as its screen knows it, and what only the player can do. */
-export type SingleOnPlayer = SinglePlayback & {
-  /** What the lock screen says of the station: the song, once that is known. */
-  show: (song: MediaSessionMetadataInput) => void;
-  /** The play button: a press that lets the browser play doesn't pause it again. */
-  toggle: () => void;
-};
 
 const sourceIn = ({ channels }: SingleMix): DeckTrack | undefined =>
   channels[SINGLE]?.source;
@@ -121,7 +112,7 @@ export function createSingleOnPlayer({
   openPlayer,
 }: {
   readonly openPlayer: OpenPlayer;
-}): SingleOnPlayer {
+}): SinglePlayback {
   const addresses = createAddresses(resolveDjPlatformStreamUrl);
   let open: ScopedValue<Player<DeckTrack>> | undefined;
   let stopFollowing: (() => void) | undefined;
@@ -273,8 +264,6 @@ export function createSingleOnPlayer({
       whenSwitchFails = undefined;
       troubleOf = createTroubles(addresses, { mode: "single" });
       resetPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID);
-      // Speakers may have been set meanwhile, which the other modes hear of from here.
-      getDefaultPlaybackActionContext().lifecycle.mainOutputSettingsApplied = false;
       return Promise.resolve();
     },
     rebindStation: async (station) => {
@@ -289,8 +278,6 @@ export function createSingleOnPlayer({
         replace(now, station);
       }
     },
-    // The player follows the settings by itself.
-    reconcileRouting: () => Promise.resolve(),
     releaseStation: async (station) => {
       const now = player();
       if (now && isSameRadio(sourceIn(now.mix)?.radio, station)) {
@@ -358,4 +345,7 @@ export function createSingleOnPlayer({
   };
 }
 
-onPlayer.single = createSingleOnPlayer({ openPlayer: lendPlayer });
+export const singleOnPlayer = createSingleOnPlayer({
+  openPlayer: lendPlayer,
+});
+onPlayer.single = singleOnPlayer;

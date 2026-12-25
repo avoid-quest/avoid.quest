@@ -33,7 +33,9 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
-import { captureMobileAudioDiagnostic, useAudioDevices } from "@/lib/audio";
+import { useAudioDevices } from "@/lib/audio";
+import { captureAudioDiagnostic } from "@/lib/audio/audio-diagnostic";
+import { isSinkIdSupported } from "@/lib/audio/utils";
 import { getAudioSettings, getDelaySettings } from "@/lib/collections";
 import {
   applyCueOutputDevice,
@@ -43,15 +45,13 @@ import {
   setMainOutputDelay,
 } from "@/lib/dj-actions";
 import { onPlayer } from "@/lib/on-player/current";
-import { getOutputRouting } from "@/lib/output-routing.js";
 
 /**
  * Audio settings panel for the main settings form.
  * Manages input/output device selection with persistence.
  */
 export function AudioSettings() {
-  const sinkIdSupported =
-    getOutputRouting().getSnapshot().sinkSelectionSupported;
+  const sinkIdSupported = isSinkIdSupported();
 
   const {
     outputDevices,
@@ -182,7 +182,7 @@ export function AudioSettings() {
     }
     setIsCapturingDiagnostic(true);
     try {
-      const report = await captureMobileAudioDiagnostic();
+      const report = await captureAudioDiagnostic();
       setDiagnostic(JSON.stringify(report, null, 2));
       toast.success("Audio diagnostic ready to copy");
     } catch {

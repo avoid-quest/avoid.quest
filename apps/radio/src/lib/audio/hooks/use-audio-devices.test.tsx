@@ -4,7 +4,7 @@ import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 
-import { DeviceSource } from "../playback/device-source";
+import * as devices from "../playback/audio-devices";
 import { useAudioDevices } from "./use-audio-devices";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -45,10 +45,7 @@ test.each(["unmount", "disable"])(
     });
     const add = mock(() => undefined);
     const remove = mock(() => undefined);
-    const inputs = spyOn(DeviceSource, "getInputDevices").mockResolvedValue([]);
-    const outputs = spyOn(DeviceSource, "getOutputDevices").mockResolvedValue(
-      []
-    );
+    const listed = spyOn(devices, "getAudioDevices").mockResolvedValue([]);
     try {
       const view = render(<Devices />);
       act(() => {
@@ -69,11 +66,9 @@ test.each(["unmount", "disable"])(
       expect(add).not.toHaveBeenCalled();
       expect(remove).not.toHaveBeenCalled();
       // Only the initial enumeration; the late permission cannot refresh it.
-      expect(inputs).toHaveBeenCalledTimes(1);
-      expect(outputs).toHaveBeenCalledTimes(1);
+      expect(listed).toHaveBeenCalledTimes(1);
     } finally {
-      inputs.mockRestore();
-      outputs.mockRestore();
+      listed.mockRestore();
       Reflect.deleteProperty(navigator, "permissions");
     }
   }

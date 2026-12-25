@@ -289,9 +289,9 @@ describe("NodeCanvas", () => {
 
   test.each([
     [
-      "on the compatibility engine",
-      "Modulation needs openDAW, but this runs on the compatibility engine because openDAW couldn't start",
-      { cause: "startup-failed", kind: "compat" },
+      "without its effects",
+      "The effects engine couldn't start, so this effect plays dry",
+      { kind: "bypassed" },
       false,
     ],
     // No badge: the runtime's reason alone still shows.
@@ -373,11 +373,7 @@ describe("NodeCanvas", () => {
           why ? `${applied}: ${why}` : "LFO"
         );
         // The FX's badge says the same cause.
-        expect(view.queryByText("compat")?.getAttribute("title") ?? null).toBe(
-          badge
-            ? "Runs on the compatibility effects engine because openDAW couldn't start"
-            : null
-        );
+        expect(view.queryByText("bypassed") !== null).toBe(badge !== null);
       } finally {
         act(() => {
           nodeBackendBadges.setState(() => ({}));

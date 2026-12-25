@@ -1,29 +1,30 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
-import { AudioManager } from "@/lib/audio";
+import { pretendPlays } from "@/lib/on-player/fake-player";
 
 import { refreshTrackProgress } from "./track-progress-state";
 import { useTrackProgress } from "./use-track-progress";
 
 let clock: ReturnType<typeof installAnimationTestEnvironment>;
-let sample: ReturnType<typeof spyOn<AudioManager, "getTrackProgress">>;
+let deck: ReturnType<typeof pretendPlays>;
+const playing = (soundId: string) => {
+  deck = pretendPlays(soundId);
+  Object.assign(deck.heard, { duration: 100, position: 10 });
+};
 beforeEach(() => {
   clock = installAnimationTestEnvironment();
-  sample = spyOn(
-    AudioManager.getInstance(),
-    "getTrackProgress"
-  ).mockReturnValue({ duration: 100, position: 10 });
 });
 afterEach(() => {
   cleanup();
-  sample.mockRestore();
+  deck.stop();
   clock.restore();
 });
 
 test("paused progress schedules no frames and refreshes on seek", () => {
+  playing("paused");
   const renders = mock(() => undefined);
   const view = renderHook(() => {
     renders();
@@ -35,14 +36,15 @@ test("paused progress schedules no frames and refreshes on seek", () => {
   }
   expect(clock.frames.size).toBe(0);
   expect(renders.mock.calls.length).toBe(baseline);
-  expect(sample).toHaveBeenCalledTimes(1);
-  sample.mockReturnValue({ duration: 100, position: 40 });
+  expect(deck.time).toHaveBeenCalledTimes(1);
+  deck.heard.position = 40;
   act(() => refreshTrackProgress("paused"));
   expect(view.result.current.position).toBe(40);
   expect(clock.frames.size).toBe(0);
 });
 
 test("identical samples do not commit and hidden/source-less transports stop polling", () => {
+  playing("playing");
   const renders = mock(() => undefined);
   const view = renderHook(
     ({ visible, soundId }) => {
@@ -55,7 +57,7 @@ test("identical samples do not commit and hidden/source-less transports stop pol
   for (let i = 0; i < 8; i += 1) {
     act(() => clock.advance(250));
   }
-  expect(sample.mock.calls.length).toBeGreaterThan(1);
+  expect(deck.time.mock.calls.length).toBeGreaterThan(1);
   expect(renders.mock.calls.length).toBe(baseline);
   view.rerender({ soundId: "playing", visible: false });
   expect(clock.frames.size).toBe(0);
@@ -65,13 +67,14 @@ test("identical samples do not commit and hidden/source-less transports stop pol
 });
 
 test("a paused source refreshes when preparation finishes", () => {
+  playing("prepared");
   const view = renderHook(
     ({ ready }) => useTrackProgress("prepared", false, true, ready),
     { initialProps: { ready: false } }
   );
-  expect(sample).not.toHaveBeenCalled();
+  expect(deck.time).not.toHaveBeenCalled();
   view.rerender({ ready: true });
-  expect(sample).toHaveBeenCalledTimes(1);
+  expect(deck.time).toHaveBeenCalledTimes(1);
   expect(view.result.current.position).toBe(10);
   expect(clock.frames.size).toBe(0);
 });

@@ -10,7 +10,6 @@ import {
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import { useAllRadios } from "@/lib/hooks/use-radios";
 import { useSessionRadios } from "@/lib/hooks/use-session-radios";
-import { onPlayer } from "@/lib/on-player/current";
 import { getSinglePlayback } from "@/lib/single-playback";
 import type { SingleSelectionFailure } from "@/lib/single-playback";
 import { findLiveStation } from "@/lib/stations/external-station-workflow";
@@ -38,9 +37,7 @@ export function useSingleSession() {
   const savedRadios = useAllRadios();
   const sessionRadios = useSessionRadios();
   const activeChannelId = session?.activeChannelId;
-  const activeRuntime = usePlaybackChannelRuntimeView(
-    onPlayer.single ? SINGLE_ACTIVE_CHANNEL_ID : (activeChannelId ?? "__none__")
-  );
+  const activeRuntime = usePlaybackChannelRuntimeView(SINGLE_ACTIVE_CHANNEL_ID);
   const activeChannel =
     activeRuntime.here ??
     session?.channels.find((channel) => channel.id === activeChannelId);
@@ -96,24 +93,7 @@ export function useSingleSession() {
     [playback]
   );
 
-  const togglePlayPause = useCallback(
-    () =>
-      onPlayer.single
-        ? onPlayer.single.toggle()
-        : playback.setPlaying(
-            !(
-              activeRuntime.isPlaying ||
-              activeRuntime.isLoading ||
-              activeRuntime.isBuffering
-            )
-          ),
-    [
-      activeRuntime.isPlaying,
-      activeRuntime.isLoading,
-      activeRuntime.isBuffering,
-      playback,
-    ]
-  );
+  const togglePlayPause = useCallback(() => playback.toggle(), [playback]);
 
   const play = useCallback(() => playback.setPlaying(true), [playback]);
 

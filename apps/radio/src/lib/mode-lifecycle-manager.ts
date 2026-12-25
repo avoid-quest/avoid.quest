@@ -1,22 +1,16 @@
 import { AppError, captureError } from "@avoid.quest/error";
 
-import { fadeOut } from "@/lib/audio";
 import {
   getPlaybackSession,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 import { updatePlayerSettings } from "@/lib/collections/settings";
-import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
-import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
-import type { DjModeLifecycleWorkflow } from "./dj-mode-lifecycle-workflow.js";
 import { DjWorkflowLoadError } from "./dj-workflow-load-error";
 import { onPlayer } from "./on-player/current.js";
-import { isOnPlayer } from "./on-player/switch.js";
+import type { createDjModeLifecycleWorkflow } from "./on-player/dj.js";
 import { isPlaybackActionError } from "./playback-action-errors";
-import { resetManagedAudioState } from "./playback-actions-shared.js";
-import { getSinglePlayback } from "./single-playback.js";
 
 type ModePhase = "inactive" | "activating" | "active" | "deactivating";
 
@@ -35,22 +29,8 @@ export type ModeTransitionSnapshot = {
   error: string | null;
 };
 
-type FadeOutSound = (
-  soundId: string,
-  durationMs: number,
-  stopAfter: boolean
-) => Promise<void>;
-
 type CreateModeLifecycleRegistryOptions = {
-  ctx?: PlaybackActionContext;
-  fadeOutDurationMs?: number;
-  fadeOutSound?: FadeOutSound;
-  loadDjWorkflow?: () => Promise<
-    Pick<
-      typeof import("./dj-mode-lifecycle-workflow.js"),
-      "createDjModeLifecycleWorkflow"
-    >
-  >;
+  loadDjWorkflow?: () => Promise<typeof import("./on-player/dj.js")>;
 };
 
 type CreateModeManagerOptions = {
@@ -80,7 +60,6 @@ export type ModeManager = {
   whenSettled: () => Promise<void>;
 };
 
-const MODE_FADE_OUT_DURATION_MS = 150;
 const MODE_TRANSITION_ERROR_MESSAGE = "Mode could not be changed. Try again.";
 const MODE_STARTUP_ERROR_MESSAGE = "Playback mode could not start. Try again.";
 
@@ -156,18 +135,12 @@ function createLifecycle(
 }
 
 export function createModeLifecycleRegistry({
-  ctx = getDefaultPlaybackActionContext(),
-  fadeOutDurationMs = MODE_FADE_OUT_DURATION_MS,
-  fadeOutSound = fadeOut,
-  loadDjWorkflow = () =>
-    isOnPlayer()
-      ? import("./on-player/dj.js")
-      : import("./dj-mode-lifecycle-workflow.js"),
+  loadDjWorkflow = () => import("./on-player/dj.js"),
 }: CreateModeLifecycleRegistryOptions = {}): Record<
   PlaybackSessionId,
   ModeLifecycle
 > {
-  let djWorkflow: DjModeLifecycleWorkflow | undefined;
+  let djWorkflow: ReturnType<typeof createDjModeLifecycleWorkflow> | undefined;
   let djModule: ReturnType<typeof loadDjWorkflow> | undefined;
   const loadDj = () => {
     // Retain failures too: retrying a fixed URL cannot reliably recover the
@@ -179,28 +152,20 @@ export function createModeLifecycleRegistry({
     return djModule;
   };
   const loadSingle = async () => {
-    if (isOnPlayer()) {
-      await import("./on-player/single.js");
-    }
-    return getSinglePlayback({ ctx, fadeOutDurationMs, fadeOutSound });
+    const { singleOnPlayer } = await import("./on-player/single.js");
+    return singleOnPlayer;
   };
   const loadNode = async () => {
-    if (isOnPlayer()) {
-      await import("./on-player/node.js");
-    }
+    await import("./on-player/node.js");
     const { getNodePlayback } = await import("./node-playback.js");
-    return getNodePlayback({ ctx, fadeOutDurationMs, fadeOutSound });
+    return getNodePlayback();
   };
   return {
     dj: {
       ...createLifecycle(
         async () => {
           const { createDjModeLifecycleWorkflow } = await loadDj();
-          djWorkflow ??= createDjModeLifecycleWorkflow({
-            ctx,
-            fadeOutDurationMs,
-            fadeOutSound,
-          });
+          djWorkflow ??= createDjModeLifecycleWorkflow();
           await djWorkflow.activate();
         },
         async () => {
@@ -426,10 +391,7 @@ export function createModeManager({
 
 export const modeManager = createModeManager();
 
-export function resetPlaybackLifecycleState(
-  ctx = getDefaultPlaybackActionContext()
-): void {
+export function resetPlaybackLifecycleState(): void {
   // It goes on from there when the page comes back from the browser's cache.
   onPlayer.player?.pause();
-  resetManagedAudioState(ctx);
 }

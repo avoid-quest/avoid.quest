@@ -262,8 +262,8 @@ function SourceInspectorParams({
       {tracklist ? (
         <TracklistView
           currentTrackIndex={tracklist.currentTrackIndex}
-          onPlayTrack={(url, trackIndex) =>
-            getNodePlayback().playTrack(node.id, url, trackIndex)
+          onPlayTrack={(_url, trackIndex) =>
+            getNodePlayback().playTrack(node.id, trackIndex)
           }
           tracks={tracklist.tracks}
         />

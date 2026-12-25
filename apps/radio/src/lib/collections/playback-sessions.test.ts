@@ -24,7 +24,7 @@ import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromTemplate } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
-import { DESK_KEY } from "@/lib/on-player/switch";
+import { DESK_KEY } from "@/lib/on-player/desk-key";
 
 import {
   LEGACY_MULTIPLE_SESSION_ID,

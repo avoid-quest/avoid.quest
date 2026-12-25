@@ -9,8 +9,8 @@ import type { EffectConfig } from "@/lib/audio";
 import { changeEffectTree } from "@/lib/channel-effects";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import type { DjDeckChange } from "@/lib/dj-deck";
-import { createEffectMidiActions } from "@/lib/midi/effect-actions";
-import type { EffectChangeFactory } from "@/lib/midi/effect-actions";
+import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
+import type { EffectChangeFactory } from "@/lib/midi/effect-actions.fixture";
 import { MIDI_PRESETS } from "@/lib/midi/presets";
 
 import { midiActionsOf } from "./midi";

@@ -2,8 +2,8 @@ import { AppError, capturePlaybackError } from "@avoid.quest/error";
 import { Schema } from "effect";
 
 import type { AudioError, AudioErrorCode, Radio } from "@/lib/audio";
-import { generateErrorId } from "@/lib/audio/playback";
 import { DisplayAudioError } from "@/lib/audio/playback/display-audio";
+import { generateErrorId } from "@/lib/audio/playback/types";
 import { StreamRefreshError } from "@/lib/platform-stream-refresh";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 

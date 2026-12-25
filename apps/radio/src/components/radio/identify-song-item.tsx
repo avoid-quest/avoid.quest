@@ -4,7 +4,6 @@ import { DropdownMenuItem } from "@avoid.quest/ui";
 import { Music2Icon } from "lucide-react";
 import type { RefObject } from "react";
 
-import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
 import { getDeckProgress } from "@/lib/on-player/sound";
 import { usePlayingSound } from "@/lib/stores/playback-runtime-store";
@@ -17,16 +16,13 @@ import {
 
 /** Only a release says which song it is. Its length is the one of the track that plays, not of its album. */
 function saysItsSong({ platformMetadata }: Radio, soundId: string): boolean {
-  const progress =
-    getDeckProgress(soundId) ??
-    AudioManager.getInstance().getTrackProgress(soundId);
   const artist =
     platformMetadata && "artist" in platformMetadata
       ? platformMetadata.artist
       : undefined;
   return namesItsSong({
     creator: artist ? { name: artist } : undefined,
-    durationSec: progress?.duration,
+    durationSec: getDeckProgress(soundId)?.duration,
     source: platformMetadata?.platform,
   });
 }

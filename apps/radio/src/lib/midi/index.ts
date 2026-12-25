@@ -46,21 +46,6 @@ export function getMidiControl(): MidiControl {
   if (!defaultMidiControl) {
     const midiControl = createMidiControl({
       browser: createBrowserMidiAdapter(),
-      effects: {
-        change: (...args) => {
-          const epoch = dispatchEpoch;
-          return import("@/lib/channel-effects").then(({ channelEffects }) => {
-            const snapshot = defaultMidiControl?.getSnapshot();
-            if (
-              !(snapshot?.djActive && snapshot.enabled) ||
-              epoch !== dispatchEpoch
-            ) {
-              throw new Error("MIDI DJ controls are no longer active");
-            }
-            return channelEffects.change(...args);
-          });
-        },
-      },
       persistence: createLocalMidiMappingPersistence(),
       staticActions: createStaticMidiActions({
         decks: {

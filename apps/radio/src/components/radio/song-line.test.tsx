@@ -4,7 +4,6 @@ import {
   beforeAll,
   beforeEach,
   expect,
-  spyOn,
   test,
 } from "bun:test";
 
@@ -16,8 +15,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 
-import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
+import { pretendPlays } from "@/lib/on-player/fake-player";
 import type { PlatformMetadata } from "@/lib/platform-types";
 
 import { installAnimationTestEnvironment } from "./dj/shared/animation-test-utils";
@@ -134,15 +133,13 @@ beforeEach(() => {
         : Reflect.deleteProperty(globalThis, key)
     );
   }
-  const manager = spyOn(AudioManager, "getInstance").mockReturnValue({
-    getPreFaderNode: () => null,
-    getSoundRadio: () => ({ name: "Station", streamUrl: station }) as Radio,
-    getTrackProgress: () => ({
-      duration,
-      position: 40,
-    }),
-  } as unknown as AudioManager);
-  restore.push(() => manager.mockRestore());
+  const { heard, stop } = pretendPlays("sound", "single");
+  Object.defineProperties(heard, {
+    duration: { get: () => duration },
+    position: { value: 40 },
+    url: { get: () => new URL(station, origin).href },
+  });
+  restore.push(stop);
   asked.length = 0;
   answer = {};
   others = Promise.withResolvers();

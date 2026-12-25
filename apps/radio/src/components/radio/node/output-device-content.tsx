@@ -16,9 +16,9 @@ import {
   VolumeXIcon,
 } from "lucide-react";
 
-import type { DeviceSinkStatus } from "@/lib/audio/routing/node-device-sinks";
 import { isMediaElementSinkIdSupported } from "@/lib/audio/utils";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
+import type { DeviceSinkStatus } from "@/lib/node-engine/engine";
 import { setDeviceParams } from "@/lib/node-graph/graph-edits";
 import { commitNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
 import type { NodeStore } from "@/lib/node-graph/node-store";

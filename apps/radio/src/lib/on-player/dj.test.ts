@@ -15,11 +15,10 @@ import { settingsCollection } from "@/lib/collections/settings";
 // biome-ignore lint/performance/noNamespaceImport: swap only what a controller moves.
 import * as midi from "@/lib/midi";
 import type { MidiAction } from "@/lib/midi/types";
-import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
 import { onPlayer } from "./current";
+import { forgetDesk } from "./desk-key";
 import { createDjModeLifecycleWorkflow } from "./dj";
-import { forgetDesk } from "./switch";
 
 const { decks } = onPlayer;
 
@@ -70,10 +69,7 @@ afterEach(() => {
 });
 
 test("DJ mode opens kit's player with what was saved, follows the speakers, and lets go of all", async () => {
-  const lifecycle = { mainOutputSettingsApplied: true };
-  const workflow = createDjModeLifecycleWorkflow({
-    ctx: { lifecycle } as PlaybackActionContext,
-  });
+  const workflow = createDjModeLifecycleWorkflow();
   expect(onPlayer.player).toBeUndefined();
 
   await workflow.activate();
@@ -100,8 +96,6 @@ test("DJ mode opens kit's player with what was saved, follows the speakers, and 
 
   await workflow.deactivate();
   expect(onPlayer.player).toBeUndefined();
-  // Speakers may have been set meanwhile: the other modes read them again.
-  expect(lifecycle.mainOutputSettingsApplied).toBe(false);
   const last = player?.mix;
   settingsCollection.update("app-settings", (draft) => {
     if (draft.audio) {
@@ -149,9 +143,7 @@ test("a song goes on where it was when the page was left", async () => {
     deck.position = 42;
   });
   const listening = spyOn(persistence, "onPageLeave");
-  const workflow = createDjModeLifecycleWorkflow({
-    ctx: { lifecycle: {} } as PlaybackActionContext,
-  });
+  const workflow = createDjModeLifecycleWorkflow();
   await workflow.activate();
   const { player } = onPlayer;
   if (!player) {

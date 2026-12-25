@@ -20,6 +20,7 @@ import { Profiler } from "react";
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
 import { createDefaultEffectConfig } from "@/lib/audio";
 import { getMidiControl } from "@/lib/midi";
+import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
 
 let MidiControlWrapper: (typeof import("./midi-control-wrapper"))["MidiControlWrapper"];
 beforeAll(async () => {
@@ -42,8 +43,14 @@ afterEach(async () => {
 test("effect parameter edits and another target's learning leave wrapped controls idle", () => {
   const control = getMidiControl();
   const effect = createDefaultEffectConfig("compressor", "compressor", 0);
-  const binding = control.bindDeckEffects("deck-a");
-  binding.reconcile([effect]);
+  const binding = control.bindActions();
+  const at = (threshold: number) =>
+    createEffectMidiActions({
+      change: () => undefined,
+      deckId: "deck-a",
+      tree: [{ ...effect, threshold }],
+    });
+  binding.update(at(0));
   const commits = mock(() => undefined);
   render(
     <Profiler id="wrapper" onRender={commits}>
@@ -54,7 +61,7 @@ test("effect parameter edits and another target's learning leave wrapped control
   );
   const baseline = commits.mock.calls.length;
   for (let i = 0; i < 60; i += 1) {
-    act(() => binding.reconcile([{ ...effect, threshold: -i }]));
+    act(() => binding.update(at(-i)));
   }
   act(() => control.change({ targetId: "deck-b:volume", type: "start-learn" }));
   expect(commits.mock.calls.length).toBe(baseline);

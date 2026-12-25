@@ -243,10 +243,10 @@ describe("EffectNodeBody", () => {
 
   test("shows a backend badge in its header", () => {
     const view = renderBody(createDefaultEffectConfig("delay", "p1", 0), {
-      badge: { cause: "unsupported-config:delay", kind: "compat" },
+      badge: { kind: "bypassed" },
     });
 
-    expect(view.getByText("compat")).toBeTruthy();
+    expect(view.getByText("bypassed")).toBeTruthy();
   });
 
   test("arrow keys on a focused knob turn it", () => {
@@ -542,7 +542,7 @@ describe("EffectNode on the canvas", () => {
 describe("BackendBadge", () => {
   test("shows what node playback published for the node, and nothing else", () => {
     const store = new Store<NodeBackendBadges>({
-      comp: { cause: "capacity", kind: "compat" },
+      comp: { kind: "bypassed" },
     });
     const view = render(
       <>
@@ -551,13 +551,6 @@ describe("BackendBadge", () => {
       </>
     );
 
-    expect(view.getByText("compat")).toBeTruthy();
-
-    act(() => {
-      store.setState(() => ({ comp: { kind: "bypassed" } }));
-    });
-
-    expect(view.queryByText("compat")).toBeNull();
     expect(view.getByText("bypassed").getAttribute("title")).toBe(
       "Effects bypassed: the effects engine couldn't start, so this lane plays dry"
     );
@@ -588,27 +581,6 @@ describe("BackendBadge", () => {
     fireEvent.click(view.getByRole("button", { name: "bypassed" }));
     expect(toast.getToasts().at(-1)).toMatchObject({ title: why });
     toast.dismiss();
-  });
-
-  test.each([
-    ["unsupported-config:delay", "this Delay configuration only runs there"],
-    [
-      "capacity",
-      "openDAW's 16 monitoring input channels are in use: each stereo FX lane or unit takes two, and so does each distinct key input",
-    ],
-    ["startup-failed", "openDAW couldn't start"],
-    ["unsupported", "this browser can't run openDAW"],
-  ] as const)("a compat badge says why: %s", (cause, why) => {
-    const view = render(
-      <BackendBadge
-        nodeId="fx"
-        store={new Store<NodeBackendBadges>({ fx: { cause, kind: "compat" } })}
-      />
-    );
-
-    expect(view.getByText("compat").getAttribute("title")).toBe(
-      `Runs on the compatibility effects engine because ${why}`
-    );
   });
 });
 

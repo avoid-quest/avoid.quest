@@ -40,7 +40,7 @@ import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
 import type { DeviceInputMetadata, Platform } from "@/lib/platform-types";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 import { createPlaybackActionError } from "@/lib/playback-action-errors.js";
-import { isSameRadio } from "@/lib/playback-actions-shared.js";
+import { isSameRadio } from "@/lib/same-radio";
 import { clampSpeed } from "@/lib/source-strip";
 import { getDjSession } from "@/lib/stores/dj-desk-store";
 import { setDjError } from "@/lib/stores/dj-runtime-store";

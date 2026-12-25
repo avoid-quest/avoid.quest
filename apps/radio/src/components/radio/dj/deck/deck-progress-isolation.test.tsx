@@ -1,9 +1,10 @@
-import { expect, mock, spyOn, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 
 import { act, cleanup, render } from "@testing-library/react";
 import { Profiler } from "react";
 
-import { AudioManager } from "@/lib/audio";
+import { pretendDecks } from "@/lib/on-player/fake-decks";
+import { pretendPlays } from "@/lib/on-player/fake-player";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { DeckChannelStrip } from "./deck-channel-strip";
@@ -73,10 +74,9 @@ function context(): DeckContextValue {
 
 test("progress commits stay inside the transport and leave strip and tracklist idle", () => {
   const clock = installAnimationTestEnvironment();
-  const sample = spyOn(
-    AudioManager.getInstance(),
-    "getTrackProgress"
-  ).mockReturnValue({ duration: 100, position: 0 });
+  const decks = pretendDecks();
+  const deck = pretendPlays("isolation");
+  Object.assign(deck.heard, { duration: 100, position: 0 });
   const transport = mock(ignore);
   const strip = mock(ignore);
   const tracklist = mock(ignore);
@@ -98,7 +98,7 @@ test("progress commits stay inside the transport and leave strip and tracklist i
     const tracklistCommits = tracklist.mock.calls.length;
     const transportCommits = transport.mock.calls.length;
     for (let position = 1; position <= 8; position += 1) {
-      sample.mockReturnValue({ duration: 100, position });
+      deck.heard.position = position;
       act(() => clock.advance(250));
     }
     expect(transport.mock.calls.length).toBeGreaterThan(transportCommits);
@@ -106,7 +106,8 @@ test("progress commits stay inside the transport and leave strip and tracklist i
     expect(tracklist.mock.calls.length).toBe(tracklistCommits);
   } finally {
     cleanup();
-    sample.mockRestore();
+    deck.stop();
+    decks.stop();
     clock.restore();
   }
 });

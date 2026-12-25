@@ -8,9 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 
-import { AudioManager } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
-import type { MeterLevel } from "@/lib/audio/manager/meter-service";
 import { getFoundSongs } from "@/lib/collections/found-songs";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
@@ -26,7 +24,7 @@ import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
-import { SILENCE_MS, undoSong } from "@/lib/stores/song-deck-store";
+import { undoSong } from "@/lib/stores/song-deck-store";
 import {
   closeSongQuestion,
   SONG_TROUBLE_MS,
@@ -78,29 +76,7 @@ const now = (state: Parameters<typeof setPlaybackChannelRuntime>[1]) =>
   });
 const plays = () => now(() => ({ hasEnded: false, isPlaying: true }));
 const pauses = () => now(() => ({ isPlaying: false }));
-const endsRinging = () => now(() => ({ hasEnded: true, isPlaying: false }));
-/** Who listens to what is still heard of Deck B, and what they do once it was silent for a second. */
-const ears = new Set<(level: MeterLevel) => void>();
-const waits = new Map<number, () => void>();
-const rings = (level: number) =>
-  act(async () => {
-    for (const hear of ears) {
-      hear({ leftPeak: 0, leftRms: 0, rightPeak: level, rightRms: level });
-    }
-    await Bun.sleep(5);
-  });
-const isSilent = () =>
-  act(async () => {
-    for (const [id, goOn] of waits) {
-      waits.delete(id);
-      goOn();
-    }
-    await Bun.sleep(5);
-  });
-const ends = async () => {
-  await endsRinging();
-  await isSilent();
-};
+const ends = () => now(() => ({ hasEnded: true, isPlaying: false }));
 const FILE = {
   displayName: "mine",
   duration: 1,
@@ -156,35 +132,7 @@ beforeEach(async () => {
   isDeckBroken = false;
   answer = Promise.withResolvers();
   title = SONG.title;
-  ears.clear();
-  waits.clear();
-  const { clearTimeout: forget, setTimeout: later } = globalThis;
-  let timers = 0;
   spies.push(
-    spyOn(globalThis, "setTimeout").mockImplementation(((
-      run: () => void,
-      ms?: number
-    ) => {
-      if (ms !== SILENCE_MS) {
-        return later(run, ms);
-      }
-      timers -= 1;
-      waits.set(timers, run);
-      return timers;
-    }) as typeof setTimeout),
-    spyOn(globalThis, "clearTimeout").mockImplementation((id) => {
-      if (!waits.delete(Number(id))) {
-        Reflect.apply(forget, globalThis, [id]);
-      }
-    }),
-    spyOn(AudioManager.getInstance(), "subscribeMeter").mockImplementation(
-      (soundId, hear) => {
-        if (soundId === radioOn("deck-b")?.id) {
-          ears.add(hear);
-        }
-        return () => ears.delete(hear);
-      }
-    ),
     spyOn(recognizer, "identifySound").mockImplementation(async () => ({
       ...SONG,
       title,
@@ -445,7 +393,6 @@ test("a deck that ends before the song is found gets it then", async () => {
   await ends();
   expect(loads).toEqual([]);
   await settle(track("xtal"));
-  await isSilent();
   expect(loads).toEqual(["deck-b xtal"]);
 });
 
@@ -714,46 +661,6 @@ test("a file that made room doesn't come back broken", async () => {
   await pressOnB(view, "Load");
   await press(view, "Load it on Deck B");
   expect(loads).toEqual(["deck-b xtal", "deck-b nothing"]);
-});
-
-test("an echo rings out before the song takes its place", async () => {
-  put("deck-b", track("busy"));
-  await plays();
-  const view = await ask();
-  await press(view, "Load it on Deck B");
-  await settle(track("xtal"));
-  await endsRinging();
-  const first = [...waits.keys()];
-  await rings(0.5);
-  // Between two of its beats.
-  await rings(0);
-  await rings(0.01);
-  // Each one starts the wait again.
-  expect(waits.size).toBe(1);
-  expect([...waits.keys()]).not.toEqual(first);
-  expect(loads).toEqual([]);
-  expect(readsB(view)).toBe("Xtal Next [Load] [Take Xtal off]");
-  await rings(0);
-  await isSilent();
-  expect(loads).toEqual(["deck-b xtal"]);
-  expect(ears.size).toBe(0);
-});
-
-test("a station picked while an echo rings stays on the deck", async () => {
-  put("deck-b", track("busy"));
-  await plays();
-  const view = await ask();
-  await press(view, "Load it on Deck B");
-  await settle(track("xtal"));
-  await endsRinging();
-  await rings(0.5);
-  await act(async () => {
-    put("deck-b", track("picked"));
-    await Bun.sleep(5);
-  });
-  await isSilent();
-  expect(loads).toEqual([]);
-  expect(readsB(view)).toBe("Xtal Next [Load] [Take Xtal off]");
 });
 
 test("sent again after it played, the song starts over and has no Undo of itself", async () => {

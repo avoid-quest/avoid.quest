@@ -4,8 +4,8 @@ import { Effect } from "effect";
 
 import type { Radio } from "@/lib/audio";
 
-import { findNextTrack } from "./dj-actions-playlist";
 import { atTrack, getCurrentTrackIndex } from "./external-url/metadata-helpers";
+import { queueOf } from "./on-player/track";
 import {
   PlatformUnreachableError,
   getRefreshRequest,
@@ -14,6 +14,14 @@ import {
   renewalOf,
 } from "./platform-stream-refresh";
 import type { ResolvePlatformStream } from "./platform-stream-refresh";
+
+/** What the player goes on with by itself. */
+const nextOf = (radio: Radio | null): Radio | null => {
+  const { currentIndex, entries } = radio
+    ? queueOf(radio)
+    : { currentIndex: 0, entries: [] };
+  return entries[currentIndex + 1]?.radio ?? null;
+};
 
 const youtube: Radio = {
   id: "yt-1",
@@ -307,15 +315,13 @@ test("duplicate Spotify occurrences advance past the later occurrence", async ()
     youtubeVideoId: "repeat",
   }));
   const next = await radioOnTrack(radio, repeated.streamUrl, resolveStream);
-  expect(findNextTrack(next)?.streamUrl).toBe(repeated.streamUrl);
-  const nextTrack = findNextTrack(next);
+  expect(nextOf(next)?.streamUrl).toBe(repeated.streamUrl);
+  const nextTrack = nextOf(next);
   if (!(next && nextTrack)) {
     throw new Error("Expected next occurrence");
   }
   const later = await radioOnTrack(next, nextTrack.streamUrl, resolveStream);
-  expect(findNextTrack(later)?.streamUrl).toBe(
-    "https://media.example/last.webm"
-  );
+  expect(nextOf(later)?.streamUrl).toBe("https://media.example/last.webm");
 });
 
 test("a later Spotify occurrence picked first goes on from there", async () => {
@@ -342,7 +348,7 @@ test("a later Spotify occurrence picked first goes on from there", async () => {
       streamUrl: "https://media.example/repeat.webm",
     }))
   );
-  expect(findNextTrack(picked)?.streamUrl).toBe(last.streamUrl);
+  expect(nextOf(picked)?.streamUrl).toBe(last.streamUrl);
 });
 
 describe("a long list, whose tracks are known by their pages", () => {
@@ -405,7 +411,7 @@ describe("a long list, whose tracks are known by their pages", () => {
       streamFormat: "hls",
       streamUrl: `${page("two")}1.m3u8`,
     });
-    expect(findNextTrack(playing)?.trackIndex).toBe(2);
+    expect(nextOf(playing)?.streamUrl).toBe(`page:${page("three")}`);
   });
 
   test("renews an expired episode, not the show, and still knows which it is", async () => {
@@ -430,7 +436,7 @@ describe("a long list, whose tracks are known by their pages", () => {
       expect(
         getCurrentTrackIndex(radio.platformMetadata, radio.streamUrl)
       ).toBe(1);
-      expect(findNextTrack(radio)?.trackIndex).toBe(2);
+      expect(nextOf(radio)?.streamUrl).toBe(`page:${page("three")}`);
     }
   });
 

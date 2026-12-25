@@ -5,15 +5,10 @@ import { ValueMapping } from "@opendaw/lib-std";
 import { Store } from "@tanstack/react-store";
 import { Effect } from "effect";
 
-import {
-  getAudioContext,
-  resumeAudioContext,
-} from "@/lib/audio/playback/audio-context";
 import { subscribeModulationMidi } from "@/lib/midi/modulation-input";
 import type { NodeEngine } from "@/lib/node-engine/engine";
 import { paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
-import { isOnPlayer } from "@/lib/on-player/switch";
 
 import type { EnginePlan } from "./compile";
 import type { ModulationMessage, ModulationProgram } from "./modulation-dsp";
@@ -65,16 +60,6 @@ export const unappliedModulation = new Store<
 const UNRESOLVED = "This parameter can't be modulated here";
 const commands = new Set<(message: ModulationMessage) => void>();
 export function runModulation(): void {
-  // Kit's player has a context of its own, and any tap wakes that.
-  if (!isOnPlayer()) {
-    resumeAudioContext().catch((error: unknown) =>
-      modulationReadouts.setState((state) => ({
-        ...state,
-        error: String(error),
-        status: "error",
-      }))
-    );
-  }
   for (const send of commands) {
     send({ type: "run" });
   }
@@ -107,8 +92,8 @@ type Options = {
   >;
   getWorkletProcessorUrl: () => string;
   getNativeHost: () => Promise<ModulationHost | null>;
-  /** The context that the patch plays in; Radio's own by default. */
-  getContext?: () => Promise<AudioContext>;
+  /** The context that the patch plays in. */
+  getContext: () => Promise<AudioContext>;
   /** Loads what runs openDAW's modulators; one session on that host by default. */
   loadSession?: () => Promise<typeof createNativeModulationSession>;
 };
@@ -486,7 +471,7 @@ export function createModulationRuntime(options: Options) {
     }
   };
   const start = async () => {
-    const audio = getContext ? await getContext() : getAudioContext();
+    const audio = await getContext();
     if (disposed) {
       return;
     }

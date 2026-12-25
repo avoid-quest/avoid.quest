@@ -27,7 +27,7 @@
 import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 import { BiquadCoeff } from "@opendaw/lib-dsp";
 
-import type { FrequencySplitConfig } from "../dsp/effects/types.js";
+import type { FrequencySplitConfig } from "../effects/types.js";
 import { safeDisconnect, safeDisconnectFrom } from "../utils.js";
 import { delay, LANE_DUCK_MS, rampGain, settleGain } from "./ramps.js";
 

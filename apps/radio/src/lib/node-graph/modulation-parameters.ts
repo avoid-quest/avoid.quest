@@ -1,7 +1,7 @@
 import { knobsOf, scaleMapping } from "@avoid.quest/media/opendaw";
 import type { KnobMapping, ParamScale } from "@avoid.quest/media/opendaw";
 
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 
 import { isEffectNodeType } from "./catalogue";
 import { graphNodeSchema, isModulationNode, isStripSource } from "./schema";

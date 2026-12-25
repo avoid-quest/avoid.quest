@@ -10,7 +10,7 @@ import {
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { toast } from "sonner";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 

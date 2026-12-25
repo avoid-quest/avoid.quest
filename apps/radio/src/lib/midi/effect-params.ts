@@ -1,7 +1,7 @@
 import { isEffectContainer } from "@avoid.quest/media/opendaw";
 
-import { oldKnob } from "@/lib/audio/dsp/effects/old-names";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { oldKnob } from "@/lib/audio/effects/old-names";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 
 import type { MidiAction } from "./types";
 

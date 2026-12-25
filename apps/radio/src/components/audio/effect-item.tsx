@@ -17,7 +17,7 @@ import { GripVerticalIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import type { SyntheticEvent } from "react";
 
 import type { EffectConfig } from "@/lib/audio";
-import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
+import { newEffect } from "@/lib/audio/effects/new-effect";
 
 import { effectIcon } from "./effect-constants";
 import { EffectParams } from "./effect-params/effect-params";

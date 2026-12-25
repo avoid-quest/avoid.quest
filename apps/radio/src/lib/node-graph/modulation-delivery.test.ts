@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 

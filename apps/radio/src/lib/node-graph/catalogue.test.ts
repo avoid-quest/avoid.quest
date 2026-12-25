@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { describeEffect, OPENDAW_EFFECTS } from "@avoid.quest/media/opendaw";
 
-import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
+import { newEffect } from "@/lib/audio/effects/new-effect";
 
 import {
   createNodeEffectConfig,

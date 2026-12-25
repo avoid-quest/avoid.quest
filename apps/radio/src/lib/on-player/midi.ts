@@ -8,8 +8,8 @@ import {
 import type { NumberParameter } from "@avoid.quest/media/opendaw";
 import type { Act, Address, Control, Player } from "@avoid.quest/media/player";
 
-import { RETIRED_PARAMS } from "@/lib/audio/dsp/effects/retired-effects";
-import type { EffectType } from "@/lib/audio/dsp/effects/types";
+import { RETIRED_PARAMS } from "@/lib/audio/effects/retired-effects";
+import type { EffectType } from "@/lib/audio/effects/types";
 import type { DeckId, DjDeckHandle, DjDeckModule } from "@/lib/dj-deck";
 import { formerTarget } from "@/lib/midi/effect-params";
 import type { MidiAction } from "@/lib/midi/types";

@@ -4,7 +4,7 @@ import {
 } from "@avoid.quest/media/opendaw";
 import { dbToGain } from "@opendaw/lib-dsp";
 
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
 import { isEffectNodeType } from "./catalogue";

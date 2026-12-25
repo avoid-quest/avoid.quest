@@ -7,7 +7,7 @@ import {
   saveNamModel,
 } from "@avoid.quest/media/opendaw";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { laneChannelId, laneSoundId } from "@/lib/node-graph/compile";
 import {

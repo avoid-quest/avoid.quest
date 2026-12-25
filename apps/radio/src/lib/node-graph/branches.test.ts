@@ -6,7 +6,7 @@ import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 import type {
   EffectType,
   FrequencySplitConfig,
-} from "@/lib/audio/dsp/effects/types";
+} from "@/lib/audio/effects/types";
 
 import {
   branchBaseGain,

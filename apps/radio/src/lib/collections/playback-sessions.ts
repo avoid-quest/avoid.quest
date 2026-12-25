@@ -17,8 +17,8 @@ import {
 } from "@tanstack/react-db";
 import { z } from "zod";
 
-import { effectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { effectConfigSchema } from "@/lib/audio/effects/effect-config-schema";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { radioMetadataConfigSchema } from "@/lib/metadata/schema";

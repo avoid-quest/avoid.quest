@@ -6,7 +6,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import { EffectChain } from "./effect-chain";
 

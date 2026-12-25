@@ -4,7 +4,7 @@ import { useStore } from "@tanstack/react-store";
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { UniversalParams } from "@/components/audio/effect-params/universal-params";
 import type { EffectConfig } from "@/lib/audio";
-import type { FrequencySplitConfig } from "@/lib/audio/dsp/effects/types";
+import type { FrequencySplitConfig } from "@/lib/audio/effects/types";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import {
   BAND_COUNTS,

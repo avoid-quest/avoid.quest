@@ -15,7 +15,7 @@ import type { ChangeEvent } from "react";
 
 import { InlineError } from "@/components/radio/inline-error";
 import type { EffectConfig } from "@/lib/audio";
-import { WERKSTATT_PRESETS } from "@/lib/audio/dsp/effects/werkstatt-presets";
+import { WERKSTATT_PRESETS } from "@/lib/audio/effects/werkstatt-presets";
 
 import { ParamGroup } from "./param-group";
 import { ParamSelect } from "./param-select";

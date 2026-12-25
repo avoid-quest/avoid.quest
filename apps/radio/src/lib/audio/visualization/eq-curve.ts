@@ -7,8 +7,8 @@
 
 import { BiquadCoeff, gainToDb } from "@opendaw/lib-dsp";
 
-import type { EffectConfig } from "../dsp/effects/types.js";
-import { numberOf } from "../dsp/effects/values.js";
+import type { EffectConfig } from "../effects/types.js";
+import { numberOf } from "../effects/values.js";
 
 // Floor for silent bins, so the curve stays finite (-200 dB).
 const MIN_GAIN = 1e-10;

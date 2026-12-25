@@ -17,7 +17,7 @@ import type {
   EffectChainConfig,
   EffectConfig,
   FrequencySplitConfig,
-} from "../effects/types";
+} from "./types";
 
 function pitch(id: string, order: number): PitchShifterConfig {
   return {

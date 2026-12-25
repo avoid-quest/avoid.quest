@@ -10,8 +10,8 @@ import type {
   EffectConfig,
   EffectType,
   FrequencySplitConfig,
-} from "@/lib/audio/dsp/effects/types";
-import { numberOf } from "@/lib/audio/dsp/effects/values";
+} from "@/lib/audio/effects/types";
+import { numberOf } from "@/lib/audio/effects/values";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 
 import { setBandCount, setCrossover } from "./branches";

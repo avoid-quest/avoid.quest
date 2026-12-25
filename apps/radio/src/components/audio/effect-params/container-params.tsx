@@ -17,7 +17,7 @@ import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectChainConfig, EffectConfig } from "@/lib/audio";
-import { newEffect } from "@/lib/audio/dsp/effects/new-effect";
+import { newEffect } from "@/lib/audio/effects/new-effect";
 
 import { EffectPicker } from "../effect-picker";
 import { EffectParams } from "./effect-params";

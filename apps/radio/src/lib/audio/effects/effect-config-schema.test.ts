@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { knobsOf, MAX_EFFECT_TREE_DEPTH } from "@avoid.quest/media/opendaw";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import {
   effectConfigSchema,

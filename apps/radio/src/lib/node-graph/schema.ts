@@ -20,10 +20,10 @@ import {
 } from "@avoid.quest/media/opendaw";
 import { z } from "zod";
 
-import { nodeEffectConfigSchema } from "@/lib/audio/dsp/effects/effect-config-schema";
-import { convertRetiredNodes } from "@/lib/audio/dsp/effects/retired-effects";
-import { EFFECT_TYPES } from "@/lib/audio/dsp/effects/types";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { nodeEffectConfigSchema } from "@/lib/audio/effects/effect-config-schema";
+import { convertRetiredNodes } from "@/lib/audio/effects/retired-effects";
+import { EFFECT_TYPES } from "@/lib/audio/effects/types";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { MidiTransform } from "@/lib/midi/types";
 
 import {

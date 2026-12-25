@@ -17,7 +17,7 @@ import {
 import {
   fromEqualPower,
   openDawPlayed,
-} from "@/lib/audio/dsp/effects/retired-effects";
+} from "@/lib/audio/effects/retired-effects";
 
 import { branchBasePan, branchIndex, isSplitNode } from "./branches";
 import { compile } from "./compile";

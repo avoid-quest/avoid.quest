@@ -6,8 +6,8 @@ import {
   OPENDAW_EFFECTS,
 } from "@avoid.quest/media/opendaw";
 
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
-import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
+import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 
 import { createEffectMidiActions } from "./effect-actions.fixture";

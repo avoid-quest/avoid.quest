@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { isEffectContainer } from "@avoid.quest/media/opendaw";
 
 import type { EffectConfig } from "@/lib/audio";
-import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import { changeEffectTree } from "./channel-effects";
 import type { ChannelEffectsChange } from "./channel-effects";

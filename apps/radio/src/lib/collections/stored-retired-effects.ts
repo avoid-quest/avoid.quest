@@ -3,14 +3,14 @@ import {
   oldKnob,
   olderReleasesTake,
   withOldNames,
-} from "@/lib/audio/dsp/effects/old-names";
-import type { Stored } from "@/lib/audio/dsp/effects/old-names";
+} from "@/lib/audio/effects/old-names";
+import type { Stored } from "@/lib/audio/effects/old-names";
 import {
   convertRetiredChain,
   convertRetiredEffect,
   convertRetiredNodes,
   openDawPlayed,
-} from "@/lib/audio/dsp/effects/retired-effects";
+} from "@/lib/audio/effects/retired-effects";
 import { getNodeGraphReadOnlyVersion } from "@/lib/node-graph/schema";
 
 /**

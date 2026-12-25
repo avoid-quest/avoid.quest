@@ -11,7 +11,7 @@ import {
   validateEffectTree,
 } from "@avoid.quest/media/opendaw";
 
-import type { EffectChainConfig, EffectConfig } from "../effects/types";
+import type { EffectChainConfig, EffectConfig } from "./types";
 
 function effect(id: string, order: number): EffectConfig {
   return {

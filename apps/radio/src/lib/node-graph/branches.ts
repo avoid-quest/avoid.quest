@@ -15,7 +15,7 @@ import type {
   EffectChainConfig,
   EffectConfig,
   FrequencySplitConfig,
-} from "@/lib/audio/dsp/effects/types";
+} from "@/lib/audio/effects/types";
 
 import { findPort, getNodeDefinition } from "./catalogue";
 import type { NodePort } from "./catalogue";

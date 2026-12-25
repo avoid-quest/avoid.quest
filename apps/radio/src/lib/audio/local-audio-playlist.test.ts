@@ -1,10 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
-import { findNextTrack } from "@/lib/dj-actions-playlist";
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
+import { queueOf } from "@/lib/on-player/track";
 import { mimeTypeOf } from "@/lib/source-strip";
 
 import { loadLocalAudioPlaylist, localAudioUrls } from "./local-audio-playlist";
+import type { Radio } from "./playback/types";
+
+/** What the player goes on with by itself. */
+const nextOf = (radio: Radio | null): Radio | null => {
+  const { currentIndex, entries } = radio
+    ? queueOf(radio)
+    : { currentIndex: 0, entries: [] };
+  return entries[currentIndex + 1]?.radio ?? null;
+};
 
 function file(path: string): File {
   const picked = new File(["audio"], path.split("/").at(-1) ?? path);
@@ -45,16 +54,14 @@ describe("local folder playlist", () => {
       "blob:Mix/10.mp3",
       "blob:Mix/sub/1.wav",
     ]);
-    expect(findNextTrack(radio)?.streamUrl).toBe("blob:Mix/10.mp3");
+    expect(nextOf(radio)?.streamUrl).toBe("blob:Mix/10.mp3");
     const next = { ...radio, streamUrl: "blob:Mix/10.mp3" };
     if (!next.platformMetadata) {
       throw new Error("Expected playlist metadata");
     }
     expect(getCurrentTrackIndex(next.platformMetadata, next.streamUrl)).toBe(1);
-    expect(findNextTrack(next)?.streamUrl).toBe("blob:Mix/sub/1.wav");
-    expect(
-      findNextTrack({ ...radio, streamUrl: "blob:Mix/sub/1.wav" })
-    ).toBeNull();
+    expect(nextOf(next)?.streamUrl).toBe("blob:Mix/sub/1.wav");
+    expect(nextOf({ ...radio, streamUrl: "blob:Mix/sub/1.wav" })).toBeNull();
     expect(mimeTypeOf(radio, "blob:Mix/10.mp3")).toBe("audio/mpeg");
     expect(mimeTypeOf(radio, "blob:Mix/sub/1.wav")).toBe("audio/wav");
   });

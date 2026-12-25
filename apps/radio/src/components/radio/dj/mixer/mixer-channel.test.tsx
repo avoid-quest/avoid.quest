@@ -13,16 +13,10 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
-import { AudioManager } from "@/lib/audio";
-import type { MeterLevel } from "@/lib/audio/manager/meter-service";
-import { getAudioContextManager } from "@/lib/audio/playback/audio-context";
 import { initializePlaybackSessions } from "@/lib/collections/playback-sessions";
-import { getDjDeckModule } from "@/lib/dj-deck";
-import { onOwnEngine } from "@/lib/on-player/own-engine.test-helpers";
-import {
-  resetPlaybackChannelRuntime,
-  setPlaybackChannelSoundId,
-} from "@/lib/stores/playback-runtime-store";
+import { pretendDecks } from "@/lib/on-player/fake-decks";
+import { pretendPlays } from "@/lib/on-player/fake-player";
+import { resetPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { MixerMaster } from "./mixer-master";
@@ -96,13 +90,15 @@ function renderDeckAChannel() {
 }
 
 describe("MixerChannel", () => {
-  onOwnEngine();
+  let decks: ReturnType<typeof pretendDecks>;
   beforeEach(async () => {
     await initializePlaybackSessions();
+    decks = pretendDecks();
   });
 
   afterEach(() => {
     cleanup();
+    decks.stop();
     resetPlaybackChannelRuntime("deck-a");
   });
 
@@ -110,28 +106,9 @@ describe("MixerChannel", () => {
     "sixty samples move the meter %s without rendering the controls",
     async (name) => {
       const clock = installAnimationTestEnvironment();
-      let publish: ((level: MeterLevel) => void) | undefined;
-      const audio = AudioManager.getInstance();
-      const deck = spyOn(audio, "subscribeMeter").mockImplementation(
-        (soundId, listener) => {
-          expect(soundId).toBe("sound-a");
-          publish = listener;
-          return () => undefined;
-        }
-      );
-      const master = spyOn(audio, "subscribeMasterMeter").mockImplementation(
-        (listener) => {
-          publish = listener;
-          return () => undefined;
-        }
-      );
+      const deck = pretendPlays("sound-a");
       const formatPercent = spyOn(formatUtils, "formatPercent");
-      Object.defineProperty(getAudioContextManager(), "state", {
-        configurable: true,
-        value: "running",
-      });
       try {
-        setPlaybackChannelSoundId("deck-a", "sound-a");
         const view =
           name === "Master level"
             ? render(
@@ -146,13 +123,9 @@ describe("MixerChannel", () => {
             : renderDeckAChannel();
         const meter = view.getByRole("meter", { name });
         const baseline = formatPercent.mock.calls.length;
-        const play = (loud: number) =>
-          publish?.({
-            leftPeak: loud,
-            leftRms: loud,
-            rightPeak: loud,
-            rightRms: loud,
-          });
+        const play = (loud: number) => {
+          deck.heard.level = loud;
+        };
         play(0.01);
         // Silent, a meter looks only ten times a second.
         await Bun.sleep(150);
@@ -168,10 +141,8 @@ describe("MixerChannel", () => {
         expect(meter.getAttribute("aria-valuenow")).toBe("-4");
         expect(formatPercent.mock.calls.length).toBe(baseline);
       } finally {
-        Reflect.deleteProperty(getAudioContextManager(), "state");
         cleanup();
-        deck.mockRestore();
-        master.mockRestore();
+        deck.stop();
         formatPercent.mockRestore();
         clock.restore();
       }
@@ -185,7 +156,7 @@ describe("MixerChannel", () => {
     "Deck A pan",
     "Deck A speed",
   ])("throttles %s writes to the deck", async (name) => {
-    const change = spyOn(getDjDeckModule().deck("deck-a"), "change");
+    const change = spyOn(decks.decks.deck("deck-a"), "change");
     jest.useFakeTimers();
     try {
       const view = renderDeckAChannel();

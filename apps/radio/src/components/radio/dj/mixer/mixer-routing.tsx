@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { SettingsButton } from "@/components/settings/settings-button";
 import { useAudioDevices } from "@/lib/audio";
 import type { AudioDeviceInfo } from "@/lib/audio";
+import { isSinkIdSupported } from "@/lib/audio/utils";
 import { useAudioSettings, useDelaySettings } from "@/lib/hooks/use-settings";
-import { getOutputRouting } from "@/lib/output-routing.js";
 
 function resolveDeviceLabel(
   deviceId: string | null,
@@ -32,8 +32,7 @@ export function MixerRouting() {
   useEffect(() => {
     refreshDevices();
   }, [cueOutputId, configuredMainOutputId, refreshDevices]);
-  const canResolveDevices =
-    getOutputRouting().getSnapshot().sinkSelectionSupported;
+  const canResolveDevices = isSinkIdSupported();
   const mainLabel = canResolveDevices
     ? resolveDeviceLabel(configuredMainOutputId ?? "default", outputDevices)
     : "System default";

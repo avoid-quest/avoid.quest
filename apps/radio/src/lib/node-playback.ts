@@ -1,33 +1,16 @@
 /**
  * Node Playback
  *
- * Runs the node session on the managed playback engine. Every graph commit
- * in the node store is compiled, stored and applied to the activation's
- * engine (node-engine/engine) as one batch in a microtask. The engine gives
- * each lane one owner (node-engine/lane), which makes its sound, starts and
- * pauses it, reconciles its effects from its plan, and fades it
- * out for 150 ms before releasing it; the saved session is never read for
- * a lane.
+ * Every graph commit in the node store is compiled, stored and applied to
+ * the activation's engine (on-player/node-engine) as one batch in a
+ * microtask; the saved session is never read for a lane.
  *
  * `session.channels` is written as the derived cache (`n:<nodeId>`, role
  * "node") in the same update as the graph, and master volume is the Speakers
- * gain. A Station's volume and mute go through the channel facade; the
- * source's fader stays the volume controller's.
+ * gain.
  *
- * An Audio input's lane is a live capture started through the device-input
- * start DJ decks use. Restore never opens a mic: its sound is only made
- * when the user goes live, and a loaded patch has every Monitor off.
- *
- * Each source's channel strip compiles into the plan (trim and solo on its
- * cables, pan on the lane). A Track's or File's transport goes through the
- * strip calls DJ decks share (source-strip): speed and key lock once its
- * sound plays and on each change, seek and cue as media-element seeks,
- * loop as the whole-track repeat at the end, and cue listen as a pre-fader
- * tap on the headphone cue bus.
- *
- * Each lane with FX publishes a backend badge for its FX nodes: `compat`
- * from the compile estimate until the effects controller reports, then from
- * the controller's outcome, so a dry fallback reads `bypassed`.
+ * An Audio input's lane is a live capture. Restore never opens a mic: a
+ * loaded patch has every Monitor off.
  *
  * Every tab writes its whole patch, so another tab's edit is taken in as
  * it arrives through storage, or this tab's next edit would write over it.
@@ -37,18 +20,18 @@
  * other tab's change was replaced.
  */
 
+import { captureError } from "@avoid.quest/error";
 import { deepEquals } from "@tanstack/react-db";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
-import { fadeOut } from "@/lib/audio";
-import { createNodeDeviceSinks } from "@/lib/audio/routing/node-device-sinks";
-import { createNodeLaneOutputs } from "@/lib/audio/routing/node-lane-outputs";
+import { workletUrl } from "@/lib/audio/dsp/worklet-url";
 import { createNodeSessionPersistence } from "@/lib/collections/node-session-persistence";
 import {
   getNodeSessionReadOnlyVersion,
   getPlaybackSession,
   hydrateNodeGraphNamModels,
+  playbackSessionsCollection,
   subscribeToOtherTabSessionWrites,
   takeOtherTabNodeGraph,
   updatePlaybackSession,
@@ -76,29 +59,18 @@ import { isRadioSourceNode } from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { deriveNodeChannels } from "@/lib/node-graph/session-channels";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
-import { getOutputRouting } from "@/lib/output-routing.js";
-import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
+import {
+  getPlaybackChannelRuntime,
+  setPlaybackChannelRuntime,
+} from "@/lib/stores/playback-runtime-store";
 
-import {
-  clearManagedPlaybackErrors,
-  getReadyManagedPlaybackSession,
-} from "./managed-playback-internals.js";
-import {
-  createNodeEngine,
-  nodeBackendBadges,
-  nodeSinkStatuses,
-} from "./node-engine/engine.js";
+import { nodeBackendBadges, nodeSinkStatuses } from "./node-engine/engine.js";
 import type { NodeEngine, NodeEngineOptions } from "./node-engine/engine.js";
-import { reportNodeFailure } from "./node-engine/lane.js";
 import { onPlayer } from "./on-player/current";
-import { isOnPlayer } from "./on-player/switch";
-import { getDefaultPlaybackActionContext } from "./playback-action-context.js";
-import type { PlaybackActionContext } from "./playback-action-context.js";
-import { applySessionMasterVolume } from "./playback-actions-shared.js";
+import { capturePlaybackActionError } from "./playback-action-errors.js";
 
 export {
   type BackendBadge,
-  laneBackendBadge,
   type NodeBackendBadgeStore,
   type NodeBackendBadges,
   type NodeSinkStatuses,
@@ -129,11 +101,7 @@ export type NodePlayback = {
   setPlaying: (nodeId: string, playing: boolean) => Promise<void>;
   setVolume: (nodeId: string, volume: number) => void;
   /** Moves a Track or File to one of its album's or playlist's tracks and plays it. */
-  playTrack: (
-    nodeId: string,
-    streamUrl: string,
-    trackIndex: number
-  ) => Promise<void>;
+  playTrack: (nodeId: string, trackIndex: number) => Promise<void>;
   /** Seeks a Track or File, in seconds; live radio and inputs ignore it. */
   seek: (nodeId: string, position: number) => void;
   /** Stores where a Track or File is now as its cue point. */
@@ -142,27 +110,13 @@ export type NodePlayback = {
   jumpToCue: (nodeId: string) => void;
   toggleMasterMute: () => void;
   toggleMute: (nodeId: string) => void;
-  /** Resolves once the pending commit batch and every lane's work end. */
+  /** Resolves once the pending commit batch and its write end. */
   whenSettled: () => Promise<void>;
 };
 
-export type NodePlaybackEnv = {
-  crossOriginIsolated: boolean;
-  hasRoom?: boolean;
-};
-
-type FadeOutSound = (
-  soundId: string,
-  durationMs: number,
-  stopAfter: boolean
-) => Promise<void>;
-
-export type GetNodePlaybackOptions = Partial<
-  Omit<NodeEngineOptions, "commitTrack" | "fadeOut" | "masterVolume">
+type NodePlaybackOptions = Partial<
+  Omit<NodeEngineOptions, "commitTrack" | "masterVolume">
 > & {
-  fadeOutDurationMs?: number;
-  fadeOutSound?: FadeOutSound;
-  getEnv?: () => NodePlaybackEnv;
   /** Calls back after another tab writes the sessions; returns a stop. */
   otherTabWrites?: (listener: () => void) => () => void;
   store?: NodeStore;
@@ -171,16 +125,18 @@ export type GetNodePlaybackOptions = Partial<
 /** A source's own level: a Station's, Track's, File's or Audio input's. */
 type SourceData = { volume: number; muted: boolean };
 
-const DEFAULT_FADE_OUT_DURATION_MS = 150;
-const instances = new WeakMap<PlaybackActionContext, NodePlayback>();
+/** The player runs openDAW on every page, and as often as it takes. */
+export const NODE_ENV = { crossOriginIsolated: true, hasRoom: true };
 
-/** openDAW needs cross-origin isolation, read once by the caller. */
-export function detectNodePlaybackEnv(): NodePlaybackEnv {
-  // Kit's player runs openDAW on every page, and as often as it takes.
-  return isOnPlayer()
-    ? { crossOriginIsolated: true, hasRoom: true }
-    : { crossOriginIsolated: globalThis.crossOriginIsolated === true };
-}
+const reportNodeFailure =
+  (message: string) =>
+  (error: unknown): void => {
+    captureError(error, {
+      operation: "nodePlayback",
+      surface: "ui",
+      tags: { action: message, mode: "node" },
+    });
+  };
 
 /** Whether two values store as the same JSON, in any key order. */
 function isSameStored(a: unknown, b: unknown): boolean {
@@ -238,18 +194,26 @@ function findSource(graph: NodeGraph | null, nodeId: string) {
     : undefined;
 }
 
-function createNodePlayback(
-  ctx: PlaybackActionContext,
-  options: Required<Omit<GetNodePlaybackOptions, "ctx">>
-): NodePlayback {
-  const { getEnv, otherTabWrites, store } = options;
+const openEngine = (options: NodeEngineOptions): NodeEngine => {
+  if (!onPlayer.createNodeEngine) {
+    throw new Error("Node isn't loaded yet.");
+  }
+  return onPlayer.createNodeEngine(options);
+};
+
+export function createNodePlayback({
+  backendBadges = nodeBackendBadges,
+  otherTabWrites = subscribeToOtherTabSessionWrites,
+  reportError = capturePlaybackActionError,
+  resolveStream = resolveDjPlatformStreamUrl,
+  sinkStatuses = nodeSinkStatuses,
+  store = nodeStore,
+}: NodePlaybackOptions = {}): NodePlayback {
   const unmutedVolumes = new Map<string, number>();
   let unmutedMasterVolume = 1;
   /** This activation's engine; none while Node is inactive. */
   let engine: NodeEngine | null = null;
   let modulation: ReturnType<typeof createModulationRuntime> | null = null;
-  /** The last engine's deactivation, until its lanes are released. */
-  let disposal: Promise<void> | null = null;
   let active = false;
   const isReadOnly = () =>
     store.state.readOnlyVersion !== null ||
@@ -285,31 +249,20 @@ function createNodePlayback(
   };
 
   const createEngine = () =>
-    (onPlayer.createNodeEngine ?? createNodeEngine)({
-      ...options,
+    openEngine({
+      backendBadges,
       commitTrack,
-      ctx,
-      fadeOut: (soundId) =>
-        options.fadeOutSound(soundId, options.fadeOutDurationMs, true),
       masterVolume: () => getPlaybackSession("node")?.masterVolume ?? 1,
+      reportError,
+      resolveStream,
+      sinkStatuses,
     });
 
-  /** Retires every lane, then the engine's outputs, before the orphan check. */
-  const disposeEngine = async () => {
+  const disposeEngine = () => {
     modulation?.dispose();
     modulation = null;
-    const retired = engine;
+    engine?.dispose();
     engine = null;
-    if (retired) {
-      disposal = retired.dispose();
-    }
-    try {
-      await disposal;
-    } finally {
-      disposal = null;
-      // An openDAW that failed to start stays failed for one activation.
-      options.effects.discardFailedEffectsRuntime();
-    }
   };
 
   const persistence = createNodeSessionPersistence(
@@ -348,16 +301,15 @@ function createNodePlayback(
 
   /**
    * Compiles the current graph, writes it with its derived channels in one
-   * session update, then applies it to the engine. `strict` (activation)
-   * rethrows the first lane that could not be made.
+   * session update, then applies it to the engine.
    */
-  const reconcile = (strict: boolean) => {
+  const reconcile = () => {
     const { graph } = store.state;
     observedGraph = graph;
     if (!(graph && engine) || isReadOnly()) {
       return;
     }
-    const next = compiledPlan(graph, getEnv());
+    const next = compiledPlan(graph, NODE_ENV);
     const cosmetic = next === engine.plan;
     storePatch(graph, next, cosmetic);
     if (cosmetic) {
@@ -369,7 +321,7 @@ function createNodePlayback(
         unmutedVolumes.set(laneId, lane.volume);
       }
     }
-    engine.apply(next, strict);
+    engine.apply(next);
     modulation?.sync(graph, next);
   };
 
@@ -379,7 +331,7 @@ function createNodePlayback(
       return;
     }
     try {
-      reconcile(false);
+      reconcile();
     } catch (error) {
       reportNodeFailure("Could not apply a patch change")(error);
     }
@@ -407,10 +359,8 @@ function createNodePlayback(
   /** Lanes can commit again (a track change), so settle to empty, writes last. */
   const whenSettled = async (): Promise<void> => {
     await batch;
-    await disposal;
-    await engine?.whenSettled();
     await persistence.whenSettled();
-    if (batch || engine?.busy()) {
+    if (batch) {
       return whenSettled();
     }
   };
@@ -577,7 +527,7 @@ function createNodePlayback(
       );
     }
     if (!playing) {
-      clearManagedPlaybackErrors([laneChannelId(nodeId)]);
+      setPlaybackChannelRuntime(laneChannelId(nodeId), () => ({ error: null }));
       engine?.pause(nodeId);
       return;
     }
@@ -591,9 +541,13 @@ function createNodePlayback(
 
   return {
     async activate() {
-      const session = await getReadyManagedPlaybackSession("node");
+      await playbackSessionsCollection.stateWhenReady();
+      const session = getPlaybackSession("node");
+      if (!session) {
+        throw new Error("Node playback session is not ready");
+      }
       stopListening();
-      await disposeEngine();
+      disposeEngine();
       const migration = openNodeGraph(
         session.graph ?? buildNodeGraphFromTemplate("starter")
       );
@@ -609,8 +563,7 @@ function createNodePlayback(
       engine = createEngine();
       modulation = createModulationRuntime({
         engine,
-        getNativeHost: () => ctx.audio.getModulationHost(),
-        getWorkletProcessorUrl: () => ctx.audio.getWorkletProcessorUrl(),
+        getWorkletProcessorUrl: () => workletUrl,
         ...engine.modulation,
       });
       active = true;
@@ -625,15 +578,14 @@ function createNodePlayback(
         return;
       }
       try {
-        reconcile(true);
+        reconcile();
       } catch (error) {
         // The manager reports this mode inactive: release the lanes made
         // before the failing one.
         stopListening();
-        await disposeEngine();
+        disposeEngine();
         throw error;
       }
-      applySessionMasterVolume("node", ctx);
       if (session.masterVolume > 0) {
         unmutedMasterVolume = session.masterVolume;
       }
@@ -656,14 +608,14 @@ function createNodePlayback(
         updatePlaybackSession("node", (draft) => {
           draft.graph = pendingGraph;
           draft.channels = deriveNodeChannels(
-            compiledPlan(pendingGraph, getEnv()),
+            compiledPlan(pendingGraph, NODE_ENV),
             previousChannels
           );
         });
       }
       stopListening();
       observedGraph = null;
-      await disposeEngine();
+      disposeEngine();
     },
     flush() {
       applyPendingCommit();
@@ -685,10 +637,10 @@ function createNodePlayback(
         await engine.playAll();
       }
     },
-    async playTrack(nodeId, streamUrl, trackIndex) {
+    async playTrack(nodeId, trackIndex) {
       const source = findSource(store.state.graph, nodeId);
       if (active && engine && isRadioSourceNode(source)) {
-        await engine.playTrack(nodeId, streamUrl, trackIndex);
+        await engine.playTrack(nodeId, trackIndex);
       }
     },
     retryOutputDevice(nodeId) {
@@ -744,46 +696,9 @@ function createNodePlayback(
   };
 }
 
-export function getNodePlayback(
-  options: GetNodePlaybackOptions = {}
-): NodePlayback {
-  const ctx = options.ctx ?? getDefaultPlaybackActionContext();
-  const existing = instances.get(ctx);
-  if (existing) {
-    return existing;
-  }
-  const playback = createNodePlayback(ctx, {
-    backendBadges: options.backendBadges ?? nodeBackendBadges,
-    deviceSinks: options.deviceSinks ?? createNodeDeviceSinks,
-    effects: options.effects ?? {
-      attachEffectsInsert: (id, input, output, desired) =>
-        ctx.audio.attachEffectsInsert(id, input, output, desired),
-      connectEffectsKey: (id, node) => ctx.audio.connectEffectsKey(id, node),
-      detachEffectsInsert: (id) => ctx.audio.detachEffectsInsert(id),
-      discardFailedEffectsRuntime: () =>
-        ctx.audio.discardFailedEffectsRuntime(),
-      reconcileEffects: (soundId, desired) =>
-        ctx.audio.reconcileEffects(soundId, desired),
-      releaseEffectsKey: (id) => ctx.audio.releaseEffectsKey(id),
-      setEffectFields: (...args) => ctx.audio.setEffectFields(...args),
-      subscribeEffectsCapacityFreed: (listener) =>
-        ctx.audio.subscribeEffectsCapacityFreed(listener),
-      subscribeEffectsRuntimeOutcome: (...args) =>
-        ctx.audio.subscribeEffectsRuntimeOutcome(...args),
-    },
-    fadeOutDurationMs:
-      options.fadeOutDurationMs ?? DEFAULT_FADE_OUT_DURATION_MS,
-    fadeOutSound: options.fadeOutSound ?? fadeOut,
-    getEnv: options.getEnv ?? detectNodePlaybackEnv,
-    laneOutputs: options.laneOutputs ?? createNodeLaneOutputs,
-    otherTabWrites: options.otherTabWrites ?? subscribeToOtherTabSessionWrites,
-    outputRouting:
-      options.outputRouting ??
-      (() => ctx.getMainOutputRouter() ?? getOutputRouting()),
-    resolveStream: options.resolveStream ?? resolveDjPlatformStreamUrl,
-    sinkStatuses: options.sinkStatuses ?? nodeSinkStatuses,
-    store: options.store ?? nodeStore,
-  });
-  instances.set(ctx, playback);
-  return playback;
+let instance: NodePlayback | undefined;
+
+export function getNodePlayback(): NodePlayback {
+  instance ??= createNodePlayback();
+  return instance;
 }

@@ -5,10 +5,7 @@ import {
   getPlaybackSession,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
-import type { DjModeLifecycleWorkflow } from "@/lib/dj-mode-lifecycle-workflow";
 import { getMidiControl } from "@/lib/midi";
-import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
-import type { PlaybackActionContext } from "@/lib/playback-action-context";
 
 import { onPlayer } from "./current";
 import { createDecksOnPlayer } from "./decks";
@@ -39,10 +36,13 @@ const bindMidi = (player: Player<DeckTrack>): (() => void) => {
   };
 };
 
+type DjModeLifecycleWorkflow = {
+  activate: () => Promise<void>;
+  deactivate: () => Promise<void>;
+};
+
 /** DJ mode on and off, as the mode manager asks for it. */
-export function createDjModeLifecycleWorkflow({
-  ctx = getDefaultPlaybackActionContext(),
-}: { ctx?: PlaybackActionContext } = {}): DjModeLifecycleWorkflow {
+export function createDjModeLifecycleWorkflow(): DjModeLifecycleWorkflow {
   let stopFollowing: (() => void) | undefined;
   return {
     activate: async () => {
@@ -67,8 +67,6 @@ export function createDjModeLifecycleWorkflow({
       stopFollowing?.();
       stopFollowing = undefined;
       decksOnPlayer.close();
-      // Speakers may have been set meanwhile, which the other modes hear of from here.
-      ctx.lifecycle.mainOutputSettingsApplied = false;
       return Promise.resolve();
     },
   };

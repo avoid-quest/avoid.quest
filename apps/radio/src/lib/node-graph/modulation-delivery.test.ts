@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
-import { createParameters } from "@/lib/node-engine/params";
 
 import { compile } from "./compile";
 import { connectNodes } from "./graph-edits";
@@ -103,7 +102,7 @@ async function harness(
   graph: NodeGraph,
   unavailable: (target: EngineParamTarget) => string | null = () => null
 ) {
-  installModulationAudio();
+  const getContext = installModulationAudio();
   const values = new Map<string, number>();
   let available = true;
   const cleared: string[] = [];
@@ -126,6 +125,7 @@ async function harness(
       },
       tap: () => null,
     },
+    getContext,
     getNativeHost: async () => null,
     getWorkletProcessorUrl: () => "/dsp.js",
   });
@@ -728,22 +728,8 @@ test.each(["delay", "werkstatt"] as const)(
         ? { ...edge, parameter: field, target: "fx" }
         : edge
     );
-    const owner = createParameters({
-      active: () => true,
-      audio: {
-        getEffectsRuntimeOutcome: () => ({
-          backend: "official",
-          ready: true,
-          status: "ready",
-        }),
-        getStripNodes: () => null,
-        hasEffectModulationField: () => false,
-      },
-      effects: { setEffectFields: () => "applied" },
-      plan: () => ({ backend: "official", effects: [config] }),
-      soundId: "live-sound",
-    });
-    const h = await harness(graph, owner.unavailable);
+    const why = () => "openDAW has no control for this here";
+    const h = await harness(graph, why);
     // Delivery and the cable's "not applied" read the same reason.
     expect(unappliedModulation.state["lfo:cut:frequency"]).toEqual({
       partly: false,

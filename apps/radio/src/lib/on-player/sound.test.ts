@@ -19,7 +19,7 @@ afterEach(() => {
   onPlayer.player = undefined;
 });
 
-test("without the player everything asks the engine of today", () => {
+test("while no mode is on nothing plays, and nothing is measured", () => {
   expect(getDeckProgress("sound")).toBeNull();
   expect(getDeckSound("sound")).toBeNull();
 });

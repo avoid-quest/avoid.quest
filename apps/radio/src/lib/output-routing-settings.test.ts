@@ -1,113 +1,49 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 
-// @ts-expect-error jsdom types are not installed in this workspace.
-import { JSDOM } from "jsdom";
+import {
+  getAudioSettings,
+  getDelaySettings,
+  initializeSettings,
+  settingsCollection,
+} from "./collections/settings";
+import { saveOutputSettings } from "./output-routing";
 
-class TestAudioParam {
-  readonly setTargetAtTime = () => undefined;
-}
+const NONE = {
+  cueDelayMs: 0,
+  cueOutputId: null,
+  mainDelayMs: 0,
+  mainOutputId: "default",
+};
 
-class TestAudioNode {
-  readonly context: TestAudioContext;
-
-  constructor(context: TestAudioContext) {
-    this.context = context;
-  }
-
-  readonly connect = () => undefined;
-
-  readonly disconnect = () => undefined;
-}
-
-class TestDelayNode extends TestAudioNode {
-  readonly delayTime = new TestAudioParam();
-}
-
-class TestGainNode extends TestAudioNode {
-  readonly gain = new TestAudioParam();
-}
-
-class TestAudioContext {
-  readonly currentTime = 0;
-  readonly destination = new TestAudioNode(this);
-  onstatechange: (() => void) | null = null;
-  readonly state = "running";
-
-  close(): Promise<void> {
-    return Promise.resolve();
-  }
-
-  createDelay(): TestDelayNode {
-    return new TestDelayNode(this);
-  }
-
-  createGain(): TestGainNode {
-    return new TestGainNode(this);
-  }
-
-  setSinkId(): Promise<void> {
-    return Promise.resolve();
-  }
-}
-
-let getAudioSettings: (typeof import("./collections/settings"))["getAudioSettings"];
-let getOutputRouting: (typeof import("./output-routing"))["getOutputRouting"];
-const originalGlobals = new Map<string, PropertyDescriptor | undefined>();
-
-beforeAll(async () => {
-  const dom = new JSDOM("<!doctype html><html><body></body></html>", {
-    url: "https://radio.test",
+describe("how the speakers are set", () => {
+  beforeEach(async () => {
+    await settingsCollection.stateWhenReady();
+    await initializeSettings();
+    saveOutputSettings(NONE);
   });
-  for (const [key, value] of Object.entries({
-    AudioContext: TestAudioContext,
-    AudioNode: TestAudioNode,
-    AudioParam: TestAudioParam,
-    document: dom.window.document,
-    localStorage: dom.window.localStorage,
-    navigator: dom.window.navigator,
-    window: dom.window,
-  })) {
-    // Keep the DOM shim installed, as the other browser suites do: React
-    // caches DOM capabilities on its first import later in this process.
-    if (key.startsWith("Audio")) {
-      originalGlobals.set(
-        key,
-        Object.getOwnPropertyDescriptor(globalThis, key)
-      );
-    }
-    Object.defineProperty(globalThis, key, {
-      configurable: true,
-      value,
+
+  test("is saved, each field by itself", () => {
+    saveOutputSettings({ mainOutputId: "speakers" });
+    saveOutputSettings({ cueOutputId: "phones" });
+    saveOutputSettings({ mainDelayMs: 40 });
+    expect(getAudioSettings()).toMatchObject({
+      cueOutputId: "phones",
+      mainOutputId: "speakers",
     });
-  }
+    expect(getDelaySettings()).toEqual({ cueDelayMs: 0, mainDelayMs: 40 });
+  });
 
-  const settings = await import("./collections/settings");
-  ({ getOutputRouting } = await import("./output-routing"));
-  ({ getAudioSettings } = settings);
-  await settings.initializeSettings();
-});
+  test("a delay stays between 0 and 500 ms", () => {
+    saveOutputSettings({ cueDelayMs: -5, mainDelayMs: 900 });
+    expect(getDelaySettings()).toEqual({ cueDelayMs: 0, mainDelayMs: 500 });
+  });
 
-afterAll(async () => {
-  getOutputRouting().cleanup();
-  const { AudioContextManager } =
-    await import("./audio/playback/audio-context");
-  AudioContextManager.resetForTesting();
-  for (const [key, descriptor] of originalGlobals) {
-    if (descriptor) {
-      Object.defineProperty(globalThis, key, descriptor);
-    } else {
-      Reflect.deleteProperty(globalThis, key);
-    }
-  }
-});
-
-describe("persisted Output routing", () => {
-  test("persists the first main output selection", async () => {
-    await expect(
-      getOutputRouting().applyMainSettings({ mainOutputId: "speakers" })
-    ).resolves.toMatchObject({
-      settings: { mainOutputId: "speakers" },
+  test("the speaker of the cue as the main one takes the cue away", () => {
+    saveOutputSettings({ cueOutputId: "phones" });
+    saveOutputSettings({ mainOutputId: "phones" });
+    expect(getAudioSettings()).toMatchObject({
+      cueOutputId: null,
+      mainOutputId: "phones",
     });
-    expect(getAudioSettings().mainOutputId).toBe("speakers");
   });
 });

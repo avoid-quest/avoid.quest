@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import { act, cleanup, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
@@ -6,11 +6,12 @@ import { JSDOM } from "jsdom";
 
 import {
   createDefaultChannel,
+  initializePlaybackSessions,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
+import { pretendDecks } from "@/lib/on-player/fake-decks";
 import { savedOf } from "@/lib/on-player/mix";
-import { resetDefaultPlaybackActionContext } from "@/lib/playback-action-context";
 import { djDesk } from "@/lib/stores/dj-desk-store";
 
 import { useDeckAState } from "./use-deck-state";
@@ -54,25 +55,25 @@ function Harness({ revision: _revision }: { revision: number }) {
   return null;
 }
 
+let decks: ReturnType<typeof pretendDecks>;
+beforeEach(async () => {
+  await initializePlaybackSessions();
+  decks = pretendDecks();
+});
 afterEach(() => {
   cleanup();
-  resetDefaultPlaybackActionContext();
+  decks.stop();
 });
 
-test("resolves a new Deck handle after the default playback context resets", () => {
+test("the same deck has the same actions through every render", () => {
   const view = render(<Harness revision={0} />);
-  const firstContextLoad = latestLoad;
-
+  const first = latestLoad;
   view.rerender(<Harness revision={1} />);
-  expect(latestLoad).toBe(firstContextLoad);
-
-  resetDefaultPlaybackActionContext();
-  view.rerender(<Harness revision={2} />);
-
-  expect(latestLoad).not.toBe(firstContextLoad);
+  expect(latestLoad).toBe(first);
 });
 
 test("observes and cancels a pending platform source through the Deck adapter", async () => {
+  decks.open();
   render(<Harness revision={0} />);
   const [pendingItem] = PLATFORM_ITEMS;
   if (!pendingItem) {

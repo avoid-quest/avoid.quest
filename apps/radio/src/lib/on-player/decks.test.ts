@@ -37,8 +37,8 @@ import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { createDecksOnPlayer } from "./decks";
 import type { DecksOnPlayerOptions } from "./decks";
+import { DESK_KEY, forgetDesk } from "./desk-key";
 import { CHROME, openFake, pretendBrowser } from "./fake-player";
-import { DESK_KEY, forgetDesk } from "./switch";
 
 const SPEAKERS = {
   cueDelayMs: 0,

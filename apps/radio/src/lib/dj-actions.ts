@@ -1,234 +1,69 @@
 /**
  * DJ Audio Actions Module
  *
- * This module provides audio-related actions for the DJ player.
- * It uses TanStack DB collections for persisted state and
- * TanStack Store for runtime state.
+ * The mixer and the speakers of the DJ player.
  */
 
-import { createAudioEngineFacade, getAudioContext } from "@/lib/audio";
-import type { AudioManager } from "@/lib/audio";
-import { snapshotAudioContext } from "@/lib/audio/playback/audio-context";
-import { channelEffects } from "@/lib/channel-effects.js";
-import { calculateDjCrossfadeVolumes } from "@/lib/dj-crossfade.js";
-import { getDjDeckModule } from "@/lib/dj-deck.js";
-import type { DeckId } from "@/lib/dj-deck.js";
-import { createDjOutputDeviceActions } from "@/lib/dj-output-device-actions.js";
-import {
-  clearDjOutputError,
-  reportDjOutputError,
-} from "@/lib/dj/dj-error-surface";
-import {
-  getDeckA,
-  getDeckB,
-  getMixer,
-  updateMixer,
-} from "@/lib/hooks/use-dj-state";
+import { clearDjOutputError } from "@/lib/dj/dj-error-surface";
 import { onPlayer } from "@/lib/on-player/current";
-import { getOutputRouting } from "@/lib/output-routing.js";
-import type {
-  MainOutputRoutingSettings,
-  OutputRoutingSettings,
-} from "@/lib/output-routing.js";
-import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
-import type { PlaybackActionContext } from "@/lib/playback-action-context";
-import { getSinglePlayback } from "@/lib/single-playback";
-import {
-  getDeckARuntime,
-  getDeckBRuntime,
-} from "@/lib/stores/dj-runtime-store";
+import { saveOutputSettings } from "@/lib/output-routing.js";
+import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 
-const getAudioManager = (): AudioManager => {
-  if (typeof window === "undefined") {
-    throw new Error("AudioManager can only be used in browser environment");
-  }
-  return getDefaultPlaybackActionContext().audio;
-};
-
-const getAudioEngine = () => createAudioEngineFacade(getAudioManager());
-
-async function applyOutputSettings(patch: Partial<OutputRoutingSettings> = {}) {
+/**
+ * Saves it, and the mode that is on follows. Before one is, nothing plays that could tell whether the
+ * speaker is there.
+ */
+async function applySettings(
+  patch: Partial<OutputRoutingSettings>
+): Promise<void> {
   clearDjOutputError();
-  if (onPlayer.setSpeakers) {
-    return await onPlayer.setSpeakers(patch);
-  }
-  try {
-    return await getOutputRouting().applySettings(patch);
-  } catch (error) {
-    reportDjOutputError(error);
-    throw error;
-  }
-}
-
-async function applyMainOutputSettings(
-  patch: Partial<MainOutputRoutingSettings>
-) {
-  clearDjOutputError();
-  if (onPlayer.setSpeakers) {
-    return await onPlayer.setSpeakers(patch);
-  }
-  try {
-    return await getOutputRouting().applyMainSettings(patch);
-  } catch (error) {
-    reportDjOutputError(error);
-    throw error;
-  }
-}
-
-function getOutputDeviceActions() {
-  return createDjOutputDeviceActions({
-    disableCueDecks: () => {
-      setDeckCueEnabled("deck-a", false);
-      setDeckCueEnabled("deck-b", false);
-    },
-    reconcileSingleRouting: () => getSinglePlayback().reconcileRouting(),
-    routing: {
-      applyMainSettings: applyMainOutputSettings,
-      applySettings: applyOutputSettings,
-    },
-  });
+  await (onPlayer.setSpeakers ?? saveOutputSettings)(patch);
 }
 
 export async function applyMainOutputDevice(deviceId: string): Promise<void> {
-  await getOutputDeviceActions().applyMainOutputDevice(deviceId);
+  await applySettings({ mainOutputId: deviceId });
 }
 
 export async function applyCueOutputDevice(
   deviceId: string | null
 ): Promise<void> {
-  await getOutputDeviceActions().applyCueOutputDevice(deviceId);
-}
-
-function setDeckCueEnabled(deckId: DeckId, enabled: boolean): void {
-  getDjDeckModule().deck(deckId).change({ enabled, type: "cue" });
+  await applySettings({ cueOutputId: deviceId });
 }
 
 export function setHeadphoneVolume(volume: number): void {
-  const clampedVolume = Math.max(0, Math.min(1, volume));
-  if (onPlayer.player) {
-    onPlayer.player.set("cue:volume", clampedVolume);
-    return;
-  }
-  updateMixer(
-    (draft) => {
-      draft.headphoneVolume = clampedVolume;
-    },
-    () =>
-      getOutputRouting().setHeadphoneVolume(getMixer()?.headphoneVolume ?? 1)
-  );
+  onPlayer.player?.set("cue:volume", Math.max(0, Math.min(1, volume)));
 }
 
 export async function setMainOutputDelay(ms: number): Promise<void> {
-  await applyMainOutputSettings({ mainDelayMs: ms });
-  await getSinglePlayback().reconcileRouting();
+  await applySettings({ mainDelayMs: ms });
 }
 
 export async function setCueOutputDelay(ms: number): Promise<void> {
-  await applyOutputSettings({ cueDelayMs: ms });
-}
-
-function getLatencySeconds(): number {
-  const { player } = onPlayer;
-  if (player) {
-    // Single plays without a context of its own, and mustn't get one only to be measured.
-    return player.latency() ?? 0;
-  }
-  const { baseLatencyMs, outputLatencyMs } =
-    snapshotAudioContext(getAudioContext());
-  return (baseLatencyMs + (outputLatencyMs ?? 0)) / 1000;
-}
-
-function detectSystemLatency(): number | null {
-  const latencyMs = Math.round(getLatencySeconds() * 1000);
-  return latencyMs === 0 ? null : latencyMs;
+  await applySettings({ cueDelayMs: ms });
 }
 
 export async function autoCompensateLatency(): Promise<number | null> {
-  const latency = detectSystemLatency();
-  if (latency !== null) {
-    await applyMainOutputSettings({ mainDelayMs: latency });
-    await getSinglePlayback().reconcileRouting();
+  // Single plays without a context of its own, and mustn't get one only to be measured.
+  const latencyMs = Math.round((onPlayer.player?.latency() ?? 0) * 1000);
+  if (latencyMs === 0) {
+    return null;
   }
-  return latency;
-}
-
-// Apply crossfade based on current mixer position
-function applyCrossfade(ctx = getDefaultPlaybackActionContext()) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const deckA = getDeckA();
-  const deckB = getDeckB();
-  const mixer = getMixer();
-  const runtimeA = getDeckARuntime();
-  const runtimeB = getDeckBRuntime();
-
-  if (!(deckA && deckB && mixer)) {
-    return;
-  }
-
-  const { crossfadePosition } = mixer;
-
-  const [leftFinalVol, rightFinalVol] = calculateDjCrossfadeVolumes(
-    crossfadePosition,
-    deckA.volume,
-    deckB.volume
-  );
-
-  if (runtimeA.soundId) {
-    ctx.audioEngine.volume.setChannelVolume(runtimeA.soundId, leftFinalVol);
-  }
-  if (runtimeB.soundId) {
-    ctx.audioEngine.volume.setChannelVolume(runtimeB.soundId, rightFinalVol);
-  }
+  await setMainOutputDelay(latencyMs);
+  return latencyMs;
 }
 
 // Mixer actions
-export function setCrossfadePosition(
-  position: number,
-  ctx = getDefaultPlaybackActionContext()
-) {
-  if (onPlayer.player) {
-    onPlayer.player.set("crossfader", position);
-    return;
-  }
-  updateMixer(
-    (draft) => {
-      draft.crossfadePosition = position;
-    },
-    () => applyCrossfade(ctx)
-  );
+export function setCrossfadePosition(position: number): void {
+  onPlayer.player?.set("crossfader", position);
 }
 
-export function setMasterVolume(volume: number, ctx?: PlaybackActionContext) {
-  if (onPlayer.player) {
-    onPlayer.player.set("main:volume", volume);
-    // The way past the main delay, for a microphone.
-    onPlayer.player.set("direct:volume", volume);
-    return;
-  }
-  const engine = ctx?.audioEngine ?? getAudioEngine();
-  updateMixer(
-    (draft) => {
-      draft.masterVolume = volume;
-    },
-    () => engine.volume.setMasterVolume(getMixer()?.masterVolume ?? 1)
-  );
+export function setMasterVolume(volume: number): void {
+  onPlayer.player?.set("main:volume", volume);
+  // The way past the main delay, for a microphone.
+  onPlayer.player?.set("direct:volume", volume);
 }
 
 /** Beats a minute, for the effects that keep time. */
 export function setDjTempo(tempo: number): void {
-  if (onPlayer.player) {
-    onPlayer.player.set("tempo", tempo);
-    return;
-  }
-  channelEffects
-    .setTempo("dj", tempo)
-    .catch((error: unknown) =>
-      console.warn(
-        "[ChannelEffects] Could not reconcile Channel Effects",
-        error
-      )
-    );
+  onPlayer.player?.set("tempo", tempo);
 }

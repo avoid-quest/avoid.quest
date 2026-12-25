@@ -1,8 +1,7 @@
 import { LevelMeter } from "@avoid.quest/ui";
 import type { LevelMeterProps } from "@avoid.quest/ui";
 
-import { useDeskLevel } from "@/lib/hooks/use-level";
-import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
+import { deskLevelReader } from "@/lib/on-player/level";
 
 /** How loud a deck is, after its fader. */
 export function DeckMeter({
@@ -12,8 +11,7 @@ export function DeckMeter({
   LevelMeterProps,
   "className" | "orientation"
 >) {
-  const { soundId } = usePlaybackChannelRuntimeView(deckId);
-  const read = useDeskLevel(deckId, soundId);
+  const read = deskLevelReader(deckId);
   return (
     <LevelMeter
       label={`Deck ${deckId === "deck-a" ? "A" : "B"} level`}

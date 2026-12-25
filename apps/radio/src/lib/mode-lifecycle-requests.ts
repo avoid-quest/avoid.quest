@@ -17,13 +17,12 @@ import type {
   ModeManager,
   ModeTransitionSnapshot,
 } from "./mode-lifecycle-manager";
-import type { PlaybackActionContext } from "./playback-action-context";
 import { isPlaybackActionError } from "./playback-action-errors";
 
 export type ModeLifecycleRequests = {
   requestMode: (value: string) => Promise<void>;
   synchronizeMode: (mode: PlaybackSessionId) => Promise<void>;
-  resetPageLifecycleState: (ctx?: PlaybackActionContext) => void;
+  resetPageLifecycleState: () => void;
   getTransitionSnapshot: () => ModeTransitionSnapshot;
   subscribeTransitionSnapshot: (listener: () => void) => () => void;
 };

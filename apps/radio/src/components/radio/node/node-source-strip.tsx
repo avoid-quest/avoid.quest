@@ -2,7 +2,6 @@
 import { Button, cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { SlidersHorizontalIcon } from "lucide-react";
-import { useState } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { isSinkIdSupported } from "@/lib/audio/utils";
@@ -22,7 +21,7 @@ import type {
   SourceStrip as SourceStripData,
   StripSourceNode,
 } from "@/lib/node-graph/schema";
-import { detectNodePlaybackEnv, getNodePlayback } from "@/lib/node-playback";
+import { NODE_ENV, getNodePlayback } from "@/lib/node-playback";
 import { isRadioBrowserMetadata } from "@/lib/platform-types";
 import { streamFormatOf } from "@/lib/source-strip";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
@@ -47,11 +46,11 @@ import { isUnplugged, useNodeDevices } from "./use-node-devices";
  * instead.
  */
 function useSoloedOut(nodeId: string, store: NodeStore): boolean {
-  const [env] = useState(detectNodePlaybackEnv);
   return useStore(
     store,
     ({ graph }) =>
-      graph !== null && compiledPlan(graph, env).soloedOut.sources.has(nodeId)
+      graph !== null &&
+      compiledPlan(graph, NODE_ENV).soloedOut.sources.has(nodeId)
   );
 }
 

@@ -6,8 +6,8 @@ import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 
-import { createEffectMidiActions } from "./effect-actions";
-import type { EffectChangeFactory } from "./effect-actions";
+import { createEffectMidiActions } from "./effect-actions.fixture";
+import type { EffectChangeFactory } from "./effect-actions.fixture";
 
 const eq = createDefaultEffectConfig("revamp", "eq", 0);
 

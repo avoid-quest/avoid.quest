@@ -15,7 +15,7 @@ import {
 } from "@/lib/dj/dj-error-surface";
 import { toRuntimeAudioError } from "@/lib/playback-action-errors.js";
 import type { PlaybackActionError } from "@/lib/playback-action-errors.js";
-import { isSameRadio } from "@/lib/playback-actions-shared.js";
+import { isSameRadio } from "@/lib/same-radio";
 import { djDesk } from "@/lib/stores/dj-desk-store";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import {
@@ -25,9 +25,9 @@ import {
 import { SONG_TROUBLE_MS } from "@/lib/stores/song-question-store";
 
 import type { createAddresses } from "./address";
+import { forgetDesk } from "./desk-key";
 import { DECKS, savedOf } from "./mix";
 import type { DjMix, SavedMix } from "./mix";
-import { forgetDesk } from "./switch";
 import { createTroubles, newIn, playStateOf, whyDry, whyPast } from "./telling";
 import type { DeckTrack } from "./track";
 

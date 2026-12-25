@@ -20,7 +20,6 @@ import { Effect } from "effect";
 import type { Radio } from "@/lib/audio";
 import type {
   NodeBackendBadges,
-  NodeEngineOptions,
   NodeSinkStatuses,
 } from "@/lib/node-engine/engine";
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
@@ -113,25 +112,24 @@ const openNode = (places = nowhere) => {
   const reported = mock((_error: unknown) => undefined);
   const commitTrack = mock((_id: string, _from: Radio, _radio: Radio) => true);
   const badges = new Store<NodeBackendBadges>({});
-  const lifecycle = { mainOutputSettingsApplied: true };
   const sinks = new Store<NodeSinkStatuses>({});
-  // The engine asks for these alone; the rest is what Radio's own one plays with.
-  const options = {
+  const engine = createNodeEngineOnPlayer(
+    fake.open,
+    places
+  )({
     backendBadges: badges,
     commitTrack,
-    ctx: { lifecycle, reportError: reported },
     masterVolume: () => 1,
+    reportError: reported,
     resolveStream: () => Promise.resolve(null),
     sinkStatuses: sinks,
-  } as unknown as NodeEngineOptions;
-  const engine = createNodeEngineOnPlayer(fake.open, places)(options);
+  });
   return {
     ...fake,
     badges,
     channel: (id = "n:a") => fake.player.mix.channels[id],
     commitTrack,
     engine,
-    lifecycle,
     /** What a source plays. */
     playing: () => {
       const queue = fake.player.mix.channels["n:a"]?.queue;
@@ -155,7 +153,7 @@ afterEach(() => {
 describe("a patch on kit's player", () => {
   test("plays a source, and says so on the screen", async () => {
     const { engine, played, playing, say } = openNode();
-    engine.apply(alone(radio("one")), true);
+    engine.apply(alone(radio("one")));
     expect(await engine.play("a")).toBe("playing");
     expect(played).toHaveBeenCalledWith("n:a");
     say("n:a", { status: "playing" });
@@ -169,21 +167,21 @@ describe("a patch on kit's player", () => {
 
   test("a new name plays on, and another station starts anew", () => {
     const { engine, playing } = openNode();
-    engine.apply(alone(radio("one")), true);
+    engine.apply(alone(radio("one")));
     const before = playing()?.id;
-    engine.apply(alone(radio("one", { name: "Another name" })), false);
+    engine.apply(alone(radio("one", { name: "Another name" })));
     expect(playing()).toMatchObject({
       id: before,
       radio: { name: "Another name" },
     });
-    engine.apply(alone(radio("two")), false);
+    engine.apply(alone(radio("two")));
     expect(playing()?.id).not.toBe(before);
     expect(playing()?.radio.id).toBe("two");
   });
 
   test("says why it doesn't play, once", async () => {
     const { engine, player, say, whenPlayed } = openNode();
-    engine.apply(alone(radio("one")), true);
+    engine.apply(alone(radio("one")));
     const error = new AudioPlaybackError({ message: "Gone" });
     whenPlayed(() => Effect.fail(error));
     expect(await engine.play("a")).toBe("failed");
@@ -197,7 +195,7 @@ describe("a patch on kit's player", () => {
 
   test("nothing is said of what somebody stopped", async () => {
     const { engine, reported, say, whenPlayed } = openNode();
-    engine.apply(alone(radio("one")), true);
+    engine.apply(alone(radio("one")));
     const stopped = new AudioPlaybackError({
       code: "AbortError",
       message: "Paused",
@@ -213,8 +211,7 @@ describe("a patch on kit's player", () => {
     });
     const tab = { capture: "display", deviceId: "tab", deviceLabel: "Tab" };
     engine.apply(
-      planOf([node("t", "deviceIn", tab)], [cable("t", "speakers")]),
-      false
+      planOf([node("t", "deviceIn", tab)], [cable("t", "speakers")])
     );
     say("n:t", { error, paused: true, status: "failed" });
     expect(getPlaybackChannelRuntime("n:t").error).toBeNull();
@@ -231,8 +228,7 @@ describe("a patch on kit's player", () => {
           node("mic", "deviceIn", mic),
         ],
         ["a", "b", "mic"].map((id) => cable(id, "speakers"))
-      ),
-      true
+      )
     );
     say("n:a", { status: "playing" });
     await engine.playAll();
@@ -251,8 +247,7 @@ describe("a patch on kit's player", () => {
       planOf(
         ["a", "b"].map((id) => node(id, "station", { radio: radio(id) })),
         ["a", "b"].map((id) => cable(id, "speakers"))
-      ),
-      true
+      )
     );
     const wait = () => {
       for (const id of ids) {
@@ -289,8 +284,7 @@ describe("a patch on kit's player", () => {
       planOf(
         ["a", "b", "c"].map((id) => node(id, "station", { radio: radio(id) })),
         ["a", "b", "c"].map((id) => cable(id, "speakers"))
-      ),
-      false
+      )
     );
     say("n:c", { status: "playing" });
     engine.pauseAll();
@@ -304,12 +298,11 @@ describe("a patch on kit's player", () => {
     const source = (id: string) => node(id, "station", { radio: radio(id) });
     const past = { status: "playing", without: ["mixing"] } as const;
     const words = () => getPlaybackChannelRuntime("n:a").error?.message;
-    engine.apply(alone(radio("one")), true);
+    engine.apply(alone(radio("one")));
     say("n:a", past);
     expect(words()).toBeUndefined();
     engine.apply(
-      planOf([source("a"), echo], [cable("a", "e"), cable("e", "speakers")]),
-      false
+      planOf([source("a"), echo], [cable("a", "e"), cable("e", "speakers")])
     );
     say("n:a", { ...past, effects: "failed" });
     expect(words()).toBe("Effects don't reach this station here.");
@@ -332,8 +325,7 @@ describe("a patch on kit's player", () => {
       planOf(
         [source("a"), source("b"), echo],
         [cable("a", "e"), cable("b", "e"), cable("e", "speakers")]
-      ),
-      false
+      )
     );
     say("n:a", past);
     say("n:b", { status: "playing" });
@@ -346,7 +338,7 @@ describe("a patch on kit's player", () => {
   test("seeks, and tells where it is once it is there", () => {
     const { engine, player, playing, say, sought } = openNode();
     onPlayer.player = player;
-    engine.apply(alone(radio("one"), {}, "file"), true);
+    engine.apply(alone(radio("one"), {}, "file"));
     engine.seek("a", 30);
     engine.seek("a", -4);
     engine.seek("nobody", 1);
@@ -385,11 +377,11 @@ describe("a patch on kit's player", () => {
         } as unknown as NonNullable<Radio["platformMetadata"]>,
         streamUrl: url,
       });
-      engine.apply(alone(file, {}, "file"), true);
+      engine.apply(alone(file, {}, "file"));
       say("n:a", { status: "playing" });
       releaseUnusedLocalFileUrls();
       expect(revoke).not.toHaveBeenCalled();
-      engine.apply(planOf([], []), false);
+      engine.apply(planOf([], []));
       say("n:other", { status: "idle" });
       releaseUnusedLocalFileUrls();
       expect(revoke).toHaveBeenCalledWith(url);
@@ -401,7 +393,7 @@ describe("a patch on kit's player", () => {
 
   test("a playlist goes on in the patch too, without starting over", async () => {
     const { commitTrack, engine, player, playing, say } = openNode();
-    engine.apply(alone(album(0), {}, "file"), true);
+    engine.apply(alone(album(0), {}, "file"));
     say("n:a", { status: "playing" });
     player.turn("n:a:next");
     const second = playing();
@@ -417,11 +409,11 @@ describe("a patch on kit's player", () => {
       "a",
       "https://radio.example/two.mp3",
     ]);
-    engine.apply(alone(radioNow ?? album(1), {}, "file"), false);
+    engine.apply(alone(radioNow ?? album(1), {}, "file"));
     expect(playing()?.id).toBe(second?.id ?? "");
-    expect(await engine.playTrack("a", "", 2)).toBe("playing");
+    expect(await engine.playTrack("a", 2)).toBe("playing");
     expect(playing()?.radio.streamUrl).toBe("https://radio.example/three.mp3");
-    expect(await engine.playTrack("a", "", 9)).toBe("failed");
+    expect(await engine.playTrack("a", 9)).toBe("failed");
     expect(getPlaybackChannelRuntime("n:a").error).not.toBeNull();
     await engine.play("a");
     say("n:a", { status: "playing" });
@@ -435,7 +427,7 @@ describe("a patch on kit's player", () => {
     );
     const wires = [cable("a", "e"), cable("b", "e"), cable("e", "speakers")];
     const plan = planOf([...sources, echo], [...wires, cable("a", "speakers")]);
-    engine.apply(plan, true);
+    engine.apply(plan);
     expect(channel("unit:e")?.volume).toBe(0);
     say("unit:e", { effects: "starting" });
     await tick();
@@ -448,9 +440,9 @@ describe("a patch on kit's player", () => {
       e: { kind: "bypassed", why: "The effects couldn't load." },
     });
     // Another one by the same name waits as well.
-    engine.apply(planOf(sources, [cable("a", "speakers")]), false);
+    engine.apply(planOf(sources, [cable("a", "speakers")]));
     say("unit:e", { effects: "starting" });
-    engine.apply(plan, false);
+    engine.apply(plan);
     expect(channel("unit:e")?.volume).toBe(0);
   });
 
@@ -468,8 +460,7 @@ describe("a patch on kit's player", () => {
       planOf(
         [node("a", "station", { radio: radio("a") }), split, out],
         [cable("a", "st"), port("left", "out"), port("right", "speakers")]
-      ),
-      true
+      )
     );
     expect(channel("port:0:st")?.volume).toBe(0);
     say("port:0:st", { effects: "running" });
@@ -482,7 +473,7 @@ describe("a patch on kit's player", () => {
     const { channel, engine, player, sayOutputs, sinks } = openNode();
     const out = node("out", "deviceOut", { deviceId: "kitchen" });
     const source = node("a", "station", { radio: radio("a") });
-    engine.apply(planOf([source, out], [cable("a", "out")]), true);
+    engine.apply(planOf([source, out], [cable("a", "out")]));
     expect(sinks.state).toEqual({ out: { state: "ok" } });
     sayOutputs({ "sink:out": { state: "unplugged" } });
     await tick();
@@ -508,7 +499,7 @@ describe("a patch on kit's player", () => {
     await tick();
     // One without a device yet, which changes nothing that sounds.
     const empty = node("later", "deviceOut");
-    engine.apply(planOf([source, out, empty], [cable("a", "out")]), false);
+    engine.apply(planOf([source, out, empty], [cable("a", "out")]));
     expect(sinks.state).toMatchObject({ later: { state: "empty" } });
   });
 
@@ -521,7 +512,7 @@ describe("a patch on kit's player", () => {
     ];
     const wires = [cable("a", "m"), cable("m", "speakers")];
     const plan = planOf(nodes, [...wires, cable("b", "m")]);
-    engine.apply(plan, true);
+    engine.apply(plan);
     const pan = { kind: "pan", laneId: "a" } as const;
     const send = { edgeId: "b->m", kind: "send" } as const;
     const before = player.mix;
@@ -540,8 +531,8 @@ describe("a patch on kit's player", () => {
     expect(channel()?.pan).toBe(0);
     expect(channel("n:b")?.to).toEqual({ "sum:m": 0.5 });
     // A cable that comes back has the level of the patch.
-    engine.apply(planOf(nodes, wires), false);
-    engine.apply(plan, false);
+    engine.apply(planOf(nodes, wires));
+    engine.apply(plan);
     expect(channel("n:b")?.to).toEqual({ "sum:m": 1 });
     engine.setParam(send, 0.5);
     engine.clearTransient();
@@ -568,8 +559,7 @@ describe("a patch on kit's player", () => {
     });
     const source = node("a", "station", { radio: radio("a") });
     engine.apply(
-      planOf([source, echo], [cable("a", "e"), cable("e", "speakers")]),
-      true
+      planOf([source, echo], [cable("a", "e"), cable("e", "speakers")])
     );
     const why = (field: string, effectId = "e") =>
       engine.paramUnavailable({ effectId, field, kind: "effect", laneId: "a" });
@@ -619,15 +609,14 @@ describe("a patch on kit's player", () => {
 
   test("leaves nothing behind", async () => {
     const stop = mock(() => undefined);
-    const { closed, engine, lifecycle, say } = openNode({
+    const { closed, engine, say } = openNode({
       follow: () => stop,
       of: () => undefined,
     });
-    engine.apply(alone(radio("one")), true);
+    engine.apply(alone(radio("one")));
     say("n:a", { status: "playing" });
-    await engine.dispose();
+    engine.dispose();
     expect(stop).toHaveBeenCalledTimes(1);
-    expect(lifecycle.mainOutputSettingsApplied).toBe(false);
     expect(closed).toHaveBeenCalledTimes(1);
     expect(getPlaybackChannelRuntime("n:a")).toMatchObject({
       isPlaying: false,

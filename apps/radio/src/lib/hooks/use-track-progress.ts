@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-import { AudioManager } from "@/lib/audio";
 import { getDeckProgress } from "@/lib/on-player/sound";
 
 import {
@@ -31,9 +30,7 @@ export function useTrackProgress(
     let frame: number | null = null;
     let lastSample = 0;
     const sample = () => {
-      const next =
-        getDeckProgress(soundId) ??
-        AudioManager.getInstance().getTrackProgress(soundId);
+      const next = getDeckProgress(soundId);
       const { current } = lastProgress;
       if (
         next &&

@@ -1,5 +1,7 @@
 import {
+  afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -8,9 +10,10 @@ import {
   test,
 } from "bun:test";
 
+// @ts-expect-error jsdom types are not installed in this workspace.
+import { JSDOM } from "jsdom";
 import { toast } from "sonner";
 
-import type { AudioEngineFacade, AudioManager } from "@/lib/audio";
 import {
   createDefaultChannel,
   DECK_A_CHANNEL_ID,
@@ -34,10 +37,7 @@ import {
 } from "./mode-lifecycle-manager";
 import type { ModeLifecycle } from "./mode-lifecycle-manager";
 import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
-import { getNodePlayback } from "./node-playback";
-import { onOwnEngine } from "./on-player/own-engine.test-helpers";
-import type { OutputRouting } from "./output-routing";
-import type { PlaybackActionContext } from "./playback-action-context";
+import { onPlayer } from "./on-player/current";
 
 async function resetPlaybackSessions() {
   await playbackSessionsCollection.stateWhenReady();
@@ -120,85 +120,51 @@ function insertSettings(mode: PlaybackSessionId) {
   });
 }
 
-type ChannelActivationSoundIdOption = string | { soundId?: string };
+const STATION = {
+  id: "station-1",
+  name: "Station 1",
+  streamUrl: "https://radio.example/station.mp3",
+};
+/** What the player is to play now, by channel. */
+const onChannels = () => Object.keys(onPlayer.player?.mix.channels ?? {});
 
-function getActivatedSoundId(
-  channelId: string,
-  optionsOrSoundId?: ChannelActivationSoundIdOption
-): string {
-  if (typeof optionsOrSoundId === "string") {
-    return optionsOrSoundId;
+// The player makes an element for each channel. None of them ever plays here.
+const { window: page } = new JSDOM("", { url: "https://radio.test" });
+const globals = [
+  "document",
+  "HTMLElement",
+  "HTMLMediaElement",
+  "HTMLVideoElement",
+] as const;
+const before = globals.map(
+  (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const
+);
+beforeAll(() => {
+  for (const name of globals) {
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      value: page[name],
+      writable: true,
+    });
   }
-  return optionsOrSoundId?.soundId ?? `sound:${channelId}`;
-}
+});
+afterAll(() => {
+  for (const [name, descriptor] of before) {
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, name);
+    }
+  }
+});
 
-/** Contexts whose Node playback may be live on the shared node store. */
-const testContexts: PlaybackActionContext[] = [];
+/** The modes of a test that opens the real ones. */
+let opened: ReturnType<typeof createModeLifecycleRegistry> | undefined;
+const realModes = () => {
+  opened = createModeLifecycleRegistry();
+  return opened;
+};
 
-function createModeLifecycleTestContext() {
-  const audioEngine = {
-    playback: {
-      pause: mock((_soundId: string) => undefined),
-      play: mock(async (_soundId: string, _volume?: number) => undefined),
-      seek: mock((_soundId: string, _position: number) => undefined),
-    },
-    volume: {
-      setChannelVolume: mock((_soundId: string, _volume: number) => undefined),
-      setMasterVolume: mock((_volume: number) => undefined),
-    },
-  } satisfies AudioEngineFacade;
-
-  const context = {
-    audio: {
-      cleanupSound: mock((_soundId: string) => undefined),
-      discardFailedEffectsRuntime: () => undefined,
-      hasSound: mock((_soundId: string) => false),
-      pauseSound: mock((_soundId: string) => undefined),
-      playSound: mock(async (_soundId: string, _volume: number) => undefined),
-      reconcileEffects: mock(async () => ({
-        backend: null,
-        ready: false,
-        status: "inactive" as const,
-      })),
-      setGlobalVolume: mock((_volume: number) => undefined),
-      setMainDelay: mock((_delayMs: number) => undefined),
-      setVolume: mock((_soundId: string, _volume: number) => undefined),
-      subscribeEffectsCapacityFreed: () => () => undefined,
-      subscribeEffectsRuntimeOutcome: () => () => undefined,
-    } as unknown as AudioManager,
-    audioEngine,
-    channels: {
-      activate: mock(
-        (
-          _sessionId,
-          channelId,
-          _radio,
-          optionsOrSoundId?: ChannelActivationSoundIdOption
-        ) => {
-          const soundId = getActivatedSoundId(channelId, optionsOrSoundId);
-          setPlaybackChannelRuntime(channelId, () => ({ soundId }));
-          return soundId;
-        }
-      ),
-      deactivate: mock((_channelId: string) => undefined),
-      deactivateAll: mock(() => undefined),
-      setMuted: mock((_sessionId, _channelId, _muted) => undefined),
-      setPan: mock((_sessionId, _channelId, _pan) => undefined),
-      setSpeed: mock((_sessionId, _channelId, _speed) => undefined),
-      setVolume: mock((_sessionId, _channelId, _volume) => undefined),
-      subscribeRuntime: mock((_sessionId, _channelId, _soundId) => undefined),
-    },
-    getMainOutputRouter: () => null,
-    lifecycle: { mainOutputSettingsApplied: true },
-    reportError: mock(() => undefined),
-    resetAudioManager: mock(() => undefined),
-    resumeAudioContext: mock(async () => undefined),
-  } satisfies PlaybackActionContext;
-  testContexts.push(context);
-  return context;
-}
-
-onOwnEngine();
 beforeEach(async () => {
   await resetPlaybackSessions();
   await resetSettings();
@@ -206,10 +172,11 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  // A Node mode left active would play the next file's patches.
-  await Promise.all(
-    testContexts.splice(0).map((ctx) => getNodePlayback({ ctx }).deactivate())
-  );
+  // A mode left active would play the next file's sessions.
+  const { dj, node, single } = createModeLifecycleRegistry();
+  await Promise.all([dj, node, single].map((mode) => mode.deactivate()));
+  await opened?.dj.deactivate();
+  opened = undefined;
   await resetPlaybackSessions();
   await resetSettings();
   resetAllPlaybackRuntime();
@@ -219,7 +186,6 @@ describe("mode lifecycle manager", () => {
   test("Single and Node transitions and pagehide reset never load the DJ workflow", async () => {
     insertPlaybackSession("single");
     insertNodeSession();
-    const ctx = createModeLifecycleTestContext();
     const createDjModeLifecycleWorkflow = mock(() => ({
       activate: mock(async () => undefined),
       deactivate: mock(async () => undefined),
@@ -229,14 +195,14 @@ describe("mode lifecycle manager", () => {
     }));
     const manager = createModeManager({
       commitMode: mock(() => undefined),
-      lifecycles: createModeLifecycleRegistry({ ctx, loadDjWorkflow }),
+      lifecycles: createModeLifecycleRegistry({ loadDjWorkflow }),
     });
 
     expect(loadDjWorkflow).not.toHaveBeenCalled();
     await manager.activateInitialMode("single");
     await manager.switchTo("node");
     await manager.switchTo("single");
-    createModeLifecycleRequests({ manager }).resetPageLifecycleState(ctx);
+    createModeLifecycleRequests({ manager }).resetPageLifecycleState();
 
     expect(loadDjWorkflow).not.toHaveBeenCalled();
     expect(createDjModeLifecycleWorkflow).not.toHaveBeenCalled();
@@ -246,88 +212,15 @@ describe("mode lifecycle manager", () => {
     });
   });
 
-  test.each(["startup", "switch"] as const)(
-    "first DJ activation restores decks and mixer through the lazy workflow on %s",
-    async (entry) => {
-      const radio = {
-        id: "station-1",
-        name: "Station 1",
-        streamUrl: "https://radio.example/station.mp3",
-      };
-      playbackSessionsCollection.insert({
-        activeChannelId: null,
-        channels: [
-          { ...createDefaultChannel(DECK_A_CHANNEL_ID, "deck-a", 0), radio },
-          createDefaultChannel(DECK_B_CHANNEL_ID, "deck-b", 1),
-        ],
-        crossfadePosition: 0.25,
-        headphoneVolume: 0.65,
-        id: "dj",
-        masterVolume: 0.7,
-      });
-      insertPlaybackSession("single");
-      const ctx: PlaybackActionContext = createModeLifecycleTestContext();
-      const createSound = mock(() => undefined);
-      Object.assign(ctx.audio, {
-        createSound,
-        subscribe: mock(() => () => undefined),
-        subscribeMeter: mock(() => () => undefined),
-      });
-      const setHeadphoneVolume = mock((_volume: number) => undefined);
-      ctx.getMainOutputRouter = () =>
-        ({
-          releaseCue: mock(() => undefined),
-          setHeadphoneVolume,
-          subscribeErrors: mock(() => () => undefined),
-          subscribeUnplugged: mock(() => () => undefined),
-        }) as unknown as OutputRouting;
-      const commitMode = mock(() => undefined);
-      const manager = createModeManager({
-        commitMode,
-        initialMode: entry === "startup" ? null : "single",
-        lifecycles: createModeLifecycleRegistry({ ctx }),
-      });
-
-      if (entry === "startup") {
-        insertSettings("dj");
-        await createModeLifecycleRequests({ manager }).synchronizeMode("dj");
-        expect(commitMode).not.toHaveBeenCalled();
-      } else {
-        await manager.switchTo("dj");
-        expect(commitMode).toHaveBeenCalledWith("dj");
-      }
-
-      expect(createSound).toHaveBeenCalledWith(
-        radio,
-        expect.any(String),
-        "audio-graph"
-      );
-      expect(ctx.audioEngine.volume.setMasterVolume).toHaveBeenCalledWith(0.7);
-      expect(setHeadphoneVolume).toHaveBeenCalledWith(0.65);
-      expect(manager.getSnapshot()).toMatchObject({
-        currentMode: "dj",
-        phase: "active",
-        requestedMode: null,
-      });
-      await manager.switchTo("single");
-    }
-  );
-
   test("shares DJ preparation and one workflow per registry without loading on deactivation", async () => {
-    const module =
-      Promise.withResolvers<typeof import("./dj-mode-lifecycle-workflow")>();
+    const module = Promise.withResolvers<typeof import("./on-player/dj")>();
     const workflow = {
       activate: mock(async () => undefined),
       deactivate: mock(async () => undefined),
     };
     const createDjModeLifecycleWorkflow = mock(() => workflow);
     const loadDjWorkflow = mock(() => module.promise);
-    const ctx = createModeLifecycleTestContext();
-    const fadeOutSound = mock(async () => undefined);
     const registry = createModeLifecycleRegistry({
-      ctx,
-      fadeOutDurationMs: 120,
-      fadeOutSound,
       loadDjWorkflow,
     });
     await registry.dj.deactivate();
@@ -344,23 +237,17 @@ describe("mode lifecycle manager", () => {
     await registry.dj.deactivate();
 
     expect(createDjModeLifecycleWorkflow).toHaveBeenCalledTimes(1);
-    expect(createDjModeLifecycleWorkflow).toHaveBeenCalledWith({
-      ctx,
-      fadeOutDurationMs: 120,
-      fadeOutSound,
-    });
     expect(workflow.activate).toHaveBeenCalledTimes(1);
     expect(workflow.deactivate).toHaveBeenCalledTimes(1);
     expect(registry.dj.getPhase()).toBe("inactive");
 
-    await createModeLifecycleRegistry({ ctx, loadDjWorkflow }).dj.activate();
+    await createModeLifecycleRegistry({ loadDjWorkflow }).dj.activate();
     expect(createDjModeLifecycleWorkflow).toHaveBeenCalledTimes(2);
   });
 
   test("serializes transitions during the DJ load and rolls back a failed activation in order", async () => {
     insertPlaybackSession("single");
-    const module =
-      Promise.withResolvers<typeof import("./dj-mode-lifecycle-workflow")>();
+    const module = Promise.withResolvers<typeof import("./on-player/dj")>();
     const loading = Promise.withResolvers<void>();
     const order: string[] = [];
     const workflow = {
@@ -382,7 +269,6 @@ describe("mode lifecycle manager", () => {
       return module.promise;
     });
     const lifecycles = createModeLifecycleRegistry({
-      ctx: createModeLifecycleTestContext(),
       loadDjWorkflow,
     });
     const { single } = lifecycles;
@@ -437,14 +323,10 @@ describe("mode lifecycle manager", () => {
 
   test("a cached DJ import failure leaves playing Single untouched and surfaces recovery once", async () => {
     insertPlaybackSession("single");
-    const ctx = createModeLifecycleTestContext();
-    const fadeOutSound = mock(async () => undefined);
     const failure = new Error("DJ chunk unavailable");
     // The same URL keeps rejecting, as in browsers that cache failed imports.
     const loadDjWorkflow = mock(() => Promise.reject(failure));
     const lifecycles = createModeLifecycleRegistry({
-      ctx,
-      fadeOutSound,
       loadDjWorkflow,
     });
     const deactivateSingle = spyOn(lifecycles.single, "deactivate");
@@ -470,9 +352,6 @@ describe("mode lifecycle manager", () => {
       expect(loadDjWorkflow).toHaveBeenCalledTimes(1);
       expect(deactivateSingle).not.toHaveBeenCalled();
       expect(activateSingle).not.toHaveBeenCalled();
-      expect(fadeOutSound).not.toHaveBeenCalled();
-      expect(ctx.channels.deactivate).not.toHaveBeenCalled();
-      expect(ctx.audio.cleanupSound).not.toHaveBeenCalled();
       expect(getPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID)).toEqual(
         playing
       );
@@ -507,10 +386,8 @@ describe("mode lifecycle manager", () => {
 
   test("a pending then failed DJ preparation leaves the previous Node mode active", async () => {
     insertPlaybackSession("single");
-    const module =
-      Promise.withResolvers<typeof import("./dj-mode-lifecycle-workflow")>();
+    const module = Promise.withResolvers<typeof import("./on-player/dj")>();
     const lifecycles = createModeLifecycleRegistry({
-      ctx: createModeLifecycleTestContext(),
       loadDjWorkflow: () => module.promise,
     });
     const activate = mock(async () => undefined);
@@ -544,7 +421,6 @@ describe("mode lifecycle manager", () => {
       Promise.reject(new Error("Missing deployment chunk"))
     );
     const lifecycles = createModeLifecycleRegistry({
-      ctx: createModeLifecycleTestContext(),
       loadDjWorkflow,
     });
     const manager = createModeManager({ lifecycles });
@@ -574,7 +450,6 @@ describe("mode lifecycle manager", () => {
   test("deactivating DJ before any activation never imports its workflow", async () => {
     const loadDjWorkflow = mock(() => Promise.reject(new Error("Not loaded")));
     const registry = createModeLifecycleRegistry({
-      ctx: createModeLifecycleTestContext(),
       loadDjWorkflow,
     });
     await registry.dj.deactivate();
@@ -605,63 +480,93 @@ describe("mode lifecycle manager", () => {
     expect(switchTo).not.toHaveBeenCalled();
   });
 
-  test("switching to node activates its lanes and commits the mode", async () => {
+  test.each(["startup", "switch"] as const)(
+    "DJ mode brings decks and mixer to the player, by its lazy workflow, on %s",
+    async (entry) => {
+      playbackSessionsCollection.insert({
+        activeChannelId: null,
+        channels: [
+          {
+            ...createDefaultChannel(DECK_A_CHANNEL_ID, "deck-a", 0),
+            radio: STATION,
+          },
+          createDefaultChannel(DECK_B_CHANNEL_ID, "deck-b", 1),
+        ],
+        crossfadePosition: 0.25,
+        headphoneVolume: 0.65,
+        id: "dj",
+        masterVolume: 0.7,
+      });
+      insertPlaybackSession("single");
+      const commitMode = mock(() => undefined);
+      const manager = createModeManager({
+        commitMode,
+        initialMode: entry === "startup" ? null : "single",
+        lifecycles: realModes(),
+      });
+      if (entry === "startup") {
+        insertSettings("dj");
+        await createModeLifecycleRequests({ manager }).synchronizeMode("dj");
+        expect(commitMode).not.toHaveBeenCalled();
+      } else {
+        await manager.switchTo("dj");
+        expect(commitMode).toHaveBeenCalledWith("dj");
+      }
+      const { mix, state } = onPlayer.player ?? {};
+      expect(mix).toMatchObject({
+        crossfader: 0.25,
+        outputs: { cue: { volume: 0.65 }, main: { volume: 0.7 } },
+      });
+      expect(state?.channels["deck-a"]).toMatchObject({
+        item: { radio: STATION },
+        paused: true,
+      });
+      expect(manager.getSnapshot()).toMatchObject({
+        currentMode: "dj",
+        phase: "active",
+        requestedMode: null,
+      });
+      await manager.switchTo("single");
+      expect(onChannels()).not.toContain("deck-a");
+    }
+  );
+
+  test("Node brings its patch to the player, silent, and takes it along when it goes", async () => {
     insertPlaybackSession("single");
     insertNodeSession();
-    const context = createModeLifecycleTestContext();
     const commitMode = mock((_mode: PlaybackSessionId) => undefined);
     const manager = createModeManager({
       commitMode,
       initialMode: "single",
-      lifecycles: createModeLifecycleRegistry({ ctx: context }),
+      lifecycles: realModes(),
     });
-
     await manager.switchTo("node");
-
-    expect(context.channels.activate).toHaveBeenCalledWith(
-      "node",
-      "n:station-1",
-      expect.objectContaining({ id: "station-1" }),
-      { ownsEffects: true, soundId: "node:n:station-1", sourceKind: "station" }
-    );
-    expect(context.audio.playSound).not.toHaveBeenCalled();
+    expect(onChannels()).toContain("n:station-1");
+    expect(onPlayer.player?.state.channels["n:station-1"]?.paused).toBe(true);
     expect(commitMode).toHaveBeenCalledWith("node");
     expect(manager.getSnapshot()).toMatchObject({
       currentMode: "node",
       phase: "active",
     });
+    await manager.switchTo("single");
+    expect(onChannels()).not.toContain("n:station-1");
+    expect(getPlaybackChannelRuntime("n:station-1")).toMatchObject({
+      isPlaying: false,
+      soundId: null,
+    });
   });
 
-  test("a thrown node activation rolls back to the previous mode", async () => {
-    insertPlaybackSession("single");
-    insertNodeSession();
-    const context = createModeLifecycleTestContext();
-    context.channels.activate = mock((_sessionId, channelId) => {
-      setPlaybackChannelRuntime(channelId, () => ({
-        isLoading: true,
-        soundId: "node:n:station-1",
-      }));
-      throw new Error("node activation failed midway");
-    });
-    const commitMode = mock((_mode: PlaybackSessionId) => undefined);
-    const manager = createModeManager({
-      commitMode,
-      initialMode: "single",
-      lifecycles: createModeLifecycleRegistry({ ctx: context }),
-    });
-
-    await expect(manager.switchTo("node")).rejects.toThrow(
-      "node activation failed midway"
-    );
-
-    expect(commitMode).not.toHaveBeenCalled();
-    expect(context.channels.deactivate).toHaveBeenCalledWith("n:station-1");
-    expect(getPlaybackChannelRuntime("n:station-1").soundId).toBeNull();
-    expect(manager.getSnapshot()).toMatchObject({
-      currentMode: "single",
-      phase: "active",
-      requestedMode: null,
-    });
+  test("a page that goes away pauses what plays, to go on from there when it comes back", () => {
+    const pause = mock(() => undefined);
+    onPlayer.player = { pause } as unknown as NonNullable<
+      typeof onPlayer.player
+    >;
+    try {
+      resetPlaybackLifecycleState();
+      expect(pause).toHaveBeenCalledTimes(1);
+    } finally {
+      onPlayer.player = undefined;
+    }
   });
 
   test("a node session that is not ready rolls back without committing", async () => {
@@ -670,9 +575,7 @@ describe("mode lifecycle manager", () => {
     const manager = createModeManager({
       commitMode,
       initialMode: "single",
-      lifecycles: createModeLifecycleRegistry({
-        ctx: createModeLifecycleTestContext(),
-      }),
+      lifecycles: createModeLifecycleRegistry(),
     });
 
     await expect(manager.switchTo("node")).rejects.toThrow(
@@ -680,54 +583,6 @@ describe("mode lifecycle manager", () => {
     );
 
     expect(commitMode).not.toHaveBeenCalled();
-    expect(manager.getSnapshot()).toMatchObject({
-      currentMode: "single",
-      phase: "active",
-    });
-  });
-
-  test("switching out of node leaves no n:* sound behind", async () => {
-    insertPlaybackSession("single");
-    insertNodeSession();
-    const context = createModeLifecycleTestContext();
-    const liveSoundIds = new Set<string>();
-    context.channels.activate = mock(
-      (_sessionId, channelId, _radio, optionsOrSoundId) => {
-        const id = getActivatedSoundId(channelId, optionsOrSoundId);
-        liveSoundIds.add(id);
-        setPlaybackChannelRuntime(channelId, () => ({ soundId: id }));
-        return id;
-      }
-    );
-    context.audio.hasSound = mock((soundId: string) =>
-      liveSoundIds.has(soundId)
-    );
-    context.audio.cleanupSound = mock((soundId: string) => {
-      liveSoundIds.delete(soundId);
-    });
-    const fadeOut = mock((_soundId: string, _durationMs: number) =>
-      Promise.resolve()
-    );
-    const manager = createModeManager({
-      commitMode: mock(() => undefined),
-      lifecycles: createModeLifecycleRegistry({
-        ctx: context,
-        fadeOutSound: fadeOut,
-      }),
-    });
-    await manager.activateInitialMode("node");
-    setPlaybackChannelRuntime("n:station-1", () => ({ isPlaying: true }));
-
-    await manager.switchTo("single");
-
-    expect(fadeOut).toHaveBeenCalledWith("node:n:station-1", 150, true);
-    expect([...liveSoundIds].filter((id) => id.startsWith("node:"))).toEqual(
-      []
-    );
-    expect(getPlaybackChannelRuntime("n:station-1")).toMatchObject({
-      isPlaying: false,
-      soundId: null,
-    });
     expect(manager.getSnapshot()).toMatchObject({
       currentMode: "single",
       phase: "active",
@@ -1076,208 +931,6 @@ describe("mode lifecycle manager", () => {
     );
   });
 
-  test("switching out of DJ mode cleans up deck audio through lifecycle boundaries", async () => {
-    await playbackSessionsCollection.stateWhenReady();
-    playbackSessionsCollection.insert({
-      activeChannelId: null,
-      channels: [
-        createDefaultChannel(DECK_A_CHANNEL_ID, "deck-a", 0),
-        createDefaultChannel(DECK_B_CHANNEL_ID, "deck-b", 1),
-      ],
-      crossfadePosition: 0.5,
-      headphoneVolume: 1,
-      id: "dj",
-      masterVolume: 0.5,
-    });
-    insertPlaybackSession("single");
-    const context: PlaybackActionContext = createModeLifecycleTestContext();
-    context.getMainOutputRouter = () =>
-      ({
-        releaseCue: mock(() => undefined),
-        setHeadphoneVolume: mock(() => undefined),
-        subscribeErrors: mock(() => () => undefined),
-        subscribeUnplugged: mock(() => () => undefined),
-      }) as unknown as OutputRouting;
-    const fadeOut = mock((_soundId: string, _durationMs: number) =>
-      Promise.resolve()
-    );
-    const manager = createModeManager({
-      commitMode: mock(() => undefined),
-      lifecycles: createModeLifecycleRegistry({
-        ctx: context,
-        fadeOutDurationMs: 120,
-        fadeOutSound: fadeOut,
-      }),
-    });
-
-    await manager.activateInitialMode("dj");
-    setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({
-      isPlaying: true,
-      soundId: "left_station-1",
-    }));
-    setPlaybackChannelRuntime(DECK_B_CHANNEL_ID, () => ({
-      isPlaying: true,
-      soundId: "right_station-2",
-    }));
-
-    await manager.switchTo("single");
-
-    expect(fadeOut).toHaveBeenCalledWith("left_station-1", 120, true);
-    expect(fadeOut).toHaveBeenCalledWith("right_station-2", 120, true);
-    expect(getPlaybackChannelRuntime(DECK_A_CHANNEL_ID).soundId).toBeNull();
-    expect(getPlaybackChannelRuntime(DECK_B_CHANNEL_ID).soundId).toBeNull();
-    expect(manager.getSnapshot()).toMatchObject({
-      currentMode: "single",
-      phase: "active",
-    });
-  });
-
-  test("switching modes cleans orphaned sounds owned by the deactivated mode", async () => {
-    await playbackSessionsCollection.stateWhenReady();
-    playbackSessionsCollection.insert({
-      activeChannelId: "single-a",
-      channels: [
-        createDefaultChannel("single-a", "single-primary", 0),
-        createDefaultChannel("single-b", "single-secondary", 1),
-      ],
-      crossfadePosition: 0.5,
-      headphoneVolume: 1,
-      id: "single",
-      masterVolume: 0.5,
-    });
-    insertPlaybackSession("node");
-    setPlaybackChannelRuntime("single-a", () => ({
-      error: {
-        code: "STREAM_ABORTED",
-        id: "stale-error",
-        message: "stale",
-        timestamp: 1,
-      },
-      isBuffering: true,
-      isLoading: true,
-      isPlaying: true,
-      soundId: "single:orphan",
-    }));
-    const context = createModeLifecycleTestContext();
-    const liveSoundIds = new Set(["single:orphan"]);
-    context.audio.hasSound = mock((soundId: string) =>
-      liveSoundIds.has(soundId)
-    );
-    context.audio.cleanupSound = mock((soundId: string) => {
-      liveSoundIds.delete(soundId);
-    });
-    const manager = createModeManager({
-      commitMode: mock(() => undefined),
-      initialMode: "single",
-      lifecycles: createModeLifecycleRegistry({ ctx: context }),
-    });
-
-    await manager.switchTo("node");
-
-    expect(context.audio.cleanupSound).toHaveBeenCalledWith("single:orphan");
-    expect(getPlaybackChannelRuntime("single-a")).toMatchObject({
-      error: null,
-      isBuffering: false,
-      isLoading: false,
-      isPlaying: false,
-      soundId: null,
-    });
-  });
-
-  test("switch cleanup preserves sounds that belong to the newly active mode", async () => {
-    await playbackSessionsCollection.stateWhenReady();
-    playbackSessionsCollection.insert({
-      activeChannelId: "single-a",
-      channels: [
-        createDefaultChannel("single-a", "single-primary", 0),
-        createDefaultChannel("single-b", "single-secondary", 1),
-      ],
-      crossfadePosition: 0.5,
-      headphoneVolume: 1,
-      id: "single",
-      masterVolume: 0.5,
-    });
-    insertNodeSession();
-    setPlaybackChannelRuntime("single-a", () => ({
-      isPlaying: true,
-      soundId: "single:orphan",
-    }));
-    setPlaybackChannelRuntime("n:station-1", () => ({
-      isPlaying: true,
-      soundId: "node:kept",
-    }));
-    const context = createModeLifecycleTestContext();
-    const liveSoundIds = new Set(["single:orphan", "node:kept"]);
-    context.audio.hasSound = mock((soundId: string) =>
-      liveSoundIds.has(soundId)
-    );
-    context.audio.cleanupSound = mock((soundId: string) => {
-      liveSoundIds.delete(soundId);
-    });
-    const manager = createModeManager({
-      commitMode: mock(() => undefined),
-      initialMode: "single",
-      lifecycles: createModeLifecycleRegistry({ ctx: context }),
-    });
-
-    await manager.switchTo("node");
-
-    expect(context.audio.cleanupSound).toHaveBeenCalledWith("single:orphan");
-    expect(context.audio.cleanupSound).not.toHaveBeenCalledWith("node:kept");
-    expect(getPlaybackChannelRuntime("n:station-1").soundId).toBe("node:kept");
-  });
-
-  test("cleans partially activated mode runtime before rolling back", async () => {
-    await playbackSessionsCollection.stateWhenReady();
-    playbackSessionsCollection.insert({
-      activeChannelId: "single-a",
-      channels: [createDefaultChannel("single-a", "single-primary", 0)],
-      crossfadePosition: 0.5,
-      headphoneVolume: 1,
-      id: "single",
-      masterVolume: 0.5,
-    });
-    insertNodeSession();
-    const context = createModeLifecycleTestContext();
-    context.channels.activate = mock((_sessionId, channelId) => {
-      setPlaybackChannelRuntime(channelId, () => ({
-        error: {
-          code: "STREAM_ABORTED",
-          id: "partial-error",
-          message: "stale",
-          timestamp: 1,
-        },
-        isBuffering: true,
-        isLoading: true,
-        isPlaying: true,
-        soundId: "node:partial",
-      }));
-      throw new Error("activation failed midway");
-    });
-    const manager = createModeManager({
-      commitMode: mock(() => undefined),
-      initialMode: "single",
-      lifecycles: createModeLifecycleRegistry({ ctx: context }),
-    });
-
-    await expect(manager.switchTo("node")).rejects.toThrow(
-      "activation failed midway"
-    );
-
-    expect(context.channels.deactivate).toHaveBeenCalledWith("n:station-1");
-    expect(getPlaybackChannelRuntime("n:station-1")).toMatchObject({
-      error: null,
-      isBuffering: false,
-      isLoading: false,
-      isPlaying: false,
-      soundId: null,
-    });
-    expect(manager.getSnapshot()).toMatchObject({
-      currentMode: "single",
-      phase: "active",
-    });
-  });
-
   test("keeps failed initial activation retryable without committing mode state", async () => {
     let shouldFailActivation = true;
     const activateSingle = mock(() => {
@@ -1329,16 +982,5 @@ describe("mode lifecycle manager", () => {
       error: null,
       phase: "active",
     });
-  });
-
-  test("resets page lifecycle audio state through the mode lifecycle boundary", () => {
-    const context = createModeLifecycleTestContext();
-    context.lifecycle.mainOutputSettingsApplied = true;
-
-    resetPlaybackLifecycleState(context);
-
-    expect(context.channels.deactivateAll).toHaveBeenCalledTimes(1);
-    expect(context.resetAudioManager).toHaveBeenCalledTimes(1);
-    expect(context.lifecycle.mainOutputSettingsApplied as boolean).toBe(false);
   });
 });

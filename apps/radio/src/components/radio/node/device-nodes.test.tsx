@@ -605,37 +605,3 @@ for (const supported of [true, false]) {
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 }
-
-test("Speakers offers Resume after a call, and never asks how late the sound is, as that can freeze Firefox", async () => {
-  const { getAudioContextManager } =
-    await import("@/lib/audio/playback/audio-context");
-  const { NodeMasterControls } = await import("./node-master");
-  const manager = getAudioContextManager();
-  await manager.close();
-  const asked = mock(() => 0.03);
-  const before = Object.getOwnPropertyDescriptor(globalThis, "AudioContext");
-  Object.defineProperty(globalThis, "AudioContext", {
-    configurable: true,
-    value: class {
-      state = "interrupted";
-      close = () => Promise.resolve();
-      get outputLatency() {
-        return asked();
-      }
-    },
-  });
-  try {
-    manager.getContext();
-    const view = render(<NodeMasterControls />);
-    expect(view.getByRole("button", { name: "Resume audio" })).toBeTruthy();
-    expect(asked).not.toHaveBeenCalled();
-  } finally {
-    cleanup();
-    await manager.close();
-    if (before) {
-      Object.defineProperty(globalThis, "AudioContext", before);
-    } else {
-      Reflect.deleteProperty(globalThis, "AudioContext");
-    }
-  }
-});

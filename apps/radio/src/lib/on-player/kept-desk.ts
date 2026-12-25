@@ -6,7 +6,7 @@ import {
   readNewerSource,
 } from "@/lib/collections/stored-sources";
 
-import { DESK_KEY } from "./switch";
+import { DESK_KEY } from "./desk-key";
 
 const storage = () => getBrowserStorage("sessionStorage");
 

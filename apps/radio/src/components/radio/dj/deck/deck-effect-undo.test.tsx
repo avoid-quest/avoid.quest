@@ -33,30 +33,32 @@ import { createDefaultEffectConfig } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
-  getPlaybackChannel,
   initializePlaybackSessions,
   updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
 import { getDjDeckModule } from "@/lib/dj-deck";
 // biome-ignore lint/performance/noNamespaceImport: swap the MIDI control while the deck binding reconciles for real.
 import * as midi from "@/lib/midi";
-import { createEffectMidiActions } from "@/lib/midi/effect-actions";
+import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
 import { createMidiControl } from "@/lib/midi/midi-control.fixture";
 import type { PersistedMidiControl } from "@/lib/midi/midi-control.fixture";
 import { DEFAULT_TRANSFORM } from "@/lib/midi/types";
 import type { MidiMapping } from "@/lib/midi/types";
+import { pretendDecks } from "@/lib/on-player/fake-decks";
+import { getDjDeck } from "@/lib/stores/dj-desk-store";
 
-import { DjMidiEffects } from "../dj-midi-effects";
 import { changeDjEffectWithUndo } from "./deck-effect-undo";
 
 let notify: ReturnType<typeof spyOn<typeof toast, "success">>;
 let getControl: ReturnType<typeof spyOn<typeof midi, "getMidiControl">>;
+let decks: ReturnType<typeof pretendDecks>;
 let midiStore: PersistedMidiControl | null = null;
 let mapped: Record<
   "after" | "crossfader" | "delay" | "nested" | "rack",
   MidiMapping
 >;
-const tree = () => getPlaybackChannel("dj", "deck-a")?.effects ?? [];
+/** As the screens have it. */
+const tree = () => getDjDeck("deck-a")?.effects ?? [];
 /** A fresh control reads persisted mappings as a page reload would. */
 const loadMidi = () =>
   createMidiControl({
@@ -150,10 +152,13 @@ beforeEach(async () => {
     version: 2,
   };
   getControl = spyOn(midi, "getMidiControl").mockReturnValue(loadMidi());
+  decks = pretendDecks();
+  decks.open();
 });
 afterEach(async () => {
   cleanup();
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  decks.stop();
   notify.mockRestore();
   getControl.mockRestore();
   clock.restore();
@@ -393,51 +398,12 @@ test.each(["crossover", "bands", "two-band layout"])(
   }
 );
 
-test("remove undo restores the subtree's MIDI mappings across a reload", () => {
-  render(<DjMidiEffects />);
-  const before = structuredClone(tree());
-  act(() => {
-    changeDjEffectWithUndo("deck-a", { effectId: "rack", type: "remove" });
-  });
-  const unrelated = [mapped.after, mapped.crossfader];
-  expect(mappings()).toEqual(unrelated);
-  expect(storedMappings()).toEqual(unrelated);
-  act(undo);
-  expect(tree()).toEqual(before);
-  const restored = [...unrelated, mapped.rack, mapped.nested, mapped.delay];
-  expect(mappings()).toEqual(restored);
-  expect(loadMidi().getSnapshot().mappings).toEqual(restored);
-});
-
-test("reset undo restores nested MIDI mappings and keeps the container's own", () => {
-  render(<DjMidiEffects />);
-  act(() => {
-    changeDjEffectWithUndo(
-      "deck-a",
-      {
-        effectId: "rack",
-        patch: createEffectResetPatch(effect("rack")),
-        type: "update",
-      },
-      true
-    );
-  });
-  const kept = [mapped.rack, mapped.after, mapped.crossfader];
-  expect(mappings()).toEqual(kept);
-  act(undo);
-  const restored = [...kept, mapped.nested, mapped.delay];
-  expect(mappings()).toEqual(restored);
-  expect(storedMappings()).toEqual(restored);
-});
-
-test("a removal that is never undone leaves no MIDI mappings behind on reload", () => {
-  render(<DjMidiEffects />);
-  act(() => {
-    changeDjEffectWithUndo("deck-a", { effectId: "rack", type: "remove" });
-  });
+test("the MIDI mappings of what goes stay saved, so Undo has them back as they were", () => {
+  const all = structuredClone(storedMappings());
+  changeDjEffectWithUndo("deck-a", { effectId: "rack", type: "remove" });
   expect(findEffectInTree(tree(), "rack")).toBeUndefined();
-  expect(loadMidi().getSnapshot().mappings).toEqual([
-    mapped.after,
-    mapped.crossfader,
-  ]);
+  undo();
+  expect(findEffectInTree(tree(), "nested")).toBeDefined();
+  expect(mappings()).toEqual(all ?? []);
+  expect(loadMidi().getSnapshot().mappings).toEqual(all ?? []);
 });

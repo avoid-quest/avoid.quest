@@ -16,7 +16,6 @@ import {
 import { useId, useRef } from "react";
 
 import type { ChannelSelection } from "@/lib/audio";
-import { useLevel } from "@/lib/hooks/use-level";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
 import { STRIP_SPEED, STRIP_TRIM_DB } from "@/lib/node-graph/schema";
@@ -25,6 +24,7 @@ import type {
   MediaStrip,
   SourceStrip as SourceStripData,
 } from "@/lib/node-graph/schema";
+import { levelReader } from "@/lib/on-player/level";
 
 import { ChannelSlider } from "../dj/shared/channel-slider";
 import { formatPan, formatSpeed, formatTime } from "../dj/shared/format-utils";
@@ -129,7 +129,7 @@ export function StripMeter({
   soloedOut?: boolean;
 }) {
   const { ref, visible } = useNodeVisibility<HTMLDivElement>();
-  const read = useLevel(visible ? soundId : null);
+  const read = levelReader(visible ? soundId : null);
   return (
     <div
       className={cn("min-w-0", soloedOut && "opacity-40", className)}

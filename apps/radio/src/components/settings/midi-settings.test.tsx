@@ -139,7 +139,7 @@ test("lists node params under the node's title", () => {
   expect(view.queryByRole("heading", { name: "deck-a" })).toBeNull();
 });
 
-test("lists a retired control only while a saved mapping turns it", () => {
+test("lists a retired control only while a saved mapping turns it", async () => {
   playerMode.mockReturnValue("node");
   const control = getMidiControl();
   const actions = control.bindActions();
@@ -156,14 +156,17 @@ test("lists a retired control only while a saved mapping turns it", () => {
   const view = render(<MidiSettings />);
 
   expect(view.queryByText("Amount")).toBeNull();
-  act(() =>
-    control.change({
-      mappings: [
-        { channel: 0, control: 21, targetId: "node:dist:amount", type: "cc" },
-      ],
-      type: "restore-mappings",
-    })
-  );
+  await act(async () => {
+    await control.connect();
+  });
+  act(() => {
+    control.change({ targetId: "node:dist:amount", type: "start-learn" });
+    const moved = new dom.window.Event("midimessage");
+    Object.defineProperty(moved, "data", {
+      value: new Uint8Array([0xb0, 21, 64]),
+    });
+    input.dispatchEvent(moved);
+  });
   expect(view.getByText("Amount")).toBeTruthy();
   act(() =>
     control.change({ targetId: "node:dist:amount", type: "remove-mapping" })

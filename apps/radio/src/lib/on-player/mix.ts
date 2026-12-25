@@ -107,6 +107,7 @@ export function withOutputs(
 ): DjMix {
   const { mainDelayMs } = settings;
   const { cue, main } = mix.outputs ?? {};
+  const outputs = speakersOf(settings, main, cue);
   return {
     ...mix,
     channels: Object.fromEntries(
@@ -115,12 +116,17 @@ export function withOutputs(
         return [
           id,
           deckId
-            ? { ...channel, ...sendsOf(radioOn(mix, deckId), mainDelayMs) }
+            ? {
+                ...channel,
+                ...sendsOf(radioOn(mix, deckId), mainDelayMs),
+                // Without headphones none is on CUE, or it would be in the next ones at once.
+                cue: outputs.cue.deviceId !== null && channel.cue,
+              }
             : channel,
         ];
       })
     ),
-    outputs: speakersOf(settings, main, cue),
+    outputs,
   };
 }
 

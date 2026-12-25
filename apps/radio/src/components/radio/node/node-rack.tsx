@@ -3,7 +3,7 @@
 import { Badge, Button, cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { KeyRoundIcon, ListMusicIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
@@ -26,7 +26,7 @@ import { isStripSource } from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { isTrackRadio } from "@/lib/node-graph/sources";
 import {
-  detectNodePlaybackEnv,
+  NODE_ENV,
   getNodePlayback,
   nodeBackendBadges,
 } from "@/lib/node-playback";
@@ -326,8 +326,7 @@ export function NodeRack({
   env?: CompileEnv;
 }) {
   const actions = useNodeActions();
-  const [detectedEnv] = useState(detectNodePlaybackEnv);
-  const plan = compiledPlan(graph, env ?? detectedEnv);
+  const plan = compiledPlan(graph, env ?? NODE_ENV);
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
   const groups = groupLanes(plan, nodesById);
   const badges = useStore(nodeBackendBadges);

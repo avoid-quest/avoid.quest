@@ -1145,11 +1145,7 @@ describe("NodeInspector: a Track's tracklist", () => {
       nodeStoreModule.setNodeSelection({ edges: [], nodes: ["album"] }, store);
       const view = renderHarness(store);
       fireEvent.click(view.getByRole("button", { name: /Two$/ }));
-      expect(playTrack).toHaveBeenCalledWith(
-        "album",
-        "https://media.example/2.mp3",
-        1
-      );
+      expect(playTrack).toHaveBeenCalledWith("album", 1);
     } finally {
       playTrack.mockRestore();
     }

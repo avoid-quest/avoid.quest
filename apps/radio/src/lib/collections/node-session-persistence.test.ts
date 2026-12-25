@@ -135,13 +135,11 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     }
   });
 
-  test("DJ input bursts share one writer and update audio before its writes", async () => {
+  test("DJ input bursts share one writer, after the player has heard of them", async () => {
     const { createDefaultChannel } = await import("./playback-sessions");
     const { setCrossfadePosition, setMasterVolume, setHeadphoneVolume } =
       await import("@/lib/dj-actions");
-    const { getOutputRouting } = await import("@/lib/output-routing");
-    const { setPlaybackChannelSoundId } =
-      await import("@/lib/stores/playback-runtime-store");
+    const { pretendDecks } = await import("@/lib/on-player/fake-decks");
     await playbackSessionsCollection
       .insert({
         ...buildNodeSessionFromTemplate("starter"),
@@ -152,62 +150,27 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
         id: "dj",
       })
       .when("settled");
-    setPlaybackChannelSoundId("deck-a", "sound-a");
-    setPlaybackChannelSoundId("deck-b", "sound-b");
-    const events: string[] = [];
-    const changeChannel = mock(() => {
-      events.push("audio");
-    });
-    const changeMaster = mock(() => {
-      events.push("audio");
-    });
-    const context = {
-      audioEngine: {
-        volume: {
-          setChannelVolume: changeChannel,
-          setMasterVolume: changeMaster,
-        },
-      },
-    } as unknown as import("@/lib/playback-action-context").PlaybackActionContext;
-    const headphone = spyOn(
-      getOutputRouting(),
-      "setHeadphoneVolume"
-    ).mockImplementation(() => {
-      events.push("audio");
-    });
+    const decks = pretendDecks();
+    decks.open();
     const write = spyOn(dom.window.Storage.prototype, "setItem");
-    const original = write.getMockImplementation();
-    write.mockImplementation(function (
-      this: Storage,
-      key: string,
-      value: string
-    ) {
-      if (key === PLAYBACK_SESSIONS_STORAGE_KEY) {
-        expect(events.at(-1)).toBe("audio");
-        events.push("write");
-      }
-      original?.call(this, key, value);
-    });
+    const writes = () =>
+      write.mock.calls.filter(([key]) => key === PLAYBACK_SESSIONS_STORAGE_KEY)
+        .length;
     try {
       for (let i = 0; i < 60; i += 1) {
-        setCrossfadePosition(i / 100, context);
-        setMasterVolume(i / 100, context);
+        setCrossfadePosition(i / 100);
+        setMasterVolume(i / 100);
         setHeadphoneVolume(i / 100);
+        expect(decks.player.mix).toMatchObject({
+          crossfader: i / 100,
+          outputs: { cue: { volume: i / 100 }, main: { volume: i / 100 } },
+        });
       }
-      expect(changeChannel).toHaveBeenCalledTimes(120);
-      expect(changeMaster).toHaveBeenCalledTimes(60);
-      expect(headphone).toHaveBeenCalledTimes(60);
-      expect(
-        write.mock.calls.filter(
-          ([key]) => key === PLAYBACK_SESSIONS_STORAGE_KEY
-        ).length
-      ).toBeLessThanOrEqual(1);
+      expect(writes()).toBeLessThanOrEqual(1);
+      // The finger is off the knob.
+      flushPlaybackSessionWrites();
       await getPlaybackSessionPersistence("dj").whenSettled();
-      expect(
-        write.mock.calls.filter(
-          ([key]) => key === PLAYBACK_SESSIONS_STORAGE_KEY
-        ).length
-      ).toBeLessThanOrEqual(2);
+      expect(writes()).toBeLessThanOrEqual(2);
       expect(playbackSessionsCollection.state.get("dj")).toMatchObject({
         crossfadePosition: 0.59,
         headphoneVolume: 0.59,
@@ -216,7 +179,7 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     } finally {
       flushPlaybackSessionWrites();
       write.mockRestore();
-      headphone.mockRestore();
+      decks.stop();
     }
   });
 

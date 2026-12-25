@@ -16,7 +16,7 @@ import {
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import type { OutputRoutingSettings } from "@/lib/output-routing";
 
-import { effectsOf, mixOf, radioOn, savedOf } from "./mix";
+import { effectsOf, mixOf, radioOn, savedOf, withOutputs } from "./mix";
 import type { DjMix } from "./mix";
 import type { DeckTrack } from "./track";
 
@@ -226,7 +226,7 @@ const deckIn = (session: PlaybackSessionRecord, id: string) => {
 describe("a saved DJ session as a mix", () => {
   for (const [name, session] of Object.entries(SHAPES)) {
     test(`is one that kit takes, and gives the session back: ${name}`, () => {
-      const mix = mixOf(session, SPEAKERS);
+      const mix = mixOf(session, { ...SPEAKERS, cueOutputId: "phones" });
       expect(() => readMix(JSON.parse(JSON.stringify(mix)))).not.toThrow();
       const { decks, mixer } = savedOf(mix);
       expect(mixer).toEqual({
@@ -378,6 +378,19 @@ describe("the speakers", () => {
     expect(
       outputs({ cueOutputId: "room", mainOutputId: "room" })?.cue?.deviceId
     ).toBeNull();
+  });
+
+  test("take a deck off CUE once there are no headphones", () => {
+    const isOnCue = (settings: Partial<OutputRoutingSettings>) =>
+      withOutputs(
+        mixOf(SHAPES["a full desk"], { ...SPEAKERS, cueOutputId: "phones" }),
+        { ...SPEAKERS, ...settings }
+      ).channels["deck-a"]?.cue;
+    expect(isOnCue({ cueOutputId: "others" })).toBe(true);
+    expect(isOnCue({ cueOutputId: null })).toBe(false);
+    expect(isOnCue({ cueOutputId: "phones", mainOutputId: "phones" })).toBe(
+      false
+    );
   });
 
   test("don't make a microphone wait for the main delay", () => {

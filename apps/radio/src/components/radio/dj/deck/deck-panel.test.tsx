@@ -31,6 +31,7 @@ import { getDjDeckModule } from "@/lib/dj-deck";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
 import * as finder from "@/lib/found-songs/find-versions";
 import { getMidiControl } from "@/lib/midi";
+import { pretendDecks } from "@/lib/on-player/fake-decks";
 import { arrivingRadio, showArrivalOn } from "@/lib/stores/deck-arrival-store";
 import { setDjError } from "@/lib/stores/dj-runtime-store";
 import {
@@ -218,6 +219,7 @@ function openSourcePicker(view: ReturnType<typeof renderDeckA>) {
 describe("DeckPanel source picker", () => {
   // The DJ session outlives each test, so what a test writes is put back.
   let volumesBefore = new Map<string, number>();
+  let decks: ReturnType<typeof pretendDecks>;
 
   beforeEach(async () => {
     const sessionHooks = await import("@/lib/hooks/use-session-radios");
@@ -234,6 +236,7 @@ describe("DeckPanel source picker", () => {
       ])
     );
     setDeckRadio(DECK_A_CHANNEL_ID, STATION);
+    decks = pretendDecks();
   });
 
   afterEach(() => {
@@ -242,7 +245,7 @@ describe("DeckPanel source picker", () => {
     restoreSessionHook();
     resetPlaybackChannelRuntime(DECK_A_CHANNEL_ID);
     setDeckRadio(DECK_A_CHANNEL_ID, null);
-    getDjDeckModule().pendingSource.cancel("deck-a");
+    decks.stop();
     removeSessionRadio(SESSION_STATION.id as string);
     for (const [channelId, volume] of volumesBefore) {
       updatePlaybackChannel("dj", channelId, (draft) => {
@@ -645,6 +648,7 @@ describe("DeckPanel source picker", () => {
     test(`${surface} search finds a station held only in the session library`, async () => {
       addSessionRadio(SESSION_STATION);
       if (surface === "pending platform") {
+        decks.open();
         const [searchSource] = PLATFORM_ITEMS;
         if (!searchSource) {
           throw new Error("Missing search source");

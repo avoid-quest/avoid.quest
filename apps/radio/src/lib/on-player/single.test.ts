@@ -99,12 +99,12 @@ beforeEach(async () => {
   });
 });
 afterEach(() => {
-  // Other tests share this page, and are about the engine of today.
+  // Other tests share this page.
   onPlayer.single = undefined;
 });
 
 test("importing it is what puts Single on the player", () => {
-  expect(getSinglePlayback()).not.toBe(singleOfThePage);
+  expect(getSinglePlayback).toThrow("isn't loaded yet");
   onPlayer.single = singleOfThePage;
   expect(getSinglePlayback()).toBe(singleOfThePage as never);
 });

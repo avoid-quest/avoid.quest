@@ -6,7 +6,6 @@ import {
   describe,
   expect,
   mock,
-  spyOn,
   test,
 } from "bun:test";
 
@@ -18,7 +17,7 @@ import {
   DEFAULT_MEDIA_STRIP,
   DEFAULT_STATION_STRIP,
 } from "@/lib/node-graph/schema";
-import { onOwnEngine } from "@/lib/on-player/own-engine.test-helpers";
+import { pretendPlays } from "@/lib/on-player/fake-player";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -77,35 +76,26 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 // React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
-const { AudioManager } = await import("@/lib/audio");
 type StripModule = typeof import("./source-strip");
 let SourceStrip: StripModule["SourceStrip"];
 let CompactSourceStrip: StripModule["CompactSourceStrip"];
 let STRIP_CONTROLS: StripModule["STRIP_CONTROLS"];
 
-const unsubscribeMeter = mock(() => undefined);
-const subscribeMeter = mock(
-  (_soundId: string, _listener: (level: unknown) => void) => unsubscribeMeter
-);
-const audioManager = spyOn(AudioManager, "getInstance").mockReturnValue({
-  getTrackProgress: () => ({ duration: 200, position: 30 }),
-  subscribeMeter,
-} as unknown as ReturnType<typeof AudioManager.getInstance>);
+const lane = pretendPlays("sound", "n:kexp");
+Object.assign(lane.heard, { duration: 200, level: 0.5, position: 30 });
 
 beforeAll(async () => {
   ({ CompactSourceStrip, SourceStrip, STRIP_CONTROLS } =
     await import("./source-strip"));
 });
 
-onOwnEngine();
 afterEach(() => {
   cleanup();
-  subscribeMeter.mockClear();
-  unsubscribeMeter.mockClear();
+  lane.level.mockClear();
 });
 
 afterAll(() => {
-  audioManager.mockRestore();
+  lane.stop();
 });
 
 const noop = () => undefined;
@@ -283,14 +273,14 @@ describe("SourceStrip", () => {
     expect(onSeek).toHaveBeenCalledWith(40);
   });
 
-  test("the meter follows the lane's sound and lets go on unmount", () => {
-    const view = renderStrip("station", { soundId: "node:n:kexp" });
-    expect(subscribeMeter).toHaveBeenCalledWith(
-      "node:n:kexp",
-      expect.any(Function)
-    );
+  test("the meter asks for the lane's sound, and no more once it is gone", async () => {
+    const view = renderStrip("station", { soundId: "sound" });
+    await act(() => Bun.sleep(150));
+    expect(lane.level).toHaveBeenCalledWith("n:kexp");
     view.unmount();
-    expect(unsubscribeMeter).toHaveBeenCalledTimes(1);
+    lane.level.mockClear();
+    await act(() => Bun.sleep(150));
+    expect(lane.level).not.toHaveBeenCalled();
   });
 
   test("solo and key lock are strip changes", () => {
@@ -382,7 +372,7 @@ describe("CompactSourceStrip", () => {
         onToggleSolo={onToggleSolo}
         pan={0}
         solo={false}
-        soundId="node:n:kexp"
+        soundId="sound"
         target="KEXP"
       />
     );
@@ -396,10 +386,6 @@ describe("CompactSourceStrip", () => {
     expect(onToggleMute).toHaveBeenCalledTimes(1);
     expect(onToggleSolo).toHaveBeenCalledTimes(1);
     expect(onPanChange).toHaveBeenCalledWith(0.01);
-    expect(subscribeMeter).toHaveBeenCalledWith(
-      "node:n:kexp",
-      expect.any(Function)
-    );
     expect(view.getByTitle("Level after the fader")).toBeTruthy();
     expect(view.getByRole("meter", { name: "KEXP level" })).toBeTruthy();
   });
@@ -414,7 +400,7 @@ describe("CompactSourceStrip", () => {
         pan={0}
         solo={false}
         soloedOut
-        soundId="node:n:kexp"
+        soundId="sound"
         target="KEXP"
       />
     );
@@ -483,27 +469,18 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
       throw new Error("Missing meter observer");
     }
     expect(observer.root).toBe(view.container.firstElementChild);
-    expect(subscribeMeter).toHaveBeenCalledTimes(1);
-    const listener = subscribeMeter.mock.calls[0]?.[1];
-    act(() => {
-      for (const loud of [0.5, 0.9]) {
-        listener?.({
-          leftPeak: loud,
-          leftRms: loud,
-          rightPeak: loud,
-          rightRms: loud,
-        });
-      }
-    });
+    await act(() => Bun.sleep(150));
+    expect(lane.level).toHaveBeenCalled();
     act(() =>
       observer.callback(
         [{ isIntersecting: false } as IntersectionObserverEntry],
         {} as IntersectionObserver
       )
     );
-    expect(unsubscribeMeter).toHaveBeenCalledTimes(1);
+    lane.level.mockClear();
     const count = rendered.mock.calls.length;
-    await act(() => new Promise((resolve) => setTimeout(resolve, 65)));
+    await act(() => Bun.sleep(150));
+    expect(lane.level).not.toHaveBeenCalled();
     expect(rendered).toHaveBeenCalledTimes(count);
     expect(
       view.container.querySelector('[data-slot="strip-meter"]')
@@ -514,7 +491,8 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
         {} as IntersectionObserver
       )
     );
-    expect(subscribeMeter).toHaveBeenCalledTimes(2);
+    await act(() => Bun.sleep(150));
+    expect(lane.level).toHaveBeenCalled();
     // Out and in again at once, as when a patch is fitted right after it opened.
     act(() =>
       observer.callback(
@@ -525,7 +503,9 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
         {} as IntersectionObserver
       )
     );
-    expect(unsubscribeMeter).toHaveBeenCalledTimes(1);
+    lane.level.mockClear();
+    await act(() => Bun.sleep(150));
+    expect(lane.level).toHaveBeenCalled();
     view.unmount();
     expect(observer.disconnect).toHaveBeenCalledTimes(1);
   } finally {

@@ -1,7 +1,6 @@
 import type { Radio } from "@/lib/audio";
 import { preparePlaybackSessions } from "@/lib/collections/initialize";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
-import { isOnPlayer } from "@/lib/on-player/switch";
 
 type ModeComponentProps = { radios?: Radio[] };
 
@@ -24,7 +23,7 @@ export function loadSingleRadio() {
     import("./single"),
     preparePlaybackSessions(),
     // The screen asks for it as it first shows.
-    isOnPlayer() ? import("@/lib/on-player/single") : undefined,
+    import("@/lib/on-player/single"),
   ])
     .then(([component]) => ({ default: component.SingleRadio }))
     .catch((error: unknown) => {
@@ -61,7 +60,7 @@ export function loadDjPlayer() {
     import("./dj/dj-player"),
     preparePlaybackSessions(),
     // The screen asks for its decks as it first shows.
-    isOnPlayer() ? import("@/lib/on-player/dj") : undefined,
+    import("@/lib/on-player/dj"),
   ])
     .then(([component]) => ({ default: component.DjPlayer }))
     .catch((error: unknown) => {

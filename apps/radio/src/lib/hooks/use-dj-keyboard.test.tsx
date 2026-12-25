@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 
 import { cleanup, fireEvent, renderHook } from "@testing-library/react";
 
@@ -6,10 +6,18 @@ import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/an
 // biome-ignore lint/performance/noNamespaceImport: spy on the settings read at the keyboard boundary.
 import * as collections from "@/lib/collections";
 import { getDjDeckModule } from "@/lib/dj-deck";
+import { pretendDecks } from "@/lib/on-player/fake-decks";
 
 import { useDjKeyboard } from "./use-dj-keyboard";
 
-afterEach(cleanup);
+let decks: ReturnType<typeof pretendDecks>;
+beforeEach(() => {
+  decks = pretendDecks();
+});
+afterEach(() => {
+  cleanup();
+  decks.stop();
+});
 
 test("holding Q or W does not repeatedly toggle cue", () => {
   const clock = installAnimationTestEnvironment();

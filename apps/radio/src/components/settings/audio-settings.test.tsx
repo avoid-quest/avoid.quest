@@ -12,8 +12,11 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   const hall = speakerOf("hall", "Hall");
   let speakers = [hall];
   let permissionState = "granted";
+  mock.module("@/lib/audio/audio-diagnostic", () => ({
+    captureAudioDiagnostic: () => Promise.resolve({}),
+  }));
+  mock.module("@/lib/audio/utils", () => ({ isSinkIdSupported: () => true }));
   mock.module("@/lib/audio", () => ({
-    captureMobileAudioDiagnostic: () => Promise.resolve({}),
     useAudioDevices: () => ({
       isLoading: false,
       outputDevices: speakers,
@@ -26,11 +29,6 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   mock.module("@/lib/collections", () => ({
     getAudioSettings: () => chosen,
     getDelaySettings: () => ({ cueDelayMs: 0, mainDelayMs: 0 }),
-  }));
-  mock.module("@/lib/output-routing.js", () => ({
-    getOutputRouting: () => ({
-      getSnapshot: () => ({ sinkSelectionSupported: true }),
-    }),
   }));
   const choose = mock((mainOutputId: string) => {
     chosen = { ...chosen, mainOutputId };
@@ -66,7 +64,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     expect(shows()).toEqual(["System default", "Hall"]);
   });
 
-  test("nothing is called unplugged without the new player, from an incomplete list, or by default", async () => {
+  test("nothing is called unplugged while no mode is on, from an incomplete list, or by default", async () => {
     const options = async () => {
       const view = render(<AudioSettings />);
       fireEvent.click(view.getByRole("combobox", { name: "Main output" }));

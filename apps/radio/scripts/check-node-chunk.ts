@@ -45,10 +45,7 @@ const LAZY_VENDORS = [
 ];
 const SETTINGS_DRAWER_MARKER =
   "Manage your radio stations and player settings.";
-const NODE_ENGINE_MARKERS = [
-  "Sending a Split's branches to different places",
-  "replaceLaneEffects",
-];
+const NODE_ENGINE_MARKERS = ["Node mode isn't on."];
 const DJ_WORKFLOW_MARKER = "DJ playback session is not ready";
 const STATIC_IMPORT =
   /(?:^|[;}\s])(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?["']\.\/([^"']+\.js)["']/g;

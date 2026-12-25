@@ -1,9 +1,13 @@
+/**
+ * What a deck's effects offered to MIDI before the player had them: people have mappings saved on
+ * these, and the player's have to move the same things to the same values.
+ */
+
 import {
   findEffectInTree,
   isEffectContainer,
   scaleMapping,
   sliderScale,
-  visitEffectTree,
 } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
@@ -16,6 +20,7 @@ import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import type { DeckId } from "@/lib/dj-deck";
 
+import { findChain, readNumber } from "./effect-params";
 import type { MidiAction, MidiTargetId } from "./types";
 
 export type EffectChangeFactory = (
@@ -29,30 +34,6 @@ type EffectActionOptions = {
   deckId: DeckId;
   tree: readonly EffectConfig[];
 };
-
-export function readNumber(
-  owner: object | null | undefined,
-  key: string
-): number | undefined {
-  const value: unknown = owner ? Reflect.get(owner, key) : undefined;
-  return typeof value === "number" ? value : undefined;
-}
-
-export const findChain = (
-  effect: EffectConfig | null | undefined,
-  chainId: string
-) =>
-  effect && isEffectContainer(effect)
-    ? effect.chains.find(({ id }) => id === chainId)
-    : undefined;
-
-export function collectEffectIds(
-  effects: readonly EffectConfig[]
-): Set<string> {
-  const ids = new Set<string>();
-  visitEffectTree(effects, ({ id }) => ids.add(id));
-  return ids;
-}
 
 function collectActions(
   effect: EffectConfig,

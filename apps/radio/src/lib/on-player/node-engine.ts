@@ -6,19 +6,18 @@ import { Effect, Result } from "effect";
 import type { Radio } from "@/lib/audio";
 import { isCoupledParameter } from "@/lib/audio/dsp/routing/effect-tree";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
-import type { DeviceSinkStatus } from "@/lib/audio/routing/node-device-sinks";
-import { isDisplayAudioCancel } from "@/lib/device-input-playback";
+import { isDisplayAudioCancel } from "@/lib/audio/playback/display-audio";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import type { ScopedValue } from "@/lib/effect-scope";
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
-import { clearManagedPlaybackErrors } from "@/lib/managed-playback-internals.js";
 import { EMPTY_PLAN, enabledEffectIds } from "@/lib/node-engine/engine";
 import type {
   BackendBadge,
   NodeEngine,
   NodeEngineOptions,
+  DeviceSinkStatus,
+  StartResult,
 } from "@/lib/node-engine/engine";
-import type { StartResult } from "@/lib/node-engine/lane";
 import { clampParam, paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 import { authoredParam, NOT_RUNNING } from "@/lib/node-engine/params";
@@ -82,8 +81,7 @@ const isSame = (one: unknown, other: unknown): boolean =>
   JSON.stringify(one) === JSON.stringify(other);
 
 /**
- * Plays a patch on `createPlayer` of `@avoid.quest/media`, in the place of Radio's own engine. The
- * compiler is the same. Its plan becomes a mix, and the player does what `lane.ts` and `routing.ts` do.
+ * Plays a patch on `createPlayer` of `@avoid.quest/media`: the compiler's plan becomes a mix.
  */
 export const createNodeEngineOnPlayer =
   (openPlayer: OpenPlayer, places: Places) =>
@@ -147,7 +145,7 @@ export const createNodeEngineOnPlayer =
         radio: radioOf(source.plan),
       });
       error.userMessage = userMessage;
-      options.ctx.reportError(error);
+      options.reportError(error);
       source.error = toRuntimeAudioError(error);
       setPlaybackChannelRuntime(channelId, () => ({ error: source.error }));
     };
@@ -444,7 +442,7 @@ export const createNodeEngineOnPlayer =
       }
       const { channelId } = source.plan;
       source.error = null;
-      clearManagedPlaybackErrors([channelId]);
+      setPlaybackChannelRuntime(channelId, () => ({ error: null }));
       const answer = await Effect.runPromise(
         Effect.result(open.value.play(channelId))
       );
@@ -520,7 +518,6 @@ export const createNodeEngineOnPlayer =
         told = undefined;
         open?.value.change(mixNow);
       },
-      busy: () => false,
       clearTransient(target) {
         if (target) {
           overlays.delete(paramKey(target));
@@ -547,9 +544,6 @@ export const createNodeEngineOnPlayer =
         plan = EMPTY_PLAN;
         options.backendBadges.setState(() => ({}));
         options.sinkStatuses.setState(() => ({}));
-        // Speakers may have been set meanwhile, which the other modes hear of from here.
-        options.ctx.lifecycle.mainOutputSettingsApplied = false;
-        return Promise.resolve();
       },
       masterVolumeChanged: remix,
       modulation: {
@@ -636,7 +630,7 @@ export const createNodeEngineOnPlayer =
             .map(({ id }) => play(id))
         );
       },
-      async playTrack(laneId, _streamUrl, trackIndex) {
+      async playTrack(laneId, trackIndex) {
         const source = sources.get(laneId);
         const track = source?.queue.entries.find(
           (entry) => trackIndexOf(entry) === trackIndex
@@ -693,7 +687,6 @@ export const createNodeEngineOnPlayer =
         return (source && current(source.queue)?.id) ?? null;
       },
       tap: (id) => taps.get(id) ?? null,
-      whenSettled: () => Promise.resolve(),
     };
 
     open = acquireScopedSync(

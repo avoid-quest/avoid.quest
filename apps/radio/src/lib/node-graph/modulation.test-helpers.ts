@@ -1,6 +1,5 @@
 import { afterEach } from "bun:test";
 
-import { AudioContextManager } from "../audio/playback/audio-context";
 import {
   FakeAudioContext,
   FakeGainNode,
@@ -38,13 +37,12 @@ export class TestModulationWorklet extends FakeGainNode {
 }
 const originalWorklet = globalThis.AudioWorkletNode;
 const runtimes: ReturnType<typeof createModulationRuntime>[] = [];
-export function installModulationAudio() {
-  const context = new Context();
-  (
-    AudioContextManager.getInstance() as unknown as { context: AudioContext }
-  ).context = context as unknown as AudioContext;
+/** What a patch plays in, for `getContext`. */
+export function installModulationAudio(): () => Promise<AudioContext> {
+  const context = new Context() as unknown as AudioContext;
   globalThis.AudioWorkletNode =
     TestModulationWorklet as unknown as typeof AudioWorkletNode;
+  return () => Promise.resolve(context);
 }
 export function ownModulation(
   runtime: ReturnType<typeof createModulationRuntime>
@@ -55,6 +53,5 @@ afterEach(() => {
   for (const runtime of runtimes.splice(0)) {
     runtime.dispose();
   }
-  AudioContextManager.resetForTesting();
   globalThis.AudioWorkletNode = originalWorklet;
 });

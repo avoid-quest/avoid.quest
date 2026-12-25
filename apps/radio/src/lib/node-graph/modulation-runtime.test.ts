@@ -1,18 +1,15 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 
-import { AudioContextManager } from "../audio/playback/audio-context";
 import {
   FakeAudioContext,
   FakeGainNode,
 } from "../audio/routing/fake-audio-nodes";
 import { publishModulationMidi } from "../midi/modulation-input";
-// biome-ignore lint/performance/noNamespaceImport: turn the switch on for one test
-import * as playerSwitch from "../on-player/switch";
 import { compile } from "./compile";
 import { ModulationDsp } from "./modulation-dsp";
 import type { ModulationMessage } from "./modulation-dsp";
@@ -85,7 +82,6 @@ afterEach(() => {
   for (const runtime of runtimes.splice(0)) {
     runtime.dispose();
   }
-  AudioContextManager.resetForTesting();
   globalThis.AudioWorkletNode = originalWorklet;
   ModulationWorklet.current = null;
 });
@@ -109,9 +105,6 @@ function harness(
   more: Partial<Parameters<typeof createModulationRuntime>[0]> = {}
 ) {
   const context = new ModulationContext();
-  (
-    AudioContextManager.getInstance() as unknown as { context: AudioContext }
-  ).context = context as unknown as AudioContext;
   globalThis.AudioWorkletNode =
     ModulationWorklet as unknown as typeof AudioWorkletNode;
   const tap = new FakeGainNode(context);
@@ -143,6 +136,7 @@ function harness(
       setParam,
       tap: () => tap as unknown as AudioNode,
     },
+    getContext: () => Promise.resolve(context as unknown as AudioContext),
     getNativeHost,
     getWorkletProcessorUrl: () => "/assets/custom-dsp.js",
     ...more,
@@ -1027,29 +1021,17 @@ test.each(["resolve", "reject"])(
   }
 );
 
-test("on kit's player it runs in the player's context, and leaves Radio's own alone", async () => {
-  const isOn = spyOn(playerSwitch, "isOnPlayer").mockReturnValue(true);
-  const resume = spyOn(AudioContextManager.getInstance(), "resume");
-  const players = new ModulationContext();
+test("loads openDAW's modulators from where the engine says", async () => {
   const session = mock(createNativeModulationSession);
   const native = nativeHost();
-  try {
-    const h = harness(() => Promise.resolve(native.host), undefined, {
-      getContext: () => Promise.resolve(players as unknown as AudioContext),
-      loadSession: () => Promise.resolve(session),
-    });
-    h.runtime.sync(graph(palette("macro", "macro", { x: 0, y: 0 })));
-    runModulation();
-    await start(players);
-    expect(players.addEventListener).toHaveBeenCalledTimes(1);
-    expect(h.context.addEventListener).not.toHaveBeenCalled();
-    expect(resume).not.toHaveBeenCalled();
-    expect(session).toHaveBeenCalledTimes(1);
-    expect(native.sources.size).toBe(1);
-  } finally {
-    isOn.mockRestore();
-    resume.mockRestore();
-  }
+  const h = harness(() => Promise.resolve(native.host), undefined, {
+    loadSession: () => Promise.resolve(session),
+  });
+  h.runtime.sync(graph(palette("macro", "macro", { x: 0, y: 0 })));
+  runModulation();
+  await start(h.context);
+  expect(session).toHaveBeenCalledTimes(1);
+  expect(native.sources.size).toBe(1);
 });
 
 test("disposal while the player's context is pending starts nothing", async () => {

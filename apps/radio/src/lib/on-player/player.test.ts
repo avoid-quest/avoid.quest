@@ -82,22 +82,6 @@ test("a mode follows the speakers for as long as it wants", () => {
   expect(heed).not.toHaveBeenCalled();
 });
 
-/** Single as its screen has it, which hears of a new speaker, too. */
-const borrowSingle = () => {
-  const { single } = onPlayer;
-  onPlayer.single = {
-    reconcileRouting: () => Promise.resolve(),
-  } as NonNullable<typeof single>;
-  const lent = borrow("single");
-  return {
-    ...lent,
-    release: () => {
-      lent.release();
-      onPlayer.single = single;
-    },
-  };
-};
-
 /** Speakers that this page has, and what an `<audio>` says of any. */
 const installSpeakers = (...ids: string[]) => {
   const list = ids.map((deviceId) => ({
@@ -135,7 +119,8 @@ test("a speaker that isn't there is refused before anything is saved or played",
     player: { mode: "single", restoreStateOnLoad: true },
   });
   const uninstall = installSpeakers("hall");
-  const lent = borrowSingle();
+  // As in a tab that opened in DJ mode or Node: Single was never there.
+  const lent = borrow("deck-a");
   try {
     await applyMainOutputDevice("hall");
     expect(getAudioSettings().mainOutputId).toBe("hall");
@@ -151,7 +136,7 @@ test("a speaker that isn't there is refused before anything is saved or played",
 });
 
 test("the delay is what the player says of itself, and none where it has nothing to measure", async () => {
-  const lent = borrowSingle();
+  const lent = borrow("deck-a");
   const latency = mock((): number | undefined => undefined);
   onPlayer.player = { ...lent.value, latency };
   try {

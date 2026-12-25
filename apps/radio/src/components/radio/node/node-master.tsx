@@ -1,34 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, cn, LevelMeter } from "@avoid.quest/ui";
-import { useEffect, useState } from "react";
+import { cn, LevelMeter } from "@avoid.quest/ui";
 
 import { VolumeControl } from "@/components/audio/volume-control";
-import {
-  getAudioContextManager,
-  resumeAudioContext,
-} from "@/lib/audio/playback/audio-context";
-import { MASTER, useLevel } from "@/lib/hooks/use-level";
 import { useNodeMaster } from "@/lib/hooks/use-node-session";
-
-function readContextState(): string | null {
-  return getAudioContextManager().contextState;
-}
-
-function useAudioContextState(): string | null {
-  const [state, setState] = useState(readContextState);
-  useEffect(
-    () =>
-      getAudioContextManager().onStateChange(() =>
-        setState(readContextState())
-      ),
-    []
-  );
-  return state;
-}
+import { MASTER, levelReader } from "@/lib/on-player/level";
 
 /** How loud everything is, after the master volume. */
 function MasterMeter() {
-  const read = useLevel(MASTER);
+  const read = levelReader(MASTER);
   return (
     <div title="Master level">
       <LevelMeter label="Master level" orientation="horizontal" read={read} />
@@ -38,8 +17,8 @@ function MasterMeter() {
 
 /**
  * The main bus controls shared by Speakers and the phone: master volume
- * and mute, a meter while anything plays, and Resume when the browser
- * interrupted the audio. Kept free of React Flow for the phone controls.
+ * and mute, and a meter while anything plays. Kept free of React Flow for
+ * the phone controls.
  */
 export function NodeMasterControls({ className }: { className?: string }) {
   const {
@@ -49,16 +28,7 @@ export function NodeMasterControls({ className }: { className?: string }) {
     setMasterVolume,
     toggleMasterMute,
   } = useNodeMaster();
-  const contextState = useAudioContextState();
   const isAnyPlaying = playingCount > 0;
-  const needsResume =
-    contextState === "interrupted" ||
-    (contextState === "suspended" && isAnyPlaying);
-  const handleResume = () => {
-    resumeAudioContext().catch((error: unknown) => {
-      console.warn("[NodeMode] Could not resume audio", error);
-    });
-  };
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
@@ -70,16 +40,6 @@ export function NodeMasterControls({ className }: { className?: string }) {
         volume={masterVolume}
       />
       {isAnyPlaying ? <MasterMeter /> : null}
-      {needsResume ? (
-        <Button
-          className="w-full"
-          onClick={handleResume}
-          size="sm"
-          variant="secondary"
-        >
-          Resume audio
-        </Button>
-      ) : null}
     </div>
   );
 }

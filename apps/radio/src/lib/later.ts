@@ -4,7 +4,7 @@ import { loadSentry } from "@avoid.quest/error/client";
  * What loads when. The rule:
  *
  * - What the page shows and plays with, it imports, and names in its first lines: see
- *   `opening-files.ts` beside `vite.config.ts`.
+ *   `opening-files.ts` beside `vite.config.ts`, which stops a build where that grows.
  * - What it needs only afterwards is here. It comes by itself once the app is there, so that it
  *   works without a network, too, and at once for whoever needs it sooner.
  * - What somebody opens, such as Settings, loads at the touch, beside what opens it.

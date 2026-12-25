@@ -1033,9 +1033,15 @@ describe("MidiControl", () => {
     );
     const followed = ["deck-a:effect:eq:midBell.frequency", ...saved.slice(1)];
     expect(targets()).toEqual(followed);
-    expect(
-      persistence.value?.state.mappings.map(({ targetId }) => targetId)
-    ).toEqual(followed);
+
+    // It is saved as it was, for a tab with an older release and a step back to one.
+    control.change({ enabled: false, type: "set-enabled" });
+    expect(persistence.value?.state.mappings).toEqual([
+      savedOn(1, "deck-a:effect:eq:midBellFrequency"),
+      savedOn(2, "deck-a:effect:eq:dryWet"),
+      savedOn(3, "deck-b:effect:eq:midBellFrequency"),
+      savedOn(5, "deck-a:effect:eq:lowPassQ"),
+    ]);
   });
 
   test("filters note-off and contact bounce for button actions", async () => {

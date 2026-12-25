@@ -38,7 +38,7 @@ import {
   trackChip,
 } from "@/lib/node-graph/palette";
 import type { PaletteEntry, PaletteFrom } from "@/lib/node-graph/palette";
-import { NATIVE_NODE_TYPES } from "@/lib/node-graph/schema";
+import { isNativeNodeType } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeType } from "@/lib/node-graph/schema";
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
@@ -49,7 +49,6 @@ import { CONTROL_NODE_WIDTH } from "./control-node";
 import { effectNodeWidth } from "./effect-node";
 import { MERGE_WIDTH_PX } from "./merge-node";
 import { nativeNodeWidth } from "./native-strip-nodes";
-import type { NativeNodeType } from "./native-strip-nodes";
 import { nodeIcon } from "./node-icons";
 import { useNodeDevices } from "./use-node-devices";
 
@@ -96,10 +95,6 @@ function drawnWidth(type: NodeType): number {
     return MERGE_WIDTH_PX;
   }
   return STATION_WIDTH;
-}
-
-function isNativeNodeType(type: NodeType): type is NativeNodeType {
-  return (NATIVE_NODE_TYPES as readonly NodeType[]).includes(type);
 }
 
 /** Keys that type into a field or act inside a menu or dialog. */

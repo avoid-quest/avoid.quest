@@ -31,8 +31,8 @@ import {
 import { isModulationType } from "@/lib/node-graph/modulation-schema";
 import { commitNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
 import type { NodeCommitHistory } from "@/lib/node-graph/node-store";
-import { isModulationNode } from "@/lib/node-graph/schema";
-import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
+import { isModulationNode, isNativeNode } from "@/lib/node-graph/schema";
+import type { GraphNode, NativeNode, NodeGraph } from "@/lib/node-graph/schema";
 
 import { findChain, formerTarget, readNumber } from "./effect-params";
 import { NODE_TARGET_PREFIX } from "./midi-control";
@@ -49,8 +49,6 @@ type NodeDataNow = () => GraphNode["data"] | undefined;
 const effectIn = (data: ReturnType<NodeDataNow>) =>
   (data as { effect?: EffectConfig } | undefined)?.effect;
 
-type NativeNodeType = "filter" | "pan" | "gain";
-
 const CHAIN_PARAMS = [
   ["gain", "gain", 0, 4, 0.01],
   ["pan", "pan", -1, 1, 0.01],
@@ -59,12 +57,6 @@ const CHAIN_PARAMS = [
 /** `node:<nodeId>`, the prefix every target on the node starts with. */
 export function nodeMidiTargetPrefix(nodeId: string): MidiTargetId {
   return `${NODE_TARGET_PREFIX}${nodeId}`;
-}
-
-function isNativeNode(
-  node: GraphNode
-): node is Extract<GraphNode, { type: NativeNodeType }> {
-  return node.type === "filter" || node.type === "pan" || node.type === "gain";
 }
 
 function effectActions(
@@ -167,7 +159,7 @@ function effectActions(
 }
 
 function nativeActions(
-  node: Extract<GraphNode, { type: NativeNodeType }>,
+  node: NativeNode,
   group: string,
   commit: NodeMidiCommit,
   now: NodeDataNow

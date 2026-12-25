@@ -49,6 +49,7 @@ import {
   modulationParameters,
 } from "./modulation-parameters";
 import {
+  isNativeNode,
   isRadioSourceNode,
   isStripSource,
   MAX_EDGE_GAIN,
@@ -83,7 +84,6 @@ import type {
 } from "./validate";
 
 type StationNode = Extract<GraphNode, { type: "station" }>;
-type NativeNode = Extract<GraphNode, { type: "filter" | "pan" | "gain" }>;
 type Position = GraphNode["position"];
 type Viewport = NodeGraph["viewport"];
 
@@ -93,10 +93,6 @@ export type NativeParams = Partial<
     Extract<GraphNode, { type: "pan" }>["data"] &
     Extract<GraphNode, { type: "gain" }>["data"]
 >;
-
-function isNative(node: GraphNode): node is NativeNode {
-  return node.type === "filter" || node.type === "pan" || node.type === "gain";
-}
 
 /** Shallow: true when every key in `patch` already has that value. */
 function holds(data: object, patch: object): boolean {
@@ -783,7 +779,7 @@ export function setNativeParams(
 ): NodeGraph {
   let changed = false;
   const nodes = graph.nodes.map((node) => {
-    if (node.id !== nodeId || !isNative(node)) {
+    if (node.id !== nodeId || !isNativeNode(node)) {
       return node;
     }
     const own = Object.fromEntries(

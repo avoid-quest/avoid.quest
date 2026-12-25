@@ -293,6 +293,23 @@ describe("what a deck plays", () => {
     expect(await third).toEqual({ message: "It is gone", type: "failed" });
     expect(saved()?.radio?.id).toBe("one");
   });
+
+  test("an address that isn't one of the web is refused, behind a link and in a list", async () => {
+    const radio = { ...station("bad"), streamUrl: "file:///music.mp3" };
+    const { a, resolve } = openDecks({
+      loadItem: () => Promise.resolve({ radio, success: true }),
+    });
+    const message = "That address can't be played.";
+    await a.load({ radio: station("one"), type: "library" });
+    expect(
+      await a.load({ type: "static-audio-url", url: "https://a.example/a.m3u" })
+    ).toEqual({ message, type: "failed" });
+    expect(saved()?.radio?.id).toBe("one");
+    await a.load({ autoPlay: true, radio, type: "track" });
+    expect(await resolve("deck-a")).toMatchObject({
+      failure: { message, recoverable: false },
+    });
+  });
 });
 
 describe("an album", () => {
@@ -640,7 +657,14 @@ describe("how a deck is set", () => {
   test("Reset puts everything back and starts the track again", async () => {
     const { a, sought } = openDecks();
     await a.load({ radio: station("one"), type: "library" });
+    const { pan, speed, muted, volume, channelFilter, effectsDryWet } =
+      createDefaultChannel("deck-a", "deck-a", 0);
     a.change({ type: "volume", volume: 0.2 });
+    a.change({ pan: 0.5, type: "pan" });
+    a.change({ speed: 1.5, type: "speed" });
+    a.change({ muted: true, type: "mute" });
+    a.change({ type: "channel-filter", value: -0.5 });
+    a.change({ type: "effects-dry-wet", value: 0.5 });
     a.change({
       change: {
         effect: createDefaultEffectConfig("delay", "one", 0),
@@ -649,7 +673,15 @@ describe("how a deck is set", () => {
       type: "effect",
     });
     await a.transport({ type: "reset" });
-    expect(saved()).toMatchObject({ effects: [], volume: 1 });
+    expect(saved()).toMatchObject({
+      channelFilter,
+      effects: [],
+      effectsDryWet,
+      muted,
+      pan,
+      speed,
+      volume,
+    });
     expect(saved()?.radio?.id).toBe("one");
     expect(sought).toHaveBeenCalledWith("deck-a", 0);
   });
@@ -1352,11 +1384,14 @@ describe("what the screen shows", () => {
   });
 
   test("nothing any more once DJ mode is left", async () => {
-    const { a, close, closed, say } = openDecks();
+    const { a, close, closed, decks, say } = openDecks();
     await a.load({ radio: station("one"), type: "library" });
-    say("deck-a", { status: "playing" });
+    say("deck-a", { status: "loading" });
+    const { streamUrl } = station("one");
+    expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBe(streamUrl);
     close();
     expect(closed).toHaveBeenCalledTimes(1);
+    expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
     expect(runtime()).toMatchObject({ isPlaying: false, soundId: null });
     expect(saved()?.radio?.id).toBe("one");
     // A knob's last move comes a moment later.

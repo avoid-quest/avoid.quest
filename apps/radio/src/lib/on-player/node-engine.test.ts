@@ -537,20 +537,30 @@ describe("a patch on the player", () => {
     sayOutputs({ "sink:out": { state: "running" } });
     await tick();
     expect(channel()?.to).toEqual({ "sink:out": 1 });
-    const error = new AudioRoutingError({
-      code: "UNSUPPORTED",
-      message: "It can't",
-    });
-    sayOutputs({ "sink:out": { error, state: "failed" } });
+    const fail = (code: AudioRoutingError["code"]) => {
+      const error = new AudioRoutingError({ code, message: "It can't" });
+      sayOutputs({ "sink:out": { error, state: "failed" } });
+    };
+    fail("UNSUPPORTED");
     expect(sinks.state).toEqual({ out: { state: "unsupported" } });
-    const changes = spyOn(player, "change");
+    fail("NO_DEVICE");
+    expect(sinks.state).toEqual({
+      out: { message: "It can't", state: "failed" },
+    });
+    await tick();
+    // Retry lets go of the device, and asks for it again.
+    const asked: unknown[] = [];
+    const { change } = player;
+    const changes = spyOn(player, "change").mockImplementation((wish) => {
+      change(wish);
+      asked.push(player.mix.outputs?.["sink:out"]?.deviceId);
+    });
     engine.retryOutputDevice("out");
-    const devices = changes.mock.results.length;
-    expect(player.mix.outputs?.["sink:out"]?.deviceId).toBe("kitchen");
-    expect(devices).toBe(2);
+    expect(asked).toEqual([null, "kitchen"]);
     sayOutputs({ "sink:out": { state: "running" } });
     engine.retryOutputDevice("out");
-    expect(changes.mock.results).toHaveLength(devices);
+    expect(asked).toHaveLength(2);
+    changes.mockRestore();
     await tick();
     // One without a device yet, which changes nothing that sounds.
     const empty = node("later", "deviceOut");

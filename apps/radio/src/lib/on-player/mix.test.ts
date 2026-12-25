@@ -354,6 +354,13 @@ test("both decks go through a group, or nothing would ask for Web Audio before t
   expect(channels.room).toEqual({});
 });
 
+test("each deck is on its side of the crossfader", () => {
+  const { channels, crossfader } = mixOf(SHAPES["a full desk"], SPEAKERS);
+  expect(crossfader).toBe(0.2);
+  expect(channels["deck-a"]?.side).toBe("a");
+  expect(channels["deck-b"]?.side).toBe("b");
+});
+
 describe("the speakers", () => {
   const outputs = (
     settings: Partial<OutputRoutingSettings>

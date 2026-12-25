@@ -46,30 +46,12 @@ export type AudioError = {
   code: AudioErrorCode;
   radio?: Radio;
   timestamp: number;
-  /** Source ID if error originated from a specific source/effect */
-  sourceId?: string;
 };
 
 /**
  * Error codes for audio playback
  */
-export type AudioErrorCode =
-  | "CONTEXT_CREATION_FAILED"
-  | "CONTEXT_RESUME_FAILED"
-  | "STREAM_FETCH_FAILED"
-  | "STREAM_DECODE_FAILED"
-  | "STREAM_ABORTED"
-  | "WORKLET_LOAD_FAILED"
-  | "WORKLET_CREATION_FAILED"
-  | "WORKLET_INIT_TIMEOUT"
-  | "WORKLET_UNAVAILABLE"
-  | "SOURCE_NOT_FOUND"
-  | "PLAYBACK_FAILED"
-  | "LOAD_ERROR"
-  | "PLAY_ERROR"
-  | "EFFECT_INIT_FAILED"
-  | "EFFECT_PROCESS_FAILED"
-  | "UNKNOWN_ERROR";
+export type AudioErrorCode = "PLAYBACK_FAILED" | "PLAY_ERROR";
 
 /** A deck's own filter. */
 export type FilterConfig = {
@@ -85,48 +67,3 @@ export type ChannelSelection = {
   left: number;
   right: number;
 };
-
-/**
- * Payload for stream ready event
- */
-export type StreamReadyPayload = {
-  sourceId: string;
-};
-
-/**
- * Payload for source ended event
- */
-export type SourceEndedPayload = {
-  sourceId: string;
-};
-
-/**
- * Error codes specific to worklet/DSP errors
- */
-type WorkletErrorCode =
-  | "EFFECT_INIT_FAILED"
-  | "EFFECT_PROCESS_FAILED"
-  | "SOURCE_NOT_FOUND"
-  | "UNKNOWN_ERROR";
-
-/**
- * Payload for source error event
- */
-export type SourceErrorPayload = {
-  /** Unique error ID for tracking/correlation */
-  id: string;
-  sourceId: string;
-  /** Human-readable error message */
-  error: string;
-  /** Error code for programmatic handling */
-  code: WorkletErrorCode;
-  /** Effect ID if error originated from a specific effect */
-  effectId?: string;
-  /** Timestamp when error occurred */
-  timestamp: number;
-};
-
-/**
- * Unsubscribe function returned by subscribe methods
- */
-export type Unsubscribe = () => void;

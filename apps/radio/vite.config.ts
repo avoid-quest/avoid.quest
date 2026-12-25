@@ -11,7 +11,7 @@ import { sentryTanstackStart } from "@sentry/tanstackstart-react/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { build, defineConfig } from "vite";
+import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 
 import { gitChangelogPlugin } from "./git-changelog.ts";
@@ -146,39 +146,6 @@ function manualClientVendorChunks(id: string): string | undefined {
   return group;
 }
 
-/**
- * In development a worklet would load each of its imports by itself, and among them is Effect, which
- * doesn't run there. So Radio's own sound processor comes as one file, as Vite makes it for a release.
- */
-function bundledWorkletPlugin(): Plugin {
-  return {
-    apply: "serve",
-    enforce: "pre",
-    load: {
-      filter: { id: /\/worklet-entry\.ts\?worker_file/ },
-      async handler(id) {
-        const built = await build({
-          build: {
-            lib: {
-              entry: id.replace(/\?.*/, ""),
-              formats: ["iife"],
-              name: "DSPWorklet",
-            },
-            minify: false,
-            write: false,
-          },
-          configFile: false,
-          logLevel: "warn",
-          publicDir: false,
-        });
-        const [result] = Array.isArray(built) ? built : [];
-        return result?.output[0].code;
-      },
-    },
-    name: "bundled-worklet",
-  };
-}
-
 /** Give content-hashed client output its own cache namespace. */
 function clientChunkBoundariesPlugin(): Plugin {
   return {
@@ -264,7 +231,6 @@ export default defineConfig({
     __SENTRY_RELEASE__: JSON.stringify(sentryReleaseName),
   },
   plugins: [
-    bundledWorkletPlugin(),
     openDawAssetsPlugin({ resolveFrom: import.meta.url }),
     oldNamesPlugin(SITE),
     quietUpdates({ site: SITE }),
@@ -314,7 +280,7 @@ export default defineConfig({
   },
   worker: {
     rolldownOptions: {
-      // Radio's own sound processor, with a hash like every other script.
+      // Node's modulators, with a hash like every other script.
       output: {
         assetFileNames: "assets/immutable-[name]-[hash][extname]",
         entryFileNames: "assets/immutable-[name]-[hash].js",

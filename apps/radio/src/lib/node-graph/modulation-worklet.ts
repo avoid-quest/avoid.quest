@@ -1,5 +1,5 @@
-import { ModulationDsp } from "../../node-graph/modulation-dsp";
-import type { ModulationMessage } from "../../node-graph/modulation-dsp";
+import { ModulationDsp } from "./modulation-dsp";
+import type { ModulationMessage } from "./modulation-dsp";
 
 class NodeModulationProcessor extends AudioWorkletProcessor {
   private readonly dsp = new ModulationDsp(sampleRate);

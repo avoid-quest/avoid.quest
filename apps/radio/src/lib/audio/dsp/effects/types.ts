@@ -10,9 +10,7 @@ import type {
 } from "@avoid.quest/media/opendaw";
 
 export {
-  AUTOTUNE_KEYS,
   AUTOTUNE_SCALES,
-  isOpenDawEffectType as isEffectType,
   OPENDAW_DELAY_FRACTIONS,
   OPENDAW_EFFECT_TYPES as EFFECT_TYPES,
   OPENDAW_TIDAL_FRACTIONS,
@@ -72,26 +70,3 @@ export type EffectChainConfig = KitEffectChainConfig<EffectConfig>;
 export type FxCompositeConfig = KitFxCompositeConfig<EffectConfig>;
 export type StereoSplitConfig = KitStereoSplitConfig<EffectConfig>;
 export type FrequencySplitConfig = KitFrequencySplitConfig<EffectConfig>;
-
-/**
- * Stereo channel pair type (openDAW compatible)
- * @see StereoMatrix.Channels from @opendaw/lib-dsp
- */
-export type StereoChannels = [Float32Array, Float32Array];
-
-/**
- * Common interface for all effect processors
- *
- * Uses openDAW-compatible signature with stereo channel pairs.
- */
-export type EffectProcessor = {
-  process: (
-    input: StereoChannels,
-    output: StereoChannels,
-    fromIndex: number,
-    toIndex: number
-  ) => void;
-  setSidechainInput?: (input: StereoChannels | null) => void;
-  setTempo?: (bpm: number) => void;
-  reset: () => void;
-};

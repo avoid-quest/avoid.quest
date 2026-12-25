@@ -1,16 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { AVAILABLE_EFFECTS, createDefaultEffectConfig } from "./registry";
+import { AVAILABLE_EFFECTS } from "./registry";
 import {
-  convertEffectConfigToEngine,
-  convertPartialEffectConfigToEngine,
   EFFECT_DEFINITIONS,
   getEffectDefaultConfig,
   getEffectMidiParamDefs,
   getEffectParamDefs,
   UNIVERSAL_EFFECT_PARAM_DEFS,
 } from "./schema";
-import type { CompressorConfig, EffectConfig } from "./types";
+import type { EffectConfig } from "./types";
 import { EFFECT_TYPES } from "./types";
 
 describe("effect definitions", () => {
@@ -62,71 +60,6 @@ describe("effect definitions", () => {
     }
   });
 
-  test("converts engine params through the definition metadata", () => {
-    const config = {
-      ...EFFECT_DEFINITIONS.compressor.defaultConfig,
-      autoAttack: true,
-      enabled: true,
-      id: "compressor-1",
-      lookahead: false,
-      order: 0,
-    } satisfies CompressorConfig;
-
-    expect(convertEffectConfigToEngine(config)).toMatchObject({
-      autoAttack: 1,
-      dryWet: 1,
-      enabled: 1,
-      lookahead: 0,
-      ratio: 4,
-      threshold: -10,
-    });
-    expect(convertEffectConfigToEngine(config)).not.toHaveProperty("wet");
-    expect(convertEffectConfigToEngine(config)).not.toHaveProperty("dry");
-    expect(convertEffectConfigToEngine(config)).not.toHaveProperty("id");
-    expect(convertEffectConfigToEngine(config)).not.toHaveProperty("order");
-  });
-
-  test("converts partial engine params through an explicit effect type", () => {
-    expect(
-      convertPartialEffectConfigToEngine("delay", {
-        delayTime: 0.25,
-        threshold: -30,
-      } as Partial<EffectConfig>)
-    ).toEqual({
-      delayTime: 0.25,
-    });
-  });
-
-  test("marks compatibility containers when a nested effect uses a sidechain", () => {
-    const config = createDefaultEffectConfig("fxComposite", "fx", 0);
-    const gate = createDefaultEffectConfig("gate", "gate", 0);
-    gate.sidechain = { channelId: "deck-b" };
-    const [firstChain] = config.chains;
-    if (!firstChain) {
-      throw new Error("Default composite must contain a chain");
-    }
-    firstChain.effects = [gate];
-
-    expect(convertEffectConfigToEngine(config).sidechainEnabled).toBe(1);
-  });
-
-  test("passes client-side script and model references through text params", () => {
-    expect(
-      convertPartialEffectConfigToEngine("werkstatt", {
-        source: "return input;",
-      })
-    ).toEqual({ source: "return input;" });
-    expect(
-      convertPartialEffectConfigToEngine("neuralAmp", {
-        modelId: "local-model",
-        modelUrl: "/models/local.nam",
-      })
-    ).toEqual({
-      modelId: "local-model",
-      modelUrl: "/models/local.nam",
-    });
-  });
-
   test("keeps serialized defaults compatible with effect configs", () => {
     for (const type of EFFECT_TYPES) {
       const config = {
@@ -146,15 +79,6 @@ describe("effect definitions", () => {
       const defaults = EFFECT_DEFINITIONS[type].defaultConfig;
       expect(defaults.dry).toBe(-72);
       expect(defaults.wet).toBe(0);
-
-      const engine = convertEffectConfigToEngine({
-        ...defaults,
-        id: `${type}-wet-only`,
-        order: 0,
-      });
-      expect(engine.dry).toBe(-72);
-      expect(engine.wet).toBe(0);
-      expect(engine.dryWet).toBe(defaults.dryWet);
     }
   });
 

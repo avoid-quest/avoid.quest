@@ -4,10 +4,9 @@ import {
   MAX_EFFECT_TREE_DEPTH,
   openDawFallback,
 } from "@avoid.quest/media/opendaw";
+import { dbToGain, Waveshaper } from "@opendaw/lib-dsp";
 
-import { EffectSource } from "../processor-source";
 import { effectConfigSchema } from "./effect-config-schema";
-import { Limiter } from "./limiter";
 import { createDefaultEffectConfig } from "./registry";
 import {
   convertRetiredChain,
@@ -16,12 +15,9 @@ import {
   RETIRED_PARAMS,
   withPitchFactor,
 } from "./retired-effects";
-import { convertEffectConfigToEngine } from "./schema";
 import { EFFECT_TYPES, SIDECHAIN_EFFECT_TYPES } from "./types";
-import type { StereoChannels } from "./types";
 
 const RATE = 48_000;
-const BLOCK = 128;
 
 const stored = (type: string, params: object, id = "fx") => ({
   dryWet: 1,
@@ -52,38 +48,24 @@ function music(): Float32Array {
   });
 }
 
-type Process = (
-  input: StereoChannels,
-  output: StereoChannels,
-  from: number,
-  to: number
-) => void;
-
-function render(input: Float32Array, process: Process): Float32Array {
-  const output = new Float32Array(input.length);
-  for (let at = 0; at + BLOCK <= input.length; at += BLOCK) {
-    const block = input.slice(at, at + BLOCK);
-    const left = new Float32Array(BLOCK);
-    process([block, block.slice()], [left, new Float32Array(BLOCK)], 0, BLOCK);
-    output.set(left, at);
-  }
-  return output;
-}
-
-/** What a stored effect plays now, on Radio's own engine. */
+/** What openDAW's Waveshaper plays of a stored Distortion, with the gains and the mix around it. */
 function playsNow(raw: object, input: Float32Array): Float32Array {
   const effect = effectConfigSchema.parse(raw);
-  const source = new EffectSource("test", RATE);
-  source.addEffect(
-    effect.id,
-    effect.type,
-    convertEffectConfigToEngine(effect),
-    0
-  );
-  source.start();
-  return render(input, ([left, right], [outL, outR], from, to) =>
-    source.process(left, right, outL, outR, from, to)
-  );
+  if (effect.type !== "waveshaper") {
+    throw new Error("Expected a Waveshaper");
+  }
+  const {
+    deviceInputGain = 0,
+    deviceOutputGain = 0,
+    dryWet,
+    equation = "tanh",
+    mix = 1,
+  } = effect;
+  return input.map((x) => {
+    const shaped = Waveshaper.apply(x * dbToGain(deviceInputGain), equation);
+    const device = (1 - mix) * x + mix * dbToGain(deviceOutputGain) * shaped;
+    return effect.outputGain * ((1 - dryWet) * x + dryWet * device);
+  });
 }
 
 function levelDb(samples: Float32Array): number {
@@ -93,31 +75,38 @@ function levelDb(samples: Float32Array): number {
 }
 
 describe("a stored Limiter", () => {
-  test.each([0, -3, -6, -10, -14, -20, -30, -45, -60])(
-    "at %d dB sounds as loud as it did, and never louder",
-    (threshold) => {
-      const input = music();
-      const limiter = new Limiter(RATE);
-      limiter.setThreshold(threshold);
-      const before = render(input, (from, to, start, end) =>
-        limiter.process(from, to, start, end)
-      );
-      const now = playsNow(stored("limiter", { threshold }), input);
-      const difference = levelDb(now) - levelDb(before);
-      expect(difference).toBeLessThan(0.1);
-      expect(difference).toBeGreaterThan(-1.5);
-    }
-  );
-
+  // With these settings openDAW's Compressor played `music` this many dB quieter than Radio's own
+  // Limiter had, and never louder: recorded in Chromium, Firefox and WebKit on 25 December 2026.
   test.each([
-    [-10, 0.5, 0],
+    [0, 0.5, 0], // 0.0
+    [-3, 0.5, 0], // 0.0
+    [-6, 0.5, 0], // 0.2
+    [-10, 0.5, 0], // 0.3
+    [-14, 0.5, 0], // 0.5
+    [-20, 0.425, -0.3], // 1.2
+    [-30, 0.3, -0.6], // 0.5
     [-34, 0.25, -0.6],
-    [-60, 0, -0.6],
+    [-45, 0.1125, -0.6], // 0.8
+    [-60, 0, -0.6], // 1.2
   ])("at %d dB attacks in %d ms with %d dB makeup", (threshold, ...rest) => {
     const [attack, makeup] = rest;
     expect(
-      convertRetiredEffect(stored("limiter", { threshold }))
-    ).toMatchObject({ attack, makeup });
+      effectConfigSchema.parse(stored("limiter", { threshold }))
+    ).toMatchObject({
+      attack: expect.closeTo(attack, 10),
+      autoattack: false,
+      automakeup: false,
+      autorelease: false,
+      inputgain: 0,
+      knee: 0,
+      lookahead: false,
+      makeup: expect.closeTo(makeup, 10),
+      mix: 1,
+      ratio: 24,
+      release: 5,
+      threshold,
+      type: "compressor",
+    });
   });
 
   test("keeps its threshold, mix and trims, and gets no key", () => {

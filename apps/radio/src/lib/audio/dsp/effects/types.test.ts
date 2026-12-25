@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { EFFECT_TYPES, isEffectType } from "./types";
+import { EFFECT_TYPES } from "./types";
 
 describe("Effect Types", () => {
   test("EFFECT_TYPES contains all expected effect types", () => {
@@ -31,18 +31,6 @@ describe("Effect Types", () => {
     for (const type of expectedTypes) {
       expect(EFFECT_TYPES).toContain(type);
     }
-  });
-
-  test("isEffectType returns true for valid effect types", () => {
-    for (const type of EFFECT_TYPES) {
-      expect(isEffectType(type)).toBe(true);
-    }
-  });
-
-  test("isEffectType returns false for invalid effect types", () => {
-    expect(isEffectType("invalid")).toBe(false);
-    expect(isEffectType("")).toBe(false);
-    expect(isEffectType("biquadFilter")).toBe(false); // Removed type
   });
 
   test("EFFECT_TYPES does not contain biquadFilter", () => {

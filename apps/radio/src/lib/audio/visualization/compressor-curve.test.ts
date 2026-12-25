@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 
-import { CTAGCompressor } from "../dsp/effects/ctag-compressor";
 import { computeCompressorCurve } from "./compressor-curve";
 
 const config = {
@@ -18,30 +17,6 @@ const levels = (from: number, to: number, step: number) =>
     (_, i) => from + i * step
   );
 
-/** Steady-state output level in dB the compressor gives a constant input. */
-const heardDb = (inputDb: number, settings = config): number => {
-  const compressor = new CTAGCompressor(48_000);
-  compressor.setConfig({
-    ...settings,
-    attack: 1,
-    inputGain: settings.inputgain,
-    lookahead: false,
-  });
-  const level = 10 ** (inputDb / 20);
-  const input: [Float32Array, Float32Array] = [
-    new Float32Array(128).fill(level),
-    new Float32Array(128).fill(level),
-  ];
-  const output: [Float32Array, Float32Array] = [
-    new Float32Array(128),
-    new Float32Array(128),
-  ];
-  for (let block = 0; block < 2000; block += 1) {
-    compressor.process(input, output, 0, 128);
-  }
-  return 20 * Math.log10(Math.abs(output[0][127] ?? 0));
-};
-
 describe("compressor curve", () => {
   test("bends smoothly through the soft knee", () => {
     const inputDb = levels(-40, 0, 0.05);
@@ -53,24 +28,23 @@ describe("compressor curve", () => {
     }
   });
 
-  test("draws the level the compressor actually outputs", () => {
-    for (const inputDb of [-36, -27, -24, -21, -12, -3]) {
-      const [drawn] = computeCompressorCurve(config, Float32Array.of(inputDb));
-      expect(drawn ?? Number.NaN).toBeCloseTo(heardDb(inputDb), 1);
-    }
-  });
-
-  test("draws the top ratio the way the compressor runs it", () => {
-    const top = { ...config, ratio: 24 };
-    const [drawn] = computeCompressorCurve(top, Float32Array.of(-3));
-    expect(drawn ?? Number.NaN).toBeCloseTo(heardDb(-3, top), 1);
-  });
-
-  test("draws the device input gain and mix the way the compressor runs them", () => {
-    const driven = { ...config, inputgain: 9, makeup: 3, mix: 0.4 };
-    for (const inputDb of [-40, -30, -18, -6]) {
-      const [drawn] = computeCompressorCurve(driven, Float32Array.of(inputDb));
-      expect(drawn ?? Number.NaN).toBeCloseTo(heardDb(inputDb, driven), 1);
-    }
+  // What openDAW's Compressor made of a steady level, recorded in Chromium, Firefox and WebKit on
+  // 25 December 2026.
+  const driven = { ...config, inputgain: 9, makeup: 3, mix: 0.4 };
+  test.each([
+    ["the knee and the ratio", config, -36, -36],
+    ["the knee and the ratio", config, -27, -27.281],
+    ["the knee and the ratio", config, -24, -25.125],
+    ["the knee and the ratio", config, -21, -23.531],
+    ["the knee and the ratio", config, -12, -21],
+    ["the knee and the ratio", config, -3, -18.75],
+    ["the top ratio", { ...config, ratio: 24 }, -3, -23.125],
+    ["the device's input gain and mix", driven, -40, -29.673],
+    ["the device's input gain and mix", driven, -30, -20.809],
+    ["the device's input gain and mix", driven, -18, -11.444],
+    ["the device's input gain and mix", driven, -6, -0.677],
+  ])("draws %s as openDAW plays them (%#)", (_, settings, inputDb, heardDb) => {
+    const [drawn] = computeCompressorCurve(settings, Float32Array.of(inputDb));
+    expect(drawn ?? Number.NaN).toBeCloseTo(heardDb, 2);
   });
 });

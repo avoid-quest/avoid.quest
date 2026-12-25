@@ -1,7 +1,4 @@
-/**
- * Kit's effect catalog, the lookups its controls read, and conversion for the
- * compatibility worklet.
- */
+/** Kit's effect catalog and the lookups its controls read. */
 
 export {
   EFFECT_DEFINITIONS,
@@ -11,11 +8,6 @@ export {
   getEffectSchema,
 } from "./effect-definitions.js";
 export type { EffectSchema } from "./effect-definitions.js";
-export {
-  convertEffectConfigToEngine,
-  convertPartialEffectConfigToEngine,
-} from "./engine-conversion.js";
-export type { EngineEffectConfig } from "./engine-conversion.js";
 export {
   parseSelectValue,
   UNIVERSAL_EFFECT_PARAM_DEFS,

@@ -38,15 +38,3 @@ export function convertPartialEffectConfig(
   }
   return converted;
 }
-
-export function toPlainEffectConfig<
-  T extends EffectConfig | Partial<EffectConfig>,
->(config: T): T {
-  const plain = JSON.parse(JSON.stringify(config)) as Record<string, unknown>;
-  for (const key of Object.keys(config)) {
-    if ((config as Record<string, unknown>)[key] === undefined) {
-      plain[key] = undefined;
-    }
-  }
-  return plain as T;
-}

@@ -78,7 +78,7 @@ function openDesk(cue: string | null = "phones") {
   };
 }
 
-/** What today's DJ mode offers a controller on these effects, and what each move does. */
+/** What DJ mode offers a controller on these effects, and what each move does. */
 const todays = (tree: readonly EffectConfig[]) => {
   const changes: ChannelEffectsChange[] = [];
   const actions = createEffectMidiActions({
@@ -106,7 +106,7 @@ const todays = (tree: readonly EffectConfig[]) => {
   };
 };
 
-describe("MIDI mappings on kit's player", () => {
+describe("MIDI mappings", () => {
   test("every target of the presets is there, but the mixer's own", () => {
     const targets = new Set(
       openDesk()
@@ -178,7 +178,7 @@ describe("MIDI mappings on kit's player", () => {
     expect(desk.pressed.at(-1)).toBe("deck-a:play");
   });
 
-  test("every knob knows where its value stands, as today's do", () => {
+  test("every knob knows where its value stands", () => {
     const now = todays(TREE);
     const desk = openDesk();
     desk.send("deck-a:volume", 0.7);

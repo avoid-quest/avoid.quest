@@ -37,7 +37,6 @@ import { setDjError } from "@/lib/stores/dj-runtime-store";
 import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
-  setPlaybackChannelSoundId,
 } from "@/lib/stores/playback-runtime-store";
 import { undoSong } from "@/lib/stores/song-deck-store";
 
@@ -167,10 +166,9 @@ function landSource(radio: Radio) {
   resetPlaybackChannelRuntime(DECK_A_CHANNEL_ID);
   setDeckRadio(DECK_A_CHANNEL_ID, radio);
   soundsLanded += 1;
-  setPlaybackChannelSoundId(
-    DECK_A_CHANNEL_ID,
-    `left_${radio.id}:${soundsLanded}`
-  );
+  setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({
+    soundId: `left_${radio.id}:${soundsLanded}`,
+  }));
 }
 
 /** A device or shared-tab source as deck A's device load builds it. */

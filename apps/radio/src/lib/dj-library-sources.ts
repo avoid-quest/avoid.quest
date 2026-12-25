@@ -7,10 +7,10 @@ import { lazyTrackRequest } from "@/lib/platform-stream-refresh";
 import type { Platform } from "@/lib/platform-types";
 
 const AUDIO_INPUT_PLATFORM_ID = -3;
-export const STATIC_AUDIO_PLATFORM_ID = -4;
+const STATIC_AUDIO_PLATFORM_ID = -4;
 const SEARCH_ALL_PLATFORM_ID = -6;
 const RADIO_GARDEN_PLATFORM_ID = -7;
-export const BANDCAMP_PLATFORM_ID = -8;
+const BANDCAMP_PLATFORM_ID = -8;
 const SOUNDCLOUD_PLATFORM_ID = -9;
 const YOUTUBE_PLATFORM_ID = -10;
 const BROWSER_AUDIO_PLATFORM_ID = -11;

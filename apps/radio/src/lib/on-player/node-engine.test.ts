@@ -150,7 +150,7 @@ afterEach(() => {
   resetAllPlaybackRuntime();
 });
 
-describe("a patch on kit's player", () => {
+describe("a patch on the player", () => {
   test("plays a source, and says so on the screen", async () => {
     const { engine, played, playing, say } = openNode();
     engine.apply(alone(radio("one")));

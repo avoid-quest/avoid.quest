@@ -13,7 +13,6 @@ import { EFFECT_TYPES } from "../dsp/effects/types";
 import {
   convertEffectConfig,
   convertPartialEffectConfig,
-  toPlainEffectConfig,
 } from "./audio-manager-effects";
 
 function readConfigValue(config: EffectConfig, key: string): unknown {
@@ -21,16 +20,6 @@ function readConfigValue(config: EffectConfig, key: string): unknown {
 }
 
 describe("audio manager effect config conversion", () => {
-  test("removes proxies before configs cross the AudioWorklet boundary", () => {
-    const config = new Proxy(
-      createDefaultEffectConfig("frequencySplit", "split", 0),
-      {}
-    );
-
-    expect(() => structuredClone(config)).toThrow();
-    expect(() => structuredClone(toPlainEffectConfig(config))).not.toThrow();
-  });
-
   test("converts every schema parameter from default configs into worklet params", () => {
     for (const type of EFFECT_TYPES) {
       const config = createDefaultEffectConfig(type, `effect-${type}`, 0);
@@ -124,12 +113,11 @@ describe("audio manager effect config conversion", () => {
   });
 
   test("preserves explicit sidechain removal and disables only the updated effect", () => {
-    const plain = toPlainEffectConfig({
-      sidechain: undefined,
-    } as Partial<EffectConfig>);
-
-    expect(Object.hasOwn(plain, "sidechain")).toBe(true);
-    expect(convertPartialEffectConfig("compressor", plain)).toEqual({
+    expect(
+      convertPartialEffectConfig("compressor", {
+        sidechain: undefined,
+      } as Partial<EffectConfig>)
+    ).toEqual({
       sidechainEnabled: 0,
     });
     expect(

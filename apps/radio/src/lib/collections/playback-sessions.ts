@@ -67,7 +67,7 @@ export const PLAYBACK_SESSION_IDS = ["single", "node", "dj"] as const;
 export type PlaybackSessionId = (typeof PLAYBACK_SESSION_IDS)[number];
 
 export const SINGLE_ACTIVE_CHANNEL_ID = "single-a";
-export const SINGLE_STANDBY_CHANNEL_ID = "single-b";
+const SINGLE_STANDBY_CHANNEL_ID = "single-b";
 export const DECK_A_CHANNEL_ID = "deck-a";
 export const DECK_B_CHANNEL_ID = "deck-b";
 
@@ -1113,22 +1113,6 @@ export function updatePlaybackChannel(
   });
 }
 
-export function upsertPlaybackChannel(
-  sessionId: PlaybackSessionId,
-  channel: PlaybackChannelRecord
-): void {
-  updatePlaybackSession(sessionId, (draft) => {
-    const existingIndex = draft.channels.findIndex(
-      (entry) => entry.id === channel.id
-    );
-    if (existingIndex !== -1) {
-      draft.channels[existingIndex] = channel;
-      return;
-    }
-    draft.channels.push(channel);
-  });
-}
-
 export function removePlaybackChannel(
   sessionId: PlaybackSessionId,
   channelId: string
@@ -1140,24 +1124,6 @@ export function removePlaybackChannel(
     if (draft.activeChannelId === channelId) {
       draft.activeChannelId = null;
     }
-  });
-}
-
-export function setPlaybackSessionActiveChannel(
-  sessionId: PlaybackSessionId,
-  channelId: string | null
-): void {
-  updatePlaybackSession(sessionId, (draft) => {
-    draft.activeChannelId = channelId;
-  });
-}
-
-export function setPlaybackSessionTempo(
-  sessionId: PlaybackSessionId,
-  tempo: number
-): void {
-  updatePlaybackSession(sessionId, (draft) => {
-    draft.tempo = normalizeTempoBpm(tempo);
   });
 }
 

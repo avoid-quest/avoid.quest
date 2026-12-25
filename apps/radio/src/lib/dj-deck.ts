@@ -61,15 +61,11 @@ export type DjDeckPendingSources = Readonly<Record<DeckId, Platform | null>>;
 
 export type DjDeckModule = {
   deck: (deckId: DeckId) => DjDeckHandle;
-  deactivate: () => void;
   pendingSource: {
     cancel: (deckId: DeckId) => void;
     getSnapshot: () => DjDeckPendingSources;
     subscribe: (listener: () => void) => () => void;
   };
-};
-
-export type DjDeckModuleWithPendingTrack = DjDeckModule & {
   pendingTrack: {
     getSnapshot: () => Readonly<Record<DeckId, string | null>>;
     subscribe: (listener: () => void) => () => void;
@@ -77,7 +73,7 @@ export type DjDeckModuleWithPendingTrack = DjDeckModule & {
 };
 
 /** The decks, from before the DJ screen first shows. */
-export function getDjDeckModule(): DjDeckModuleWithPendingTrack {
+export function getDjDeckModule(): DjDeckModule {
   if (!onPlayer.decks) {
     throw new Error("DJ mode isn't loaded yet.");
   }

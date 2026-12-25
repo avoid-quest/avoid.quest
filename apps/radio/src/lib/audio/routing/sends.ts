@@ -19,11 +19,11 @@
 import { safeDisconnect, safeDisconnectFrom } from "../utils.js";
 
 /** Cable level and mute changes: `setTargetAtTime` with τ = 5 ms. */
-export const LANE_LEVEL_TIME_CONSTANT_S = 0.005;
+const LANE_LEVEL_TIME_CONSTANT_S = 0.005;
 /** The layout duck ramps out, and back, over 20 ms. */
 export const LANE_DUCK_MS = 20;
 /** A dropped send is unwired after 7τ, once its fade is under 0.1%. */
-export const LANE_DROP_MS = Math.ceil(LANE_LEVEL_TIME_CONSTANT_S * 7 * 1000);
+const LANE_DROP_MS = Math.ceil(LANE_LEVEL_TIME_CONSTANT_S * 7 * 1000);
 /** Web Audio renders in blocks of 128 frames. */
 export const RENDER_QUANTUM_FRAMES = 128;
 
@@ -44,7 +44,7 @@ function holdParam(param: AudioParam, now: number): void {
 }
 
 /** Ramps a level change from wherever the param is now, τ = 5 ms. */
-export function settleParam(
+function settleParam(
   param: AudioParam,
   context: BaseAudioContext,
   value: number

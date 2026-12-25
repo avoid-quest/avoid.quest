@@ -48,7 +48,6 @@ describe("the audio diagnostic", () => {
           latencyMs: 0,
           outputs: [{ id: "sink", state: "running" }],
         },
-        engine: "kit",
         output: { mainOutputId: "default" },
       });
       expect(JSON.stringify(report)).not.toContain("secret");

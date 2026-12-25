@@ -1,7 +1,6 @@
 import { useStore } from "@tanstack/react-store";
 
 import type { EffectConfig, FilterConfig, Radio } from "@/lib/audio";
-import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-persistence";
 import {
   DECK_A_CHANNEL_ID,
   DECK_B_CHANNEL_ID,
@@ -104,33 +103,4 @@ export function getDeckB(): DeckRecord | undefined {
 
 export function getMixer(): MixerRecord | undefined {
   return toMixerRecord();
-}
-
-export function updateMixer(
-  updater: (draft: MixerRecord) => void,
-  apply?: () => void
-) {
-  const mixer = toMixerRecord();
-  if (!mixer) {
-    return;
-  }
-  const draft = { ...mixer };
-  updater(draft);
-  getPlaybackSessionPersistence("dj").update((session) => {
-    session.crossfadePosition = draft.crossfadePosition;
-    session.masterVolume = draft.masterVolume;
-    session.headphoneVolume = draft.headphoneVolume;
-    const deckA = session.channels.find(
-      (channel) => channel.id === DECK_A_CHANNEL_ID
-    );
-    const deckB = session.channels.find(
-      (channel) => channel.id === DECK_B_CHANNEL_ID
-    );
-    if (deckA) {
-      deckA.cueEnabled = draft.deckACueEnabled;
-    }
-    if (deckB) {
-      deckB.cueEnabled = draft.deckBCueEnabled;
-    }
-  }, apply);
 }

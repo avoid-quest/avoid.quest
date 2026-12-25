@@ -6,10 +6,7 @@ import {
   DECK_B_CHANNEL_ID,
 } from "@/lib/collections/playback-sessions";
 
-import {
-  getPlaybackChannelRuntime,
-  resetAllPlaybackRuntime,
-} from "./playback-runtime-store";
+import { getPlaybackChannelRuntime } from "./playback-runtime-store";
 
 type DjUiState = {
   activeDragRadio: Radio | null;
@@ -50,14 +47,6 @@ export function clearDjErrors() {
   djUiStore.setState((state) => ({ ...state, errors: {} }));
 }
 
-export function resetAllDjRuntime() {
-  resetAllPlaybackRuntime();
-  djUiStore.setState(() => ({
-    activeDragRadio: null,
-    errors: {},
-  }));
-}
-
 export function getDjRuntimeState() {
   return {
     deckA: getPlaybackChannelRuntime(DECK_A_CHANNEL_ID),
@@ -66,12 +55,4 @@ export function getDjRuntimeState() {
       activeDragRadio: djUiStore.state.activeDragRadio,
     },
   };
-}
-
-export function getDeckARuntime() {
-  return getPlaybackChannelRuntime(DECK_A_CHANNEL_ID);
-}
-
-export function getDeckBRuntime() {
-  return getPlaybackChannelRuntime(DECK_B_CHANNEL_ID);
 }

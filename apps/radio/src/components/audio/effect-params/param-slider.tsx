@@ -44,7 +44,7 @@ export function ParamSlider({
   bipolar,
   ghostValue,
 }: ParamSliderProps) {
-  // Throttle onChange to ~30fps to prevent overwhelming audio manager
+  // Throttle onChange to ~30fps to prevent overwhelming the player
   const throttledOnChange = useThrottledParam(onChange);
   const format = (next: number) =>
     formatter ? formatter(next) : formatParam(formatKey, next, formatter);

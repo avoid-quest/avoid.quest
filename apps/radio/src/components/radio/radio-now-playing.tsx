@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
-import { parseHttpUrl } from "@avoid.quest/sources";
+import { parseHttpUrl, pickImage } from "@avoid.quest/sources";
 import {
   Button,
   buttonVariants,
@@ -52,7 +52,8 @@ function Artwork({
   className,
 }: Pick<RadioNowPlayingProps, "radio" | "metadata" | "className">) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const artworkUrl = metadata?.images?.[0]?.url;
+  // At most 352 px wide, on the desktop.
+  const artworkUrl = pickImage(metadata?.images, { width: 704 })?.url;
   const handleError = () => setFailedUrl(artworkUrl ?? null);
 
   if (!artworkUrl || artworkUrl === failedUrl) {
@@ -70,7 +71,7 @@ function Artwork({
   return (
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError provides the station artwork fallback.
     <img
-      alt={`${metadata.title || radio.name} artwork`}
+      alt={`${metadata?.title || radio.name} artwork`}
       className={cn("bg-muted shrink-0 object-cover", className)}
       height={384}
       // A new element each time: the old one shows the cover before until the next has loaded.

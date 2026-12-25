@@ -16,6 +16,7 @@ import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import { Effect, Result } from "effect";
 import { FetchHttpClient } from "effect/http";
 
+import { artworkOf, thumbnailOf } from "@/lib/cover";
 import type {
   SourceListPage,
   YouTubeMetadata,
@@ -565,7 +566,7 @@ function mapVideoItem(
 ): YouTubeItemResult {
   const metadata: YouTubeMetadata = {
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
-    ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    ...artworkOf(item),
     ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
     itemType: "video",
     name: item.title,
@@ -737,9 +738,7 @@ export function createCuratedYouTubeClient(
               );
               return {
                 ...(about.creator?.name ? { artist: about.creator.name } : {}),
-                ...(about.images?.[0]?.url
-                  ? { artwork: about.images[0].url }
-                  : {}),
+                ...artworkOf(about),
                 ...toPlaylistPage(page.items, page.nextCursor, page.total),
                 title: about.title,
               };
@@ -798,9 +797,7 @@ export function createCuratedYouTubeClient(
                 ...(item.durationSec === undefined
                   ? {}
                   : { duration: item.durationSec }),
-                ...(item.images?.[0]?.url
-                  ? { thumbnail: item.images[0].url }
-                  : {}),
+                ...thumbnailOf(item),
                 title: item.title,
                 videoId: extractVideoId(item.id),
               }));

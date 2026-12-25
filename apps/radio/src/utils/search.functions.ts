@@ -7,6 +7,7 @@ import { SoundCloud } from "@avoid.quest/sources/soundcloud";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { thumbnailOf } from "@/lib/cover";
 import type {
   BandcampSearchFilter,
   BandcampSearchResult,
@@ -55,7 +56,7 @@ function mapBandcampSearchItem(item: SourceItem): BandcampSearchResult | null {
       : {}),
     artist: item.creator?.name ?? "",
     id: item.id,
-    ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
+    ...thumbnailOf(item),
     title: item.title,
     type,
     url: item.url,
@@ -126,7 +127,7 @@ export const soundcloudSearch = createServerFn({ method: "POST" })
           duration: item.durationSec ?? 0,
           id: item.id,
           ...(item.streamable === false ? { streamable: false } : {}),
-          ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
+          ...thumbnailOf(item),
           title: item.title,
           url: item.url,
         }));
@@ -164,7 +165,7 @@ export const mixcloudSearch = createServerFn({ method: "POST" })
             ? {}
             : { duration: item.durationSec }),
           id: item.id,
-          ...(item.images?.[0]?.url ? { thumbnail: item.images[0].url } : {}),
+          ...thumbnailOf(item),
           title: item.title,
           url: item.url,
         }));

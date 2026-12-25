@@ -21,6 +21,7 @@ import { z } from "zod";
 
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import { BANDCAMP_RELAY_BASE_URLS } from "@/lib/bandcamp-relays";
+import { artworkOf, thumbnailOf } from "@/lib/cover";
 import { edgeStore } from "@/lib/metadata/edge-store";
 import { providerError, toPlatformError } from "@/lib/platform-source-error";
 import type { ServerPlatform } from "@/lib/platform-source-error";
@@ -149,7 +150,7 @@ function buildBandcampTrackMetadata(
   const metadata: BandcampMetadata = {
     ...(item.parent?.title ? { albumName: item.parent.title } : {}),
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
-    ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    ...artworkOf(item),
     ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
     itemType: "track",
     name: item.title,
@@ -192,7 +193,7 @@ const resolveRadioShowsEffect = Effect.fn("radio.resolveRadioShows")(function* (
   const { item, stream } = yield* readEpisode(url);
   const metadata: RadioShowsMetadata = {
     ...(item?.creator?.name ? { artist: item.creator.name } : {}),
-    ...(item?.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    ...artworkOf(item),
     ...(item?.durationSec === undefined ? {} : { duration: item.durationSec }),
     itemType: "episode",
     ...(item ? { name: item.title } : {}),
@@ -241,7 +242,7 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   }
   const metadata: SoundCloudMetadata = {
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
-    ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    ...artworkOf(item),
     ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
     itemType: "track",
     name: item.title,
@@ -276,7 +277,7 @@ const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
   }
   const metadata: MixcloudMetadata = {
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
-    ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    ...artworkOf(item),
     ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
     itemType: "show",
     name: item.title,
@@ -526,7 +527,7 @@ function mapSpotifyTrackEntry(
     name: entry.title,
     spotifyId: trackSpotifyId,
     streamUrl: getSpotifyTrackPlaceholder(trackSpotifyId),
-    ...(entry.images?.[0]?.url ? { thumbnail: entry.images[0].url } : {}),
+    ...thumbnailOf(entry),
     url: entry.url,
   };
 }
@@ -540,7 +541,7 @@ function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
       ...(item.parent?.title ? { album: item.parent.title } : {}),
       ...(artist ? { artist } : {}),
       ...(artists.length > 0 ? { artists } : {}),
-      ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+      ...artworkOf(item),
       ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
       itemType: "track",
       name: item.title,
@@ -568,7 +569,7 @@ function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
 
   return {
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
-    ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
+    ...artworkOf(item),
     duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
     itemType: item.kind === "album" ? "album" : "playlist",
     name: item.title,

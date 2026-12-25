@@ -194,6 +194,10 @@ const HTTP_LINK = /^https?:\/\/\S+$/i;
  */
 export function pastedLink(text: string): string | null {
   const trimmed = text.trim();
+  // As the search opens. To look for one takes the names of all stations.
+  if (!trimmed) {
+    return null;
+  }
   if (HTTP_LINK.test(trimmed)) {
     return trimmed;
   }

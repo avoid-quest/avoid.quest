@@ -1,8 +1,18 @@
 import type { Radio } from "@/lib/audio";
 import { preparePlaybackSessions } from "@/lib/collections/initialize";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
+import type { PlayerMode } from "@/lib/normalize-player-mode";
 
 type ModeComponentProps = { radios?: Radio[] };
+
+/**
+ * The screens that are there. React draws them in one go, but what it has to wait for in small
+ * pieces: between those a slow phone does as much again, and all that changes meanwhile makes it
+ * begin anew.
+ */
+export const loadedModes: Partial<
+  Record<PlayerMode, React.ComponentType<ModeComponentProps>>
+> = {};
 
 let singlePromise:
   | Promise<{
@@ -25,7 +35,10 @@ export function loadSingleRadio() {
     // The screen asks for it as it first shows.
     import("@/lib/on-player/single"),
   ])
-    .then(([component]) => ({ default: component.SingleRadio }))
+    .then(([component]) => {
+      loadedModes.single = component.SingleRadio;
+      return { default: component.SingleRadio };
+    })
     .catch((error: unknown) => {
       singlePromise = undefined;
       throw error;
@@ -47,7 +60,10 @@ export function loadNodeRadios() {
     });
   }
   nodePromise ??= Promise.all([import("./node"), preparePlaybackSessions()])
-    .then(([component]) => ({ default: component.NodeRadios }))
+    .then(([component]) => {
+      loadedModes.node = component.NodeRadios;
+      return { default: component.NodeRadios };
+    })
     .catch((error: unknown) => {
       nodePromise = undefined;
       throw error;
@@ -62,7 +78,10 @@ export function loadDjPlayer() {
     // The screen asks for its decks as it first shows.
     import("@/lib/on-player/dj"),
   ])
-    .then(([component]) => ({ default: component.DjPlayer }))
+    .then(([component]) => {
+      loadedModes.dj = component.DjPlayer;
+      return { default: component.DjPlayer };
+    })
     .catch((error: unknown) => {
       djPromise = undefined;
       throw error;

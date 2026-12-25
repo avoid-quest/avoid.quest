@@ -1,10 +1,11 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import type { SyncChanges } from "@/lib/collections";
 
 import {
   applyRootSyncChanges,
   createRootQueryClient,
+  initializeRootCollections,
   loadRootSyncChanges,
   reportRootBootstrapError,
 } from "./root-bootstrap";
@@ -46,6 +47,42 @@ describe("loadRootSyncChanges", () => {
     const initialize = mock(async () => null);
 
     await expect(loadRootSyncChanges(initialize)).resolves.toBeNull();
+  });
+});
+
+describe("initializeRootCollections", () => {
+  test("waits for the mode's screen at home, and nowhere else", async () => {
+    let arrive = () => undefined as void;
+    const loadScreen = mock(
+      () =>
+        new Promise<void>((resolve) => {
+          arrive = resolve;
+        })
+    );
+    await initializeRootCollections(false, loadScreen);
+    expect(loadScreen).toHaveBeenCalledTimes(1);
+
+    let isDone = false;
+    const home = initializeRootCollections(true, loadScreen).then(() => {
+      isDone = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(loadScreen).toHaveBeenCalledTimes(2);
+    expect(isDone).toBe(false);
+    arrive();
+    await home;
+  });
+
+  test("goes on without a screen that doesn't load", async () => {
+    const log = spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      await initializeRootCollections(true, () =>
+        Promise.reject(new Error("offline"))
+      );
+      expect(log).toHaveBeenCalledTimes(1);
+    } finally {
+      log.mockRestore();
+    }
   });
 });
 

@@ -179,7 +179,7 @@
   "catalog": {
     "@avoid.quest/media": "0.1.0-beta.37",
     "@avoid.quest/sources": "0.1.1-beta.39",
-    "@avoid.quest/ui": "0.1.1-beta.34",
+    "@avoid.quest/ui": "0.1.1-beta.35",
     "@base-ui/react": "^1.10.0",
     "@cloudflare/workers-types": "^5.20261217.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -263,7 +263,7 @@
 
     "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.39", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "~4.2.0", "undici": "^8.14.1", "youtubei.js": "^18.3.0" }, "optionalPeers": ["undici", "youtubei.js"] }, "sha512-oTKY5OKY4V7yL79Y8aRmsJWE2CzypdHRrr37OXJRP5pmOJIA1sBPdO4cwyY02VTffFP1q4ch17TctrQVMr4bPg=="],
 
-    "@avoid.quest/ui": ["@avoid.quest/ui@0.1.1-beta.34", "", { "dependencies": { "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.96.0", "react-resizable-panels": "^4.28.0", "tailwind-merge": "^3.7.3", "tw-animate-css": "^1.5.0" }, "peerDependencies": { "@base-ui/react": "^1.9.0", "react": "^19.0.0", "react-dom": "^19.0.0", "sonner": "^2.0.0" }, "optionalPeers": ["@base-ui/react", "react", "react-dom", "sonner"] }, "sha512-7ChTDebI2FevsLcAAmHz1dgpXMcCWNsqUx86AZ90ToTXc+V/xsTwoJliGMTAly62JM4b0oHs8aERYyOuLyLbMA=="],
+    "@avoid.quest/ui": ["@avoid.quest/ui@0.1.1-beta.35", "", { "dependencies": { "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.96.0", "react-resizable-panels": "^4.28.0", "tailwind-merge": "^3.7.3", "tw-animate-css": "^1.5.0" }, "peerDependencies": { "@base-ui/react": "^1.9.0", "react": "^19.0.0", "react-dom": "^19.0.0", "sonner": "^2.0.0" }, "optionalPeers": ["@base-ui/react", "react", "react-dom", "sonner"] }, "sha512-2aa/H8dRsWNDTxefsayIbJiZ+zuBPj6pZT6DxnCLEhyqZGnpX/J///Z+Nfzm796oS6LWVMzYpXcW6A8adXp/tQ=="],
 
     "@avoid.quest/web": ["@avoid.quest/web@workspace:apps/web"],
 

@@ -1,4 +1,6 @@
-import type { Plugin } from "vite";
+import { gzipSync } from "node:zlib";
+
+import type { Plugin, Rolldown } from "vite";
 
 /** What the page asks for with `import()` as it opens, in any mode and in each: sources of the files. */
 const IN_ANY_MODE = [
@@ -18,6 +20,29 @@ const IN_MODE = {
   ],
 };
 const LIST = "/src/lib/opening-files.ts";
+/**
+ * The most that Single may open with, in kB zipped: 584 in December 2026. Each came in unseen once,
+ * by one import: Sentry, openDAW's DSP, TanStack DB's query engine, YouTube's client. What opening
+ * doesn't need belongs in `src/lib/later.ts`.
+ */
+const MOST_KB = 600;
+const PACKAGE = /^.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\/.*$/;
+
+/** What takes most of these files, before it is made small. */
+function largest(files: Rolldown.OutputChunk[]): string {
+  const sizes = new Map<string, number>();
+  for (const [id, { renderedLength }] of files.flatMap(({ modules }) =>
+    Object.entries(modules)
+  )) {
+    const name = PACKAGE.test(id) ? id.replace(PACKAGE, "$1") : "Radio itself";
+    sizes.set(name, (sizes.get(name) ?? 0) + renderedLength);
+  }
+  return [...sizes]
+    .toSorted(([, a], [, b]) => b - a)
+    .slice(0, 12)
+    .map(([name, size]) => `${name} ${(size / 1000).toFixed(0)}`)
+    .join(", ");
+}
 
 /**
  * Fills `src/lib/opening-files.ts`, so that the page itself names all it opens with. Otherwise a
@@ -65,6 +90,19 @@ export function openingFilesPlugin(): Plugin {
       };
       for (const [mode, sources] of Object.entries(IN_MODE)) {
         const all = withImports([...IN_ANY_MODE, ...sources].map(fileOf));
+        if (mode === "single") {
+          const opens = chunks.filter(
+            ({ fileName }) => all.has(fileName) || start.has(fileName)
+          );
+          const kB =
+            opens.reduce((sum, { code }) => sum + gzipSync(code).length, 0) /
+            1000;
+          if (kB > MOST_KB) {
+            this.error(
+              `Single opens with ${kB.toFixed(0)} kB, and ${MOST_KB} is the most. The largest in it: ${largest(opens)}`
+            );
+          }
+        }
         files[mode] = [...all]
           .filter((name) => !start.has(name))
           .map((name) => `/${name}`);

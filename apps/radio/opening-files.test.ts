@@ -116,6 +116,21 @@ test("the page knows all that each mode opens with, and nothing of the others", 
   expect(single).not.toContain("there from the start");
 });
 
+test("Single may not get heavier than it is", async () => {
+  const text = "Radio ".repeat(150_000);
+  const heavy = Array.from({ length: 1_000_000 / 64 }, () =>
+    crypto.getRandomValues(new Uint8Array(48)).toBase64()
+  ).join("");
+  const add = (name: keyof typeof PARTS, more: string) =>
+    build({ ...PARTS, [name]: `${PARTS[name]} console.log("${more}");` });
+  // Its own weight counts, zipped, and no other mode's.
+  await add("components/radio/single/index.tsx", text);
+  await add("components/radio/dj/dj-player.tsx", heavy);
+  await expect(add("components/radio/single/index.tsx", heavy)).rejects.toThrow(
+    /Single opens with \d+ kB.*Radio itself/u
+  );
+});
+
 test("a part that has moved stops the build", async () => {
   const { "lib/on-player/single.ts": _gone, ...rest } = PARTS;
   await expect(build(rest)).rejects.toThrow("/src/lib/on-player/single.ts");

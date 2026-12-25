@@ -142,7 +142,7 @@ export function WhatsNew() {
           </p>
         ) : null}
         {entries && entries.length > 0 ? (
-          <ul className="max-h-80 min-h-0 overflow-y-auto px-3 pb-2">
+          <ul className="max-h-80 shrink overflow-y-auto px-3 pb-2">
             {entries.map((entry) => {
               // A browser that never caught up would flag every entry.
               const isNew =

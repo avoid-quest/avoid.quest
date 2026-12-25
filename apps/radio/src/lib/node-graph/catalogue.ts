@@ -160,12 +160,12 @@ const OTHER_DEFINITIONS: Record<
     category: "routing",
     name: "Crossfade",
     ports: [
-      audioIn("a", "A", 1),
-      audioIn("b", "B", 1),
-      controlIn("position", "Position"),
+      audioIn("a", "A"),
+      audioIn("b", "B"),
+      controlIn("parameter", "Parameter"),
       audioOut(),
     ],
-    ship: "v2",
+    ship: "v1",
   },
   curve: {
     category: "control",

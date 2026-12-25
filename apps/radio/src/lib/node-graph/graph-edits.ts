@@ -87,11 +87,12 @@ type StationNode = Extract<GraphNode, { type: "station" }>;
 type Position = GraphNode["position"];
 type Viewport = NodeGraph["viewport"];
 
-/** The data a Filter, Pan or Gain node holds, any of its fields. */
+/** The data a native node holds, any of its fields. */
 export type NativeParams = Partial<
   Extract<GraphNode, { type: "filter" }>["data"] &
     Extract<GraphNode, { type: "pan" }>["data"] &
-    Extract<GraphNode, { type: "gain" }>["data"]
+    Extract<GraphNode, { type: "gain" }>["data"] &
+    Extract<GraphNode, { type: "crossfade" }>["data"]
 >;
 
 /** Shallow: true when every key in `patch` already has that value. */
@@ -769,7 +770,7 @@ export function setEffectParams(
 }
 
 /**
- * Merges `patch` into a Filter, Pan or Gain node's data. Fields the node
+ * Merges `patch` into a native node's data. Fields the node
  * doesn't have (a cutoff sent to a Pan) are ignored.
  */
 export function setNativeParams(

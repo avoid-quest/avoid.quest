@@ -2,6 +2,7 @@
 import type { KnobMapping } from "@avoid.quest/media/opendaw";
 import {
   AudioKnob,
+  AudioSlider as Slider,
   Button,
   cn,
   DropdownMenu,
@@ -444,6 +445,57 @@ export function ModuleKnob({
         knob()
       )}
     </ControlColumn>
+  );
+}
+
+/** One fader across the body, with a name at each end of it. */
+export function ModuleFader({
+  defaultValue,
+  ends: [start, end],
+  format,
+  name,
+  value,
+  midiTargetId,
+  onChange,
+}: {
+  defaultValue: number;
+  ends: readonly [string, string];
+  /** For screen readers. */
+  format: (value: number) => string;
+  name: string;
+  /** From 0 to 1. */
+  value: number;
+  midiTargetId: string;
+  onChange: (value: number) => void;
+}) {
+  const throttledOnChange = useThrottledParam(onChange);
+  return (
+    <div className="w-full py-1.5">
+      <MidiControlWrapper targetId={midiTargetId}>
+        {(ghostValue) => (
+          <div className="flex items-center gap-1.5 text-xs font-medium">
+            <span aria-hidden="true">{start}</span>
+            <Slider
+              aria-label={name}
+              aria-valuetext={format(value)}
+              className="nopan flex-1 touch-none"
+              defaultMarkerValue={defaultValue}
+              defaultValue={[defaultValue]}
+              ghostValue={ghostValue}
+              max={1}
+              min={0}
+              onValueChange={([next = defaultValue]) => throttledOnChange(next)}
+              size="lg"
+              snapToDefault
+              step={0.01}
+              value={[value]}
+              variant="fader"
+            />
+            <span aria-hidden="true">{end}</span>
+          </div>
+        )}
+      </MidiControlWrapper>
+    </div>
   );
 }
 

@@ -84,14 +84,18 @@ export const TRACK_SEARCH_PROVIDERS = [
 export type TrackSearchPlatform = (typeof TRACK_SEARCH_PROVIDERS)[number];
 
 /** Modules without an effects engine: a few plain values each. */
-export const NATIVE_NODE_TYPES = ["filter", "pan", "gain"] as const;
+export const NATIVE_NODE_TYPES = [
+  "filter",
+  "pan",
+  "gain",
+  "crossfade",
+] as const;
 
 /** FX nodes reuse the effect type ids, containers (Split…) included. */
 export const EFFECT_NODE_TYPES = EFFECT_TYPES;
 
 export const ROUTING_NODE_TYPES = [
   "merge",
-  "crossfade",
   "send",
   "return",
   "muteSolo",
@@ -378,6 +382,15 @@ const gainNodeSchema = z.object({
   type: z.literal("gain"),
 });
 
+const crossfadeNodeSchema = z.object({
+  ...nodeBase,
+  /** 0 is all A, 1 all B. */
+  data: z
+    .object({ position: clampedNumber({ max: 1, min: 0 }).default(0.5) })
+    .default({ position: 0.5 }),
+  type: z.literal("crossfade"),
+});
+
 const effectNodeSchema = z
   .object({
     ...nodeBase,
@@ -465,6 +478,7 @@ export const graphNodeSchema = z.discriminatedUnion("type", [
   filterNodeSchema,
   panNodeSchema,
   gainNodeSchema,
+  crossfadeNodeSchema,
   effectNodeSchema,
   mergeNodeSchema,
   loopNodeSchema,

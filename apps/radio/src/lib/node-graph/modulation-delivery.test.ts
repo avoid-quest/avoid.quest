@@ -607,6 +607,65 @@ describe("resolved modulation delivery", () => {
       base.value
     );
   });
+  test.each([0, 0.4, 1])(
+    "Position moves both sides of a Crossfade from %p, one in openDAW, too",
+    async (from) => {
+      const graph = patch();
+      graph.nodes.push({
+        data: { position: from },
+        id: "x",
+        position,
+        type: "crossfade",
+      });
+      const into = (source: string, side: string) => ({
+        ...audio(source, "x"),
+        targetHandle: `in:audio:${side}`,
+      });
+      const wire = (edges: Partial<NodeGraph["edges"][number]>[]) => ({
+        ...graph,
+        edges: [...edges, control("lfo", "x", "position", 1)].map((edge) => ({
+          gain: 1,
+          muted: false,
+          ...edge,
+        })) as NodeGraph["edges"],
+      });
+      const loose = nodeGraphSchema.parse({
+        ...wire([]),
+        nodes: [...graph.nodes, { ...graph.nodes[0], id: "t" }],
+      });
+      for (const patched of [
+        // Two sources: the player's own levels.
+        {
+          ...loose,
+          edges: wire([into("s", "a"), into("t", "b"), audio("x", "out")])
+            .edges,
+        },
+        // One source on both sides: branches of one chain.
+        wire([
+          into("s", "a"),
+          audio("s", "fx"),
+          into("fx", "b"),
+          audio("x", "out"),
+        ]),
+      ]) {
+        const runtime = await harness(patched);
+        for (const to of [0, 0.5, 1]) {
+          runtime.emit({ lfo: to - from });
+          expect(
+            [...runtime.values.values()].map((value) => value.toFixed(4))
+          ).toEqual(
+            to === from
+              ? []
+              : [
+                  Math.cos((to * Math.PI) / 2).toFixed(4),
+                  Math.sin((to * Math.PI) / 2).toFixed(4),
+                ]
+          );
+        }
+        runtime.delivery.dispose();
+      }
+    }
+  );
   test("a cable reaching only some of its targets says it's partly applied", async () => {
     const graph = nodeGraphSchema.parse({
       ...patch(),

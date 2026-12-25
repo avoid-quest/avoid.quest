@@ -49,6 +49,7 @@ function buildGraph(): NodeGraph {
         type: "Compressor",
       },
       { data: {}, id: "lp", position, type: "filter" },
+      { data: {}, id: "x", position, type: "crossfade" },
       { id: "speakers", position, type: "speakers" },
       {
         data: { effect: createNodeEffectConfig("Compressor", "comp-2") },
@@ -181,6 +182,7 @@ describe("createNodeMidiActions", () => {
     expect([...groups.keys()]).toEqual([
       "Compressor",
       "Filter",
+      "Crossfade",
       "Compressor 2",
     ]);
     expect(groups.get("Compressor")).toContain("node:comp:threshold");
@@ -188,6 +190,7 @@ describe("createNodeMidiActions", () => {
     expect(groups.get("Compressor")).toContain("node:comp:dryWet");
     expect(groups.get("Compressor 2")).toContain("node:comp-2:threshold");
     expect(groups.get("Filter")).toEqual(["node:lp:frequency", "node:lp:Q"]);
+    expect(groups.get("Crossfade")).toEqual(["node:x:position"]);
     const threshold = actions.find(
       (action) => action.targetId === "node:comp:threshold"
     );
@@ -256,6 +259,11 @@ describe("createNodeMidiActions", () => {
     expect(effectOf(store, "comp-2").threshold).not.toBe(-30);
 
     // Cutoff spreads by ratio, like its knob: halfway is the geometric mean.
+    byTarget.get("node:x:position")?.dispatch(0.75);
+    expect(
+      store.state.graph?.nodes.find((node) => node.id === "x")?.data
+    ).toEqual({ position: 0.75 });
+
     byTarget.get("node:lp:frequency")?.dispatch(0.5);
     const filter = store.state.graph?.nodes.find((node) => node.id === "lp");
     const data = filter?.data as { frequency: number } | undefined;

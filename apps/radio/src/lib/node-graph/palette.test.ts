@@ -102,6 +102,7 @@ describe("paletteEntries", () => {
       "routing:Mid/Side Split",
       "routing:Band Split",
       "routing:Merge",
+      "routing:Crossfade",
       "templates:Starter",
       "templates:All my stations",
       "templates:Duck",
@@ -163,6 +164,7 @@ describe("paletteEntries", () => {
       "Mid/Side Split",
       "Band Split",
       "Merge",
+      "Crossfade",
     ]);
     expect(entries.some((entry) => entry.id === "Compressor")).toBe(true);
     expect(entries.some((entry) => entry.section === "templates")).toBe(false);

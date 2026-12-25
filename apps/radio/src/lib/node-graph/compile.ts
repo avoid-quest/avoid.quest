@@ -389,6 +389,7 @@ const COMPILED_NODE_TYPES: ReadonlySet<NodeType> = new Set<NodeType>([
   "pan",
   "gain",
   "merge",
+  "crossfade",
   "speakers",
   "deviceOut",
 ]);
@@ -1119,11 +1120,11 @@ class PlanBuilder {
       } else if (to) {
         // A follower taps the mixed branch, like a sidechain key. Its own
         // cable trim applies to the dry contribution as well as the wet.
-        // Audio branch controls still leave the container's dry bypass alone.
-        const end =
-          to.kind === "tap"
-            ? trimBranchEnd(tail, { ...exit.trim, muted: before.muted })
-            : tail;
+        // Audio branch controls still leave the container's dry bypass alone,
+        // but a Crossfade's fader moves all that goes into its side.
+        const own =
+          to.kind === "tap" ? { ...exit.trim, muted: before.muted } : exit.fade;
+        const end = own ? trimBranchEnd(tail, own) : tail;
         this.land(exit.ids, from, to, wet, end);
       } else if (segment) {
         this.emit(segment.exits, from, wet, tail);

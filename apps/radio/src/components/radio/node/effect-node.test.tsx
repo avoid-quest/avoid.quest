@@ -585,6 +585,33 @@ describe("BypassedBadge", () => {
 });
 
 describe("NativeNodeBody", () => {
+  test("Crossfade is one fader between A and B", () => {
+    const onChange = mock((_patch: unknown) => undefined);
+    const view = render(
+      <NativeNodeBody
+        node={{
+          data: { position: 0.3 },
+          id: "x",
+          position: { x: 0, y: 0 },
+          type: "crossfade",
+        }}
+        onChange={onChange}
+        onRelease={noop}
+        onRemove={noop}
+        onStep={noop}
+      />
+    );
+    const fader = view.getByRole("slider", { name: "Crossfade position" });
+    expect(view.getAllByRole("slider")).toEqual([fader]);
+    expect(fader.getAttribute("aria-valuetext")).toBe("30%");
+    expect(view.container.textContent).toBe("CrossfadeAB");
+    expect(
+      view.container.querySelector('[data-midi-target="node:x:position"]')
+    ).toBeTruthy();
+    fireEvent.keyDown(fader, { key: "End" });
+    expect(onChange).toHaveBeenCalledWith({ position: 1 });
+  });
+
   test("Filter, Pan and Gain render their controls", () => {
     const filter = render(
       <NativeNodeBody

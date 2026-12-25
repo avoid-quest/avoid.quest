@@ -100,7 +100,7 @@ function BodyControlView({
   if (typeof value !== "number") {
     return null;
   }
-  // A node has no room for the switches of bands: turning one's knob switches it on.
+  // A node shows the gains of bands, and has no room for their switches: turning a gain switches its band on.
   const band = `${parameter.part}.enabled`;
   const isBandOff = Reflect.get(effect, band) === false;
   return (

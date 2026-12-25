@@ -178,6 +178,23 @@ describe("EffectParams MIDI targets", () => {
   });
 });
 
+test("a band writes its values without a space, as its column has room for seven characters", () => {
+  const effect = {
+    ...offEffect("Revamp", "eq", 0),
+    "highShelf.gain": -24,
+  } as EffectConfig;
+  const { container } = render(
+    <EffectParams effect={effect} onUpdate={() => undefined} />
+  );
+  const written = [...container.querySelectorAll('[role="slider"]')].map(
+    (knob) => knob.getAttribute("aria-valuetext") ?? ""
+  );
+  expect(written).toContain("10000Hz");
+  expect(written).toContain("-24.0dB");
+  // Around the bands there is room.
+  expect(written).toContain("0.0 dB");
+});
+
 test("shows a knob for what a saved effect lacks, where openDAW starts it", () => {
   // As every Crusher saved before Radio had openDAW's own Mix.
   const { mix: _, ...saved } = offEffect("Crusher", "fx");

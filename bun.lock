@@ -178,8 +178,8 @@
     "ws": "^8.23.4",
   },
   "catalog": {
-    "@avoid.quest/media": "0.1.0-beta.31",
-    "@avoid.quest/sources": "0.1.1-beta.33",
+    "@avoid.quest/media": "0.1.0-beta.33",
+    "@avoid.quest/sources": "0.1.1-beta.34",
     "@avoid.quest/ui": "0.1.1-beta.31",
     "@base-ui/react": "^1.10.0",
     "@cloudflare/workers-types": "^5.20261217.1",
@@ -258,11 +258,11 @@
 
     "@avoid.quest/error": ["@avoid.quest/error@workspace:packages/error"],
 
-    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.31", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-std": "^0.0.93", "@opendaw/stock-plugins": "^0.0.10", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-core": "^0.5.12", "@opendaw/studio-core-wasm": "^0.3.12", "effect": "~4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/stock-plugins", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-MmSznkcrppvjqnFhAku6WUI3eIIzJC5wHoyzsWBZSj5/RUZ9Q50xUiP87aaDllGeD/Md+L5giE0EWWxI8Toauw=="],
+    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.33", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-std": "^0.0.93", "@opendaw/stock-plugins": "^0.0.10", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-core": "^0.5.12", "@opendaw/studio-core-wasm": "^0.3.12", "effect": "~4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/stock-plugins", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-cLTLYVq73vgyhEUjB26Y/NQsA86wkzERABel6a5W7J4T0eAw/uXJwXyT+SWvvlKNh5WAlW9nvY51Wx6w1LPcBw=="],
 
     "@avoid.quest/radio": ["@avoid.quest/radio@workspace:apps/radio"],
 
-    "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.33", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "~4.2.0", "undici": "^8.14.1", "youtubei.js": "^18.3.0" }, "optionalPeers": ["undici", "youtubei.js"] }, "sha512-Th5PXjTLs/h7XvwalSFMVH5TTycdZaJulyUtADh4noQ6U12c5cEc3G85ZiKyCw7uQg+KByZOEge4GE0Cltq4Tg=="],
+    "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.34", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "~4.2.0", "undici": "^8.14.1", "youtubei.js": "^18.3.0" }, "optionalPeers": ["undici", "youtubei.js"] }, "sha512-6wGdV0heaRWcAqnZ+lATuSkyvSSEBwrprs/GAWdaEHU8xmrwAaSbmx5CgSEPRFNaOXX9ClIxEpg1NmNY7XBLzQ=="],
 
     "@avoid.quest/ui": ["@avoid.quest/ui@0.1.1-beta.31", "", { "dependencies": { "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.96.0", "react-resizable-panels": "^4.28.0", "tailwind-merge": "^3.7.3", "tw-animate-css": "^1.5.0" }, "peerDependencies": { "@base-ui/react": "^1.9.0", "react": "^19.0.0", "react-dom": "^19.0.0", "sonner": "^2.0.0" }, "optionalPeers": ["@base-ui/react", "react", "react-dom", "sonner"] }, "sha512-ih3+is79WzmkmYqU018xb9hDrxw3Stmpv+heVGsj1YSpkyhP4mI6A8eJLgahK/Povc8sVqy3518GTpBxctLvCA=="],
 

@@ -1,5 +1,9 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 
+import { AppError } from "@avoid.quest/error";
+import { toast } from "sonner";
+
+import { PLATFORM_ITEM_IS_LIST } from "@/lib/platform-types";
 import type { SpotifyMetadata } from "@/lib/platform-types";
 import {
   YouTubeProviderAggregateError,
@@ -450,5 +454,78 @@ describe("browser platform item loader", () => {
       load(url, { signal: controller.signal })
     ).resolves.toMatchObject({ success: false });
     expect(search).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a list", () => {
+  const unused = () => Promise.reject(new Error("unused"));
+  const listLoader = (
+    isPartial: boolean,
+    resolvePlatformItem: () => Promise<never> = unused
+  ) => {
+    const readWholeList = mock((url: string, _signal?: AbortSignal) =>
+      Promise.resolve({
+        isPartial,
+        metadata: {
+          itemType: "playlist" as const,
+          name: "A set",
+          platform: "soundcloud" as const,
+          tracks: [{ name: "One", streamUrl: "page:https://a.example/1" }],
+          url,
+        },
+        streamUrl: "page:https://a.example/1",
+      })
+    );
+    const load = createPlatformItemLoader({
+      getYouTubeClient: () => youtubeClient(unused),
+      readWholeList,
+      resolvePlatformItem,
+      resolveSpotifyItem: unusedSpotify,
+      resolveStaticAudio: unused,
+    });
+    return { load, readWholeList };
+  };
+
+  test.each([
+    "https://c418.bandcamp.com/album/minecraft-volume-alpha",
+    "https://soundcloud.com/bubble_wrap/sets/imballata",
+    "https://radioblackout.org/shows/arsider",
+    "https://www.youtube.com/playlist?list=PL1234567890ab",
+  ])("%s is read step by step, and not by the server at once", async (url) => {
+    const { load, readWholeList } = listLoader(false);
+    const { signal } = new AbortController();
+    expect(await load(url, { signal })).toMatchObject({
+      radio: { streamUrl: "page:https://a.example/1" },
+      success: true,
+    });
+    expect(readWholeList.mock.calls).toEqual([[url, signal]]);
+  });
+
+  test("behind a short link is read once the server says that it is one", async () => {
+    const url = "https://on.soundcloud.com/abc123";
+    const { load, readWholeList } = listLoader(false, () =>
+      Promise.reject(
+        new AppError({
+          category: "validation",
+          code: PLATFORM_ITEM_IS_LIST,
+          safeMessage: "Reload Radio to load this one.",
+        })
+      )
+    );
+    expect(await load(url)).toMatchObject({ success: true });
+    expect(readWholeList.mock.calls.map(([asked]) => asked)).toEqual([url]);
+  });
+
+  test("tells the listener when some of it is missing, and only then", async () => {
+    const warn = spyOn(toast, "warning").mockReturnValue("");
+    try {
+      const url = "https://soundcloud.com/bubble_wrap/sets/imballata";
+      await listLoader(false).load(url);
+      expect(warn).not.toHaveBeenCalled();
+      expect(await listLoader(true).load(url)).toMatchObject({ success: true });
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

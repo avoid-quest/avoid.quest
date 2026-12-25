@@ -14,7 +14,7 @@ const PLATFORMS: Readonly<Record<string, UnifiedSearchResult["platform"]>> = {
   youtube: "youtube",
 };
 
-function typeOf(item: SourceItem): SearchResultType {
+export function typeOf(item: SourceItem): SearchResultType {
   switch (item.kind) {
     case "album":
     case "artist":

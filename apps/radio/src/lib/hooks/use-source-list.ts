@@ -1,34 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 
-import { openSourceList, readSourceList } from "@/lib/platform-client";
-import type { OpenedList, SourceListPage } from "@/lib/platform-types";
-import { detectPlayablePlatformFromUrl } from "@/lib/platform-url-policy";
-import { getYouTubeClient } from "@/lib/youtube";
-
-const isYouTube = (url: string) =>
-  detectPlayablePlatformFromUrl(url) === "youtube";
-
-async function open(url: string, signal: AbortSignal): Promise<OpenedList> {
-  if (!isYouTube(url)) {
-    return await openSourceList(url, signal);
-  }
-  // YouTube is asked from here, as for all of its links.
-  const { title = "", ...page } = await getYouTubeClient().readPlaylist(
-    url,
-    undefined,
-    signal
-  );
-  return { page, title, url };
-}
-
-const readOn = (
-  url: string,
-  cursor: string,
-  signal: AbortSignal
-): Promise<SourceListPage> =>
-  isYouTube(url)
-    ? getYouTubeClient().readPlaylist(url, cursor, signal)
-    : readSourceList(url, cursor, signal);
+import type { SourceListPage } from "@/lib/platform-types";
+import { openList, readListPage } from "@/lib/whole-list";
 
 type ReadPage = {
   page: SourceListPage;
@@ -43,9 +16,9 @@ export function useSourceList(url: string) {
     initialPageParam: "",
     queryFn: async ({ pageParam, signal }): Promise<ReadPage> => {
       if (pageParam) {
-        return { page: await readOn(url, pageParam, signal) };
+        return { page: await readListPage(url, pageParam, signal) };
       }
-      return await open(url, signal);
+      return await openList(url, signal);
     },
     queryKey: ["source-list", url],
     refetchOnMount: false,

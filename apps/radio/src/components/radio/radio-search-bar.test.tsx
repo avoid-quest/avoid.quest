@@ -223,6 +223,7 @@ describe("RadioSearchBar and past shows", () => {
     const open = spyOn(server, "openSourceList").mockResolvedValue({
       page: { items: [episode] },
       title: "ARSIDER",
+      type: "show",
       url: show.url,
     });
     const load = spyOn(items, "loadPlatformItem").mockResolvedValue({

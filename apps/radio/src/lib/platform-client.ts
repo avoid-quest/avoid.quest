@@ -29,7 +29,6 @@ import {
   detectPlayablePlatformFromUrl,
   isPagePlatform,
   isSoundCloudCorsAllowedCdnHostname,
-  parsePageTrack,
   validateBandcampCdnUrl,
   validateSoundCloudCdnUrl,
 } from "@/lib/platform-url-policy";
@@ -367,11 +366,6 @@ export async function preparePlatformItem(
   ) {
     throw new Error("Platform returned mismatched metadata");
   }
-  if (parsePageTrack(item.streamUrl)) {
-    // A long list: nothing in it has an address yet.
-    return item;
-  }
-
   switch (platform) {
     case "bandcamp": {
       return relayBandcampItem(item, bandcampRelayBaseUrl);
@@ -416,9 +410,7 @@ export async function resolvePlatformItem(
   }
   const platform = detectPlayablePlatformFromUrl(url);
   const bandcampRelayBaseUrl =
-    platform === "bandcamp" &&
-    result.data.metadata.platform === "bandcamp" &&
-    !parsePageTrack(result.data.streamUrl)
+    platform === "bandcamp" && result.data.metadata.platform === "bandcamp"
       ? await selectBandcampRelayBaseUrl(result.data.streamUrl, { signal })
       : undefined;
   return preparePlatformItem(url, result.data, {
@@ -601,6 +593,19 @@ export async function readSourceList(
 ): Promise<SourceListPage> {
   const { readSourceList: read } = await import("@/utils/platform.functions");
   const result = await read({ data: { cursor, url }, signal });
+  if (!result.ok) {
+    throw fromProblemError(result.error);
+  }
+  return result.data;
+}
+
+/** The first page of each of these lists, or null for one that can't be read. */
+export async function readSourceLists(
+  urls: string[],
+  signal?: AbortSignal
+): Promise<(SourceListPage | null)[]> {
+  const { readSourceLists: read } = await import("@/utils/platform.functions");
+  const result = await read({ data: { urls }, signal });
   if (!result.ok) {
     throw fromProblemError(result.error);
   }

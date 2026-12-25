@@ -205,7 +205,7 @@ export class PlatformUnreachableError extends Schema.TaggedError<PlatformUnreach
   "PlatformUnreachableError",
   { cause: Schema.Unknown }
 ) {}
-const isUnreachable = Schema.is(PlatformUnreachableError);
+export const isUnreachable = Schema.is(PlatformUnreachableError);
 
 /** The platform gave no address that plays, worded for the listener. */
 export class StreamRefreshError extends Schema.TaggedError<StreamRefreshError>()(

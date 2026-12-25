@@ -13,6 +13,7 @@ import {
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import {
+  isUnreachable,
   lazyTrackFailure,
   lazyTrackRequest,
   radioOnTrack,
@@ -27,8 +28,13 @@ import { isDeviceInputMetadata } from "@/lib/platform-types";
 
 import type { DeckTrack } from "./track";
 
+/** Why there is no address: the platform said no, or couldn't be asked and is asked again. */
 const refused = (message: string, cause?: unknown): StreamRefreshError =>
-  new StreamRefreshError({ cause, isUnanswered: false, message });
+  new StreamRefreshError({
+    cause,
+    isUnanswered: isUnreachable(cause),
+    message,
+  });
 
 const mediaOf = (
   radio: Radio

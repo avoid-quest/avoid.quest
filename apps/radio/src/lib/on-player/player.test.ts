@@ -5,9 +5,17 @@ import { Effect } from "effect";
 
 import {
   getAudioSettings,
+  getDelaySettings,
   settingsCollection,
 } from "@/lib/collections/settings";
-import { applyMainOutputDevice, autoCompensateLatency } from "@/lib/dj-actions";
+import {
+  applyMainOutputDevice,
+  autoCompensateLatency,
+  setCrossfadePosition,
+  setDjTempo,
+  setHeadphoneVolume,
+  setMasterVolume,
+} from "@/lib/dj-actions";
 import { acquireScopedSync } from "@/lib/effect-scope";
 
 import { onPlayer } from "./current";
@@ -135,7 +143,39 @@ test("a speaker that isn't there is refused before anything is saved or played",
   expect(onPlayer.setSpeakers).toBeUndefined();
 });
 
+test("the mixer of DJ mode moves the player", () => {
+  const lent = acquireScopedSync(
+    lendPlayer({
+      mix: { channels: {}, outputs: { cue: {}, direct: {}, main: {} } },
+      resolve,
+    })
+  );
+  try {
+    setCrossfadePosition(0.2);
+    setDjTempo(90);
+    setHeadphoneVolume(0.4);
+    setMasterVolume(0.7);
+    expect(lent.value.mix).toMatchObject({
+      crossfader: 0.2,
+      outputs: {
+        cue: { volume: 0.4 },
+        // A microphone goes this way, and follows the same fader.
+        direct: { volume: 0.7 },
+        main: { volume: 0.7 },
+      },
+      tempo: 90,
+    });
+  } finally {
+    lent.release();
+  }
+});
+
 test("the delay is what the player says of itself, and none where it has nothing to measure", async () => {
+  settingsCollection.insert({
+    audio: { cueOutputId: null, mainOutputId: "default" },
+    id: "app-settings",
+    player: { mode: "dj", restoreStateOnLoad: true },
+  });
   const lent = borrow("deck-a");
   const latency = mock((): number | undefined => undefined);
   onPlayer.player = { ...lent.value, latency };
@@ -143,6 +183,7 @@ test("the delay is what the player says of itself, and none where it has nothing
     expect(await autoCompensateLatency()).toBeNull();
     latency.mockReturnValue(0.0449);
     expect(await autoCompensateLatency()).toBe(45);
+    expect(getDelaySettings().mainDelayMs).toBe(45);
   } finally {
     lent.release();
   }

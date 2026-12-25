@@ -63,12 +63,12 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  // Other tests share this page, and are about the engine of today.
+  // Other tests share this page.
   onPlayer.decks = undefined;
   onPlayer.player = undefined;
 });
 
-test("DJ mode opens kit's player with what was saved, follows the speakers, and lets go of all", async () => {
+test("DJ mode opens the player with what was saved, follows the speakers, and lets go of all", async () => {
   const workflow = createDjModeLifecycleWorkflow();
   expect(onPlayer.player).toBeUndefined();
 

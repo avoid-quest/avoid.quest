@@ -1,6 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
 
-import { AppError } from "@avoid.quest/error";
 // biome-ignore lint/performance/noNamespaceImport: observe reporting without sending telemetry
 import * as Sentry from "@sentry/core";
 
@@ -10,15 +9,9 @@ import {
   toRuntimeAudioError,
 } from "./playback-action-errors";
 
-test("support limits preserve guidance; ordinary media failures still reach Sentry", () => {
+test("media failures say what to do, and reach Sentry", () => {
   const enabled = spyOn(Sentry, "isEnabled").mockReturnValue(true);
   const capture = spyOn(Sentry, "captureException").mockReturnValue("test");
-  const support = new AppError({
-    category: "validation",
-    code: "UNSUPPORTED_RADIO_GRAPH",
-    expected: true,
-    safeMessage: "Safari plays live radio and HLS only in Single.",
-  });
   const failure = new DOMException(
     "The operation is not supported.",
     "NotSupportedError"
@@ -27,11 +20,6 @@ test("support limits preserve guidance; ordinary media failures still reach Sent
   // Keep reporting unexpected stream failures; do not silence the diagnostic.
   const unsupportedStream = new Error("Audio stream format is not supported");
   try {
-    expect(toRuntimeAudioError(support).message).toBe(support.safeMessage);
-    capturePlaybackActionError(
-      createPlaybackActionError({ cause: support, mode: "node" })
-    );
-    expect(capture).not.toHaveBeenCalled();
     expect(toRuntimeAudioError(failure).message).toBe(
       "Couldn't start it. Press Play again."
     );

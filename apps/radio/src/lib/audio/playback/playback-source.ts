@@ -1,5 +1,3 @@
-import type { MediaEngineLoadOptions } from "@avoid.quest/media/playback";
-
 export type PlaybackInput = {
   allowNativeHls?: boolean;
   format: "hls" | "progressive";
@@ -7,7 +5,5 @@ export type PlaybackInput = {
   live?: boolean;
   /** Of a file: Safari mixes no WebM. */
   mimeType?: string;
-  /** Another address, for one that expires. */
-  renew?: MediaEngineLoadOptions["renew"];
   src: string;
 };

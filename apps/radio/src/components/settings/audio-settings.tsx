@@ -78,8 +78,8 @@ export function AudioSettings() {
   const [isCapturingDiagnostic, setIsCapturingDiagnostic] = useState(false);
 
   /**
-   * The speakers to choose from. With the new player a chosen one stays in the list while it is
-   * unplugged, as it plays there again once it is back: a list without it would go back to another.
+   * The speakers to choose from. A chosen one stays in the list while it is unplugged, as it plays
+   * there again once it is back: a list without it would go back to another.
    */
   const speakersFor = (chosen: string | null, taken: string) => [
     ...outputDevices

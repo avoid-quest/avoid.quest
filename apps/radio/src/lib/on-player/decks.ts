@@ -24,7 +24,7 @@ import type {
   DjDeckHandle,
   DjDeckLoadIntent,
   DjDeckLoadResult,
-  DjDeckModuleWithPendingTrack,
+  DjDeckModule,
   DjDeckPendingSources,
   DjDeckTransportIntent,
 } from "@/lib/dj-deck";
@@ -532,8 +532,7 @@ export function createDecksOnPlayer({
     "deck-b": handleOf("deck-b"),
   };
 
-  const decks: DjDeckModuleWithPendingTrack = {
-    deactivate: () => close(),
+  const decks: DjDeckModule = {
     deck: (deckId: DeckId) => handles[deckId],
     pendingSource: {
       ...forms,

@@ -13,7 +13,7 @@ export type ChannelRuntimeState = {
   /** Its server says that it is a station, whatever its address looks like. */
   isStation?: boolean;
   error: AudioError | null;
-  /** What Single has on this page, on kit's player: what is saved may be another tab's by now. */
+  /** What Single has on this page: what is saved may be another tab's by now. */
   here?: Pick<PlaybackChannelRecord, "muted" | "radio" | "volume">;
 };
 
@@ -57,10 +57,6 @@ export function getPlaybackChannelRuntime(
   );
 }
 
-export function getPlaybackRuntimeChannelIds(): string[] {
-  return Object.keys(playbackRuntimeStore.state.channels);
-}
-
 export function setPlaybackChannelRuntime(
   channelId: string,
   updater: (state: ChannelRuntimeState) => Partial<ChannelRuntimeState>
@@ -81,13 +77,6 @@ export function setPlaybackChannelRuntime(
   });
 }
 
-export function setPlaybackChannelSoundId(
-  channelId: string,
-  soundId: string | null
-): void {
-  setPlaybackChannelRuntime(channelId, () => ({ soundId }));
-}
-
 export function resetPlaybackChannelRuntime(channelId: string): void {
   playbackRuntimeStore.setState((state) => {
     const nextChannels = { ...state.channels };
@@ -97,12 +86,6 @@ export function resetPlaybackChannelRuntime(channelId: string): void {
       channels: nextChannels,
     };
   });
-}
-
-export function resetPlaybackRuntimeForChannels(channelIds: string[]): void {
-  for (const channelId of channelIds) {
-    resetPlaybackChannelRuntime(channelId);
-  }
 }
 
 export function resetAllPlaybackRuntime(): void {

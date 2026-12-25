@@ -74,9 +74,6 @@ function getFriendlyPlaybackErrorMessage({
   const refused = isDeviceInputMetadata(radio?.platformMetadata)
     ? "Microphone blocked. Allow it in your browser settings."
     : nextStep;
-  if (error instanceof AppError && error.code === "UNSUPPORTED_RADIO_GRAPH") {
-    return error.safeMessage;
-  }
   // These say themselves what to do: they are no station stream or mic.
   if (error instanceof DisplayAudioError || isStreamRefreshError(error)) {
     return error.message;
@@ -96,13 +93,7 @@ function getFriendlyPlaybackErrorMessage({
   ) {
     return refused;
   }
-  if (
-    messageIncludesAny(rawMessage, [
-      "not found",
-      "cleaned up",
-      "source_not_found",
-    ])
-  ) {
+  if (messageIncludesAny(rawMessage, ["not found", "source_not_found"])) {
     return "It isn't there any more. Load it again.";
   }
   // mediaElementError phrases: format/decode before reachability. Do not match

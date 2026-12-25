@@ -166,7 +166,7 @@ const nodeBase = {
 /** A strip's trim, in dB, before the lane's cables. */
 export const STRIP_TRIM_DB = { max: 12, min: -24 } as const;
 
-/** Playback rate the engine takes (audio-manager `setPlaybackRate`). */
+/** Playback rate that a source can have. */
 export const STRIP_SPEED = { max: 2, min: 0.5 } as const;
 
 /**

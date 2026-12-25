@@ -68,10 +68,6 @@ function getDisplayName(fileName: string): string {
     .trim();
 }
 
-/** The files that this page picked and still has. */
-const alive = new Set<string>();
-export const isFileAlive = (url: string): boolean => alive.has(url);
-
 /**
  * Create an object URL and probe duration via a temporary <audio> element.
  */
@@ -89,7 +85,6 @@ export function extractFileMetadata(file: File): Promise<FileAudioMetadata> {
     const onLoaded = () => {
       const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
       cleanup();
-      alive.add(objectUrl);
       resolve({
         displayName: getDisplayName(file.name),
         duration,
@@ -118,7 +113,6 @@ export function extractFileMetadata(file: File): Promise<FileAudioMetadata> {
  */
 export function revokeFileObjectUrl(url: string): void {
   if (url.startsWith("blob:")) {
-    alive.delete(url);
     URL.revokeObjectURL(url);
   }
 }

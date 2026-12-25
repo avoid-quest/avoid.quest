@@ -42,7 +42,7 @@ export type ResolvePlatformStream = (
 ) => Promise<PlatformStreamResolution | null>;
 
 /** Update only the unresolved occurrence being loaded, preserving its position. */
-export function withSpotifyTrackStream(
+function withSpotifyTrackStream(
   metadata: SpotifyMetadata,
   spotifyId: string,
   resolved: PlatformStreamResolution

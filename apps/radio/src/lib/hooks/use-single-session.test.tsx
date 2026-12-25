@@ -45,7 +45,7 @@ afterEach(() => {
   page.restore();
 });
 
-test("on kit's player it shows what this page plays, also once a reset has taken what was saved", () => {
+test("shows what this page plays, also once a reset has taken what was saved", () => {
   onPlayer.single = {
     rebindStation: nothing,
     releaseStation: nothing,

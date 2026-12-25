@@ -75,7 +75,6 @@
         "lucide-react": "catalog:",
         "lz-string": "^1.5.0",
         "next-themes": "catalog:",
-        "p-queue": "^10.0.0",
         "react": "catalog:",
         "react-dom": "catalog:",
         "react-hook-form": "^7.94.0",

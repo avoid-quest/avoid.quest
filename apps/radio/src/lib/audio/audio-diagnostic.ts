@@ -71,7 +71,6 @@ export async function captureAudioDiagnostic(durationMs = 5000) {
     capturedAt: new Date().toISOString(),
     durationMs,
     end: describePlayer(onPlayer.player ?? NOTHING),
-    engine: "kit",
     environment: describeEnvironment(),
     output: redactOutputSettings({
       ...getAudioSettings(),

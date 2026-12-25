@@ -23,7 +23,6 @@ export type { AudioDeviceInfo } from "./playback/audio-devices.js";
 export type {
   AudioError,
   AudioErrorCode,
-  AudioState,
   ChannelSelection,
   FilterConfig,
   Radio,

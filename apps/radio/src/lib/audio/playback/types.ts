@@ -44,9 +44,6 @@ export type AudioError = {
   id: string;
   message: string;
   code: AudioErrorCode;
-  /** Original exception and whether the start promise owns reporting. */
-  cause?: unknown;
-  duringStart?: boolean;
   radio?: Radio;
   timestamp: number;
   /** Source ID if error originated from a specific source/effect */
@@ -87,21 +84,6 @@ export type FilterConfig = {
 export type ChannelSelection = {
   left: number;
   right: number;
-};
-
-/**
- * Current state of audio playback for a sound
- */
-export type AudioState = {
-  isPlaying: boolean;
-  isLoading: boolean;
-  /** True when recovering from buffer underrun (distinct from initial load) */
-  isBuffering: boolean;
-  volume: number;
-  error: AudioError | null;
-  hasEnded: boolean;
-  /** Only when it went to another speed by itself. */
-  speed?: number;
 };
 
 /**

@@ -213,7 +213,7 @@ export type CablePlan = {
 };
 
 /** One FX chain in the routing graph, after the faders feeding it. */
-export type UnitPlan = {
+type UnitPlan = {
   /** Its first node: stable across parameter edits. */
   id: string;
   nodes: string[];
@@ -231,7 +231,7 @@ export type UnitPlan = {
  * the stereo sum of key cables keyed effects bind their sidechain to; or a
  * tap, the same sum handed to a follower (control, next layer).
  */
-export type ModulePlan = { id: string; realtime: boolean } & (
+type ModulePlan = { id: string; realtime: boolean } & (
   | { kind: "sum" }
   | { kind: "filter"; filter: NativeFilterPlan }
   | { kind: "pan"; pan: number }

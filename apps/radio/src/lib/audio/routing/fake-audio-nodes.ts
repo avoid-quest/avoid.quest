@@ -172,9 +172,3 @@ export class FakeSpeakerContext extends FakeAudioContext {
     return source as unknown as ConstantSourceNode;
   }
 }
-
-/** A sound's fader, as AudioManager would pass it to an output connector. */
-export function createFakeFader(context: FakeAudioContext, value = 0.8) {
-  const fader = new FakeGainNode(context, value);
-  return { fader, node: fader as unknown as AudioNode };
-}

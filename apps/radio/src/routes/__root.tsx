@@ -102,9 +102,12 @@ export const Route = createRootRoute({
     // Required for SharedArrayBuffer support in AudioWorklet
     "Cross-Origin-Opener-Policy": "same-origin",
   }),
-  loader: async () => {
-    const { loadRootSyncChanges } = await import("@/lib/root/root-bootstrap");
-    return loadRootSyncChanges();
+  loader: async ({ location }) => {
+    const { initializeRootCollections, loadRootSyncChanges } =
+      await import("@/lib/root/root-bootstrap");
+    return loadRootSyncChanges(() =>
+      initializeRootCollections(location.pathname === "/")
+    );
   },
   notFoundComponent: NotFoundView,
   pendingComponent: RootPending,

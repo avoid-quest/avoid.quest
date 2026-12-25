@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
@@ -14,6 +14,7 @@ import { useModeTransitionSnapshot } from "@/lib/use-mode-transition-snapshot";
 import { RadioLoadingSkeleton } from "./radio-loading-skeleton";
 import {
   loadDjPlayer,
+  loadedModes,
   loadNodeRadios,
   loadSingleRadio,
 } from "./radio-mode-loader";
@@ -33,7 +34,9 @@ const radioModeLabels: Record<PlayerMode, string> = {
 };
 
 function RadioMode({ mode, radios }: { mode: PlayerMode; radios: Radio[] }) {
-  const Component = radioModeComponents[mode];
+  const [Component] = useState(
+    () => loadedModes[mode] ?? radioModeComponents[mode]
+  );
   return <Component radios={radios} />;
 }
 

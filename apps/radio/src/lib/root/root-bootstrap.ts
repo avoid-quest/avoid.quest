@@ -6,12 +6,25 @@ import { getSettings } from "@/lib/collections/settings";
 
 export { createRootQueryClient } from "./root-query-client";
 
-function initializeRootCollections(): Promise<SyncChanges | null> {
-  return initializeCriticalCollections(() => {
-    preloadRadioMode(getSettings()?.player.mode ?? "single").catch((error) => {
-      console.error("[radio] Failed to preload radio mode:", error);
-    });
+/** At home it also waits for the mode's screen, under the page's first one: see `loadedModes`. */
+export async function initializeRootCollections(
+  isHome = true,
+  loadScreen: (mode: unknown) => Promise<unknown> = preloadRadioMode
+): Promise<SyncChanges | null> {
+  let screen: Promise<unknown> | undefined;
+  const syncChanges = await initializeCriticalCollections(() => {
+    screen = loadScreen(getSettings()?.player.mode ?? "single").catch(
+      (error) => {
+        console.error("[radio] Failed to preload radio mode:", error);
+      }
+    );
   });
+  if (isHome) {
+    await screen;
+    // The first screen gets its turn, for a finger or a key, before React draws all of the next one.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return syncChanges;
 }
 
 export async function loadRootSyncChanges(

@@ -18,7 +18,7 @@ const { ConnectDialog } = await import("./radio/node/connect-dialog");
 const { NodeInspector } = await import("./radio/node/node-inspector");
 const { NodePalette } = await import("./radio/node/node-palette");
 const { RewireDialog } = await import("./radio/node/rewire-dialog");
-const { RadioNowPlaying, RadioNowPlayingDetailsButton } =
+const { RadioDetails, RadioNowPlaying } =
   await import("./radio/radio-now-playing");
 const { RadioDialog } = await import("./settings/radio-dialog");
 const { SettingsButton } = await import("./settings/settings-button");
@@ -81,6 +81,9 @@ const dialogs: Record<string, (close: () => void) => ReactElement> = {
       store={store}
     />
   ),
+  "a station's Details": (close) => (
+    <RadioDetails onOpenChange={close} open radio={radio} />
+  ),
   "the effect picker": (close) => (
     <EffectPicker onClose={close} onSelect={() => undefined} />
   ),
@@ -102,7 +105,6 @@ test.each(Object.keys(dialogs))("Back closes %s", async (name) => {
 });
 
 test.each([
-  ["Details for KEXP", <RadioNowPlayingDetailsButton key="" radio={radio} />],
   ["Details for KEXP", <RadioNowPlaying key="" radio={radio} />],
   ["Open settings", <SettingsButton key="" />],
 ])("Back closes what %s opened: %#", async (name, ui) => {

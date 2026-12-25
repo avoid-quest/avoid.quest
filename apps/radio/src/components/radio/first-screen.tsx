@@ -62,8 +62,8 @@ export function FirstScreenMarkup() {
                       </StationRowSubtitle>
                     </StationRowText>
                   </button>
-                  {/* The app's two row buttons go here. */}
-                  <div className="w-14.5 shrink-0" />
+                  {/* The app's row button goes here. */}
+                  <div className="w-7 shrink-0" />
                 </div>
               ))}
             </div>

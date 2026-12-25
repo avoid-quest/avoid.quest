@@ -15,12 +15,7 @@ import {
   useIsMobile,
   usePictured,
 } from "@avoid.quest/ui";
-import {
-  ArrowUpRightIcon,
-  ChevronDownIcon,
-  InfoIcon,
-  XIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
@@ -104,31 +99,19 @@ function getIdentity(radio: Radio, metadata: LiveStatus | null | undefined) {
   return { hasNowPlaying, location, subtitle, title };
 }
 
-export function RadioNowPlayingDetailsButton({
-  radio,
+/** All that is known of what is on, for a row's menu. */
+export function RadioDetails({
   metadata,
-  className,
-}: Pick<RadioNowPlayingProps, "radio" | "metadata" | "className">) {
-  const identity = getIdentity(radio, metadata);
-  const [isOpen, setIsOpen] = useState(false);
-
+  radio,
+  ...dialog
+}: Pick<RadioNowPlayingProps, "radio" | "metadata"> & {
+  onOpenChange: (isOpen: boolean) => void;
+  open: boolean;
+}) {
   return (
-    <Dialog onOpenChange={setIsOpen} open={isOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            aria-label={`Details for ${identity.title}`}
-            className={cn("text-muted-foreground", className)}
-            size="icon-sm"
-            title={`View details for ${identity.title}`}
-            variant="ghost"
-          />
-        }
-      >
-        <InfoIcon aria-hidden="true" className="size-3.5" />
-      </DialogTrigger>
+    <Dialog {...dialog}>
       <NowPlayingDetails
-        identity={identity}
+        identity={getIdentity(radio, metadata)}
         metadata={metadata}
         radio={radio}
       />
@@ -306,8 +289,8 @@ function StationNowPlaying({
             className={cn(
               "flex min-w-0 flex-1 flex-col justify-center",
               featured
-                ? "h-24 sm:h-28 lg:h-41 lg:w-full lg:flex-none lg:text-center"
-                : "h-20"
+                ? "h-24 sm:h-28 lg:h-34 lg:w-full lg:flex-none lg:text-center"
+                : "h-16"
             )}
           >
             <div className="relative min-w-0" key={title}>
@@ -327,45 +310,17 @@ function StationNowPlaying({
                     "text-lg leading-tight tracking-tight sm:text-xl lg:text-3xl"
                 )}
               >
-                {metadata?.itemUrl ? (
-                  <a
-                    className={cn(
-                      "group hover:text-primary focus-visible:ring-ring/50 flex min-w-0 items-start gap-1 rounded-sm outline-none focus-visible:ring-3",
-                      featured && "lg:justify-center"
-                    )}
-                    href={metadata.itemUrl}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    title={title}
-                  >
-                    <span
-                      className={
-                        featured
-                          ? "line-clamp-2 [overflow-wrap:anywhere]"
-                          : "truncate"
-                      }
-                      dir="auto"
-                    >
-                      {title}
-                    </span>
-                    <ArrowUpRightIcon
-                      aria-hidden="true"
-                      className="text-muted-foreground group-hover:text-primary mt-0.5 size-3.5 shrink-0 transition-colors"
-                    />
-                  </a>
-                ) : (
-                  <span
-                    className={
-                      featured
-                        ? "line-clamp-2 [overflow-wrap:anywhere]"
-                        : "block truncate"
-                    }
-                    dir="auto"
-                    title={title}
-                  >
-                    {title}
-                  </span>
-                )}
+                <span
+                  className={
+                    featured
+                      ? "line-clamp-2 [overflow-wrap:anywhere]"
+                      : "block truncate"
+                  }
+                  dir="auto"
+                  title={title}
+                >
+                  {title}
+                </span>
               </Heading>
               {subtitle || !hasNowPlaying ? (
                 <NotedLine
@@ -384,15 +339,6 @@ function StationNowPlaying({
                   {subtitle ?? null}
                 </NotedLine>
               ) : null}
-              <GenreBadges
-                className={cn(
-                  "mt-1.5",
-                  // On a phone its row in the list has them.
-                  featured && "mt-3 max-lg:hidden lg:justify-center"
-                )}
-                genre={metadata?.genre}
-                limit={featured ? 3 : 1}
-              />
             </div>
           </div>
         </div>

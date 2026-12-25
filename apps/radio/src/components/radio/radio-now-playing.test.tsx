@@ -336,58 +336,28 @@ test.each([
 );
 
 describe("RadioNowPlaying", () => {
-  for (const variant of ["featured", "compact"] as const) {
-    test(`shows player genres under the subtitle and full Details in ${variant} mode`, () => {
-      const view = render(
-        <RadioNowPlaying
-          metadata={{
-            ...metadata,
-            genre: " Art Pop, Downtempo, , Art Pop, R&B / Soul ",
-          }}
-          radio={radio}
-          variant={variant}
-        />
-      );
-      const playerGenres = view.getByRole("list");
-      const artworkButton = view.getByRole("button", {
-        name: "Details for Current Show",
-      });
-      expect(artworkButton.contains(playerGenres)).toBe(false);
-      expect(
-        view
-          .getByText("Host Name")
-          .parentElement?.parentElement?.contains(playerGenres)
-      ).toBe(true);
-      const visiblePills = within(playerGenres)
+  test("shows the genres in Details only, all of them", () => {
+    const view = render(
+      <RadioNowPlaying
+        metadata={{
+          ...metadata,
+          genre: " Art Pop, Downtempo, , Art Pop, R&B / Soul ",
+        }}
+        radio={radio}
+        variant="featured"
+      />
+    );
+    expect(view.queryByRole("list")).toBeNull();
+    fireEvent.click(
+      view.getByRole("button", { name: "Details for Current Show" })
+    );
+    const genres = within(view.getByRole("dialog")).getByRole("list");
+    expect(
+      within(genres)
         .getAllByRole("listitem")
-        .map((pill) => pill.textContent);
-      if (variant === "featured") {
-        expect(visiblePills).toEqual(["Art Pop", "Downtempo", "R&B / Soul"]);
-        expect(
-          view.getByText("Example Radio").parentElement?.nextElementSibling
-        ).toBe(view.getByRole("heading", { name: "Current Show" }));
-      } else {
-        expect(visiblePills).toEqual(["Art Pop", "+22 more genres in Details"]);
-      }
-
-      fireEvent.click(
-        view.getByRole("button", { name: "Details for Current Show" })
-      );
-      const details = within(view.getByRole("dialog"));
-      const genres = details.getByRole("list");
-      const pills = within(genres).getAllByRole("listitem");
-      expect(pills.map((pill) => pill.textContent)).toEqual([
-        "Art Pop",
-        "Downtempo",
-        "R&B / Soul",
-      ]);
-      for (const pill of pills) {
-        expect(pill.firstElementChild?.getAttribute("data-slot")).toBe("badge");
-      }
-      expect(within(genres).queryByRole("button")).toBeNull();
-      expect(within(genres).queryByRole("link")).toBeNull();
-    });
-  }
+        .map((pill) => pill.textContent)
+    ).toEqual(["Art Pop", "Downtempo", "R&B / Soul"]);
+  });
 
   for (const genre of [undefined, "", " , , "]) {
     test(`omits empty genre rows for ${JSON.stringify(genre)}`, () => {
@@ -398,7 +368,6 @@ describe("RadioNowPlaying", () => {
           variant="featured"
         />
       );
-      expect(view.queryByRole("list")).toBeNull();
       fireEvent.click(
         view.getByRole("button", { name: "Details for Current Show" })
       );
@@ -429,9 +398,7 @@ describe("RadioNowPlaying", () => {
         "View details for Current Show"
       );
       expect(view.queryByText("Current show description.")).toBeNull();
-      expect(
-        view.getByRole("link", { name: "Current Show" }).getAttribute("href")
-      ).toBe(metadata.itemUrl ?? null);
+      expect(view.queryByRole("link")).toBeNull();
 
       fireEvent.click(
         view.getByRole("button", { name: "Details for Current Show" })
@@ -826,7 +793,7 @@ describe("RadioNowPlaying", () => {
     expect(view.getByText("Current show description.")).toBeTruthy();
   });
 
-  test("previews current metadata and full details from the Single station list", () => {
+  test("says what is on in the Single station list, and the rest in Details", async () => {
     const listedRadio = { ...radio, id: "example-radio" };
     const client = new QueryClient();
     client.setQueryData(
@@ -855,14 +822,13 @@ describe("RadioNowPlaying", () => {
       </QueryClientProvider>
     );
 
-    expect(
-      view.getByTitle(
-        "Now playing on Example Radio: Current Show · Host Name, Ambient"
-      ).textContent
-    ).toBe("Current Show · Host NameAmbient");
-    fireEvent.click(
-      view.getByRole("button", { name: "Details for Current Show" })
+    expect(view.getByRole("button", { name: /^Example/ }).textContent).toBe(
+      "Example RadioCurrent Show · Host Name"
     );
+    fireEvent.click(
+      view.getByRole("button", { name: "Options for Example Radio" })
+    );
+    fireEvent.click(await view.findByRole("menuitem", { name: "Details" }));
     expect(view.getByRole("dialog", { name: "Current Show" })).toBeTruthy();
     expect(view.getByText("Current show description.")).toBeTruthy();
   });

@@ -220,7 +220,6 @@ describe("DeckTransport", () => {
       expect(html.includes("Current Host")).toBeTrue();
       expect(html.includes("Details for Current Show")).toBeTrue();
       expect(html.includes('src="https://example.com/show.jpg"')).toBeTrue();
-      expect(html.includes('href="https://example.com/show"')).toBeTrue();
       expect(html.includes('aria-label="Play deck A"')).toBeTrue();
     });
   }

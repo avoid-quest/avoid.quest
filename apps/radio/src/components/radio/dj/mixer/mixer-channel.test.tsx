@@ -160,11 +160,12 @@ describe("MixerChannel", () => {
           play(tick / 100);
           clock.advance(1000 / 60);
         }
-        const bar = meter.querySelector<HTMLElement>(
-          "[data-slot=level-meter-rms]"
-        );
-        // 0.6 of full scale is -4.4 dBFS: 16 % of the scale lies above it.
-        expect(bar?.style.clipPath).toMatch(/^inset\(1[5-8]\.\d% /);
+        // It says its level once a second.
+        for (let tick = 1; tick <= 65; tick += 1) {
+          clock.advance(1000 / 60);
+        }
+        // 0.6 of full scale is -4.4 dBFS.
+        expect(meter.getAttribute("aria-valuenow")).toBe("-4");
         expect(formatPercent.mock.calls.length).toBe(baseline);
       } finally {
         Reflect.deleteProperty(getAudioContextManager(), "state");

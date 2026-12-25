@@ -472,3 +472,24 @@ test("an unmounted result's preparation cannot unlock the newer pick", async () 
   });
   expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(false);
 });
+
+test("only what opens says what it is", () => {
+  const show = { ...NEXT_RESULT, artist: "NTS", type: "show" as const };
+  const view = render(
+    <SearchResults
+      error={null}
+      onLoad={handleLoad}
+      onOpen={() => undefined}
+      results={[
+        { ...show, id: "recording", platform: "mixcloud" },
+        { ...show, id: "list", isList: true, platform: "radio-shows" },
+      ]}
+    />,
+    { wrapper: QueryProvider }
+  );
+  expect(
+    [...view.container.querySelectorAll("button")].map(
+      (row) => row.querySelectorAll("p")[1]?.textContent
+    )
+  ).toEqual(["NTS", "NTS · show"]);
+});

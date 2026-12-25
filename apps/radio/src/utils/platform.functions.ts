@@ -1,5 +1,5 @@
 import { AppError, runServerFn } from "@avoid.quest/error";
-import type { AppResult } from "@avoid.quest/error";
+import type { AppErrorInit, AppResult } from "@avoid.quest/error";
 import type {
   Media,
   MediaDelivery,
@@ -28,24 +28,32 @@ import type {
   BandcampMetadata,
   BandcampTrackInfo,
   MixcloudMetadata,
+  OpenedList,
   PageTrackInfo,
   PlatformMetadata,
   PlatformStreamFormat,
   RadioShowsMetadata,
   SoundCloudMetadata,
   SoundCloudTrackInfo,
+  SourceListPage,
   SpotifyMetadata,
   SpotifyTrackInfo,
 } from "@/lib/platform-types";
 import {
   detectPlayablePlatformFromUrl,
   getSpotifyTrackPlaceholder,
+  isPagePlatform,
   isSpotifyPageUrl,
   isWebAudioCapableFormat,
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
 } from "@/lib/platform-url-policy";
 import type { PagePlatform } from "@/lib/platform-url-policy";
-import { readEpisode, readWholeList } from "@/lib/source-lists";
+import {
+  openList,
+  readEpisode,
+  readList,
+  readWholeList,
+} from "@/lib/source-lists";
 import { getCachedRadioGardenItem } from "@/lib/stations/directory-cache";
 import { runtime } from "@/lib/worker-runtime";
 
@@ -605,6 +613,56 @@ export const loadPlatformItem = createServerFn({ method: "POST" })
     })
   );
 
+const OpenListSchema = LoadPlatformItemSchema.extend({
+  url: LoadPlatformItemSchema.shape.url.refine(
+    (url) => {
+      const platform = detectPlayablePlatformFromUrl(url);
+      return platform === "spotify" || isPagePlatform(platform);
+    },
+    { message: "Radio can't open that link." }
+  ),
+});
+const ReadListSchema = OpenListSchema.extend({
+  cursor: z.string().min(1).max(1024),
+});
+
+const serverPlatformOf = (url: string): ServerPlatform => {
+  const platform = detectPlayablePlatformFromUrl(url);
+  return isPagePlatform(platform) ? platform : "spotify";
+};
+const LIST_FALLBACK = {
+  category: "dependency",
+  code: "SOURCE_LIST_LOAD_FAILED",
+  expected: false,
+  safeMessage: "Couldn't open it. Try again in a bit.",
+  status: 500,
+} as const satisfies Omit<AppErrorInit, "cause">;
+
+/** A list by its name, with the first page of what is in it. */
+export const openSourceList = createServerFn({ method: "POST" })
+  .middleware([rateLimitMiddleware("open-source-list")])
+  .validator(validateServerInput(OpenListSchema))
+  .handler(({ data }): Promise<AppResult<OpenedList>> =>
+    runServerFn({
+      fallback: LIST_FALLBACK,
+      operation: "openSourceList",
+      run: () => runFor(serverPlatformOf(data.url), openList(data.url)),
+    })
+  );
+
+/** The page of a list after the one that gave `cursor`. */
+export const readSourceList = createServerFn({ method: "POST" })
+  .middleware([rateLimitMiddleware("read-source-list")])
+  .validator(validateServerInput(ReadListSchema))
+  .handler(({ data }): Promise<AppResult<SourceListPage>> =>
+    runServerFn({
+      fallback: LIST_FALLBACK,
+      operation: "readSourceList",
+      run: () =>
+        runFor(serverPlatformOf(data.url), readList(data.url, data.cursor)),
+    })
+  );
+
 const LoadSpotifyMetadataSchema = z.object({
   url: z
     .string()
@@ -676,7 +734,8 @@ function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
     };
   }
 
-  if (item.kind !== "album" && item.kind !== "playlist") {
+  // An artist's page has their popular tracks, which play like a playlist.
+  if (!["album", "artist", "playlist"].includes(item.kind)) {
     throw new AppError({
       category: "validation",
       code: "SPOTIFY_UNSUPPORTED_URL",
@@ -695,7 +754,7 @@ function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
     ...(item.creator?.name ? { artist: item.creator.name } : {}),
     ...(item.images?.[0]?.url ? { artwork: item.images[0].url } : {}),
     duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
-    itemType: item.kind,
+    itemType: item.kind === "album" ? "album" : "playlist",
     name: item.title,
     platform: "spotify",
     spotifyId,

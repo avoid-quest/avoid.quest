@@ -64,6 +64,7 @@ function transformBandcampResults(
     ...(item.albumTitle ? { albumTitle: item.albumTitle } : {}),
     artist: item.artist,
     id: `bc-${item.id}`,
+    ...(item.type === "track" ? {} : { isList: true as const }),
     platform: "bandcamp",
     ...(item.thumbnail ? { thumbnail: item.thumbnail } : {}),
     title: item.title,

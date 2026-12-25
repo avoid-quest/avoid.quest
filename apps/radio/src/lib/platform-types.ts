@@ -293,6 +293,10 @@ export type UnifiedSearchResult = {
     | "spotify"
     | "youtube";
   type: SearchResultType;
+  /** It holds others, so a pick opens it. */
+  isList?: true;
+  /** An ISO date. */
+  publishedAt?: string;
   title: string;
   artist: string;
   thumbnail?: string;
@@ -312,6 +316,17 @@ export type ExternalPlatformSearchParams = {
   bandcampFilter?: BandcampSearchFilter;
   youtubeFilter?: YouTubeSearchFilter;
 };
+
+/** What is in a list, a page at a time. */
+export type SourceListPage = {
+  items: UnifiedSearchResult[];
+  nextCursor?: string;
+  /** How many there are in all, where the source says so. */
+  total?: number;
+};
+
+/** A list by its name, with the first page of what is in it. */
+export type OpenedList = { page: SourceListPage; title: string; url: string };
 
 // Device input metadata
 export type DeviceInputMetadata = {

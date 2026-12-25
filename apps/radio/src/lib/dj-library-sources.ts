@@ -293,6 +293,9 @@ export function getPlatformFromPlaceholderItem(radio: Radio): Platform | null {
 }
 
 export function getPlatformSourceColor(platform: Platform | null): string {
+  if (platform === "spotify") {
+    return SPOTIFY_SOURCE_STYLE.color;
+  }
   return (
     PLATFORM_SOURCE_DEFINITIONS.find(
       ({ pendingPlatform }) => pendingPlatform === platform

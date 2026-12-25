@@ -1,6 +1,7 @@
 import {
   isStaticAudioUrl,
   normalizeHostname,
+  parseUrlAny,
   validatePublicHttpUrl,
 } from "@avoid.quest/sources";
 import type { StreamFormat } from "@avoid.quest/sources";
@@ -14,7 +15,7 @@ import {
   parseSpotifyRef,
   Spotify,
 } from "@avoid.quest/sources/spotify";
-import { parseYouTubeUrl } from "@avoid.quest/sources/youtube";
+import { parseYouTubeUrl, YouTube } from "@avoid.quest/sources/youtube";
 
 export type PlayablePlatform =
   | "bandcamp"
@@ -36,7 +37,7 @@ export type PagePlatform =
 export const MIXCLOUD_UNSUPPORTED_LINK_MESSAGE =
   "Only Mixcloud shows, users and playlists play here.";
 export const SPOTIFY_UNSUPPORTED_LINK_MESSAGE =
-  "Only Spotify track, album, and playlist links are supported.";
+  "Only Spotify tracks, albums, playlists and artists play here.";
 
 const SPOTIFY_TRACK_PLACEHOLDER_PREFIX = "spotify:track:";
 const PAGE_TRACK_PREFIX = "page:";
@@ -127,7 +128,7 @@ export function isPlayableSpotifyRef(url: string): boolean {
   const ref = parseSpotifyRef(url);
   return (
     ref !== undefined &&
-    (ref.kind === "track" || ref.kind === "album" || ref.kind === "playlist")
+    ["album", "artist", "playlist", "track"].includes(ref.kind)
   );
 }
 
@@ -173,6 +174,38 @@ export function detectPlayablePlatformFromUrl(
     return "static-audio";
   }
   return null;
+}
+
+/** Only what tells links apart, so that a page doesn't load the rest. */
+const LINKS = [
+  { id: Radio.id, parseUrl: Radio.parseUrl },
+  { id: Bandcamp.id, parseUrl: Bandcamp.parseUrl },
+  { id: SoundCloud.id, parseUrl: SoundCloud.parseUrl },
+  { id: Mixcloud.id, parseUrl: Mixcloud.parseUrl },
+  { id: Spotify.id, parseUrl: Spotify.parseUrl },
+  { id: YouTube.id, parseUrl: YouTube.parseUrl },
+];
+const SCHEME = /^[a-z][a-z\d+.-]*:/i;
+const HTTP_LINK = /^https?:\/\/\S+$/i;
+
+/**
+ * The link that somebody pasted, also as an address bar gives it, without
+ * `https://`; null for words to search for.
+ */
+export function pastedLink(text: string): string | null {
+  const trimmed = text.trim();
+  if (HTTP_LINK.test(trimmed)) {
+    return trimmed;
+  }
+  if (!parseUrlAny(trimmed, LINKS)) {
+    return null;
+  }
+  return SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+/** Whether a link leads to a list: a show, an album, a user, a playlist. */
+export function isListLink(url: string): boolean {
+  return parseUrlAny(url, LINKS)?.shape === "collection";
 }
 
 export function validateBandcampCdnUrl(url: string): ValidatedPlatformUrl {

@@ -1048,6 +1048,19 @@ describe("Single Playback", () => {
     expect(context.audio.playSound).toHaveBeenCalledTimes(1);
   });
 
+  test("goes to a second of what is selected, and nowhere without a sound", () => {
+    const ctx = createTestContext();
+    const playback = getSinglePlayback({ ctx });
+    playback.seek(30);
+    expect(ctx.audioEngine.playback.seek).not.toHaveBeenCalled();
+    insertSingleSession(station("current"));
+    playback.seek(30);
+    expect(ctx.audioEngine.playback.seek).toHaveBeenCalledWith(
+      getPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID).soundId,
+      30
+    );
+  });
+
   test("mute is a persisted Channel flag that keeps the Channel volume", () => {
     insertSingleSession(station("current"), true);
     const context = createTestContext();

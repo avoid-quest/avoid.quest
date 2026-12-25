@@ -126,6 +126,11 @@ export function useSingleSession() {
     [playback]
   );
 
+  const seek = useCallback(
+    (position: number) => playback.seek(position),
+    [playback]
+  );
+
   const toggleMute = useCallback(() => playback.toggleMute(), [playback]);
 
   return useMemo(
@@ -139,6 +144,7 @@ export function useSingleSession() {
       pause,
       play,
       playRadio,
+      seek,
       selectRadio,
       session,
       setVolume,
@@ -159,6 +165,7 @@ export function useSingleSession() {
       pause,
       play,
       playRadio,
+      seek,
       selectRadio,
       session,
       setVolume,

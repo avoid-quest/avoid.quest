@@ -6,6 +6,8 @@ import type { Radio } from "@/lib/audio";
 import { isMediaVolumeLocked } from "@/lib/audio/playback/media-element-volume-control";
 import { whyNotSaved } from "@/lib/browser-storage";
 import { shouldUseNativeSinglePlayback } from "@/lib/collections/settings";
+import { detectPlatformFromUrl } from "@/lib/external-url/detect";
+import { validateRadioForMode } from "@/lib/external-url/utils";
 import { createDiscoveredStationActions } from "@/lib/hooks/use-discovered-station-actions";
 import { useMediaSession } from "@/lib/hooks/use-media-session";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
@@ -57,6 +59,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     volume,
     play,
     playRadio,
+    seek,
     selectRadio,
     togglePlayPause,
     setVolume,
@@ -88,6 +91,24 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   // A search pick means "listen to it", so it plays even when paused.
   const { saveDiscoveredStation, selectDiscoveredStation } =
     createDiscoveredStationActions(playRadio);
+  /** A pasted link: a past show, or the stream of a station. */
+  const loadStation = async (url: string, signal: AbortSignal) => {
+    const { loadSourceUrl, loadStreamStation } =
+      await import("@/lib/node-source-loaders");
+    const isCurrent = () => !signal.aborted;
+    const loaded = detectPlatformFromUrl(url)
+      ? await loadSourceUrl(url)
+      : await loadStreamStation(url, { isCurrent });
+    if (signal.aborted) {
+      return null;
+    }
+    if ("error" in loaded) {
+      return loaded.error;
+    }
+    validateRadioForMode(loaded.radio, "single");
+    selectDiscoveredStation(loaded.radio);
+    return null;
+  };
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
@@ -208,8 +229,10 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
             metadata={metadata}
             onMuteToggle={toggleMute}
             onPlayPause={togglePlayPause}
+            onSeek={seek}
             onVolumeChange={handleVolumeChange}
             radio={currentRadio}
+            soundId={soundId}
             volume={volume}
           />
 
@@ -230,6 +253,8 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
                 onSaveDiscovered={saveDiscoveredStation}
                 onSelectDiscovered={selectDiscoveredStation}
                 onSelectLocal={playRadio}
+                onSubmitUrl={loadStation}
+                playsShows
                 radios={radios ?? []}
               />
             }
@@ -249,8 +274,10 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
               metadata={metadata}
               onMuteToggle={toggleMute}
               onPlayPause={togglePlayPause}
+              onSeek={seek}
               onVolumeChange={handleVolumeChange}
               radio={currentRadio}
+              soundId={soundId}
               volume={volume}
             />
           </div>

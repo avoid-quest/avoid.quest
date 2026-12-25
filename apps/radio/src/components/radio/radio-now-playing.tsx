@@ -21,6 +21,7 @@ import {
 import { useEffect, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { isLiveRadioSource } from "@/lib/audio/playback/radio-source-kind";
 import { useIsSlow } from "@/lib/hooks/use-is-slow";
 import type { LiveStatus } from "@/lib/metadata/types";
 
@@ -100,7 +101,9 @@ function getIdentity(radio: Radio, metadata: LiveStatus | null | undefined) {
       ? metadata.artist
       : null;
   const location = formatLocation(radio.placeTitle, radio.countryTitle);
-  const subtitle = artist || (hasNowPlaying ? null : location || null);
+  // Of a past show, which no station says anything of, its own line.
+  const about = isLiveRadioSource(radio) ? null : radio.description;
+  const subtitle = artist || (hasNowPlaying ? null : location || about || null);
   return { hasNowPlaying, location, subtitle, title };
 }
 
@@ -405,7 +408,9 @@ function StationInformation({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h3 className="text-sm font-medium">
-            {hasNowPlaying ? radio.name : "About the station"}
+            {hasNowPlaying || !isLiveRadioSource(radio)
+              ? radio.name
+              : "About the station"}
           </h3>
           {hasNowPlaying && location ? (
             <p className="text-muted-foreground text-xs">{location}</p>
@@ -418,7 +423,7 @@ function StationInformation({
             rel="noopener noreferrer"
             target="_blank"
           >
-            Station website
+            {isLiveRadioSource(radio) ? "Station website" : "Open source page"}
             <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
           </a>
         ) : null}
@@ -447,6 +452,8 @@ function NowPlayingDetails({
   const hasSeparateDescription = Boolean(
     description && description !== stationDescription
   );
+  const stationLabel = isLiveRadioSource(radio) ? "Station details" : "Details";
+  const aboutLabel = hasNowPlaying ? "Show & station" : stationLabel;
   const streamInfo = [
     ["Stream", radio.streamUrl],
     ["Format", radio.streamFormat?.toUpperCase()],
@@ -468,7 +475,7 @@ function NowPlayingDetails({
     >
       <div className="border-border-subtle flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
         <DialogDescription className="text-xs font-medium">
-          {hasNowPlaying ? "Show & station" : "Station details"}
+          {aboutLabel}
         </DialogDescription>
         <DialogClose
           render={

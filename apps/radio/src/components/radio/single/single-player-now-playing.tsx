@@ -3,10 +3,13 @@ import type { ReactNode } from "react";
 
 import { VolumeControl } from "@/components/audio/volume-control";
 import type { Radio } from "@/lib/audio";
+import { isLiveRadioSource } from "@/lib/audio/playback/radio-source-kind";
+import { useTrackProgress } from "@/lib/hooks/use-track-progress";
 import type { LiveStatus } from "@/lib/metadata/types";
 
 import { EmptyHint } from "../empty-hint";
 import { RadioNowPlaying } from "../radio-now-playing";
+import { SeekableProgress } from "../seekable-progress";
 import { SongLine } from "../song-line";
 import { SourcePlayButton } from "../source-play-button";
 
@@ -22,9 +25,41 @@ type SharedPanelProps = {
   metadata?: LiveStatus | null;
   actions?: ReactNode;
   onPlayPause: () => void;
+  onSeek: (position: number) => void;
   onVolumeChange: (volume: number) => void;
   onMuteToggle: () => void;
+  /** The sound that plays, or waits to. */
+  soundId: string | null;
 };
+
+/** Where a past show is, to go elsewhere in it. A live station has no such place. */
+function ShowProgress({
+  isLoading,
+  isPlaying,
+  onSeek,
+  radio,
+  soundId,
+}: Pick<SharedPanelProps, "isLoading" | "isPlaying" | "onSeek" | "soundId"> & {
+  radio: Radio;
+}) {
+  const { duration, position } = useTrackProgress(
+    soundId,
+    isPlaying,
+    true,
+    !isLoading
+  );
+  const metadata = radio.platformMetadata;
+  const known = (metadata && "duration" in metadata && metadata.duration) || 0;
+  const length = Number.isFinite(duration) && duration > 0 ? duration : known;
+  return (
+    <SeekableProgress
+      disabled={length === 0}
+      duration={length}
+      onSeek={onSeek}
+      position={position}
+    />
+  );
+}
 
 export function NowPlayingPanel(props: SharedPanelProps) {
   return <PlayerPanel {...props} />;
@@ -57,8 +92,10 @@ function PlayerPanel({
   metadata,
   actions,
   onPlayPause,
+  onSeek,
   onVolumeChange,
   onMuteToggle,
+  soundId,
 }: SharedPanelProps) {
   if (!radio) {
     return (
@@ -83,6 +120,16 @@ function PlayerPanel({
         />
         <SongLine className="mt-4" place="single" radio={radio} />
       </div>
+
+      {isLiveRadioSource(radio) ? null : (
+        <ShowProgress
+          isLoading={isLoading}
+          isPlaying={isPlaying}
+          onSeek={onSeek}
+          radio={radio}
+          soundId={soundId}
+        />
+      )}
 
       <div className="border-border-subtle flex items-center gap-3 border-t pt-3 sm:gap-4 sm:pt-4">
         <SourcePlayButton

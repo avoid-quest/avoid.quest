@@ -16,6 +16,7 @@ import { resolveDjPlatformStreamUrl } from "@/lib/dj-platform-stream-port.js";
 import { acquireScopedSync } from "@/lib/effect-scope";
 import type { ScopedValue } from "@/lib/effect-scope";
 import { validateRadioForMode } from "@/lib/external-url/utils";
+import { refreshTrackProgress } from "@/lib/hooks/track-progress-state";
 import { getArtwork, getMediaSessionText } from "@/lib/metadata/display";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
@@ -296,6 +297,11 @@ export function createSingleOnPlayer({
         showError(null);
         replace(now, null);
       }
+    },
+    seek: (position) => {
+      const now = open?.value;
+      now?.seek(SINGLE, position);
+      refreshTrackProgress((now && sourceIn(now.mix)?.id) ?? "");
     },
     selectStation: async (station, { onSwitchFailed, play: plays } = {}) => {
       const now = player();

@@ -16,6 +16,8 @@ import {
 import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
 import { shouldUseNativeSinglePlayback } from "@/lib/collections/settings";
 import { validateRadioForMode } from "@/lib/external-url/utils";
+import { refreshTrackProgress } from "@/lib/hooks/track-progress-state";
+import { seekSound } from "@/lib/source-strip";
 import { isSameStation } from "@/lib/stations/external-station-workflow";
 import {
   getPlaybackChannelRuntime,
@@ -70,6 +72,8 @@ export type SinglePlayback = {
   rebindStation: (station: Radio) => Promise<void>;
   /** Stops and deselects the current Station when it no longer exists. */
   releaseStation: (station: Radio) => Promise<void>;
+  /** Goes to a second of an episode. A live station has none. */
+  seek: (position: number) => void;
   /**
    * Selects a Station, keeping the current play state unless `play` asks to
    * start it. When the switch fails and the previous Station resumes,
@@ -662,6 +666,14 @@ function createSinglePlayback(
         }
         return Promise.resolve();
       });
+    },
+    seek(position) {
+      const channel = getSelectionChannel();
+      const soundId = channel && getPlaybackChannelRuntime(channel.id).soundId;
+      if (soundId) {
+        seekSound(ctx.audioEngine.playback, soundId, position);
+        refreshTrackProgress(soundId);
+      }
     },
     async selectStation(station, options) {
       const { onSwitchFailed, play = false } = options ?? {};

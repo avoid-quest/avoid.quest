@@ -1,4 +1,5 @@
 import { isEffectContainerType } from "@avoid.quest/media/opendaw";
+import { cn } from "@avoid.quest/ui";
 import { useStore } from "@tanstack/react-store";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -6,6 +7,7 @@ import type { RefObject } from "react";
 import "@/styles/node-mode.css";
 import { toast } from "sonner";
 
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import { idleKeys, mergeRoles } from "@/lib/node-graph/compile";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
@@ -56,7 +58,6 @@ import { EffectNode } from "./effect-node";
 import { FileNode } from "./file-node";
 import {
   ConnectionMode,
-  getViewportForBounds,
   ReactFlow,
   ReactFlowProvider,
   useNodesInitialized,
@@ -70,9 +71,7 @@ import type {
   FlowEdgeChangeset,
   FlowEdgeTypes,
   FlowNodeChange,
-  FlowNodeChangeset,
   FlowNodeTypes,
-  FlowRect,
   FlowViewport,
 } from "./flow-adapter";
 import {
@@ -92,10 +91,16 @@ import { isCanvasKey, isShortcutIgnored } from "./node-palette";
 import type { PaletteRequest } from "./node-palette";
 import { FlowPortsRoot } from "./node-port";
 import { OutputDeviceNode } from "./output-device-node";
+import { PhoneCable } from "./phone-cable";
+import { leftPorts, phoneLayout, placedByHand } from "./phone-layout";
+import { PhoneNode } from "./phone-node";
+import { PhonePanels } from "./phone-panels";
 import { SpeakersNode } from "./speakers-node";
 import { SplitNode } from "./split-nodes";
 import { StationNode } from "./station-node";
 import { TrackNode } from "./track-node";
+import { usePhoneView } from "./use-phone-view";
+import { usePickUp } from "./use-pick-up";
 
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
@@ -124,6 +129,10 @@ const nodeTypes = {
   station: StationNode,
 } satisfies FlowNodeTypes;
 
+const phoneNodeTypes = Object.fromEntries(
+  DRAWN_NODE_TYPES.map((type) => [type, PhoneNode])
+) satisfies FlowNodeTypes;
+
 /**
  * A cable out of a split draws as a branch, with its tag and controls; a
  * cable into a sidechain as a key, amber and long-dashed.
@@ -134,6 +143,13 @@ const edgeTypes = {
   key: KeyEdge,
 } satisfies FlowEdgeTypes;
 
+const phoneEdgeTypes = {
+  ...edgeTypes,
+  default: PhoneCable,
+} satisfies FlowEdgeTypes;
+/** A thumb's width of a cable takes the tap. */
+const PHONE_EDGE_OPTIONS = { interactionWidth: 36 };
+
 /** P and S: series ⇄ parallel on the selected FX. */
 const SERIES_PARALLEL_EDITS = {
   p: seriesToParallel,
@@ -143,49 +159,10 @@ const SERIES_PARALLEL_EDITS = {
 /** Station node width, so a node fed from an input lands with its port at the cursor. */
 const STATION_WIDTH = 240;
 const FIT_VIEW_OPTIONS = { maxZoom: 1, padding: "8.3%" } as const;
-/**
- * On a phone the fit stops at a zoom where text reads and ports take a
- * tap, and the patch pans instead of shrinking past it.
- */
-const PHONE_FIT_VIEW_OPTIONS = { ...FIT_VIEW_OPTIONS, minZoom: 0.6 };
-/** The gap a phone fit leaves above (or left of) a patch too big to fit. */
-const PHONE_FIT_MARGIN = 16;
 /** The canvas hint's strip along the bottom, kept clear by a reveal. */
 const HINT_CLEARANCE = 32;
 /** Frames a reveal waits for a new node's measured size. */
 const REVEAL_MEASURE_FRAMES = 10;
-/**
- * Where a phone fit leaves the view: the fit's own, except that a patch
- * still too tall (or too wide) at the readable zoom shows its top (or left)
- * edge, where Speakers and the first sources are, rather than its middle.
- */
-export function phoneFitViewport(
-  box: FlowRect,
-  width: number,
-  height: number
-): FlowViewport {
-  const { maxZoom, minZoom, padding } = PHONE_FIT_VIEW_OPTIONS;
-  const fit = getViewportForBounds(
-    box,
-    width,
-    height,
-    minZoom,
-    maxZoom,
-    padding
-  );
-  const overflows = (size: number, room: number) =>
-    size * fit.zoom > room - 2 * PHONE_FIT_MARGIN;
-  return {
-    x: overflows(box.width, width)
-      ? PHONE_FIT_MARGIN - box.x * fit.zoom
-      : fit.x,
-    y: overflows(box.height, height)
-      ? PHONE_FIT_MARGIN - box.y * fit.zoom
-      : fit.y,
-    zoom: fit.zoom,
-  };
-}
-
 type FitTools = Pick<
   ReturnType<typeof useReactFlow>,
   "fitView" | "getNodes" | "getNodesBounds" | "setViewport"
@@ -212,31 +189,6 @@ function anyNodeInView(
       top + box.height * zoom > 0
     );
   });
-}
-
-/**
- * Fits the patch in view; on a phone a patch too big for the readable
- * zoom shows its top.
- */
-function fitPatch(
-  { fitView, getNodes, getNodesBounds, setViewport }: FitTools,
-  wrapper: HTMLElement | null,
-  isPhone: boolean,
-  duration?: number
-): void {
-  const frame = wrapper?.getBoundingClientRect();
-  const nodes = getNodes();
-  if (!(isPhone && frame && nodes.length > 0)) {
-    fitView({
-      ...(isPhone ? PHONE_FIT_VIEW_OPTIONS : FIT_VIEW_OPTIONS),
-      duration,
-    });
-    return;
-  }
-  setViewport(
-    phoneFitViewport(getNodesBounds(nodes), frame.width, frame.height),
-    { duration }
-  );
 }
 
 /**
@@ -300,12 +252,11 @@ function needsFit(
 function showView(
   tools: FitTools,
   wrapper: HTMLElement | null,
-  isPhone: boolean,
   viewport: FlowViewport
 ): boolean {
   const isFitted = needsFit(tools, wrapper, viewport);
   if (isFitted) {
-    fitPatch(tools, wrapper, isPhone);
+    tools.fitView(FIT_VIEW_OPTIONS);
   } else {
     tools.setViewport(viewport);
   }
@@ -485,8 +436,10 @@ export type NodeCanvasProps = {
   onOpenPalette: (request: PaletteRequest) => void;
   /** C on a focused node opens the keyboard Connect… dialog for it. */
   onOpenConnect: (nodeId: string) => void;
-  /** A phone fits the patch no smaller than a readable zoom. */
+  /** A phone draws the patch for a finger, in an arrangement and a view of its own. */
   isPhone?: boolean;
+  /** A phone on its side. */
+  isSideways?: boolean;
 };
 
 function Canvas({
@@ -499,8 +452,8 @@ function Canvas({
   onOpenPalette,
   onOpenConnect,
   isPhone = false,
+  isSideways = false,
 }: NodeCanvasProps & { graph: NodeGraph }) {
-  const fitViewOptions = isPhone ? PHONE_FIT_VIEW_OPTIONS : FIT_VIEW_OPTIONS;
   const selection = useNodeSelection();
   // Only which lanes play, as a string: a buffering flag or an error on one
   // Station must not re-render every cable.
@@ -559,11 +512,25 @@ function Canvas({
   // The runtime's, on each modulation cable, for its "not applied" tag.
   const unapplied = useStore(unappliedModulation);
 
+  const layout = isPhone ? phoneLayout(graph, isSideways) : null;
+  // A narrow window with a mouse has the phone's canvas, too, and drags as ever.
+  const isTouched = useMediaQuery("(pointer: coarse)");
+  const isByFinger = isPhone && isTouched;
+  const positions = layout
+    ? new Map([...layout.positions, ...dragPositions])
+    : dragPositions;
   const nodes = toFlowNodes(graph, {
     measured,
     mergeRoles: roles,
-    positions: dragPositions,
+    portsOnTheLeft: layout ? leftPorts(graph, positions) : undefined,
+    positions,
     selection,
+  });
+  const { setView: setPhoneView, showAll } = usePhoneView({
+    layout,
+    reveal,
+    savedView: graph.viewport,
+    wrapperRef,
   });
   const edges = toFlowEdges(graph, {
     idleKeys: idleKeys(graph, plan, badges),
@@ -593,22 +560,6 @@ function Canvas({
     aimInsert(null);
   };
 
-  // React Flow aborts a multi-touch drag without calling onNodeDragStop,
-  // but still emits its final position changes. Cancel before those arrive.
-  const handleTouchMoveCapture = (event: React.TouchEvent) => {
-    if (event.touches.length > 1) {
-      cancelInsertion();
-    }
-  };
-
-  const handleTouchStartCapture = (event: React.TouchEvent) => {
-    if (event.touches.length === 1) {
-      startInsertion();
-    } else {
-      cancelInsertion();
-    }
-  };
-
   const handleLostPointerCapture = (event: React.PointerEvent) => {
     // Touch implicitly releases capture after pointerup, before touchend.
     // That normal release must still allow React Flow to commit the drop.
@@ -620,7 +571,7 @@ function Canvas({
   // React Flow can call onNodesChange and onEdgesChange back to back in one
   // event (select a node, deselect a cable), so each handler reads the
   // current selection and state instead of this render's copy.
-  const handleNodesChange = (changes: FlowNodeChangeset) => {
+  const handleNodesChange = (changes: Iterable<FlowNodeChange>) => {
     const current = nodeStore.state.selection;
     const batch: NodeChangeBatch = {
       dragging: new Map(),
@@ -633,6 +584,8 @@ function Canvas({
       foldNodeChange(batch, change);
     }
     const { dragging, dropped, removed, selected, sizes } = batch;
+    const toSaved = (moved: ReadonlyMap<string, Point>) =>
+      layout ? placedByHand(layout, moved) : moved;
     const nudged = takeNudges(batch, draggingRef.current);
     if (dragging.size > 0 || dropped.size > 0) {
       setDragPositions((previous) => {
@@ -664,7 +617,11 @@ function Canvas({
       }
       commitNodeGraph(
         (latest) => {
-          const moved = moveNodes(latest, dropped);
+          // Into a cable, a node takes its place in a phone's column by itself.
+          const moved =
+            insert && layout?.isTidy
+              ? latest
+              : moveNodes(latest, toSaved(dropped));
           const edit =
             insert && insertNodeOnEdge(moved, insert.node, insert.edge);
           return edit?.ok ? edit.graph : moved;
@@ -673,7 +630,7 @@ function Canvas({
         "snapshot"
       );
     }
-    nudgeNodes(nudged, nudgeRunRef);
+    nudgeNodes(nudged.size > 0 ? toSaved(nudged) : nudged, nudgeRunRef);
     const removalAccepted = removeCanvasNodes(removed);
     const selectedNodes = (
       removalAccepted ? [...selected] : [...current.nodes]
@@ -764,6 +721,12 @@ function Canvas({
   // The viewport persists when a pan, zoom or fit settles; it is never an
   // undo step of its own.
   const handleMoveEnd = (event: unknown, viewport: FlowViewport) => {
+    if (layout) {
+      if (event) {
+        setPhoneView("away");
+      }
+      return;
+    }
     viewRef.current = viewport;
     if (event) {
       passingRef.current = false;
@@ -895,6 +858,10 @@ function Canvas({
       unplugInSpace(dropTarget);
       return;
     }
+    if (layout) {
+      // On a phone it was a finger that only wanted to pan.
+      return;
+    }
     const entries =
       dropTarget?.closest(".react-flow__pane") &&
       paletteEntries(graph, { from, sinkSelection: true });
@@ -990,6 +957,53 @@ function Canvas({
     aimInsert(null);
   };
 
+  // A node a phone's finger carries goes the way React Flow's own drags go.
+  const carry = (id: string, by: Point, isDropped: boolean) => {
+    const from = layout?.positions.get(id);
+    if (from) {
+      const position = {
+        x: from.x + by.x / getZoom(),
+        y: from.y + by.y / getZoom(),
+      };
+      handleNodesChange([
+        { dragging: !isDropped, id, position, type: "position" },
+      ]);
+    }
+  };
+  const pickUp = usePickUp({
+    isOn: isByFinger,
+    onCancel: () => setDragPositions(new Map()),
+    onDrop: (id, by) => {
+      carry(id, by, true);
+      handleNodeDragStop();
+      setPhoneView("away");
+    },
+    onMove: (id, by, event) => {
+      carry(id, by, false);
+      handleNodeDrag(event.nativeEvent, { id }, [{ id }]);
+    },
+  });
+
+  // React Flow aborts a multi-touch drag without calling onNodeDragStop,
+  // but still emits its final position changes. Cancel before those arrive.
+  const handleTouchMoveCapture = (event: React.TouchEvent) => {
+    if (event.touches.length > 1) {
+      cancelInsertion();
+      pickUp.cancel();
+      return;
+    }
+    pickUp.move(event);
+  };
+
+  const handleTouchStartCapture = (event: React.TouchEvent) => {
+    if (event.touches.length === 1) {
+      startInsertion();
+    } else {
+      cancelInsertion();
+    }
+    pickUp.start(event);
+  };
+
   const handleDoubleClick = (event: React.MouseEvent) => {
     if (
       !(event.target instanceof Element) ||
@@ -998,9 +1012,16 @@ function Canvas({
     ) {
       return;
     }
-    onOpenPalette({
-      position: screenToFlowPosition({ x: event.clientX, y: event.clientY }),
-    });
+    onOpenPalette(
+      layout
+        ? {}
+        : {
+            position: screenToFlowPosition({
+              x: event.clientX,
+              y: event.clientY,
+            }),
+          }
+    );
   };
 
   // C on a focused node opens the Connect… dialog; with none focused, the
@@ -1081,13 +1102,13 @@ function Canvas({
   // pending reveal pans to its node instead, and a persisted viewport that
   // shows the patch stays.
   useEffect(() => {
-    if (!nodesInitialized || alignedRef.current) {
+    if (isPhone || !nodesInitialized || alignedRef.current) {
       return;
     }
     alignedRef.current = true;
     if (!reveal && needsFit(fitTools, wrapperRef.current, initialViewport)) {
       passingRef.current = true;
-      fitPatch(fitTools, wrapperRef.current, isPhone);
+      fitTools.fitView(FIT_VIEW_OPTIONS);
     }
   }, [fitTools, initialViewport, isPhone, nodesInitialized, reveal]);
 
@@ -1095,14 +1116,14 @@ function Canvas({
   // tells when: with "reduce motion" the CSS lets it change frames later.
   useEffect(() => {
     const wrapper = wrapperRef.current;
-    if (!wrapper) {
+    if (isPhone || !wrapper) {
       return;
     }
     const observer = new ResizeObserver(() => {
       const saved = nodeStore.state.graph?.viewport;
       // Until the nodes are measured, the effect above has yet to open the patch.
       if (saved && alignedRef.current) {
-        passingRef.current = showView(fitTools, wrapper, isPhone, saved);
+        passingRef.current = showView(fitTools, wrapper, saved);
       }
     });
     observer.observe(wrapper);
@@ -1113,18 +1134,13 @@ function Canvas({
   const { x: viewX, y: viewY, zoom: viewZoom } = graph.viewport;
   useEffect(() => {
     const viewport = { x: viewX, y: viewY, zoom: viewZoom };
-    if (sameViewport(viewport, viewRef.current)) {
+    if (isPhone || sameViewport(viewport, viewRef.current)) {
       return;
     }
     // A frame for the new patch's nodes to be measured.
     const frame = requestAnimationFrame(() => {
       viewRef.current = viewport;
-      passingRef.current = showView(
-        fitTools,
-        wrapperRef.current,
-        isPhone,
-        viewport
-      );
+      passingRef.current = showView(fitTools, wrapperRef.current, viewport);
     });
     return () => cancelAnimationFrame(frame);
   }, [fitTools, isPhone, viewX, viewY, viewZoom]);
@@ -1135,12 +1151,16 @@ function Canvas({
       return;
     }
     const frame = requestAnimationFrame(() => {
-      passingRef.current = false;
-      fitPatch(fitTools, wrapperRef.current, isPhone, 200);
+      if (isPhone) {
+        setPhoneView("home");
+      } else {
+        passingRef.current = false;
+        fitTools.fitView({ ...FIT_VIEW_OPTIONS, duration: 200 });
+      }
       onFitHandled?.();
     });
     return () => cancelAnimationFrame(frame);
-  }, [fitRequest, fitTools, isPhone, onFitHandled]);
+  }, [fitRequest, fitTools, isPhone, onFitHandled, setPhoneView]);
 
   // F fits the patch in view, unless typing or inside a menu or dialog.
   useEffect(() => {
@@ -1158,12 +1178,16 @@ function Canvas({
         return;
       }
       event.preventDefault();
+      if (isPhone) {
+        setPhoneView("home");
+        return;
+      }
       passingRef.current = false;
-      fitPatch(fitTools, wrapperRef.current, isPhone, 200);
+      fitTools.fitView({ ...FIT_VIEW_OPTIONS, duration: 200 });
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [fitTools, isPhone]);
+  }, [fitTools, isPhone, setPhoneView]);
 
   // Delete heals, B bypasses, I inserts into a cable and Cmd+D duplicates.
   // React Flow's own delete key would listen on the whole document, so a
@@ -1221,7 +1245,7 @@ function Canvas({
   // A node not measured yet is waited for a few frames, then taken as one
   // Station row, so a tall new node is not judged in view by its top edge.
   useEffect(() => {
-    if (!reveal) {
+    if (isPhone || !reveal) {
       return;
     }
     let frame = 0;
@@ -1261,15 +1285,27 @@ function Canvas({
     };
     frame = requestAnimationFrame(panTo);
     return () => cancelAnimationFrame(frame);
-  }, [flowToScreenPosition, getInternalNode, getZoom, reveal, setCenter]);
+  }, [
+    flowToScreenPosition,
+    getInternalNode,
+    getZoom,
+    isPhone,
+    reveal,
+    setCenter,
+  ]);
 
   return (
     <div
-      className="absolute inset-0"
+      className={cn("absolute inset-0", isPhone && "phone-canvas")}
+      onContextMenu={isPhone ? (event) => event.preventDefault() : undefined}
       onLostPointerCapture={handleLostPointerCapture}
       onMouseDownCapture={startInsertion}
       onPointerCancelCapture={cancelInsertion}
-      onTouchCancelCapture={cancelInsertion}
+      onTouchCancelCapture={() => {
+        cancelInsertion();
+        pickUp.cancel();
+      }}
+      onTouchEndCapture={pickUp.end}
       onTouchMoveCapture={handleTouchMoveCapture}
       onTouchStartCapture={handleTouchStartCapture}
       ref={wrapperRef}
@@ -1281,14 +1317,17 @@ function Canvas({
         defaultViewport={initialViewport}
         deleteKeyCode={null}
         edges={edges}
-        edgeTypes={edgeTypes}
-        fitView={isUntouchedViewport(initialViewport)}
-        fitViewOptions={fitViewOptions}
+        defaultEdgeOptions={isPhone ? PHONE_EDGE_OPTIONS : undefined}
+        edgesReconnectable={!isPhone}
+        edgeTypes={isPhone ? phoneEdgeTypes : edgeTypes}
+        fitView={!isPhone && isUntouchedViewport(initialViewport)}
+        fitViewOptions={FIT_VIEW_OPTIONS}
         isValidConnection={isValidConnection}
         maxZoom={1.5}
         minZoom={0.25}
         nodes={nodes}
-        nodeTypes={nodeTypes}
+        nodesDraggable={!isByFinger}
+        nodeTypes={isPhone ? phoneNodeTypes : nodeTypes}
         onClickConnectEnd={handleClickConnectEnd}
         onClickConnectStart={handleConnectStart}
         onConnect={handleConnect}
@@ -1305,10 +1344,11 @@ function Canvas({
         onReconnectStart={handleReconnectStart}
         panActivationKeyCode={null}
         proOptions={PRO_OPTIONS}
-        // A cable end to rewire is hard to hit at a phone's zoom.
-        reconnectRadius={isPhone ? 24 : 10}
+        reconnectRadius={10}
         zoomOnDoubleClick={false}
-      />
+      >
+        {isPhone ? <PhonePanels onShowAll={showAll} /> : null}
+      </ReactFlow>
     </div>
   );
 }

@@ -1,5 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
@@ -9,11 +16,13 @@ import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import {
   loadNodeGraph,
   nodeStore,
+  setNodeSelection,
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE } from "@/lib/node-graph/templates";
 
+import { clearConnectionHints, startConnectionHints } from "./connection-hints";
 import type { NodeActions } from "./node-actions";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -140,7 +149,9 @@ const actions: NodeActions = {
   swapEffect: noop,
 };
 
-async function renderCanvas() {
+async function renderCanvas(
+  props: Partial<React.ComponentProps<typeof NodeCanvas>> = {}
+) {
   const graph = nodeGraphSchema.parse({
     edges: [
       {
@@ -167,7 +178,7 @@ async function renderCanvas() {
       {
         data: { effect: createNodeEffectConfig("delay", "delay") },
         id: "delay",
-        position: { x: 300, y: 300 },
+        position: { x: 304, y: 300 },
         type: "delay",
       },
     ],
@@ -186,6 +197,7 @@ async function renderCanvas() {
           onOpenConnect={noop}
           onOpenPalette={noop}
           reveal={null}
+          {...props}
         />
       </NodeActionsProvider>
     </QueryClientProvider>
@@ -199,7 +211,7 @@ async function renderCanvas() {
     configurable: true,
     value: () => [edge],
   });
-  return { edge, graph, node };
+  return { edge, graph, node, view };
 }
 
 function touch(node: HTMLElement, identifier: number, clientX: number) {
@@ -310,5 +322,146 @@ describe("canvas drag insertion", () => {
     expect({ ...nodeStore.state.graph, viewport: graph.viewport }).toEqual(
       graph
     );
+  });
+});
+
+describe("by finger on a phone", () => {
+  const { matchMedia } = dom.window;
+  let pointer = "coarse";
+  beforeEach(() => {
+    pointer = "coarse";
+    dom.window.matchMedia = (query: string) => ({
+      addEventListener: noop,
+      matches: query === `(pointer: ${pointer})`,
+      removeEventListener: noop,
+    });
+  });
+  afterEach(() => {
+    dom.window.matchMedia = matchMedia;
+  });
+
+  const at = (id: string) =>
+    nodeStore.state.graph?.nodes.find((node) => node.id === id)?.position;
+  const transform = () =>
+    document.querySelector<HTMLElement>(".react-flow__viewport")?.style
+      .transform;
+  const cables = () =>
+    nodeStore.state.graph?.edges.map(({ source, target }) => [source, target]);
+  const put = (node: HTMLElement) => {
+    const start = touch(node, 1, 300);
+    fireEvent.touchStart(node, { changedTouches: [start], touches: [start] });
+  };
+  const drag = (node: HTMLElement, x: number) => {
+    const moved = touch(node, 1, x);
+    fireEvent.touchMove(node, { changedTouches: [moved], touches: [moved] });
+    return moved;
+  };
+  const held = (node: HTMLElement) =>
+    waitFor(() => expect(node.hasAttribute("data-picked-up")).toBe(true));
+
+  test("a finger that moves over a node pans; no node moves", async () => {
+    const { graph, node } = await renderCanvas({ isPhone: true });
+    const before = transform();
+    put(node);
+    drag(node, 320);
+    // Resting later doesn't pick the node up any more.
+    await act(() => Bun.sleep(350));
+    expect(node.hasAttribute("data-picked-up")).toBe(false);
+    release(node, drag(node, 360));
+
+    expect(transform()).not.toBe(before);
+    expect(nodeStore.state.graph?.nodes).toEqual(graph.nodes);
+  });
+
+  test("held first, the node moves instead, and the column is the person's from then on", async () => {
+    const { node, view } = await renderCanvas({ isPhone: true });
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [],
+    });
+    const before = transform();
+    put(node);
+    await held(node);
+    drag(node, 340);
+    expect(
+      fireEvent.touchEnd(node, {
+        changedTouches: [touch(node, 1, 380)],
+        touches: [],
+      })
+    ).toBe(false);
+
+    expect(transform()).toBe(before);
+    expect(at("delay")?.x).toBeGreaterThan(40);
+    // The others keep the places they had in the column.
+    expect(at("speakers")).toEqual({ x: 0, y: 0 });
+    expect(at("station")?.x).toBe(0);
+    expect(node.hasAttribute("data-picked-up")).toBe(false);
+    expect(
+      view.getByRole("button", { name: "Show the whole patch" })
+    ).toBeTruthy();
+    act(() => expect(undoNodeGraph()).toBe(true));
+    expect(at("delay")).toEqual({ x: 304, y: 300 });
+  });
+
+  test("a second finger puts a held node back", async () => {
+    const { graph, node } = await renderCanvas({ isPhone: true });
+    const place = node.style.transform;
+    put(node);
+    await held(node);
+    const first = drag(node, 360);
+    expect(node.style.transform).not.toBe(place);
+    const second = touch(node, 2, 450);
+    fireEvent.touchStart(node, {
+      changedTouches: [second],
+      touches: [first, second],
+    });
+    fireEvent.touchEnd(node, { changedTouches: [first], touches: [second] });
+    expect(nodeStore.state.graph?.nodes).toEqual(graph.nodes);
+    expect(node.style.transform).toBe(place);
+  });
+
+  test("a held node let go on a cable goes into it, and the column stays", async () => {
+    const { edge, graph, node } = await renderCanvas({ isPhone: true });
+    put(node);
+    await held(node);
+    drag(node, 320);
+    drag(node, 340);
+    expect(edge.classList.contains("node-edge-insert")).toBe(true);
+    release(node, touch(node, 1, 340));
+
+    expect(cables()).toEqual([
+      ["station", "delay"],
+      ["delay", "speakers"],
+    ]);
+    expect(nodeStore.state.graph?.nodes).toEqual(graph.nodes);
+  });
+
+  test("only ports in use are drawn until a cable could go into another", async () => {
+    const { graph } = await renderCanvas({ isPhone: true });
+    const parameter = () =>
+      document.querySelector('[data-nodeid="delay"][data-kind="control"]');
+    expect(parameter()).toBeNull();
+    const lfo = { data: {}, id: "lfo", position: { x: 0, y: 0 }, type: "lfo" };
+    act(() =>
+      startConnectionHints(
+        nodeGraphSchema.parse({ ...graph, nodes: [...graph.nodes, lfo] }),
+        { handle: "out:control:main", node: "lfo", type: "source" }
+      )
+    );
+    expect(parameter()).toBeTruthy();
+    act(() => {
+      clearConnectionHints();
+    });
+    expect(parameter()).toBeNull();
+  });
+
+  test("in a narrow window with a mouse an arrow key moves a node by as much as one sees", async () => {
+    pointer = "fine";
+    const { node } = await renderCanvas({ isPhone: true });
+    act(() => setNodeSelection({ edges: [], nodes: ["delay"] }));
+    fireEvent.keyDown(node, { key: "ArrowRight" });
+    expect(at("delay")?.x).toBe(5);
+    // The column's other nodes stay where one saw them.
+    expect(at("speakers")).toEqual({ x: 0, y: 0 });
   });
 });

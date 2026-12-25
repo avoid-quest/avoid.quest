@@ -114,11 +114,25 @@ export function SingleRadioLoadingSkeleton({
   );
 }
 
-/** The patch canvas: three Station nodes cabled to Speakers. */
+/** The patch canvas: three Station nodes cabled to Speakers, and on a phone its column. */
 export function NodeCanvasSkeleton() {
   return (
-    <div className="flex h-full min-h-0 w-full items-center justify-center gap-16 overflow-hidden p-6">
-      <div className="flex flex-col gap-4">
+    <div className="flex h-full min-h-0 w-full items-center justify-center gap-16 overflow-hidden p-6 max-md:items-start max-md:justify-start max-md:p-3">
+      <div className="flex flex-col gap-2 md:hidden">
+        {["speakers", ...STATION_NODES].map((node) => (
+          <section
+            className="border-border bg-card flex h-14 w-65 items-center gap-3 overflow-hidden rounded-lg border pr-10"
+            key={node}
+          >
+            <Skeleton className="h-full w-14 shrink-0 rounded-none" />
+            <div className="flex-1 space-y-2.5">
+              <Skeleton className="h-3 w-2/3" />
+              <Skeleton className="h-1.5 w-full" />
+            </div>
+          </section>
+        ))}
+      </div>
+      <div className="flex flex-col gap-4 max-md:hidden">
         {STATION_NODES.map((node) => (
           <section
             className="border-border bg-card w-60 rounded-md border"
@@ -139,7 +153,7 @@ export function NodeCanvasSkeleton() {
           </section>
         ))}
       </div>
-      <section className="border-border bg-card hidden w-50 rounded-md border sm:block">
+      <section className="border-border bg-card w-50 rounded-md border max-md:hidden">
         <div className="flex h-8 items-center gap-2 px-2">
           <Skeleton className="size-6 rounded-sm" />
           <Skeleton className="h-3 w-16" />

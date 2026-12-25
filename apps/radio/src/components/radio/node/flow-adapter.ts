@@ -33,6 +33,7 @@ export {
   getBezierPath,
   getViewportForBounds,
   Handle,
+  Panel,
   Position,
   ReactFlow,
   ReactFlowProvider,

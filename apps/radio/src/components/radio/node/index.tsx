@@ -16,6 +16,7 @@ import { ClientOnly } from "@/components/client-only";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { getBrowserStorage } from "@/lib/browser-storage";
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { useMediaSession } from "@/lib/hooks/use-media-session";
 import { useNodeMidi } from "@/lib/hooks/use-node-midi";
 import { useNodeSources } from "@/lib/hooks/use-node-session";
@@ -66,6 +67,9 @@ const paneStorage = getBrowserStorage("localStorage") ?? {
   setItem: () => {},
 };
 
+/** As the `sideways` variant in app.css. */
+const SIDEWAYS = "(min-width: 35rem) and (max-height: 30rem)";
+
 /** Space toggles playback unless the key already activates something else. */
 const SPACE_SHORTCUT_IGNORED_TARGETS =
   "input, textarea, select, button, a, summary, [role=slider], [role=menuitem], [role=option], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=combobox], [role=dialog], [role=menu], .react-flow__node, .react-flow__edge";
@@ -81,7 +85,11 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
   const [rewireEdgeId, setRewireEdgeId] = useState<string | null>(null);
   const [fitRequest, setFitRequest] = useState(0);
   const [portDrop, setPortDrop] = useState<PortDrop | null>(null);
-  const isPhone = useIsMobile();
+  const isNarrow = useIsMobile();
+  const isSideways = useMediaQuery(SIDEWAYS);
+  const isByFinger = useMediaQuery("(pointer: coarse)");
+  // A phone on its side is as wide as a tablet, without its height.
+  const isPhone = isNarrow || (isSideways && isByFinger);
   const inspectorPanel = useRef<ResizablePanelHandle | null>(null);
   const paneLayout = useDefaultLayout({
     id: "node-panes",
@@ -215,6 +223,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
               <NodeCanvas
                 fitRequest={fitRequest}
                 isPhone={isPhone}
+                isSideways={isSideways}
                 onFitHandled={() => setFitRequest(0)}
                 onOpenConnect={setConnectNodeId}
                 onOpenPalette={openPalette}
@@ -228,7 +237,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
       ) : (
         <NodeCanvasSkeleton />
       )}
-      <NodeCanvasHint graph={graph} />
+      {isPhone ? null : <NodeCanvasHint graph={graph} />}
     </div>
   );
   const rack = graph ? <NodeRack graph={graph} /> : null;
@@ -259,7 +268,6 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
           <NodeToolbar
             isPhone={isPhone}
             onAdd={() => openPalette()}
-            onFitView={() => setFitRequest((count) => count + 1)}
             onLoadTemplate={loadTemplate}
             onRewire={setRewireEdgeId}
           />

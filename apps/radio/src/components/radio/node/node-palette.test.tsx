@@ -80,6 +80,8 @@ let NodePalette: (typeof import("./node-palette"))["NodePalette"];
 let usePaletteShortcut: (typeof import("./node-palette"))["usePaletteShortcut"];
 let isCanvasKey: (typeof import("./node-palette"))["isCanvasKey"];
 let createNodeStore: (typeof import("@/lib/node-graph/node-store"))["createNodeStore"];
+let commitNodeGraph: (typeof import("@/lib/node-graph/node-store"))["commitNodeGraph"];
+let moveNodes: (typeof import("@/lib/node-graph/graph-edits"))["moveNodes"];
 let undoNodeGraph: (typeof import("@/lib/node-graph/node-store"))["undoNodeGraph"];
 let buildNodeGraphFromTemplate: (typeof import("@/lib/node-graph/templates"))["buildNodeGraphFromTemplate"];
 let createNodeEffectConfig: (typeof import("@/lib/node-graph/catalogue"))["createNodeEffectConfig"];
@@ -89,8 +91,9 @@ let MERGE_WIDTH_PX: (typeof import("./merge-node"))["MERGE_WIDTH_PX"];
 beforeAll(async () => {
   ({ NodePalette, isCanvasKey, usePaletteShortcut } =
     await import("./node-palette"));
-  ({ createNodeStore, undoNodeGraph } =
+  ({ commitNodeGraph, createNodeStore, undoNodeGraph } =
     await import("@/lib/node-graph/node-store"));
+  ({ moveNodes } = await import("@/lib/node-graph/graph-edits"));
   ({ buildNodeGraphFromTemplate } = await import("@/lib/node-graph/templates"));
   ({ createNodeEffectConfig } = await import("@/lib/node-graph/catalogue"));
   ({ nativeNodeWidth } = await import("./native-strip-nodes"));
@@ -123,8 +126,10 @@ function PaletteHarness({
   store,
   initial = null,
   onLoadTemplate = () => undefined,
+  isPhone,
 }: {
   store: Store;
+  isPhone?: boolean;
   initial?: Request | null;
   onLoadTemplate?: (template: string) => void;
 }) {
@@ -134,6 +139,7 @@ function PaletteHarness({
     <>
       <input aria-label="Elsewhere" />
       <NodePalette
+        isPhone={isPhone}
         onClose={() => setRequest(null)}
         onLoadTemplate={onLoadTemplate}
         radios={[kexp, nts]}
@@ -600,6 +606,29 @@ describe("isCanvasKey", () => {
     );
     expect(merge?.position).toEqual({ x: -400 - MERGE_WIDTH_PX, y: 320 });
   });
+});
+
+test.each([
+  ["below an arrangement somebody made", { x: 0.5, y: 0 }, { x: 0.5, y: 190 }],
+  ["in the app's own spot otherwise", { x: 0, y: 0 }, { x: 280, y: 190 }],
+])("on a phone an effect lands %s", (_where, station, spot) => {
+  const store = seededStore();
+  commitNodeGraph(
+    (graph) => moveNodes(graph, new Map([["src-kexp", station]])),
+    store
+  );
+  const view = render(<PaletteHarness initial={{}} isPhone store={store} />);
+  const search = view.getByRole("combobox", {
+    name: "Search nodes and stations",
+  });
+  fireEvent.input(search, {
+    inputType: "insertText",
+    target: { value: "crusher" },
+  });
+  fireEvent.keyDown(search, { key: "Enter" });
+  expect(
+    store.state.graph?.nodes.find((node) => node.type === "crusher")?.position
+  ).toEqual(spot);
 });
 
 describe("palette arrows", () => {

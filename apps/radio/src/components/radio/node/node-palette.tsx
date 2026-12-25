@@ -24,7 +24,7 @@ import { getEffectMetadata } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
 import { isMediaElementSinkIdSupported } from "@/lib/audio/utils";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
-import { swapEffect } from "@/lib/node-graph/graph-edits";
+import { nextStationPosition, swapEffect } from "@/lib/node-graph/graph-edits";
 import { isModulationType } from "@/lib/node-graph/modulation-schema";
 import {
   commitNodeGraph,
@@ -51,6 +51,7 @@ import { MERGE_WIDTH_PX } from "./merge-node";
 import { nativeNodeWidth } from "./native-strip-nodes";
 import type { NativeNodeType } from "./native-strip-nodes";
 import { nodeIcon } from "./node-icons";
+import { isArranged } from "./phone-layout";
 import { useNodeDevices } from "./use-node-devices";
 
 /** Where the palette was opened from, and so where its pick lands. */
@@ -377,7 +378,11 @@ export function NodePalette({
           position:
             position && edge === "right"
               ? { ...position, x: position.x - drawnWidth(entry.type) }
-              : position,
+              : (position ??
+                // Below an arrangement made on a phone, not off its right edge.
+                (isPhone && isArranged(latest)
+                  ? nextStationPosition(latest)
+                  : undefined)),
         });
         added = result.nodeId;
         refused = result.message;

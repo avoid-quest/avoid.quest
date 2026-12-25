@@ -42,6 +42,15 @@ Stage and Rack provide source controls outside the zoomed canvas. Rack also list
 
 Connection hints and the Connect/Replace dialog use the same verdict as drag connections. The Rewire dialog provides the touch-accessible edit path for either end of a selected cable, preserving its identity and branch settings. Canvas selection keys act on the focused module or cable; global Space playback is reserved for focus outside those graph elements and ordinary controls.
 
+### On a phone
+
+A window under 768 px, and a phone on its side, get a canvas for a finger (`isPhone`). Every node type draws as one [`PhoneNode`](node/phone-node.tsx): its cover plays, its level turns by its grip, and the rest of it opens the drawer, which has what the desktop's card has.
+
+- **Where nodes stand** ([`phone-layout.ts`](node/phone-layout.ts)). A patch nobody arranged stands in a column, Speakers first and each node above what feeds it, so that every cable runs beside the nodes; a phone on its side has two columns. An arrangement somebody made stays, with its rows closer together. The format has no flag for that: the app's own places are whole steps of 8 across and 5 down, and a drag's hardly ever are. Nothing is saved until a node is moved; then the whole column is, spaced for a desktop's cards.
+- **Moving around.** A finger pans wherever it lands. Held on a node for 300 ms, it picks the node up. The view opens on the whole patch, but never so small that Play is under 40 px, and it isn't saved: the patch's saved view belongs to a wider screen.
+
+Tried and dropped: the desktop's columns with small nodes (Speakers stays off the screen, and one pans both ways), and cover tiles in a grid (cables run behind them, chains turn into knots, no room for a level).
+
 Shared knobs and sliders reset on double-click, double-tap or Ctrl + primary click. Wheel input changes continuous values by 0.01 parameter units; discrete parameters retain valid whole steps. Immediate control input accumulates before throttled graph or engine writes.
 
 ## Source map
@@ -60,6 +69,7 @@ Shared knobs and sliders reset on double-click, double-tap or Ctrl + primary cli
 | Persistence, migration and local NAM retention | [`playback-sessions.ts`](../../lib/collections/playback-sessions.ts), [`migrations/`](../../lib/collections/migrations/) |
 | Backup validation, preview and application | [`export-import.ts`](../../lib/db/export-import.ts), [`nam-backup.ts`](../../lib/db/nam-backup.ts) |
 | Canvas, palette and cable editing | [`node-canvas.tsx`](node/node-canvas.tsx), [`node-palette.tsx`](node/node-palette.tsx), [`connect-dialog.tsx`](node/connect-dialog.tsx), [`rewire-dialog.tsx`](node/rewire-dialog.tsx) |
+| The canvas on a phone | [`phone-layout.ts`](node/phone-layout.ts), [`phone-node.tsx`](node/phone-node.tsx), [`use-phone-view.ts`](node/use-phone-view.ts), [`use-pick-up.ts`](node/use-pick-up.ts), [`phone-panels.tsx`](node/phone-panels.tsx) |
 | Stage, Rack, inspector and shared source forms | [`node-stage.tsx`](node/node-stage.tsx), [`node-rack.tsx`](node/node-rack.tsx), [`node-inspector.tsx`](node/node-inspector.tsx); source/device `*-content.tsx` files beside them |
 | Shared knobs, sliders and control gestures | [`knob.tsx`](../../../../../packages/ui/src/components/knob.tsx), [`slider.tsx`](../../../../../packages/ui/src/components/slider.tsx) |
 | Node MIDI identities and actions | [`node-midi-actions.ts`](../../lib/midi/node-midi-actions.ts), [`use-node-midi.ts`](../../lib/hooks/use-node-midi.ts) |

@@ -90,19 +90,17 @@ function openTemplates(view: ReturnType<typeof render>) {
 }
 
 describe("NodeToolbar templates", () => {
-  test("phone actions fit the canvas and keep templates and undo/redo reachable", () => {
+  test("phone actions keep templates and undo/redo reachable", () => {
     const { commitNodeGraph, createNodeStore } = nodeStoreModule;
     const before = templates.buildNodeGraphFromTemplate("duck", {
       saved: [kexp],
     });
     const store = createNodeStore(before);
     const onAdd = mock(() => undefined);
-    const onFitView = mock(() => undefined);
     const view = render(
       <NodeToolbar
         isPhone
         onAdd={onAdd}
-        onFitView={onFitView}
         onLoadTemplate={(template) =>
           commitNodeGraph(
             (current) => templatePatch(current, template, { saved: [kexp] }),
@@ -121,9 +119,6 @@ describe("NodeToolbar templates", () => {
 
     fireEvent.click(view.getByRole("button", { name: "Add" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
-    openActions();
-    fireEvent.click(view.getByRole("menuitem", { name: "Fit view" }));
-    expect(onFitView).toHaveBeenCalledTimes(1);
     openActions();
     expect(
       view.getByRole("menuitem", { name: "Undo" }).hasAttribute("data-disabled")

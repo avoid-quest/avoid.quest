@@ -111,6 +111,50 @@
     }
   }
 
+  .phone-canvas {
+    -webkit-touch-callout: none;
+  }
+
+  /* A phone's node opens its drawer wherever nothing else takes the finger. */
+  .phone-node-body > * {
+    position: relative;
+    pointer-events: none;
+  }
+
+  .phone-node-body :is(button, [data-slot="slider-thumb"]) {
+    pointer-events: auto;
+  }
+
+  .phone-level [data-slot="slider-thumb"]::after {
+    position: absolute;
+    inset: -15px;
+    content: "";
+  }
+
+  /* Its ports reach out beside it, where a thumb finds them. */
+  .react-flow__handle.node-port.phone-port {
+    width: 14px;
+    height: 14px;
+  }
+
+  .react-flow__handle.node-port.phone-port::before {
+    inset: calc(-1 * var(--reach)) -34px calc(-1 * var(--reach)) -2px;
+    border-radius: 0;
+  }
+
+  .react-flow__handle-left.node-port.phone-port::before {
+    inset: calc(-1 * var(--reach)) -2px calc(-1 * var(--reach)) -34px;
+  }
+
+  .react-flow__node[data-picked-up] {
+    z-index: 1000 !important;
+  }
+
+  .react-flow__node[data-picked-up] > :first-child {
+    scale: 1.04;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  }
+
   .react-flow__node:focus-visible {
     outline: none;
   }

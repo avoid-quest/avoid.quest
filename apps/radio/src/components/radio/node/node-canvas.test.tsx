@@ -123,7 +123,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render, waitFor } =
+const { act, cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
 
 afterEach(() => {
@@ -132,7 +132,6 @@ afterEach(() => {
 });
 
 let NodeCanvas: (typeof import("./node-canvas"))["default"];
-let phoneFitViewport: (typeof import("./node-canvas"))["phoneFitViewport"];
 let NUDGE_SETTLE_MS: (typeof import("./node-canvas"))["NUDGE_SETTLE_MS"];
 let NodeCanvasHint: (typeof import("./canvas-hint"))["NodeCanvasHint"];
 let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
@@ -143,16 +142,13 @@ let templates: typeof import("@/lib/node-graph/templates");
 let validateModule: typeof import("@/lib/node-graph/validate");
 let sonner: typeof import("sonner");
 let catalogue: typeof import("@/lib/node-graph/catalogue");
+let playbackRuntime: typeof import("@/lib/stores/playback-runtime-store");
 let schema: typeof import("@/lib/node-graph/schema");
 let nodeBackendBadges: (typeof import("@/lib/node-playback"))["nodeBackendBadges"];
 let unappliedModulation: (typeof import("@/lib/node-graph/modulation-runtime"))["unappliedModulation"];
 
 beforeAll(async () => {
-  ({
-    default: NodeCanvas,
-    NUDGE_SETTLE_MS,
-    phoneFitViewport,
-  } = await import("./node-canvas"));
+  ({ default: NodeCanvas, NUDGE_SETTLE_MS } = await import("./node-canvas"));
   ({ NodeCanvasHint } = await import("./canvas-hint"));
   nodeActionsModule = await import("./node-actions");
   ({ NodeActionsProvider } = nodeActionsModule);
@@ -162,6 +158,7 @@ beforeAll(async () => {
   validateModule = await import("@/lib/node-graph/validate");
   sonner = await import("sonner");
   catalogue = await import("@/lib/node-graph/catalogue");
+  playbackRuntime = await import("@/lib/stores/playback-runtime-store");
   schema = await import("@/lib/node-graph/schema");
   ({ nodeBackendBadges } = await import("@/lib/node-playback"));
   ({ unappliedModulation } =
@@ -234,6 +231,14 @@ function mountGraph(
     </QueryClientProvider>
   );
 }
+
+const settle = async () => {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+};
 
 describe("NodeCanvas", () => {
   test("Gate cables use unity depth and parameter cables name the selected parameter", async () => {
@@ -693,14 +698,6 @@ describe("NodeCanvas: the view", () => {
       ?.style.transform;
 
   /** Lets React Flow measure, then runs the canvas's next frames. */
-  const settle = async () => {
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-  };
-
   test("a fit request is fitted once, then handed back", async () => {
     let handled = 0;
     mountGraph(templates.buildNodeGraphFromTemplate("starter"), {
@@ -846,27 +843,6 @@ describe("NodeCanvas: the view", () => {
     );
   });
 
-  test("a phone opens fitted when the saved view shows none of the patch", async () => {
-    const frame = spyOn(
-      dom.window.HTMLElement.prototype,
-      "getBoundingClientRect"
-    ).mockImplementation(() => new dom.window.DOMRect(0, 0, 390, 600));
-    try {
-      const view = mountGraph(
-        {
-          ...templates.buildNodeGraphFromTemplate("starter"),
-          viewport: { x: -50_000, y: -50_000, zoom: 1 },
-        },
-        { isPhone: true }
-      );
-      await settle();
-
-      expect(viewportTransform(view.container)).not.toContain("-50000px");
-    } finally {
-      frame.mockRestore();
-    }
-  });
-
   test("a patch that nobody moved opens fitted, and is fitted again on the next screen", async () => {
     const view = mountGraph(templates.buildNodeGraphFromTemplate("starter"));
     await settle();
@@ -897,97 +873,127 @@ describe("NodeCanvas: the view", () => {
     }
   });
 
-  test("a phone that is turned shows the patch, and turned back the listener's own view", async () => {
-    let height = 600;
+  test("a phone opens on the whole patch, turned or not, and leaves the saved view alone", async () => {
+    let size = { height: 600, width: 390 };
     const frame = spyOn(
       dom.window.HTMLElement.prototype,
       "getBoundingClientRect"
-    ).mockImplementation(() => new dom.window.DOMRect(0, 0, 390, height));
-    const turn = async (next: number) => {
-      height = next;
+    ).mockImplementation(
+      () => new dom.window.DOMRect(0, 0, size.width, size.height)
+    );
+    const saved = { x: 10, y: 400, zoom: 0.6 };
+    try {
+      const view = mountGraph(
+        {
+          ...templates.buildNodeGraphFromTemplate("starter"),
+          viewport: saved,
+        },
+        { isPhone: true }
+      );
+      await settle();
+      const upright = viewportTransform(view.container);
+      expect(upright).toMatch(/^translate\(12px, 12px\) scale\(1\.0/);
+
+      // Zoomed by hand, it stays so until the phone is turned.
+      const pane = view.container.querySelector(".react-flow__pane");
+      fireEvent.wheel(pane ?? view.container, { deltaY: 100 });
+      const back = () =>
+        view.queryByRole("button", { name: "Show the whole patch" });
+      await waitFor(() => expect(back()).toBeTruthy());
+
+      size = { height: 290, width: 300 };
       act(() => MeasuringObserver.report());
-      await settle();
-    };
-    try {
-      const view = mountGraph(
-        {
-          ...templates.buildNodeGraphFromTemplate("starter"),
-          viewport: { x: 10, y: 400, zoom: 1 },
-        },
-        { isPhone: true }
+      await waitFor(() =>
+        expect(viewportTransform(view.container)).toContain("scale(0.8")
       );
-      await settle();
-      const upright = "translate(10px, 400px) scale(1)";
-      expect(viewportTransform(view.container)).toBe(upright);
-
-      await turn(500);
-      expect(viewportTransform(view.container)).toBe(upright);
-
-      await turn(140);
-      expect(viewportTransform(view.container)).not.toContain("400px");
-      // A canvas that opens anew, as on a wider phone, reads the saved view.
-      expect(nodeStoreModule.nodeStore.state.graph?.viewport).toEqual({
-        x: 10,
-        y: 400,
-        zoom: 1,
-      });
-
-      await turn(600);
-      expect(viewportTransform(view.container)).toBe(upright);
-    } finally {
-      frame.mockRestore();
-    }
-  });
-
-  test("a phone keeps a saved view that shows the patch", async () => {
-    const frame = spyOn(
-      dom.window.HTMLElement.prototype,
-      "getBoundingClientRect"
-    ).mockImplementation(() => new dom.window.DOMRect(0, 0, 390, 600));
-    try {
-      const view = mountGraph(
-        {
-          ...templates.buildNodeGraphFromTemplate("starter"),
-          viewport: { x: 10, y: 20, zoom: 1 },
-        },
-        { isPhone: true }
-      );
-      await settle();
-
-      expect(viewportTransform(view.container)).toBe(
-        "translate(10px, 20px) scale(1)"
-      );
+      expect(nodeStoreModule.nodeStore.state.graph?.viewport).toEqual(saved);
     } finally {
       frame.mockRestore();
     }
   });
 });
 
-describe("phoneFitViewport", () => {
-  test("a patch too tall for the readable zoom opens on its top", () => {
-    const viewport = phoneFitViewport(
-      { height: 1400, width: 520, x: 0, y: -40 },
-      390,
-      600
-    );
+describe("NodeCanvas: a phone's nodes", () => {
+  const nodesOf = (...nodes: Record<string, unknown>[]) =>
+    schema.nodeGraphSchema.parse({
+      edges: [],
+      nodes: [
+        { data: {}, id: "speakers", type: "speakers" },
+        ...nodes.map((node) => ({ id: String(node.type), ...node })),
+      ].map((node, row) => ({ position: { x: 0, y: 190 * row }, ...node })),
+      version: 2,
+    });
 
-    expect(viewport.zoom).toBe(0.6);
-    // Its top edge sits 16 px below the canvas top, not above it.
-    expect(viewport.y + -40 * viewport.zoom).toBeCloseTo(16);
-    // 520 × 0.6 fits the phone's width, so it stays centred.
-    expect(viewport.x + 260 * viewport.zoom).toBeCloseTo(195);
+  test("a station is Play on its cover, its name and its level; the rest is in the drawer", async () => {
+    const view = mountGraph(
+      nodesOf({ data: { muted: true, radio: kexp }, type: "station" }),
+      { isPhone: true }
+    );
+    await settle();
+    const node = within(view.getByTestId("rf__node-station"));
+    expect(
+      node.getAllByRole("button").map((button) => button.ariaLabel)
+    ).toEqual(["Settings of KEXP", "Play KEXP"]);
+    const level = node.getByRole("slider", { name: "Volume KEXP" });
+    expect(level.getAttribute("aria-valuetext")).toBe("0%");
+    expect(node.getByText("KEXP")).toBeTruthy();
   });
 
-  test("a patch that fits is centred as React Flow would", () => {
-    const viewport = phoneFitViewport(
-      { height: 200, width: 300, x: 0, y: 0 },
-      390,
-      600
+  test("a hidden station has no Play, and one that fails says why where its level was", async () => {
+    const view = mountGraph(
+      nodesOf(
+        { data: { radio: { ...kexp, enabled: false } }, type: "station" },
+        {
+          data: { radio: { ...kexp, id: "nts", name: "NTS" } },
+          id: "nts",
+          type: "station",
+        }
+      ),
+      { isPhone: true }
     );
+    act(() =>
+      playbackRuntime.setPlaybackChannelRuntime("n:nts", () => ({
+        error: {
+          code: "CONTEXT_CREATION_FAILED",
+          id: "1",
+          message: "Stream is offline",
+          timestamp: 0,
+        },
+      }))
+    );
+    await settle();
+    expect(view.queryByRole("button", { name: "Play KEXP" })).toBeNull();
+    const failing = within(view.getByTestId("rf__node-nts"));
+    expect(failing.getByText("Stream is offline")).toBeTruthy();
+    expect(failing.queryByRole("slider")).toBeNull();
+    act(() => playbackRuntime.resetAllPlaybackRuntime());
+  });
 
-    expect(viewport.zoom).toBe(1);
-    expect(viewport.x + 150).toBeCloseTo(195);
-    expect(viewport.y + 100).toBeCloseTo(300);
+  test("an effect has its switch, one undo step a press, and an empty source says Search", async () => {
+    const view = mountGraph(
+      nodesOf(
+        {
+          data: {
+            effect: {
+              ...catalogue.createNodeEffectConfig("delay", "delay"),
+              enabled: true,
+            },
+          },
+          type: "delay",
+        },
+        { data: { radio: null }, type: "platform" },
+        { data: { radio: null }, type: "file" }
+      ),
+      { isPhone: true }
+    );
+    await settle();
+    fireEvent.click(view.getByRole("switch", { name: "Delay on" }));
+    const { graph, history } = nodeStoreModule.nodeStore.state;
+    const delay = graph?.nodes.find((node) => node.id === "delay");
+    expect(delay?.data).toMatchObject({ effect: { enabled: false } });
+    expect(history.past).toHaveLength(1);
+    expect(view.getByText("Search")).toBeTruthy();
+    expect(view.getByText("Choose a file")).toBeTruthy();
   });
 });
 

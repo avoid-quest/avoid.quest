@@ -39,7 +39,13 @@ import type {
 } from "@/lib/node-graph/schema";
 import { parseHandleId } from "@/lib/node-graph/validate";
 
-import type { FlowAriaLabelConfig, FlowEdge, FlowNode } from "./flow-adapter";
+import type {
+  FlowAriaLabelConfig,
+  FlowEdge,
+  FlowNode,
+  Position,
+} from "./flow-adapter";
+import type { PortSides } from "./phone-layout";
 
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
@@ -322,6 +328,10 @@ function graphPresentation(graph: NodeGraph): FlowNode[] {
   return nodes;
 }
 
+/** React Flow's own words for a side, without its code. */
+const sideOf = (isLeft: boolean) =>
+  (isLeft ? "left" : "right") as Position.Left | Position.Right;
+
 export function toFlowNodes(
   graph: NodeGraph,
   {
@@ -329,6 +339,7 @@ export function toFlowNodes(
     positions,
     measured,
     mergeRoles = NO_MERGE_ROLES,
+    portsOnTheLeft,
   }: {
     selection: NodeSelection;
     /** Positions mid-drag, not yet committed. */
@@ -336,6 +347,8 @@ export function toFlowNodes(
     measured: ReadonlyMap<string, Size>;
     /** What the compiler made of each Merge. */
     mergeRoles?: ReadonlyMap<string, MergeRole>;
+    /** On a phone, where ports face their cables. */
+    portsOnTheLeft?: PortSides;
   }
 ): FlowNode[] {
   return graphPresentation(graph).map((node) =>
@@ -348,6 +361,10 @@ export function toFlowNodes(
       measured: measured.get(node.id),
       position: positions.get(node.id) ?? node.position,
       selected: selection.nodes.includes(node.id),
+      ...(portsOnTheLeft && {
+        sourcePosition: sideOf(portsOnTheLeft.has(`out ${node.id}`)),
+        targetPosition: sideOf(portsOnTheLeft.has(`in ${node.id}`)),
+      }),
     })
   );
 }

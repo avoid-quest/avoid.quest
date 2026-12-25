@@ -15,7 +15,6 @@ import {
   ChevronDownIcon,
   EllipsisIcon,
   LayoutTemplateIcon,
-  MaximizeIcon,
   PlusIcon,
   Redo2Icon,
   Undo2Icon,
@@ -85,14 +84,12 @@ export function NodeToolbar({
   onAdd,
   onLoadTemplate,
   onRewire,
-  onFitView,
   isPhone = false,
   store = nodeStore,
 }: {
   onAdd: () => void;
   onLoadTemplate: (template: NodeTemplateId) => void;
   onRewire?: (edgeId: string) => void;
-  onFitView?: () => void;
   isPhone?: boolean;
   store?: NodeStore;
 }) {
@@ -135,11 +132,6 @@ export function NodeToolbar({
         <DropdownMenuContent align={isPhone ? "end" : "start"} className="w-64">
           {isPhone ? (
             <>
-              {onFitView ? (
-                <DropdownMenuItem onClick={onFitView}>
-                  <MaximizeIcon /> Fit view
-                </DropdownMenuItem>
-              ) : null}
               <DropdownMenuItem
                 disabled={!canUndo}
                 onClick={() => undoNodeGraph(store)}

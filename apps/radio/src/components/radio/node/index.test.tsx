@@ -202,3 +202,25 @@ test("the panes open as wide as they were left", async () => {
   expect(share("rack") / share("canvas")).toBeCloseTo(40 / 60, 1);
   localStorage.clear();
 });
+
+test("a phone on its side has the phone's canvas, without the Rack; a low window with a mouse hasn't", async () => {
+  const sideways = "(min-width: 35rem) and (max-height: 30rem)";
+  const matching = (...queries: string[]) =>
+    spyOn(dom.window, "matchMedia").mockImplementation((query: string) => ({
+      addEventListener: () => undefined,
+      matches: queries.includes(query),
+      media: query,
+      removeEventListener: () => undefined,
+    }));
+  const mouse = matching(sideways);
+  const low = await renderShortcut();
+  expect(low.container.querySelector("#rack")).toBeTruthy();
+  low.unmount();
+  mouse.mockRestore();
+
+  const finger = matching(sideways, "(pointer: coarse)");
+  const phone = await renderShortcut();
+  expect(phone.container.querySelector("#rack")).toBeNull();
+  expect(phone.getByRole("button", { name: "Patch actions" })).toBeTruthy();
+  finger.mockRestore();
+});

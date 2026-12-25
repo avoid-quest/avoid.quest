@@ -776,6 +776,49 @@ describe("NodeCanvas: the view", () => {
     expect(saved()?.x).not.toBe(0);
   });
 
+  test("a double click comes close to a node, and the next one leads back", async () => {
+    const far = { x: 10, y: 20, zoom: 0.5 };
+    const view = mountGraph({
+      ...templates.buildNodeGraphFromTemplate("starter"),
+      viewport: far,
+    });
+    await settle();
+    const speakers = view.getByTestId("rf__node-speakers");
+    const zoomed = (zoom: number) =>
+      waitFor(() =>
+        expect(viewportTransform(view.container)).toEndWith(`scale(${zoom})`)
+      );
+
+    fireEvent.doubleClick(
+      speakers.querySelector("button[aria-label='Mute all']") as Element
+    );
+    await settle();
+    await zoomed(0.5);
+    fireEvent.doubleClick(speakers);
+    // Close, in JSDOM's made-up sizes.
+    await zoomed(0.84);
+    fireEvent.doubleClick(speakers);
+    await waitFor(() =>
+      expect(viewportTransform(view.container)).toBe(
+        "translate(10px, 20px) scale(0.5)"
+      )
+    );
+    // Close already, there is nothing to come back from.
+    act(() => {
+      nodeStoreModule.commitNodeGraph(
+        (graph) => ({ ...graph, viewport: { x: 0, y: 5, zoom: 1 } }),
+        nodeStoreModule.nodeStore,
+        "snapshot"
+      );
+    });
+    await zoomed(1);
+    fireEvent.doubleClick(speakers);
+    await settle();
+    expect(viewportTransform(view.container)).toBe(
+      "translate(0px, 5px) scale(1)"
+    );
+  });
+
   test("a node picked for a cable let go in space moves its port level with the drop", async () => {
     // A port 40 px down a node, as a module's sits under its header.
     const rect = spyOn(

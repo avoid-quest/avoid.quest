@@ -42,7 +42,7 @@ Stage and Rack provide source controls outside the zoomed canvas. Rack also list
 
 Connection hints and the Connect/Replace dialog use the same verdict as drag connections. The Rewire dialog provides the touch-accessible edit path for either end of a selected cable, preserving its identity and branch settings. A finger pans from anywhere on the canvas, also over nodes and cables; tapped first, a node moves with it, and a tap on a cable takes it for Rewire. Canvas selection keys act on the focused module or cable; global Space playback is reserved for focus outside those graph elements and ordinary controls.
 
-Shared knobs and sliders reset on double-click, double-tap or Ctrl + primary click. Wheel input changes continuous values by 0.01 parameter units; discrete parameters retain valid whole steps. Immediate control input accumulates before throttled graph or engine writes.
+A double-click on a node comes close to it when the patch is small, and the next one leads back. Shared knobs and sliders reset on double-click, double-tap or Ctrl + primary click. Wheel input changes continuous values by 0.01 parameter units; discrete parameters retain valid whole steps. Immediate control input accumulates before throttled graph or engine writes.
 
 ## Source map
 

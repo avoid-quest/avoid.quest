@@ -161,6 +161,8 @@ const PHONE_PART = { margin: 16, zoom: 0.6 };
 const HINT_CLEARANCE = 32;
 /** Frames a reveal waits for a new node's measured size. */
 const REVEAL_MEASURE_FRAMES = 10;
+/** Further out than this, a double click comes close to a node. */
+const NEAR_ZOOM = 0.9;
 
 /**
  * Where a phone's view opens: on the whole patch with Speakers in it, or, if
@@ -569,14 +571,19 @@ function Canvas({
   const dragGraph = () => rewiring()?.graph ?? graph;
   const fitTools = useReactFlow();
   const {
+    fitView,
     flowToScreenPosition,
     getInternalNode,
+    getViewport,
     getZoom,
     screenToFlowPosition,
     setCenter,
+    setViewport,
   } = fitTools;
   const nodesInitialized = useNodesInitialized();
   const alignedRef = useRef(false);
+  // The view that a double click on a node left.
+  const farViewRef = useRef<FlowViewport | null>(null);
   const { edges, roles } = useCables(
     graph,
     selection,
@@ -1054,6 +1061,28 @@ function Canvas({
     }
   };
 
+  // Comes close to a node, and from there back to where one was.
+  const handleNodeDoubleClick = (
+    event: React.MouseEvent,
+    { id }: { id: string }
+  ) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest("a, button, .nodrag")
+    ) {
+      return;
+    }
+    const far = farViewRef.current;
+    if (far && getZoom() > far.zoom) {
+      farViewRef.current = null;
+      setViewport(far, { duration: 200 });
+    } else if (getZoom() < NEAR_ZOOM) {
+      farViewRef.current = getViewport();
+      passingRef.current = false;
+      fitView({ ...FIT_VIEW_OPTIONS, duration: 200, nodes: [{ id }] });
+    }
+  };
+
   // C on a focused node opens the Connect… dialog; with none focused, the
   // one selected node.
   useEffect(() => {
@@ -1351,6 +1380,7 @@ function Canvas({
         onEdgesChange={handleEdgesChange}
         onMoveEnd={handleMoveEnd}
         onMoveStart={handleMoveStart}
+        onNodeDoubleClick={handleNodeDoubleClick}
         onNodeDrag={handleNodeDrag}
         onNodeDragStop={handleNodeDragStop}
         onNodesChange={handleNodesChange}

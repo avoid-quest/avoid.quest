@@ -29,8 +29,11 @@ import { showArrivalOn } from "@/lib/stores/deck-arrival-store";
 
 import { EmptyHint } from "../empty-hint";
 import { platformSourceIcon } from "../platform-source-icon";
-import { RadioListItemMetadata } from "../radio-list-item-metadata";
-import { RadioLogo } from "../radio-logo";
+import {
+  RadioListItemMetadata,
+  StationPicture,
+  useRowShow,
+} from "../radio-list-item-metadata";
 import {
   StationRowSubtitle,
   StationRowText,
@@ -109,11 +112,10 @@ function StationRow({
 }) {
   const { elementRef, hasEnteredViewport } =
     useHasEnteredViewport<HTMLButtonElement>();
-  const { metadata } = useRadioMetadata({
-    enabled: hasEnteredViewport,
-    poll: false,
-    radio,
-  });
+  const { metadata, picture } = useRowShow(
+    useRadioMetadata({ enabled: hasEnteredViewport, poll: false, radio })
+      .metadata
+  );
   const handleLoad = () => loadIntoDeck(deckId, radio);
 
   return (
@@ -129,12 +131,7 @@ function StationRow({
       ref={elementRef}
       type="button"
     >
-      <RadioLogo
-        decorative
-        logoUrl={radio.logoUrl}
-        name={radio.name}
-        size="md"
-      />
+      <StationPicture picture={picture} radio={radio} />
       <StationRowText title={radio.name}>
         <RadioListItemMetadata
           fallback={

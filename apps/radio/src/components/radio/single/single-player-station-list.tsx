@@ -10,8 +10,11 @@ import { isSessionRadio } from "@/lib/hooks/use-session-radios";
 
 import { EmptyHint } from "../empty-hint";
 import { RadioItemActions } from "../radio-item-actions";
-import { RadioListItemMetadata } from "../radio-list-item-metadata";
-import { RadioLogo } from "../radio-logo";
+import {
+  RadioListItemMetadata,
+  StationPicture,
+  useRowShow,
+} from "../radio-list-item-metadata";
 import { RadioNowPlayingDetailsButton } from "../radio-now-playing";
 import {
   StationRowSubtitle,
@@ -48,12 +51,14 @@ function StationRow({
   const isSession = isSessionRadio(radio);
   const { elementRef, hasEnteredViewport, isVisible } =
     useHasEnteredViewport<HTMLDivElement>();
-  const { metadata } = useRadioMetadata({
-    enabled: hasEnteredViewport,
-    poll: false,
-    radio,
-    visible: isVisible,
-  });
+  const { metadata, picture } = useRowShow(
+    useRadioMetadata({
+      enabled: hasEnteredViewport,
+      poll: false,
+      radio,
+      visible: isVisible,
+    }).metadata
+  );
   const handleSelect = () => {
     if (isCurrent) {
       onTogglePlayPause();
@@ -79,13 +84,7 @@ function StationRow({
         onClick={handleSelect}
         type="button"
       >
-        <RadioLogo
-          decorative
-          loading="lazy"
-          logoUrl={radio.logoUrl}
-          name={radio.name}
-          size="md"
-        />
+        <StationPicture picture={picture} radio={radio} />
         <StationRowText
           indicator={
             isCurrent && isPlaying ? (

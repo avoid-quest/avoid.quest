@@ -11,6 +11,9 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
+  MediaArtwork,
+  useIsMobile,
+  usePictured,
 } from "@avoid.quest/ui";
 import {
   ArrowUpRightIcon,
@@ -23,7 +26,9 @@ import { useEffect, useState } from "react";
 import type { Radio } from "@/lib/audio";
 import { isLiveRadioSource } from "@/lib/audio/playback/radio-source-kind";
 import { useIsSlow } from "@/lib/hooks/use-is-slow";
+import { sameText } from "@/lib/metadata/display";
 import type { LiveStatus } from "@/lib/metadata/types";
+import { stationKey } from "@/lib/stores/song-question-store";
 
 import { GenreBadges } from "./genre-badges";
 import { RadioLogo } from "./radio-logo";
@@ -46,51 +51,42 @@ type RadioNowPlayingProps = {
   className?: string;
 };
 
+/**
+ * The pixels a picture needs in its place: 352 px wide on a desktop, 112 on phones and tablets, 64 in
+ * a deck or a card, and 240 in Details.
+ */
+const PICTURE_WIDTHS = { card: 192, desktop: 704, details: 704, phone: 336 };
+
+const pictureOf = (
+  metadata: LiveStatus | null | undefined,
+  place: keyof typeof PICTURE_WIDTHS
+) => pickImage(metadata?.images, { width: PICTURE_WIDTHS[place] })?.url;
+
+/** The show's picture, or the station's logo. */
 function Artwork({
-  radio,
-  metadata,
   className,
-}: Pick<RadioNowPlayingProps, "radio" | "metadata" | "className">) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  // At most 352 px wide, on the desktop.
-  const artworkUrl = pickImage(metadata?.images, { width: 704 })?.url;
-  const handleError = () => setFailedUrl(artworkUrl ?? null);
-
-  if (!artworkUrl || artworkUrl === failedUrl) {
-    return (
-      <RadioLogo
-        className={cn("shrink-0 [&>svg]:size-1/3", className)}
-        key={radio.logoUrl}
-        logoUrl={radio.logoUrl}
-        name={radio.name}
-        size="lg"
-      />
-    );
-  }
-
+  metadata,
+  place,
+  radio,
+}: Pick<RadioNowPlayingProps, "className" | "metadata" | "radio"> & {
+  place: keyof typeof PICTURE_WIDTHS;
+}) {
   return (
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError provides the station artwork fallback.
-    <img
+    <MediaArtwork
       alt={`${metadata?.title || radio.name} artwork`}
-      className={cn("bg-muted shrink-0 object-cover", className)}
-      height={384}
-      // A new element each time: the old one shows the cover before until the next has loaded.
-      key={artworkUrl}
-      onError={handleError}
-      src={artworkUrl}
-      width={384}
+      className={className}
+      fallback={
+        <RadioLogo
+          className="size-full rounded-[inherit] [&_svg]:size-1/3"
+          logoUrl={radio.logoUrl}
+          name={radio.name}
+          size="lg"
+        />
+      }
+      priority={place !== "card"}
+      src={pictureOf(metadata, place)}
+      title={radio.name}
     />
-  );
-}
-
-/** Case-insensitive, so "DJ X" and "dj x" count as one name. */
-export function sameText(
-  a: string | null | undefined,
-  b: string | null | undefined
-): boolean {
-  return (
-    Boolean(a && b) &&
-    a?.trim().toLocaleLowerCase() === b?.trim().toLocaleLowerCase()
   );
 }
 
@@ -237,9 +233,14 @@ function NotedLine({
   );
 }
 
-export function RadioNowPlaying({
+/** Another station shows at once. On the same one, the next show waits for its picture. */
+export function RadioNowPlaying(props: RadioNowPlayingProps) {
+  return <StationNowPlaying key={stationKey(props.radio)} {...props} />;
+}
+
+function StationNowPlaying({
   radio,
-  metadata,
+  metadata: newest = null,
   isLoading = false,
   isBuffering = false,
   announce = false,
@@ -249,6 +250,10 @@ export function RadioNowPlaying({
 }: RadioNowPlayingProps) {
   const note = useSourceNote({ error, isBuffering, isLoading });
   const featured = variant === "featured";
+  const isSmall = useIsMobile(1024);
+  const player = isSmall ? "phone" : "desktop";
+  const place = featured ? player : "card";
+  const metadata = usePictured(newest, pictureOf(newest, place));
   const identity = getIdentity(radio, metadata);
   const { hasNowPlaying, subtitle, title } = identity;
   const Heading = featured ? "h2" : "h3";
@@ -286,98 +291,109 @@ export function RadioNowPlaying({
               <Artwork
                 className={
                   featured
-                    ? "size-20 rounded-xl sm:size-28 lg:size-[clamp(15rem,36vh,22rem)] lg:rounded-2xl"
+                    ? "size-24 rounded-xl sm:size-28 lg:size-[clamp(15rem,36vh,22rem)] lg:rounded-2xl"
                     : "size-16 rounded-lg"
                 }
                 metadata={metadata}
+                place={place}
                 radio={radio}
               />
             </DialogTrigger>
           </div>
           <div
+            // Room for all that a show can have, so that the next one moves nothing around it. Its own
+            // lines are new ones each time.
             className={cn(
-              "relative min-w-0 flex-1 lg:w-full",
-              featured && "lg:text-center"
+              "flex min-w-0 flex-1 flex-col justify-center",
+              featured
+                ? "h-24 sm:h-28 lg:h-41 lg:w-full lg:flex-none lg:text-center"
+                : "h-20"
             )}
           >
-            {hasNowPlaying ? (
-              <NotedLine
-                className={cn("mb-0.5", featured && "mb-1.5")}
-                isCentered={featured}
-                note={note}
-              >
-                {radio.name}
-              </NotedLine>
-            ) : null}
-            <Heading
-              className={cn(
-                "min-w-0 text-sm leading-snug font-semibold",
-                featured &&
-                  "text-lg leading-tight tracking-tight sm:text-xl lg:text-3xl"
-              )}
-            >
-              {metadata?.itemUrl ? (
-                <a
-                  className={cn(
-                    "group hover:text-primary focus-visible:ring-ring/50 flex min-w-0 items-start gap-1 rounded-sm outline-none focus-visible:ring-3",
-                    featured && "lg:justify-center"
-                  )}
-                  href={metadata.itemUrl}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                  title={title}
+            <div className="relative min-w-0" key={title}>
+              {hasNowPlaying ? (
+                <NotedLine
+                  className={cn("mb-0.5", featured && "mb-1.5")}
+                  isCentered={featured}
+                  note={note}
                 >
+                  {radio.name}
+                </NotedLine>
+              ) : null}
+              <Heading
+                className={cn(
+                  "min-w-0 text-sm leading-snug font-semibold",
+                  featured &&
+                    "text-lg leading-tight tracking-tight sm:text-xl lg:text-3xl"
+                )}
+              >
+                {metadata?.itemUrl ? (
+                  <a
+                    className={cn(
+                      "group hover:text-primary focus-visible:ring-ring/50 flex min-w-0 items-start gap-1 rounded-sm outline-none focus-visible:ring-3",
+                      featured && "lg:justify-center"
+                    )}
+                    href={metadata.itemUrl}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                    title={title}
+                  >
+                    <span
+                      className={
+                        featured
+                          ? "line-clamp-2 [overflow-wrap:anywhere]"
+                          : "truncate"
+                      }
+                      dir="auto"
+                    >
+                      {title}
+                    </span>
+                    <ArrowUpRightIcon
+                      aria-hidden="true"
+                      className="text-muted-foreground group-hover:text-primary mt-0.5 size-3.5 shrink-0 transition-colors"
+                    />
+                  </a>
+                ) : (
                   <span
                     className={
                       featured
-                        ? "line-clamp-3 [overflow-wrap:anywhere]"
-                        : "truncate"
+                        ? "line-clamp-2 [overflow-wrap:anywhere]"
+                        : "block truncate"
                     }
                     dir="auto"
+                    title={title}
                   >
                     {title}
                   </span>
-                  <ArrowUpRightIcon
-                    aria-hidden="true"
-                    className="text-muted-foreground group-hover:text-primary mt-0.5 size-3.5 shrink-0 transition-colors"
-                  />
-                </a>
-              ) : (
-                <span
-                  className={
-                    featured
-                      ? "line-clamp-3 [overflow-wrap:anywhere]"
-                      : "block truncate"
-                  }
-                  dir="auto"
-                  title={title}
-                >
-                  {title}
-                </span>
-              )}
-            </Heading>
-            {subtitle || !hasNowPlaying ? (
-              <NotedLine
-                className={cn(
-                  "mt-0.5",
-                  featured && "mt-2 text-sm lg:text-base",
-                  // Without a line of its own, the note hangs below the name. Two lines of trouble would
-                  // hang out of a deck's card, and beside its cover there is room for them.
-                  !subtitle &&
-                    (featured || !note.isTrouble) &&
-                    "absolute inset-x-0 top-full mt-1 text-xs lg:text-xs"
                 )}
-                isCentered={featured}
-                note={hasNowPlaying ? null : note}
-              >
-                {subtitle ?? null}
-              </NotedLine>
-            ) : null}
-            <GenreBadges
-              className={cn("mt-1.5", featured && "mt-3 lg:justify-center")}
-              genre={metadata?.genre}
-              limit={featured ? 3 : 1}
-            />
+              </Heading>
+              {subtitle || !hasNowPlaying ? (
+                <NotedLine
+                  className={cn(
+                    "mt-0.5",
+                    featured && "mt-2 text-sm lg:text-base",
+                    // Without a line of its own, the note hangs below the name. Two lines of trouble would
+                    // hang out of a deck's card, and beside its cover there is room for them.
+                    !subtitle &&
+                      (featured || !note.isTrouble) &&
+                      "absolute inset-x-0 top-full mt-1 text-xs lg:text-xs"
+                  )}
+                  isCentered={featured}
+                  note={hasNowPlaying ? null : note}
+                >
+                  {subtitle ?? null}
+                </NotedLine>
+              ) : null}
+              <GenreBadges
+                className={cn(
+                  "mt-1.5",
+                  // On a phone its row in the list has them.
+                  featured && "mt-3 max-lg:hidden lg:justify-center"
+                )}
+                genre={metadata?.genre}
+                limit={featured ? 3 : 1}
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -441,13 +457,29 @@ function StationInformation({
   );
 }
 
-function NowPlayingDetails({
+type NowPlayingDetailsProps = Pick<
+  RadioNowPlayingProps,
+  "radio" | "metadata"
+> & { identity: ReturnType<typeof getIdentity> };
+
+/** Every row has one, so what is in it is made only once somebody opens it. */
+function NowPlayingDetails(props: NowPlayingDetailsProps) {
+  return (
+    <DialogContent
+      className="flex flex-col gap-0 overflow-hidden p-0"
+      size="3xl"
+      showCloseButton={false}
+    >
+      <NowPlayingDetailsContent {...props} />
+    </DialogContent>
+  );
+}
+
+function NowPlayingDetailsContent({
   radio,
   metadata,
   identity: { title, subtitle, hasNowPlaying, location },
-}: Pick<RadioNowPlayingProps, "radio" | "metadata"> & {
-  identity: ReturnType<typeof getIdentity>;
-}) {
+}: NowPlayingDetailsProps) {
   const description = metadata?.description?.trim();
   const stationDescription = radio.description?.trim();
   const hasSeparateDescription = Boolean(
@@ -469,11 +501,7 @@ function NowPlayingDetails({
   ].filter(([, value]) => value);
 
   return (
-    <DialogContent
-      className="flex flex-col gap-0 overflow-hidden p-0"
-      size="3xl"
-      showCloseButton={false}
-    >
+    <>
       <div className="border-border-subtle flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
         <DialogDescription className="text-xs font-medium">
           {aboutLabel}
@@ -496,6 +524,7 @@ function NowPlayingDetails({
           <Artwork
             className="mx-auto size-56 max-w-full rounded-xl md:size-60"
             metadata={metadata}
+            place="details"
             radio={radio}
           />
           <div className="min-w-0 space-y-5 text-center md:text-left">
@@ -582,6 +611,6 @@ function NowPlayingDetails({
           </dl>
         </details>
       </div>
-    </DialogContent>
+    </>
   );
 }

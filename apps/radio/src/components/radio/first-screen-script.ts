@@ -5,7 +5,8 @@ type Stored = Record<string, unknown> & { id: string | number };
 /**
  * Runs in the page before the app is there, as text (first-screen.tsx), so it
  * can use only its arguments. Shows the mode this browser left in and its own
- * stations, marks the one that is pressed, and gets what the app opens with.
+ * stations with what is still on there, marks the one that is pressed, and gets
+ * what the app opens with.
  */
 export function startFirstScreen(
   screen: HTMLElement,
@@ -55,26 +56,81 @@ export function startFirstScreen(
   // After the first paint, which so many links would hold up. Safari before 17 knows no such links, and
   // the app would take the files for asked for: there it looks for them itself, as it always did.
   window.setTimeout(() => {
+    let last: HTMLLinkElement | undefined;
     for (const href of files ?? []) {
       const link = document.createElement("link");
       if (!link.relList.supports("modulepreload")) {
-        return;
+        break;
       }
+      last = link;
       link.setAttribute("fetchpriority", "low");
       link.href = href;
       link.rel = "modulepreload";
       document.head.appendChild(link);
     }
+    // A browser loads about ten things of this kind at a time, and the app's own files go first.
+    if (last) {
+      last.onload = drawPictures;
+      last.onerror = drawPictures;
+    } else {
+      drawPictures();
+    }
   }, 0);
+
+  type Show = { endsAt?: number; line?: string; picture?: string };
+  let onAir: Partial<Record<string, Show>> = {};
+  try {
+    onAir =
+      JSON.parse(window.localStorage.getItem("radio-last-on-air") ?? "{}") ??
+      {};
+  } catch {
+    // Then each row says where the station is.
+  }
+  const pictures: { isShow: boolean; row: HTMLElement; src: string }[] = [];
+  /** In place of the sign that stands there, once all of it can be drawn. */
+  const drawPicture = ({ isShow, row, src }: (typeof pictures)[number]) => {
+    const place = row.querySelector("[data-slot=media-artwork]");
+    const image = document.createElement("img");
+    image.alt = "";
+    image.className = "absolute inset-0 size-full";
+    if (isShow) {
+      // The place is a logo's, which has some room around it.
+      image.style.cssText = "object-fit:cover;padding:0";
+    }
+    image.referrerPolicy = "no-referrer";
+    image.setAttribute("fetchpriority", "low");
+    image.src = src;
+    image.decode().then(
+      () => place?.replaceChildren(image),
+      () => undefined
+    );
+  };
+
+  /** Only what can be seen: the app gets the others when somebody scrolls. */
+  function drawPictures() {
+    const { bottom } = list?.getBoundingClientRect() ?? { bottom: 0 };
+    for (const picture of pictures) {
+      if (picture.row.getBoundingClientRect().top < bottom) {
+        drawPicture(picture);
+      }
+    }
+  }
 
   const drawRow = (station: Stored) => {
     const row = template.cloneNode(true) as HTMLElement;
+    const last = onAir[text(station.streamUrl) ?? ""];
+    const show = Number(last?.endsAt) > Date.now() ? last : undefined;
+    const src = text(show?.picture) ?? text(station.logoUrl);
+    if (src) {
+      pictures.push({ isShow: Boolean(show?.picture), row, src });
+    }
     const [name, details] = row.querySelectorAll("p");
     const button = row.querySelector("button");
     if (name && details && button) {
       button.dataset.station = String(station.id);
       name.textContent = String(station.name ?? "");
       details.textContent =
+        text(show?.line) ||
         formatLocation(text(station.placeTitle), text(station.countryTitle)) ||
         (text(station.description)?.trim() ?? "");
       details.hidden = !details.textContent;

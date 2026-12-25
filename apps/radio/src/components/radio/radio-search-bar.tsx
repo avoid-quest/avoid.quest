@@ -186,7 +186,6 @@ function SearchResultRow({
         >
           <RadioLogo
             decorative
-            loading="lazy"
             logoUrl={result.logoUrl}
             name={result.name}
             size="md"

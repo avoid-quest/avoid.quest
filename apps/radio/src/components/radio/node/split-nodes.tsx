@@ -141,17 +141,10 @@ export function SplitNode({
   type,
   data,
   selected,
-  positionAbsoluteX,
-  positionAbsoluteY,
 }: FlowNodeProps<EffectFlowNode>) {
   const actions = useNodeActions();
   const badge = useStore(nodeBackendBadges, (state) => state[id] ?? null);
-  const node = {
-    data,
-    id,
-    position: { x: positionAbsoluteX, y: positionAbsoluteY },
-    type,
-  } as SplitGraphNode;
+  const node = { data, id, type } as SplitGraphNode;
   const outputs = usePortIds(node);
   const commit = (patch: Partial<EffectConfig>, step: boolean) => {
     commitNodeGraph(

@@ -17,7 +17,12 @@ export function StationNode(props: FlowNodeProps<StationFlowNode>) {
   const lane = useSourceLane(props.id);
   return (
     <>
-      <StationNodeContent {...props} />
+      {/* Not all of `props`: where the node stands would draw it anew at every step of a drag. */}
+      <StationNodeContent
+        data={props.data}
+        id={props.id}
+        selected={props.selected}
+      />
       <SourceOutPort
         isLive={lane.isPlaying && !lane.isLoading}
         name={props.data.radio?.name ?? "Station"}

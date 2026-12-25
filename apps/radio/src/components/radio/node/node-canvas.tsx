@@ -30,6 +30,7 @@ import {
   useNodeGraph,
   useNodeSelection,
 } from "@/lib/node-graph/node-store";
+import type { NodeSelection } from "@/lib/node-graph/node-store";
 import { dropOnNode, paletteEntries } from "@/lib/node-graph/palette";
 import type { PaletteFrom } from "@/lib/node-graph/palette";
 import type { NodeGraph } from "@/lib/node-graph/schema";
@@ -489,6 +490,43 @@ export type NodeCanvasProps = {
   isPhone?: boolean;
 };
 
+/**
+ * The patch's cables, and what the compiler made of each Merge, for its
+ * in-lane badge. A hook of its own, so that a node on its way through a drag
+ * leaves them as they are.
+ */
+function useCables(
+  graph: NodeGraph,
+  selection: NodeSelection,
+  insertTarget: string | null
+) {
+  // Only which lanes play, as a string: a buffering flag or an error on one
+  // Station must not re-render every cable.
+  const liveLanes = new Set(
+    useStore(playbackRuntimeStore, (state) =>
+      liveChannelKey(state.channels)
+    ).split(" ")
+  );
+  const [env] = useState(detectNodePlaybackEnv);
+  // The compiler's verdict, too, on each key cable, for its idle tag, and on
+  // what a solo silences, for the glow.
+  const plan = compiledPlan(graph, env);
+  const badges = useStore(nodeBackendBadges);
+  // The runtime's, on each modulation cable, for its "not applied" tag.
+  const unapplied = useStore(unappliedModulation);
+  return {
+    edges: toFlowEdges(graph, {
+      idleKeys: idleKeys(graph, plan, badges),
+      insertTarget,
+      liveLanes,
+      mix: plan,
+      selection,
+      unappliedModulation: unapplied,
+    }),
+    roles: mergeRoles(graph, plan),
+  };
+}
+
 function Canvas({
   graph,
   reveal,
@@ -502,13 +540,6 @@ function Canvas({
 }: NodeCanvasProps & { graph: NodeGraph }) {
   const fitViewOptions = isPhone ? PHONE_FIT_VIEW_OPTIONS : FIT_VIEW_OPTIONS;
   const selection = useNodeSelection();
-  // Only which lanes play, as a string: a buffering flag or an error on one
-  // Station must not re-render every cable.
-  const liveLanes = new Set(
-    useStore(playbackRuntimeStore, (state) =>
-      liveChannelKey(state.channels)
-    ).split(" ")
-  );
   const [dragPositions, setDragPositions] = useState<
     ReadonlyMap<string, Point>
   >(new Map());
@@ -550,28 +581,16 @@ function Canvas({
   } = fitTools;
   const nodesInitialized = useNodesInitialized();
   const alignedRef = useRef(false);
-  const [env] = useState(detectNodePlaybackEnv);
-  // The compiler's verdict on each Merge, for its in-lane badge, on each
-  // key cable, for its idle tag, and on what a solo silences, for the glow.
-  const plan = compiledPlan(graph, env);
-  const roles = mergeRoles(graph, plan);
-  const badges = useStore(nodeBackendBadges);
-  // The runtime's, on each modulation cable, for its "not applied" tag.
-  const unapplied = useStore(unappliedModulation);
-
+  const { edges, roles } = useCables(
+    graph,
+    selection,
+    insertTarget?.edge ?? null
+  );
   const nodes = toFlowNodes(graph, {
     measured,
     mergeRoles: roles,
     positions: dragPositions,
     selection,
-  });
-  const edges = toFlowEdges(graph, {
-    idleKeys: idleKeys(graph, plan, badges),
-    insertTarget: insertTarget?.edge ?? null,
-    liveLanes,
-    mix: plan,
-    selection,
-    unappliedModulation: unapplied,
   });
 
   const aimInsert = (target: InsertTarget | null) => {

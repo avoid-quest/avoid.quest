@@ -16,7 +16,11 @@ export function AudioInputNode(props: FlowNodeProps<AudioInputFlowNode>) {
     (props.data.deviceId && props.data.deviceLabel) || "Audio input";
   return (
     <>
-      <AudioInputNodeContent {...props} />
+      <AudioInputNodeContent
+        data={props.data}
+        id={props.id}
+        selected={props.selected}
+      />
       <SourceOutPort
         isLive={Boolean(runtime?.isPlaying && !runtime.isLoading)}
         name={title}

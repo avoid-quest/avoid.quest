@@ -1,6 +1,10 @@
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
+import {
+  forOlderReleases,
+  readNewerSource,
+} from "@/lib/collections/stored-sources";
 
 import { DESK_KEY } from "./switch";
 
@@ -12,7 +16,7 @@ const storage = () => getBrowserStorage("sessionStorage");
  */
 export const keepDesk = (desk: PlaybackSessionRecord): void => {
   try {
-    storage()?.setItem(DESK_KEY, JSON.stringify(desk));
+    storage()?.setItem(DESK_KEY, JSON.stringify(desk, forOlderReleases));
   } catch {
     // It is full, so what is saved has to do.
   }
@@ -27,7 +31,7 @@ export const keptDesk = (
     return saved;
   }
   try {
-    const desk = parsePlaybackSessionRecord(JSON.parse(kept));
+    const desk = parsePlaybackSessionRecord(JSON.parse(kept, readNewerSource));
     return desk.startedAt === saved.startedAt ? desk : saved;
   } catch {
     // An older release wrote it.

@@ -1551,6 +1551,20 @@ describe("local NAM file backups", () => {
     expect(parseImportData(text)).toMatchObject(holding({ semitones: -12 }));
   });
 
+  test("a backup with a past show can be read by older releases, too", async () => {
+    const platformMetadata = {
+      itemType: "episode",
+      platform: "radio-shows",
+      url: "https://lyl.live/episode/ghettology-3",
+    } as const;
+    saveRadio({ ...stationRadio("kexp"), platformMetadata });
+    const text = backupText(await createDatabaseExport());
+    expect(JSON.parse(text).radios).toMatchObject([
+      { platformMetadata: { itemType: "track", platform: "static-audio" } },
+    ]);
+    expect(parseImportData(text).radios).toMatchObject([{ platformMetadata }]);
+  });
+
   test("a backup with Node data is version 3, a library-only one version 2", async () => {
     seedLocalPatch();
     expect((await createDatabaseExport()).version).toBe(3);

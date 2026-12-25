@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
+import type { EffectParameter } from "@avoid.quest/media/opendaw";
 import { cn, Switch } from "@avoid.quest/ui";
 
 import type { EffectConfig } from "@/lib/audio";
@@ -22,6 +23,15 @@ const inColumn = (name: string, band: string): string => {
   const plain = name.replaceAll("-", " ");
   return plain.startsWith(`${band} `) ? plain.slice(band.length + 1) : plain;
 };
+
+/** `15000 Hz` as `15000Hz`: on a phone a column has room for seven characters. */
+const forColumn = (parameter: EffectParameter): EffectParameter =>
+  parameter.kind === "number"
+    ? {
+        ...parameter,
+        text: (value) => parameter.text(value).replace(" ", ""),
+      }
+    : parameter;
 
 /** The bands of an equalizer as columns under its curve: a switch, then the band's own controls. */
 export function BandParams({
@@ -67,7 +77,7 @@ export function BandParams({
                   key={parameter.key}
                   label={inColumn(parameter.name, name)}
                   onUpdate={onUpdate}
-                  parameter={parameter}
+                  parameter={forColumn(parameter)}
                   // A band column is 31-43px wide: fill it, drop the chevron and
                   // size the value like the knob values so "24 dB" still fits.
                   selectClassName="[&_button]:text-2xs! w-full [&_button]:w-full [&_button]:justify-center [&_button]:px-0! [&_button_svg]:hidden"

@@ -386,11 +386,11 @@ describe("DJ platform stream port", () => {
     });
     const pageOf = (name: string) => `https://soundcloud.com/artist/${name}`;
     const refresh = async (deck: Radio, names: string[]) => {
-      const tracks = names.map((name) => ({
-        name,
-        streamUrl: `page:${pageOf(name)}`,
-        url: pageOf(name),
-      }));
+      const tracks = names.map((name, index) => {
+        // A second song of that name has a page of its own.
+        const url = pageOf(names.indexOf(name) < index ? `${name}-2` : name);
+        return { name, streamUrl: `page:${url}`, url };
+      });
       const resolve = mock((url: string) =>
         Promise.resolve({
           format: "hls" as const,
@@ -438,6 +438,11 @@ describe("DJ platform stream port", () => {
         streamFormat: "hls",
         streamUrl: "https://media.example/fresh",
       });
+    });
+
+    test("tells two songs of one name apart by their place", async () => {
+      const { asked } = await refresh(saved("First"), ["First", "First"]);
+      expect(asked).toEqual([pageOf("First-2")]);
     });
 
     test("goes by its place when the song has another name now", async () => {

@@ -1,4 +1,4 @@
-import { compareDeep } from "@tanstack/react-store";
+import { replaceEqualDeep } from "@tanstack/react-query";
 import { useRef, useSyncExternalStore } from "react";
 
 type SavedCollection<TKey, TRow> = {
@@ -12,8 +12,9 @@ type SavedCollection<TKey, TRow> = {
 
 /**
  * A hook that reads from a saved collection and draws again only when what it
- * selects is another: storage makes every row anew, untouched ones too. The
- * server draws what no rows give.
+ * selects is another: storage makes every row anew, untouched ones too. What
+ * stays the same within it stays the same object, for the parts that show only
+ * that. The server draws what no rows give.
  */
 export function createCollectionSelector<TKey, TRow>(
   collection: SavedCollection<TKey, TRow>
@@ -37,11 +38,9 @@ export function createCollectionSelector<TKey, TRow>(
     const here = useRef<{ value: T } | null>(null);
     const server = useRef<{ value: T } | null>(null);
     const read = (last: typeof here, rows: ReadonlyMap<TKey, TRow>) => {
-      const value = select(rows);
-      if (!(last.current && compareDeep(last.current.value, value))) {
-        last.current = { value };
-      }
-      return last.current.value;
+      const value = replaceEqualDeep(last.current?.value, select(rows));
+      last.current = { value };
+      return value;
     };
     return useSyncExternalStore(
       subscribe,

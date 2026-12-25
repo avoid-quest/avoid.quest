@@ -139,6 +139,44 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     expect(shown).not.toContain(radio.id);
   });
 
+  test("what stays the same within a selection stays the same object", async () => {
+    const listeners = new Set<() => void>();
+    let volume = 1;
+    const useRows = createCollectionSelector({
+      on: () => () => undefined,
+      // Storage makes every row anew.
+      get state() {
+        return new Map([["deck", { effects: [{ type: "delay" }], volume }]]);
+      },
+      subscribeChanges: (listener) => {
+        listeners.add(listener);
+        return { unsubscribe: () => listeners.delete(listener) };
+      },
+    });
+    const seen: ReturnType<typeof useRows>[] = [];
+    const Deck = () => {
+      seen.push(useRows((rows) => rows.get("deck")));
+      return null;
+    };
+    const view = render(<Deck />);
+    const tell = () =>
+      act(() => {
+        for (const listener of listeners) {
+          listener();
+        }
+      });
+    await tell();
+    expect(seen).toHaveLength(1);
+    volume = 0.5;
+    await tell();
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toEqual({ effects: [{ type: "delay" }], volume: 0.5 });
+    expect((seen[1] as { effects: unknown }).effects).toBe(
+      (seen[0] as { effects: unknown }).effects
+    );
+    view.unmount();
+  });
+
   test("a selector hears of the collection's status, and of nothing once it is gone", async () => {
     const heard = {
       rows: new Set<() => void>(),

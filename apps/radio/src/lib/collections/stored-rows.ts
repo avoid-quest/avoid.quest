@@ -1,5 +1,7 @@
 import type { StorageApi } from "@tanstack/react-db";
 
+import { forOlderReleases, readNewerSource } from "./stored-sources";
+
 /**
  * Keeps damaged text beside `key`, once, and throws if it can't be saved. It
  * takes the place of a backup only where `isSpare` says that nobody needs that.
@@ -112,7 +114,7 @@ export function createRowStorage<TRow>(
   const read = (key: string, text: string) => {
     let isDamaged = true;
     try {
-      const stored: unknown = JSON.parse(text);
+      const stored: unknown = JSON.parse(text, readNewerSource);
       const { rows, ...result } = readRows(
         format.read?.(stored) ?? stored,
         getKey
@@ -167,7 +169,9 @@ export function createRowStorage<TRow>(
           rows[name] = row;
         }
       }
-      const text = JSON.stringify(rows, format.write);
+      const text = JSON.stringify(rows, (name, entry) =>
+        forOlderReleases(name, format.write?.(name, entry) ?? entry)
+      );
       storage.setItem(key, text);
       saved = text;
       readable = value;

@@ -33,6 +33,10 @@ import {
   readStoredSession,
   withBalanceMark,
 } from "@/lib/collections/stored-retired-effects";
+import {
+  forOlderReleases,
+  readNewerSource,
+} from "@/lib/collections/stored-sources";
 import { openNodeGraph } from "@/lib/node-graph/moved-fx";
 import {
   commitNodeGraph,
@@ -446,9 +450,13 @@ export const createDatabaseExport = async (): Promise<DatabaseExport> => {
   return { ...backup, version: getExportVersion(backup) };
 };
 
-/** What a backup file holds. The last release reads a pitch from it, too. */
+/** What a backup file holds. Older releases read a pitch and a past show from it, too. */
 export const backupText = (backup: DatabaseExport): string =>
-  JSON.stringify(backup, withBalanceMark, 2);
+  JSON.stringify(
+    backup,
+    (key, value) => forOlderReleases(key, withBalanceMark(key, value)),
+    2
+  );
 
 /**
  * Export the entire database to a JSON file
@@ -572,7 +580,7 @@ export const parseImportData = (
   source: ImportSource = "backup"
 ): DatabaseExport => {
   try {
-    const data: unknown = JSON.parse(dataString);
+    const data: unknown = JSON.parse(dataString, readNewerSource);
     return validateImportData(
       source === "share-link" && isRecord(data)
         ? {

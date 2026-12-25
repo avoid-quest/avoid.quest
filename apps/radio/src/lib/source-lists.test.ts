@@ -113,6 +113,24 @@ describe("a list that somebody opens", () => {
     });
   });
 
+  test("an artist without a picture has the first album's cover, as large as a player shows it", async () => {
+    const page = "https://hyperdub.bandcamp.com/";
+    const attribute = (value: unknown) =>
+      JSON.stringify(value).replaceAll('"', "&quot;");
+    const { run } = sites({
+      "bandcamp.com/music": () =>
+        new Response(
+          `<html><head><link rel="canonical" href="${page}music"></head><body data-band="${attribute({ id: 1, name: "Hyperdub" })}"><ol id="music-grid" data-client-items="${attribute([{ art_id: 42, id: 7, page_url: "/album/untrue", title: "Untrue", type: "album" }])}"></ol></body></html>`,
+          { headers: { "content-type": "text/html" } }
+        ),
+    });
+    expect(await run(openList(page))).toMatchObject({
+      artwork: "https://f4.bcbits.com/img/a0000000042_5.jpg",
+      page: { items: [{ title: "Untrue" }] },
+      title: "Hyperdub",
+    });
+  });
+
   test("a longer list goes on where the page before ended", async () => {
     const { run } = sites(nts(14));
     const { page } = await run(openList(NTS_SHOW));

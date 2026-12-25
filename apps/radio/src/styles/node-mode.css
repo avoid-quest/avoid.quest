@@ -159,6 +159,13 @@
     box-shadow: 0 0 0 2px var(--ring);
   }
 
+  /* The node that a finger moves now, after a tap on it. */
+  @media (pointer: coarse) {
+    .react-flow__node.draggable > :not(.react-flow__handle) {
+      box-shadow: 0 0 0 2px var(--ring);
+    }
+  }
+
   /* A cable carrying a playing Station. */
   .react-flow__edge.node-edge-live .react-flow__edge-path {
     stroke: var(--node-live);

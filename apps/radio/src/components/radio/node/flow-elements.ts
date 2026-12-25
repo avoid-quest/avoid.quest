@@ -329,7 +329,7 @@ export function toFlowNodes(
     positions,
     measured,
     mergeRoles = NO_MERGE_ROLES,
-    byFinger = false,
+    movable,
   }: {
     selection: NodeSelection;
     /** Positions mid-drag, not yet committed. */
@@ -337,8 +337,8 @@ export function toFlowNodes(
     measured: ReadonlyMap<string, Size>;
     /** What the compiler made of each Merge. */
     mergeRoles?: ReadonlyMap<string, MergeRole>;
-    /** A finger that starts on a node pans, unless the node was tapped first. */
-    byFinger?: boolean;
+    /** The nodes that a drag moves, by default all. From the others it pans. */
+    movable?: readonly string[] | undefined;
   }
 ): FlowNode[] {
   return graphPresentation(graph).map((node) =>
@@ -348,7 +348,7 @@ export function toFlowNodes(
         node.type === "merge"
           ? { ...node.data, role: mergeRoles.get(node.id) ?? null }
           : node.data,
-      draggable: !byFinger || selection.nodes.includes(node.id),
+      draggable: movable?.includes(node.id) ?? true,
       measured: measured.get(node.id),
       position: positions.get(node.id) ?? node.position,
       selected: selection.nodes.includes(node.id),

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 
+import { effect as makeEffect } from "@avoid.quest/media/opendaw";
+
 import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
 
 import {
@@ -8,6 +10,7 @@ import {
   readStoredSession,
   withBalanceMark,
 } from "./stored-retired-effects";
+import { readNewerSource } from "./stored-sources";
 
 /**
  * A page of its own, because the sessions collection reads storage once, as
@@ -88,12 +91,12 @@ test("sessions stored with retired effects open, save and arrive from another ta
 
   const rows = JSON.parse(saved);
   expect(rows["s:dj"].data.channels[0]).toMatchObject({
-    effects: [{ threshold: -20, type: "Compressor" }],
+    effects: [{ threshold: -20, type: "compressor" }],
     volume: 0.5,
   });
   expect(rows["s:dj"].data.channels[1].effects[0]).toMatchObject({
     semitones: 7.02,
-    type: "PitchShifter",
+    type: "pitchShifter",
   });
   expect(saved).not.toContain('"limiter"');
   expect(saved).not.toContain('"distortion"');
@@ -216,7 +219,9 @@ describe("a session from before Radio's own engine balanced its branches", () =>
       JSON.parse(JSON.stringify(data, withBalanceMark));
     const read = readStoredSession({ graph: patch });
     expect(read).toEqual({ graph: { ...patch, equalPower: true } });
-    expect(saved(read)).toEqual({ graph: patch });
+    // Version 2, which that tab can still read.
+    const older = { ...patch, version: 2 };
+    expect(saved(read)).toEqual({ graph: older });
     // In the schema's order: a start that changes nothing saves nothing.
     const { graph: flagged } = read as { graph: object };
     expect(Object.keys(flagged)).toEqual(
@@ -224,7 +229,7 @@ describe("a session from before Radio's own engine balanced its branches", () =>
     );
 
     const settled = saved({ graph: patch });
-    expect(settled).toEqual({ balanced: true, graph: patch });
+    expect(settled).toEqual({ balanced: true, graph: older });
     expect(readStoredSession(settled)).toEqual({ graph: patch });
   });
 
@@ -248,5 +253,74 @@ describe("a session from before Radio's own engine balanced its branches", () =>
   test("leaves a patch from a newer release alone", () => {
     const graph = { ...patch, version: NODE_GRAPH_VERSION + 1 };
     expect(readStoredSession({ graph })).toEqual({ graph });
+  });
+});
+
+describe("a session saved for releases before openDAW's names", () => {
+  const saved = (session: object) =>
+    JSON.parse(JSON.stringify(session, withBalanceMark));
+  const position = { x: 0, y: 0 };
+  const patch = (...effects: { id: string; type: string }[]) => ({
+    edges: effects.map(({ id }) => ({
+      id: `to-${id}`,
+      parameter: "device.inputGain",
+      source: "lfo",
+      target: id,
+    })),
+    nodes: effects.map((each) => ({
+      data: { effect: each },
+      id: each.id,
+      position,
+      type: each.type,
+    })),
+    version: 3,
+  });
+
+  test("has their names on a deck, and an effect they lack as one that is off", () => {
+    const effects = [
+      makeEffect("DattorroReverb", "room", { preDelay: 40 }),
+      makeEffect("Corrode", "rust"),
+    ];
+    const session = { channels: [{ effects, id: "deck-a" }], id: "dj" };
+    const { channels } = saved(session);
+    expect(channels[0].effects).toMatchObject([
+      { id: "room", preDelayMillis: 40, type: "plateReverb" },
+      { enabled: false, id: "rust", type: "waveshaper" },
+    ]);
+    expect(
+      readStoredSession(
+        JSON.parse(JSON.stringify(saved(session)), readNewerSource)
+      )
+    ).toEqual(session);
+  });
+
+  test("has a patch of version 2, with the old names on its cables", () => {
+    const graph = patch(
+      makeEffect("Waveshaper", "shape"),
+      makeEffect("Gate", "gate")
+    );
+    const session = { channels: [], graph, id: "node" };
+    expect(saved(session).graph).toMatchObject({
+      edges: [
+        { parameter: "deviceInputGain", target: "shape" },
+        { parameter: "device.inputGain", target: "gate" },
+      ],
+      nodes: [
+        { data: { effect: { type: "waveshaper" } }, type: "waveshaper" },
+        { data: { effect: { type: "gate" } }, type: "gate" },
+      ],
+      version: 2,
+    });
+    expect(readStoredSession(saved(session))).toEqual(session);
+  });
+
+  test.each([
+    ["an effect they lack", makeEffect("Corrode", "rust")],
+    ["a value they refuse", makeEffect("StereoTool", "quiet", { volume: -60 })],
+  ])("keeps a patch with %s as it is, which they only show", (...[, each]) => {
+    const graph = patch(makeEffect("Gate", "gate"), each);
+    const session = { channels: [], graph, id: "node" };
+    expect(saved(session).graph).toEqual(graph);
+    expect(readStoredSession(saved(session))).toEqual(session);
   });
 });

@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { knobsOf, OPENDAW_EFFECTS } from "@avoid.quest/media/opendaw";
+import {
+  describeEffect,
+  effect,
+  knobsOf,
+  OPENDAW_EFFECTS,
+} from "@avoid.quest/media/opendaw";
+import type { EffectParameter } from "@avoid.quest/media/opendaw";
 
 import {
   effectConfigSchema,
@@ -8,7 +14,16 @@ import {
 } from "./effect-config-schema";
 // Each as Radio of December 2026 saved it: with nothing of its own, and with every knob turned.
 import saved from "./old-effects.fixture.json";
-import { newKnob, oldKnob, withNewNames } from "./old-names";
+import {
+  AUTOTUNE_SCALES,
+  DELAY_FRACTIONS,
+  newKnob,
+  oldKnob,
+  olderReleasesTake,
+  TIDAL_FRACTIONS,
+  withNewNames,
+  withOldNames,
+} from "./old-names";
 
 const shared = {
   dryWet: 0.4,
@@ -80,5 +95,109 @@ describe("a knob that had another name", () => {
     expect(oldKnob("Delay", "feedback")).toBeUndefined();
     expect(newKnob("Delay", "feedback")).toBe("feedback");
     expect(newKnob("Shimmer", "glow")).toBe("glow");
+  });
+});
+
+describe("an effect saved for releases before openDAW's names", () => {
+  const written = (config: object) =>
+    JSON.parse(JSON.stringify(withOldNames({ ...config })));
+
+  test("is what they saved themselves", () => {
+    for (const { before } of saved) {
+      const stored: Record<string, unknown> = { ...shared, ...before };
+      const old = written(effectConfigSchema.parse(stored));
+      expect(old.type).toBe(before.type);
+      // "Auto Gain" is said the other way at times, and sounds the same.
+      const others = Object.keys(stored).filter(
+        (key) =>
+          key in old && !["autoGain", "outputGain", "volume"].includes(key)
+      );
+      expect(others.length).toBeGreaterThan(Object.keys(shared).length - 1);
+      for (const key of others) {
+        // A number that was saved as text is the same one.
+        expect(
+          `${before.type} ${key} ${JSON.stringify(rounded(old[key]))}`
+        ).toBe(
+          `${before.type} ${key} ${JSON.stringify(rounded(stored[key])).replace(/^"(?<digits>\d+)"$/u, "$<digits>")}`
+        );
+      }
+    }
+  });
+
+  test.each(["min", "max", "rest"] as const)(
+    "comes back as it was, with every knob at its %s",
+    (end) => {
+      const settingOf = (parameter: EffectParameter) => {
+        if (parameter.kind === "number") {
+          return parameter[end];
+        }
+        return parameter.kind === "switch"
+          ? end === "max"
+          : parameter.options.at(end === "max" ? -1 : 0)?.value;
+      };
+      for (const { parameters, type } of OPENDAW_EFFECTS) {
+        const config = {
+          ...effect(type, "fx"),
+          ...shared,
+          ...Object.fromEntries(
+            parameters.map((parameter) => [parameter.key, settingOf(parameter)])
+          ),
+        };
+        const { newer, ...old } = written(config);
+        expect(
+          rounded(withNewNames(newer ? { ...old, ...newer } : old))
+        ).toEqual(rounded(config));
+      }
+    }
+  );
+
+  test("keeps what a trim or a volume beyond their sliders holds", () => {
+    const loud = { ...effect("Crusher", "c"), boost: 24, outputGain: 5 };
+    expect(written(loud)).toMatchObject({ autoGain: false, boost: 24 });
+    expect(written(loud).outputGain).toBeLessThan(4);
+    expect(rounded(withNewNames(written(loud)))).toEqual(rounded(loud));
+    const quiet = { ...effect("Fold", "f"), drive: 30, volume: -50 };
+    expect(written(quiet)).toMatchObject({ autoGain: true, volume: -35 });
+    expect(withNewNames(written(quiet))).toEqual({ ...quiet });
+    const low = { ...quiet, drive: -30 };
+    expect(withNewNames(written(low))).toEqual(low);
+    // Its drive was turned back since, and their slider ends at -40.
+    expect(olderReleasesTake(quiet)).toBe(true);
+    expect(olderReleasesTake(low)).toBe(false);
+  });
+
+  test("is one that is off where they have none, with all of it inside", () => {
+    const corrode = { ...effect("Corrode", "c", { amount: 70 }), order: 2 };
+    expect(olderReleasesTake(corrode)).toBe(false);
+    const { newer, ...old } = written(corrode);
+    expect(old).toMatchObject({
+      enabled: false,
+      id: "c",
+      order: 2,
+      type: "waveshaper",
+    });
+    expect({ ...old, ...newer }).toEqual(corrode);
+  });
+
+  test("isn't one that they refuse", () => {
+    const quiet = { ...effect("StereoTool", "s"), volume: -60 };
+    expect(olderReleasesTake(quiet)).toBe(false);
+    expect(olderReleasesTake({ ...quiet, volume: -40 })).toBe(true);
+    const chains = [{ effects: [quiet] }];
+    expect(
+      olderReleasesTake({ ...effect("AudioEffectComposite", "x"), chains })
+    ).toBe(false);
+  });
+
+  test("has openDAW's own names for its choices", () => {
+    const namesOf = (type: string, key: string) =>
+      describeEffect(type)?.parameters.flatMap((parameter) =>
+        parameter.key === key && parameter.kind === "choice"
+          ? parameter.options.map(({ name }) => name)
+          : []
+      );
+    expect(namesOf("Delay", "delayMusical")).toEqual([...DELAY_FRACTIONS]);
+    expect(namesOf("Tidal", "rate")).toEqual([...TIDAL_FRACTIONS]);
+    expect(namesOf("Autotune", "scale")).toHaveLength(AUTOTUNE_SCALES.length);
   });
 });

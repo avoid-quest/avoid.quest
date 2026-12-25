@@ -1,6 +1,7 @@
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
+import { withOldEffects } from "@/lib/collections/stored-retired-effects";
 import {
   forOlderReleases,
   readNewerSource,
@@ -16,7 +17,10 @@ const storage = () => getBrowserStorage("sessionStorage");
  */
 export const keepDesk = (desk: PlaybackSessionRecord): void => {
   try {
-    storage()?.setItem(DESK_KEY, JSON.stringify(desk, forOlderReleases));
+    storage()?.setItem(
+      DESK_KEY,
+      JSON.stringify(withOldEffects(desk), forOlderReleases)
+    );
   } catch {
     // It is full, so what is saved has to do.
   }

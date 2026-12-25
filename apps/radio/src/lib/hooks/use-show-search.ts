@@ -1,7 +1,10 @@
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { useQuery } from "@tanstack/react-query";
 
-import { searchShows } from "@/lib/platform-client";
+const findShows = async (query: string, signal: AbortSignal) => {
+  const { searchShows } = await import("@/lib/platform-client");
+  return searchShows(query, signal);
+};
 
 /** Nine stations are asked each time, so not at every key. */
 const TYPING_PAUSE_MS = 500;
@@ -14,7 +17,7 @@ export function useShowSearch(typed: string) {
   const isLongEnough = query.length >= MIN_LENGTH;
   const { data, isFetching } = useQuery({
     enabled: isLongEnough && asked === query,
-    queryFn: ({ signal }) => searchShows(query, signal),
+    queryFn: ({ signal }) => findShows(query, signal),
     queryKey: ["show-search", query],
     retry: false,
     staleTime: 1000 * 60 * 5,

@@ -2,7 +2,11 @@ import { captureError } from "@avoid.quest/error";
 import { nativeEffects } from "@avoid.quest/media/effects";
 import { openDaw } from "@avoid.quest/media/opendaw";
 import { createPlayer } from "@avoid.quest/media/player";
-import type { Player, PlayerOptions } from "@avoid.quest/media/player";
+import type {
+  EffectsHost,
+  Player,
+  PlayerOptions,
+} from "@avoid.quest/media/player";
 import { checkAudioOutput } from "@avoid.quest/media/routing";
 import { Effect, Scope } from "effect";
 
@@ -16,7 +20,6 @@ import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 
 import { onPlayer } from "./current";
 import { withPlaces } from "./modulated-effects";
-import { nodeEffects } from "./node-effects";
 import type { DeckTrack } from "./track";
 
 /** What a mode brings along: its mix, what it plays from, and who hears of it. */
@@ -35,6 +38,13 @@ const SILENCE = { channels: {} };
 const openDawEffects = withPlaces(openDaw);
 /** Where the player runs openDAW's effects. */
 export const { places } = openDawEffects;
+
+/** What the cables of a patch do. Node mode brings it along, as openDAW's filters come with it. */
+const nodeEffects: EffectsHost = {
+  controls: (effect) => onPlayer.nodeEffects?.controls(effect),
+  // Only what knows an effect is opened.
+  open: (around) => onPlayer.nodeEffects?.open(around) ?? Effect.never,
+};
 
 let player: Player<DeckTrack> | undefined;
 let mode: ModeOptions | undefined;

@@ -8,6 +8,7 @@ import type { Radio } from "@/lib/audio";
 import { useHasEnteredViewport } from "@/lib/hooks/use-has-entered-viewport";
 import { useRadioMetadata } from "@/lib/hooks/use-radio-metadata";
 import { isSessionRadio } from "@/lib/hooks/use-session-radios";
+import { showLine } from "@/lib/metadata/display";
 import { laneChannelId } from "@/lib/node-graph/compile";
 import { setDeviceParams } from "@/lib/node-graph/graph-edits";
 import {
@@ -26,13 +27,12 @@ import { isDeviceInputMetadata } from "@/lib/platform-types";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
 import { InlineError } from "../inline-error";
-import { RadioListItemMetadata } from "../radio-list-item-metadata";
 import { SongLine } from "../song-line";
 import { SourcePlayButton } from "../source-play-button";
 import {
   StationRowSubtitle,
   StationRowText,
-  stationFallbackSubtitle,
+  stationLine,
   stationRowButtonOnlyClassName,
   stationRowClassName,
 } from "../station-row";
@@ -261,17 +261,11 @@ function StationSourceRow({
               }
               title={radio.name}
             >
-              <RadioListItemMetadata
-                fallback={
-                  <StationRowSubtitle>
-                    {isTrack
-                      ? trackSubtitle(radio)
-                      : stationFallbackSubtitle(radio)}
-                  </StationRowSubtitle>
-                }
-                metadata={metadata}
-                radio={radio}
-              />
+              <StationRowSubtitle>
+                {isTrack
+                  ? showLine(metadata) || trackSubtitle(radio)
+                  : stationLine(radio, metadata)}
+              </StationRowSubtitle>
             </StationRowText>
           </div>
           <VolumeControl

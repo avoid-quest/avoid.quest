@@ -1,6 +1,8 @@
 import { cn } from "@avoid.quest/ui";
 
 import type { Radio } from "@/lib/audio";
+import { showLine } from "@/lib/metadata/display";
+import type { LiveStatus } from "@/lib/metadata/types";
 
 /**
  * The one station row: Single's list, the search dropdown and the DJ deck
@@ -38,6 +40,12 @@ export function stationFallbackSubtitle(radio: Radio): string | undefined {
     undefined
   );
 }
+
+/** What a row says under a station's name: what is on, or where it is. */
+export const stationLine = (
+  radio: Radio,
+  metadata: LiveStatus | null | undefined
+): string | undefined => showLine(metadata) || stationFallbackSubtitle(radio);
 
 export function StationRowText({
   title,
@@ -81,6 +89,7 @@ export function StationRowSubtitle({
     <p
       className="text-muted-foreground mt-0.5 truncate text-xs leading-snug"
       dir="auto"
+      title={typeof children === "string" ? children : undefined}
     >
       {children}
     </p>

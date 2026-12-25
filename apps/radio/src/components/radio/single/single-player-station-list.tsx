@@ -2,6 +2,7 @@
 
 import { cn, ScrollArea } from "@avoid.quest/ui";
 import { AudioLinesIcon } from "lucide-react";
+import { useState } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { useHasEnteredViewport } from "@/lib/hooks/use-has-entered-viewport";
@@ -10,16 +11,12 @@ import { isSessionRadio } from "@/lib/hooks/use-session-radios";
 
 import { EmptyHint } from "../empty-hint";
 import { RadioItemActions } from "../radio-item-actions";
+import { RadioDetails } from "../radio-now-playing";
+import { StationPicture, useRowShow } from "../station-picture";
 import {
-  RadioListItemMetadata,
-  StationPicture,
-  useRowShow,
-} from "../radio-list-item-metadata";
-import { RadioNowPlayingDetailsButton } from "../radio-now-playing";
-import {
+  stationLine,
   StationRowSubtitle,
   StationRowText,
-  stationFallbackSubtitle,
   stationRowButtonClassName,
   stationRowClassName,
 } from "../station-row";
@@ -49,6 +46,7 @@ function StationRow({
   soundId: string | null;
 }) {
   const isSession = isSessionRadio(radio);
+  const [isOpen, setIsOpen] = useState(false);
   const { elementRef, hasEnteredViewport, isVisible } =
     useHasEnteredViewport<HTMLDivElement>();
   const { metadata, picture } = useRowShow(
@@ -98,28 +96,22 @@ function StationRow({
           isCurrent={isCurrent}
           title={radio.name}
         >
-          <RadioListItemMetadata
-            fallback={
-              <StationRowSubtitle>
-                {stationFallbackSubtitle(radio)}
-              </StationRowSubtitle>
-            }
-            metadata={metadata}
-            radio={radio}
-          />
+          <StationRowSubtitle>
+            {stationLine(radio, metadata)}
+          </StationRowSubtitle>
         </StationRowText>
       </button>
       <div
         className={cn(
-          "flex shrink-0 items-center gap-0.5",
+          "shrink-0",
           !isSession &&
             "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-state=open]]:opacity-100 [@media(pointer:coarse)]:opacity-60"
         )}
       >
-        <RadioNowPlayingDetailsButton metadata={metadata} radio={radio} />
         <RadioItemActions
           hasSongList={isCurrent}
           onDelete={onDelete}
+          onDetails={() => setIsOpen(true)}
           onEdit={onEdit}
           onSave={onSave}
           onToggle={onToggle}
@@ -127,6 +119,12 @@ function StationRow({
           song={isCurrent ? { place: "single", soundId } : undefined}
         />
       </div>
+      <RadioDetails
+        metadata={metadata}
+        onOpenChange={setIsOpen}
+        open={isOpen}
+        radio={radio}
+      />
     </div>
   );
 }

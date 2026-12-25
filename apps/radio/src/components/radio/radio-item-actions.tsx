@@ -12,6 +12,7 @@ import {
   BookmarkPlusIcon,
   CopyIcon,
   ExternalLinkIcon,
+  InfoIcon,
   MoreHorizontalIcon,
   PencilIcon,
   ToggleLeftIcon,
@@ -56,6 +57,8 @@ type RadioItemActionsProps = {
   onEdit?: (radio: Radio) => void;
   onDelete?: (radio: Radio) => void;
   onToggle?: (radio: Radio, enabled: boolean) => void;
+  /** Opens all that is known of what is on, where nothing else does. */
+  onDetails?: () => void;
   onSave?: (radio: Radio) => void;
   onRemoveNode?: () => void;
   disabled?: boolean;
@@ -69,6 +72,7 @@ export function RadioItemActions({
   radio,
   onEdit,
   onDelete,
+  onDetails,
   onToggle,
   onSave,
   onRemoveNode,
@@ -176,6 +180,17 @@ export function RadioItemActions({
             <FoundSongsItem
               onOpen={() => startOpening(() => setIsListOpen(true))}
             />
+          ) : null}
+          {onDetails ? (
+            <DropdownMenuItem
+              onClick={(event) => {
+                event.stopPropagation();
+                onDetails();
+              }}
+            >
+              <InfoIcon />
+              Details
+            </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem onClick={handleCopyStreamLink}>
             <CopyIcon />

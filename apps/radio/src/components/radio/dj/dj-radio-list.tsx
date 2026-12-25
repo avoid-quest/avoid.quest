@@ -29,15 +29,11 @@ import { showArrivalOn } from "@/lib/stores/deck-arrival-store";
 
 import { EmptyHint } from "../empty-hint";
 import { platformSourceIcon } from "../platform-source-icon";
+import { StationPicture, useRowShow } from "../station-picture";
 import {
-  RadioListItemMetadata,
-  StationPicture,
-  useRowShow,
-} from "../radio-list-item-metadata";
-import {
+  stationLine,
   StationRowSubtitle,
   StationRowText,
-  stationFallbackSubtitle,
   stationRowButtonOnlyClassName,
 } from "../station-row";
 import { DeckFoundSongs } from "./deck-found-songs";
@@ -133,15 +129,7 @@ function StationRow({
     >
       <StationPicture picture={picture} radio={radio} />
       <StationRowText title={radio.name}>
-        <RadioListItemMetadata
-          fallback={
-            <StationRowSubtitle>
-              {stationFallbackSubtitle(radio)}
-            </StationRowSubtitle>
-          }
-          metadata={metadata}
-          radio={radio}
-        />
+        <StationRowSubtitle>{stationLine(radio, metadata)}</StationRowSubtitle>
       </StationRowText>
     </button>
   );

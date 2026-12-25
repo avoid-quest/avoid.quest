@@ -341,8 +341,18 @@ const makeMidiControl = function* ({
   };
   rebuildSnapshot();
 
+  /** What releases before openDAW's names call a knob, by its name now. */
+  const formerNames = new Map<MidiTargetId, MidiTargetId>();
+  /** Under those names, until February 2027: a tab with an older release has the same mappings. */
   const persist = () => {
-    persisted.mappings = mappings;
+    const saved = mappings.map((mapping) => ({
+      ...mapping,
+      targetId: formerNames.get(mapping.targetId) ?? mapping.targetId,
+    }));
+    // The later one of two for a knob, which was learned again under its new name.
+    persisted.mappings = [
+      ...new Map(saved.map((each) => [each.targetId, each])).values(),
+    ];
     persistence.write({ state: persisted, version: 2 });
   };
 
@@ -355,6 +365,11 @@ const makeMidiControl = function* ({
 
   /** Moves the mappings of a knob to the name that it has now. */
   const followKnobs = () => {
+    for (const { formerly, targetId } of actions.values()) {
+      if (formerly !== undefined) {
+        formerNames.set(targetId, formerly);
+      }
+    }
     const renamed = new Map(
       [...actions.values()].flatMap(({ formerly, targetId }) =>
         formerly !== undefined &&
@@ -370,7 +385,6 @@ const makeMidiControl = function* ({
         targetId: renamed.get(mapping.targetId) ?? mapping.targetId,
       }));
       rebuildMappings();
-      persist();
     }
   };
 

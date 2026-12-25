@@ -8,7 +8,7 @@ PWA internet radio player with advanced audio mixing, effects chain, and MIDI su
   - **Single**: focused single-station player; switching releases the old sound before loading its replacement
   - **Node**: a patch canvas (React Flow) where Station nodes are cabled into a Speakers node with master volume and mute; Space plays or pauses every source, `/` opens the node palette, and edits are undoable. Phones open directly on the patch, with Fit view, templates and undo/redo in its actions menu. Node replaced Multiple: a stored Multiple session, mode or backup becomes a Node patch with the same stations, order and levels
   - **DJ**: two-deck mixer with crossfader, channel strip, effects chain, CUE monitoring, MIDI control
-- **Audio DSP**: official openDAW effects engine plus a radio AudioWorklet compatibility runtime; see [runtime selection](OPENDAW_EFFECTS_IMPLEMENTATION.md#architecture)
+- **Audio DSP**: openDAW's official effects engine; see [how it runs](OPENDAW_EFFECTS_IMPLEMENTATION.md#architecture)
 - **Platform support**: Bandcamp albums/tracks, SoundCloud playlists/tracks, YouTube playlists/videos, and Radio Browser/Radio Garden stations
 - **External inputs**: device audio input (mic/line-in), local files and folder playlists, shared browser tab audio in Node and DJ
 - **PWA**: installable with a network-only service worker; no offline shell cache
@@ -46,7 +46,7 @@ Mixcloud shows play like SoundCloud tracks: search Mixcloud or paste a show link
 - **Routing**: TanStack Start + TanStack Router (file-based, SSR disabled for UI routes)
 - **State**: TanStack DB (persisted), TanStack Store (runtime), TanStack Query (platform metadata)
 - **Throttling**: `@tanstack/react-pacer` (`useThrottledCallback`)
-- **DSP**: official openDAW Rust/WASM engine for supported active effect trees; radio AudioWorklet with `@opendaw/lib-dsp` primitives for compatibility
+- **DSP**: openDAW's official Rust/WASM engine for effects; a worklet with `@opendaw/lib-dsp` for Node's modulators
 - **Audio**: Web Audio API, AudioWorklet, HLS.js, HTML5 Audio
 - **UI**: React 19, Tailwind CSS v4, shadcn/ui, Radix UI, dnd-kit
 - **Deploy**: Cloudflare Workers (Wrangler)
@@ -124,7 +124,7 @@ All of it is `createPlayer` of `@avoid.quest/media`, which has its own README. [
 - `mix.ts` turns the DJ session into the player's mix, and `node-mix.ts` a compiled patch. `single.ts` has one channel.
 - `decks.ts`, `node-engine.ts` and `single.ts` take what the screens ask, and tell them what became of it.
 - `address.ts` finds the address of a platform's track, again once it has run out.
-- openDAW runs the effects ([architecture and limits](OPENDAW_EFFECTS_IMPLEMENTATION.md)), and `own-effects.ts` where it can't.
+- openDAW runs the effects ([architecture and limits](OPENDAW_EFFECTS_IMPLEMENTATION.md)). Where it can't start, the sound plays on without them.
 
 ## Environment variables
 

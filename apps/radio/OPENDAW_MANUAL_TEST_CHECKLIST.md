@@ -66,7 +66,7 @@ Do not record nested drag reorder, branch reorder, cyclic drag rejection, or a d
 
 - [ ] Build a tree containing all 20 entries, nested children, non-default branch state, sidechains, tempo, enabled state, dry/wet, and non-default parameters. Reload and confirm the persisted tree is restored.
 - [ ] Start from a session produced by the previous radio release with Pitch/Speed, Distortion, Limiter, and a flat effect chain. Open the current app and confirm IDs and order are retained, Distortion shows as Waveshaper, Limiter as Compressor and Pitch/Speed as Pitch Shifter in semitones, all sound as before (Pitch without its clicks), and tempo defaults to 120 BPM.
-- [ ] Add and enable Pitch Shifter in a chain that contains openDAW effects. The chain stays on openDAW, the pitch moves without clicks while its knob turns, and the tempo stays. Repeat in Safari, where the compatibility runtime plays it.
+- [ ] Add and enable Pitch Shifter in a chain that contains openDAW effects. The chain stays on openDAW, the pitch moves without clicks while its knob turns, and the tempo stays. Repeat in Safari.
 
 DJ sessions are not included in file backups; use reload for the deck tests above. File backups include the Node patch and referenced NAM assets; use the [current Node contract](src/components/radio/NODE_MODE_PROPOSAL.md) for that separate round-trip. Focused schema tests cover DJ migration and JSON parsing.
 
@@ -84,12 +84,12 @@ DJ sessions are not included in file backups; use reload for the deck tests abov
 
 ## Failure recovery, PWA, and limits
 
-- [ ] Block one openDAW worklet or WASM asset and reload. A compatibility-mode warning must appear and dry/compatibility playback must remain usable.
+- [ ] Block one openDAW worklet or WASM asset and reload. The deck or node must say "The effects couldn't load.", and the sound must play on without effects.
 - [ ] Restore the asset and start a fresh app/controller lifetime without clearing saved state. Confirm the stored graph reconnects once.
 - [ ] Install the PWA and reload under service-worker control. Confirm the service worker uses network-only fetches for same-origin openDAW assets and does not intercept cross-origin audio streams.
 - [ ] Hard reload after a build change and confirm no stale engine, worklet, plugin, or NAM WASM is served. Offline launch is not an effects feature: the service worker intentionally has no asset cache.
 - [ ] Leave both decks playing representative nested chains for at least 15 minutes. Watch for repeated asset fetches, worklet errors, underruns, discontinuity, stuck meters, rising CPU, or unbounded memory growth.
-- [ ] If testing more than eight simultaneous sources, expect the ninth to play in compatibility mode until another stops, and the others to stay on openDAW.
+- [ ] In Node, play more than eight sources with effects at once. All of them must keep their effects.
 
 ## Validation commands
 
@@ -103,16 +103,14 @@ bun run --filter @avoid.quest/radio build
 git diff --check
 ```
 
-Focused coverage for the catalog, effects controller, routing, persistence migration, compatibility processor, and NTS URL normalization (the openDAW adapter and runtime are tested in `@avoid.quest/media`):
+Focused coverage for the catalog, routing, persistence migration, and NTS URL normalization (the openDAW adapter and runtime are tested in `@avoid.quest/media`):
 
 ```sh
 bun test \
   apps/radio/src/lib/audio/dsp/effects/opendaw-catalog-completeness.test.ts \
-  apps/radio/src/lib/audio/manager/effects-controller.test.ts \
   apps/radio/src/lib/audio/dsp/routing/effect-tree.test.ts \
   apps/radio/src/lib/audio/dsp/routing/effect-tree-routing-coverage.test.ts \
   apps/radio/src/lib/collections/playback-session-effect-migration.test.ts \
-  apps/radio/src/lib/audio/dsp/processor-adapter-coverage.test.ts \
   apps/radio/src/lib/audio/playback/playback-input.test.ts
 ```
 

@@ -14,7 +14,7 @@ type ControlFlowEdge = FlowEdge<ControlEdgeData, "control">;
 /**
  * A modulation cable: a dashed wire in the primary colour, its target
  * parameter and depth on a tag that opens its controls. One the runtime
- * doesn't apply, such as into an effect on the compatibility engine, fades
+ * doesn't apply, such as into an effect that plays dry, fades
  * like a muted one and its tag says "not applied", titled with why.
  */
 export function ControlEdge(props: FlowEdgeProps<ControlFlowEdge>) {

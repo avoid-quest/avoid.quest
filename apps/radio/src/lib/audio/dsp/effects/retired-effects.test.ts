@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { MAX_EFFECT_TREE_DEPTH } from "@avoid.quest/media/opendaw";
+import {
+  MAX_EFFECT_TREE_DEPTH,
+  openDawFallback,
+} from "@avoid.quest/media/opendaw";
 
 import { EffectSource } from "../processor-source";
 import { effectConfigSchema } from "./effect-config-schema";
 import { Limiter } from "./limiter";
+import { createDefaultEffectConfig } from "./registry";
 import {
   convertRetiredChain,
   convertRetiredEffect,
@@ -13,6 +17,7 @@ import {
   withPitchFactor,
 } from "./retired-effects";
 import { convertEffectConfigToEngine } from "./schema";
+import { EFFECT_TYPES, SIDECHAIN_EFFECT_TYPES } from "./types";
 import type { StereoChannels } from "./types";
 
 const RATE = 48_000;
@@ -219,6 +224,32 @@ describe("convertRetiredEffect", () => {
     });
     expect(convertRetiredEffect(delay)).toBe(delay);
   });
+
+  test.each(EFFECT_TYPES)(
+    "a %s with a key opens as openDAW can play it",
+    (type) => {
+      const sidechain = { channelId: "deck-b" };
+      const saved = {
+        ...createDefaultEffectConfig(type, "keyed", 0),
+        enabled: true,
+        sidechain,
+      };
+      const split = createDefaultEffectConfig("fxComposite", "split", 0);
+      const [first, ...others] = split.chains;
+      const parent = {
+        ...split,
+        chains: [{ ...first, effects: [saved] }, ...others],
+        enabled: true,
+      };
+      const hearsIt = SIDECHAIN_EFFECT_TYPES.some((each) => each === type);
+      expect(openDawFallback([saved]) === null).toBe(hearsIt);
+
+      const alone = effectConfigSchema.parse(saved);
+      const inside = effectConfigSchema.parse(parent);
+      expect(openDawFallback([alone, inside])).toBeNull();
+      expect(alone.sidechain).toEqual(hearsIt ? sidechain : undefined);
+    }
+  );
 
   test("a pitch's saved MIDI knob turns by the factor", () => {
     expect(RETIRED_PARAMS.pitchShifter?.patch(0.5)).toEqual({ semitones: -12 });

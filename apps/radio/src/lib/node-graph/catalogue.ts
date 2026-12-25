@@ -8,6 +8,7 @@
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
+import { SIDECHAIN_EFFECT_TYPES } from "@/lib/audio/dsp/effects/types";
 import type { EffectConfig, EffectType } from "@/lib/audio/dsp/effects/types";
 
 import { EFFECT_NODE_TYPES } from "./schema";
@@ -51,13 +52,6 @@ export type NodeDefinition = {
 
 const UNLIMITED = Number.POSITIVE_INFINITY;
 const SPLIT_BRANCH_ID = /^branch-[1-9]\d*$/;
-
-/** Effects whose external sidechain a key cable can drive. */
-export const SIDECHAIN_EFFECT_TYPES = [
-  "compressor",
-  "gate",
-  "vocoder",
-] as const satisfies readonly EffectType[];
 
 function audioIn(id = "main", label = "In", max = UNLIMITED): NodePort {
   return { direction: "in", id, kind: "audio", label, max };

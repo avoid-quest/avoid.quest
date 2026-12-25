@@ -44,6 +44,8 @@ if (scenario === "drawer-fails") {
     await import("@testing-library/react");
   const { SettingsButton } = await import("./settings-button");
 
+  const timer = () => new Promise((resolve) => setTimeout(resolve, 0));
+
   afterEach(cleanup);
 
   test("Back closes the notice of a failed drawer load", async () => {
@@ -52,8 +54,11 @@ if (scenario === "drawer-fails") {
     const trigger = view.getByRole("button", { name: "Open settings" });
     fireEvent.click(trigger, { detail: 0 });
     await view.findByRole("button", { name: "Close" });
-    // The notice takes over the step of the pending open, two timers later.
-    await act(() => Bun.sleep(10));
+    // The notice takes over the step of the pending open, two timers later. Only these say when.
+    await act(async () => {
+      await timer();
+      await timer();
+    });
     await waitFor(() => expect(window.history.length).toBe(length + 1));
     window.history.back();
     await waitFor(() =>

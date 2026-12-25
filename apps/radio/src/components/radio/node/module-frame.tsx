@@ -191,6 +191,60 @@ export function ModuleFrame({
   );
 }
 
+/** A module's menu: on its header, and on a phone in its drawer. */
+export function ModuleMenu({
+  title,
+  onInspect,
+  onReset,
+  onSwap,
+  onRemove,
+}: Pick<
+  Parameters<typeof ModuleHeader>[0],
+  "title" | "onInspect" | "onReset" | "onSwap" | "onRemove"
+>) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            aria-label={`Options for ${title}`}
+            className="text-muted-foreground"
+            size="icon-xs"
+            variant="ghost"
+          />
+        }
+      >
+        <MoreHorizontalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {onInspect ? (
+          <DropdownMenuItem onClick={onInspect}>
+            <SlidersHorizontalIcon />
+            All settings
+          </DropdownMenuItem>
+        ) : null}
+        {onSwap ? (
+          <DropdownMenuItem onClick={onSwap}>
+            <ReplaceIcon />
+            Swap effect…
+          </DropdownMenuItem>
+        ) : null}
+        {onReset ? (
+          <DropdownMenuItem onClick={onReset}>
+            <RotateCcwIcon />
+            Reset to defaults
+          </DropdownMenuItem>
+        ) : null}
+        {onInspect || onSwap || onReset ? <DropdownMenuSeparator /> : null}
+        <DropdownMenuItem onClick={onRemove} variant="destructive">
+          <Trash2Icon />
+          Remove
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function ModuleHeader({
   icon: Icon,
   title,
@@ -251,45 +305,13 @@ export function ModuleHeader({
             onCheckedChange={(checked) => onEnabledChange?.(checked)}
           />
         ) : null}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                aria-label={`Options for ${title}`}
-                className="text-muted-foreground"
-                size="icon-xs"
-                variant="ghost"
-              />
-            }
-          >
-            <MoreHorizontalIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {onInspect ? (
-              <DropdownMenuItem onClick={onInspect}>
-                <SlidersHorizontalIcon />
-                All settings
-              </DropdownMenuItem>
-            ) : null}
-            {onSwap ? (
-              <DropdownMenuItem onClick={onSwap}>
-                <ReplaceIcon />
-                Swap effect…
-              </DropdownMenuItem>
-            ) : null}
-            {onReset ? (
-              <DropdownMenuItem onClick={onReset}>
-                <RotateCcwIcon />
-                Reset to defaults
-              </DropdownMenuItem>
-            ) : null}
-            {onInspect || onSwap || onReset ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuItem onClick={onRemove} variant="destructive">
-              <Trash2Icon />
-              Remove
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ModuleMenu
+          onInspect={onInspect}
+          onRemove={onRemove}
+          onReset={onReset}
+          onSwap={onSwap}
+          title={title}
+        />
       </div>
     </div>
   );

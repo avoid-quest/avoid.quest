@@ -45,7 +45,7 @@ type RadioNowPlayingProps = {
   className?: string;
 };
 
-function Artwork({
+export function Artwork({
   radio,
   metadata,
   className,

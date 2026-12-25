@@ -36,6 +36,30 @@ function MasterMeter() {
   );
 }
 
+/** Resume, while the browser holds the audio back. */
+export function NodeResume({ className }: { className?: string }) {
+  const { playingCount } = useNodeMaster();
+  const contextState = useAudioContextState();
+  const needsResume =
+    contextState === "interrupted" ||
+    (contextState === "suspended" && playingCount > 0);
+  const handleResume = () => {
+    resumeAudioContext().catch((error: unknown) => {
+      console.warn("[NodeMode] Could not resume audio", error);
+    });
+  };
+  return needsResume ? (
+    <Button
+      className={className}
+      onClick={handleResume}
+      size="sm"
+      variant="secondary"
+    >
+      Resume audio
+    </Button>
+  ) : null;
+}
+
 /**
  * The main bus controls shared by Speakers and the phone: master volume
  * and mute, a meter while anything plays, and Resume when the browser
@@ -49,16 +73,6 @@ export function NodeMasterControls({ className }: { className?: string }) {
     setMasterVolume,
     toggleMasterMute,
   } = useNodeMaster();
-  const contextState = useAudioContextState();
-  const isAnyPlaying = playingCount > 0;
-  const needsResume =
-    contextState === "interrupted" ||
-    (contextState === "suspended" && isAnyPlaying);
-  const handleResume = () => {
-    resumeAudioContext().catch((error: unknown) => {
-      console.warn("[NodeMode] Could not resume audio", error);
-    });
-  };
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
@@ -69,17 +83,8 @@ export function NodeMasterControls({ className }: { className?: string }) {
         target="all"
         volume={masterVolume}
       />
-      {isAnyPlaying ? <MasterMeter /> : null}
-      {needsResume ? (
-        <Button
-          className="w-full"
-          onClick={handleResume}
-          size="sm"
-          variant="secondary"
-        >
-          Resume audio
-        </Button>
-      ) : null}
+      {playingCount > 0 ? <MasterMeter /> : null}
+      <NodeResume className="w-full" />
     </div>
   );
 }

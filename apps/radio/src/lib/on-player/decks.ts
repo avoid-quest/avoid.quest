@@ -563,6 +563,8 @@ export function createDecksOnPlayer({
     keep: (): void => {
       if (open) {
         screen.follow(open.value);
+        // Saving forgets the kept desk, so it comes first.
+        screen.flush();
         const desk = getDjSession();
         if (desk) {
           keepDesk({ ...desk, startedAt });

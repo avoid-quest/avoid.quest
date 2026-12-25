@@ -23,7 +23,6 @@ import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   createDefaultChannel,
-  getPlaybackChannel,
   getPlaybackSession,
   playbackSessionsCollection,
   updatePlaybackChannel,
@@ -94,7 +93,13 @@ function openDecks(
 type LoadedItem = Awaited<
   ReturnType<NonNullable<DecksOnPlayerOptions["loadItem"]>>
 >;
-const saved = (deckId = "deck-a") => getPlaybackChannel("dj", deckId);
+/** What Radio's own record has once the finger is off the knob. */
+const savedSession = () => {
+  flushPlaybackSessionWrites();
+  return getPlaybackSession("dj");
+};
+const saved = (deckId = "deck-a") =>
+  savedSession()?.channels.find(({ id }) => id === deckId);
 const runtime = (deckId = "deck-a") => getPlaybackChannelRuntime(deckId);
 const gone = (message = "It failed") =>
   new AudioPlaybackError({ code: "MEDIA_ERR_NETWORK", message });
@@ -473,12 +478,29 @@ describe("how a deck is set", () => {
     player.set("main:volume", 0.4);
     player.set("cue:volume", 0.3);
     player.set("tempo", 90);
-    expect(getPlaybackSession("dj")).toMatchObject({
+    expect(savedSession()).toMatchObject({
       crossfadePosition: 0.1,
       headphoneVolume: 0.3,
       masterVolume: 0.4,
       tempo: 90,
     });
+  });
+
+  test("a finger on the crossfader is seen at every step, and saved once in a while", () => {
+    const { close, player } = openDecks();
+    const saves = spyOn(playbackSessionsCollection, "update");
+    try {
+      for (let step = 1; step <= 40; step += 1) {
+        player.set("crossfader", step / 100);
+        expect(getMixer()?.crossfadePosition).toBe(step / 100);
+      }
+      expect(saves.mock.calls.length).toBeLessThan(3);
+      // Leaving DJ mode doesn't wait for the next time.
+      close();
+      expect(getPlaybackSession("dj")?.crossfadePosition).toBe(0.4);
+    } finally {
+      saves.mockRestore();
+    }
   });
 
   test("leaves alone what another tab has saved meanwhile", () => {
@@ -509,6 +531,28 @@ describe("how a deck is set", () => {
     close();
     expect(getDeckA()?.pan).toBe(-1);
     expect(getMixer()?.crossfadePosition).toBe(1);
+  });
+
+  test("DJ mode that comes back saves nothing until something is new", () => {
+    const { close, open, player } = openDecks();
+    player.set("crossfader", 0.1);
+    close();
+    // Another tab.
+    updatePlaybackSession("dj", (draft) => {
+      draft.crossfadePosition = 1;
+    });
+    const session = getPlaybackSession("dj");
+    if (!session) {
+      throw new Error("Expected a DJ session");
+    }
+    const saves = spyOn(playbackSessionsCollection, "update");
+    try {
+      open(session, SPEAKERS);
+      flushPlaybackSessionWrites();
+      expect(saves).not.toHaveBeenCalled();
+    } finally {
+      saves.mockRestore();
+    }
   });
 
   test("the place in a song isn't saved with another tab's song", async () => {
@@ -976,12 +1020,26 @@ describe("two tabs", () => {
     expect(onDeck(openDecks())).toBeUndefined();
   });
 
+  test("a page that goes right after an edit keeps its decks for the next one", async () => {
+    using _storage = withStorage(undefined, "sessionStorage");
+    const { a, keep } = openDecks();
+    await a.load({ radio: station("mine"), type: "library" });
+    keep();
+    // As every page does when it goes.
+    flushPlaybackSessionWrites();
+    updatePlaybackChannel("dj", "deck-a", (draft) => {
+      draft.radio = station("theirs");
+    });
+    expect(onDeck(openDecks())).toBe("mine");
+  });
+
   test("after a crash a deck is as it was saved, not as when the page was last hidden", async () => {
     using _storage = withStorage(undefined, "sessionStorage");
     const { a, keep } = openDecks();
     await a.load({ radio: station("one"), type: "library" });
     keep();
     await a.load({ radio: station("two"), type: "library" });
+    flushPlaybackSessionWrites();
     expect(onDeck(openDecks())).toBe("two");
   });
 

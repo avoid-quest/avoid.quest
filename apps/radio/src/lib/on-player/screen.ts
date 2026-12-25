@@ -3,7 +3,10 @@ import { current } from "@avoid.quest/media/queue";
 
 import type { Radio } from "@/lib/audio";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
-import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-persistence";
+import {
+  createPacedWrite,
+  getPlaybackSessionPersistence,
+} from "@/lib/collections/node-session-persistence";
 import type { DeckId } from "@/lib/dj-deck";
 import {
   clearDjErrorSurface,
@@ -112,6 +115,16 @@ export function createScreen(
   let troubles = troublesOf(addresses);
   let failures: Partial<Record<DeckId, PlaybackActionError>> = {};
   let speakers: Outputs = {};
+  /** What Radio's own record has of the desk. */
+  let saved: SavedMix | undefined;
+  const saving = createPacedWrite(() => {
+    const now = djDesk.state;
+    if (now && saved) {
+      const before = saved;
+      saved = now;
+      save(now, before);
+    }
+  });
 
   const tellEffects = (
     deckId: DeckId,
@@ -201,13 +214,11 @@ export function createScreen(
 
   const follow = (player: Player<DeckTrack>): void => {
     const { mix, state } = player;
-    const before = djDesk.state;
     // With where each song is: whatever happens to a deck, that is kept too.
     const now = savedOf(player.save(), addresses.playing);
     djDesk.setState(() => now);
-    if (before) {
-      save(now, before);
-    }
+    saved ??= now;
+    saving.ask();
     for (const deckId of DECKS) {
       const deck = state.channels[deckId];
       if (deck) {
@@ -227,6 +238,8 @@ export function createScreen(
   return {
     /** DJ mode was left. The files on its decks are there again when it comes back. */
     close: (): void => {
+      saving.flush();
+      saved = undefined;
       const desk = djDesk.state;
       if (desk) {
         releaseFilesBut(
@@ -243,6 +256,8 @@ export function createScreen(
       }
       clearDjErrorSurface();
     },
+    /** Saves what isn't yet. */
+    flush: saving.flush,
     follow,
     /** Whether this page picked that file, and still has it. */
     has: (url: string): boolean => files.has(url),

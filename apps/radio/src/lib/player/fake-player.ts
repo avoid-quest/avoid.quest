@@ -25,6 +25,7 @@ const IDLE: ChannelState<DeckTrack> = {
   live: undefined,
   next: undefined,
   paused: true,
+  picture: false,
   refused: undefined,
   status: "idle",
   tracks: [],

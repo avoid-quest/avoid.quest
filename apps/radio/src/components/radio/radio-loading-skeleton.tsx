@@ -35,7 +35,7 @@ function LoadingFrame({
 }
 
 /** A station row as drawn by station-row.tsx: logo, name, subtitle. */
-function StationRowSkeleton() {
+export function StationRowSkeleton() {
   return (
     <div className="flex items-center gap-3 px-2.5 py-2">
       <Skeleton className="size-10 shrink-0 rounded-sm" />

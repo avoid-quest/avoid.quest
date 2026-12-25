@@ -1,18 +1,15 @@
 import { AppError } from "@avoid.quest/error";
+import { Mixcloud } from "@avoid.quest/sources/mixcloud";
 import { isSpotifyShortLink } from "@avoid.quest/sources/spotify";
 
 import type { Radio } from "@/lib/audio";
 import { resolveClientStaticAudio } from "@/lib/audio/client-static-audio-resolver";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
-import {
-  browserAudioRadio,
-  detectBrowserAudioSource,
-} from "@/lib/browser-audio-links";
 import { resolvePlatformItem, resolveSpotifyItem } from "@/lib/platform-client";
 import type { PlatformItem } from "@/lib/platform-client";
 import {
   detectPlayablePlatformFromUrl,
-  isMixcloudShowUrl,
+  isPagePlatform,
   isPlayableSpotifyRef,
   MIXCLOUD_UNSUPPORTED_LINK_MESSAGE,
   SPOTIFY_UNSUPPORTED_LINK_MESSAGE,
@@ -155,7 +152,7 @@ function unsupportedPlatform(
 
 /**
  * Why a Spotify or Mixcloud page the radio doesn't play (an artist, a
- * profile) can't load, said before asking the server; null for the rest.
+ * chart) can't load, said before asking the server; null for the rest.
  * A share link is only known once the server follows it.
  */
 function unplayablePageMessage(platform: string | null, url: string) {
@@ -165,7 +162,7 @@ function unplayablePageMessage(platform: string | null, url: string) {
   ) {
     return SPOTIFY_UNSUPPORTED_LINK_MESSAGE;
   }
-  return platform === "mixcloud" && !isMixcloudShowUrl(url)
+  return platform === "mixcloud" && !Mixcloud.parseUrl(url)
     ? MIXCLOUD_UNSUPPORTED_LINK_MESSAGE
     : null;
 }
@@ -181,9 +178,6 @@ export function createPlatformItemLoader({
 ) => Promise<LoadPlatformItemResult> {
   return async (url, options) => {
     const signal = options?.signal;
-    if (detectBrowserAudioSource(url)) {
-      return { radio: browserAudioRadio(url), success: true };
-    }
     const result = await resolvePlatformStation(url, async (normalizedUrl) => {
       const platform = detectPlayablePlatformFromUrl(normalizedUrl);
       const unplayable = unplayablePageMessage(platform, normalizedUrl);
@@ -196,12 +190,7 @@ export function createPlatformItemLoader({
       if (platform === "youtube") {
         return await resolveYouTube(normalizedUrl, getClient, signal);
       }
-      if (
-        platform === "bandcamp" ||
-        platform === "mixcloud" ||
-        platform === "radiogarden" ||
-        platform === "soundcloud"
-      ) {
+      if (platform === "radiogarden" || isPagePlatform(platform)) {
         return await resolveExternalPlatform(normalizedUrl, (itemUrl) =>
           resolveExternalItem(itemUrl, signal)
         );

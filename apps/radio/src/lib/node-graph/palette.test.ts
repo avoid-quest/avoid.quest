@@ -86,10 +86,10 @@ describe("paletteEntries", () => {
       "sources:SoundCloud",
       "sources:Bandcamp",
       "sources:Mixcloud",
+      "sources:Radio shows",
       "sources:File",
       "sources:Audio input",
       "sources:Browser tab audio",
-      "sources:Radio episodes / shows",
       "sources:Station c",
       "routing:Split",
       "routing:Stereo Split",
@@ -164,10 +164,10 @@ describe("paletteEntries", () => {
       "SoundCloud",
       "Bandcamp",
       "Mixcloud",
+      "Radio shows",
       "File",
       "Audio input",
       "Browser tab audio",
-      "Radio episodes / shows",
       "Station c",
       "Split",
       "Stereo Split",
@@ -263,12 +263,12 @@ describe("paletteEntries: audio inputs and output devices", () => {
       "SoundCloud",
       "Bandcamp",
       "Mixcloud",
+      "Radio shows",
       "File",
       "Audio input",
       "Desk mic",
       "Line in",
       "Browser tab audio",
-      "Radio episodes / shows",
     ]);
     expect(entries.find((entry) => entry.id === "deviceIn:line")).toMatchObject(
       { device: { deviceId: "line", label: "Line in" }, type: "deviceIn" }
@@ -285,6 +285,7 @@ describe("paletteEntries: audio inputs and output devices", () => {
       "SoundCloud",
       "Bandcamp",
       "Mixcloud",
+      "Radio shows",
       "File",
       "Audio input",
       "Desk mic",
@@ -1248,6 +1249,7 @@ test("station search filters do not add duplicate station shortcuts to the palet
   ).toEqual([
     "platform:bandcamp",
     "platform:mixcloud",
+    "platform:radio-shows",
     "platform:soundcloud",
     "platform:youtube",
   ]);

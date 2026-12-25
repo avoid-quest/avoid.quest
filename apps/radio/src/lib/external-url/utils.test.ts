@@ -34,7 +34,7 @@ describe("validateRadioForMode", () => {
     );
   });
 
-  test("Single refuses Spotify and Mixcloud tracks too", () => {
+  test("Single refuses Spotify and Mixcloud tracks too, and plays past shows", () => {
     const spotify = createPlatformRadio("https://media.example/a.webm", {
       itemType: "track",
       platform: "spotify",
@@ -52,9 +52,15 @@ describe("validateRadioForMode", () => {
     expect(() => validateRadioForMode(spotify, "single")).toThrow(
       "Spotify tracks play in DJ and Node modes"
     );
+    const episode = createPlatformRadio("/api/episode?url=x", {
+      itemType: "episode",
+      platform: "radio-shows",
+      url: "https://lyl.live/episode/x",
+    });
     expect(() => validateRadioForMode(mixcloud, "single")).toThrow(
       "Mixcloud tracks play in DJ and Node modes"
     );
+    expect(() => validateRadioForMode(episode, "single")).not.toThrow();
   });
 
   test("DJ and Node play a platform track", () => {

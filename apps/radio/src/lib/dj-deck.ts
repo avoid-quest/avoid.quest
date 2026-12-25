@@ -61,15 +61,17 @@ import {
   reportDjErrorSurface,
   reportDjOutputError,
 } from "@/lib/dj/dj-error-surface";
-import { atTrack, findTrackIndex } from "@/lib/external-url/metadata-helpers";
+import { atTrack } from "@/lib/external-url/metadata-helpers";
 import { getMixer } from "@/lib/hooks/use-dj-state";
 import { onPlayer } from "@/lib/on-player/current";
 import { getOutputRouting } from "@/lib/output-routing.js";
 import type { OutputRouting } from "@/lib/output-routing.js";
 import { loadPlatformItem } from "@/lib/platform-item-loader";
 import {
+  lazyTrackFailure,
   lazyTrackRequest,
   withSpotifyTrackStream,
+  withTrackStream,
 } from "@/lib/platform-stream-refresh";
 import type { LazyTrackRequest } from "@/lib/platform-stream-refresh";
 import type { Platform } from "@/lib/platform-types";
@@ -77,8 +79,8 @@ import {
   isDeviceInputMetadata,
   isFileMetadata,
   isSpotifyMetadata,
-  isYouTubeMetadata,
 } from "@/lib/platform-types";
+import { getPageTrackPlaceholder } from "@/lib/platform-url-policy";
 import { getDefaultPlaybackActionContext } from "@/lib/playback-action-context";
 import type { PlaybackActionContext } from "@/lib/playback-action-context";
 import {
@@ -432,17 +434,6 @@ function reportOutputError(error: unknown): void {
   reportDjOutputError(error);
 }
 
-const LAZY_TRACK_FAILURES = {
-  spotify: ["Couldn't get it from YouTube.", "DJ_SPOTIFY_RESOLVE_FAILED"],
-  youtube: [
-    "YouTube doesn't give it out right now.",
-    "DJ_YOUTUBE_RESOLVE_FAILED",
-  ],
-} as const satisfies Record<
-  LazyTrackRequest["platform"],
-  readonly [string, string]
->;
-
 /**
  * Keeps a lazy track's resolved URL, and a Spotify track's match, on the
  * track, so the next track after it is found and an expired stream renews.
@@ -464,12 +455,15 @@ function keepLazyTrackStream(
     );
     return;
   }
-  const track = isYouTubeMetadata(metadata)
-    ? metadata.tracks?.[findTrackIndex(metadata, `yt:${request.videoId}`)]
-    : undefined;
-  if (track) {
-    track.streamUrl = resolved.streamUrl;
-  }
+  const streamUrl =
+    request.platform === "youtube"
+      ? `yt:${request.videoId}`
+      : getPageTrackPlaceholder(request.canonicalUrl);
+  radio.platformMetadata = withTrackStream(
+    radio,
+    streamUrl,
+    resolved
+  ).platformMetadata;
 }
 
 export function createDjDeckModule(
@@ -1037,9 +1031,12 @@ export function createDjDeckModule(
     request: LazyTrackRequest,
     onFailure: ReportSourceFailure
   ): Promise<PlatformStreamResolution | null> => {
-    const [failureMessage, failureCode] = LAZY_TRACK_FAILURES[request.platform];
     const reportLazyFailure = (error?: unknown) =>
-      onFailure(failureMessage, failureCode, error);
+      onFailure(
+        lazyTrackFailure(request),
+        `DJ_${request.platform.toUpperCase().replace("-", "_")}_RESOLVE_FAILED`,
+        error
+      );
     let resolved: PlatformStreamResolution | null = null;
     try {
       resolved = await options.platform.resolveStream({

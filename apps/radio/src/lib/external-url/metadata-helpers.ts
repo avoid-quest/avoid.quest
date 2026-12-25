@@ -3,6 +3,8 @@ import type { PlatformMetadata, PlatformTrack } from "@/lib/platform-types";
 
 const COLLECTION_ITEM_TYPES: Readonly<Record<string, readonly string[]>> = {
   bandcamp: ["album", "artist", "collection"],
+  mixcloud: ["playlist", "user"],
+  "radio-shows": ["show"],
   soundcloud: ["playlist", "user"],
   spotify: ["album", "playlist"],
   "static-audio": ["playlist"],
@@ -10,9 +12,9 @@ const COLLECTION_ITEM_TYPES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * Whether a platform item plays as a tracklist: albums, playlists, a Bandcamp
- * artist's or a SoundCloud user's tracks. A Mixcloud show is one recording. The deck's tracklist, its current
- * track and autoplay-next all use this.
+ * Whether a platform item plays as a tracklist: albums, playlists, a station's
+ * show, all that a user has. A Mixcloud show is one recording. The deck's
+ * tracklist, its current track and autoplay-next all use this.
  */
 export function isCollectionItem(
   platform: string,

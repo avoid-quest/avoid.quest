@@ -16,7 +16,7 @@
 
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import {
-  BROWSER_AUDIO_SOURCES,
+  BROWSER_AUDIO_NAME,
   canShareTabAudio,
 } from "@/lib/audio/playback/display-audio";
 import type { Radio } from "@/lib/audio/playback/types";
@@ -655,19 +655,7 @@ export function paletteEntries(
       ...(type === "deviceIn"
         ? [
             ...inputDeviceEntries(devices.inputs),
-            ...(displayCapture ? BROWSER_AUDIO_SOURCES : []).map((source) => ({
-              device: {
-                capture: "display" as const,
-                deviceId: "display",
-                label: source.name,
-                sourceUrl: source.url,
-              },
-              id: `capture:${source.id}`,
-              kind: "node" as const,
-              name: source.name,
-              section: "sources" as const,
-              type: "deviceIn" as const,
-            })),
+            ...(displayCapture ? [BROWSER_TAB_ENTRY] : []),
           ]
         : [])
     );
@@ -680,6 +668,20 @@ export function paletteEntries(
   }
   return from || into ? entries : [...entries, ...PALETTE_TEMPLATES];
 }
+
+const BROWSER_TAB_ENTRY: PaletteNodeEntry = {
+  device: {
+    capture: "display",
+    deviceId: "display",
+    label: BROWSER_AUDIO_NAME,
+    sourceUrl: "",
+  },
+  id: "capture:browser-audio",
+  kind: "node",
+  name: BROWSER_AUDIO_NAME,
+  section: "sources",
+  type: "deviceIn",
+};
 
 /** A Station per saved station, filled with it; hidden ones left out. */
 function stationEntries(radios: readonly Radio[]): PaletteNodeEntry[] {

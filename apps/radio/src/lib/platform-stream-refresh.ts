@@ -2,12 +2,13 @@
  * Platform Stream Refresh
  *
  * YouTube, SoundCloud, Bandcamp, Mixcloud and Spotify (a YouTube mirror)
- * stream URLs expire. The player then asks the platform for a fresh one, and
- * goes on where it was.
+ * stream URLs expire, and so do those of a station's episodes. The player then
+ * asks the platform for a fresh one, and goes on where it was.
  *
- * A YouTube track in a playlist is stored as `yt:<videoId>`, and a Spotify
- * album or playlist track as `spotify:track:<id>`, until it plays, so the
- * next track, or a first pick, resolves through the same port.
+ * A YouTube track in a playlist is stored as `yt:<videoId>`, a Spotify album
+ * or playlist track as `spotify:track:<id>`, and one of a long list, such as a
+ * show, as `page:<url>`, until it plays, so the next track, or a first pick,
+ * resolves through the same port.
  */
 
 import { Effect, Schema } from "effect";
@@ -22,7 +23,13 @@ import type {
 import { findTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { isSpotifyMetadata, isYouTubeMetadata } from "@/lib/platform-types";
 import type { PlatformMetadata, SpotifyMetadata } from "@/lib/platform-types";
-import { parseSpotifyTrackPlaceholder } from "@/lib/platform-url-policy";
+import {
+  detectPlayablePlatformFromUrl,
+  isPagePlatform,
+  parsePageTrack,
+  parseSpotifyTrackPlaceholder,
+} from "@/lib/platform-url-policy";
+import type { PagePlatform } from "@/lib/platform-url-policy";
 
 export type StreamRefreshRequest = {
   /** What the listener reads when that fails. */
@@ -105,11 +112,12 @@ function getSpotifyRefreshRequest(
       };
 }
 
-const CANONICAL_PROVIDER_NAMES = {
+const PAGE_PLATFORM_NAMES = {
   bandcamp: "Bandcamp",
   mixcloud: "Mixcloud",
+  "radio-shows": "The station",
   soundcloud: "SoundCloud",
-} as const;
+} as const satisfies Record<PagePlatform, string>;
 
 /** The platform request that renews `radio`'s stream, if it has one. */
 export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
@@ -133,36 +141,49 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
       },
     };
   }
-  if (
-    metadata?.platform !== "bandcamp" &&
-    metadata?.platform !== "mixcloud" &&
-    metadata?.platform !== "soundcloud"
-  ) {
+  const platform = metadata?.platform ?? null;
+  if (!(metadata && isPagePlatform(platform))) {
     return null;
   }
-  const canonicalUrl = metadata.url.trim();
+  // A track with a page of its own is asked for by that one.
+  const track =
+    "tracks" in metadata
+      ? metadata.tracks?.[findTrackIndex(metadata, radio.streamUrl)]
+      : undefined;
+  const page = track && "url" in track ? track.url : undefined;
+  const canonicalUrl = (typeof page === "string" ? page : metadata.url).trim();
   if (!canonicalUrl) {
     return null;
   }
-  const providerName = CANONICAL_PROVIDER_NAMES[metadata.platform];
   return {
-    failureMessage: `${providerName} doesn't give it out any more. Load it again.`,
-    resolution: {
-      canonicalUrl,
-      platform: metadata.platform,
-      radio,
-      reason: "stream-refresh",
-    },
+    failureMessage: `${PAGE_PLATFORM_NAMES[platform]} doesn't give it out any more. Load it again.`,
+    resolution: { canonicalUrl, platform, radio, reason: "stream-refresh" },
   };
 }
 
 /** What resolves a lazy track, short of the radio and the reason. */
 export type LazyTrackRequest =
+  | { canonicalUrl: string; platform: PagePlatform }
   | { platform: "spotify"; spotifyId: string }
   | { platform: "youtube"; videoId: string };
 
-/** The request for a lazy `yt:` or `spotify:track:` URL; null for any other. */
+/** What the listener reads when a lazy track doesn't get an address. */
+export function lazyTrackFailure({ platform }: LazyTrackRequest): string {
+  if (platform === "spotify") {
+    return "Couldn't get it from YouTube.";
+  }
+  const name =
+    platform === "youtube" ? "YouTube" : PAGE_PLATFORM_NAMES[platform];
+  return `${name} doesn't give it out right now.`;
+}
+
+/** The request for a lazy `yt:`, `spotify:track:` or `page:` URL; null for any other. */
 export function lazyTrackRequest(streamUrl: string): LazyTrackRequest | null {
+  const page = parsePageTrack(streamUrl);
+  if (page) {
+    const platform = detectPlayablePlatformFromUrl(page);
+    return isPagePlatform(platform) ? { canonicalUrl: page, platform } : null;
+  }
   const spotifyId = parseSpotifyTrackPlaceholder(streamUrl);
   if (spotifyId) {
     return { platform: "spotify", spotifyId };
@@ -232,7 +253,7 @@ export function renewalOf(
  * `radio` with the address of the track that was at `streamUrl` kept on that
  * track, so that it is still known as that one, and the next after it found.
  */
-function withTrackStream(
+export function withTrackStream(
   radio: Radio,
   streamUrl: string,
   resolved: PlatformStreamResolution
@@ -260,10 +281,11 @@ function withTrackStream(
 }
 
 /**
- * `radio` set to play `streamUrl`, one of its tracks: a `yt:` or
- * `spotify:track:` track is resolved first and its URL (and a Spotify
- * track's match) kept on the track, so the next track after it is found and
- * an expired stream renews. Null when it can't be resolved or played.
+ * `radio` set to play `streamUrl`, one of its tracks: a `yt:`,
+ * `spotify:track:` or `page:` track is resolved first and its URL (and a
+ * Spotify track's match) kept on the track, so the next track after it is
+ * found and an expired stream renews. Null when it can't be resolved or
+ * played.
  */
 export async function radioOnTrack(
   radio: Radio,
@@ -271,65 +293,40 @@ export async function radioOnTrack(
   resolveStream: ResolvePlatformStream,
   reason: "initial-load" | "playlist-next" = "playlist-next"
 ): Promise<Radio | null> {
-  let resolved: PlatformStreamResolution | null = {
-    streamFormat: inferStreamFormat(streamUrl),
-    streamUrl,
-  };
   const metadata = radio.platformMetadata;
-  const spotifyId = parseSpotifyTrackPlaceholder(streamUrl);
-  if (spotifyId) {
-    const matched = await resolveStream({
-      platform: "spotify",
-      radio,
-      reason,
-      spotifyId,
-    });
-    if (!(matched && isSpotifyMetadata(metadata) && metadata.tracks)) {
-      return null;
-    }
-    return withStream(
-      {
-        ...radio,
-        platformMetadata: withSpotifyTrackStream(metadata, spotifyId, matched),
-      },
-      matched
-    );
-  }
-  if (streamUrl.startsWith("yt:")) {
-    const videoId = streamUrl.slice(3);
-    resolved = await resolveStream({
-      platform: "youtube",
-      radio,
-      reason,
-      videoId,
-    });
+  const request = lazyTrackRequest(streamUrl);
+  if (request) {
+    const resolved = await resolveStream({ ...request, radio, reason });
     if (!resolved) {
       return null;
     }
-    if (isYouTubeMetadata(metadata) && metadata.tracks) {
-      const played = resolved.streamUrl;
-      return withStream(
-        {
-          ...radio,
-          platformMetadata: {
-            ...metadata,
-            tracks: metadata.tracks.map((track) =>
-              track.videoId === videoId
-                ? { ...track, streamUrl: played }
-                : track
+    if (request.platform !== "spotify") {
+      return withStream(withTrackStream(radio, streamUrl, resolved), resolved);
+    }
+    return isSpotifyMetadata(metadata) && metadata.tracks
+      ? withStream(
+          {
+            ...radio,
+            platformMetadata: withSpotifyTrackStream(
+              metadata,
+              request.spotifyId,
+              resolved
             ),
           },
-        },
-        resolved
-      );
-    }
-  } else if (metadata && "tracks" in metadata && metadata.tracks) {
-    const track = metadata.tracks.find((item) => item.streamUrl === streamUrl);
-    if (track && "format" in track && track.format) {
-      resolved = { streamFormat: track.format, streamUrl };
-    }
+          resolved
+        )
+      : null;
   }
-  return withStream(radio, resolved);
+  const track =
+    metadata && "tracks" in metadata
+      ? metadata.tracks?.find((item) => item.streamUrl === streamUrl)
+      : undefined;
+  return withStream(radio, {
+    streamFormat:
+      (track && "format" in track ? track.format : undefined) ??
+      inferStreamFormat(streamUrl),
+    streamUrl,
+  });
 }
 
 function withStream(

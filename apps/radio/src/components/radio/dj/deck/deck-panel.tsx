@@ -15,7 +15,6 @@ import type {
   Radio,
 } from "@/lib/audio";
 import { isAudioFile } from "@/lib/audio/file-metadata";
-import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
 import { setDjTempo } from "@/lib/dj-actions";
 import { createDjDeckEffectChange, getDjDeckModule } from "@/lib/dj-deck";
 import { atTrack } from "@/lib/external-url/metadata-helpers";
@@ -482,7 +481,6 @@ function DeckPanelInner({
             type: "device-input",
           });
         }}
-        source={pendingPlatform as BrowserAudioSource}
       />
     );
   } else if (contentKind === "pending-device") {
@@ -505,6 +503,7 @@ function DeckPanelInner({
     const searchPlatform =
       pendingPlatform === "bandcamp" ||
       pendingPlatform === "mixcloud" ||
+      pendingPlatform === "radio-shows" ||
       pendingPlatform === "soundcloud" ||
       pendingPlatform === "youtube" ||
       pendingPlatform === "radiogarden"

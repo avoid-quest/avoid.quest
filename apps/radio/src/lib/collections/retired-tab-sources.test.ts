@@ -1,6 +1,6 @@
 /**
- * Spotify and Mixcloud were once tab-sharing sources; they are platforms
- * now. What an earlier release stored for them is a plain Browser tab audio
+ * Spotify, Mixcloud and stations' past shows were once tab-sharing sources;
+ * they are platforms now. What an earlier release stored for them is a plain Browser tab audio
  * capture under their name, so it still loads as one. Saved radios are
  * covered in radios.test.ts; these are the session radios, the DJ decks and
  * the Node patch.
@@ -51,6 +51,22 @@ describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
     addSessionRadio(radio);
 
     expect(getSessionRadios().find(({ id }) => id === radio.id)).toEqual(radio);
+  });
+
+  test("a station's show page, shared as a tab, still loads", () => {
+    const sourceUrl = "https://www.nts.live/shows/flo";
+    const radio: Radio = {
+      enabled: true,
+      id: `browser-audio:${sourceUrl}`,
+      name: "Radio episodes / shows",
+      platformMetadata: sharedTab("Radio episodes / shows", sourceUrl),
+      streamUrl: "",
+    };
+
+    addSessionRadio(radio);
+
+    expect(getSessionRadios().find(({ id }) => id === radio.id)).toEqual(radio);
+    expect(normalizeRadio(radio)).toEqual(radio);
   });
 
   test("a DJ deck still loads it", () => {

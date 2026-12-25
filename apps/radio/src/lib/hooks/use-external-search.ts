@@ -7,6 +7,7 @@ import {
   searchBandcamp,
   searchMixcloud,
   searchRadioGarden,
+  searchShows,
   searchSoundCloud,
 } from "@/lib/platform-client";
 import { createSourceSearchWorkflow } from "@/lib/source-search-workflow";
@@ -22,6 +23,9 @@ const externalPlatformSearchWorkflow = createExternalPlatformSearchWorkflow({
     },
     mixcloud: {
       search: searchMixcloud,
+    },
+    "radio-shows": {
+      search: searchShows,
     },
     radiogarden: {
       search: searchRadioGarden,

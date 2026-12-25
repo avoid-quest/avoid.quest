@@ -58,7 +58,15 @@ function inPlace(
     (result) => byId.get(result.id) ?? (result.id === pickedId ? result : [])
   );
   const keptIds = new Set(kept.map(({ id }) => id));
-  return [...kept, ...next.filter(({ id }) => !keptIds.has(id))];
+  const late = next.filter(({ id }) => !keptIds.has(id));
+  const isFreed = shown[0]?.isPending && kept[0]?.id !== shown[0].id;
+  if (!isFreed) {
+    return [...kept, ...late];
+  }
+  // No show has that name. Another result stands there instead, so that the
+  // rows below stay where they are.
+  const filling = late.shift() ?? kept.pop();
+  return [...(filling ? [filling] : []), ...kept, ...late];
 }
 
 /** "aphextwin.bandcamp.com/album/syro": all that is known of a link before it loads. */

@@ -72,14 +72,17 @@ export function toPlaybackInput(
       ? "hls"
       : inferStreamFormat(src));
   const soundCloudValidation = validateSoundCloudCdnUrl(src);
+  // A station may keep its recordings on SoundCloud or Mixcloud.
+  const platform = radio.platformMetadata?.platform;
   const isTrustedSoundCloudHls =
-    radio.platformMetadata?.platform === "soundcloud" &&
+    (platform === "soundcloud" || platform === "radio-shows") &&
     soundCloudValidation.ok &&
     soundCloudValidation.parsed.protocol === "https:" &&
     isSoundCloudCorsAllowedCdnHostname(soundCloudValidation.parsed.hostname);
   // Mixcloud's stream hosts send ACAO * (see mixcloud/RESEARCH.md).
   const isTrustedMixcloudHls =
-    radio.platformMetadata?.platform === "mixcloud" && isMixcloudStreamUrl(src);
+    (platform === "mixcloud" || platform === "radio-shows") &&
+    isMixcloudStreamUrl(src);
   const allowNativeHls =
     format === "hls" &&
     (isSameOriginPlaybackPath(src) ||

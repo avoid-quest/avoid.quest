@@ -6,22 +6,18 @@ import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
-  BROWSER_AUDIO_SOURCES,
+  BROWSER_AUDIO_NAME,
   isDisplayAudioCancel,
 } from "@/lib/audio/playback/display-audio";
-import type { BrowserAudioSource } from "@/lib/audio/playback/display-audio";
-import { radios } from "@/lib/const";
 
 import { InlineError } from "./inline-error";
 
 export function BrowserAudioHelp({
   url = "",
   onUrlChange,
-  showRadios = false,
 }: {
   url?: string;
   onUrlChange?: (url: string) => void;
-  showRadios?: boolean;
 }) {
   const [link, setLink] = useState(url);
   const valid =
@@ -41,7 +37,7 @@ export function BrowserAudioHelp({
           setLink(event.target.value);
           onUrlChange?.(event.target.value.trim());
         }}
-        placeholder="Paste a radio show or other page link"
+        placeholder="Paste a page link"
         value={link}
       />
       <a
@@ -65,30 +61,6 @@ export function BrowserAudioHelp({
         <ExternalLinkIcon />
         Open source tab
       </a>
-      {showRadios ? (
-        <details>
-          <summary className="text-muted-foreground cursor-pointer">
-            Browse supported radio archives
-          </summary>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 pt-2">
-            {radios
-              .filter(
-                (radio) => radio.websiteUrl && !radio.name.includes("Channel 2")
-              )
-              .map((radio) => (
-                <a
-                  className="underline underline-offset-2"
-                  href={radio.websiteUrl}
-                  key={radio.name}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  {radio.name}
-                </a>
-              ))}
-          </div>
-        </details>
-      ) : null}
       <p className="text-muted-foreground">
         Desktop Chrome / Edge recommended. Only a tab's audio can be shared, so
         the mixer never captures itself; route desktop apps through a virtual
@@ -99,28 +71,19 @@ export function BrowserAudioHelp({
 }
 
 export function BrowserAudioForm({
-  source,
   onLoad,
   onCancel,
 }: {
-  source: BrowserAudioSource;
   onLoad: (sourceUrl: string, label: string) => Promise<void>;
   onCancel?: () => void;
 }) {
-  const definition =
-    BROWSER_AUDIO_SOURCES.find((entry) => entry.id === source) ??
-    BROWSER_AUDIO_SOURCES[0];
-  const [url, setUrl] = useState(definition.url as string);
+  const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="-mx-1 space-y-3 overflow-y-auto px-1 py-2">
-      <p className="text-sm font-medium">{definition.name}</p>
-      <BrowserAudioHelp
-        onUrlChange={setUrl}
-        showRadios={source === "radio-shows"}
-        url={url}
-      />
+      <p className="text-sm font-medium">{BROWSER_AUDIO_NAME}</p>
+      <BrowserAudioHelp onUrlChange={setUrl} url={url} />
       {error ? <InlineError>{error}</InlineError> : null}
       <Button
         className="w-full"
@@ -128,7 +91,7 @@ export function BrowserAudioForm({
         onClick={() => {
           setError(null);
           setLoading(true);
-          onLoad(url, definition.name)
+          onLoad(url, BROWSER_AUDIO_NAME)
             .catch((cause: unknown) => {
               // Closing the picker keeps the form as it was.
               if (isDisplayAudioCancel(cause)) {

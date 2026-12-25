@@ -18,6 +18,7 @@ describe("resolveDeckPanelContentKind", () => {
         ["static-audio", "pending-file"],
         ["bandcamp", "pending-external"],
         ["mixcloud", "pending-external"],
+        ["radio-shows", "pending-external"],
         ["soundcloud", "pending-external"],
         ["youtube", "pending-external"],
         ["radiogarden", "pending-external"],
@@ -29,11 +30,8 @@ describe("resolveDeckPanelContentKind", () => {
     }
   });
 
-  test("shares a tab only for Browser tab audio and Radio shows", () => {
+  test("shares a tab only for Browser tab audio", () => {
     expect(resolveDeckPanelContentKind(false, "browser-audio")).toBe(
-      "pending-browser"
-    );
-    expect(resolveDeckPanelContentKind(false, "radio-shows")).toBe(
       "pending-browser"
     );
     // Spotify plays pasted links only: it has no pending source to open.

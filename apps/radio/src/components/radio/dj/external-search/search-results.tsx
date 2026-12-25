@@ -14,7 +14,10 @@ import type { SourceSearchResult as UnifiedSearchResult } from "@/lib/source-sea
 
 import { EmptyHint } from "../../empty-hint";
 import { InlineError } from "../../inline-error";
-import { StationRowSkeletons } from "../../radio-loading-skeleton";
+import {
+  StationRowSkeleton,
+  StationRowSkeletons,
+} from "../../radio-loading-skeleton";
 import {
   StationRowSubtitle,
   StationRowText,
@@ -40,8 +43,10 @@ const PLATFORM_LABELS = {
   local: "FM",
   mixcloud: "MC",
   "radio-browser": "RB",
+  "radio-shows": "RS",
   radiogarden: "RG",
   soundcloud: "SC",
+  spotify: "SP",
   youtube: "YT",
 };
 
@@ -187,7 +192,9 @@ function ResultItem({
           {[
             result.artist,
             result.duration ? formatPlatformDuration(result.duration) : null,
-            result.type === "track" || result.type === "video"
+            result.type === "track" ||
+            result.type === "video" ||
+            result.type === "episode"
               ? null
               : result.type,
           ]
@@ -295,19 +302,23 @@ export function SearchResults({
         {!!loadError?.trim() && <InlineError>{loadError}</InlineError>}
 
         <div className="flex w-0 min-w-full flex-col gap-1">
-          {results.map((result) => (
-            <ManagedResultItem
-              isCurrentPick={isCurrentPick}
-              key={result.id}
-              loadingId={loadingId}
-              mode={mode}
-              onError={setLoadError}
-              onLoad={onLoad}
-              onLoadingIdChange={handleLoadingIdChange}
-              onPick={onPick}
-              result={result}
-            />
-          ))}
+          {results.map((result) =>
+            result.isPending ? (
+              <StationRowSkeleton key={result.id} />
+            ) : (
+              <ManagedResultItem
+                isCurrentPick={isCurrentPick}
+                key={result.id}
+                loadingId={loadingId}
+                mode={mode}
+                onError={setLoadError}
+                onLoad={onLoad}
+                onLoadingIdChange={handleLoadingIdChange}
+                onPick={onPick}
+                result={result}
+              />
+            )
+          )}
         </div>
       </div>
     </ScrollArea>

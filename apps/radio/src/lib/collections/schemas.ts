@@ -28,8 +28,16 @@ const soundcloudMetadataSchema = z
 
 const mixcloudMetadataSchema = z
   .object({
-    itemType: z.literal("show"),
+    itemType: z.enum(["playlist", "show", "user"]),
     platform: z.literal("mixcloud"),
+    url: z.string(),
+  })
+  .passthrough();
+
+const radioShowsMetadataSchema = z
+  .object({
+    itemType: z.enum(["episode", "show"]),
+    platform: z.literal("radio-shows"),
     url: z.string(),
   })
   .passthrough();
@@ -105,6 +113,7 @@ export const platformMetadataSchema = z
     mixcloudMetadataSchema,
     radioBrowserMetadataSchema,
     radioGardenMetadataSchema,
+    radioShowsMetadataSchema,
     soundcloudMetadataSchema,
     spotifyMetadataSchema,
     youtubeMetadataSchema,

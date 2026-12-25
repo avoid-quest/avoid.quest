@@ -13,20 +13,19 @@ import {
 import { toPlaybackInput } from "@/lib/audio/playback/playback-input";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import {
+  lazyTrackFailure,
   lazyTrackRequest,
   radioOnTrack,
   renewalOf,
   StreamRefreshError,
 } from "@/lib/platform-stream-refresh";
-import type { ResolvePlatformStream } from "@/lib/platform-stream-refresh";
+import type {
+  LazyTrackRequest,
+  ResolvePlatformStream,
+} from "@/lib/platform-stream-refresh";
 import { isDeviceInputMetadata } from "@/lib/platform-types";
 
 import type { DeckTrack } from "./track";
-
-const NOT_GIVEN = {
-  spotify: "Couldn't get it from YouTube.",
-  youtube: "YouTube doesn't give it out right now.",
-} as const;
 
 const refused = (message: string, cause?: unknown): StreamRefreshError =>
   new StreamRefreshError({ cause, isUnanswered: false, message });
@@ -40,10 +39,10 @@ const mediaOf = (
     : Effect.fail(refused("That address can't be played."));
 };
 
-/** A `yt:` or `spotify:track:` track at the address it plays from now. */
+/** A `yt:`, `spotify:track:` or `page:` track at the address it plays from now. */
 const matchOf = (
   radio: Radio,
-  platform: keyof typeof NOT_GIVEN,
+  request: LazyTrackRequest,
   resolveStream: ResolvePlatformStream
 ): Effect.Effect<Radio, StreamRefreshError> => {
   const { platformMetadata: metadata, streamUrl } = radio;
@@ -54,7 +53,7 @@ const matchOf = (
   return (
     alone ??
     Effect.tryPromise({
-      catch: (cause) => refused(NOT_GIVEN[platform], cause),
+      catch: (cause) => refused(lazyTrackFailure(request), cause),
       try: (signal) =>
         radioOnTrack(
           radio,
@@ -65,7 +64,7 @@ const matchOf = (
     }).pipe(
       Effect.filterOrFail(
         (found) => found !== null,
-        () => refused(NOT_GIVEN[platform])
+        () => refused(lazyTrackFailure(request))
       )
     )
   );
@@ -83,7 +82,7 @@ export function createAddresses(resolveStream: ResolvePlatformStream) {
     const radio = found.get(track) ?? track.radio;
     const request = lazyTrackRequest(radio.streamUrl);
     if (request) {
-      return matchOf(radio, request.platform, resolveStream);
+      return matchOf(radio, request, resolveStream);
     }
     return (
       (again ? renewalOf(radio, resolveStream) : undefined) ??

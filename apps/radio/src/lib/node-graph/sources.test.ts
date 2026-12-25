@@ -112,6 +112,23 @@ describe("sourceTypeForRadio", () => {
     };
     expect(sourceTypeForRadio(spotify)).toBe("platform");
     expect(sourceTypeForRadio(mixcloud)).toBe("platform");
+    const show: Radio = {
+      name: "ARSIDER",
+      platformMetadata: {
+        currentTrackIndex: 1,
+        itemType: "show",
+        platform: "radio-shows",
+        tracks: ["rol", "cane"].map((slug) => ({
+          name: slug,
+          streamUrl: `page:https://radioblackout.org/podcast/${slug}/`,
+          url: `https://radioblackout.org/podcast/${slug}/`,
+        })),
+        url: "https://radioblackout.org/shows/arsider/",
+      },
+      streamUrl: "page:https://radioblackout.org/podcast/cane/",
+    };
+    expect(sourceTypeForRadio(show)).toBe("platform");
+    expect(trackSubtitle(show)).toBe("Radio show · Track 2 of 2");
     expect(trackSubtitle(spotify)).toBe("Spotify · Track 1 of 1");
     expect(trackSubtitle(mixcloud)).toBe("Mixcloud");
   });
@@ -245,16 +262,17 @@ describe("palette Sources", () => {
       "platform:soundcloud",
       "platform:bandcamp",
       "platform:mixcloud",
+      "platform:radio-shows",
       "file",
       "deviceIn",
       "capture:browser-audio",
-      "capture:radio-shows",
     ]);
     for (const platform of [
       "youtube",
       "soundcloud",
       "bandcamp",
       "mixcloud",
+      "radio-shows",
     ] as const) {
       const definition = PLATFORM_SOURCE_DEFINITIONS.find(
         (entry) => entry.pendingPlatform === platform

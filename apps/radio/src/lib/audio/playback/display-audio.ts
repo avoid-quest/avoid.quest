@@ -2,10 +2,7 @@ import type { AudioCaptureError } from "@avoid.quest/media";
 import { requestDisplayAudio as kitRequestDisplayAudio } from "@avoid.quest/media/playback";
 import { Effect } from "effect";
 
-export const BROWSER_AUDIO_SOURCES = [
-  { id: "browser-audio", name: "Browser tab audio", url: "" },
-  { id: "radio-shows", name: "Radio episodes / shows", url: "" },
-] as const;
+export const BROWSER_AUDIO_NAME = "Browser tab audio";
 
 /** Whether this browser can share another tab's audio. Phones and tablets can't. */
 export function canShareTabAudio(): boolean {
@@ -13,8 +10,6 @@ export function canShareTabAudio(): boolean {
     typeof globalThis.navigator?.mediaDevices?.getDisplayMedia === "function"
   );
 }
-
-export type BrowserAudioSource = (typeof BROWSER_AUDIO_SOURCES)[number]["id"];
 
 /** A sharing failure whose message is written for the user as it is. */
 // @effect-diagnostics-next-line extendsNativeError:off -- UI display-audio error thrown across Promise boundary outside Effect

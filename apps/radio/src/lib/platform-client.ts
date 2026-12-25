@@ -1,6 +1,7 @@
 import { AppError, fromProblemError } from "@avoid.quest/error";
 import {
   resolvePublicHostnameWithDoh,
+  validatePublicHttpUrl,
   validateResolvedPublicHttpUrl,
 } from "@avoid.quest/sources";
 import type { PublicHostnameResolver } from "@avoid.quest/sources";
@@ -11,6 +12,7 @@ import {
   probeBrowserReadableAudio,
 } from "@/lib/audio/playback/browser-audio-probe";
 import type { BrowserAudioFetch } from "@/lib/audio/playback/browser-audio-probe";
+import { EPISODE_RELAY_PATH } from "@/lib/episode-relay-path";
 import type {
   BandcampSearchFilter,
   BandcampSearchResult,
@@ -19,10 +21,13 @@ import type {
   RadioGardenSearchResult,
   SoundCloudSearchResult,
   SpotifyYouTubeSource,
+  UnifiedSearchResult,
 } from "@/lib/platform-types";
 import {
   detectPlayablePlatformFromUrl,
+  isPagePlatform,
   isSoundCloudCorsAllowedCdnHostname,
+  parsePageTrack,
   validateBandcampCdnUrl,
   validateSoundCloudCdnUrl,
 } from "@/lib/platform-url-policy";
@@ -272,6 +277,18 @@ function validateMixcloudItem(item: PlatformItem): PlatformItem {
   return item;
 }
 
+/** Radio's own relay, or the host that has the recording. */
+function validateEpisode(item: PlatformItem): PlatformItem {
+  const isPlayable =
+    item.streamUrl.startsWith(`${EPISODE_RELAY_PATH}?`) ||
+    (item.streamUrl.startsWith("https:") &&
+      validatePublicHttpUrl(item.streamUrl).ok);
+  if (!isPlayable) {
+    throw new Error("A station returned an unsafe media URL");
+  }
+  return item;
+}
+
 async function validateRadioGardenItem(
   item: PlatformItem,
   fetchImpl: BrowserAudioFetch,
@@ -343,13 +360,14 @@ export async function preparePlatformItem(
 ): Promise<PlatformItem> {
   const platform = detectPlayablePlatformFromUrl(requestUrl);
   if (
-    (platform !== "bandcamp" &&
-      platform !== "mixcloud" &&
-      platform !== "soundcloud" &&
-      platform !== "radiogarden") ||
+    !(platform === "radiogarden" || isPagePlatform(platform)) ||
     item.metadata.platform !== platform
   ) {
     throw new Error("Platform returned mismatched metadata");
+  }
+  if (parsePageTrack(item.streamUrl)) {
+    // A long list: nothing in it has an address yet.
+    return item;
   }
 
   switch (platform) {
@@ -358,6 +376,9 @@ export async function preparePlatformItem(
     }
     case "mixcloud": {
       return validateMixcloudItem(item);
+    }
+    case "radio-shows": {
+      return validateEpisode(item);
     }
     case "soundcloud": {
       return validateSoundCloudItem(item);
@@ -393,7 +414,9 @@ export async function resolvePlatformItem(
   }
   const platform = detectPlayablePlatformFromUrl(url);
   const bandcampRelayBaseUrl =
-    platform === "bandcamp" && result.data.metadata.platform === "bandcamp"
+    platform === "bandcamp" &&
+    result.data.metadata.platform === "bandcamp" &&
+    !parsePageTrack(result.data.streamUrl)
       ? await selectBandcampRelayBaseUrl(result.data.streamUrl, { signal })
       : undefined;
   return preparePlatformItem(url, result.data, {
@@ -538,6 +561,18 @@ export async function searchMixcloud(
 ): Promise<MixcloudSearchResult[]> {
   const { mixcloudSearch } = await import("@/utils/search.functions");
   const result = await mixcloudSearch({ data: { query }, signal });
+  if (!result.ok) {
+    throw fromProblemError(result.error);
+  }
+  return result.data.results;
+}
+
+export async function searchShows(
+  query: string,
+  signal?: AbortSignal
+): Promise<UnifiedSearchResult[]> {
+  const { showSearch } = await import("@/utils/search.functions");
+  const result = await showSearch({ data: { query }, signal });
   if (!result.ok) {
     throw fromProblemError(result.error);
   }

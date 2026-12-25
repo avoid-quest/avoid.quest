@@ -18,6 +18,7 @@ import type { DjDeckChange } from "@/lib/dj-deck";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
 import type { EffectChangeFactory } from "@/lib/midi/effect-actions.fixture";
 import { MIDI_PRESETS } from "@/lib/midi/presets";
+import type { MidiAction } from "@/lib/midi/types";
 
 import { midiActionsOf } from "./midi";
 import { effectsOf } from "./mix";
@@ -116,6 +117,19 @@ const todays = (tree: readonly EffectConfig[]) => {
 };
 
 describe("MIDI mappings", () => {
+  test("a mapping saved while a knob had another name finds it on a deck, in a branch too", () => {
+    const formerly = (actions: readonly MidiAction[]) =>
+      actions.flatMap(({ formerly: old, targetId }) =>
+        old === undefined ? [] : [`${targetId} was ${old}`]
+      );
+    const found = formerly(openDesk().actions());
+    const chain = `deck-a:effect:split:chain:${split.chains[0]?.id}`;
+    expect(found).toContain(
+      `${chain}:effect:inner:midBell.gain was ${chain}:effect:inner:midBellGain`
+    );
+    expect(found.toSorted()).toEqual(formerly(todays(TREE).actions).toSorted());
+  });
+
   test("every target of the presets is there, but the mixer's own", () => {
     const targets = new Set(
       openDesk()

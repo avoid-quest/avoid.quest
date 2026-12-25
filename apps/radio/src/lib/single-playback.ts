@@ -1,5 +1,3 @@
-import type { MediaSessionMetadataInput } from "@avoid.quest/media/playback";
-
 import type { Radio } from "@/lib/audio";
 
 import { onPlayer } from "./on-player/current.js";
@@ -40,8 +38,6 @@ export type SinglePlayback = {
   ) => Promise<void>;
   setPlaying: (playing: boolean) => Promise<void>;
   setVolume: (volume: number) => void;
-  /** What the lock screen says of the station: the song, once that is known. */
-  show: (song: MediaSessionMetadataInput) => void;
   /** The play button: a press that lets the browser play doesn't pause it again. */
   toggle: () => void;
   toggleMute: () => void;

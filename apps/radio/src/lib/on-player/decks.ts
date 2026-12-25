@@ -61,7 +61,6 @@ import type { DeckChannel } from "./mix";
 import type { OpenPlayer } from "./player";
 import { pressPause } from "./press";
 import { createScreen, createShown } from "./screen";
-import { shownTogether } from "./shown";
 import { queueOf } from "./track";
 import type { DeckTrack } from "./track";
 
@@ -581,8 +580,6 @@ export function createDecksOnPlayer({
       open = acquireScopedSync(
         openPlayer({
           mix: mixOf(session, settings, screen.has),
-          nowPlaying: ({ mix }) =>
-            shownTogether(DECKS.flatMap((id) => radioOn(mix, id) ?? [])),
           onChange: screen.follow,
           resolve: addresses.resolve,
         })

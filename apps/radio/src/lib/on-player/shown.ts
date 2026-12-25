@@ -1,29 +1,30 @@
+import { sanitizeForBluetooth } from "@avoid.quest/media/playback";
 import type { MediaSessionMetadataInput } from "@avoid.quest/media/playback";
 
 import type { Radio } from "@/lib/audio";
-import { playingName } from "@/lib/external-url/metadata-helpers";
-import { sanitizeForBluetooth } from "@/lib/hooks/use-media-session";
-import { getArtwork } from "@/lib/metadata/display";
+import { getArtwork, getMediaSessionText } from "@/lib/metadata/display";
+import type { OnAir } from "@/lib/metadata/display";
+import { isSameRadio } from "@/lib/same-radio";
 
-export const inPlainLetters = ({
-  album,
-  artist,
-  artwork,
-  title,
-}: MediaSessionMetadataInput): MediaSessionMetadataInput => ({
-  ...(album ? { album: sanitizeForBluetooth(album) } : {}),
-  ...(artist ? { artist: sanitizeForBluetooth(artist) } : {}),
-  ...(artwork?.length ? { artwork } : {}),
-  title: sanitizeForBluetooth(title),
-});
-
-/** What the lock screen shows of all that plays together, with the picture of the first. */
-export const shownTogether = (
-  radios: readonly Radio[]
+/** What the lock screen says of the one that is heard, in letters that no car radio fails at. */
+export const shownOf = (
+  radio: Radio,
+  /** What is on, and where: of another station it says nothing. */
+  known: { readonly now: OnAir | null; readonly radio: Radio } | undefined
 ): MediaSessionMetadataInput => {
-  const [first] = radios;
-  return inPlainLetters({
-    artwork: first && getArtwork(first),
-    title: radios.map(playingName).join(" | "),
+  const onAir = known && isSameRadio(known.radio, radio) ? known.now : null;
+  const { album, artist, title } = getMediaSessionText({
+    metadata: onAir,
+    radio,
   });
+  const name = sanitizeForBluetooth(radio.name, "Radio");
+  // Android has two lines, so the station stands beside who plays on it.
+  const second = [artist, album]
+    .map((part) => sanitizeForBluetooth(part))
+    .filter(Boolean);
+  return {
+    artist: second.join(" - ") || name,
+    artwork: getArtwork(radio, onAir),
+    title: sanitizeForBluetooth(title, name),
+  };
 };

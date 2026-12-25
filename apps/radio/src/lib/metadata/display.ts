@@ -1,6 +1,8 @@
 import { pickImage } from "@avoid.quest/sources";
 
 import type { Radio } from "@/lib/audio";
+import { radios } from "@/lib/const";
+import { playingName } from "@/lib/external-url/metadata-helpers";
 
 import type { LiveStatus } from "./types";
 
@@ -21,6 +23,27 @@ export function formatNowPlaying(
   return metadata.title || metadata.artist || null;
 }
 
+/** Case-insensitive, so "DJ X" and "dj x" count as one name. */
+export function sameText(
+  a: string | null | undefined,
+  b: string | null | undefined
+): boolean {
+  return (
+    Boolean(a && b) &&
+    a?.trim().toLocaleLowerCase() === b?.trim().toLocaleLowerCase()
+  );
+}
+
+/** What a row says of a show: its title and who plays it, without saying one name twice. */
+export function showLine(
+  metadata: Pick<LiveStatus, "artist" | "title"> | null | undefined
+): string {
+  const { artist, title } = metadata ?? {};
+  return [title, sameText(artist, title) ? null : artist]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 function truncateTitle(value: string): string {
   return value.length > MAX_DOCUMENT_TITLE_LENGTH
     ? `${value.slice(0, MAX_DOCUMENT_TITLE_LENGTH - 1)}…`
@@ -39,40 +62,59 @@ export function formatRadioDocumentTitle(input: {
   return `${truncateTitle(title)}${RADIO_DOCUMENT_TITLE_SUFFIX}`;
 }
 
-/** Its pictures for the lock screen, the best first: of the song, the album, the station. */
+/** What is on somewhere, as far as the lock screen shows it: a station's show, or a song that somebody identified. */
+export type OnAir = Pick<LiveStatus, "artist" | "images" | "title">;
+
+/**
+ * A phone blows a small logo up, and cuts off what isn't square. Radio's own stations have theirs on
+ * a square, whole and with room around it; one that somebody added is shown as it is.
+ */
+const squareLogoOf = (logoUrl: string | undefined): string | undefined => {
+  const station = radios.find((each) => each.logoUrl === logoUrl);
+  return logoUrl && station
+    ? `/station-logos/${station.publicId}.png`
+    : logoUrl;
+};
+
+/**
+ * Its picture for the lock screen: of the show or song, the album, the station. Only the best one,
+ * as Safari goes on to the next in a list while one is under 512 pixels, and shows the largest.
+ */
 export function getArtwork(
   { logoUrl, platformMetadata }: Radio,
-  metadata?: LiveStatus | null
+  onAir?: OnAir | null
 ): readonly MediaImage[] {
   const album =
     platformMetadata && "artwork" in platformMetadata
       ? platformMetadata.artwork
       : undefined;
-  return [
-    ...new Set([
-      pickImage(metadata?.images, { width: 512 })?.url,
-      album,
-      logoUrl,
-    ]),
-  ].flatMap((src) => (src ? [{ src }] : []));
+  const src =
+    pickImage(onAir?.images, { width: 512 })?.url ||
+    album ||
+    squareLogoOf(logoUrl);
+  return src ? [{ src }] : [];
 }
 
+/** Its three lines: the show or song, who plays it, and where. Without somebody's name, the place moves up. */
 export function getMediaSessionText(input: {
   radio: Radio;
-  metadata?: LiveStatus | null;
-}): { title: string; artist: string } {
-  const title = input.metadata?.title || input.radio.name;
-  const artist = input.metadata?.artist?.trim();
+  metadata?: OnAir | null;
+}): { album?: string; artist: string; title: string } {
+  const { metadata, radio } = input;
+  const { description, name, placeTitle, platformMetadata } = radio;
+  const title = metadata?.title || metadata?.artist || playingName(radio);
+  const known =
+    metadata?.artist ||
+    (platformMetadata && "artist" in platformMetadata
+      ? platformMetadata.artist
+      : undefined);
+  const artist = known?.trim();
+  const isApart = name !== title;
   if (artist && artist.toLocaleLowerCase() !== title.toLocaleLowerCase()) {
-    return { artist, title };
-  }
-  // A show is known: the station is the useful second line.
-  if (input.metadata?.title) {
-    return { artist: input.radio.name, title };
+    return { ...(isApart ? { album: name } : {}), artist, title };
   }
   return {
-    artist:
-      input.radio.description || input.radio.placeTitle || input.radio.name,
+    artist: isApart ? name : description || placeTitle || name,
     title,
   };
 }

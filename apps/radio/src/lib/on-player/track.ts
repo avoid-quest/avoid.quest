@@ -1,4 +1,3 @@
-import type { MediaSessionMetadataInput } from "@avoid.quest/media/playback";
 import { emptyQueue } from "@avoid.quest/media/queue";
 import type { Queue } from "@avoid.quest/media/queue";
 
@@ -18,8 +17,6 @@ export interface DeckTrack {
   /** Another one for every load, so that loading the same station again starts it anew. */
   readonly id: string;
   readonly radio: Radio;
-  /** What the lock screen shows of it, such as the song of a station. */
-  readonly shown?: MediaSessionMetadataInput | undefined;
   /** For a microphone that hears its own speaker. */
   readonly echoCancellation?: boolean | undefined;
 }

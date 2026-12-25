@@ -1,38 +1,31 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
+import { createElement } from "react";
 
 import type { Radio } from "@/lib/audio";
+import * as foundSongs from "@/lib/collections/found-songs";
+import type { OnAir } from "@/lib/metadata/display";
 import {
   IDLE_RADIO_DOCUMENT_TITLE,
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
-import { onPlayer } from "@/lib/on-player/current";
+import { getRadioMetadataConfig } from "@/lib/metadata/radio-config";
+import { leadStore, onPlayer } from "@/lib/on-player/current";
+import * as recognize from "@/lib/recognize/identify-sound";
+import { askSong } from "@/lib/stores/song-question-store";
 
-import { sanitizeForBluetooth, useMediaSession } from "./use-media-session";
+import { useMediaSession } from "./use-media-session";
+import { radioMetadataKeys } from "./use-radio-metadata";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://radio.test",
 });
 
-/** Records what the hook hands the platform, like the browser class. */
-class MediaMetadataStub {
-  artist?: string;
-  artwork?: readonly MediaImage[];
-  title?: string;
-
-  constructor(init: MediaMetadataInit = {}) {
-    this.artist = init.artist;
-    this.artwork = init.artwork;
-    this.title = init.title;
-  }
-}
-
-const mediaSession: {
-  metadata: MediaMetadataStub | null;
-  playbackState: MediaSessionPlaybackState;
-} = { metadata: null, playbackState: "none" };
+/** The player looks after the lock screen, so this stays as it is. */
+const mediaSession = { metadata: null, playbackState: "none" };
 Object.defineProperty(dom.window.navigator, "mediaSession", {
   configurable: true,
   value: mediaSession,
@@ -41,7 +34,6 @@ Object.defineProperty(dom.window.navigator, "mediaSession", {
 for (const [key, value] of Object.entries({
   document: dom.window.document,
   HTMLElement: dom.window.HTMLElement,
-  MediaMetadata: MediaMetadataStub,
   navigator: dom.window.navigator,
   window: dom.window,
 })) {
@@ -59,173 +51,105 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { cleanup, renderHook } = await import("@testing-library/react");
+const { act, cleanup, renderHook } = await import("@testing-library/react");
+
+const client = new QueryClient();
+const render = <Result, Props>(
+  hook: (props: Props) => Result,
+  options?: { initialProps: Props }
+) =>
+  renderHook(hook, {
+    ...options,
+    wrapper: ({ children }) =>
+      createElement(QueryClientProvider, { client }, children),
+  });
 
 afterEach(cleanup);
 
-describe("sanitizeForBluetooth", () => {
-  test("strips Arabic characters", () => {
-    const input = "Radio AlHara راديو الحارة";
-    const result = sanitizeForBluetooth(input);
-    expect(result).toBe("Radio AlHara");
-  });
-
-  test("strips emoji", () => {
-    const input = "Radio 🎙️ Station 📻";
-    const result = sanitizeForBluetooth(input);
-    expect(result).toBe("Radio Station");
-  });
-
-  test("handles empty string", () => {
-    const result = sanitizeForBluetooth("");
-    expect(result).toBe("Radio");
-  });
-
-  test("handles whitespace-only string", () => {
-    const result = sanitizeForBluetooth("   ");
-    expect(result).toBe("Radio");
-  });
-
-  test("preserves already-clean string", () => {
-    const input = "Classic FM";
-    const result = sanitizeForBluetooth(input);
-    expect(result).toBe("Classic FM");
-  });
-
-  test("collapses multiple spaces", () => {
-    const input = "Radio   Station   Name";
-    const result = sanitizeForBluetooth(input);
-    expect(result).toBe("Radio Station Name");
-  });
-
-  test("preserves ASCII punctuation and numbers", () => {
-    const input = "Radio 101.5 FM - Live";
-    const result = sanitizeForBluetooth(input);
-    expect(result).toBe("Radio 101.5 FM - Live");
-  });
-
-  test("handles mixed scripts with spaces", () => {
-    const input = "BBC Radio  ثى رادیو";
-    const result = sanitizeForBluetooth(input);
-    expect(result).toBe("BBC Radio");
-  });
-
-  test("keeps accented letters as their base letter", () => {
-    expect(sanitizeForBluetooth("Cliché Toupée")).toBe("Cliche Toupee");
-    expect(sanitizeForBluetooth("Se Desbordó el Jardín")).toBe(
-      "Se Desbordo el Jardin"
-    );
-  });
-
-  test("maps typographic punctuation to ASCII", () => {
-    expect(sanitizeForBluetooth("GUESTS 113 – Nice Strangers")).toBe(
-      "GUESTS 113 - Nice Strangers"
-    );
-    expect(sanitizeForBluetooth("Summer’s “Last” Sound…")).toBe(
-      `Summer's "Last" Sound...`
-    );
-  });
+test("in Node the title counts what plays of the patch", () => {
+  const view = render(
+    ({ playingCount }: { playingCount: number }) =>
+      useMediaSession({ mode: "node", playingCount }),
+    { initialProps: { playingCount: 2 } }
+  );
+  expect(document.title).toBe(`Node patch (2)${RADIO_DOCUMENT_TITLE_SUFFIX}`);
+  view.rerender({ playingCount: 1 });
+  expect(document.title).toBe(`Node patch (1)${RADIO_DOCUMENT_TITLE_SUFFIX}`);
+  view.rerender({ playingCount: 0 });
+  expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
+  view.rerender({ playingCount: 1 });
+  view.unmount();
+  expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
 });
 
-describe("useMediaSession in node mode", () => {
-  const radios: Radio[] = [
-    { id: "kexp", name: "KEXP", streamUrl: "https://radio.example/kexp.mp3" },
-    { id: "nts", name: "NTS 1", streamUrl: "https://radio.example/nts.mp3" },
-  ];
-
-  test("the title counts what plays of the patch", () => {
-    const view = renderHook(
-      ({ playingCount }: { playingCount: number }) =>
-        useMediaSession({ mode: "node", playingCount, radios }),
-      { initialProps: { playingCount: 2 } }
-    );
-    expect(document.title).toBe(`Node patch (2)${RADIO_DOCUMENT_TITLE_SUFFIX}`);
-    view.rerender({ playingCount: 1 });
-    expect(document.title).toBe(`Node patch (1)${RADIO_DOCUMENT_TITLE_SUFFIX}`);
-    view.rerender({ playingCount: 0 });
-    expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
-    view.rerender({ playingCount: 1 });
-    view.unmount();
-    expect(document.title).toBe(IDLE_RADIO_DOCUMENT_TITLE);
-  });
+test("in DJ mode the title names both decks", () => {
+  const one = { name: "KEXP", streamUrl: "https://radio.example/kexp.mp3" };
+  const two = { name: "NTS 1", streamUrl: "https://radio.example/nts.mp3" };
+  const view = render(
+    ({ deckB }: { deckB: Radio | null }) =>
+      useMediaSession({ deckA: one, deckB, mode: "dj" }),
+    { initialProps: { deckB: two } as { deckB: Radio | null } }
+  );
+  expect(document.title).toBe(`KEXP | NTS 1${RADIO_DOCUMENT_TITLE_SUFFIX}`);
+  view.rerender({ deckB: null });
+  expect(document.title).toBe(`KEXP${RADIO_DOCUMENT_TITLE_SUFFIX}`);
 });
 
-describe("useMediaSession in Single", () => {
+describe("what is on", () => {
+  const radio: Radio = {
+    id: "kexp",
+    metadataConfig: { kind: "icy" },
+    name: "KEXP",
+    streamUrl: "https://radio.example/kexp.mp3",
+  };
+  const show = (title: string) => ({
+    expiresAt: 1,
+    isLive: true,
+    sampledAt: 0,
+    title,
+  });
+
   afterEach(() => {
-    onPlayer.single = undefined;
+    onPlayer.tellOnAir = undefined;
+    leadStore.setState(() => ({ isPlaying: false, radio: null }));
   });
 
-  test("the song's picture comes before the station's", () => {
-    const show = mock((_song: object) => undefined);
-    onPlayer.single = { show } as unknown as NonNullable<
-      typeof onPlayer.single
-    >;
-    const picture = (id: string) => `https://radio.example/${id}.png`;
-    renderHook(() =>
-      useMediaSession({
-        isPlaying: true,
-        metadata: {
-          expiresAt: 1,
-          images: [{ url: picture("song") }],
-          isLive: true,
-          sampledAt: 0,
-          title: "A song",
-        },
-        mode: "single",
-        radio: {
-          logoUrl: picture("logo"),
-          name: "KEXP",
-          streamUrl: "https://radio.example/kexp.mp3",
-        },
-      })
+  test("tells the player what is on at the one that is heard, and leaves the lock screen to it", async () => {
+    const tellOnAir = mock((_radio: Radio, _now: OnAir | null) => undefined);
+    onPlayer.tellOnAir = tellOnAir;
+    const now = show("A song");
+    client.setQueryData(
+      radioMetadataKeys.stream(
+        radio.streamUrl,
+        getRadioMetadataConfig(radio) ?? undefined
+      ),
+      { data: now, ok: true, refreshAfterMs: 60_000 }
     );
-    expect(show).toHaveBeenCalledWith({
-      artist: "KEXP",
-      artwork: [{ src: picture("song") }, { src: picture("logo") }],
-      title: "A song",
+    const view = render(() =>
+      useMediaSession({ isPlaying: true, metadata: now, mode: "single", radio })
+    );
+    // Nothing is heard yet.
+    expect(tellOnAir).not.toHaveBeenCalled();
+    act(() => leadStore.setState(() => ({ isPlaying: true, radio })));
+    expect(tellOnAir.mock.calls).toEqual([[radio, now]]);
+    view.rerender();
+    expect(tellOnAir).toHaveBeenCalledTimes(1);
+    // A song that somebody identifies says more than the show it is in.
+    const spies = [
+      spyOn(recognize, "identifySound").mockResolvedValue({
+        provider: "shazam",
+        title: "Just identified",
+      }),
+      spyOn(foundSongs, "keepSong").mockReturnValue(undefined),
+    ];
+    await act(() => askSong("single", radio, "sound"));
+    expect(tellOnAir).toHaveBeenLastCalledWith(radio, {
+      images: [],
+      title: "Just identified",
     });
-  });
-
-  test("tells the player what plays, and leaves the lock screen to it", () => {
-    const show = mock((_song: object) => undefined);
-    onPlayer.single = { show } as unknown as NonNullable<
-      typeof onPlayer.single
-    >;
-    mediaSession.metadata = null;
-    mediaSession.playbackState = "none";
-    const radio: Radio = {
-      description: "Seattle",
-      id: "kexp",
-      name: "KEXP",
-      streamUrl: "https://radio.example/kexp.mp3",
-    };
-    const view = renderHook(
-      ({ soundId, title }: { soundId?: string; title: string | null }) =>
-        useMediaSession({
-          isPlaying: true,
-          metadata:
-            title === null
-              ? null
-              : { expiresAt: 1, isLive: true, sampledAt: 0, title },
-          mode: "single",
-          radio,
-          soundId,
-        }),
-      {
-        initialProps: { title: null } as {
-          soundId?: string;
-          title: string | null;
-        },
-      }
-    );
-    expect(show.mock.calls).toEqual([[{ artist: "Seattle", title: "KEXP" }]]);
-    view.rerender({ title: "A song" });
-    expect(show).toHaveBeenLastCalledWith({ artist: "KEXP", title: "A song" });
-    view.rerender({ title: "A song" });
-    expect(show).toHaveBeenCalledTimes(2);
-    // Another station with the same song.
-    view.rerender({ soundId: "next", title: "A song" });
-    expect(show).toHaveBeenCalledTimes(3);
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
     expect(document.title).toBe(`A song${RADIO_DOCUMENT_TITLE_SUFFIX}`);
     expect(mediaSession).toEqual({ metadata: null, playbackState: "none" });
   });

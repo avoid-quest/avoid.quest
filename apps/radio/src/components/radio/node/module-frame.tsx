@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
+import type { KnobMapping } from "@avoid.quest/media/opendaw";
 import {
   AudioKnob,
   Button,
@@ -365,10 +366,14 @@ export type ModuleKnobProps = {
   defaultValue?: number;
   bipolar?: boolean;
   scale?: "linear" | "log";
+  /** A travel of its own, as openDAW's decibels have. */
+  mapping?: KnobMapping;
   format: (value: number) => string;
   description?: string;
   /** Right-click learns MIDI for it: `node:<nodeId>:<paramKey>`. */
   midiTargetId?: string;
+  /** It does nothing until it is turned. */
+  isDimmed?: boolean;
   onChange: (value: number) => void;
 };
 
@@ -391,9 +396,11 @@ export function ModuleKnob({
   defaultValue,
   bipolar,
   scale,
+  mapping,
   format,
   description,
   midiTargetId,
+  isDimmed = false,
   onChange,
   throttle = true,
 }: ModuleKnobProps) {
@@ -411,11 +418,13 @@ export function ModuleKnob({
   const knob = (ghostValue?: number) => (
     <AudioKnob
       ariaLabel={name}
-      className="nopan"
       bipolar={bipolar ?? (defaultValue !== undefined && min < 0 && max > 0)}
+      className={isDimmed ? "nopan opacity-50" : "nopan"}
       defaultValue={defaultValue}
       format={format}
       ghostValue={ghostValue}
+      // It ends where openDAW's range does.
+      mapping={low < min || high > max ? undefined : mapping}
       max={Math.max(max, high)}
       min={Math.min(min, low)}
       onChange={throttle ? throttledOnChange : onChange}

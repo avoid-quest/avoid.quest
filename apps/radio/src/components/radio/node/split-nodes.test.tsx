@@ -149,28 +149,28 @@ function createStore() {
         type: "station",
       },
       {
-        data: { effect: createNodeEffectConfig("frequencySplit", "bands") },
+        data: { effect: createNodeEffectConfig("FrequencySplit", "bands") },
         id: "bands",
         position,
-        type: "frequencySplit",
+        type: "FrequencySplit",
       },
       {
-        data: { effect: createNodeEffectConfig("crusher", "crush") },
+        data: { effect: createNodeEffectConfig("Crusher", "crush") },
         id: "crush",
         position,
-        type: "crusher",
+        type: "Crusher",
       },
       { data: {}, id: "mix", position, type: "merge" },
       { id: "speakers", position, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   });
   return nodeStoreModule.createNodeStore(setBandCount(graph, "bands", 3));
 }
 
 function splitNode(store: ReturnType<typeof createStore>) {
   const node = store.state.graph?.nodes.find((entry) => entry.id === "bands");
-  if (node?.type !== "frequencySplit") {
+  if (node?.type !== "FrequencySplit") {
     throw new Error("Expected the Band Split");
   }
   return node as Parameters<typeof SplitInspectorParams>[0]["node"];
@@ -329,14 +329,19 @@ describe("branch tag", () => {
 
 describe("split ports", () => {
   test("13 outputs give the frame more height than two, and removing cables shrinks it", () => {
-    const effect = createNodeEffectConfig("fxComposite", "split");
+    const effect = createNodeEffectConfig("AudioEffectComposite", "split");
     const graph = nodeGraphSchema.parse({
       edges: [],
       nodes: [
-        { data: { effect }, id: "split", position, type: "fxComposite" },
+        {
+          data: { effect },
+          id: "split",
+          position,
+          type: "AudioEffectComposite",
+        },
         { data: {}, id: "speakers", position, type: "speakers" },
       ],
-      version: 2,
+      version: 3,
     });
     const previous = nodeStoreModule.nodeStore.state;
     nodeStoreModule.loadNodeGraph(graph);
@@ -358,7 +363,7 @@ describe("split ports", () => {
             positionAbsoluteY={0}
             selectable
             selected={false}
-            type="fxComposite"
+            type="AudioEffectComposite"
             zIndex={0}
           />
         </NodeActionsProvider>
@@ -412,7 +417,7 @@ describe("split ports", () => {
         outputIds={outputIds}
         outputLabel={(port) => `Branch ${port.id.split("-").at(-1)}`}
         title="Split"
-        type="fxComposite"
+        type="AudioEffectComposite"
       />
     );
 

@@ -147,8 +147,8 @@ describe("selected cable rewiring", () => {
       target,
     });
     const nodes = [
-      createPaletteNode("fxComposite", "split", { x: 0, y: 0 }),
-      createPaletteNode("compressor", "comp", { x: 0, y: 0 }),
+      createPaletteNode("AudioEffectComposite", "split", { x: 0, y: 0 }),
+      createPaletteNode("Compressor", "comp", { x: 0, y: 0 }),
       createPaletteNode("merge", "merge", { x: 0, y: 0 }),
     ].filter((node): node is NonNullable<typeof node> => node !== null);
     const graph = {

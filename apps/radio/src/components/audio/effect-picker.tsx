@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
-import { isEffectContainerType } from "@avoid.quest/media/opendaw";
+import { isContainerType, OPENDAW_EFFECTS } from "@avoid.quest/media/opendaw";
+import type { EffectDescription } from "@avoid.quest/media/opendaw";
 import {
   Autocomplete,
   AutocompleteEmpty,
@@ -22,19 +23,21 @@ import {
   InputGroupInput,
   useIsMobile,
 } from "@avoid.quest/ui";
-import { FilterIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
 
-import { AVAILABLE_EFFECTS } from "@/lib/audio";
 import type { EffectType } from "@/lib/audio";
 
-import { EFFECT_ICONS } from "./effect-constants";
+import { effectIcon } from "./effect-constants";
 
 /** One card in a picker: an effect here, a node in the Node palette. */
 export type PickerItem = {
   id: string;
   name: string;
   description?: string;
+  /** What else finds it, unseen. */
+  keywords?: string;
   icon: LucideIcon;
   /** Tints the icon tile, e.g. a platform's colour. */
   iconColor?: string;
@@ -78,13 +81,23 @@ function PickerCard({ item }: { item: PickerItem }) {
   );
 }
 
-function matches(item: PickerItem, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  return (
-    item.name.toLowerCase().includes(needle) ||
-    (item.description?.toLowerCase().includes(needle) ?? false)
+const holds = (text: string | undefined, query: string): boolean =>
+  text?.toLowerCase().includes(query.trim().toLowerCase()) ?? false;
+
+const matches = (
+  { description, keywords, name }: PickerItem,
+  query: string
+): boolean => [name, description, keywords].some((text) => holds(text, query));
+
+/** Those whose name has it come first: a description can name another effect. */
+const byName = <TItem extends PickerItem>(
+  items: readonly TItem[],
+  query: string
+): TItem[] =>
+  items.toSorted(
+    (one, other) =>
+      Number(holds(other.name, query)) - Number(holds(one.name, query))
   );
-}
 
 function toRows<TItem>(items: readonly TItem[], columns: number): TItem[][] {
   return Array.from({ length: Math.ceil(items.length / columns) }, (_, row) =>
@@ -94,7 +107,7 @@ function toRows<TItem>(items: readonly TItem[], columns: number): TItem[][] {
 
 /**
  * The picker body: a search field over sections of cards. Typing filters by
- * name and description; arrows choose the active match and Enter picks it.
+ * name, description and keywords; arrows choose the active match and Enter picks it.
  */
 export function PickerList<TItem extends PickerItem>({
   sections,
@@ -111,6 +124,7 @@ export function PickerList<TItem extends PickerItem>({
 }) {
   // Tailwind's `sm`, where the cards stand side by side.
   const columns = useIsMobile(640) ? 1 : 2;
+  const [query, setQuery] = useState("");
 
   return (
     <Autocomplete
@@ -119,8 +133,12 @@ export function PickerList<TItem extends PickerItem>({
       grid
       highlightItemOnHover={false}
       inline
-      items={sections}
+      items={sections.map((section) => ({
+        ...section,
+        items: byName(section.items, query),
+      }))}
       itemToStringValue={(item: TItem) => item.name}
+      onValueChange={setQuery}
       open
     >
       <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
@@ -182,6 +200,10 @@ export function PickerList<TItem extends PickerItem>({
   );
 }
 
+/** openDAW's word for what an effect is, "Graphical EQ" for Revamp, and its tags. */
+export const effectKeywords = ({ brief, tags }: EffectDescription): string =>
+  `${brief} ${tags.join(" ")}`;
+
 type EffectPickerProps = {
   onSelect: (effectType: EffectType) => void;
   onClose: () => void;
@@ -195,12 +217,13 @@ export function EffectPicker({
   onClose,
   allowContainers = true,
 }: EffectPickerProps) {
-  const effects: EffectItem[] = AVAILABLE_EFFECTS.filter(
-    (effect) => allowContainers || !isEffectContainerType(effect.type)
+  const effects: EffectItem[] = OPENDAW_EFFECTS.filter(
+    (effect) => allowContainers || !isContainerType(effect.type)
   ).map((effect) => ({
     description: effect.description,
-    icon: EFFECT_ICONS[effect.type] ?? FilterIcon,
+    icon: effectIcon(effect.type),
     id: effect.type,
+    keywords: effectKeywords(effect),
     name: effect.name,
     type: effect.type,
   }));

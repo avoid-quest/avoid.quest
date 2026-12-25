@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { nodeGraphSchema } from "@/lib/node-graph/schema";
+import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
 
 import type { playbackSessionsCollection } from "../playback-sessions";
 import {
@@ -79,7 +79,11 @@ describe("migrateNodeGraphSession", () => {
   });
 
   test("leaves future-version sessions untouched", () => {
-    const graph = { edges: [], nodes: [], version: 3 };
+    const graph = {
+      edges: [],
+      nodes: [],
+      version: NODE_GRAPH_VERSION + 1,
+    };
     const { record, sessions, update } = createSessions(graph);
     migrateNodeGraphSession(sessions, createMemoryStorage());
     expect(record.graph).toBe(graph);

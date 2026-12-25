@@ -22,16 +22,12 @@ import { ParamSelect } from "./param-select";
 import { ParamSlider } from "./param-slider";
 import { ParamSwitch } from "./param-switch";
 
-type WerkstattEffect = Extract<EffectConfig, { type: "werkstatt" }>;
+type WerkstattEffect = Extract<EffectConfig, { type: "Werkstatt" }>;
 
 type WerkstattParamsProps = {
   effect: WerkstattEffect;
   onUpdate: (config: Partial<EffectConfig>) => void;
 };
-
-function sourceOf(effect: WerkstattEffect): string {
-  return effect.code ?? effect.source;
-}
 
 function unitFormatter(unit: string): (value: number) => string {
   return (value) => `${Number(value.toPrecision(5))}${unit ? ` ${unit}` : ""}`;
@@ -93,7 +89,7 @@ function DynamicControl({
 }
 
 export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
-  const appliedSource = sourceOf(effect);
+  const appliedSource = effect.code;
   const [draft, setDraft] = useState(appliedSource);
   const [declarations, setDeclarations] =
     useState<WerkstattDeclarations | null>(null);
@@ -282,8 +278,7 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
         <p className="font-medium">Sample declarations unavailable</p>
         <p className="text-muted-foreground">
           The current official Werkstatt audio-effect bridge parses @sample but
-          does not forward samples to the processor. Existing saved references
-          remain preserved, but cannot be edited or used here.
+          does not forward samples to the processor.
         </p>
         {declarations && declarations.samples.length > 0 && (
           <p className="text-muted-foreground mt-1">

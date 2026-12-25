@@ -38,7 +38,11 @@ import {
   nodeStore,
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
-import { migrateNodeGraph, nodeGraphSchema } from "@/lib/node-graph/schema";
+import {
+  migrateNodeGraph,
+  NODE_GRAPH_VERSION,
+  nodeGraphSchema,
+} from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
@@ -89,6 +93,8 @@ const position = { x: 0, y: 0 };
 const INVALID_PATCH = /Invalid patch/;
 const NEEDS_LOOP = /That would feed the sound back into itself/;
 const NEWER_VERSION = /newer version/;
+/** The version of a patch from a later release. */
+const NEWER = NODE_GRAPH_VERSION + 1;
 
 function stationRadio(id: string): Radio {
   return {
@@ -145,7 +151,7 @@ function rawBackup(fields: Record<string, unknown>): DatabaseExport {
     exportDate: "2026-09-30T00:00:00.000Z",
     radios: [],
     settings: { player: { mode: "single" } },
-    version: 2,
+    version: 3,
     ...fields,
   } as DatabaseExport;
 }
@@ -317,13 +323,13 @@ describe("failed imports", () => {
     const local = seedLocalPatch();
     const modelId = createLocalNamModelId();
     await saveNamModel(modelId, '{"saved":true}');
-    const effect = createNodeEffectConfig("neuralAmp", "amp");
+    const effect = createNodeEffectConfig("NeuralAmp", "amp");
     effect.modelId = modelId;
     local.nodes.push({
       data: { effect },
       id: "amp",
       position,
-      type: "neuralAmp",
+      type: "NeuralAmp",
     });
     playbackSessionsCollection.update("node", (draft) => {
       draft.graph = local;
@@ -687,7 +693,7 @@ describe("mergeImportedData", () => {
         },
       ],
       settings: { player: { mode: "single" } },
-      version: 2,
+      version: 3,
     });
 
     expect(radiosCollection.state.get("radio-1")?.streamFormat).toBe("hls");
@@ -741,7 +747,7 @@ describe("stream format imports", () => {
         },
       ],
       settings: { player: { mode: "single" } },
-      version: 2,
+      version: 3,
     });
 
     expect(radiosCollection.state.get("radio-1")?.streamFormat).toBe("hls");
@@ -771,7 +777,7 @@ describe("stream format imports", () => {
           },
         ],
         settings: { player: { mode: "single" } },
-        version: 2,
+        version: 3,
       })
     ).toMatchObject({ unchangedRadios: 0, updatedRadios: 1 });
   });
@@ -894,14 +900,14 @@ describe("Node patch backups", () => {
         stationInput("kexp"),
         stationInput("nts"),
         {
-          data: { effect: createNodeEffectConfig("cheapReverb", "room") },
+          data: { effect: createNodeEffectConfig("Reverb", "room") },
           id: "room",
           position: { x: 240, y: 0 },
-          type: "cheapReverb",
+          type: "Reverb",
         },
         speakersInput,
       ],
-      version: 2,
+      version: 3,
       viewport: { x: 12, y: -8, zoom: 0.75 },
     } satisfies NodeGraphInput);
     playbackSessionsCollection.insert(
@@ -931,7 +937,7 @@ describe("Node patch backups", () => {
     ]);
   });
 
-  test("a v1 patch imports as v2, with a default strip on every source", async () => {
+  test("a v1 patch imports as today's, with a default strip on every source", async () => {
     seedLocalPatch();
     const v1 = {
       edges: [cable("src-kexp", "speakers")],
@@ -945,7 +951,7 @@ describe("Node patch backups", () => {
     await replaceImportedData(rawBackup({ sessions: { node: { graph: v1 } } }));
 
     const graph = getPlaybackSession("node")?.graph;
-    expect(graph?.version).toBe(2);
+    expect(graph?.version).toBe(NODE_GRAPH_VERSION);
     expect(
       graph?.nodes.find((node) => node.id === "src-kexp")?.data
     ).toMatchObject({ strip: { pan: 0, solo: false, trimDb: 0 } });
@@ -979,7 +985,7 @@ describe("Node patch backups", () => {
         { data: { effect }, id: "dist", position, type: "distortion" },
         speakersInput,
       ],
-      version: 2,
+      version: 3,
     };
     try {
       await replaceImportedData(
@@ -993,7 +999,7 @@ describe("Node patch backups", () => {
     }
 
     const stored = getPlaybackSession("node")?.graph;
-    expect(stored?.nodes[1]?.type).toBe("waveshaper");
+    expect(stored?.nodes[1]?.type).toBe("Waveshaper");
     expect(stored?.edges.map(({ gain }) => gain)).toEqual(
       [Math.SQRT1_2, Math.SQRT1_2, 1].map((gain) => expect.closeTo(gain, 10))
     );
@@ -1012,17 +1018,17 @@ describe("Node patch backups", () => {
         {
           data: {
             effect: {
-              ...createNodeEffectConfig("delay", "echo"),
+              ...createNodeEffectConfig("Delay", "echo"),
               enabled: true,
             },
           },
           id: "echo",
           position,
-          type: "delay",
+          type: "Delay",
         },
         speakersInput,
       ],
-      version: 2,
+      version: 3,
     };
     const open = async (text: string) => {
       await replaceImportedData(parseImportData(text));
@@ -1111,7 +1117,7 @@ describe("Node patch backups", () => {
         { data: { radio: nts }, id: "src-nts", position, type: "station" },
         speakersInput,
       ],
-      version: 2,
+      version: 3,
     });
 
     await mergeImportedData(
@@ -1305,7 +1311,7 @@ describe("Node patch backups", () => {
     const session = buildNodeSessionFromGraph(
       buildNodeGraphFromTemplate("starter")
     );
-    const graph = { ...session.graph, futureField: "keep me", version: 3 };
+    const graph = { ...session.graph, futureField: "keep me", version: NEWER };
     writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
     await new Promise((resolve) => setTimeout(resolve, 0));
     loadNodeGraphMigration(migrateNodeGraph(graph));
@@ -1323,21 +1329,21 @@ describe("Node patch backups", () => {
 
   // A later release may change any shape, `nodes` included.
   test.each([
-    ["`nodes` that is not a list", { nodes: { amp: { type: "neuralAmp" } } }],
+    ["`nodes` that is not a list", { nodes: { amp: { type: "NeuralAmp" } } }],
     [
       "FX nodes of another shape",
       {
         nodes: [
           null,
-          { type: "neuralAmp" },
-          { data: { effect: "amp" }, type: "neuralAmp" },
+          { type: "NeuralAmp" },
+          { data: { effect: "amp" }, type: "NeuralAmp" },
           {
-            data: { effect: { chains: 7, type: "fxComposite" } },
-            type: "fxComposite",
+            data: { effect: { chains: 7, type: "AudioEffectComposite" } },
+            type: "AudioEffectComposite",
           },
           {
-            data: { effect: { modelId: 7, type: "neuralAmp" } },
-            type: "neuralAmp",
+            data: { effect: { modelId: 7, type: "NeuralAmp" } },
+            type: "NeuralAmp",
           },
         ],
       },
@@ -1348,7 +1354,7 @@ describe("Node patch backups", () => {
       const session = buildNodeSessionFromGraph(
         buildNodeGraphFromTemplate("starter")
       );
-      const graph = { ...shape, version: 3 };
+      const graph = { ...shape, version: NEWER };
       writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
       await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -1383,10 +1389,10 @@ describe("Node patch backups", () => {
           stationInput("a"),
           { data: {}, id: "mix", position, type: "merge" },
           {
-            data: { effect: createNodeEffectConfig("delay", "echo") },
+            data: { effect: createNodeEffectConfig("Delay", "echo") },
             id: "echo",
             position,
-            type: "delay",
+            type: "Delay",
           },
           speakersInput,
         ],
@@ -1405,7 +1411,7 @@ describe("Node patch backups", () => {
     ],
     [
       "a patch from a newer version",
-      { edges: [], nodes: [speakersInput], version: 3 },
+      { edges: [], nodes: [speakersInput], version: NEWER },
       NEWER_VERSION,
     ],
   ];
@@ -1471,7 +1477,7 @@ describe("local NAM file backups", () => {
         {
           data: {
             effect: {
-              ...createNodeEffectConfig("neuralAmp", "amp"),
+              ...createNodeEffectConfig("NeuralAmp", "amp"),
               modelData: null,
               modelId,
               modelName: "amp.nam",
@@ -1480,11 +1486,11 @@ describe("local NAM file backups", () => {
           },
           id: "amp",
           position,
-          type: "neuralAmp",
+          type: "NeuralAmp",
         },
         speakersInput,
       ],
-      version: 2,
+      version: 3,
     });
   }
 
@@ -1494,7 +1500,7 @@ describe("local NAM file backups", () => {
     );
     const modelId = createLocalNamModelId();
     await saveNamModel(modelId, bytes);
-    const graph = { ...patchWithModel(modelId), version: 3 };
+    const graph = { ...patchWithModel(modelId), version: NEWER };
     writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -1504,41 +1510,6 @@ describe("local NAM file backups", () => {
     expect(exported.namModels).toEqual({ [modelId]: bytes });
     expect(exported.missingNamModels).toBeUndefined();
     await deleteNamModel(modelId);
-  });
-
-  test("the last release reads a pitch from a backup file, too", async () => {
-    playbackSessionsCollection.insert(
-      buildNodeSessionFromGraph(
-        nodeGraphSchema.parse({
-          edges: [cable("src-kexp", "pitch"), cable("pitch", "speakers")],
-          nodes: [
-            stationInput("kexp"),
-            {
-              data: {
-                effect: {
-                  ...createNodeEffectConfig("pitchShifter", "pitch"),
-                  semitones: -12,
-                },
-              },
-              id: "pitch",
-              position,
-              type: "pitchShifter",
-            },
-            speakersInput,
-          ],
-          version: 2,
-        })
-      )
-    );
-
-    const text = backupText(await createDatabaseExport());
-    const holding = (effect: object) => ({
-      sessions: { node: { graph: { nodes: [{}, { data: { effect } }, {}] } } },
-    });
-    expect(JSON.parse(text)).toMatchObject(
-      holding({ pitchFactor: 0.5, semitones: -12 })
-    );
-    expect(parseImportData(text)).toMatchObject(holding({ semitones: -12 }));
   });
 
   test("a backup with a past show can be read by older releases, too", async () => {
@@ -1590,11 +1561,11 @@ describe("local NAM file backups", () => {
       await apply(parseImportData(JSON.stringify(exported)));
 
       const model = getPlaybackSession("node")?.graph?.nodes.find(
-        (node) => node.type === "neuralAmp"
+        (node) => node.type === "NeuralAmp"
       );
       if (
-        model?.type !== "neuralAmp" ||
-        model.data.effect.type !== "neuralAmp"
+        model?.type !== "NeuralAmp" ||
+        model.data.effect.type !== "NeuralAmp"
       ) {
         throw new Error("Expected imported NAM effect");
       }
@@ -1629,7 +1600,7 @@ describe("local NAM file backups", () => {
         [Math.SQRT1_2, 1, Math.SQRT1_2].map((gain) => expect.closeTo(gain, 10))
       );
       const model = saved?.nodes.find(({ id }) => id === "amp");
-      if (model?.type !== "neuralAmp") {
+      if (model?.type !== "NeuralAmp") {
         throw new Error("Expected the imported amp");
       }
       await deleteNamModel(Reflect.get(model.data.effect, "modelId"));
@@ -1756,9 +1727,9 @@ describe("local NAM file backups", () => {
       }
 
       const amp = getPlaybackSession("node")?.graph?.nodes.find(
-        (node) => node.type === "neuralAmp"
+        (node) => node.type === "NeuralAmp"
       );
-      if (amp?.type !== "neuralAmp" || amp.data.effect.type !== "neuralAmp") {
+      if (amp?.type !== "NeuralAmp" || amp.data.effect.type !== "NeuralAmp") {
         throw new Error("Expected imported NAM effect");
       }
       expect(amp.data.effect.modelId).toBeNull();

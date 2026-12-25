@@ -43,7 +43,7 @@ function station(id: string) {
   };
 }
 
-function effect(id: string, type: "compressor" | "cheapReverb" | "delay") {
+function effect(id: string, type: "Compressor" | "Reverb" | "Delay") {
   return {
     data: { effect: createNodeEffectConfig(type, id) },
     id,
@@ -76,12 +76,12 @@ const graph = nodeGraphSchema.parse({
     station("kexp"),
     station("fip"),
     station("nts"),
-    effect("comp", "compressor"),
-    effect("verb", "cheapReverb"),
-    effect("echo", "delay"),
+    effect("comp", "Compressor"),
+    effect("verb", "Reverb"),
+    effect("echo", "Delay"),
     { data: {}, id: "speakers", position: at, type: "speakers" },
   ],
-  version: 2,
+  version: 3,
 });
 
 function plug(
@@ -306,7 +306,7 @@ test("a 40-node gesture shares its baseline and skips incompatible-port graph va
       })),
       { data: {}, id: "speakers", position: at, type: "speakers" },
     ],
-    version: 2,
+    version: 3,
   });
   const analyse = spyOn(validateModule, "analyseGraph");
   const validate = spyOn(validateModule, "validate");

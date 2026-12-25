@@ -8,6 +8,9 @@
  * v2 gave every source a channel strip (`data.strip`): trim, pan and solo,
  * plus speed, key lock, loop and cue on a Track or File, and Monitor on an
  * Audio input. v1 documents upgrade to it with default strips.
+ *
+ * v3 calls openDAW's effects by openDAW's names. A tab from before it shows
+ * such a patch and doesn't write over it.
  */
 
 import {
@@ -30,7 +33,7 @@ import {
 } from "./modulation-schema";
 import type { ModulationNodeType } from "./modulation-schema";
 
-export const NODE_GRAPH_VERSION = 2;
+export const NODE_GRAPH_VERSION = 3;
 
 /**
  * The loudest a cable may be, matching the Branch gain slider in container
@@ -713,8 +716,10 @@ function upgradeV1(raw: object): object {
   };
 }
 
-/** Upgrade steps by the version they start from. */
-const UPGRADES: Record<number, (raw: object) => object> = { 1: upgradeV1 };
+/** Upgrade steps by the version they start from. From 2 on, it is `convertRetiredNodes`. */
+const UPGRADES: Record<number, (raw: object) => object> = {
+  1: upgradeV1,
+};
 
 /** Upgrades a stored graph to the current version and parses it. */
 export function migrateNodeGraph(raw: unknown): NodeGraphMigration {

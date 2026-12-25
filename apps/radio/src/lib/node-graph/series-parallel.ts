@@ -13,7 +13,7 @@
  * pure; the canvas commits each as one undo step.
  */
 
-import { isEffectContainerType } from "@avoid.quest/media/opendaw";
+import { isContainerType } from "@avoid.quest/media/opendaw";
 
 import { branchIndex } from "./branches";
 import { isEffectNodeType } from "./catalogue";
@@ -34,7 +34,7 @@ const COLUMN_PX = 320;
 /** How far each branch sits above or below the old series line. */
 const BRANCH_OFFSET_PX = 90;
 
-const SPLIT_TYPE = "fxComposite";
+const SPLIT_TYPE = "AudioEffectComposite";
 
 const NEEDS_SERIES = "Select two FX cabled one after the other";
 const NEEDS_PARALLEL =
@@ -52,7 +52,7 @@ function isSeriesFx(node: GraphNode | undefined): node is GraphNode {
   return Boolean(
     node &&
     (node.type === "gain" ||
-      (isEffectNodeType(node.type) && !isEffectContainerType(node.type)))
+      (isEffectNodeType(node.type) && !isContainerType(node.type)))
   );
 }
 

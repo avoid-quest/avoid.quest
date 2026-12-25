@@ -14,14 +14,15 @@ Use a Chromium browser for the primary pass. Test both the local development ser
 - [ ] Confirm no request uploads deck audio for processing.
 - [ ] Confirm Pitch Shifter is offered after Autotune.
 
-## Exact 20-device catalog
+## Every effect
 
-Add every entry to one deck. The chain header must report 20 effects, with one instance of every label below. Enable and expand one at a time, change at least the signature control listed, and confirm audio, transport, and meters continue. Then bypass and re-enable it.
+Add every effect that the picker lists to one deck: those below, and any that came with a newer openDAW, which has no line here. Enable and expand one at a time, change at least the signature control listed, and confirm audio, transport, and meters continue. Then bypass and re-enable it.
 
 - [ ] **Dattorro Reverb** — Pre-delay, Decay, Dry, and Wet.
-- [ ] **Crusher** — Bit Depth, Boost, and Auto Gain.
-- [ ] **Fold** — Drive, Oversample, and Mix.
-- [ ] **7-Band EQ** (`Revamp`) — High Pass plus one shelf and one bell band.
+- [ ] **Corrode** — Mode, Freq, Width, and Amount.
+- [ ] **Crusher** — Crush, Bits, and Boost.
+- [ ] **Fold** — Drive, Over Sampling, and Volume.
+- [ ] **Revamp**, the equalizer — High Pass plus one shelf and one bell band.
 - [ ] **Delay** — Musical delay, millisecond timing, Feedback, Cross Feedback, filters, modulation, Dry, and Wet.
 - [ ] **Compressor** — Threshold, Ratio, Attack, Release, Lookahead, and Auto Makeup.
 - [ ] **Stereo Tool** — Stereo Width, Pan, pan law, polarity, and channel swap.
@@ -37,6 +38,7 @@ Add every entry to one deck. The chain header must report 20 effects, with one i
 - [ ] **Pitch Shifter** — Pitch and Effect Mix.
 - [ ] **FX Composite** — Chain A, Chain B, and Add parallel chain.
 - [ ] **Stereo Split** — fixed Left and Right chains.
+- [ ] **Mid/Side Split** — fixed Mid and Side chains.
 - [ ] **Frequency Split** — Bands and Crossover 1.
 
 Top-level effects support drag reordering. After the catalog smoke test, move three top-level effects, reload, and verify their new order. Nested children and container branches do not currently have drag-reorder controls.
@@ -107,7 +109,7 @@ Focused coverage for the catalog, routing, persistence migration, and NTS URL no
 
 ```sh
 bun test \
-  apps/radio/src/lib/audio/dsp/effects/opendaw-catalog-completeness.test.ts \
+  apps/radio/src/lib/audio/dsp/effects/old-names.test.ts \
   apps/radio/src/lib/audio/dsp/routing/effect-tree.test.ts \
   apps/radio/src/lib/audio/dsp/routing/effect-tree-routing-coverage.test.ts \
   apps/radio/src/lib/collections/playback-session-effect-migration.test.ts \

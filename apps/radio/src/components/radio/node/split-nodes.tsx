@@ -3,7 +3,8 @@ import { useStore } from "@tanstack/react-store";
 
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { UniversalParams } from "@/components/audio/effect-params/universal-params";
-import type { EffectConfig, FrequencySplitConfig } from "@/lib/audio";
+import type { EffectConfig } from "@/lib/audio";
+import type { FrequencySplitConfig } from "@/lib/audio/dsp/effects/types";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import {
   BAND_COUNTS,
@@ -59,7 +60,7 @@ import { useNodeActions } from "./node-actions";
  * crossovers.
  */
 
-type BandSplitNode = SplitGraphNode & { type: "frequencySplit" };
+type BandSplitNode = SplitGraphNode & { type: "FrequencySplit" };
 
 const BAND_OPTIONS = BAND_COUNTS.map((count) => ({
   label: `${count} bands`,
@@ -154,7 +155,7 @@ export function SplitNode({
     );
   };
   const bands =
-    node.type === "frequencySplit"
+    node.type === "FrequencySplit"
       ? {
           columns:
             1 +
@@ -215,7 +216,7 @@ export function SplitInspectorParams({
           );
         }}
       />
-      {node.type === "frequencySplit" ? (
+      {node.type === "FrequencySplit" ? (
         <div className="flex flex-wrap items-start gap-x-2 gap-y-3">
           <BandControls node={node as BandSplitNode} store={store} />
         </div>

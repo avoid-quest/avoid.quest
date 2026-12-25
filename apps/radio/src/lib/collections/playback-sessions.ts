@@ -821,10 +821,10 @@ nodeStore.subscribe((state) => {
 
 function collectNamModels(
   effects: readonly EffectConfig[]
-): Extract<EffectConfig, { type: "neuralAmp" }>[] {
-  const models: Extract<EffectConfig, { type: "neuralAmp" }>[] = [];
+): Extract<EffectConfig, { type: "NeuralAmp" }>[] {
+  const models: Extract<EffectConfig, { type: "NeuralAmp" }>[] = [];
   visitEffectTree(effects, (effect) => {
-    if (effect.type === "neuralAmp") {
+    if (effect.type === "NeuralAmp") {
       models.push(effect);
     }
   });

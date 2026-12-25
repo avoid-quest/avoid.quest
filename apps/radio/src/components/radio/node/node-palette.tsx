@@ -1,3 +1,4 @@
+import { describeEffect } from "@avoid.quest/media/opendaw";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Dialog,
@@ -15,12 +16,11 @@ import { LayoutTemplateIcon } from "lucide-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { PickerList } from "@/components/audio/effect-picker";
+import { effectKeywords, PickerList } from "@/components/audio/effect-picker";
 import type {
   PickerItem,
   PickerSection,
 } from "@/components/audio/effect-picker";
-import { getEffectMetadata } from "@/lib/audio";
 import type { Radio } from "@/lib/audio";
 import { isMediaElementSinkIdSupported } from "@/lib/audio/utils";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
@@ -160,21 +160,22 @@ export function usePaletteShortcut(onOpen: () => void) {
 }
 
 const NODE_DESCRIPTIONS: Partial<Record<NodeType, string>> = {
+  AudioEffectComposite:
+    "Parallel copies, each through its own FX. Or select two FX and press P",
   deviceIn: "A mic or line-in; pick its device on it",
   deviceOut: "Another output beside Speakers; pick its device on it",
   file: "A local file, or an MP3, M3U or PLS link",
   filter: "The station's own low- or high-pass, right after it",
-  frequencySplit: "Lows, mids and highs down their own branches",
-  fxComposite:
-    "Parallel copies, each through its own FX. Or select two FX and press P",
+  FrequencySplit: "Lows, mids and highs down their own branches",
   gain: "A level trim on the path, up to +12 dB",
   merge: "Joins a split's branches back into one",
+  MidSideComposite: "The middle and the sides down their own branches",
   pan: "The station's own panner, right after it",
   // Platform names stay out, so typing one finds its own Track first.
   platform: "Search every platform, or paste a link",
   speakers: "The main output",
   station: "An empty slot; pick its station from its search",
-  stereoSplit: "Left and right down their own branches",
+  StereoComposite: "Left and right down their own branches",
 };
 
 const SECTION_TITLES = {
@@ -199,12 +200,13 @@ function toItem(entry: PaletteEntry): PaletteItem {
     };
   }
   if (isEffectNodeType(entry.type)) {
-    const metadata = getEffectMetadata(entry.type);
+    const metadata = describeEffect(entry.type);
     return {
-      description: NODE_DESCRIPTIONS[entry.type] ?? metadata?.description,
+      description: NODE_DESCRIPTIONS[entry.type] ?? metadata.description,
       entry,
       icon: nodeIcon(entry.type),
       id: entry.id,
+      keywords: effectKeywords(metadata),
       name: entry.name,
     };
   }

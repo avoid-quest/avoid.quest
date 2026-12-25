@@ -22,7 +22,7 @@ function effect(id: string, order: number): EffectConfig {
     order,
     outputGain: 1,
     semitones: 12,
-    type: "pitchShifter",
+    type: "PitchShifter",
   };
 }
 
@@ -51,7 +51,7 @@ describe("effect tree routing", () => {
         chain("second", 2, [effect("nested-b", 4), effect("nested-a", 1)]),
         chain("first", 0),
       ],
-      type: "fxComposite",
+      type: "AudioEffectComposite",
     };
 
     const normalized = normalizeEffectTree([effect("last", 9), composite]);
@@ -62,7 +62,7 @@ describe("effect tree routing", () => {
       ["last", 1],
     ]);
     expect(
-      normalizedComposite?.type === "fxComposite"
+      normalizedComposite?.type === "AudioEffectComposite"
         ? normalizedComposite.chains.map(({ id, order }) => [id, order])
         : []
     ).toEqual([
@@ -85,7 +85,7 @@ describe("effect tree routing", () => {
       {
         ...effect("composite", 0),
         chains: [chain("parallel", 0)],
-        type: "fxComposite",
+        type: "AudioEffectComposite",
       },
     ];
 
@@ -127,7 +127,7 @@ describe("effect tree routing", () => {
         chain("low", 0),
         chain("low-mid", 1, [
           {
-            ...effect("gate", 0),
+            ...effect("Gate", 0),
             attack: 1,
             floor: -60,
             hold: 10,
@@ -135,12 +135,12 @@ describe("effect tree routing", () => {
             release: 100,
             sidechain: { channelId: "missing" },
             threshold: -24,
-            type: "gate",
+            type: "Gate",
           },
         ]),
       ],
       crossoverFrequencies: [2000],
-      type: "frequencySplit",
+      type: "FrequencySplit",
     };
 
     expect(validateEffectTree([split], new Set(["deck-a"]))).toEqual([

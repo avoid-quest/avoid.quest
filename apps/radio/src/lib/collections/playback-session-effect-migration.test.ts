@@ -92,19 +92,18 @@ describe("playback session effect migration", () => {
       "delay",
     ]);
     expect(migrated.channels[0]?.effects).toMatchObject([
-      { order: 0, semitones: 3.86, type: "pitchShifter" },
-      { equation: "arctan", mix: 1, order: 1, type: "waveshaper" },
-      { order: 2, ratio: 24, threshold: -3, type: "compressor" },
-      { ...legacyEffects[0], order: 3 },
+      { order: 0, semitones: 3.86, type: "PitchShifter" },
+      { equation: "arctan", mix: 1, order: 1, type: "Waveshaper" },
+      { order: 2, ratio: 24, threshold: -3, type: "Compressor" },
+      {
+        cross: 0,
+        delayMillis: 250,
+        delayMusical: 0,
+        feedback: 0.4,
+        order: 3,
+        type: "Delay",
+      },
     ] as Record<string, unknown>[]);
-    expect(migrated.channels[0]?.effects[3]).toMatchObject({
-      cross: 0,
-      crossFeedback: 0,
-      delayMillis: 250,
-      delayMusical: "Off",
-      tempoDivision: "1/4",
-      tempoSync: false,
-    });
   });
 
   test("reads a patch with a Distortion node", () => {
@@ -132,7 +131,7 @@ describe("playback session effect migration", () => {
       },
       id: "node",
     });
-    expect(session.graph?.nodes[0]?.type).toBe("waveshaper");
+    expect(session.graph?.nodes[0]?.type).toBe("Waveshaper");
   });
 
   test("derives native parameters from legacy delay, tidal, and compressor settings", () => {
@@ -173,10 +172,10 @@ describe("playback session effect migration", () => {
     });
 
     expect(migrated.channels[0]?.effects).toMatchObject([
-      { cross: 0, delayMillis: 625, delayMusical: "Off" },
-      { rateDivision: "1/2" },
+      { cross: 0, delayMillis: 625, delayMusical: 0 },
+      { rate: 1 },
       { autoattack: true, automakeup: false, autorelease: false },
-    ]);
+    ] as Record<string, unknown>[]);
   });
 
   test("migrates legacy plate pre-delay samples without re-migrating milliseconds", () => {
@@ -197,10 +196,9 @@ describe("playback session effect migration", () => {
     });
 
     expect(migrated.channels[0]?.effects).toMatchObject([
-      { preDelayMillis: 100 },
-      { preDelayMillis: 125 },
-    ]);
-    expect(migrated.channels[0]?.effects[0]).not.toHaveProperty("preDelay");
+      { preDelay: 100 },
+      { preDelay: 125 },
+    ] as Record<string, unknown>[]);
   });
 
   test("round-trips nested routing, sidechains, and tempo through JSON", () => {
@@ -259,7 +257,7 @@ describe("playback session effect migration", () => {
         },
       ],
       id: "parallel",
-      type: "fxComposite",
+      type: "AudioEffectComposite",
     });
   });
 

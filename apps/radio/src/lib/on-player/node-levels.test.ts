@@ -58,21 +58,21 @@ function nodes(splitNode: NodeInput): NodeInput[] {
     {
       data: {
         effect: {
-          ...createNodeEffectConfig("compressor", "fx"),
+          ...createNodeEffectConfig("Compressor", "fx"),
           enabled: true,
         },
       },
       id: "fx",
       position,
-      type: "compressor",
+      type: "Compressor",
     } as NodeInput,
     {
       data: {
-        effect: { ...createNodeEffectConfig("gate", "gate"), enabled: true },
+        effect: { ...createNodeEffectConfig("Gate", "gate"), enabled: true },
       },
       id: "gate",
       position,
-      type: "gate",
+      type: "Gate",
     } as NodeInput,
     { data: { deviceId: "usb" }, id: "desk", position, type: "deviceOut" },
     { data: {}, id: "speakers", position, type: "speakers" },
@@ -90,7 +90,7 @@ function play(
   fx: (sample: number) => number = (sample) => sample
 ) {
   const plan = compile(
-    nodeGraphSchema.parse({ edges, nodes: nodes(splitNode), version: 2 })
+    nodeGraphSchema.parse({ edges, nodes: nodes(splitNode), version: 3 })
   );
   expect(plan.issues).toEqual([]);
   const { channels } = nodeMixOf({
@@ -196,7 +196,7 @@ function play(
 }
 
 function split(
-  type: "fxComposite" | "frequencySplit" | "stereoSplit",
+  type: "AudioEffectComposite" | "FrequencySplit" | "StereoComposite",
   overrides: Record<string, unknown> = {},
   chains: (chain: EffectChainConfig, index: number) => EffectChainConfig = (
     chain
@@ -244,7 +244,10 @@ describe("Splits whose branches go different places", () => {
   });
 
   test("each branch keeps its gain and pan, with FX on it or not", () => {
-    const played = play(split("fxComposite", { dryWet: 1 }, shaped), twoWays());
+    const played = play(
+      split("AudioEffectComposite", { dryWet: 1 }, shaped),
+      twoWays()
+    );
 
     // Branch 1 runs through the FX unit to Speakers; branch 2 is FX-free.
     expect(
@@ -261,7 +264,7 @@ describe("Splits whose branches go different places", () => {
 
   test("a cable's gain acts before the FX and after it", () => {
     const before = play(
-      split("fxComposite", { dryWet: 1 }, shaped),
+      split("AudioEffectComposite", { dryWet: 1 }, shaped),
       twoWays({ fx: { gain: 0.5 } })
     );
     expect(
@@ -271,7 +274,7 @@ describe("Splits whose branches go different places", () => {
         TAIL
       )
     ).toBeLessThan(-90);
-    const after = play(split("fxComposite", { dryWet: 1 }, shaped), [
+    const after = play(split("AudioEffectComposite", { dryWet: 1 }, shaped), [
       ...twoWays().filter((edge) => edge.id !== "fx->speakers"),
       cable("fx", "speakers", { gain: 0.5 }),
     ]);
@@ -286,7 +289,7 @@ describe("Splits whose branches go different places", () => {
 
   test("a muted branch, and one a solo leaves out, go silent with FX or not", () => {
     const muted = play(
-      split("fxComposite", { dryWet: 1 }, (chain, index) => ({
+      split("AudioEffectComposite", { dryWet: 1 }, (chain, index) => ({
         ...shaped(chain, index),
         muted: index === 0,
       })),
@@ -301,7 +304,7 @@ describe("Splits whose branches go different places", () => {
 
     // A cable's solo joins the configured ones: branch 2 alone plays.
     const soloed = play(
-      split("fxComposite", { dryWet: 1 }, shaped),
+      split("AudioEffectComposite", { dryWet: 1 }, shaped),
       twoWays({ desk: { solo: true } })
     );
     expect(residualDb(soloed.output("speakers"), SILENCE, TAIL)).toBeLessThan(
@@ -314,7 +317,7 @@ describe("Splits whose branches go different places", () => {
 
   test("a configured solo and a cable's solo both play; the rest go silent", () => {
     const played = play(
-      split("fxComposite", { dryWet: 1 }, (chain, index) => ({
+      split("AudioEffectComposite", { dryWet: 1 }, (chain, index) => ({
         ...shaped(chain, index),
         solo: index === 0,
       })),
@@ -340,7 +343,7 @@ describe("Splits whose branches go different places", () => {
     // A level-dependent effect: it clips at 0.2.
     const clip = (sample: number) => Math.max(-0.2, Math.min(0.2, sample));
     const played = play(
-      split("fxComposite", { dryWet: 1 }, shaped),
+      split("AudioEffectComposite", { dryWet: 1 }, shaped),
       twoWays({ desk: { pan: -0.5 }, fx: { gain: 2, pan: 0.75 } }),
       clip
     );
@@ -358,7 +361,7 @@ describe("Splits whose branches go different places", () => {
     const clip = (sample: number) => Math.max(-0.2, Math.min(0.2, sample));
     const played = play(
       split(
-        "fxComposite",
+        "AudioEffectComposite",
         {
           dryWet: 0.25,
           inputGain: 2,
@@ -391,7 +394,7 @@ describe("Splits whose branches go different places", () => {
     "a zero signal trim silences dry and wet at mix %p",
     (dryWet) => {
       const played = play(
-        split("fxComposite", { dryWet, signalGain: 0 }, shaped),
+        split("AudioEffectComposite", { dryWet, signalGain: 0 }, shaped),
         twoWays()
       );
       expect(residualDb(played.sum(), SILENCE, TAIL)).toBeLessThan(-90);
@@ -400,7 +403,7 @@ describe("Splits whose branches go different places", () => {
 
   test("muting a branch silences output generated by its FX", () => {
     const played = play(
-      split("fxComposite", { dryWet: 1 }, (chain, index) => ({
+      split("AudioEffectComposite", { dryWet: 1 }, (chain, index) => ({
         ...shaped(chain, index),
         muted: index === 0,
       })),
@@ -419,7 +422,7 @@ describe("Splits whose branches go different places", () => {
       cable("split", "desk", { from: "branch-1", pan: 1, solo }),
     ];
     const both = play(
-      split("fxComposite", { dryWet: 1 }, shaped),
+      split("AudioEffectComposite", { dryWet: 1 }, shaped),
       cables(false)
     );
     // Each cable's pan adds to the chain's.
@@ -432,7 +435,7 @@ describe("Splits whose branches go different places", () => {
 
     // The soloed cable leaves its sibling out.
     const soloed = play(
-      split("fxComposite", { dryWet: 1 }, shaped),
+      split("AudioEffectComposite", { dryWet: 1 }, shaped),
       cables(true)
     );
     expect(residualDb(soloed.output("speakers"), SILENCE, TAIL)).toBeLessThan(
@@ -447,7 +450,11 @@ describe("Splits whose branches go different places", () => {
     "a follower on a Split port hears the same branch mix as its sidechain at mix %p",
     (dryWet) => {
       const played = play(
-        split("fxComposite", { dryWet, inputGain: 0.5, outputGain: 2 }, shaped),
+        split(
+          "AudioEffectComposite",
+          { dryWet, inputGain: 0.5, outputGain: 2 },
+          shaped
+        ),
         [
           ...twoWays(),
           cable("split", "follower", { from: "branch-2", gain: 0.25 }),
@@ -474,7 +481,10 @@ describe("Splits whose branches go different places", () => {
 
   test("a follower can tap a Split with one audible branch", () => {
     const played = play(
-      split("fxComposite", { dryWet: 0.5 }, (chain) => ({ ...chain, gain: 1 })),
+      split("AudioEffectComposite", { dryWet: 0.5 }, (chain) => ({
+        ...chain,
+        gain: 1,
+      })),
       [
         cable("a", "split"),
         cable("split", "speakers", { from: "branch-1" }),
@@ -494,7 +504,7 @@ describe("Splits whose branches go different places", () => {
 
   test("a follower inside rejoined Split branches keeps the Merge sum intact", () => {
     const played = play(
-      split("fxComposite", { dryWet: 0.5 }, shaped),
+      split("AudioEffectComposite", { dryWet: 0.5 }, shaped),
       [
         cable("a", "split"),
         cable("split", "fx", { from: "branch-1" }),
@@ -526,7 +536,10 @@ describe("Splits whose branches go different places", () => {
 
   test("a follower on rejoined Stereo Split hears only its selected side", () => {
     const played = play(
-      split("stereoSplit", { dryWet: 1 }, (chain) => ({ ...chain, gain: 1 })),
+      split("StereoComposite", { dryWet: 1 }, (chain) => ({
+        ...chain,
+        gain: 1,
+      })),
       [
         cable("a", "split"),
         cable("split", "merge", { from: "left", id: "left" }),
@@ -544,22 +557,26 @@ describe("Splits whose branches go different places", () => {
   });
 
   test("muting a follower cable silences both halves of a mixed branch", () => {
-    const played = play(split("fxComposite", { dryWet: 0.5 }, shaped), [
-      ...twoWays(),
-      cable("split", "follower", { from: "branch-2", muted: true }),
-    ]);
+    const played = play(
+      split("AudioEffectComposite", { dryWet: 0.5 }, shaped),
+      [
+        ...twoWays(),
+        cable("split", "follower", { from: "branch-2", muted: true }),
+      ]
+    );
     expect(
       residualDb(played.follower() ?? SILENCE, SILENCE, TAIL)
     ).toBeLessThan(-90);
   });
 
   test("a port used only by a follower does not steal an audible branch's dry share", () => {
-    const played = play(split("fxComposite", { dryWet: 0.5 }), [
+    const played = play(split("AudioEffectComposite", { dryWet: 0.5 }), [
       ...twoWays(),
       cable("split", "follower", { from: "branch-3" }),
     ]);
     const gain =
-      createNodeEffectConfig("fxComposite", "split").chains[0]?.gain ?? 1;
+      createNodeEffectConfig("AudioEffectComposite", "split").chains[0]?.gain ??
+      1;
     const expected = played.input.map((channel) =>
       channel.map((sample) => sample * (0.25 + 0.5 * gain))
     );
@@ -577,7 +594,7 @@ describe("Splits whose branches go different places", () => {
     const wires = [...twoWays(), cable("fx", "follower")];
     const at = (edges: EdgeInput[]) =>
       play(
-        split("fxComposite", { dryWet: 0.5 }, shaped),
+        split("AudioEffectComposite", { dryWet: 0.5 }, shaped),
         edges,
         (sample) => sample * 0.25
       );
@@ -589,14 +606,17 @@ describe("Splits whose branches go different places", () => {
   });
 
   test("a follower after Merge hears the summed branches without changing the audible mix", () => {
-    const played = play(split("fxComposite", { dryWet: 0.5 }, shaped), [
-      cable("a", "split"),
-      cable("split", "fx", { from: "branch-1" }),
-      cable("fx", "merge"),
-      cable("split", "merge", { from: "branch-2" }),
-      cable("merge", "speakers"),
-      cable("merge", "follower"),
-    ]);
+    const played = play(
+      split("AudioEffectComposite", { dryWet: 0.5 }, shaped),
+      [
+        cable("a", "split"),
+        cable("split", "fx", { from: "branch-1" }),
+        cable("fx", "merge"),
+        cable("split", "merge", { from: "branch-2" }),
+        cable("merge", "speakers"),
+        cable("merge", "follower"),
+      ]
+    );
     expect(
       residualDb(played.follower() ?? [], played.output("speakers"), TAIL)
     ).toBeLessThan(-90);
@@ -605,7 +625,7 @@ describe("Splits whose branches go different places", () => {
   test("a key from a Split port hears its mixed branch controls and its cable level", () => {
     const played = play(
       split(
-        "fxComposite",
+        "AudioEffectComposite",
         { dryWet: 0.5, inputGain: 0.5, outputGain: 2 },
         shaped
       ),
@@ -629,16 +649,19 @@ describe("Splits whose branches go different places", () => {
   });
 
   test("a key after branch FX hears its exit controls and dry mix", () => {
-    const played = play(split("fxComposite", { dryWet: 0.5 }, shaped), [
-      ...twoWays(),
-      cable("a", "gate"),
-      cable("gate", "desk"),
-      {
-        ...cable("fx", "gate", { gain: 0.25 }),
-        id: "key",
-        targetHandle: "in:sidechain:key",
-      },
-    ]);
+    const played = play(
+      split("AudioEffectComposite", { dryWet: 0.5 }, shaped),
+      [
+        ...twoWays(),
+        cable("a", "gate"),
+        cable("gate", "desk"),
+        {
+          ...cable("fx", "gate", { gain: 0.25 }),
+          id: "key",
+          targetHandle: "in:sidechain:key",
+        },
+      ]
+    );
     // A steady signal isolates level and balance from key alignment delay.
     played.input[0]?.fill(0.4);
     played.input[1]?.fill(-0.2);
@@ -653,7 +676,10 @@ describe("Splits whose branches go different places", () => {
 
   test("a key from a port that only keys hears that port's branch", () => {
     const played = play(
-      split("stereoSplit", { dryWet: 1 }, (chain) => ({ ...chain, gain: 0.5 })),
+      split("StereoComposite", { dryWet: 1 }, (chain) => ({
+        ...chain,
+        gain: 0.5,
+      })),
       [
         cable("a", "split"),
         cable("a", "gate"),
@@ -676,7 +702,7 @@ describe("Splits whose branches go different places", () => {
   });
 
   test("a port that only keys takes no share of the dry signal", () => {
-    const played = play(split("fxComposite", { dryWet: 0.5 }), [
+    const played = play(split("AudioEffectComposite", { dryWet: 0.5 }), [
       ...twoWays(),
       cable("a", "gate"),
       cable("gate", "speakers"),
@@ -687,7 +713,8 @@ describe("Splits whose branches go different places", () => {
       },
     ]);
     const gain =
-      createNodeEffectConfig("fxComposite", "split").chains[0]?.gain ?? 1;
+      createNodeEffectConfig("AudioEffectComposite", "split").chains[0]?.gain ??
+      1;
     // The desk's branch takes half the dry signal, as the fx branch does.
     const desk = played.input.map((channel) =>
       channel.map((sample) => sample * (0.5 * 0.5 + 0.5 * gain))
@@ -702,7 +729,11 @@ describe("Splits whose branches go different places", () => {
     "the branches together sum to the rejoined Split's output at mix %p",
     (dryWet) => {
       const played = play(
-        split("fxComposite", { dryWet, inputGain: 0.5, outputGain: 2 }, shaped),
+        split(
+          "AudioEffectComposite",
+          { dryWet, inputGain: 0.5, outputGain: 2 },
+          shaped
+        ),
         twoWays()
       );
       const wet = [
@@ -725,7 +756,7 @@ describe("Splits whose branches go different places", () => {
 
   test("a bypassed Split keeps the level it came in at", () => {
     const played = play(
-      split("fxComposite", { enabled: false, outputGain: 3 }, shaped),
+      split("AudioEffectComposite", { enabled: false, outputGain: 3 }, shaped),
       twoWays()
     );
     expect(residualDb(played.sum(), played.input, TAIL)).toBeLessThan(-60);

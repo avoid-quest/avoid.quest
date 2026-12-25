@@ -5,7 +5,7 @@ import { ParamSelect } from "./param-select";
 
 type SidechainParamsProps = {
   deckId?: "deck-a" | "deck-b";
-  effect: Extract<EffectConfig, { type: "compressor" | "gate" | "vocoder" }>;
+  effect: EffectConfig;
   onUpdate: (config: Partial<EffectConfig>) => void;
 };
 
@@ -23,12 +23,7 @@ export function SidechainParams({
     } as Partial<EffectConfig>);
   }
 
-  if (
-    !deckId ||
-    (effect.type === "vocoder" &&
-      effect.modulatorSource !== "external" &&
-      effect.modulator !== "external")
-  ) {
+  if (!deckId) {
     return null;
   }
 

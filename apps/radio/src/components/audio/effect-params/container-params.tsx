@@ -1,7 +1,10 @@
 import {
-  isEffectContainerType,
+  describeEffect,
+  effect as newEffect,
+  isContainerType,
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
+import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Switch, Toggle } from "@avoid.quest/ui";
 import {
@@ -14,23 +17,13 @@ import { useState } from "react";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import { createDefaultEffectConfig, getEffectMetadata } from "@/lib/audio";
 import type { EffectChainConfig, EffectConfig } from "@/lib/audio";
-import {
-  EFFECT_DEFINITIONS,
-  getEffectSchema,
-} from "@/lib/audio/dsp/effects/schema";
 
 import { EffectPicker } from "../effect-picker";
 import { EffectParams } from "./effect-params";
 import { ParamSelect } from "./param-select";
 import { ParamSlider } from "./param-slider";
 import { UniversalParams } from "./universal-params";
-
-type ContainerEffectConfig = Extract<
-  EffectConfig,
-  { type: "fxComposite" | "stereoSplit" | "frequencySplit" }
->;
 
 type ContainerParamsProps = {
   effect: ContainerEffectConfig;
@@ -57,7 +50,7 @@ export function canAddNestedEffect(
 ): boolean {
   return (
     depth < MAX_EFFECT_TREE_DEPTH &&
-    (depth + 1 < MAX_EFFECT_TREE_DEPTH || !isEffectContainerType(type))
+    (depth + 1 < MAX_EFFECT_TREE_DEPTH || !isContainerType(type))
   );
 }
 
@@ -165,9 +158,7 @@ function NestedEffect({
   midiTargetPrefix?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const metadata = getEffectMetadata(effect.type);
-  const schema = getEffectSchema(effect.type);
-  const effectName = metadata?.name ?? effect.type;
+  const effectName = describeEffect(effect.type).name;
   function toggleExpanded() {
     setExpanded((value) => !value);
   }
@@ -207,7 +198,7 @@ function NestedEffect({
           <XIcon className="size-3.5" />
         </Button>
       </div>
-      {expanded && schema ? (
+      {expanded ? (
         <div className="space-y-4 border-t p-3">
           <EffectParams
             deckId={deckId}
@@ -229,7 +220,7 @@ function CrossoverSlider({
   index,
   onUpdate,
 }: {
-  effect: Extract<ContainerEffectConfig, { type: "frequencySplit" }>;
+  effect: Extract<ContainerEffectConfig, { type: "FrequencySplit" }>;
   frequency: number;
   index: number;
   onUpdate: (config: Partial<EffectConfig>) => void;
@@ -336,9 +327,7 @@ function ChainEditor({
     chain.id,
     midiTargetPrefix
   );
-  const defaultChain =
-    EFFECT_DEFINITIONS[effect.type].defaultConfig.chains[chain.order] ??
-    EFFECT_DEFINITIONS[effect.type].defaultConfig.chains[0];
+  const [newChain] = newEffect(effect.type, "").chains;
   function updateName(event: ChangeEvent<HTMLInputElement>) {
     updateChain(chain.id, { name: event.target.value });
   }
@@ -379,17 +368,16 @@ function ChainEditor({
     if (!canAddNestedEffect(depth, type)) {
       return;
     }
-    const child = createDefaultEffectConfig(
-      type,
-      createId("effect"),
-      chain.effects.length
-    );
+    const child = newEffect(type, createId("effect"), {
+      enabled: false,
+      order: chain.effects.length,
+    });
     updateChain(chain.id, { effects: [...chain.effects, child] });
     setPickerChainId(null);
   }
   const gainSlider = (ghostValue?: number) => (
     <ParamSlider
-      defaultValue={defaultChain.gain}
+      defaultValue={newChain?.gain}
       formatKey="linearGain"
       ghostValue={ghostValue}
       label="Branch gain"
@@ -402,7 +390,7 @@ function ChainEditor({
   );
   const panSlider = (ghostValue?: number) => (
     <ParamSlider
-      defaultValue={defaultChain.pan}
+      defaultValue={0}
       formatKey="pan"
       ghostValue={ghostValue}
       label="Branch pan"
@@ -420,11 +408,11 @@ function ChainEditor({
         <Input
           aria-label="Chain name"
           className="h-8 font-medium"
-          disabled={effect.type !== "fxComposite"}
+          disabled={effect.type !== "AudioEffectComposite"}
           onChange={updateName}
           value={chain.name}
         />
-        {effect.type === "fxComposite" && effect.chains.length > 1 ? (
+        {effect.type === "AudioEffectComposite" && effect.chains.length > 1 ? (
           <Button
             aria-label={`Remove ${chain.name || "chain"}`}
             onClick={removeChain}
@@ -541,7 +529,7 @@ export function ContainerParams({
   }
 
   function updateFrequencyBandCount(value: string) {
-    if (effect.type !== "frequencySplit") {
+    if (effect.type !== "FrequencySplit") {
       return;
     }
     const bandCount = Number.parseInt(value, 10) as 2 | 3 | 4;
@@ -551,13 +539,12 @@ export function ContainerParams({
         effect.crossoverFrequencies,
         bandCount
       ),
-      frequencyBandCount: bandCount,
     } as Partial<EffectConfig>);
   }
 
   return (
     <div className="space-y-4">
-      {effect.type === "frequencySplit" && (
+      {effect.type === "FrequencySplit" && (
         <ParamSelect
           label="Bands"
           onChange={updateFrequencyBandCount}
@@ -566,10 +553,10 @@ export function ContainerParams({
             { label: "3 bands", value: "3" },
             { label: "4 bands", value: "4" },
           ]}
-          value={String(effect.frequencyBandCount ?? effect.chains.length)}
+          value={String(effect.chains.length)}
         />
       )}
-      {effect.type === "frequencySplit" &&
+      {effect.type === "FrequencySplit" &&
         effect.crossoverFrequencies.map((frequency, index) => (
           <CrossoverSlider
             effect={effect}
@@ -598,7 +585,7 @@ export function ContainerParams({
           />
         ))}
 
-      {effect.type === "fxComposite" && (
+      {effect.type === "AudioEffectComposite" && (
         <Button
           className="w-full"
           onClick={addChain}

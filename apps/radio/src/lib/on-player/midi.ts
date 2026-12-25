@@ -1,9 +1,17 @@
-import { scaleMapping, visitEffectTree } from "@avoid.quest/media/opendaw";
+import {
+  describeEffect,
+  isEffectContainer,
+  knobsOf,
+  scaleMapping,
+  visitEffectTree,
+} from "@avoid.quest/media/opendaw";
+import type { NumberParameter } from "@avoid.quest/media/opendaw";
 import type { Act, Address, Control, Player } from "@avoid.quest/media/player";
 
 import { RETIRED_PARAMS } from "@/lib/audio/dsp/effects/retired-effects";
-import { getEffectSchema } from "@/lib/audio/dsp/effects/schema";
+import type { EffectType } from "@/lib/audio/dsp/effects/types";
 import type { DeckId, DjDeckHandle, DjDeckModule } from "@/lib/dj-deck";
+import { formerTarget } from "@/lib/midi/effect-params";
 import type { MidiAction } from "@/lib/midi/types";
 
 import { DECKS, effectsOf } from "./mix";
@@ -26,7 +34,10 @@ const KNOBS: Readonly<Record<string, readonly [number, number]>> = {
   volume: [0, 1],
 };
 
-type DjPlayer = Pick<Player<DeckTrack>, "controls" | "mix" | "travel" | "turn">;
+type DjPlayer = Pick<
+  Player<DeckTrack>,
+  "controls" | "mix" | "set" | "travel" | "turn"
+>;
 
 const targetOf = (
   deckId: string,
@@ -52,10 +63,16 @@ const targetOf = (
   );
 };
 
+const isInEffect = (
+  address: Act | Address
+): address is `${string}:effect:${string}` => address.includes(":effect:");
+
 const actionOf = (
   player: DjPlayer,
   control: Control,
-  target: Pick<MidiAction, "group" | "label" | "targetId">
+  target: Pick<MidiAction, "group" | "label" | "targetId">,
+  /** An effect's knob, which turns along openDAW's own curve. */
+  own?: NumberParameter
 ): MidiAction => {
   const { address } = control;
   if (control.kind === "value") {
@@ -63,16 +80,20 @@ const actionOf = (
     const [, name = "", ...inEffect] = address.split(":");
     const strip = inEffect.length === 0 ? KNOBS[name] : undefined;
     const [from, to] = strip ?? [min, max];
-    const mapping = scaleMapping(from, to, log ? "log" : "linear");
+    const scale = scaleMapping(from, to, log ? "log" : "linear");
+    const mapping = own?.mapping ?? scale;
     return {
       ...target,
-      dispatch: (travel) => player.turn(address, travel),
+      dispatch: (travel) =>
+        own && isInEffect(address)
+          ? player.set(address, mapping.y(travel))
+          : player.turn(address, travel),
       // A controller's knob waits until it meets the value.
       knob: {
         mapping,
         now: () => {
           const travel = player.travel(address);
-          return travel === undefined ? undefined : mapping.y(travel);
+          return travel === undefined ? undefined : scale.y(travel);
         },
       },
       range: { max, min, step: STEP },
@@ -121,7 +142,7 @@ const retiredOf = (
           type: "effect",
         }),
       group: `${deckId}-effects`,
-      label: `${getEffectSchema(type).name} - ${label}`,
+      label: `${describeEffect(type).name} - ${label}`,
       retired: true,
       targetId: `${prefix}${key}`,
       type: "continuous",
@@ -130,16 +151,54 @@ const retiredOf = (
   return actions;
 };
 
+/** `deck-a:effect:echo:` and so on, by the type of the effect that is there. */
+const effectPlaces = (
+  player: DjPlayer,
+  deckId: DeckId
+): ReadonlyMap<string, EffectType> => {
+  const places = new Map<string, EffectType>();
+  const collect = (
+    effects: ReturnType<typeof effectsOf>,
+    prefix: string
+  ): void => {
+    for (const effect of effects) {
+      const place = `${prefix}:effect:${effect.id}`;
+      places.set(place, effect.type);
+      for (const chain of isEffectContainer(effect) ? effect.chains : []) {
+        collect(chain.effects, `${place}:chain:${chain.id}`);
+      }
+    }
+  };
+  collect(effectsOf(player.mix.channels[deckId] ?? {}), deckId);
+  return places;
+};
+
 /** All that a controller can move on both decks, by its address. */
 export function midiActionsOf(
   player: DjPlayer,
   decks: Pick<DjDeckModule, "deck">
 ): MidiAction[] {
-  return DECKS.flatMap((deckId) => [
-    ...player.controls(deckId).flatMap((control) => {
-      const target = targetOf(deckId, control);
-      return target ? [actionOf(player, control, target)] : [];
-    }),
-    ...retiredOf(player, deckId, decks.deck(deckId)),
-  ]);
+  return DECKS.flatMap((deckId) => {
+    const places = effectPlaces(player, deckId);
+    return [
+      ...player.controls(deckId).flatMap((control) => {
+        const target = targetOf(deckId, control);
+        if (!target) {
+          return [];
+        }
+        const colon = control.address.lastIndexOf(":");
+        const place = control.address.slice(0, colon);
+        const name = control.address.slice(colon + 1);
+        const type = places.get(place);
+        const own = type && knobsOf(type).find(({ key }) => key === name);
+        return [
+          {
+            ...actionOf(player, control, target, own || undefined),
+            ...(type && formerTarget(place, type, name)),
+          },
+        ];
+      }),
+      ...retiredOf(player, deckId, decks.deck(deckId)),
+    ];
+  });
 }

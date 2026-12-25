@@ -61,7 +61,7 @@ const LOUDEST_SEND = 4;
 /** The channel that openDAW's modulators run on. Nobody hears it. */
 export const CLOCK = "clock";
 const CLOCK_CHANNEL: NodeChannel = {
-  effects: [makeEffect("stereoTool", CLOCK)],
+  effects: [makeEffect("StereoTool", CLOCK)],
   to: {},
 };
 const FILTER = "filter";

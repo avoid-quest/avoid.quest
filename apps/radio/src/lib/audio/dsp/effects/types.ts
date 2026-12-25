@@ -1,59 +1,18 @@
-/** The effects of kit's openDAW catalog, as Radio stores and plays them. */
+/** openDAW's effects, as Radio stores and plays them. */
 
 import type {
   EffectChainConfig as KitEffectChainConfig,
   EffectConfig as KitEffectConfig,
-  FrequencySplitConfig as KitFrequencySplitConfig,
-  FxCompositeConfig as KitFxCompositeConfig,
-  OpenDawEffectType,
-  StereoSplitConfig as KitStereoSplitConfig,
 } from "@avoid.quest/media/opendaw";
+import { OPENDAW_EFFECTS } from "@avoid.quest/media/opendaw";
 
-export {
-  AUTOTUNE_SCALES,
-  OPENDAW_DELAY_FRACTIONS,
-  OPENDAW_EFFECT_TYPES as EFFECT_TYPES,
-  OPENDAW_TIDAL_FRACTIONS,
-  OPENDAW_WAVESHAPER_EQUATIONS,
-  TEMPO_DIVISIONS,
-  WAVESHAPER_CURVES,
-} from "@avoid.quest/media/opendaw";
 export type {
-  AutotuneConfig,
-  AutotuneScale,
-  BaseEffectConfig,
-  CheapReverbConfig,
-  CompressorConfig,
-  CrusherConfig,
-  DelayConfig,
-  EffectSidechainConfig,
-  FoldConfig,
-  GateConfig,
-  MaximizerConfig,
-  NeuralAmpConfig,
-  OpenDawDelayFraction,
+  FrequencySplitConfig,
   OpenDawEffectType as EffectType,
-  OpenDawTidalFraction,
-  OpenDawWaveshaperEquation,
-  PitchShifterConfig,
-  PlateReverbConfig,
-  RevampConfig,
-  StereoToolConfig,
-  TempoDivision,
-  TidalConfig,
-  VocoderConfig,
-  VocoderModulatorSource,
-  WaveshaperConfig,
-  WaveshaperCurve,
-  WerkstattConfig,
 } from "@avoid.quest/media/opendaw";
 
-/** The effects that can listen to another sound: openDAW has a key input for no other. */
-export const SIDECHAIN_EFFECT_TYPES = [
-  "compressor",
-  "gate",
-  "vocoder",
-] as const satisfies readonly OpenDawEffectType[];
+/** All that openDAW has, in the order that the pickers list them. */
+export const EFFECT_TYPES = OPENDAW_EFFECTS.map(({ type }) => type);
 
 export type FilterType =
   | "lowpass"
@@ -67,6 +26,3 @@ export type FilterType =
 
 export type EffectConfig = KitEffectConfig;
 export type EffectChainConfig = KitEffectChainConfig<EffectConfig>;
-export type FxCompositeConfig = KitFxCompositeConfig<EffectConfig>;
-export type StereoSplitConfig = KitStereoSplitConfig<EffectConfig>;
-export type FrequencySplitConfig = KitFrequencySplitConfig<EffectConfig>;

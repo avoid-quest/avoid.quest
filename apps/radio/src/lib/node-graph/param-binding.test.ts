@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
 import { compile } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
@@ -26,7 +26,7 @@ function patch(nodes: NodeGraphInput["nodes"], pairs: string[][]) {
       targetHandle: "in:audio:main",
     })),
     nodes,
-    version: 2,
+    version: 3,
   });
 }
 const station = {
@@ -58,11 +58,11 @@ const output = (id: string) => ({
 });
 const fx = (id: string) => ({
   data: {
-    effect: { ...createDefaultEffectConfig("delay", id, 0), enabled: true },
+    effect: { ...offEffect("Delay", id, 0), enabled: true },
   },
   id,
   position,
-  type: "delay" as const,
+  type: "Delay" as const,
 });
 
 test("compiler provenance preserves fan-out, cable gain and exact quiet restoration", () => {
@@ -117,10 +117,10 @@ test("strip trim and a Gain share provenance without changing the fader", () => 
 
 test("numeric select fields cannot bind and Autotune outer sliders can bind", () => {
   const tune = {
-    data: { effect: createDefaultEffectConfig("autotune", "t", 0) },
+    data: { effect: offEffect("Autotune", "t", 0) },
     id: "t",
     position,
-    type: "autotune" as const,
+    type: "Autotune" as const,
   };
   const graph = patch(
     [station, tune, output("o")],
@@ -181,11 +181,16 @@ test("Pan after a merge binds its routed module", () => {
 });
 
 test("Filter on an open Split branch binds its routed module", () => {
-  const split = createDefaultEffectConfig("fxComposite", "split", 0);
+  const split = offEffect("AudioEffectComposite", "split", 0);
   const graph = patch(
     [
       station,
-      { data: { effect: split }, id: "split", position, type: "fxComposite" },
+      {
+        data: { effect: split },
+        id: "split",
+        position,
+        type: "AudioEffectComposite",
+      },
       { data: {}, id: "F", position, type: "filter" },
       output("o"),
       { data: {}, id: "device", position, type: "deviceOut" },
@@ -215,13 +220,13 @@ test("equal key levels retain distinct Gain provenance", () => {
       ...["A", "B"].map((id) => ({
         data: {
           effect: {
-            ...createDefaultEffectConfig("compressor", id, 0),
+            ...offEffect("Compressor", id, 0),
             enabled: true,
           },
         },
         id,
         position,
-        type: "compressor" as const,
+        type: "Compressor" as const,
       })),
       output("o"),
     ],
@@ -252,13 +257,18 @@ test("equal key levels retain distinct Gain provenance", () => {
 });
 
 test("a Follower on an unused Split port opens a tap without taking an audible dry share", () => {
-  const split = createDefaultEffectConfig("fxComposite", "split", 0);
+  const split = offEffect("AudioEffectComposite", "split", 0);
   split.enabled = true;
   split.dryWet = 0.5;
   const graph = patch(
     [
       station,
-      { data: { effect: split }, id: "split", position, type: "fxComposite" },
+      {
+        data: { effect: split },
+        id: "split",
+        position,
+        type: "AudioEffectComposite",
+      },
       { data: {}, id: "tap", position, type: "follower" },
       output("o"),
     ],
@@ -366,7 +376,7 @@ test("a Filter lowered to Revamp keeps Q on its converted scalar path", () => {
 });
 
 test("open Split Pan provenance binds after branch FX at the new exit balance", () => {
-  const split = createDefaultEffectConfig("fxComposite", "split", 0);
+  const split = offEffect("AudioEffectComposite", "split", 0);
   const [first] = split.chains;
   if (!first) {
     throw new Error("Missing branch");
@@ -387,23 +397,28 @@ test("open Split Pan provenance binds after branch FX at the new exit balance", 
     ],
     nodes: [
       { ...station, id: "s" },
-      { data: { effect: split }, id: "split", position, type: "fxComposite" },
+      {
+        data: { effect: split },
+        id: "split",
+        position,
+        type: "AudioEffectComposite",
+      },
       {
         data: {
           effect: {
-            ...createDefaultEffectConfig("delay", "fx", 0),
+            ...offEffect("Delay", "fx", 0),
             enabled: true,
           },
         },
         id: "fx",
         position,
-        type: "delay",
+        type: "Delay",
       },
       { data: { pan: -0.2 }, id: "pan", position, type: "pan" },
       { data: {}, id: "out", position, type: "speakers" },
       { data: {}, id: "device", position, type: "deviceOut" },
     ],
-    version: 2,
+    version: 3,
   });
   const plan = compile(graph);
   expect(plan.issues).toEqual([]);

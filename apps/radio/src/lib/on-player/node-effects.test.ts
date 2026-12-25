@@ -3,7 +3,7 @@ import { expect, mock, test } from "bun:test";
 import type { MixEffect } from "@avoid.quest/media/player";
 import { Effect, Exit, Scope } from "effect";
 
-import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import {
   OfflineGraph,
   residualDb,
@@ -61,7 +61,7 @@ const part = (type: SplitEffect["type"], port: number): SplitEffectPart => ({
   id: "part",
   port,
   split: {
-    ...createDefaultEffectConfig(type, "split", 0),
+    ...offEffect(type, "split", 0),
     enabled: true,
   } as SplitEffect,
   type: "nodeSplit",
@@ -86,11 +86,11 @@ test("a cable has a gain for each side, which can move", async () => {
 });
 
 test("a port of a Split has its part of the sound, and nothing once it is closed", async () => {
-  const { close, input, render, set } = await open(part("stereoSplit", 1));
+  const { close, input, render, set } = await open(part("StereoComposite", 1));
   const [left, right] = input;
   const silence = scaled(left, 0);
   expect(residualDb(render(), [silence, right], TAIL)).toBeLessThan(-90);
-  set(part("stereoSplit", 1));
+  set(part("StereoComposite", 1));
   expect(residualDb(render(), [silence, right], TAIL)).toBeLessThan(-90);
   await close();
   expect(Math.max(...render().flatMap((side) => [...side]))).toBe(0);
@@ -98,7 +98,7 @@ test("a port of a Split has its part of the sound, and nothing once it is closed
 
 test("knows its own effects only", () => {
   expect(nodeEffects.controls(cable(1, 1))).toEqual({});
-  expect(nodeEffects.controls(part("fxComposite", 0))).toEqual({});
-  const other = { enabled: true, id: "e", type: "delay" };
+  expect(nodeEffects.controls(part("AudioEffectComposite", 0))).toEqual({});
+  const other = { enabled: true, id: "e", type: "Delay" };
   expect(nodeEffects.controls(other)).toBeUndefined();
 });

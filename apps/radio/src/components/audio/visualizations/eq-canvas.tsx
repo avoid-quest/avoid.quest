@@ -7,7 +7,7 @@
 import { cn } from "@avoid.quest/ui";
 import { memo, useMemo } from "react";
 
-import type { RevampConfig } from "@/lib/audio/dsp/effects/types";
+import type { EffectConfig } from "@/lib/audio";
 import { computeEQCurve } from "@/lib/audio/visualization/eq-curve";
 import type { EQCurveResult } from "@/lib/audio/visualization/eq-curve";
 import {
@@ -19,7 +19,7 @@ import {
 import { useCanvasDraw } from "./use-canvas-draw";
 
 type EQCanvasProps = {
-  config: RevampConfig;
+  config: EffectConfig;
   className?: string;
   /** Sample rate for frequency response calculation */
   sampleRate?: number;

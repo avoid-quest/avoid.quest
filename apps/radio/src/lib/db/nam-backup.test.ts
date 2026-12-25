@@ -32,7 +32,7 @@ function modelGraph(modelId: string): NodeGraph {
       {
         data: {
           effect: {
-            ...createNodeEffectConfig("neuralAmp", "amp"),
+            ...createNodeEffectConfig("NeuralAmp", "amp"),
             modelData: null,
             modelId,
             modelName: "amp.nam",
@@ -41,7 +41,7 @@ function modelGraph(modelId: string): NodeGraph {
         },
         id: "amp",
         position: { x: 0, y: 0 },
-        type: "neuralAmp",
+        type: "NeuralAmp",
       },
       {
         data: {},
@@ -50,13 +50,13 @@ function modelGraph(modelId: string): NodeGraph {
         type: "speakers",
       },
     ],
-    version: 2,
+    version: 3,
   });
 }
 
 function graphModelId(graph: NodeGraph): string {
-  const node = graph.nodes.find((candidate) => candidate.type === "neuralAmp");
-  if (node?.type !== "neuralAmp" || node.data.effect.type !== "neuralAmp") {
+  const node = graph.nodes.find((candidate) => candidate.type === "NeuralAmp");
+  if (node?.type !== "NeuralAmp" || node.data.effect.type !== "NeuralAmp") {
     throw new Error("Expected NAM effect");
   }
   return node.data.effect.modelId as string;
@@ -84,11 +84,11 @@ describe("NAM file-backup assets", () => {
   test("bundles and rewrites models inside effect containers", async () => {
     const id = createLocalNamModelId();
     const graph = modelGraph(id);
-    const amp = graph.nodes.find((node) => node.type === "neuralAmp");
-    if (amp?.type !== "neuralAmp") {
+    const amp = graph.nodes.find((node) => node.type === "NeuralAmp");
+    if (amp?.type !== "NeuralAmp") {
       throw new Error("Expected NAM effect");
     }
-    const rack = createNodeEffectConfig("fxComposite", "rack");
+    const rack = createNodeEffectConfig("AudioEffectComposite", "rack");
     const [chain] = rack.chains;
     if (!chain) {
       throw new Error("Expected default effect chain");
@@ -98,14 +98,14 @@ describe("NAM file-backup assets", () => {
       data: { effect: rack },
       id: "rack",
       position: { x: 0, y: 0 },
-      type: "fxComposite",
+      type: "AudioEffectComposite",
     };
     await saveNamModel(id, modelData);
     const { models: backup } = await exportNamModels(graph);
     await deleteNamModel(id);
     const imported = await prepareImportedNamModels(graph, backup);
     const [importedRack] = imported.graph.nodes;
-    if (importedRack?.type !== "fxComposite") {
+    if (importedRack?.type !== "AudioEffectComposite") {
       throw new Error("Expected imported effect container");
     }
     const [restoredId] = collectLocalNamModelIds([importedRack.data.effect]);
@@ -164,8 +164,8 @@ describe("NAM file-backup assets", () => {
       exported.models,
       missing
     );
-    const amp = imported.graph.nodes.find((node) => node.type === "neuralAmp");
-    if (amp?.type !== "neuralAmp" || amp.data.effect.type !== "neuralAmp") {
+    const amp = imported.graph.nodes.find((node) => node.type === "NeuralAmp");
+    if (amp?.type !== "NeuralAmp" || amp.data.effect.type !== "NeuralAmp") {
       throw new Error("Expected NAM effect");
     }
     // The FX stays, without a model.

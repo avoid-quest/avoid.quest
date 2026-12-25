@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
-import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
-import { SIDECHAIN_EFFECT_TYPES } from "@/lib/audio/dsp/effects/types";
+import { describeEffect, OPENDAW_EFFECTS } from "@avoid.quest/media/opendaw";
+
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
 import {
   createNodeEffectConfig,
@@ -28,18 +28,19 @@ describe("NODE_DEFINITIONS", () => {
     }
   });
 
-  test("ships 19 FX types in v1, all but Werkstatt", () => {
+  test("ships every effect of openDAW's in v1, but Werkstatt", () => {
     const shippedFx = definitions.filter(
       (definition) => definition.effectType && definition.ship === "v1"
     );
-    expect(shippedFx).toHaveLength(19);
-    expect(shippedFx.map((definition) => definition.type)).not.toContain(
-      "werkstatt"
+    expect(shippedFx.map((definition) => definition.type)).toEqual(
+      OPENDAW_EFFECTS.map(({ type }) => type).filter(
+        (type) => type !== "Werkstatt"
+      )
     );
-    expect(NODE_DEFINITIONS.werkstatt.ship).toBe("later");
+    expect(NODE_DEFINITIONS.Werkstatt.ship).toBe("later");
   });
 
-  test("each FX node resolves to createDefaultEffectConfig", () => {
+  test("each FX node starts as openDAW starts it, but off", () => {
     for (const definition of definitions) {
       const { effectType } = definition;
       if (!effectType) {
@@ -47,22 +48,21 @@ describe("NODE_DEFINITIONS", () => {
       }
       expect(effectType).toBe(definition.type as typeof effectType);
       expect(createNodeEffectConfig(effectType, "node-1")).toEqual(
-        createDefaultEffectConfig(effectType, "node-1", 0)
+        offEffect(effectType, "node-1", 0)
       );
     }
   });
 
-  test("names FX after their effect definition, and containers as routing", () => {
-    expect(NODE_DEFINITIONS.cheapReverb.name).toBe(
-      EFFECT_DEFINITIONS.cheapReverb.name
-    );
-    expect(NODE_DEFINITIONS.plateReverb.name).toBe("Dattorro Reverb");
-    expect(NODE_DEFINITIONS.fxComposite).toMatchObject({
+  test("names FX as openDAW does, and containers as routing", () => {
+    expect(NODE_DEFINITIONS.Reverb.name).toBe(describeEffect("Reverb").name);
+    expect(NODE_DEFINITIONS.DattorroReverb.name).toBe("Dattorro Reverb");
+    expect(NODE_DEFINITIONS.AudioEffectComposite).toMatchObject({
       category: "routing",
       name: "Split",
     });
-    expect(NODE_DEFINITIONS.stereoSplit.name).toBe("Stereo Split");
-    expect(NODE_DEFINITIONS.frequencySplit.name).toBe("Band Split");
+    expect(NODE_DEFINITIONS.StereoComposite.name).toBe("Stereo Split");
+    expect(NODE_DEFINITIONS.MidSideComposite.name).toBe("Mid/Side Split");
+    expect(NODE_DEFINITIONS.FrequencySplit.name).toBe("Band Split");
   });
 
   test("the v1 subset is Station, Track, File, Audio input, Speakers, Output device, the native strip, FX and in-lane Merge", () => {
@@ -89,14 +89,14 @@ describe("NODE_DEFINITIONS", () => {
     );
   });
 
-  test("only compressor, gate and vocoder take a key", () => {
+  test("only the effects that openDAW gives a sidechain take a key", () => {
     const keyed = definitions
       .filter((definition) =>
         definition.ports.some((port) => port.kind === "sidechain")
       )
       .map((definition) => definition.type)
       .sort();
-    expect(keyed).toEqual([...SIDECHAIN_EFFECT_TYPES].sort() as NodeType[]);
+    expect(keyed).toEqual(["Compressor", "Gate", "Vocoder"]);
   });
 
   test("ports have unique handle ids and sane limits", () => {
@@ -113,19 +113,23 @@ describe("NODE_DEFINITIONS", () => {
     }
     // An audio input sums every cable into it.
     expect(NODE_DEFINITIONS.merge.ports[0]?.max).toBe(Number.POSITIVE_INFINITY);
-    expect(NODE_DEFINITIONS.compressor.ports[0]?.max).toBe(
+    expect(NODE_DEFINITIONS.Compressor.ports[0]?.max).toBe(
       Number.POSITIVE_INFINITY
     );
   });
 
   test("resolves numbered Split outputs without accepting malformed branch numbers", () => {
-    expect(findPort("fxComposite", "out", "audio", "branch-12")).toMatchObject({
+    expect(
+      findPort("AudioEffectComposite", "out", "audio", "branch-12")
+    ).toMatchObject({
       id: "branch-12",
       label: "Branch 12",
       max: Number.POSITIVE_INFINITY,
     });
     for (const id of ["branch-0", "branch-1.5", "branch-9007199254740993"]) {
-      expect(findPort("fxComposite", "out", "audio", id)).toBeUndefined();
+      expect(
+        findPort("AudioEffectComposite", "out", "audio", id)
+      ).toBeUndefined();
     }
   });
 
@@ -176,7 +180,7 @@ describe("non-v1 node types", () => {
           },
           { id: "speakers", position: { x: 480, y: 0 }, type: "speakers" },
         ],
-        version: 2,
+        version: 3,
       });
       expect(validate(graph)).toContainEqual(
         expect.objectContaining({

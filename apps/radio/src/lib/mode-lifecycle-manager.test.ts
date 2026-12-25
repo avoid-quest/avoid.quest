@@ -102,7 +102,7 @@ function insertNodeSession() {
           type: "speakers",
         },
       ],
-      version: 2,
+      version: 3,
     }),
     headphoneVolume: 1,
     id: "node",

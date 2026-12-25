@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { createDefaultEffectConfig } from "../dsp/effects/registry";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+
 import { OfflineGraph, residualDb, testProgram } from "./offline-graph";
 import type { OfflineNode } from "./offline-graph";
 import { delay, LANE_DUCK_MS } from "./ramps";
@@ -16,10 +17,10 @@ function split(
   type: SplitEffect["type"],
   overrides: Partial<SplitEffect> = {}
 ): SplitEffect {
-  const base = createDefaultEffectConfig(type, "split", 0) as SplitEffect;
+  const base = offEffect(type, "split", 0) as SplitEffect;
   return {
     ...base,
-    ...(base.type === "frequencySplit"
+    ...(base.type === "FrequencySplit"
       ? { chains: base.chains.slice(0, 2), crossoverFrequencies: [1000] }
       : {}),
     enabled: true,
@@ -53,22 +54,39 @@ function render(effect: SplitEffect, cabled: number[], sampleRate?: number) {
 
 describe("createSplitStage", () => {
   test("stereo split ports carry independent left and right signals", () => {
-    const { input, port } = render(split("stereoSplit"), [0, 1]);
+    const { input, port } = render(split("StereoComposite"), [0, 1]);
     const silence = new Float32Array(FRAMES);
 
     expect(residualDb(port(0), [input[0], silence], TAIL)).toBeLessThan(-90);
     expect(residualDb(port(1), [silence, input[1]], TAIL)).toBeLessThan(-90);
   });
 
+  test("Mid/Side Split ports carry what both sides share and what sets them apart, and sum to the input", () => {
+    const { input, port } = render(split("MidSideComposite"), [0, 1]);
+    const [left = new Float32Array(FRAMES), right = left] = input;
+    const mid = left.map((sample, at) => (sample + (right[at] ?? 0)) / 2);
+    const side = left.map((sample, at) => (sample - (right[at] ?? 0)) / 2);
+    const [heardMid, heardSide] = [port(0), port(1)];
+
+    expect(residualDb(heardMid, [mid, mid], TAIL)).toBeLessThan(-90);
+    expect(
+      residualDb(heardSide, [side, side.map((sample) => -sample)], TAIL)
+    ).toBeLessThan(-90);
+    const both = heardMid.map((channel, of) =>
+      channel.map((sample, at) => sample + (heardSide[of]?.[at] ?? 0))
+    );
+    expect(residualDb(both, input, TAIL)).toBeLessThan(-90);
+  });
+
   test("Split ports each carry the whole signal", () => {
-    const { input, port } = render(split("fxComposite"), [0, 2]);
+    const { input, port } = render(split("AudioEffectComposite"), [0, 2]);
     expect(residualDb(port(0), input, TAIL)).toBeLessThan(-90);
     expect(residualDb(port(2), input, TAIL)).toBeLessThan(-90);
   });
 
   test("a crossover at or past Nyquist passes everything into the band below", () => {
     // 20 kHz is past a 32 kHz context's 16 kHz Nyquist.
-    const effect = split("frequencySplit", { crossoverFrequencies: [20_000] });
+    const effect = split("FrequencySplit", { crossoverFrequencies: [20_000] });
     const { input, port } = render(effect, [0, 1], 32_000);
     const silence = [new Float32Array(FRAMES), new Float32Array(FRAMES)];
     expect(residualDb(port(0), input, TAIL)).toBeLessThan(-90);
@@ -76,7 +94,7 @@ describe("createSplitStage", () => {
   });
 
   test("the signal trim precedes every port and follows the enabled state in place", () => {
-    const effect = split("fxComposite", { signalGain: 0.5 });
+    const effect = split("AudioEffectComposite", { signalGain: 0.5 });
     const { input, port, stage } = render(effect, [0, 1]);
     const half = input.map((channel) => channel.map((sample) => sample * 0.5));
     expect(residualDb(port(0), half, TAIL)).toBeLessThan(-90);
@@ -92,7 +110,7 @@ describe("createSplitStage", () => {
 
   test("a stage made with its trim at 0 is silent from the start", () => {
     const { graph, port } = render(
-      split("fxComposite", { signalGain: 0 }),
+      split("AudioEffectComposite", { signalGain: 0 }),
       [0]
     );
     graph.progress = 0.5;
@@ -103,7 +121,7 @@ describe("createSplitStage", () => {
 
   test("Band Split ports keep their bands, on or off, and sum to the input", () => {
     for (const overrides of [{ enabled: false }, { enabled: true }]) {
-      const bands = split("frequencySplit", overrides);
+      const bands = split("FrequencySplit", overrides);
       const effect = {
         ...bands,
         chains: bands.chains.slice(0, 3),
@@ -121,9 +139,9 @@ describe("createSplitStage", () => {
   });
 
   test("its input and cabled ports stay the same nodes across a crossover move", () => {
-    const effect = split("frequencySplit") as Extract<
+    const effect = split("FrequencySplit") as Extract<
       SplitEffect,
-      { type: "frequencySplit" }
+      { type: "FrequencySplit" }
     >;
     const { input, stage, sum } = render(effect, [0, 1]);
     const entry = stage.input;
@@ -143,9 +161,9 @@ describe("createSplitStage", () => {
   });
 
   test("a crossover move fades the new bands in over the old, then lets the old go", async () => {
-    const effect = split("frequencySplit") as Extract<
+    const effect = split("FrequencySplit") as Extract<
       SplitEffect,
-      { type: "frequencySplit" }
+      { type: "FrequencySplit" }
     >;
     const moved = { ...effect, crossoverFrequencies: [300] };
     const { graph, port, stage } = render(effect, [0, 1]);

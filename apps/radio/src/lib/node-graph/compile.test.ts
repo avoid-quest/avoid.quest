@@ -11,6 +11,7 @@ import type {
   EffectType,
   FrequencySplitConfig,
 } from "@/lib/audio/dsp/effects/types";
+import { numberOf } from "@/lib/audio/dsp/effects/values";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 
 import { setBandCount, setCrossover } from "./branches";
@@ -39,7 +40,7 @@ import {
   redoNodeGraph,
   undoNodeGraph,
 } from "./node-store";
-import { nodeGraphSchema } from "./schema";
+import { migrateNodeGraph, nodeGraphSchema } from "./schema";
 import type { GraphEdge, NodeGraph, NodeGraphInput, NodeType } from "./schema";
 import { deriveNodeChannels } from "./session-channels";
 import { forgetLocalFileUrls, keepLocalFileUrl } from "./sources";
@@ -50,7 +51,7 @@ type EdgeInput = NodeGraphInput["edges"][number];
 
 const position = { x: 0, y: 0 };
 /** How loud kit makes the branches of a new Split. */
-const NEW_BRANCH = defaultChainGain("fxComposite");
+const NEW_BRANCH = defaultChainGain("AudioEffectComposite");
 
 function station(
   id: string,
@@ -132,7 +133,7 @@ function key(source: string, target: string): EdgeInput {
 }
 
 function graph(nodes: NodeInput[], edges: EdgeInput[] = []): NodeGraph {
-  return nodeGraphSchema.parse({ edges, nodes, version: 2 });
+  return nodeGraphSchema.parse({ edges, nodes, version: 3 });
 }
 
 function lastEdge(patch: NodeGraph): GraphEdge {
@@ -188,7 +189,11 @@ function lanePlans(
           ...(effect.sidechain
             ? { sidechain: { channelId: keyedBy.get(effect.id) } }
             : {}),
-          ...("chains" in effect
+          // Kit has a keyed Vocoder listen to its key; main's plan did.
+          ...(effect.sidechain && effect.type === "Vocoder"
+            ? { modulatorSource: "external" }
+            : {}),
+          ...(isEffectContainer(effect)
             ? {
                 chains: effect.chains.map((chain) => ({
                   ...chain,
@@ -244,7 +249,7 @@ function codes(plan: EnginePlan): string[] {
 /** The tree as [type, id] pairs, with chains as nested arrays. */
 function shape(effects: readonly EffectConfig[]): unknown[] {
   return effects.map((effect) =>
-    "chains" in effect
+    isEffectContainer(effect)
       ? [effect.type, effect.id, effect.chains.map((c) => shape(c.effects))]
       : [effect.type, effect.id]
   );
@@ -273,8 +278,8 @@ function render(effects: readonly EffectConfig[], level = 0.2): number {
         (sum, chain) => sum + chain.gain * render(chain.effects, driven),
         0
       );
-    } else if (effect.type === "stereoTool") {
-      wet = driven * 10 ** (effect.volume / 20);
+    } else if (effect.type === "StereoTool") {
+      wet = driven * 10 ** (numberOf(effect, "volume") / 20);
     }
     return outputGain * ((1 - dryWet) * trimmed + dryWet * wet);
   }, level);
@@ -500,8 +505,8 @@ describe("compile: Track and File sources", () => {
       station("music"),
       source("track", "platform", null),
       source("file", "file", picked),
-      fx("comp", "compressor", { enabled: true }),
-      fx("gate", "gate", { enabled: true }),
+      fx("comp", "Compressor", { enabled: true }),
+      fx("gate", "Gate", { enabled: true }),
       speakers,
     ];
     const edges = [
@@ -633,24 +638,24 @@ describe("compile: channel strips", () => {
       build(
         [
           station("a"),
-          fx("x", "fxComposite", { enabled }),
-          fx("delay", "delay"),
-          fx("fold", "cheapReverb"),
-          fx("dead", "crusher"),
+          fx("x", "AudioEffectComposite", { enabled }),
+          fx("Delay", "Delay"),
+          fx("Fold", "Reverb"),
+          fx("dead", "Crusher"),
           node("merge", "merge"),
           speakers,
         ],
         [
           audio("a", "x"),
-          audio("x", "fold", { from: "branch-2" }),
-          audio("delay", "merge"),
-          audio("fold", "merge"),
+          audio("x", "Fold", { from: "branch-2" }),
+          audio("Delay", "merge"),
+          audio("Fold", "merge"),
           audio("merge", "speakers"),
           { ...soloed, solo: true },
         ]
       ).soloedOut.branches;
-    const toDelay = audio("x", "delay", { from: "branch-1" });
-    expect(split(true, toDelay)).toEqual(new Set(["x->fold"]));
+    const toDelay = audio("x", "Delay", { from: "branch-1" });
+    expect(split(true, toDelay)).toEqual(new Set(["x->Fold"]));
     // A switched-off split runs no chains, so its solo leaves nothing out.
     expect(split(false, toDelay)).toEqual(new Set());
     // A soloed cable that reaches no output is skipped, and solos nothing.
@@ -723,18 +728,13 @@ describe("compile: channel strips", () => {
 describe("compile: lanes in series", () => {
   test("FX become EffectConfig entries whose id is the node id", () => {
     const plan = build(
-      [
-        station("a"),
-        fx("verb", "cheapReverb"),
-        fx("crush", "crusher"),
-        speakers,
-      ],
+      [station("a"), fx("verb", "Reverb"), fx("crush", "Crusher"), speakers],
       [audio("a", "verb"), audio("verb", "crush"), audio("crush", "speakers")]
     );
     const { effects, nodes } = lane(plan, "a");
     expect(shape(effects)).toEqual([
-      ["cheapReverb", "verb"],
-      ["crusher", "crush"],
+      ["Reverb", "verb"],
+      ["Crusher", "crush"],
     ]);
     expect(effects.map((effect) => effect.order)).toEqual([0, 1]);
     expect(nodes).toEqual(["a", "verb", "crush"]);
@@ -750,7 +750,7 @@ describe("compile: lanes in series", () => {
         station("a"),
         node("pan", "pan", { pan: -0.5 }),
         node("cut", "filter", { frequency: 400, type: "highpass" }),
-        fx("verb", "cheapReverb"),
+        fx("verb", "Reverb"),
         speakers,
       ],
       [
@@ -768,21 +768,21 @@ describe("compile: lanes in series", () => {
       Q: 1,
       type: "highpass",
     });
-    expect(shape(lowered.effects)).toEqual([["cheapReverb", "verb"]]);
+    expect(shape(lowered.effects)).toEqual([["Reverb", "verb"]]);
   });
 
   test("a Filter after FX runs as its own module after the fader", () => {
     const plan = build(
       [
         station("a"),
-        fx("verb", "cheapReverb"),
+        fx("verb", "Reverb"),
         node("cut", "filter", { frequency: 900, Q: 2, type: "lowpass" }),
         speakers,
       ],
       [audio("a", "verb"), audio("verb", "cut"), audio("cut", "speakers")]
     );
     expect(plan.issues).toEqual([]);
-    expect(shape(lane(plan, "a").effects)).toEqual([["cheapReverb", "verb"]]);
+    expect(shape(lane(plan, "a").effects)).toEqual([["Reverb", "verb"]]);
     expect(lane(plan, "a").filter).toBeNull();
     expect(plan.modules.get("filter:cut")).toEqual({
       filter: { frequency: 900, Q: 2, type: "lowpass" },
@@ -801,7 +801,7 @@ describe("compile: lanes in series", () => {
       [
         station("a"),
         node("trim", "gain", { gainDb: -6 }),
-        fx("verb", "cheapReverb", { enabled: true }),
+        fx("verb", "Reverb", { enabled: true }),
         node("out", "gain", { gainDb: 6 }),
         speakers,
       ],
@@ -822,7 +822,7 @@ describe("compile: lanes in series", () => {
 
   test("a muted cable before an FX silences its input", () => {
     const plan = build(
-      [station("a"), fx("verb", "cheapReverb", { enabled: true }), speakers],
+      [station("a"), fx("verb", "Reverb", { enabled: true }), speakers],
       [audio("a", "verb", { muted: true }), audio("verb", "speakers")]
     );
     expect(lane(plan, "a").effects[0]?.signalGain).toBe(0);
@@ -833,7 +833,7 @@ describe("compile: lanes in series", () => {
     // The send must not open before the async FX update silences the input.
     const plans = [false, true].map((enabled) =>
       build(
-        [station("a"), fx("verb", "cheapReverb", { enabled }), speakers],
+        [station("a"), fx("verb", "Reverb", { enabled }), speakers],
         [audio("a", "verb", { muted: true }), audio("verb", "speakers")]
       )
     );
@@ -847,8 +847,8 @@ describe("compile: lanes in series", () => {
     const plan = build(
       [
         station("a"),
-        fx("first", "compressor", { enabled: true, outputGain: 2 }),
-        fx("second", "compressor", { enabled: true }),
+        fx("first", "Compressor", { enabled: true, outputGain: 2 }),
+        fx("second", "Compressor", { enabled: true }),
         speakers,
       ],
       [
@@ -870,7 +870,7 @@ describe("compile: lanes in series", () => {
       [
         station("a"),
         node("trim", "gain", { gainDb: -6 }),
-        fx("verb", "cheapReverb"),
+        fx("verb", "Reverb"),
         speakers,
       ],
       [
@@ -890,9 +890,9 @@ describe("compile: lanes in series", () => {
     const plan = build(
       [
         station("a"),
-        fx("crush", "crusher", { enabled: true }),
-        fx("off", "fold"),
-        fx("verb", "cheapReverb", { dryWet: 0.5, enabled: true }),
+        fx("crush", "Crusher", { enabled: true }),
+        fx("off", "Fold"),
+        fx("verb", "Reverb", { dryWet: 0.5, enabled: true }),
         speakers,
       ],
       [
@@ -913,7 +913,7 @@ describe("compile: lanes in series", () => {
     const plan = build(
       [
         station("a"),
-        fx("verb", "cheapReverb", { dryWet: 0.5, enabled: true }),
+        fx("verb", "Reverb", { dryWet: 0.5, enabled: true }),
         speakers,
       ],
       [audio("a", "verb", { muted: true }), audio("verb", "speakers")]
@@ -931,7 +931,7 @@ describe("compile: lanes in series", () => {
         [
           station("a"),
           node("trim", "gain", { gainDb: -6 }),
-          fx("tool", "stereoTool", {
+          fx("tool", "StereoTool", {
             dryWet,
             enabled: true,
             panLaw: "linear",
@@ -960,9 +960,9 @@ describe("compile: lanes in series", () => {
       const plan = build(
         [
           station("a"),
-          fx("split", "fxComposite", { enabled: true }),
+          fx("split", "AudioEffectComposite", { enabled: true }),
           node("trim", "gain", { gainDb: -6 }),
-          fx("tool", "stereoTool", {
+          fx("tool", "StereoTool", {
             dryWet,
             enabled: true,
             panLaw: "linear",
@@ -982,7 +982,7 @@ describe("compile: lanes in series", () => {
       expect(plan.issues).toEqual([]);
       const { effects } = lane(plan, "a");
       const [split] = effects;
-      if (split?.type !== "fxComposite") {
+      if (split?.type !== "AudioEffectComposite") {
         throw new Error("Missing compiled Split");
       }
       const branchGain = split.chains[0]?.gain ?? 0;
@@ -995,7 +995,7 @@ describe("compile: lanes in series", () => {
 
   test("a dangling FX is skipped until it reaches an output", () => {
     const plan = build(
-      [station("a"), fx("verb", "cheapReverb"), speakers],
+      [station("a"), fx("verb", "Reverb"), speakers],
       [audio("a", "verb")]
     );
     expect(plan.issues).toEqual([]);
@@ -1009,7 +1009,7 @@ describe("Filter and Pan: connection and compile agree", () => {
     "a %s after FX connects whichever cable comes last, and runs as a module",
     (type) => {
       const patch = graph(
-        [station("a"), fx("crush", "crusher"), node("native", type), speakers],
+        [station("a"), fx("crush", "Crusher"), node("native", type), speakers],
         [
           audio("a", "crush"),
           audio("crush", "native"),
@@ -1042,7 +1042,7 @@ describe("Filter and Pan: connection and compile agree", () => {
         [
           station("a"),
           node("low", "filter", { frequency: 120, type: "highpass" }),
-          fx("verb", "cheapReverb"),
+          fx("verb", "Reverb"),
           node("high", "filter", { frequency: 6000, type: "lowpass" }),
           node("wide", "pan", { pan: -0.5 }),
           speakers,
@@ -1059,7 +1059,7 @@ describe("Filter and Pan: connection and compile agree", () => {
     expect(plan.issues).toEqual([]);
     // The leading Filter stays on the strip, before the insert.
     expect(lane(plan, "a").filter).toMatchObject({ frequency: 120 });
-    expect(shape(lane(plan, "a").effects)).toEqual([["cheapReverb", "verb"]]);
+    expect(shape(lane(plan, "a").effects)).toEqual([["Reverb", "verb"]]);
     expect(plan.modules.get("filter:high")).toMatchObject({
       filter: { frequency: 6000, type: "lowpass" },
       kind: "filter",
@@ -1081,7 +1081,7 @@ describe("Filter and Pan: connection and compile agree", () => {
       const patch = graph(
         [
           station("a"),
-          fx("split", "fxComposite", { enabled: true }),
+          fx("split", "AudioEffectComposite", { enabled: true }),
           node("native", type),
           node("merge", "merge"),
           speakers,
@@ -1145,7 +1145,7 @@ describe("Filter and Pan: connection and compile agree", () => {
 
   test("allows building a dangling native path while another path plays", () => {
     const patch = graph(
-      [station("a"), fx("crush", "crusher"), node("cut", "filter"), speakers],
+      [station("a"), fx("crush", "Crusher"), node("cut", "filter"), speakers],
       [audio("a", "speakers"), audio("a", "crush")]
     );
     const connection = lastEdge(graph(patch.nodes, [audio("crush", "cut")]));
@@ -1167,7 +1167,7 @@ describe("Filter and Pan: connection and compile agree", () => {
         node("trim", "gain"),
         node("first", first),
         node("second", second),
-        fx("crush", "crusher"),
+        fx("crush", "Crusher"),
         speakers,
       ],
       [
@@ -1198,7 +1198,7 @@ describe("Filter and Pan: connection and compile agree", () => {
 
   test("a dangling branch does not move a leading native node into a branch", () => {
     const patch = graph(
-      [station("a"), node("cut", "filter"), fx("crush", "crusher"), speakers],
+      [station("a"), node("cut", "filter"), fx("crush", "Crusher"), speakers],
       [audio("a", "cut"), audio("cut", "speakers")]
     );
     const connection = lastEdge(graph(patch.nodes, [audio("a", "crush")]));
@@ -1245,9 +1245,9 @@ describe("Filter and Pan between FX", () => {
       graph(
         [
           station("a"),
-          fx("verb", "cheapReverb"),
+          fx("verb", "Reverb"),
           node("tone", "filter", { frequency: 900, Q: 6, type: "highpass" }),
-          fx("echo", "delay"),
+          fx("echo", "Delay"),
           speakers,
         ],
         [
@@ -1263,22 +1263,25 @@ describe("Filter and Pan between FX", () => {
     expect(plan.modules.size + plan.units.size).toBe(0);
     const { effects } = lane(plan, "a");
     expect(shape(effects)).toEqual([
-      ["cheapReverb", "verb"],
-      ["revamp", "tone"],
-      ["delay", "echo"],
+      ["Reverb", "verb"],
+      ["Revamp", "tone"],
+      ["Delay", "echo"],
     ]);
-    const revamp = effects[1] as Extract<EffectConfig, { type: "revamp" }>;
+    const [, revamp] = effects;
     expect(revamp).toMatchObject({
       enabled: true,
-      highPassEnabled: true,
-      highPassFrequency: 900,
-      highPassOrder: 1,
-      lowPassEnabled: false,
-      lowShelfEnabled: false,
-      midBellEnabled: false,
+      "highPass.enabled": true,
+      "highPass.frequency": 900,
+      "highPass.order": 0,
+      "lowPass.enabled": false,
+      "lowShelf.enabled": false,
+      "midBell.enabled": false,
     });
     // Web Audio's Q is in dB for a high-pass; Revamp's is linear.
-    expect(revamp.highPassQ).toBeCloseTo(10 ** (6 / 20), 6);
+    expect(revamp).toHaveProperty(
+      ["highPass.q"],
+      expect.closeTo(10 ** (6 / 20), 6)
+    );
   });
 
   test("a Pan between FX stays a Web Audio module: the FX after it loop back into openDAW", () => {
@@ -1286,9 +1289,9 @@ describe("Filter and Pan between FX", () => {
       graph(
         [
           station("a"),
-          fx("verb", "cheapReverb", { enabled: true }),
+          fx("verb", "Reverb", { enabled: true }),
           node("width", "pan", { pan: 1 }),
-          fx("echo", "delay", { enabled: true }),
+          fx("echo", "Delay", { enabled: true }),
           speakers,
         ],
         [
@@ -1302,7 +1305,7 @@ describe("Filter and Pan between FX", () => {
     expect(plan.issues).toEqual([]);
     // Web Audio's panner moves the left side right at +1; no openDAW device
     // does the same, so the Pan runs as the panner itself.
-    expect(shape(lane(plan, "a").effects)).toEqual([["cheapReverb", "verb"]]);
+    expect(shape(lane(plan, "a").effects)).toEqual([["Reverb", "verb"]]);
     expect(plan.modules.get("pan:width")).toMatchObject({
       kind: "pan",
       pan: 1,
@@ -1316,23 +1319,18 @@ describe("Filter and Pan between FX", () => {
   test("a Filter with FX on one side only stays a Web Audio module", () => {
     const plan = compile(
       graph(
-        [
-          station("a"),
-          fx("verb", "cheapReverb"),
-          node("tone", "filter"),
-          speakers,
-        ],
+        [station("a"), fx("verb", "Reverb"), node("tone", "filter"), speakers],
         [audio("a", "verb"), audio("verb", "tone"), audio("tone", "speakers")]
       )
     );
-    expect(shape(lane(plan, "a").effects)).toEqual([["cheapReverb", "verb"]]);
+    expect(shape(lane(plan, "a").effects)).toEqual([["Reverb", "verb"]]);
     expect(plan.modules.get("filter:tone")?.kind).toBe("filter");
   });
 });
 
 describe("compile: Splits whose branches go different places", () => {
   test("each cabled port routes on its own, a branch with FX as its own unit", () => {
-    const base = createNodeEffectConfig("fxComposite", "split");
+    const base = createNodeEffectConfig("AudioEffectComposite", "split");
     const chains = base.chains.map((chain, index) => ({
       ...chain,
       gain: index === 0 ? 0.5 : chain.gain,
@@ -1345,9 +1343,9 @@ describe("compile: Splits whose branches go different places", () => {
           data: { effect: { ...base, chains, enabled: true } },
           id: "split",
           position: { x: 0, y: 0 },
-          type: "fxComposite",
+          type: "AudioEffectComposite",
         } as NodeInput,
-        fx("verb", "cheapReverb", { enabled: true }),
+        fx("verb", "Reverb", { enabled: true }),
         node("desk", "deviceOut", { deviceId: "usb" }),
         speakers,
       ],
@@ -1383,7 +1381,7 @@ describe("compile: Splits whose branches go different places", () => {
     // The cable's solo leaves the other branch out.
     expect(plan.cables.get("split->desk")?.muted).toBe(true);
     expect(shape(plan.units.get("verb")?.effects ?? [])).toEqual([
-      ["cheapReverb", "verb"],
+      ["Reverb", "verb"],
     ]);
     expect(routes(plan)).toEqual([
       "lane:a>split:split",
@@ -1398,7 +1396,11 @@ describe("compile: Splits whose branches go different places", () => {
       const { dry, soloedOut } = build(
         [
           station("a"),
-          fx("split", "fxComposite", { dryWet: 1, enabled: true, ...split }),
+          fx("split", "AudioEffectComposite", {
+            dryWet: 1,
+            enabled: true,
+            ...split,
+          }),
           node("desk", "deviceOut", { deviceId: "usb" }),
           node("cue", "deviceOut", { deviceId: "cue" }),
           speakers,
@@ -1434,8 +1436,12 @@ describe("compile: Splits whose branches go different places", () => {
       build(
         [
           station("a"),
-          fx("split", "fxComposite", { dryWet: 1, enabled: true, ...split }),
-          fx("verb", "cheapReverb", { enabled: true }),
+          fx("split", "AudioEffectComposite", {
+            dryWet: 1,
+            enabled: true,
+            ...split,
+          }),
+          fx("verb", "Reverb", { enabled: true }),
           node("merge", "merge"),
           speakers,
         ],
@@ -1457,9 +1463,9 @@ describe("compile: Splits whose branches go different places", () => {
       [
         station("a"),
         station("music"),
-        fx("split", "stereoSplit", { enabled: true }),
-        fx("comp", "compressor", { enabled: true }),
-        fx("gate", "gate", { enabled: true }),
+        fx("split", "StereoComposite", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("gate", "Gate", { enabled: true }),
         node("desk", "deviceOut", { deviceId: "usb" }),
         speakers,
       ],
@@ -1491,7 +1497,7 @@ describe("compile: Splits whose branches go different places", () => {
   test.each([2, 3, 4])(
     "a divergent %p-band Split is refused until parity is verified",
     (count) => {
-      const base = createNodeEffectConfig("frequencySplit", "bands");
+      const base = createNodeEffectConfig("FrequencySplit", "bands");
       const plan = build(
         [
           station("a"),
@@ -1505,12 +1511,11 @@ describe("compile: Splits whose branches go different places", () => {
                   count - 1
                 ),
                 enabled: true,
-                frequencyBandCount: count,
               },
             },
             id: "bands",
             position: { x: 0, y: 0 },
-            type: "frequencySplit",
+            type: "FrequencySplit",
           } as NodeInput,
           node("desk", "deviceOut", { deviceId: "usb" }),
           speakers,
@@ -1545,8 +1550,8 @@ describe("compile: Splits whose branches go different places", () => {
     (_, second) => {
       // An imported Split with a Compressor inside its first chain, which the
       // canvas can't make: its branches are the nodes cabled from its ports.
-      const base = createNodeEffectConfig("fxComposite", "split");
-      const comp = createNodeEffectConfig("compressor", "nested-comp");
+      const base = createNodeEffectConfig("AudioEffectComposite", "split");
+      const comp = createNodeEffectConfig("Compressor", "nested-comp");
       const chains = base.chains.map((chain, index) =>
         index === 0 ? { ...chain, effects: [comp] } : chain
       );
@@ -1557,7 +1562,7 @@ describe("compile: Splits whose branches go different places", () => {
             data: { effect: { ...base, chains, enabled: true } },
             id: "split",
             position: { x: 0, y: 0 },
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           } as NodeInput,
           node("desk", "deviceOut", { deviceId: "usb" }),
           speakers,
@@ -1585,8 +1590,8 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("split", "fxComposite", { enabled: true }),
-        fx("verb", "cheapReverb"),
+        fx("split", "AudioEffectComposite", { enabled: true }),
+        fx("verb", "Reverb"),
         node("merge", "merge"),
         speakers,
       ],
@@ -1601,10 +1606,10 @@ describe("compile: series-parallel regions", () => {
     expect(plan.issues).toEqual([]);
     const { effects } = lane(plan, "a");
     expect(shape(effects)).toEqual([
-      ["fxComposite", "split", [[["cheapReverb", "verb"]], []]],
+      ["AudioEffectComposite", "split", [[["Reverb", "verb"]], []]],
     ]);
     const [split] = effects;
-    if (split?.type !== "fxComposite") {
+    if (split?.type !== "AudioEffectComposite") {
       throw new Error("Expected a composite");
     }
     expect(split.chains.map((chain) => chain.id)).toEqual([
@@ -1620,8 +1625,8 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("lr", "stereoSplit", { enabled: true }),
-        fx("crush", "crusher"),
+        fx("lr", "StereoComposite", { enabled: true }),
+        fx("crush", "Crusher"),
         node("merge", "merge"),
         speakers,
       ],
@@ -1634,11 +1639,11 @@ describe("compile: series-parallel regions", () => {
     );
     expect(plan.issues).toEqual([]);
     const [split] = lane(plan, "a").effects;
-    if (split?.type !== "stereoSplit") {
+    if (split?.type !== "StereoComposite") {
       throw new Error("Expected a stereo split");
     }
     expect(shape([split])).toEqual([
-      ["stereoSplit", "lr", [[["crusher", "crush"]], []]],
+      ["StereoComposite", "lr", [[["Crusher", "crush"]], []]],
     ]);
     expect(split.chains.map((chain) => chain.muted)).toEqual([false, true]);
   });
@@ -1647,8 +1652,8 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("bands", "frequencySplit", { enabled: true }),
-        fx("crush", "crusher"),
+        fx("bands", "FrequencySplit", { enabled: true }),
+        fx("crush", "Crusher"),
         node("merge", "merge"),
         speakers,
       ],
@@ -1664,22 +1669,21 @@ describe("compile: series-parallel regions", () => {
     );
     expect(plan.issues).toEqual([]);
     const [split] = lane(plan, "a").effects;
-    if (split?.type !== "frequencySplit") {
+    if (split?.type !== "FrequencySplit") {
       throw new Error("Expected a band split");
     }
     expect(shape([split])).toEqual([
-      ["frequencySplit", "bands", [[["crusher", "crush"]], [], [], []]],
+      ["FrequencySplit", "bands", [[["Crusher", "crush"]], [], [], []]],
     ]);
     expect(split.crossoverFrequencies).toEqual([200, 1000, 5000]);
-    expect(split.frequencyBandCount).toBe(4);
   });
 
   test("a Band Split set to 3 bands lowers to a 3-band frequencySplit in the lane", () => {
     const base = graph(
       [
         station("a"),
-        fx("bands", "frequencySplit", { enabled: true }),
-        fx("crush", "crusher", { enabled: true }),
+        fx("bands", "FrequencySplit", { enabled: true }),
+        fx("crush", "Crusher", { enabled: true }),
         node("merge", "merge"),
         speakers,
       ],
@@ -1705,14 +1709,13 @@ describe("compile: series-parallel regions", () => {
     // The fourth band's cable went with its band.
     expect(three.edges.some((edge) => edge.id === "top")).toBe(false);
     const [split] = lane(plan, "a").effects;
-    if (split?.type !== "frequencySplit") {
+    if (split?.type !== "FrequencySplit") {
       throw new Error("Expected a band split");
     }
     expect(shape([split])).toEqual([
-      ["frequencySplit", "bands", [[["crusher", "crush"]], [], []]],
+      ["FrequencySplit", "bands", [[["Crusher", "crush"]], [], []]],
     ]);
     expect(split.crossoverFrequencies).toEqual([200, 3000]);
-    expect(split.frequencyBandCount).toBe(3);
     expect(split.chains.map((chain) => chain.name)).toEqual([
       "Low",
       "Mid",
@@ -1726,7 +1729,7 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("lr", "stereoSplit", { enabled: true }),
+        fx("lr", "StereoComposite", { enabled: true }),
         node("merge", "merge"),
         speakers,
       ],
@@ -1746,7 +1749,7 @@ describe("compile: series-parallel regions", () => {
     );
     expect(plan.issues).toEqual([]);
     const [split] = lane(plan, "a").effects;
-    if (split?.type !== "stereoSplit") {
+    if (split?.type !== "StereoComposite") {
       throw new Error("Expected a stereo split");
     }
     expect(
@@ -1766,34 +1769,34 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("x", "fxComposite", { enabled: true }),
-        fx("delay", "delay"),
-        fx("crush", "crusher"),
-        fx("fold", "cheapReverb"),
+        fx("x", "AudioEffectComposite", { enabled: true }),
+        fx("Delay", "Delay"),
+        fx("crush", "Crusher"),
+        fx("Fold", "Reverb"),
         node("merge", "merge"),
         speakers,
       ],
       [
         audio("a", "x"),
-        { ...audio("x", "delay", { from: "branch-1" }), solo: true },
+        { ...audio("x", "Delay", { from: "branch-1" }), solo: true },
         audio("x", "crush", { from: "branch-1" }),
-        audio("x", "fold", { from: "branch-2" }),
-        audio("delay", "merge"),
+        audio("x", "Fold", { from: "branch-2" }),
+        audio("Delay", "merge"),
         audio("crush", "merge"),
-        audio("fold", "merge"),
+        audio("Fold", "merge"),
         audio("merge", "speakers"),
       ]
     );
     expect(plan.issues).toEqual([]);
     const [split] = lane(plan, "a").effects;
-    if (split?.type !== "fxComposite") {
+    if (split?.type !== "AudioEffectComposite") {
       throw new Error("Expected a composite");
     }
     // Branch 2 goes quiet behind the soloed Branch 1 ...
     expect(split.chains.map((chain) => chain.solo)).toEqual([true, false]);
     // ... and inside Branch 1 only the soloed cable plays.
     const [fanOut] = split.chains[0]?.effects ?? [];
-    if (fanOut?.type !== "fxComposite") {
+    if (fanOut?.type !== "AudioEffectComposite") {
       throw new Error("Expected a nested fan-out");
     }
     expect(fanOut.chains.map((chain) => chain.solo)).toEqual([true, false]);
@@ -1803,22 +1806,22 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("delay", "delay"),
-        fx("crush", "crusher"),
+        fx("Delay", "Delay"),
+        fx("crush", "Crusher"),
         node("merge", "merge"),
         speakers,
       ],
       [
-        { ...audio("a", "delay"), pan: -1, solo: true },
+        { ...audio("a", "Delay"), pan: -1, solo: true },
         audio("a", "crush"),
-        audio("delay", "merge"),
+        audio("Delay", "merge"),
         audio("crush", "merge"),
         audio("merge", "speakers"),
       ]
     );
     expect(plan.issues).toEqual([]);
     const [fanOut] = lane(plan, "a").effects;
-    if (fanOut?.type !== "fxComposite") {
+    if (fanOut?.type !== "AudioEffectComposite") {
       throw new Error("Expected an implicit fan-out");
     }
     expect(fanOut.chains.map(({ pan, solo }) => ({ pan, solo }))).toEqual([
@@ -1831,7 +1834,7 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("split", "fxComposite", { enabled: true }),
+        fx("split", "AudioEffectComposite", { enabled: true }),
         node("merge", "merge"),
         speakers,
       ],
@@ -1845,7 +1848,7 @@ describe("compile: series-parallel regions", () => {
     );
     expect(plan.issues).toEqual([]);
     const [split] = lane(plan, "a").effects;
-    if (split?.type !== "fxComposite") {
+    if (split?.type !== "AudioEffectComposite") {
       throw new Error("Expected a split");
     }
     expect(split.chains.map((chain) => chain.gain)).toEqual([
@@ -1893,8 +1896,8 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("verb", "cheapReverb"),
-        fx("crush", "crusher"),
+        fx("verb", "Reverb"),
+        fx("crush", "Crusher"),
         node("merge", "merge"),
         speakers,
       ],
@@ -1909,14 +1912,14 @@ describe("compile: series-parallel regions", () => {
     );
     expect(plan.issues).toEqual([]);
     const [split] = lane(plan, "a").effects;
-    if (split?.type !== "fxComposite") {
+    if (split?.type !== "AudioEffectComposite") {
       throw new Error("Expected a composite");
     }
     expect(shape([split])).toEqual([
       [
-        "fxComposite",
+        "AudioEffectComposite",
         "a:fan-out",
-        [[["cheapReverb", "verb"]], [["crusher", "crush"]], []],
+        [[["Reverb", "verb"]], [["Crusher", "crush"]], []],
       ],
     ]);
     expect(split.enabled).toBe(true);
@@ -1933,8 +1936,8 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("a:fan-out", "cheapReverb", { enabled: true }),
-        fx("crush", "crusher", { enabled: true }),
+        fx("a:fan-out", "Reverb", { enabled: true }),
+        fx("crush", "Crusher", { enabled: true }),
         node("merge", "merge"),
         speakers,
       ],
@@ -1950,16 +1953,18 @@ describe("compile: series-parallel regions", () => {
     const { effects } = lane(plan, "a");
     expect(shape(effects)).toEqual([
       [
-        "fxComposite",
+        "AudioEffectComposite",
         "a:fan-out~2",
-        [[["cheapReverb", "a:fan-out"]], [["crusher", "crush"]]],
+        [[["Reverb", "a:fan-out"]], [["Crusher", "crush"]]],
       ],
     ]);
     const ids = effectIds(effects);
     expect(new Set(ids).size).toBe(ids.length);
     const [split] = effects;
     expect(
-      split && "chains" in split ? split.chains.map((chain) => chain.id) : []
+      split && isEffectContainer(split)
+        ? split.chains.map((chain) => chain.id)
+        : []
     ).toEqual(["a:fan-out~2:e", "a:fan-out~2:f"]);
   });
 
@@ -1967,9 +1972,9 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("pre", "crusher"),
-        fx("verb", "cheapReverb"),
-        fx("echo", "delay"),
+        fx("pre", "Crusher"),
+        fx("verb", "Reverb"),
+        fx("echo", "Delay"),
         node("merge", "merge"),
         speakers,
       ],
@@ -1986,15 +1991,15 @@ describe("compile: series-parallel regions", () => {
     expect(plan.issues).toEqual([]);
     expect(shape(lane(plan, "a").effects)).toEqual([
       [
-        "fxComposite",
+        "AudioEffectComposite",
         "a:fan-out",
         [
           [
-            ["crusher", "pre"],
+            ["Crusher", "pre"],
             [
-              "fxComposite",
+              "AudioEffectComposite",
               "pre:fan-out",
-              [[["cheapReverb", "verb"]], [["delay", "echo"]]],
+              [[["Reverb", "verb"]], [["Delay", "echo"]]],
             ],
           ],
           [],
@@ -2005,12 +2010,12 @@ describe("compile: series-parallel regions", () => {
 
   test("branches that meet at one output close without a Merge", () => {
     const plan = build(
-      [station("a"), fx("verb", "cheapReverb"), speakers],
+      [station("a"), fx("verb", "Reverb"), speakers],
       [audio("a", "verb"), audio("a", "speakers"), audio("verb", "speakers")]
     );
     expect(plan.issues).toEqual([]);
     expect(shape(lane(plan, "a").effects)).toEqual([
-      ["fxComposite", "a:fan-out", [[["cheapReverb", "verb"]], []]],
+      ["AudioEffectComposite", "a:fan-out", [[["Reverb", "verb"]], []]],
     ]);
     // One cable carries the closed region into Speakers.
     expect(plan.cables.get("a->verb+verb->speakers") ?? null).toBeNull();
@@ -2025,7 +2030,7 @@ describe("compile: series-parallel regions", () => {
   test("a cable carrying a closed region never takes a patch cable's id", () => {
     // The second station's cable has the id the region's cable would.
     const plan = build(
-      [station("a"), station("b"), fx("verb", "cheapReverb"), speakers],
+      [station("a"), station("b"), fx("verb", "Reverb"), speakers],
       [
         audio("a", "verb"),
         audio("a", "speakers"),
@@ -2049,7 +2054,7 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("verb", "cheapReverb"),
+        fx("verb", "Reverb"),
         node("desk", "deviceOut", { deviceId: "usb" }),
         speakers,
       ],
@@ -2058,7 +2063,7 @@ describe("compile: series-parallel regions", () => {
     expect(plan.issues).toEqual([]);
     expect(lane(plan, "a").effects).toEqual([]);
     expect(shape(plan.units.get("verb")?.effects ?? [])).toEqual([
-      ["cheapReverb", "verb"],
+      ["Reverb", "verb"],
     ]);
     expect(routes(plan)).toEqual([
       "lane:a>sink:speakers",
@@ -2071,8 +2076,8 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("x", "crusher"),
-        fx("y", "fold"),
+        fx("x", "Crusher"),
+        fx("y", "Fold"),
         node("m1", "merge"),
         node("m2", "merge"),
         node("m3", "merge"),
@@ -2117,7 +2122,10 @@ describe("compile: series-parallel regions", () => {
     const edges: EdgeInput[] = [audio("a", "f1")];
     for (let level = 1; level <= levels + 1; level += 1) {
       nodes.push(
-        fx(`f${level}`, explicit && level <= levels ? "fxComposite" : "crusher")
+        fx(
+          `f${level}`,
+          explicit && level <= levels ? "AudioEffectComposite" : "Crusher"
+        )
       );
     }
     for (let level = 1; level <= levels; level += 1) {
@@ -2178,7 +2186,7 @@ describe("compile: series-parallel regions", () => {
     const patch = graph(
       [
         station("a"),
-        fx("bands", "frequencySplit", { enabled: true }),
+        fx("bands", "FrequencySplit", { enabled: true }),
         node("merge", "merge"),
         speakers,
       ],
@@ -2191,7 +2199,7 @@ describe("compile: series-parallel regions", () => {
     );
     // A stored config the schema would refuse, as a hostile import might.
     const bands = patch.nodes.find((entry) => entry.id === "bands");
-    if (bands?.type !== "frequencySplit") {
+    if (bands?.type !== "FrequencySplit") {
       throw new Error("Expected a band split");
     }
     const effect = bands.data.effect as FrequencySplitConfig;
@@ -2225,9 +2233,9 @@ describe("compile: series-parallel regions", () => {
         [
           station("a"),
           ...(kind === "explicit"
-            ? [fx("split", "fxComposite", { enabled: true })]
+            ? [fx("split", "AudioEffectComposite", { enabled: true })]
             : []),
-          ...ids.map((id) => fx(id, "crusher")),
+          ...ids.map((id) => fx(id, "Crusher")),
           node("merge", "merge"),
           speakers,
         ],
@@ -2244,7 +2252,7 @@ describe("compile: series-parallel regions", () => {
       );
       expect(plan.issues).toEqual([]);
       const [fanOut] = lane(plan, "a").effects;
-      if (fanOut?.type !== "fxComposite") {
+      if (fanOut?.type !== "AudioEffectComposite") {
         throw new Error("Expected a fan-out");
       }
       expect(fanOut.chains.map((chain) => chain.effects[0]?.id)).toEqual(ids);
@@ -2254,7 +2262,7 @@ describe("compile: series-parallel regions", () => {
   );
 
   test("a Split sizes its chains from cabled ports beyond branch 4", () => {
-    const base = createNodeEffectConfig("fxComposite", "split");
+    const base = createNodeEffectConfig("AudioEffectComposite", "split");
     const [chain] = base.chains;
     if (!chain) {
       throw new Error("Expected a default chain");
@@ -2268,7 +2276,7 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("split", "fxComposite", { chains, enabled: true }),
+        fx("split", "AudioEffectComposite", { chains, enabled: true }),
         node("merge", "merge"),
         speakers,
       ],
@@ -2282,7 +2290,7 @@ describe("compile: series-parallel regions", () => {
     );
     expect(plan.issues).toEqual([]);
     const [split] = lane(plan, "a").effects;
-    if (split?.type !== "fxComposite") {
+    if (split?.type !== "AudioEffectComposite") {
       throw new Error("Expected a Split");
     }
     expect(split.chains.map(({ id, gain }) => ({ gain, id }))).toEqual([
@@ -2297,13 +2305,13 @@ describe("compile: series-parallel regions", () => {
     const plan = build(
       [
         station("a"),
-        fx("split", "fxComposite", { enabled: true }),
-        fx("verb", "cheapReverb"),
-        fx("lr", "stereoSplit", { enabled: true }),
-        fx("crush", "crusher"),
+        fx("split", "AudioEffectComposite", { enabled: true }),
+        fx("verb", "Reverb"),
+        fx("lr", "StereoComposite", { enabled: true }),
+        fx("crush", "Crusher"),
         node("inner", "merge"),
         node("outer", "merge"),
-        fx("comp", "compressor"),
+        fx("comp", "Compressor"),
         speakers,
       ],
       [
@@ -2333,7 +2341,7 @@ describe("compile: key cables", () => {
         station("music"),
         station("talk"),
         station("news"),
-        fx("voc", "vocoder", {
+        fx("voc", "Vocoder", {
           enabled: true,
           modulatorSource,
         } as Partial<EffectConfig>),
@@ -2356,12 +2364,12 @@ describe("compile: key cables", () => {
   }
 
   test.each(["self", "noise-pink", "external"] as const)(
-    "removing a key restores the authored %s modulator",
+    "a key leaves the authored %s modulator, and goes with its cable",
     (modulatorSource) => {
       const patch = vocoderPatch(modulatorSource);
       const keyed = connectNodes(patch, key("talk", "voc"));
       expect(vocoderOf(keyed)).toMatchObject({
-        modulatorSource: "external",
+        modulatorSource,
         sidechain: { channelId: "node-key:voc" },
       });
 
@@ -2376,7 +2384,7 @@ describe("compile: key cables", () => {
     }
   );
 
-  test("rewiring and deleting a key source derive the mode from the remaining key", () => {
+  test("rewiring a key source keeps the key, and deleting it takes the key away", () => {
     const patch = vocoderPatch("noise-pink");
     const keyed = nodeGraphSchema.parse({
       ...patch,
@@ -2389,18 +2397,14 @@ describe("compile: key cables", () => {
       ),
     };
     expect(vocoderOf(rewired)).toMatchObject({
-      modulatorSource: "external",
       sidechain: { channelId: "node-key:voc" },
-    });
-    expect(vocoderOf(removeNodes(rewired, ["news"]))).toMatchObject({
-      modulatorSource: "noise-pink",
     });
     expect(
       vocoderOf(removeNodes(rewired, ["news"]))?.sidechain
     ).toBeUndefined();
   });
 
-  test("editing a keyed Vocoder's authored mode takes effect after removal and undo restores the key", () => {
+  test("a keyed Vocoder keeps an edit of its mode, and undo restores the key", () => {
     const patch = vocoderPatch("noise-pink");
     const keyed = nodeGraphSchema.parse({
       ...patch,
@@ -2410,25 +2414,23 @@ describe("compile: key cables", () => {
       modulatorSource: "self",
     } as Partial<EffectConfig>);
     const store = createNodeStore(edited);
-    expect(vocoderOf(edited)).toMatchObject({ modulatorSource: "external" });
+    expect(vocoderOf(edited)).toMatchObject({
+      modulatorSource: "self",
+      sidechain: { channelId: "node-key:voc" },
+    });
 
     commitNodeGraph(
       (current) => removeEdges(current, ["talk~>voc"]),
       store,
       "snapshot"
     );
-    expect(vocoderOf(store.state.graph)).toMatchObject({
-      modulatorSource: "self",
-    });
+    expect(vocoderOf(store.state.graph)?.sidechain).toBeUndefined();
     undoNodeGraph(store);
     expect(vocoderOf(store.state.graph)).toMatchObject({
-      modulatorSource: "external",
       sidechain: { channelId: "node-key:voc" },
     });
     redoNodeGraph(store);
-    expect(vocoderOf(store.state.graph)).toMatchObject({
-      modulatorSource: "self",
-    });
+    expect(vocoderOf(store.state.graph)?.sidechain).toBeUndefined();
   });
 
   test("keys tap the cabled point, sum inputs and honor cable gain", () => {
@@ -2437,7 +2439,7 @@ describe("compile: key cables", () => {
         station("music"),
         station("talk"),
         station("news"),
-        fx("comp", "compressor"),
+        fx("comp", "Compressor"),
         speakers,
       ],
       [
@@ -2478,7 +2480,7 @@ describe("compile: key cables", () => {
           data: { ...station("music").data, strip: { solo: true } },
         } as NodeInput,
         station("talk"),
-        fx("comp", "compressor"),
+        fx("comp", "Compressor"),
         speakers,
       ],
       [audio("music", "comp"), audio("comp", "speakers"), key("talk", "comp")]
@@ -2491,7 +2493,7 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor"),
+        fx("comp", "Compressor"),
         node("node-key:comp", "filter", {
           frequency: 900,
           Q: 1,
@@ -2531,9 +2533,9 @@ describe("compile: key cables", () => {
         station("music"),
         station("talk"),
         station("news"),
-        fx("comp", "compressor"),
-        fx("gate", "gate"),
-        fx("crush", "crusher"),
+        fx("comp", "Compressor"),
+        fx("gate", "Gate"),
+        fx("crush", "Crusher"),
         speakers,
       ],
       [
@@ -2574,9 +2576,9 @@ describe("compile: key cables", () => {
         station("b"),
         station("talk"),
         node("mix", "merge"),
-        fx("comp", "compressor", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
         pan,
-        fx("gate", "gate", { enabled: true }),
+        fx("gate", "Gate", { enabled: true }),
         speakers,
       ],
       [
@@ -2611,10 +2613,10 @@ describe("compile: key cables", () => {
         station("talk"),
         node("mix", "merge"),
         node("mix2", "merge"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("verb", "cheapReverb", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("verb", "Reverb", { enabled: true }),
         node("pan", "pan", { pan: 0.2 }),
-        fx("gate", "gate", { enabled: true }),
+        fx("gate", "Gate", { enabled: true }),
         speakers,
       ],
       [
@@ -2646,8 +2648,8 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor"),
-        fx("gate", "gate"),
+        fx("comp", "Compressor"),
+        fx("gate", "Gate"),
         speakers,
       ],
       [
@@ -2667,8 +2669,8 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("gate", "gate", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("gate", "Gate", { enabled: true }),
         speakers,
       ],
       [
@@ -2688,7 +2690,7 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("x:key"),
-        fx("node:n:x", "compressor", { enabled: true }),
+        fx("node:n:x", "Compressor", { enabled: true }),
         speakers,
       ],
       [
@@ -2711,8 +2713,8 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("gate", "gate", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("gate", "Gate", { enabled: true }),
         speakers,
       ],
       [
@@ -2733,7 +2735,7 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
         node("tone", "filter", { frequency: 400 }),
         node("width", "pan", { pan: 0.4 }),
         speakers,
@@ -2764,8 +2766,8 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("verb", "cheapReverb", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("verb", "Reverb", { enabled: true }),
         node("tone", "filter", { frequency: 2000 }),
         speakers,
       ],
@@ -2795,10 +2797,10 @@ describe("compile: key cables", () => {
         [
           station("a"),
           station("music"),
-          fx("split", "fxComposite", { enabled: true }),
-          fx("verb", "cheapReverb", { enabled: true }),
+          fx("split", "AudioEffectComposite", { enabled: true }),
+          fx("verb", "Reverb", { enabled: true }),
           node("merge", "merge"),
-          fx("comp", "compressor", { enabled: true }),
+          fx("comp", "Compressor", { enabled: true }),
           speakers,
         ],
         [
@@ -2830,9 +2832,9 @@ describe("compile: key cables", () => {
         [
           station("a"),
           station("music"),
-          fx("bands", "frequencySplit", { enabled: true }),
+          fx("bands", "FrequencySplit", { enabled: true }),
           node("merge", "merge"),
-          fx("comp", "compressor", { enabled: true }),
+          fx("comp", "Compressor", { enabled: true }),
           node("follower", "follower"),
           speakers,
         ],
@@ -2855,7 +2857,7 @@ describe("compile: key cables", () => {
         message:
           "Connect after the Band Split merges; taps inside its bands are not available yet",
       });
-      expect(lane(plan, "a").effects[0]?.type).toBe("frequencySplit");
+      expect(lane(plan, "a").effects[0]?.type).toBe("FrequencySplit");
     }
   );
 
@@ -2864,9 +2866,9 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("verb", "cheapReverb", { enabled: true }),
-        fx("echo", "delay", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("verb", "Reverb", { enabled: true }),
+        fx("echo", "Delay", { enabled: true }),
         node("mix", "merge"),
         speakers,
       ],
@@ -2899,10 +2901,10 @@ describe("compile: key cables", () => {
         [
           station("music"),
           station("talk"),
-          fx("comp", "compressor", { enabled: true }),
-          fx("gate", "gate", { enabled: true }),
-          fx("verb", "cheapReverb", { enabled: true }),
-          fx("echo", "delay", { enabled: true }),
+          fx("comp", "Compressor", { enabled: true }),
+          fx("gate", "Gate", { enabled: true }),
+          fx("verb", "Reverb", { enabled: true }),
+          fx("echo", "Delay", { enabled: true }),
           node("mix", "merge"),
           speakers,
         ],
@@ -2934,8 +2936,8 @@ describe("compile: key cables", () => {
         station("music"),
         station("talk"),
         station("news"),
-        fx("a", "compressor", { enabled: true }),
-        fx("b", "compressor", { enabled: true }),
+        fx("a", "Compressor", { enabled: true }),
+        fx("b", "Compressor", { enabled: true }),
         speakers,
       ],
       [
@@ -2960,7 +2962,7 @@ describe("compile: key cables", () => {
     });
   });
 
-  test("muting every key restores a Vocoder's authored mode", () => {
+  test("muting every key takes the key from a Vocoder", () => {
     const vocoderKeys = (muted: boolean) =>
       nodeGraphSchema.parse({
         ...vocoderPatch("noise-pink"),
@@ -2971,7 +2973,6 @@ describe("compile: key cables", () => {
         ],
       });
     expect(vocoderOf(vocoderKeys(false))).toMatchObject({
-      modulatorSource: "external",
       sidechain: { channelId: "node-key:voc" },
     });
     const unkeyed = vocoderOf(vocoderKeys(true));
@@ -2987,7 +2988,7 @@ describe("compile: key cables", () => {
         station("b"),
         station("talk"),
         node("mix", "merge"),
-        fx("comp", "compressor", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
         speakers,
       ],
       [
@@ -3008,7 +3009,7 @@ describe("compile: key cables", () => {
     const plan = build(
       [
         station("a"),
-        fx("comp", "compressor", { sidechain: { channelId: "n:gone" } }),
+        fx("comp", "Compressor", { sidechain: { channelId: "n:gone" } }),
         speakers,
       ],
       [audio("a", "comp"), audio("comp", "speakers")]
@@ -3023,10 +3024,10 @@ describe("compile: key cables", () => {
         station("talk"),
         station("news"),
         station("empty", false),
-        fx("comp", "compressor", { enabled: true }),
-        fx("gate", "gate", { enabled: true }),
-        fx("loose", "gate", { enabled: true }),
-        fx("idle", "compressor", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("gate", "Gate", { enabled: true }),
+        fx("loose", "Gate", { enabled: true }),
+        fx("idle", "Compressor", { enabled: true }),
         speakers,
       ],
       [
@@ -3050,7 +3051,7 @@ describe("compile: key cables", () => {
     });
 
     const keyedOff = graph(
-      [station("music"), station("talk"), fx("off", "compressor"), speakers],
+      [station("music"), station("talk"), fx("off", "Compressor"), speakers],
       [audio("music", "off"), audio("off", "speakers"), key("talk", "off")]
     );
     expect(Object.fromEntries(idleKeys(keyedOff, compile(keyedOff)))).toEqual({
@@ -3058,7 +3059,7 @@ describe("compile: key cables", () => {
     });
 
     const muted = graph(
-      [station("music"), station("talk"), fx("on", "compressor"), speakers],
+      [station("music"), station("talk"), fx("on", "Compressor"), speakers],
       [
         audio("music", "on"),
         audio("on", "speakers"),
@@ -3075,8 +3076,8 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("gate", "gate", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("gate", "Gate", { enabled: true }),
         speakers,
       ],
       [
@@ -3107,8 +3108,8 @@ describe("compile: key cables", () => {
         [
           station("music"),
           station("talk"),
-          fx("split", "fxComposite", { enabled: true, ...split }),
-          fx("comp", "compressor", { enabled: true }),
+          fx("split", "AudioEffectComposite", { enabled: true, ...split }),
+          fx("comp", "Compressor", { enabled: true }),
           node("merge", "merge"),
           speakers,
         ],
@@ -3138,7 +3139,7 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
         speakers,
       ],
       [
@@ -3166,8 +3167,8 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("talk"),
-        fx("comp", "compressor", { enabled: true }),
-        fx("crush", "crusher", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
+        fx("crush", "Crusher", { enabled: true }),
         speakers,
       ],
       [
@@ -3185,7 +3186,7 @@ describe("compile: key cables", () => {
       channelId: "node-key:comp",
     });
     // The tap ends Talk's insert at the Crusher: the key hears its output.
-    expect(shape(lane(plan, "talk").effects)).toEqual([["crusher", "crush"]]);
+    expect(shape(lane(plan, "talk").effects)).toEqual([["Crusher", "crush"]]);
     expect(plan.cables.get("crush~>comp")?.from).toEqual({
       id: "talk",
       kind: "lane",
@@ -3198,7 +3199,7 @@ describe("compile: key cables", () => {
       [
         station("music"),
         station("empty", false),
-        fx("comp", "compressor"),
+        fx("comp", "Compressor"),
         speakers,
       ],
       [audio("music", "comp"), audio("comp", "speakers"), key("empty", "comp")]
@@ -3210,7 +3211,7 @@ describe("compile: key cables", () => {
 describe("compile: validation first", () => {
   test("refused cables and nodes never reach the plan", () => {
     const plan = build(
-      [station("a"), station("b"), fx("code", "werkstatt"), speakers],
+      [station("a"), station("b"), fx("code", "Werkstatt"), speakers],
       [
         audio("a", "code"),
         audio("code", "speakers"),
@@ -3243,7 +3244,7 @@ describe("compile: validation first", () => {
         station("a"),
         station("b"),
         node("bus", "merge"),
-        fx("verb", "cheapReverb", { enabled: true }),
+        fx("verb", "Reverb", { enabled: true }),
         speakers,
       ],
       [
@@ -3273,14 +3274,14 @@ describe("compile: validation first", () => {
       [
         station("a"),
         station("b"),
-        fx("comp", "compressor", { enabled: true }),
+        fx("comp", "Compressor", { enabled: true }),
         speakers,
       ],
       [audio("a", "comp"), audio("b", "comp"), audio("comp", "speakers")]
     );
     expect(plan.issues).toEqual([]);
     expect(shape(plan.units.get("comp")?.effects ?? [])).toEqual([
-      ["compressor", "comp"],
+      ["Compressor", "comp"],
     ]);
     expect(routes(plan)).toEqual([
       "lane:a>unit:comp",
@@ -3292,7 +3293,7 @@ describe("compile: validation first", () => {
   test("sources past the former cap retain their lanes and sidechains", () => {
     const ids = Array.from({ length: 25 }, (_, index) => `s${index + 1}`);
     const plan = build(
-      [...ids.map((id) => station(id)), fx("comp", "compressor"), speakers],
+      [...ids.map((id) => station(id)), fx("comp", "Compressor"), speakers],
       [audio("s25", "comp"), audio("comp", "speakers"), key("s1", "comp")]
     );
     expect(plan.issues).toEqual([]);
@@ -3311,11 +3312,12 @@ describe("compile: validation first", () => {
 describe("compile: patches main accepted", () => {
   // compile-main-fixtures.json: every patch this file compiled that main's
   // compiler (fedbdfb7) accepted, and main's plan: each lane's insert and
-  // strip, and its cables to the outputs.
+  // strip, and its cables to the outputs. The patches are as they were saved
+  // then; the plans have openDAW's names for the effects.
   const fixtures = mainFixtures as unknown as Record<
     string,
     {
-      graph: NodeGraph;
+      graph: unknown;
       plan: string;
       /** Local files picked in the page as main compiled it. */
       picked?: string[];
@@ -3333,7 +3335,7 @@ describe("compile: patches main accepted", () => {
       (plan) => {
         const last = lane(plan, "a");
         const effects = last.effects.map((effect) =>
-          effect.type === "fxComposite"
+          effect.type === "AudioEffectComposite"
             ? {
                 ...effect,
                 chains: effect.chains.map((chain, index) =>
@@ -3393,10 +3395,15 @@ describe("compile: patches main accepted", () => {
     for (const url of fixture.picked ?? []) {
       keepLocalFileUrl(url);
     }
-    const compiled = compile(fixture.graph);
+    const migrated = migrateNodeGraph(fixture.graph);
+    if (migrated.status !== "ok") {
+      throw new Error("Expected the patch to open");
+    }
+    const { graph: opened } = migrated;
+    const compiled = compile(opened);
     forgetLocalFileUrls();
     const plan = exceptions.get(name)?.(compiled) ?? compiled;
-    const asMain = lanePlans(plan, fixture.graph);
+    const asMain = lanePlans(plan, opened);
     // A key is its effect's sidechain, not a route.
     const routed = [...plan.modules.values()].filter(
       (module) => module.kind !== "key"

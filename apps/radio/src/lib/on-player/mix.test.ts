@@ -1,14 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  createDefaultEffectConfig,
-  effectConfigSchema,
-} from "@avoid.quest/media/opendaw";
+import { effectConfigSchema } from "@avoid.quest/media/opendaw";
 import { mixSchema } from "@avoid.quest/media/player";
 import { current } from "@avoid.quest/media/queue";
 import { Schema } from "effect";
 
 import type { EffectConfig, Radio } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import {
   buildDjSessionFromLegacyState,
   parsePlaybackSessionRecord,
@@ -110,7 +108,7 @@ const gate = {
   release: 100,
   sidechain: { channelId: "deck-b" },
   threshold: -24,
-  type: "gate",
+  type: "Gate",
 };
 
 const SHAPES: Readonly<Record<string, PlaybackSessionRecord>> = {
@@ -120,8 +118,8 @@ const SHAPES: Readonly<Record<string, PlaybackSessionRecord>> = {
       channelFilter: -0.4,
       cueEnabled: true,
       effects: [
-        createDefaultEffectConfig("delay", "delay", 0),
-        createDefaultEffectConfig("compressor", "compressor", 1),
+        offEffect("Delay", "Delay", 0),
+        offEffect("Compressor", "Compressor", 1),
       ],
       effectsDryWet: 0.4,
       muted: true,
@@ -172,15 +170,15 @@ const SHAPES: Readonly<Record<string, PlaybackSessionRecord>> = {
           },
         ],
         id: "split",
-        type: "fxComposite",
+        type: "AudioEffectComposite",
       },
     ],
     radio: station,
   }),
   "with Radio's own effects from before openDAW": sessionWith({
     effects: [
-      { ...base, delayTime: 0.25, feedback: 0.4, id: "d", type: "delay" },
-      { ...base, id: "p", pitchFactor: 1.25, type: "pitchShifter" },
+      { ...base, delayTime: 0.25, feedback: 0.4, id: "d", type: "Delay" },
+      { ...base, id: "p", pitchFactor: 1.25, type: "PitchShifter" },
       { ...base, amount: 50, id: "x", oversample: "4x", type: "distortion" },
       { ...base, id: "l", threshold: -3, type: "limiter" },
     ],
@@ -318,7 +316,7 @@ describe("a saved DJ session as a mix", () => {
       },
     ]);
     expect(effectsOf(channel)).toEqual([] satisfies EffectConfig[]);
-    const delay = createDefaultEffectConfig("delay", "delay", 0);
+    const delay = offEffect("Delay", "Delay", 0);
     const both = mixOf(
       sessionWith({
         channelFilter: 0.7,
@@ -330,7 +328,7 @@ describe("a saved DJ session as a mix", () => {
     expect(both?.filter).toBe(0);
     expect(both?.effects?.map(({ id }) => id)).toEqual([
       "strip-filter",
-      "delay",
+      "Delay",
     ]);
   });
 });

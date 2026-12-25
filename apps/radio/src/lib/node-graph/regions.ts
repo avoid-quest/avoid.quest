@@ -33,18 +33,20 @@
  */
 
 import {
+  effect as newEffect,
   isEffectChainActive,
   isEffectContainer,
   MAX_EFFECT_TREE_DEPTH,
   usesDirectEffectLayout,
 } from "@avoid.quest/media/opendaw";
+import type {
+  ContainerType,
+  OpenDawEffectOfType,
+} from "@avoid.quest/media/opendaw";
 
-import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
-import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
 import type {
   EffectChainConfig,
   EffectConfig,
-  FxCompositeConfig,
 } from "@/lib/audio/dsp/effects/types";
 import type { SplitEffect } from "@/lib/audio/routing/split-stage";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
@@ -115,21 +117,9 @@ export function effectOf(node: GraphNode | undefined): EffectConfig | null {
  * the registry, so added branches match them. Stereo and band
  * splits divide the signal, so theirs stay at unity.
  */
-export function defaultChainGain(
-  type: "fxComposite" | "stereoSplit" | "frequencySplit"
-): number {
-  return EFFECT_DEFINITIONS[type].defaultConfig.chains[0]?.gain ?? 1;
+export function defaultChainGain(type: ContainerType): number {
+  return newEffect(type, "").chains[0]?.gain ?? 1;
 }
-
-const REVAMP_BANDS = [
-  "highPass",
-  "lowShelf",
-  "lowBell",
-  "midBell",
-  "highBell",
-  "highShelf",
-  "lowPass",
-] as const;
 
 /**
  * A Filter between FX as the openDAW device that does the same: a Revamp
@@ -140,17 +130,15 @@ function revampFilter(
   order: number
 ): EffectConfig {
   const pass = node.data.type === "lowpass" ? "lowPass" : "highPass";
-  const revamp = createDefaultEffectConfig("revamp", node.id, order);
-  for (const band of REVAMP_BANDS) {
-    revamp[`${band}Enabled`] = band === pass;
-  }
-  return {
-    ...revamp,
-    enabled: true,
-    [`${pass}Frequency`]: node.data.frequency,
-    [`${pass}Order`]: 1,
-    [`${pass}Q`]: 10 ** (node.data.Q / 20),
-  };
+  return newEffect("Revamp", node.id, {
+    // openDAW starts it with this one band on.
+    "highPass.enabled": pass === "highPass",
+    [`${pass}.enabled`]: true,
+    [`${pass}.frequency`]: node.data.frequency,
+    [`${pass}.order`]: 0,
+    [`${pass}.q`]: 10 ** (node.data.Q / 20),
+    order,
+  });
 }
 
 function lastEnabledIndex(effects: readonly EffectConfig[]): number {
@@ -343,17 +331,20 @@ function splitPorts(
   outs: readonly WiredEdge[]
 ): string[] | null {
   switch (effect.type) {
-    case "fxComposite": {
+    case "AudioEffectComposite": {
       return [...new Set(outs.map(({ edge }) => edge.sourceHandle))].sort(
         (left, right) =>
           Number(portName(left).slice("branch-".length)) -
           Number(portName(right).slice("branch-".length))
       );
     }
-    case "stereoSplit": {
+    case "StereoComposite": {
       return ["out:audio:left", "out:audio:right"];
     }
-    case "frequencySplit": {
+    case "MidSideComposite": {
+      return ["out:audio:mid", "out:audio:side"];
+    }
+    case "FrequencySplit": {
       const crossovers = effect.crossoverFrequencies;
       const bands = crossovers.length + 1;
       const ascending = crossovers.every(
@@ -430,7 +421,7 @@ function splitPortsOf(
   return ports.map((port, index) => {
     const cables = cablesByPort.get(port) ?? [];
     const branchNumber =
-      base.type === "fxComposite"
+      base.type === "AudioEffectComposite"
         ? Number(portName(port).slice("branch-".length))
         : index + 1;
     const own = configured[branchNumber - 1];
@@ -560,7 +551,7 @@ export class RegionLowerer {
     const enclosed = new Set(
       [...this.closed].flatMap(([head, meeting]) => {
         const effect = effectOf(this.byId.get(head));
-        return effect?.type === "frequencySplit"
+        return effect?.type === "FrequencySplit"
           ? [head, ...this.regionOf(head, meeting)]
           : [];
       })
@@ -730,7 +721,7 @@ export class RegionLowerer {
     // The Web Audio stage and openDAW's rejoined container differ for
     // two- and three-band layouts. Keep Band Splits on the container path
     // until the parity gate in split-routing-measurements.md passes.
-    if (base.type === "frequencySplit") {
+    if (base.type === "FrequencySplit") {
       throw new LoweringError(
         id,
         "split-branches",
@@ -748,7 +739,7 @@ export class RegionLowerer {
       const exits = this.exitsOf(id, UNITY, port);
       if (exits.length > 0) {
         const position =
-          base.type === "fxComposite"
+          base.type === "AudioEffectComposite"
             ? Number(portName(port).slice("branch-".length)) - 1
             : index;
         ports.set(position, { chain, exits });
@@ -1171,14 +1162,14 @@ class SegmentLowerer {
     // A Split drops an unused branch, so that one solos nothing.
     const solos = ports.map(
       ({ cables, chain }) =>
-        !(cables.length === 0 && base.type === "fxComposite") &&
+        !(cables.length === 0 && base.type === "AudioEffectComposite") &&
         (chain.solo || cables.some(({ edge }) => edge.solo === true))
     );
     this.leaveOutSoloed(base, ports, solos);
     const chains = ports.flatMap(({ cables, chain }, index) => {
       if (cables.length === 0) {
         // A Split drops an unused branch; a stereo or band split mutes it.
-        return base.type === "fxComposite"
+        return base.type === "AudioEffectComposite"
           ? []
           : [{ ...chain, effects: [], muted: true, order: index }];
       }
@@ -1234,9 +1225,6 @@ class SegmentLowerer {
     return {
       ...container,
       chains,
-      ...(container.type === "frequencySplit"
-        ? { frequencyBandCount: chains.length as 2 | 3 | 4 }
-        : {}),
       id: split,
       order,
     } as EffectConfig;
@@ -1293,7 +1281,7 @@ class SegmentLowerer {
     meeting: string,
     level: number,
     { branchParams, order }: { branchParams: boolean; order: number }
-  ): FxCompositeConfig {
+  ): OpenDawEffectOfType<"AudioEffectComposite"> {
     this.checkDepth(cables[0]?.edge.source ?? base, level);
     const id = this.ids.fresh(base);
     return {
@@ -1330,7 +1318,7 @@ class SegmentLowerer {
       inputGain: 1,
       order,
       outputGain: 1,
-      type: "fxComposite",
+      type: "AudioEffectComposite",
     };
   }
 }

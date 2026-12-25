@@ -422,13 +422,7 @@ function keyEffects(
       const channelId = keys.get(keyIdOf(effect.id));
       let next = effect;
       if (channelId !== undefined) {
-        // A key overrides the runtime modulator, preserving the authored
-        // choice so removing the cable restores it, including after undo.
-        next = {
-          ...effect,
-          ...(effect.type === "vocoder" ? { modulatorSource: "external" } : {}),
-          sidechain: { channelId },
-        } as EffectConfig;
+        next = { ...effect, sidechain: { channelId } } as EffectConfig;
       }
       return isEffectContainer(next)
         ? ({
@@ -968,7 +962,7 @@ class PlanBuilder {
           !exit.key && this.regions.node(exit.target).type !== "follower"
       );
     const audible = [...ports.values()].filter(carries).length;
-    const share = effect.type === "fxComposite" ? 1 / audible : 1;
+    const share = effect.type === "AudioEffectComposite" ? 1 / audible : 1;
     const soloed = ({ chain, exits }: SplitBranch) =>
       chain.solo || exits.some((exit) => exit.solo);
     const anySolo = [...ports.values()].some(soloed);
@@ -1226,7 +1220,7 @@ class PlanBuilder {
       }
       for (const owner of [...this.lanes.values(), ...this.units.values()]) {
         const effect = findEffectInTree(owner.effects, cable.target);
-        if (effect?.type === "autotune") {
+        if (effect?.type === "Autotune") {
           effect.keepWrapper = true;
         }
       }

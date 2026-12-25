@@ -225,9 +225,10 @@ const PLACE_ORDER: readonly NodeType[] = [
   "platform",
   "file",
   "deviceIn",
-  "fxComposite",
-  "stereoSplit",
-  "frequencySplit",
+  "AudioEffectComposite",
+  "StereoComposite",
+  "MidSideComposite",
+  "FrequencySplit",
   "merge",
   "speakers",
   "deviceOut",
@@ -299,7 +300,7 @@ export function createPaletteNode(
 
 function createEffect(type: EffectNodeType, id: string): EffectConfig {
   const effect = createNodeEffectConfig(type, id);
-  if (effect.type === "fxComposite") {
+  if (effect.type === "AudioEffectComposite") {
     // Named as the canvas names its branches, so MIDI lists "Branch 1 gain".
     return {
       ...effect,
@@ -310,7 +311,7 @@ function createEffect(type: EffectNodeType, id: string): EffectConfig {
     };
   }
   // Band crossovers start from the defaults for three bands.
-  return effect.type === "frequencySplit"
+  return effect.type === "FrequencySplit"
     ? withBandCount({ ...effect, crossoverFrequencies: [] }, NEW_BAND_COUNT)
     : effect;
 }
@@ -322,7 +323,7 @@ function createEffect(type: EffectNodeType, id: string): EffectConfig {
 export function resetEffect(effect: EffectConfig): EffectConfig {
   const fresh = createEffect(effect.type, effect.id);
   const reset =
-    fresh.type === "frequencySplit" && effect.type === "frequencySplit"
+    fresh.type === "FrequencySplit" && effect.type === "FrequencySplit"
       ? withBandCount(
           { ...fresh, crossoverFrequencies: [] },
           bandCountOf(effect)

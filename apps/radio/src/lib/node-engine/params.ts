@@ -2,9 +2,9 @@ import {
   findEffectInTree,
   isEffectContainer,
   isOfficialOpenDawEffect,
+  knobsOf,
 } from "@avoid.quest/media/opendaw";
 
-import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 import type { LanePlan } from "@/lib/node-graph/compile";
 import { FILTER_PARAM_BOUNDS } from "@/lib/node-graph/schema";
@@ -52,7 +52,7 @@ export function authoredParam(
   if (
     !(config && isOfficialOpenDawEffect(config)) ||
     target.field === "order" ||
-    config.type === "werkstatt"
+    config.type === "Werkstatt"
   ) {
     return;
   }
@@ -61,9 +61,7 @@ export function authoredParam(
     (target.field === "signalGain" ? 1 : undefined);
   const effectBounds = ["signalGain", "outputGain"].includes(target.field)
     ? { max: Number.POSITIVE_INFINITY, min: 0 }
-    : getEffectMidiParamDefs(config.type).find(
-        (param) => param.key === target.field
-      );
+    : knobsOf(config.type).find((param) => param.key === target.field);
   const bounds =
     target.kind === "chain" ? PARAM_BOUNDS[target.field] : effectBounds;
   return typeof value === "number" && bounds

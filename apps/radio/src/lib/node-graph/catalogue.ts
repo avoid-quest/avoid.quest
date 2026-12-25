@@ -6,10 +6,10 @@
  * the same place as the effect racks in Single and DJ.
  */
 
-import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
-import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
-import { SIDECHAIN_EFFECT_TYPES } from "@/lib/audio/dsp/effects/types";
-import type { EffectConfig, EffectType } from "@/lib/audio/dsp/effects/types";
+import { describeEffect, effect } from "@avoid.quest/media/opendaw";
+import type { OpenDawEffectOfType } from "@avoid.quest/media/opendaw";
+
+import type { EffectType } from "@/lib/audio/dsp/effects/types";
 
 import { EFFECT_NODE_TYPES } from "./schema";
 import type { EffectNodeType, NodeType } from "./schema";
@@ -98,20 +98,24 @@ function numberedOuts(prefix: string, label: string, count = 4): NodePort[] {
 }
 
 const CONTAINER_NAMES: Partial<Record<EffectType, string>> = {
-  frequencySplit: "Band Split",
-  fxComposite: "Split",
-  stereoSplit: "Stereo Split",
+  AudioEffectComposite: "Split",
+  FrequencySplit: "Band Split",
+  MidSideComposite: "Mid/Side Split",
+  StereoComposite: "Stereo Split",
 };
 
 function containerOuts(type: EffectType): NodePort[] {
   switch (type) {
-    case "fxComposite": {
+    case "AudioEffectComposite": {
       return numberedOuts("branch", "Branch", 2);
     }
-    case "stereoSplit": {
+    case "StereoComposite": {
       return [audioOut("left", "Left"), audioOut("right", "Right")];
     }
-    case "frequencySplit": {
+    case "MidSideComposite": {
+      return [audioOut("mid", "Mid"), audioOut("side", "Side")];
+    }
+    case "FrequencySplit": {
       return numberedOuts("band", "Band");
     }
     default: {
@@ -122,21 +126,19 @@ function containerOuts(type: EffectType): NodePort[] {
 
 function effectDefinition(type: EffectNodeType): NodeDefinition {
   const container = CONTAINER_NAMES[type];
-  const keyed = (SIDECHAIN_EFFECT_TYPES as readonly EffectType[]).includes(
-    type
-  );
+  const { name, sidechain } = describeEffect(type);
   return {
     category: container ? "routing" : "fx",
     effectType: type,
-    name: container ?? EFFECT_DEFINITIONS[type].name,
+    name: container ?? name,
     ports: [
       audioIn(),
-      ...(keyed ? [keyIn] : []),
+      ...(sidechain ? [keyIn] : []),
       controlIn("parameter", "Parameter"),
       ...containerOuts(type),
     ],
     // Werkstatt needs the official openDAW backend; it waits for PR 8.
-    ship: type === "werkstatt" ? "later" : "v1",
+    ship: type === "Werkstatt" ? "later" : "v1",
     type,
   };
 }
@@ -468,7 +470,7 @@ export function findPort(
   id: string
 ): NodePort | undefined {
   if (
-    type === "fxComposite" &&
+    type === "AudioEffectComposite" &&
     direction === "out" &&
     kind === "audio" &&
     SPLIT_BRANCH_ID.test(id) &&
@@ -490,6 +492,6 @@ export function isEffectNodeType(type: NodeType): type is EffectNodeType {
 export function createNodeEffectConfig<TType extends EffectNodeType>(
   type: TType,
   nodeId: string
-): Extract<EffectConfig, { type: TType }> {
-  return createDefaultEffectConfig(type, nodeId, 0);
+): OpenDawEffectOfType<TType> {
+  return { ...effect(type, nodeId), enabled: false };
 }

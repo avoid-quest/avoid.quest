@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import { paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
@@ -83,18 +83,18 @@ function patch(): NodeGraph {
       {
         data: {
           effect: {
-            ...createDefaultEffectConfig("delay", "fx", 0),
+            ...offEffect("Delay", "fx", 0),
             enabled: true,
           },
         },
         id: "fx",
         position,
-        type: "delay",
+        type: "Delay",
       },
       { id: "out", position, type: "speakers" },
       ...MODULATION_NODE_TYPES.map((type) => palette(type, type)),
     ],
-    version: 2,
+    version: 3,
   });
 }
 async function harness(
@@ -156,7 +156,7 @@ describe("resolved modulation delivery", () => {
     "a Split key authored at zero %s stays connected only while modulation can raise it",
     async (parameter) => {
       const split = {
-        ...createDefaultEffectConfig("fxComposite", "split", 0),
+        ...offEffect("AudioEffectComposite", "split", 0),
         dryWet: 1,
         enabled: true,
         [parameter]: 0,
@@ -182,19 +182,19 @@ describe("resolved modulation delivery", () => {
             data: { effect: split },
             id: "split",
             position,
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           {
-            data: { effect: createDefaultEffectConfig("compressor", "fx", 0) },
+            data: { effect: offEffect("Compressor", "fx", 0) },
             id: "fx",
             position,
-            type: "compressor",
+            type: "Compressor",
           },
           { data: {}, id: "out", position, type: "speakers" },
           { data: {}, id: "device", position, type: "deviceOut" },
           palette("midiIn", "mod"),
         ],
-        version: 2,
+        version: 3,
       });
       const plan = compile(graph);
       expect(plan.issues).toEqual([]);
@@ -283,7 +283,7 @@ describe("resolved modulation delivery", () => {
     "an open Split preserves fixed factors while a branch Gain moves: %j",
     async ({ enabled, mix, input, output }) => {
       const split = {
-        ...createDefaultEffectConfig("fxComposite", "split", 0),
+        ...offEffect("AudioEffectComposite", "split", 0),
         dryWet: mix,
         enabled,
         inputGain: input,
@@ -315,7 +315,7 @@ describe("resolved modulation delivery", () => {
             data: { effect: split },
             id: "split",
             position,
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           { data: { gainDb: 6 }, id: "gain", position, type: "gain" },
           { data: {}, id: "out", position, type: "speakers" },
@@ -325,7 +325,7 @@ describe("resolved modulation delivery", () => {
           palette("midiIn", "input"),
           palette("slew", "output"),
         ],
-        version: 2,
+        version: 3,
       });
       const plan = compile(graph);
       const wet = [...plan.cables.values()].find((cable) =>
@@ -352,7 +352,7 @@ describe("resolved modulation delivery", () => {
     "open Split universal controls preserve wet/dry factors at Mix %s",
     async (mix) => {
       const split = {
-        ...createDefaultEffectConfig("fxComposite", "split", 0),
+        ...offEffect("AudioEffectComposite", "split", 0),
         dryWet: mix,
         enabled: true,
         inputGain: 0,
@@ -373,7 +373,7 @@ describe("resolved modulation delivery", () => {
             data: { effect: split },
             id: "split",
             position,
-            type: "fxComposite",
+            type: "AudioEffectComposite",
           },
           { data: {}, id: "out", position, type: "speakers" },
           { data: {}, id: "device", position, type: "deviceOut" },
@@ -381,7 +381,7 @@ describe("resolved modulation delivery", () => {
           palette("shapedLfo", "input"),
           palette("clock", "output"),
         ],
-        version: 2,
+        version: 3,
       });
       const plan = compile(graph);
       const h = await harness(graph);
@@ -443,18 +443,21 @@ describe("resolved modulation delivery", () => {
     runtime.delivery.dispose();
   });
   test("effect frequency modulation follows the logarithmic slider travel", () => {
-    const effect = createDefaultEffectConfig("revamp", "eq", 0);
+    const effect = offEffect("Revamp", "eq", 0);
     const ranges = modulationParameters({
       data: { effect },
       id: "eq",
       position,
-      type: "revamp",
+      type: "Revamp",
     });
-    const range = ranges.find((entry) => entry.key === "lowPassFrequency");
+    const range = ranges.find((entry) => entry.key === "lowPass.frequency");
     if (!range) {
       throw new Error("Missing frequency range");
     }
-    expect(range.scale).toBe("log");
+    expect(range.mapping?.y(0.5)).toBeCloseTo(
+      Math.sqrt(range.min * range.max),
+      6
+    );
     expect(modulatedValue(range.min, 0.5, range)).toBeCloseTo(
       Math.round(Math.sqrt(range.min * range.max) / range.step) * range.step
     );
@@ -710,12 +713,12 @@ test("commits retain surviving overlays and clear only removed physical keys", a
   expect(h.values.size).toBe(0);
 });
 
-test.each(["delay", "werkstatt"] as const)(
+test.each(["Delay", "Werkstatt"] as const)(
   "%s unresolved targets mark their cable unavailable",
   async (type) => {
     const graph = patch();
-    const field = type === "delay" ? "feedback" : "dryWet";
-    const config = createDefaultEffectConfig(type, "fx", 0);
+    const field = type === "Delay" ? "feedback" : "dryWet";
+    const config = offEffect(type, "fx", 0);
     graph.nodes = nodeGraphSchema.parse({
       ...graph,
       nodes: graph.nodes.map((node) =>
@@ -733,7 +736,7 @@ test.each(["delay", "werkstatt"] as const)(
     expect(unappliedModulation.state["lfo:cut:frequency"]).toEqual({
       partly: false,
       why:
-        type === "delay"
+        type === "Delay"
           ? "openDAW has no control for this here"
           : "Werkstatt isn't available yet",
     });

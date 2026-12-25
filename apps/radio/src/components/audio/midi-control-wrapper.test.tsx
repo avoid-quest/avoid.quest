@@ -18,7 +18,7 @@ import {
 import { Profiler } from "react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
-import { createDefaultEffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 import { getMidiControl } from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
 
@@ -42,7 +42,7 @@ afterEach(async () => {
 
 test("effect parameter edits and another target's learning leave wrapped controls idle", () => {
   const control = getMidiControl();
-  const effect = createDefaultEffectConfig("compressor", "compressor", 0);
+  const effect = offEffect("Compressor", "compressor", 0);
   const binding = control.bindActions();
   const at = (threshold: number) =>
     createEffectMidiActions({

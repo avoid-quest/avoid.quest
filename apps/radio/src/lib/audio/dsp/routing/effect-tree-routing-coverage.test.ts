@@ -8,14 +8,15 @@ import {
   reorderEffectTreeChain,
   validateEffectTree,
 } from "@avoid.quest/media/opendaw";
+import type {
+  ContainerEffectConfig,
+  PitchShifterConfig,
+} from "@avoid.quest/media/opendaw";
 
 import type {
   EffectChainConfig,
   EffectConfig,
   FrequencySplitConfig,
-  FxCompositeConfig,
-  PitchShifterConfig,
-  StereoSplitConfig,
 } from "../effects/types";
 
 function pitch(id: string, order: number): PitchShifterConfig {
@@ -27,7 +28,7 @@ function pitch(id: string, order: number): PitchShifterConfig {
     order,
     outputGain: 1,
     semitones: 12,
-    type: "pitchShifter",
+    type: "PitchShifter",
   };
 }
 
@@ -58,21 +59,21 @@ const containerBase = {
 
 describe("recursive effect tree routing", () => {
   test("normalizes and JSON-round-trips nested container ordering", () => {
-    const stereoSplit: StereoSplitConfig = {
+    const stereoSplit: ContainerEffectConfig = {
       ...containerBase,
       chains: [
         chain("right", 1, [pitch("right-2", 4), pitch("right-1", 1)]),
         chain("left", 0, [pitch("left-1", 5)]),
       ],
       id: "stereo",
-      type: "stereoSplit",
+      type: "StereoComposite",
     };
-    const composite: FxCompositeConfig = {
+    const composite: ContainerEffectConfig = {
       ...containerBase,
       chains: [chain("parallel", 0, [stereoSplit])],
       id: "composite",
       order: 2,
-      type: "fxComposite",
+      type: "AudioEffectComposite",
     };
 
     const normalized = normalizeEffectTree([composite, pitch("root-first", 0)]);
@@ -90,11 +91,11 @@ describe("recursive effect tree routing", () => {
   });
 
   test("appends, reorders, and removes effects inside a nested chain", () => {
-    const composite: FxCompositeConfig = {
+    const composite: ContainerEffectConfig = {
       ...containerBase,
       chains: [chain("parallel", 0, [pitch("first", 0)])],
       id: "composite",
-      type: "fxComposite",
+      type: "AudioEffectComposite",
     };
 
     const appended = appendEffectToTree(
@@ -129,7 +130,7 @@ describe("recursive effect tree routing", () => {
       ],
       crossoverFrequencies: [400, 200, 2000],
       id: "frequency",
-      type: "frequencySplit",
+      type: "FrequencySplit",
     };
 
     const errors = validateEffectTree(

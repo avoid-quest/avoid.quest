@@ -8,10 +8,8 @@
  * crossovers live on its effect, and dropping a band drops its cables.
  */
 
-import {
-  isEffectContainer,
-  isEffectContainerType,
-} from "@avoid.quest/media/opendaw";
+import { isEffectContainer, isContainerType } from "@avoid.quest/media/opendaw";
+import type { ContainerType } from "@avoid.quest/media/opendaw";
 
 import type {
   EffectChainConfig,
@@ -31,7 +29,7 @@ import type {
 } from "./schema";
 import { parseHandleId } from "./validate";
 
-export type SplitType = "fxComposite" | "stereoSplit" | "frequencySplit";
+export type SplitType = ContainerType;
 export type SplitNode = Extract<GraphNode, { type: EffectNodeType }> & {
   type: SplitType;
 };
@@ -61,7 +59,7 @@ export type BranchParams = Partial<
 >;
 
 export function isSplitNode(node: GraphNode | undefined): node is SplitNode {
-  return node !== undefined && isEffectContainerType(node.type as SplitType);
+  return node !== undefined && isContainerType(node.type);
 }
 
 function effectOf(node: SplitNode): EffectConfig {
@@ -73,13 +71,13 @@ export function bandCountOf(effect: FrequencySplitConfig): BandCount {
   return Math.min(MAX_BANDS, Math.max(2, count)) as BandCount;
 }
 
-/** The port index a split's out handle names: `branch-2` → 2, `right` → 2. */
+/** The port index a split's out handle names: `branch-2` → 2, `right` → 2, `side` → 2. */
 export function branchIndex(handle: string): number {
   const name = parseHandleId(handle)?.name ?? "";
-  if (name === "left") {
+  if (name === "left" || name === "mid") {
     return 1;
   }
-  if (name === "right") {
+  if (name === "right" || name === "side") {
     return 2;
   }
   const index = Number.parseInt(name.split("-").at(-1) ?? "", 10);
@@ -92,10 +90,13 @@ export function splitPortIds(
   edges: readonly Pick<GraphEdge, "source" | "sourceHandle">[]
 ): string[] {
   const effect = effectOf(node);
-  if (effect.type === "stereoSplit") {
+  if (effect.type === "StereoComposite") {
     return ["left", "right"];
   }
-  if (effect.type === "frequencySplit") {
+  if (effect.type === "MidSideComposite") {
+    return ["mid", "side"];
+  }
+  if (effect.type === "FrequencySplit") {
     return Array.from(
       { length: bandCountOf(effect) },
       (_, index) => `band-${index + 1}`
@@ -141,7 +142,7 @@ export function nodePorts(
   node: GraphNode,
   edges: readonly GraphEdge[]
 ): readonly NodePort[] {
-  return node.type === "fxComposite"
+  return node.type === "AudioEffectComposite"
     ? portsWithOutputs(node.type, splitPortIds(node as SplitNode, edges))
     : getNodeDefinition(node.type).ports;
 }
@@ -150,10 +151,13 @@ export function nodePorts(
 export function branchName(node: SplitNode, handle: string): string {
   const effect = effectOf(node);
   const index = branchIndex(handle);
-  if (effect.type === "stereoSplit") {
+  if (effect.type === "StereoComposite") {
     return index === 1 ? "Left" : "Right";
   }
-  if (effect.type === "frequencySplit") {
+  if (effect.type === "MidSideComposite") {
+    return index === 1 ? "Mid" : "Side";
+  }
+  if (effect.type === "FrequencySplit") {
     return BAND_NAMES[bandCountOf(effect)][index - 1] ?? `Band ${index}`;
   }
   return `Branch ${index}`;
@@ -162,10 +166,10 @@ export function branchName(node: SplitNode, handle: string): string {
 /** The short tag on a branch cable: "2", "L", "Mid". */
 export function branchTag(node: SplitNode, handle: string): string {
   const name = branchName(node, handle);
-  if (effectOf(node).type === "fxComposite") {
+  if (effectOf(node).type === "AudioEffectComposite") {
     return String(branchIndex(handle));
   }
-  return effectOf(node).type === "stereoSplit" ? name.charAt(0) : name;
+  return effectOf(node).type === "FrequencySplit" ? name : name.charAt(0);
 }
 
 /** The configured chain behind a branch's port, in chain order. */
@@ -280,7 +284,7 @@ function withBandEffect(
 ): NodeGraph {
   let changed = false;
   const nodes = graph.nodes.map((node) => {
-    if (node.id !== nodeId || node.type !== "frequencySplit") {
+    if (node.id !== nodeId || node.type !== "FrequencySplit") {
       return node;
     }
     const effect = node.data.effect as FrequencySplitConfig;
@@ -320,7 +324,6 @@ export function withBandCount(
       order,
     })),
     crossoverFrequencies: resizeCrossovers(effect.crossoverFrequencies, count),
-    frequencyBandCount: count,
   };
 }
 
@@ -331,9 +334,7 @@ export function setBandCount(
   count: BandCount
 ): NodeGraph {
   const next = withBandEffect(graph, nodeId, (effect) =>
-    bandCountOf(effect) === count &&
-    effect.chains.length === count &&
-    effect.frequencyBandCount === count
+    bandCountOf(effect) === count && effect.chains.length === count
       ? null
       : withBandCount(effect, count)
   );

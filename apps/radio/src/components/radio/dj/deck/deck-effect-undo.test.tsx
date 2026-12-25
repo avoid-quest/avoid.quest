@@ -10,6 +10,8 @@ import {
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { toast } from "sonner";
 
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
+
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 
 let EffectChain: (typeof import("@/components/audio/effect-chain"))["EffectChain"];
@@ -29,7 +31,6 @@ import {
   validateEffectTree,
 } from "@avoid.quest/media/opendaw";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
@@ -86,26 +87,24 @@ beforeEach(async () => {
   flushPlaybackSessionWrites();
   await initializePlaybackSessions();
   notify = spyOn(toast, "success").mockReturnValue("test-undo");
-  const rack = createDefaultEffectConfig("fxComposite", "rack", 1);
-  const child = createDefaultEffectConfig("stereoSplit", "nested", 0);
+  const rack = offEffect("AudioEffectComposite", "rack", 1);
+  const child = offEffect("StereoComposite", "nested", 0);
   const [inner] = child.chains;
   const [outer] = rack.chains;
   if (!(inner && outer)) {
     throw new Error("Missing fixture chains");
   }
   child.sidechain = { channelId: "deck-b" };
-  inner.effects = [
-    { ...createDefaultEffectConfig("delay", "delay", 0), feedback: 0.73 },
-  ];
+  inner.effects = [{ ...offEffect("Delay", "Delay", 0), feedback: 0.73 }];
   outer.effects = [child];
   outer.gain = 0.42;
   outer.name = "Configured chain";
   updatePlaybackChannel("dj", "deck-a", (draft) => {
     draft.radio = null;
     draft.effects = normalizeEffectTree([
-      createDefaultEffectConfig("gate", "before", 0),
+      offEffect("Gate", "before", 0),
       rack,
-      createDefaultEffectConfig("maximizer", "after", 2),
+      offEffect("Maximizer", "after", 2),
     ]);
   });
   const targets = createEffectMidiActions({
@@ -130,7 +129,7 @@ beforeEach(async () => {
       targetId: "mixer:crossfader",
       type: "cc",
     },
-    delay: learned("delay", 3),
+    delay: learned("Delay", 3),
     nested: {
       ...learned("nested", 2),
       transform: { ...DEFAULT_TRANSFORM, curve: "exp", invert: true, min: 0.2 },
@@ -197,7 +196,7 @@ test("remove undo keeps later sibling edits and restores beside surviving neighb
   changeDjEffectWithUndo("deck-a", { effectId: "rack", type: "remove" });
   edit({ effectId: "before", patch: { enabled: false }, type: "update" });
   edit({ effectId: "after", type: "remove" });
-  edit({ effect: createDefaultEffectConfig("gate", "new", 1), type: "add" });
+  edit({ effect: offEffect("Gate", "new", 1), type: "add" });
   undo();
   expect(tree().map(({ id }) => id)).toEqual(["before", "rack", "new"]);
   expect(effect("rack")).toEqual(saved);
@@ -212,7 +211,7 @@ test("reset and undo recover nested IDs, parameters, sidechains and chain order"
     { effectId: "rack", patch: createEffectResetPatch(rack), type: "update" },
     true
   );
-  expect(findEffectInTree(tree(), "delay")).toBeUndefined();
+  expect(findEffectInTree(tree(), "Delay")).toBeUndefined();
   undo();
   expect(tree()).toEqual(before);
 });
@@ -234,7 +233,7 @@ test("reset undo preserves later parameter edits and newly added nested effects"
   }
   edit({
     chainId: chain.id,
-    effect: createDefaultEffectConfig("gate", "new-child", 0),
+    effect: offEffect("Gate", "new-child", 0),
     type: "add",
   });
   edit({ effectId: "rack", patch: { dryWet: 0.23 }, type: "update" });
@@ -301,7 +300,7 @@ test("effect reset and remove buttons expose the same recovery for configured co
     />
   );
   fireEvent.click(view.getByRole("button", { name: "Reset FX Composite" }));
-  expect(findEffectInTree(tree(), "delay")).toBeUndefined();
+  expect(findEffectInTree(tree(), "Delay")).toBeUndefined();
   act(undo);
   expect(effect("rack")).toEqual(saved);
   fireEvent.click(view.getByRole("button", { name: "Remove FX Composite" }));
@@ -331,7 +330,7 @@ test("reset undo can recover its subtree after a later structural removal", () =
 test.each(["crossover", "bands", "two-band layout"])(
   "reset undo keeps split layout valid after later %s edits",
   (later) => {
-    const split = createDefaultEffectConfig("frequencySplit", "split", 1);
+    const split = offEffect("FrequencySplit", "split", 1);
     const [band] = split.chains;
     if (!band) {
       throw new Error("Missing band fixture");
@@ -343,7 +342,6 @@ test.each(["crossover", "bands", "two-band layout"])(
       order,
     }));
     split.crossoverFrequencies = [1500];
-    split.frequencyBandCount = 2;
     edit({ tree: [effect("before"), split], type: "replace" });
     changeDjEffectWithUndo(
       "deck-a",
@@ -355,7 +353,7 @@ test.each(["crossover", "bands", "two-band layout"])(
       true
     );
     const reset = effect(split.id);
-    if (reset.type !== "frequencySplit") {
+    if (reset.type !== "FrequencySplit") {
       throw new Error("Expected a split");
     }
     let { chains } = reset;
@@ -378,7 +376,6 @@ test.each(["crossover", "bands", "two-band layout"])(
         chains,
         crossoverFrequencies,
         dryWet: 0.23,
-        frequencyBandCount: chains.length,
       } as Partial<EffectConfig>,
       type: "update",
     });
@@ -388,7 +385,7 @@ test.each(["crossover", "bands", "two-band layout"])(
       []
     );
     const restored = effect(split.id);
-    if (restored.type !== "frequencySplit") {
+    if (restored.type !== "FrequencySplit") {
       throw new Error("Expected a split");
     }
     expect(restored.chains).toEqual(split.chains);

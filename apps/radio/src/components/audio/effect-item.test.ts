@@ -2,18 +2,17 @@ import { describe, expect, test } from "bun:test";
 
 import { updateEffectInTree } from "@avoid.quest/media/opendaw";
 
-import { createDefaultEffectConfig } from "@/lib/audio";
 import type { EffectConfig } from "@/lib/audio";
-import type { PitchShifterConfig } from "@/lib/audio/dsp/effects/types";
+import { offEffect } from "@/lib/audio/dsp/effects/effects.fixture";
 
 import { createEffectResetPatch } from "./effect-item";
 
 describe("effect reset", () => {
   test("clears optional sidechain state", () => {
-    const effect = createDefaultEffectConfig("gate", "gate", 0);
+    const effect = offEffect("Gate", "gate", 0);
     effect.sidechain = { channelId: "deck-b" };
 
-    const [reset] = updateEffectInTree<PitchShifterConfig>(
+    const [reset] = updateEffectInTree(
       [effect],
       effect.id,
       (current) =>

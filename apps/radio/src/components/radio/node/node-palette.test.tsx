@@ -300,13 +300,13 @@ describe("NodePalette", () => {
     ).toBeNull();
 
     const search = view.getByRole("combobox", { name: "Search nodes" });
-    fireEvent.change(search, { target: { value: "delay" } });
+    fireEvent.change(search, { target: { value: "Delay" } });
     fireEvent.keyDown(search, { key: "Enter" });
 
     const delay = store.state.graph?.nodes.find(
-      (node) => node.type === "delay"
+      (node) => node.type === "Delay"
     );
-    expect(delay?.id).toStartWith("delay-");
+    expect(delay?.id).toStartWith("Delay-");
     expect(
       store.state.graph?.edges.map(
         (edge) => `${edge.id}: ${edge.source} -> ${edge.target}`
@@ -335,20 +335,20 @@ describe("NodePalette", () => {
             {
               data: {
                 effect: {
-                  ...createNodeEffectConfig("delay", "delay"),
+                  ...createNodeEffectConfig("Delay", "Delay"),
                   enabled: true,
                 },
               },
-              id: "delay",
+              id: "Delay",
               position: { x: 0, y: 0 },
-              type: "delay",
+              type: "Delay",
             },
           ],
         },
       }));
     });
     const view = render(
-      <PaletteHarness initial={{ swap: "delay" }} store={store} />
+      <PaletteHarness initial={{ swap: "Delay" }} store={store} />
     );
 
     expect(view.getByRole("dialog", { name: "Swap effect" })).toBeTruthy();
@@ -361,15 +361,15 @@ describe("NodePalette", () => {
     expect(view.queryByRole("rowgroup", { name: "Routing" })).toBeNull();
 
     const search = view.getByRole("combobox", { name: "Search effects" });
-    fireEvent.change(search, { target: { value: "crusher" } });
+    fireEvent.change(search, { target: { value: "Crusher" } });
     fireEvent.keyDown(search, { key: "Enter" });
 
     const swapped = store.state.graph?.nodes.find(
-      (node) => node.id === "delay"
+      (node) => node.id === "Delay"
     );
-    expect(swapped?.type).toBe("crusher");
+    expect(swapped?.type).toBe("Crusher");
     expect(swapped?.data).toMatchObject({
-      effect: { enabled: true, id: "delay", type: "crusher" },
+      effect: { enabled: true, id: "Delay", type: "Crusher" },
     });
   });
 });
@@ -691,7 +691,7 @@ describe("palette arrows", () => {
 
 test("effect picker chooses the second match from the search field", async () => {
   const { EffectPicker } = await import("@/components/audio/effect-picker");
-  const { AVAILABLE_EFFECTS } = await import("@/lib/audio");
+  const { OPENDAW_EFFECTS } = await import("@avoid.quest/media/opendaw");
   const onSelect = mock(() => undefined);
   const view = render(
     <EffectPicker onClose={() => undefined} onSelect={onSelect} />
@@ -700,7 +700,7 @@ test("effect picker chooses the second match from the search field", async () =>
   fireEvent.change(search, { target: { value: "a" } });
   const results = view.getAllByRole("gridcell");
   expect(results.length).toBeGreaterThan(1);
-  const expected = AVAILABLE_EFFECTS.find(
+  const expected = OPENDAW_EFFECTS.find(
     (effect) => effect.name === results[1]?.querySelector("h3")?.textContent
   );
   fireEvent.keyDown(search, { key: "ArrowRight" });

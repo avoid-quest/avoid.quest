@@ -1,7 +1,6 @@
-import { scaleMapping, sliderScale } from "@avoid.quest/media/opendaw";
-import type { ParamScale } from "@avoid.quest/media/opendaw";
+import { knobsOf, scaleMapping } from "@avoid.quest/media/opendaw";
+import type { KnobMapping, ParamScale } from "@avoid.quest/media/opendaw";
 
-import { getEffectMidiParamDefs } from "@/lib/audio/dsp/effects/schema";
 import type { EffectConfig } from "@/lib/audio/dsp/effects/types";
 
 import { isEffectNodeType } from "./catalogue";
@@ -20,6 +19,8 @@ export type ModulationParameter = {
   max: number;
   step: number;
   scale?: ParamScale;
+  /** The travel that openDAW's own modulators go along. */
+  mapping?: KnobMapping;
 };
 
 export type NativeParamRange = ModulationParameter & {
@@ -80,9 +81,16 @@ export function modulationParameters(node: GraphNode): ModulationParameter[] {
   }
   const { effect } = node.data as { effect: EffectConfig };
   const values = effect as unknown as Record<string, unknown>;
-  return getEffectMidiParamDefs(effect.type)
-    .filter((parameter) => typeof values[parameter.key] === "number")
-    .map((parameter) => ({ ...parameter, scale: sliderScale(parameter) }));
+  return knobsOf(effect.type)
+    .filter(({ key }) => typeof values[key] === "number")
+    .map(({ key, mapping, max, min, name, step }) => ({
+      key,
+      label: name,
+      mapping,
+      max,
+      min,
+      step,
+    }));
 }
 
 export function modulatedValue(
@@ -93,7 +101,8 @@ export function modulatedValue(
   if (offset === 0) {
     return base;
   }
-  const mapping = scaleMapping(range.min, range.max, range.scale);
+  const mapping =
+    range.mapping ?? scaleMapping(range.min, range.max, range.scale);
   const value = Math.max(
     0,
     Math.min(1, mapping.x(mapping.clamp(base)) + offset)

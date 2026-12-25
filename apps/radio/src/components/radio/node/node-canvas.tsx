@@ -7,6 +7,7 @@ import type { RefObject } from "react";
 import "@/styles/node-mode.css";
 import { toast } from "sonner";
 
+import { useByFinger } from "@/lib/hooks/use-by-finger";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import { idleKeys, mergeRoles } from "@/lib/node-graph/compile";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
@@ -78,9 +79,9 @@ import type {
   FlowViewport,
 } from "./flow-adapter";
 import {
+  cableAt,
   DRAWN_NODE_TYPES,
   dropTargetOf,
-  edgeUnderPointer,
   facingPort,
   NODE_ARIA_LABELS,
   pointerOf,
@@ -156,6 +157,7 @@ const PHONE_FIT_MARGIN = 16;
 const HINT_CLEARANCE = 32;
 /** Frames a reveal waits for a new node's measured size. */
 const REVEAL_MEASURE_FRAMES = 10;
+
 /**
  * Where a phone fit leaves the view: the fit's own, except that a patch
  * still too tall (or too wide) at the readable zoom shows its top (or left)
@@ -591,7 +593,9 @@ function Canvas({
     selection,
     insertTarget?.edge ?? null
   );
+  const byFinger = useByFinger();
   const nodes = toFlowNodes(graph, {
+    byFinger,
     measured,
     mergeRoles: roles,
     positions: dragPositions,
@@ -1012,7 +1016,10 @@ function Canvas({
       aimInsert(null);
       return;
     }
-    const edge = edgeUnderPointer(pointerOf(event));
+    const edge = cableAt(
+      wrapperRef.current,
+      screenToFlowPosition(pointerOf(event))
+    );
     const probed = probedRef.current;
     if (probed?.node === node.id && probed.edge === edge) {
       return;
@@ -1041,6 +1048,17 @@ function Canvas({
     onOpenPalette({
       position: screenToFlowPosition({ x: event.clientX, y: event.clientY }),
     });
+  };
+
+  // A finger goes through the cables, so its tap on one lands behind it.
+  const handlePaneTap = (event: React.MouseEvent) => {
+    const edge = cableAt(
+      wrapperRef.current,
+      screenToFlowPosition({ x: event.clientX, y: event.clientY })
+    );
+    if (edge) {
+      setNodeSelection({ edges: [edge], nodes: [] });
+    }
   };
 
   // C on a focused node opens the Connect… dialog; with none focused, the
@@ -1341,6 +1359,7 @@ function Canvas({
         onNodeDrag={handleNodeDrag}
         onNodeDragStop={handleNodeDragStop}
         onNodesChange={handleNodesChange}
+        onPaneClick={byFinger ? handlePaneTap : undefined}
         onReconnect={handleReconnect}
         onReconnectEnd={handleReconnectEnd}
         onReconnectStart={handleReconnectStart}

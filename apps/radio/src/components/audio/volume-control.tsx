@@ -60,7 +60,8 @@ export function VolumeControl({
         <Slider
           aria-label={`Volume${suffix}`}
           aria-valuetext={`${Math.round((isMuted ? 0 : volume) * 100)}%`}
-          className="min-w-0 flex-1"
+          // On Node's canvas, React Flow leaves it to the finger.
+          className="nopan min-w-0 flex-1"
           defaultValue={[1]}
           max={1}
           min={0}

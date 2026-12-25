@@ -75,7 +75,10 @@ export function EmptySourceFrame({
       </div>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
-      <div className={cn("px-2 pb-2", INTERACTIVE)} onKeyDown={keepControlKeys}>
+      <div
+        className={cn("nopan px-2 pb-2", INTERACTIVE)}
+        onKeyDown={keepControlKeys}
+      >
         {children}
       </div>
     </div>

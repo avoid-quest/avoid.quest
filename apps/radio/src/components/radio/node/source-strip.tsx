@@ -299,7 +299,7 @@ export function CompactSourceStrip({
       <AudioKnob
         ariaLabel={`Pan ${target}`}
         bipolar
-        className="w-auto flex-row gap-1 [&>span:last-child]:w-7 [&>span:last-child]:text-left"
+        className="nopan w-auto flex-row gap-1 [&>span:last-child]:w-7 [&>span:last-child]:text-left"
         defaultValue={0}
         format={formatPan}
         max={1}

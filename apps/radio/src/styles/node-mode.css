@@ -60,9 +60,25 @@
     border-radius: 9999px;
   }
 
+  /* WebKit finds a cable by its shape (`cableAt`) only where it has a stroke. */
+  .react-flow__edge-interaction {
+    stroke: transparent;
+  }
+
+  /* Under a finger. A cable lets it through, so that it pans, and takes a tap
+     from further off (`cableAt`). */
   @media (pointer: coarse) {
     .react-flow__handle.node-port::before {
       inset: -11px;
+    }
+
+    .react-flow__edge,
+    .react-flow__edgeupdater {
+      pointer-events: none;
+    }
+
+    .react-flow__edge-interaction {
+      stroke-width: 44px;
     }
   }
 

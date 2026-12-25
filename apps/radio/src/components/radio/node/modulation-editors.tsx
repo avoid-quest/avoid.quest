@@ -179,7 +179,7 @@ export function StepsEditor({
             {index + 1}
             <Slider
               aria-label={`Step ${index + 1} value`}
-              className="mx-auto data-[orientation=vertical]:h-12 data-[orientation=vertical]:min-h-0"
+              className="nopan mx-auto data-[orientation=vertical]:h-12 data-[orientation=vertical]:min-h-0"
               max={1}
               min={0}
               onValueChange={([next = 0]) =>
@@ -236,7 +236,7 @@ export function CurveEditor({
     <div className="w-full space-y-2 px-2 pb-2" {...pattern.release}>
       <svg
         aria-label="Envelope curve; edit point values below"
-        className="bg-muted/20 text-primary w-full touch-none rounded border"
+        className="nopan bg-muted/20 text-primary w-full touch-none rounded border"
         onLostPointerCapture={() => {
           dragging.current = null;
         }}

@@ -46,16 +46,23 @@ export function ParameterControl({
     onUpdate({ [key]: next } as Partial<EffectConfig>);
 
   if (parameter.kind === "choice") {
+    // A Vocoder's key takes the place of its modulator: picking another lets go of it.
+    const isKeyed = key === "modulatorSource" && effect.sidechain !== undefined;
     return (
       <ParamSelect
         className={selectClassName}
         label={label}
-        onChange={(next) => update(optionValue(parameter, next))}
+        onChange={(next) =>
+          onUpdate({
+            [key]: optionValue(parameter, next),
+            ...(isKeyed && { sidechain: undefined }),
+          } as Partial<EffectConfig>)
+        }
         options={parameter.options.map((option) => ({
           label: option.name,
           value: String(option.value),
         }))}
-        value={String(value)}
+        value={isKeyed ? "external" : String(value)}
       />
     );
   }

@@ -4,7 +4,11 @@
  */
 
 import { listAny, resolveAny } from "@avoid.quest/sources";
-import type { MediaDelivery, StreamFormat } from "@avoid.quest/sources";
+import type {
+  MediaDelivery,
+  SourceItem,
+  StreamFormat,
+} from "@avoid.quest/sources";
 import { Bandcamp } from "@avoid.quest/sources/bandcamp";
 import { Mixcloud } from "@avoid.quest/sources/mixcloud";
 import { Radio } from "@avoid.quest/sources/radio";
@@ -46,6 +50,9 @@ export const readList = Effect.fn("radio.readList")(function* (
   } satisfies SourceListPage;
 });
 
+const firstOf = (list: SourceItem) =>
+  list.type === "collection" ? list.items?.[0] : undefined;
+
 /** A list that somebody opens. */
 export const openList = Effect.fn("radio.openList")(function* (url: string) {
   // One after the other: what the first one reads answers most of the second.
@@ -53,7 +60,8 @@ export const openList = Effect.fn("radio.openList")(function* (url: string) {
   const page = yield* readList(url);
   return {
     ...(about.creator?.name ? { artist: about.creator.name } : {}),
-    ...coverOf(about),
+    // Without a picture of its own it has its first track's.
+    ...coverOf(about.images ? about : firstOf(about)),
     page,
     title: about.title,
     type: typeOf(about),

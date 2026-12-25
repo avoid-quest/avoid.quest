@@ -10,6 +10,7 @@ import {
 import { resolvePlatformItem } from "@/lib/platform-client";
 import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";
 import { isSpotifyMetadata } from "@/lib/platform-types";
+import type { PlatformTrack } from "@/lib/platform-types";
 import { isListLink, parsePageTrack } from "@/lib/platform-url-policy";
 import type { PagePlatform } from "@/lib/platform-url-policy";
 import { resolveSpotifyTrackStream } from "@/lib/spotify-mirror";
@@ -75,9 +76,11 @@ async function trackPage(
   const { metadata } = await readList(canonicalUrl, signal);
   const tracks = "tracks" in metadata ? (metadata.tracks ?? []) : [];
   const name = playingName(radio);
-  const track =
-    tracks.find((other) => "name" in other && other.name === name) ??
-    tracks[index];
+  const isNamed = (other?: PlatformTrack) =>
+    other !== undefined && "name" in other && other.name === name;
+  const there = tracks[index];
+  // Two songs may have one name, so the place counts first.
+  const track = isNamed(there) ? there : (tracks.find(isNamed) ?? there);
   return track ? parsePageTrack(track.streamUrl) : null;
 }
 

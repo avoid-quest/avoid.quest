@@ -19,6 +19,7 @@ import type { FlowNode, FlowNodeProps } from "./flow-adapter";
 import {
   controlName,
   ModuleControls,
+  ModuleFader,
   ModuleFrame,
   ModuleHeader,
   ModuleKnob,
@@ -32,9 +33,10 @@ import { nodeIcon } from "./node-icons";
 /**
  * Native Strip Nodes
  *
- * Filter, Pan and Gain: no effects runtime, so no enable switch and no
- * backend badge. Filter and Pan land on the lane's own BiquadFilter and
- * StereoPanner right after the station; Gain is a level trim on the path.
+ * Filter, Pan, Gain and Crossfade: no effects runtime, so no enable switch
+ * and no backend badge. Filter and Pan land on the lane's own BiquadFilter and
+ * StereoPanner right after the station; Gain is a level trim on the path, and
+ * Crossfade one on the cables into it.
  */
 
 export type NativeFlowNode = FlowNode<NativeNode["data"], NativeNodeType>;
@@ -67,6 +69,7 @@ const FORMATS: Record<NativeParamRange["key"], (value: number) => string> = {
   frequency: paramFormatters.frequency,
   gainDb: paramFormatters.gain,
   pan: paramFormatters.pan,
+  position: (value) => `${Math.round(value * 100)}%`,
   Q: paramFormatters.q,
 };
 
@@ -74,6 +77,7 @@ const DEFAULTS: Record<NativeParamRange["key"], number> = {
   frequency: 1000,
   gainDb: 0,
   pan: 0,
+  position: 0.5,
   Q: 1,
 };
 
@@ -84,6 +88,21 @@ const DEFAULTS: Record<NativeParamRange["key"], number> = {
  */
 export function NativeControls({ node, title, onChange, onStep }: Controls) {
   const name = (label: string) => controlName(title, label);
+  const midiTargetId = (key: string) =>
+    `${nodeMidiTargetPrefix(node.id)}:${key}`;
+  if (node.type === "crossfade") {
+    return (
+      <ModuleFader
+        defaultValue={DEFAULTS.position}
+        ends={["A", "B"]}
+        format={FORMATS.position}
+        midiTargetId={midiTargetId("position")}
+        name={name("Position")}
+        onChange={(position) => onChange({ position })}
+        value={node.data.position}
+      />
+    );
+  }
   const data = node.data as Record<string, unknown>;
   return (
     <>
@@ -104,7 +123,7 @@ export function NativeControls({ node, title, onChange, onStep }: Controls) {
           key={range.key}
           label={range.label}
           max={range.max}
-          midiTargetId={`${nodeMidiTargetPrefix(node.id)}:${range.key}`}
+          midiTargetId={midiTargetId(range.key)}
           min={range.min}
           name={name(range.label)}
           onChange={(value) => onChange({ [range.key]: value })}
@@ -117,7 +136,12 @@ export function NativeControls({ node, title, onChange, onStep }: Controls) {
   );
 }
 
-const COLUMNS: Record<NativeNodeType, number> = { filter: 3, gain: 1, pan: 1 };
+const COLUMNS: Record<NativeNodeType, number> = {
+  crossfade: 3,
+  filter: 3,
+  gain: 1,
+  pan: 1,
+};
 
 export type NativeNodeBodyProps = {
   node: NativeNode;
@@ -166,7 +190,7 @@ export function NativeNodeBody({
   );
 }
 
-/** A Filter, Pan or Gain node on the canvas: its body plus its ports. */
+/** A native node on the canvas: its body plus its ports. */
 export function NativeStripNode({
   id,
   type,
@@ -198,7 +222,7 @@ export function NativeStripNode({
   );
 }
 
-/** How wide a Filter, Pan or Gain node body draws. */
+/** How wide a native node body draws. */
 export function nativeNodeWidth(type: NativeNodeType): number {
   return moduleWidth(COLUMNS[type], MIN_NATIVE_COLUMNS);
 }

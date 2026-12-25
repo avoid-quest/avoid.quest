@@ -114,6 +114,7 @@ const nodeTypes = {
       isContainerType(type) ? SplitNode : EffectNode,
     ])
   ),
+  crossfade: NativeStripNode,
   deviceIn: AudioInputNode,
   deviceOut: OutputDeviceNode,
   file: FileNode,

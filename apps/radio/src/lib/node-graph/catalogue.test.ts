@@ -65,7 +65,7 @@ describe("NODE_DEFINITIONS", () => {
     expect(NODE_DEFINITIONS.FrequencySplit.name).toBe("Band Split");
   });
 
-  test("the v1 subset is Station, Track, File, Audio input, Speakers, Output device, the native strip, FX and in-lane Merge", () => {
+  test("the v1 subset is Station, Track, File, Audio input, Speakers, Output device, the native strip, FX, Merge and Crossfade", () => {
     const v1 = definitions
       .filter(
         (definition) => definition.ship === "v1" && !definition.effectType
@@ -75,6 +75,7 @@ describe("NODE_DEFINITIONS", () => {
     expect(v1).toEqual(
       [
         ...MODULATION_NODE_TYPES,
+        "crossfade",
         "deviceIn",
         "deviceOut",
         "file",

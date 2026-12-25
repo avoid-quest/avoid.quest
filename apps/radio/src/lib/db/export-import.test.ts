@@ -883,7 +883,7 @@ describe("Node patch backups", () => {
     }
   );
 
-  test("an exported patch round-trips, FX and viewport included", async () => {
+  test("an exported patch round-trips, FX, a fader and viewport included", async () => {
     saveRadio(stationRadio("kexp"), 0);
     saveRadio(stationRadio("nts"), 1);
     settingsCollection.insert({
@@ -894,7 +894,13 @@ describe("Node patch backups", () => {
       edges: [
         cable("src-kexp", "room"),
         cable("room", "speakers"),
-        { ...cable("src-nts", "speakers"), gain: 0.5, muted: true },
+        {
+          ...cable("src-nts", "blend"),
+          gain: 0.5,
+          muted: true,
+          targetHandle: "in:audio:b",
+        },
+        cable("blend", "speakers"),
       ],
       nodes: [
         stationInput("kexp"),
@@ -904,6 +910,12 @@ describe("Node patch backups", () => {
           id: "room",
           position: { x: 240, y: 0 },
           type: "Reverb",
+        },
+        {
+          data: { position: 0.2 },
+          id: "blend",
+          position: { x: 240, y: 200 },
+          type: "crossfade",
         },
         speakersInput,
       ],
@@ -924,6 +936,9 @@ describe("Node patch backups", () => {
     await replaceImportedData(parseImportData(json));
 
     expect(graph?.nodes.map((node) => node.id)).toContain("room");
+    expect(graph?.nodes.find((node) => node.id === "blend")?.data).toEqual({
+      position: 0.2,
+    });
     expect(getPlaybackSession("node")?.graph).toEqual(graph);
     expect(getPlaybackSession("node")?.masterVolume).toBe(0.23);
     expect(

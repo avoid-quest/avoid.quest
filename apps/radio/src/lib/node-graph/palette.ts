@@ -928,7 +928,9 @@ export function addPaletteNode(
 /**
  * The cable to make when a drag from `from` ends on node `nodeId` rather
  * than on a port: set only when exactly one of its ports fits. Audio in
- * comes before a key, as a drop on the body means to play through it.
+ * comes before a key, as a drop on the body means to play through it, and a
+ * Crossfade's free side before the one that has a cable, but for the bands of
+ * a Band Split, which can't part.
  */
 export function autoConnection(
   graph: NodeGraph,
@@ -945,8 +947,26 @@ export function autoConnection(
   const audio = cables.filter(
     (cable) => parseHandleId(cable.targetHandle)?.kind === "audio"
   );
-  const [only] = cables.length === 1 ? cables : audio;
-  return cables.length === 1 || audio.length === 1 ? (only ?? null) : null;
+  if (cables.length === 1 || audio.length === 1) {
+    return (cables.length === 1 ? cables : audio)[0] ?? null;
+  }
+  if (from.type === "target") {
+    return null;
+  }
+  const into = ({ targetHandle }: Connection) =>
+    graph.edges.filter(
+      (edge) => edge.target === nodeId && edge.targetHandle === targetHandle
+    );
+  const isBand = graph.nodes.some(
+    ({ id, type }) => id === from.node && type === "FrequencySplit"
+  );
+  return (
+    (isBand &&
+      audio.find((cable) =>
+        into(cable).some(({ source }) => source === from.node)
+      )) ||
+    (audio.find((cable) => into(cable).length === 0) ?? null)
+  );
 }
 
 type Refusal = Extract<Verdict, { ok: false }>;

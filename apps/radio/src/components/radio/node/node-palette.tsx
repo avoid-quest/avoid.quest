@@ -157,6 +157,7 @@ export function usePaletteShortcut(onOpen: () => void) {
 const NODE_DESCRIPTIONS: Partial<Record<NodeType, string>> = {
   AudioEffectComposite:
     "Parallel copies, each through its own FX. Or select two FX and press P",
+  crossfade: "From A to B with one fader",
   deviceIn: "A mic or line-in; pick its device on it",
   deviceOut: "Another output beside Speakers; pick its device on it",
   file: "A local file, or an MP3, M3U or PLS link",

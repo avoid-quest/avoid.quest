@@ -4,7 +4,7 @@ These are unshipped product directions. They are not required follow-ups for a v
 
 ## A later product v2
 
-- **Sends and returns:** crossfade and Dial routing, and pre-fader sends. Shared FX already run as graph units after the faders, and keys tap any point (`node-engine/routing.ts`). A pre-fader send must tap the lane's `preFaderSend`, because `nodes.gain` is already post-fader.
+- **Sends and returns:** Dial routing, and pre-fader sends. Shared FX already run as graph units after the faders, and keys tap any point (`node-engine/routing.ts`). A pre-fader send must tap the lane's `preFaderSend`, because `nodes.gain` is already post-fader.
 - **Control graph:** twelve modulators and parameter cables are implemented. Song/title triggers and Sundial remain deferred. See `modulation.md` for the native assignments, transient scalar targets and device acceptance gates.
 - **Additional routing/output nodes:** delayed feedback Loop, Tape Warp, Scope, Headphones and Recorder. The shipped per-source whole-track Loop and cue bus do not imply these authored nodes are implemented.
 - **Patch library and sharing:** named patches and patch share links. Current backups contain one session patch; station share links intentionally omit it. A patch-sharing design must account for local files/NAM assets and token-bearing source URLs before deciding what can travel between browsers.

@@ -2,6 +2,7 @@ import {
   ActivityIcon,
   ArrowLeftRightIcon,
   AudioLinesIcon,
+  BlendIcon,
   ClockIcon,
   FileAudioIcon,
   FilterIcon,
@@ -33,6 +34,7 @@ import type { NodeType } from "@/lib/node-graph/schema";
 const NODE_ICONS: Partial<Record<NodeType, LucideIcon>> = {
   AudioEffectComposite: SplitIcon,
   clock: ClockIcon,
+  crossfade: BlendIcon,
   curve: ActivityIcon,
   deviceIn: MicIcon,
   deviceOut: MonitorSpeakerIcon,

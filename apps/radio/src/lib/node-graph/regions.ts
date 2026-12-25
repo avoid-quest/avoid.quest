@@ -7,7 +7,8 @@
  * A **point** is a place the signal must exist in Web Audio:
  *
  * - before a node whose input sums more than one cable, unless it is the
- *   node closing a split region;
+ *   node closing a split region, and before a Crossfade with one cable, too,
+ *   so that a second one changes nothing behind it;
  * - before and after a Filter or Pan that is not one of its source's
  *   leading strip natives (a filter or pan module), unless it is a Filter
  *   in series between FX: there it runs as Revamp's pass filter, which
@@ -52,6 +53,7 @@ import type { SplitEffect } from "@/lib/audio/routing/split-stage";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
 import { getNodeDefinition, isEffectNodeType } from "./catalogue";
+import { crossfadeOf } from "./crossfade";
 import type { GraphEdge, GraphNode } from "./schema";
 import { liveAudioNodes } from "./validate";
 import type { IssueCode, WiredEdge } from "./validate";
@@ -91,6 +93,14 @@ function addTrim(trim: Trim, edge: Pick<GraphEdge, "gain" | "muted">): Trim {
     ...trim,
     gain: trim.gain * edge.gain,
     muted: trim.muted || edge.muted,
+  };
+}
+
+function addFade(trim: Trim, fade: Trim): Trim {
+  return {
+    ...trim,
+    gain: trim.gain * fade.gain,
+    sources: [...(trim.sources ?? []), ...(fade.sources ?? [])],
   };
 }
 
@@ -268,6 +278,8 @@ export type SegmentExit = {
   /** The node it reaches; a key cable's keyed effect. */
   target: string;
   trim: Trim;
+  /** Into a Crossfade: what its fader does, which is in `trim` already. */
+  fade?: Trim;
   /** A key cable: it feeds its target's detector, not its audio. */
   key?: true;
   /** A Split port's cable: its own pan and solo. */
@@ -610,6 +622,45 @@ export class RegionLowerer {
     return node;
   }
 
+  /** What the fader of a Crossfade does to a cable into it. */
+  private fadeOf(edge: GraphEdge): Trim | undefined {
+    const fader = crossfadeOf(this.byId.get(edge.target), edge);
+    return (
+      fader && {
+        gain: fader.gain,
+        muted: false,
+        sources: [`${edge.target}:${fader.side}`],
+      }
+    );
+  }
+
+  /**
+   * What it does to a whole region that meets at a Crossfade, on one side of
+   * it: as if a Merge stood there. None if the region takes both sides.
+   */
+  regionFade(head: string, meeting: string): Trim | undefined {
+    const region = this.regionOf(head, meeting);
+    const [first, ...rest] = this.insOf(meeting)
+      .map(({ edge }) => edge)
+      .filter(({ source }) => source === head || region.has(source));
+    return first &&
+      rest.every(({ targetHandle }) => targetHandle === first.targetHandle)
+      ? this.fadeOf(first)
+      : undefined;
+  }
+
+  /** `trim` through a cable, and through the fader of a Crossfade it goes into. */
+  through(trim: Trim, edge: GraphEdge): Pick<SegmentExit, "fade" | "trim"> {
+    const next = addTrim(trim, edge);
+    const fade = this.fadeOf(edge);
+    return fade ? { fade, trim: addFade(next, fade) } : { trim: next };
+  }
+
+  /** Whether cables join at the node, if they are not from one Split. */
+  private joins(id: string): boolean {
+    return this.node(id).type === "crossfade" || this.insOf(id).length > 1;
+  }
+
   private isNative(id: string): boolean {
     const { type } = this.node(id);
     return type === "filter" || type === "pan";
@@ -645,7 +696,7 @@ export class RegionLowerer {
           outs.length !== 1 ||
           next === undefined ||
           this.sinks.has(next) ||
-          this.insOf(next).length > 1
+          this.joins(next)
             ? undefined
             : next;
       }
@@ -690,7 +741,7 @@ export class RegionLowerer {
       this.sinks.has(id) ||
       this.isModule(id) ||
       this.isOpenSplit(id) ||
-      (this.insOf(id).length > 1 && !this.closers.has(id))
+      (this.joins(id) && !this.closers.has(id))
     );
   }
 
@@ -770,7 +821,7 @@ export class RegionLowerer {
         .map(({ edge }): SegmentExit => ({
           ids: [edge.id],
           target: edge.target,
-          trim: addTrim(trim, edge),
+          ...this.through(trim, edge),
           ...(port === undefined
             ? {}
             : { pan: edge.pan ?? 0, solo: edge.solo === true }),
@@ -833,8 +884,9 @@ export class RegionLowerer {
         !(
           this.node(candidate).type === "merge" ||
           this.sinks.has(candidate) ||
-          this.insOf(candidate).length > 1
-        )
+          this.joins(candidate)
+        ) ||
+        this.partsAt(id, candidate)
       ) {
         continue;
       }
@@ -848,9 +900,25 @@ export class RegionLowerer {
     return nearest;
   }
 
+  /**
+   * The two sides of a Crossfade are two places for an explicit Split: its dry
+   * signal goes past its branches, so inside one container it would go past
+   * the fader, too.
+   */
+  private partsAt(id: string, meeting: string): boolean {
+    const effect = effectOf(this.byId.get(id));
+    return (
+      this.node(meeting).type === "crossfade" &&
+      effect !== null &&
+      isEffectContainer(effect) &&
+      !this.regionFade(id, meeting)
+    );
+  }
+
   /** The nodes strictly between a region's head and its meeting node. */
   private regionOf(head: string, meeting: string): Set<string> {
-    const known = this.regionCache.get(head);
+    const key = `${head}\u0000${meeting}`;
+    const known = this.regionCache.get(key);
     if (known) {
       return known;
     }
@@ -862,7 +930,7 @@ export class RegionLowerer {
         queue.push(...this.outsOf(id).map(({ edge }) => edge.target));
       }
     }
-    this.regionCache.set(head, region);
+    this.regionCache.set(key, region);
     return region;
   }
 
@@ -900,9 +968,10 @@ export class RegionLowerer {
       this.closers = new Set(
         [...this.closed].flatMap(([head, meeting]) => {
           const region = this.regionOf(head, meeting);
-          return this.insOf(meeting).every(
-            ({ edge }) => edge.source === head || region.has(edge.source)
-          )
+          return !this.regionFade(head, meeting) &&
+            this.insOf(meeting).every(
+              ({ edge }) => edge.source === head || region.has(edge.source)
+            )
             ? [meeting]
             : [];
         })
@@ -966,6 +1035,8 @@ class SegmentLowerer {
   filterSource?: string;
   filter: NativeFilterPlan | null = null;
   private readonly regions: RegionLowerer;
+  /** Crossfades whose fader the region that is being lowered goes through as a whole. */
+  private readonly faded = new Set<string>();
   private readonly ids: FreshIds;
   private readonly owner: string;
 
@@ -1009,6 +1080,12 @@ class SegmentLowerer {
     const outs = regions.outsOf(current);
     const meeting = regions.meetingOf(current);
     if (meeting !== null) {
+      const fade = this.faded.has(meeting)
+        ? undefined
+        : regions.regionFade(current, meeting);
+      if (fade) {
+        this.faded.add(meeting);
+      }
       const placed = placeTrim(
         effects,
         this.lowerRegion(current, meeting, level + 1, effects.length),
@@ -1018,6 +1095,10 @@ class SegmentLowerer {
       );
       effects.push(placed.effect);
       walk.trim = placed.trim;
+      if (fade) {
+        this.faded.delete(meeting);
+        walk.trim = addFade(placed.trim, fade);
+      }
       if (meeting === stop) {
         return { effects, exits: [], trim: walk.trim };
       }
@@ -1047,20 +1128,27 @@ class SegmentLowerer {
     if (!next) {
       return { effects, exits: [], trim: walk.trim };
     }
-    const trim = addTrim(walk.trim, next.edge);
+    const through = this.through(walk.trim, next.edge);
+    const { trim } = through;
     if (next.edge.target === stop) {
       return { effects, exits: [], trim };
     }
     if (regions.isCutBefore(next.edge.target)) {
       return {
         effects,
-        exits: [{ ids: [next.edge.id], target: next.edge.target, trim }],
+        exits: [{ ids: [next.edge.id], target: next.edge.target, ...through }],
         trim,
       };
     }
     walk.trim = trim;
     walk.current = next.edge.target;
     return null;
+  }
+
+  private through(trim: Trim, edge: GraphEdge) {
+    return this.faded.has(edge.target)
+      ? { trim: addTrim(trim, edge) }
+      : this.regions.through(trim, edge);
   }
 
   /** Lowers one node in series; returns the trim still pending after it. */
@@ -1127,7 +1215,7 @@ class SegmentLowerer {
 
   private lowerBranch(edge: GraphEdge, meeting: string, level: number): Branch {
     // The branch cable is the chain's own gain and mute, per the proposal.
-    const trim: Trim = { gain: edge.gain, muted: edge.muted };
+    const { trim } = this.through(UNITY, edge);
     if (edge.target === meeting) {
       return { effects: [], trim };
     }

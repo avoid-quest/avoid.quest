@@ -9,6 +9,7 @@ import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
 import { isEffectNodeType } from "./catalogue";
 import type { EnginePlan } from "./compile";
+import { crossfadeGain } from "./crossfade";
 import { modulationParameters } from "./modulation-parameters";
 import { isStripSource } from "./schema";
 import type { GraphNode, NodeGraph } from "./schema";
@@ -16,6 +17,8 @@ import type { GraphNode, NodeGraph } from "./schema";
 /** How much of a signal is let through at a control's value. */
 const SHARES: Partial<Record<ParamBinding["kind"], (value: number) => number>> =
   {
+    a: (value) => crossfadeGain("a", value),
+    b: (value) => crossfadeGain("b", value),
     dry: (value) => 1 - value,
     wet: (value) => value,
   };
@@ -24,7 +27,7 @@ export type ParamBinding = {
   target: EngineParamTarget;
   base: number;
   authored: number;
-  kind: "gain" | "value" | "pan" | "wet" | "dry";
+  kind: "gain" | "value" | "pan" | "wet" | "dry" | "a" | "b";
   coupled: boolean;
   factor?: number;
 };
@@ -61,6 +64,8 @@ export function bindParam(
   let own = [nodeId];
   if (isStripSource(node)) {
     own = [`${nodeId}:strip.${key}`];
+  } else if (node.type === "crossfade") {
+    own = [`${nodeId}:a`, `${nodeId}:b`];
   } else if (isEffectNodeType(node.type)) {
     own = [`${nodeId}:${key}`, ...(key === "dryWet" ? [`${nodeId}:dry`] : [])];
   }
@@ -76,6 +81,8 @@ export function bindParam(
         kind = "gain";
       } else if (target.kind === "pan") {
         kind = "pan";
+      } else if (node.type === "crossfade") {
+        kind = sources.includes(`${nodeId}:a`) ? "a" : "b";
       } else if (target.kind === "send") {
         kind =
           sources.includes(`${nodeId}:dry`) && key === "dryWet" ? "dry" : "wet";

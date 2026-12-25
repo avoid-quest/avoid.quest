@@ -24,7 +24,7 @@ export type ModulationParameter = {
 };
 
 export type NativeParamRange = ModulationParameter & {
-  key: "frequency" | "Q" | "pan" | "gainDb";
+  key: "frequency" | "Q" | "pan" | "gainDb" | "position";
 };
 
 /** Native knobs, MIDI and modulation use the same control mapping. */
@@ -32,6 +32,9 @@ export const NATIVE_PARAM_RANGES: Record<
   NativeNodeType,
   readonly NativeParamRange[]
 > = {
+  crossfade: [
+    { key: "position", label: "Position", max: 1, min: 0, step: 0.01 },
+  ],
   filter: [
     {
       key: "frequency",
@@ -56,8 +59,9 @@ export function modulationParameters(node: GraphNode): ModulationParameter[] {
         label: range.key === "Q" ? "Resonance" : range.label,
       }));
     }
+    case "crossfade":
     case "pan": {
-      return [...NATIVE_PARAM_RANGES.pan];
+      return [...NATIVE_PARAM_RANGES[node.type]];
     }
     case "gain": {
       // Gain has no schema floor: include a quieter authored value in its travel.

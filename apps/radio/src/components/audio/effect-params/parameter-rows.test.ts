@@ -94,3 +94,13 @@ test("a node's body shows the first few, the bands' gains, or the mix of what ha
   ]);
   expect(labels("AudioEffectComposite", 4)).toEqual(["Mix", "In", "Out"]);
 });
+
+test("of a band, a node's body shows its gain alone, which is what switches it on there", () => {
+  const banded = drawn.filter((type) => parameterBands(type).length > 0);
+  expect(banded).toContain("Revamp");
+  for (const type of banded) {
+    for (const { parameter } of bodyControls(type, 99)) {
+      expect(parameter.key).toEndWith(".gain");
+    }
+  }
+});

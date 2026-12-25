@@ -197,7 +197,9 @@ export function DeckTransport({
   }
 
   const artworkUrl =
-    metadata && "artwork" in metadata ? metadata.artwork : radio.logoUrl;
+    metadata && "artwork" in metadata
+      ? (metadata.thumbnail ?? metadata.artwork)
+      : radio.logoUrl;
   const title =
     metadata && "name" in metadata ? metadata.name || radio.name : radio.name;
   const artist =

@@ -50,6 +50,8 @@ export type BandcampMetadata = {
   name?: string;
   artist?: string;
   artwork?: string;
+  /** The same cover in a row's size, which a deck shows too. */
+  thumbnail?: string;
   albumName?: string;
   trackNumber?: number;
   duration?: number;
@@ -80,6 +82,7 @@ export type MixcloudMetadata = {
   name?: string;
   artist?: string;
   artwork?: string;
+  thumbnail?: string;
   duration?: number;
   trackCount?: number;
   tracks?: PageTrackInfo[];
@@ -98,6 +101,7 @@ export type RadioShowsMetadata = {
   /** The show it is from, or whoever plays. */
   artist?: string;
   artwork?: string;
+  thumbnail?: string;
   duration?: number;
   trackCount?: number;
   tracks?: PageTrackInfo[];
@@ -170,6 +174,7 @@ export type SoundCloudMetadata = {
   name?: string;
   artist?: string;
   artwork?: string;
+  thumbnail?: string;
   albumName?: string;
   duration?: number;
   trackCount?: number;
@@ -213,6 +218,7 @@ export type SpotifyMetadata = {
   artists?: string[];
   album?: string;
   artwork?: string;
+  thumbnail?: string;
   duration?: number;
   trackCount?: number;
   tracks?: SpotifyTrackInfo[];
@@ -252,6 +258,7 @@ export type YouTubeMetadata = {
   name?: string;
   artist?: string;
   artwork?: string;
+  thumbnail?: string;
   videoId?: string;
   playlistId?: string;
   duration?: number;
@@ -338,6 +345,7 @@ export type SourceListPage = {
 export type OpenedList = {
   artist?: string;
   artwork?: string;
+  thumbnail?: string;
   page: SourceListPage;
   title: string;
   type: SearchResultType;

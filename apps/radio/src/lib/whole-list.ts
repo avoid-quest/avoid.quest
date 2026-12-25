@@ -42,12 +42,14 @@ export async function openList(
   const {
     artist,
     artwork,
+    thumbnail,
     title = "",
     ...page
   } = await getYouTubeClient().readPlaylist(url, undefined, signal);
   return {
     ...(artist ? { artist } : {}),
     ...(artwork ? { artwork } : {}),
+    ...(thumbnail ? { thumbnail } : {}),
     page,
     title,
     type: "playlist",
@@ -102,7 +104,7 @@ const toYouTubeTrack = ({
 
 /** The list as a deck names it. Each track is asked for its address once it plays. */
 function toMetadata(
-  { artist, artwork, title, type, url }: Omit<OpenedList, "page">,
+  { artist, artwork, thumbnail, title, type, url }: Omit<OpenedList, "page">,
   found: readonly UnifiedSearchResult[]
 ): PlatformMetadata {
   const about = <T extends PageTrackInfo | YouTubeTrackInfo>(tracks: T[]) => {
@@ -110,6 +112,7 @@ function toMetadata(
     return {
       ...(artist ? { artist } : {}),
       ...(cover ? { artwork: cover } : {}),
+      ...(thumbnail ? { thumbnail } : {}),
       duration: tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0),
       name: title,
       streamUrl: tracks[0]?.streamUrl ?? "",

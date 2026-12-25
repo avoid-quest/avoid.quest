@@ -1007,6 +1007,19 @@ describe("phoneFitViewport", () => {
     expect(viewport.x + 260 * viewport.zoom).toBeCloseTo(195);
   });
 
+  test("a column of stations opens whole, with Speakers in it, down to a small phone", () => {
+    // Three stations, and Speakers 240 px beside them.
+    const box = { height: 552, width: 680, x: 0, y: 0 };
+    for (const phone of [360, 390, 430]) {
+      const { x, zoom } = phoneFitViewport(box, phone, 600);
+      expect(x).toBeGreaterThanOrEqual(15.9);
+      expect(x + box.width * zoom).toBeLessThanOrEqual(phone - 15.9);
+    }
+    // Two columns would be too small to read.
+    const two = phoneFitViewport({ ...box, width: 960 }, 390, 600);
+    expect(two).toMatchObject({ x: 16, zoom: 0.6 });
+  });
+
   test("a patch that fits is centred as React Flow would", () => {
     const viewport = phoneFitViewport(
       { height: 200, width: 300, x: 0, y: 0 },

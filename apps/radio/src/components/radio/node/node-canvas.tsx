@@ -149,22 +149,22 @@ const STATION_WIDTH = 240;
 const DRAG_THRESHOLD = 5;
 
 const FIT_VIEW_OPTIONS = { maxZoom: 1, padding: "8.3%" } as const;
-/**
- * On a phone the fit stops at a zoom where text reads and ports take a
- * tap, and the patch pans instead of shrinking past it.
- */
-const PHONE_FIT_VIEW_OPTIONS = { ...FIT_VIEW_OPTIONS, minZoom: 0.6 };
-/** The gap a phone fit leaves above (or left of) a patch too big to fit. */
-const PHONE_FIT_MARGIN = 16;
+/** Smaller than this, a whole patch on a phone is only a drawing of itself. */
+const PHONE_FIT_VIEW_OPTIONS = {
+  maxZoom: 1,
+  minZoom: 0.48,
+  padding: "16px",
+} as const;
+/** Of a patch too big for that, a phone shows a part that reads well. */
+const PHONE_PART = { margin: 16, zoom: 0.6 };
 /** The canvas hint's strip along the bottom, kept clear by a reveal. */
 const HINT_CLEARANCE = 32;
 /** Frames a reveal waits for a new node's measured size. */
 const REVEAL_MEASURE_FRAMES = 10;
 
 /**
- * Where a phone fit leaves the view: the fit's own, except that a patch
- * still too tall (or too wide) at the readable zoom shows its top (or left)
- * edge, where Speakers and the first sources are, rather than its middle.
+ * Where a phone's view opens: on the whole patch with Speakers in it, or, if
+ * that is too big, on its top and left, where the first sources are.
  */
 export function phoneFitViewport(
   box: FlowRect,
@@ -172,24 +172,17 @@ export function phoneFitViewport(
   height: number
 ): FlowViewport {
   const { maxZoom, minZoom, padding } = PHONE_FIT_VIEW_OPTIONS;
-  const fit = getViewportForBounds(
-    box,
-    width,
-    height,
-    minZoom,
-    maxZoom,
-    padding
-  );
-  const overflows = (size: number, room: number) =>
-    size * fit.zoom > room - 2 * PHONE_FIT_MARGIN;
+  const whole = getViewportForBounds(box, width, height, 0, maxZoom, padding);
+  if (whole.zoom >= minZoom) {
+    return whole;
+  }
+  const { margin, zoom } = PHONE_PART;
+  const from = (start: number, size: number, room: number) =>
+    Math.max(margin, (room - size * zoom) / 2) - start * zoom;
   return {
-    x: overflows(box.width, width)
-      ? PHONE_FIT_MARGIN - box.x * fit.zoom
-      : fit.x,
-    y: overflows(box.height, height)
-      ? PHONE_FIT_MARGIN - box.y * fit.zoom
-      : fit.y,
-    zoom: fit.zoom,
+    x: from(box.x, box.width, width),
+    y: from(box.y, box.height, height),
+    zoom,
   };
 }
 
@@ -221,10 +214,7 @@ function anyNodeInView(
   });
 }
 
-/**
- * Fits the patch in view; on a phone a patch too big for the readable
- * zoom shows its top.
- */
+/** Fits the patch in view, on a phone as far as one can still read it. */
 function fitPatch(
   { fitView, getNodes, getNodesBounds, setViewport }: FitTools,
   wrapper: HTMLElement | null,
@@ -234,10 +224,7 @@ function fitPatch(
   const frame = wrapper?.getBoundingClientRect();
   const nodes = getNodes();
   if (!(isPhone && frame && nodes.length > 0)) {
-    fitView({
-      ...(isPhone ? PHONE_FIT_VIEW_OPTIONS : FIT_VIEW_OPTIONS),
-      duration,
-    });
+    fitView({ ...FIT_VIEW_OPTIONS, duration });
     return;
   }
   setViewport(
@@ -548,7 +535,6 @@ function Canvas({
   onOpenConnect,
   isPhone = false,
 }: NodeCanvasProps & { graph: NodeGraph }) {
-  const fitViewOptions = isPhone ? PHONE_FIT_VIEW_OPTIONS : FIT_VIEW_OPTIONS;
   const selection = useNodeSelection();
   const [dragPositions, setDragPositions] = useState<
     ReadonlyMap<string, Point>
@@ -1349,7 +1335,7 @@ function Canvas({
         edges={edges}
         edgeTypes={edgeTypes}
         fitView={isUntouchedViewport(initialViewport)}
-        fitViewOptions={fitViewOptions}
+        fitViewOptions={isPhone ? PHONE_FIT_VIEW_OPTIONS : FIT_VIEW_OPTIONS}
         isValidConnection={isValidConnection}
         maxZoom={1.5}
         minZoom={0.25}

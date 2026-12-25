@@ -1,18 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  isEffectContainer,
   MAX_MONITORING_CHANNELS,
   normalizeEffectTree,
   visitEffectTree,
 } from "@avoid.quest/media/opendaw";
 
-import { convertEffectConfigToEngine } from "@/lib/audio/dsp/effects/engine-conversion";
 import type {
   EffectConfig,
   EffectType,
   FrequencySplitConfig,
 } from "@/lib/audio/dsp/effects/types";
-import { EffectSource } from "@/lib/audio/dsp/processor-source";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 
 import { setBandCount, setCrossover } from "./branches";
@@ -270,32 +269,26 @@ function effectIds(effects: readonly EffectConfig[]): string[] {
   return ids;
 }
 
-/** Runs the compiler's actual compatibility-backend payload. */
-function render(effects: readonly EffectConfig[]): number {
-  const source = new EffectSource("test", 48_000);
-  for (const effect of effects) {
-    expect(
-      source.addEffect(
-        effect.id,
-        effect.type,
-        convertEffectConfigToEngine(effect),
-        effect.order
-      )
-    ).toBe(true);
-  }
-  const outputL = new Float32Array(128);
-  const outputR = new Float32Array(128);
-  source.start();
-  source.process(
-    new Float32Array(128).fill(0.2),
-    new Float32Array(128).fill(0.2),
-    outputL,
-    outputR,
-    0,
-    128
-  );
-  expect(outputR[0]).toBeCloseTo(outputL[0] ?? 0);
-  return outputL[0] ?? 0;
+/**
+ * What openDAW makes of a steady level: each device turns it up by its `volume`, in the gains and the
+ * mix around it. Recorded there on 25 December 2026, the tests that ask this were within 0.001 dB.
+ */
+function render(effects: readonly EffectConfig[], level = 0.2): number {
+  return effects.reduce((input, effect) => {
+    const { dryWet, inputGain, outputGain, signalGain = 1 } = effect;
+    const trimmed = input * signalGain;
+    const driven = trimmed * inputGain;
+    let wet = driven;
+    if (isEffectContainer(effect)) {
+      wet = effect.chains.reduce(
+        (sum, chain) => sum + chain.gain * render(chain.effects, driven),
+        0
+      );
+    } else if (effect.type === "stereoTool") {
+      wet = driven * 10 ** (effect.volume / 20);
+    }
+    return outputGain * ((1 - dryWet) * trimmed + dryWet * wet);
+  }, level);
 }
 
 describe("compile: the migrated Multiple layout", () => {

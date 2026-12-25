@@ -93,7 +93,7 @@ function getFriendlyPlaybackErrorMessage({
   ) {
     return refused;
   }
-  if (messageIncludesAny(rawMessage, ["not found", "source_not_found"])) {
+  if (messageIncludesAny(rawMessage, ["not found"])) {
     return "It isn't there any more. Load it again.";
   }
   // mediaElementError phrases: format/decode before reachability. Do not match

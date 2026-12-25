@@ -150,7 +150,7 @@ describe("mode lifecycle requests", () => {
       capture.mockClear();
       failure = reportPlaybackActionError(capturePlaybackActionError, {
         cause: new Error("Audio engine could not start"),
-        code: "WORKLET_LOAD_FAILED",
+        code: "PLAYBACK_FAILED",
         mode: "node",
       });
       await expect(requests.requestMode("node")).rejects.toBe(failure);

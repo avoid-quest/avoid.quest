@@ -25,7 +25,6 @@ import { deepEquals } from "@tanstack/react-db";
 import { toast } from "sonner";
 
 import type { Radio } from "@/lib/audio";
-import { workletUrl } from "@/lib/audio/dsp/worklet-url";
 import { createNodeSessionPersistence } from "@/lib/collections/node-session-persistence";
 import {
   getNodeSessionReadOnlyVersion,
@@ -47,6 +46,7 @@ import {
   withMonitorsOff,
 } from "@/lib/node-graph/graph-edits";
 import { createModulationRuntime } from "@/lib/node-graph/modulation-runtime";
+import { modulationWorkletUrl } from "@/lib/node-graph/modulation-worklet-url";
 import { openNodeGraph } from "@/lib/node-graph/moved-fx";
 import {
   adoptNodeGraph,
@@ -563,7 +563,7 @@ export function createNodePlayback({
       engine = createEngine();
       modulation = createModulationRuntime({
         engine,
-        getWorkletProcessorUrl: () => workletUrl,
+        getWorkletProcessorUrl: () => modulationWorkletUrl,
         ...engine.modulation,
       });
       active = true;

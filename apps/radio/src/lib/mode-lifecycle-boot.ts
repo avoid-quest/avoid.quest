@@ -4,6 +4,12 @@ import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 
 import type { ModeLifecycleRequests } from "./mode-lifecycle-requests";
 
+/** The code that starts and changes modes. */
+export const loadModeRequests = async (): Promise<ModeLifecycleRequests> => {
+  const { modeLifecycleRequests } = await import("./mode-lifecycle-requests");
+  return modeLifecycleRequests;
+};
+
 /**
  * Loads mode-lifecycle requests (usually via dynamic import) then synchronizes.
  * Import failures are reported as `loadModeLifecycle`; synchronizeMode owns its

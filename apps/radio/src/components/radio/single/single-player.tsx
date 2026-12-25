@@ -35,6 +35,8 @@ import {
 import { StationList } from "./single-player-station-list";
 import { useFirstScreenTakeover } from "./use-first-screen-takeover";
 
+const loadLinks = () => import("@/lib/node-source-loaders");
+
 type SinglePlayerProps = {
   radios?: Radio[];
 };
@@ -93,8 +95,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     createDiscoveredStationActions(playRadio);
   /** A pasted link: a past show, or the stream of a station. */
   const loadStation = async (url: string, signal: AbortSignal) => {
-    const { loadSourceUrl, loadStreamStation } =
-      await import("@/lib/node-source-loaders");
+    const { loadSourceUrl, loadStreamStation } = await loadLinks();
     const isCurrent = () => !signal.aborted;
     const loaded = detectPlatformFromUrl(url)
       ? await loadSourceUrl(url)

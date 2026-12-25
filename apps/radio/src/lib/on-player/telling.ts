@@ -55,7 +55,8 @@ export const playStateOf = ({
 };
 
 const WHY_DRY: Readonly<Record<EffectsProblem, string>> = {
-  "not-loaded": "The effects couldn't load.",
+  // Safari never asks again for a part of the page that failed, not even once the network is back.
+  "not-loaded": "The effects couldn't load. Reload the page.",
   "too-slow": "Effects are off: this device is too slow.",
   "unknown-effect": "One of these effects isn't known here.",
   unsupported: "This browser can't run effects.",

@@ -1184,7 +1184,7 @@ describe("what the screen shows", () => {
     say("deck-a", { effects: "starting", status: "playing" });
     expect(getDjError("deck-a:effects")).toBeNull();
     for (const [effectsProblem, why] of [
-      ["not-loaded", "The effects couldn't load."],
+      ["not-loaded", "The effects couldn't load. Reload the page."],
       ["unsupported", "This browser can't run effects."],
       ["unknown-effect", "One of these effects isn't known here."],
     ] as const) {

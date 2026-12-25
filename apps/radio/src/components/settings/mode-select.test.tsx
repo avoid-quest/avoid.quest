@@ -1,4 +1,12 @@
-import { afterEach, beforeAll, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 // @ts-expect-error jsdom types are not installed in this workspace.
@@ -55,14 +63,21 @@ mock.module("@/lib/hooks/use-settings", () => ({
   }),
 }));
 
+const loader = await import("@/components/radio/radio-mode-loader");
+const preload = spyOn(loader, "preloadRadioMode");
+const screen = { default: () => null };
 let ModeSelect: (typeof import("./mode-select"))["ModeSelect"];
 
 beforeAll(async () => {
+  preload.mockResolvedValue(screen);
   ({ ModeSelect } = await import("./mode-select"));
 });
+afterAll(() => preload.mockRestore());
 
 afterEach(() => {
   cleanup();
+  preload.mockReset();
+  preload.mockResolvedValue(screen);
   storedMode = "node";
 });
 
@@ -145,5 +160,32 @@ test("another mode can be chosen while the page's first one starts", async () =>
     view.unmount();
   }
   snapshot.mockRestore();
+  requestMode.mockRestore();
+});
+
+test("a mode loads from the touch on, and the one before stays until it is there", async () => {
+  const { modeLifecycleRequests } =
+    await import("@/lib/mode-lifecycle-requests");
+  const requestMode = spyOn(
+    modeLifecycleRequests,
+    "requestMode"
+  ).mockResolvedValue();
+  const settle = () => act(() => Bun.sleep(5));
+  storedMode = "single";
+  const loading = Promise.withResolvers<typeof screen>();
+  preload.mockReturnValue(loading.promise);
+  const view = render(<ModeSelect />);
+  const dj = view.getByRole("button", { name: "DJ" });
+
+  fireEvent.pointerDown(dj);
+  expect(preload.mock.calls).toEqual([["dj"]]);
+  fireEvent.click(dj);
+  await settle();
+  expect(requestMode).not.toHaveBeenCalled();
+  expect(dj.getAttribute("aria-busy")).toBe("true");
+  // Whoever draws the screen says that it can't load, so the switch goes on.
+  loading.reject(new TypeError("Failed to fetch"));
+  await settle();
+  expect(requestMode.mock.calls).toEqual([["dj"]]);
   requestMode.mockRestore();
 });

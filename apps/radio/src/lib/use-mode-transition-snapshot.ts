@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 
 import type { ModeTransitionSnapshot } from "./mode-lifecycle-manager";
 
@@ -19,8 +19,12 @@ export function useModeTransitionSnapshot(): ModeTransitionSnapshot {
       if (cancelled) {
         return;
       }
+      // As a transition, a mode whose code is there shows at once. Otherwise React first draws the
+      // loading screen, and then keeps that for 300 ms.
       const update = () =>
-        setSnapshot(modeLifecycleRequests.getTransitionSnapshot());
+        startTransition(() =>
+          setSnapshot(modeLifecycleRequests.getTransitionSnapshot())
+        );
       update();
       unsubscribe = modeLifecycleRequests.subscribeTransitionSnapshot(update);
     });

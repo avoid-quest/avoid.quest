@@ -15,6 +15,8 @@ import type { MouseEvent, ReactElement } from "react";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 
 function preloadSettingsDrawer() {
+  // What the drawer shows, which would come only after it. The drawer says when that fails.
+  import("./settings-form").catch(() => undefined);
   return import("./settings-drawer");
 }
 

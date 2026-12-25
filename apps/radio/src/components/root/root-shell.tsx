@@ -1,9 +1,8 @@
 import { InstallPrompt, missingFilesScript } from "@avoid.quest/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HeadContent, ScriptOnce, Scripts } from "@tanstack/react-router";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import { SWRegister } from "@/components/pwa/sw-register";
 import { FirstScreen } from "@/components/radio/first-screen";
 import { SongAnnouncement } from "@/components/radio/song-line";
@@ -16,14 +15,6 @@ import { createRootQueryClient } from "@/lib/root/root-query-client";
 
 import { Messages } from "./messages";
 
-const RootClientEffects = lazyWithRetry(() =>
-  import("./root-client-effects").then((module) => ({
-    default: module.RootClientEffects,
-  }))
-);
-// Headless: a failed load is reported, and MIDI control stays off.
-const hideFailedEffects = () => null;
-
 /** What starts once the app has taken over from the first screen. */
 function AfterOpening() {
   const isOpening = useIsFirstScreenUp();
@@ -32,13 +23,7 @@ function AfterOpening() {
       loadTheRest();
     }
   }, [isOpening]);
-  return isOpening ? null : (
-    <LazyBoundary frame={hideFailedEffects} label="MIDI controls">
-      <Suspense fallback={null}>
-        <RootClientEffects />
-      </Suspense>
-    </LazyBoundary>
-  );
+  return null;
 }
 
 export function RootShell({ children }: { children: React.ReactNode }) {

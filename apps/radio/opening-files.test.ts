@@ -18,7 +18,6 @@ const PARTS = {
   "components/radio/shared.ts": 'console.log("for both");',
   "components/radio/single/index.tsx":
     'import "../shared.ts"; export default "single";',
-  "components/root/root-client-effects.tsx": 'export default "effects";',
   "components/settings/mode-select.tsx":
     'import "../../start.ts"; export default "modes";',
   "components/settings/settings-button.tsx": 'export default "settings";',

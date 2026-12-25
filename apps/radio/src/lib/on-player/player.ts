@@ -2,28 +2,32 @@ import { captureError } from "@avoid.quest/error";
 import { nativeEffects } from "@avoid.quest/media/effects";
 import { openDaw } from "@avoid.quest/media/opendaw";
 import { createPlayer } from "@avoid.quest/media/player";
-import type { Player, PlayerOptions } from "@avoid.quest/media/player";
+import type {
+  ChannelState,
+  Player,
+  PlayerOptions,
+} from "@avoid.quest/media/player";
 import { checkAudioOutput } from "@avoid.quest/media/routing";
-import { Effect, Scope } from "effect";
+import { Effect, Equal, Scope } from "effect";
 
+import type { Radio } from "@/lib/audio";
 import {
   getAudioSettings,
   getDelaySettings,
   settingsCollection,
 } from "@/lib/collections/settings";
+import type { OnAir } from "@/lib/metadata/display";
 import { saveOutputSettings } from "@/lib/output-routing.js";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 
-import { onPlayer } from "./current";
+import { leadStore, onPlayer } from "./current";
 import { withPlaces } from "./modulated-effects";
 import { nodeEffects } from "./node-effects";
+import { shownOf } from "./shown";
 import type { DeckTrack } from "./track";
 
-/** What a mode brings along: its mix, what it plays from, and who hears of it. */
-export type ModeOptions = Pick<
-  PlayerOptions<DeckTrack>,
-  "mix" | "nowPlaying" | "onChange"
-> &
+/** What a mode brings along: its mix, what it plays from, and who hears of a change. */
+export type ModeOptions = Pick<PlayerOptions<DeckTrack>, "mix" | "onChange"> &
   Required<Pick<PlayerOptions<DeckTrack>, "resolve">>;
 
 export type OpenPlayer = (
@@ -38,14 +42,43 @@ export const { places } = openDawEffects;
 
 let player: Player<DeckTrack> | undefined;
 let mode: ModeOptions | undefined;
+let known: Parameters<typeof shownOf>[1];
+
+const leadOf = ({
+  state: { channels, lead },
+}: Player<DeckTrack>): ChannelState<DeckTrack> | undefined =>
+  channels[lead ?? ""];
+
+/** The screens follow the lead, to ask what is on there. */
+const followLead = (now: Player<DeckTrack>): void => {
+  const heard = leadOf(now);
+  const lead = {
+    isPlaying: heard?.paused === false,
+    radio: heard?.item?.radio ?? null,
+  };
+  if (!Equal.equals(lead, leadStore.state)) {
+    leadStore.setState(() => lead);
+  }
+};
+const tellOnAir = (radio: Radio, now: OnAir | null): void => {
+  known = { now, radio };
+  // The lock screen is asked for again after a change, and this one changes nothing else.
+  player?.change((mix) => ({ ...mix }));
+};
 
 /** There is one for the page, as openDAW leaves memory behind each time it is opened. */
 const thePlayer = (): Player<DeckTrack> => {
   player ??= Effect.runSync(
     createPlayer<DeckTrack>({
       effects: [openDawEffects.host, nativeEffects, nodeEffects],
-      nowPlaying: (now) => mode?.nowPlaying?.(now) ?? { title: "Radio" },
-      onChange: (now) => mode?.onChange?.(now),
+      nowPlaying: (now) => {
+        const radio = leadOf(now)?.item?.radio;
+        return radio ? shownOf(radio, known) : { title: "Radio" };
+      },
+      onChange: (now) => {
+        followLead(now);
+        mode?.onChange?.(now);
+      },
       onError: (error) => {
         captureError(error, { operation: "djEffects", surface: "ui" });
       },
@@ -77,6 +110,7 @@ export const lendPlayer: OpenPlayer = (options) =>
       mode = options;
       onPlayer.player = lent;
       onPlayer.setSpeakers = setSpeakers;
+      onPlayer.tellOnAir = tellOnAir;
       lent.change(options.mix ?? SILENCE);
       return lent;
     }),
@@ -86,6 +120,7 @@ export const lendPlayer: OpenPlayer = (options) =>
           mode = undefined;
           onPlayer.player = undefined;
           onPlayer.setSpeakers = undefined;
+          onPlayer.tellOnAir = undefined;
           lent.change(SILENCE);
         }
       })

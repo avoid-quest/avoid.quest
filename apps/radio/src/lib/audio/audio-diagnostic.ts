@@ -60,7 +60,7 @@ const describeEnvironment = () => ({
 
 const NOTHING: Pick<KitPlayer, "latency" | "state"> = {
   latency: () => undefined,
-  state: { channels: {}, outputs: {} },
+  state: { channels: {}, lead: undefined, outputs: {} },
 };
 
 /** What "Capture audio diagnostic" in the settings gives, to be sent along with a complaint. */

@@ -1,5 +1,4 @@
 import { captureError } from "@avoid.quest/error";
-import type { MediaSessionMetadataInput } from "@avoid.quest/media/playback";
 import { edit, editOutput } from "@avoid.quest/media/player";
 import type { Mix, Player } from "@avoid.quest/media/player";
 import { Effect, Equal } from "effect";
@@ -17,7 +16,6 @@ import { acquireScopedSync } from "@/lib/effect-scope";
 import type { ScopedValue } from "@/lib/effect-scope";
 import { validateRadioForMode } from "@/lib/external-url/utils";
 import { refreshTrackProgress } from "@/lib/hooks/track-progress-state";
-import { getArtwork, getMediaSessionText } from "@/lib/metadata/display";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import {
   capturePlaybackActionError,
@@ -39,7 +37,6 @@ import { createAddresses } from "./address";
 import { onPlayer } from "./current";
 import { followSpeakers, lendPlayer, speakerSettings } from "./player";
 import type { OpenPlayer } from "./player";
-import { inPlainLetters } from "./shown";
 import { createTroubles, newIn, playStateOf } from "./telling";
 import { trackOf } from "./track";
 import type { DeckTrack } from "./track";
@@ -93,16 +90,6 @@ const isOneStation = (
   other: Radio
 ): one is Radio =>
   Boolean(one && (isSameRadio(one, other) || isSameStation(one, other)));
-
-const describe = (track: DeckTrack | undefined): MediaSessionMetadataInput =>
-  track
-    ? inPlainLetters(
-        track.shown ?? {
-          ...getMediaSessionText({ radio: track.radio }),
-          artwork: getArtwork(track.radio),
-        }
-      )
-    : { title: "" };
 
 /**
  * Single mode on `createPlayer` of `@avoid.quest/media`. The mix says what should sound; what Radio
@@ -209,7 +196,6 @@ export function createSingleOnPlayer({
       open = acquireScopedSync(
         openPlayer({
           mix: savedMix(),
-          nowPlaying: ({ mix }) => describe(sourceIn(mix)),
           onChange: follow,
           resolve: addresses.resolve,
         })
@@ -322,12 +308,6 @@ export function createSingleOnPlayer({
         edit(mix, SINGLE, { volume, ...(volume > 0 ? { muted: false } : {}) })
       );
     },
-    show: (song) =>
-      player()?.change((mix) =>
-        edit(mix, SINGLE, ({ source }) => ({
-          source: source && { ...source, shown: song },
-        }))
-      ),
     toggle: () => {
       const now = player();
       if (now && !isRefused(sourceIn(now.mix)?.radio)) {

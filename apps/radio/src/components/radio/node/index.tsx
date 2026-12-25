@@ -159,11 +159,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [hasSources, isAnyPlaying, pauseAll, playAll]);
 
-  useMediaSession({
-    mode: "node",
-    playingCount,
-    radios: sources.map((source) => source.radio),
-  });
+  useMediaSession({ mode: "node", playingCount });
 
   const actions: NodeActions = {
     fillSource: management.fillSource,

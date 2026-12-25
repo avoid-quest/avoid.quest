@@ -444,14 +444,12 @@ describe("the station's record", () => {
   });
 
   test("counts from when the screen first shows, before the mode is on", async () => {
-    const { channel, nowPlaying, single } = openSingle();
+    const { channel, single } = openSingle();
     const edited = station("one", { streamUrl: "https://radio.example/new" });
     await single.rebindStation(edited);
-    single.show({ title: "A song" });
     await single.activate();
     expect(channel()?.source?.radio).toEqual(edited);
     expect(saved()?.radio).toEqual(edited);
-    expect(nowPlaying()).toEqual({ title: "A song" });
 
     const other = openSingle();
     await other.single.releaseStation(edited);
@@ -529,31 +527,6 @@ describe("what the screen shows", () => {
     });
     say({ status: "playing" });
     expect(runtime()).toMatchObject({ error: null, isPlaying: true });
-  });
-
-  test("the lock screen has the station, and its song once that is known", async () => {
-    const { nowPlaying, single } = openSingle();
-    await single.activate();
-    expect(nowPlaying()).toEqual({
-      artist: "Station one",
-      title: "Station one",
-    });
-    const artwork = [{ src: "https://radio.example/song.jpg" }];
-    single.show({ album: "Área", artist: "Café", artwork, title: "“Ça va”" });
-    expect(nowPlaying()).toEqual({
-      album: "Area",
-      artist: "Cafe",
-      artwork,
-      title: '"Ca va"',
-    });
-    expect(saved()?.radio).toEqual(station("one"));
-    await single.selectStation(
-      station("two", { logoUrl: "https://radio.example/two.png" })
-    );
-    expect(nowPlaying()).toMatchObject({
-      artwork: [{ src: "https://radio.example/two.png" }],
-      title: "Station two",
-    });
   });
 });
 

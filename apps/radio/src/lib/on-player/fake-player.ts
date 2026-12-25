@@ -95,7 +95,11 @@ export const pretendPlays = (soundId: string, deckId = "deck-a") => {
 export function openFake() {
   const states: Record<string, ChannelState<DeckTrack>> = {};
   let outputs: Player<DeckTrack>["state"]["outputs"] = {};
-  let told: Player<DeckTrack>["state"] = { channels: {}, outputs };
+  let told: Player<DeckTrack>["state"] = {
+    channels: {},
+    lead: undefined,
+    outputs,
+  };
   let answer: (id: string) => ReturnType<Player<DeckTrack>["play"]> = () =>
     Effect.void;
   let options: PlayerOptions<DeckTrack> = {};
@@ -157,7 +161,8 @@ export function openFake() {
     show: () => () => undefined,
     get state() {
       // The same object while nothing is new, as kit's player gives.
-      const now = { channels: { ...states }, outputs };
+      const lead = Object.keys(states).find((id) => !stateOf(id).paused);
+      const now = { channels: { ...states }, lead, outputs };
       told = Equal.equals(now, told) ? told : now;
       return told;
     },
@@ -186,8 +191,6 @@ export function openFake() {
   return {
     closed,
     latency,
-    /** What the lock screen shows. */
-    nowPlaying: () => options.nowPlaying?.(player),
     open: (given: PlayerOptions<DeckTrack>) =>
       Effect.acquireRelease(
         Effect.sync(() => {

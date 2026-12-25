@@ -40,7 +40,6 @@ import type { NodeMix, Overlay } from "./node-mix";
 import { followSpeakers, speakerSettings } from "./player";
 import type { OpenPlayer } from "./player";
 import { pressPause } from "./press";
-import { shownTogether } from "./shown";
 import { getDeckProgress } from "./sound";
 import { createTroubles, playStateOf, whyDry, whyPast } from "./telling";
 import { queueOf } from "./track";
@@ -711,13 +710,6 @@ export const createNodeEngineOnPlayer =
 
     open = acquireScopedSync(
       openPlayer({
-        nowPlaying: ({ state }) =>
-          shownTogether(
-            [...sources.values()].flatMap(({ plan: { channelId, radio } }) => {
-              const { item, paused } = state.channels[channelId] ?? {};
-              return paused === false ? [item?.radio ?? radio] : [];
-            })
-          ),
         onChange: follow,
         resolve: addresses.resolve,
       })

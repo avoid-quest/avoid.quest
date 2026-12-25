@@ -166,17 +166,20 @@ export function StationNodeBody({
   return (
     <div
       className={cn(
-        SOURCE_NODE_FRAME,
-        "border-border relative",
-        isLive && "border-foreground/40",
-        selected && "border-ring",
-        isSession && "border-l-session/40 border-l-2",
+        "relative",
+        !embedded && [
+          SOURCE_NODE_FRAME,
+          "border-border",
+          isLive && "border-foreground/40",
+          selected && "border-ring",
+          isSession && "border-l-session/40 border-l-2",
+        ],
         disabled && "opacity-60"
       )}
       data-radio-id={String(radio.id ?? radio.name)}
       ref={elementRef}
     >
-      <div className="py-2.5 pr-10 pl-3">
+      <div className={cn("py-2.5 pr-10 pl-3", embedded && "pt-0 pl-0")}>
         <RadioNowPlaying
           isLoading={isLoading}
           metadata={disabled ? null : metadata}
@@ -187,7 +190,11 @@ export function StationNodeBody({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
-        className={cn("absolute top-1.5 right-1.5", INTERACTIVE)}
+        className={cn(
+          "absolute top-1.5 right-1.5",
+          embedded && "top-0 right-0",
+          INTERACTIVE
+        )}
         onKeyDown={keepControlKeys}
       >
         <RadioItemActions
@@ -204,7 +211,11 @@ export function StationNodeBody({
         // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
         // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
         <div className={INTERACTIVE} onKeyDown={keepControlKeys}>
-          <SongLine className="mb-2 px-3" place={songPlace} radio={radio} />
+          <SongLine
+            className={cn("mb-2", !embedded && "px-3")}
+            place={songPlace}
+            radio={radio}
+          />
         </div>
       ) : null}
 
@@ -214,6 +225,7 @@ export function StationNodeBody({
         </p>
       ) : (
         <SourceTransport
+          embedded={embedded}
           isLoading={isLoading}
           isPlaying={isPlaying}
           muted={muted}
@@ -228,7 +240,9 @@ export function StationNodeBody({
       )}
       {/* Below the controls, which it would push away as it comes and goes. */}
       {error?.trim() && !disabled ? (
-        <InlineError className="mx-3 mb-3">{error}</InlineError>
+        <InlineError className={embedded ? "mt-2" : "mx-3 mb-3"}>
+          {error}
+        </InlineError>
       ) : null}
     </div>
   );

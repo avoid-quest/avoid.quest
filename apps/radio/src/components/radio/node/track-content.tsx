@@ -98,20 +98,28 @@ export function TrackCard({
   /** Where the songs of a long mix are asked for: its lane's channel. */
   songPlace?: string;
 }) {
+  const { embedded } = transport;
   const trigger = useRef<HTMLButtonElement>(null);
   const { color, Icon } = sourceChipOf(radio);
   const isLive = transport.isPlaying && !transport.isLoading;
   return (
     <div
       className={cn(
-        SOURCE_NODE_FRAME,
-        "border-border",
-        isLive && "border-foreground/40",
-        selected && "border-ring"
+        !embedded && [
+          SOURCE_NODE_FRAME,
+          "border-border",
+          isLive && "border-foreground/40",
+          selected && "border-ring",
+        ]
       )}
       data-radio-id={String(radio.id ?? radio.name)}
     >
-      <div className="flex items-center gap-2 py-2.5 pr-1.5 pl-3">
+      <div
+        className={cn(
+          "flex items-center gap-2 py-2.5 pr-1.5 pl-3",
+          embedded && "px-0 pt-0"
+        )}
+      >
         <span
           className="border-border/70 flex size-10 shrink-0 items-center justify-center rounded-sm border"
           style={{ backgroundColor: `${color}1a` }}
@@ -163,12 +171,18 @@ export function TrackCard({
         // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
         // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
         <div className={INTERACTIVE} onKeyDown={keepControlKeys}>
-          <SongLine className="mb-2 px-3" place={songPlace} radio={radio} />
+          <SongLine
+            className={cn("mb-2", !embedded && "px-3")}
+            place={songPlace}
+            radio={radio}
+          />
         </div>
       ) : null}
       <SourceTransport target={radio.name} {...transport} />
       {error?.trim() ? (
-        <InlineError className="mx-3 mb-3">{error}</InlineError>
+        <InlineError className={embedded ? "mt-2" : "mx-3 mb-3"}>
+          {error}
+        </InlineError>
       ) : null}
     </div>
   );
@@ -208,6 +222,7 @@ export function TrackNodeBody({
   if (radio) {
     return (
       <TrackCard
+        embedded={embedded}
         error={error}
         onRemove={onRemove}
         radio={radio}

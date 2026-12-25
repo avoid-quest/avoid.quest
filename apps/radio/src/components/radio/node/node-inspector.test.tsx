@@ -1056,6 +1056,77 @@ describe("NodeInspector", () => {
   });
 });
 
+describe("NodeInspector: a phone's drawer", () => {
+  function drawerOf(nodeId: string, store = createStore()) {
+    setViewportWidth(390);
+    const removeNode = mock(noop);
+    const swapEffect = mock(noop);
+    const client = new QueryClient({
+      defaultOptions: { queries: { enabled: false, retry: false } },
+    });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <NodeActionsProvider
+          value={
+            { radios: [], removeNode, swapEffect } as unknown as Parameters<
+              typeof NodeActionsProvider
+            >[0]["value"]
+          }
+        >
+          <NodeInspector isPhone nodeId={nodeId} onClose={noop} store={store} />
+        </NodeActionsProvider>
+      </QueryClientProvider>
+    );
+    return {
+      drawer: within(view.getByRole("dialog")),
+      removeNode,
+      store,
+      swapEffect,
+    };
+  }
+
+  test("has what a station's card has on a desktop: Play, volume and its menu", () => {
+    const { drawer } = drawerOf("kexp");
+    expect(drawer.getByRole("button", { name: "Play KEXP" })).toBeTruthy();
+    expect(drawer.getByRole("slider", { name: "Volume KEXP" })).toBeTruthy();
+    expect(drawer.getAllByRole("button", { name: /mute/i })).toHaveLength(1);
+    expect(
+      drawer.getByRole("button", { name: "Options for KEXP" })
+    ).toBeTruthy();
+  });
+
+  test("has an effect's menu", () => {
+    const { drawer, removeNode, swapEffect } = drawerOf("comp");
+    const choose = (name: string) => {
+      fireEvent.click(
+        drawer.getByRole("button", { name: "Options for Compressor" })
+      );
+      fireEvent.click(within(document.body).getByRole("menuitem", { name }));
+    };
+    choose("Swap effect…");
+    expect(swapEffect).toHaveBeenCalledWith("comp");
+    choose("Remove");
+    expect(removeNode).toHaveBeenCalledWith("comp");
+  });
+
+  test("opens for a Merge, too, which only goes", () => {
+    const store = createStore();
+    nodeStoreModule.commitNodeGraph(
+      (graph) => ({
+        ...graph,
+        nodes: [
+          ...graph.nodes,
+          { data: {}, id: "merge", position, type: "merge" },
+        ],
+      }),
+      store
+    );
+    const { drawer, removeNode } = drawerOf("merge", store);
+    fireEvent.click(drawer.getByRole("button", { name: "Remove" }));
+    expect(removeNode).toHaveBeenCalledWith("merge");
+  });
+});
+
 describe("NodeInspector: a Track's tracklist", () => {
   function albumStore(): NodeStore {
     const { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE, SPEAKERS_NODE_ID } = templates;

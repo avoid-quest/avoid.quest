@@ -34,6 +34,7 @@ import {
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
 import type { NodeStore, NodeStoreState } from "@/lib/node-graph/node-store";
+import { resetEffect } from "@/lib/node-graph/palette";
 import {
   isModulationNode,
   isRadioSourceNode,
@@ -55,8 +56,9 @@ import { ModulationControls } from "./control-node";
 import { FileNodeContent } from "./file-content";
 import { feedsOutput } from "./flow-elements";
 import { ModulationAssignments } from "./modulation-cables";
-import { useReleaseStep } from "./module-frame";
+import { ModuleMenu, useReleaseStep } from "./module-frame";
 import { NativeControls } from "./native-strip-nodes";
+import { useNodeActions } from "./node-actions";
 import { nodeIcon } from "./node-icons";
 import { NodeMasterControls } from "./node-master";
 import { NodeSourceStripPanel } from "./node-source-strip";
@@ -151,7 +153,7 @@ export function selectedInspectable(state: NodeStoreState): string | null {
 /**
  * Which node the inspector shows, and how to open or close it. On desktop
  * it is the canvas selection, so opening one selects it. A phone keeps its
- * own: the Drawer opens only when asked (a Rack chip, a node's menu), not
+ * own: the Drawer opens only when asked (a tap on a node, a Rack chip), not
  * on every tap that selects a node while patching. A closed Drawer keeps
  * its node, so its content stays put while it slides away.
  */
@@ -171,8 +173,9 @@ export function useNodeInspector({
   });
   const selected = useStore(store, selectedInspectable);
   // A node deleted while open closes its Drawer.
-  const phoneExists = useStore(store, (state) =>
-    isInspectable(findNode(state, phone.id))
+  const phoneExists = useStore(
+    store,
+    (state) => findNode(state, phone.id) !== undefined
   );
   const phoneNodeId = phoneExists ? phone.id : null;
   return {
@@ -204,13 +207,75 @@ export function useNodeInspector({
 const INSPECTOR_BODY =
   "space-y-4 [&_.uppercase]:font-sans [&_.uppercase]:text-2xs [&_.uppercase]:normal-case [&_.uppercase]:tracking-normal";
 
+/** A Station, Track or File that has something to play. */
+function isFilledSource(node: GraphNode): boolean {
+  return (
+    isRadioSourceNode(node) &&
+    node.data.radio !== null &&
+    !isLocalFileGone(node.data.radio)
+  );
+}
+
+/** The menu a desktop card has on its header. */
+function PhoneModuleMenu({
+  node,
+  store,
+}: {
+  node: GraphNode;
+  store: NodeStore;
+}) {
+  const actions = useNodeActions();
+  // A device's own controls end with it, and Speakers stay.
+  if (["deviceIn", "deviceOut", "speakers"].includes(node.type)) {
+    return null;
+  }
+  if (node.type === "merge") {
+    return (
+      <Button
+        onClick={() => actions.removeNode(node.id)}
+        size="sm"
+        variant="destructive"
+      >
+        Remove
+      </Button>
+    );
+  }
+  const isEffect = isEffectNodeType(node.type);
+  return (
+    <ModuleMenu
+      onRemove={() => actions.removeNode(node.id)}
+      onReset={
+        isEffect
+          ? () => {
+              const { effect } = node.data as { effect: EffectConfig };
+              commitNodeGraph(
+                (graph) => setEffectParams(graph, node.id, resetEffect(effect)),
+                store,
+                "snapshot"
+              );
+            }
+          : undefined
+      }
+      onSwap={
+        isEffect && !isSplitNode(node)
+          ? () => actions.swapEffect(node.id)
+          : undefined
+      }
+      title={inspectorTitle(node)}
+    />
+  );
+}
+
 /** Loaded sources show their settings; empty sources keep their picker. */
 function SourceInspectorParams({
   node,
   store,
+  isPhone,
 }: {
   node: StripSourceNode;
   store: NodeStore;
+  /** A phone's canvas has no card with what plays, so its drawer does. */
+  isPhone: boolean;
 }) {
   const graph = useStore(store, (state) => state.graph);
   let content: React.ReactNode;
@@ -244,17 +309,16 @@ function SourceInspectorParams({
       <FileNodeContent data={node.data} id={node.id} showStrip={false} />
     );
   }
-  const hasSource =
-    node.type === "deviceIn" ||
-    (node.data.radio !== null && !isLocalFileGone(node.data.radio));
+  const hasSource = node.type === "deviceIn" || isFilledSource(node);
   const tracklist = sourceTracklist(node);
   return (
     <>
-      {node.type === "deviceIn" || !hasSource ? content : null}
+      {isPhone || node.type === "deviceIn" || !hasSource ? content : null}
       {hasSource ? (
         <NodeSourceStripPanel
           node={node}
           showInputControls={false}
+          showMute={!isPhone}
           store={store}
           target={inspectorTitle(node)}
         />
@@ -275,9 +339,11 @@ function SourceInspectorParams({
 function InspectorParams({
   node,
   store,
+  isPhone = false,
 }: {
   node: GraphNode;
   store: NodeStore;
+  isPhone?: boolean;
 }) {
   const title = getNodeDefinition(node.type).name;
   // A release lands after the knob throttle's trailing call, then takes
@@ -285,7 +351,9 @@ function InspectorParams({
   const release = useReleaseStep(() => snapshotNodeGraph(store));
   let params: React.ReactNode;
   if (isStripSource(node)) {
-    params = <SourceInspectorParams node={node} store={store} />;
+    params = (
+      <SourceInspectorParams isPhone={isPhone} node={node} store={store} />
+    );
   } else if (isModulationNode(node)) {
     params = <ModulationControls node={node} store={store} />;
   } else if (node.type === "deviceOut") {
@@ -299,6 +367,8 @@ function InspectorParams({
     );
   } else if (node.type === "speakers") {
     params = <NodeMasterControls />;
+  } else if (node.type === "merge") {
+    params = null;
   } else if (isSplitNode(node)) {
     // Branches are cables here, so the rack's nested chains don't apply.
     params = <SplitInspectorParams node={node} store={store} />;
@@ -427,7 +497,7 @@ export function NodeInspector({
   store = nodeStore,
 }: NodeInspectorProps) {
   const node = useStore(store, (state) => findNode(state, nodeId));
-  const inspected = isInspectable(node) ? node : undefined;
+  const inspected = isPhone || isInspectable(node) ? node : undefined;
 
   if (isPhone) {
     const title = inspected ? inspectorTitle(inspected) : "";
@@ -448,10 +518,14 @@ export function NodeInspector({
           </DrawerHeader>
           {inspected ? (
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-6">
-              <div className="flex h-8 items-center gap-1.5">
-                <InspectorTitle node={inspected} store={store} />
-              </div>
-              <InspectorParams node={inspected} store={store} />
+              {/* A playing source's own card says what it is and has its menu. */}
+              {isFilledSource(inspected) ? null : (
+                <div className="flex h-8 items-center gap-1.5">
+                  <InspectorTitle node={inspected} store={store} />
+                  <PhoneModuleMenu node={inspected} store={store} />
+                </div>
+              )}
+              <InspectorParams isPhone node={inspected} store={store} />
             </div>
           ) : null}
         </DrawerContent>

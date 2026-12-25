@@ -62,6 +62,7 @@ export function FileNodeBody({
   if (radio && !isLocalFileGone(radio)) {
     return (
       <TrackCard
+        embedded={embedded}
         error={error}
         onRemove={onRemove}
         radio={radio}

@@ -7,6 +7,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { Radio } from "@/lib/audio";
 
 import { installAnimationTestEnvironment } from "./radio/dj/shared/animation-test-utils";
+import type { NodeActions } from "./radio/node/node-actions";
 
 const environment = installAnimationTestEnvironment();
 // React DOM checks for input events when it loads, so it loads after the DOM.
@@ -15,6 +16,7 @@ const { act, cleanup, fireEvent, render, waitFor } =
 const { EffectPicker } = await import("./audio/effect-picker");
 const { ConfirmDeleteDialog } = await import("./radio/confirm-delete-dialog");
 const { ConnectDialog } = await import("./radio/node/connect-dialog");
+const { NodeActionsProvider } = await import("./radio/node/node-actions");
 const { NodeInspector } = await import("./radio/node/node-inspector");
 const { NodePalette } = await import("./radio/node/node-palette");
 const { RewireDialog } = await import("./radio/node/rewire-dialog");
@@ -44,6 +46,24 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={client}>{children}</QueryClientProvider>
 );
 
+const nothing = () => undefined;
+const nodeActions: NodeActions = {
+  fillSource: async () => undefined,
+  fillStation: async () => undefined,
+  fillStationFromUrl: async () => null,
+  handleDeleteRadio: nothing,
+  handleEditRadio: nothing,
+  handleSaveSessionRadio: nothing,
+  handleToggleRadio: async () => undefined,
+  inspectNode: nothing,
+  radios: [],
+  removeNode: nothing,
+  revealNode: nothing,
+  saveDiscoveredStation: nothing,
+  selectDiscoveredForStation: nothing,
+  swapEffect: nothing,
+};
+
 /** The step in the history is taken, or left, a moment later. */
 const settled = () => act(() => Bun.sleep(40));
 
@@ -70,7 +90,9 @@ const dialogs: Record<string, (close: () => void) => ReactElement> = {
     <ConnectDialog nodeId={nodeId} onClose={close} store={store} />
   ),
   "a node's settings on a phone": (close) => (
-    <NodeInspector isPhone nodeId={nodeId} onClose={close} store={store} />
+    <NodeActionsProvider value={nodeActions}>
+      <NodeInspector isPhone nodeId={nodeId} onClose={close} store={store} />
+    </NodeActionsProvider>
   ),
   "Node's palette": (close) => (
     <NodePalette

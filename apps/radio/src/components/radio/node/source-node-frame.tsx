@@ -96,6 +96,8 @@ export type SourceTransportProps = {
   onToggleMute: () => void;
   /** The compact channel strip under play and the fader. */
   strip?: React.ReactNode;
+  /** In a phone's drawer: without a card around it, and big enough for a finger. */
+  embedded?: boolean;
 };
 
 /**
@@ -113,21 +115,23 @@ export function SourceTransport({
   onVolumeCommit,
   onToggleMute,
   strip,
+  embedded = false,
 }: SourceTransportProps) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
-        "border-border-subtle flex flex-col gap-1 border-t px-3 py-1.5",
+        "flex flex-col gap-1",
+        !embedded && "border-border-subtle border-t px-3 py-1.5",
         INTERACTIVE
       )}
       onKeyDown={keepControlKeys}
     >
       <div className="flex items-center gap-2">
         <SourcePlayButton
-          className="size-7 shrink-0"
-          iconClassName="size-3.5"
+          className={cn("size-7 shrink-0", embedded && "size-11")}
+          iconClassName={embedded ? "size-5" : "size-3.5"}
           isLoading={isLoading}
           isPlaying={isPlaying}
           label={target}

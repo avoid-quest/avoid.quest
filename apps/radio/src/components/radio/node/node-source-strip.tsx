@@ -180,11 +180,14 @@ export function NodeSourceStripPanel({
   target,
   store = nodeStore,
   showInputControls = true,
+  showMute = true,
 }: {
   node: StripSourceNode;
   target: string;
   store?: NodeStore;
   showInputControls?: boolean;
+  /** Hide beside a volume control, which mutes. */
+  showMute?: boolean;
 }) {
   const playback = getNodePlayback();
   const runtime = useLaneRuntime(node.id);
@@ -259,7 +262,7 @@ export function NodeSourceStripPanel({
         playback.toggleMute(node.id);
         snapshotNodeGraph(store);
       }}
-      showMute={node.type !== "deviceIn" || showInputControls}
+      showMute={showMute && (node.type !== "deviceIn" || showInputControls)}
       soloedOut={soloedOut}
       soundId={soundId}
       station={station}

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { createDefaultEffectConfig } from "@/lib/audio/dsp/effects/registry";
 import { EFFECT_DEFINITIONS } from "@/lib/audio/dsp/effects/schema";
+import { SIDECHAIN_EFFECT_TYPES } from "@/lib/audio/dsp/effects/types";
 
 import {
   createNodeEffectConfig,
@@ -9,7 +10,6 @@ import {
   isShipped,
   NODE_DEFINITIONS,
   portHandleId,
-  SIDECHAIN_EFFECT_TYPES,
 } from "./catalogue";
 import { MODULATION_NODE_TYPES } from "./modulation-schema";
 import { NODE_TYPES, nodeGraphSchema } from "./schema";

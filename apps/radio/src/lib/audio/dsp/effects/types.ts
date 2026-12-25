@@ -5,6 +5,7 @@ import type {
   EffectConfig as KitEffectConfig,
   FrequencySplitConfig as KitFrequencySplitConfig,
   FxCompositeConfig as KitFxCompositeConfig,
+  OpenDawEffectType,
   StereoSplitConfig as KitStereoSplitConfig,
 } from "@avoid.quest/media/opendaw";
 
@@ -48,6 +49,13 @@ export type {
   WaveshaperCurve,
   WerkstattConfig,
 } from "@avoid.quest/media/opendaw";
+
+/** The effects that can listen to another sound: openDAW has a key input for no other. */
+export const SIDECHAIN_EFFECT_TYPES = [
+  "compressor",
+  "gate",
+  "vocoder",
+] as const satisfies readonly OpenDawEffectType[];
 
 export type FilterType =
   | "lowpass"

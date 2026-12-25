@@ -11,6 +11,7 @@ import {
 } from "@avoid.quest/media/opendaw";
 
 import { openDawPlays } from "./effects-fallback.js";
+import { SIDECHAIN_EFFECT_TYPES } from "./types.js";
 import type { EffectConfig, EffectType } from "./types.js";
 
 type Stored = Record<string, unknown>;
@@ -161,6 +162,17 @@ export function fromEqualPower(stored: unknown) {
   };
 }
 
+const HEARS_KEY: ReadonlySet<unknown> = new Set(SIDECHAIN_EFFECT_TYPES);
+
+/** Radio's own engine took a key on any effect, though the others never heard it. openDAW refuses those. */
+function withoutUnheardKey(stored: Stored): Stored {
+  if (!("sidechain" in stored) || HEARS_KEY.has(stored.type)) {
+    return stored;
+  }
+  const { sidechain: _, ...effect } = stored;
+  return effect;
+}
+
 /**
  * A stored effect with every retired one in its tree converted. Deeper
  * nesting than the schema takes is left for it to refuse.
@@ -189,18 +201,19 @@ export function convertRetiredEffect(
       ...converted,
     };
   }
-  if (!Array.isArray(stored.chains)) {
-    return stored;
+  const effect = withoutUnheardKey(stored);
+  if (!Array.isArray(effect.chains)) {
+    return effect;
   }
-  const quieter = moves && stored.type === "fxComposite";
+  const quieter = moves && effect.type === "fxComposite";
   return {
-    ...stored,
-    chains: stored.chains.map((chain: unknown) => {
+    ...effect,
+    chains: effect.chains.map((chain: unknown) => {
       if (!(isStored(chain) && Array.isArray(chain.effects))) {
         return chain;
       }
-      const effects = chain.effects.map((effect: unknown) =>
-        convertRetiredEffect(effect, moves, depth + 1)
+      const effects = chain.effects.map((nested: unknown) =>
+        convertRetiredEffect(nested, moves, depth + 1)
       );
       if (!(quieter && typeof chain.gain === "number")) {
         return { ...chain, effects };

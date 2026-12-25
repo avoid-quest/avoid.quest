@@ -66,15 +66,15 @@ export function formatRadioDocumentTitle(input: {
 export type OnAir = Pick<LiveStatus, "artist" | "images" | "title">;
 
 /**
- * A phone blows a small logo up, and cuts off what isn't square. Radio's own stations have theirs on
- * a square, whole and with room around it; one that somebody added is shown as it is.
+ * By address, the logos of Radio's own stations on a square, whole and with room around them: a phone
+ * blows a small logo up and cuts off what isn't square, and some can't be seen on a light or a dark page.
  */
-const squareLogoOf = (logoUrl: string | undefined): string | undefined => {
-  const station = radios.find((each) => each.logoUrl === logoUrl);
-  return logoUrl && station
-    ? `/station-logos/${station.publicId}.png`
-    : logoUrl;
-};
+export const squareLogos: Partial<Record<string, string>> = Object.fromEntries(
+  radios.map(({ logoUrl, publicId }) => [
+    logoUrl,
+    `/station-logos/${publicId}.png`,
+  ])
+);
 
 /**
  * Its picture for the lock screen: of the show or song, the album, the station. Only the best one,
@@ -91,7 +91,7 @@ export function getArtwork(
   const src =
     pickImage(onAir?.images, { width: 512 })?.url ||
     album ||
-    squareLogoOf(logoUrl);
+    (logoUrl && (squareLogos[logoUrl] ?? logoUrl));
   return src ? [{ src }] : [];
 }
 

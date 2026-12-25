@@ -12,7 +12,8 @@ export function startFirstScreen(
   screen: HTMLElement,
   formatLocation: (place?: string, country?: string) => string,
   readRows: typeof readRowsType,
-  openingFiles: Partial<Record<string, readonly string[]>>
+  openingFiles: Partial<Record<string, readonly string[]>>,
+  squareLogos: Partial<Record<string, string>>
 ) {
   const list = screen.querySelector<HTMLElement>("[data-stations]");
   const template = list?.firstElementChild;
@@ -86,17 +87,14 @@ export function startFirstScreen(
   } catch {
     // Then each row says where the station is.
   }
-  const pictures: { isShow: boolean; row: HTMLElement; src: string }[] = [];
+  const pictures: { row: HTMLElement; src: string; style: string }[] = [];
   /** In place of the sign that stands there, once all of it can be drawn. */
-  const drawPicture = ({ isShow, row, src }: (typeof pictures)[number]) => {
+  const drawPicture = ({ row, src, style }: (typeof pictures)[number]) => {
     const place = row.querySelector("[data-slot=media-artwork]");
     const image = document.createElement("img");
     image.alt = "";
     image.className = "absolute inset-0 size-full";
-    if (isShow) {
-      // The place is a logo's, which has some room around it.
-      image.style.cssText = "object-fit:cover;padding:0";
-    }
+    image.style.cssText = style;
     image.referrerPolicy = "no-referrer";
     image.setAttribute("fetchpriority", "low");
     image.src = src;
@@ -120,9 +118,15 @@ export function startFirstScreen(
     const row = template.cloneNode(true) as HTMLElement;
     const last = onAir[text(station.streamUrl) ?? ""];
     const show = Number(last?.endsAt) > Date.now() ? last : undefined;
-    const src = text(show?.picture) ?? text(station.logoUrl);
+    const logo = text(station.logoUrl) ?? "";
+    const picture = text(show?.picture);
+    const square = squareLogos[logo];
+    const src = picture ?? square ?? logo;
     if (src) {
-      pictures.push({ isShow: Boolean(show?.picture), row, src });
+      // As the app draws them (radio-logo.tsx): the place has some room around a logo of any shape.
+      const full = "object-fit:cover;padding:0";
+      const logoStyle = square ? `${full};scale:1.35` : "";
+      pictures.push({ row, src, style: picture ? full : logoStyle });
     }
     const [name, details] = row.querySelectorAll("p");
     const button = row.querySelector("button");

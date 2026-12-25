@@ -1,6 +1,8 @@
 import { cn, MediaArtwork } from "@avoid.quest/ui";
 import { RadioIcon } from "lucide-react";
 
+import { squareLogos } from "@/lib/metadata/display";
+
 type RadioLogoProps = {
   logoUrl?: string;
   name: string;
@@ -50,13 +52,17 @@ export function RadioLogo({
   className,
   fallbackIcon,
 }: RadioLogoProps) {
+  const square = logoUrl ? squareLogos[logoUrl] : undefined;
   return (
     <MediaArtwork
       alt={decorative ? "" : `${name} logo`}
       className={cn(
-        "border-border/70 rounded-sm border [&>img]:object-contain",
+        "border-border/70 rounded-sm border",
         sizeMap[size],
-        imagePaddingMap[size],
+        // The lock screen needs more room around it than a place this small.
+        square
+          ? "[&>img]:scale-135"
+          : ["[&>img]:object-contain", imagePaddingMap[size]],
         className
       )}
       fallback={
@@ -68,7 +74,7 @@ export function RadioLogo({
           )}
         </span>
       }
-      src={logoUrl}
+      src={square ?? logoUrl}
       title={name}
     />
   );

@@ -1085,6 +1085,16 @@ test("Single shows buffering distinctly and its connecting transport remains can
   expect(clicks).toBe(2);
 });
 
+test("one of Radio's own stations has its logo on a square", async () => {
+  const { RadioLogo } = await import("./radio-logo");
+  const { radios } = await import("@/lib/const");
+  const [own] = radios;
+  const view = render(<RadioLogo logoUrl={own?.logoUrl} name="Test" />);
+  expect(view.getByRole("img", { name: "Test logo" }).getAttribute("src")).toBe(
+    `/station-logos/${own?.publicId}.png`
+  );
+});
+
 test("logo and editable audio previews recover when their failed URLs are corrected", async () => {
   const { RadioLogo } = await import("./radio-logo");
   const { RadioFieldPreview } = await import("../settings/radio-field-preview");

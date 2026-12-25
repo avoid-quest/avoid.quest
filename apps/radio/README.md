@@ -23,13 +23,22 @@ PWA internet radio player with advanced audio mixing, effects chain, and MIDI su
 
 In Node, add **File**; in DJ, choose **Audio file**. **Browse folder** imports playable files from every subfolder into a playlist in natural filename order. Unsupported files are skipped. Enable autoplay to continue through the list; DJ enables it when loading a folder. Files stay on the device and must be picked again after a reload.
 
-Both modes offer **Browser tab audio** and **Radio episodes / shows** as shared-tab sources. Open the source in another tab, play it there, then use **Go live** (Node) or **Share tab audio** (DJ), choose that tab and enable **Share tab audio** in the browser picker. Pasted supported station archive links load the same shared-audio source; direct audio-file and playlist URLs retain the normal seekable player. Tracks, shows and seeking are controlled in the source tab. Sharing is never restored automatically. Spotify and Mixcloud are not shared tabs: they play as tracks (see [Mixcloud and Spotify tracks](#mixcloud-and-spotify-tracks)). A Spotify or Mixcloud tab saved by an earlier release still loads as Browser tab audio under its name.
+Both modes offer **Browser tab audio** as a shared-tab source. Open the source in another tab, play it there, then use **Go live** (Node) or **Share tab audio** (DJ), choose that tab and enable **Share tab audio** in the browser picker. Direct audio-file and playlist URLs retain the normal seekable player. Tracks, shows and seeking are controlled in the source tab. Sharing is never restored automatically. Spotify, Mixcloud and stations' past shows are not shared tabs: they play as tracks (see [Past shows and lists](#past-shows-and-lists) and [Mixcloud and Spotify tracks](#mixcloud-and-spotify-tracks)). One of these saved as a tab by an earlier release still loads as Browser tab audio under its name.
 
 This uses the browser's `getDisplayMedia`, with desktop Chrome/Edge recommended. Only another browser tab can be shared: window, screen and system audio can contain the mixer's own output and feed it back, so they are excluded from the picker and refused if chosen. For desktop software, use a virtual audio input device instead. Protected playback may be silent. Only the selected tab's audio reaches the mixer; the picker requires a video track, but the app does not render, record or upload it. See Chrome's [screen-sharing controls](https://developer.chrome.com/docs/web-platform/screen-sharing-controls) for browser capture capabilities.
 
+## Past shows and lists
+
+A search, or a pasted link, finds the past shows and episodes of the curated stations; `@avoid.quest/sources` reads their archives. An episode plays in a deck, in a Node Track and in Single, with seeking.
+
+- **A list opens:** a show, an album, a set, a playlist, a user, a label or a fan's collection shows what is in it. One of it loads, or all of it (**Load all**, or **Load 500** of a longer one; Single takes one at a time).
+- **Addresses:** a track of a long list is saved as its page (`page:<url>`) and asked for its address when it plays. An episode, like every platform track, gets a new address when the old one has expired, so saved sessions and backups keep working.
+- **Saved data:** an older release refuses a source it doesn't know and drops it, so new ones are saved as an audio file and read back (`src/lib/collections/stored-sources.ts`). A tab that is still open, or a step back to an older release, then costs nobody a deck.
+- **`GET /api/episode?url=<page>`** passes on the recordings of stations whose servers let no other site read them (LYL, Radio Sygma, HKCR), with ranges, so that seeking works. It takes only pages that kit knows as episodes. No other website can embed it. The others play straight from their host.
+
 ## Mixcloud and Spotify tracks
 
-Mixcloud shows play like SoundCloud tracks: search Mixcloud or paste a show link. The server resolves the show and the browser plays its HLS stream directly. Spotify has no search: paste a track, album or playlist link. The server reads Spotify's public metadata and the browser plays the matching YouTube upload, matching album and playlist tracks as they play. Other Spotify pages (artists, podcasts) and Mixcloud pages other than shows don't play. See the [Mixcloud](../../packages/platforms/src/mixcloud/RESEARCH.md) and [Spotify](../../packages/platforms/src/spotify/RESEARCH.md) research.
+Mixcloud shows play like SoundCloud tracks: search Mixcloud or paste a show link. The server resolves the show and the browser plays its HLS stream directly. Spotify has no search: paste a link to a track, album, playlist or artist. The server reads Spotify's public metadata and the browser plays the matching YouTube upload, matching album and playlist tracks as they play. Spotify's podcasts and Mixcloud's own pages, such as its charts, don't play. See the [Mixcloud](../../packages/platforms/src/mixcloud/RESEARCH.md) and [Spotify](../../packages/platforms/src/spotify/RESEARCH.md) research.
 
 ## Tech Stack
 
@@ -49,6 +58,7 @@ Mixcloud shows play like SoundCloud tracks: search Mixcloud or paste a show link
 | `/` | Main player — switches between Single / Node / DJ mode |
 | `/import` | Batch import radios from a URL or JSON |
 | `/api/feedback` | GitHub issue feedback endpoint |
+| `/api/episode` | Relay for past shows that only their station's own site may read |
 | `/api/radio-metadata` | Metadata lookup for configured radio streams |
 | `/api/radio-blackout-stream` | Dedicated BlackOut audio relay |
 | `/api/stations.json` | Default station catalog |

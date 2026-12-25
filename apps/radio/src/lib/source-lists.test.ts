@@ -16,8 +16,8 @@ const episodePage = (slug: string) =>
 const NTS_SHOW = "https://www.nts.live/shows/flo";
 
 const row = (slug: string, more: object = {}) => ({
-  date: "2026-09-24T10:00:00",
-  featured_media: { file: "2026/09/cover.jpg" },
+  date: "2026-10-24T10:00:00",
+  featured_media: { file: "2026/10/cover.jpg" },
   show: { name: "ARSIDER", slug: "arsider" },
   slug,
   title: { rendered: slug.toUpperCase() },
@@ -102,9 +102,9 @@ describe("a list that somebody opens", () => {
         artist: "",
         id: `radio-shows-radio:${episodePage(slug)}`,
         platform: "radio-shows",
-        publishedAt: "2026-09-24T10:00:00",
+        publishedAt: "2026-10-24T10:00:00",
         thumbnail:
-          "https://radioblackout.org/wp-content/uploads/2026/09/cover.jpg",
+          "https://radioblackout.org/wp-content/uploads/2026/10/cover.jpg",
         title: slug.toUpperCase(),
         type: "episode",
         url: episodePage(slug),
@@ -131,7 +131,7 @@ describe("a list that somebody opens", () => {
     });
     const found = await run(searchShows("arsider"));
     expect(found.find(({ type }) => type === "episode")).toMatchObject({
-      artist: "Radio BlackOut · ARSIDER · 24 Sept 2026",
+      artist: "Radio BlackOut · ARSIDER · 24 Oct 2026",
       title: "ROL",
     });
     expect(found.find(({ type }) => type === "show")).toMatchObject({

@@ -28,7 +28,7 @@ const episode = (name: string): UnifiedSearchResult => ({
   duration: 3600,
   id: `radio-shows-${name}`,
   platform: "radio-shows",
-  publishedAt: "2026-09-24T10:00:00",
+  publishedAt: "2026-10-24T10:00:00",
   title: name,
   type: "episode",
   url: `https://radioblackout.org/podcast/${name}/`,
@@ -110,9 +110,9 @@ test("a show's link opens what is in it, with day and length, and loads nothing"
   expect(view.getByRole("region", { name: "ARSIDER" })).toBeTruthy();
   expect(rows()).toEqual([
     "rol",
-    "24 Sept 2026 · 60:00",
+    "24 Oct 2026 · 60:00",
     "cane",
-    "24 Sept 2026 · 60:00",
+    "24 Oct 2026 · 60:00",
   ]);
   expect(load).not.toHaveBeenCalled();
   expect(onLoad).not.toHaveBeenCalled();
@@ -157,7 +157,7 @@ test("a longer list loads on at its end, and gives nothing twice", async () => {
   expect(more.mock.calls.map(([url, cursor]) => [url, cursor])).toEqual([
     [SHOW, "2"],
   ]);
-  expect(rows().filter((line) => !line?.includes("Sept"))).toEqual([
+  expect(rows().filter((line) => !line?.includes("Oct"))).toEqual([
     "rol",
     "cane",
     "svarioni",

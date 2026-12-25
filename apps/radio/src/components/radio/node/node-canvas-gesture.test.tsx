@@ -5,6 +5,7 @@ import {
   beforeAll,
   describe,
   expect,
+  mock,
   test,
 } from "bun:test";
 
@@ -182,6 +183,7 @@ async function renderCanvas() {
     viewport: { x: 0, y: 0, zoom: 1 },
   });
   loadNodeGraph(graph);
+  const onOpenPalette = mock(noop);
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false } },
   });
@@ -191,7 +193,7 @@ async function renderCanvas() {
         <NodeCanvas
           fitRequest={0}
           onOpenConnect={noop}
-          onOpenPalette={noop}
+          onOpenPalette={onOpenPalette}
           reveal={null}
         />
       </NodeActionsProvider>
@@ -207,7 +209,7 @@ async function renderCanvas() {
     configurable: true,
     value: () => true,
   });
-  return { edge, graph, node, view };
+  return { edge, graph, node, onOpenPalette, view };
 }
 
 function touch(node: HTMLElement, identifier: number, clientX: number) {
@@ -277,6 +279,56 @@ describe("a finger on the canvas", () => {
     const pane = view.container.querySelector(".react-flow__pane");
     fireEvent.click(pane as Element);
     expect(nodeStore.state.selection.edges).toEqual(["station->speakers"]);
+  });
+
+  test("may slip a little on a node or a port, and it is still a tap", async () => {
+    const { graph, node, view } = await renderCanvas();
+    const lit = () =>
+      view.container.querySelectorAll(".node-port-accept").length;
+    const slip = (on: HTMLElement) => {
+      const start = touch(on, 1, 300);
+      fireEvent.touchStart(on, { changedTouches: [start], touches: [start] });
+      for (const x of [302, 304]) {
+        const slipped = touch(on, 1, x);
+        fireEvent.touchMove(on, {
+          changedTouches: [slipped],
+          touches: [slipped],
+        });
+      }
+      expect(lit()).toBe(0);
+      release(on, touch(on, 1, 304));
+      fireEvent.click(on);
+    };
+    fireEvent.click(node);
+    slip(node);
+    expect(nodeStore.state.graph?.nodes).toEqual(graph.nodes);
+
+    slip(
+      view.container.querySelector(
+        '[data-nodeid="station"].source'
+      ) as HTMLElement
+    );
+    expect(lit()).toBeGreaterThan(0);
+  });
+
+  test("lets a cable go beside a port without opening the palette", async () => {
+    const { onOpenPalette, view } = await renderCanvas();
+    const pane = view.container.querySelector(".react-flow__pane");
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => pane,
+    });
+    const port = view.container.querySelector(
+      '[data-nodeid="station"].source'
+    ) as HTMLElement;
+    slide(port);
+    expect(onOpenPalette).not.toHaveBeenCalled();
+
+    // A mouse means it.
+    fireEvent.mouseDown(port, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(document, { clientX: 900, clientY: 500 });
+    fireEvent.mouseUp(document, { clientX: 900, clientY: 500 });
+    expect(onOpenPalette).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -776,6 +776,31 @@ describe("NodeCanvas: the view", () => {
     expect(saved()?.x).not.toBe(0);
   });
 
+  test("a patch that takes this one's place right after a pan keeps its own view", async () => {
+    const view = mountGraph({
+      ...templates.buildNodeGraphFromTemplate("starter"),
+      viewport: { x: 10, y: 20, zoom: 0.5 },
+    });
+    await settle();
+    fireEvent.wheel(
+      view.container.querySelector(".react-flow__pane") as Element,
+      { deltaY: -100 }
+    );
+    // The zoom has ended, and isn't saved yet.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 170)));
+    const untouched = { x: 0, y: 0, zoom: 1 };
+    act(() => {
+      nodeStoreModule.commitNodeGraph(
+        (graph) => ({ ...graph, viewport: untouched }),
+        nodeStoreModule.nodeStore,
+        "snapshot"
+      );
+    });
+    await settle();
+
+    expect(nodeStoreModule.nodeStore.state.graph?.viewport).toEqual(untouched);
+  });
+
   test("a double click comes close to a node, and the next one leads back", async () => {
     const far = { x: 10, y: 20, zoom: 0.5 };
     const view = mountGraph({

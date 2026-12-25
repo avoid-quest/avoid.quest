@@ -625,7 +625,13 @@ export const createNodeEngineOnPlayer =
       pauseAll() {
         const isOn = ({ plan: { channelId } }: Source): boolean =>
           open?.value.state.channels[channelId]?.paused === false;
-        const on = [...sources.values()].filter(isOn);
+        const lead = open?.value.state.lead;
+        const isLead = ({ plan: { channelId } }: Source): number =>
+          Number(channelId === lead);
+        // The one that the lock screen shows is the last, or another would take its place there.
+        const on = [...sources.values()]
+          .filter(isOn)
+          .toSorted((a, b) => isLead(a) - isLead(b));
         for (const { plan: lane } of on) {
           engine.pause(lane.id);
         }

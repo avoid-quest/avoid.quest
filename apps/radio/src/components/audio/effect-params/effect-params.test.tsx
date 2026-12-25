@@ -178,6 +178,17 @@ describe("EffectParams MIDI targets", () => {
   });
 });
 
+test("shows a knob for what a saved effect lacks, where openDAW starts it", () => {
+  // As every Crusher saved before Radio had openDAW's own Mix.
+  const { mix: _, ...saved } = offEffect("Crusher", "fx");
+  const view = render(
+    <EffectParams effect={saved as EffectConfig} onUpdate={noop} />
+  );
+  const [mix] = view.getAllByRole("slider", { name: "Mix" });
+  expect(mix?.getAttribute("aria-valuenow")).toBe("1");
+  expect(view.getAllByRole("slider", { name: "Mix" })).toHaveLength(2);
+});
+
 describe("EffectParams selects", () => {
   test.each([
     ["Vocoder", "Band Count", "12", { bandCount: 12 }],

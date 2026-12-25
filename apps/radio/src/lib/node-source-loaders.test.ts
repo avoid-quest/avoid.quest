@@ -45,7 +45,7 @@ describe("loadSourceUrl", () => {
 
     expect(loadItem).toHaveBeenCalledWith("https://youtu.be/abc");
     expect(resolveStream).toHaveBeenCalledWith(
-      expect.objectContaining({ reason: "initial-load", videoId: "abc" })
+      expect.objectContaining({ videoId: "abc" })
     );
     expect(loaded).toEqual({
       radio: expect.objectContaining({
@@ -91,7 +91,6 @@ describe("loadSourceUrl", () => {
     expect(resolveStream).toHaveBeenCalledWith(
       expect.objectContaining({
         platform: "spotify",
-        reason: "initial-load",
         spotifyId: "1NeLwFETswx8Fzxl2AFl91",
       })
     );

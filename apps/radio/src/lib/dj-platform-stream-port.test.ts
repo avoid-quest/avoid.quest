@@ -66,7 +66,6 @@ describe("DJ platform stream port", () => {
         {
           platform: "youtube",
           radio,
-          reason: "initial-load",
           videoId: "abcdefghijk",
         },
         { getYouTubeClient: () => youtubeClient(resolveStream) }
@@ -82,7 +81,6 @@ describe("DJ platform stream port", () => {
     const input = {
       platform: "youtube" as const,
       radio,
-      reason: "stream-refresh" as const,
       videoId: "abcdefghijk",
     };
 
@@ -123,7 +121,6 @@ describe("DJ platform stream port", () => {
         {
           platform: "spotify",
           radio: spotifyPlaylist,
-          reason: "playlist-next",
           spotifyId: "5eXyjGDzy8wrEn1pzu13uM",
         },
         { getYouTubeClient: () => youtubeClient(resolveStream, search) }
@@ -144,7 +141,6 @@ describe("DJ platform stream port", () => {
     const input = {
       platform: "spotify" as const,
       radio: spotifyPlaylist,
-      reason: "playlist-next" as const,
       spotifyId: "5eXyjGDzy8wrEn1pzu13uM",
     };
     const resolveStream = mock(() => Promise.resolve("unused"));
@@ -181,7 +177,6 @@ describe("DJ platform stream port", () => {
           canonicalUrl,
           platform: "mixcloud",
           radio: { name: "Cryptkeeper", streamUrl },
-          reason: "stream-refresh",
         },
         { resolvePlatformItem }
       )
@@ -199,7 +194,6 @@ describe("DJ platform stream port", () => {
         name: "SoundCloud test",
         streamUrl: "https://soundcloud-media.example/expired.mp3",
       },
-      reason: "stream-refresh" as const,
     };
     const resolvePlatformItem = mock(() =>
       Promise.resolve({
@@ -235,7 +229,6 @@ describe("DJ platform stream port", () => {
         name: "Bandcamp test",
         streamUrl: "https://bandcamp-media.example/expired.mp3",
       },
-      reason: "stream-refresh" as const,
     };
     const resolvePlatformItem = mock(() =>
       Promise.resolve({
@@ -262,10 +255,7 @@ describe("DJ platform stream port", () => {
   });
 
   test("tells a platform that can't be reached from one that says no", async () => {
-    const ask = (
-      codes: YouTubeProviderErrorCode[],
-      reason: "initial-load" | "stream-refresh" = "stream-refresh"
-    ) => {
+    const ask = (codes: YouTubeProviderErrorCode[]) => {
       const failure = new YouTubeProviderAggregateError(
         codes.map(
           (code, index) =>
@@ -280,13 +270,13 @@ describe("DJ platform stream port", () => {
         {
           platform: "youtube",
           radio,
-          reason,
           videoId: "abcdefghijk",
         },
         { getYouTubeClient: () => youtubeClient(() => Promise.reject(failure)) }
       );
       return { failure, resolution };
     };
+    // Also for the next song of a list, which would be skipped with a no.
     const away = ask(["network-or-cors", "network-or-cors"]);
     await expect(away.resolution).rejects.toBeInstanceOf(
       PlatformUnreachableError
@@ -298,9 +288,6 @@ describe("DJ platform stream port", () => {
     await expect(gone.resolution).rejects.toBe(gone.failure);
     const slow = ask(["network-or-cors", "timeout"]);
     await expect(slow.resolution).rejects.toBe(slow.failure);
-    // Nothing plays yet, so there is nothing to go on with.
-    const first = ask(["network-or-cors"], "initial-load");
-    await expect(first.resolution).rejects.toBe(first.failure);
 
     await expect(
       resolveDjPlatformStreamUrl(
@@ -308,7 +295,6 @@ describe("DJ platform stream port", () => {
           canonicalUrl: "https://soundcloud.com/artist/canonical-track",
           platform: "soundcloud",
           radio,
-          reason: "stream-refresh",
         },
         {
           resolvePlatformItem: () =>
@@ -325,7 +311,6 @@ describe("DJ platform stream port", () => {
           canonicalUrl: "https://soundcloud.com/artist/track",
           platform: "soundcloud",
           radio: { name: "Track", streamUrl: "https://media.example/old.mp3" },
-          reason: "stream-refresh",
         },
         {
           resolvePlatformItem: () =>
@@ -358,7 +343,6 @@ describe("DJ platform stream port", () => {
             name: "SoundCloud test",
             streamUrl: "https://soundcloud-media.example/expired.mp3",
           },
-          reason: "stream-refresh",
         },
         {
           resolvePlatformItem: () =>
@@ -407,7 +391,6 @@ describe("DJ platform stream port", () => {
           canonicalUrl: SET,
           platform: "soundcloud",
           radio: deck,
-          reason: "stream-refresh",
         },
         {
           readWholeList: () =>
@@ -477,7 +460,6 @@ describe("DJ platform stream port", () => {
           canonicalUrl: "https://soundcloud.com/artist/live",
           platform: "soundcloud",
           radio: inputRadio,
-          reason: "stream-refresh",
         },
         {
           resolvePlatformItem: mock(() =>
@@ -508,7 +490,6 @@ test("deck stream resolution passes cancellation to the YouTube client", async (
     {
       platform: "youtube",
       radio: { name: "Video", streamUrl: "yt:video" },
-      reason: "initial-load",
       signal: controller.signal,
       videoId: "video",
     },
@@ -535,7 +516,6 @@ test("canonical platform renewal passes its cancellation signal to resolution", 
       canonicalUrl: "https://soundcloud.com/artist/track",
       platform: "soundcloud",
       radio: { name: "Track", streamUrl: "https://audio.example/old.mp3" },
-      reason: "stream-refresh",
       signal: controller.signal,
     },
     { resolvePlatformItem }

@@ -88,7 +88,6 @@ describe("getRefreshRequest", () => {
     expect(getRefreshRequest(youtube)?.resolution).toEqual({
       platform: "youtube",
       radio: youtube,
-      reason: "stream-refresh",
       videoId: "abc",
     });
     const soundcloud: Radio = {
@@ -104,7 +103,6 @@ describe("getRefreshRequest", () => {
       canonicalUrl: "https://soundcloud.com/a/b",
       platform: "soundcloud",
       radio: soundcloud,
-      reason: "stream-refresh",
     });
   });
 
@@ -114,7 +112,6 @@ describe("getRefreshRequest", () => {
       resolution: {
         platform: "youtube",
         radio: spotifyAlbum,
-        reason: "stream-refresh",
         videoId: "FGBhQbmPwH8",
       },
     });
@@ -131,7 +128,6 @@ describe("getRefreshRequest", () => {
       resolution: {
         canonicalUrl: "https://www.mixcloud.com/dholbach/cryptkeeper/",
         platform: "mixcloud",
-        reason: "stream-refresh",
       },
     });
   });
@@ -150,7 +146,6 @@ describe("getRefreshRequest", () => {
     expect(getRefreshRequest(track)?.resolution).toEqual({
       platform: "spotify",
       radio: track,
-      reason: "stream-refresh",
       spotifyId: "2Foc5Q5nqNiosCNqttzHof",
     });
   });
@@ -182,7 +177,7 @@ describe("renewalOf", () => {
       streamUrl: "https://media.example/new.m4a",
     });
     expect(resolveStream).toHaveBeenCalledWith(
-      expect.objectContaining({ reason: "stream-refresh", videoId: "abc" })
+      expect.objectContaining({ videoId: "abc" })
     );
   });
 
@@ -222,7 +217,7 @@ describe("radioOnTrack", () => {
     }));
     const next = await radioOnTrack(playlist, "yt:two", resolveStream);
     expect(resolveStream).toHaveBeenCalledWith(
-      expect.objectContaining({ reason: "playlist-next", videoId: "two" })
+      expect.objectContaining({ videoId: "two" })
     );
     expect(next?.streamUrl).toBe("https://media.example/two.m4a");
     const tracks =
@@ -246,7 +241,6 @@ describe("radioOnTrack", () => {
     expect(resolveStream).toHaveBeenCalledWith({
       platform: "spotify",
       radio: spotifyAlbum,
-      reason: "playlist-next",
       spotifyId: "1NeLwFETswx8Fzxl2AFl91",
     });
     expect(next?.streamUrl).toBe("https://media.example/aero.webm");

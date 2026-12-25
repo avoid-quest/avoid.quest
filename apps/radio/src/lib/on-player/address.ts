@@ -61,11 +61,8 @@ const matchOf = (
     Effect.tryPromise({
       catch: (cause) => refused(lazyTrackFailure(request), cause),
       try: (signal) =>
-        radioOnTrack(
-          radio,
-          streamUrl,
-          (input) => resolveStream({ ...input, signal }),
-          "initial-load"
+        radioOnTrack(radio, streamUrl, (input) =>
+          resolveStream({ ...input, signal })
         ),
     }).pipe(
       Effect.filterOrFail(

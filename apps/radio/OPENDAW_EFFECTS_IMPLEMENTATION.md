@@ -19,7 +19,7 @@ Vite serves and emits the engine, realtime worklet, offline worker, openDAW's ef
 
 Disabled effects are retained in state. With no enabled effects or zero global wet mix, the sound bypasses the engine.
 
-Where openDAW can't start, the sound plays on without effects and the deck or the node says why, in the words of `whyDry` in [`telling.ts`](src/lib/on-player/telling.ts). openDAW is asked for again when the effects are turned off and on. It needs a secure page, WebAssembly with SIMD and `Promise.withResolvers` (Chrome 119, Firefox 121, Safari 17.4); a station itself needs `URL.parse` (Chrome 126, Firefox 126, Safari 18). So what is left is mostly a file that doesn't load.
+Where openDAW can't start, the sound plays on without effects and the deck or the node says why, in the words of `whyDry` in [`telling.ts`](src/lib/player/telling.ts). openDAW is asked for again when the effects are turned off and on. It needs a secure page, WebAssembly with SIMD and `Promise.withResolvers` (Chrome 119, Firefox 121, Safari 17.4); a station itself needs `URL.parse` (Chrome 126, Firefox 126, Safari 18). So what is left is mostly a file that doesn't load.
 
 The live-radio project intentionally does not initialize openDAW soundfont or OPFS worker services. Stock effects and Tape monitoring do not need them. Project sample and soundfont managers therefore fail explicitly if a device tries to request those unavailable resources.
 

@@ -64,7 +64,7 @@ import { createScreen, createShown } from "./screen";
 import { queueOf } from "./track";
 import type { DeckTrack } from "./track";
 
-export interface DecksOnPlayerOptions {
+export interface DecksOptions {
   readonly loadFile?: (file: File) => Promise<FileAudioMetadata>;
   readonly loadItem?: typeof loadPlatformItem;
   readonly openPlayer: OpenPlayer;
@@ -119,13 +119,13 @@ const messageOf = (error: unknown, otherwise: string): string =>
  * DJ mode on `createPlayer` of `@avoid.quest/media`. The mix says what should sound. What Radio
  * saves, and what its screens read, follows from that and from what the player says of it.
  */
-export function createDecksOnPlayer({
+export function createDecks({
   loadFile = extractFileMetadata,
   loadItem = loadPlatformItem,
   openPlayer,
   releaseFileUrl = revokeFileObjectUrl,
   resolveStream = resolveDjPlatformStreamUrl,
-}: DecksOnPlayerOptions) {
+}: DecksOptions) {
   const addresses = createAddresses(resolveStream);
   const forms = createShown<Platform | null>(null);
   const screen = createScreen(addresses, releaseFileUrl);

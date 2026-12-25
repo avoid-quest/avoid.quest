@@ -2,7 +2,7 @@ import type { StereoMeterReading } from "@avoid.quest/media/routing";
 
 import type { DeckId } from "@/lib/dj-deck";
 
-import { onPlayer } from "./current";
+import { modes } from "./current";
 import { getDeckSound } from "./sound";
 
 type Level = Pick<
@@ -28,7 +28,7 @@ const louderOf = (
 
 /** What the player says of a channel, or of its main speaker, without being asked to measure. */
 const playerLevel = (id: string): Level | undefined => {
-  const { player } = onPlayer;
+  const { player } = modes;
   const level = player?.level(id);
   // A microphone goes past the delay of the main speaker, by an output of its own.
   return id === "main" ? louderOf(level, player?.level("direct")) : level;

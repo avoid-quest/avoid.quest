@@ -34,7 +34,7 @@ import type { NodeGraph } from "@/lib/node-graph/schema";
 import { nodeSessionRecord } from "@/lib/node-graph/session-record";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
-import { forgetDesk } from "@/lib/on-player/desk-key";
+import { forgetDesk } from "@/lib/player/desk-key";
 
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 import {

@@ -2,7 +2,7 @@
  * Node Playback
  *
  * Every graph commit in the node store is compiled, stored and applied to
- * the activation's engine (on-player/node-engine) as one batch in a
+ * the activation's engine (player/node-engine) as one batch in a
  * microtask; the saved session is never read for a lane.
  *
  * `session.channels` is written as the derived cache (`n:<nodeId>`, role
@@ -66,8 +66,8 @@ import {
 
 import { nodeBypasses, nodeSinkStatuses } from "./node-engine/engine.js";
 import type { NodeEngine, NodeEngineOptions } from "./node-engine/engine.js";
-import { onPlayer } from "./on-player/current";
 import { capturePlaybackActionError } from "./playback-action-errors.js";
+import { modes } from "./player/current";
 
 export {
   type NodeBypassStore,
@@ -191,10 +191,10 @@ function findSource(graph: NodeGraph | null, nodeId: string) {
 }
 
 const openEngine = (options: NodeEngineOptions): NodeEngine => {
-  if (!onPlayer.createNodeEngine) {
+  if (!modes.createNodeEngine) {
     throw new Error("Node isn't loaded yet.");
   }
-  return onPlayer.createNodeEngine(options);
+  return modes.createNodeEngine(options);
 };
 
 export function createNodePlayback({

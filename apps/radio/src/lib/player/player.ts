@@ -22,7 +22,7 @@ import { saveOutputSettings } from "@/lib/output-routing.js";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import { isSameRadio } from "@/lib/same-radio";
 
-import { leadStore, onPlayer } from "./current";
+import { leadStore, modes } from "./current";
 import { withPlaces } from "./modulated-effects";
 import { shownOf, whenPictured } from "./shown";
 import type { DeckTrack } from "./track";
@@ -43,9 +43,9 @@ export const { places } = openDawEffects;
 
 /** What the cables of a patch do. Node mode brings it along, as openDAW's filters come with it. */
 const nodeEffects: EffectsHost = {
-  controls: (effect) => onPlayer.nodeEffects?.controls(effect),
+  controls: (effect) => modes.nodeEffects?.controls(effect),
   // Only what knows an effect is opened.
-  open: (around) => onPlayer.nodeEffects?.open(around) ?? Effect.never,
+  open: (around) => modes.nodeEffects?.open(around) ?? Effect.never,
 };
 
 let player: Player<DeckTrack> | undefined;
@@ -125,9 +125,9 @@ export const lendPlayer: OpenPlayer = (options) =>
     Effect.sync(() => {
       const lent = thePlayer();
       mode = options;
-      onPlayer.player = lent;
-      onPlayer.setSpeakers = setSpeakers;
-      onPlayer.tellOnAir = tellOnAir;
+      modes.player = lent;
+      modes.setSpeakers = setSpeakers;
+      modes.tellOnAir = tellOnAir;
       lent.change(options.mix ?? SILENCE);
       return lent;
     }),
@@ -135,9 +135,9 @@ export const lendPlayer: OpenPlayer = (options) =>
       Effect.sync(() => {
         if (mode === options) {
           mode = undefined;
-          onPlayer.player = undefined;
-          onPlayer.setSpeakers = undefined;
-          onPlayer.tellOnAir = undefined;
+          modes.player = undefined;
+          modes.setSpeakers = undefined;
+          modes.tellOnAir = undefined;
           lent.change(SILENCE);
         }
       })

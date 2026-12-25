@@ -13,7 +13,7 @@ import {
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
 import { getRadioMetadataConfig } from "@/lib/metadata/radio-config";
-import { leadStore, onPlayer } from "@/lib/on-player/current";
+import { leadStore, modes } from "@/lib/player/current";
 import * as recognize from "@/lib/recognize/identify-sound";
 import { askSong } from "@/lib/stores/song-question-store";
 
@@ -113,13 +113,13 @@ describe("what is on", () => {
   });
 
   afterEach(() => {
-    onPlayer.tellOnAir = undefined;
+    modes.tellOnAir = undefined;
     leadStore.setState(() => ({ isPlaying: false, radio: null }));
   });
 
   test("tells the player what is on at the one that is heard, and leaves the lock screen to it", async () => {
     const tellOnAir = mock((_radio: Radio, _now: OnAir | null) => undefined);
-    onPlayer.tellOnAir = tellOnAir;
+    modes.tellOnAir = tellOnAir;
     const now = show("A song");
     client.setQueryData(
       radioMetadataKeys.stream(
@@ -165,7 +165,7 @@ describe("what is on", () => {
       streamUrl: "https://radio.example/nts.mp3",
     };
     const tellOnAir = mock((_radio: Radio, _now: OnAir | null) => undefined);
-    onPlayer.tellOnAir = tellOnAir;
+    modes.tellOnAir = tellOnAir;
     const { fetch } = globalThis;
     globalThis.fetch = mock(() => Promise.reject(new Error("down"))) as never;
     const put = (now: object) =>

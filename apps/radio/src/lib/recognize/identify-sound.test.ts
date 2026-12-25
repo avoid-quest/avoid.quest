@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { AudioUnsupportedError } from "@avoid.quest/media";
 import { Effect } from "effect";
 
-import { onPlayer } from "@/lib/on-player/current";
+import { modes } from "@/lib/player/current";
 
 import { identifySound } from "./identify-sound";
 
@@ -16,14 +16,14 @@ function play(url: string | undefined) {
   const tap = mock((_channel: string) =>
     Effect.fail(new AudioUnsupportedError({ feature: "", message: "" }))
   );
-  onPlayer.player = {
+  modes.player = {
     state: {
       channels: { single: { item: { id: "sound" }, url } },
       outputs: {},
     },
     tap,
     time: () => 0,
-  } as unknown as NonNullable<typeof onPlayer.player>;
+  } as unknown as NonNullable<typeof modes.player>;
   return tap;
 }
 const ask = () =>
@@ -36,7 +36,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  onPlayer.player = undefined;
+  modes.player = undefined;
   if (realLocation) {
     Object.defineProperty(globalThis, "location", realLocation);
   } else {

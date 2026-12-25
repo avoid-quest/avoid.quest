@@ -12,11 +12,11 @@ const IN_ANY_MODE = [
   "/src/components/settings/settings-button.tsx",
 ];
 const IN_MODE = {
-  dj: ["/src/components/radio/dj/dj-player.tsx", "/src/lib/on-player/dj.ts"],
-  node: ["/src/components/radio/node/index.tsx", "/src/lib/on-player/node.ts"],
+  dj: ["/src/components/radio/dj/dj-player.tsx", "/src/lib/player/dj.ts"],
+  node: ["/src/components/radio/node/index.tsx", "/src/lib/player/node.ts"],
   single: [
     "/src/components/radio/single/index.tsx",
-    "/src/lib/on-player/single.ts",
+    "/src/lib/player/single.ts",
   ],
 };
 const LIST = "/src/lib/opening-files.ts";

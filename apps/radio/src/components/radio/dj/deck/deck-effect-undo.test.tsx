@@ -45,7 +45,7 @@ import { createMidiControl } from "@/lib/midi/midi-control.fixture";
 import type { PersistedMidiControl } from "@/lib/midi/midi-control.fixture";
 import { DEFAULT_TRANSFORM } from "@/lib/midi/types";
 import type { MidiMapping } from "@/lib/midi/types";
-import { pretendDecks } from "@/lib/on-player/fake-decks";
+import { pretendDecks } from "@/lib/player/fake-decks";
 import { getDjDeck } from "@/lib/stores/dj-desk-store";
 
 import { changeDjEffectWithUndo } from "./deck-effect-undo";

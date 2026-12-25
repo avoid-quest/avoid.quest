@@ -31,8 +31,8 @@ import { getDjDeckModule } from "@/lib/dj-deck";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
 import * as finder from "@/lib/found-songs/find-versions";
 import { getMidiControl } from "@/lib/midi";
-import { pretendDecks } from "@/lib/on-player/fake-decks";
 import type { BandcampMetadata } from "@/lib/platform-types";
+import { pretendDecks } from "@/lib/player/fake-decks";
 import { arrivingRadio, showArrivalOn } from "@/lib/stores/deck-arrival-store";
 import { setDjError } from "@/lib/stores/dj-runtime-store";
 import {

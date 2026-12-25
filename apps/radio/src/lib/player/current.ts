@@ -11,7 +11,7 @@ import type { setSpeakers } from "./player";
 import type { DeckTrack } from "./track";
 
 /** What the rest of Radio asks of the modes. This file has only types of the player, which loads later. */
-interface OnPlayer {
+interface Modes {
   /** From before the DJ screen first shows. */
   decks?: DjDeckModule | undefined;
   /** What plays a patch, from before the Node screen first shows. */
@@ -28,7 +28,7 @@ interface OnPlayer {
   single?: SinglePlayback | undefined;
 }
 
-export const onPlayer: OnPlayer = {};
+export const modes: Modes = {};
 
 /** What one hears, or the loudest of it, whichever mode plays it: the lock screen shows this one. */
 export const leadStore = new Store<{

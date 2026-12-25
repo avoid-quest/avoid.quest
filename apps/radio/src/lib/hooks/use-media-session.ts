@@ -9,7 +9,7 @@ import {
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
 import type { LiveStatus } from "@/lib/metadata/types";
-import { leadStore, onPlayer } from "@/lib/on-player/current";
+import { leadStore, modes } from "@/lib/player/current";
 import { useSongOnAir } from "@/lib/stores/song-question-store";
 
 import { useRadioMetadata } from "./use-radio-metadata";
@@ -53,7 +53,7 @@ function useOnAir(): void {
   const now = song ?? metadata;
   useEffect(() => {
     if (radio) {
-      onPlayer.tellOnAir?.(radio, now);
+      modes.tellOnAir?.(radio, now);
     }
   }, [now, radio]);
 }

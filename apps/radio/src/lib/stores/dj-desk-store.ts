@@ -5,7 +5,7 @@ import type {
   PlaybackChannelRecord,
   PlaybackSessionRecord,
 } from "@/lib/collections/playback-sessions";
-import type { SavedMix } from "@/lib/on-player/mix";
+import type { SavedMix } from "@/lib/player/mix";
 
 /** What this page plays in DJ mode: what is saved may be another tab's by now. */
 export const djDesk = new Store<SavedMix | undefined>(undefined);

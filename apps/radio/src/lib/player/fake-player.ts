@@ -11,7 +11,7 @@ import type {
 import { current, next as nextIn } from "@avoid.quest/media/queue";
 import { Effect, Equal } from "effect";
 
-import { onPlayer } from "./current";
+import { modes } from "./current";
 import type { DeckTrack } from "./track";
 
 const IDLE: ChannelState<DeckTrack> = {
@@ -69,8 +69,8 @@ export const pretendPlays = (soundId: string, deckId = "deck-a") => {
       : { leftPeak: loud, leftRms: loud, rightPeak: loud, rightRms: loud };
   });
   const time = mock((_id: string) => heard.position ?? 0);
-  const last = onPlayer.player;
-  onPlayer.player = {
+  const last = modes.player;
+  modes.player = {
     level,
     get state() {
       const { duration, url } = heard;
@@ -80,12 +80,12 @@ export const pretendPlays = (soundId: string, deckId = "deck-a") => {
       };
     },
     time,
-  } as unknown as NonNullable<typeof onPlayer.player>;
+  } as unknown as NonNullable<typeof modes.player>;
   return {
     heard,
     level,
     stop: () => {
-      onPlayer.player = last;
+      modes.player = last;
     },
     time,
   };

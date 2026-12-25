@@ -3,7 +3,7 @@ import { AudioKnob, LevelMeter, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
-import { deskLevelReader } from "@/lib/on-player/level";
+import { deskLevelReader } from "@/lib/player/level";
 
 import { formatPercent } from "../shared/format-utils";
 

@@ -5,7 +5,7 @@ import { Music2Icon } from "lucide-react";
 import type { RefObject } from "react";
 
 import type { Radio } from "@/lib/audio";
-import { getDeckProgress } from "@/lib/on-player/sound";
+import { getDeckProgress } from "@/lib/player/sound";
 import { usePlayingSound } from "@/lib/stores/playback-runtime-store";
 import {
   askSong,

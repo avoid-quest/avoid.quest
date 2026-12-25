@@ -37,18 +37,18 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   mock.module("@/lib/dj-actions", () => ({ applyMainOutputDevice: choose }));
   const { act, cleanup, fireEvent, render } =
     await import("@testing-library/react");
-  const { onPlayer } = await import("@/lib/on-player/current");
+  const { modes } = await import("@/lib/player/current");
   const { AudioSettings } = await import("./audio-settings");
 
   afterEach(() => {
     cleanup();
     speakers = [hall];
     permissionState = "granted";
-    onPlayer.player = undefined;
+    modes.player = undefined;
   });
 
   test("a speaker that is chosen and isn't there has a name, not a number", () => {
-    onPlayer.player = {} as NonNullable<typeof onPlayer.player>;
+    modes.player = {} as NonNullable<typeof modes.player>;
     const shows = () => {
       const view = render(<AudioSettings />);
       const texts = ["Main output", "CUE output"].map((name) =>
@@ -78,7 +78,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     const plain = ["System default", "Hall"];
     chosen = { cueOutputId: "hall", mainOutputId: "phones" };
     expect(await options()).toEqual(plain);
-    onPlayer.player = {} as NonNullable<typeof onPlayer.player>;
+    modes.player = {} as NonNullable<typeof modes.player>;
     expect(await options()).toEqual([...plain, "Unplugged"]);
     permissionState = "prompt";
     expect(await options()).toEqual(plain);
@@ -88,7 +88,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   });
 
   test("a letter on the closed list picks a speaker, as the mouse does", async () => {
-    onPlayer.player = {} as NonNullable<typeof onPlayer.player>;
+    modes.player = {} as NonNullable<typeof modes.player>;
     chosen = { cueOutputId: "hall", mainOutputId: "default" };
     speakers = [hall, speakerOf("phones", "Phones")];
     choose.mockClear();
@@ -103,7 +103,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   });
 
   test("one that is unplugged right after it was picked stays chosen, as the player goes back to it", async () => {
-    onPlayer.player = {} as NonNullable<typeof onPlayer.player>;
+    modes.player = {} as NonNullable<typeof modes.player>;
     chosen = { cueOutputId: "hall", mainOutputId: "default" };
     speakers = [hall, speakerOf("phones", "Phones")];
     const view = render(<AudioSettings />);

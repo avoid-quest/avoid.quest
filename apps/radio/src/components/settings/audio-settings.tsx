@@ -44,7 +44,7 @@ import {
   setCueOutputDelay,
   setMainOutputDelay,
 } from "@/lib/dj-actions";
-import { onPlayer } from "@/lib/on-player/current";
+import { modes } from "@/lib/player/current";
 
 /**
  * Audio settings panel for the main settings form.
@@ -85,7 +85,7 @@ export function AudioSettings() {
     ...outputDevices
       .filter(({ deviceId }) => deviceId && deviceId !== taken)
       .map(({ deviceId, label }) => ({ label, value: deviceId })),
-    ...(onPlayer.player &&
+    ...(modes.player &&
     permissionState === "granted" &&
     chosen !== null &&
     chosen !== "default" &&

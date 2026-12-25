@@ -37,7 +37,7 @@ import {
 } from "./mode-lifecycle-manager";
 import type { ModeLifecycle } from "./mode-lifecycle-manager";
 import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
-import { onPlayer } from "./on-player/current";
+import { modes } from "./player/current";
 
 async function resetPlaybackSessions() {
   await playbackSessionsCollection.stateWhenReady();
@@ -126,7 +126,7 @@ const STATION = {
   streamUrl: "https://radio.example/station.mp3",
 };
 /** What the player is to play now, by channel. */
-const onChannels = () => Object.keys(onPlayer.player?.mix.channels ?? {});
+const onChannels = () => Object.keys(modes.player?.mix.channels ?? {});
 
 // The player makes an element for each channel. None of them ever plays here.
 const { window: page } = new JSDOM("", { url: "https://radio.test" });
@@ -213,7 +213,7 @@ describe("mode lifecycle manager", () => {
   });
 
   test("shares DJ preparation and one workflow per registry without loading on deactivation", async () => {
-    const module = Promise.withResolvers<typeof import("./on-player/dj")>();
+    const module = Promise.withResolvers<typeof import("./player/dj")>();
     const workflow = {
       activate: mock(async () => undefined),
       deactivate: mock(async () => undefined),
@@ -247,7 +247,7 @@ describe("mode lifecycle manager", () => {
 
   test("serializes transitions during the DJ load and rolls back a failed activation in order", async () => {
     insertPlaybackSession("single");
-    const module = Promise.withResolvers<typeof import("./on-player/dj")>();
+    const module = Promise.withResolvers<typeof import("./player/dj")>();
     const loading = Promise.withResolvers<void>();
     const order: string[] = [];
     const workflow = {
@@ -386,7 +386,7 @@ describe("mode lifecycle manager", () => {
 
   test("a pending then failed DJ preparation leaves the previous Node mode active", async () => {
     insertPlaybackSession("single");
-    const module = Promise.withResolvers<typeof import("./on-player/dj")>();
+    const module = Promise.withResolvers<typeof import("./player/dj")>();
     const lifecycles = createModeLifecycleRegistry({
       loadDjWorkflow: () => module.promise,
     });
@@ -512,7 +512,7 @@ describe("mode lifecycle manager", () => {
         await manager.switchTo("dj");
         expect(commitMode).toHaveBeenCalledWith("dj");
       }
-      const { mix, state } = onPlayer.player ?? {};
+      const { mix, state } = modes.player ?? {};
       expect(mix).toMatchObject({
         crossfader: 0.25,
         outputs: { cue: { volume: 0.65 }, main: { volume: 0.7 } },
@@ -542,7 +542,7 @@ describe("mode lifecycle manager", () => {
     });
     await manager.switchTo("node");
     expect(onChannels()).toContain("n:station-1");
-    expect(onPlayer.player?.state.channels["n:station-1"]?.paused).toBe(true);
+    expect(modes.player?.state.channels["n:station-1"]?.paused).toBe(true);
     expect(commitMode).toHaveBeenCalledWith("node");
     expect(manager.getSnapshot()).toMatchObject({
       currentMode: "node",
@@ -558,14 +558,12 @@ describe("mode lifecycle manager", () => {
 
   test("a page that goes away pauses what plays, to go on from there when it comes back", () => {
     const pause = mock(() => undefined);
-    onPlayer.player = { pause } as unknown as NonNullable<
-      typeof onPlayer.player
-    >;
+    modes.player = { pause } as unknown as NonNullable<typeof modes.player>;
     try {
       resetPlaybackLifecycleState();
       expect(pause).toHaveBeenCalledTimes(1);
     } finally {
-      onPlayer.player = undefined;
+      modes.player = undefined;
     }
   });
 

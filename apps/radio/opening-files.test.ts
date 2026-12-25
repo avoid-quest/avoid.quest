@@ -23,9 +23,9 @@ const PARTS = {
   "components/settings/settings-button.tsx": 'export default "settings";',
   "lib/collections/playback-sessions.ts": 'export default "sessions";',
   "lib/mode-lifecycle-requests.ts": 'export default "requests";',
-  "lib/on-player/dj.ts": 'export default "dj plays";',
-  "lib/on-player/node.ts": 'export default "node plays";',
-  "lib/on-player/single.ts": 'export default "single plays";',
+  "lib/player/dj.ts": 'export default "dj plays";',
+  "lib/player/node.ts": 'export default "node plays";',
+  "lib/player/single.ts": 'export default "single plays";',
   "lib/opening-files.ts": "export const openingFiles = {};",
   "lib/root/root-bootstrap.ts": 'export default "bootstrap";',
   "routes/index.tsx": 'export default "home";',
@@ -131,6 +131,6 @@ test("Single may not get heavier than it is", async () => {
 });
 
 test("a part that has moved stops the build", async () => {
-  const { "lib/on-player/single.ts": _gone, ...rest } = PARTS;
-  await expect(build(rest)).rejects.toThrow("/src/lib/on-player/single.ts");
+  const { "lib/player/single.ts": _gone, ...rest } = PARTS;
+  await expect(build(rest)).rejects.toThrow("/src/lib/player/single.ts");
 });

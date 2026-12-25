@@ -53,8 +53,8 @@ A double-click on a node comes close to it when the patch is small, and the next
 | Diagnostics, connection verdict | [`validate.ts`](../../lib/node-graph/validate.ts) |
 | Lane lowering, branch shape and sidechains | [`compile.ts`](../../lib/node-graph/compile.ts) |
 | Pure graph edits, templates, undo/history | [`graph-edits.ts`](../../lib/node-graph/graph-edits.ts), [`templates.ts`](../../lib/node-graph/templates.ts), [`node-store.ts`](../../lib/node-graph/node-store.ts) |
-| Activation, lane ownership and transport | [`node-playback.ts`](../../lib/node-playback.ts), [`node-engine.ts`](../../lib/on-player/node-engine.ts) |
-| Levels, cables and outputs, as the player gets them | [`node-mix.ts`](../../lib/on-player/node-mix.ts), [`node-effects.ts`](../../lib/on-player/node-effects.ts) |
+| Activation, lane ownership and transport | [`node-playback.ts`](../../lib/node-playback.ts), [`node-engine.ts`](../../lib/player/node-engine.ts) |
+| Levels, cables and outputs, as the player gets them | [`node-mix.ts`](../../lib/player/node-mix.ts), [`node-effects.ts`](../../lib/player/node-effects.ts) |
 | External source loading and local file lifetime | [`node-source-loaders.ts`](../../lib/node-source-loaders.ts), [`sources.ts`](../../lib/node-graph/sources.ts) |
 | Persistence, migration and local NAM retention | [`playback-sessions.ts`](../../lib/collections/playback-sessions.ts), [`migrations/`](../../lib/collections/migrations/) |
 | Backup validation, preview and application | [`export-import.ts`](../../lib/db/export-import.ts), [`nam-backup.ts`](../../lib/db/nam-backup.ts) |

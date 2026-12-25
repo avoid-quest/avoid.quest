@@ -6,7 +6,7 @@ import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/an
 // biome-ignore lint/performance/noNamespaceImport: spy on the settings read at the keyboard boundary.
 import * as collections from "@/lib/collections";
 import { getDjDeckModule } from "@/lib/dj-deck";
-import { pretendDecks } from "@/lib/on-player/fake-decks";
+import { pretendDecks } from "@/lib/player/fake-decks";
 
 import { useDjKeyboard } from "./use-dj-keyboard";
 

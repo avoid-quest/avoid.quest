@@ -33,10 +33,10 @@ import {
   resetAllPlaybackRuntime,
 } from "@/lib/stores/playback-runtime-store";
 
-import { onPlayer } from "./current";
+import { modes } from "./current";
 import { CHROME, openFake, pretendBrowser } from "./fake-player";
 import type { Places } from "./modulated-effects";
-import { createNodeEngineOnPlayer } from "./node-engine";
+import { createNodeEngineOn } from "./node-engine";
 import { CLOCK } from "./node-mix";
 
 const radio = (id: string, more: Partial<Radio> = {}): Radio => ({
@@ -110,7 +110,7 @@ const openNode = (places = nowhere) => {
   const commitTrack = mock((_id: string, _from: Radio, _radio: Radio) => true);
   const badges = new Store<NodeBypasses>({});
   const sinks = new Store<NodeSinkStatuses>({});
-  const engine = createNodeEngineOnPlayer(
+  const engine = createNodeEngineOn(
     fake.open,
     places
   )({
@@ -143,7 +143,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   leaveBrowser();
-  onPlayer.player = undefined;
+  modes.player = undefined;
   resetAllPlaybackRuntime();
 });
 
@@ -409,7 +409,7 @@ describe("a patch on the player", () => {
 
   test("seeks, and tells where it is once it is there", () => {
     const { engine, player, playing, say, sought } = openNode();
-    onPlayer.player = player;
+    modes.player = player;
     engine.apply(alone(radio("one"), {}, "file"));
     engine.seek("a", 30);
     engine.seek("a", -4);

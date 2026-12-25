@@ -1,6 +1,6 @@
 import type { Radio } from "@/lib/audio";
 
-import { onPlayer } from "./on-player/current.js";
+import { modes } from "./player/current.js";
 
 /** A Station switch that failed while the previous Station resumed. */
 export type SingleSelectionFailure = {
@@ -45,8 +45,8 @@ export type SinglePlayback = {
 
 /** Single, from before its screen first shows. */
 export function getSinglePlayback(): SinglePlayback {
-  if (!onPlayer.single) {
+  if (!modes.single) {
     throw new Error("Single isn't loaded yet.");
   }
-  return onPlayer.single;
+  return modes.single;
 }

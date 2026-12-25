@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { getDeckProgress } from "@/lib/on-player/sound";
+import { getDeckProgress } from "@/lib/player/sound";
 
 import {
   getVisibleTrackProgress,

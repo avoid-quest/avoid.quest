@@ -3,8 +3,8 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { AudioPlaybackError } from "@avoid.quest/media";
 
 import * as collections from "@/lib/collections/settings";
-import { onPlayer } from "@/lib/on-player/current";
-import { openFake } from "@/lib/on-player/fake-player";
+import { modes } from "@/lib/player/current";
+import { openFake } from "@/lib/player/fake-player";
 
 import { captureAudioDiagnostic } from "./audio-diagnostic";
 
@@ -29,7 +29,7 @@ describe("the audio diagnostic", () => {
       status: "failed",
     });
     say("n:src-secret-station", { status: "playing" });
-    onPlayer.player = player;
+    modes.player = player;
     try {
       const report = await captureAudioDiagnostic(0);
       expect(report).toMatchObject({
@@ -52,7 +52,7 @@ describe("the audio diagnostic", () => {
       });
       expect(JSON.stringify(report)).not.toContain("secret");
     } finally {
-      onPlayer.player = undefined;
+      modes.player = undefined;
     }
   });
 

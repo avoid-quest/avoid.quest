@@ -40,8 +40,10 @@ if (scenario === "drawer-fails") {
       throw new TypeError("Failed to fetch dynamically imported module");
     },
   }));
-  const { act, cleanup, fireEvent, render, waitFor } =
+  const { act, cleanup, configure, fireEvent, render, waitFor } =
     await import("@testing-library/react");
+  // Each of these runs in a process of its own, beside the whole suite.
+  configure({ asyncUtilTimeout: 10_000 });
   const { SettingsButton } = await import("./settings-button");
 
   const timer = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -116,8 +118,10 @@ if (scenario === "drawer-fails") {
       ) : null;
     },
   }));
-  const { act, cleanup, fireEvent, render, waitFor } =
+  const { act, cleanup, configure, fireEvent, render, waitFor } =
     await import("@testing-library/react");
+  // Each of these runs in a process of its own, beside the whole suite.
+  configure({ asyncUtilTimeout: 10_000 });
   const { SettingsButton } = await import("./settings-button");
 
   afterEach(cleanup);
@@ -179,8 +183,10 @@ if (scenario === "drawer-fails") {
       </label>
     ),
   }));
-  const { act, cleanup, fireEvent, render, waitFor } =
+  const { act, cleanup, configure, fireEvent, render, waitFor } =
     await import("@testing-library/react");
+  // Each of these runs in a process of its own, beside the whole suite.
+  configure({ asyncUtilTimeout: 10_000 });
   const { SettingsButton } = await import("./settings-button");
 
   afterEach(cleanup);

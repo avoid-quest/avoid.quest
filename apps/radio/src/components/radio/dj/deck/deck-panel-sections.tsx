@@ -2,6 +2,7 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
+  useIsMobile,
 } from "@avoid.quest/ui";
 
 import type { ChannelSelection } from "@/lib/audio";
@@ -29,6 +30,8 @@ export function AccordionSection({
   note?: string | null;
   children: React.ReactNode;
 }) {
+  // On a computer the deck would jump away under the mouse.
+  const isMobile = useIsMobile(1024);
   return (
     <AccordionItem
       className="border-border-subtle bg-muted/30 rounded-md border"
@@ -44,7 +47,10 @@ export function AccordionSection({
           </div>
         ) : null}
       </div>
-      <AccordionContent className="px-2 pb-2" onAnimationEnd={revealSection}>
+      <AccordionContent
+        className="px-2 pb-2"
+        onAnimationEnd={isMobile ? revealSection : undefined}
+      >
         {children}
       </AccordionContent>
     </AccordionItem>

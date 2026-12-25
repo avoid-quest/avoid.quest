@@ -49,8 +49,10 @@ if (mode) {
       ? Promise.resolve({ default: () => <div>Mode ready</div> })
       : Promise.reject(new Error("Temporary preparation failure"))
   );
+  const loadedModes: Record<string, () => React.ReactNode> = {};
   mock.module("./radio-mode-loader", () => ({
     loadDjPlayer: load,
+    loadedModes,
     loadNodeRadios: load,
     loadSingleRadio: load,
   }));
@@ -67,6 +69,18 @@ if (mode) {
   // Lets any import React would start on its own reach the loader.
   const settle = () =>
     act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+  test(`${mode} draws at once what is there already`, () => {
+    loadedModes[mode] = () => <div>Mode there</div>;
+    try {
+      const view = render(<Radios />);
+      expect(view.container.textContent).toBe("Mode there");
+      expect(load).not.toHaveBeenCalled();
+    } finally {
+      delete loadedModes[mode];
+      cleanup();
+    }
+  });
 
   test(`${mode} waits for Retry after its chunk fails to load`, async () => {
     const errors = spyOn(console, "error").mockImplementation(() => undefined);

@@ -85,6 +85,7 @@ if (scenario) {
     loadDjPlayer,
     loadNodeRadios: async () => ({ default: () => <p>Node player</p> }),
     loadSingleRadio: async () => ({ default: () => <p>Single player</p> }),
+    loadedModes: {},
     preloadRadioMode: async () => undefined,
   }));
   const { ModeSelect } = await import("./mode-select");

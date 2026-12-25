@@ -10,11 +10,9 @@ export function useNodeVisibility<T extends Element>() {
       return;
     }
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry) {
-          setVisible(entry.isIntersecting);
-        }
-      },
+      // Out of sight and in again before the page got to ask comes as two entries: the last one is now.
+      (entries) =>
+        setVisible((before) => entries.at(-1)?.isIntersecting ?? before),
       { root: element.closest(".react-flow") }
     );
     observer.observe(element);

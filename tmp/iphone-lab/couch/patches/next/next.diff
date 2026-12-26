@@ -70,18 +70,22 @@ index 3f2f5c2b..3b6f1188 100644
      "@dnd-kit/core": "^6.3.1",
      "@dnd-kit/sortable": "^10.0.0",
 diff --git a/src/client/components/MediaArtwork.tsx b/src/client/components/MediaArtwork.tsx
-index 6f4f4ab9..85d9160b 100644
+index 6f4f4ab9..2fd1f865 100644
 --- a/src/client/components/MediaArtwork.tsx
 +++ b/src/client/components/MediaArtwork.tsx
-@@ -173,7 +173,7 @@ export function MediaArtwork({
+@@ -173,10 +173,10 @@ export function MediaArtwork({
            <Folder className="m-auto size-[max(1rem,20cqi)] text-white/70" />
          ) : (
            <>
 -            <span className="mt-auto m-[7cqi] line-clamp-4 h-fit text-[max(.75rem,12cqi)] leading-[.98] font-semibold tracking-[-.03em] text-balance break-words @max-[5rem]:hidden in-[.rounded-full]:hidden">
-+            <span className="mt-auto m-[7cqi] line-clamp-4 h-fit pb-[.12em] text-[max(.75rem,12cqi)] leading-[.98] font-semibold tracking-[-.03em] text-balance break-words @max-[5rem]:hidden in-[.rounded-full]:hidden">
++            <span className="mt-auto m-[7cqi] line-clamp-4 h-fit pb-[.12em] text-[max(.75rem,12cqi)] leading-[.98] font-semibold tracking-[-.03em] text-balance break-words @max-[6rem]:hidden in-[.rounded-full]:hidden">
                {title.replace(/([/?&])/g, "$1\u200b")}
              </span>
-             <span className="m-auto hidden text-[45cqi] leading-none font-semibold @max-[5rem]:block in-[.rounded-full]:block">
+-            <span className="m-auto hidden text-[45cqi] leading-none font-semibold @max-[5rem]:block in-[.rounded-full]:block">
++            <span className="m-auto hidden text-[45cqi] leading-none font-semibold @max-[6rem]:block in-[.rounded-full]:block">
+               {title.match(/[\p{L}\p{N}]/u)?.[0]?.toLocaleUpperCase()}
+             </span>
+           </>
 diff --git a/src/client/components/MediaContext.tsx b/src/client/components/MediaContext.tsx
 index c244ee5f..5850814c 100644
 --- a/src/client/components/MediaContext.tsx
@@ -203,7 +207,7 @@ index 0dd8a0af..8df712ff 100644
        }
        // An item or collection page keeps the section it was opened from: its tab, breadcrumb and Back's fallback.
 diff --git a/src/client/index.css b/src/client/index.css
-index 8cd2007d..ec62f70b 100644
+index 8cd2007d..4c428124 100644
 --- a/src/client/index.css
 +++ b/src/client/index.css
 @@ -278,7 +278,8 @@
@@ -216,7 +220,18 @@ index 8cd2007d..ec62f70b 100644
  /* A menu's or a Select's row takes the focus under the pointer too, and Chromium calls that :focus-visible, so
     only the keys' row inverts (data-keyboard, navigation.ts); the pointer's keeps the quiet fill (--accent). */
  :where([data-keyboard]) :is([role="option"], [role^="menuitem"]):is(:focus-visible, :where(.tv-presentation) :focus) {
-@@ -1261,6 +1262,15 @@ html:has([data-slot="popover-content"]) .player-next-up {
+@@ -1150,6 +1151,10 @@ html:has([data-slot="popover-content"]) .player-next-up {
+   }
+ }
+ @media (max-width: 959px) {
++  /* On phones Up next lies over the middle of the picture, and what the status says would show through its rows. */
++  .player-page[data-osd][data-queue-open] .player-status {
++    visibility: hidden;
++  }
+   /* On phones audio's Up next replaces the artwork. */
+   [data-artwork-stage][data-queue-open] .player-workspace {
+     inset: 4.5rem var(--gutter) calc(var(--bottom-bar, 10rem) + 1rem);
+@@ -1261,6 +1266,15 @@ html:has([data-slot="popover-content"]) .player-next-up {
      font-size: 1.125rem;
    }
  }
@@ -793,6 +808,24 @@ index 86d64f73..98db1416 100644
      if (delivery.live || !sizes.length) return fromHls(hls);
      const hlsMedia = await tryHlsFallback();
      if (hlsMedia) return hlsMedia;
+diff --git a/tests/media-artwork.test.tsx b/tests/media-artwork.test.tsx
+new file mode 100644
+index 00000000..7fb0d93f
+--- /dev/null
++++ b/tests/media-artwork.test.tsx
+@@ -0,0 +1,12 @@
++import { expect, test } from "bun:test";
++import { renderToStaticMarkup } from "react-dom/server";
++import { MediaArtwork } from "../src/client/components/MediaArtwork";
++
++test("a row's cover without a picture holds a letter, not a title nobody can read", () => {
++  const markup = renderToStaticMarkup(<MediaArtwork title="A song with a long name" />);
++  // Up next's rows show a frame of 16:9 that is 3rem high (QueuePanel.tsx).
++  const row = (3 * 16) / 9;
++  const letterBelow = [...markup.matchAll(/@max-\[(\d+)rem\]/g)].map(([, rem]) => Number(rem));
++  expect(letterBelow).toHaveLength(2);
++  for (const rem of letterBelow) expect(rem).toBeGreaterThan(row);
++});
 diff --git a/tests/media-session.test.ts b/tests/media-session.test.ts
 new file mode 100644
 index 00000000..881536a9

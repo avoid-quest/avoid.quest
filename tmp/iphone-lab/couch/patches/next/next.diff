@@ -603,35 +603,30 @@ index 4db42708..df066861 100644
    useEffect(() => {
      for (const action of actions)
 diff --git a/src/client/session/player-connection.ts b/src/client/session/player-connection.ts
-index 9c355f87..b32cd86a 100644
+index 9c355f87..5c0b25f0 100644
 --- a/src/client/session/player-connection.ts
 +++ b/src/client/session/player-connection.ts
 @@ -18,6 +18,9 @@ const nothing: PlayerState = {
    speed: 1,
  };
  
-+/** A page that leaves is gone by then, and one that stayed may tell its error after all. */
-+const LEAVING_MS = 3_000;
++/** How long an error waits, in which a page that is being left goes. */
++const LEAVING_MS = 500;
 +
  /**
   * What Core sends this Device's player and its live session, in Core's order also while one of them loads. Until the
   * player reports itself, Core hears here that an item loads, or why it can't.
-@@ -36,12 +39,26 @@ export function connectPlayer(options: {
+@@ -36,12 +39,21 @@ export function connectPlayer(options: {
        if (!closed) await work().catch(failed);
      });
    };
 -  options.report(nothing);
-+  // Safari breaks off whatever loads as soon as its page is reloaded or left, while it can still talk to Core, which would
-+  // keep that as an error of the item.
-+  let leftAt = -Infinity;
++  // Safari breaks off whatever loads as soon as its page is reloaded or left, before it tells the page, which can still
++  // talk to Core. Core would keep that as an error of the item. A hidden page may sleep before a timer ends.
 +  let held: ReturnType<typeof setTimeout> | undefined;
-+  const onNavigate = ({ destination }: NavigateEvent) => {
-+    if (!destination.sameDocument) leftAt = performance.now();
-+  };
-+  globalThis.navigation?.addEventListener("navigate", onNavigate);
 +  const report = (state: PlayerState) => {
 +    clearTimeout(held);
-+    if (state.status === "error" && performance.now() - leftAt < LEAVING_MS)
++    if (state.status === "error" && !document.hidden)
 +      held = setTimeout(() => options.report(state), LEAVING_MS);
 +    else options.report(state);
 +  };
@@ -645,7 +640,7 @@ index 9c355f87..b32cd86a 100644
        }
        // Nothing played here since it connected, so there is nothing to change or stop.
        if (!playbackId) return;
-@@ -54,12 +71,12 @@ export function connectPlayer(options: {
+@@ -54,12 +66,12 @@ export function connectPlayer(options: {
                : options.live();
            if (closed) return;
            if (!live?.play(command)) renderer.play(command);
@@ -660,12 +655,11 @@ index 9c355f87..b32cd86a 100644
              ...nothing,
              playbackId,
              status: "error",
-@@ -79,6 +96,8 @@ export function connectPlayer(options: {
+@@ -79,6 +91,7 @@ export function connectPlayer(options: {
      },
      close() {
        closed = true;
 +      clearTimeout(held);
-+      globalThis.navigation?.removeEventListener("navigate", onNavigate);
        disconnect?.();
      },
    };
@@ -1117,7 +1111,7 @@ index 291aac48..fcf01e35 100644
    for (const status of ["loading", "error", "ended"] as const) {
      expect(playbackCapabilities(state(status), true).nextReady).toBe(true);
 diff --git a/tests/player-connection.test.ts b/tests/player-connection.test.ts
-index f09a5b6a..e73d6d42 100644
+index f09a5b6a..806bca1c 100644
 --- a/tests/player-connection.test.ts
 +++ b/tests/player-connection.test.ts
 @@ -1,4 +1,4 @@
@@ -1126,17 +1120,29 @@ index f09a5b6a..e73d6d42 100644
  import { parsePlayer } from "../src/server/validation";
  import type { PlaybackCommand, PlayerState } from "../src/shared/protocol";
  
-@@ -132,6 +132,51 @@ test("a player that can't load is an error of the item that wants it, and the ne
+@@ -42,6 +42,8 @@ const live = {
+ };
+ void mock.module("../src/client/session/parts", () => ({ loadPlayer: () => loading("player") }));
+ void mock.module("../src/client/session/device-id", () => ({ localDeviceName: () => "Phone" }));
++const page = { hidden: false };
++Object.assign(globalThis, { document: page });
+ const { connectPlayer, connectSharing } = await import("../src/client/session/player-connection");
+ 
+ let reports: PlayerState[] = [];
+@@ -118,7 +120,7 @@ test("a player that can't load is an error of the item that wants it, and the ne
+   // Core has gone on to another item.
+   expect(told().at(-1)).toEqual(["b", "loading"]);
+   answers[1]!.reject(new Error("offline"));
+-  await settle();
++  await Bun.sleep(510);
+   expect(reports.at(-1)).toMatchObject({
+     error: "Phone couldn't load the player. Check its connection and try again.",
+     playbackId: "b",
+@@ -132,6 +134,48 @@ test("a player that can't load is an error of the item that wants it, and the ne
    expect(happened.slice(-2)).toEqual(["player load", "player reports"]);
  });
  
-+test("what breaks off because the page is reloaded is no error of the item, unless the page stays", async () => {
-+  const navigation = new EventTarget();
-+  const go = (sameDocument: boolean) =>
-+    navigation.dispatchEvent(
-+      Object.assign(new Event("navigate"), { destination: { sameDocument } }),
-+    );
-+  Object.assign(globalThis, { navigation });
++test("an error waits until a page that is being left is gone, but not on a hidden page", async () => {
 +  jest.useFakeTimers();
 +  try {
 +    const player = connect();
@@ -1151,27 +1157,30 @@ index f09a5b6a..e73d6d42 100644
 +      },
 +    });
 +    for (let i = 0; i < 9; i++) await Promise.resolve();
++    const loading = { ...playing, status: "loading" as const };
 +    const broken = { ...playing, error: "This media couldn't load.", status: "error" as const };
-+    // Another page of Couch is the same document.
-+    go(true);
-+    report(broken);
-+    expect(told().at(-1)).toEqual(["a", "error"]);
-+    report({ ...playing, status: "loading" });
-+    go(false);
++    report(loading);
 +    report(broken);
 +    expect(told().at(-1)).toEqual(["a", "loading"]);
-+    // Somebody stopped the reload.
-+    jest.advanceTimersByTime(3_000);
++    jest.advanceTimersByTime(500);
 +    expect(told().at(-1)).toEqual(["a", "error"]);
-+    go(false);
++    // What plays by then has no error.
++    report(broken);
++    report(playing);
++    jest.advanceTimersByTime(500);
++    expect(told().at(-1)).toEqual(["a", "playing"]);
++    page.hidden = true;
++    report(broken);
++    expect(told().at(-1)).toEqual(["a", "error"]);
++    page.hidden = false;
 +    report(broken);
 +    const { length } = reports;
 +    player.close();
-+    jest.advanceTimersByTime(3_000);
++    jest.advanceTimersByTime(500);
 +    expect(reports).toHaveLength(length);
 +  } finally {
++    page.hidden = false;
 +    jest.useRealTimers();
-+    Reflect.deleteProperty(globalThis, "navigation");
 +  }
 +});
 +

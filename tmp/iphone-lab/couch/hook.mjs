@@ -3,7 +3,7 @@
 //   /__lab/eval?page=<n|last>  (from this machine only)  an async function's body, run in that page    /__lab/pages   who is there
 import http from "node:http";
 import https from "node:https";
-import { readFileSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
 const script = () => readFileSync(new URL("./lab.js", import.meta.url));
 const pages = new Map(), waiting = new Map();
 let count = 0, order = 0;
@@ -13,6 +13,8 @@ const hand = (page) => { if (page.ask && page.work.length) { const a = page.ask;
 async function serve(q, a) {
   const url = new URL(q.url, "http://x"), what = url.pathname.slice(7), id = url.searchParams.get("page");
   if (what === "lab.js") { a.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" }); return a.end(script()); }
+  // The lab's own files from the page's origin, for elements that Couch has nothing to do with.
+  if (/^media\/[\w-]+\.\w+$/.test(what)) { const file = `${process.env.MEDIA}/${what.slice(6)}`, { size } = statSync(file), r = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? ""), from = r ? Number(r[1]) : 0, to = r?.[2] ? Math.min(Number(r[2]), size - 1) : size - 1; a.writeHead(r ? 206 : 200, { "accept-ranges": "bytes", "content-type": { mp3: "audio/mpeg", mp4: "video/mp4", m4a: "audio/mp4" }[file.split(".").at(-1)], "content-length": to - from + 1, ...(r ? { "content-range": `bytes ${from}-${to}/${size}` } : {}) }); return createReadStream(file, { start: from, end: to }).pipe(a); }
   if (what === "next") {
     const info = JSON.parse((await read(q)) || "{}");
     const page = pages.get(id) ?? { id, n: ++order, work: [], ask: null }; pages.set(id, page); Object.assign(page, info, { seen: Date.now(), agent: q.headers["user-agent"] });

@@ -160,12 +160,12 @@ const C = { attack: 3, enabled: true, gain: 0, knee: 9, ratio: 4, release: 250, 
 /** The lab's own station, as a person's favourite. */
 const station = async (lab) => { const { playlists } = await lab.remote.api("/api/radio/playlists"), { stations } = await lab.remote.api(`/api/radio/playlists/${playlists.find((x) => x.name === "Lab").id}/stations`); await lab.remote.api("/api/radio/favorites", { station: stations[0] }).catch(() => {}); return () => lab.remote.run({ type: "enqueueRadio", stationId: stations[0].id, entryId: Math.random().toString(36).slice(2), playNow: true, deviceId: lab.id() }); };
 /** The lock screen's own buttons, for all that a phone plays. */
-export async function locked(lab) {
+export async function locked(lab, only = /./) {
   const { phone, page, remote, ears } = lab, radio = await station(lab).catch((e) => say(`   (station: ${e})`)), part = (n, wait = 1) => phone.ask("/frame", { label: `UIA.MediaControls.NowPlaying.${n}`, wait });
   // The screen goes dark by itself; the home button wakes it, and a second press would unlock it.
   const wake = async () => { for (let i = 0; i < 2 && (await part("CenterButton", 2)).error; i++) { await phone.home(); await nap(1500); } }, button = async (n) => { await wake(); return phone.ask("/press", { label: `UIA.MediaControls.NowPlaying.${n}Button`, wait: 3 }); }, pid = () => remote.state.player.playbackId;
   for (const [what, play, note, more] of [["a song", () => lab.give("long.mp3", "Long song"), "long"], ["a song with the compressor", () => lab.give("long.mp3", "Long song"), "long", "compressor"], ["a film", () => lab.give("film.mp4", "Film"), "film"], ["a station", radio, "station"]]) {
-    if (!play) continue; await fresh(lab); await tapNowhere(lab); let t = Date.now(); try { await play(); } catch (e) { say(`   !! ${what}: ${e}`); continue; } await lab.hear(what, note, 12000, t); if (more) { await remote.run({ type: "compressor", playbackId: pid(), settings: C }); await nap(2500); await lab.hear(`${what}, once it is on`, note, 4000); }
+    if (!play || !only.test(what)) continue; await fresh(lab); await tapNowhere(lab); let t = Date.now(); try { await play(); } catch (e) { say(`   !! ${what}: ${e}`); continue; } await lab.hear(what, note, 12000, t); if (more) { await remote.run({ type: "compressor", playbackId: pid(), settings: C }); await nap(2500); await lab.hear(`${what}, once it is on`, note, 4000); }
     await phone.lock(); await nap(3000); t = Date.now(); await nap(5000); const under = ears.story(t); ok(`${what} plays on while locked`, new RegExp(`^${note} [2-9]`).test(under), under, lab.status()); await phone.shot(`locked-${note}${more ? "-compressor" : ""}`);
     await wake(); await phone.shot(`locked-${note}${more ? "-compressor" : ""}-awake`); const centre = await part("CenterButton", 3), right = await part("RightButton"), name = await part("LabelView"); say(`   the lock screen says ${JSON.stringify(name.label)}, its buttons ${JSON.stringify([centre.label, right.label, right.enabled])}`); if (centre.error) { await phone.home(); await nap(1500); await phone.front(); await nap(1500); await lab.stop(); continue; }
     if (!new RegExp(note).test(under)) { t = Date.now(); await button("Center"); await nap(3500); say(`   its middle button, as it was silent: ${ears.story(t)}; ${lab.status()}`); }
@@ -250,3 +250,55 @@ export async function reloads(lab) {
 export async function trusted(lab) { const { phone, udid, data } = lab; say("   the phone trusts the certificate:", (await phone.sim("keychain", udid, "add-root-cert", `${data}/tls/cert.pem`)).trim() || "done"); await phone.ask("/end", { app: "safari" }); await nap(1500); await phone.open(lab.url); await nap(9000); await phone.shot("trusted-safari"); await install(lab); }
 
 export async function music(lab) { await context(lab, true); }
+
+export async function lockButtons(lab) { await locked(lab, /song|film/); }
+
+// The last run: Couch with the released kit.
+const FX = { enabled: true, effects: [{ id: "lab", order: 0, enabled: true, type: "DattorroReverb", preDelay: 0, bandwidth: 0.9999, inputDiffusion1: 0.75, inputDiffusion2: 0.625, decay: 0.75, decayDiffusion1: 0.7, decayDiffusion2: 0.5, damping: 0.005, excursionRate: 0.5, excursionDepth: 0.7, wet: -6, dry: 0, dryWet: 1, inputGain: 1, outputGain: 1 }] };
+/** The longest silence since `from` in s, and how much was recorded at all. */
+const hush = (ears, from, to = Date.now()) => { let run = 0, max = 0, all = 0, sum = 0; for (const b of ears.blocks) if (b.at >= from && b.at <= to) { all++; sum += b.rms; run = b.rms <= 0.003 ? run + 1 : 0; max = Math.max(max, run); } return { silence: max / 10, recorded: all / 10, level: Math.round((sum / Math.max(1, all)) * 1000) / 1000 }; };
+/** How often a finger was felt since the page came. */
+const felt = (page) => page.js("return __lab.taps.filter((t) => t[1] === 'pointerup').length").catch(() => "?");
+const asking = async ({ phone }) => (await phone.toasts()).some((t) => /tap/i.test(t));
+const contexts = (page) => page.js("return __lab.contexts.map((c) => c.state)").then((c) => `contexts ${JSON.stringify(c)}`, String);
+
+/** Nobody ever tapped, and another device chooses something: it stays, asks, and one tap is enough. */
+export async function asks(lab) {
+  const { phone, page, ears } = lab; await fresh(lab); await lab.give("film.mp4", "Film"); await nap(6000); await lab.stop(); // The first media of a cold Safari takes long.
+  for (const [what, file, note] of [["a song", "song-a.mp3", "song-a"], ["a film", "film.mp4", "film"], ["a long song", "long.mp3", "long"], ["another film", "film-b.mp4", "film-b"], ["another song", "song-b.mp3", "song-b"]]) {
+    await fresh(lab); const from = Date.now(); await lab.give(file, what); let after; for (let i = 0; i < 50 && after === undefined; i++) { if (await asking(lab)) after = Date.now() - from; else await nap(250); }
+    await nap(4000); const still = await asking(lab), status = lab.status(), before = ears.story(from), elements = await page.js("return __lab.sounding(900)").catch((e) => String(e)); await phone.shot(`asks-${note}`);
+    ok(`${what}: it stays and asks for a tap`, after !== undefined && still && !/idle|ended|error|unavailable/.test(status), `asked after ${after} ms, 4 s later ${still ? "still" : "no more"}; ${status}; heard till then ${before}; taps ${await felt(page)}`);
+    if (/film/.test(what)) { const picture = Array.isArray(elements) && elements.find((e) => e.size && e.moved > 0.2); ok(`${what}: its picture goes on in silence`, !!picture && !before.includes(note), JSON.stringify(elements).slice(0, 400)); }
+    const t = Date.now(); if (await asking(lab)) await phone.press("/^Tap to hear/", { wait: 2000 }); else await tapNowhere(lab); await lab.hear(`${what}: heard after that one tap`, note, 8000, t); say(`   taps ${await felt(page)}; ${await contexts(page)}`); await lab.stop();
+  }
+}
+
+/** One tap and 15 s of nothing; then another device switches the compressor on, then FX, then both off. */
+export async function switches(lab) {
+  const { phone, page, remote, ears } = lab, pid = () => remote.state.player.playbackId, run = (type, settings) => remote.run({ type, playbackId: pid(), settings }).catch((e) => say(`   (${type}: ${String(e).slice(0, 160)})`)), off = async () => { await run("fx", { ...FX, enabled: false }); await run("compressor", { ...C, enabled: false }); };
+  for (const [where, away, asked] of [["in Safari", ""], ["in Safari, begun by Tap to hear", "", true], ["under the home screen", "home"], ["locked", "lock"]]) {
+    await fresh(lab); let t; if (asked) { await lab.give("long.mp3", "Long song"); for (let i = 0; i < 50 && !(await asking(lab)); i++) await nap(250); t = Date.now(); await phone.press("/^Tap to hear/", { wait: 2000 }); } else { await tapNowhere(lab); t = Date.now(); await lab.give("long.mp3", "Long song"); }
+    if (!(await lab.hear(`${where}: a song`, "long", 12000, t))) { await lab.stop(); continue; } if (away) await phone[away](); await nap(2000); t = Date.now(); await nap(15000); const base = hush(ears, t); say(`   15 s of nothing: ${JSON.stringify(base)}; taps ${await felt(page)}; ${await contexts(page)}`);
+    for (const [step, act, s] of [["the compressor on", () => run("compressor", C), 7], ["then FX on", () => run("fx", FX), 9], ["then both off", off, 7]]) { t = Date.now(); await act(); await nap(s * 1000); const h = hush(ears, t), end = ears.story(Date.now() - 1500), asksNow = await asking(lab); ok(`${where}: ${step}: heard throughout, without a tap`, h.silence <= Math.max(1, base.silence) && h.recorded > s / 2 && /long/.test(end) && !asksNow, `longest silence ${h.silence} s of ${h.recorded}, level ${h.level}; ${ears.story(t)}; asks for a tap: ${asksNow}; ${await contexts(page)}; ${lab.status()}`); }
+    say(`   taps ${await felt(page)}`); if (away) { await phone.shot(`switches-${away}`); if (away === "lock") { await phone.home(); await nap(1200); await phone.home(); await nap(1500); } await phone.front(); await nap(1500); t = Date.now(); await lab.hear(`${where}: back in Safari`, "long", 4000, t); } await off(); await lab.stop();
+  }
+}
+
+/** One tap: each kind of item is heard, and what follows it. */
+export async function firsts(lab) {
+  const { phone, page, remote } = lab, radio = await station(lab).catch((e) => say(`   (station: ${e})`));
+  for (const [what, play, note, then, end] of [["a song", () => lab.give("short-a.mp3", "Short A"), "short-a", ["film-b.mp4", "film-b"]], ["a film", () => lab.give("short-film.mp4", "Short film"), "short-film", ["song-b.mp3", "song-b"]], ["an HLS film", () => lab.give("hls/f.m3u8", "HLS"), "tv", ["song-a.mp3", "song-a"], 112], ["a station", radio, "station"]]) {
+    if (!play) continue; await fresh(lab); await tapNowhere(lab); await nap(1000); let t = Date.now(); await play(); if (then) await lab.give(then[0], "Next", { queue: true }); await lab.hear(`${what}, after one tap`, note, 12000, t);
+    if (end) { await nap(2000); await remote.run({ type: "seek", playbackId: remote.state.player.playbackId, position: end }).catch((e) => say(`   (seek: ${e})`)); } t = Date.now(); if (then) await lab.hear(`${what}: the next one by itself`, then[1], 30000, t); else { await nap(6000); t = Date.now(); await lab.give("film.mp4", "Film"); await lab.hear(`${what}: another device chooses a film next`, "film", 12000, t); }
+    say(`   taps ${await felt(page)}`); await lab.stop();
+  }
+}
+
+/** Another app plays music, and somebody only touches Couch's page. */
+export async function guest(lab) {
+  const { phone, page, ears } = lab; await fresh(lab); await phone.ask("/launch", { app: "lab" }); let up; for (let i = 0; i < 20 && !up; i++) { await nap(2000); up = await fetch("http://127.0.0.1:8765/load?tap=0", { method: "POST", headers: { "X-Lab": "1" }, body: `${lab.M}/music.html` }).then((r) => r.text(), () => undefined); } await nap(6000);
+  await fetch("http://127.0.0.1:8765/eval?gesture=0", { method: "POST", headers: { "X-Lab": "1" }, body: "const a = document.querySelector('audio'); await a?.play().catch(() => {}); return { paused: a?.paused }" }).catch(() => {}); await nap(3000);
+  for (let round = 1; round <= 3; round++) { await phone.front(); await nap(2000); if (round > 1) await fresh(lab); await nap(3000); let t = Date.now(); await nap(5000); say(`   ${round}: before the tap: ${ears.story(t)}; ${JSON.stringify(hush(ears, t))}; ${await contexts(page)}`); t = Date.now(); await tapNowhere(lab); await nap(9000); const h = hush(ears, t); ok(`${round}: the other app's music goes on after a tap on Couch's page`, h.silence <= 1 && /long [0-9.]+$/.test(ears.story(t)), `longest silence ${h.silence} s of ${h.recorded}; ${ears.story(t)}; taps ${await felt(page)}; ${await contexts(page)}; elements ${await page.js("return __lab.elements.size")}`); }
+  await phone.shot("guest"); await phone.ask("/end", { app: "lab" }); await phone.front(); await nap(1000);
+}

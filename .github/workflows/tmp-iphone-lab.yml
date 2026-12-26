@@ -6,29 +6,48 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: tmp-iphone-lab
-  cancel-in-progress: true
-
 jobs:
-  # One machine after the other, as the page is opened once at a time: iOS 26.5 on macos-26, then iOS 27.2 on xcode-27.
-  preview:
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        machine: [macos-26, xcode-27]
-    runs-on: ${{ matrix.machine }}
-    timeout-minutes: 30
+  # Couch at both commits, from its public repository, and the lab's own media.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - run: bash tmp/iphone-lab/run.sh night
-        timeout-minutes: 26
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bash tmp/iphone-lab/couch/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: couches
+          path: tmp/iphone-lab/couches.tar.gz
+          retention-days: 2
+  phone:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { machine: macos-26, version: new, scenes: "join,untouched,player", name: a }
+          - { machine: xcode-27, version: new, scenes: "join,later", name: b }
+          - { machine: macos-26, version: main, scenes: "join,untouched,later", name: c }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    env:
+      DEVICE: ${{ matrix.device || 'iPhone 17' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: couches
+          path: tmp/iphone-lab
+      - run: cd tmp/iphone-lab && tar xzf couches.tar.gz && bash run.sh ${{ matrix.version }} "${{ matrix.scenes }}"
+        timeout-minutes: 35
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: night ${{ matrix.machine }}
+          name: ${{ matrix.name }} ${{ matrix.version }} ${{ matrix.machine }}
           path: tmp/iphone-lab/out
-          retention-days: 5
+          retention-days: 3

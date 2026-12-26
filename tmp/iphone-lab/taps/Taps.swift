@@ -1,13 +1,39 @@
-// A finger for the shell: real taps, Home and pictures of the whole screen, over HTTP on 127.0.0.1:8766.
-//   /tap?x=1&y=2 (the window's points) · /home · /front · /state · /shot · /quit    each with the header `X-Lab: 1`
+// A finger for the shell: real taps, keys, turns and pictures of the whole screen, over HTTP on 127.0.0.1:8766, in any app.
+//   ?app=safari | lab | springboard (the default, for the screen's own points) | a bundle identifier
+//   /tap?x&y  /hold?x&y&s  /drag?x&y&x2&y2&s  /press?label&part=1&type&index&wait  /frame?label…  /tree  /type?text  /state
+//   /home  /front  /launch  /end  /lock  /turn?to=left|right|up  /shot  /quit      each with the header `X-Lab: 1`
 import Network
 import XCTest
 
 final class Taps: XCTestCase {
   func testServe() throws {
-    let app = XCUIApplication()
-    for (key, value) in ProcessInfo.processInfo.environment where key.hasPrefix("LAB_") { app.launchEnvironment[key] = value }
-    app.launch()
+    continueAfterFailure = true
+    let kinds: [String: XCUIElement.ElementType] = ["button": .button, "link": .link, "text": .staticText, "field": .textField, "key": .key, "switch": .switch, "web": .webView, "cell": .cell, "image": .image, "other": .other, "icon": .icon, "keyboard": .keyboard, "window": .window]
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+    let lab = XCUIApplication()
+    for (key, value) in ProcessInfo.processInfo.environment where key.hasPrefix("LAB_") { lab.launchEnvironment[key] = value }
+    func app(_ query: [String: String]) -> XCUIApplication {
+      switch query["app"] ?? "springboard" {
+      case "springboard": return springboard
+      case "safari": return safari
+      case "lab": return lab
+      default: return XCUIApplication(bundleIdentifier: query["app"]!)
+      }
+    }
+    func number(_ query: [String: String], _ name: String, _ fallback: Double = 0) -> Double { Double(query[name] ?? "") ?? fallback }
+    func point(_ query: [String: String], _ x: String, _ y: String) -> XCUICoordinate {
+      app(query).coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: number(query, x), dy: number(query, y)))
+    }
+    func element(_ query: [String: String]) -> XCUIElement {
+      let label = query["label"] ?? ""
+      let all = app(query).descendants(matching: kinds[query["type"] ?? ""] ?? .any)
+      if label.isEmpty { return all.element(boundBy: Int(number(query, "index"))) }
+      let format = query["part"] == "1" ? "label CONTAINS[c] %@ OR identifier CONTAINS[c] %@" : "label ==[c] %@ OR identifier ==[c] %@"
+      return all.matching(NSPredicate(format: format, label, label)).element(boundBy: Int(number(query, "index")))
+    }
+    func json(_ value: Any) -> Data { (try? JSONSerialization.data(withJSONObject: value)) ?? Data("null".utf8) }
+    func box(_ frame: CGRect) -> [String: Double] { ["x": Double(frame.minX), "y": Double(frame.minY), "w": Double(frame.width), "h": Double(frame.height)] }
 
     var jobs: [(String, [String: String], NWConnection)] = []
     let parameters = NWParameters.tcp
@@ -33,17 +59,38 @@ final class Taps: XCTestCase {
       RunLoop.main.run(until: Date().addingTimeInterval(0.02))
       guard !jobs.isEmpty else { continue }
       let (path, query, connection) = jobs.removeFirst()
-      var body = Data("{\"ok\":true}".utf8)
+      var body = json(["ok": true])
       switch path {
-      case "/tap":
-        let at = CGVector(dx: Double(query["x"] ?? "") ?? 0, dy: Double(query["y"] ?? "") ?? 0)
-        app.coordinate(withNormalizedOffset: .zero).withOffset(at).tap()
+      case "/tap": point(query, "x", "y").tap()
+      case "/hold": point(query, "x", "y").press(forDuration: number(query, "s", 1))
+      case "/drag": point(query, "x", "y").press(forDuration: number(query, "s", 0.05), thenDragTo: point(query, "x2", "y2"))
+      case "/press":
+        let found = element(query)
+        if found.waitForExistence(timeout: number(query, "wait", 5)) {
+          let frame = found.frame
+          found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+          body = json(["ok": true, "label": found.exists ? found.label : "", "frame": box(frame)] as [String: Any])
+        } else { body = json(["error": "not there"]) }
+      case "/frame":
+        let found = element(query)
+        body = found.waitForExistence(timeout: number(query, "wait", 3)) ? json(["ok": true, "label": found.label, "frame": box(found.frame)] as [String: Any]) : json(["error": "not there"])
+      case "/tree": body = Data(app(query).debugDescription.utf8)
+      case "/type": app(query).typeText(query["text"] ?? "")
+      case "/state": body = json(["ok": app(query).state.rawValue])
       case "/home": XCUIDevice.shared.press(.home)
-      case "/front": app.activate()
-      case "/state": body = Data("{\"ok\":\(app.state.rawValue)}".utf8)
+      case "/front": app(query).activate()
+      case "/launch": app(query).launch()
+      case "/end": app(query).terminate()
+      case "/lock": XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+      case "/turn":
+        switch query["to"] ?? "up" {
+        case "left": XCUIDevice.shared.orientation = .landscapeLeft
+        case "right": XCUIDevice.shared.orientation = .landscapeRight
+        default: XCUIDevice.shared.orientation = .portrait
+        }
       case "/shot": body = XCUIScreen.main.screenshot().pngRepresentation
       case "/quit": isDone = true
-      default: body = Data("{\"error\":\"no such thing\"}".utf8)
+      default: body = json(["error": "no such thing"])
       }
       let head = "HTTP/1.1 200 OK\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
       connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })

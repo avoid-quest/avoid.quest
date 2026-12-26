@@ -28,7 +28,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: macos-26, version: next, scenes: "join,pages,pagesPlaying,pagesSideways", name: s, device: "iPhone SE (3rd generation)" }
+          - { machine: xcode-27, version: next, scenes: "join,locked,context", name: r }
+          - { machine: xcode-27, version: main, scenes: "join,locked", name: b }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:

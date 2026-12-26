@@ -8,7 +8,8 @@ http.createServer(async (q, a) => {
   const slow = /^\/slow\/(\d+)(\/.*)$/.exec(path); if (slow) path = slow[2];
   if (path === "/station.mp3") {
     const bytes = readFileSync(`${folder}/station.mp3`); a.writeHead(200, { ...cors, "content-type": "audio/mpeg", "icy-name": "Lab FM" }); if (q.method === "HEAD") return a.end(); let i = 0;
-    const push = (n) => { const part = bytes.subarray(i, i + n); a.write(part); i = i + n >= bytes.length ? 0 : i + n; }; push(48000); const t = setInterval(() => push(1600), 100); return a.on("close", () => clearInterval(t));
+    // By the clock: a busy machine's timers come late, and the station would run dry.
+    const began = Date.now(); let sent = 0; const push = () => { for (const due = 64000 + (Date.now() - began) * 16; sent < due; ) { const part = bytes.subarray(i, i + Math.min(4096, due - sent)); a.write(part); sent += part.length; i = (i + part.length) % bytes.length; } }; push(); const t = setInterval(push, 100); return a.on("close", () => clearInterval(t));
   }
   const at = `http://${q.headers.host}`;
   if (path === "/music.html") return a.writeHead(200, { ...cors, "content-type": "text/html" }).end("<audio autoplay loop controls src=/long.mp3></audio>");

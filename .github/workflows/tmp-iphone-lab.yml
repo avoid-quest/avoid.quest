@@ -28,7 +28,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: xcode-27, version: new, scenes: "join,radioLock,bareRadio,context", name: r }
+          - { machine: macos-26, version: next, scenes: "join,pages,pagesPlaying,pagesSideways", name: s, device: "iPhone SE (3rd generation)" }
+          - { machine: xcode-27, version: next, scenes: "join,pages,pagesPlaying,pagesSideways", name: l, device: "iPhone 17 Pro Max" }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:

@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: xcode-27, version: new, scenes: "join,bare,unasked,locked,install,swaps", name: d }
+          - { machine: macos-26, version: main, scenes: "join,swaps,unasked,locked,player", name: b }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:

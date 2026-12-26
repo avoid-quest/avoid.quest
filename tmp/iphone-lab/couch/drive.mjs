@@ -11,7 +11,7 @@ await remote.api("/api/radio/playlists", { name: "Lab", url: `${M}/radio.m3u`, g
 const id = () => remote.device("iPhone");
 const lab = { version, core, remote, page, phone, ears, M, lan, port, udid, id, url: `${lan === "127.0.0.1" ? "http" : "https"}://${lan}:${port}`,
   /** The other device chooses something for the phone. */
-  give: (file, title, more = {}) => remote.run({ type: "enqueueWeb", deviceId: id(), entryId: Math.random().toString(36).slice(2), url: file.startsWith("http") ? file : `${M}/${file}`, title, playNow: true, ...more }),
+  give: (file, title, { queue = false } = {}) => remote.run({ type: "enqueueWeb", entryId: Math.random().toString(36).slice(2), url: file.startsWith("http") ? file : `${M}/${file}`, title, ...(queue ? {} : { deviceId: id(), playNow: true }) }),
   stop: async () => { await remote.run({ type: "stop", playbackId: remote.state.player?.playbackId }).catch(() => {}); await nap(600); },
   status: () => `Core says ${remote.state.playbacks?.at(-1)?.status ?? remote.state.player?.status}${remote.state.player?.error ? `: ${remote.state.player.error}` : ""}`,
   events: (n = 14) => page.js(`return __lab.events.slice(-${n}).map((e) => e.join(" "))`).catch((e) => [String(e)]),

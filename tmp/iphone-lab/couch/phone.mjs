@@ -2,7 +2,7 @@
 import { execFile } from "node:child_process"; import { writeFileSync } from "node:fs"; import { nap, OUT, say } from "./lib.mjs";
 export function openPhone({ udid, page, top, app = "safari" }) {
   const finger = async (path, ms = 60000) => { const r = await fetch(`http://127.0.0.1:8766${path}`, { headers: { "X-Lab": "1" }, signal: AbortSignal.timeout(ms) }); return Buffer.from(await r.arrayBuffer()); };
-  const ask = async (path, more = {}, ms) => { const t = (await finger(`${path}?${new URLSearchParams(more)}`, ms)).toString(); try { return JSON.parse(t); } catch { return t; } };
+  const ask = async (path, more = {}, ms) => { const t = (await finger(`${path}?${Object.entries(more).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}`, ms)).toString(); try { return JSON.parse(t); } catch { return t; } };
   const sim = (...a) => new Promise((r) => execFile("xcrun", ["simctl", ...a], { timeout: 60000 }, (e, o, x) => r(e ? `!! ${e.message} ${x}` : o)));
   // Where the page begins on the screen, for each way the phone is held.
   const origins = { up: { x: 0, y: top }, side: null }; let way = "up"; const missed = [];

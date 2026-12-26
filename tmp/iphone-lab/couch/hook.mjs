@@ -25,7 +25,7 @@ async function serve(q, a) {
   if (what === "pages") return say(a, [...pages.values()].map(({ id, n, seen, url, visible, agent, standalone, ask }) => ({ id, n, url, visible, standalone, asks: !!ask, ago: Date.now() - seen, agent })));
   if (what === "eval") {
     const body = await read(q), ms = Number(url.searchParams.get("ms") ?? 20000), all = [...pages.values()];
-    const page = id === "last" ? all.filter((p) => p.ask || Date.now() - p.seen < 3000).at(-1) ?? all.at(-1) : pages.get(id);
+    const mine = all.filter((p) => !/HeadlessChrome|Macintosh/.test(p.agent)), page = id === "last" ? mine.filter((p) => p.ask || Date.now() - p.seen < 3000).at(-1) ?? mine.at(-1) : pages.get(id);
     if (!page) return say(a, { error: "no page" });
     const n = ++count, late = setTimeout(() => { waiting.delete(n); page.work = page.work.filter((w) => w.n !== n); say(a, { error: "no answer", page: page.id }); }, ms);
     waiting.set(n, (result) => { clearTimeout(late); say(a, { ...result, page: page.id }); });

@@ -351,7 +351,7 @@ index fe862736..ed310ed7 100644
    defaultPreload: "intent",
  });
 diff --git a/src/client/sections/now/PlayerPage.tsx b/src/client/sections/now/PlayerPage.tsx
-index a35b59a5..509452ba 100644
+index a35b59a5..617b77da 100644
 --- a/src/client/sections/now/PlayerPage.tsx
 +++ b/src/client/sections/now/PlayerPage.tsx
 @@ -21,7 +21,7 @@ import {
@@ -363,7 +363,15 @@ index a35b59a5..509452ba 100644
  import { MediaArtwork, useArtRatio } from "@/components/MediaArtwork";
  import { mediaSubtitle } from "@/components/MediaContext";
  import {
-@@ -208,7 +208,8 @@ export function PlayerPage({
+@@ -73,6 +73,7 @@ import { useStationShow } from "@/sections/home/on-air";
+ import { queueItemLocation, restoreDetailFocus, useDetailNavigation } from "@/detail-navigation";
+ import { coverAt } from "@/cover";
+ import { openLayer } from "@/navigation";
++import { isInToast } from "@/toasts";
+ import { ButtonLink } from "@/components/ButtonLink";
+ 
+ const feedback =
+@@ -208,7 +209,8 @@ export function PlayerPage({
    );
    const artworkStage = audioOnly || !picture;
    const canFullscreen = !tvPresentation && fullscreen.supported;
@@ -373,7 +381,7 @@ index a35b59a5..509452ba 100644
    // Now playing is calm: artwork, title and where it comes from. Info shows the rest in place (a show's genres and host,
    // its broadcast, synopsis and the next show; an item's trail and end). It belongs to what this Playback shows, so
    // another entry or Playback starts calm, while a new programme on the same station keeps it open.
-@@ -218,6 +219,12 @@ export function PlayerPage({
+@@ -218,6 +220,12 @@ export function PlayerPage({
    // Over a picture only the TV has Info, its remote's Info key and the top line's button.
    const info = (artworkStage || tvPresentation) && !!infoKey && infoFor === infoKey;
    const infoOverPicture = info && !artworkStage;
@@ -386,7 +394,7 @@ index a35b59a5..509452ba 100644
    useEffect(() => {
      setInfoFor(null);
    }, [infoKey]);
-@@ -273,6 +280,8 @@ export function PlayerPage({
+@@ -273,6 +281,8 @@ export function PlayerPage({
    useEffect(() => {
      if (queueOpen) return;
      const frame = requestAnimationFrame(() => {
@@ -395,6 +403,38 @@ index a35b59a5..509452ba 100644
        if (
          document.activeElement instanceof HTMLElement &&
          root.current?.contains(document.activeElement) &&
+@@ -300,7 +310,7 @@ export function PlayerPage({
+       opened ||
+       (!tvPresentation &&
+         root.current?.querySelector(":focus-visible:not([data-player-surface])")) ||
+-      document.activeElement?.closest("[data-sonner-toaster]")
++      isInToast(document.activeElement)
+     )
+       return;
+     // Hidden bands are inert; their focus goes to the picture rather than to the page.
+@@ -357,8 +367,7 @@ export function PlayerPage({
+           return;
+         if (document.querySelector(openLayer)) return;
+         // Back on a toast's action only leaves it (navigation.ts).
+-        if (event.target instanceof Element && event.target.closest("[data-sonner-toaster]"))
+-          return;
++        if (isInToast(event.target)) return;
+         event.preventDefault();
+         event.stopImmediatePropagation();
+         if (panel) setPanelState(null);
+@@ -805,7 +814,11 @@ export function PlayerPage({
+       aria-label="Player"
+       onPointerMove={wake}
+       onFocus={wake}
+-      onBlur={wake}
++      // A press on a toast takes the focus from the picture. The controls would push the toast away from under the finger,
++      // and "Tap to hear" would hear nothing.
++      onBlur={(event) => {
++        if (!isInToast(event.relatedTarget)) wake();
++      }}
+     >
+       {/* Video keeps black letterbox bars in every view. Artwork stands in its room. */}
+       {current && artworkStage && <div aria-hidden="true" className="room" />}
 diff --git a/src/client/sections/settings/couch/DevicesSettings.tsx b/src/client/sections/settings/couch/DevicesSettings.tsx
 index 1e260f0c..e0744c34 100644
 --- a/src/client/sections/settings/couch/DevicesSettings.tsx
@@ -607,6 +647,21 @@ index 54918ee8..6959afe6 100644
      );
    fxProblem = problem;
  };
+diff --git a/src/client/toasts.ts b/src/client/toasts.ts
+index d033f176..9a026253 100644
+--- a/src/client/toasts.ts
++++ b/src/client/toasts.ts
+@@ -62,6 +62,10 @@ export function dismiss(kind: Kind) {
+   }
+ }
+ 
++/** Whether this is a toast, or in one. */
++export const isInToast = (target: EventTarget | null) =>
++  target instanceof Element && !!target.closest("[data-sonner-toaster]");
++
+ /** Feedback and actions for the previous item or controlled device no longer apply. */
+ export function dismissPlaybackFeedback(controlling?: string) {
+   dismiss("queued");
 diff --git a/src/server/hub.ts b/src/server/hub.ts
 index 81cfcd9c..864aa149 100644
 --- a/src/server/hub.ts
@@ -1116,6 +1171,39 @@ index 00000000..ef81cfcc
 +  expect(scrollKey(history.location)).toBe(first);
 +  history.push("/");
 +  expect(scrollKey(history.location)).not.toBe(first);
++});
+diff --git a/tests/toasts.test.ts b/tests/toasts.test.ts
+index e15a150d..21e6cb24 100644
+--- a/tests/toasts.test.ts
++++ b/tests/toasts.test.ts
+@@ -1,6 +1,6 @@
+ import { expect, test } from "bun:test";
+ import { toast, type ToastT } from "sonner";
+-import { dismiss, queued, waitingForTap } from "../src/client/toasts";
++import { dismiss, isInToast, queued, waitingForTap } from "../src/client/toasts";
+ 
+ // sonner defers a dismissal's notice to a frame; there is no Toaster here to hear it.
+ globalThis.requestAnimationFrame ??= (callback) => setTimeout(callback, 0) as unknown as number;
+@@ -38,3 +38,20 @@ test("once a kind's toast is leaving, its repeat takes a new id, so that exit ca
+       .map((each) => each.title),
+   ).toEqual(["Queued Film", "Sound is waiting for a tap"]);
+ });
++
++test("a press on a toast's button, or on its words, is told from one beside it", () => {
++  const real = globalThis.Element;
++  class Element {
++    constructor(private parents: string[]) {}
++    closest = (selector: string) => (this.parents.includes(selector) ? this : null);
++  }
++  globalThis.Element = Element as unknown as typeof real;
++  try {
++    expect(isInToast(new Element(["[data-sonner-toaster]"]) as unknown as EventTarget)).toBe(true);
++    expect(isInToast(new Element([]) as unknown as EventTarget)).toBe(false);
++    // The focus goes nowhere.
++    expect(isInToast(null)).toBe(false);
++  } finally {
++    globalThis.Element = real;
++  }
 +});
 diff --git a/tests/youtube-catalog.integration.ts b/tests/youtube-catalog.integration.ts
 index 9c884387..f19334eb 100644

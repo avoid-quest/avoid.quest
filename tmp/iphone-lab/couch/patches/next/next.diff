@@ -1,0 +1,1219 @@
+diff --git a/apps/web/package.json b/apps/web/package.json
+index 8f067114..3c20f687 100644
+--- a/apps/web/package.json
++++ b/apps/web/package.json
+@@ -10,7 +10,7 @@
+   },
+   "dependencies": {
+     "@astrojs/cloudflare": "^14.4.11",
+-    "@avoid.quest/ui": "0.1.1-beta.37",
++    "@avoid.quest/ui": "0.1.1-beta.38",
+     "@tailwindcss/vite": "^4.3.5",
+     "astro": "^7.5.3",
+     "sharp": "^0.35.6",
+diff --git a/bun.lock b/bun.lock
+index 157ef819..896d61f0 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -6,9 +6,9 @@
+       "name": "couch",
+       "devDependencies": {
+         "@avoid.quest/config": "0.1.0-beta.5",
+-        "@avoid.quest/media": "0.1.0-beta.39",
+-        "@avoid.quest/sources": "0.1.1-beta.39",
+-        "@avoid.quest/ui": "0.1.1-beta.37",
++        "@avoid.quest/media": "0.1.0-beta.41",
++        "@avoid.quest/sources": "0.1.1-beta.40",
++        "@avoid.quest/ui": "0.1.1-beta.38",
+         "@base-ui/react": "^1.10.0",
+         "@dnd-kit/core": "^6.3.1",
+         "@dnd-kit/sortable": "^10.0.0",
+@@ -78,7 +78,7 @@
+       "name": "@couch/web",
+       "dependencies": {
+         "@astrojs/cloudflare": "^14.4.11",
+-        "@avoid.quest/ui": "0.1.1-beta.37",
++        "@avoid.quest/ui": "0.1.1-beta.38",
+         "@tailwindcss/vite": "^4.3.5",
+         "astro": "^7.5.3",
+         "sharp": "^0.35.6",
+@@ -137,11 +137,11 @@
+ 
+     "@avoid.quest/config": ["@avoid.quest/config@0.1.0-beta.5", "", { "dependencies": { "@oxlint/plugins": "^1.99.0", "@shadcn/lint": "^0.2.5", "ultracite": "^8.4.1" }, "peerDependencies": { "@effect/tsgo": ">=0.70.0", "oxfmt": ">=0.80.0", "oxlint": ">=1.97.0", "tsrs": ">=7.1.0-rc.1", "typescript": ">=7.0.0" }, "optionalPeers": ["@effect/tsgo", "oxfmt", "tsrs", "typescript"] }, "sha512-t9delvqk35i1Xfmdk+D2jfWXWTeRWDkilGmWOUoT9pOrPFIoPYHDTdL6mNix2hpEo6YIIT2En/AoY3nQl4DUuw=="],
+ 
+-    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.39", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-std": "^0.0.93", "@opendaw/stock-plugins": "^0.0.10", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-core": "^0.5.12", "@opendaw/studio-core-wasm": "^0.3.12", "effect": "~4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/stock-plugins", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-d0nZxxLSaJbPv/NzJqNS3HrHvNYM/KvuNq/PqaqpGn+ms++Je2pAXylzPqxnTEJX92JGOYZWoGndT8iob6Hsmw=="],
++    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.41", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-std": "^0.0.93", "@opendaw/stock-plugins": "^0.0.10", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-core": "^0.5.12", "@opendaw/studio-core-wasm": "^0.3.12", "effect": "~4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/stock-plugins", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-MVF3ASJD+b1ks4MJ+/EOxA9Crwadwg0g3LsOZTiLtNf7iD/i7I8KIyPPzMKm8WtVz75A2RAmoXn/W4nR66va0w=="],
+ 
+-    "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.39", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "~4.2.0", "undici": "^8.14.1", "youtubei.js": "^18.3.0" }, "optionalPeers": ["undici", "youtubei.js"] }, "sha512-oTKY5OKY4V7yL79Y8aRmsJWE2CzypdHRrr37OXJRP5pmOJIA1sBPdO4cwyY02VTffFP1q4ch17TctrQVMr4bPg=="],
++    "@avoid.quest/sources": ["@avoid.quest/sources@0.1.1-beta.40", "", { "dependencies": { "fast-xml-parser": "^5.12.1", "feedsmith": "^3.1.0", "htmlparser2": "^12.0.0" }, "peerDependencies": { "effect": "~4.2.0", "undici": "^8.14.1", "youtubei.js": "^18.3.0" }, "optionalPeers": ["undici", "youtubei.js"] }, "sha512-DRFHd4Eak1/de0SHoEh82PKHWHltfzGGu47Uti5UhyRM/4/eb5YkNQcIdX/xnR4DYFQaM8aTBIKMqcHoM0AebA=="],
+ 
+-    "@avoid.quest/ui": ["@avoid.quest/ui@0.1.1-beta.37", "", { "dependencies": { "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.96.0", "react-resizable-panels": "^4.28.0", "tailwind-merge": "^3.7.3", "tw-animate-css": "^1.5.0" }, "peerDependencies": { "@base-ui/react": "^1.9.0", "react": "^19.0.0", "react-dom": "^19.0.0", "sonner": "^2.0.0" }, "optionalPeers": ["@base-ui/react", "react", "react-dom", "sonner"] }, "sha512-uEpHTtgob78LUrvdCAqQ+q6IzFxVK24pyjOHVJ6azyv7w6Ffk/WfPgaxy6cg+Rs79gVofDKn6Eaqxg3K1M7EaQ=="],
++    "@avoid.quest/ui": ["@avoid.quest/ui@0.1.1-beta.38", "", { "dependencies": { "@fontsource-variable/geist": "^5.3.1", "@fontsource-variable/geist-mono": "^5.3.1", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "lucide-react": "^1.96.0", "react-resizable-panels": "^4.28.0", "tailwind-merge": "^3.7.3", "tw-animate-css": "^1.5.0" }, "peerDependencies": { "@base-ui/react": "^1.9.0", "react": "^19.0.0", "react-dom": "^19.0.0", "sonner": "^2.0.0" }, "optionalPeers": ["@base-ui/react", "react", "react-dom", "sonner"] }, "sha512-oV7lFnpawQhjZB15KkOBoKQfUhdUpv39n+KlPasD7WJ/hYytnfsCzJ0Nc9hoxMmekIe0UB6KlT3zThvseptD/g=="],
+ 
+     "@babel/code-frame": ["@babel/code-frame@7.29.20", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.20", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA=="],
+ 
+diff --git a/package.json b/package.json
+index 3f2f5c2b..3b6f1188 100644
+--- a/package.json
++++ b/package.json
+@@ -38,9 +38,9 @@
+   },
+   "devDependencies": {
+     "@avoid.quest/config": "0.1.0-beta.5",
+-    "@avoid.quest/media": "0.1.0-beta.39",
+-    "@avoid.quest/sources": "0.1.1-beta.39",
+-    "@avoid.quest/ui": "0.1.1-beta.37",
++    "@avoid.quest/media": "0.1.0-beta.41",
++    "@avoid.quest/sources": "0.1.1-beta.40",
++    "@avoid.quest/ui": "0.1.1-beta.38",
+     "@base-ui/react": "^1.10.0",
+     "@dnd-kit/core": "^6.3.1",
+     "@dnd-kit/sortable": "^10.0.0",
+diff --git a/src/client/components/MediaArtwork.tsx b/src/client/components/MediaArtwork.tsx
+index 6f4f4ab9..85d9160b 100644
+--- a/src/client/components/MediaArtwork.tsx
++++ b/src/client/components/MediaArtwork.tsx
+@@ -173,7 +173,7 @@ export function MediaArtwork({
+           <Folder className="m-auto size-[max(1rem,20cqi)] text-white/70" />
+         ) : (
+           <>
+-            <span className="mt-auto m-[7cqi] line-clamp-4 h-fit text-[max(.75rem,12cqi)] leading-[.98] font-semibold tracking-[-.03em] text-balance break-words @max-[5rem]:hidden in-[.rounded-full]:hidden">
++            <span className="mt-auto m-[7cqi] line-clamp-4 h-fit pb-[.12em] text-[max(.75rem,12cqi)] leading-[.98] font-semibold tracking-[-.03em] text-balance break-words @max-[5rem]:hidden in-[.rounded-full]:hidden">
+               {title.replace(/([/?&])/g, "$1\u200b")}
+             </span>
+             <span className="m-auto hidden text-[45cqi] leading-none font-semibold @max-[5rem]:block in-[.rounded-full]:block">
+diff --git a/src/client/components/MediaContext.tsx b/src/client/components/MediaContext.tsx
+index c244ee5f..5850814c 100644
+--- a/src/client/components/MediaContext.tsx
++++ b/src/client/components/MediaContext.tsx
+@@ -18,7 +18,7 @@ export type Related = {
+ };
+ 
+ /** An item's named relationships (its source, creator, series and season, station) as destinations. */
+-function relatedLinks({ collection, creator, radio, source }: Related) {
++export function relatedLinks({ collection, creator, radio, source }: Related) {
+   const creatorProvider = creator && providerForUrl(creator.url);
+   const provider = (Object.keys(providerNames) as ProviderId[]).find(
+     (id) => providerNames[id] === source,
+@@ -59,7 +59,12 @@ function relatedLinks({ collection, creator, radio, source }: Related) {
+         href: collectionLocation(item),
+       })),
+     ...(radio ? [{ title: radio.title, href: itemLocation("radio", radio.id) }] : []),
+-  ].filter((link, index, all) => all.findIndex((other) => other.href === link.href) === index);
++  ].filter(
++    // A profile's own page comes after a search for its name, and says the same.
++    ({ href, title }, index, all) =>
++      all.findIndex((other) => other.href === href) === index &&
++      all.findLastIndex((other) => other.title === title) === index,
++  );
+   return { links, sourceHref };
+ }
+ 
+diff --git a/src/client/components/PlayOn.tsx b/src/client/components/PlayOn.tsx
+index c32f6c92..bdc9a350 100644
+--- a/src/client/components/PlayOn.tsx
++++ b/src/client/components/PlayOn.tsx
+@@ -9,6 +9,7 @@ import {
+   DropdownMenuTrigger,
+ } from "@avoid.quest/ui";
+ import { announcePlay, deviceId } from "@/session/device-id";
++import { isTouch } from "@/session/presentation";
+ import { useOptionalSessionGate } from "@/session/session-context";
+ import { playOnTargets } from "@/session/where-it-plays";
+ import { playbackControls } from "@/session/playback-controls";
+@@ -126,7 +127,7 @@ export function PlayOnMenu({
+ }) {
+   if (!usePlayOn().devices.length) return null;
+   return (
+-    <DropdownMenu loopFocus={false} modal={false}>
++    <DropdownMenu loopFocus={false} modal={isTouch()}>
+       <DropdownMenuTrigger
+         render={<Button variant="ghost" size={size} disabled={disabled} />}
+         aria-label={`Play ${title} on`}
+diff --git a/src/client/components/RowMenu.tsx b/src/client/components/RowMenu.tsx
+index 29672746..de778e73 100644
+--- a/src/client/components/RowMenu.tsx
++++ b/src/client/components/RowMenu.tsx
+@@ -22,6 +22,7 @@ import {
+ } from "@avoid.quest/ui";
+ import { startHold } from "@/hold";
+ import { deviceId } from "@/session/device-id";
++import { isTouch } from "@/session/presentation";
+ import { PlayOnGroup, usePlayOn } from "./PlayOn";
+ import { isByKeys } from "@/navigation";
+ 
+@@ -258,7 +259,8 @@ export function ItemMenu({
+   return (
+     <DropdownMenu
+       loopFocus={false}
+-      modal={false}
++      // A finger beside it only closes it, as in an app; a mouse also presses what is there.
++      modal={menu.open && isTouch()}
+       open={menu.open}
+       onOpenChange={(open, { reason }) => {
+         if (open) menu.opener.current = null;
+diff --git a/src/client/detail-navigation.ts b/src/client/detail-navigation.ts
+index 0dd8a0af..8df712ff 100644
+--- a/src/client/detail-navigation.ts
++++ b/src/client/detail-navigation.ts
+@@ -1,5 +1,11 @@
+ import { useCallback, useEffect, useMemo, useRef } from "react";
+-import { defaultStringifySearch, useLocation, useRouter, useSearch } from "@tanstack/react-router";
++import {
++  defaultStringifySearch,
++  useLocation,
++  useRouter,
++  useSearch,
++  type ParsedLocation,
++} from "@tanstack/react-router";
+ import { providerForUrl, type ProviderItem } from "../shared/providers";
+ import type { QueueEntry } from "../shared/protocol";
+ import { isTvPresentation } from "./session/presentation";
+@@ -14,6 +20,8 @@ declare module "@tanstack/react-router" {
+     detailFocus?: FocusTarget;
+     pageOpener?: PageOpener;
+     playerInfo?: boolean;
++    // The entry's key before it kept its opener, which gives it another; the router knows its scroll by it.
++    scrollKey?: string;
+   }
+ }
+ 
+@@ -109,6 +117,10 @@ function opener(selector?: string): FocusTarget | undefined {
+   return { selector, index: [...document.querySelectorAll(selector)].indexOf(active) };
+ }
+ 
++/** Under which key the router keeps a page's scroll, so Back finds it where it was. */
++export const scrollKey = ({ href, state }: Pick<ParsedLocation, "href" | "state">) =>
++  state.scrollKey ?? state.__TSR_key ?? href;
++
+ export function restoreDetailFocus(target?: FocusTarget) {
+   const element = target && document.querySelectorAll<HTMLElement>(target.selector)[target.index];
+   if (!element || element.matches(":disabled") || element.closest("[inert]")) return false;
+@@ -124,7 +136,11 @@ export function useDetailNavigation() {
+       const location = router.state.location;
+       const focus = opener(focusSelector);
+       if (focus) {
+-        router.history.replace(location.href, { ...location.state, detailFocus: focus });
++        router.history.replace(location.href, {
++          ...location.state,
++          detailFocus: focus,
++          scrollKey: scrollKey(location),
++        });
+         router.history.flush();
+       }
+       // An item or collection page keeps the section it was opened from: its tab, breadcrumb and Back's fallback.
+diff --git a/src/client/index.css b/src/client/index.css
+index 8cd2007d..ec62f70b 100644
+--- a/src/client/index.css
++++ b/src/client/index.css
+@@ -278,7 +278,8 @@
+ 
+ /* Couch focus: the focused control inverts. It is the only focus treatment and reads from the sofa.
+    Unlayered on purpose so it wins over component rings and hover backgrounds. */
+-:is(button, a, [data-slot="input"], [role="tab"], [role="slider"]):is(:focus-visible, :where([data-keyboard] .tv-presentation) :focus),
++/* A switch that is off keeps its track, and shows the focus by its ring: inverted, its knob would be white on white. */
++:is(button:where(:not([role="switch"][data-unchecked])), a, [data-slot="input"], [role="tab"], [role="slider"]):is(:focus-visible, :where([data-keyboard] .tv-presentation) :focus),
+ /* A menu's or a Select's row takes the focus under the pointer too, and Chromium calls that :focus-visible, so
+    only the keys' row inverts (data-keyboard, navigation.ts); the pointer's keeps the quiet fill (--accent). */
+ :where([data-keyboard]) :is([role="option"], [role^="menuitem"]):is(:focus-visible, :where(.tv-presentation) :focus) {
+@@ -1261,6 +1262,15 @@ html:has([data-slot="popover-content"]) .player-next-up {
+     font-size: 1.125rem;
+   }
+ }
++@media (max-width: 959px) and (max-height: 500px) {
++  /* Between the two bands a phone on its side has no room for a single row, so Up next takes theirs until it closes. */
++  [data-artwork-stage][data-queue-open] .player-workspace {
++    inset-block: 0.5rem;
++  }
++  [data-artwork-stage][data-queue-open] :is(.player-top, .player-band) {
++    display: none;
++  }
++}
+ 
+ .player-page[data-player-idle][data-queue-open] .player-workspace {
+   inset: 4.5rem var(--gutter) 1rem;
+diff --git a/src/client/navigation.ts b/src/client/navigation.ts
+index 632791aa..2fb6928b 100644
+--- a/src/client/navigation.ts
++++ b/src/client/navigation.ts
+@@ -68,6 +68,52 @@ function focus(element: HTMLElement | undefined) {
+   element.scrollIntoView({ block: "nearest", inline: "nearest" });
+ }
+ 
++/**
++ * A control that disables itself while it saves drops the focus. By keys it gets it back once it is enabled again, unless
++ * somebody has moved on meanwhile.
++ */
++export function returnFocus({
++  target,
++  relatedTarget,
++}: Pick<FocusEvent, "target" | "relatedTarget">) {
++  if (relatedTarget || !(target instanceof HTMLElement) || !target.matches(":disabled")) return;
++  const saved = new MutationObserver(() => {
++    if (target.matches(":disabled")) return;
++    saved.disconnect();
++    if (isByKeys() && document.activeElement === document.body) focus(target);
++  });
++  saved.observe(target, { attributeFilter: ["disabled"] });
++}
++
++/**
++ * What plays leaves its shelf, and what is removed its list, with the focus on it. On a TV the control now nearest to that
++ * place takes it. A page that changed has a focus of its own (detail-navigation.ts).
++ */
++export function keepFocus() {
++  let last: { element: Element; place: DOMRect; page: string } | null = null;
++  const remember = () => {
++    const element = document.activeElement;
++    if (element && element !== document.body)
++      last = { element, place: box(element), page: location.pathname };
++  };
++  const removed = new MutationObserver(() => {
++    if (!last || last.element.isConnected || document.activeElement !== document.body) return;
++    const { page, place } = last;
++    last = null;
++    if (page !== location.pathname) return;
++    const distance = (element: Element) =>
++      Math.hypot(box(element).left - place.left, box(element).top - place.top);
++    focus(controlsIn(navigationScope()).toSorted((a, b) => distance(a) - distance(b))[0]);
++  });
++  // A press comes after the focus has scrolled into view, so it knows the place.
++  for (const event of ["focusin", "click"]) window.addEventListener(event, remember, true);
++  removed.observe(document.body, { childList: true, subtree: true });
++  return () => {
++    for (const event of ["focusin", "click"]) window.removeEventListener(event, remember, true);
++    removed.disconnect();
++  };
++}
++
+ /** Use the same enabled, visible controls for page entry as for D-pad movement. */
+ export function focusPageControl(scope: HTMLElement) {
+   focus(
+@@ -518,6 +564,8 @@ export function useNavigation(onBack: () => void) {
+     window.addEventListener("keydown", okDown, true);
+     window.addEventListener("keyup", okUp, true);
+     window.addEventListener("focusout", release, true);
++    window.addEventListener("focusout", returnFocus, true);
++    const letGo = isTvPresentation() ? keepFocus() : undefined;
+     window.addEventListener("pointerdown", pointer, true);
+     window.addEventListener("keydown", keydown);
+     return () => {
+@@ -528,6 +576,8 @@ export function useNavigation(onBack: () => void) {
+       window.removeEventListener("keyup", okUp, true);
+       press?.hold.release();
+       window.removeEventListener("focusout", release, true);
++      window.removeEventListener("focusout", returnFocus, true);
++      letGo?.();
+       window.removeEventListener("pointerdown", pointer, true);
+       window.removeEventListener("keydown", keydown);
+     };
+diff --git a/src/client/playback-status.ts b/src/client/playback-status.ts
+index baafe5c7..362712de 100644
+--- a/src/client/playback-status.ts
++++ b/src/client/playback-status.ts
+@@ -1,5 +1,6 @@
+ import type { ClientSessionState } from "./session/session";
+ import { deviceName } from "./copy";
++import { deviceId } from "./session/device-id";
+ 
+ /**
+  * One vocabulary for the player, its compact bar, Home and Up next. `quiet` marks the plain states (Playing, Paused,
+@@ -48,6 +49,13 @@ export function playbackStatus(
+     return state?.autoplay?.enabled && state.autoplay.pending
+       ? { label: "Finding the next item…", detail: "", busy: true }
+       : { label: "Finished", detail: "Replay to play it again.", busy: false };
++  // Core paused it, as when the chosen speaker is gone: only its words say why.
++  if (player.status === "paused" && player.error)
++    return { label: "Paused", detail: player.error, busy: false };
++  // It plays on elsewhere, and this device has no picture or no sound of it.
++  const here = state?.outputs?.find((output) => output.deviceId === deviceId())?.error;
++  if (player.status === "playing" && here)
++    return { label: "Can't play here", detail: here, busy: false };
+   return {
+     label:
+       player.status === "paused"
+diff --git a/src/client/router.tsx b/src/client/router.tsx
+index fe862736..ed310ed7 100644
+--- a/src/client/router.tsx
++++ b/src/client/router.tsx
+@@ -1,4 +1,5 @@
+ import { createRouter } from "@tanstack/react-router";
++import { scrollKey } from "./detail-navigation";
+ import { routeTree } from "./routeTree.gen";
+ 
+ // SessionGate supplies the current client and identity through RouterProvider.
+@@ -7,6 +8,7 @@ export const router = createRouter({
+   routeTree,
+   context: { queryClient: undefined!, identity: null, localHost: false, connected: false },
+   scrollRestoration: true,
++  getScrollRestorationKey: scrollKey,
+   scrollToTopSelectors: [".tv-browser", ".app-page"],
+   defaultPreload: "intent",
+ });
+diff --git a/src/client/sections/now/PlayerPage.tsx b/src/client/sections/now/PlayerPage.tsx
+index a35b59a5..509452ba 100644
+--- a/src/client/sections/now/PlayerPage.tsx
++++ b/src/client/sections/now/PlayerPage.tsx
+@@ -21,7 +21,7 @@ import {
+ } from "react";
+ import { flushSync } from "react-dom";
+ import { ArrowLeft, ChevronRight, Info, Maximize, Minimize, Music2, Settings } from "lucide-react";
+-import { Button, Popover, PopoverTrigger, Spinner } from "@avoid.quest/ui";
++import { Button, Popover, PopoverTrigger, Spinner, useCloseOnBack } from "@avoid.quest/ui";
+ import { MediaArtwork, useArtRatio } from "@/components/MediaArtwork";
+ import { mediaSubtitle } from "@/components/MediaContext";
+ import {
+@@ -208,7 +208,8 @@ export function PlayerPage({
+   );
+   const artworkStage = audioOnly || !picture;
+   const canFullscreen = !tvPresentation && fullscreen.supported;
+-  const queueBeside = useSyncExternalStore(subscribeWide, isWide) && artworkStage;
++  const wide = useSyncExternalStore(subscribeWide, isWide);
++  const queueBeside = wide && artworkStage;
+   // Now playing is calm: artwork, title and where it comes from. Info shows the rest in place (a show's genres and host,
+   // its broadcast, synopsis and the next show; an item's trail and end). It belongs to what this Playback shows, so
+   // another entry or Playback starts calm, while a new programme on the same station keeps it open.
+@@ -218,6 +219,12 @@ export function PlayerPage({
+   // Over a picture only the TV has Info, its remote's Info key and the top line's button.
+   const info = (artworkStage || tvPresentation) && !!infoKey && infoFor === infoKey;
+   const infoOverPicture = info && !artworkStage;
++  // On a phone each covers the player, so Back closes it first. A remote's Up next opens the player on the list, and Back
++  // returns to that remote.
++  const [cameForQueue, setCameForQueue] = useState(queueOpen);
++  if (cameForQueue && !queueOpen) setCameForQueue(false);
++  useCloseOnBack(queueOpen && !wide && !cameForQueue, closeQueue);
++  useCloseOnBack(info && !wide, () => setInfoFor(null));
+   useEffect(() => {
+     setInfoFor(null);
+   }, [infoKey]);
+@@ -273,6 +280,8 @@ export function PlayerPage({
+   useEffect(() => {
+     if (queueOpen) return;
+     const frame = requestAnimationFrame(() => {
++      // An open panel keeps the keys, also while its own control is busy: one more OK would press Stop beneath it.
++      if (document.querySelector(openLayer)) return;
+       if (
+         document.activeElement instanceof HTMLElement &&
+         root.current?.contains(document.activeElement) &&
+diff --git a/src/client/sections/settings/couch/DevicesSettings.tsx b/src/client/sections/settings/couch/DevicesSettings.tsx
+index 1e260f0c..e0744c34 100644
+--- a/src/client/sections/settings/couch/DevicesSettings.tsx
++++ b/src/client/sections/settings/couch/DevicesSettings.tsx
+@@ -14,6 +14,7 @@ import { formatSeen } from "@/time-format";
+ import { Laptop, MonitorSmartphone, Smartphone, Tv } from "lucide-react";
+ import { staleDuplicates, type Device, type DeviceIdentity } from "../../../../shared/devices";
+ import { cn } from "@/lib/utils";
++import { isTouch } from "@/session/presentation";
+ import { RenameCouch } from "./RenameCouch";
+ import { Confirm } from "@/components/Confirm";
+ 
+@@ -128,7 +129,7 @@ export function DevicesSettings({
+       : device.role === "host"
+         ? ("computer" as const)
+         : device.id === selfId
+-          ? matchMedia("(pointer: coarse)").matches
++          ? isTouch()
+             ? ("phone" as const)
+             : ("computer" as const)
+           : null;
+diff --git a/src/client/sections/share/LiveOperator.tsx b/src/client/sections/share/LiveOperator.tsx
+index 57609c0a..37b3aa94 100644
+--- a/src/client/sections/share/LiveOperator.tsx
++++ b/src/client/sections/share/LiveOperator.tsx
+@@ -19,6 +19,7 @@ import { SelectList } from "@/components/SelectList";
+ import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
+ import { cn } from "@/lib/utils";
+ import type { LiveSharing } from "@/session/live";
++import { isTouch } from "@/session/presentation";
+ import { errorText, useSessionGate } from "@/session/session-context";
+ import {
+   nativeInputBufferFrames,
+@@ -51,7 +52,7 @@ export function LiveListeners({ viewers }: { viewers: Viewer[] }) {
+               {viewerLine(viewer, undefined)}
+             </span>
+           </div>
+-          <DropdownMenu loopFocus={false} modal={false}>
++          <DropdownMenu loopFocus={false} modal={isTouch()}>
+             <DropdownMenuTrigger
+               render={<Button variant="ghost" size="icon" />}
+               disabled={!connected || pending === viewer.device.id}
+diff --git a/src/client/sections/shell/HeaderSearch.tsx b/src/client/sections/shell/HeaderSearch.tsx
+index 7cfb550a..ab60ed9d 100644
+--- a/src/client/sections/shell/HeaderSearch.tsx
++++ b/src/client/sections/shell/HeaderSearch.tsx
+@@ -40,7 +40,7 @@ import {
+   type SearchScope,
+ } from "@/search-palette";
+ import { ScopeChips } from "@/sections/find/ScopeChips";
+-import { isTvPresentation } from "@/session/presentation";
++import { isTouch, isTvPresentation } from "@/session/presentation";
+ import { useSessionGate } from "@/session/session-context";
+ import { useShell } from "@/sections/shell/shell-context";
+ import { MediaArtwork } from "@/components/MediaArtwork";
+@@ -152,13 +152,24 @@ export function HeaderSearch({ className }: { className?: string }) {
+     setRecents(installationId ? readSearchRecents(installationId) : []);
+   }, [installationId]);
+   const search = (query: string, action: "clear" | "submit" | "enter" = "clear") => {
+-    if (!query && !results) return;
++    if (!query && !results) {
++      // OK on the TV's magnifier, which stands before the field.
++      if (action === "submit") {
++        input.current?.focus();
++        show();
++      }
++      return;
++    }
+     const href = query
+       ? searchLocation({ query, ...(isLink(query) ? { source: "All" } : scope) })
+       : "/";
+     if (query && !isLink(query) && installationId)
+       setRecents(rememberSearch(installationId, query));
+-    if (action !== "clear") setOpen(false);
++    if (action !== "clear") {
++      setOpen(false);
++      // The on-screen keyboard would cover the results.
++      if (isTouch()) input.current?.blur();
++    }
+     // Submission goes on to the results; clearing keeps focus here (on the TV too).
+     if (href !== pathname + searchStr)
+       void router.navigate({
+diff --git a/src/client/session/media-session.ts b/src/client/session/media-session.ts
+index 4db42708..df066861 100644
+--- a/src/client/session/media-session.ts
++++ b/src/client/session/media-session.ts
+@@ -31,12 +31,27 @@ const actions = [
+ // At volume 0, unmuted, the element still counts as media for Now Playing but opens no audio stream, so the
+ // computer can still sleep while a controller window holds it; without a source it leaves Now Playing.
+ const nowPlaying = createNowPlayingHold();
+-const holdNowPlaying = (hold: "playing" | "paused" | null) => {
++type Hold = "playing" | "paused" | null;
++const holdNowPlaying = (hold: Hold) => {
+   if (hold === "playing") nowPlaying.start();
+   else if (hold === "paused") nowPlaying.pause();
+   else nowPlaying.stop();
+ };
+ 
++/**
++ * What that element does for a Playback that sounds here; undefined leaves it as it is.
++ * With the screen off Android cuts the network of a page where nothing plays. Core stops one song before it sends the
++ * next, so there the element plays along with every song, and while the next one loads.
++ */
++export function holdOf(
++  now: { ownElement: boolean; playing: boolean; loading: boolean },
++  isAndroid = /android/i.test(navigator.userAgent),
++): Hold | undefined {
++  if (now.ownElement && !isAndroid) return null;
++  if (now.playing) return "playing";
++  return isAndroid && now.loading ? undefined : "paused";
++}
++
+ // Media Session feeds the system's media keys and Now Playing with the Playback this page plays or, in the desktop
+ // app, controls.
+ export function useMediaSession() {
+@@ -193,15 +208,14 @@ export function useMediaSession() {
+     !fxActive(state?.fx) &&
+     !throughWebAudio &&
+     !!state?.outputs?.some((output) => output.deviceId === deviceId() && output.sound);
++  const loading = player?.status === "loading";
+   const hold =
+-    !playbackId || ownElement
+-      ? null
+-      : !here && (!couchApp || couchApp.tvPresentation)
+-        ? null
+-        : listening || playing
+-          ? "playing"
+-          : "paused";
+-  useEffect(() => holdNowPlaying(hold), [hold]);
++    playbackId && (here || (couchApp && !couchApp.tvPresentation))
++      ? holdOf({ ownElement, playing: listening || playing, loading })
++      : null;
++  useEffect(() => {
++    if (hold !== undefined) holdNowPlaying(hold);
++  }, [hold]);
+   useEffect(() => () => holdNowPlaying(null), []);
+   useEffect(() => {
+     for (const action of actions)
+diff --git a/src/client/session/presentation.ts b/src/client/session/presentation.ts
+index 5a7225d0..6ab97639 100644
+--- a/src/client/session/presentation.ts
++++ b/src/client/session/presentation.ts
+@@ -20,3 +20,5 @@ const tv =
+   couchApp?.tvPresentation === true ||
+   (typeof COUCH_TV_OVERRIDE !== "undefined" && COUCH_TV_OVERRIDE && optedIn());
+ export const isTvPresentation = () => tv;
++/** Whether a finger is what people point with here (`touch:` in index.css). */
++export const isTouch = () => matchMedia("(pointer: coarse)").matches;
+diff --git a/src/client/session/renderer.ts b/src/client/session/renderer.ts
+index 54918ee8..6959afe6 100644
+--- a/src/client/session/renderer.ts
++++ b/src/client/session/renderer.ts
+@@ -33,6 +33,9 @@ let playbackId: string | null = null;
+ let streamError: string | null = null;
+ /** How fast the shared programme goes, also while it is paused, once its clock has said so. */
+ let sharedSpeed: number | undefined;
++/** The item that last followed a shared clock, and when another took its place, until the clock is where that one starts. */
++let followed: Load | undefined;
++let changedAt: number | undefined;
+ /** How much later than its picture this Device plays a sound that comes apart. */
+ let audioDelay = 0;
+ 
+@@ -145,6 +148,14 @@ const clock = () => {
+   if (!load?.follow) return null;
+   const sample = soundClock(load.follow.group);
+   if (!sample) return null;
++  // The clock comes on a connection of its own and tells of the last item for a moment, often of a place past this one's
++  // end. Chromium's own HLS never comes back from there.
++  if (changedAt !== undefined) {
++    const isHere = Math.abs(sample.position - (load.startPosition ?? 0)) < 1;
++    if (!isHere && performance.now() - changedAt < 2000) return null;
++    changedAt = undefined;
++  }
++  followed = load;
+   sharedSpeed = sample.speed || sharedSpeed;
+   if (load.follow.timeline?.mapping === "unavailable") return { speed: sample.speed };
+   return { ...sample, isAired: needsTimestamps(load) };
+@@ -155,6 +166,13 @@ const put = (next: Channel<Item> | null) => {
+   const load = next?.source?.load;
+   streamError = null;
+   sharedSpeed = undefined;
++  changedAt = undefined;
++  if (load?.follow) {
++    const isNext =
++      followed?.follow?.group === load.follow.group && followed.playbackId !== load.playbackId;
++    // A broadcast's clock tells its own time, whatever the last one's was.
++    if (isNext && !needsTimestamps(load)) changedAt = performance.now();
++  }
+   change(null);
+   player.follow(CHANNEL, load?.follow ? clock : undefined);
+   change(next);
+@@ -430,14 +448,17 @@ const showLoaded = () =>
+       : null,
+   );
+ 
++const fxProblems: Record<string, string> = {
++  unsupported: "This browser can't run FX here, so this item plays without it.",
++  // The compressor rests, too.
++  "too-slow": "This device is too slow for these effects, so this item plays without them.",
++};
+ let fxProblem: string | undefined;
+ const tellFxProblem = () => {
+   const problem = now()?.effectsProblem;
+   if (problem && problem !== fxProblem)
+     failed(
+-      problem === "unsupported"
+-        ? "This browser can't run FX here, so this item plays without it."
+-        : "FX couldn't run in this browser, so this item plays without it.",
++      fxProblems[problem] ?? "FX couldn't run in this browser, so this item plays without it.",
+     );
+   fxProblem = problem;
+ };
+diff --git a/src/server/hub.ts b/src/server/hub.ts
+index 81cfcd9c..864aa149 100644
+--- a/src/server/hub.ts
++++ b/src/server/hub.ts
+@@ -5269,16 +5269,15 @@ export async function createHub(options: HubOptions) {
+             if (!failures.has(socket)) failures.set(socket, new Set());
+             failures.get(socket)!.add(failure);
+           }
+-          // A screen that plays its item's picture has joined.
++          // A screen that plays its item's picture has joined; one that can't says why.
+           const screen = playback?.screens.get(socket);
+-          if (
+-            screen &&
+-            !screen.started &&
+-            screen.playbackId === player.playbackId &&
+-            player.status === "playing"
+-          ) {
+-            screen.started = true;
+-            broadcast();
++          if (screen?.playbackId === player.playbackId) {
++            const started = screen.started || player.status === "playing";
++            const error = player.status === "error" ? (player.error ?? undefined) : undefined;
++            if (started !== screen.started || error !== screen.error) {
++              Object.assign(screen, { started, error });
++              broadcast();
++            }
+           }
+           // Only a report with a picture is a screen's: one still loading, or just reconnected, has no tracks yet.
+           if (playback?.synced) {
+diff --git a/src/server/providers/twitch.ts b/src/server/providers/twitch.ts
+index e1efb87e..9ea8a4fb 100644
+--- a/src/server/providers/twitch.ts
++++ b/src/server/providers/twitch.ts
+@@ -11,7 +11,8 @@ export async function browseTwitch(
+   const search = request.query?.trim() ?? "";
+   if (search.length > 200 || /[\u0000-\u001f\u007f]/.test(search))
+     throw new ProviderError("Use a Twitch search of up to 200 characters.", 400);
+-  if (request.cursor && (!search || !/^[a-z\d+/]{1,510}={0,2}$/i.test(request.cursor)))
++  // Twitch gives other sites one page, of a search as of its streams.
++  if (request.cursor)
+     throw new ProviderError(
+       "Search for a channel or choose a Twitch category to narrow the results.",
+       400,
+@@ -19,14 +20,11 @@ export async function browseTwitch(
+   if (search && request.url)
+     throw new ProviderError("Search Twitch or enter a channel URL, one at a time.", 400);
+   if (search || !request.url) {
+-    const read = search
+-      ? Twitch.search(search, { filter: "channels", cursor: request.cursor })
+-      : Twitch.list();
++    const read = search ? Twitch.search(search, { filter: "channels", limit: 50 }) : Twitch.list();
+     const result = await runtime.runPromise(read, { signal }).catch(providerFailure(signal));
+     return {
+       title: search ? `Twitch: ${search}` : "Live on Twitch",
+       items: result.items.map((row) => sourceItem("twitch", row)),
+-      nextCursor: result.nextCursor,
+     };
+   }
+   const ref = Twitch.parseUrl(request.url);
+diff --git a/src/server/providers/youtube.ts b/src/server/providers/youtube.ts
+index 98d0d857..15423442 100644
+--- a/src/server/providers/youtube.ts
++++ b/src/server/providers/youtube.ts
+@@ -255,18 +255,15 @@ export function createYouTubePlaylistLoader(load = read) {
+       /\/(?:videos|shorts|streams)$/.test(new URL(source.url).pathname);
+     if (!isYouTubePlaylistUrl(source.url) && !section)
+       throw new ProviderError("Choose a YouTube playlist or channel list link.", 400);
+-    const { collection, items, total, unavailable } = await load(source, 0, 500, signal);
++    const { collection, items: rows, total } = await load(source, 0, 500, signal);
+     signal?.throwIfAborted();
+     if (!section && collection?.url !== source.url)
+       throw new ProviderError("YouTube returned a different playlist.");
+-    if (unavailable || items.some((item) => item.type !== "media"))
+-      throw new ProviderError(
+-        "Some videos in this playlist are unavailable. Add the available videos individually.",
+-      );
+-    if (!section && total !== undefined && Math.min(total, 500) !== Math.min(items.length, 500))
+-      throw new ProviderError(
+-        "YouTube returned an incomplete playlist. Try again or add individual videos.",
+-      );
++    // Nearly every list has videos that are gone: YouTube counts them in its total and leaves them out. The others
++    // close ranks, as the list goes on from an item's place in it (continuation.ts).
++    const items = rows
++      .filter((item) => item.type === "media")
++      .map((item, index) => (item.parent ? { ...item, parent: { ...item.parent, index } } : item));
+     if (!items.length) throw new ProviderError("This playlist is empty.");
+     return {
+       title: label(collection?.title) ?? (section ? "YouTube channel" : "YouTube playlist"),
+diff --git a/src/server/public-media-proxy.ts b/src/server/public-media-proxy.ts
+index 7036b004..eda8a3ff 100644
+--- a/src/server/public-media-proxy.ts
++++ b/src/server/public-media-proxy.ts
+@@ -121,7 +121,11 @@ export async function createPublicMediaProxy(
+         });
+       if (!source) return;
+       response.writeHead(source.statusCode, forwarded(source.headers));
++      let missing = Number(source.headers["content-length"]);
++      source.body.on("data", (bytes: Buffer) => (missing -= bytes.length));
+       source.body.once("error", () => {
++        // A connection reset just after the last byte: the retry asks for the rest of nothing and is refused.
++        if (missing === 0) return void response.end();
+         if (incoming.method === "GET" && !closed && !signal.aborted && !cancellation.signal.aborted)
+           failure.resolve(new Error("The media stream was interrupted and could not be resumed."));
+         response.destroy();
+diff --git a/src/server/youtube-playback.ts b/src/server/youtube-playback.ts
+index 86d64f73..98db1416 100644
+--- a/src/server/youtube-playback.ts
++++ b/src/server/youtube-playback.ts
+@@ -81,10 +81,9 @@ export async function selectYouTubeMedia(
+     (row) =>
+       row.protocol === "progressive" &&
+       (/^(avc1|h264)/.test(row.codec ?? "") || (options.vp9 && /^vp0?9/.test(row.codec ?? ""))) &&
+-      (!row.videoOnly || (options.vp9 && (audio || pictureOnly))),
++      (!row.videoOnly || audio || pictureOnly),
+   );
+-  // WebKit needs HLS for separate picture and sound. Keep the original audio
+-  // paired with its variant instead of letting the master pick a dub.
++  // Keep the original audio paired with its variant instead of letting the master pick a dub.
+   async function fromHls(hls: StreamFormat) {
+     const url = mediaUrl(hls.url);
+     const manifest = await fetchHlsMaster(
+@@ -167,7 +166,8 @@ export async function selectYouTubeMedia(
+     return matches.find((row) => /^vp0?9/.test(row.codec ?? "")) ?? matches[0];
+   };
+ 
+-  if (hls && (delivery.live || ((!soundOnly || !audio) && (!options.vp9 || !sizes.length)))) {
++  // YouTube sends HLS as fast as the line goes. A file comes hardly faster than it plays, and is refused at times.
++  if (hls && (delivery.live || !soundOnly || !audio)) {
+     if (delivery.live || !sizes.length) return fromHls(hls);
+     const hlsMedia = await tryHlsFallback();
+     if (hlsMedia) return hlsMedia;
+diff --git a/tests/media-session.test.ts b/tests/media-session.test.ts
+new file mode 100644
+index 00000000..881536a9
+--- /dev/null
++++ b/tests/media-session.test.ts
+@@ -0,0 +1,15 @@
++import { expect, test } from "bun:test";
++import { holdOf } from "../src/client/session/media-session";
++
++test("Android keeps the page from song to song; elsewhere the player's own element is enough", () => {
++  const playing = { ownElement: true, playing: true, loading: false };
++  const nextLoads = { ownElement: true, playing: false, loading: true };
++  const paused = { ownElement: true, playing: false, loading: false };
++  // undefined: it goes on as it was, so an item that loads paused doesn't take the sound from another app.
++  const android = [playing, nextLoads, paused].map((now) => holdOf(now, true));
++  expect(android).toEqual(["playing", undefined, "paused"]);
++  const elsewhere = [playing, nextLoads, paused].map((now) => holdOf(now, false));
++  expect(elsewhere).toEqual([null, null, null]);
++  // Synced sound has no element of its own.
++  expect(holdOf({ ...playing, ownElement: false }, false)).toBe("playing");
++});
+diff --git a/tests/navigation-focus.test.ts b/tests/navigation-focus.test.ts
+new file mode 100644
+index 00000000..7bc3c8b3
+--- /dev/null
++++ b/tests/navigation-focus.test.ts
+@@ -0,0 +1,141 @@
++import { afterEach, expect, test } from "bun:test";
++import { keepFocus, returnFocus } from "../src/client/navigation";
++
++// As much of a page as the focus needs: a control that can be disabled, and what is told of it.
++const { document, getComputedStyle, HTMLElement, location, MutationObserver, window } = globalThis;
++const real = { document, getComputedStyle, HTMLElement, location, MutationObserver, window };
++afterEach(() => void Object.assign(globalThis, real));
++
++function page({ byKeys = true } = {}) {
++  let changed = () => {};
++  class Control {
++    disabled = false;
++    matches = () => this.disabled;
++    focus = () => (document.activeElement = this);
++    scrollIntoView = () => {};
++  }
++  const body = new Control();
++  const document = {
++    body,
++    activeElement: body as Control,
++    documentElement: { hasAttribute: () => byKeys },
++  };
++  class Observer {
++    constructor(callback: () => void) {
++      changed = callback;
++    }
++    observe() {}
++    disconnect() {
++      changed = () => {};
++    }
++  }
++  Object.assign(globalThis, { document, HTMLElement: Control, MutationObserver: Observer });
++  const control = new Control();
++  const leave = (relatedTarget: Control | null = null) =>
++    returnFocus({ target: control, relatedTarget } as unknown as FocusEvent);
++  const set = (disabled: boolean) => {
++    control.disabled = disabled;
++    changed();
++  };
++  return { control, document, leave, other: new Control(), set };
++}
++
++test("a switch that is busy while it saves has the focus again afterwards", () => {
++  const { control, document, leave, set } = page();
++  set(true);
++  leave();
++  expect(document.activeElement).toBe(document.body);
++  set(false);
++  expect(document.activeElement).toBe(control);
++});
++
++test("the focus stays where somebody took it meanwhile, and a pointer's is left alone", () => {
++  const moved = page();
++  moved.set(true);
++  moved.leave();
++  moved.document.activeElement = moved.other;
++  moved.set(false);
++  expect(moved.document.activeElement).toBe(moved.other);
++
++  const pointer = page({ byKeys: false });
++  pointer.set(true);
++  pointer.leave();
++  pointer.set(false);
++  expect(pointer.document.activeElement).toBe(pointer.document.body);
++
++  const passing = page();
++  passing.leave(passing.other);
++  passing.set(false);
++  expect(passing.document.activeElement).toBe(passing.document.body);
++});
++
++/** A shelf of tiles beside each other, on a page whose focus is on one of them. */
++function shelf(names: string[]) {
++  let changed = () => {};
++  const listeners = new Map<string, () => void>();
++  const tiles: Tile[] = [];
++  class Tile {
++    tabIndex = 0;
++    constructor(readonly name: string) {}
++    get isConnected() {
++      return tiles.includes(this);
++    }
++    closest = () => null;
++    matches = () => false;
++    getClientRects = () => [{}];
++    getBoundingClientRect = () => ({ left: tiles.indexOf(this) * 300, top: 500 });
++    focus = () => (document.activeElement = this);
++    scrollIntoView = () => {};
++  }
++  const body = Object.assign(new Tile("body"), { querySelectorAll: () => tiles });
++  const document = {
++    body,
++    activeElement: body as Tile,
++    querySelector: () => null,
++    querySelectorAll: () => [],
++  };
++  Object.assign(globalThis, {
++    document,
++    HTMLElement: Tile,
++    getComputedStyle: () => ({ visibility: "visible" }),
++    location: { pathname: "/" },
++    window: {
++      addEventListener: (event: string, listener: () => void) => listeners.set(event, listener),
++      removeEventListener: (event: string) => listeners.delete(event),
++    },
++    MutationObserver: class {
++      constructor(callback: () => void) {
++        changed = callback;
++      }
++      observe() {}
++      disconnect() {}
++    },
++  });
++  tiles.push(...names.map((name) => new Tile(name)));
++  const press = (name: string) => {
++    tiles.find((tile) => tile.name === name)!.focus();
++    listeners.get("click")!();
++  };
++  const leave = (name: string) => {
++    tiles.splice(
++      tiles.findIndex((tile) => tile.name === name),
++      1,
++    );
++    document.activeElement = body;
++    changed();
++  };
++  return { focused: () => document.activeElement.name, leave, press };
++}
++
++test("a station that starts and leaves its shelf hands the focus to the one in its place", () => {
++  const { focused, leave, press } = shelf(["Sygma", "Lyl", "Cashmere", "NTS"]);
++  const stop = keepFocus();
++  press("Cashmere");
++  leave("Cashmere");
++  expect(focused()).toBe("NTS");
++  press("NTS");
++  globalThis.location.pathname = "/now";
++  leave("NTS");
++  expect(focused()).toBe("body");
++  stop();
++});
+diff --git a/tests/playback-status.test.ts b/tests/playback-status.test.ts
+index 291aac48..fcf01e35 100644
+--- a/tests/playback-status.test.ts
++++ b/tests/playback-status.test.ts
+@@ -1,6 +1,8 @@
+ import { expect, test } from "bun:test";
+ import { playbackCapabilities } from "../src/client/components/PlaybackTransport";
++import { deviceId, loadDeviceId } from "../src/client/session/device-id";
+ import type { ClientSessionState } from "../src/client/session/session";
++import { playbackStatus } from "../src/client/playback-status";
+ import { playbackControls } from "../src/shared/playback-policy";
+ 
+ const state = (status: ClientSessionState["player"]["status"], extra: object = {}) =>
+@@ -15,6 +17,27 @@ const state = (status: ClientSessionState["player"]["status"], extra: object = {
+     ...extra,
+   }) as ClientSessionState;
+ 
++test("a pause that Core gives a reason for says it, and one that somebody pressed stays quiet", () => {
++  const error = "The selected audio output is unavailable.";
++  const lost = state("paused", { player: { status: "paused", playbackId: "playback", error } });
++  expect(playbackStatus(lost, true)).toEqual({ label: "Paused", detail: error, busy: false });
++  expect(playbackStatus(state("paused"), true).quiet).toBe(true);
++});
++
++test("a device that can't play what other devices play says why, and theirs don't", async () => {
++  await loadDeviceId();
++  const error = "Failed to open media";
++  const other = { deviceId: "kitchen", picture: false, sound: true };
++  const here = { deviceId: deviceId(), picture: true, sound: true };
++  const told = (outputs: object[]) => playbackStatus(state("playing", { outputs }), true);
++  expect(told([other, { ...here, error }])).toEqual({
++    label: "Can't play here",
++    detail: error,
++    busy: false,
++  });
++  expect(told([{ ...other, error }, here]).quiet).toBe(true);
++});
++
+ test("Next can recover from loading or failure, but never acts while offline or unavailable", () => {
+   for (const status of ["loading", "error", "ended"] as const) {
+     expect(playbackCapabilities(state(status), true).nextReady).toBe(true);
+diff --git a/tests/public-media-proxy.integration.ts b/tests/public-media-proxy.integration.ts
+index 87b77128..74dae17a 100644
+--- a/tests/public-media-proxy.integration.ts
++++ b/tests/public-media-proxy.integration.ts
+@@ -3,7 +3,9 @@ import { execFile, execFileSync } from "node:child_process";
+ import { createServer, request } from "node:http";
+ import { connect, createServer as createTcpServer, type Server, type Socket } from "node:net";
+ import { test } from "node:test";
++import { Readable } from "node:stream";
+ import { setTimeout as delay } from "node:timers/promises";
++import { RetryAgent } from "undici";
+ import { createPublicMediaProxy } from "../src/server/public-media-proxy";
+ import { lookupPublic } from "../src/server/public-network";
+ 
+@@ -205,6 +207,33 @@ test("an interrupted POST upload is never replayed", async () => {
+   }
+ });
+ 
++test("a read that fails after its last byte is whole, and one that fails before it ends the playback", async (t) => {
++  // undici counts every byte but misses the end when the reader pauses right there, then asks for "bytes=8-7".
++  let length = 8;
++  t.mock.method(RetryAgent.prototype, "request", async () => ({
++    statusCode: 200,
++    headers: { "content-length": String(length) },
++    body: Readable.from(
++      (async function* () {
++        yield Buffer.from("segments");
++        throw new Error("Request failed with status 416");
++      })(),
++    ),
++  }));
++  const proxy = await createPublicMediaProxy(new AbortController().signal, undefined, async () => [
++    { address: "127.0.0.1", family: 4 },
++  ]);
++  try {
++    assert.equal((await get(proxy.url, "http://public.test/whole.ts")).body, "segments");
++    assert.equal(await Promise.race([proxy.failure, delay(50, "plays on")]), "plays on");
++    length = 9;
++    void get(proxy.url, "http://public.test/cut.ts").catch(() => {});
++    assert.match((await proxy.failure).message, /interrupted/);
++  } finally {
++    await proxy.close();
++  }
++});
++
+ test("extractor proxy authenticates and rejects private HTTP and CONNECT destinations before contact", async () => {
+   let contacts = 0;
+   const upstream = createServer((_req, response) => {
+diff --git a/tests/related-links.test.ts b/tests/related-links.test.ts
+new file mode 100644
+index 00000000..09496886
+--- /dev/null
++++ b/tests/related-links.test.ts
+@@ -0,0 +1,15 @@
++import { expect, test } from "bun:test";
++import { relatedLinks } from "../src/client/components/MediaContext";
++
++test("a name that is both who made it and the list it came from shows once, as the list's page", () => {
++  const url = "https://soundcloud.com/hyperdub";
++  const profile = { provider: "soundcloud" as const, title: "Hyperdub Records", url };
++  const { links } = relatedLinks({
++    collection: profile,
++    creator: { title: "Hyperdub Records", url },
++  });
++  expect(links.map(({ title }) => title)).toEqual(["Hyperdub Records"]);
++  expect(links[0]!.href).toStartWith("/collection");
++  const other = relatedLinks({ collection: profile, creator: { title: "Burial", url } });
++  expect(other.links.map(({ title }) => title)).toEqual(["Burial", "Hyperdub Records"]);
++});
+diff --git a/tests/renderer.test.ts b/tests/renderer.test.ts
+index c9e9c700..6eb4e4b4 100644
+--- a/tests/renderer.test.ts
++++ b/tests/renderer.test.ts
+@@ -417,6 +417,33 @@ test("a picture of shared sound is silent, follows its clock and reports the pro
+   expect(clock).toBeUndefined();
+ });
+ 
++test("the next item doesn't go where the clock says that the last one was", () => {
++  let at = 0;
++  const time = spyOn(performance, "now").mockImplementation(() => at);
++  load({ playbackId: "song" });
++  // A second room joins.
++  tell({ follow: follow(), playbackId: "song", type: "follow" });
++  shared = { position: 209, speed: 1 };
++  expect(clock?.()).toMatchObject({ position: 209 });
++  // The film's load overtakes what Core still said of the song's end.
++  load({ follow: follow(), playbackId: "film", startPosition: 0 });
++  expect(clock?.()).toBeNull();
++  shared = { position: 210, speed: 0 };
++  expect(clock?.()).toBeNull();
++  shared = { position: 0, speed: 0 };
++  expect(clock?.()).toMatchObject({ position: 0 });
++  shared = { position: 30, speed: 1 };
++  expect(clock?.()).toMatchObject({ position: 30 });
++  // One whose sound starts elsewhere than it said is followed there all the same.
++  load({ follow: follow(), playbackId: "other", startPosition: 60 });
++  expect(clock?.()).toBeNull();
++  at = 2000;
++  expect(clock?.()).toMatchObject({ position: 30 });
++  tell({ playbackId: "other", type: "stop" });
++  shared = null;
++  time.mockRestore();
++});
++
+ test("what plays follows without loading again, unless only hls.js can tell the broadcast's time", () => {
+   load();
+   tell({ speed: 1.5, type: "speed" });
+@@ -604,3 +631,12 @@ test("FX that can't run is told once", () => {
+   says({ ...plays, effectsProblem: "unsupported" });
+   expect(failed).toEqual(["This browser can't run FX here, so this item plays without it."]);
+ });
++
++test("a device too slow for its effects says that, not that the browser can't run them", () => {
++  failed.length = 0;
++  load();
++  says({ ...plays, effectsProblem: "too-slow" });
++  expect(failed).toEqual([
++    "This device is too slow for these effects, so this item plays without them.",
++  ]);
++});
+diff --git a/tests/screen-preparation-errors.integration.ts b/tests/screen-preparation-errors.integration.ts
+index ed3b3aaf..c345f047 100644
+--- a/tests/screen-preparation-errors.integration.ts
++++ b/tests/screen-preparation-errors.integration.ts
+@@ -106,3 +106,21 @@ test(
+     );
+   },
+ );
++
++test(
++  "a screen that can't show its picture says why while the sound plays on, until it plays",
++  { timeout: 20_000 },
++  async (t) => {
++    const f = await fixture(t);
++    const output = () => f.receiver.state.outputs?.find(({ deviceId }) => deviceId === f.screen.id);
++    await f.receiver.command({ type: "output", deviceId: f.screen.id, picture: true });
++    await until(() => loads(f.screen.messages) === 1);
++    f.screen.report({ status: "error", error: "This media couldn't play here." });
++    await until(() => output()?.state === "cant-play");
++    assert.equal(output()!.error, "This media couldn't play here.");
++    assert.equal(f.receiver.state.player.status, "playing");
++    f.screen.report({ status: "playing", error: null });
++    await until(() => output()?.state === "playing");
++    assert.equal(output()!.error, undefined);
++  },
++);
+diff --git a/tests/scroll-key.test.ts b/tests/scroll-key.test.ts
+new file mode 100644
+index 00000000..ef81cfcc
+--- /dev/null
++++ b/tests/scroll-key.test.ts
+@@ -0,0 +1,18 @@
++import { expect, test } from "bun:test";
++import { createMemoryHistory } from "@tanstack/react-router";
++import { scrollKey } from "../src/client/detail-navigation";
++
++test("a page keeps the key of its scroll when it keeps what was opened from it, however often", () => {
++  const history = createMemoryHistory({ initialEntries: ["/"] });
++  const keep = () => {
++    const { href, state } = history.location;
++    history.replace(href, { ...state, scrollKey: scrollKey(history.location) });
++  };
++  const first = scrollKey(history.location);
++  keep();
++  keep();
++  expect(history.location.state.__TSR_key).not.toBe(first);
++  expect(scrollKey(history.location)).toBe(first);
++  history.push("/");
++  expect(scrollKey(history.location)).not.toBe(first);
++});
+diff --git a/tests/youtube-catalog.integration.ts b/tests/youtube-catalog.integration.ts
+index 9c884387..f19334eb 100644
+--- a/tests/youtube-catalog.integration.ts
++++ b/tests/youtube-catalog.integration.ts
+@@ -438,14 +438,17 @@ test("complete playlist contexts preserve duplicate positions and continuation u
+   );
+ });
+ 
+-test("list validation still rejects incomplete, unavailable, empty and mismatched playlists", async () => {
++test("a playlist plays what it still has, and an empty or mismatched one is rejected", async () => {
++  const all = playlistPage([video(), video("bcdefghijkl"), video("cdefghijklm")]);
++  const gaps = { ...all, items: [all.items[0]!, channelItem, all.items[2]!], unavailable: true };
++  const page = await createYouTubePlaylistLoader(runner(gaps))(playlist);
++  assert.deepEqual(
++    page.items.map((item) => item.collection?.index),
++    [0, 1],
++  );
+   for (const [raw, error] of [
+-    [playlistPage([video()], { total: 2 }), /incomplete/],
+-    [{ ...playlistPage([video()]), unavailable: true }, /unavailable/],
+-    [{ ...playlistPage([video(), video()]), items: [video(), channelItem] }, /unavailable/],
+     [playlistPage([]), /empty/],
+     [playlistPage([video()], { url: `${playlist}X` }), /different playlist/],
+-    [playlistPage([video()], { total: 501 }), /incomplete/],
+   ] as const)
+     await assert.rejects(createYouTubePlaylistLoader(runner(raw))(playlist), error);
+   const full = await createYouTubePlaylistLoader(
+diff --git a/tests/youtube-playback.test.ts b/tests/youtube-playback.test.ts
+index 3aedc755..8bc3bd94 100644
+--- a/tests/youtube-playback.test.ts
++++ b/tests/youtube-playback.test.ts
+@@ -125,6 +125,35 @@ picture.m3u8`;
+   ).rejects.toThrow("no compatible");
+ });
+ 
++test("HLS comes before files, which YouTube sends hardly faster than they play, but not for sound alone", async () => {
++  const text = `#EXTM3U
++#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="sound",NAME="Original",DEFAULT=YES,URI="original.m3u8"
++#EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=3840x2160,CODECS="vp09.00",AUDIO="sound"
++2160.m3u8
++#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1920x1080,CODECS="vp09.00",AUDIO="sound"
++1080.m3u8`;
++  const fetch = Object.assign(async () => new Response(text), { preconnect: () => {} });
++  const both = await selectYouTubeMedia(delivery, { ...options, fetch });
++  expect(both.source).toBe(master.url);
++  expect(both.hlsSelection?.video).toBe("https://manifest.googlevideo.com/1080.m3u8");
++  expect(both.videoQualities).toMatchObject({ best: "2160p", "1080p": "1080p" });
++  const output = { sound: true, picture: false };
++  const sound = await selectYouTubeMedia(delivery, { ...options, fetch, output });
++  expect(sound.source).toBe(audio.url);
++});
++
++test("without VP9 and without HLS, an H.264 picture plays with its AAC sound beside it", async () => {
++  const aac: StreamFormat = { ...audio, url: `${audio.url}-aac`, codec: "mp4a.40.2" };
++  const video = [picture(3840, 2160), picture(1920, 1080, "avc1"), picture(640, 360, "avc1")];
++  const selected = await selectYouTubeMedia(
++    { ...delivery, video, audio: [audio, aac] },
++    { ...options, vp9: false },
++  );
++  expect(selected.source).toEndWith("/avc1-1920x1080-30");
++  expect(selected.audioSource).toBe(aac.url);
++  expect(selected.videoQualities).toMatchObject({ best: "1080p", "480p": "360p" });
++});
++
+ test("a refused picture falls back once and reuses the successful audio probe", async () => {
+   const calls: string[] = [];
+   const selected = await selectYouTubeMedia(
+@@ -171,7 +200,7 @@ test("a login requirement is reported without invoking an extractor or sending a
+   expect(seenUrls.some((target) => target.includes("googlevideo.com"))).toBe(false);
+ });
+ 
+-test("a refused audio stream tries a second compatible audio before HLS and falls back to muxed when all audio fails", async () => {
++test("where HLS fails, a refused audio stream tries a second compatible audio, and muxed when all audio fails", async () => {
+   const aac: StreamFormat = {
+     url: "https://cdn.googlevideo.com/audio-aac",
+     codec: "mp4a.40.2",
+@@ -187,7 +216,7 @@ test("a refused audio stream tries a second compatible audio before HLS and fall
+     videoOnly: false,
+   };
+ 
+-  // 1. Valid picture + refused first audio + valid second audio recovers without re-probing picture or requesting HLS.
++  // 1. Valid picture + refused first audio + valid second audio recovers without re-probing picture or HLS.
+   const calls1: string[] = [];
+   const recovered = await selectYouTubeMedia(
+     {
+@@ -210,8 +239,12 @@ test("a refused audio stream tries a second compatible audio before HLS and fall
+   );
+   expect(recovered.source).toEndWith("/vp9-1920x1080-30");
+   expect(recovered.audioSource).toBe(aac.url);
+-  expect(calls1).toEqual(["https://cdn.googlevideo.com/vp9-1920x1080-30", audio.url, aac.url]);
+-  expect(calls1).not.toContain(master.url);
++  expect(calls1).toEqual([
++    master.url,
++    "https://cdn.googlevideo.com/vp9-1920x1080-30",
++    audio.url,
++    aac.url,
++  ]);
+ 
+   // 2. When every separate audio candidate is refused and there is no HLS master, fall back to muxed video+audio.
+   const calls2: string[] = [];

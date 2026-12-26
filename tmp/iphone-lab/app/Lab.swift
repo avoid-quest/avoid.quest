@@ -12,6 +12,7 @@
 
 import Foundation
 import Network
+import AVFoundation
 import WebKit
 
 #if os(macOS)

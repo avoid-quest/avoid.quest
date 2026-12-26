@@ -7,6 +7,8 @@ export IOS DEVELOPER_DIR=/Applications/Xcode_$XCODE.app/Contents/Developer DEVIC
 ( brew install xcodegen; touch "$OUT/xcodegen.done"; brew install --cask blackhole-2ch; brew install sox switchaudio-osx; sudo killall -9 coreaudiod; sleep 3; SwitchAudioSource -a; SwitchAudioSource -t output -s "BlackHole 2ch"; SwitchAudioSource -t system -s "BlackHole 2ch" ) > "$OUT/brew.txt" 2>&1 & BREW=$!
 UDID=$(xcrun simctl create lab "$DEVICE" "com.apple.CoreSimulator.SimRuntime.iOS-${IOS/./-}") || { xcrun simctl list devicetypes | grep iPhone; exit 1; }; export UDID; echo "simulator $UDID $DEVICE iOS $IOS"
 until [ -f "$OUT/xcodegen.done" ]; do sleep 1; done; xcodegen generate -q
+# The lab's own app stands for somebody's music player.
+/usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" -c "Add :UIBackgroundModes:0 string audio" app/Info.plist
 xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build > "$OUT/build.txt" 2>&1 || { grep -E "error" "$OUT/build.txt" | head -30; tail -20 "$OUT/build.txt"; exit 1; }
 echo "built after ${SECONDS}s"; wait $BREW; tail -6 "$OUT/brew.txt"; echo "ears after ${SECONDS}s"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1; echo "booted after ${SECONDS}s"
 ( while [ ! -f "$OUT/over" ]; do xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build >> "$OUT/taps.txt" 2>&1; done ) &

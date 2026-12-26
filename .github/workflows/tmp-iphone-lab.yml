@@ -31,6 +31,7 @@ jobs:
           - { machine: xcode-27, version: now, scenes: "join,switches,lockButtons", name: a }
           - { machine: xcode-27, version: now, scenes: "join,lockButtons,asks", name: b }
           - { machine: xcode-27, version: next, scenes: "join,lockButtons,switches", name: e }
+          - { machine: macos-26, version: now, scenes: "join,switches", name: d }
           - { machine: macos-26, version: next, scenes: "join,switches", name: f }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40

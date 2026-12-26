@@ -5,7 +5,7 @@ if [ -d /Applications/Xcode_27.2.app ]; then XCODE=27.2 IOS=27.2; else XCODE=26.
 export IOS DEVELOPER_DIR=/Applications/Xcode_$XCODE.app/Contents/Developer DEVICE=${DEVICE:-iPhone 17} HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 NONINTERACTIVE=1
 { sw_vers; xcodebuild -version; node -v; sysctl -n hw.ncpu hw.memsize; } | tee "$OUT/machine.txt"
 ( brew install xcodegen; touch "$OUT/xcodegen.done"; brew install --cask blackhole-2ch; brew install sox switchaudio-osx; sudo killall -9 coreaudiod; sleep 3; SwitchAudioSource -a; SwitchAudioSource -t output -s "BlackHole 2ch"; SwitchAudioSource -t system -s "BlackHole 2ch" ) > "$OUT/brew.txt" 2>&1 & BREW=$!
-UDID=$(xcrun simctl create lab "$DEVICE" "iOS$IOS") || { xcrun simctl list devicetypes | grep iPhone; exit 1; }; export UDID; echo "simulator $UDID $DEVICE iOS $IOS"
+UDID=$(xcrun simctl create lab "$DEVICE" "com.apple.CoreSimulator.SimRuntime.iOS-${IOS/./-}") || { xcrun simctl list devicetypes | grep iPhone; exit 1; }; export UDID; echo "simulator $UDID $DEVICE iOS $IOS"
 until [ -f "$OUT/xcodegen.done" ]; do sleep 1; done; xcodegen generate -q
 xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build > "$OUT/build.txt" 2>&1 || { grep -E "error" "$OUT/build.txt" | head -30; tail -20 "$OUT/build.txt"; exit 1; }
 echo "built after ${SECONDS}s"; wait $BREW; tail -6 "$OUT/brew.txt"; echo "ears after ${SECONDS}s"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1; echo "booted after ${SECONDS}s"

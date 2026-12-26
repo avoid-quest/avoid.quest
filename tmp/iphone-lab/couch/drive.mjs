@@ -1,11 +1,15 @@
 // drive.mjs <new|main> <scene,scene…>: one Couch on this machine, one iPhone in the simulator, one device that only sends commands.
 import { spawn } from "node:child_process"; import { networkInterfaces } from "node:os"; import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os";
 import { openCore, openRemote, openPage, nap, say, ok, keep, bad, OUT } from "./lib.mjs"; import { openPhone } from "./phone.mjs"; import { openEars } from "./ears.mjs"; import * as scenes from "./scenes.mjs";
-const [version, wanted] = process.argv.slice(2), { UDID: udid, BUILDS, MEDIA, TOP = "62", SOX = "/opt/homebrew/bin/sox", EARS = "BlackHole 2ch" } = process.env;
+const [version, wanted] = process.argv.slice(2), SOX = process.env.SOX ?? "/opt/homebrew/bin/sox", { UDID: udid, BUILDS, MEDIA, TOP = "62", EARS = "BlackHole 2ch" } = process.env;
 const lan = process.env.LAB_LAN ?? Object.values(networkInterfaces()).flat().find((a) => a.family === "IPv4" && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address))?.address; const port = version === "new" ? 4801 : 4802, M = "http://127.0.0.1:4850";
 const media = spawn(process.execPath, [new URL("./media.mjs", import.meta.url).pathname, MEDIA, "4850"], { stdio: ["ignore", "pipe", "inherit"] }); let asked = ""; media.stdout.on("data", (d) => { asked += d; });
 const core = await openCore(`${BUILDS}/${version}`, { port, data: mkdtempSync(`${tmpdir()}/couch-`), host: process.env.LAB_LAN ?? "0.0.0.0" }), remote = await openRemote(core), page = openPage(core), phone = openPhone({ udid, page, top: Number(TOP) });
-const ears = openEars(SOX, ["-q", "-t", "coreaudio", EARS, "-t", "raw", "-r", "16000", "-c", "1", "-b", "16", "-e", "signed-integer", "-"]); await nap(1500);
+// Core brings its own ffmpeg; that listens better than sox, which loses sound on a busy machine.
+let ffmpeg; for (let i = 0; i < 60 && !process.env.SOX && !ffmpeg; i++) { ffmpeg = /ffmpeg is (\S+)/.exec(core.log())?.[1]; await nap(500); }
+let ears = ffmpeg ? openEars(ffmpeg, ["-hide_banner", "-loglevel", "error", "-nostdin", "-f", "avfoundation", "-i", `:${EARS}`, "-ac", "1", "-ar", "16000", "-flush_packets", "1", "-f", "s16le", "-"]) : undefined; if (ears) await nap(4000);
+if (!ears?.works()) { if (ears) { say("   ffmpeg can't listen:", ears.said()); ears.close(); } ears = openEars(SOX, ["-q", "--buffer", "16384", "-t", "coreaudio", EARS, "-t", "raw", "-r", "16000", "-c", "1", "-b", "16", "-e", "signed-integer", "-"]); await nap(4000); }
+if (!process.env.LAB_LAN) { const from = Date.now(); spawn("afplay", ["-t", "2", `${MEDIA}/song-a.mp3`], { stdio: "ignore" }); say(`   a song of this machine is heard after ${await ears.hears("song-a", 6000, from)} ms`); }
 say(`#### ${version} on ${process.env.DEVICE ?? ""} ${process.env.IOS ?? ""}, address https://${lan ? "<this machine>" : "none"}:${port}, ears ${ears.works() ? "listen" : `are deaf: ${ears.said()}`}`);
 await remote.api("/api/radio/playlists", { name: "Lab", url: `${M}/radio.m3u`, guideUrl: null }).catch((e) => say("   radio playlist:", String(e).slice(0, 160)));
 const id = () => remote.device("iPhone");

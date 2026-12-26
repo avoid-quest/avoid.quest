@@ -11,6 +11,7 @@ http.createServer(async (q, a) => {
     const push = (n) => { const part = bytes.subarray(i, i + n); a.write(part); i = i + n >= bytes.length ? 0 : i + n; }; push(48000); const t = setInterval(() => push(1600), 100); return a.on("close", () => clearInterval(t));
   }
   const at = `http://${q.headers.host}`;
+  if (path === "/music.html") return a.writeHead(200, { ...cors, "content-type": "text/html" }).end("<audio autoplay loop controls src=/long.mp3></audio>");
   if (path === "/radio.m3u") return a.writeHead(200, { ...cors, "content-type": "audio/x-mpegurl" }).end(`#EXTM3U\n#EXTINF:-1,Lab FM\n${at}/station.mp3\n`);
   if (path === "/tv.m3u") return a.writeHead(200, { ...cors, "content-type": "audio/x-mpegurl" }).end(`#EXTM3U\n#EXTINF:-1 tvg-id="lab",Lab TV\n${at}/tv/live.m3u8\n`);
   if (path === "/tv/live.m3u8") {

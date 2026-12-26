@@ -384,6 +384,9 @@ nonisolated(unsafe) var bridge: Bridge?
 final class AppDelegate: UIResponder, UIApplicationDelegate {
   func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
     do { bridge = try Bridge() } catch { print("no bridge: \(error)") }
+    // As a music player says it: it plays on in the background, and stops when another app plays.
+    try? AVAudioSession.sharedInstance().setCategory(.playback)
+    try? AVAudioSession.sharedInstance().setActive(true)
     return true
   }
 }

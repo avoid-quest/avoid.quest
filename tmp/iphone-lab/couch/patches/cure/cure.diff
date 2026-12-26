@@ -1,0 +1,83 @@
+diff --git a/src/client/session/renderer.ts b/src/client/session/renderer.ts
+index 6959afe6..79c32f20 100644
+--- a/src/client/session/renderer.ts
++++ b/src/client/session/renderer.ts
+@@ -93,6 +93,9 @@ const subtitleTrackOf = ({ preferences, subtitleTrack }: Load) => {
+   return preferences?.subtitles === "off" ? undefined : preferences?.subtitleLanguage;
+ };
+ 
++/** The compressor and FX play it through Web Audio, for which Core sends it again from an address that the page may read. */
++const needsWebAudio = ({ compressor, fx }: Load) => !!compressor?.enabled || fxActive(fx);
++
+ const itemOf = (load: Load, stream?: MediaStream): Item => ({
+   id: load.playbackId,
+   load,
+@@ -161,6 +164,19 @@ const clock = () => {
+   return { ...sample, isAired: needsTimestamps(load) };
+ };
+ 
++/** What plays goes on until it is heard from its new address. An iPhone lets no Web Audio begin while Couch is out of sight. */
++const isMoving = (load: Load) => {
++  const { load: last, stream } = channel()?.source ?? {};
++  return (
++    now()?.status === "playing" &&
++    !stream &&
++    last?.playbackId === load.playbackId &&
++    !(last.follow || load.follow || load.paused) &&
++    needsWebAudio(load) &&
++    !needsWebAudio(last)
++  );
++};
++
+ /** Plays this in the place of the last one, which stops at once. */
+ const put = (next: Channel<Item> | null) => {
+   const load = next?.source?.load;
+@@ -190,7 +206,11 @@ const act = (command: PlaybackCommand) => {
+     audioDelay = command.preferences?.audioDelay ?? 0;
+     // A Device that only shows the picture doesn't fetch YouTube's separate sound.
+     const load = { ...command, audioSource: isSilent(command) ? undefined : audioSource };
+-    put(output && !output.picture && !output.sound ? null : channelOf(load));
++    if (isMoving(load)) {
++      // Core waits to hear that this load plays, though nothing else is new.
++      reported = "";
++      change(channelOf(load));
++    } else put(output && !output.picture && !output.sound ? null : channelOf(load));
+     return;
+   }
+   if (command.type === "stop") {
+diff --git a/tests/renderer.test.ts b/tests/renderer.test.ts
+index 6eb4e4b4..4fb99e99 100644
+--- a/tests/renderer.test.ts
++++ b/tests/renderer.test.ts
+@@ -375,6 +375,31 @@ test("the compressor comes before FX, and neither is asked for where the sound p
+   expect(effects()).toEqual([]);
+ });
+ 
++test("what plays goes on while Core sends it again for the compressor or FX, and Core hears that it plays", () => {
++  const source = "https://couch.example/readable.mp4";
++  load();
++  says(plays);
++  asked = [];
++  reports.length = 0;
++  load({ compressor, source, startPosition: 12 });
++  expect(asked).toEqual(["mix"]);
++  expect(address()).toMatchObject({ url: source });
++  expect(channel()?.effects).toMatchObject([{ id: "compressor", enabled: true }]);
++  expect(reports).toMatchObject([{ playbackId: "playback", status: "playing" }]);
++  // Any other load of it begins anew, such as in another quality, or when it is paused or has failed.
++  const again = (changes: Partial<Load>, heard: Partial<Heard> = plays) => {
++    load();
++    says(heard);
++    asked = [];
++    load({ compressor, source, ...changes });
++    return asked[0];
++  };
++  expect(again({ compressor: undefined })).toBe("none");
++  expect(again({ paused: true })).toBe("none");
++  expect(again({ playbackId: "another" })).toBe("none");
++  expect(again({}, { status: "failed" })).toBe("none");
++});
++
+ test("the page learns what this Device's player can't do, and how it plays", () => {
+   load({ compressor });
+   expect(now()).toMatchObject({

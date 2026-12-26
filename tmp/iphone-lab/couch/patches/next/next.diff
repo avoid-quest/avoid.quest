@@ -588,6 +588,73 @@ index 4db42708..df066861 100644
    useEffect(() => () => holdNowPlaying(null), []);
    useEffect(() => {
      for (const action of actions)
+diff --git a/src/client/session/player-connection.ts b/src/client/session/player-connection.ts
+index 9c355f87..b32cd86a 100644
+--- a/src/client/session/player-connection.ts
++++ b/src/client/session/player-connection.ts
+@@ -18,6 +18,9 @@ const nothing: PlayerState = {
+   speed: 1,
+ };
+ 
++/** A page that leaves is gone by then, and one that stayed may tell its error after all. */
++const LEAVING_MS = 3_000;
++
+ /**
+  * What Core sends this Device's player and its live session, in Core's order also while one of them loads. Until the
+  * player reports itself, Core hears here that an item loads, or why it can't.
+@@ -36,12 +39,26 @@ export function connectPlayer(options: {
+       if (!closed) await work().catch(failed);
+     });
+   };
+-  options.report(nothing);
++  // Safari breaks off whatever loads as soon as its page is reloaded or left, while it can still talk to Core, which would
++  // keep that as an error of the item.
++  let leftAt = -Infinity;
++  let held: ReturnType<typeof setTimeout> | undefined;
++  const onNavigate = ({ destination }: NavigateEvent) => {
++    if (!destination.sameDocument) leftAt = performance.now();
++  };
++  globalThis.navigation?.addEventListener("navigate", onNavigate);
++  const report = (state: PlayerState) => {
++    clearTimeout(held);
++    if (state.status === "error" && performance.now() - leftAt < LEAVING_MS)
++      held = setTimeout(() => options.report(state), LEAVING_MS);
++    else options.report(state);
++  };
++  report(nothing);
+   return {
+     play(command: PlaybackCommand) {
+       if (command.type === "load") {
+         ({ playbackId } = command);
+-        if (!disconnect) options.report({ ...nothing, playbackId, status: "loading" });
++        if (!disconnect) report({ ...nothing, playbackId, status: "loading" });
+       }
+       // Nothing played here since it connected, so there is nothing to change or stop.
+       if (!playbackId) return;
+@@ -54,12 +71,12 @@ export function connectPlayer(options: {
+               : options.live();
+           if (closed) return;
+           if (!live?.play(command)) renderer.play(command);
+-          disconnect ??= renderer.connectRenderer(options.report);
++          disconnect ??= renderer.connectRenderer(report);
+         },
+         () => {
+           // Another load follows, which Core waits for.
+           if (closed || command.type !== "load" || command.playbackId !== playbackId) return;
+-          options.report({
++          report({
+             ...nothing,
+             playbackId,
+             status: "error",
+@@ -79,6 +96,8 @@ export function connectPlayer(options: {
+     },
+     close() {
+       closed = true;
++      clearTimeout(held);
++      globalThis.navigation?.removeEventListener("navigate", onNavigate);
+       disconnect?.();
+     },
+   };
 diff --git a/src/client/session/presentation.ts b/src/client/session/presentation.ts
 index 5a7225d0..6ab97639 100644
 --- a/src/client/session/presentation.ts
@@ -1035,6 +1102,68 @@ index 291aac48..fcf01e35 100644
  test("Next can recover from loading or failure, but never acts while offline or unavailable", () => {
    for (const status of ["loading", "error", "ended"] as const) {
      expect(playbackCapabilities(state(status), true).nextReady).toBe(true);
+diff --git a/tests/player-connection.test.ts b/tests/player-connection.test.ts
+index f09a5b6a..e73d6d42 100644
+--- a/tests/player-connection.test.ts
++++ b/tests/player-connection.test.ts
+@@ -1,4 +1,4 @@
+-import { beforeEach, expect, mock, test } from "bun:test";
++import { beforeEach, expect, jest, mock, test } from "bun:test";
+ import { parsePlayer } from "../src/server/validation";
+ import type { PlaybackCommand, PlayerState } from "../src/shared/protocol";
+ 
+@@ -132,6 +132,51 @@ test("a player that can't load is an error of the item that wants it, and the ne
+   expect(happened.slice(-2)).toEqual(["player load", "player reports"]);
+ });
+ 
++test("what breaks off because the page is reloaded is no error of the item, unless the page stays", async () => {
++  const navigation = new EventTarget();
++  const go = (sameDocument: boolean) =>
++    navigation.dispatchEvent(
++      Object.assign(new Event("navigate"), { destination: { sameDocument } }),
++    );
++  Object.assign(globalThis, { navigation });
++  jest.useFakeTimers();
++  try {
++    const player = connect();
++    let report = (_state: PlayerState) => {};
++    player.play(load("a"));
++    await Promise.resolve();
++    answers[0]!.resolve({
++      ...renderer,
++      connectRenderer: (listener: typeof report) => {
++        report = listener;
++        return () => {};
++      },
++    });
++    for (let i = 0; i < 9; i++) await Promise.resolve();
++    const broken = { ...playing, error: "This media couldn't load.", status: "error" as const };
++    // Another page of Couch is the same document.
++    go(true);
++    report(broken);
++    expect(told().at(-1)).toEqual(["a", "error"]);
++    report({ ...playing, status: "loading" });
++    go(false);
++    report(broken);
++    expect(told().at(-1)).toEqual(["a", "loading"]);
++    // Somebody stopped the reload.
++    jest.advanceTimersByTime(3_000);
++    expect(told().at(-1)).toEqual(["a", "error"]);
++    go(false);
++    report(broken);
++    const { length } = reports;
++    player.close();
++    jest.advanceTimersByTime(3_000);
++    expect(reports).toHaveLength(length);
++  } finally {
++    jest.useRealTimers();
++    Reflect.deleteProperty(globalThis, "navigation");
++  }
++});
++
+ test("a shared screen's signals wait for the receiver that they are for", async () => {
+   const player = connect();
+   player.play(load("a", { livePeerId: "peer", liveSourceId: "screen" }));
 diff --git a/tests/public-media-proxy.integration.ts b/tests/public-media-proxy.integration.ts
 index 87b77128..74dae17a 100644
 --- a/tests/public-media-proxy.integration.ts

@@ -28,8 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: xcode-27, version: main, scenes: "join,unasked,locked,together", name: e }
-          - { machine: xcode-27, version: new, scenes: "join,unaskedSound,together,effects,install", name: d }
+          - { machine: macos-26, version: new, scenes: "join,locked,together,effects,install", name: a }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:

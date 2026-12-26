@@ -4,7 +4,7 @@ import { openCore, openRemote, openPage, nap, say, ok, keep, bad, OUT } from "./
 const [version, wanted] = process.argv.slice(2), SOX = process.env.SOX ?? "/opt/homebrew/bin/sox", { UDID: udid, BUILDS, MEDIA, TOP = "62", EARS = "BlackHole 2ch" } = process.env;
 const lan = process.env.LAB_LAN ?? Object.values(networkInterfaces()).flat().find((a) => a.family === "IPv4" && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address))?.address; const port = version === "new" ? 4801 : 4802, M = "http://127.0.0.1:4850";
 const media = spawn(process.execPath, [new URL("./media.mjs", import.meta.url).pathname, MEDIA, "4850"], { stdio: ["ignore", "pipe", "inherit"] }); let asked = ""; media.stdout.on("data", (d) => { asked += d; });
-const core = await openCore(`${BUILDS}/${version}`, { port, data: mkdtempSync(`${tmpdir()}/couch-`), host: process.env.LAB_LAN ?? "0.0.0.0" }), remote = await openRemote(core), page = openPage(core), phone = openPhone({ udid, page, top: Number(TOP), app: process.env.APP || "safari" });
+const data = mkdtempSync(`${tmpdir()}/couch-`), core = await openCore(`${BUILDS}/${version}`, { port, data, host: process.env.LAB_LAN ?? "0.0.0.0" }), remote = await openRemote(core), page = openPage(core), phone = openPhone({ udid, page, top: Number(TOP), app: process.env.APP || "safari" });
 // Core brings its own ffmpeg; that listens better than sox, which loses sound on a busy machine.
 let ffmpeg; for (let i = 0; i < 60 && !process.env.SOX && !ffmpeg; i++) { ffmpeg = /ffmpeg is (\S+)/.exec(core.log())?.[1]; await nap(500); }
 // A machine that has only just started its simulator may need half a minute for its first sound.
@@ -15,7 +15,7 @@ let ears; for (const way of process.env.LAB_LAN ? ["sox"] : [...(ffmpeg ? ["ffmp
 say(`#### ${version} on ${process.env.DEVICE ?? ""} ${process.env.IOS ?? ""}, address https://${lan ? "<this machine>" : "none"}:${port}, ears ${ears.works() ? "listen" : `are deaf: ${ears.said()}`}`);
 await remote.api("/api/radio/playlists", { name: "Lab", url: `${M}/radio.m3u`, guideUrl: null }).catch((e) => say("   radio playlist:", String(e).slice(0, 160)));
 const id = () => remote.device("iPhone");
-const lab = { version, core, remote, page, phone, ears, M, lan, port, udid, id, url: process.env.APP === "lab" ? `http://localhost:${port}` : `${lan === "127.0.0.1" ? "http" : "https"}://${lan}:${port}`,
+const lab = { version, data, core, remote, page, phone, ears, M, lan, port, udid, id, url: process.env.APP === "lab" ? `http://localhost:${port}` : `${lan === "127.0.0.1" ? "http" : "https"}://${lan}:${port}`,
   /** The other device chooses something for the phone. */
   give: (file, title, { queue = false } = {}) => remote.run({ type: "enqueueWeb", entryId: Math.random().toString(36).slice(2), url: file.startsWith("http") ? file : `${M}/${file}`, title, ...(queue ? {} : { deviceId: id(), playNow: true }) }),
   stop: async () => { await remote.run({ type: "stop", playbackId: remote.state.player?.playbackId }).catch(() => {}); await nap(600); },

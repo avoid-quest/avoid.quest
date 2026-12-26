@@ -28,11 +28,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: xcode-27, version: now, scenes: "join,switches,asks", name: a }
-          - { machine: xcode-27, version: now, scenes: "join,asks,switches", name: b }
-          - { machine: xcode-27, version: now, scenes: "join,firsts,lockButtons,guest", name: c }
-          - { machine: macos-26, version: now, scenes: "join,asks,switches,firsts,guest", name: d }
-          - { machine: xcode-27, version: next, scenes: "join,asks,switches,guest", name: e }
+          - { machine: xcode-27, version: now, scenes: "join,switches,lockButtons", name: a }
+          - { machine: xcode-27, version: now, scenes: "join,lockButtons,asks", name: b }
+          - { machine: xcode-27, version: next, scenes: "join,lockButtons,switches", name: e }
+          - { machine: macos-26, version: next, scenes: "join,switches", name: f }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:

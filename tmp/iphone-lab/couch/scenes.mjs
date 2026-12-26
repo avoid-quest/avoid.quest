@@ -237,3 +237,10 @@ export async function bareRadio(lab) {
 export const youtube = longFilm((lab) => lab.remote.run({ type: "enqueueProvider", provider: "youtube", url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ", shape: "atom", title: "Big Buck Bunny", playNow: true, deviceId: lab.id() }));
 /** The same film as another site's HLS, as YouTube's is: Safari plays it by itself. */
 export const longHls = longFilm((lab) => lab.give("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "Big Buck Bunny"));
+
+/** The page is loaded anew while an item still loads, as somebody does who finds it slow: does it go on, or say "Can't play"? */
+export async function reloads(lab) {
+  const { page, remote, phone } = lab; await fresh(lab); await tapNowhere(lab); await page.notes(); let failed = 0; const all = [["film.mp4", 700], ["slow/90000/film.mp4", 1500], ["slow/90000/film.mp4", 3000], ["song-a.mp3", 500], ["slow/16000/long.mp3", 1500], ["hls/f.m3u8", 900], ["film.mp4", 4000]];
+  for (const [file, wait] of all) { await lab.give(file, file).catch((e) => say(`   ${e}`)); await nap(wait); const before = remote.state.player?.status, old = (await page.pages()).at(-1)?.id; await page.js("setTimeout(() => location.reload(), 10)").catch(() => {}); let error; for (let i = 0; i < 100; i++) { if (remote.state.player?.status === "error") error ??= remote.state.player.error; await nap(80); } const notes = (await page.notes()).filter((n) => n.startsWith(old ?? "?")).map((n) => n.slice((old ?? "").length + 1)); if (error) failed++; say(`   ${file}, reloaded after ${wait} ms while ${before}: 8 s later Core says ${remote.state.player?.status}${error ? ` (${error})` : ""}; the page said ${JSON.stringify(notes)}`); if (error) await phone.shot("reloads-error"); await lab.stop(); await fresh(lab); await tapNowhere(lab); }
+  ok("an item goes on after a reload", !failed, `${failed} of ${all.length} said they can't play`);
+}

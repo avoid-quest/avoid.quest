@@ -5,7 +5,7 @@ import http from "node:http";
 import https from "node:https";
 import { createReadStream, readFileSync, statSync } from "node:fs";
 const script = () => readFileSync(new URL("./lab.js", import.meta.url));
-const pages = new Map(), waiting = new Map();
+const pages = new Map(), waiting = new Map(), notes = [];
 let count = 0, order = 0;
 const read = async (q) => { const parts = []; for await (const p of q) parts.push(p); return Buffer.concat(parts).toString(); };
 const say = (a, value, status = 200) => { a.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); a.end(value === undefined ? "" : JSON.stringify(value)); };
@@ -25,6 +25,8 @@ async function serve(q, a) {
     return hand(page);
   }
   if (what === "answer") { const { n, result } = JSON.parse(await read(q)); waiting.get(n)?.(result); waiting.delete(n); return say(a, 1); }
+  if (what === "note") { notes.push(await read(q)); return say(a, 1); }
+  if (what === "notes") return say(a, notes.splice(0));
   if (what === "open") return say(a, [...open.values()].map((o) => ({ ...o, ago: Date.now() - o.at })));
   if (what === "asked") return say(a, asked.filter((o) => o.at >= Number(url.searchParams.get("since") ?? 0)));
   if (what === "pages") return say(a, [...pages.values()].map(({ id, n, seen, url, visible, agent, standalone, ask }) => ({ id, n, url, visible, standalone, asks: !!ask, ago: Date.now() - seen, agent })));

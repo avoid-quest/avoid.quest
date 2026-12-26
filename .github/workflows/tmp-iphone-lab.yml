@@ -28,8 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: xcode-27, version: next, scenes: "join,youtube,together,effects", name: y }
-          - { machine: macos-26, version: next, scenes: "join,youtube,compressor,together", name: n }
+          - { machine: xcode-27, version: new, scenes: "join,radioLock,bareRadio,context", name: r }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:

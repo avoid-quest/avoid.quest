@@ -15,6 +15,7 @@ async function serve(q, a) {
   if (what === "lab.js") { a.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" }); return a.end(script()); }
   // The lab's own files from the page's origin, for elements that Couch has nothing to do with.
   if (/^media\/[\w-]+\.\w+$/.test(what)) { const file = `${process.env.MEDIA}/${what.slice(6)}`, { size } = statSync(file), r = /bytes=(\d+)-(\d*)/.exec(q.headers.range ?? ""), from = r ? Number(r[1]) : 0, to = r?.[2] ? Math.min(Number(r[2]), size - 1) : size - 1; a.writeHead(r ? 206 : 200, { "accept-ranges": "bytes", "content-type": { mp3: "audio/mpeg", mp4: "video/mp4", m4a: "audio/mp4" }[file.split(".").at(-1)], "content-length": to - from + 1, ...(r ? { "content-range": `bytes ${from}-${to}/${size}` } : {}) }); return createReadStream(file, { start: from, end: to }).pipe(a); }
+  if (what === "station") { const bytes = readFileSync(`${process.env.MEDIA}/station.mp3`); let i = 0; a.writeHead(200, { "content-type": "audio/mpeg", "cache-control": "no-store" }); const push = (n) => { a.write(bytes.subarray(i, i + n)); i = i + n >= bytes.length ? 0 : i + n; }; push(48000); const t = setInterval(() => push(1600), 100); return a.on("close", () => clearInterval(t)); }
   if (what === "next") {
     const info = JSON.parse((await read(q)) || "{}");
     const page = pages.get(id) ?? { id, n: ++order, work: [], ask: null }; pages.set(id, page); Object.assign(page, info, { seen: Date.now(), agent: q.headers["user-agent"] });

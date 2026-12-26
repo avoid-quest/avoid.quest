@@ -603,30 +603,31 @@ index 4db42708..df066861 100644
    useEffect(() => {
      for (const action of actions)
 diff --git a/src/client/session/player-connection.ts b/src/client/session/player-connection.ts
-index 9c355f87..5c0b25f0 100644
+index 9c355f87..db9d3708 100644
 --- a/src/client/session/player-connection.ts
 +++ b/src/client/session/player-connection.ts
 @@ -18,6 +18,9 @@ const nothing: PlayerState = {
    speed: 1,
  };
  
-+/** How long an error waits, in which a page that is being left goes. */
-+const LEAVING_MS = 500;
++/** How long an error waits in Safari, in which a page that is being left goes. */
++const LEAVING_MS = 1_000;
 +
  /**
   * What Core sends this Device's player and its live session, in Core's order also while one of them loads. Until the
   * player reports itself, Core hears here that an item loads, or why it can't.
-@@ -36,12 +39,21 @@ export function connectPlayer(options: {
+@@ -36,12 +39,22 @@ export function connectPlayer(options: {
        if (!closed) await work().catch(failed);
      });
    };
 -  options.report(nothing);
 +  // Safari breaks off whatever loads as soon as its page is reloaded or left, before it tells the page, which can still
-+  // talk to Core. Core would keep that as an error of the item. A hidden page may sleep before a timer ends.
++  // talk to Core. Core would keep that as an error of the item. A hidden page may sleep before a timer ends. Only Safari
++  // has GestureEvent.
 +  let held: ReturnType<typeof setTimeout> | undefined;
 +  const report = (state: PlayerState) => {
 +    clearTimeout(held);
-+    if (state.status === "error" && !document.hidden)
++    if (state.status === "error" && "GestureEvent" in globalThis && !document.hidden)
 +      held = setTimeout(() => options.report(state), LEAVING_MS);
 +    else options.report(state);
 +  };
@@ -640,7 +641,7 @@ index 9c355f87..5c0b25f0 100644
        }
        // Nothing played here since it connected, so there is nothing to change or stop.
        if (!playbackId) return;
-@@ -54,12 +66,12 @@ export function connectPlayer(options: {
+@@ -54,12 +67,12 @@ export function connectPlayer(options: {
                : options.live();
            if (closed) return;
            if (!live?.play(command)) renderer.play(command);
@@ -655,7 +656,7 @@ index 9c355f87..5c0b25f0 100644
              ...nothing,
              playbackId,
              status: "error",
-@@ -79,6 +91,7 @@ export function connectPlayer(options: {
+@@ -79,6 +92,7 @@ export function connectPlayer(options: {
      },
      close() {
        closed = true;
@@ -753,10 +754,24 @@ index d033f176..9a026253 100644
  export function dismissPlaybackFeedback(controlling?: string) {
    dismiss("queued");
 diff --git a/src/server/hub.ts b/src/server/hub.ts
-index 81cfcd9c..864aa149 100644
+index 81cfcd9c..d66f36c2 100644
 --- a/src/server/hub.ts
 +++ b/src/server/hub.ts
-@@ -5269,16 +5269,15 @@ export async function createHub(options: HubOptions) {
+@@ -2443,7 +2443,12 @@ export async function createHub(options: HubOptions) {
+             playbackId,
+             selected,
+             headers,
+-            tab?.data.origin ? deviceTarget(tab, playbackId) : null,
++            tab?.data.origin
++              ? deviceTarget(tab, playbackId)
++              : // Its Device left while this resolved. The load says so, unless it is back by then and plays this through Core.
++                selected.publicNetwork
++                ? { origin: await passThrough.coreOrigin(), userAgent: "Couch", relay: true }
++                : null,
+             signal,
+             webAudio(playback),
+           );
+@@ -5269,16 +5274,15 @@ export async function createHub(options: HubOptions) {
              if (!failures.has(socket)) failures.set(socket, new Set());
              failures.get(socket)!.add(failure);
            }
@@ -1069,6 +1084,64 @@ index 00000000..7bc3c8b3
 +  expect(focused()).toBe("body");
 +  stop();
 +});
+diff --git a/tests/playback-routing.integration.ts b/tests/playback-routing.integration.ts
+index 648cf91a..f03bbab1 100644
+--- a/tests/playback-routing.integration.ts
++++ b/tests/playback-routing.integration.ts
+@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { AudioCodec, Roles, SendspinClient } from "@sonn-audio/node-sendspin";
+ import { helper, startHelpers } from "../src/server/helpers";
++import { catalogueTransport } from "../src/server/providers/http";
+ import { openStore } from "../src/server/store";
+ import { liveFixture, until } from "./live-input.fixture";
+ import { youtubeFixture } from "./youtube.fixture";
+@@ -91,6 +92,45 @@ test("a broadcast saved while live seeks on two speakers after it becomes a reco
+   }
+ });
+ 
++test("a video whose phone left while Core resolved it says so, and plays once the phone is back", async (t) => {
++  const f = await webFixture(t);
++  try {
++    const { fetch } = catalogueTransport,
++      asked = Promise.withResolvers<void>(),
++      answer = Promise.withResolvers<void>();
++    t.mock.method(catalogueTransport, "fetch", async (...request: Parameters<typeof fetch>) => {
++      asked.resolve();
++      await answer.promise;
++      return fetch(...request);
++    });
++    const phone = await f.connect(2, "&video=1&audio=1&vp9=1");
++    void phone.command({
++      type: "enqueueWeb",
++      entryId: "video",
++      url: "https://www.youtube.com/watch?v=abcdefghijk",
++      title: "Video",
++      playNow: true,
++    });
++    await asked.promise;
++    phone.socket.close();
++    await until(
++      () => !f.receiver.state.devices.some(({ id, online }) => id === phone.id && online),
++    );
++    answer.resolve();
++    await until(() => f.receiver.state.playbacks!.some(({ status }) => status === "unavailable"));
++    const back = await f.connect(2, "&video=1&audio=1&vp9=1");
++    assert.equal(back.state.player.error, "Other is offline.");
++    // A page says at once that nothing plays in it.
++    back.report({ playbackId: null, status: "idle", error: null });
++    await until(() => back.state.player.error === null);
++    const play = await back.command({ type: "play", entryId: "video" });
++    assert.ok(play.ok, play.error);
++    await until(() => !!back.load());
++  } finally {
++    await f.close();
++  }
++});
++
+ test(
+   "private HLS keeps every sample when a shared programme loses a segment connection",
+   { timeout: 35_000 },
 diff --git a/tests/playback-status.test.ts b/tests/playback-status.test.ts
 index 291aac48..fcf01e35 100644
 --- a/tests/playback-status.test.ts
@@ -1111,7 +1184,7 @@ index 291aac48..fcf01e35 100644
    for (const status of ["loading", "error", "ended"] as const) {
      expect(playbackCapabilities(state(status), true).nextReady).toBe(true);
 diff --git a/tests/player-connection.test.ts b/tests/player-connection.test.ts
-index f09a5b6a..806bca1c 100644
+index f09a5b6a..152c2c4a 100644
 --- a/tests/player-connection.test.ts
 +++ b/tests/player-connection.test.ts
 @@ -1,4 +1,4 @@
@@ -1129,20 +1202,11 @@ index f09a5b6a..806bca1c 100644
  const { connectPlayer, connectSharing } = await import("../src/client/session/player-connection");
  
  let reports: PlayerState[] = [];
-@@ -118,7 +120,7 @@ test("a player that can't load is an error of the item that wants it, and the ne
-   // Core has gone on to another item.
-   expect(told().at(-1)).toEqual(["b", "loading"]);
-   answers[1]!.reject(new Error("offline"));
--  await settle();
-+  await Bun.sleep(510);
-   expect(reports.at(-1)).toMatchObject({
-     error: "Phone couldn't load the player. Check its connection and try again.",
-     playbackId: "b",
-@@ -132,6 +134,48 @@ test("a player that can't load is an error of the item that wants it, and the ne
+@@ -132,6 +134,52 @@ test("a player that can't load is an error of the item that wants it, and the ne
    expect(happened.slice(-2)).toEqual(["player load", "player reports"]);
  });
  
-+test("an error waits until a page that is being left is gone, but not on a hidden page", async () => {
++test("in Safari an error waits until a page that is being left is gone, but not on a hidden page", async () => {
 +  jest.useFakeTimers();
 +  try {
 +    const player = connect();
@@ -1159,15 +1223,18 @@ index f09a5b6a..806bca1c 100644
 +    for (let i = 0; i < 9; i++) await Promise.resolve();
 +    const loading = { ...playing, status: "loading" as const };
 +    const broken = { ...playing, error: "This media couldn't load.", status: "error" as const };
++    report(broken);
++    expect(told().at(-1)).toEqual(["a", "error"]);
++    Object.assign(globalThis, { GestureEvent: Event });
 +    report(loading);
 +    report(broken);
 +    expect(told().at(-1)).toEqual(["a", "loading"]);
-+    jest.advanceTimersByTime(500);
++    jest.advanceTimersByTime(1_000);
 +    expect(told().at(-1)).toEqual(["a", "error"]);
 +    // What plays by then has no error.
 +    report(broken);
 +    report(playing);
-+    jest.advanceTimersByTime(500);
++    jest.advanceTimersByTime(1_000);
 +    expect(told().at(-1)).toEqual(["a", "playing"]);
 +    page.hidden = true;
 +    report(broken);
@@ -1176,9 +1243,10 @@ index f09a5b6a..806bca1c 100644
 +    report(broken);
 +    const { length } = reports;
 +    player.close();
-+    jest.advanceTimersByTime(500);
++    jest.advanceTimersByTime(1_000);
 +    expect(reports).toHaveLength(length);
 +  } finally {
++    Reflect.deleteProperty(globalThis, "GestureEvent");
 +    page.hidden = false;
 +    jest.useRealTimers();
 +  }

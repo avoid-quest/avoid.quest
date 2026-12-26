@@ -19,7 +19,7 @@ export function openEars(command, args, env) {
     works: () => blocks.length > 0, said: () => said, blocks,
     /** When `note` was first heard after `from` for 0.3 s, in ms after it; undefined if it wasn't within `ms`. */
     async hears(note, ms, from = Date.now()) {
-      for (;;) { const l = since(from); for (let i = 0; i + 2 < l.length; i++) if (l.slice(i, i + 3).every((b) => (note === "any" ? b.rms > 0.003 : b.notes.includes(note)))) return l[i].at - from; if (Date.now() - from > ms) return undefined; await new Promise((r) => setTimeout(r, 60)); }
+      for (;;) { const l = since(from); for (let i = 0; i + 2 < l.length; i++) if (l.slice(i, i + 3).every((b) => (note === "any" ? b.rms > 0.003 : b.notes.includes(note)))) return l[i].at - from; if (Date.now() - from > ms && (blocks.at(-1)?.at ?? 0) > from + ms) return undefined; if (Date.now() - from > ms + 6000) return undefined; await new Promise((r) => setTimeout(r, 60)); }
     },
     /** What was heard since `from`: each note with how long, "-" is silence. */
     story(from, to = Date.now()) { const out = []; for (const b of since(from)) { if (b.at > to) break; const n = b.notes[0] ?? (b.rms > 0.003 ? "?" : "-"); if (out.at(-1)?.[0] === n) out.at(-1)[1] += 0.1; else out.push([n, 0.1]); } return out.filter(([, s]) => s > 0.15).map(([n, s]) => `${n} ${s.toFixed(1)}`).join(", "); },

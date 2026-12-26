@@ -24,6 +24,8 @@ async function serve(q, a) {
     return hand(page);
   }
   if (what === "answer") { const { n, result } = JSON.parse(await read(q)); waiting.get(n)?.(result); waiting.delete(n); return say(a, 1); }
+  if (what === "open") return say(a, [...open.values()].map((o) => ({ ...o, ago: Date.now() - o.at })));
+  if (what === "asked") return say(a, asked.filter((o) => o.at >= Number(url.searchParams.get("since") ?? 0)));
   if (what === "pages") return say(a, [...pages.values()].map(({ id, n, seen, url, visible, agent, standalone, ask }) => ({ id, n, url, visible, standalone, asks: !!ask, ago: Date.now() - seen, agent })));
   if (what === "eval") {
     const body = await read(q), ms = Number(url.searchParams.get("ms") ?? 20000), all = [...pages.values()];
@@ -35,10 +37,14 @@ async function serve(q, a) {
   }
   say(a, { error: "no such thing" }, 404);
 }
+// Every request on its way: which ones hold the phone's connections while the next item waits.
+const open = new Map(), asked = []; let nth = 0;
+const watch = (q, a) => { const n = ++nth, one = { n, url: q.url.replace(/token=[^&]+/, "").slice(0, 90), range: q.headers.range, at: Date.now(), port: q.socket.remotePort, phone: /iPhone|Android/.test(q.headers["user-agent"] ?? "") || q.url.startsWith("/api/relay") }; open.set(n, one); asked.push(one); if (asked.length > 3000) asked.shift(); const write = a.write; a.write = function (part, ...rest) { one.bytes = (one.bytes ?? 0) + (part?.length ?? 0); return write.call(this, part, ...rest); }; a.once("close", () => { open.delete(n); one.ended = Date.now(); }); };
 for (const { Server } of [http, https]) {
   const emit = Server.prototype.emit;
   Server.prototype.emit = function (name, q, a, ...rest) {
     if (name === "request" && q.url?.startsWith("/__lab/")) { serve(q, a).catch((e) => { try { say(a, { error: String(e) }, 500); } catch { /* gone */ } }); return true; }
+    if (name === "request") watch(q, a);
     return emit.call(this, name, q, a, ...rest);
   };
 }

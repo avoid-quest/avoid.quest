@@ -11,6 +11,8 @@ xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab -destination "id
 echo "built after ${SECONDS}s"; wait $BREW; tail -6 "$OUT/brew.txt"; echo "ears after ${SECONDS}s"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1; echo "booted after ${SECONDS}s"
 ( while [ ! -f "$OUT/over" ]; do xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build >> "$OUT/taps.txt" 2>&1; done ) &
 for i in $(seq 150); do curl -s -m 2 -H 'X-Lab: 1' http://127.0.0.1:8766/state > /dev/null && break; sleep 1; done; echo "the finger is up after ${SECONDS}s"
+# A new simulator is busy with itself for some minutes; what is measured then is that.
+for i in $(seq 30); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 7 ] && break; sleep 6; done; echo "calm after ${SECONDS}s: $(sysctl -n vm.loadavg)"
 case "$DEVICE" in *SE*) export TOP=20;; *) export TOP=62;; esac
 BUILDS="$PWD/couches" MEDIA="$PWD/media" node couch/drive.mjs "$VERSION" "$SCENES"; echo "done after ${SECONDS}s"
 touch "$OUT/over"; curl -s -m 5 -H 'X-Lab: 1' http://127.0.0.1:8766/quit > /dev/null; sleep 1; grep -E "error:|failed" "$OUT/taps.txt" | sort | uniq -c | head -20; xcrun simctl shutdown "$UDID"; exit 0

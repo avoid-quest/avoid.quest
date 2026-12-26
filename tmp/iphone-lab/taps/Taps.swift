@@ -67,13 +67,13 @@ final class Taps: XCTestCase {
       case "/press":
         let found = element(query)
         if found.waitForExistence(timeout: number(query, "wait", 5)) {
-          let frame = found.frame
+          // Read before the tap: what a tap closes can't be asked any more.
+          body = json(["ok": true, "label": found.label, "frame": box(found.frame)] as [String: Any])
           found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-          body = json(["ok": true, "label": found.exists ? found.label : "", "frame": box(frame)] as [String: Any])
         } else { body = json(["error": "not there"]) }
       case "/frame":
         let found = element(query)
-        body = found.waitForExistence(timeout: number(query, "wait", 3)) ? json(["ok": true, "label": found.label, "frame": box(found.frame)] as [String: Any]) : json(["error": "not there"])
+        body = found.waitForExistence(timeout: number(query, "wait", 3)) ? json(["ok": true, "label": found.label, "enabled": found.isEnabled, "value": found.value as? String ?? "", "frame": box(found.frame)] as [String: Any]) : json(["error": "not there"])
       case "/tree": body = Data(app(query).debugDescription.utf8)
       case "/type":
         // Without a keyboard, XCTest ends the whole test.

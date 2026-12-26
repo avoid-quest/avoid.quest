@@ -7,8 +7,10 @@ const media = spawn(process.execPath, [new URL("./media.mjs", import.meta.url).p
 const core = await openCore(`${BUILDS}/${version}`, { port, data: mkdtempSync(`${tmpdir()}/couch-`), host: process.env.LAB_LAN ?? "0.0.0.0" }), remote = await openRemote(core), page = openPage(core), phone = openPhone({ udid, page, top: Number(TOP), app: process.env.APP || "safari" });
 // Core brings its own ffmpeg; that listens better than sox, which loses sound on a busy machine.
 let ffmpeg; for (let i = 0; i < 60 && !process.env.SOX && !ffmpeg; i++) { ffmpeg = /ffmpeg is (\S+)/.exec(core.log())?.[1]; await nap(500); }
-let ears = ffmpeg ? openEars(ffmpeg, ["-hide_banner", "-loglevel", "error", "-nostdin", "-f", "avfoundation", "-i", `:${EARS}`, "-ac", "1", "-ar", "16000", "-flush_packets", "1", "-f", "s16le", "-"]) : undefined; if (ears) await nap(4000);
-if (!ears?.works()) { if (ears) { say("   ffmpeg can't listen:", ears.said()); ears.close(); } ears = openEars(SOX, ["-q", "--buffer", "16384", "-t", "coreaudio", EARS, "-t", "raw", "-r", "16000", "-c", "1", "-b", "16", "-e", "signed-integer", "-"]); await nap(4000); }
+// A machine that has only just started its simulator may need half a minute for its first sound.
+const wakes = async (e) => { for (let i = 0; i < 90 && !e.works(); i++) await nap(500); };
+let ears = ffmpeg ? openEars(ffmpeg, ["-hide_banner", "-loglevel", "error", "-nostdin", "-f", "avfoundation", "-i", `:${EARS}`, "-ac", "1", "-ar", "16000", "-flush_packets", "1", "-f", "s16le", "-"]) : undefined; if (ears) await wakes(ears);
+if (!ears?.works()) { if (ears) { say("   ffmpeg can't listen:", ears.said()); ears.close(); } ears = openEars(SOX, ["-q", "--buffer", "16384", "-t", "coreaudio", EARS, "-t", "raw", "-r", "16000", "-c", "1", "-b", "16", "-e", "signed-integer", "-"]); await wakes(ears); }
 if (!process.env.LAB_LAN) { const from = Date.now(); spawn("afplay", ["-t", "2", `${MEDIA}/song-a.mp3`], { stdio: "ignore" }); say(`   a song of this machine is heard after ${await ears.hears("song-a", 6000, from)} ms`); }
 say(`#### ${version} on ${process.env.DEVICE ?? ""} ${process.env.IOS ?? ""}, address https://${lan ? "<this machine>" : "none"}:${port}, ears ${ears.works() ? "listen" : `are deaf: ${ears.said()}`}`);
 await remote.api("/api/radio/playlists", { name: "Lab", url: `${M}/radio.m3u`, guideUrl: null }).catch((e) => say("   radio playlist:", String(e).slice(0, 160)));

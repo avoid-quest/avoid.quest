@@ -134,6 +134,20 @@ index c32f6c92..bdc9a350 100644
        <DropdownMenuTrigger
          render={<Button variant="ghost" size={size} disabled={disabled} />}
          aria-label={`Play ${title} on`}
+diff --git a/src/client/components/PlaybackSettings.tsx b/src/client/components/PlaybackSettings.tsx
+index 23c52cac..3955a1b4 100644
+--- a/src/client/components/PlaybackSettings.tsx
++++ b/src/client/components/PlaybackSettings.tsx
+@@ -519,7 +519,8 @@ export function PlaybackMenu({
+       collisionPadding={16}
+       aria-label={view ? viewTitles[view] : "Playback"}
+       flush
+-      className="max-h-[calc(var(--available-height)/var(--interface-scale)-var(--player-top,0px)-1rem)] overflow-hidden"
++      // A phone on its side has no room for it below the title, so there it may cover the title.
++      className="max-h-[calc(var(--available-height)/var(--interface-scale)-var(--player-top,0px)-1rem)] overflow-hidden [@media(max-height:500px)]:max-h-[calc(var(--available-height)/var(--interface-scale))]"
+       // Back in a submenu returns to the menu, as on YouTube and a TV's own menus; Back on the menu closes it.
+       onKeyDown={(event) => {
+         if (event.key === "Escape" && view) {
 diff --git a/src/client/components/RowMenu.tsx b/src/client/components/RowMenu.tsx
 index 29672746..de778e73 100644
 --- a/src/client/components/RowMenu.tsx
@@ -207,7 +221,7 @@ index 0dd8a0af..8df712ff 100644
        }
        // An item or collection page keeps the section it was opened from: its tab, breadcrumb and Back's fallback.
 diff --git a/src/client/index.css b/src/client/index.css
-index 8cd2007d..4c428124 100644
+index 8cd2007d..719112d1 100644
 --- a/src/client/index.css
 +++ b/src/client/index.css
 @@ -278,7 +278,8 @@
@@ -240,7 +254,7 @@ index 8cd2007d..4c428124 100644
 +  [data-artwork-stage][data-queue-open] .player-workspace {
 +    inset-block: 0.5rem;
 +  }
-+  [data-artwork-stage][data-queue-open] :is(.player-top, .player-band) {
++  :is([data-artwork-stage], [data-osd])[data-queue-open] :is(.player-top, .player-band) {
 +    display: none;
 +  }
 +}

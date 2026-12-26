@@ -75,7 +75,9 @@ final class Taps: XCTestCase {
         let found = element(query)
         body = found.waitForExistence(timeout: number(query, "wait", 3)) ? json(["ok": true, "label": found.label, "frame": box(found.frame)] as [String: Any]) : json(["error": "not there"])
       case "/tree": body = Data(app(query).debugDescription.utf8)
-      case "/type": app(query).typeText(query["text"] ?? "")
+      case "/type":
+        // Without a keyboard, XCTest ends the whole test.
+        if app(query).keyboards.firstMatch.waitForExistence(timeout: 2) { app(query).typeText(query["text"] ?? "") } else { body = json(["error": "no keyboard"]) }
       case "/state": body = json(["ok": app(query).state.rawValue])
       case "/home": XCUIDevice.shared.press(.home)
       case "/front": app(query).activate()

@@ -9,8 +9,8 @@ UDID=$(xcrun simctl create lab "$DEVICE" "com.apple.CoreSimulator.SimRuntime.iOS
 until [ -f "$OUT/xcodegen.done" ]; do sleep 1; done; xcodegen generate -q
 xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build > "$OUT/build.txt" 2>&1 || { grep -E "error" "$OUT/build.txt" | head -30; tail -20 "$OUT/build.txt"; exit 1; }
 echo "built after ${SECONDS}s"; wait $BREW; tail -6 "$OUT/brew.txt"; echo "ears after ${SECONDS}s"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1; echo "booted after ${SECONDS}s"
-xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build > "$OUT/taps.txt" 2>&1 &
+( while [ ! -f "$OUT/over" ]; do xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath build >> "$OUT/taps.txt" 2>&1; done ) &
 for i in $(seq 150); do curl -s -m 2 -H 'X-Lab: 1' http://127.0.0.1:8766/state > /dev/null && break; sleep 1; done; echo "the finger is up after ${SECONDS}s"
 case "$DEVICE" in *SE*) export TOP=20;; *) export TOP=62;; esac
 BUILDS="$PWD/couches" MEDIA="$PWD/media" node couch/drive.mjs "$VERSION" "$SCENES"; echo "done after ${SECONDS}s"
-curl -s -m 5 -H 'X-Lab: 1' http://127.0.0.1:8766/quit > /dev/null; sleep 1; grep -E "error:|failed" "$OUT/taps.txt" | sort | uniq -c | head -20; xcrun simctl shutdown "$UDID"; exit 0
+touch "$OUT/over"; curl -s -m 5 -H 'X-Lab: 1' http://127.0.0.1:8766/quit > /dev/null; sleep 1; grep -E "error:|failed" "$OUT/taps.txt" | sort | uniq -c | head -20; xcrun simctl shutdown "$UDID"; exit 0

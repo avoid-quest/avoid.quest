@@ -28,15 +28,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: macos-26, version: new, scenes: "join,untouched,later", name: a }
-          - { machine: macos-26, version: new, scenes: "join,player,next,away", name: c }
-          - { machine: macos-26, version: main, scenes: "join,untouched,later", name: b }
+          - { machine: macos-26, version: new, scenes: "join,untouched,later,next", name: a }
           - { machine: xcode-27, version: new, scenes: "join,untouched,later,away", name: d }
-          - { machine: macos-26, version: new, scenes: "join,pages,fields,install", name: e }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:
       DEVICE: ${{ matrix.device || 'iPhone 17' }}
+      APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

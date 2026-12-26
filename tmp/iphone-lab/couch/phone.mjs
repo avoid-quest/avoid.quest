@@ -10,13 +10,15 @@ export function openPhone({ udid, page, top, app = "safari" }) {
   const felt = () => page.js(`return __lab.taps.filter((t) => t[1] === "pointerdown").at(-1) ?? null`, 4000).catch(() => null);
   const toScreen = async (x, y) => { const v = await page.js("const v = visualViewport; return { x: v.offsetLeft, y: v.offsetTop, s: v.scale }"); const o = origins[way]; return { x: o.x + (x - v.x) * v.s, y: o.y + (y - v.y) * v.s, scale: v.s }; };
   const where = async () => { if (way === "side" && !origins.side) { const f = await ask("/frame", { app, type: "web" }); origins.side = f.frame ? { x: f.frame.x, y: f.frame.y } : { x: 0, y: 0 }; say(`   (sideways the page begins at ${JSON.stringify(f)})`); } return origins[way]; };
-  /** A tap at a point of the page. If it lands elsewhere, the page tells how far off, and the next one is right. */
-  const tapAt = async (x, y, { again = true, hold = 0 } = {}) => {
+  /** The keyboard and the bars move the page for a moment: wait until it stands still. */
+  const still = () => page.js("const at = () => [visualViewport.offsetTop, visualViewport.height, visualViewport.scale, scrollY, innerHeight, document.body.getBoundingClientRect().top].map(Math.round).join(); let was = at(), same = 0; for (let i = 0; i < 40 && same < 4; i++) { await new Promise((r) => setTimeout(r, 80)); const now = at(); same = now === was ? same + 1 : 0; was = now; } return was", 8000).catch(() => null);
+  /** A tap at a point of the page, and how far off the page felt it. */
+  const tapAt = async (x, y, { hold = 0 } = {}) => {
     // Under the keyboard, as a person would: close that first.
-    if (await page.js(`const v = visualViewport; return ${y} > v.offsetTop + v.height - 6 && v.height < innerHeight - 100`)) { const r = await ask("/press", { app, label: "Done", type: "button", wait: 1 }); await nap(900); if (r.error) { await page.js("document.activeElement?.blur()"); await nap(700); } }
+    if (await page.js(`const v = visualViewport; return ${y} > v.offsetTop + v.height - 6 && document.activeElement?.matches("input,textarea")`)) { const r = await ask("/press", { app, label: "Done", type: "button", wait: 1 }); await nap(400); if (r.error) await page.js("document.activeElement?.blur()"); await still(); }
     await where(); const before = await felt(), p = await toScreen(x, y); await ask(hold ? "/hold" : "/tap", { x: p.x, y: p.y, ...(way === "side" ? { app } : {}), ...(hold ? { s: hold } : {}) }); let now; for (let i = 0; i < 15; i++) { now = await felt(); if (now && now[0] !== before?.[0]) break; await nap(60); }
     if (!now || now[0] === before?.[0]) { missed.push([x, y, "nothing felt"]); return { hit: false }; }
-    const dx = (now[2] - x) * p.scale, dy = (now[3] - y) * p.scale; if (Math.abs(dx) > 3 || Math.abs(dy) > 3) { origins[way].x -= dx; origins[way].y -= dy; say(`   (the page begins at ${origins[way].x.toFixed(0)}, ${origins[way].y.toFixed(0)}: the tap was ${dx.toFixed(0)}, ${dy.toFixed(0)} off)`); if (again) return tapAt(x, y, { again: false, hold }); }
+    const dx = now[2] - x, dy = now[3] - y; if (Math.abs(dx) > 4 || Math.abs(dy) > 4) { say(`   (a tap for ${x.toFixed(0)}, ${y.toFixed(0)} was felt ${dx.toFixed(0)}, ${dy.toFixed(0)} off, on ${now[4]})`); if (way === "side") { origins.side.x -= dx; origins.side.y -= dy; } return { hit: false, off: [dx, dy], on: now[4] }; }
     return { hit: true, on: now[4] };
   };
   const FIND = `const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== "hidden" && !e.closest("[inert],[aria-hidden=true]"); };
@@ -25,11 +27,18 @@ export function openPhone({ udid, page, top, app = "safari" }) {
   const spot = (n, i = 0, scroll = true) => page.js(`${FIND} const e = find(${JSON.stringify(n)}, ${i}); if (!e) return null; let r = e.getBoundingClientRect(); const v = visualViewport; if (${scroll} && (r.top < v.offsetTop + 4 || (r.top + r.bottom) / 2 > v.offsetTop + v.height - 8)) { e.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 350)); }
     for (let k = 0; ; k++) { r = e.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2, t = document.elementFromPoint(x, y); if (t && (e === t || e.contains(t) || t.contains(e) || t.closest("label")?.control === e)) return { x, y, w: r.width, h: r.height, name: name(e).slice(0, 60) }; if (k === 2) e.scrollIntoView({ block: "center" }); if (k > 20) return { x, y, covered: (t?.outerHTML ?? "nothing").slice(0, 120) }; await new Promise((r) => setTimeout(r, 200)); }`);
   /** A real tap in the middle of what has this name ("Play", "/^Play .*film/", "css:…"). */
-  const press = async (n, { index = 0, wait = 6000, hold = 0, quiet = false } = {}) => { let s; for (const end = Date.now() + wait; Date.now() < end; await nap(200)) { s = await spot(n, index).catch(() => null); if (s) break; } if (!s || s.covered) { if (!quiet) say(`   !! not pressed: ${n} ${s ? `is covered by ${s.covered}` : "isn't there"}`); return false; } const t = await tapAt(s.x, s.y, { hold }); if (!t.hit) say(`   !! ${n}: the page felt no tap`); return t.hit && s; };
+  const press = async (n, { index = 0, wait = 6000, hold = 0, quiet = false } = {}) => {
+    for (let round = 0; round < 3; round++) {
+      let s; for (const end = Date.now() + wait; Date.now() < end; await nap(200)) { s = await spot(n, index).catch(() => null); if (s) break; }
+      if (!s || s.covered) { if (!quiet) say(`   !! not pressed: ${n} ${s ? `is covered by ${s.covered}` : "isn't there"}`); return false; }
+      await still(); s = (await spot(n, index).catch(() => null)) ?? s; const t = await tapAt(s.x, s.y, { hold }); if (t.hit) return s; if (!t.off) say(`   !! ${n}: the page felt no tap`); await still();
+    }
+    return false;
+  };
   const there = (n) => page.js(`${FIND} const e = find(${JSON.stringify(n)}); return e ? name(e) || true : false`).catch(() => false);
-  return { finger, ask, sim, shot, tapAt, press, spot, there, missed, felt, origins,
+  return { app, finger, ask, sim, shot, tapAt, press, spot, there, missed, felt, still, origins,
     turn: async (to) => { await ask("/turn", { to }); way = to === "up" ? "up" : "side"; await nap(1500); },
-    open: (url) => sim("openurl", udid, url),
+    open: async (url) => { if (app === "safari") return sim("openurl", udid, url); await ask("/launch", { app }); await nap(2500); return (await fetch("http://127.0.0.1:8765/load?tap=1", { method: "POST", headers: { "X-Lab": "1" }, body: url })).text(); },
     type: (text) => ask("/type", { app, text }),
     home: () => ask("/home"), front: () => ask("/front", { app }), lock: () => ask("/lock"),
     texts: () => page.js(`return document.body.innerText.replace(/\\n+/g, " | ").slice(0, 700)`),

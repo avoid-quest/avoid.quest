@@ -317,3 +317,43 @@ export async function woken(lab) {
   }
   for (const [kind, when] of [["video", "at once"], ["video", "metadata"], ["audio", "at once"], ["audio", "metadata"]]) { const first = await begin(kind, true); await nap(4000); const t = Date.now(), r = await second(when, false); say(`   in front, <${kind}>, asked to play ${when === "metadata" ? "once it has metadata" : "at once"}: first heard after ${first} ms; ${JSON.stringify(r)}; heard ${ears.story(t)}`); await over(); }
 }
+
+// What the cure of the compressor's silence does on iOS 27.
+/** How loud each second was since `from`: the compressor makes the lab's song about twice as loud, so it shows when an effect starts. */
+const loudness = (ears, from) => { const out = []; for (const b of ears.blocks) if (b.at >= from) (out[Math.floor((b.at - from) / 1000)] ??= []).push(b.rms); return Array.from(out, (x) => (x ? Math.round((x.reduce((a, b) => a + b, 0) / x.length) * 1000) : -1)); };
+const COME = { front: "in Safari", home: "under the home screen", lock: "locked" };
+/** One tap and 15 s of nothing. Another device then switches the compressor on, off, FX on, off; out of sight one of them on again, and back to Safari with it. */
+const turn = async (lab, round, away) => {
+  const { phone, page, remote, ears } = lab, where = `${round}, ${COME[away]}`, set = (type, on) => remote.run({ type, playbackId: remote.state.player.playbackId, settings: { ...(type === "fx" ? FX : C), enabled: on } }).catch((e) => say(`   (${type}: ${String(e).slice(0, 160)})`));
+  const judge = async (what, t, since, s) => { const h = hush(ears, t), asksNow = await asking(lab); ok(`${where}: ${what}: heard throughout, without a tap`, h.silence <= 1 && h.recorded > s * 0.6 && !asksNow, `longest silence ${Math.round(h.silence * 1000)} ms of ${h.recorded} s; level per s ${loudness(ears, t).join(" ")}; ${ears.story(t)}; asks for a tap: ${asksNow}; ${await contexts(page)}; ${lab.status()}`); say(`     events: ${await eventsSince(page, since, 24)}`); };
+  await fresh(lab); await tapNowhere(lab); let t = Date.now(); await lab.give("long.mp3", "Long song"); if (!(await lab.hear(`${where}: a song, after one tap`, "long", 12000, t))) { await lab.stop(); return; }
+  if (away !== "front") await phone[away](); await nap(2000); t = Date.now(); await nap(15000); const base = hush(ears, t); say(`   ${where}: 15 s of nothing: ${JSON.stringify(base)}; level per s ${loudness(ears, t).join(" ")}; taps ${await felt(page)}; ${await contexts(page)}`);
+  for (const [what, type, on, s] of [["compressor on", "compressor", true, 7], ["compressor off", "compressor", false, 5], ["FX on", "fx", true, 8], ["FX off", "fx", false, 5]]) { t = Date.now(); const since = await pageNow(page); await set(type, on); await nap(s * 1000); await judge(what, t, since, s); }
+  if (away !== "front") {
+    const [what, type] = round % 2 ? ["the compressor", "compressor"] : ["FX", "fx"]; await set(type, true); await nap(4000); if (away === "lock") { await phone.home(); await nap(1200); await phone.home(); await nap(1500); } const since = await pageNow(page); t = Date.now(); await phone.front(); const there = Date.now() - t; await nap(10000); await judge(`back in Safari with ${what} on (there after ${there} ms)`, t, since, 10); t = Date.now(); const last = await pageNow(page); await set(type, false); await nap(5000); await judge(`back in Safari, ${what} off again`, t, last, 5);
+  }
+  say(`   ${where}: taps ${await felt(page)}`); await lab.stop();
+};
+export async function turns(lab) { for (const away of ["front", "home", "lock"]) await turn(lab, 1, away); }
+export async function turnsMore(lab) { for (const round of [2, 3]) for (const away of ["front", "home", "lock"]) await turn(lab, round, away); }
+
+/** Four times: a song with the compressor, the phone locked, Pause, 14 s, and Play, each on the lock screen. What its button says comes before each press. */
+export async function lockPlay(lab) {
+  const { phone, page, remote, ears } = lab, part = (n, wait = 1) => phone.ask("/frame", { label: `UIA.MediaControls.NowPlaying.${n}`, wait }), wake = async () => { for (let i = 0; i < 2 && (await part("CenterButton", 2)).error; i++) { await phone.home(); await nap(1500); } }, says = async () => { await wake(); const c = await part("CenterButton", 3); return c.error ? "no button" : c.label; }, press = () => phone.ask("/press", { label: "UIA.MediaControls.NowPlaying.CenterButton", wait: 3 });
+  let heard = 0, tried = 0;
+  for (let i = 1; i <= 4; i++) {
+    await fresh(lab); await tapNowhere(lab); let t = Date.now(); await lab.give("long.mp3", "Long song"); if (!(await lab.hear(`try ${i}: a song`, "long", 12000, t))) { await lab.stop(); continue; }
+    t = Date.now(); await remote.run({ type: "compressor", playbackId: remote.state.player.playbackId, settings: C }).catch((e) => say(`   (compressor: ${e})`)); await nap(5000); const asked = await asking(lab); if (asked) { await tapNowhere(lab); await nap(2500); } say(`   try ${i}: the compressor on: level per s ${loudness(ears, t).join(" ")}; it asked for a tap: ${asked}; ${await contexts(page)}`);
+    await phone.lock(); await nap(3000); t = Date.now(); await nap(4000); say(`   try ${i}: locked: ${ears.story(t)}; ${lab.status()}`);
+    // A press only counts if the button said Pause, and the sound then stopped.
+    let paused = false; for (let k = 0; k < 2 && !paused; k++) { const label = await says(); if (!/pause/i.test(label)) { say(`   try ${i}: before Pause the button says ${label}`); if (k) break; await nap(1500); continue; } const r = await press(); await nap(2500); t = Date.now(); await nap(1500); const quiet = hush(ears, t); paused = quiet.silence >= 1.2; say(`   try ${i}: Pause pressed ${JSON.stringify(r).slice(0, 80)}: ${paused ? "silent" : `still ${ears.story(t)}`}; ${lab.status()}`); }
+    if (!paused) { say(`   try ${i}: doesn't count, it never paused`); } else {
+      await nap(10000); const label = await says(), since = await pageNow(page), before = lab.status(); t = Date.now(); const r = await press(), ms = await ears.hears("long", 12000, t); tried++; if (ms !== undefined) heard++; await nap(ms === undefined ? 0 : 3000);
+      ok(`try ${i}: Play on the lock screen, 14 s after its Pause`, ms !== undefined, `heard after ${ms} ms; the button said ${label} before, ${await says()} after; pressed ${JSON.stringify(r).slice(0, 80)}; ${before} before, ${lab.status()} after; level per s ${loudness(ears, t).join(" ")}; ${await contexts(page)}`); say(`     events: ${await eventsSince(page, since, 40)}`);
+      if (ms === undefined) { await phone.shot(`lockplay-${i}`); t = Date.now(); await press(); say(`   try ${i}: pressed once more: heard after ${await ears.hears("long", 8000, t)} ms; ${lab.status()}`); }
+    }
+    await phone.home(); await nap(1200); await phone.home(); await nap(1500); t = Date.now(); await phone.front(); await nap(4000); say(`   try ${i}: back in Safari: ${ears.story(t)}; level per s ${loudness(ears, t).join(" ")}; ${await contexts(page)}; ${lab.status()}`);
+    await remote.run({ type: "compressor", playbackId: remote.state.player.playbackId, settings: { ...C, enabled: false } }).catch(() => {}); await lab.stop();
+  }
+  say(`   Play on the lock screen: heard ${heard} of ${tried}`);
+}

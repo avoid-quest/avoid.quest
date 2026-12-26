@@ -28,10 +28,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { machine: xcode-27, version: cure, scenes: "join,switches", name: p }
-          - { machine: xcode-27, version: cure, scenes: "join,switches", name: q }
+          - { machine: xcode-27, version: now, scenes: "join,turns,lockPlay,turnsMore", name: a }
+          - { machine: xcode-27, version: main, scenes: "join,lockPlay", name: d }
+          - { machine: xcode-27, version: now, scenes: "join,turns,lockPlay,turnsMore", name: b }
+          - { machine: xcode-27, version: main, scenes: "join,lockPlay", name: e }
+          - { machine: xcode-27, version: now, scenes: "join,turns,lockPlay,turnsMore", name: c }
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       DEVICE: ${{ matrix.device || 'iPhone 17' }}
       APP: ${{ matrix.app }}
@@ -44,7 +47,7 @@ jobs:
           name: couches
           path: tmp/iphone-lab
       - run: cd tmp/iphone-lab && tar xzf couches.tar.gz && bash run.sh ${{ matrix.version }} "${{ matrix.scenes }}"
-        timeout-minutes: 35
+        timeout-minutes: 50
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

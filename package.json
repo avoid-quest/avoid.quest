@@ -8,7 +8,7 @@
       "packages/*"
     ],
     "catalog": {
-      "@avoid.quest/media": "0.1.0-beta.46",
+      "@avoid.quest/media": "0.1.0-beta.47",
       "@avoid.quest/sources": "0.1.1-beta.42",
       "@avoid.quest/ui": "0.1.1-beta.38",
       "@base-ui/react": "^1.10.0",

@@ -1,7 +1,8 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { isMediaVolumeLocked } from "@/lib/audio/playback/media-element-volume-control";
 import { whyNotSaved } from "@/lib/browser-storage";
@@ -19,12 +20,8 @@ import {
 } from "@/lib/hooks/use-session-radios";
 import { useAudioSettings } from "@/lib/hooks/use-settings";
 import { useSingleSession } from "@/lib/hooks/use-single-session";
+import { loadPlatforms } from "@/lib/later";
 
-import {
-  prefetchStationDialogOnIntent,
-  RadioDialog,
-} from "../../settings/radio-dialog";
-import { ConfirmDeleteDialog } from "../confirm-delete-dialog";
 import { RadioItemActions } from "../radio-item-actions";
 import { RadioNowPlayingAnnouncement } from "../radio-now-playing";
 import { RadioSearchBar } from "../radio-search-bar";
@@ -36,6 +33,33 @@ import { StationList } from "./single-player-station-list";
 import { useFirstScreenTakeover } from "./use-first-screen-takeover";
 
 const loadLinks = () => import("@/lib/node-source-loaders");
+
+const loadRadioDialog = () => import("../../settings/radio-dialog");
+const RadioDialog = lazyWithRetry(() =>
+  loadRadioDialog().then((module) => ({ default: module.RadioDialog }))
+);
+const loadConfirmDelete = () => import("../confirm-delete-dialog");
+const ConfirmDeleteDialog = lazyWithRetry(() =>
+  loadConfirmDelete().then((module) => ({
+    default: module.ConfirmDeleteDialog,
+  }))
+);
+
+/**
+ * A station's menu opens both dialogs, so they load as somebody reaches for one. The menus are drawn
+ * by shared components, so the player listens for their keyboard and pointer triggers.
+ */
+function prefetchStationDialogsOnIntent(event: React.SyntheticEvent) {
+  if (
+    event.target instanceof Element &&
+    event.target.closest('[aria-haspopup="menu"]')
+  ) {
+    loadRadioDialog()
+      .then(({ preloadRadioForm }) => preloadRadioForm())
+      .catch(() => undefined);
+    loadConfirmDelete().catch(() => undefined);
+  }
+}
 
 type SinglePlayerProps = {
   radios?: Radio[];
@@ -89,6 +113,17 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   });
 
   const sessionRadios = useSessionRadios();
+  // Its address is asked for at the tap, by what is there by then.
+  const hasPlatformStation = [
+    currentRadio,
+    ...sessionRadios,
+    ...(radios ?? []),
+  ].some((radio) => radio?.platformMetadata);
+  useEffect(() => {
+    if (hasPlatformStation) {
+      loadPlatforms().catch(() => undefined);
+    }
+  }, [hasPlatformStation]);
   // A search pick means "listen to it", so it plays even when paused.
   const { saveDiscoveredStation, selectDiscoveredStation } =
     createDiscoveredStationActions(playRadio);
@@ -111,7 +146,6 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   };
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
   const [selectedRadio, setSelectedRadio] = useState<Radio | undefined>();
   const [deleteConfirm, setDeleteConfirm] = useState<Radio | null>(null);
   const player = useRef<HTMLDivElement>(null);
@@ -157,7 +191,6 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   }, [currentRadio, togglePlayPause]);
 
   const handleEditRadio = (radio: Radio) => {
-    setDialogMode("edit");
     setSelectedRadio(radio);
     setDialogOpen(true);
   };
@@ -213,8 +246,8 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
       ) : null}
       <div
         className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col px-3 py-3 lg:flex-row"
-        onFocusCapture={prefetchStationDialogOnIntent}
-        onPointerOverCapture={prefetchStationDialogOnIntent}
+        onFocusCapture={prefetchStationDialogsOnIntent}
+        onPointerOverCapture={prefetchStationDialogsOnIntent}
         ref={player}
       >
         <div className="border-border-subtle bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border lg:flex-row sm:[@media(max-height:600px)]:flex-row">
@@ -284,20 +317,25 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
         </div>
       </div>
 
-      <RadioDialog
-        mode={dialogMode}
-        onOpenChange={setDialogOpen}
-        open={dialogOpen}
-        radio={selectedRadio}
-      />
-
-      {deleteConfirm ? (
-        <ConfirmDeleteDialog
-          onCancel={handleCancelDelete}
-          onConfirm={confirmDelete}
-          radio={deleteConfirm}
-        />
-      ) : null}
+      <LazyBoundary label="station details">
+        <Suspense fallback={null}>
+          {selectedRadio ? (
+            <RadioDialog
+              mode="edit"
+              onOpenChange={setDialogOpen}
+              open={dialogOpen}
+              radio={selectedRadio}
+            />
+          ) : null}
+          {deleteConfirm ? (
+            <ConfirmDeleteDialog
+              onCancel={handleCancelDelete}
+              onConfirm={confirmDelete}
+              radio={deleteConfirm}
+            />
+          ) : null}
+        </Suspense>
+      </LazyBoundary>
     </>
   );
 }

@@ -2,6 +2,7 @@ import { expect, spyOn, test } from "bun:test";
 
 import { loadTheRest } from "./later";
 import { getMidiControl } from "./midi";
+import { MIDI_STORAGE_KEY } from "./midi/storage-key";
 
 /** A page that has nothing to do only when `idle` says so. */
 async function inPage(
@@ -73,17 +74,33 @@ test("the rest comes one after another, and what fails comes once the network is
     expect(asked).toEqual(["one", "two", "three", "two"]);
   }));
 
-test("a controller can move things once the app is there", () =>
+test.each([
+  ["a controller can move things once the app is there", '{"state":{}}', 1],
+  ["who has no controller loads nothing for one", null, 0],
+])("%s", (_, saved, starts) =>
   inPage(async (_page, idle) => {
     const start = spyOn(getMidiControl(), "start").mockReturnValue(undefined);
+    const known = Reflect.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => (key === MIDI_STORAGE_KEY ? saved : null),
+      },
+    });
     try {
       const all = loadTheRest();
       expect(start).not.toHaveBeenCalled();
       const next = setInterval(() => idle.shift()?.(), 1);
       await all;
       clearInterval(next);
-      expect(start).toHaveBeenCalledTimes(1);
+      expect(start).toHaveBeenCalledTimes(starts);
     } finally {
       start.mockRestore();
+      if (known) {
+        Object.defineProperty(globalThis, "localStorage", known);
+      } else {
+        Reflect.deleteProperty(globalThis, "localStorage");
+      }
     }
-  }));
+  })
+);

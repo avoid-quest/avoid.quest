@@ -201,6 +201,8 @@ export function MidiSettings() {
   const snapshot = useMidiControlSnapshot();
   const ownedLearning = useRef<string | null>(null);
   useEffect(() => {
+    // Tells what the browser allows. Without a controller, nothing else has asked.
+    control.start();
     const unsubscribe = control.subscribe(() => {
       if (control.getSnapshot().learningTarget !== ownedLearning.current) {
         ownedLearning.current = null;

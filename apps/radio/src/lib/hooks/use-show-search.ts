@@ -1,7 +1,11 @@
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { useQuery } from "@tanstack/react-query";
 
+import { loadPlatforms } from "@/lib/later";
+
 const findShows = async (query: string, signal: AbortSignal) => {
+  // What is found plays next. A failure waits for that.
+  loadPlatforms().catch(() => undefined);
   const { searchShows } = await import("@/lib/platform-client");
   return searchShows(query, signal);
 };

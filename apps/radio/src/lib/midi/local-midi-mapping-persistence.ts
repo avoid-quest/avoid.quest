@@ -6,10 +6,9 @@ import type {
   MidiMappingPersistence,
   PersistedMidiControl,
 } from "./midi-control";
+import { MIDI_STORAGE_KEY } from "./storage-key";
 import { DEFAULT_TRANSFORM } from "./types";
 import type { MidiMapping, MidiTransform } from "./types";
-
-const MIDI_MAPPING_STORAGE_KEY = "radio-midi-mappings";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -91,7 +90,7 @@ export function createLocalMidiMappingPersistence(): MidiMappingPersistence {
         return null;
       }
       try {
-        const value = storage.getItem(MIDI_MAPPING_STORAGE_KEY);
+        const value = storage.getItem(MIDI_STORAGE_KEY);
         if (!value) {
           return null;
         }
@@ -104,7 +103,7 @@ export function createLocalMidiMappingPersistence(): MidiMappingPersistence {
     write(value) {
       try {
         getBrowserStorage("localStorage")?.setItem(
-          MIDI_MAPPING_STORAGE_KEY,
+          MIDI_STORAGE_KEY,
           JSON.stringify(value)
         );
       } catch (error) {

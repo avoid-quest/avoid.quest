@@ -177,7 +177,7 @@
     "ws": "^8.23.4",
   },
   "catalog": {
-    "@avoid.quest/media": "0.1.0-beta.46",
+    "@avoid.quest/media": "0.1.0-beta.47",
     "@avoid.quest/sources": "0.1.1-beta.42",
     "@avoid.quest/ui": "0.1.1-beta.38",
     "@base-ui/react": "^1.10.0",
@@ -257,7 +257,7 @@
 
     "@avoid.quest/error": ["@avoid.quest/error@workspace:packages/error"],
 
-    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.46", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-std": "^0.0.93", "@opendaw/stock-plugins": "^0.0.10", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-core": "^0.5.12", "@opendaw/studio-core-wasm": "^0.3.12", "effect": "~4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/stock-plugins", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-oEm7S1wIf7ZFEyx6FeVYFTHOryd5k2iTxw5QnzU4GBsOPIfycrcO8IyVGArxxhbcyp3rIyLlK4Bft8A324vOIA=="],
+    "@avoid.quest/media": ["@avoid.quest/media@0.1.0-beta.47", "", { "dependencies": { "fft.js": "^4.0.4" }, "peerDependencies": { "@opendaw/lib-dom": "^0.0.101", "@opendaw/lib-std": "^0.0.93", "@opendaw/stock-plugins": "^0.0.10", "@opendaw/studio-adapters": "^0.7.7", "@opendaw/studio-boxes": "^0.0.132", "@opendaw/studio-core": "^0.5.12", "@opendaw/studio-core-wasm": "^0.3.12", "effect": "~4.2.0", "hls.js": "^1.7.0", "mpegts.js": "^1.8.0" }, "optionalPeers": ["@opendaw/lib-dom", "@opendaw/lib-std", "@opendaw/stock-plugins", "@opendaw/studio-adapters", "@opendaw/studio-boxes", "@opendaw/studio-core", "@opendaw/studio-core-wasm", "hls.js", "mpegts.js"] }, "sha512-I3Qs/tn5vAKsAvEyZ7a22ljm95ACj4WcPgs5hqXL8QKElNftDZ0zT4zWXbaF9Sszjc6nXGYkX6BlXcq+7DhR9Q=="],
 
     "@avoid.quest/radio": ["@avoid.quest/radio@workspace:apps/radio"],
 

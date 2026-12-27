@@ -327,6 +327,10 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
               radio={selectedRadio}
             />
           ) : null}
+        </Suspense>
+      </LazyBoundary>
+      <LazyBoundary label="delete dialog">
+        <Suspense fallback={null}>
           {deleteConfirm ? (
             <ConfirmDeleteDialog
               onCancel={handleCancelDelete}

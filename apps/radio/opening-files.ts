@@ -21,12 +21,12 @@ const IN_MODE = {
 };
 const LIST = "/src/lib/opening-files.ts";
 /**
- * The most that Single may open with, in kB zipped: 589 in December 2026, and 15 more as Cloudflare
+ * The most that Single may open with, in kB zipped: 567 in December 2026, and 15 more as Cloudflare
  * builds it, with Sentry's mark in each file. Each of these came in unseen once, by one import: Sentry,
  * openDAW's DSP, TanStack DB's query engine, YouTube's client. What opening doesn't need belongs in
  * `src/lib/later.ts`.
  */
-const MOST_KB = 610;
+const MOST_KB = 595;
 const PACKAGE = /^.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\/.*$/;
 
 /** What takes most of these files, before it is made small. */

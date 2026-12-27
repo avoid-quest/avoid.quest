@@ -15,7 +15,7 @@ import { Suspense } from "react";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 
-function preloadRadioForm() {
+export function preloadRadioForm() {
   return import("./radio-form");
 }
 const RadioForm = lazyWithRetry(() =>
@@ -33,19 +33,6 @@ const RadioGardenTab = lazyWithRetry(() =>
     default: module.RadioGardenTab,
   }))
 );
-
-/** Station menus are rendered by shared components outside this file's ownership.
- * Capture intent at the player so their keyboard and pointer triggers both
- * warm the editor, without importing it while the player mounts.
- */
-export function prefetchStationDialogOnIntent(event: React.SyntheticEvent) {
-  if (
-    event.target instanceof Element &&
-    event.target.closest('[aria-haspopup="menu"]')
-  ) {
-    preloadRadioForm().catch(() => undefined);
-  }
-}
 
 function prefetchTab(load: () => Promise<unknown>) {
   load().catch(() => undefined);

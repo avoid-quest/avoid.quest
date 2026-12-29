@@ -2,6 +2,10 @@ import { makeSentryOptions } from "@avoid.quest/error";
 import { withSentry } from "@sentry/cloudflare";
 import handler from "@tanstack/react-start/server-entry";
 
+// Start loads both inside the first request. Loaded here, they count as startup and not towards its CPU limit.
+import "./router";
+import "./start";
+
 type SentryEnv = {
   RADIO_SENTRY_DSN?: string;
   SENTRY_DSN?: string;

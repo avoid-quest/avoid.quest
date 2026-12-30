@@ -4,12 +4,12 @@ import { resolve } from "node:path";
 
 import { Route } from "@/routes/__root";
 
-test("the prerendered page gets the same headers as the Worker's pages", async () => {
+test("the prerendered pages get the same headers as the Worker's, 404.html at any address", async () => {
   const file = await readFile(
     resolve(import.meta.dir, "../../../public/_headers"),
     "utf-8"
   );
-  const [, rules = ""] = file.split(/^\/$/m);
+  const [, rules = ""] = file.split(/^\/\*$/m);
   const headers = rules
     .split("\n")
     .filter((line) => line.startsWith("  "))

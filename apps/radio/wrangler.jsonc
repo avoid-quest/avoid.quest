@@ -12,8 +12,6 @@
   "assets": {
     "not_found_handling": "404-page",
     "run_worker_first": [
-      // Until the build has made it a file (vite.config.ts).
-      "/",
       "/_serverFn/*",
       "/api/episode",
       "/api/feedback",

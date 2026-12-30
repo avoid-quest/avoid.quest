@@ -12,7 +12,7 @@
 /station-logos/*
   Cache-Control: public, max-age=604800
 
-# The prerendered page (vite.config.ts); __root.tsx sends the same two headers.
-/
+# The prerendered pages (vite.config.ts), 404.html at any address; __root.tsx sends the same two headers.
+/*
   Cross-Origin-Embedder-Policy: credentialless
   Cross-Origin-Opener-Policy: same-origin

@@ -1,11 +1,10 @@
-import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import {
   openDawAssetsPlugin,
   openDawManualChunks,
 } from "@avoid.quest/media/opendaw/vite";
-import { notFoundPage, quietUpdates } from "@avoid.quest/ui/vite";
+import { quietUpdates } from "@avoid.quest/ui/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import babel from "@rolldown/plugin-babel";
 import { sentryTanstackStart } from "@sentry/tanstackstart-react/vite";
@@ -215,16 +214,6 @@ function manualWorkerVendorChunks(id: string): string | undefined {
   );
 }
 
-/** Once `/` is a file, Cloudflare gives it out, too, and the Worker isn't asked. */
-async function takeHomeFromWorker(): Promise<void> {
-  const file = path.join(import.meta.dirname, "dist/server/wrangler.json");
-  const config = JSON.parse(await readFile(file, "utf8"));
-  config.assets.run_worker_first = config.assets.run_worker_first.filter(
-    (route: string) => route !== "/"
-  );
-  await writeFile(file, JSON.stringify(config));
-}
-
 export default defineConfig({
   build: {
     // One stylesheet, which the page carries. Split, every lazy chunk would
@@ -245,7 +234,6 @@ export default defineConfig({
     openDawAssetsPlugin({ resolveFrom: import.meta.url }),
     oldNamesPlugin(SITE),
     quietUpdates({ site: SITE }),
-    notFoundPage(),
     gitChangelogPlugin(),
     openingFilesPlugin(),
     clientChunkBoundariesPlugin(),
@@ -259,12 +247,15 @@ export default defineConfig({
     tanstackStart({
       // `/` is the same for everyone, so it is a file and the Worker draws
       // nothing. public/_headers repeats the headers __root.tsx gives it.
-      pages: [{ path: "/" }],
+      pages: [
+        { path: "/" },
+        // Cloudflare gives it out for every address that doesn't exist.
+        { path: "/404", prerender: { outputPath: "/404.html" } },
+      ],
       prerender: {
         autoStaticPathsDiscovery: false,
         crawlLinks: false,
         enabled: true,
-        onSuccess: takeHomeFromWorker,
       },
       // The first screen waits for no second file.
       server: { build: { inlineCss: true } },

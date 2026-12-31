@@ -43,11 +43,14 @@ import {
   loadNodeGraph,
   nodeStore,
 } from "@/lib/node-graph/node-store";
-import { isRadioSourceNode, migrateNodeGraph } from "@/lib/node-graph/schema";
+import {
+  isRadioSourceNode,
+  migrateNodeGraph,
+  withNodeData,
+} from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { validate } from "@/lib/node-graph/validate";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
-import type { PlayerMode } from "@/lib/normalize-player-mode";
 
 import { generateId } from "../types";
 import type { DatabaseExport, ImportPreview } from "../types";
@@ -71,40 +74,26 @@ const STORAGE_KEY_LAST_EXPORT = "radioproxy_last_export";
 const DATA_FRAGMENT_LENGTH = 6;
 const SETTINGS_ID = "app-settings";
 
-type ImportedPlayerSettings = {
-  mode?: PlayerMode;
-  restoreStateOnLoad?: DatabaseExport["settings"]["player"]["restoreStateOnLoad"];
-};
-
 function normalizeImportedSettings(
-  settings: DatabaseExport["settings"] | undefined
-): ImportedPlayerSettings {
-  const importedPlayer = settings?.player;
+  importedPlayer: unknown
+): DatabaseExport["settings"]["player"] {
   if (importedPlayer !== undefined && !isRecord(importedPlayer)) {
     throw new Error("Invalid player settings");
   }
   // Backups from before Node say "multiple"; an unknown mode becomes Single.
-  const mode: unknown = importedPlayer?.mode;
+  const importedMode = importedPlayer?.mode ?? undefined;
+  const mode =
+    importedMode === undefined ? undefined : normalizePlayerMode(importedMode);
+  const restore = importedPlayer?.restoreStateOnLoad;
   // Validate the imported fields without filling omitted merge preferences.
-  settingsCollection.validateData(
-    {
-      id: SETTINGS_ID,
-      player: {
-        mode:
-          mode === undefined || mode === null
-            ? undefined
-            : normalizePlayerMode(mode),
-        restoreStateOnLoad: importedPlayer?.restoreStateOnLoad,
-      },
-    },
+  const { player } = settingsCollection.validateData(
+    { id: SETTINGS_ID, player: { mode, restoreStateOnLoad: restore } },
     "insert"
   );
   return {
-    mode:
-      mode === undefined || mode === null
-        ? undefined
-        : normalizePlayerMode(mode),
-    restoreStateOnLoad: importedPlayer?.restoreStateOnLoad,
+    mode,
+    restoreStateOnLoad:
+      restore === undefined ? undefined : player.restoreStateOnLoad,
   };
 }
 
@@ -139,12 +128,9 @@ function parseImportedNodeGraph(raw: unknown): NodeGraph {
  * closed before it changes anything.
  */
 function readImportedNodePatch(importData: DatabaseExport): NodeGraph | null {
-  const sessions: unknown = importData.sessions;
+  const { sessions } = importData;
   if (sessions === undefined) {
     return null;
-  }
-  if (!isRecord(sessions)) {
-    throw new Error("Invalid sessions data");
   }
   if (sessions.node !== undefined) {
     const node = readStoredSession(sessions.node);
@@ -311,7 +297,7 @@ async function applyImportedChanges(
 
 function prepareImportedSettings(importData: DatabaseExport) {
   const existing = getSettings();
-  const player = normalizeImportedSettings(importData.settings);
+  const player = normalizeImportedSettings(importData.settings.player);
   return settingsCollection.validateData(
     {
       ...existing,
@@ -442,12 +428,9 @@ export const createDatabaseExport = async (): Promise<DatabaseExport> => {
     ...(foundSongs.length > 0 ? { foundSongs } : {}),
     missingNamModels: namModels.missing,
     namModels: namModels.models,
-    radios: radios as unknown as Radio[],
+    radios,
     sessions,
-    settings: (settings || {
-      id: SETTINGS_ID,
-      player: { mode: "single" },
-    }) as unknown as DatabaseExport["settings"],
+    settings: settings || { id: SETTINGS_ID, player: { mode: "single" } },
   };
   return { ...backup, version: getExportVersion(backup) };
 };
@@ -521,11 +504,8 @@ export const generateShareUrl = (): string => {
 
     const link: Omit<DatabaseExport, "version"> = {
       exportDate: new Date().toISOString(),
-      radios: radios as unknown as Radio[],
-      settings: (settings || {
-        id: SETTINGS_ID,
-        player: { mode: "single" },
-      }) as unknown as DatabaseExport["settings"],
+      radios,
+      settings: settings || { id: SETTINGS_ID, player: { mode: "single" } },
     };
     const exportData: DatabaseExport = {
       ...link,
@@ -599,65 +579,87 @@ export const parseImportData = (
   }
 };
 
+/** Throws for a station that the library doesn't take. Its id can be a number in an old backup. */
+function checkImportedRadio(radio: unknown): asserts radio is Radio {
+  if (!isRecord(radio)) {
+    throw new Error("Invalid radio data");
+  }
+  const { id } = radio;
+  radiosCollection.validateData(
+    { ...radio, id: typeof id === "number" ? String(id) : id || "" },
+    "insert"
+  );
+}
+
+/** What is in them stays untrusted: `readImportedNodePatch` parses it. */
+function readImportedSessions(sessions: unknown): DatabaseExport["sessions"] {
+  if (sessions === undefined) {
+    return undefined;
+  }
+  if (!isRecord(sessions)) {
+    throw new Error("Invalid sessions data");
+  }
+  const { multiple, node } = sessions;
+  if (node !== undefined && !isRecord(node)) {
+    throw new Error("Invalid Node session");
+  }
+  return { multiple, node };
+}
+
 /**
  * Validate import data structure
  */
 export const validateImportData = (data: unknown): DatabaseExport => {
-  if (!data || typeof data !== "object") {
+  if (!isRecord(data)) {
     throw new Error("Invalid data format");
   }
 
-  const exportData = data as Record<string, unknown>;
+  const { exportDate, foundSongs, sessions, settings, version } = data;
 
-  if (typeof exportData.version !== "number") {
+  if (typeof version !== "number") {
     throw new Error("Missing or invalid version");
   }
 
-  if (exportData.version > EXPORT_VERSION) {
+  if (version > EXPORT_VERSION) {
     throw new Error(
       "Incompatible version - this export is from a newer version"
     );
   }
 
-  if (!Array.isArray(exportData.radios)) {
+  if (!Array.isArray(data.radios)) {
     throw new Error("Invalid radios data");
   }
 
-  if (!isRecord(exportData.settings)) {
+  if (!isRecord(settings)) {
     throw new Error("Invalid settings data");
   }
 
-  for (const radio of exportData.radios) {
-    if (!isRecord(radio)) {
-      throw new Error("Invalid radio data");
-    }
-    const { id } = radio;
-    radiosCollection.validateData(
-      { ...radio, id: typeof id === "number" ? String(id) : id || "" },
-      "insert"
-    );
-  }
+  const stations: readonly unknown[] = data.radios;
+  const radios = stations.map((radio): Radio => {
+    checkImportedRadio(radio);
+    return radio;
+  });
+  const player = normalizeImportedSettings(settings.player);
 
   const importData: DatabaseExport = {
-    ...(data as DatabaseExport),
-    settings: {
-      player: normalizeImportedSettings(
-        exportData.settings as DatabaseExport["settings"]
-      ),
-    } as DatabaseExport["settings"],
+    exportDate: typeof exportDate === "string" ? exportDate : "",
+    radios,
+    sessions: readImportedSessions(sessions),
+    settings: { player },
+    version,
   };
-  if (exportData.foundSongs !== undefined) {
+  if (foundSongs !== undefined) {
     // One that doesn't read as a song is no reason to refuse the stations.
-    importData.foundSongs = readFoundSongs(exportData.foundSongs);
+    importData.foundSongs = readFoundSongs(foundSongs);
   }
   // Refuse an invalid patch here, before any preview or change.
   const graph = readImportedNodePatch(importData);
   importData.missingNamModels = validateMissingNamModels(
-    exportData.missingNamModels,
+    data.missingNamModels,
     graph
   );
   importData.namModels = validateNamModelBackup(
-    exportData.namModels,
+    data.namModels,
     graph,
     importData.missingNamModels
   );
@@ -836,10 +838,7 @@ function remapMergedStationIds(
       return node;
     }
     changed = true;
-    return {
-      ...node,
-      data: { ...node.data, radio: { ...radio, id: merged } },
-    } as GraphNode;
+    return withNodeData(node, { radio: { ...radio, id: merged } });
   });
   return changed ? { ...graph, nodes } : graph;
 }

@@ -22,7 +22,11 @@ export type DatabaseExport = {
   version: number;
   exportDate: string;
   radios: Radio[];
-  settings: Settings;
+  settings: {
+    id?: string | number;
+    /** Merging a backup keeps this browser's own where it says nothing. */
+    player: Partial<Settings["player"]>;
+  };
   /** The kept songs, in a file backup only. Older releases leave them out. */
   foundSongs?: FoundSong[];
   /** Local NAM bytes referenced by the file backup's Node patch. */
@@ -38,7 +42,7 @@ export type DatabaseExport = {
    * stay untrusted until the import parses them.
    */
   sessions?: {
-    node?: { balanced?: true; graph: unknown; masterVolume?: number };
+    node?: { balanced?: unknown; graph?: unknown; masterVolume?: unknown };
     multiple?: unknown;
   };
 };

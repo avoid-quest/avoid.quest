@@ -134,7 +134,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     expect(picker.textContent).toContain("Unplugged");
   });
 } else {
-  test("the speakers in the settings (isolated module mocks)", async () => {
+  test("the speakers in the settings (isolated browser globals)", async () => {
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
       env: { ...process.env, AVOID_QUEST_AUDIO_SETTINGS: "1" },
       stderr: "pipe",

@@ -27,7 +27,7 @@ describe("createNamModelLoader", () => {
           modelUrl: null;
         }) => void)
       | undefined;
-    const discard = mock(async (_modelId: string) => undefined);
+    const discard = mock((_modelId: string) => Promise.resolve());
     const loader = createNamModelLoader({
       discard,
       ingest: (modelName) =>
@@ -45,12 +45,12 @@ describe("createNamModelLoader", () => {
 
     const stale = loader.load({
       name: "old.nam",
-      text: async () => "old",
+      text: () => Promise.resolve("old"),
     });
     await Promise.resolve();
     const current = loader.load({
       name: "new.nam",
-      text: async () => "new",
+      text: () => Promise.resolve("new"),
     });
 
     expect(await current).toMatchObject({ modelName: "new.nam" });
@@ -73,7 +73,7 @@ describe("createNamModelLoader", () => {
           modelUrl: null;
         }) => void)
       | undefined;
-    const discard = mock(async (_modelId: string) => undefined);
+    const discard = mock((_modelId: string) => Promise.resolve());
     const loader = createNamModelLoader({
       discard,
       ingest: () =>
@@ -84,7 +84,7 @@ describe("createNamModelLoader", () => {
 
     const pending = loader.load({
       name: "removed.nam",
-      text: async () => "model",
+      text: () => Promise.resolve("model"),
     });
     await Promise.resolve();
     loader.invalidate();
@@ -108,7 +108,7 @@ describe("createNamModelLoader", () => {
           modelUrl: null;
         }) => void)
       | undefined;
-    const discard = mock(async (_modelId: string) => undefined);
+    const discard = mock((_modelId: string) => Promise.resolve());
     const loader = createNamModelLoader({
       discard,
       ingest: () =>
@@ -119,7 +119,7 @@ describe("createNamModelLoader", () => {
     loader.synchronize("selected");
     const pending = loader.load({
       name: "selected.nam",
-      text: async () => "model",
+      text: () => Promise.resolve("model"),
     });
     await Promise.resolve();
 

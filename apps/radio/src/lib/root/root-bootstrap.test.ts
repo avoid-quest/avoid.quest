@@ -41,7 +41,7 @@ describe("createRootQueryClient", () => {
 
 describe("loadRootSyncChanges", () => {
   test("returns sync changes from collection initialization", async () => {
-    const initialize = mock(async () => sampleChanges);
+    const initialize = mock(() => Promise.resolve(sampleChanges));
 
     await expect(loadRootSyncChanges(initialize)).resolves.toEqual(
       sampleChanges
@@ -49,7 +49,7 @@ describe("loadRootSyncChanges", () => {
   });
 
   test("normalizes missing changes to null", async () => {
-    const initialize = mock(async () => null);
+    const initialize = mock(() => Promise.resolve(null));
 
     await expect(loadRootSyncChanges(initialize)).resolves.toBeNull();
   });

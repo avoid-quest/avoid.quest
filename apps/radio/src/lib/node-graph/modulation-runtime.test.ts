@@ -107,7 +107,8 @@ function graph(...nodes: unknown[]): NodeGraph {
   });
 }
 function harness(
-  getNativeHost: () => Promise<ModulationHost | null> = async () => null,
+  getNativeHost: () => Promise<ModulationHost | null> = () =>
+    Promise.resolve(null),
   available: () => boolean = () => true,
   more: Partial<Parameters<typeof createModulationRuntime>[0]> = {}
 ) {
@@ -398,7 +399,7 @@ describe("modulation runtime startup", () => {
     "removed native telemetry cannot override an Envelope reusing its id (surviving native=%s)",
     async (keepNative) => {
       const native = nativeHost();
-      const h = harness(async () => native.host);
+      const h = harness(() => Promise.resolve(native.host));
       const retained: Record<string, number> = keepNative ? { kept: 0.5 } : {};
       const patch = nodeGraphSchema.parse({
         edges: [
@@ -558,7 +559,7 @@ describe("modulation runtime startup", () => {
         return write();
       },
     });
-    const h = harness(async () => native.host);
+    const h = harness(() => Promise.resolve(native.host));
     h.runtime.sync(graph(palette("macro", "macro", { x: 0, y: 0 })));
     const worklet = await start(h.context);
     transaction.mockClear();
@@ -569,7 +570,7 @@ describe("modulation runtime startup", () => {
   });
   test("coupled-only Run and MIDI commands keep the acquired host and listener", async () => {
     const native = nativeHost();
-    const getHost = mock(async () => native.host);
+    const getHost = mock(() => Promise.resolve(native.host));
     const h = harness(getHost);
     const patch = nodeGraphSchema.parse({
       edges: [
@@ -798,7 +799,7 @@ describe("modulation runtime startup", () => {
     "native %s failure releases sources and keeps worklet delivery running",
     async (phase) => {
       const native = nativeHost();
-      const h = harness(async () => native.host);
+      const h = harness(() => Promise.resolve(native.host));
       const patch = graph(
         palette("macro", "macro", { x: 0, y: 0 }),
         palette("midiIn", "cc", { x: 0, y: 0 })
@@ -834,7 +835,7 @@ describe("modulation runtime startup", () => {
 
   test("cleanup failure still restores values and detaches the worklet", async () => {
     const native = nativeHost();
-    const h = harness(async () => native.host);
+    const h = harness(() => Promise.resolve(native.host));
     h.runtime.sync(graph(palette("macro", "macro", { x: 0, y: 0 })));
     const worklet = await start(h.context);
     native.state.cleanupFails = true;
@@ -849,7 +850,7 @@ describe("modulation runtime startup", () => {
 
   test("one source bridge preserves its value through fan-out edits and ends at its last native consumer", async () => {
     const native = nativeHost();
-    const h = harness(async () => native.host);
+    const h = harness(() => Promise.resolve(native.host));
     const patch = nodeGraphSchema.parse({
       ...graph(palette("midiIn", "cc", { x: 0, y: 0 })),
       edges: [
@@ -912,7 +913,7 @@ describe("modulation runtime startup", () => {
 
 test("worklet-only patches do not request the openDAW engine; adding a native source starts it", async () => {
   const native = nativeHost();
-  const getHost = mock(async () => native.host);
+  const getHost = mock(() => Promise.resolve(native.host));
   const h = harness(getHost);
   h.runtime.sync(graph(palette("shapedLfo", "shape", { x: 0, y: 0 })));
   await start(h.context);
@@ -980,7 +981,7 @@ test("compiled outer controls keep Autotune wrapped until the last cable is remo
 });
 
 test("an empty paused patch starts neither worklet nor native modulation", async () => {
-  const host = mock(async () => null);
+  const host = mock(() => Promise.resolve(null));
   const h = harness(host);
   h.runtime.sync(graph());
   await h.runtime.whenSettled();

@@ -75,7 +75,7 @@ const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const server = await import("@/lib/platform-client");
 const items = await import("@/lib/platform-item-loader");
-const offline = { search: async () => [] };
+const offline = { search: () => Promise.resolve([]) };
 let browserSearch: StationDirectoryAdapter["search"] = offline.search;
 let gardenSearch: StationDirectoryAdapter["search"] = offline.search;
 beforeEach(() => {
@@ -93,7 +93,7 @@ const discovery = spyOn(
       search: (query, options) => browserSearch(query, options),
     },
     radioGarden: { search: (query, options) => gardenSearch(query, options) },
-    streamProbe: { prepare: async (candidate) => candidate },
+    streamProbe: { prepare: (candidate) => Promise.resolve(candidate) },
   })
 );
 afterAll(() => discovery.mockRestore());
@@ -269,7 +269,7 @@ describe("RadioSearchBar and past shows", () => {
 
   test("a show's link opens it, and another link still loads", async () => {
     const { open } = withServer();
-    const onSubmitUrl = mock(async () => null);
+    const onSubmitUrl = mock(() => Promise.resolve(null));
     const {
       search: field,
       type,
@@ -371,7 +371,9 @@ describe("RadioSearchBar pasted links", () => {
   });
 
   test("a long tokenized link fits in the search", () => {
-    const { search } = renderSearch({ onSubmitUrl: async () => null });
+    const { search } = renderSearch({
+      onSubmitUrl: () => Promise.resolve(null),
+    });
 
     // Signed HLS and share links run past 200 characters; the browser would
     // silently cut the paste at maxLength.
@@ -379,7 +381,9 @@ describe("RadioSearchBar pasted links", () => {
   });
 
   test("a link that loads clears the search", async () => {
-    const { search, type } = renderSearch({ onSubmitUrl: async () => null });
+    const { search, type } = renderSearch({
+      onSubmitUrl: () => Promise.resolve(null),
+    });
 
     type(LINK);
     await act(async () => {
@@ -421,7 +425,7 @@ test("a late directory result preserves the keyboard-selected station identity",
   const browser = deferred<StationDiscoveryCandidate[]>();
   const garden = directoryCandidate("radio-garden", "Radio Garden");
   browserSearch = () => browser.promise;
-  gardenSearch = async () => [garden];
+  gardenSearch = () => Promise.resolve([garden]);
   const onSelectDiscovered = mock(noop);
   const { search, type, view } = renderSearch({
     onSelectDiscovered,
@@ -457,9 +461,11 @@ test("typing on after the arrow keys starts at the first result again", async ()
   const [one, two, old] = ["Jazz One", "Jazz Two", "Jazz Old"].map((name) =>
     directoryCandidate("radio-browser", name)
   );
-  browserSearch = async (query) =>
-    [query === "jazz o" && old, one, query === "jazz" && two].filter(
-      (found) => found !== undefined && found !== false
+  browserSearch = (query) =>
+    Promise.resolve(
+      [query === "jazz o" && old, one, query === "jazz" && two].filter(
+        (found) => found !== undefined && found !== false
+      )
     );
   const { search, type, view } = renderSearch({ radios: [] });
   const isActive = () =>
@@ -476,7 +482,7 @@ test("typing on after the arrow keys starts at the first result again", async ()
 
 test("the first result stays the active one when the same one is first for a new text", async () => {
   const garden = directoryCandidate("radio-garden", "Radio Garden");
-  gardenSearch = async () => [garden];
+  gardenSearch = () => Promise.resolve([garden]);
   const { search, type, view } = renderSearch({ radios: [] });
   type("radio");
   await view.findByRole("button", { name: "Listen to Radio Garden" });
@@ -514,9 +520,11 @@ test.each([
 ])(
   "a result left over %s isn't taken for a new one",
   async (_, texts, names) => {
-    browserSearch = async (query) =>
-      (query === "jazz t" ? ["Jazz Top", "Jazz Two"] : names).map((name) =>
-        directoryCandidate("radio-browser", name)
+    browserSearch = (query) =>
+      Promise.resolve(
+        (query === "jazz t" ? ["Jazz Top", "Jazz Two"] : names).map((name) =>
+          directoryCandidate("radio-browser", name)
+        )
       );
     const { search, type, view } = renderSearch({ radios: [] });
     const [first = "", ...others] = texts;
@@ -559,7 +567,7 @@ test("mouse selection restores input focus and touch selection avoids opening th
 
 test("Save is a keyboard-focusable grid action outside any listbox option", async () => {
   const station = directoryCandidate("radio-browser", "Radio Test");
-  browserSearch = async () => [station];
+  browserSearch = () => Promise.resolve([station]);
   const save = mock(noop);
   const { search, type, view } = renderSearch({
     onSaveDiscovered: save,

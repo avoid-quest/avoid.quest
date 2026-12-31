@@ -91,7 +91,7 @@ afterEach(() => {
 
 const position = { x: 0, y: 0 };
 const noop = () => undefined;
-const asyncNoop = async () => undefined;
+const asyncNoop = () => Promise.resolve();
 
 type NodeInput = NodeGraphInput["nodes"][number];
 
@@ -169,7 +169,7 @@ const REPICK_ROW = /Pick the file again/u;
 const actions: NodeActions = {
   fillSource: asyncNoop,
   fillStation: asyncNoop,
-  fillStationFromUrl: async () => null,
+  fillStationFromUrl: () => Promise.resolve(null),
   handleDeleteRadio: noop,
   handleEditRadio: noop,
   handleSaveSessionRadio: noop,
@@ -185,7 +185,7 @@ const actions: NodeActions = {
 
 function renderRack(graph: NodeGraph) {
   const controls = {
-    setPlaying: mock(async (_nodeId: string, _playing: boolean) => undefined),
+    setPlaying: mock((_nodeId: string, _playing: boolean) => Promise.resolve()),
     setVolume: mock((_nodeId: string, _volume: number) => undefined),
     toggleMute: mock((_nodeId: string) => undefined),
   };

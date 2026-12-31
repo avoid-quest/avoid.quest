@@ -91,7 +91,7 @@ afterEach(async () => {
 
 const settle = (ms = 10) => act(() => jest.advanceTimersByTimeAsync(ms));
 const paste = async (link: string) => {
-  const onLoad = mock(async (_: Radio) => undefined);
+  const onLoad = mock((_: Radio) => Promise.resolve());
   const client = new QueryClient({
     defaultOptions: { queries: { retryDelay: 1 } },
   });

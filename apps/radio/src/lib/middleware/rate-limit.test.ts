@@ -43,9 +43,11 @@ beforeAll(async () => {
 
 describe("validateAuthAndRateLimit", () => {
   test("uses the Cloudflare client IP for rate-limit keys before session cookies", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: true,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: true,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback", {
       headers: {
         "cf-connecting-ip": "203.0.113.10",
@@ -68,9 +70,11 @@ describe("validateAuthAndRateLimit", () => {
   });
 
   test("does not use a syntactically valid session cookie when Cloudflare IP is unavailable", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: true,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: true,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback", {
       headers: {
         cookie: `radio_session_id=${VALID_SESSION_ID}`,
@@ -91,9 +95,11 @@ describe("validateAuthAndRateLimit", () => {
   });
 
   test("fails closed when no trusted IP can key the limit", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: true,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: true,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback", {
       headers: {
         cookie: "radio_session_id=client-controlled",
@@ -113,9 +119,11 @@ describe("validateAuthAndRateLimit", () => {
   });
 
   test("fails closed when cookies are omitted and Cloudflare IP is unavailable", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: true,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: true,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback");
 
     const result = await validateAuthAndRateLimit(
@@ -138,7 +146,9 @@ describe("validateAuthAndRateLimit", () => {
       },
     });
     const env = {
-      "proxy-rate-limit": { limit: mock(async () => ({ success: false })) },
+      "proxy-rate-limit": {
+        limit: mock(() => Promise.resolve({ success: false })),
+      },
     };
     const { lines, result } = await captureLogs(async () => [
       await validateAuthAndRateLimit(
@@ -188,7 +198,9 @@ describe("validateAuthAndRateLimit", () => {
     const { lines, result } = await captureLogs(() =>
       checkRateLimit(
         {
-          "proxy-rate-limit": { limit: mock(async () => ({ success: true })) },
+          "proxy-rate-limit": {
+            limit: mock(() => Promise.resolve({ success: true })),
+          },
         },
         "feedback",
         { type: "ip", value: "203.0.113.10" }

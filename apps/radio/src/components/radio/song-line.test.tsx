@@ -71,7 +71,7 @@ const origin = server.url.origin;
 
 /** jsdom has no Web Audio. What it decodes is as long as its frames, and never silent. */
 class FakeOfflineAudioContext {
-  async decodeAudioData(buffer: ArrayBuffer) {
+  decodeAudioData(buffer: ArrayBuffer) {
     const length = Math.round(
       (buffer.byteLength / 417) * (1152 / 44_100) * 16_000
     );
@@ -79,12 +79,12 @@ class FakeOfflineAudioContext {
       { length },
       (_, i) => Math.sin(i / 4) * Math.sin(i / 900)
     );
-    return {
+    return Promise.resolve({
       getChannelData: () => samples,
       length,
       numberOfChannels: 1,
       sampleRate: 16_000,
-    };
+    });
   }
 }
 

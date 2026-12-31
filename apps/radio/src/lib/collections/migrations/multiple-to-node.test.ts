@@ -876,7 +876,7 @@ describe("watchLegacyMultipleWrites", () => {
       id: SETTINGS_ID,
       player: { mode: "single", restoreStateOnLoad: true },
     });
-    const requestMode = mock(async (_mode: string) => undefined);
+    const requestMode = mock((_mode: string) => Promise.resolve());
     const otherTab = createOtherTabWrites();
     const stop = watchLegacyMultipleWrites({
       ...collections,
@@ -898,7 +898,7 @@ describe("watchLegacyMultipleWrites", () => {
       id: SETTINGS_ID,
       player: { mode: "single", restoreStateOnLoad: true },
     });
-    const requestMode = mock(async (_mode: string) => undefined);
+    const requestMode = mock((_mode: string) => Promise.resolve());
     const otherTab = createOtherTabWrites();
     const stop = watchLegacyMultipleWrites({
       ...collections,
@@ -920,7 +920,7 @@ describe("watchLegacyMultipleWrites", () => {
       id: SETTINGS_ID,
       player: { mode: "single", restoreStateOnLoad: true },
     });
-    const requestMode = mock(async (_mode: string) => undefined);
+    const requestMode = mock((_mode: string) => Promise.resolve());
     const otherTab = createOtherTabWrites();
     const stop = watchLegacyMultipleWrites({
       ...collections,

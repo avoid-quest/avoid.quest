@@ -142,10 +142,12 @@ beforeEach(async () => {
   answer = Promise.withResolvers();
   title = SONG.title;
   spies.push(
-    spyOn(recognizer, "identifySound").mockImplementation(async () => ({
-      ...SONG,
-      title,
-    })),
+    spyOn(recognizer, "identifySound").mockImplementation(() =>
+      Promise.resolve({
+        ...SONG,
+        title,
+      })
+    ),
     spyOn(versions, "loadBestVersion").mockImplementation((song, signal) => {
       looked.push(song.title);
       const mine = answer;
@@ -160,17 +162,15 @@ beforeEach(async () => {
     }),
     spyOn(decks, "getDjDeckModule").mockReturnValue({
       deck: (deckId: string) => ({
-        load: mock(
-          async (intent: { autoPlay: boolean; radio: Radio | null }) => {
-            loads.push(
-              `${deckId} ${intent.radio?.id ?? "nothing"}${intent.autoPlay ? " and plays" : ""}`
-            );
-            if (!isDeckBroken) {
-              put(deckId, intent.radio);
-            }
-            return { type: "loaded" };
+        load: mock((intent: { autoPlay: boolean; radio: Radio | null }) => {
+          loads.push(
+            `${deckId} ${intent.radio?.id ?? "nothing"}${intent.autoPlay ? " and plays" : ""}`
+          );
+          if (!isDeckBroken) {
+            put(deckId, intent.radio);
           }
-        ),
+          return Promise.resolve({ type: "loaded" });
+        }),
       }),
     } as unknown as ReturnType<typeof decks.getDjDeckModule>)
   );

@@ -55,8 +55,8 @@ function pagesOf(
       url,
       ...about,
     })),
-    readLists: mock(async (urls: string[]) =>
-      urls.map((url) => pages[url] ?? null)
+    readLists: mock((urls: string[]) =>
+      Promise.resolve(urls.map((url) => pages[url] ?? null))
     ),
     readPage: mock((url: string, cursor: string) => pageAt(url + cursor)),
   };

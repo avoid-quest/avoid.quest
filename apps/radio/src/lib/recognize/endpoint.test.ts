@@ -25,11 +25,15 @@ const SONG: RecognizedSong = {
   url: "https://www.shazam.com/track/1",
 };
 
-let limitMock = mock(async (_options: { key: string }) => ({ success: true }));
+let limitMock = mock((_options: { key: string }) =>
+  Promise.resolve({ success: true })
+);
 let lookupMock = mock<Lookup>(() => Effect.succeed(SONG));
 
 beforeEach(() => {
-  limitMock = mock(async (_options: { key: string }) => ({ success: true }));
+  limitMock = mock((_options: { key: string }) =>
+    Promise.resolve({ success: true })
+  );
   lookupMock = mock<Lookup>(() => Effect.succeed(SONG));
 });
 
@@ -294,9 +298,11 @@ describe("handleRecognizeRequest", () => {
   });
 
   test("returns 429 with Retry-After when rate limited", async () => {
-    limitMock = mock(async (_options: { key: string }) => ({
-      success: false,
-    }));
+    limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: false,
+      })
+    );
     const response = await call(makeRequest());
 
     await expectProblem(response, 429, "RATE_LIMITED");
@@ -305,7 +311,7 @@ describe("handleRecognizeRequest", () => {
   });
 
   test("refuses when only the limiter other routes share is bound", async () => {
-    const shared = { limit: async () => ({ success: true }) };
+    const shared = { limit: () => Promise.resolve({ success: true }) };
     const response = await handleRecognizeRequest(
       makeRequest(),
       { "proxy-rate-limit": shared } as object,
@@ -317,8 +323,8 @@ describe("handleRecognizeRequest", () => {
   });
 
   test("fails closed when the rate limiter throws", async () => {
-    limitMock = mock(async (_options: { key: string }) => {
-      throw new Error("binding down");
+    limitMock = mock((_options: { key: string }) => {
+      return Promise.reject(new Error("binding down"));
     });
     const response = await call(makeRequest());
 

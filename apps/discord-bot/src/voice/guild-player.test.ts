@@ -81,7 +81,7 @@ function createVoiceChannel(guildId: string) {
   return {
     client: {
       rest: {
-        put: mock(async () => undefined),
+        put: mock(() => Promise.resolve()),
       },
       user: { id: "bot-user" },
     },
@@ -135,10 +135,12 @@ function nextConnection() {
 }
 
 async function play(guildId: string, title: string): Promise<void> {
-  fetchDirectAudioStreamMock.mockImplementation(async (url) => ({
-    resolvedUrl: url,
-    stream: createDirectAudioStream(url),
-  }));
+  fetchDirectAudioStreamMock.mockImplementation((url) =>
+    Promise.resolve({
+      resolvedUrl: url,
+      stream: createDirectAudioStream(url),
+    })
+  );
   await startGuildPlayback({
     guildId,
     tracks: [createTrack(title)],
@@ -374,10 +376,12 @@ describe("GuildPlayer direct audio invalidation", () => {
 
   test("a skipped resource cannot consume the replacement track's idle event", async () => {
     const guildId = "guild-skip-delayed-idle";
-    fetchDirectAudioStreamMock.mockImplementation(async (url) => ({
-      resolvedUrl: url,
-      stream: createDirectAudioStream(url),
-    }));
+    fetchDirectAudioStreamMock.mockImplementation((url) =>
+      Promise.resolve({
+        resolvedUrl: url,
+        stream: createDirectAudioStream(url),
+      })
+    );
 
     await startGuildPlayback({
       guildId,

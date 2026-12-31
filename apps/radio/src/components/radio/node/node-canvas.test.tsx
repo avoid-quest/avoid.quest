@@ -224,7 +224,7 @@ function mountGraph(
   const actions = {
     fillSource: noop,
     fillStation: noop,
-    fillStationFromUrl: async () => null,
+    fillStationFromUrl: () => Promise.resolve(null),
     handleDeleteRadio: noop,
     handleEditRadio: noop,
     handleSaveSessionRadio: noop,

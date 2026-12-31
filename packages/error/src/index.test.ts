@@ -278,7 +278,7 @@ describe("api route wrapper", () => {
     const response = await runApiRoute({
       operation: "api.test",
       request,
-      run: async () => new Response(null, { status: 204 }),
+      run: () => Promise.resolve(new Response(null, { status: 204 })),
     });
 
     expect(response.status).toBe(204);

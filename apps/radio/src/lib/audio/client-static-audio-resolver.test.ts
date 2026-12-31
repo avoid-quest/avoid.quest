@@ -75,7 +75,7 @@ describe("resolveClientStaticAudio", () => {
     await expect(
       resolveClientStaticAudio("https://audoi.example/track.mp3", {
         fetchImpl: mock(() => Promise.reject(new Error("not to be fetched"))),
-        resolveHostname: async () => [],
+        resolveHostname: () => Promise.resolve([]),
       })
     ).rejects.toMatchObject({ message: "The link couldn't be reached" });
   });
@@ -88,7 +88,7 @@ describe("resolveClientStaticAudio", () => {
     await expect(
       resolveClientStaticAudio("https://audio.example/track.mp3", {
         fetchImpl,
-        resolveHostname: async () => ["127.0.0.1"],
+        resolveHostname: () => Promise.resolve(["127.0.0.1"]),
       })
     ).rejects.toMatchObject({
       category: "validation",
@@ -282,8 +282,10 @@ Length1=11`,
             )
           )
         ),
-        resolveHostname: async (hostname) =>
-          hostname === "media.example" ? ["10.0.0.8"] : ["93.184.216.34"],
+        resolveHostname: (hostname) =>
+          Promise.resolve(
+            hostname === "media.example" ? ["10.0.0.8"] : ["93.184.216.34"]
+          ),
       })
     ).rejects.toThrow("private resource URL");
   });
@@ -314,7 +316,7 @@ Length1=11`,
         fetchImpl: mock(() =>
           Promise.resolve(playlistResponse(`#EXTM3U\n${tracks}`))
         ),
-        resolveHostname: async () => ["93.184.216.34"],
+        resolveHostname: () => Promise.resolve(["93.184.216.34"]),
       })
     ).rejects.toThrow("too many resources");
   });

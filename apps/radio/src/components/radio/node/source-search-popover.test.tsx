@@ -126,7 +126,7 @@ function submit(view: ReturnType<typeof render>, query: string) {
   fireEvent.submit(input.closest("form") as HTMLFormElement);
 }
 function openSearch(
-  onLoad = mock(async (_radio: Radio): Promise<void> => undefined)
+  onLoad = mock((_radio: Radio): Promise<void> => Promise.resolve())
 ) {
   searchStub();
   const view = render(
@@ -191,7 +191,7 @@ test("a query cancels a found song that still opens, and it can be loaded again"
     title: "Xtal",
   });
   const settle = () => act(() => jest.advanceTimersByTimeAsync(5));
-  const onLoad = mock(async (_radio: Radio): Promise<void> => undefined);
+  const onLoad = mock((_radio: Radio): Promise<void> => Promise.resolve());
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
       <SourceSearchPopover onLoad={onLoad} radios={[]} />
@@ -209,8 +209,9 @@ test("a query cancels a found song that still opens, and it can be loaded again"
   fireEvent.click(view.getByRole("button", { name: /^Load/u }));
   await settle();
   expect(onLoad).toHaveBeenCalledTimes(1);
-  await act(async () => {
+  await act(() => {
     foundSongsCollection.delete("xtal");
+    return Promise.resolve();
   });
 });
 
@@ -366,12 +367,12 @@ test("station library search respects the supplied visible collection instead of
   const adapters = await import("@/lib/stations/station-discovery-adapters");
   const { createStationDiscovery } =
     await import("@/lib/stations/station-discovery");
-  const offline = { search: async () => [] };
+  const offline = { search: () => Promise.resolve([]) };
   spyOn(adapters, "createProductionStationDiscovery").mockImplementation(() =>
     createStationDiscovery({
       radioBrowser: offline,
       radioGarden: offline,
-      streamProbe: { prepare: async () => null },
+      streamProbe: { prepare: () => Promise.resolve(null) },
     })
   );
   const client = new QueryClient();

@@ -244,7 +244,9 @@ describe("Radio's relay", () => {
           "sec-fetch-site": "cross-site",
         },
       }),
-      { "proxy-rate-limit": { limit: async () => ({ success: true }) } }
+      {
+        "proxy-rate-limit": { limit: () => Promise.resolve({ success: true }) },
+      }
     );
     expect(answer.status).toBe(403);
   });

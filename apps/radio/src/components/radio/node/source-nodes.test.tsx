@@ -83,7 +83,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const adapters = await import("@/lib/stations/station-discovery-adapters");
-const offline = { search: async () => [] };
+const offline = { search: () => Promise.resolve([]) };
 const discovery = spyOn(
   adapters,
   "createProductionStationDiscovery"
@@ -91,7 +91,7 @@ const discovery = spyOn(
   createStationDiscovery({
     radioBrowser: offline,
     radioGarden: offline,
-    streamProbe: { prepare: async () => null },
+    streamProbe: { prepare: () => Promise.resolve(null) },
   })
 );
 afterAll(() => discovery.mockRestore());
@@ -329,7 +329,7 @@ describe("FileNodeBody", () => {
 
   function renderFile(
     radio: Radio | null,
-    onLoadFile = mock(async () => null)
+    onLoadFile = mock(() => Promise.resolve(null))
   ) {
     return {
       onLoadFile,
@@ -338,7 +338,7 @@ describe("FileNodeBody", () => {
           data={{ muted: false, radio, strip: DEFAULT_MEDIA_STRIP, volume: 1 }}
           error={null}
           onLoadFile={onLoadFile}
-          onLoadUrl={async () => null}
+          onLoadUrl={() => Promise.resolve(null)}
           {...transport}
         />
       ),
@@ -472,8 +472,8 @@ describe("FileNodeContent", () => {
 
 describe("StationNodeBody: a pasted stream", () => {
   test("offers the link instead of a search, and plays it", async () => {
-    const onSubmitUrl = mock(
-      async (_url: string, _signal: AbortSignal) => null
+    const onSubmitUrl = mock((_url: string, _signal: AbortSignal) =>
+      Promise.resolve(null)
     );
     const view = render(
       withClient(
@@ -511,7 +511,7 @@ describe("StationNodeBody: a pasted stream", () => {
           error={null}
           onSelectDiscovered={noop}
           onSelectLocal={noop}
-          onSubmitUrl={async () => "The stream could not be reached"}
+          onSubmitUrl={() => Promise.resolve("The stream could not be reached")}
           radio={null}
           radios={[]}
           {...transport}

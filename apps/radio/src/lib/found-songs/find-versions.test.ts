@@ -148,26 +148,26 @@ beforeEach(() => {
   opening.clear();
   lengths = {};
   typed = "Aphex Twin Xtal";
-  const loading = spyOn(loaders, "loadSourceUrl").mockImplementation(
-    async (url) => {
-      const [name = "", streamUrl = ""] = url.split("|");
-      if (!streamUrl) {
-        return { error: "SoundCloud track has no playable transcodings" };
-      }
-      const isHls = streamUrl.endsWith(".m3u8");
-      return {
-        radio: {
-          name,
-          platformMetadata: {
-            duration: lengths[name],
-            platform: name.split("-")[0],
-          },
-          streamFormat: isHls ? "hls" : "progressive",
-          streamUrl: isHls ? `${server.url.origin}/${streamUrl}` : streamUrl,
-        } as unknown as Radio,
-      };
+  const loading = spyOn(loaders, "loadSourceUrl").mockImplementation((url) => {
+    const [name = "", streamUrl = ""] = url.split("|");
+    if (!streamUrl) {
+      return Promise.resolve({
+        error: "SoundCloud track has no playable transcodings",
+      });
     }
-  );
+    const isHls = streamUrl.endsWith(".m3u8");
+    return Promise.resolve({
+      radio: {
+        name,
+        platformMetadata: {
+          duration: lengths[name],
+          platform: name.split("-")[0],
+        },
+        streamFormat: isHls ? "hls" : "progressive",
+        streamUrl: isHls ? `${server.url.origin}/${streamUrl}` : streamUrl,
+      } as unknown as Radio,
+    });
+  });
   restore.push(
     () => searching.mockRestore(),
     () => loading.mockRestore()

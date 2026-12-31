@@ -895,7 +895,7 @@ describe("files", () => {
       "another station is on the deck",
       ({ a }: Decks) => a.load({ radio: station("two"), type: "library" }),
     ],
-    ["DJ mode was left", ({ close }: Decks) => close()],
+    ["DJ mode was left", ({ close }: Decks) => Promise.resolve(close())],
   ])("a folder that is read after %s leaves autoplay off", async (_, act) => {
     const { promise, resolve } = Promise.withResolvers<FileAudioMetadata>();
     const decks = openDecks({ loadFile: () => promise });

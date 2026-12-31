@@ -424,7 +424,7 @@ test("a late directory result preserves the keyboard-selected station identity",
       view.getByRole("button", { name: "Listen to Radio Garden" })
     ).toBeTruthy()
   );
-  await act(() => {
+  act(() => {
     browser.resolve([directoryCandidate("radio-browser", "Radio Browser")]);
   });
   await waitFor(() =>

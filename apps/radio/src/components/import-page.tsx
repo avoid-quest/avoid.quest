@@ -38,7 +38,7 @@ export function ImportPage() {
   const [isImporting, setIsImporting] = useState(false);
 
   useEffect(() => {
-    const handleImport = async () => {
+    const handleImport = () => {
       if (!hasImportDataInUrl()) {
         setIsLoading(false);
         return;
@@ -48,7 +48,7 @@ export function ImportPage() {
         const data = autoImportFromUrl();
         if (data) {
           setImportData(data);
-          const preview = await previewImportChanges(data);
+          const preview = previewImportChanges(data);
           setImportPreview(preview);
         } else {
           // No import data found, redirect to home
@@ -62,7 +62,7 @@ export function ImportPage() {
       }
     };
 
-    void handleImport();
+    handleImport();
   }, [navigate]);
 
   const handleApplyImport = async () => {

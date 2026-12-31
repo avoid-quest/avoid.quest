@@ -100,18 +100,18 @@ test("buffering changes update the probe policy without restarting discovery", a
   render(createElement(TestHarness, { stationName: "Rome" }));
   await act(async () => {});
   expect(search).toHaveBeenCalledTimes(1);
-  await act(() => {
+  act(() => {
     setPlaybackChannelRuntime("test-buffering", () => ({
       isBuffering: true,
     }));
   });
-  await act(() => {
+  act(() => {
     setPlaybackChannelRuntime("test-buffering", () => ({
       isBuffering: false,
       isLoading: true,
     }));
   });
-  await act(() => {
+  act(() => {
     setPlaybackChannelRuntime("test-buffering", () => ({
       isLoading: false,
     }));

@@ -162,7 +162,7 @@ test("Space on the canvas background plays and pauses all sources", async () => 
   fireEvent.keyDown(background as Element, { code: "Space", key: " " });
   expect(view.playAll).toHaveBeenCalledTimes(1);
 
-  await act(() => {
+  act(() => {
     setPlaybackChannelRuntime("n:src-station", () => ({ isPlaying: true }));
   });
   await waitFor(() => {

@@ -14,7 +14,7 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
   void mock.module("@/lib/db/export-import", () => ({
     copyShareUrlToClipboard: async () => undefined,
     exportDatabase: async () => undefined,
-    generateShareUrl: async () => "",
+    generateShareUrl: () => "",
     getLastExportDate: () => null,
     importFromFile: (file: File) => {
       if (file.name === "invalid.json") {

@@ -89,7 +89,7 @@ describe("FirstScreen", () => {
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen()?.firstChild).toBe(row ?? null);
     // Drawing the page again must not empty it.
-    await act(() =>
+    act(() =>
       root.render(
         <Page>
           <RadioLoadingSkeleton mode="dj" />
@@ -97,7 +97,7 @@ describe("FirstScreen", () => {
       )
     );
     expect(screen()?.firstChild).toBe(row ?? null);
-    await act(() => root.unmount());
+    act(() => root.unmount());
   });
 
   test("stays while one loading screen replaces another, then goes for good", async () => {

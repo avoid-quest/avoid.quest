@@ -244,21 +244,21 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
     await waitFor(() => expect(requests).toHaveLength(1));
     await waitFor(() => expect(view.result.current.metadata).toBeTruthy());
     view.rerender({ poll: true });
-    await act(() => {
+    act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
     expect(requests).toHaveLength(1);
 
     now = servedAt + 59_999;
-    await act(() => {
+    act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
     expect(requests).toHaveLength(1);
 
     now = servedAt + 60_001;
-    await act(() => {
+    act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });

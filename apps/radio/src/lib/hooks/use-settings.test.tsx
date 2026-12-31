@@ -48,8 +48,8 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
   beforeAll(initializeSettings);
   afterEach(cleanup);
 
-  test("mode-only consumers ignore delays while audio and delay consumers update", async () => {
-    await act(() => {
+  test("mode-only consumers ignore delays while audio and delay consumers update", () => {
+    act(() => {
       setPlayerMode("single");
       setMainDelayMs(0);
     });
@@ -79,14 +79,14 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
       </>
     );
     const before = { ...renders };
-    await act(() => {
+    act(() => {
       setMainDelayMs(100);
     });
     expect(renders.mode).toBe(before.mode);
     expect(renders.state).toBe(before.state);
     expect(renders.audio).toBeGreaterThan(before.audio);
     expect(renders.delay).toBeGreaterThan(before.delay);
-    await act(() => {
+    act(() => {
       setPlayerMode("node");
     });
     expect(renders.mode).toBeGreaterThan(before.mode);
@@ -109,21 +109,21 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     }
     render(<List />);
     const before = renders;
-    await act(() => addSessionRadio(radio));
+    act(() => addSessionRadio(radio));
     expect(renders).toBe(before + 1);
     // Saved anew, as the newest it already was.
-    await act(() => addSessionRadio({ ...radio }));
+    act(() => addSessionRadio({ ...radio }));
     expect(renders).toBe(before + 1);
     const record = sessionRadiosCollection.state.get(radio.id);
     if (!record) {
       throw new Error("Missing session radio");
     }
     expect(toSessionRadio(record)).toBe(toSessionRadio(record));
-    await act(() => removeSessionRadio(radio.id));
+    act(() => removeSessionRadio(radio.id));
     expect(renders).toBe(before + 2);
   });
 
-  test("a session station from before the page opened leaves the list when it is removed", async () => {
+  test("a session station from before the page opened leaves the list when it is removed", () => {
     const radio = {
       id: "rb_early",
       name: "Early",
@@ -137,7 +137,7 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     }
     render(<List />);
     expect(shown).toContain(radio.id);
-    await act(() => {
+    act(() => {
       removeSessionRadio(radio.id);
     });
     expect(shown).not.toContain(radio.id);
@@ -188,7 +188,7 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     }
   });
 
-  test("what stays the same within a selection stays the same object", async () => {
+  test("what stays the same within a selection stays the same object", () => {
     const listeners = new Set<() => void>();
     let volume = 1;
     const useRows = createCollectionSelector({
@@ -214,10 +214,10 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
           listener();
         }
       });
-    await tell();
+    tell();
     expect(seen).toHaveLength(1);
     volume = 0.5;
-    await tell();
+    tell();
     expect(seen).toHaveLength(2);
     expect(seen[1]).toEqual({ effects: [{ type: "delay" }], volume: 0.5 });
     expect((seen[1] as { effects: unknown }).effects).toBe(
@@ -226,7 +226,7 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     view.unmount();
   });
 
-  test("a selector hears of the collection's status, and of nothing once it is gone", async () => {
+  test("a selector hears of the collection's status, and of nothing once it is gone", () => {
     const heard = {
       rows: new Set<() => void>(),
       status: new Set<() => void>(),
@@ -247,7 +247,7 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     const view = render(<Status />);
     expect(heard.rows.size).toBe(1);
     status = "ready";
-    await act(() => {
+    act(() => {
       for (const tell of heard.status) {
         tell();
       }

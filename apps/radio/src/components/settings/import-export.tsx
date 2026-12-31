@@ -65,7 +65,7 @@ export function ImportExport({
     try {
       await copyShareUrlToClipboard();
       // Generate the URL for display
-      const url = await generateShareUrl();
+      const url = generateShareUrl();
       setShareUrl(url);
     } catch {
       toast.error("Couldn't create share link");
@@ -88,7 +88,7 @@ export function ImportExport({
     setIsImporting(true);
     try {
       const importData = await importFromFile(file);
-      const preview = await previewImportChanges(importData);
+      const preview = previewImportChanges(importData);
       setDraft({ data: importData, preview, source: file.name });
     } catch {
       toast.error("Couldn't read backup file");
@@ -97,7 +97,7 @@ export function ImportExport({
     }
   };
 
-  const handleUrlImport = async () => {
+  const handleUrlImport = () => {
     setDraft(null);
     const url = importUrl;
     if (!url) {
@@ -105,15 +105,12 @@ export function ImportExport({
       return;
     }
 
-    setIsImporting(true);
     try {
       const importData = importFromUrl(url);
-      const preview = await previewImportChanges(importData);
+      const preview = previewImportChanges(importData);
       setDraft({ data: importData, preview, source: url });
     } catch {
       toast.error("Couldn't read share link");
-    } finally {
-      setIsImporting(false);
     }
   };
 
@@ -210,7 +207,7 @@ export function ImportExport({
                   className="space-y-2"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    void handleUrlImport();
+                    handleUrlImport();
                   }}
                 >
                   <Input

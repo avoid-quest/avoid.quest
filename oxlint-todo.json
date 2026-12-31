@@ -874,19 +874,6 @@
     "apps/radio/src/components/radio/node/source-node-frame.tsx",
     "apps/radio/src/components/radio/radio-logo.tsx"
   ],
-  "typescript/await-thenable": [
-    "apps/radio/src/components/import-page.tsx",
-    "apps/radio/src/components/radio/dj/mixer/mixer-channel.test.tsx",
-    "apps/radio/src/components/radio/first-screen.test.tsx",
-    "apps/radio/src/components/radio/node/index.test.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/components/radio/radio-search-bar.test.tsx",
-    "apps/radio/src/components/settings/import-export.tsx",
-    "apps/radio/src/lib/dj-actions.ts",
-    "apps/radio/src/lib/hooks/use-settings.test.tsx",
-    "apps/radio/src/lib/hooks/use-unified-radio-search.test.ts",
-    "apps/radio/src/lib/player/decks.test.ts"
-  ],
   "typescript/ban-ts-comment": [
     "apps/radio/src/components/audio/control-reset.test.tsx",
     "apps/radio/src/components/audio/control-wheel.test.tsx",

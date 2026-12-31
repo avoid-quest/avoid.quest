@@ -155,7 +155,7 @@ describe("MixerChannel", () => {
     "Deck A effects mix",
     "Deck A pan",
     "Deck A speed",
-  ])("throttles %s writes to the deck", async (name) => {
+  ])("throttles %s writes to the deck", (name) => {
     const change = spyOn(decks.decks.deck("deck-a"), "change");
     jest.useFakeTimers();
     try {
@@ -168,7 +168,7 @@ describe("MixerChannel", () => {
 
       // Leading call now; the trailing one lands after the throttle window.
       expect(change).toHaveBeenCalledTimes(1);
-      await act(() => {
+      act(() => {
         jest.advanceTimersByTime(32);
       });
       expect(change).toHaveBeenCalledTimes(2);

@@ -1,6 +1,6 @@
 import { isContainerType } from "@avoid.quest/media/opendaw";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
@@ -510,12 +510,12 @@ function useCables(
 ) {
   // Only which lanes play, as a string: a buffering flag or an error on one
   // Station must not re-render every cable.
-  const live = useStore(playbackRuntimeStore, (state) =>
+  const live = useSelector(playbackRuntimeStore, (state) =>
     liveChannelKey(state.channels)
   );
-  const badges = useStore(nodeBypasses);
+  const badges = useSelector(nodeBypasses);
   // The runtime's, on each modulation cable, for its "not applied" tag.
-  const unapplied = useStore(unappliedModulation);
+  const unapplied = useSelector(unappliedModulation);
   // The compiler's verdict, too, on each key cable, for its idle tag, and on
   // what a solo silences, for the glow.
   const plan = compiledPlan(graph);

@@ -1,5 +1,5 @@
 import type { RecognizedSong } from "@avoid.quest/media/recognize";
-import { Store, useStore } from "@tanstack/react-store";
+import { Store, useSelector } from "@tanstack/react-store";
 import { useEffect, useLayoutEffect } from "react";
 
 import type { Radio } from "@/lib/audio";
@@ -273,7 +273,7 @@ type DeckSongView = {
 
 /** What a deck shows of the song that was sent to it. */
 export function useDeckSong(deckId: DeckId): DeckSongView {
-  const sent = useStore(deckSongs, (all) => all[deckId]);
+  const sent = useSelector(deckSongs, (all) => all[deckId]);
   const { radio } = useDjMediaDeck(deckId);
   const runtime = usePlaybackChannelRuntimeView(deckId);
   // A free deck shows it as if it were there.

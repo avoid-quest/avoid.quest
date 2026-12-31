@@ -10,7 +10,7 @@ import {
 } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { JSDOM } from "jsdom";
 
 import { createNodeStore } from "@/lib/node-graph/node-store";
@@ -150,7 +150,7 @@ function renderBothViews() {
     })
   );
   function TrackView({ embedded = false }: { embedded?: boolean }) {
-    const track = useStore(store, (state) => state.graph?.nodes[0]);
+    const track = useSelector(store, (state) => state.graph?.nodes[0]);
     if (track?.type !== "platform") {
       throw new Error("Missing Track");
     }

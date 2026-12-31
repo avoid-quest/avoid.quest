@@ -8,7 +8,7 @@
  * pass through here.
  */
 
-import { Store, useStore } from "@tanstack/react-store";
+import { Store, useSelector } from "@tanstack/react-store";
 
 import { getNodeGraphReadOnlyVersion } from "./schema";
 import type { NodeGraph, NodeGraphMigration } from "./schema";
@@ -300,17 +300,17 @@ export function setNodeSelection(
 }
 
 export function useNodeGraph(store: NodeStore = nodeStore): NodeGraph | null {
-  return useStore(store, (state) => state.graph);
+  return useSelector(store, (state) => state.graph);
 }
 
 export function useNodeReadOnlyVersion(
   store: NodeStore = nodeStore
 ): number | null {
-  return useStore(store, (state) => state.readOnlyVersion);
+  return useSelector(store, (state) => state.readOnlyVersion);
 }
 
 export function useNodeSelection(store: NodeStore = nodeStore): NodeSelection {
-  return useStore(store, (state) => state.selection);
+  return useSelector(store, (state) => state.selection);
 }
 
 /** Whether Undo and Redo have anything to do, for their buttons. */
@@ -318,13 +318,13 @@ export function useNodeHistory(store: NodeStore = nodeStore): {
   canUndo: boolean;
   canRedo: boolean;
 } {
-  const canUndo = useStore(
+  const canUndo = useSelector(
     store,
     ({ graph, history }) =>
       history.past.length > 0 ||
       (graph !== history.present && history.present !== null)
   );
-  const canRedo = useStore(
+  const canRedo = useSelector(
     store,
     ({ graph, history }) =>
       history.future.length > 0 && graph === history.present

@@ -1,4 +1,4 @@
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 
 import type { EffectConfig, FilterConfig, Radio } from "@/lib/audio";
 import {
@@ -76,7 +76,7 @@ export function useDjMediaDeck(channelId: string) {
       session?.channels.find((channel) => channel.id === channelId)?.radio ??
       null
   );
-  const isPlaying = useStore(
+  const isPlaying = useSelector(
     playbackRuntimeStore,
     (state) => state.channels[channelId]?.isPlaying ?? false
   );

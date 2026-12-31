@@ -1,4 +1,4 @@
-import { shallow, useStore } from "@tanstack/react-store";
+import { shallow, useSelector } from "@tanstack/react-store";
 
 import type { Radio } from "@/lib/audio";
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
@@ -45,7 +45,7 @@ export function useNodeSources() {
 
   // Only rendered source fields participate in equality, so meter ticks and
   // runtime updates outside this session leave the whole Node view alone.
-  const sources: NodeSourceState[] = useStore(
+  const sources: NodeSourceState[] = useSelector(
     playbackRuntimeStore,
     (state) =>
       channels
@@ -69,9 +69,11 @@ export function useNodeSources() {
             volume: channel.volume,
           };
         }),
-    (previous, next) =>
-      previous.length === next.length &&
-      previous.every((source, index) => shallow(source, next[index]))
+    {
+      compare: (previous, next) =>
+        previous.length === next.length &&
+        previous.every((source, index) => shallow(source, next[index])),
+    }
   );
 
   return {
@@ -101,7 +103,7 @@ export function useNodeMaster() {
       )
       .map((channel) => channel.id)
   );
-  const playingCount = useStore(
+  const playingCount = useSelector(
     playbackRuntimeStore,
     (state) => channelIds.filter((id) => state.channels[id]?.isPlaying).length
   );

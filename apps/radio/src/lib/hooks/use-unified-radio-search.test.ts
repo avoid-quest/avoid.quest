@@ -1,4 +1,12 @@
-import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { cleanup, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
@@ -9,10 +17,13 @@ import type {
   StationDiscoveryInput,
   StationDiscoverySnapshot,
 } from "@/lib/stations/station-discovery";
+import * as adapters from "@/lib/stations/station-discovery-adapters";
 import {
   playbackRuntimeStore,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+
+import { useUnifiedRadioSearch } from "./use-unified-radio-search";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://radio.test",
@@ -46,15 +57,11 @@ const search = mock(
   }
 );
 
-void mock.module("@/lib/stations/station-discovery-adapters", () => ({
-  createProductionStationDiscovery: () => ({ search }),
-}));
-
-let useUnifiedRadioSearch: (typeof import("./use-unified-radio-search"))["useUnifiedRadioSearch"];
-
-beforeAll(async () => {
-  ({ useUnifiedRadioSearch } = await import("./use-unified-radio-search"));
-});
+const discovery = spyOn(
+  adapters,
+  "createProductionStationDiscovery"
+).mockImplementation(() => ({ search }));
+afterAll(() => discovery.mockRestore());
 
 afterEach(() => {
   cleanup();

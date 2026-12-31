@@ -5,13 +5,21 @@ import {
   beforeEach,
   expect,
   jest,
-  mock,
   spyOn,
   test,
 } from "bun:test";
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
+
+import { writeLegacyRecord } from "@/lib/collections/migrations/legacy-records";
+import {
+  getSettings,
+  setPlayerMode,
+  settingsCollection,
+} from "@/lib/collections/settings";
+
+const SETTINGS_ID = "app-settings";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://radio.test",
@@ -40,29 +48,19 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-let storedMode: string | null = "node";
-
-// Module mocks are process-wide in bun, so this keeps the shape the MIDI
-// settings test mocks, plus the settings the toggle reads.
-void mock.module("@/lib/hooks/use-settings", () => ({
-  // Node mode's Output device reads the main output from here.
-  useAudioSettings: () => ({
-    cueOutputId: null,
-    delay: { cueDelayMs: 0, mainDelayMs: 0 },
-    mainOutputId: "default",
-  }),
-  usePlayerMode: () => "single",
-  useSettings: () => ({
-    data: storedMode
-      ? {
-          id: "app-settings",
-          player: { mode: storedMode, restoreStateOnLoad: true },
-        }
-      : undefined,
-    isReady: true,
-    status: "ready",
-  }),
-}));
+/** What an earlier visit has left in the settings, if there was one. */
+const storeMode = async (mode: string | null) => {
+  if (getSettings()) {
+    settingsCollection.delete(SETTINGS_ID);
+  }
+  if (mode) {
+    // As stored, since the settings no longer take every mode that a release had.
+    await writeLegacyRecord(settingsCollection, {
+      id: SETTINGS_ID,
+      player: { mode, restoreStateOnLoad: true },
+    });
+  }
+};
 
 const loader = await import("@/components/radio/radio-mode-loader");
 const preload = spyOn(loader, "preloadRadioMode");
@@ -77,7 +75,8 @@ afterAll(() => preload.mockRestore());
 
 const settle = () => act(() => jest.advanceTimersByTimeAsync(5));
 
-beforeEach(() => {
+beforeEach(async () => {
+  await storeMode("node");
   jest.useFakeTimers();
 });
 afterEach(() => {
@@ -86,7 +85,9 @@ afterEach(() => {
   jest.useRealTimers();
   preload.mockReset();
   preload.mockResolvedValue(screen);
-  storedMode = "node";
+  if (getSettings()) {
+    settingsCollection.delete(SETTINGS_ID);
+  }
 });
 
 test("offers Single, Node and DJ, in that order", () => {
@@ -104,8 +105,8 @@ test("offers Single, Node and DJ, in that order", () => {
   ).toBe("true");
 });
 
-test("shows a legacy multiple mode as Node", () => {
-  storedMode = "multiple";
+test("shows a legacy multiple mode as Node", async () => {
+  await storeMode("multiple");
   const view = render(<ModeSelect />);
 
   expect(
@@ -116,16 +117,11 @@ test("shows a legacy multiple mode as Node", () => {
 test("a mode chosen before a first visit has settings starts once it has", async () => {
   const { modeLifecycleRequests } =
     await import("@/lib/mode-lifecycle-requests");
-  const { getSettings, setPlayerMode, settingsCollection } =
-    await import("@/lib/collections/settings");
   const requestMode = spyOn(
     modeLifecycleRequests,
     "requestMode"
   ).mockResolvedValue();
-  if (getSettings()) {
-    settingsCollection.delete("app-settings");
-  }
-  storedMode = null;
+  await storeMode(null);
   const view = render(<ModeSelect />);
 
   fireEvent.click(view.getByRole("button", { name: "Node" }));
@@ -145,7 +141,7 @@ test("another mode can be chosen while the page's first one starts", async () =>
     "requestMode"
   ).mockResolvedValue();
   const snapshot = spyOn(modeLifecycleRequests, "getTransitionSnapshot");
-  storedMode = "single";
+  await storeMode("single");
 
   for (const [currentMode, isTaken] of [
     [null, true],
@@ -176,7 +172,7 @@ test("a mode loads from the touch on, and the one before stays until it is there
     modeLifecycleRequests,
     "requestMode"
   ).mockResolvedValue();
-  storedMode = "single";
+  await storeMode("single");
   const loading = Promise.withResolvers<typeof screen>();
   preload.mockReturnValue(loading.promise);
   const view = render(<ModeSelect />);

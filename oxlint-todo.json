@@ -82,27 +82,14 @@
     "apps/radio/src/lib/rate-limit.ts"
   ],
   "avoid/no-mock-soup-in-tests": [
-    "apps/radio/src/components/radio/blocked-storage-boot.test.ts",
     "apps/radio/src/components/radio/dj/dj-console-mobile.test.tsx",
     "apps/radio/src/components/radio/first-screen.test.tsx",
-    "apps/radio/src/components/radio/node/source-nodes.test.tsx",
-    "apps/radio/src/components/radio/node/station-node.test.tsx",
-    "apps/radio/src/components/radio/node/track-content.test.tsx",
-    "apps/radio/src/components/radio/node/use-node-radio-management.test.tsx",
-    "apps/radio/src/components/radio/radio-mode-loader.test.ts",
-    "apps/radio/src/components/radio/radio-mode-retry.test.tsx",
-    "apps/radio/src/components/radio/radio-search-bar.test.tsx",
-    "apps/radio/src/components/root/root-error-view.test.tsx",
-    "apps/radio/src/components/settings/audio-settings.test.tsx",
     "apps/radio/src/components/settings/import-export.test.tsx",
     "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/components/settings/mode-select.test.tsx",
     "apps/radio/src/components/settings/settings-button.test.tsx",
     "apps/radio/src/components/settings/settings-regressions.test.tsx",
     "apps/radio/src/lib/feedback/endpoint.test.ts",
-    "apps/radio/src/lib/hooks/use-external-search.test.ts",
-    "apps/radio/src/lib/hooks/use-unified-radio-search.test.ts",
-    "apps/radio/src/lib/metadata/edge-store.test.ts"
+    "apps/radio/src/lib/hooks/use-external-search.test.ts"
   ],
   "complexity": [
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",

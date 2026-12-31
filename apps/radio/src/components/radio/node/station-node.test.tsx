@@ -1,5 +1,14 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
@@ -61,18 +70,21 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // The real discovery over offline directories: only saved stations match.
-// Another suite replaces this module for the whole run, so pin it here.
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
+const adapters = await import("@/lib/stations/station-discovery-adapters");
 const offline = { search: async () => [] };
-void mock.module("@/lib/stations/station-discovery-adapters", () => ({
-  createProductionStationDiscovery: () =>
-    createStationDiscovery({
-      radioBrowser: offline,
-      radioGarden: offline,
-      streamProbe: { prepare: async () => null },
-    }),
-}));
+const discovery = spyOn(
+  adapters,
+  "createProductionStationDiscovery"
+).mockImplementation(() =>
+  createStationDiscovery({
+    radioBrowser: offline,
+    radioGarden: offline,
+    streamProbe: { prepare: async () => null },
+  })
+);
+afterAll(() => discovery.mockRestore());
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
 const { cleanup, fireEvent, render, waitFor } =

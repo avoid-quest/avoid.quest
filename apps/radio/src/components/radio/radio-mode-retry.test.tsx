@@ -4,9 +4,11 @@ import { expect, jest, mock, spyOn, test } from "bun:test";
 import * as errorSdk from "@avoid.quest/error";
 import { JSDOM } from "jsdom";
 
-const mode = process.env.AVOID_QUEST_RENDER_RETRY_MODE;
+import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 
-if (mode) {
+const mode = normalizePlayerMode(process.env.AVOID_QUEST_RENDER_RETRY_MODE);
+
+if (process.env.AVOID_QUEST_RENDER_RETRY_MODE) {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", {
     url: "https://radio.test",
   });
@@ -24,37 +26,28 @@ if (mode) {
     });
   }
 
-  void mock.module("@/lib/hooks/use-radios", () => ({
-    useEnabledRadios: () => ({ data: [], isReady: true }),
-  }));
-  void mock.module("@/lib/hooks/use-settings", () => ({
-    usePlayerModeState: () => ({ hasSettings: true, isReady: true, mode }),
-  }));
-  void mock.module("@/lib/mode-lifecycle-requests", () => ({
-    modeLifecycleRequests: {
-      getTransitionSnapshot: () => ({
-        currentMode: null,
-        error: null,
-        phase: "inactive",
-        requestedMode: null,
-      }),
-      subscribeTransitionSnapshot: () => () => undefined,
-      synchronizeMode: () => Promise.resolve(),
-    },
-  }));
   let canLoad = false;
   const load = mock(() =>
     canLoad
       ? Promise.resolve({ default: () => <div>Mode ready</div> })
       : Promise.reject(new Error("Temporary preparation failure"))
   );
-  const loadedModes: Record<string, () => React.ReactNode> = {};
-  void mock.module("./radio-mode-loader", () => ({
-    loadDjPlayer: load,
-    loadedModes,
-    loadNodeRadios: load,
-    loadSingleRadio: load,
-  }));
+  const loader = await import("./radio-mode-loader");
+  for (const name of [
+    "loadDjPlayer",
+    "loadNodeRadios",
+    "loadSingleRadio",
+  ] as const) {
+    spyOn(loader, name).mockImplementation(load);
+  }
+  const { modeLifecycleRequests } =
+    await import("@/lib/mode-lifecycle-requests");
+  // The player of the mode has tests of its own.
+  spyOn(modeLifecycleRequests, "synchronizeMode").mockResolvedValue();
+  const { initializeSettings, setPlayerMode } =
+    await import("@/lib/collections/settings");
+  await initializeSettings();
+  setPlayerMode(mode);
 
   const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
@@ -69,13 +62,13 @@ if (mode) {
   const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
 
   test(`${mode} draws at once what is there already`, () => {
-    loadedModes[mode] = () => <div>Mode there</div>;
+    loader.loadedModes[mode] = () => <div>Mode there</div>;
     try {
       const view = render(<Radios />);
       expect(view.container.textContent).toBe("Mode there");
       expect(load).not.toHaveBeenCalled();
     } finally {
-      delete loadedModes[mode];
+      delete loader.loadedModes[mode];
       cleanup();
     }
   });

@@ -131,7 +131,9 @@ function scheduleAudioProbe<T>(
       started = true;
       signal.removeEventListener("abort", abort);
       activeAudioProbeCount += 1;
-      const pending = probe();
+      // Also one that throws at once gives its place back.
+      const running = async () => await probe();
+      const pending = running();
       runUntilAbort(() => pending, signal).then(resolve, reject);
       const releasePhysicalSlot = () => {
         activeAudioProbeCount -= 1;

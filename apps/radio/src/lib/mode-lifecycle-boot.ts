@@ -24,6 +24,8 @@ export async function runModeLifecycleSynchronization(
     ({ synchronizeMode } = await loadRequests());
   } catch (error) {
     captureError(error, {
+      // Only what a browser says of a file of Radio's own that it can't load.
+      keepsWords: true,
       operation: "loadModeLifecycle",
       surface: "ui",
       tags: { mode },

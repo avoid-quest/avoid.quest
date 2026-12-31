@@ -124,7 +124,7 @@ test("serialization retains actual reporting ownership and safely reports framew
     expect(
       events.filter((event) =>
         event.exception?.values?.some(
-          (value) => value.value === parsingError.message
+          (value) => value.type === parsingError.name
         )
       )
     ).toHaveLength(1);

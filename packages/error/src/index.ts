@@ -120,6 +120,12 @@ export class AppError extends Error {
   }
 }
 
+/** An error whose words name something of the visitor's, for the screen. Sentry hears only its kind. */
+// @effect-diagnostics-next-line extendsNativeError:off -- framework-agnostic error package without an Effect dependency
+export class PrivateError extends Error {
+  override readonly name = "PrivateError";
+}
+
 export function ok<T>(data: T): AppResult<T> {
   return { data, ok: true };
 }
@@ -263,6 +269,71 @@ export function shouldDropKnownBrowserApiNoise(
   );
 }
 
+/** They quote what they were given: a saved text, a row of storage, a field of a backup. */
+const QUOTING_KINDS = new Set([
+  "$ZodError",
+  "CollectionOperationError",
+  "LocalStorageCollectionError",
+  "PrivateError",
+  "SchemaError",
+  "SchemaValidationError",
+  "SyntaxError",
+  "ZodError",
+]);
+const URL_RE = /\b[a-z][\w+.-]*:\/\/[^\s"'`<>)]+/giu;
+/** A whole address, or only its host, by name or number. */
+const ADDRESS_RE =
+  /\b[a-z][\w+.-]*:\/\/[^\s"'`<>)]+|(?<![\w/-])(?:[\w-]+\.)+[a-z][a-z\d-]+(?::\d+)?(?![\w(])|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/giu;
+/** The browser's words about code, where a dot is no host: `player.pause is not a function`. */
+const ABOUT_CODE_RE =
+  /\b(?:undefined|null|not a function|not a constructor|not iterable|not defined)\b/u;
+
+/** An own address stays, as it says which file didn't load, but not what it was asked for. */
+const cutAddress = (address: string): string => {
+  const own: string | undefined = globalThis.location?.origin;
+  return own && address.startsWith(`${own}/`)
+    ? (address.split(/[?#]/u, 1)[0] ?? own)
+    : "[address]";
+};
+
+/** `words` without the addresses in them, which can be a station's that a visitor added. */
+const withoutAddresses = (words: string): string =>
+  words.replaceAll(ABOUT_CODE_RE.test(words) ? URL_RE : ADDRESS_RE, cutAddress);
+
+const failureOf = (operation: unknown) => `${String(operation)} failed`;
+
+/** Says only which operation failed, in place of the error's own words and those of its causes. */
+function withoutWords<TEvent extends Sentry.Event>(
+  event: TEvent,
+  operation: string
+): TEvent {
+  for (const exception of event.exception?.values ?? []) {
+    exception.value = failureOf(operation);
+  }
+  delete event.message;
+  delete event.logentry;
+  return event;
+}
+
+function cutPrivateWords(event: Sentry.ErrorEvent): void {
+  for (const exception of event.exception?.values ?? []) {
+    const { type = "", value = "" } = exception;
+    if (value === failureOf(event.tags?.operation)) {
+      continue;
+    }
+    // Some browsers' DOMExceptions have their kind in the words.
+    const kinds = [type, value.split(":", 1)[0] ?? ""];
+    exception.value = kinds.some((kind) => QUOTING_KINDS.has(kind))
+      ? "(left out, as it can quote data)"
+      : withoutAddresses(value);
+  }
+  if (event.message) {
+    event.message = withoutAddresses(event.message);
+  }
+  // The SDK puts a thrown object there, whatever it holds.
+  delete event.extra?.__serialized__;
+}
+
 export function filterSentryEvent(
   event: Sentry.ErrorEvent,
   hint: Sentry.EventHint
@@ -287,7 +358,11 @@ export function filterSentryEvent(
   if (event.request?.url) {
     event.request.url = event.request.url.split("#", 1)[0];
   }
-  return shouldDropKnownBrowserApiNoise(event) ? null : event;
+  if (shouldDropKnownBrowserApiNoise(event)) {
+    return null;
+  }
+  cutPrivateWords(event);
+  return event;
 }
 
 export function createRequestId(request: Request): string {
@@ -397,9 +472,15 @@ export function captureError(
     requestId?: string;
     fingerprint?: string[];
     tags?: Record<string, string | number | boolean>;
+    /**
+     * In a page an error's own words can quote what the visitor typed, saved or named, so only the
+     * operation is told. Set this where they can't, and are needed.
+     */
+    keepsWords?: boolean;
   }
 ): string | undefined {
   const appError = resolveCaptureError(error);
+  const { keepsWords = meta.surface !== "ui" } = meta;
 
   if (
     appError.reportingHandled ||
@@ -419,6 +500,10 @@ export function captureError(
     scope.setTag("error_category", appError.category);
     scope.setTag("error_severity", appError.severity);
     scope.setTag("error_expected", String(appError.expected));
+
+    if (!keepsWords) {
+      scope.addEventProcessor((event) => withoutWords(event, meta.operation));
+    }
 
     if (meta.requestId) {
       scope.setTag("request_id", meta.requestId);
@@ -628,6 +713,7 @@ export function capturePlaybackError(
   });
   return captureError(appError, {
     fingerprint: ["radio-playback", payload.mode, appError.code],
+    keepsWords: true,
     operation: "playback",
     surface: "ui",
     tags: {

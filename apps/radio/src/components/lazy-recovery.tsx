@@ -228,6 +228,8 @@ export class LazyBoundary extends Component<
     if (error instanceof LazyLoadError && !error.reported) {
       error.reported = true;
       captureError(error, {
+        // Only what a browser says of a file of Radio's own that it can't load.
+        keepsWords: true,
         operation: "lazy-load",
         surface: "ui",
         tags: { feature: this.props.label },

@@ -270,6 +270,7 @@ describe("StationDiscovery", () => {
   test("shares a two-probe limit across Radio Browser and Radio Garden", async () => {
     let activeProbes = 0;
     let peakActiveProbes = 0;
+    const answered = Promise.withResolvers<void>();
     const discovery = createStationDiscovery({
       radioBrowser: {
         search: () =>
@@ -291,7 +292,7 @@ describe("StationDiscovery", () => {
         prepare: async (entry) => {
           activeProbes += 1;
           peakActiveProbes = Math.max(peakActiveProbes, activeProbes);
-          await jest.advanceTimersByTimeAsync(5);
+          await answered.promise;
           activeProbes -= 1;
           return entry;
         },
@@ -300,8 +301,11 @@ describe("StationDiscovery", () => {
 
     discovery.search({ knownStations: [], query: "radio" }, () => undefined);
     await waitForSearch();
-    await jest.advanceTimersByTimeAsync(30);
+    expect(activeProbes).toBe(2);
 
+    answered.resolve();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(activeProbes).toBe(0);
     expect(peakActiveProbes).toBe(2);
   });
 

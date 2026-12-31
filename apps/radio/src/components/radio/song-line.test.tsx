@@ -18,7 +18,7 @@ import {
 import type { Radio } from "@/lib/audio";
 import type { PlatformMetadata } from "@/lib/platform-types";
 import { pretendPlays } from "@/lib/player/fake-player";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "./dj/shared/animation-test-utils";
 
@@ -315,7 +315,7 @@ test("the menu offers it only for what plays and doesn't say its song", async ()
     duration = length;
     const row = render(
       <RadioItemActions
-        radio={{ ...radioOf("Track"), platformMetadata } as Radio}
+        radio={standIn<Radio>({ ...radioOf("Track"), platformMetadata })}
         song={{ place: "single", soundId: "sound" }}
       />
     );

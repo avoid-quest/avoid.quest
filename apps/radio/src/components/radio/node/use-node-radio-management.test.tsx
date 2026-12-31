@@ -658,7 +658,7 @@ describe("source request patch ownership", () => {
   }
 
   test.each([
-    ["empties it", [] as Radio[]],
+    ["empties it", []],
     ["brings back an earlier station", [nts]],
   ])(
     "a load is ignored after Undo %s while other nodes survive",

@@ -23,7 +23,7 @@ import {
   forgetLocalFileUrls,
   keepLocalFileUrl,
 } from "@/lib/node-graph/sources";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -408,7 +408,7 @@ describe("FileNodeContent", () => {
     });
     ProbeAudio.made = [];
     const filled: string[] = [];
-    const actions = {
+    const actions = standIn<import("./node-actions").NodeActions>({
       fillSource: (
         nodeId: string,
         radio: Radio,
@@ -421,7 +421,7 @@ describe("FileNodeContent", () => {
       },
       inspectNode: noop,
       removeNode: noop,
-    } as unknown as import("./node-actions").NodeActions;
+    });
     const data = {
       muted: false,
       radio: null,

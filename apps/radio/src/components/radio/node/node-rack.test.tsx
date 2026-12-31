@@ -20,7 +20,7 @@ import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 import type { NodeActions } from "./node-actions";
 
@@ -566,15 +566,17 @@ describe("NodeRack", () => {
         },
       ],
     });
-    const { view } = renderRack({
-      ...graph,
-      nodes: graph.nodes.map((node) => {
-        const { effect } = node.data as { effect?: { enabled: boolean } };
-        return effect
-          ? { ...node, data: { effect: { ...effect, enabled: false } } }
-          : node;
-      }),
-    } as typeof graph);
+    const { view } = renderRack(
+      standIn<typeof graph>({
+        ...graph,
+        nodes: graph.nodes.map((node) => {
+          const { effect } = node.data as { effect?: { enabled: boolean } };
+          return effect
+            ? { ...node, data: { effect: { ...effect, enabled: false } } }
+            : node;
+        }),
+      })
+    );
 
     const chip = view.getByRole("button", { name: "Compressor settings" });
     expect(chip.getAttribute("title")).toBeNull();

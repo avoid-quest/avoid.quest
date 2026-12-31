@@ -195,7 +195,8 @@ test.each(EACH_WAY)(
     if (source === "file") {
       changeUrl(view, "backup-b");
       expect(
-        (view.getByLabelText("Backup file") as HTMLInputElement).files?.length
+        instanceOf(HTMLInputElement, view.getByLabelText("Backup file")).files
+          ?.length
       ).toBe(0);
       expect(view.queryByRole("button", { name: "Apply import" })).toBeNull();
       expect(view.queryByRole("heading", { name: "Preview" })).toBeNull();

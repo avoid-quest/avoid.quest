@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Platform, PlatformMetadata } from "@/lib/platform-types";
+import { standIn } from "@/lib/test-values";
 
 import {
   calculateHasTracklist,
@@ -67,12 +68,14 @@ describe("resolveDeckPanelContentKind", () => {
       { name: "One", streamUrl: "https://audio.example/one.mp3" },
     ];
     expect(
-      calculateHasTracklist({
-        itemType: "artist",
-        platform: "bandcamp",
-        tracks,
-        url: "https://artist.bandcamp.com",
-      } as PlatformMetadata)
+      calculateHasTracklist(
+        standIn<PlatformMetadata>({
+          itemType: "artist",
+          platform: "bandcamp",
+          tracks,
+          url: "https://artist.bandcamp.com",
+        })
+      )
     ).toBe(true);
     expect(
       calculateHasTracklist({
@@ -80,7 +83,7 @@ describe("resolveDeckPanelContentKind", () => {
         platform: "soundcloud",
         tracks,
         url: "https://soundcloud.com/user",
-      } as PlatformMetadata)
+      })
     ).toBe(true);
     expect(
       calculateHasTracklist({
@@ -88,7 +91,7 @@ describe("resolveDeckPanelContentKind", () => {
         platform: "soundcloud",
         tracks,
         url: "https://soundcloud.com/user/track",
-      } as PlatformMetadata)
+      })
     ).toBe(false);
   });
 
@@ -140,18 +143,22 @@ describe("resolveDeckPanelContentKind", () => {
 
   test("opens the Stations picker, not a track search, to change a station", () => {
     expect(
-      getChangeSourceSearchPlatform({
-        itemType: "station",
-        platform: "radio-browser",
-        url: "https://radio.example/fip",
-      } as PlatformMetadata)
+      getChangeSourceSearchPlatform(
+        standIn<PlatformMetadata>({
+          itemType: "station",
+          platform: "radio-browser",
+          url: "https://radio.example/fip",
+        })
+      )
     ).toBeNull();
     expect(
-      getChangeSourceSearchPlatform({
-        itemType: "channel",
-        platform: "radiogarden",
-        url: "https://radio.garden/listen/fip",
-      } as PlatformMetadata)
+      getChangeSourceSearchPlatform(
+        standIn<PlatformMetadata>({
+          itemType: "channel",
+          platform: "radiogarden",
+          url: "https://radio.garden/listen/fip",
+        })
+      )
     ).toBeNull();
     expect(getChangeSourceSearchPlatform(undefined)).toBeNull();
     expect(
@@ -159,7 +166,7 @@ describe("resolveDeckPanelContentKind", () => {
         itemType: "track",
         platform: "soundcloud",
         url: "https://soundcloud.com/user/track",
-      } as PlatformMetadata)
+      })
     ).toBe("soundcloud");
   });
 });

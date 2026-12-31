@@ -20,7 +20,7 @@ import {
 } from "@/lib/node-graph/node-store";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE } from "@/lib/node-graph/templates";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 import type { NodeActions } from "./node-actions";
 
@@ -39,10 +39,10 @@ class ResizeObserverStub {
   observe(target: Element) {
     this.callback(
       [
-        {
+        standIn<ResizeObserverEntry>({
           contentRect: target.getBoundingClientRect(),
           target,
-        } as ResizeObserverEntry,
+        }),
       ],
       this
     );

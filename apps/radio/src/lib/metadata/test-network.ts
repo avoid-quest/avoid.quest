@@ -7,6 +7,11 @@ type Answer = (url: string, init?: RequestInit) => Promise<Response> | Response;
 export const urlOf = (input: RequestInfo | URL): string =>
   input instanceof Request ? input.url : String(input);
 
+/** `answer` as a `fetch`, which has one more part. */
+export const asFetch = <A extends (...input: never[]) => Promise<Response>>(
+  answer: A
+) => Object.assign(answer, { preconnect: () => undefined });
+
 /** A network that answers what the test says, and every DNS question with a public address. */
 export function testNetwork(
   answer: Answer,

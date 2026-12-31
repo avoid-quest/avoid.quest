@@ -16,7 +16,7 @@ import { JSDOM } from "jsdom";
 import { Profiler } from "react";
 
 import type { NodeStore } from "@/lib/node-graph/node-store";
-import { instanceOf, present } from "@/lib/test-values";
+import { instanceOf, present, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -1171,7 +1171,7 @@ describe("NodeInspector: a Track's tracklist", () => {
         fireEvent.click(row);
       }
     }
-    expect(onPlayTrack.mock.calls as unknown[]).toEqual([
+    expect<unknown[]>(onPlayTrack.mock.calls).toEqual([
       [song("A").streamUrl, 0],
       [song("A").streamUrl, 2],
       [song("B").streamUrl, 1],
@@ -1518,8 +1518,8 @@ test("offscreen modulation traces stop live updates without unmounting controls"
     const points = trace?.getAttribute("points");
     act(() =>
       observer(
-        [{ isIntersecting: false } as IntersectionObserverEntry],
-        {} as IntersectionObserver
+        [standIn<IntersectionObserverEntry>({ isIntersecting: false })],
+        standIn<IntersectionObserver>({})
       )
     );
     const count = rendered.mock.calls.length;
@@ -1534,8 +1534,8 @@ test("offscreen modulation traces stop live updates without unmounting controls"
     expect(view.getByRole("slider", { name: "LFO free hz" })).toBeTruthy();
     act(() =>
       observer(
-        [{ isIntersecting: true } as IntersectionObserverEntry],
-        {} as IntersectionObserver
+        [standIn<IntersectionObserverEntry>({ isIntersecting: true })],
+        standIn<IntersectionObserver>({})
       )
     );
     expect(view.getByLabelText("Modulation output").textContent).toBe("0.750");

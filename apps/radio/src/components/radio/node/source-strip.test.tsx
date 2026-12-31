@@ -19,6 +19,7 @@ import {
   DEFAULT_STATION_STRIP,
 } from "@/lib/node-graph/schema";
 import { pretendPlays } from "@/lib/player/fake-player";
+import { standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -211,7 +212,7 @@ describe("SourceStrip", () => {
           controls.has(control as never),
         ])
       );
-      expect(shown(view) as Record<string, boolean>).toEqual(expected);
+      expect<Record<string, boolean>>(shown(view)).toEqual(expected);
     }
   );
 
@@ -475,8 +476,8 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
     expect(lane.level).toHaveBeenCalled();
     act(() =>
       observer.callback(
-        [{ isIntersecting: false } as IntersectionObserverEntry],
-        {} as IntersectionObserver
+        [standIn<IntersectionObserverEntry>({ isIntersecting: false })],
+        standIn<IntersectionObserver>({})
       )
     );
     lane.level.mockClear();
@@ -489,8 +490,8 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
     ).toBeTruthy();
     act(() =>
       observer.callback(
-        [{ isIntersecting: true } as IntersectionObserverEntry],
-        {} as IntersectionObserver
+        [standIn<IntersectionObserverEntry>({ isIntersecting: true })],
+        standIn<IntersectionObserver>({})
       )
     );
     await act(() => jest.advanceTimersByTimeAsync(150));
@@ -499,10 +500,10 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
     act(() =>
       observer.callback(
         [
-          { isIntersecting: false } as IntersectionObserverEntry,
-          { isIntersecting: true } as IntersectionObserverEntry,
+          standIn<IntersectionObserverEntry>({ isIntersecting: false }),
+          standIn<IntersectionObserverEntry>({ isIntersecting: true }),
         ],
-        {} as IntersectionObserver
+        standIn<IntersectionObserver>({})
       )
     );
     lane.level.mockClear();

@@ -412,6 +412,18 @@ function selectWebAudioCandidateFormats(
   );
 }
 
+/** Also when the server doesn't say what it is. */
+function mayBeMedia({ headers }: Response): boolean {
+  const type = headers.get("content-type")?.toLowerCase();
+  return (
+    !type ||
+    type.startsWith("audio/") ||
+    type.startsWith("video/") ||
+    type.includes("octet-stream") ||
+    type.includes("mpegurl")
+  );
+}
+
 /** Null when the server refuses the media, undefined when it couldn't be asked. */
 async function verifyMediaStreamUrl(
   provider: CuratedYouTubeProvider,
@@ -440,15 +452,7 @@ async function verifyMediaStreamUrl(
     if (response.status !== 200 && response.status !== 206) {
       return null;
     }
-    const contentType =
-      response.headers.get("content-type")?.toLowerCase() ?? "";
-    if (
-      contentType &&
-      !contentType.startsWith("audio/") &&
-      !contentType.startsWith("video/") &&
-      !contentType.includes("octet-stream") &&
-      !contentType.includes("mpegurl")
-    ) {
+    if (!mayBeMedia(response)) {
       return null;
     }
     const finalUrl = response.url || url;

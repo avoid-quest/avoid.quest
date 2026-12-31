@@ -12,6 +12,7 @@ import { FILTER_PARAM_BOUNDS } from "@/lib/node-graph/schema";
 import type { EngineParamTarget } from "./param-target";
 
 type EffectTarget = Extract<EngineParamTarget, { kind: "effect" | "chain" }>;
+type StripTarget = Extract<EngineParamTarget, { kind: "pan" | "filter" }>;
 type LaneParamTarget = Exclude<EngineParamTarget, { kind: "send" }>;
 const PARAM_BOUNDS = {
   gain: { max: Number.POSITIVE_INFINITY, min: 0 },
@@ -35,19 +36,16 @@ function effectParamOwner(config: EffectConfig, target: EffectTarget) {
 type AuthoredPlan = Pick<LanePlan, "effects"> &
   Partial<Pick<LanePlan, "pan" | "filter">>;
 
-/** What the patch says of a parameter, and how far it goes. */
-export function authoredParam(
-  plan: AuthoredPlan | null,
-  target: LaneParamTarget
-) {
-  if (target.kind === "pan" || target.kind === "filter") {
-    const field = target.kind === "pan" ? "pan" : target.field;
-    const value =
-      target.kind === "pan" ? plan?.pan : plan?.filter?.[target.field];
-    return value === undefined
-      ? undefined
-      : { bounds: PARAM_BOUNDS[field], effect: undefined, value };
-  }
+function stripParam(plan: AuthoredPlan | null, target: StripTarget) {
+  const field = target.kind === "pan" ? "pan" : target.field;
+  const value =
+    target.kind === "pan" ? plan?.pan : plan?.filter?.[target.field];
+  return value === undefined
+    ? undefined
+    : { bounds: PARAM_BOUNDS[field], effect: undefined, value };
+}
+
+function effectParam(plan: AuthoredPlan | null, target: EffectTarget) {
   const config = findEffectInTree(plan?.effects ?? [], target.effectId);
   if (
     !(config && isOfficialOpenDawEffect(config)) ||
@@ -67,4 +65,14 @@ export function authoredParam(
   return typeof value === "number" && bounds
     ? { bounds, effect: config, value }
     : undefined;
+}
+
+/** What the patch says of a parameter, and how far it goes. */
+export function authoredParam(
+  plan: AuthoredPlan | null,
+  target: LaneParamTarget
+) {
+  return target.kind === "pan" || target.kind === "filter"
+    ? stripParam(plan, target)
+    : effectParam(plan, target);
 }

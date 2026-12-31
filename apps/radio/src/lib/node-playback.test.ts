@@ -655,19 +655,34 @@ describe("Node Playback volume and mute", () => {
   });
 });
 
-describe("Node Playback across tabs", () => {
-  const micInput = (monitor: boolean): NodeInput => ({
-    data: {
-      channelSelection: { left: 0, right: 1 },
-      deviceId: "usb-mic",
-      deviceLabel: "Desk mic",
-      strip: { monitor },
-    },
-    id: "mic",
-    position: { x: 0, y: 200 },
-    type: "deviceIn",
+const micInput = (monitor: boolean): NodeInput => ({
+  data: {
+    channelSelection: { left: 0, right: 1 },
+    deviceId: "usb-mic",
+    deviceLabel: "Desk mic",
+    strip: { monitor },
+  },
+  id: "mic",
+  position: { x: 0, y: 200 },
+  type: "deviceIn",
+});
+
+const moved = (volume: number) =>
+  nodeGraphSchema.parse({
+    edges: [
+      cable("a", "verb"),
+      cable("a", "speakers"),
+      cable("verb", "speakers"),
+    ],
+    moved: ["verb"],
+    nodes: [station("a", { volume }), reverb("verb"), speakers],
+    version: 3,
   });
 
+const gains = (graph?: NodeGraph | null) =>
+  graph?.edges.map(({ gain }) => gain);
+
+describe("Node Playback across tabs", () => {
   test("takes in another tab's newer patch as no undo step, without writing it back", async () => {
     insertNodeSession(patch([station("a")]));
     const harness = createHarness();
@@ -696,19 +711,6 @@ describe("Node Playback across tabs", () => {
     const { AudioWorkletNode } = globalThis;
     page.crossOriginIsolated = true;
     Object.assign(globalThis, { AudioWorkletNode: class {} });
-    const moved = (volume: number) =>
-      nodeGraphSchema.parse({
-        edges: [
-          cable("a", "verb"),
-          cable("a", "speakers"),
-          cable("verb", "speakers"),
-        ],
-        moved: ["verb"],
-        nodes: [station("a", { volume }), reverb("verb"), speakers],
-        version: 3,
-      });
-    const gains = (graph?: NodeGraph | null) =>
-      graph?.edges.map(({ gain }) => gain);
     const down = expect.closeTo(Math.SQRT1_2, 10);
     try {
       insertNodeSession(moved(0.5));
@@ -833,25 +835,27 @@ describe("Node Playback across tabs", () => {
   });
 });
 
-describe("a microphone in the patch", () => {
-  const denied = () =>
-    Effect.fail(
-      new AudioPlaybackError({ code: "NotAllowedError", message: "denied" })
-    );
-  const openMic = async (monitor = false) => {
-    insertNodeSession(
-      wired(
-        [mic("mic", { strip: { monitor } }), station("a"), speakers],
-        ["mic>speakers", "a>speakers"]
-      )
-    );
-    const harness = createHarness();
-    await harness.playback.activate();
-    const isLive = () => dataOf(harness, "mic");
-    return { harness, isLive };
-  };
-  const strip = (monitor: boolean) => ({ strip: { monitor } });
+const denied = () =>
+  Effect.fail(
+    new AudioPlaybackError({ code: "NotAllowedError", message: "denied" })
+  );
 
+const openMic = async (monitor = false) => {
+  insertNodeSession(
+    wired(
+      [mic("mic", { strip: { monitor } }), station("a"), speakers],
+      ["mic>speakers", "a>speakers"]
+    )
+  );
+  const harness = createHarness();
+  await harness.playback.activate();
+  const isLive = () => dataOf(harness, "mic");
+  return { harness, isLive };
+};
+
+const strip = (monitor: boolean) => ({ strip: { monitor } });
+
+describe("a microphone in the patch", () => {
   test("is off in a patch that was saved with it on, and Play all leaves it off", async () => {
     // It was live when the page went away.
     setPlaybackChannelRuntime(channelOf("mic"), () => ({ isPlaying: true }));
@@ -903,6 +907,48 @@ describe("a microphone in the patch", () => {
   });
 });
 
+const albumOf = (songs: string): Radio => {
+  const tracks = songs.split("").map((title) => ({
+    streamUrl: `https://media.example/${title}.mp3`,
+    title,
+  }));
+  return {
+    ...radio("album"),
+    platformMetadata: {
+      currentTrackIndex: 0,
+      displayName: "album",
+      duration: 0,
+      fileName: "album",
+      fileSize: 0,
+      isLocal: false,
+      itemType: "playlist",
+      mimeType: "audio/mpeg",
+      platform: "static-audio",
+      streamUrl: tracks[0]?.streamUrl ?? "",
+      tracks,
+      url: "",
+    },
+    streamUrl: tracks[0]?.streamUrl ?? "",
+  };
+};
+
+const openAlbum = async (songs: string) => {
+  insertNodeSession(patch([trackNode("album", albumOf(songs))]));
+  const harness = createHarness();
+  await harness.playback.activate();
+  await harness.playback.setPlaying("album", true);
+  const id = channelOf("album");
+  harness.say(id, { status: "playing" });
+  const song = () => harness.given("album")?.streamUrl.at(-5) ?? "";
+  /** The player goes on by itself, and tells. */
+  const next = async () => {
+    harness.player.turn(`${id}:next`);
+    harness.say(id, { status: "playing" });
+    await harness.playback.whenSettled();
+  };
+  return { harness, next, song };
+};
+
 describe("a track in the patch", () => {
   test("seek, Set cue and Cue, which a station doesn't have", async () => {
     insertNodeSession(patch([trackNode("video"), station("a")]));
@@ -923,47 +969,6 @@ describe("a track in the patch", () => {
     harness.playback.jumpToCue("a");
     expect(harness.sought).toHaveBeenCalledTimes(2);
   });
-
-  const albumOf = (songs: string): Radio => {
-    const tracks = songs.split("").map((title) => ({
-      streamUrl: `https://media.example/${title}.mp3`,
-      title,
-    }));
-    return {
-      ...radio("album"),
-      platformMetadata: {
-        currentTrackIndex: 0,
-        displayName: "album",
-        duration: 0,
-        fileName: "album",
-        fileSize: 0,
-        isLocal: false,
-        itemType: "playlist",
-        mimeType: "audio/mpeg",
-        platform: "static-audio",
-        streamUrl: tracks[0]?.streamUrl ?? "",
-        tracks,
-        url: "",
-      },
-      streamUrl: tracks[0]?.streamUrl ?? "",
-    };
-  };
-  const openAlbum = async (songs: string) => {
-    insertNodeSession(patch([trackNode("album", albumOf(songs))]));
-    const harness = createHarness();
-    await harness.playback.activate();
-    await harness.playback.setPlaying("album", true);
-    const id = channelOf("album");
-    harness.say(id, { status: "playing" });
-    const song = () => harness.given("album")?.streamUrl.at(-5) ?? "";
-    /** The player goes on by itself, and tells. */
-    const next = async () => {
-      harness.player.turn(`${id}:next`);
-      harness.say(id, { status: "playing" });
-      await harness.playback.whenSettled();
-    };
-    return { harness, next, song };
-  };
 
   test.each(["ABAC", "AAB"])(
     "an album that repeats a song plays to its end: %s",
@@ -1002,6 +1007,9 @@ describe("a track in the patch", () => {
   });
 });
 
+const to = (x: number) => (graph: NodeGraph) =>
+  moveNodes(graph, new Map([["a", { x, y: 30 }]]));
+
 test("moving nodes and the view is saved and undone without compiling the patch", async () => {
   insertNodeSession(patch([station("a")]));
   const harness = createHarness();
@@ -1010,8 +1018,6 @@ test("moving nodes and the view is saved and undone without compiling the patch"
   const changed = spyOn(harness.player, "change");
   try {
     const original = harness.store.state.graph;
-    const to = (x: number) => (graph: NodeGraph) =>
-      moveNodes(graph, new Map([["a", { x, y: 30 }]]));
     await commit(harness, to(20), "snapshot");
     await commit(
       harness,

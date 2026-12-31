@@ -353,12 +353,16 @@ test("each deck is on its side of the crossfader", () => {
   expect(channels["deck-b"]?.side).toBe("b");
 });
 
-describe("the speakers", () => {
-  const outputs = (
-    settings: Partial<OutputRoutingSettings>
-  ): DjMix["outputs"] =>
-    mixOf(SHAPES["a full desk"], { ...SPEAKERS, ...settings }).outputs;
+const outputs = (settings: Partial<OutputRoutingSettings>): DjMix["outputs"] =>
+  mixOf(SHAPES["a full desk"], { ...SPEAKERS, ...settings }).outputs;
 
+const isOnCue = (settings: Partial<OutputRoutingSettings>) =>
+  withOutputs(
+    mixOf(SHAPES["a full desk"], { ...SPEAKERS, cueOutputId: "phones" }),
+    { ...SPEAKERS, ...settings }
+  ).channels["deck-a"]?.cue;
+
+describe("the speakers", () => {
   test("play on the system's own, and the cue nowhere, until somebody picks them", () => {
     expect(outputs({})).toEqual({
       cue: { delayMs: 0, deviceId: null, volume: 0.6 },
@@ -380,11 +384,6 @@ describe("the speakers", () => {
   });
 
   test("take a deck off CUE once there are no headphones", () => {
-    const isOnCue = (settings: Partial<OutputRoutingSettings>) =>
-      withOutputs(
-        mixOf(SHAPES["a full desk"], { ...SPEAKERS, cueOutputId: "phones" }),
-        { ...SPEAKERS, ...settings }
-      ).channels["deck-a"]?.cue;
     expect(isOnCue({ cueOutputId: "others" })).toBe(true);
     expect(isOnCue({ cueOutputId: null })).toBe(false);
     expect(isOnCue({ cueOutputId: "phones", mainOutputId: "phones" })).toBe(

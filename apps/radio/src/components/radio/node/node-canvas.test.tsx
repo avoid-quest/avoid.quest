@@ -250,6 +250,30 @@ function mountStarter() {
   return mountGraph(templates.buildNodeGraphFromTemplate("starter"));
 }
 
+const audio = (source: string, target: string) => ({
+  id: `${source}:${target}`,
+  source,
+  sourceHandle: "out:audio:main",
+  target,
+  targetHandle: "in:audio:main",
+});
+
+const compressor = () => {
+  const found = nodeStoreModule.nodeStore.state.graph?.nodes.find(
+    (entry) => entry.id === "comp"
+  );
+  if (!found) {
+    throw new Error("The Compressor is gone");
+  }
+  const { effect } = found.data as { effect: { threshold: number } };
+  return { position: found.position, threshold: effect.threshold };
+};
+
+const turnKnob = (threshold: number) =>
+  nodeStoreModule.commitNodeGraph((graph) =>
+    graphEdits.setEffectParams(graph, "comp", { threshold })
+  );
+
 describe("NodeCanvas", () => {
   test("Gate cables use unity depth and parameter cables name the selected parameter", async () => {
     const view = mountGraph(
@@ -318,13 +342,6 @@ describe("NodeCanvas", () => {
     "a modulation cable into an FX says whether the runtime applies it: %s",
     async (_case, why, badge, partly) => {
       const applied = partly ? "partly applied" : "not applied";
-      const audio = (source: string, target: string) => ({
-        id: `${source}:${target}`,
-        source,
-        sourceHandle: "out:audio:main",
-        target,
-        targetHandle: "in:audio:main",
-      });
       const view = mountGraph(
         schema.nodeGraphSchema.parse({
           edges: [
@@ -473,21 +490,7 @@ describe("NodeCanvas", () => {
         version: 3,
       })
     );
-    const compressor = () => {
-      const found = nodeStoreModule.nodeStore.state.graph?.nodes.find(
-        (entry) => entry.id === "comp"
-      );
-      if (!found) {
-        throw new Error("The Compressor is gone");
-      }
-      const { effect } = found.data as { effect: { threshold: number } };
-      return { position: found.position, threshold: effect.threshold };
-    };
     const start = compressor();
-    const turnKnob = (threshold: number) =>
-      nodeStoreModule.commitNodeGraph((graph) =>
-        graphEdits.setEffectParams(graph, "comp", { threshold })
-      );
     const node = present(
       view.container.querySelector<HTMLElement>(
         '.react-flow__node[data-id="comp"]'
@@ -697,21 +700,24 @@ describe("NodeCanvas", () => {
   });
 });
 
+/** The canvas's pan and zoom, from React Flow's viewport transform. */
+const viewportTransform = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>(".react-flow__viewport")?.style
+    .transform;
+
+/** Lets React Flow measure, and the view rest until it would be saved. */
+const settle = async () => {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  await act(() => jest.advanceTimersByTimeAsync(250));
+};
+
+// It glides there first.
+const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
+
 describe("NodeCanvas: the view", () => {
-  /** The canvas's pan and zoom, from React Flow's viewport transform. */
-  const viewportTransform = (container: HTMLElement) =>
-    container.querySelector<HTMLElement>(".react-flow__viewport")?.style
-      .transform;
-
-  /** Lets React Flow measure, and the view rest until it would be saved. */
-  const settle = async () => {
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await act(() => jest.advanceTimersByTimeAsync(250));
-  };
-
   test("a fit request is fitted once, then handed back", async () => {
     let handled = 0;
     mountGraph(templates.buildNodeGraphFromTemplate("starter"), {
@@ -738,8 +744,6 @@ describe("NodeCanvas: the view", () => {
         fireEvent.keyDown(dom.window.document.body, { key: "f" });
       }
 
-      // It glides there first.
-      const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
       await waitFor(() => expect(saved()?.x).not.toBe(0), { timeout: 5000 });
     }
   );
@@ -754,7 +758,6 @@ describe("NodeCanvas: the view", () => {
     // Fitted to JSDOM's made-up sizes, it can only come closer.
     fireEvent.wheel(pane, { deltaY: -100 });
 
-    const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
     await waitFor(() => expect(saved()?.zoom).not.toBe(1), { timeout: 5000 });
   });
 
@@ -770,7 +773,6 @@ describe("NodeCanvas: the view", () => {
           new dom.window.MouseEvent(type, { ...event, bubbles: true })
         );
       });
-    const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
     const isLayer = () =>
       view.container.querySelector("[data-moving] .react-flow__viewport") !==
       null;
@@ -1173,6 +1175,71 @@ describe("phoneFitViewport", () => {
   });
 });
 
+const cableOf = (
+  source: string,
+  target: string,
+  targetHandle = "in:audio:main"
+) => ({
+  id: `${source}->${target}`,
+  source,
+  sourceHandle: "out:audio:main",
+  target,
+  targetHandle,
+});
+
+const move = (x: number, over: Element | null = null) => {
+  elementUnderPointer = over;
+  act(() => {
+    document.dispatchEvent(
+      new MouseEvent("mousemove", {
+        bubbles: true,
+        clientX: x,
+        clientY: -5000,
+      })
+    );
+  });
+};
+
+const release = (over: Element | null) => {
+  elementUnderPointer = over;
+  act(() => {
+    document.dispatchEvent(
+      new MouseEvent("mouseup", {
+        bubbles: true,
+        clientX: -5000,
+        clientY: -5000,
+      })
+    );
+  });
+};
+
+const accept = (element: HTMLElement) =>
+  element.classList.contains("node-port-accept");
+
+const locked = (element: HTMLElement) =>
+  element.classList.contains("node-port-locked") &&
+  !element.classList.contains("connectableend");
+
+/** Grabs the end of cable `edgeId` at its input, as a rewire starts. */
+const grabCableEnd = (
+  container: HTMLElement,
+  edgeId: string,
+  side: "source" | "target" = "target"
+) => {
+  const end = container.querySelector(
+    `.react-flow__edge[data-id="${edgeId}"] .react-flow__edgeupdater-${side}`
+  );
+  if (!end) {
+    throw new Error(`No cable end on ${edgeId}`);
+  }
+  fireEvent.mouseDown(end, { button: 0, clientX: 0, clientY: 0 });
+};
+
+const tap = (element: HTMLElement) => {
+  elementUnderPointer = element;
+  fireEvent.click(element);
+};
+
 describe("NodeCanvas: dragging a cable", () => {
   const at = { x: 0, y: 0 };
   const station = (id: string) => ({
@@ -1193,27 +1260,16 @@ describe("NodeCanvas: dragging a cable", () => {
     position: at,
     type,
   });
-  const cable = (
-    source: string,
-    target: string,
-    targetHandle = "in:audio:main"
-  ) => ({
-    id: `${source}->${target}`,
-    source,
-    sourceHandle: "out:audio:main",
-    target,
-    targetHandle,
-  });
 
   // KEXP is loose. FIP feeds a Compressor keyed by NTS, so both of its
   // inputs are full; a Reverb waits unwired.
   function patch() {
     return schema.nodeGraphSchema.parse({
       edges: [
-        cable("fip", "comp"),
-        cable("nts", "comp", "in:sidechain:key"),
-        cable("comp", "speakers"),
-        cable("nts", "speakers"),
+        cableOf("fip", "comp"),
+        cableOf("nts", "comp", "in:sidechain:key"),
+        cableOf("comp", "speakers"),
+        cableOf("nts", "speakers"),
       ],
       nodes: [
         station("kexp"),
@@ -1246,32 +1302,6 @@ describe("NodeCanvas: dragging a cable", () => {
     return { port, view };
   }
 
-  const move = (x: number, over: Element | null = null) => {
-    elementUnderPointer = over;
-    act(() => {
-      document.dispatchEvent(
-        new MouseEvent("mousemove", {
-          bubbles: true,
-          clientX: x,
-          clientY: -5000,
-        })
-      );
-    });
-  };
-
-  const release = (over: Element | null) => {
-    elementUnderPointer = over;
-    act(() => {
-      document.dispatchEvent(
-        new MouseEvent("mouseup", {
-          bubbles: true,
-          clientX: -5000,
-          clientY: -5000,
-        })
-      );
-    });
-  };
-
   test("the connection mode is strict", async () => {
     const { port } = await mountPatch();
     const out = port("kexp", "out:audio:main");
@@ -1289,12 +1319,6 @@ describe("NodeCanvas: dragging a cable", () => {
     const out = port("kexp", "out:audio:main");
     fireEvent.mouseDown(out, { button: 0, clientX: 0, clientY: 0 });
     move(-5000);
-
-    const accept = (element: HTMLElement) =>
-      element.classList.contains("node-port-accept");
-    const locked = (element: HTMLElement) =>
-      element.classList.contains("node-port-locked") &&
-      !element.classList.contains("connectableend");
 
     // Every input sums, its key included.
     for (const [node, handle] of [
@@ -1491,21 +1515,6 @@ describe("NodeCanvas: dragging a cable", () => {
       toast.mockRestore();
     }
   });
-
-  /** Grabs the end of cable `edgeId` at its input, as a rewire starts. */
-  const grabCableEnd = (
-    container: HTMLElement,
-    edgeId: string,
-    side: "source" | "target" = "target"
-  ) => {
-    const end = container.querySelector(
-      `.react-flow__edge[data-id="${edgeId}"] .react-flow__edgeupdater-${side}`
-    );
-    if (!end) {
-      throw new Error(`No cable end on ${edgeId}`);
-    }
-    fireEvent.mouseDown(end, { button: 0, clientX: 0, clientY: 0 });
-  };
 
   async function mountControlPatch(parameter = "Q") {
     const view = mountGraph(
@@ -1707,10 +1716,6 @@ describe("NodeCanvas: dragging a cable", () => {
   test("tap-then-tap lights the ports after the first tap and connects to an occupied input", async () => {
     const { port } = await mountPatch();
     const toast = spyOn(sonner, "toast");
-    const tap = (element: HTMLElement) => {
-      elementUnderPointer = element;
-      fireEvent.click(element);
-    };
     try {
       tap(port("kexp", "out:audio:main"));
       expect(

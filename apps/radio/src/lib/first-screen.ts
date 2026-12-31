@@ -8,6 +8,12 @@ let holds = 0;
 let isGone = false;
 const listeners = new Set<() => void>();
 
+/** A page opens with it. Only tests open more than one. */
+export function raiseFirstScreen(): void {
+  holds = 0;
+  isGone = false;
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

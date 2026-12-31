@@ -1,67 +1,92 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
-import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { installSettingsTestDom } from "./settings-test-dom";
 
-const scenario = process.env.AVOID_QUEST_SETTINGS_BUTTON_REGRESSION;
+installSettingsTestDom();
+Object.defineProperty(window, "matchMedia", {
+  configurable: true,
+  value: () => ({
+    addEventListener: () => undefined,
+    matches: false,
+    removeEventListener: () => undefined,
+  }),
+});
+// Focus returns to the trigger, which opens its tooltip and measures it.
+Object.defineProperty(globalThis, "ResizeObserver", {
+  configurable: true,
+  value: class {
+    disconnect() {
+      // JSDOM does not perform layout.
+    }
+    observe() {
+      // JSDOM does not perform layout.
+    }
+    unobserve() {
+      // JSDOM does not perform layout.
+    }
+  },
+});
+const { act, cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
+const { lazySettingsDrawer, SettingsButton } =
+  await import("./settings-button");
+// The test clock doesn't wait for a real import.
+await Promise.all([import("./settings-drawer"), import("./settings-form")]);
 
-function installTriggerTestDom() {
-  installSettingsTestDom();
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    value: () => ({
-      addEventListener: () => undefined,
-      matches: false,
-      removeEventListener: () => undefined,
-    }),
-  });
-}
+const { initializeSettings } = await import("@/lib/collections/settings");
 
-if (scenario === "drawer-fails") {
-  installTriggerTestDom();
-  // Focus returns to the trigger, which opens its tooltip and measures it.
-  Object.defineProperty(globalThis, "ResizeObserver", {
-    configurable: true,
-    value: class {
-      disconnect() {
-        // JSDOM does not perform layout.
-      }
-      observe() {
-        // JSDOM does not perform layout.
-      }
-      unobserve() {
-        // JSDOM does not perform layout.
-      }
-    },
-  });
-  // A throwing factory does not reject the import, so fail on first use.
-  void mock.module("./settings-drawer", () => ({
-    get SettingsDrawer() {
-      throw new TypeError("Failed to fetch dynamically imported module");
-    },
-  }));
-  const { act, cleanup, fireEvent, render, waitFor } =
-    await import("@testing-library/react");
-  const { SettingsButton } = await import("./settings-button");
+beforeEach(async () => {
+  await initializeSettings();
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
+/** What is open has its step in the history, which kit marks there. */
+const stepTaken = () =>
+  expect(window.history.state).toMatchObject({ "avoid-quest:open": 1 });
+
+const renderOffline = () =>
+  render(
+    <SettingsButton
+      Drawer={lazySettingsDrawer(() =>
+        Promise.reject(
+          new TypeError("Failed to fetch dynamically imported module")
+        )
+      )}
+    />
+  );
+
+describe("a drawer that can't load", () => {
+  let log: ReturnType<typeof spyOn<Console, "error">>;
   beforeEach(() => {
-    jest.useFakeTimers();
+    // React tells of every error that a boundary catches.
+    log = spyOn(console, "error").mockImplementation(() => undefined);
   });
-  afterEach(() => {
-    cleanup();
-    jest.runOnlyPendingTimers();
-    jest.useRealTimers();
-  });
+  afterEach(() => log.mockRestore());
 
   test("Back closes the notice of a failed drawer load", async () => {
-    const { length } = window.history;
-    const view = render(<SettingsButton />);
+    const view = renderOffline();
     const trigger = view.getByRole("button", { name: "Open settings" });
     fireEvent.click(trigger, { detail: 0 });
     await view.findByRole("button", { name: "Close" });
     // The notice takes over the step of the pending open, two timers later. Only these say when.
     await act(() => jest.advanceTimersByTimeAsync(2));
-    await waitFor(() => expect(window.history.length).toBe(length + 1));
+    await waitFor(stepTaken);
     window.history.back();
     await waitFor(() =>
       expect(trigger.getAttribute("aria-expanded")).toBe("false")
@@ -70,7 +95,7 @@ if (scenario === "drawer-fails") {
   });
 
   test("closing a failed drawer load returns focus to the trigger", async () => {
-    const view = render(<SettingsButton />);
+    const view = renderOffline();
     const trigger = view.getByRole("button", { name: "Open settings" });
     fireEvent.click(trigger, { detail: 0 });
     const close = await view.findByRole("button", { name: "Close" });
@@ -85,7 +110,7 @@ if (scenario === "drawer-fails") {
   });
 
   test("Escape on a failed drawer load returns focus to the trigger", async () => {
-    const view = render(<SettingsButton />);
+    const view = renderOffline();
     const trigger = view.getByRole("button", { name: "Open settings" });
     fireEvent.click(trigger, { detail: 0 });
     const retry = await view.findByRole("button", { name: "Retry" });
@@ -97,47 +122,25 @@ if (scenario === "drawer-fails") {
     expect(document.activeElement).toBe(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
-} else if (scenario === "drawer-pending") {
-  installTriggerTestDom();
-  // The drawer suspends until its chunk "arrives", so nothing else handles
-  // Escape or clicks while the open request is pending.
-  const chunk = Promise.withResolvers<undefined>();
-  let arrived = false;
-  void chunk.promise.then(() => {
-    arrived = true;
-  });
-  void mock.module("./settings-drawer", () => ({
-    SettingsDrawer: ({ open }: { open: boolean }) => {
-      if (!arrived) {
-        // oxlint-disable-next-line typescript/only-throw-error -- React waits for a promise that is thrown.
-        throw chunk.promise;
-      }
-      return open ? (
-        <dialog aria-label="Settings" open>
-          Settings
-        </dialog>
-      ) : null;
-    },
-  }));
-  const { act, cleanup, fireEvent, render, waitFor } =
-    await import("@testing-library/react");
-  const { SettingsButton } = await import("./settings-button");
+});
 
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-  afterEach(() => {
-    cleanup();
-    jest.runOnlyPendingTimers();
-    jest.useRealTimers();
-  });
+describe("a drawer that takes its time", () => {
+  let chunk: PromiseWithResolvers<typeof import("./settings-drawer")>;
+  /** Nothing else handles Escape or clicks until `chunk` arrives. */
+  const renderPending = () => {
+    chunk = Promise.withResolvers();
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SettingsButton Drawer={lazySettingsDrawer(() => chunk.promise)} />
+      </QueryClientProvider>
+    );
+  };
 
   test("Back cancels a pending open", async () => {
-    const { length } = window.history;
-    const view = render(<SettingsButton />);
+    const view = renderPending();
     const trigger = view.getByRole("button", { name: "Open settings" });
     fireEvent.click(trigger, { detail: 0 });
-    await waitFor(() => expect(window.history.length).toBe(length + 1));
+    await waitFor(stepTaken);
     window.history.back();
     await waitFor(() =>
       expect(trigger.getAttribute("aria-expanded")).toBe("false")
@@ -145,7 +148,7 @@ if (scenario === "drawer-fails") {
   });
 
   test("a pending open turns the gear into a spinner after a moment", async () => {
-    const view = render(<SettingsButton />);
+    const view = renderPending();
     const trigger = view.getByRole("button", { name: "Open settings" });
     const spinner = () => trigger.querySelector('[data-slot="spinner"]');
     fireEvent.click(trigger, { detail: 0 });
@@ -158,7 +161,7 @@ if (scenario === "drawer-fails") {
   });
 
   test("Escape or a second activation cancels a pending open", async () => {
-    const view = render(<SettingsButton />);
+    const view = renderPending();
     const trigger = view.getByRole("button", { name: "Open settings" });
 
     fireEvent.click(trigger, { detail: 0 });
@@ -171,7 +174,7 @@ if (scenario === "drawer-fails") {
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
 
     await act(async () => {
-      chunk.resolve(undefined);
+      chunk.resolve(await import("./settings-drawer"));
       await chunk.promise;
     });
     expect(view.queryByRole("dialog")).toBeNull();
@@ -179,31 +182,18 @@ if (scenario === "drawer-fails") {
     fireEvent.click(trigger, { detail: 0 });
     expect(await view.findByRole("dialog", { name: "Settings" })).toBeDefined();
   });
-} else if (scenario) {
-  installTriggerTestDom();
-  void mock.module("./settings-form", () => ({
-    SettingsForm: ({ defaultTab }: { defaultTab?: string }) => (
-      <label>
-        Settings {defaultTab}
-        <input />
-      </label>
-    ),
-  }));
-  const { act, cleanup, fireEvent, render, waitFor } =
-    await import("@testing-library/react");
-  const { SettingsButton } = await import("./settings-button");
+});
 
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-  afterEach(() => {
-    cleanup();
-    jest.runOnlyPendingTimers();
-    jest.useRealTimers();
-  });
+const renderButton = (button: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      {button}
+    </QueryClientProvider>
+  );
 
+describe("the settings themselves", () => {
   test("a cold click survives lazy loading, keeps the trigger stable and restores focus on Escape", async () => {
-    const view = render(<SettingsButton />);
+    const view = renderButton(<SettingsButton />);
     const trigger = view.getByRole("button", { name: "Open settings" });
     expect(view.queryByRole("dialog")).toBeNull();
     // Click without focus/hover prefetch, as with programmatic activation.
@@ -231,7 +221,7 @@ if (scenario === "drawer-fails") {
   });
 
   test("pointer and focus intent do not open settings; custom triggers retain their default tab", async () => {
-    const view = render(
+    const view = renderButton(
       <SettingsButton
         defaultTab="audio"
         trigger={<button type="button">Change outputs</button>}
@@ -246,33 +236,14 @@ if (scenario === "drawer-fails") {
     expect(view.queryByRole("dialog")).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(trigger, { detail: 0 });
-    const input = await view.findByRole("textbox", { name: "Settings audio" });
-    await waitFor(() => expect(document.activeElement).toBe(input));
-    fireEvent.keyDown(input, { key: "Escape" });
+    const tab = await view.findByRole("tab", { name: "Playback" });
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    const drawer = view.getByRole("dialog", { name: "Settings" });
+    await waitFor(() =>
+      expect(drawer.contains(document.activeElement)).toBe(true)
+    );
+    fireEvent.keyDown(document.activeElement ?? drawer, { key: "Escape" });
     await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
-} else {
-  test.each(["1", "drawer-fails", "drawer-pending"])(
-    "settings trigger regressions (isolated module mocks: %s)",
-    async (scenarioName) => {
-      const child = Bun.spawn([process.execPath, "test", import.meta.path], {
-        env: {
-          ...process.env,
-          AVOID_QUEST_SETTINGS_BUTTON_REGRESSION: scenarioName,
-        },
-        stderr: "pipe",
-        stdout: "pipe",
-        timeout: 5000,
-      });
-      const [stderr, exitCode] = await Promise.all([
-        new Response(child.stderr).text(),
-        child.exited,
-      ]);
-      expect({ errors: exitCode ? stderr : "", exitCode }).toEqual({
-        errors: "",
-        exitCode: 0,
-      });
-    }
-  );
-}
+});

@@ -15,6 +15,11 @@ import { act } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { radiosCollection } from "@/lib/collections/radios";
+import {
+  addSessionRadio,
+  getSessionRadios,
+  removeSessionRadio,
+} from "@/lib/collections/session-radios";
 import { compile, laneChannelId } from "@/lib/node-graph/compile";
 import {
   moveNodes,
@@ -64,27 +69,7 @@ for (const [key, value] of Object.entries({
 }
 
 // React DOM detects browser input support when it first loads.
-const { cleanup, render } = await import("@testing-library/react");
-
-const sessionRadiosState = {
-  radios: [] as Radio[],
-  removeSessionRadio: mock((_id: string | number) => undefined),
-};
-
-void mock.module("@/lib/hooks/use-session-radios", () => ({
-  isSessionRadio: (radio: Radio) => String(radio.id ?? "").startsWith("rg_"),
-  removeSessionRadio: sessionRadiosState.removeSessionRadio,
-  useSessionRadios: () => sessionRadiosState.radios,
-}));
-
-const saveDiscoveredStation = mock((_radio: Radio) => undefined);
-
-void mock.module("@/lib/hooks/use-discovered-station-actions", () => ({
-  createDiscoveredStationActions: () => ({
-    saveDiscoveredStation,
-    selectDiscoveredStation: mock((_radio: Radio) => undefined),
-  }),
-}));
+const { cleanup, render, waitFor } = await import("@testing-library/react");
 
 let useNodeRadioManagement: (typeof import("./use-node-radio-management"))["useNodeRadioManagement"];
 let invalidateSourceRequests: (typeof import("./use-node-radio-management"))["invalidateSourceRequests"];
@@ -124,9 +109,6 @@ const playback = {
 };
 
 beforeEach(() => {
-  sessionRadiosState.radios = [];
-  sessionRadiosState.removeSessionRadio.mockClear();
-  saveDiscoveredStation.mockClear();
   playback.flush.mockClear();
   playback.setPlaying.mockClear();
   store = createNodeStore(
@@ -139,6 +121,9 @@ afterEach(() => {
   resetAllPlaybackRuntime();
   for (const id of [...radiosCollection.state.keys()]) {
     radiosCollection.delete(id);
+  }
+  for (const { id } of getSessionRadios()) {
+    removeSessionRadio(String(id));
   }
   localStorage.clear();
   sessionStorage.clear();
@@ -270,7 +255,7 @@ describe("useNodeRadioManagement", () => {
   });
 
   test("removing a session station drops its Station without a confirm", async () => {
-    sessionRadiosState.radios = [discovered];
+    addSessionRadio(discovered);
     const hook = renderManagement();
     await act(async () => {
       await hook.current().addStation(discovered);
@@ -279,30 +264,33 @@ describe("useNodeRadioManagement", () => {
 
     act(() => hook.current().handleDeleteRadio(discovered));
     expect(hook.current().deleteConfirm).toBeNull();
-    expect(sessionRadiosState.removeSessionRadio).toHaveBeenCalledWith(
-      "rg_lagos"
-    );
+    expect(getSessionRadios()).toEqual([]);
     expect(station("src-rg_lagos")).toBeUndefined();
   });
 
   test("save-discovered saves the session station, and its Station follows the saved id", async () => {
-    sessionRadiosState.radios = [discovered];
+    addSessionRadio(discovered);
     const hook = renderManagement();
     await act(async () => {
       await hook.current().addStation(discovered);
     });
 
     act(() => hook.current().handleSaveSessionRadio(discovered));
-    expect(saveDiscoveredStation).toHaveBeenCalledWith(discovered);
+    await waitFor(() => expect(getSessionRadios()).toEqual([]));
 
     // Saving removes the session copy and adds a saved one under a new id.
-    sessionRadiosState.radios = [];
-    const saved = { ...discovered, enabled: true, id: "saved-lagos", order: 2 };
+    const saved = [...radiosCollection.state.values()].find(
+      ({ name }) => name === discovered.name
+    );
+    if (!saved) {
+      throw new Error("The station isn't saved");
+    }
+    expect(saved.id).not.toBe(discovered.id);
     await act(async () => {
       hook.rerender([kexp, nts, saved]);
       await Promise.resolve();
     });
-    expect(station("src-rg_lagos")?.data.radio?.id).toBe("saved-lagos");
+    expect(station("src-rg_lagos")?.data.radio?.id).toBe(saved.id);
   });
 
   test("hide disables the Station node instead of removing it; Undo brings it back playing", async () => {

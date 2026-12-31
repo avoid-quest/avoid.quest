@@ -4,7 +4,6 @@ import {
   beforeEach,
   describe,
   expect,
-  mock,
   spyOn,
   test,
 } from "bun:test";
@@ -12,6 +11,12 @@ import {
 // biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
 import { AppError } from "@avoid.quest/error";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router";
 import { cleanup, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 
@@ -40,12 +45,6 @@ beforeEach(() => {
   );
 });
 
-void mock.module("@tanstack/react-router", () => ({
-  Link: ({ children, to: _to }: { children: React.ReactNode; to: string }) => (
-    <a href="/">{children}</a>
-  ),
-}));
-
 let RootErrorView: (typeof import("./root-error-view"))["RootErrorView"];
 const resetError = () => undefined;
 
@@ -59,7 +58,16 @@ afterEach(() => {
 });
 
 function renderError(error: Error) {
-  return render(<RootErrorView error={error} reset={resetError} />);
+  return render(
+    <RouterContextProvider
+      router={createRouter({
+        history: createMemoryHistory(),
+        routeTree: createRootRoute(),
+      })}
+    >
+      <RootErrorView error={error} reset={resetError} />
+    </RouterContextProvider>
+  );
 }
 
 describe("RootErrorView", () => {
@@ -75,6 +83,9 @@ describe("RootErrorView", () => {
     const view = renderError(error);
 
     expect(view.getByText("Readable failure")).toBeTruthy();
+    expect(view.getByText("Go home").closest("a")?.getAttribute("href")).toBe(
+      "/"
+    );
     expect(captureErrorMock).toHaveBeenCalledWith(
       error,
       expect.objectContaining({

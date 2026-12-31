@@ -3,6 +3,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { Effect } from "effect";
 
 const waiting: Promise<unknown>[] = [];
+// oxlint-disable-next-line avoid/no-mock-soup-in-tests -- Only a Worker has this module, so here there is no real one.
 void mock.module("cloudflare:workers", () => ({
   env: {},
   waitUntil: (promise: Promise<unknown>) => {

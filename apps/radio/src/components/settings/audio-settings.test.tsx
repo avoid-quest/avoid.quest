@@ -11,40 +11,40 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   });
   const hall = speakerOf("hall", "Hall");
   let speakers = [hall];
-  let permissionState = "granted";
-  void mock.module("@/lib/audio/audio-diagnostic", () => ({
-    captureAudioDiagnostic: () => Promise.resolve({}),
-  }));
-  void mock.module("@/lib/audio/utils", () => ({
-    isSinkIdSupported: () => true,
-  }));
-  void mock.module("@/lib/audio", () => ({
-    useAudioDevices: () => ({
-      isLoading: false,
-      outputDevices: speakers,
-      permissionState,
-      refreshDevices: () => undefined,
-      requestPermission: () => undefined,
-    }),
-  }));
-  let chosen = { cueOutputId: "phones", mainOutputId: "hall" };
-  void mock.module("@/lib/collections", () => ({
-    getAudioSettings: () => chosen,
-    getDelaySettings: () => ({ cueDelayMs: 0, mainDelayMs: 0 }),
-  }));
-  const choose = mock((mainOutputId: string) => {
-    chosen = { ...chosen, mainOutputId };
-    return Promise.resolve();
+  let isAllowed = true;
+  // Before it is allowed to, a browser gives no names.
+  const mediaDevices = Object.assign(new window.EventTarget(), {
+    enumerateDevices: () =>
+      Promise.resolve(
+        speakers.map((speaker) =>
+          isAllowed ? speaker : { ...speaker, label: "" }
+        )
+      ),
   });
-  void mock.module("@/lib/dj-actions", () => ({
-    applyMainOutputDevice: choose,
-  }));
+  class SpeakerContext {
+    setSinkId() {
+      return Promise.resolve();
+    }
+  }
+  Object.defineProperty(navigator, "mediaDevices", { value: mediaDevices });
+  Object.assign(globalThis, { AudioContext: SpeakerContext });
+  Object.assign(window, { AudioContext: SpeakerContext });
   const { act, cleanup, fireEvent, render } =
     await import("@testing-library/react");
   const { modes } = await import("@/lib/player/current");
+  const { initializeSettings } = await import("@/lib/collections/settings");
+  const { saveOutputSettings } = await import("@/lib/output-routing");
   const { AudioSettings } = await import("./audio-settings");
+  const choose = mock((patch: Parameters<typeof saveOutputSettings>[0]) => {
+    saveOutputSettings(patch);
+    return Promise.resolve();
+  });
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await initializeSettings();
+    modes.setSpeakers = choose;
+    choose.mockClear();
     jest.useFakeTimers();
   });
   afterEach(() => {
@@ -52,32 +52,36 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     jest.runOnlyPendingTimers();
     jest.useRealTimers();
     speakers = [hall];
-    permissionState = "granted";
+    isAllowed = true;
     modes.player = undefined;
+    modes.setSpeakers = undefined;
   });
 
-  test("a speaker that is chosen and isn't there has a name, not a number", () => {
+  test("a speaker that is chosen and isn't there has a name, not a number", async () => {
     modes.player = {} as NonNullable<typeof modes.player>;
-    const shows = () => {
+    const shows = async () => {
       const view = render(<AudioSettings />);
+      await settle();
       const texts = ["Main output", "CUE output"].map((name) =>
         view.getByRole("combobox", { name }).textContent?.replace("▼", "")
       );
       view.unmount();
       return texts;
     };
-    expect(shows()).toEqual(["Hall", "Unplugged"]);
-    chosen = { cueOutputId: "hall", mainOutputId: "phones" };
-    expect(shows()).toEqual(["Unplugged", "Hall"]);
-    chosen = { cueOutputId: "hall", mainOutputId: "default" };
-    expect(shows()).toEqual(["System default", "Hall"]);
+    saveOutputSettings({ cueOutputId: "phones", mainOutputId: "hall" });
+    expect(await shows()).toEqual(["Hall", "Unplugged"]);
+    saveOutputSettings({ cueOutputId: "hall", mainOutputId: "phones" });
+    expect(await shows()).toEqual(["Unplugged", "Hall"]);
+    saveOutputSettings({ cueOutputId: "hall", mainOutputId: "default" });
+    expect(await shows()).toEqual(["System default", "Hall"]);
   });
 
   test("nothing is called unplugged while no mode is on, from an incomplete list, or by default", async () => {
     const options = async () => {
       const view = render(<AudioSettings />);
+      await settle();
       fireEvent.click(view.getByRole("combobox", { name: "Main output" }));
-      await act(() => jest.advanceTimersByTimeAsync(50));
+      await settle();
       const texts = view
         .getAllByRole("option")
         .map(({ textContent }) => textContent);
@@ -85,54 +89,52 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
       return texts;
     };
     const plain = ["System default", "Hall"];
-    chosen = { cueOutputId: "hall", mainOutputId: "phones" };
+    saveOutputSettings({ cueOutputId: "hall", mainOutputId: "phones" });
     expect(await options()).toEqual(plain);
     modes.player = {} as NonNullable<typeof modes.player>;
     expect(await options()).toEqual([...plain, "Unplugged"]);
-    permissionState = "prompt";
-    expect(await options()).toEqual(plain);
-    permissionState = "granted";
-    chosen = { cueOutputId: "hall", mainOutputId: "default" };
+    isAllowed = false;
+    expect(await options()).toEqual(["System default", "Output hall"]);
+    isAllowed = true;
+    saveOutputSettings({ cueOutputId: "hall", mainOutputId: "default" });
     expect(await options()).toEqual(plain);
   });
 
   test("a letter on the closed list picks a speaker, as the mouse does", async () => {
     modes.player = {} as NonNullable<typeof modes.player>;
-    chosen = { cueOutputId: "hall", mainOutputId: "default" };
+    saveOutputSettings({ cueOutputId: "hall", mainOutputId: "default" });
     speakers = [hall, speakerOf("phones", "Phones")];
-    choose.mockClear();
     const view = render(<AudioSettings />);
     const picker = view.getByRole("combobox", { name: "Main output" });
     act(() => picker.focus());
-    await act(() => jest.advanceTimersByTimeAsync(50));
+    await settle();
     fireEvent.keyDown(picker, { key: "P" });
-    await act(() => jest.advanceTimersByTimeAsync(50));
-    expect(choose.mock.calls).toEqual([["phones"]]);
-    choose.mockClear();
+    await settle();
+    expect(choose.mock.calls).toEqual([[{ mainOutputId: "phones" }]]);
   });
 
   test("one that is unplugged right after it was picked stays chosen, as the player goes back to it", async () => {
     modes.player = {} as NonNullable<typeof modes.player>;
-    chosen = { cueOutputId: "hall", mainOutputId: "default" };
+    saveOutputSettings({ cueOutputId: "hall", mainOutputId: "default" });
     speakers = [hall, speakerOf("phones", "Phones")];
     const view = render(<AudioSettings />);
     const picker = view.getByRole("combobox", { name: "Main output" });
-    const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
+    await settle();
     fireEvent.click(picker);
     await settle();
     const phones = view.getByRole("option", { name: "Phones" });
     fireEvent.pointerDown(phones);
     fireEvent.click(phones);
     await settle();
-    expect(choose.mock.calls).toEqual([["phones"]]);
+    expect(choose.mock.calls).toEqual([[{ mainOutputId: "phones" }]]);
     speakers = [hall];
-    view.rerender(<AudioSettings />);
+    mediaDevices.dispatchEvent(new Event("devicechange"));
     await settle();
     expect(choose).toHaveBeenCalledTimes(1);
     expect(picker.textContent).toContain("Unplugged");
   });
 } else {
-  test("the speakers in the settings (isolated module mocks)", async () => {
+  test("the speakers in the settings (isolated browser globals)", async () => {
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
       env: { ...process.env, AVOID_QUEST_AUDIO_SETTINGS: "1" },
       stderr: "pipe",

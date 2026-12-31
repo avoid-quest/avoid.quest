@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 
 import {
+  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -79,18 +80,21 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // The real discovery over offline directories: only saved stations match.
-// Another suite replaces this module for the whole run, so pin it here.
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
+const adapters = await import("@/lib/stations/station-discovery-adapters");
 const offline = { search: async () => [] };
-void mock.module("@/lib/stations/station-discovery-adapters", () => ({
-  createProductionStationDiscovery: () =>
-    createStationDiscovery({
-      radioBrowser: offline,
-      radioGarden: offline,
-      streamProbe: { prepare: async () => null },
-    }),
-}));
+const discovery = spyOn(
+  adapters,
+  "createProductionStationDiscovery"
+).mockImplementation(() =>
+  createStationDiscovery({
+    radioBrowser: offline,
+    radioGarden: offline,
+    streamProbe: { prepare: async () => null },
+  })
+);
+afterAll(() => discovery.mockRestore());
 
 // Spy on the loader while exercising the real TanStack mutation hook.
 // A module mock here leaks into later DJ SearchResults tests in Bun.

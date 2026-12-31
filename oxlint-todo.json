@@ -734,7 +734,6 @@
     "apps/discord-bot/src/voice/direct-audio.ts",
     "apps/discord-bot/src/voice/guild-player.test.ts",
     "apps/discord-bot/src/voice/guild-player.ts",
-    "apps/discord-bot/src/voice/stereo-patch.ts",
     "apps/radio/git-changelog.test.ts",
     "apps/radio/old-names.test.ts",
     "apps/radio/scripts/check-node-chunk.ts",
@@ -1010,9 +1009,6 @@
     "apps/radio/src/utils/platform.functions.ts",
     "apps/radio/vite.config.ts"
   ],
-  "typescript/no-explicit-any": [
-    "apps/discord-bot/src/voice/stereo-patch.ts"
-  ],
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"
   ],
@@ -1066,7 +1062,6 @@
   ],
   "typescript/no-unsafe-assignment": [
     "apps/discord-bot/src/voice/guild-player.test.ts",
-    "apps/discord-bot/src/voice/stereo-patch.ts",
     "apps/radio/opening-files.test.ts",
     "apps/radio/scripts/check-node-chunk.ts",
     "apps/radio/src/components/audio/control-reset.test.tsx",
@@ -1160,7 +1155,6 @@
     "scripts/prepare-legal.ts"
   ],
   "typescript/no-unsafe-call": [
-    "apps/discord-bot/src/voice/stereo-patch.ts",
     "apps/radio/scripts/check-node-chunk.ts",
     "apps/radio/src/components/audio/control-reset.test.tsx",
     "apps/radio/src/components/audio/control-wheel.test.tsx",
@@ -1234,7 +1228,6 @@
     "apps/discord-bot/src/voice/guild-player.test.ts"
   ],
   "typescript/no-unsafe-member-access": [
-    "apps/discord-bot/src/voice/stereo-patch.ts",
     "apps/radio/opening-files.test.ts",
     "apps/radio/scripts/check-node-chunk.ts",
     "apps/radio/src/components/audio/control-reset.test.tsx",

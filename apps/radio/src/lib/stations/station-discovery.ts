@@ -301,7 +301,8 @@ function mergeResults(
       byUrl.set(streamUrl, entry);
     }
     if (identity) {
-      const entries = identities ?? new Map();
+      const entries =
+        identities ?? new Map<StationDiscoveryAction["type"], MergeEntry>();
       if (!entries.has(candidate.action.type)) {
         entries.set(candidate.action.type, entry);
       }

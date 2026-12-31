@@ -50,10 +50,11 @@ export function keepErrors(
 
 /** Tells Sentry of what it would have heard by itself, marked as it does that. */
 function handOver(to: Sdk, what: ErrorEvent | PromiseRejectionEvent): void {
-  const [error, from] =
-    "reason" in what
-      ? [what.reason, "onunhandledrejection"]
-      : [what.error ?? what.message, "onerror"];
+  const isRejection = "reason" in what;
+  const error: unknown = isRejection
+    ? what.reason
+    : (what.error ?? what.message);
+  const from = isRejection ? "onunhandledrejection" : "onerror";
   to.captureException(error, {
     mechanism: { handled: false, type: `auto.browser.global_handlers.${from}` },
   });

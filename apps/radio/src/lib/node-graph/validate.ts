@@ -686,7 +686,8 @@ export function prepareConnectionAnalysis(
   options?: ValidateOptions
 ): ConnectionAnalysis {
   const release = options?.release ?? "v1";
-  const variants = connectionAnalyses.get(graph) ?? new Map();
+  const variants =
+    connectionAnalyses.get(graph) ?? new Map<string, ConnectionAnalysis>();
   const cached = variants.get(release);
   if (cached) {
     return cached;

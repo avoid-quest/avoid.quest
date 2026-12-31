@@ -255,7 +255,10 @@ export function convertRetiredNodes(graph: unknown): unknown {
   /** What a cable's parameter is called now, by the node that it leads to. */
   const knobs = new Map<unknown, (knob: unknown) => unknown>();
   // One from an earlier release can still wait to be settled.
-  const moved: unknown[] = Array.isArray(graph.moved) ? [...graph.moved] : [];
+  const waiting: readonly unknown[] = Array.isArray(graph.moved)
+    ? graph.moved
+    : [];
+  const moved = [...waiting];
   const nodes = graph.nodes.map((node: unknown) => {
     if (!(
       isStored(node) &&

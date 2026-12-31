@@ -35,6 +35,10 @@ export function startFirstScreen(
   };
   const text = (value: unknown) =>
     typeof value === "string" ? value : undefined;
+  const field = (value: unknown, name: string): unknown =>
+    typeof value === "object" && value !== null
+      ? Reflect.get(value, name)
+      : undefined;
   // Equal numbers go by id, as in the app's own list.
   const byNumber = (key: string) => (a: Stored, b: Stored) =>
     (Number(a[key]) || 0) - (Number(b[key]) || 0) ||
@@ -78,12 +82,11 @@ export function startFirstScreen(
     }
   }, 0);
 
-  type Show = { endsAt?: number; line?: string; picture?: string };
-  let onAir: Partial<Record<string, Show>> = {};
+  let onAir: unknown;
   try {
-    onAir =
-      JSON.parse(window.localStorage.getItem("radio-last-on-air") ?? "{}") ??
-      {};
+    onAir = JSON.parse(
+      window.localStorage.getItem("radio-last-on-air") ?? "null"
+    );
   } catch {
     // Then each row says where the station is.
   }
@@ -116,10 +119,10 @@ export function startFirstScreen(
 
   const drawRow = (station: Stored) => {
     const row = template.cloneNode(true) as HTMLElement;
-    const last = onAir[text(station.streamUrl) ?? ""];
-    const show = Number(last?.endsAt) > Date.now() ? last : undefined;
+    const last = field(onAir, text(station.streamUrl) ?? "");
+    const show = Number(field(last, "endsAt")) > Date.now() ? last : undefined;
     const logo = text(station.logoUrl) ?? "";
-    const picture = text(show?.picture);
+    const picture = text(field(show, "picture"));
     const square = squareLogos[logo];
     const src = picture ?? square ?? logo;
     if (src) {
@@ -134,7 +137,7 @@ export function startFirstScreen(
       button.dataset.station = String(station.id);
       name.textContent = String(station.name ?? "");
       details.textContent =
-        text(show?.line) ||
+        text(field(show, "line")) ||
         formatLocation(text(station.placeTitle), text(station.countryTitle)) ||
         (text(station.description)?.trim() ?? "");
       details.hidden = !details.textContent;
@@ -172,15 +175,16 @@ export function startFirstScreen(
   const key = "radio-first-screen";
   const search = screen.querySelector("input");
   try {
-    const { pressed, query } = JSON.parse(
-      window.sessionStorage.getItem(key) ?? "{}"
+    const left: unknown = JSON.parse(
+      window.sessionStorage.getItem(key) ?? "null"
     );
     window.sessionStorage.removeItem(key);
     press(
       [...list.querySelectorAll("button")].find(
-        ({ dataset }) => dataset.station === pressed
+        ({ dataset }) => dataset.station === field(left, "pressed")
       )
     );
+    const query = text(field(left, "query"));
     if (search && query) {
       search.value = query;
     }

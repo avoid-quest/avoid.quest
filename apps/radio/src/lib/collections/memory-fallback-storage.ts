@@ -89,7 +89,7 @@ export function createMemoryFallbackStorage<TRow>(
         }
         listener(
           new Proxy(event, {
-            get: (target, property) =>
+            get: (target, property): unknown =>
               property === "storageArea" ? rows : Reflect.get(target, property),
           })
         );

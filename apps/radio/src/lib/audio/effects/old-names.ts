@@ -584,10 +584,12 @@ export const WENT_TO: Partial<
   Fold: { drive: LEVEL, volume: [-60, 40] },
   Reverb: DRY_WET,
   Revamp: Object.fromEntries(
-    BANDS.flatMap(([band, starts]) => [
-      ...("Gain" in starts ? [[`${band}.gain`, LEVEL] as const] : []),
-      [`${band}.q`, [0.1, 30]] as const,
-    ])
+    BANDS.flatMap<readonly [string, readonly [number, number]]>(
+      ([band, starts]) => [
+        ...("Gain" in starts ? [[`${band}.gain`, LEVEL] as const] : []),
+        [`${band}.q`, [0.1, 30]],
+      ]
+    )
   ),
   StereoTool: { volume: LEVEL },
 };

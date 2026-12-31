@@ -267,9 +267,13 @@ export function filterSentryEvent(
   event: Sentry.ErrorEvent,
   hint: Sentry.EventHint
 ): Sentry.ErrorEvent | null {
+  const data: unknown = hint.data;
   const error =
-    hint.data?.appError instanceof AppError
-      ? hint.data.appError
+    typeof data === "object" &&
+    data !== null &&
+    "appError" in data &&
+    data.appError instanceof AppError
+      ? data.appError
       : hint.originalException;
   if (
     isAbortPlaybackError(error) ||

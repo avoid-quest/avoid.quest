@@ -56,7 +56,7 @@ export function authoredParam(
   ) {
     return;
   }
-  const value =
+  const value: unknown =
     Reflect.get(effectParamOwner(config, target) ?? {}, target.field) ??
     (target.field === "signalGain" ? 1 : undefined);
   const effectBounds = ["signalGain", "outputGain"].includes(target.field)

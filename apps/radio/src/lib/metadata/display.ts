@@ -70,10 +70,9 @@ export type OnAir = Pick<LiveStatus, "artist" | "images" | "title">;
  * blows a small logo up and cuts off what isn't square, and some can't be seen on a light or a dark page.
  */
 export const squareLogos: Partial<Record<string, string>> = Object.fromEntries(
-  radios.map(({ logoUrl, publicId }) => [
-    logoUrl,
-    `/station-logos/${publicId}.png`,
-  ])
+  radios.flatMap(({ logoUrl, publicId }) =>
+    logoUrl ? [[logoUrl, `/station-logos/${publicId}.png`]] : []
+  )
 );
 
 /**

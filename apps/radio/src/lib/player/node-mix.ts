@@ -175,11 +175,13 @@ const outputsOf = ({
   return {
     ...known,
     ...Object.fromEntries(
-      all.filter(isDevice).flatMap(({ deviceId = null, id, muted }) => [
-        [channelOf({ id, kind: "sink" }), { deviceId, muted, volume }],
-        [spareOf(id, false), { ...known.main, muted }],
-        [spareOf(id, true), { ...known[DIRECT], muted }],
-      ])
+      all
+        .filter(isDevice)
+        .flatMap<[string, Output]>(({ deviceId = null, id, muted }) => [
+          [channelOf({ id, kind: "sink" }), { deviceId, muted, volume }],
+          [spareOf(id, false), { ...known.main, muted }],
+          [spareOf(id, true), { ...known[DIRECT], muted }],
+        ])
     ),
   };
 };

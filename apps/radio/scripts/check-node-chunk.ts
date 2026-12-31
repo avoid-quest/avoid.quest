@@ -21,6 +21,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { z } from "zod";
+
 const DIST = path.resolve(import.meta.dirname, "..", "dist");
 const SERVER_DIR = path.join(DIST, "server");
 const CLIENT_ASSETS = path.join(DIST, "client", "assets");
@@ -54,6 +56,15 @@ const MAPPED_DEP = /["'](?:\/assets\/|assets\/)?(?<file>[\w.-]+\.js)["']/gu;
 const MANIFEST_ASSET = /\/assets\/(?<file>[\w.-]+\.js)/gu;
 const SCRIPT_FILE = /\.m?js$/u;
 const HASHED_OPENDAW_FILE = /^opendaw\/[\da-f]{16}\//u;
+const startModuleSchema = z.object({
+  tsrStartManifest: z.custom<() => unknown>(
+    (value) => typeof value === "function"
+  ),
+});
+const loadedWithSchema = z.object({ preloads: z.array(z.string()) });
+const startManifestSchema = z.object({
+  routes: z.object({ "/": loadedWithSchema, __root__: loadedWithSchema }),
+});
 const HOME_FEATURE_CHUNK =
   /^(?:immutable-)?(?:single-|dj-player-|root-bootstrap-|mode-lifecycle-requests-|settings-button-)/u;
 const SINGLE_FEATURE_CHUNK =
@@ -204,13 +215,13 @@ if (manifest) {
   }
 
   // Import/export can compile a patch; opening Single or DJ must not load the Node engine.
-  const startManifest = await import(manifest);
-  const { routes } = startManifest.tsrStartManifest();
+  const { tsrStartManifest } = startModuleSchema.parse(await import(manifest));
+  const { routes } = startManifestSchema.parse(tsrStartManifest());
   const homeQueue = [
     ...routes.__root__.preloads,
     ...routes["/"].preloads,
     ...[...chunks.keys()].filter((name) => HOME_FEATURE_CHUNK.test(name)),
-  ].map((name: string) => name.replace("/assets/", ""));
+  ].map((name) => name.replace("/assets/", ""));
   const home = new Set<string>();
   while (homeQueue.length > 0) {
     const name = homeQueue.pop() ?? "";
@@ -236,7 +247,7 @@ if (manifest) {
     ...routes.__root__.preloads,
     ...routes["/"].preloads,
     ...[...chunks.keys()].filter((name) => SINGLE_FEATURE_CHUNK.test(name)),
-  ].map((name: string) => name.replace("/assets/", ""));
+  ].map((name) => name.replace("/assets/", ""));
   const single = new Set<string>();
   while (singleQueue.length > 0) {
     const name = singleQueue.pop() ?? "";

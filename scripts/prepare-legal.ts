@@ -21,16 +21,12 @@ const out = path.join(appRoot, "public/legal");
 rmSync(out, { force: true, recursive: true });
 mkdirSync(out, { recursive: true });
 
-type Manifest = {
-  name: string;
-  version?: string;
-  license?: string;
-  dependencies?: Record<string, string>;
-  peerDependencies?: Record<string, string>;
-};
 const visited = new Set<string>();
 const notices: string[] = [];
 const licensePattern = /^(?:licen[sc]e|copying|notice|copyright)(?:\.|$)/iu;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
 
 function findDependency(directory: string, name: string): string | undefined {
   const candidate = path.join(directory, "node_modules", name);
@@ -47,9 +43,19 @@ function collect(directory: string) {
     return;
   }
   visited.add(resolved);
-  const manifest: Manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     readFileSync(path.join(resolved, "package.json"), "utf-8")
   );
+  if (!(isRecord(manifest) && typeof manifest.name === "string")) {
+    throw new Error(`No name in the package.json of ${resolved}`);
+  }
+  const { license, version } = manifest;
+  const dependencies = isRecord(manifest.dependencies)
+    ? manifest.dependencies
+    : {};
+  const peerDependencies = isRecord(manifest.peerDependencies)
+    ? manifest.peerDependencies
+    : {};
   if (!manifest.name.startsWith("@avoid.quest/")) {
     const texts = ["*", "licenses/*", "LICENSES/*", "dist/**/LICENSE*"]
       .flatMap((pattern) => [
@@ -82,17 +88,17 @@ function collect(directory: string) {
       }
     }
     notices.push(
-      `${manifest.name}@${manifest.version} (${manifest.license ?? "see text"})\n${texts.join("\n\n")}`
+      `${manifest.name}@${String(version)} (${typeof license === "string" ? license : "see text"})\n${texts.join("\n\n")}`
     );
   }
   for (const name of Object.keys({
-    ...manifest.dependencies,
-    ...manifest.peerDependencies,
+    ...dependencies,
+    ...peerDependencies,
   }).toSorted()) {
     const dependency = findDependency(resolved, name);
     if (dependency) {
       collect(dependency);
-    } else if (manifest.dependencies?.[name]) {
+    } else if (dependencies[name]) {
       throw new Error(`Missing dependency ${name} of ${manifest.name}`);
     }
   }

@@ -768,7 +768,7 @@ export function migrateNodeGraph(raw: unknown): NodeGraphMigration {
   for (let step = version; step < NODE_GRAPH_VERSION; step += 1) {
     upgraded = UPGRADES[step]?.(upgraded) ?? upgraded;
   }
-  const nodes = Reflect.get(upgraded, "nodes");
+  const nodes: unknown = Reflect.get(upgraded, "nodes");
   if (Array.isArray(nodes)) {
     upgraded = {
       ...upgraded,
@@ -776,7 +776,7 @@ export function migrateNodeGraph(raw: unknown): NodeGraphMigration {
         if (!node || typeof node !== "object") {
           return node;
         }
-        const type = Reflect.get(node, "type");
+        const type: unknown = Reflect.get(node, "type");
         return typeof type === "string" && isModulationType(type)
           ? {
               ...node,

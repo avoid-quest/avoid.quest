@@ -114,6 +114,19 @@ test("two rows with one key leave a backup of both", () => {
   expect(stored.get("rows:corrupt")).toBe(saved);
 });
 
+test("a row that holds no object stays out, also where a key is made text", () => {
+  const storage = createRowStorage(
+    {
+      getItem: () =>
+        JSON.stringify({ "s:a": row("a"), "s:b": { ...row("b"), data: 5 } }),
+      removeItem: () => undefined,
+      setItem: () => undefined,
+    },
+    ({ id }: Row) => String(id)
+  );
+  expect(storage.getItem("rows")).toBe(JSON.stringify({ "s:a": row("a") }));
+});
+
 test("a repaired row is saved as it was until this page changes it", () => {
   const newer = { data: { id: "b", name: ["two", "names"] }, versionKey: "v1" };
   const stored = new Map([

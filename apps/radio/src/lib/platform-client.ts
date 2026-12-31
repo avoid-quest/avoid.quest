@@ -103,7 +103,8 @@ async function probeBandcampRelay(
           return false;
         }
 
-        const reader = response.body.getReader();
+        const reader: ReadableStreamDefaultReader<unknown> =
+          response.body.getReader();
         try {
           let length = 0;
           while (length < 2) {
@@ -111,6 +112,9 @@ async function probeBandcampRelay(
             const { done, value } = await reader.read();
             if (done) {
               break;
+            }
+            if (!(value instanceof Uint8Array)) {
+              return false;
             }
             length += value.byteLength;
           }

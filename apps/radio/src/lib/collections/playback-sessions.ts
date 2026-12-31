@@ -672,21 +672,15 @@ export const playbackSessionsCollection = createCollection(
 );
 
 type PlaybackSessionUpdater = (draft: PlaybackSessionRecord) => void;
-type PlaybackSessionRecordUpdate = (
-  this: typeof playbackSessionsCollection,
-  key: PlaybackSessionId,
-  updater: PlaybackSessionUpdater
-) => void;
 
 function updatePlaybackSessionRecord(
   id: PlaybackSessionId,
   updater: PlaybackSessionUpdater
 ): void {
-  // TanStack DB's draft type is narrower than this validated nested schema,
-  // so keep the cast at the collection boundary and preserve the method binding.
-  const updateRecord =
-    playbackSessionsCollection.update as unknown as PlaybackSessionRecordUpdate;
-  updateRecord.call(playbackSessionsCollection, id, updater);
+  // TanStack DB types the draft as what the schema takes, so what has a default is optional there.
+  playbackSessionsCollection.update(id, (draft) => {
+    updater(draft as PlaybackSessionRecord);
+  });
 }
 
 /**

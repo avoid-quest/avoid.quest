@@ -1,7 +1,7 @@
-import { captureError } from "@avoid.quest/error";
 import type { StorageApi } from "@tanstack/react-db";
 
 import { isStored } from "@/lib/audio/effects/old-names";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import { forOlderReleases, readNewerSource } from "./stored-sources";
 
@@ -140,21 +140,13 @@ export function createRowStorage(
       isDamaged = result.isDamaged || damaged.size > 0;
       readable = JSON.stringify(good);
     } catch (error) {
-      captureError(error, {
-        operation: "readSavedRows",
-        surface: "ui",
-        tags: { rows: key },
-      });
+      reportFirstFailureOf("readSavedRows", { rows: key })(error);
     }
     if (isDamaged) {
       try {
         backUp(key, text);
       } catch (error) {
-        captureError(error, {
-          operation: "backUpDamagedRows",
-          surface: "ui",
-          tags: { rows: key },
-        });
+        reportFirstFailureOf("backUpDamagedRows", { rows: key })(error);
       }
     }
   };

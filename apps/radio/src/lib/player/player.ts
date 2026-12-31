@@ -1,4 +1,3 @@
-import { captureError } from "@avoid.quest/error";
 import { nativeEffects } from "@avoid.quest/media/effects";
 import { openDaw } from "@avoid.quest/media/opendaw";
 import { createPlayer } from "@avoid.quest/media/player";
@@ -20,6 +19,7 @@ import {
 import type { OnAir } from "@/lib/metadata/display";
 import { saveOutputSettings } from "@/lib/output-routing.js";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 import { isSameRadio } from "@/lib/same-radio";
 
 import { leadStore, modes } from "./current";
@@ -96,9 +96,7 @@ const thePlayer = (): Player<DeckTrack> => {
         followLead(now);
         mode?.onChange?.(now);
       },
-      onError: (error) => {
-        captureError(error, { operation: "djEffects", surface: "ui" });
-      },
+      onError: reportFirstFailureOf("djEffects"),
       resolve: (track, again) =>
         mode?.resolve(track, again) ?? Effect.interrupt,
     }).pipe(Scope.provide(Scope.makeUnsafe()))

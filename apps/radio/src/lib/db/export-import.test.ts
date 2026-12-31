@@ -8,6 +8,7 @@ import {
   test,
 } from "bun:test";
 
+import * as errorSdk from "@avoid.quest/error";
 import { openSentry } from "@avoid.quest/error/sent-events";
 import {
   createLocalNamModelId,
@@ -542,6 +543,7 @@ describe("failed imports", () => {
         );
         const success = spyOn(toast, "success");
         const refused = spyOn(toast, "error");
+        const told = spyOn(errorSdk, "captureError");
         try {
           await expect(
             apply(
@@ -567,7 +569,9 @@ describe("failed imports", () => {
           expect(refused).toHaveBeenCalledWith(
             "This browser's storage is full"
           );
+          expect(told).toHaveBeenCalledTimes(1);
         } finally {
+          told.mockRestore();
           accept.mockRestore();
           errors.mockRestore();
           success.mockRestore();

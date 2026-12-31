@@ -10,7 +10,7 @@ import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions"
 import { createCollectionSelector } from "@/lib/hooks/collection-selector";
 import { useAllRadios } from "@/lib/hooks/use-radios";
 import { useSessionRadios } from "@/lib/hooks/use-session-radios";
-import { reportFailureOf } from "@/lib/report-failure";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 import { getSinglePlayback } from "@/lib/single-playback";
 import type { SingleSelectionFailure } from "@/lib/single-playback";
 import { findLiveStation } from "@/lib/stations/external-station-workflow";
@@ -68,7 +68,7 @@ export function useSingleSession() {
         : playback.releaseStation(storedRadio);
     // That starts the player, so the screen that has just been drawn shows first.
     const turn = setTimeout(() => {
-      tell().catch(reportFailureOf("followStation"));
+      tell().catch(reportFirstFailureOf("followStation"));
     }, 0);
     return () => clearTimeout(turn);
   }, [liveRadio, playback, savedRadios.isReady, storedRadio]);

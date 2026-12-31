@@ -1,4 +1,3 @@
-import { captureError } from "@avoid.quest/error";
 import {
   createCollection,
   createTransaction,
@@ -6,6 +5,8 @@ import {
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
 import { z } from "zod";
+
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import type { Radio } from "../audio";
 import { radios as defaultRadios } from "../const";
@@ -31,14 +32,11 @@ export function getDismissedRadios(): Set<string> {
   try {
     return new Set(z.array(z.string()).parse(JSON.parse(stored)));
   } catch (error) {
-    captureError(error, { operation: "readDismissedRadios", surface: "ui" });
+    reportFirstFailureOf("readDismissedRadios")(error);
     try {
       preserveCorruptData(storage, DISMISSED_RADIOS_KEY, stored);
     } catch (backupError) {
-      captureError(backupError, {
-        operation: "backUpDismissedRadios",
-        surface: "ui",
-      });
+      reportFirstFailureOf("backUpDismissedRadios")(backupError);
     }
     return new Set();
   }
@@ -378,7 +376,7 @@ export async function initializeRadios(): Promise<SyncChanges | null> {
     } catch (error) {
       // The saved library is intact, so the app still opens. Applying the
       // rest would fail the same way; both are retried on the next launch.
-      captureError(error, { operation: "removeRetiredRadios", surface: "ui" });
+      reportFirstFailureOf("removeRetiredRadios")(error);
       return null;
     }
     // Clear deletions from return since they're auto-applied

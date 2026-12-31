@@ -1,6 +1,5 @@
-import { captureError } from "@avoid.quest/error";
-
 import { getBrowserStorage } from "@/lib/browser-storage";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import type { MidiMappingPersistence, StoredMidiControl } from "./midi-control";
 import { isRecord, readMidiMapping } from "./midi-mapping";
@@ -54,10 +53,7 @@ export function createLocalMidiMappingPersistence(): MidiMappingPersistence {
           JSON.stringify(value)
         );
       } catch (error) {
-        captureError(error, {
-          operation: "persistMidiMappings",
-          surface: "ui",
-        });
+        reportFirstFailureOf("persistMidiMappings")(error);
         // Mapping updates remain usable when browser storage is unavailable.
       }
     },

@@ -1,4 +1,3 @@
-import { captureError } from "@avoid.quest/error";
 import {
   createCollection,
   localStorageCollectionOptions,
@@ -7,6 +6,7 @@ import { z } from "zod";
 
 import { isWebKitBrowser } from "@/lib/audio/playback/browser-support";
 import { getChangelogSeenAt, markChangelogSeen } from "@/lib/changelog";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import { CHANGELOG_STORAGE_KEY, settings as defaultSettings } from "../const";
 import { normalizePlayerMode } from "../normalize-player-mode";
@@ -163,7 +163,7 @@ export function migrateLegacyPlayerMode(): void {
   } catch (error) {
     // A record stale elsewhere fails validation on update. Readers normalise
     // the mode, so startup goes on rather than failing here.
-    captureError(error, { operation: "migratePlayerMode", surface: "ui" });
+    reportFirstFailureOf("migratePlayerMode")(error);
   }
 }
 

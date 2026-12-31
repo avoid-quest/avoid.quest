@@ -1,6 +1,6 @@
 import { acquireScopedSync } from "@/lib/effect-scope";
 import { loadOnce } from "@/lib/load-once";
-import { reportFailureOf } from "@/lib/report-failure";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import { createBrowserMidiAdapter } from "./browser-midi-adapter";
 import { createLocalMidiMappingPersistence } from "./local-midi-mapping-persistence";
@@ -78,7 +78,7 @@ export function getMidiControl(): MidiControl {
                 action.dispatch(value);
               }
             })
-            .catch(reportFailureOf("loadMidi"));
+            .catch(reportFirstFailureOf("loadMidi"));
         },
       })),
     });

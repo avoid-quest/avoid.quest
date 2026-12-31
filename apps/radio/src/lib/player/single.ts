@@ -1,4 +1,3 @@
-import { captureError } from "@avoid.quest/error";
 import { edit, editOutput } from "@avoid.quest/media/player";
 import type { Mix, Player } from "@avoid.quest/media/player";
 import { Effect, Equal } from "effect";
@@ -22,6 +21,7 @@ import {
   reportPlaybackActionError,
   toRuntimeAudioError,
 } from "@/lib/playback-action-errors.js";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 import { isSameRadio } from "@/lib/same-radio";
 import type {
   SinglePlayback,
@@ -138,10 +138,7 @@ export function createSinglePlayback({
       });
     } catch (error) {
       // What was there is damaged, and it plays all the same.
-      captureError(error, {
-        operation: "persistPlaybackSession",
-        surface: "ui",
-      });
+      reportFirstFailureOf("persistPlaybackSession")(error);
     }
   };
 

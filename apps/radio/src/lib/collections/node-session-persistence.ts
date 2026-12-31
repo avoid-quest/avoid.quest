@@ -1,10 +1,10 @@
-import { captureError } from "@avoid.quest/error";
 import { createPacedMutations } from "@tanstack/react-db";
 import type { Transaction } from "@tanstack/react-db";
 import { Throttler } from "@tanstack/react-pacer";
 import { toast } from "sonner";
 
 import { whyNotSaved } from "@/lib/browser-storage";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import {
   playbackSessionsCollection,
@@ -16,9 +16,9 @@ import { installFlushListeners, PACE, writers } from "./session-writes";
 /** Keep live edits optimistic; write at most every 250 ms and flush on release. */
 export function createPlaybackSessionPersistence(
   sessionId: PlaybackSessionId,
-  onError: (error: unknown) => void = (error) => {
-    captureError(error, { operation: "persistPlaybackSession", surface: "ui" });
-  }
+  onError: (error: unknown) => void = reportFirstFailureOf(
+    "persistPlaybackSession"
+  )
 ) {
   const throttler = new Throttler((commit: () => unknown) => commit(), PACE);
   type Edit = {

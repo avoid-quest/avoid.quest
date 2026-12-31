@@ -274,15 +274,7 @@ async function applyImportedChanges(
     transaction.rollback();
     throw error;
   }
-  try {
-    await transaction.when("settled");
-  } catch (error) {
-    captureError(error, {
-      operation: "persistImportedSettings",
-      surface: "ui",
-    });
-    throw error;
-  }
+  await transaction.when("settled");
   const importedGraph = written;
   if (importedGraph) {
     if (nodeStore.state.readOnlyVersion === null) {

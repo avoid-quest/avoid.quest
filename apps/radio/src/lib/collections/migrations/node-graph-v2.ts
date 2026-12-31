@@ -14,10 +14,9 @@
  * update failing on it. When the copy can't be stored the graph stays.
  */
 
-import { captureError } from "@avoid.quest/error";
-
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { migrateNodeGraph, NODE_GRAPH_VERSION } from "@/lib/node-graph/schema";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import type { playbackSessionsCollection } from "../playback-sessions";
 
@@ -79,7 +78,7 @@ function backupUnreadableGraph(
       (entry) => JSON.stringify(entry) === serialized
     );
   } catch (backupError) {
-    captureError(backupError, { operation: "backUpPatch", surface: "ui" });
+    reportFirstFailureOf("backUpPatch")(backupError);
     return false;
   }
 }
@@ -120,6 +119,6 @@ export function migrateNodeGraphSession(
       }
     });
   } catch (error) {
-    captureError(error, { operation: "upgradePatch", surface: "ui" });
+    reportFirstFailureOf("upgradePatch")(error);
   }
 }

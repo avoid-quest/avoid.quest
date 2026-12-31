@@ -1,7 +1,7 @@
-import { captureError } from "@avoid.quest/error";
 import type { StorageApi, StorageEventApi } from "@tanstack/react-db";
 
 import { getBrowserStorage } from "@/lib/browser-storage";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import { createRowStorage } from "./stored-rows";
 import type { RowFormat } from "./stored-rows";
@@ -115,11 +115,7 @@ export function createMemoryFallbackStorage(
         if (keepInMemory || !storage) {
           throw error;
         }
-        captureError(error, {
-          operation: "keepRowsForThisVisit",
-          surface: "ui",
-          tags: { rows: label },
-        });
+        reportFirstFailureOf("keepRowsForThisVisit", { rows: label })(error);
         keepInMemory = true;
         await write();
       }

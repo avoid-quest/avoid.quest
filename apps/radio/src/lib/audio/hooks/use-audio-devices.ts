@@ -8,6 +8,8 @@
 import { captureError } from "@avoid.quest/error";
 import { useCallback, useEffect, useState } from "react";
 
+import { reportFirstFailureOf } from "@/lib/report-failure";
+
 import {
   getAudioDevices,
   requestDevicePermission,
@@ -40,7 +42,7 @@ async function listDevices(): Promise<AudioDeviceInfo[] | null> {
   try {
     return await getAudioDevices();
   } catch (error) {
-    captureError(error, { operation: "listAudioDevices", surface: "ui" });
+    reportFirstFailureOf("listAudioDevices")(error);
     return null;
   }
 }

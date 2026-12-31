@@ -29,8 +29,11 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function identified(value: unknown): value is { id: string } {
-  return record(value) && typeof value.id === "string";
+function identified(value: unknown): value is { id: string }[] {
+  return (
+    Array.isArray(value) &&
+    value.every((entry) => record(entry) && typeof entry.id === "string")
+  );
 }
 
 /** Anchor to surviving neighbours, falling back to the former index. */
@@ -87,14 +90,7 @@ function undoValue(before: unknown, after: unknown, current: unknown): unknown {
   if (equal(current, after)) {
     return structuredClone(before);
   }
-  if (
-    Array.isArray(before) &&
-    Array.isArray(after) &&
-    Array.isArray(current) &&
-    before.every(identified) &&
-    after.every(identified) &&
-    current.every(identified)
-  ) {
+  if (identified(before) && identified(after) && identified(current)) {
     return undoArray(before, after, current);
   }
   if (!(record(before) && record(after) && record(current))) {
@@ -110,9 +106,9 @@ function undoValue(before: unknown, after: unknown, current: unknown): unknown {
     const latest = current[key];
     const restored =
       key === "chains" &&
-      Array.isArray(previous) &&
-      Array.isArray(reset) &&
-      Array.isArray(latest)
+      identified(previous) &&
+      identified(reset) &&
+      identified(latest)
         ? undoChains(previous, reset, latest)
         : undoValue(previous, reset, latest);
     if (restored === undefined) {

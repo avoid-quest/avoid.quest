@@ -186,12 +186,14 @@ describe("mode lifecycle manager", () => {
     insertPlaybackSession("single");
     insertNodeSession();
     const createDjModeLifecycleWorkflow = mock(() => ({
-      activate: mock(async () => undefined),
-      deactivate: mock(async () => undefined),
+      activate: mock(() => Promise.resolve()),
+      deactivate: mock(() => Promise.resolve()),
     }));
-    const loadDjWorkflow = mock(async () => ({
-      createDjModeLifecycleWorkflow,
-    }));
+    const loadDjWorkflow = mock(() =>
+      Promise.resolve({
+        createDjModeLifecycleWorkflow,
+      })
+    );
     const manager = createModeManager({
       commitMode: mock(() => undefined),
       lifecycles: createModeLifecycleRegistry({ loadDjWorkflow }),
@@ -214,8 +216,8 @@ describe("mode lifecycle manager", () => {
   test("shares DJ preparation and one workflow per registry without loading on deactivation", async () => {
     const module = Promise.withResolvers<typeof import("./player/dj")>();
     const workflow = {
-      activate: mock(async () => undefined),
-      deactivate: mock(async () => undefined),
+      activate: mock(() => Promise.resolve()),
+      deactivate: mock(() => Promise.resolve()),
     };
     const createDjModeLifecycleWorkflow = mock(() => workflow);
     const loadDjWorkflow = mock(() => module.promise);
@@ -389,8 +391,8 @@ describe("mode lifecycle manager", () => {
     const lifecycles = createModeLifecycleRegistry({
       loadDjWorkflow: () => module.promise,
     });
-    const activate = mock(async () => undefined);
-    const deactivate = mock(async () => undefined);
+    const activate = mock(() => Promise.resolve());
+    const deactivate = mock(() => Promise.resolve());
     lifecycles.node = { activate, deactivate, getPhase: () => "active" };
     const manager = createModeManager({ initialMode: "node", lifecycles });
     const transition = manager.switchTo("dj");
@@ -458,8 +460,8 @@ describe("mode lifecycle manager", () => {
 
   test("routes startup mode activation through the lifecycle boundary", async () => {
     insertPlaybackSession("node");
-    const activateInitialMode = mock(async (_mode: string) => undefined);
-    const switchTo = mock(async (_mode: string) => undefined);
+    const activateInitialMode = mock((_mode: string) => Promise.resolve());
+    const switchTo = mock((_mode: string) => Promise.resolve());
     const manager = {
       activateInitialMode,
       getSnapshot: () => ({
@@ -470,7 +472,7 @@ describe("mode lifecycle manager", () => {
       }),
       subscribe: mock((_listener: () => void) => () => undefined),
       switchTo,
-      whenSettled: mock(async () => undefined),
+      whenSettled: mock(() => Promise.resolve()),
     };
 
     await createModeLifecycleRequests({ manager }).synchronizeMode("node");
@@ -597,18 +599,18 @@ describe("mode lifecycle manager", () => {
     const manager = createModeManager({
       lifecycles: {
         dj: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         node: {
           activate: activateNode,
-          deactivate: mock(async () => undefined),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         single: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
       },
@@ -631,8 +633,8 @@ describe("mode lifecycle manager", () => {
   });
 
   test("waits for startup playback session readiness before activating mode", async () => {
-    const activateInitialMode = mock(async (_mode: string) => undefined);
-    const switchTo = mock(async (_mode: string) => undefined);
+    const activateInitialMode = mock((_mode: string) => Promise.resolve());
+    const switchTo = mock((_mode: string) => Promise.resolve());
     const getSnapshot = mock(() => ({
       currentMode: null,
       error: null,
@@ -644,7 +646,7 @@ describe("mode lifecycle manager", () => {
       getSnapshot,
       subscribe: mock((_listener: () => void) => () => undefined),
       switchTo,
-      whenSettled: mock(async () => undefined),
+      whenSettled: mock(() => Promise.resolve()),
     };
 
     const activation = createModeLifecycleRequests({ manager }).synchronizeMode(
@@ -666,8 +668,8 @@ describe("mode lifecycle manager", () => {
   test("cancels stale mode synchronization after session readiness wait", async () => {
     await settingsCollection.stateWhenReady();
     insertSettings("node");
-    const activateInitialMode = mock(async (_mode: string) => undefined);
-    const switchTo = mock(async (_mode: string) => undefined);
+    const activateInitialMode = mock((_mode: string) => Promise.resolve());
+    const switchTo = mock((_mode: string) => Promise.resolve());
     const manager = {
       activateInitialMode,
       getSnapshot: mock(() => ({
@@ -678,7 +680,7 @@ describe("mode lifecycle manager", () => {
       })),
       subscribe: mock((_listener: () => void) => () => undefined),
       switchTo,
-      whenSettled: mock(async () => undefined),
+      whenSettled: mock(() => Promise.resolve()),
     };
 
     const synchronization = createModeLifecycleRequests({
@@ -708,20 +710,20 @@ describe("mode lifecycle manager", () => {
       initialMode: "single",
       lifecycles: {
         dj: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         node: {
           activate: mock(async () => {
             await releaseActivation.promise;
           }),
-          deactivate: mock(async () => undefined),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         single: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
       },
@@ -755,8 +757,8 @@ describe("mode lifecycle manager", () => {
   test("a switch that follows the settings leaves them alone", async () => {
     const commitMode = mock((_mode: PlaybackSessionId) => undefined);
     const lifecycle = (): ModeLifecycle => ({
-      activate: mock(async () => undefined),
-      deactivate: mock(async () => undefined),
+      activate: mock(() => Promise.resolve()),
+      deactivate: mock(() => Promise.resolve()),
       getPhase: () => "inactive",
     });
     const manager = createModeManager({
@@ -776,24 +778,24 @@ describe("mode lifecycle manager", () => {
 
   test("rolls back to the previous active mode when activation fails", async () => {
     const commitMode = mock((_mode: string) => undefined);
-    const singleActivate = mock(async () => undefined);
+    const singleActivate = mock(() => Promise.resolve());
     const manager = createModeManager({
       commitMode,
       initialMode: "single",
       lifecycles: {
         dj: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         node: {
           activate: mock(() => Promise.reject(new Error("activation failed"))),
-          deactivate: mock(async () => undefined),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         single: {
           activate: singleActivate,
-          deactivate: mock(async () => undefined),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
       },
@@ -810,8 +812,8 @@ describe("mode lifecycle manager", () => {
   });
 
   test("deactivates the newly activated mode before rolling back when commit fails", async () => {
-    const singleActivate = mock(async () => undefined);
-    const nodeDeactivate = mock(async () => undefined);
+    const singleActivate = mock(() => Promise.resolve());
+    const nodeDeactivate = mock(() => Promise.resolve());
     const commitMode = mock(() => {
       throw new Error("settings commit failed");
     });
@@ -820,18 +822,18 @@ describe("mode lifecycle manager", () => {
       initialMode: "single",
       lifecycles: {
         dj: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         node: {
-          activate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
           deactivate: nodeDeactivate,
           getPhase: () => "inactive",
         },
         single: {
           activate: singleActivate,
-          deactivate: mock(async () => undefined),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
       },
@@ -851,7 +853,7 @@ describe("mode lifecycle manager", () => {
   });
 
   test("restores the previous mode when failed-mode cleanup errors during rollback", async () => {
-    const singleActivate = mock(async () => undefined);
+    const singleActivate = mock(() => Promise.resolve());
     const nodeDeactivate = mock(() =>
       Promise.reject(new Error("cleanup failed"))
     );
@@ -862,18 +864,18 @@ describe("mode lifecycle manager", () => {
       initialMode: "single",
       lifecycles: {
         dj: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         node: {
-          activate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
           deactivate: nodeDeactivate,
           getPhase: () => "inactive",
         },
         single: {
           activate: singleActivate,
-          deactivate: mock(async () => undefined),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
       },
@@ -898,8 +900,8 @@ describe("mode lifecycle manager", () => {
       initialMode: "single",
       lifecycles: {
         dj: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         node: {
@@ -910,12 +912,12 @@ describe("mode lifecycle manager", () => {
               )
             )
           ),
-          deactivate: mock(async () => undefined),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         single: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
       },
@@ -944,18 +946,18 @@ describe("mode lifecycle manager", () => {
       commitMode,
       lifecycles: {
         dj: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         node: {
-          activate: mock(async () => undefined),
-          deactivate: mock(async () => undefined),
+          activate: mock(() => Promise.resolve()),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
         single: {
           activate: activateSingle,
-          deactivate: mock(async () => undefined),
+          deactivate: mock(() => Promise.resolve()),
           getPhase: () => "inactive",
         },
       },

@@ -80,8 +80,8 @@ function flushTasks() {
 
 function fakeLifecycle(): ModeLifecycle {
   return {
-    activate: mock(async () => undefined),
-    deactivate: mock(async () => undefined),
+    activate: mock(() => Promise.resolve()),
+    deactivate: mock(() => Promise.resolve()),
     getPhase: () => "inactive",
   };
 }
@@ -141,8 +141,8 @@ describe("mode lifecycle requests", () => {
     );
     let failure = new Error("Mode module could not load");
     const inactive = {
-      activate: async () => undefined,
-      deactivate: async () => undefined,
+      activate: () => Promise.resolve(),
+      deactivate: () => Promise.resolve(),
       getPhase: () => "inactive" as const,
     };
     const manager = createModeManager({
@@ -193,11 +193,11 @@ describe("mode lifecycle requests", () => {
   });
 
   test("ignores invalid mode request values", async () => {
-    const switchTo = mock(async (_mode: PlaybackSessionId) => undefined);
+    const switchTo = mock((_mode: PlaybackSessionId) => Promise.resolve());
     const requests = createModeLifecycleRequests({
       manager: {
-        activateInitialMode: mock(
-          async (_mode: PlaybackSessionId) => undefined
+        activateInitialMode: mock((_mode: PlaybackSessionId) =>
+          Promise.resolve()
         ),
         getSnapshot: mock(() => ({
           currentMode: "single" as const,
@@ -207,7 +207,7 @@ describe("mode lifecycle requests", () => {
         })),
         subscribe: mock((_listener: () => void) => () => undefined),
         switchTo,
-        whenSettled: mock(async () => undefined),
+        whenSettled: mock(() => Promise.resolve()),
       },
     });
 
@@ -220,11 +220,11 @@ describe("mode lifecycle requests", () => {
   });
 
   test("routes valid mode request values through the manager", async () => {
-    const switchTo = mock(async (_mode: PlaybackSessionId) => undefined);
+    const switchTo = mock((_mode: PlaybackSessionId) => Promise.resolve());
     const requests = createModeLifecycleRequests({
       manager: {
-        activateInitialMode: mock(
-          async (_mode: PlaybackSessionId) => undefined
+        activateInitialMode: mock((_mode: PlaybackSessionId) =>
+          Promise.resolve()
         ),
         getSnapshot: mock(() => ({
           currentMode: "single" as const,
@@ -234,7 +234,7 @@ describe("mode lifecycle requests", () => {
         })),
         subscribe: mock((_listener: () => void) => () => undefined),
         switchTo,
-        whenSettled: mock(async () => undefined),
+        whenSettled: mock(() => Promise.resolve()),
       },
     });
 
@@ -244,11 +244,11 @@ describe("mode lifecycle requests", () => {
   });
 
   test("does not re-request the mode already being switched to", async () => {
-    const switchTo = mock(async (_mode: PlaybackSessionId) => undefined);
+    const switchTo = mock((_mode: PlaybackSessionId) => Promise.resolve());
     const requests = createModeLifecycleRequests({
       manager: {
-        activateInitialMode: mock(
-          async (_mode: PlaybackSessionId) => undefined
+        activateInitialMode: mock((_mode: PlaybackSessionId) =>
+          Promise.resolve()
         ),
         getSnapshot: mock(() => ({
           currentMode: "single" as const,
@@ -258,7 +258,7 @@ describe("mode lifecycle requests", () => {
         })),
         subscribe: mock((_listener: () => void) => () => undefined),
         switchTo,
-        whenSettled: mock(async () => undefined),
+        whenSettled: mock(() => Promise.resolve()),
       },
     });
 
@@ -272,10 +272,10 @@ describe("mode lifecycle requests", () => {
   test("cancels stale runtime synchronization after settings change", async () => {
     insertPlaybackSession("node");
     insertSettings("dj");
-    const activateInitialMode = mock(
-      async (_mode: PlaybackSessionId) => undefined
+    const activateInitialMode = mock((_mode: PlaybackSessionId) =>
+      Promise.resolve()
     );
-    const switchTo = mock(async (_mode: PlaybackSessionId) => undefined);
+    const switchTo = mock((_mode: PlaybackSessionId) => Promise.resolve());
     const requests = createModeLifecycleRequests({
       manager: {
         activateInitialMode,
@@ -287,7 +287,7 @@ describe("mode lifecycle requests", () => {
         })),
         subscribe: mock((_listener: () => void) => () => undefined),
         switchTo,
-        whenSettled: mock(async () => undefined),
+        whenSettled: mock(() => Promise.resolve()),
       },
     });
 
@@ -300,8 +300,8 @@ describe("mode lifecycle requests", () => {
   test("switches to a legacy stored mode's replacement without committing", async () => {
     insertPlaybackSession("node");
     const switchTo = mock(
-      async (_mode: PlaybackSessionId, _options?: { commit?: boolean }) =>
-        undefined
+      (_mode: PlaybackSessionId, _options?: { commit?: boolean }) =>
+        Promise.resolve()
     );
     const requests = createModeLifecycleRequests({
       // Another tab wrote "multiple" while this one plays Single.
@@ -311,8 +311,8 @@ describe("mode lifecycle requests", () => {
           player: { mode: "multiple", restoreStateOnLoad: true },
         }) as unknown as SettingsRecord,
       manager: {
-        activateInitialMode: mock(
-          async (_mode: PlaybackSessionId) => undefined
+        activateInitialMode: mock((_mode: PlaybackSessionId) =>
+          Promise.resolve()
         ),
         getSnapshot: mock(() => ({
           currentMode: "single" as const,
@@ -322,7 +322,7 @@ describe("mode lifecycle requests", () => {
         })),
         subscribe: mock((_listener: () => void) => () => undefined),
         switchTo,
-        whenSettled: mock(async () => undefined),
+        whenSettled: mock(() => Promise.resolve()),
       },
     });
 
@@ -333,10 +333,10 @@ describe("mode lifecycle requests", () => {
 
   test("activates a legacy stored mode as its replacement without committing", async () => {
     insertPlaybackSession("node");
-    const activateInitialMode = mock(
-      async (_mode: PlaybackSessionId) => undefined
+    const activateInitialMode = mock((_mode: PlaybackSessionId) =>
+      Promise.resolve()
     );
-    const switchTo = mock(async (_mode: PlaybackSessionId) => undefined);
+    const switchTo = mock((_mode: PlaybackSessionId) => Promise.resolve());
     const requests = createModeLifecycleRequests({
       // A "multiple" the settings step could not rewrite.
       getCurrentSettings: () =>
@@ -354,7 +354,7 @@ describe("mode lifecycle requests", () => {
         })),
         subscribe: mock((_listener: () => void) => () => undefined),
         switchTo,
-        whenSettled: mock(async () => undefined),
+        whenSettled: mock(() => Promise.resolve()),
       },
     });
 

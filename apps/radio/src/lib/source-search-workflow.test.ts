@@ -18,16 +18,18 @@ afterEach(() => {
 });
 
 function setup() {
-  const searchPlatform = mock(async ({ platform }: { platform: string }) => [
-    {
-      artist: platform,
-      id: platform,
-      platform: platform as "bandcamp",
-      title: "Ambient track",
-      type: "track" as const,
-      url: `https://example.com/${platform}`,
-    },
-  ]);
+  const searchPlatform = mock(({ platform }: { platform: string }) =>
+    Promise.resolve([
+      {
+        artist: platform,
+        id: platform,
+        platform: platform as "bandcamp",
+        title: "Ambient track",
+        type: "track" as const,
+        url: `https://example.com/${platform}`,
+      },
+    ])
+  );
   const candidate = (
     source: StationDiscoveryCandidate["source"]
   ): StationDiscoveryCandidate => ({
@@ -36,11 +38,13 @@ function setup() {
     source,
   });
   const radioBrowser = {
-    search: mock(async () => [candidate("radio-browser")]),
+    search: mock(() => Promise.resolve([candidate("radio-browser")])),
   };
-  const radioGarden = { search: mock(async () => [candidate("radio-garden")]) };
+  const radioGarden = {
+    search: mock(() => Promise.resolve([candidate("radio-garden")])),
+  };
   const streamProbe = {
-    prepare: mock(async (value: StationDiscoveryCandidate) => value),
+    prepare: mock((value: StationDiscoveryCandidate) => Promise.resolve(value)),
   };
   const workflow = createSourceSearchWorkflow({
     createDiscovery: (platform) =>
@@ -48,11 +52,11 @@ function setup() {
         radioBrowser:
           platform === "all" || platform === "radio-browser"
             ? radioBrowser
-            : { search: async () => [] },
+            : { search: () => Promise.resolve([]) },
         radioGarden:
           platform === "all" || platform === "radiogarden"
             ? radioGarden
-            : { search: async () => [] },
+            : { search: () => Promise.resolve([]) },
         streamProbe,
       }),
     searchPlatform,
@@ -186,10 +190,10 @@ test("directory failures are reported with available results and reject an other
         radioBrowser: {
           search: () => Promise.reject(new Error("offline")),
         },
-        radioGarden: { search: async () => [] },
-        streamProbe: { prepare: async () => null },
+        radioGarden: { search: () => Promise.resolve([]) },
+        streamProbe: { prepare: () => Promise.resolve(null) },
       }),
-    searchPlatform: async () => [],
+    searchPlatform: () => Promise.resolve([]),
   });
   const params = {
     onDirectoryFailure: (sources: string[]) => {

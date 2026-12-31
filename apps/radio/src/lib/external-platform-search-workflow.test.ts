@@ -8,27 +8,31 @@ describe("createExternalPlatformSearchWorkflow", () => {
     const workflow = createExternalPlatformSearchWorkflow({
       adapters: {
         bandcamp: {
-          search: mock(async () => [
-            {
-              artist: "Bandcamp Artist",
-              id: "bc-1",
-              title: "Bandcamp Track",
-              type: "track" as const,
-              url: "https://artist.bandcamp.com/track/one",
-            },
-          ]),
+          search: mock(() =>
+            Promise.resolve([
+              {
+                artist: "Bandcamp Artist",
+                id: "bc-1",
+                title: "Bandcamp Track",
+                type: "track" as const,
+                url: "https://artist.bandcamp.com/track/one",
+              },
+            ])
+          ),
         },
         radiogarden: {
-          search: mock(async () => [
-            {
-              channelId: "rg1",
-              countryTitle: "Japan",
-              placeTitle: "Tokyo",
-              subtitle: "Live",
-              title: "Garden Radio",
-              url: "https://radio.garden/listen/garden/rg1",
-            },
-          ]),
+          search: mock(() =>
+            Promise.resolve([
+              {
+                channelId: "rg1",
+                countryTitle: "Japan",
+                placeTitle: "Tokyo",
+                subtitle: "Live",
+                title: "Garden Radio",
+                url: "https://radio.garden/listen/garden/rg1",
+              },
+            ])
+          ),
         },
         soundcloud: {
           search: mock(() =>
@@ -36,13 +40,15 @@ describe("createExternalPlatformSearchWorkflow", () => {
           ),
         },
         youtube: {
-          search: mock(async () => [
-            {
-              author: "YouTube Artist",
-              title: "YouTube Track",
-              videoId: "yt1",
-            },
-          ]),
+          search: mock(() =>
+            Promise.resolve([
+              {
+                author: "YouTube Artist",
+                title: "YouTube Track",
+                videoId: "yt1",
+              },
+            ])
+          ),
         },
       },
       reportProviderError,
@@ -77,13 +83,13 @@ describe("createExternalPlatformSearchWorkflow", () => {
   });
 
   test("passes provider-specific filters to individual provider searches", async () => {
-    const bandcampSearch = mock(async () => []);
-    const youtubeSearch = mock(async () => []);
+    const bandcampSearch = mock(() => Promise.resolve([]));
+    const youtubeSearch = mock(() => Promise.resolve([]));
     const workflow = createExternalPlatformSearchWorkflow({
       adapters: {
         bandcamp: { search: bandcampSearch },
-        radiogarden: { search: mock(async () => []) },
-        soundcloud: { search: mock(async () => []) },
+        radiogarden: { search: mock(() => Promise.resolve([])) },
+        soundcloud: { search: mock(() => Promise.resolve([])) },
         youtube: { search: youtubeSearch },
       },
     });
@@ -104,13 +110,13 @@ describe("createExternalPlatformSearchWorkflow", () => {
   });
 
   test("uses all-platform default filters for providers that support filters", async () => {
-    const bandcampSearch = mock(async () => []);
-    const youtubeSearch = mock(async () => []);
+    const bandcampSearch = mock(() => Promise.resolve([]));
+    const youtubeSearch = mock(() => Promise.resolve([]));
     const workflow = createExternalPlatformSearchWorkflow({
       adapters: {
         bandcamp: { search: bandcampSearch },
-        radiogarden: { search: mock(async () => []) },
-        soundcloud: { search: mock(async () => []) },
+        radiogarden: { search: mock(() => Promise.resolve([])) },
+        soundcloud: { search: mock(() => Promise.resolve([])) },
         youtube: { search: youtubeSearch },
       },
     });
@@ -138,47 +144,55 @@ describe("createExternalPlatformSearchWorkflow", () => {
     const workflow = createExternalPlatformSearchWorkflow({
       adapters: {
         bandcamp: {
-          search: mock(async () =>
-            Array.from({ length: 9 }, (_, index) => ({
-              artist: "Bandcamp Artist",
-              id: `bc-${index}`,
-              title: `Bandcamp ${index}`,
-              type: "track" as const,
-              url: `https://bandcamp.example/${index}`,
-            }))
+          search: mock(() =>
+            Promise.resolve(
+              Array.from({ length: 9 }, (_, index) => ({
+                artist: "Bandcamp Artist",
+                id: `bc-${index}`,
+                title: `Bandcamp ${index}`,
+                type: "track" as const,
+                url: `https://bandcamp.example/${index}`,
+              }))
+            )
           ),
         },
         radiogarden: {
-          search: mock(async () => [
-            {
-              channelId: "rg1",
-              countryTitle: "Japan",
-              placeTitle: "Tokyo",
-              subtitle: "Live",
-              title: "Garden Radio",
-              url: "https://radio.garden/listen/garden/rg1",
-            },
-          ]),
+          search: mock(() =>
+            Promise.resolve([
+              {
+                channelId: "rg1",
+                countryTitle: "Japan",
+                placeTitle: "Tokyo",
+                subtitle: "Live",
+                title: "Garden Radio",
+                url: "https://radio.garden/listen/garden/rg1",
+              },
+            ])
+          ),
         },
         soundcloud: {
-          search: mock(async () => [
-            {
-              artist: "Cloud Artist",
-              duration: 120,
-              id: "sc1",
-              title: "Cloud Track",
-              url: "https://soundcloud.com/cloud/track",
-            },
-          ]),
+          search: mock(() =>
+            Promise.resolve([
+              {
+                artist: "Cloud Artist",
+                duration: 120,
+                id: "sc1",
+                title: "Cloud Track",
+                url: "https://soundcloud.com/cloud/track",
+              },
+            ])
+          ),
         },
         youtube: {
-          search: mock(async () => [
-            {
-              author: "Video Artist",
-              title: "Video Track",
-              videoId: "yt1",
-            },
-          ]),
+          search: mock(() =>
+            Promise.resolve([
+              {
+                author: "Video Artist",
+                title: "Video Track",
+                videoId: "yt1",
+              },
+            ])
+          ),
         },
       },
     });
@@ -207,9 +221,9 @@ describe("createExternalPlatformSearchWorkflow", () => {
     );
     const workflow = createExternalPlatformSearchWorkflow({
       adapters: {
-        bandcamp: { search: mock(async () => []) },
-        radiogarden: { search: mock(async () => []) },
-        soundcloud: { search: mock(async () => []) },
+        bandcamp: { search: mock(() => Promise.resolve([])) },
+        radiogarden: { search: mock(() => Promise.resolve([])) },
+        soundcloud: { search: mock(() => Promise.resolve([])) },
         youtube: { search: youtubeSearch },
       },
       reportProviderError,

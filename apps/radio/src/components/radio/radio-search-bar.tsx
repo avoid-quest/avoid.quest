@@ -413,6 +413,8 @@ export function RadioSearchBar({
   const [isOpen, setIsOpen] = useState(false);
   // The result Enter plays; arrow keys move it.
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  // Found for the last text: they stay on screen until there are some for this one.
+  const [leftOver, setLeftOver] = useState<UnifiedRadioSearchResult[]>([]);
   const resultIdPrefix = useId();
   const listId = `${resultIdPrefix}-list`;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -495,23 +497,24 @@ export function RadioSearchBar({
     setQuery(event.target.value);
     setOpenedList(null);
     setActiveKey(null);
-    // What the arrow keys left isn't a new choice of the first one.
-    setLastSelectedKey(results[0]?.key ?? null);
+    setLeftOver(results);
     setIsOpen(true);
   };
   const hasQuery = query.trim().length > 0;
   const showDropdown = isOpen && hasQuery;
   const lastIndex = results.length - 1;
-  const activeResult =
-    results.find((result) => result.key === activeKey) ?? results[0];
-  const clampedActiveIndex = activeResult ? results.indexOf(activeResult) : 0;
-  const selectedKey = activeResult?.key ?? null;
-  // It stays the active one when others arrive before it.
-  const [lastSelectedKey, setLastSelectedKey] = useState(selectedKey);
-  if (selectedKey !== lastSelectedKey) {
-    setLastSelectedKey(selectedKey);
-    setActiveKey(selectedKey);
+  const [firstResult] = results;
+  const chosenResult = results.find((result) => result.key === activeKey);
+  // The first one for this text stays the active one when others arrive before it.
+  if (
+    !chosenResult &&
+    firstResult &&
+    leftOver.every(({ action }) => action !== firstResult.action)
+  ) {
+    setActiveKey(firstResult.key);
   }
+  const activeResult = chosenResult ?? firstResult;
+  const clampedActiveIndex = activeResult ? results.indexOf(activeResult) : 0;
   const moveActive = (step: number) => {
     const next = Math.max(0, Math.min(clampedActiveIndex + step, lastIndex));
     setActiveKey(results[next]?.key ?? null);

@@ -465,6 +465,30 @@ test("typing on after the arrow keys starts at the first result again", async ()
   expect(isActive()).toContain("Jazz Old");
 });
 
+test("the first result stays the active one when the same one is first for a new text", async () => {
+  const garden = directoryCandidate("radio-garden", "Radio Garden");
+  gardenSearch = async () => [garden];
+  const { search, type, view } = renderSearch({ radios: [] });
+  type("radio");
+  await view.findByRole("button", { name: "Listen to Radio Garden" });
+  const browser = deferred<StationDiscoveryCandidate[]>();
+  const asked = deferred<undefined>();
+  browserSearch = () => {
+    asked.resolve(undefined);
+    return browser.promise;
+  };
+  type("radio g");
+  await act(() => asked.promise);
+  act(() => {
+    browser.resolve([directoryCandidate("radio-browser", "Radio Gold")]);
+  });
+  await view.findByRole("button", { name: "Listen to Radio Gold" });
+  expect(
+    document.getElementById(search.getAttribute("aria-activedescendant") ?? "")
+      ?.textContent
+  ).toContain("Radio Garden");
+});
+
 test("mouse selection restores input focus and touch selection avoids opening the keyboard", async () => {
   const { search, type, view } = renderSearch({});
   type("KEXP");

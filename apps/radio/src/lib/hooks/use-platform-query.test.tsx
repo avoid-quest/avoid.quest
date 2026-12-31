@@ -13,7 +13,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 import type { ReactNode } from "react";
 
-import type { LoadPlatformItemResult } from "@/lib/platform-item-loader";
+import { unanswered } from "@/lib/metadata/test-network";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://radio.test",
@@ -61,9 +61,7 @@ beforeEach(() => {
   loadPlatformItemMock = spyOn(
     platformItemLoader,
     "loadPlatformItem"
-  ).mockImplementation(
-    () => new Promise<LoadPlatformItemResult>(() => undefined)
-  );
+  ).mockImplementation(() => unanswered());
 });
 
 afterEach(() => {

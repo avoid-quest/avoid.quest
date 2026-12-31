@@ -103,16 +103,11 @@ describe("StationDiscovery", () => {
   });
 
   test("publishes a healthy provider before a deferred provider settles", async () => {
-    let resolveRadioBrowser: (
-      value: StationDiscoveryCandidate[]
-    ) => void = () => undefined;
+    const slow = Promise.withResolvers<StationDiscoveryCandidate[]>();
     const snapshots: StationDiscoverySnapshot[] = [];
     const discovery = createStationDiscovery({
       radioBrowser: {
-        search: () =>
-          new Promise((resolve) => {
-            resolveRadioBrowser = resolve;
-          }),
+        search: () => slow.promise,
       },
       radioGarden: {
         search: () =>
@@ -133,7 +128,7 @@ describe("StationDiscovery", () => {
       results: [{ name: "Garden Radio", sources: ["radio-garden"] }],
     });
 
-    resolveRadioBrowser([candidate("radio-browser", "Browser Radio")]);
+    slow.resolve([candidate("radio-browser", "Browser Radio")]);
     await jest.advanceTimersByTimeAsync(0);
 
     expect(snapshots.at(-1)).toMatchObject({
@@ -176,16 +171,13 @@ describe("StationDiscovery", () => {
   });
 
   test("never publishes an older query after a newer query starts", async () => {
-    let resolveOlder: (value: StationDiscoveryCandidate[]) => void = () =>
-      undefined;
+    const older = Promise.withResolvers<StationDiscoveryCandidate[]>();
     const snapshots: StationDiscoverySnapshot[] = [];
     const discovery = createStationDiscovery({
       radioBrowser: {
         search: (query) =>
           query === "older"
-            ? new Promise((resolve) => {
-                resolveOlder = resolve;
-              })
+            ? older.promise
             : Promise.resolve([candidate("radio-browser", "Newer Radio")]),
       },
       radioGarden: { search: () => Promise.resolve([]) },
@@ -202,7 +194,7 @@ describe("StationDiscovery", () => {
       snapshots.push(snapshot)
     );
     await waitForSearch();
-    resolveOlder([candidate("radio-browser", "Older Radio")]);
+    older.resolve([candidate("radio-browser", "Older Radio")]);
     await Promise.resolve();
 
     expect(snapshots.at(-1)?.results.map((result) => result.name)).toEqual([
@@ -515,12 +507,12 @@ describe("StationDiscovery", () => {
             activePhysicalProbes
           );
           if (entry.radio.name.startsWith("Older")) {
-            return new Promise((resolve) => {
-              finishOlderProbes.push(() => {
-                activePhysicalProbes -= 1;
-                resolve(entry);
-              });
+            const probe = Promise.withResolvers<typeof entry>();
+            finishOlderProbes.push(() => {
+              activePhysicalProbes -= 1;
+              probe.resolve(entry);
             });
+            return probe.promise;
           }
           newerProbeStarted = true;
           activePhysicalProbes -= 1;

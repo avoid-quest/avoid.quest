@@ -10,6 +10,7 @@ import {
 
 import type { Radio } from "@/lib/audio";
 import * as search from "@/lib/hooks/use-external-search";
+import { unanswered } from "@/lib/metadata/test-network";
 import * as loaders from "@/lib/node-source-loaders";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
 import { standIn } from "@/lib/test-values";
@@ -57,7 +58,7 @@ const server = Bun.serve({
   fetch: async ({ signal: gone, url }) => {
     if (url.endsWith("/never.m3u8")) {
       open(url);
-      await new Promise((resolve) => gone.addEventListener("abort", resolve));
+      await unanswered(gone).catch(() => undefined);
       shut(url);
     }
     if (url.endsWith("/gone.m3u8")) {

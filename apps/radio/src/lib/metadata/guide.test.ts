@@ -11,7 +11,7 @@ import {
 import { JSDOM } from "jsdom";
 
 import { createRadioGuide } from "./guide";
-import { testNetwork, testStore } from "./test-network";
+import { testNetwork, testStore, unanswered } from "./test-network";
 
 const now = Date.parse("2026-10-23T12:30:00Z");
 const nts = {
@@ -78,22 +78,19 @@ test("slow providers have a hard deadline and at most three concurrent fetches",
   let active = 0;
   let maximum = 0;
   let aborted = 0;
-  const { fetchImpl } = testNetwork(
-    (_url, init) =>
-      new Promise((_resolve, reject) => {
-        active += 1;
-        maximum = Math.max(maximum, active);
-        init?.signal?.addEventListener(
-          "abort",
-          () => {
-            active -= 1;
-            aborted += 1;
-            reject(new DOMException("Aborted", "AbortError"));
-          },
-          { once: true }
-        );
-      })
-  );
+  const { fetchImpl } = testNetwork((_url, init) => {
+    active += 1;
+    maximum = Math.max(maximum, active);
+    init?.signal?.addEventListener(
+      "abort",
+      () => {
+        active -= 1;
+        aborted += 1;
+      },
+      { once: true }
+    );
+    return unanswered(init?.signal);
+  });
   const guide = createRadioGuide({
     fetchImpl,
     providerTimeoutMs: 30,

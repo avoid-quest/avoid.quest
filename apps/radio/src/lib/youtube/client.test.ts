@@ -1,25 +1,12 @@
 import { afterEach, describe, expect, jest, mock, test } from "bun:test";
 
-import { abortReason } from "@/lib/abort";
-import { asFetch, urlOf } from "@/lib/metadata/test-network";
+import { asFetch, unanswered, urlOf } from "@/lib/metadata/test-network";
 
 import {
   CURATED_YOUTUBE_PROVIDERS,
   createCuratedYouTubeClient,
   YouTubeProviderUnavailableError,
 } from "./client";
-
-function pendingUntilAborted(init?: RequestInit): Promise<Response> {
-  return new Promise<Response>((_resolve, reject) => {
-    const signal = init?.signal;
-    const rejectAbort = () => signal && reject(abortReason(signal));
-    if (signal?.aborted) {
-      rejectAbort();
-    } else {
-      signal?.addEventListener("abort", rejectAbort, { once: true });
-    }
-  });
-}
 
 describe("curated YouTube client", () => {
   afterEach(() => {
@@ -156,7 +143,7 @@ describe("curated YouTube client", () => {
   test("bounds the complete failover operation", async () => {
     jest.useFakeTimers();
     const fetchImpl = mock((_input: RequestInfo | URL, init?: RequestInit) =>
-      pendingUntilAborted(init)
+      unanswered(init?.signal)
     );
     const client = createCuratedYouTubeClient(
       [
@@ -212,7 +199,7 @@ describe("curated YouTube client", () => {
             })
           );
         }
-        return pendingUntilAborted(init);
+        return unanswered(init?.signal);
       }
     );
     const client = createCuratedYouTubeClient(providers, {
@@ -238,7 +225,7 @@ describe("curated YouTube client", () => {
     const client = createCuratedYouTubeClient(undefined, {
       fetchImpl: asFetch(
         mock((_input: string | URL | Request, init?: RequestInit) =>
-          pendingUntilAborted(init)
+          unanswered(init?.signal)
         )
       ),
       timeoutMs: 10,

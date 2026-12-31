@@ -60,19 +60,6 @@ let skipGuildPlayback!: GuildPlayerModule["skipGuildPlayback"];
 let startGuildPlayback!: GuildPlayerModule["startGuildPlayback"];
 let stopGuildPlayback!: GuildPlayerModule["stopGuildPlayback"];
 
-type Deferred<T> = {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-};
-
-function createDeferred<T>(): Deferred<T> {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
-
 function flushPromises(): Promise<void> {
   return jest.advanceTimersByTimeAsync(0);
 }
@@ -232,7 +219,7 @@ afterAll(() => {
 describe("GuildPlayer direct audio invalidation", () => {
   test("clear aborts a pending direct-audio fetch before it can play", async () => {
     const guildId = "guild-clear-pending";
-    const pendingFetch = createDeferred<{
+    const pendingFetch = Promise.withResolvers<{
       resolvedUrl: string;
       stream: Readable;
     }>();
@@ -267,11 +254,11 @@ describe("GuildPlayer direct audio invalidation", () => {
   test("new playback aborts stale direct-audio fetches and only plays the replacement", async () => {
     const guildId = "guild-replace-pending";
     const fetches: {
-      deferred: Deferred<{ resolvedUrl: string; stream: Readable }>;
+      deferred: PromiseWithResolvers<{ resolvedUrl: string; stream: Readable }>;
       signal?: AbortSignal;
     }[] = [];
     fetchDirectAudioStreamMock.mockImplementation((_url, options) => {
-      const deferred = createDeferred<{
+      const deferred = Promise.withResolvers<{
         resolvedUrl: string;
         stream: Readable;
       }>();
@@ -323,11 +310,11 @@ describe("GuildPlayer direct audio invalidation", () => {
   test("skip aborts a pending direct-audio fetch and starts the next track", async () => {
     const guildId = "guild-skip-pending";
     const fetches: {
-      deferred: Deferred<{ resolvedUrl: string; stream: Readable }>;
+      deferred: PromiseWithResolvers<{ resolvedUrl: string; stream: Readable }>;
       signal?: AbortSignal;
     }[] = [];
     fetchDirectAudioStreamMock.mockImplementation((_url, options) => {
-      const deferred = createDeferred<{
+      const deferred = Promise.withResolvers<{
         resolvedUrl: string;
         stream: Readable;
       }>();
@@ -411,7 +398,7 @@ describe("GuildPlayer direct audio invalidation", () => {
 
   test("stop destroys the player and invalidates pending direct-audio playback", async () => {
     const guildId = "guild-stop-pending";
-    const pendingFetch = createDeferred<{
+    const pendingFetch = Promise.withResolvers<{
       resolvedUrl: string;
       stream: Readable;
     }>();

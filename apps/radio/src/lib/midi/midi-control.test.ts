@@ -313,7 +313,9 @@ class DeferredBrowser implements MidiBrowserAdapter {
   }
 
   requestAccess(): Promise<MidiBrowserAccess> {
-    return new Promise((resolve) => this.accessResolvers.push(resolve));
+    const { promise, resolve } = Promise.withResolvers<MidiBrowserAccess>();
+    this.accessResolvers.push(resolve);
+    return promise;
   }
 
   requestFrame(): number {

@@ -35,13 +35,11 @@ test("the rest comes one after another, and what fails comes once the network is
   inPage(async (page, idle) => {
     let isOffline = true;
     const asked: string[] = [];
-    let finish: () => void = () => undefined;
+    const first = Promise.withResolvers<void>();
     const all = loadTheRest([
       () => {
         asked.push("one");
-        return new Promise<void>((resolve) => {
-          finish = resolve;
-        });
+        return first.promise;
       },
       () => {
         asked.push("two");
@@ -59,7 +57,7 @@ test("the rest comes one after another, and what fails comes once the network is
     await settle();
     expect(asked).toEqual(["one"]);
     expect(idle).toHaveLength(0);
-    finish();
+    first.resolve();
     await settle();
     idle.shift()?.();
     await settle();

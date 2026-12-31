@@ -119,10 +119,14 @@ function renderBothViews() {
   const actions: NodeActions = {
     fillSource: asyncNoop,
     fillStation: asyncNoop,
-    fillStationFromUrl: (_nodeId, _url, isCurrent) =>
-      new Promise<string | null>((finish) => {
-        streamCalls.push({ finish, isCurrent: isCurrent ?? (() => true) });
-      }),
+    fillStationFromUrl: (_nodeId, _url, isCurrent) => {
+      const call = Promise.withResolvers<string | null>();
+      streamCalls.push({
+        finish: call.resolve,
+        isCurrent: isCurrent ?? (() => true),
+      });
+      return call.promise;
+    },
     handleDeleteRadio: noop,
     handleEditRadio: noop,
     handleSaveSessionRadio: noop,
@@ -269,18 +273,13 @@ describe("TrackNodeContent", () => {
 
 test("a platform link pending in one view cannot report a stale failure after the other view starts searching", async () => {
   const loader = await import("@/lib/platform-item-loader");
-  let finish: (result: {
+  const pending = Promise.withResolvers<{
     success: false;
     error: string;
     code: string;
-  }) => void = () => undefined;
-  const pending = new Promise<{ success: false; error: string; code: string }>(
-    (resolve) => {
-      finish = resolve;
-    }
-  );
+  }>();
   const load = spyOn(loader, "loadPlatformItem").mockImplementation(
-    () => pending
+    () => pending.promise
   );
   try {
     const { patch, inspector } = renderBothViews();
@@ -300,7 +299,11 @@ test("a platform link pending in one view cannot report a stale failure after th
     expect(load).toHaveBeenCalledTimes(1);
     fireEvent.change(other, { target: { value: "new search" } });
     await act(async () => {
-      finish({ code: "LOAD_FAILED", error: "Old link failed", success: false });
+      pending.resolve({
+        code: "LOAD_FAILED",
+        error: "Old link failed",
+        success: false,
+      });
       await jest.advanceTimersByTimeAsync(10);
     });
     expect(patch.textContent).not.toContain("Old link failed");

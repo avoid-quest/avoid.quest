@@ -1,6 +1,8 @@
 import type { Session } from "@avoid.quest/sources";
 import { Effect } from "effect";
 
+import { abortReason } from "@/lib/abort";
+
 type Answer = (url: string, init?: RequestInit) => Promise<Response> | Response;
 
 /** Where a request goes, in any of the forms that `fetch` takes. */
@@ -11,6 +13,18 @@ export const urlOf = (input: RequestInfo | URL): string =>
 export const asFetch = <A extends (...input: never[]) => Promise<Response>>(
   answer: A
 ) => Object.assign(answer, { preconnect: () => undefined });
+
+/** A request that nobody answers. It ends once its signal stops it, as a real one does. */
+export function unanswered(signal?: AbortSignal | null): Promise<never> {
+  const { promise, reject } = Promise.withResolvers<never>();
+  const stop = () => signal && reject(abortReason(signal));
+  if (signal?.aborted) {
+    stop();
+  } else {
+    signal?.addEventListener("abort", stop, { once: true });
+  }
+  return promise;
+}
 
 /** A network that answers what the test says, and every DNS question with a public address. */
 export function testNetwork(

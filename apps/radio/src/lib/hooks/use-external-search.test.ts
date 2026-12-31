@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 
-import { abortReason } from "@/lib/abort";
+import { unanswered } from "@/lib/metadata/test-network";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://radio.test",
@@ -35,11 +35,7 @@ const calls: ServerFnCall[] = [];
 const pendingRequest = mock(
   ({ data, signal }: { data: { query: string }; signal?: AbortSignal }) => {
     calls.push({ query: data.query, signal });
-    return new Promise<never>((_, reject) => {
-      signal?.addEventListener("abort", () => reject(abortReason(signal)), {
-        once: true,
-      });
-    });
+    return unanswered(signal);
   }
 );
 

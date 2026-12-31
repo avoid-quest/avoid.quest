@@ -60,13 +60,11 @@ describe("initializeRootCollections", () => {
   });
 
   test("waits for the mode's screen at home, and nowhere else", async () => {
-    let arrive: () => void = () => undefined;
-    const loadScreen = mock(
-      () =>
-        new Promise<void>((resolve) => {
-          arrive = resolve;
-        })
-    );
+    let screen = Promise.withResolvers<void>();
+    const loadScreen = mock(() => {
+      screen = Promise.withResolvers();
+      return screen.promise;
+    });
     // Another test may have left a mode in the settings whose session is gone.
     const start = () => Promise.resolve();
     await initializeRootCollections(false, loadScreen, start);
@@ -80,7 +78,7 @@ describe("initializeRootCollections", () => {
     await jest.advanceTimersByTimeAsync(20);
     expect(loadScreen).toHaveBeenCalledTimes(2);
     expect(isDone).toBe(false);
-    arrive();
+    screen.resolve();
     await jest.advanceTimersByTimeAsync(0);
     await home;
     expect(isDone).toBe(true);

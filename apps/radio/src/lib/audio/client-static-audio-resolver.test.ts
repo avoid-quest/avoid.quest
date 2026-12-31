@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { unanswered } from "@/lib/metadata/test-network";
+
 import {
   ClientStaticAudioResolverError,
   resolveClientStaticAudio,
@@ -298,7 +300,7 @@ Length1=11`,
     await expect(
       resolveClientStaticAudio("https://audio.example/track.mp3", {
         fetchImpl,
-        resolveHostname: () => new Promise(() => undefined),
+        resolveHostname: () => unanswered(),
         timeoutMs: 1,
       })
     ).rejects.toThrow("timed out");
@@ -341,7 +343,7 @@ Length1=11`,
   });
 
   test("reports timeout and caller aborts", async () => {
-    const never = () => new Promise<Response>(() => undefined);
+    const never = () => unanswered();
     await expect(
       resolveClientStaticAudio("https://audio.example/list.m3u", {
         fetchImpl: never,

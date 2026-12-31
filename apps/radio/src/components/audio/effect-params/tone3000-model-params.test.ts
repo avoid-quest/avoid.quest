@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import type { LocalNamModelMetadata } from "@avoid.quest/media/opendaw";
+
 import { createNamModelLoader, parseNamModel } from "./tone3000-model-params";
 
 describe("parseNamModel", () => {
@@ -19,27 +21,17 @@ describe("parseNamModel", () => {
 
 describe("createNamModelLoader", () => {
   test("keeps only the latest selection and deletes the stale model", async () => {
-    let resolveFirst:
-      | ((value: {
-          modelData: null;
-          modelId: string;
-          modelName: string;
-          modelUrl: null;
-        }) => void)
-      | undefined;
+    const ingesting = Promise.withResolvers<LocalNamModelMetadata>();
     const discard = mock((_modelId: string) => Promise.resolve());
     const loader = createNamModelLoader({
       discard,
       ingest: (modelName) =>
         modelName === "old.nam"
-          ? new Promise((resolve) => {
-              resolveFirst = resolve;
-            })
+          ? ingesting.promise
           : Promise.resolve({
               modelData: null,
               modelId: `local-nam:${modelName}`,
               modelName,
-              modelUrl: null,
             }),
     });
 
@@ -54,32 +46,21 @@ describe("createNamModelLoader", () => {
     });
 
     expect(await current).toMatchObject({ modelName: "new.nam" });
-    resolveFirst?.({
+    ingesting.resolve({
       modelData: null,
       modelId: "local-nam:old.nam",
       modelName: "old.nam",
-      modelUrl: null,
     });
     expect(await stale).toBeNull();
     expect(discard).toHaveBeenCalledWith("local-nam:old.nam");
   });
 
   test("deletes an ingested model when the request is invalidated", async () => {
-    let resolveIngest:
-      | ((value: {
-          modelData: null;
-          modelId: string;
-          modelName: string;
-          modelUrl: null;
-        }) => void)
-      | undefined;
+    const ingesting = Promise.withResolvers<LocalNamModelMetadata>();
     const discard = mock((_modelId: string) => Promise.resolve());
     const loader = createNamModelLoader({
       discard,
-      ingest: () =>
-        new Promise((resolve) => {
-          resolveIngest = resolve;
-        }),
+      ingest: () => ingesting.promise,
     });
 
     const pending = loader.load({
@@ -88,11 +69,10 @@ describe("createNamModelLoader", () => {
     });
     await Promise.resolve();
     loader.invalidate();
-    resolveIngest?.({
+    ingesting.resolve({
       modelData: null,
       modelId: "local-nam:removed",
       modelName: "removed.nam",
-      modelUrl: null,
     });
 
     expect(await pending).toBeNull();
@@ -100,21 +80,11 @@ describe("createNamModelLoader", () => {
   });
 
   test("discards a pending model when the effect is reset", async () => {
-    let resolveIngest:
-      | ((value: {
-          modelData: null;
-          modelId: string;
-          modelName: string;
-          modelUrl: null;
-        }) => void)
-      | undefined;
+    const ingesting = Promise.withResolvers<LocalNamModelMetadata>();
     const discard = mock((_modelId: string) => Promise.resolve());
     const loader = createNamModelLoader({
       discard,
-      ingest: () =>
-        new Promise((resolve) => {
-          resolveIngest = resolve;
-        }),
+      ingest: () => ingesting.promise,
     });
     loader.synchronize("selected");
     const pending = loader.load({
@@ -124,11 +94,10 @@ describe("createNamModelLoader", () => {
     await Promise.resolve();
 
     loader.synchronize("reset");
-    resolveIngest?.({
+    ingesting.resolve({
       modelData: null,
       modelId: "local-nam:selected",
       modelName: "selected.nam",
-      modelUrl: null,
     });
 
     expect(await pending).toBeNull();

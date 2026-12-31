@@ -25,7 +25,7 @@ import {
 import { resolveYouTubeStreamUrl } from "./stream-resolver.js";
 
 // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op for swallowed promise rejections
-function noop() {}
+const noop = () => undefined;
 
 const players = new Map<string, GuildPlayer>();
 

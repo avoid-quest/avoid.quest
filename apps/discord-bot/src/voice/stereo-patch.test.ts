@@ -1,11 +1,8 @@
 import { expect, test } from "bun:test";
-import { PassThrough } from "node:stream";
 
 import {
-  createAudioResource,
   Networking,
   NetworkingStatusCode,
-  StreamType,
   VoiceConnection,
 } from "@discordjs/voice";
 
@@ -56,23 +53,22 @@ test("a connection that becomes ready says that it speaks in stereo", () => {
 });
 
 test("the Opus encoder goes past prism-media's 128 kbps, in stereo", () => {
-  const resource = createAudioResource(new PassThrough(), {
-    inlineVolume: true,
-    inputType: StreamType.Raw,
-  });
   const settings: unknown[] = [];
-  Object.assign(resource.encoder ?? {}, {
+  // A real one needs the native library, which is built for Node and not for these tests.
+  const encoder = {
     encoder: {
       applyEncoderCTL: (...setting: unknown[]) => settings.push(setting),
     },
-  });
+    setFEC: (isOn: boolean) => settings.push(["error correction", isOn]),
+    setPLP: (share: number) => settings.push(["expected loss", share]),
+  };
 
-  configureStereoEncoder(resource);
+  Reflect.apply(configureStereoEncoder, undefined, [{ encoder }]);
 
   expect(settings).toEqual([
     [4002, 256_000],
     [4022, 2],
-    [4012, 1],
-    [4014, 5],
+    ["error correction", true],
+    ["expected loss", 0.05],
   ]);
 });

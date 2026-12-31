@@ -54,6 +54,18 @@ function formatRateLimitKey(
 
 const isDevelopment = (): boolean => process.env.NODE_ENV === "development";
 
+function reportRateLimitFailure(code: string): void {
+  // The binding's exception can contain its raw IP key. Report only the fault.
+  captureError(
+    new AppError({
+      category: "infrastructure",
+      code,
+      safeMessage: "Rate limit check failed",
+    }),
+    { operation: "checkRateLimit", surface: "api-route" }
+  );
+}
+
 /**
  * The limiter could not decide: development lets the request through, any
  * other environment fails closed. `report` sends the fault to error tracking.
@@ -137,16 +149,4 @@ export function checkRateLimit(
   subject: RateLimitSubject | null
 ): Promise<RateLimitResult> {
   return runtime.runPromise(checkRateLimitEffect(env, identifier, subject));
-}
-
-function reportRateLimitFailure(code: string): void {
-  // The binding's exception can contain its raw IP key. Report only the fault.
-  captureError(
-    new AppError({
-      category: "infrastructure",
-      code,
-      safeMessage: "Rate limit check failed",
-    }),
-    { operation: "checkRateLimit", surface: "api-route" }
-  );
 }

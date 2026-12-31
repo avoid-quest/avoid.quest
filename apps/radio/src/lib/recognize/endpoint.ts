@@ -315,18 +315,6 @@ async function recognize(
   });
 }
 
-/**
- * `POST /api/recognize`: looks a client-made Shazam signature up. Raw audio
- * never reaches the Worker; only the signature data URI and its duration do.
- */
-export async function handleRecognizeRequest(
-  request: Request,
-  env: RecognizeEnv,
-  dependencies: RecognizeDependencies = defaultDependencies
-): Promise<Response> {
-  return finalizeResponse(await handle(request, env, dependencies));
-}
-
 async function handle(
   request: Request,
   env: RecognizeEnv,
@@ -380,4 +368,16 @@ async function handle(
     request,
     run: () => recognize(request, dependencies),
   });
+}
+
+/**
+ * `POST /api/recognize`: looks a client-made Shazam signature up. Raw audio
+ * never reaches the Worker; only the signature data URI and its duration do.
+ */
+export async function handleRecognizeRequest(
+  request: Request,
+  env: RecognizeEnv,
+  dependencies: RecognizeDependencies = defaultDependencies
+): Promise<Response> {
+  return finalizeResponse(await handle(request, env, dependencies));
 }

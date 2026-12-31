@@ -75,6 +75,10 @@ const STORAGE_KEY_LAST_EXPORT = "radioproxy_last_export";
 const DATA_FRAGMENT_LENGTH = 6;
 const SETTINGS_ID = "app-settings";
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function normalizeImportedSettings(
   importedPlayer: unknown
 ): DatabaseExport["settings"]["player"] {
@@ -96,10 +100,6 @@ function normalizeImportedSettings(
     restoreStateOnLoad:
       restore === undefined ? undefined : player.restoreStateOnLoad,
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 /**

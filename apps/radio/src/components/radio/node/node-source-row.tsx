@@ -71,22 +71,6 @@ type NodeSourceRowProps = {
   children?: ReactNode;
 };
 
-/**
- * One source lane as a station row, plus whatever the view adds (a menu,
- * its compact channel strip, FX chips): a Station with play, name, now
- * playing and volume (a Track or File with where it comes from instead of
- * now playing), or an Audio input with Go live, its device, Paused / Live and
- * volume. Live state comes from the runtime store by lane channel, as on
- * the canvas node.
- */
-export function NodeSourceRow(props: NodeSourceRowProps) {
-  return isDeviceInputMetadata(props.radio.platformMetadata) ? (
-    <InputSourceRow {...props} />
-  ) : (
-    <StationSourceRow {...props} />
-  );
-}
-
 /** What a source's lane does now. */
 function useLaneState(nodeId: string) {
   const runtime = usePlaybackChannelRuntimeView(laneChannelId(nodeId));
@@ -298,6 +282,22 @@ function StationSourceRow({
       {children}
       {error ? <InlineError>{error}</InlineError> : null}
     </div>
+  );
+}
+
+/**
+ * One source lane as a station row, plus whatever the view adds (a menu,
+ * its compact channel strip, FX chips): a Station with play, name, now
+ * playing and volume (a Track or File with where it comes from instead of
+ * now playing), or an Audio input with Go live, its device, Paused / Live and
+ * volume. Live state comes from the runtime store by lane channel, as on
+ * the canvas node.
+ */
+export function NodeSourceRow(props: NodeSourceRowProps) {
+  return isDeviceInputMetadata(props.radio.platformMetadata) ? (
+    <InputSourceRow {...props} />
+  ) : (
+    <StationSourceRow {...props} />
   );
 }
 

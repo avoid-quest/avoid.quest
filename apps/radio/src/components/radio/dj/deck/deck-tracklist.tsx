@@ -55,91 +55,6 @@ function getTrackKey(track: PlatformTrack) {
   ].join(":");
 }
 
-export function DeckTracklist({ className }: { className?: string }) {
-  const { tracks, currentTrackIndex, hasTracklist, loadTrack, deckId } =
-    useDeckContext();
-
-  const { pendingTrack } = getDjDeckModule();
-  const pendingTracks = useSyncExternalStore(
-    pendingTrack.subscribe,
-    pendingTrack.getSnapshot,
-    pendingTrack.getSnapshot
-  );
-
-  if (!(hasTracklist && tracks) || tracks.length === 0) {
-    return null;
-  }
-
-  return (
-    <TracklistView
-      className={className}
-      currentTrackIndex={currentTrackIndex}
-      onPlayTrack={loadTrack}
-      pendingTrackUrl={pendingTracks[deckId]}
-      tracks={tracks}
-    />
-  );
-}
-
-type TracklistViewProps = {
-  tracks: PlatformTrack[];
-  currentTrackIndex: number;
-  /** Plays the track at an index by its play URL; the caller surfaces errors. */
-  onPlayTrack: (url: string, trackIndex: number) => Promise<unknown>;
-  className?: string;
-  pendingTrackUrl?: string | null;
-};
-
-/**
- * An album's or playlist's tracks with previous and next, the current one
- * marked. Presentational: a DJ deck and a Node Track each say what a pick
- * plays.
- */
-export function TracklistView({
-  tracks,
-  currentTrackIndex,
-  onPlayTrack,
-  className,
-  pendingTrackUrl,
-}: TracklistViewProps) {
-  const playTrack = (trackIndex: number) => {
-    const track = tracks[trackIndex];
-    const url = track && getTrackPlayUrl(track);
-    if (url) {
-      onPlayTrack(url, trackIndex).catch(() => {
-        // Errors are surfaced by deck actions/telemetry.
-      });
-    }
-  };
-
-  return (
-    <div className={cn("space-y-1.5", className)}>
-      <TracklistNavigation
-        currentTrackIndex={currentTrackIndex}
-        onPlay={playTrack}
-        tracks={tracks}
-      />
-      <ScrollArea className="border-border-subtle h-40 rounded-md border">
-        <div className="space-y-0.5 p-1">
-          {tracks.map((track, index) => (
-            <TrackRow
-              index={index}
-              isCurrent={index === currentTrackIndex}
-              isPending={
-                !!pendingTrackUrl && getTrackPlayUrl(track) === pendingTrackUrl
-              }
-              // oxlint-disable-next-line react/no-array-index-key -- A playlist can hold the same track twice.
-              key={`${index}:${getTrackKey(track)}`}
-              onPlay={playTrack}
-              track={track}
-            />
-          ))}
-        </div>
-      </ScrollArea>
-    </div>
-  );
-}
-
 function TracklistNavigation({
   tracks,
   currentTrackIndex,
@@ -229,5 +144,90 @@ function TrackRow({
         </span>
       ) : null}
     </button>
+  );
+}
+
+type TracklistViewProps = {
+  tracks: PlatformTrack[];
+  currentTrackIndex: number;
+  /** Plays the track at an index by its play URL; the caller surfaces errors. */
+  onPlayTrack: (url: string, trackIndex: number) => Promise<unknown>;
+  className?: string;
+  pendingTrackUrl?: string | null;
+};
+
+/**
+ * An album's or playlist's tracks with previous and next, the current one
+ * marked. Presentational: a DJ deck and a Node Track each say what a pick
+ * plays.
+ */
+export function TracklistView({
+  tracks,
+  currentTrackIndex,
+  onPlayTrack,
+  className,
+  pendingTrackUrl,
+}: TracklistViewProps) {
+  const playTrack = (trackIndex: number) => {
+    const track = tracks[trackIndex];
+    const url = track && getTrackPlayUrl(track);
+    if (url) {
+      onPlayTrack(url, trackIndex).catch(() => {
+        // Errors are surfaced by deck actions/telemetry.
+      });
+    }
+  };
+
+  return (
+    <div className={cn("space-y-1.5", className)}>
+      <TracklistNavigation
+        currentTrackIndex={currentTrackIndex}
+        onPlay={playTrack}
+        tracks={tracks}
+      />
+      <ScrollArea className="border-border-subtle h-40 rounded-md border">
+        <div className="space-y-0.5 p-1">
+          {tracks.map((track, index) => (
+            <TrackRow
+              index={index}
+              isCurrent={index === currentTrackIndex}
+              isPending={
+                !!pendingTrackUrl && getTrackPlayUrl(track) === pendingTrackUrl
+              }
+              // oxlint-disable-next-line react/no-array-index-key -- A playlist can hold the same track twice.
+              key={`${index}:${getTrackKey(track)}`}
+              onPlay={playTrack}
+              track={track}
+            />
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}
+
+export function DeckTracklist({ className }: { className?: string }) {
+  const { tracks, currentTrackIndex, hasTracklist, loadTrack, deckId } =
+    useDeckContext();
+
+  const { pendingTrack } = getDjDeckModule();
+  const pendingTracks = useSyncExternalStore(
+    pendingTrack.subscribe,
+    pendingTrack.getSnapshot,
+    pendingTrack.getSnapshot
+  );
+
+  if (!(hasTracklist && tracks) || tracks.length === 0) {
+    return null;
+  }
+
+  return (
+    <TracklistView
+      className={className}
+      currentTrackIndex={currentTrackIndex}
+      onPlayTrack={loadTrack}
+      pendingTrackUrl={pendingTracks[deckId]}
+      tracks={tracks}
+    />
   );
 }

@@ -3,6 +3,15 @@ import { createFileRoute } from "@tanstack/react-router";
 
 const SOURCE_REVISION = /^[a-f0-9]{40}$/u;
 
+function Legal() {
+  const { sourceRevision } = Route.useLoaderData();
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <LegalPage sourceRevision={sourceRevision} />
+    </div>
+  );
+}
+
 export const Route = createFileRoute("/legal")({
   component: Legal,
   loader: async () => {
@@ -25,12 +34,3 @@ export const Route = createFileRoute("/legal")({
   },
   ssr: false,
 });
-
-function Legal() {
-  const { sourceRevision } = Route.useLoaderData();
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <LegalPage sourceRevision={sourceRevision} />
-    </div>
-  );
-}

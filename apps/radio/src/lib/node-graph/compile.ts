@@ -588,6 +588,15 @@ function balanceOf(pan: number): [number, number] | undefined {
   return [left, right];
 }
 
+function multiply(left: Trim, right: Trim): Trim {
+  return {
+    factor: (left.factor ?? left.gain) * (right.factor ?? right.gain),
+    gain: left.gain * right.gain,
+    muted: left.muted || right.muted,
+    sources: [...(left.sources ?? []), ...(right.sources ?? [])],
+  };
+}
+
 function trimBranchEnd(end: BranchEnd, trim: Trim): BranchEnd {
   return {
     ...end,
@@ -598,97 +607,25 @@ function trimBranchEnd(end: BranchEnd, trim: Trim): BranchEnd {
   };
 }
 
-function multiply(left: Trim, right: Trim): Trim {
-  return {
-    factor: (left.factor ?? left.gain) * (right.factor ?? right.gain),
-    gain: left.gain * right.gain,
-    muted: left.muted || right.muted,
-    sources: [...(left.sources ?? []), ...(right.sources ?? [])],
-  };
+/** Whether a trim lets signal through, now or once a modulator moves it. */
+function plays(trim: Trim): boolean {
+  return !trim.muted && (trim.factor ?? trim.gain) !== 0;
 }
 
 /**
- * The order signal flows in between a plan's points, where a keyed chain
- * and the keys its FX bind count as one, as they arrive together. It
- * stays a strict order: two keys join only when neither reaches the other.
+ * A Split's dry signal through its mix and output trim, as openDAW's
+ * container runs it: null while the mix plays none, which it does with
+ * the Split off, below a full mix, or with its mix moving.
  */
-class SignalOrder {
-  private readonly cables: ReadonlyMap<string, CablePlan>;
-  private readonly parent = new Map<string, string>();
-
-  constructor({
-    cables,
-    lanes,
-    units,
-  }: Pick<PlanBuilder, "cables" | "lanes" | "units">) {
-    this.cables = cables;
-    for (const [kind, chains] of [
-      ["lane", lanes],
-      ["unit", units],
-    ] as const) {
-      for (const chain of chains.values()) {
-        for (const node of chain.nodes) {
-          this.union(
-            endpointKey({ id: keyIdOf(node), kind: "key" }),
-            endpointKey({ id: chain.id, kind })
-          );
-        }
-      }
-    }
-  }
-
-  canJoin(keyId: string, other: string): boolean {
-    const mine = this.find(endpointKey({ id: keyId, kind: "key" }));
-    const theirs = this.find(endpointKey({ id: other, kind: "key" }));
-    return (
-      mine === theirs ||
-      !(this.reaches(mine, theirs) || this.reaches(theirs, mine))
-    );
-  }
-
-  join(keyId: string, other: string): void {
-    this.union(
-      endpointKey({ id: keyId, kind: "key" }),
-      endpointKey({ id: other, kind: "key" })
-    );
-  }
-
-  private find(key: string): string {
-    const parent = this.parent.get(key);
-    if (parent === undefined || parent === key) {
-      return key;
-    }
-    const root = this.find(parent);
-    this.parent.set(key, root);
-    return root;
-  }
-
-  private union(left: string, right: string): void {
-    this.parent.set(this.find(left), this.find(right));
-  }
-
-  private reaches(from: string, to: string): boolean {
-    const next = new Map<string, string[]>();
-    for (const cable of this.cables.values()) {
-      const source = this.find(endpointKey(cable.from));
-      next.set(source, [
-        ...(next.get(source) ?? []),
-        this.find(endpointKey(cable.to)),
-      ]);
-    }
-    const seen = new Set<string>();
-    const queue = [...(next.get(from) ?? [])];
-    for (let key = queue.pop(); key !== undefined; key = queue.pop()) {
-      if (key === to) {
-        return true;
-      }
-      if (!seen.has(key)) {
-        seen.add(key);
-        queue.push(...(next.get(key) ?? []));
-      }
-    }
-    return false;
-  }
+function dryOf(
+  effect: EffectConfig,
+  scalar: (key: string, value: number) => Trim
+): Trim | null {
+  const on = effect.enabled;
+  const dry = scalar("dry", 1 - (on ? effect.dryWet : 0));
+  return plays(dry)
+    ? multiply(dry, scalar("outputGain", on ? effect.outputGain : 1))
+    : null;
 }
 
 /**
@@ -1249,6 +1186,7 @@ class PlanBuilder {
     );
     const hear = (cable: CablePlan) =>
       heardFrom(cable, provenance.get(cable.id)?.sources);
+    // oxlint-disable-next-line no-use-before-define -- the two know each other: the order is read from this builder
     const order = new SignalOrder(this);
     /** Each shared key's cables, by what they hear. */
     const shared = new Map<string, CablePlan[][]>();
@@ -1330,6 +1268,131 @@ class PlanBuilder {
   }
 }
 
+/**
+ * The order signal flows in between a plan's points, where a keyed chain
+ * and the keys its FX bind count as one, as they arrive together. It
+ * stays a strict order: two keys join only when neither reaches the other.
+ */
+class SignalOrder {
+  private readonly cables: ReadonlyMap<string, CablePlan>;
+  private readonly parent = new Map<string, string>();
+
+  constructor({
+    cables,
+    lanes,
+    units,
+  }: Pick<PlanBuilder, "cables" | "lanes" | "units">) {
+    this.cables = cables;
+    for (const [kind, chains] of [
+      ["lane", lanes],
+      ["unit", units],
+    ] as const) {
+      for (const chain of chains.values()) {
+        for (const node of chain.nodes) {
+          this.union(
+            endpointKey({ id: keyIdOf(node), kind: "key" }),
+            endpointKey({ id: chain.id, kind })
+          );
+        }
+      }
+    }
+  }
+
+  canJoin(keyId: string, other: string): boolean {
+    const mine = this.find(endpointKey({ id: keyId, kind: "key" }));
+    const theirs = this.find(endpointKey({ id: other, kind: "key" }));
+    return (
+      mine === theirs ||
+      !(this.reaches(mine, theirs) || this.reaches(theirs, mine))
+    );
+  }
+
+  join(keyId: string, other: string): void {
+    this.union(
+      endpointKey({ id: keyId, kind: "key" }),
+      endpointKey({ id: other, kind: "key" })
+    );
+  }
+
+  private find(key: string): string {
+    const parent = this.parent.get(key);
+    if (parent === undefined || parent === key) {
+      return key;
+    }
+    const root = this.find(parent);
+    this.parent.set(key, root);
+    return root;
+  }
+
+  private union(left: string, right: string): void {
+    this.parent.set(this.find(left), this.find(right));
+  }
+
+  private reaches(from: string, to: string): boolean {
+    const next = new Map<string, string[]>();
+    for (const cable of this.cables.values()) {
+      const source = this.find(endpointKey(cable.from));
+      next.set(source, [
+        ...(next.get(source) ?? []),
+        this.find(endpointKey(cable.to)),
+      ]);
+    }
+    const seen = new Set<string>();
+    const queue = [...(next.get(from) ?? [])];
+    for (let key = queue.pop(); key !== undefined; key = queue.pop()) {
+      if (key === to) {
+        return true;
+      }
+      if (!seen.has(key)) {
+        seen.add(key);
+        queue.push(...(next.get(key) ?? []));
+      }
+    }
+    return false;
+  }
+}
+
+/** Resolve provenance against the completed tree; later folds may share a field. */
+function finalizeGains(
+  placements: GainPlacement[],
+  builder: PlanBuilder
+): GainPlacement[] {
+  const gains = new Map<string, GainPlacement>();
+  for (const placement of placements) {
+    if (
+      placement.target.kind === "send" &&
+      !builder.cables.has(placement.target.edgeId)
+    ) {
+      continue;
+    }
+    const key = JSON.stringify(placement.target);
+    const previous = gains.get(key);
+    gains.set(
+      key,
+      previous
+        ? {
+            ...placement,
+            factor: (previous.factor ?? 1) * (placement.factor ?? 1),
+            sources: [...new Set([...previous.sources, ...placement.sources])],
+          }
+        : placement
+    );
+  }
+  for (const placement of gains.values()) {
+    const { target } = placement;
+    if (target.kind === "effect") {
+      const owner =
+        builder.lanes.get(target.laneId) ?? builder.units.get(target.laneId);
+      const effect = owner && findEffectInTree(owner.effects, target.effectId);
+      const value: unknown = effect && Reflect.get(effect, target.field);
+      if (typeof value === "number") {
+        placement.value = value;
+      }
+    }
+  }
+  return [...gains.values()];
+}
+
 /** Compiles a patch into the plan that the node engine plays. */
 export function compile(
   graph: CompileGraph,
@@ -1384,68 +1447,6 @@ export function compile(
     },
     units: builder.units,
   };
-}
-
-/**
- * A Split's dry signal through its mix and output trim, as openDAW's
- * container runs it: null while the mix plays none, which it does with
- * the Split off, below a full mix, or with its mix moving.
- */
-function dryOf(
-  effect: EffectConfig,
-  scalar: (key: string, value: number) => Trim
-): Trim | null {
-  const on = effect.enabled;
-  const dry = scalar("dry", 1 - (on ? effect.dryWet : 0));
-  return plays(dry)
-    ? multiply(dry, scalar("outputGain", on ? effect.outputGain : 1))
-    : null;
-}
-
-/** Whether a trim lets signal through, now or once a modulator moves it. */
-function plays(trim: Trim): boolean {
-  return !trim.muted && (trim.factor ?? trim.gain) !== 0;
-}
-
-/** Resolve provenance against the completed tree; later folds may share a field. */
-function finalizeGains(
-  placements: GainPlacement[],
-  builder: PlanBuilder
-): GainPlacement[] {
-  const gains = new Map<string, GainPlacement>();
-  for (const placement of placements) {
-    if (
-      placement.target.kind === "send" &&
-      !builder.cables.has(placement.target.edgeId)
-    ) {
-      continue;
-    }
-    const key = JSON.stringify(placement.target);
-    const previous = gains.get(key);
-    gains.set(
-      key,
-      previous
-        ? {
-            ...placement,
-            factor: (previous.factor ?? 1) * (placement.factor ?? 1),
-            sources: [...new Set([...previous.sources, ...placement.sources])],
-          }
-        : placement
-    );
-  }
-  for (const placement of gains.values()) {
-    const { target } = placement;
-    if (target.kind === "effect") {
-      const owner =
-        builder.lanes.get(target.laneId) ?? builder.units.get(target.laneId);
-      const effect = owner && findEffectInTree(owner.effects, target.effectId);
-      const value: unknown = effect && Reflect.get(effect, target.field);
-      if (typeof value === "number") {
-        placement.value = value;
-      }
-    }
-  }
-  return [...gains.values()];
 }
 
 /** The outputs each lane reaches, through any units and modules. */

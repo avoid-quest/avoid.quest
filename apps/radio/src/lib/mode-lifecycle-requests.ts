@@ -32,6 +32,10 @@ type CreateModeLifecycleRequestsOptions = {
   getCurrentSettings?: () => SettingsRecord | null | undefined;
 };
 
+function isPlaybackSessionId(value: string): value is PlaybackSessionId {
+  return PLAYBACK_SESSION_IDS.some((sessionId) => sessionId === value);
+}
+
 export function createModeLifecycleRequests({
   manager = modeManager,
   getCurrentSettings = getSettings,
@@ -145,7 +149,3 @@ export function createModeLifecycleRequests({
 }
 
 export const modeLifecycleRequests = createModeLifecycleRequests();
-
-function isPlaybackSessionId(value: string): value is PlaybackSessionId {
-  return PLAYBACK_SESSION_IDS.some((sessionId) => sessionId === value);
-}

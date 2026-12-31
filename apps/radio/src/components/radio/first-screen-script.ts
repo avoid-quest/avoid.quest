@@ -58,6 +58,16 @@ export function startFirstScreen(
   const { document } = window;
   const files =
     openingFiles[mode === "dj" || mode === "node" ? mode : "single"];
+  /** Only what can be seen: the app gets the others when somebody scrolls. */
+  function drawPictures() {
+    const { bottom } = list?.getBoundingClientRect() ?? { bottom: 0 };
+    for (const picture of pictures) {
+      if (picture.row.getBoundingClientRect().top < bottom) {
+        drawPicture(picture);
+      }
+    }
+  }
+
   // After the first paint, which so many links would hold up. Safari before 17 knows no such links, and
   // the app would take the files for asked for: there it looks for them itself, as it always did.
   window.setTimeout(() => {
@@ -106,16 +116,6 @@ export function startFirstScreen(
       () => undefined
     );
   };
-
-  /** Only what can be seen: the app gets the others when somebody scrolls. */
-  function drawPictures() {
-    const { bottom } = list?.getBoundingClientRect() ?? { bottom: 0 };
-    for (const picture of pictures) {
-      if (picture.row.getBoundingClientRect().top < bottom) {
-        drawPicture(picture);
-      }
-    }
-  }
 
   const drawRow = (station: Stored) => {
     const row = document.importNode(template, true);

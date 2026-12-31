@@ -265,6 +265,17 @@ function buildDefaultNodeSession(): PlaybackSessionRecord {
   return nodeSessionRecord(buildNodeGraphFromTemplate("starter"));
 }
 
+export function getPlaybackSession(
+  id: PlaybackSessionId
+): PlaybackSessionRecord | undefined {
+  return playbackSessionsCollection.state.get(id);
+}
+
+/** Stored graphs load without schema validation, including future versions. */
+export function getNodeSessionReadOnlyVersion(): number | null {
+  return getNodeGraphReadOnlyVersion(getPlaybackSession("node")?.graph);
+}
+
 function upsertSession(session: PlaybackSessionRecord): void {
   if (session.id === "node" && getNodeSessionReadOnlyVersion() !== null) {
     return;
@@ -334,6 +345,111 @@ function registerNodeSessionRadios(
       sessionRadioIds.add(id);
     }
   }
+}
+
+function updatePlaybackSessionRecord(
+  id: PlaybackSessionId,
+  updater: PlaybackSessionUpdater
+): void {
+  playbackSessionsCollection.update(id, (draft) => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- TanStack DB types the draft as what the schema takes, so what has a default is optional there
+    updater(draft as PlaybackSessionRecord);
+  });
+}
+
+/**
+ * FX configs a Node graph holds. A bypassed or unwired FX node never reaches
+ * a lane, so the derived channels alone would let its NAM model be deleted.
+ */
+function collectGraphEffects(
+  graph: NodeGraph | null | undefined
+): EffectConfig[] {
+  if (getNodeGraphReadOnlyVersion(graph) !== null) {
+    return [];
+  }
+  return (
+    graph?.nodes.flatMap((node) =>
+      isEffectNode(node) && "effect" in node.data ? [node.data.effect] : []
+    ) ?? []
+  );
+}
+
+function collectSessionNamModelIds(
+  session: PlaybackSessionRecord | undefined
+): Set<string> {
+  // A retired record kept for a later migration run loads unvalidated.
+  const channels = Array.isArray(session?.channels) ? session.channels : [];
+  return new Set([
+    ...channels.flatMap((channel) =>
+      Array.isArray(channel?.effects)
+        ? [...collectLocalNamModelIds(channel.effects)]
+        : []
+    ),
+    ...collectLocalNamModelIds(collectGraphEffects(session?.graph)),
+  ]);
+}
+
+function holdNodeNamModels(modelIds: Iterable<string>): void {
+  for (const modelId of modelIds) {
+    heldNodeNamModelIds.add(modelId);
+  }
+}
+
+/** The models a write replacing `session` may release. */
+function collectReleasableNamModelIds(
+  session: PlaybackSessionRecord | undefined
+): Set<string> {
+  const modelIds = collectSessionNamModelIds(session);
+  if (session?.id !== "node") {
+    return modelIds;
+  }
+  return new Set(
+    [...modelIds].filter((modelId) => heldNodeNamModelIds.has(modelId))
+  );
+}
+
+function collectGraphNamModelIds(graph: NodeGraph): Set<string> {
+  let ids = graphNamModelIds.get(graph);
+  if (!ids) {
+    ids = collectLocalNamModelIds(collectGraphEffects(graph));
+    graphNamModelIds.set(graph, ids);
+  }
+  return ids;
+}
+
+function collectRetainedNamModelIds(
+  state: NodeStoreState = nodeStore.state
+): Set<string> {
+  return new Set(
+    [...getRetainedNodeGraphs(state)].flatMap((graph) => [
+      ...collectGraphNamModelIds(graph),
+    ])
+  );
+}
+
+function collectReferencedNamModelIds(): Set<string> {
+  return new Set([
+    ...collectRetainedNamModelIds(),
+    ...[...playbackSessionsCollection.state.values()].flatMap((session) => [
+      ...collectSessionNamModelIds(session),
+    ]),
+  ]);
+}
+
+function scheduleNamModelCleanup(candidates: Iterable<string>): void {
+  const pending = [...new Set(candidates)];
+  if (pending.length === 0) {
+    return;
+  }
+  queueMicrotask(() => {
+    // This release cannot determine all references in a future graph.
+    if (getNodeSessionReadOnlyVersion() !== null) {
+      return;
+    }
+    deleteUnreferencedNamModels(pending, collectReferencedNamModelIds()).catch(
+      reportFirstFailureOf("deleteUnusedNamModels")
+    );
+  });
 }
 
 /** Persist a prevalidated patch without importing the graph compiler at startup. */
@@ -458,48 +574,6 @@ export const playbackSessionsCollection = createCollection(
 
 type PlaybackSessionUpdater = (draft: PlaybackSessionRecord) => void;
 
-function updatePlaybackSessionRecord(
-  id: PlaybackSessionId,
-  updater: PlaybackSessionUpdater
-): void {
-  playbackSessionsCollection.update(id, (draft) => {
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- TanStack DB types the draft as what the schema takes, so what has a default is optional there
-    updater(draft as PlaybackSessionRecord);
-  });
-}
-
-/**
- * FX configs a Node graph holds. A bypassed or unwired FX node never reaches
- * a lane, so the derived channels alone would let its NAM model be deleted.
- */
-function collectGraphEffects(
-  graph: NodeGraph | null | undefined
-): EffectConfig[] {
-  if (getNodeGraphReadOnlyVersion(graph) !== null) {
-    return [];
-  }
-  return (
-    graph?.nodes.flatMap((node) =>
-      isEffectNode(node) && "effect" in node.data ? [node.data.effect] : []
-    ) ?? []
-  );
-}
-
-function collectSessionNamModelIds(
-  session: PlaybackSessionRecord | undefined
-): Set<string> {
-  // A retired record kept for a later migration run loads unvalidated.
-  const channels = Array.isArray(session?.channels) ? session.channels : [];
-  return new Set([
-    ...channels.flatMap((channel) =>
-      Array.isArray(channel?.effects)
-        ? [...collectLocalNamModelIds(channel.effects)]
-        : []
-    ),
-    ...collectLocalNamModelIds(collectGraphEffects(session?.graph)),
-  ]);
-}
-
 /**
  * Local NAM models of the Node patch this tab holds: the ones it loaded at
  * startup, wrote, or kept in its editor and history. Another tab's patch
@@ -509,70 +583,7 @@ function collectSessionNamModelIds(
  */
 const heldNodeNamModelIds = new Set<string>();
 
-function holdNodeNamModels(modelIds: Iterable<string>): void {
-  for (const modelId of modelIds) {
-    heldNodeNamModelIds.add(modelId);
-  }
-}
-
-/** The models a write replacing `session` may release. */
-function collectReleasableNamModelIds(
-  session: PlaybackSessionRecord | undefined
-): Set<string> {
-  const modelIds = collectSessionNamModelIds(session);
-  if (session?.id !== "node") {
-    return modelIds;
-  }
-  return new Set(
-    [...modelIds].filter((modelId) => heldNodeNamModelIds.has(modelId))
-  );
-}
-
 const graphNamModelIds = new WeakMap<NodeGraph, Set<string>>();
-
-function collectGraphNamModelIds(graph: NodeGraph): Set<string> {
-  let ids = graphNamModelIds.get(graph);
-  if (!ids) {
-    ids = collectLocalNamModelIds(collectGraphEffects(graph));
-    graphNamModelIds.set(graph, ids);
-  }
-  return ids;
-}
-
-function collectRetainedNamModelIds(
-  state: NodeStoreState = nodeStore.state
-): Set<string> {
-  return new Set(
-    [...getRetainedNodeGraphs(state)].flatMap((graph) => [
-      ...collectGraphNamModelIds(graph),
-    ])
-  );
-}
-
-function collectReferencedNamModelIds(): Set<string> {
-  return new Set([
-    ...collectRetainedNamModelIds(),
-    ...[...playbackSessionsCollection.state.values()].flatMap((session) => [
-      ...collectSessionNamModelIds(session),
-    ]),
-  ]);
-}
-
-function scheduleNamModelCleanup(candidates: Iterable<string>): void {
-  const pending = [...new Set(candidates)];
-  if (pending.length === 0) {
-    return;
-  }
-  queueMicrotask(() => {
-    // This release cannot determine all references in a future graph.
-    if (getNodeSessionReadOnlyVersion() !== null) {
-      return;
-    }
-    deleteUnreferencedNamModels(pending, collectReferencedNamModelIds()).catch(
-      reportFirstFailureOf("deleteUnusedNamModels")
-    );
-  });
-}
 
 // History eviction and reset can release models without changing a session.
 let observedNodeState = nodeStore.state;
@@ -645,18 +656,6 @@ async function externalizeChannelNamModels(
   return updatedEffects;
 }
 
-/**
- * Loads the models FX nodes that reach no lane hold, so wiring one later
- * finds its bytes: the audio adapter reads local models from the cache.
- */
-async function hydrateGraphNamModels(): Promise<void> {
-  await hydrateNodeGraphNamModels(
-    [...playbackSessionsCollection.state.values()].map(
-      (session) => session.graph
-    )
-  );
-}
-
 /** Loads the local NAM models `graphs` hold into the model cache. */
 export async function hydrateNodeGraphNamModels(
   graphs: readonly (NodeGraph | null | undefined)[]
@@ -667,6 +666,18 @@ export async function hydrateNodeGraphNamModels(
   await Promise.all(
     [...new Set(modelIds)].map((modelId) =>
       getNamModel(modelId).catch(() => null)
+    )
+  );
+}
+
+/**
+ * Loads the models FX nodes that reach no lane hold, so wiring one later
+ * finds its bytes: the audio adapter reads local models from the cache.
+ */
+async function hydrateGraphNamModels(): Promise<void> {
+  await hydrateNodeGraphNamModels(
+    [...playbackSessionsCollection.state.values()].map(
+      (session) => session.graph
     )
   );
 }
@@ -689,6 +700,42 @@ function externalizeStoredNamModels() {
       return { channel, effects, sessionId };
     })
   );
+}
+
+export function updatePlaybackSession(
+  id: PlaybackSessionId,
+  updater: PlaybackSessionUpdater,
+  paced = false
+): void {
+  if (!paced) {
+    flushPlaybackSessionWrites();
+  }
+  const existing = getPlaybackSession(id);
+  if (
+    existing &&
+    !(id === "node" && getNodeSessionReadOnlyVersion() !== null)
+  ) {
+    const previousModelIds = collectReleasableNamModelIds(existing);
+    updatePlaybackSessionRecord(id, updater);
+    scheduleNamModelCleanup(previousModelIds);
+    const graph = id === "node" ? getPlaybackSession("node")?.graph : null;
+    if (graph && graph !== existing.graph) {
+      registerNodeSessionRadios(graph, existing.graph, true);
+    }
+  }
+}
+
+export function updatePlaybackChannel(
+  sessionId: PlaybackSessionId,
+  channelId: string,
+  updater: (draft: PlaybackChannelRecord) => void
+): void {
+  updatePlaybackSession(sessionId, (draft) => {
+    const channel = draft.channels.find((entry) => entry.id === channelId);
+    if (channel) {
+      updater(channel);
+    }
+  });
 }
 
 function applyStoredNamModels(
@@ -815,40 +862,6 @@ export async function initializePlaybackSessions(): Promise<void> {
   restoreNodeSessionRadios();
 }
 
-export function getPlaybackSession(
-  id: PlaybackSessionId
-): PlaybackSessionRecord | undefined {
-  return playbackSessionsCollection.state.get(id);
-}
-
-/** Stored graphs load without schema validation, including future versions. */
-export function getNodeSessionReadOnlyVersion(): number | null {
-  return getNodeGraphReadOnlyVersion(getPlaybackSession("node")?.graph);
-}
-
-export function updatePlaybackSession(
-  id: PlaybackSessionId,
-  updater: PlaybackSessionUpdater,
-  paced = false
-): void {
-  if (!paced) {
-    flushPlaybackSessionWrites();
-  }
-  const existing = getPlaybackSession(id);
-  if (
-    existing &&
-    !(id === "node" && getNodeSessionReadOnlyVersion() !== null)
-  ) {
-    const previousModelIds = collectReleasableNamModelIds(existing);
-    updatePlaybackSessionRecord(id, updater);
-    scheduleNamModelCleanup(previousModelIds);
-    const graph = id === "node" ? getPlaybackSession("node")?.graph : null;
-    if (graph && graph !== existing.graph) {
-      registerNodeSessionRadios(graph, existing.graph, true);
-    }
-  }
-}
-
 export function deletePlaybackSession(id: StoredSessionId): void {
   flushPlaybackSessionWrites();
   const existing = playbackSessionsCollection.state.get(id);
@@ -867,19 +880,6 @@ export function getPlaybackChannel(
   return getPlaybackSession(sessionId)?.channels.find(
     (channel) => channel.id === channelId
   );
-}
-
-export function updatePlaybackChannel(
-  sessionId: PlaybackSessionId,
-  channelId: string,
-  updater: (draft: PlaybackChannelRecord) => void
-): void {
-  updatePlaybackSession(sessionId, (draft) => {
-    const channel = draft.channels.find((entry) => entry.id === channelId);
-    if (channel) {
-      updater(channel);
-    }
-  });
 }
 
 export function removePlaybackChannel(

@@ -47,6 +47,41 @@ import {
 } from "@/lib/dj-actions";
 import { playerStore } from "@/lib/player/current";
 
+function AudioSettingRow({
+  title,
+  icon: Icon,
+  controlId,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  /** The labelled control's id, so the title is its accessible name. */
+  controlId?: string;
+  children: ReactNode;
+}) {
+  const heading = (
+    <>
+      <Icon className="text-muted-foreground size-3.5" />
+      {title}
+    </>
+  );
+  return (
+    <Field
+      className="py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)] sm:items-center"
+      orientation="horizontal"
+    >
+      {controlId ? (
+        <FieldLabel className="items-center font-medium" htmlFor={controlId}>
+          {heading}
+        </FieldLabel>
+      ) : (
+        <FieldTitle>{heading}</FieldTitle>
+      )}
+      {children}
+    </Field>
+  );
+}
+
 /**
  * Audio settings panel for the main settings form.
  * Manages input/output device selection with persistence.
@@ -365,40 +400,5 @@ export function AudioSettings() {
         </CollapsibleContent>
       </Collapsible>
     </div>
-  );
-}
-
-function AudioSettingRow({
-  title,
-  icon: Icon,
-  controlId,
-  children,
-}: {
-  title: string;
-  icon: LucideIcon;
-  /** The labelled control's id, so the title is its accessible name. */
-  controlId?: string;
-  children: ReactNode;
-}) {
-  const heading = (
-    <>
-      <Icon className="text-muted-foreground size-3.5" />
-      {title}
-    </>
-  );
-  return (
-    <Field
-      className="py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)] sm:items-center"
-      orientation="horizontal"
-    >
-      {controlId ? (
-        <FieldLabel className="items-center font-medium" htmlFor={controlId}>
-          {heading}
-        </FieldLabel>
-      ) : (
-        <FieldTitle>{heading}</FieldTitle>
-      )}
-      {children}
-    </Field>
   );
 }

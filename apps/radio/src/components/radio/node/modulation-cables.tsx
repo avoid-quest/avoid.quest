@@ -26,6 +26,34 @@ import type { GraphEdge } from "@/lib/node-graph/schema";
 
 import { ModuleKnob, ModuleSwitch, useReleaseStep } from "./module-frame";
 
+function sameEntries<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((entry, index) => entry === b[index]);
+}
+
+function sameParameters(
+  a: ModulationParameter[] | null,
+  b: ModulationParameter[] | null
+): boolean {
+  return (
+    a === b ||
+    (a !== null &&
+      b !== null &&
+      a.length === b.length &&
+      a.every((entry, index) => {
+        const other = b[index];
+        return (
+          other !== undefined &&
+          entry.key === other.key &&
+          entry.label === other.label &&
+          entry.min === other.min &&
+          entry.max === other.max &&
+          entry.step === other.step &&
+          entry.scale === other.scale
+        );
+      }))
+  );
+}
+
 export function ModulationCableControls({
   edgeId,
   store = nodeStore,
@@ -179,6 +207,21 @@ export function ModulationCableControls({
   );
 }
 
+function AssignmentName({
+  edge,
+  store,
+}: {
+  edge: GraphEdge;
+  store: NodeStore;
+}) {
+  const name = useSelector(store, (state) => {
+    const source = state.graph?.nodes.find((node) => node.id === edge.source);
+    const target = state.graph?.nodes.find((node) => node.id === edge.target);
+    return `${source ? getNodeDefinition(source.type).name : "Source"} → ${target ? getNodeDefinition(target.type).name : "Target"}`;
+  });
+  return <p className="text-xs">{name}</p>;
+}
+
 export function ModulationAssignments({
   nodeId,
   store,
@@ -209,48 +252,5 @@ export function ModulationAssignments({
         </div>
       ))}
     </div>
-  );
-}
-
-function sameEntries<T>(a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((entry, index) => entry === b[index]);
-}
-
-function AssignmentName({
-  edge,
-  store,
-}: {
-  edge: GraphEdge;
-  store: NodeStore;
-}) {
-  const name = useSelector(store, (state) => {
-    const source = state.graph?.nodes.find((node) => node.id === edge.source);
-    const target = state.graph?.nodes.find((node) => node.id === edge.target);
-    return `${source ? getNodeDefinition(source.type).name : "Source"} → ${target ? getNodeDefinition(target.type).name : "Target"}`;
-  });
-  return <p className="text-xs">{name}</p>;
-}
-
-function sameParameters(
-  a: ModulationParameter[] | null,
-  b: ModulationParameter[] | null
-): boolean {
-  return (
-    a === b ||
-    (a !== null &&
-      b !== null &&
-      a.length === b.length &&
-      a.every((entry, index) => {
-        const other = b[index];
-        return (
-          other !== undefined &&
-          entry.key === other.key &&
-          entry.label === other.label &&
-          entry.min === other.min &&
-          entry.max === other.max &&
-          entry.step === other.step &&
-          entry.scale === other.scale
-        );
-      }))
   );
 }

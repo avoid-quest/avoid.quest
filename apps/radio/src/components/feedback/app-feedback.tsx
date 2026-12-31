@@ -179,15 +179,6 @@ function FeedbackStatusOutput({ viewModel }: FeedbackStatusOutputSlotProps) {
   );
 }
 
-function FeedbackActions({ viewModel }: FeedbackActionsSlotProps) {
-  return (
-    <DialogFooter>
-      <FeedbackCancelAction viewModel={viewModel} />
-      <FeedbackSubmitAction viewModel={viewModel} />
-    </DialogFooter>
-  );
-}
-
 function FeedbackCancelAction({ viewModel }: FeedbackCancelActionSlotProps) {
   return (
     <Button
@@ -214,6 +205,15 @@ function FeedbackSubmitAction({ viewModel }: FeedbackSubmitActionSlotProps) {
         ? viewModel.copy.sendingLabel
         : viewModel.copy.sendLabel}
     </Button>
+  );
+}
+
+function FeedbackActions({ viewModel }: FeedbackActionsSlotProps) {
+  return (
+    <DialogFooter>
+      <FeedbackCancelAction viewModel={viewModel} />
+      <FeedbackSubmitAction viewModel={viewModel} />
+    </DialogFooter>
   );
 }
 

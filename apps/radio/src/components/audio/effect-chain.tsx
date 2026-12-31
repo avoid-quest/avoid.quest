@@ -119,6 +119,120 @@ function EffectTempoControl({
   );
 }
 
+function SortableEffectItem({
+  effect,
+  isExpanded,
+  isDraggingAny,
+  onUpdate,
+  onRemove,
+  onReset,
+  onExpand,
+  deckId,
+}: {
+  effect: EffectConfig;
+  isExpanded: boolean;
+  isDraggingAny: boolean;
+  onUpdate: (config: Partial<EffectConfig>) => void;
+  onRemove: () => void;
+  onReset?: (config: Partial<EffectConfig>) => void;
+  onExpand: () => void;
+  deckId?: "deck-a" | "deck-b";
+}) {
+  const {
+    setNodeRef,
+    setActivatorNodeRef,
+    attributes,
+    listeners,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: effect.id,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <div
+      className={cn(
+        "rounded-lg transition-all duration-150",
+        isDragging && "opacity-40",
+        isDraggingAny && !isDragging && "opacity-75"
+      )}
+      ref={setNodeRef}
+      style={style}
+    >
+      <EffectItem
+        deckId={deckId}
+        dragHandleAttributes={attributes}
+        dragHandleListeners={listeners}
+        dragHandleRef={setActivatorNodeRef}
+        effect={effect}
+        isDragging={isDragging}
+        isExpanded={isExpanded}
+        onExpand={onExpand}
+        onRemove={onRemove}
+        onReset={onReset}
+        onUpdate={onUpdate}
+      />
+    </div>
+  );
+}
+
+function EffectListItem({
+  deckId,
+  effect,
+  expandedEffectId,
+  isDraggingAny,
+  onRemoveEffect,
+  onResetEffect,
+  onUpdateEffect,
+  setExpandedEffectId,
+}: {
+  deckId?: "deck-a" | "deck-b";
+  effect: EffectConfig;
+  expandedEffectId: string | null;
+  isDraggingAny: boolean;
+  onRemoveEffect: (effectId: string) => void;
+  onResetEffect?: (effectId: string, config: Partial<EffectConfig>) => void;
+  onUpdateEffect: (effectId: string, config: Partial<EffectConfig>) => void;
+  setExpandedEffectId: Dispatch<SetStateAction<string | null>>;
+}) {
+  function expand() {
+    setExpandedEffectId((currentId) =>
+      currentId === effect.id ? null : effect.id
+    );
+  }
+
+  function remove() {
+    onRemoveEffect(effect.id);
+  }
+
+  function reset(config: Partial<EffectConfig>) {
+    onResetEffect?.(effect.id, config);
+  }
+
+  function update(config: Partial<EffectConfig>) {
+    onUpdateEffect(effect.id, config);
+  }
+
+  return (
+    <SortableEffectItem
+      deckId={deckId}
+      effect={effect}
+      isDraggingAny={isDraggingAny}
+      isExpanded={expandedEffectId === effect.id}
+      onExpand={expand}
+      onRemove={remove}
+      onReset={onResetEffect ? reset : undefined}
+      onUpdate={update}
+    />
+  );
+}
+
 export function EffectChain({
   effects,
   onAddEffect,
@@ -290,120 +404,6 @@ export function EffectChain({
           ) : null}
         </>
       ) : null}
-    </div>
-  );
-}
-
-function EffectListItem({
-  deckId,
-  effect,
-  expandedEffectId,
-  isDraggingAny,
-  onRemoveEffect,
-  onResetEffect,
-  onUpdateEffect,
-  setExpandedEffectId,
-}: {
-  deckId?: "deck-a" | "deck-b";
-  effect: EffectConfig;
-  expandedEffectId: string | null;
-  isDraggingAny: boolean;
-  onRemoveEffect: (effectId: string) => void;
-  onResetEffect?: (effectId: string, config: Partial<EffectConfig>) => void;
-  onUpdateEffect: (effectId: string, config: Partial<EffectConfig>) => void;
-  setExpandedEffectId: Dispatch<SetStateAction<string | null>>;
-}) {
-  function expand() {
-    setExpandedEffectId((currentId) =>
-      currentId === effect.id ? null : effect.id
-    );
-  }
-
-  function remove() {
-    onRemoveEffect(effect.id);
-  }
-
-  function reset(config: Partial<EffectConfig>) {
-    onResetEffect?.(effect.id, config);
-  }
-
-  function update(config: Partial<EffectConfig>) {
-    onUpdateEffect(effect.id, config);
-  }
-
-  return (
-    <SortableEffectItem
-      deckId={deckId}
-      effect={effect}
-      isDraggingAny={isDraggingAny}
-      isExpanded={expandedEffectId === effect.id}
-      onExpand={expand}
-      onRemove={remove}
-      onReset={onResetEffect ? reset : undefined}
-      onUpdate={update}
-    />
-  );
-}
-
-function SortableEffectItem({
-  effect,
-  isExpanded,
-  isDraggingAny,
-  onUpdate,
-  onRemove,
-  onReset,
-  onExpand,
-  deckId,
-}: {
-  effect: EffectConfig;
-  isExpanded: boolean;
-  isDraggingAny: boolean;
-  onUpdate: (config: Partial<EffectConfig>) => void;
-  onRemove: () => void;
-  onReset?: (config: Partial<EffectConfig>) => void;
-  onExpand: () => void;
-  deckId?: "deck-a" | "deck-b";
-}) {
-  const {
-    setNodeRef,
-    setActivatorNodeRef,
-    attributes,
-    listeners,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: effect.id,
-  });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
-  return (
-    <div
-      className={cn(
-        "rounded-lg transition-all duration-150",
-        isDragging && "opacity-40",
-        isDraggingAny && !isDragging && "opacity-75"
-      )}
-      ref={setNodeRef}
-      style={style}
-    >
-      <EffectItem
-        deckId={deckId}
-        dragHandleAttributes={attributes}
-        dragHandleListeners={listeners}
-        dragHandleRef={setActivatorNodeRef}
-        effect={effect}
-        isDragging={isDragging}
-        isExpanded={isExpanded}
-        onExpand={onExpand}
-        onRemove={onRemove}
-        onReset={onReset}
-        onUpdate={onUpdate}
-      />
     </div>
   );
 }

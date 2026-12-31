@@ -145,6 +145,12 @@ function stationName(radios: Radio[] | undefined, id: UniqueIdentifier) {
   );
 }
 
+export function LoadingFallback() {
+  return (
+    <p className="text-muted-foreground py-8 text-center text-xs">Loading…</p>
+  );
+}
+
 export function RadioManagement() {
   const { data: radios } = useAllRadios();
   // Screen readers hear station names, not record ids, while reordering.
@@ -345,11 +351,5 @@ export function RadioManagement() {
         radio={deleteConfirm}
       />
     </div>
-  );
-}
-
-export function LoadingFallback() {
-  return (
-    <p className="text-muted-foreground py-8 text-center text-xs">Loading…</p>
   );
 }

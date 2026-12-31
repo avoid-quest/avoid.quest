@@ -318,6 +318,37 @@ export function findLiveStation<T extends Radio>(
   return findStationByIdentity(candidates, radio);
 }
 
+function createRadioGardenRadio(
+  result: RadioGardenSearchResult,
+  streamUrl: string,
+  name = result.title,
+  streamFormat?: Radio["streamFormat"]
+): Radio {
+  return {
+    id: `rg_${result.channelId}`,
+    name: normalizeRequiredString(name),
+    streamUrl: normalizeRequiredString(streamUrl),
+    ...(streamFormat ? { streamFormat } : {}),
+    countryTitle: normalizeOptionalString(result.countryTitle),
+    description: normalizeOptionalString(result.subtitle),
+    enabled: true,
+    isSystem: false,
+    placeTitle: normalizeOptionalString(result.placeTitle),
+    platformMetadata: {
+      channelId: result.channelId,
+      countryTitle: normalizeOptionalString(result.countryTitle),
+      itemType: "channel",
+      name: normalizeRequiredString(name),
+      placeTitle: normalizeOptionalString(result.placeTitle),
+      platform: "radiogarden",
+      subtitle: normalizeOptionalString(result.subtitle),
+      url: normalizeRequiredString(result.url),
+      website: normalizeOptionalString(result.website),
+    },
+    websiteUrl: normalizeOptionalString(result.website),
+  };
+}
+
 function reuseRadioGardenSession(
   candidate: StationCandidate,
   sessions: Iterable<Radio>
@@ -369,37 +400,6 @@ function validatePreparedRadio(radio: Radio): ExternalStationResult<Radio> {
   }
 
   return { data: radio, ok: true };
-}
-
-function createRadioGardenRadio(
-  result: RadioGardenSearchResult,
-  streamUrl: string,
-  name = result.title,
-  streamFormat?: Radio["streamFormat"]
-): Radio {
-  return {
-    id: `rg_${result.channelId}`,
-    name: normalizeRequiredString(name),
-    streamUrl: normalizeRequiredString(streamUrl),
-    ...(streamFormat ? { streamFormat } : {}),
-    countryTitle: normalizeOptionalString(result.countryTitle),
-    description: normalizeOptionalString(result.subtitle),
-    enabled: true,
-    isSystem: false,
-    placeTitle: normalizeOptionalString(result.placeTitle),
-    platformMetadata: {
-      channelId: result.channelId,
-      countryTitle: normalizeOptionalString(result.countryTitle),
-      itemType: "channel",
-      name: normalizeRequiredString(name),
-      placeTitle: normalizeOptionalString(result.placeTitle),
-      platform: "radiogarden",
-      subtitle: normalizeOptionalString(result.subtitle),
-      url: normalizeRequiredString(result.url),
-      website: normalizeOptionalString(result.website),
-    },
-    websiteUrl: normalizeOptionalString(result.website),
-  };
 }
 
 function createRadioBrowserRadio(station: RadioBrowserStation): Radio {

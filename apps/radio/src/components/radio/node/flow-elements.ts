@@ -246,20 +246,6 @@ const drawnNodes = new WeakMap<FlowNode, FlowNode>();
 const baseNodes = new WeakMap<GraphNode, FlowNode>();
 const drawnEdges = new WeakMap<GraphEdge, FlowEdge>();
 
-/** `next`, or the element last drawn for `key` when it is the same. */
-function reuseDrawn<K extends object, V>(
-  drawn: WeakMap<K, V>,
-  key: K,
-  next: V
-): V {
-  const previous = drawn.get(key);
-  if (previous !== undefined && sameDrawn(previous, next)) {
-    return previous;
-  }
-  drawn.set(key, next);
-  return next;
-}
-
 function isPlain(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null) {
     return false;
@@ -281,6 +267,20 @@ function sameDrawn(a: unknown, b: unknown): boolean {
     keys.length === Object.keys(b).length &&
     keys.every((key) => Object.hasOwn(b, key) && sameDrawn(a[key], b[key]))
   );
+}
+
+/** `next`, or the element last drawn for `key` when it is the same. */
+function reuseDrawn<K extends object, V>(
+  drawn: WeakMap<K, V>,
+  key: K,
+  next: V
+): V {
+  const previous = drawn.get(key);
+  if (previous !== undefined && sameDrawn(previous, next)) {
+    return previous;
+  }
+  drawn.set(key, next);
+  return next;
 }
 
 function mergeData(graph: NodeGraph, node: GraphNode): MergeNodeData {

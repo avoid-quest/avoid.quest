@@ -154,19 +154,6 @@ function checkNodes(context: Context): void {
   }
 }
 
-function resolvePort(
-  node: GraphNode,
-  handle: string,
-  direction: PortDirection
-): NodePort | "bad-handle" | "unknown-port" {
-  const parsed = parseHandleId(handle);
-  if (!parsed || parsed.direction !== direction) {
-    return "bad-handle";
-  }
-  const port = findPort(node.type, direction, parsed.kind, parsed.name);
-  return port && !isInactiveBand(node, port) ? port : "unknown-port";
-}
-
 /**
  * A Band Split shows only its configured bands, so a port past them is as
  * missing as one it never had: the compiler would refuse the whole split.
@@ -181,6 +168,19 @@ function isInactiveBand(node: GraphNode, port: NodePort): boolean {
   }
   const band = Number.parseInt(port.id.split("-").at(-1) ?? "", 10);
   return band > effect.crossoverFrequencies.length + 1;
+}
+
+function resolvePort(
+  node: GraphNode,
+  handle: string,
+  direction: PortDirection
+): NodePort | "bad-handle" | "unknown-port" {
+  const parsed = parseHandleId(handle);
+  if (!parsed || parsed.direction !== direction) {
+    return "bad-handle";
+  }
+  const port = findPort(node.type, direction, parsed.kind, parsed.name);
+  return port && !isInactiveBand(node, port) ? port : "unknown-port";
 }
 
 /**

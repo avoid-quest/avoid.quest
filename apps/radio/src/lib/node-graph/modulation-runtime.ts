@@ -109,6 +109,186 @@ const loadNativeSession = async () => {
   return createNativeModulationSession;
 };
 
+/**
+ * The parameter a live cable moves; null when it moves nothing anyway (off,
+ * at zero depth or from a switched-off modulator), undefined when its target
+ * has no such parameter.
+ */
+function acceptedRange(
+  cable: GraphEdge,
+  nodes: ReadonlyMap<string, GraphNode>
+) {
+  const source = nodes.get(cable.source);
+  const target = nodes.get(cable.target);
+  if (
+    !(isModulationNode(source) && source.data.enabled && target) ||
+    cable.muted ||
+    cable.depth === 0
+  ) {
+    return null;
+  }
+  const ranges = modulationParameters(target);
+  return ranges.find(
+    (entry) => entry.key === (cable.parameter ?? ranges[0]?.key)
+  );
+}
+/**
+ * Each parameter live cables move, and why each live cable that binds none
+ * doesn't: the issue that refused its cable or target, if any.
+ */
+function logicalParameters(graph: NodeGraph, plan: EnginePlan) {
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const parameters = new Map<string, LogicalParameter>();
+  const unresolved = new Map<string, string>();
+  const refuse = (cable: GraphEdge) =>
+    unresolved.set(
+      cable.id,
+      plan.issues.find(
+        ({ id, target }) =>
+          (target === "edge" && id === cable.id) ||
+          (target === "node" && id === cable.target)
+      )?.message ?? UNRESOLVED
+    );
+  const planned = new Set(plan.modulation.cables.map((cable) => cable.id));
+  for (const cable of graph.edges) {
+    if (
+      cable.targetHandle === "in:control:parameter" &&
+      !planned.has(cable.id) &&
+      acceptedRange(cable, nodes) !== null
+    ) {
+      refuse(cable);
+    }
+  }
+  for (const cable of plan.modulation.cables) {
+    const range = acceptedRange(cable, nodes);
+    if (!range) {
+      if (range === undefined) {
+        refuse(cable);
+      }
+      continue;
+    }
+    const key = `${cable.target}:${range.key}`;
+    let parameter = parameters.get(key);
+    if (!parameter) {
+      const bindings = bindParam(graph, cable.target, range.key, plan);
+      if (bindings.length === 0) {
+        unresolved.set(cable.id, UNRESOLVED);
+        continue;
+      }
+      parameter = { bindings, cables: [], range };
+      parameters.set(key, parameter);
+    }
+    parameter.cables.push({
+      depth: controlDepth(cable),
+      id: cable.id,
+      source: cable.source,
+    });
+  }
+  return { parameters: [...parameters.values()], unresolved };
+}
+function resolveParameters(moved: readonly LogicalParameter[]) {
+  const parameters = new Map<string, PhysicalParameter>();
+  for (const logical of moved) {
+    for (const binding of logical.bindings) {
+      const key = paramKey(binding.target);
+      let physical = parameters.get(key);
+      if (!physical) {
+        physical = {
+          binding,
+          contributions: [],
+          coupled: binding.coupled,
+        };
+        parameters.set(key, physical);
+      }
+      physical.contributions.push({
+        binding,
+        cables: logical.cables,
+        range: logical.range,
+      });
+    }
+  }
+  return parameters;
+}
+function offsetOf(
+  cables: readonly Cable[],
+  values: Readonly<Record<string, number>>
+) {
+  let sum = 0;
+  for (const cable of cables) {
+    const value = values[cable.source];
+    sum +=
+      value !== undefined && Number.isFinite(value) ? value * cable.depth : 0;
+  }
+  return sum;
+}
+/** Folded decibel/linear gains multiply; strip pans add before the physical clamp. */
+function effectiveValue(
+  physical: PhysicalParameter,
+  values: Readonly<Record<string, number>>
+) {
+  const updates = physical.contributions.map((entry) => ({
+    ...entry,
+    offset: offsetOf(entry.cables, values),
+  }));
+  if (updates.every((entry) => entry.offset === 0)) {
+    return;
+  }
+  const { binding } = physical;
+  if (binding.kind === "pan") {
+    return updates.reduce(
+      (sum, entry) =>
+        sum +
+        modulatedValue(entry.binding.authored, entry.offset, entry.range) -
+        entry.binding.authored,
+      binding.base
+    );
+  }
+  let value =
+    binding.target.kind === "send"
+      ? (binding.factor ?? binding.base)
+      : mapParamValue(binding, binding.authored);
+  let ratio = 1;
+  for (const entry of updates) {
+    const own = entry.binding;
+    const next = modulatedValue(own.authored, entry.offset, entry.range);
+    const share = shareRatio(own, next);
+    if (own.kind === "gain") {
+      ratio *= dbToGain(next - own.authored);
+    } else if (share !== undefined) {
+      ratio *= share;
+    } else if (
+      own.kind === "value" &&
+      own.authored !== 0 &&
+      (updates.length > 1 || own.base !== own.authored)
+    ) {
+      ratio *= next / own.authored;
+    } else {
+      value = mapParamValue(own, next);
+    }
+  }
+  return value * ratio;
+}
+function destinations(
+  physical: PhysicalParameter,
+  soundId: string
+): NativeDestination[] {
+  const { target } = physical.binding;
+  if (target.kind !== "effect" && target.kind !== "chain") {
+    return [];
+  }
+  return physical.contributions.flatMap((entry) =>
+    entry.cables.map((cable) => ({
+      depth: cable.depth,
+      enabled: true,
+      id: `${cable.id}:${paramKey(target)}`,
+      native: !physical.coupled,
+      soundId,
+      source: cable.source,
+      target,
+    }))
+  );
+}
+
 /** One serial startup owns one worklet, native session and all input subscriptions. */
 export function createModulationRuntime(options: Options) {
   const {
@@ -764,182 +944,3 @@ type PhysicalParameter = {
   coupled: boolean;
   contributions: Contribution[];
 };
-/**
- * The parameter a live cable moves; null when it moves nothing anyway (off,
- * at zero depth or from a switched-off modulator), undefined when its target
- * has no such parameter.
- */
-function acceptedRange(
-  cable: GraphEdge,
-  nodes: ReadonlyMap<string, GraphNode>
-) {
-  const source = nodes.get(cable.source);
-  const target = nodes.get(cable.target);
-  if (
-    !(isModulationNode(source) && source.data.enabled && target) ||
-    cable.muted ||
-    cable.depth === 0
-  ) {
-    return null;
-  }
-  const ranges = modulationParameters(target);
-  return ranges.find(
-    (entry) => entry.key === (cable.parameter ?? ranges[0]?.key)
-  );
-}
-/**
- * Each parameter live cables move, and why each live cable that binds none
- * doesn't: the issue that refused its cable or target, if any.
- */
-function logicalParameters(graph: NodeGraph, plan: EnginePlan) {
-  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
-  const parameters = new Map<string, LogicalParameter>();
-  const unresolved = new Map<string, string>();
-  const refuse = (cable: GraphEdge) =>
-    unresolved.set(
-      cable.id,
-      plan.issues.find(
-        ({ id, target }) =>
-          (target === "edge" && id === cable.id) ||
-          (target === "node" && id === cable.target)
-      )?.message ?? UNRESOLVED
-    );
-  const planned = new Set(plan.modulation.cables.map((cable) => cable.id));
-  for (const cable of graph.edges) {
-    if (
-      cable.targetHandle === "in:control:parameter" &&
-      !planned.has(cable.id) &&
-      acceptedRange(cable, nodes) !== null
-    ) {
-      refuse(cable);
-    }
-  }
-  for (const cable of plan.modulation.cables) {
-    const range = acceptedRange(cable, nodes);
-    if (!range) {
-      if (range === undefined) {
-        refuse(cable);
-      }
-      continue;
-    }
-    const key = `${cable.target}:${range.key}`;
-    let parameter = parameters.get(key);
-    if (!parameter) {
-      const bindings = bindParam(graph, cable.target, range.key, plan);
-      if (bindings.length === 0) {
-        unresolved.set(cable.id, UNRESOLVED);
-        continue;
-      }
-      parameter = { bindings, cables: [], range };
-      parameters.set(key, parameter);
-    }
-    parameter.cables.push({
-      depth: controlDepth(cable),
-      id: cable.id,
-      source: cable.source,
-    });
-  }
-  return { parameters: [...parameters.values()], unresolved };
-}
-function resolveParameters(moved: readonly LogicalParameter[]) {
-  const parameters = new Map<string, PhysicalParameter>();
-  for (const logical of moved) {
-    for (const binding of logical.bindings) {
-      const key = paramKey(binding.target);
-      let physical = parameters.get(key);
-      if (!physical) {
-        physical = {
-          binding,
-          contributions: [],
-          coupled: binding.coupled,
-        };
-        parameters.set(key, physical);
-      }
-      physical.contributions.push({
-        binding,
-        cables: logical.cables,
-        range: logical.range,
-      });
-    }
-  }
-  return parameters;
-}
-function offsetOf(
-  cables: readonly Cable[],
-  values: Readonly<Record<string, number>>
-) {
-  let sum = 0;
-  for (const cable of cables) {
-    const value = values[cable.source];
-    sum +=
-      value !== undefined && Number.isFinite(value) ? value * cable.depth : 0;
-  }
-  return sum;
-}
-/** Folded decibel/linear gains multiply; strip pans add before the physical clamp. */
-function effectiveValue(
-  physical: PhysicalParameter,
-  values: Readonly<Record<string, number>>
-) {
-  const updates = physical.contributions.map((entry) => ({
-    ...entry,
-    offset: offsetOf(entry.cables, values),
-  }));
-  if (updates.every((entry) => entry.offset === 0)) {
-    return;
-  }
-  const { binding } = physical;
-  if (binding.kind === "pan") {
-    return updates.reduce(
-      (sum, entry) =>
-        sum +
-        modulatedValue(entry.binding.authored, entry.offset, entry.range) -
-        entry.binding.authored,
-      binding.base
-    );
-  }
-  let value =
-    binding.target.kind === "send"
-      ? (binding.factor ?? binding.base)
-      : mapParamValue(binding, binding.authored);
-  let ratio = 1;
-  for (const entry of updates) {
-    const own = entry.binding;
-    const next = modulatedValue(own.authored, entry.offset, entry.range);
-    const share = shareRatio(own, next);
-    if (own.kind === "gain") {
-      ratio *= dbToGain(next - own.authored);
-    } else if (share !== undefined) {
-      ratio *= share;
-    } else if (
-      own.kind === "value" &&
-      own.authored !== 0 &&
-      (updates.length > 1 || own.base !== own.authored)
-    ) {
-      ratio *= next / own.authored;
-    } else {
-      value = mapParamValue(own, next);
-    }
-  }
-  return value * ratio;
-}
-function destinations(
-  physical: PhysicalParameter,
-  soundId: string
-): NativeDestination[] {
-  const { target } = physical.binding;
-  if (target.kind !== "effect" && target.kind !== "chain") {
-    return [];
-  }
-  return physical.contributions.flatMap((entry) =>
-    entry.cables.map((cable) => ({
-      depth: cable.depth,
-      enabled: true,
-      id: `${cable.id}:${paramKey(target)}`,
-      native: !physical.coupled,
-      soundId,
-      source: cable.source,
-      target,
-    }))
-  );
-}

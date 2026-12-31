@@ -49,85 +49,6 @@ import {
 import type { SourceForm } from "./deck-source-forms";
 import { useFileDrop } from "./use-file-drop";
 
-// ============================================================================
-// Entry point: DeckPanel renders A or B
-// ============================================================================
-
-type DeckPanelProps = {
-  className?: string;
-  deckId: "deck-a" | "deck-b";
-  radios?: Radio[];
-  visible?: boolean;
-};
-
-export function DeckPanel({
-  className,
-  deckId,
-  radios = [],
-  visible = true,
-}: DeckPanelProps) {
-  if (deckId === "deck-a") {
-    return (
-      <DeckPanelA className={className} radios={radios} visible={visible} />
-    );
-  }
-  return <DeckPanelB className={className} radios={radios} visible={visible} />;
-}
-
-function DeckPanelA({
-  className,
-  radios,
-  visible,
-}: {
-  className?: string;
-  radios: Radio[];
-  visible: boolean;
-}) {
-  const deckState = useDeckAState();
-  return (
-    <DeckPanelInner
-      className={className}
-      deckId="deck-a"
-      deckState={deckState}
-      radios={radios}
-      visible={visible}
-    />
-  );
-}
-
-function DeckPanelB({
-  className,
-  radios,
-  visible,
-}: {
-  className?: string;
-  radios: Radio[];
-  visible: boolean;
-}) {
-  const deckState = useDeckBState();
-  return (
-    <DeckPanelInner
-      className={className}
-      deckId="deck-b"
-      deckState={deckState}
-      radios={radios}
-      visible={visible}
-    />
-  );
-}
-
-// ============================================================================
-// DeckPanelInner — the main deck logic container
-// ============================================================================
-
-type DeckPanelInnerProps = {
-  className?: string;
-  deckId: "deck-a" | "deck-b";
-  deckState: ReturnType<typeof useDeckAState>;
-  radios: Radio[];
-  visible: boolean;
-};
-
 function effectActionsOf(deckId: DeckId) {
   const deck = getDjDeckModule().deck(deckId);
   return {
@@ -193,6 +114,18 @@ function useSourceForm(source: {
   }
   return { openForm, setOpenForm };
 }
+
+// ============================================================================
+// DeckPanelInner — the main deck logic container
+// ============================================================================
+
+type DeckPanelInnerProps = {
+  className?: string;
+  deckId: "deck-a" | "deck-b";
+  deckState: ReturnType<typeof useDeckAState>;
+  radios: Radio[];
+  visible: boolean;
+};
 
 function InputDeck({
   deckId,
@@ -513,4 +446,71 @@ function DeckPanelInner({
       </div>
     </div>
   );
+}
+
+// ============================================================================
+// Entry point: DeckPanel renders A or B
+// ============================================================================
+
+type DeckPanelProps = {
+  className?: string;
+  deckId: "deck-a" | "deck-b";
+  radios?: Radio[];
+  visible?: boolean;
+};
+
+function DeckPanelA({
+  className,
+  radios,
+  visible,
+}: {
+  className?: string;
+  radios: Radio[];
+  visible: boolean;
+}) {
+  const deckState = useDeckAState();
+  return (
+    <DeckPanelInner
+      className={className}
+      deckId="deck-a"
+      deckState={deckState}
+      radios={radios}
+      visible={visible}
+    />
+  );
+}
+
+function DeckPanelB({
+  className,
+  radios,
+  visible,
+}: {
+  className?: string;
+  radios: Radio[];
+  visible: boolean;
+}) {
+  const deckState = useDeckBState();
+  return (
+    <DeckPanelInner
+      className={className}
+      deckId="deck-b"
+      deckState={deckState}
+      radios={radios}
+      visible={visible}
+    />
+  );
+}
+
+export function DeckPanel({
+  className,
+  deckId,
+  radios = [],
+  visible = true,
+}: DeckPanelProps) {
+  if (deckId === "deck-a") {
+    return (
+      <DeckPanelA className={className} radios={radios} visible={visible} />
+    );
+  }
+  return <DeckPanelB className={className} radios={radios} visible={visible} />;
 }

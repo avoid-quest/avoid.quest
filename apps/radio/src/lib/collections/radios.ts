@@ -230,6 +230,37 @@ export function getAdditionDependencies(
   return dependencies;
 }
 
+function createSystemRadio(radio: Radio): RadioRecord {
+  return {
+    description: radio.description,
+    enabled: true,
+    id: generateId(),
+    isSystem: true,
+    logoUrl: radio.logoUrl,
+    metadataConfig: radio.metadataConfig,
+    name: radio.name,
+    order: radio.order ?? 0,
+    streamFormat: radio.streamFormat,
+    streamUrl: radio.streamUrl,
+    websiteUrl: radio.websiteUrl,
+  };
+}
+
+/** Persist a library operation once, rolling all its rows back on failure. */
+async function persistRadioChanges(write: () => void): Promise<void> {
+  const transaction = createTransaction({
+    mutationFn: ({ transaction: pending }) =>
+      radiosCollection.utils.acceptMutations(pending),
+  });
+  try {
+    transaction.mutate(write);
+  } catch (error) {
+    transaction.rollback();
+    throw error;
+  }
+  await transaction.when("settled");
+}
+
 /**
  * Apply selected sync changes.
  * @param changes - The changes to apply (filtered by user selection)
@@ -292,37 +323,6 @@ export async function applySyncChanges(changes: SyncChanges): Promise<void> {
       radiosCollection.delete([...deletions]);
     }
   });
-}
-
-function createSystemRadio(radio: Radio): RadioRecord {
-  return {
-    description: radio.description,
-    enabled: true,
-    id: generateId(),
-    isSystem: true,
-    logoUrl: radio.logoUrl,
-    metadataConfig: radio.metadataConfig,
-    name: radio.name,
-    order: radio.order ?? 0,
-    streamFormat: radio.streamFormat,
-    streamUrl: radio.streamUrl,
-    websiteUrl: radio.websiteUrl,
-  };
-}
-
-/** Persist a library operation once, rolling all its rows back on failure. */
-async function persistRadioChanges(write: () => void): Promise<void> {
-  const transaction = createTransaction({
-    mutationFn: ({ transaction: pending }) =>
-      radiosCollection.utils.acceptMutations(pending),
-  });
-  try {
-    transaction.mutate(write);
-  } catch (error) {
-    transaction.rollback();
-    throw error;
-  }
-  await transaction.when("settled");
 }
 
 export function reorderRadios(orderedIds: string[]): Promise<void> {

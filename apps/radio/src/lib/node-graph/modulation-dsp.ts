@@ -56,6 +56,117 @@ type Voice = {
   followerInput: number;
 };
 
+function fadeValue(voice: Voice, age = voice.age): number {
+  if (voice.spec.type !== "lfo") {
+    return 1;
+  }
+  const { delay, fade } = voice.spec.data;
+  if (age < delay) {
+    return 0;
+  }
+  return fade === 0
+    ? 1
+    : Curve.valueAt(voice.fade, Math.min(fade, age - delay));
+}
+
+function updateMidiVoice(
+  voice: Voice,
+  data: ModulationData["midiIn"],
+  kind: number,
+  key: number,
+  velocity: number
+): void {
+  if (kind === 11 && data.mode === "cc" && key === data.control) {
+    voice.midiValue = ValueMapping.linear(0, 127).x(velocity);
+  }
+  if (kind === 8 || (kind === 9 && velocity === 0)) {
+    voice.notes.delete(key);
+  } else if (kind === 9) {
+    voice.notes.delete(key);
+    voice.notes.set(key, velocity);
+    voice.midiGateTriggered ||= data.mode === "gate";
+  }
+  if (kind === 11 && (key === 120 || key === 123)) {
+    voice.notes.clear();
+    voice.midiGateTriggered = false;
+  }
+  if (data.mode === "cc") {
+    return;
+  }
+  const last = [...voice.notes.entries()].at(-1);
+  voice.midiValue = 0;
+  if (!last) {
+    return;
+  }
+  if (data.mode === "gate") {
+    voice.midiValue = 1;
+  } else if (data.mode === "velocity") {
+    voice.midiValue = ValueMapping.linear(0, 127).x(last[1]);
+  } else {
+    voice.midiValue = ValueMapping.linear(0, 127).x(last[0]);
+  }
+}
+
+function followerValue(
+  voice: Voice,
+  data: ModulationData["follower"],
+  channels: readonly Float32Array[] | undefined,
+  frame: number
+): number {
+  const left = channels?.[0]?.[frame] ?? 0;
+  const right = channels?.[1]?.[frame] ?? left;
+  // Stereo energy, without cancellation when the channels oppose each other.
+  voice.rms.pushPop(left);
+  const level = clampUnit(voice.rms.pushPop(right) * data.sensitivity);
+  const smoother = level > voice.value ? voice.attack : voice.release;
+  smoother.value = voice.value;
+  voice.value = smoother.process(level);
+  return voice.value;
+}
+
+function curveValue(voice: Voice, data: ModulationData["curve"]): number {
+  const position = voice.age / data.duration;
+  if (data.loop) {
+    return voice.curve(mod(position, 1));
+  }
+  if (position >= 1) {
+    voice.active = false;
+  }
+  return voice.active ? voice.curve(clampUnit(position)) : 0;
+}
+
+function multiEnvelopeValue(
+  voice: Voice,
+  data: ModulationData["multiEnvelope"],
+  dt: number
+): number {
+  if (!voice.active) {
+    return data.points[0]?.value ?? 0;
+  }
+  const sustain = data.points[data.sustainPoint]?.time;
+  const limit = voice.gate && sustain !== undefined ? sustain : 1;
+  voice.position = Math.min(limit, voice.position + dt / data.duration);
+  if (voice.position >= 1) {
+    voice.active = false;
+    return data.points[0]?.value ?? 0;
+  }
+  return voice.curve(voice.position);
+}
+
+function midiMappingChanged(
+  previous: ModulationSpec,
+  next: ModulationSpec
+): boolean {
+  if (previous.type !== "midiIn" || next.type !== "midiIn") {
+    return false;
+  }
+  return (
+    previous.data.mode !== next.data.mode ||
+    previous.data.channel !== next.data.channel ||
+    previous.data.control !== next.data.control
+  );
+}
+
 /** Sample-clocked sources using openDAW's exported envelope, RMS, slew and Tidal DSP. */
 export class ModulationDsp {
   private voices = new Map<string, Voice>();
@@ -423,115 +534,4 @@ export class ModulationDsp {
       }
     }
   }
-}
-
-function fadeValue(voice: Voice, age = voice.age): number {
-  if (voice.spec.type !== "lfo") {
-    return 1;
-  }
-  const { delay, fade } = voice.spec.data;
-  if (age < delay) {
-    return 0;
-  }
-  return fade === 0
-    ? 1
-    : Curve.valueAt(voice.fade, Math.min(fade, age - delay));
-}
-
-function updateMidiVoice(
-  voice: Voice,
-  data: ModulationData["midiIn"],
-  kind: number,
-  key: number,
-  velocity: number
-): void {
-  if (kind === 11 && data.mode === "cc" && key === data.control) {
-    voice.midiValue = ValueMapping.linear(0, 127).x(velocity);
-  }
-  if (kind === 8 || (kind === 9 && velocity === 0)) {
-    voice.notes.delete(key);
-  } else if (kind === 9) {
-    voice.notes.delete(key);
-    voice.notes.set(key, velocity);
-    voice.midiGateTriggered ||= data.mode === "gate";
-  }
-  if (kind === 11 && (key === 120 || key === 123)) {
-    voice.notes.clear();
-    voice.midiGateTriggered = false;
-  }
-  if (data.mode === "cc") {
-    return;
-  }
-  const last = [...voice.notes.entries()].at(-1);
-  voice.midiValue = 0;
-  if (!last) {
-    return;
-  }
-  if (data.mode === "gate") {
-    voice.midiValue = 1;
-  } else if (data.mode === "velocity") {
-    voice.midiValue = ValueMapping.linear(0, 127).x(last[1]);
-  } else {
-    voice.midiValue = ValueMapping.linear(0, 127).x(last[0]);
-  }
-}
-
-function followerValue(
-  voice: Voice,
-  data: ModulationData["follower"],
-  channels: readonly Float32Array[] | undefined,
-  frame: number
-): number {
-  const left = channels?.[0]?.[frame] ?? 0;
-  const right = channels?.[1]?.[frame] ?? left;
-  // Stereo energy, without cancellation when the channels oppose each other.
-  voice.rms.pushPop(left);
-  const level = clampUnit(voice.rms.pushPop(right) * data.sensitivity);
-  const smoother = level > voice.value ? voice.attack : voice.release;
-  smoother.value = voice.value;
-  voice.value = smoother.process(level);
-  return voice.value;
-}
-
-function curveValue(voice: Voice, data: ModulationData["curve"]): number {
-  const position = voice.age / data.duration;
-  if (data.loop) {
-    return voice.curve(mod(position, 1));
-  }
-  if (position >= 1) {
-    voice.active = false;
-  }
-  return voice.active ? voice.curve(clampUnit(position)) : 0;
-}
-
-function multiEnvelopeValue(
-  voice: Voice,
-  data: ModulationData["multiEnvelope"],
-  dt: number
-): number {
-  if (!voice.active) {
-    return data.points[0]?.value ?? 0;
-  }
-  const sustain = data.points[data.sustainPoint]?.time;
-  const limit = voice.gate && sustain !== undefined ? sustain : 1;
-  voice.position = Math.min(limit, voice.position + dt / data.duration);
-  if (voice.position >= 1) {
-    voice.active = false;
-    return data.points[0]?.value ?? 0;
-  }
-  return voice.curve(voice.position);
-}
-
-function midiMappingChanged(
-  previous: ModulationSpec,
-  next: ModulationSpec
-): boolean {
-  if (previous.type !== "midiIn" || next.type !== "midiIn") {
-    return false;
-  }
-  return (
-    previous.data.mode !== next.data.mode ||
-    previous.data.channel !== next.data.channel ||
-    previous.data.control !== next.data.control
-  );
 }

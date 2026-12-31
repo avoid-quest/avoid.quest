@@ -28,148 +28,12 @@ import { resolveYouTubeStreamUrl } from "./stream-resolver.js";
 // biome-ignore lint/suspicious/noEmptyBlockStatements: intentional no-op for swallowed promise rejections
 const noop = () => undefined;
 
-const players = new Map<string, GuildPlayer>();
-
-export type GuildPlaybackSnapshot = {
-  currentTrack: QueueTrack | null;
-  queueTracks: readonly QueueTrack[];
-};
-
-export type PausePlaybackResult =
-  | { status: "paused" }
-  | { status: "not-playing" };
-
-export type ResumePlaybackResult =
-  | { status: "resumed" }
-  | { status: "not-paused" };
-
-export type StopPlaybackResult =
-  | { status: "stopped" }
-  | { status: "not-playing" };
-
-export type ClearPlaybackResult =
-  | { status: "cleared" }
-  | { status: "not-playing" };
-
-export type SkipPlaybackResult =
-  | { status: "playing-next"; track: QueueTrack }
-  | { status: "queue-empty" }
-  | { status: "not-playing" };
-
-export type SetVolumeResult =
-  | { status: "volume-set"; percent: number }
-  | { status: "not-playing" };
-
-export type OccupancyResult =
-  | { status: "disconnect-scheduled" }
-  | { status: "disconnect-cleared" }
-  | { status: "not-playing" };
-
-function getGuildPlayer(guildId: string): GuildPlayer | undefined {
-  return players.get(guildId);
-}
-
-function getOrCreateGuildPlayer(guildId: string): GuildPlayer {
-  let player = players.get(guildId);
-  if (!player) {
-    player = new GuildPlayer(guildId);
-    players.set(guildId, player);
-  }
-  return player;
-}
-
 function destroyGuildPlayer(guildId: string): void {
   const player = players.get(guildId);
   if (player) {
     player.destroy();
     players.delete(guildId);
   }
-}
-
-export function getGuildPlaybackSnapshot(
-  guildId: string
-): GuildPlaybackSnapshot {
-  const player = getGuildPlayer(guildId);
-  return player?.getSnapshot() ?? { currentTrack: null, queueTracks: [] };
-}
-
-export function pauseGuildPlayback(guildId: string): PausePlaybackResult {
-  return getGuildPlayer(guildId)?.pausePlayback() ?? { status: "not-playing" };
-}
-
-export function resumeGuildPlayback(guildId: string): ResumePlaybackResult {
-  return getGuildPlayer(guildId)?.resumePlayback() ?? { status: "not-paused" };
-}
-
-export function stopGuildPlayback(guildId: string): StopPlaybackResult {
-  if (!getGuildPlayer(guildId)) {
-    return { status: "not-playing" };
-  }
-
-  destroyGuildPlayer(guildId);
-  return { status: "stopped" };
-}
-
-export function clearGuildPlayback(guildId: string): ClearPlaybackResult {
-  return getGuildPlayer(guildId)?.clearPlayback() ?? { status: "not-playing" };
-}
-
-export function skipGuildPlayback(guildId: string): SkipPlaybackResult {
-  return getGuildPlayer(guildId)?.skipPlayback() ?? { status: "not-playing" };
-}
-
-export function setGuildPlaybackVolume(
-  guildId: string,
-  percent: number
-): SetVolumeResult {
-  return (
-    getGuildPlayer(guildId)?.setPlaybackVolume(percent) ?? {
-      status: "not-playing",
-    }
-  );
-}
-
-export function updateGuildVoiceOccupancy({
-  guildId,
-  voiceChannel,
-  nonBotMemberCount,
-}: {
-  guildId: string;
-  voiceChannel: VoiceBasedChannel;
-  nonBotMemberCount: number;
-}): OccupancyResult {
-  const player = getGuildPlayer(guildId);
-  return (
-    player?.updateOccupancy(voiceChannel, nonBotMemberCount) ?? {
-      status: "not-playing",
-    }
-  );
-}
-
-export function startGuildPlayback({
-  guildId,
-  voiceChannel,
-  tracks,
-}: {
-  guildId: string;
-  voiceChannel: VoiceBasedChannel;
-  tracks: QueueTrack[];
-}): Promise<QueueTrack | null> {
-  const player = getOrCreateGuildPlayer(guildId);
-  return player.startPlayback(voiceChannel, tracks);
-}
-
-export async function playGuildDiagnosticResource({
-  guildId,
-  voiceChannel,
-  resource,
-}: {
-  guildId: string;
-  voiceChannel: VoiceBasedChannel;
-  resource: AudioResource;
-}): Promise<void> {
-  const player = getOrCreateGuildPlayer(guildId);
-  await player.playDiagnosticResource(voiceChannel, resource);
 }
 
 class GuildPlayer {
@@ -555,4 +419,140 @@ class GuildPlayer {
       })
       .catch(noop);
   }
+}
+
+const players = new Map<string, GuildPlayer>();
+
+export type GuildPlaybackSnapshot = {
+  currentTrack: QueueTrack | null;
+  queueTracks: readonly QueueTrack[];
+};
+
+export type PausePlaybackResult =
+  | { status: "paused" }
+  | { status: "not-playing" };
+
+export type ResumePlaybackResult =
+  | { status: "resumed" }
+  | { status: "not-paused" };
+
+export type StopPlaybackResult =
+  | { status: "stopped" }
+  | { status: "not-playing" };
+
+export type ClearPlaybackResult =
+  | { status: "cleared" }
+  | { status: "not-playing" };
+
+export type SkipPlaybackResult =
+  | { status: "playing-next"; track: QueueTrack }
+  | { status: "queue-empty" }
+  | { status: "not-playing" };
+
+export type SetVolumeResult =
+  | { status: "volume-set"; percent: number }
+  | { status: "not-playing" };
+
+export type OccupancyResult =
+  | { status: "disconnect-scheduled" }
+  | { status: "disconnect-cleared" }
+  | { status: "not-playing" };
+
+function getGuildPlayer(guildId: string): GuildPlayer | undefined {
+  return players.get(guildId);
+}
+
+function getOrCreateGuildPlayer(guildId: string): GuildPlayer {
+  let player = players.get(guildId);
+  if (!player) {
+    player = new GuildPlayer(guildId);
+    players.set(guildId, player);
+  }
+  return player;
+}
+
+export function getGuildPlaybackSnapshot(
+  guildId: string
+): GuildPlaybackSnapshot {
+  const player = getGuildPlayer(guildId);
+  return player?.getSnapshot() ?? { currentTrack: null, queueTracks: [] };
+}
+
+export function pauseGuildPlayback(guildId: string): PausePlaybackResult {
+  return getGuildPlayer(guildId)?.pausePlayback() ?? { status: "not-playing" };
+}
+
+export function resumeGuildPlayback(guildId: string): ResumePlaybackResult {
+  return getGuildPlayer(guildId)?.resumePlayback() ?? { status: "not-paused" };
+}
+
+export function stopGuildPlayback(guildId: string): StopPlaybackResult {
+  if (!getGuildPlayer(guildId)) {
+    return { status: "not-playing" };
+  }
+
+  destroyGuildPlayer(guildId);
+  return { status: "stopped" };
+}
+
+export function clearGuildPlayback(guildId: string): ClearPlaybackResult {
+  return getGuildPlayer(guildId)?.clearPlayback() ?? { status: "not-playing" };
+}
+
+export function skipGuildPlayback(guildId: string): SkipPlaybackResult {
+  return getGuildPlayer(guildId)?.skipPlayback() ?? { status: "not-playing" };
+}
+
+export function setGuildPlaybackVolume(
+  guildId: string,
+  percent: number
+): SetVolumeResult {
+  return (
+    getGuildPlayer(guildId)?.setPlaybackVolume(percent) ?? {
+      status: "not-playing",
+    }
+  );
+}
+
+export function updateGuildVoiceOccupancy({
+  guildId,
+  voiceChannel,
+  nonBotMemberCount,
+}: {
+  guildId: string;
+  voiceChannel: VoiceBasedChannel;
+  nonBotMemberCount: number;
+}): OccupancyResult {
+  const player = getGuildPlayer(guildId);
+  return (
+    player?.updateOccupancy(voiceChannel, nonBotMemberCount) ?? {
+      status: "not-playing",
+    }
+  );
+}
+
+export function startGuildPlayback({
+  guildId,
+  voiceChannel,
+  tracks,
+}: {
+  guildId: string;
+  voiceChannel: VoiceBasedChannel;
+  tracks: QueueTrack[];
+}): Promise<QueueTrack | null> {
+  const player = getOrCreateGuildPlayer(guildId);
+  return player.startPlayback(voiceChannel, tracks);
+}
+
+export async function playGuildDiagnosticResource({
+  guildId,
+  voiceChannel,
+  resource,
+}: {
+  guildId: string;
+  voiceChannel: VoiceBasedChannel;
+  resource: AudioResource;
+}): Promise<void> {
+  const player = getOrCreateGuildPlayer(guildId);
+  await player.playDiagnosticResource(voiceChannel, resource);
 }

@@ -71,6 +71,7 @@ function undoArray(
     const reset = after.find(({ id }) => id === entry.id);
     const currentIndex = result.findIndex(({ id }) => id === entry.id);
     if (reset && currentIndex !== -1) {
+      // oxlint-disable-next-line no-use-before-define -- the two call each other, as a value can hold a list and a list values
       const restored = undoValue(entry, reset, result[currentIndex]);
       if (hasId(restored)) {
         result[currentIndex] = restored;
@@ -84,6 +85,31 @@ function undoArray(
     }
   }
   return result;
+}
+
+/** Reset may replace chain IDs; keep later edits in the corresponding original slot. */
+function undoChains(
+  before: { id: string }[],
+  after: { id: string }[],
+  current: { id: string }[]
+): unknown[] {
+  const aliases = new Map<string, string>();
+  for (const [index, chain] of after.entries()) {
+    const original = before[index];
+    if (
+      original &&
+      !before.some(({ id }) => id === chain.id) &&
+      !after.some(({ id }) => id === original.id)
+    ) {
+      aliases.set(chain.id, original.id);
+    }
+  }
+  const align = (chains: { id: string }[]) =>
+    chains.map((chain) => ({
+      ...chain,
+      id: aliases.get(chain.id) ?? chain.id,
+    }));
+  return undoArray(before, align(after), align(current));
 }
 
 /** Revert only reset-owned values; later edits and additions keep their values. */
@@ -162,31 +188,6 @@ function recoverReset(
     return { ...restored, chains: structuredClone(before.chains) };
   }
   return restored;
-}
-
-/** Reset may replace chain IDs; keep later edits in the corresponding original slot. */
-function undoChains(
-  before: { id: string }[],
-  after: { id: string }[],
-  current: { id: string }[]
-): unknown[] {
-  const aliases = new Map<string, string>();
-  for (const [index, chain] of after.entries()) {
-    const original = before[index];
-    if (
-      original &&
-      !before.some(({ id }) => id === chain.id) &&
-      !after.some(({ id }) => id === original.id)
-    ) {
-      aliases.set(chain.id, original.id);
-    }
-  }
-  const align = (chains: { id: string }[]) =>
-    chains.map((chain) => ({
-      ...chain,
-      id: aliases.get(chain.id) ?? chain.id,
-    }));
-  return undoArray(before, align(after), align(current));
 }
 
 function snapshots(

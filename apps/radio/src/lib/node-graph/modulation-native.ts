@@ -39,6 +39,104 @@ type Entry = {
 };
 type Assignment = { box: ModulationBox; field: NativeField; source: string };
 
+function createSource(
+  project: Project,
+  spec: NativeModulationSpec
+): ModulatorBox {
+  switch (spec.type) {
+    case "lfo": {
+      return project.api.modulation.createLfo(spec.id);
+    }
+    case "steps": {
+      return project.api.modulation.createSteps(spec.id);
+    }
+    case "randomiser": {
+      return project.api.modulation.createRandom(spec.id);
+    }
+    case "macro": {
+      return project.api.modulation.createMacro(spec.id);
+    }
+    default: {
+      const exhaustive: never = spec;
+      throw new Error(`Unknown modulator ${String(exhaustive)}`);
+    }
+  }
+}
+
+function hasAmountEnvelope(spec: NativeModulationSpec): boolean {
+  return spec.type === "lfo" && (spec.data.delay > 0 || spec.data.fade > 0);
+}
+
+function updateSource(
+  box: ModulatorBox,
+  spec: NativeModulationSpec,
+  amount?: number
+): void {
+  // An extended LFO stays silent until the worklet supplies its effective amount.
+  box.enabled.setValue(
+    spec.data.enabled && (!hasAmountEnvelope(spec) || amount !== undefined)
+  );
+  box.bipolar.setValue(spec.data.bipolar);
+  if (spec.type !== "lfo" || (spec.data.delay === 0 && spec.data.fade === 0)) {
+    box.amount.setValue(spec.data.amount);
+  }
+  switch (spec.type) {
+    case "macro": {
+      box.accept({
+        visitMacroModulatorBox: (macro) =>
+          macro.value.setValue(spec.data.value),
+      });
+      break;
+    }
+    case "lfo": {
+      box.accept({
+        visitLfoModulatorBox: (lfo) => {
+          lfo.rateSync.setValue(0);
+          lfo.rateAbsolute.setValue(modulationFrequency(spec.data));
+          lfo.phase.setValue(spec.data.phase);
+          lfo.exponent.setValue(spec.data.bend);
+          lfo.shape.setValue(LFO_SHAPES[spec.data.shape]);
+        },
+      });
+      break;
+    }
+    case "steps": {
+      box.accept({
+        visitStepsModulatorBox: (steps) => {
+          steps.rateSync.setValue(0);
+          steps.rateAbsolute.setValue(modulationFrequency(spec.data));
+          steps.phase.setValue(spec.data.phase);
+          steps.smooth.setValue(spec.data.smooth);
+          steps.count.setValue(spec.data.values.length);
+          steps.direction.setValue(STEPS_DIRECTIONS[spec.data.direction]);
+          for (const [index, field] of steps.steps.fields().entries()) {
+            field.setValue(spec.data.values[index] ?? 0);
+          }
+        },
+      });
+      break;
+    }
+    case "randomiser": {
+      box.accept({
+        visitRandomModulatorBox: (random) => {
+          random.rateSync.setValue(0);
+          random.rateAbsolute.setValue(modulationFrequency(spec.data));
+          random.phase.setValue(spec.data.phase);
+          random.smooth.setValue(spec.data.smooth);
+          random.seed.setValue(spec.data.seed);
+          random.loop.setValue(spec.data.loop);
+          random.levels.setValue(spec.data.levels);
+        },
+      });
+      break;
+    }
+    default: {
+      const exhaustive: never = spec;
+      throw new Error(`Unknown modulator ${String(exhaustive)}`);
+    }
+  }
+}
+
 /** Sources belong to the patch; assignments belong to their live effect endpoints. */
 export function createNativeModulationSession(
   host: ModulationHost,
@@ -280,29 +378,7 @@ export function createNativeModulationSession(
 export type NativeModulationSession = ReturnType<
   typeof createNativeModulationSession
 >;
-function createSource(
-  project: Project,
-  spec: NativeModulationSpec
-): ModulatorBox {
-  switch (spec.type) {
-    case "lfo": {
-      return project.api.modulation.createLfo(spec.id);
-    }
-    case "steps": {
-      return project.api.modulation.createSteps(spec.id);
-    }
-    case "randomiser": {
-      return project.api.modulation.createRandom(spec.id);
-    }
-    case "macro": {
-      return project.api.modulation.createMacro(spec.id);
-    }
-    default: {
-      const exhaustive: never = spec;
-      throw new Error(`Unknown modulator ${String(exhaustive)}`);
-    }
-  }
-}
+
 type NativeData<TType extends NativeModulationSpec["type"]> = Extract<
   NativeModulationSpec,
   { type: TType }
@@ -326,77 +402,3 @@ const STEPS_DIRECTIONS: Record<
   pingPong: StepsDirection.PingPong,
   random: StepsDirection.Random,
 };
-
-function hasAmountEnvelope(spec: NativeModulationSpec): boolean {
-  return spec.type === "lfo" && (spec.data.delay > 0 || spec.data.fade > 0);
-}
-
-function updateSource(
-  box: ModulatorBox,
-  spec: NativeModulationSpec,
-  amount?: number
-): void {
-  // An extended LFO stays silent until the worklet supplies its effective amount.
-  box.enabled.setValue(
-    spec.data.enabled && (!hasAmountEnvelope(spec) || amount !== undefined)
-  );
-  box.bipolar.setValue(spec.data.bipolar);
-  if (spec.type !== "lfo" || (spec.data.delay === 0 && spec.data.fade === 0)) {
-    box.amount.setValue(spec.data.amount);
-  }
-  switch (spec.type) {
-    case "macro": {
-      box.accept({
-        visitMacroModulatorBox: (macro) =>
-          macro.value.setValue(spec.data.value),
-      });
-      break;
-    }
-    case "lfo": {
-      box.accept({
-        visitLfoModulatorBox: (lfo) => {
-          lfo.rateSync.setValue(0);
-          lfo.rateAbsolute.setValue(modulationFrequency(spec.data));
-          lfo.phase.setValue(spec.data.phase);
-          lfo.exponent.setValue(spec.data.bend);
-          lfo.shape.setValue(LFO_SHAPES[spec.data.shape]);
-        },
-      });
-      break;
-    }
-    case "steps": {
-      box.accept({
-        visitStepsModulatorBox: (steps) => {
-          steps.rateSync.setValue(0);
-          steps.rateAbsolute.setValue(modulationFrequency(spec.data));
-          steps.phase.setValue(spec.data.phase);
-          steps.smooth.setValue(spec.data.smooth);
-          steps.count.setValue(spec.data.values.length);
-          steps.direction.setValue(STEPS_DIRECTIONS[spec.data.direction]);
-          for (const [index, field] of steps.steps.fields().entries()) {
-            field.setValue(spec.data.values[index] ?? 0);
-          }
-        },
-      });
-      break;
-    }
-    case "randomiser": {
-      box.accept({
-        visitRandomModulatorBox: (random) => {
-          random.rateSync.setValue(0);
-          random.rateAbsolute.setValue(modulationFrequency(spec.data));
-          random.phase.setValue(spec.data.phase);
-          random.smooth.setValue(spec.data.smooth);
-          random.seed.setValue(spec.data.seed);
-          random.loop.setValue(spec.data.loop);
-          random.levels.setValue(spec.data.levels);
-        },
-      });
-      break;
-    }
-    default: {
-      const exhaustive: never = spec;
-      throw new Error(`Unknown modulator ${String(exhaustive)}`);
-    }
-  }
-}

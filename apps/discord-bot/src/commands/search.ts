@@ -92,6 +92,23 @@ function toSearchResult(item: SourceItem): DiscordSearchResult {
   };
 }
 
+async function searchPlatforms(
+  query: string,
+  platform: string
+): Promise<DiscordSearchResult[]> {
+  try {
+    const { items } = await runtime.runPromise(
+      searchAll(query, selectSources(platform), {
+        limit: 10,
+        timeoutMs: 10_000,
+      })
+    );
+    return interleaveBySource(items).map(toSearchResult);
+  } catch {
+    return [];
+  }
+}
+
 export async function execute(
   interaction: ChatInputCommandInteraction
 ): Promise<void> {
@@ -180,22 +197,5 @@ export async function handleSelection(
 
   if (playback.status === "played") {
     pendingSearches.delete(interactionId);
-  }
-}
-
-async function searchPlatforms(
-  query: string,
-  platform: string
-): Promise<DiscordSearchResult[]> {
-  try {
-    const { items } = await runtime.runPromise(
-      searchAll(query, selectSources(platform), {
-        limit: 10,
-        timeoutMs: 10_000,
-      })
-    );
-    return interleaveBySource(items).map(toSearchResult);
-  } catch {
-    return [];
   }
 }

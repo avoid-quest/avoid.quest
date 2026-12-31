@@ -161,6 +161,36 @@ export function loadNodeGraphMigration(
   );
 }
 
+/** The graph is the newest step, with nothing committed or undone since. */
+function joinsNewestStep({ graph, history }: NodeStoreState): boolean {
+  return graph === history.present && history.future.length === 0;
+}
+
+/**
+ * Applies `update` to every snapshot. The current graph maps to the
+ * committed one, so a rebased edit alone never looks like an undo step.
+ * Returns the same history when no snapshot changed.
+ */
+function rebaseHistory(
+  history: NodeHistory,
+  update: (graph: NodeGraph) => NodeGraph,
+  current: NodeGraph,
+  graph: NodeGraph
+): NodeHistory {
+  let changed = false;
+  const rebase = (entry: NodeGraph) => {
+    const next = entry === current ? graph : update(entry);
+    changed ||= next !== entry;
+    return next;
+  };
+  const rebased: NodeHistory = {
+    future: history.future.map(rebase),
+    past: history.past.map(rebase),
+    present: history.present && rebase(history.present),
+  };
+  return changed ? rebased : history;
+}
+
 /**
  * Commits an edit to the document. Returns false when no patch is loaded;
  * returning the same graph from `update` commits nothing.
@@ -205,36 +235,6 @@ export function commitNodeGraph(
     return { ...next, selection: pruneSelection(state.selection, graph) };
   });
   return true;
-}
-
-/** The graph is the newest step, with nothing committed or undone since. */
-function joinsNewestStep({ graph, history }: NodeStoreState): boolean {
-  return graph === history.present && history.future.length === 0;
-}
-
-/**
- * Applies `update` to every snapshot. The current graph maps to the
- * committed one, so a rebased edit alone never looks like an undo step.
- * Returns the same history when no snapshot changed.
- */
-function rebaseHistory(
-  history: NodeHistory,
-  update: (graph: NodeGraph) => NodeGraph,
-  current: NodeGraph,
-  graph: NodeGraph
-): NodeHistory {
-  let changed = false;
-  const rebase = (entry: NodeGraph) => {
-    const next = entry === current ? graph : update(entry);
-    changed ||= next !== entry;
-    return next;
-  };
-  const rebased: NodeHistory = {
-    future: history.future.map(rebase),
-    past: history.past.map(rebase),
-    present: history.present && rebase(history.present),
-  };
-  return changed ? rebased : history;
 }
 
 /** Makes the edits since the last snapshot one undo step (a knob release). */

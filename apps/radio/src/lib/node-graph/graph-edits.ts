@@ -258,26 +258,6 @@ function bottomOf(nodes: readonly GraphNode[]): number {
   return Math.max(...nodes.map((node) => node.position.y + rowHeight(node)));
 }
 
-/**
- * Below the lowest Station, Track, File or Audio input (or anything else
- * placed in their column), or one column left of Speakers in a new patch.
- */
-export function nextStationPosition(graph: NodeGraph): Position {
-  const [first] = graph.nodes.filter(isStripSource);
-  if (first) {
-    const column = graph.nodes.filter(
-      (node) =>
-        isStripSource(node) ||
-        Math.abs(node.position.x - first.position.x) < SOURCE_COLUMN_WIDTH
-    );
-    return { x: first.position.x, y: bottomOf(column) };
-  }
-  const speakers = speakersOf(graph);
-  return speakers
-    ? { x: firstSourceX(graph, speakers), y: speakers.position.y }
-    : { x: 0, y: 0 };
-}
-
 function speakersOf(graph: NodeGraph): GraphNode | undefined {
   return graph.nodes.find((node) => node.type === "speakers");
 }
@@ -296,6 +276,26 @@ function firstSourceX(graph: NodeGraph, speakers: GraphNode): number {
   return between.length > 0
     ? Math.min(...between) - FX_GAP_X - SOURCE_COLUMN_WIDTH
     : speakers.position.x - FIRST_STATION_OFFSET_X;
+}
+
+/**
+ * Below the lowest Station, Track, File or Audio input (or anything else
+ * placed in their column), or one column left of Speakers in a new patch.
+ */
+export function nextStationPosition(graph: NodeGraph): Position {
+  const [first] = graph.nodes.filter(isStripSource);
+  if (first) {
+    const column = graph.nodes.filter(
+      (node) =>
+        isStripSource(node) ||
+        Math.abs(node.position.x - first.position.x) < SOURCE_COLUMN_WIDTH
+    );
+    return { x: first.position.x, y: bottomOf(column) };
+  }
+  const speakers = speakersOf(graph);
+  return speakers
+    ? { x: firstSourceX(graph, speakers), y: speakers.position.y }
+    : { x: 0, y: 0 };
 }
 
 /**
@@ -404,64 +404,6 @@ function emptySlotOnSpeakers(graph: NodeGraph): GraphNode | undefined {
 }
 
 /**
- * Adds a Station for `radio` wired to Speakers, as the search bar does.
- * A Station already holding `radio` is returned instead of a second one,
- * and an empty slot already wired to Speakers (the Starter's) is filled
- * rather than left beside a new Station.
- */
-export function addStationNode(
-  graph: NodeGraph,
-  radio: Radio
-): { graph: NodeGraph; nodeId: string } {
-  const existing = findStationNode(graph, radio);
-  if (existing) {
-    return { graph, nodeId: existing.id };
-  }
-  const slot = emptySlotOnSpeakers(graph);
-  if (slot) {
-    return { graph: setSourceRadio(graph, slot.id, radio), nodeId: slot.id };
-  }
-  const nodeId = stationNodeId(
-    radio,
-    new Set(graph.nodes.map((node) => node.id))
-  );
-  const nodes: GraphNode[] = [
-    ...graph.nodes,
-    {
-      data: { muted: false, radio, strip: stripForType("station"), volume: 1 },
-      id: nodeId,
-      position: nextStationPosition(graph),
-      type: "station",
-    },
-  ];
-  return {
-    graph: setSourceRadio(
-      { ...graph, edges: wireToSpeakers(graph, nodeId), nodes },
-      nodeId,
-      radio
-    ),
-    nodeId,
-  };
-}
-
-/** Puts `radio` into a Station, e.g. an empty slot picked from its search. */
-export function setStationRadio(
-  graph: NodeGraph,
-  nodeId: string,
-  radio: Radio
-): NodeGraph {
-  let changed = false;
-  const nodes = graph.nodes.map((node) => {
-    if (node.id !== nodeId || !isStation(node)) {
-      return node;
-    }
-    changed = true;
-    return { ...node, data: { ...node.data, radio } };
-  });
-  return changed ? { ...graph, nodes } : graph;
-}
-
-/**
  * Puts `radio` into a Station, Track or File. A radio of another kind turns
  * the node into the one that plays it, in place: its id, cables, fader,
  * mute and what its strip shares stay, so a radio link pasted into a Track
@@ -518,6 +460,64 @@ export function setSourceRadio(
       },
       type,
     };
+  });
+  return changed ? { ...graph, nodes } : graph;
+}
+
+/**
+ * Adds a Station for `radio` wired to Speakers, as the search bar does.
+ * A Station already holding `radio` is returned instead of a second one,
+ * and an empty slot already wired to Speakers (the Starter's) is filled
+ * rather than left beside a new Station.
+ */
+export function addStationNode(
+  graph: NodeGraph,
+  radio: Radio
+): { graph: NodeGraph; nodeId: string } {
+  const existing = findStationNode(graph, radio);
+  if (existing) {
+    return { graph, nodeId: existing.id };
+  }
+  const slot = emptySlotOnSpeakers(graph);
+  if (slot) {
+    return { graph: setSourceRadio(graph, slot.id, radio), nodeId: slot.id };
+  }
+  const nodeId = stationNodeId(
+    radio,
+    new Set(graph.nodes.map((node) => node.id))
+  );
+  const nodes: GraphNode[] = [
+    ...graph.nodes,
+    {
+      data: { muted: false, radio, strip: stripForType("station"), volume: 1 },
+      id: nodeId,
+      position: nextStationPosition(graph),
+      type: "station",
+    },
+  ];
+  return {
+    graph: setSourceRadio(
+      { ...graph, edges: wireToSpeakers(graph, nodeId), nodes },
+      nodeId,
+      radio
+    ),
+    nodeId,
+  };
+}
+
+/** Puts `radio` into a Station, e.g. an empty slot picked from its search. */
+export function setStationRadio(
+  graph: NodeGraph,
+  nodeId: string,
+  radio: Radio
+): NodeGraph {
+  let changed = false;
+  const nodes = graph.nodes.map((node) => {
+    if (node.id !== nodeId || !isStation(node)) {
+      return node;
+    }
+    changed = true;
+    return { ...node, data: { ...node.data, radio } };
   });
   return changed ? { ...graph, nodes } : graph;
 }
@@ -597,6 +597,286 @@ export function removeEdges(
   return edges.length === graph.edges.length ? graph : { ...graph, edges };
 }
 
+function issueKey(issue: Issue): string {
+  return `${issue.code}\u0000${issue.target}\u0000${issue.id}`;
+}
+
+/**
+ * The first problem `after` has that `before` hadn't, as the compiler sees
+ * it: the validator's rules plus its own (a Filter only right after the
+ * station, branches joined in a Merge).
+ */
+export function newIssue(
+  before: NodeGraph,
+  after: NodeGraph,
+  options?: ValidateOptions,
+  baseline?: EnginePlan
+): Issue | undefined {
+  const known = new Set(
+    (baseline ?? compiledPlan(before, options)).issues.map(issueKey)
+  );
+  return compiledPlan(after, options).issues.find(
+    (issue) => !known.has(issueKey(issue))
+  );
+}
+
+/** Adds `cable` if it passes validation and the patch still compiles clean. */
+function withCleanCable(
+  graph: NodeGraph,
+  cable: GraphEdge,
+  options?: ValidateOptions
+): NodeGraph {
+  if (!connectionVerdict(graph, cable, options).ok) {
+    return graph;
+  }
+  const next = { ...graph, edges: [...graph.edges, cable] };
+  return newIssue(graph, next, options) ? graph : next;
+}
+
+function cableIdsOf(graph: NodeGraph): Set<string> {
+  return new Set(graph.edges.map((edge) => edge.id));
+}
+
+/** A cable without branch pan and solo, which only a split's cables show. */
+function withoutBranchParams(edge: GraphEdge): GraphEdge {
+  const { pan: _pan, solo: _solo, ...kept } = edge;
+  return kept;
+}
+
+function withoutControlParams(edge: GraphEdge): GraphEdge {
+  const { depth: _depth, parameter: _parameter, ...kept } = edge;
+  return kept;
+}
+
+/** Signed gains compose when a control processor is removed from the path. */
+function healedControlParams(upstream: GraphEdge, downstream: GraphEdge) {
+  if (parseHandleId(upstream.targetHandle)?.kind !== "control") {
+    return {};
+  }
+  return {
+    depth: controlDepth(upstream) * controlDepth(downstream),
+    parameter: downstream.parameter,
+  };
+}
+
+/**
+ * A split's branch: the cable's pan and solo, with the chain config under
+ * them (a Split's own by default, or a MIDI-learned gain, mute, pan or
+ * solo) that the compiler applies too. Any other node adds nothing, and
+ * pan or solo on its cables is not drawn, so it doesn't count.
+ */
+function healBranch(
+  node: GraphNode | undefined,
+  downstream: GraphEdge
+): HealBranch {
+  if (!isSplitNode(node)) {
+    return NO_HEAL_BRANCH;
+  }
+  const handle = downstream.sourceHandle;
+  const basePan = branchBasePan(node, handle);
+  return {
+    gain: branchBaseGain(node, handle),
+    muted: branchBaseMuted(node, handle),
+    ...(downstream.pan === undefined && basePan === 0
+      ? {}
+      : { pan: (downstream.pan ?? 0) + basePan }),
+    solo: downstream.solo === true || branchBaseSolo(node, handle),
+  };
+}
+
+/**
+ * A healed cable's branch pan: the cable in's (an outer split's branch)
+ * plus the deleted split's. Only a cable out of a split shows pan and
+ * solo, so one out of anything else gets neither (a panned branch is
+ * refused before it gets here); the cable in keeps its own solo, and a
+ * deleted split's solo becomes mutes instead.
+ */
+function healedBranch(
+  upstream: GraphEdge,
+  branch: HealBranch,
+  source: GraphNode | undefined
+): Pick<GraphEdge, "pan" | "solo"> {
+  if (!isSplitNode(source)) {
+    return {};
+  }
+  const pan =
+    upstream.pan === undefined && branch.pan === undefined
+      ? undefined
+      : Math.max(-1, Math.min(1, (upstream.pan ?? 0) + (branch.pan ?? 0)));
+  return {
+    ...(pan === undefined ? {} : { pan }),
+    ...(upstream.solo === undefined ? {} : { solo: upstream.solo }),
+  };
+}
+
+/**
+ * Removes one node and heals the path through it: each cable in joins each
+ * cable out when the node's two ports are the same kind, so A → X → B
+ * becomes A → B, but a key into X never turns into audio. The healed cable
+ * keeps the incoming one's id, its gain is both cables' gains, it is muted
+ * if either was, and a deleted split's branch folds in too, so the mix
+ * keeps its level: its chain gain and mute, its pan when the cable in
+ * comes out of a split that can show it, and its solo as a mute on each
+ * branch it silenced. A heal that would not validate or compile is left
+ * out; so is one louder than a cable can be, which `loud` reports, and a
+ * panned branch whose cable in can't pan, which `panned` reports, unless
+ * an end of it goes too.
+ */
+function removeNodeHealed(
+  graph: NodeGraph,
+  nodeId: string,
+  removing: ReadonlySet<string>,
+  options?: ValidateOptions
+): { graph: NodeGraph; loud: boolean; panned: boolean } {
+  const ins = graph.edges.filter(
+    (edge) => edge.target === nodeId && edge.source !== nodeId
+  );
+  const outs = graph.edges.filter(
+    (edge) => edge.source === nodeId && edge.target !== nodeId
+  );
+  const nodeOf = (id: string) => graph.nodes.find((node) => node.id === id);
+  const removed = nodeOf(nodeId);
+  let next = removeNodes(graph, [nodeId]);
+  let loud = false;
+  let panned = false;
+  for (const upstream of ins) {
+    const keepsPan = isSplitNode(nodeOf(upstream.source));
+    const kind = parseHandleId(upstream.targetHandle)?.kind;
+    const heals = outs.flatMap((downstream) =>
+      kind && kind === parseHandleId(downstream.sourceHandle)?.kind
+        ? [{ branch: healBranch(removed, downstream), downstream }]
+        : []
+    );
+    const soloed = heals.some(({ branch }) => branch.solo);
+    for (const { branch, downstream } of heals) {
+      const gain = upstream.gain * downstream.gain * branch.gain;
+      if (gain > MAX_EDGE_GAIN) {
+        loud ||= !(
+          removing.has(upstream.source) || removing.has(downstream.target)
+        );
+        continue;
+      }
+      if (!keepsPan && (branch.pan ?? 0) !== 0) {
+        panned ||= !(
+          removing.has(upstream.source) || removing.has(downstream.target)
+        );
+        continue;
+      }
+      const taken = cableIdsOf(next);
+      next = withCleanCable(
+        next,
+        {
+          ...withoutControlParams(withoutBranchParams(upstream)),
+          ...healedBranch(upstream, branch, nodeOf(upstream.source)),
+          gain,
+          id: taken.has(upstream.id)
+            ? uniqueId(`${upstream.source}->${downstream.target}`, taken)
+            : upstream.id,
+          muted:
+            upstream.muted ||
+            downstream.muted ||
+            branch.muted ||
+            (soloed && !branch.solo),
+          target: downstream.target,
+          targetHandle: downstream.targetHandle,
+          ...healedControlParams(upstream, downstream),
+        },
+        options
+      );
+    }
+  }
+  return { graph: next, loud, panned };
+}
+
+/**
+ * The patch with every source playing: an empty, hidden or re-pick
+ * Station, Track or File, or an Audio input with no device, has no lane,
+ * so its routes are compiled as though it did.
+ */
+function withEveryStationLive(graph: NodeGraph): NodeGraph {
+  return {
+    ...graph,
+    nodes: graph.nodes.map((node) => {
+      if (node.type === "deviceIn" && node.data.deviceId === null) {
+        return {
+          ...node,
+          data: { ...node.data, deviceId: PLACEHOLDER_DEVICE_ID },
+        };
+      }
+      if (!isRadioSourceNode(node) || isRadioSourceLive(node)) {
+        return node;
+      }
+      const radio = {
+        ...(node.data.radio ?? { name: "", streamUrl: "" }),
+        enabled: true,
+      };
+      // A local file not picked in this page stays dormant whatever its
+      // record says; a blank stream stands in for it.
+      return withNodeData(node, {
+        radio: isLocalFileGone(radio)
+          ? { enabled: true, name: radio.name, streamUrl: "" }
+          : radio,
+      });
+    }),
+  };
+}
+
+/**
+ * Removes nodes together, each healing the path through it. Refuses the
+ * whole edit if an existing source-to-output route is lost while both ends
+ * remain, an empty or hidden Station's or a device-less Audio input's
+ * included, so it still plays once filled, shown or set, or if a heal
+ * would need a cable louder than one can be, which would change the level,
+ * or would drop a Split branch's pan onto a cable that can't pan. Explicit
+ * cable deletions and removal of a source or output are still allowed; a
+ * failed heal must not silently disconnect another lane.
+ */
+export function removeNodesHealed(
+  graph: NodeGraph,
+  nodeIds: Iterable<string>,
+  options?: ValidateOptions
+): GraphEdit {
+  const removing = new Set(nodeIds);
+  let next = graph;
+  for (const nodeId of removing) {
+    const healed = removeNodeHealed(next, nodeId, removing, options);
+    if (healed.loud) {
+      return {
+        message: `Those nodes can't be removed without changing a level: the cables around them add up past ${MAX_EDGE_GAIN}×. Turn one down first.`,
+        ok: false,
+      };
+    }
+    if (healed.panned) {
+      return {
+        message:
+          "That Split can't be removed without changing the mix: a branch is panned, and a plain cable can't pan. Centre it first.",
+        ok: false,
+      };
+    }
+    next = healed.graph;
+  }
+  if (next !== graph) {
+    const remaining = new Set(next.nodes.map((node) => node.id));
+    const before = laneRoutes(compile(withEveryStationLive(graph), options));
+    const after = laneRoutes(compile(withEveryStationLive(next), options));
+    for (const [laneId, sinks] of before) {
+      if (
+        remaining.has(laneId) &&
+        [...sinks].some(
+          (sinkId) => remaining.has(sinkId) && !after.get(laneId)?.has(sinkId)
+        )
+      ) {
+        return {
+          message:
+            "Those nodes can't be removed without disconnecting a source from its output. Remove the cables or the whole branch first.",
+          ok: false,
+        };
+      }
+    }
+  }
+  return { graph: next, ok: true };
+}
+
 /**
  * What the delete key removes: the selected cables, then the selected nodes
  * with every cable touching them, each healing the path it sat on. A cable
@@ -644,6 +924,54 @@ export function connectNodes(
   };
 }
 
+/** Keeps modulation settings only on the control destination they describe. */
+function normalizeControlCable(graph: NodeGraph, edge: GraphEdge): GraphEdge {
+  if (
+    parseHandleId(edge.sourceHandle)?.kind !== "control" ||
+    parseHandleId(edge.targetHandle)?.kind !== "control"
+  ) {
+    return withoutControlParams(edge);
+  }
+  const target = graph.nodes.find((node) => node.id === edge.target);
+  if (
+    edge.targetHandle === "in:control:parameter" &&
+    target &&
+    modulationParameters(target).some(
+      (parameter) => parameter.key === edge.parameter
+    )
+  ) {
+    return edge;
+  }
+  const { parameter: _parameter, ...kept } = edge;
+  return kept;
+}
+
+/** The same cable metadata for drag verdicts and the final reconnect edit. */
+export function reconnectCandidate(
+  graph: NodeGraph,
+  old: GraphEdge,
+  connection: Connection
+): GraphEdge {
+  return normalizeControlCable(graph, {
+    ...(isSplitNode(graph.nodes.find((node) => node.id === connection.source))
+      ? old
+      : withoutBranchParams(old)),
+    depth:
+      parseHandleId(old.targetHandle)?.kind === "control" &&
+      (old.targetHandle === "in:control:parameter") !==
+        (connection.targetHandle === "in:control:parameter")
+        ? controlDepth(old)
+        : old.depth,
+    source: connection.source,
+    sourceHandle: connection.sourceHandle ?? "",
+    target: connection.target,
+    targetHandle: connection.targetHandle ?? "",
+    ...(connection.parameter === undefined
+      ? {}
+      : { parameter: connection.parameter }),
+  });
+}
+
 /**
  * Rewires cable `edgeId` to `connection`, as dragging a cable end does: the
  * old cable goes and the new one comes in one edit, checked against the
@@ -685,32 +1013,6 @@ export function reconnectEdge(
     },
     ok: true,
   };
-}
-
-/** The same cable metadata for drag verdicts and the final reconnect edit. */
-export function reconnectCandidate(
-  graph: NodeGraph,
-  old: GraphEdge,
-  connection: Connection
-): GraphEdge {
-  return normalizeControlCable(graph, {
-    ...(isSplitNode(graph.nodes.find((node) => node.id === connection.source))
-      ? old
-      : withoutBranchParams(old)),
-    depth:
-      parseHandleId(old.targetHandle)?.kind === "control" &&
-      (old.targetHandle === "in:control:parameter") !==
-        (connection.targetHandle === "in:control:parameter")
-        ? controlDepth(old)
-        : old.depth,
-    source: connection.source,
-    sourceHandle: connection.sourceHandle ?? "",
-    target: connection.target,
-    targetHandle: connection.targetHandle ?? "",
-    ...(connection.parameter === undefined
-      ? {}
-      : { parameter: connection.parameter }),
-  });
 }
 
 export function moveNodes(
@@ -910,46 +1212,6 @@ export type GraphEdit =
   | { ok: true; graph: NodeGraph }
   | { ok: false; message: string };
 
-function issueKey(issue: Issue): string {
-  return `${issue.code}\u0000${issue.target}\u0000${issue.id}`;
-}
-
-/**
- * The first problem `after` has that `before` hadn't, as the compiler sees
- * it: the validator's rules plus its own (a Filter only right after the
- * station, branches joined in a Merge).
- */
-export function newIssue(
-  before: NodeGraph,
-  after: NodeGraph,
-  options?: ValidateOptions,
-  baseline?: EnginePlan
-): Issue | undefined {
-  const known = new Set(
-    (baseline ?? compiledPlan(before, options)).issues.map(issueKey)
-  );
-  return compiledPlan(after, options).issues.find(
-    (issue) => !known.has(issueKey(issue))
-  );
-}
-
-/** Adds `cable` if it passes validation and the patch still compiles clean. */
-function withCleanCable(
-  graph: NodeGraph,
-  cable: GraphEdge,
-  options?: ValidateOptions
-): NodeGraph {
-  if (!connectionVerdict(graph, cable, options).ok) {
-    return graph;
-  }
-  const next = { ...graph, edges: [...graph.edges, cable] };
-  return newIssue(graph, next, options) ? graph : next;
-}
-
-function cableIdsOf(graph: NodeGraph): Set<string> {
-  return new Set(graph.edges.map((edge) => edge.id));
-}
-
 /** True when no cable touches the node, so it can go into a cable. */
 export function isLoose(graph: NodeGraph, nodeId: string): boolean {
   return !graph.edges.some(
@@ -1042,50 +1304,6 @@ export function insertNodeOnEdge(
   };
 }
 
-/** A cable without branch pan and solo, which only a split's cables show. */
-function withoutBranchParams(edge: GraphEdge): GraphEdge {
-  const { pan: _pan, solo: _solo, ...kept } = edge;
-  return kept;
-}
-
-function withoutControlParams(edge: GraphEdge): GraphEdge {
-  const { depth: _depth, parameter: _parameter, ...kept } = edge;
-  return kept;
-}
-
-/** Keeps modulation settings only on the control destination they describe. */
-function normalizeControlCable(graph: NodeGraph, edge: GraphEdge): GraphEdge {
-  if (
-    parseHandleId(edge.sourceHandle)?.kind !== "control" ||
-    parseHandleId(edge.targetHandle)?.kind !== "control"
-  ) {
-    return withoutControlParams(edge);
-  }
-  const target = graph.nodes.find((node) => node.id === edge.target);
-  if (
-    edge.targetHandle === "in:control:parameter" &&
-    target &&
-    modulationParameters(target).some(
-      (parameter) => parameter.key === edge.parameter
-    )
-  ) {
-    return edge;
-  }
-  const { parameter: _parameter, ...kept } = edge;
-  return kept;
-}
-
-/** Signed gains compose when a control processor is removed from the path. */
-function healedControlParams(upstream: GraphEdge, downstream: GraphEdge) {
-  if (parseHandleId(upstream.targetHandle)?.kind !== "control") {
-    return {};
-  }
-  return {
-    depth: controlDepth(upstream) * controlDepth(downstream),
-    parameter: downstream.parameter,
-  };
-}
-
 /** What a removed node adds to a path out through `downstream`. */
 type HealBranch = {
   gain: number;
@@ -1096,226 +1314,8 @@ type HealBranch = {
 
 const NO_HEAL_BRANCH: HealBranch = { gain: 1, muted: false, solo: false };
 
-/**
- * A split's branch: the cable's pan and solo, with the chain config under
- * them (a Split's own by default, or a MIDI-learned gain, mute, pan or
- * solo) that the compiler applies too. Any other node adds nothing, and
- * pan or solo on its cables is not drawn, so it doesn't count.
- */
-function healBranch(
-  node: GraphNode | undefined,
-  downstream: GraphEdge
-): HealBranch {
-  if (!isSplitNode(node)) {
-    return NO_HEAL_BRANCH;
-  }
-  const handle = downstream.sourceHandle;
-  const basePan = branchBasePan(node, handle);
-  return {
-    gain: branchBaseGain(node, handle),
-    muted: branchBaseMuted(node, handle),
-    ...(downstream.pan === undefined && basePan === 0
-      ? {}
-      : { pan: (downstream.pan ?? 0) + basePan }),
-    solo: downstream.solo === true || branchBaseSolo(node, handle),
-  };
-}
-
-/**
- * A healed cable's branch pan: the cable in's (an outer split's branch)
- * plus the deleted split's. Only a cable out of a split shows pan and
- * solo, so one out of anything else gets neither (a panned branch is
- * refused before it gets here); the cable in keeps its own solo, and a
- * deleted split's solo becomes mutes instead.
- */
-function healedBranch(
-  upstream: GraphEdge,
-  branch: HealBranch,
-  source: GraphNode | undefined
-): Pick<GraphEdge, "pan" | "solo"> {
-  if (!isSplitNode(source)) {
-    return {};
-  }
-  const pan =
-    upstream.pan === undefined && branch.pan === undefined
-      ? undefined
-      : Math.max(-1, Math.min(1, (upstream.pan ?? 0) + (branch.pan ?? 0)));
-  return {
-    ...(pan === undefined ? {} : { pan }),
-    ...(upstream.solo === undefined ? {} : { solo: upstream.solo }),
-  };
-}
-
-/**
- * Removes one node and heals the path through it: each cable in joins each
- * cable out when the node's two ports are the same kind, so A → X → B
- * becomes A → B, but a key into X never turns into audio. The healed cable
- * keeps the incoming one's id, its gain is both cables' gains, it is muted
- * if either was, and a deleted split's branch folds in too, so the mix
- * keeps its level: its chain gain and mute, its pan when the cable in
- * comes out of a split that can show it, and its solo as a mute on each
- * branch it silenced. A heal that would not validate or compile is left
- * out; so is one louder than a cable can be, which `loud` reports, and a
- * panned branch whose cable in can't pan, which `panned` reports, unless
- * an end of it goes too.
- */
-function removeNodeHealed(
-  graph: NodeGraph,
-  nodeId: string,
-  removing: ReadonlySet<string>,
-  options?: ValidateOptions
-): { graph: NodeGraph; loud: boolean; panned: boolean } {
-  const ins = graph.edges.filter(
-    (edge) => edge.target === nodeId && edge.source !== nodeId
-  );
-  const outs = graph.edges.filter(
-    (edge) => edge.source === nodeId && edge.target !== nodeId
-  );
-  const nodeOf = (id: string) => graph.nodes.find((node) => node.id === id);
-  const removed = nodeOf(nodeId);
-  let next = removeNodes(graph, [nodeId]);
-  let loud = false;
-  let panned = false;
-  for (const upstream of ins) {
-    const keepsPan = isSplitNode(nodeOf(upstream.source));
-    const kind = parseHandleId(upstream.targetHandle)?.kind;
-    const heals = outs.flatMap((downstream) =>
-      kind && kind === parseHandleId(downstream.sourceHandle)?.kind
-        ? [{ branch: healBranch(removed, downstream), downstream }]
-        : []
-    );
-    const soloed = heals.some(({ branch }) => branch.solo);
-    for (const { branch, downstream } of heals) {
-      const gain = upstream.gain * downstream.gain * branch.gain;
-      if (gain > MAX_EDGE_GAIN) {
-        loud ||= !(
-          removing.has(upstream.source) || removing.has(downstream.target)
-        );
-        continue;
-      }
-      if (!keepsPan && (branch.pan ?? 0) !== 0) {
-        panned ||= !(
-          removing.has(upstream.source) || removing.has(downstream.target)
-        );
-        continue;
-      }
-      const taken = cableIdsOf(next);
-      next = withCleanCable(
-        next,
-        {
-          ...withoutControlParams(withoutBranchParams(upstream)),
-          ...healedBranch(upstream, branch, nodeOf(upstream.source)),
-          gain,
-          id: taken.has(upstream.id)
-            ? uniqueId(`${upstream.source}->${downstream.target}`, taken)
-            : upstream.id,
-          muted:
-            upstream.muted ||
-            downstream.muted ||
-            branch.muted ||
-            (soloed && !branch.solo),
-          target: downstream.target,
-          targetHandle: downstream.targetHandle,
-          ...healedControlParams(upstream, downstream),
-        },
-        options
-      );
-    }
-  }
-  return { graph: next, loud, panned };
-}
-
 /** A device id for an empty Audio input, so its routes compile. */
 const PLACEHOLDER_DEVICE_ID = "placeholder";
-
-/**
- * The patch with every source playing: an empty, hidden or re-pick
- * Station, Track or File, or an Audio input with no device, has no lane,
- * so its routes are compiled as though it did.
- */
-function withEveryStationLive(graph: NodeGraph): NodeGraph {
-  return {
-    ...graph,
-    nodes: graph.nodes.map((node) => {
-      if (node.type === "deviceIn" && node.data.deviceId === null) {
-        return {
-          ...node,
-          data: { ...node.data, deviceId: PLACEHOLDER_DEVICE_ID },
-        };
-      }
-      if (!isRadioSourceNode(node) || isRadioSourceLive(node)) {
-        return node;
-      }
-      const radio = {
-        ...(node.data.radio ?? { name: "", streamUrl: "" }),
-        enabled: true,
-      };
-      // A local file not picked in this page stays dormant whatever its
-      // record says; a blank stream stands in for it.
-      return withNodeData(node, {
-        radio: isLocalFileGone(radio)
-          ? { enabled: true, name: radio.name, streamUrl: "" }
-          : radio,
-      });
-    }),
-  };
-}
-
-/**
- * Removes nodes together, each healing the path through it. Refuses the
- * whole edit if an existing source-to-output route is lost while both ends
- * remain, an empty or hidden Station's or a device-less Audio input's
- * included, so it still plays once filled, shown or set, or if a heal
- * would need a cable louder than one can be, which would change the level,
- * or would drop a Split branch's pan onto a cable that can't pan. Explicit
- * cable deletions and removal of a source or output are still allowed; a
- * failed heal must not silently disconnect another lane.
- */
-export function removeNodesHealed(
-  graph: NodeGraph,
-  nodeIds: Iterable<string>,
-  options?: ValidateOptions
-): GraphEdit {
-  const removing = new Set(nodeIds);
-  let next = graph;
-  for (const nodeId of removing) {
-    const healed = removeNodeHealed(next, nodeId, removing, options);
-    if (healed.loud) {
-      return {
-        message: `Those nodes can't be removed without changing a level: the cables around them add up past ${MAX_EDGE_GAIN}×. Turn one down first.`,
-        ok: false,
-      };
-    }
-    if (healed.panned) {
-      return {
-        message:
-          "That Split can't be removed without changing the mix: a branch is panned, and a plain cable can't pan. Centre it first.",
-        ok: false,
-      };
-    }
-    next = healed.graph;
-  }
-  if (next !== graph) {
-    const remaining = new Set(next.nodes.map((node) => node.id));
-    const before = laneRoutes(compile(withEveryStationLive(graph), options));
-    const after = laneRoutes(compile(withEveryStationLive(next), options));
-    for (const [laneId, sinks] of before) {
-      if (
-        remaining.has(laneId) &&
-        [...sinks].some(
-          (sinkId) => remaining.has(sinkId) && !after.get(laneId)?.has(sinkId)
-        )
-      ) {
-        return {
-          message:
-            "Those nodes can't be removed without disconnecting a source from its output. Remove the cables or the whole branch first.",
-          ok: false,
-        };
-      }
-    }
-  }
-  return { graph: next, ok: true };
-}
 
 /** An FX a node can swap to or from: any effect but a split. */
 export function isSwappableType(

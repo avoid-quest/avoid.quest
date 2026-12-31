@@ -125,28 +125,6 @@ function toRadioNowPlaying(
   };
 }
 
-function jsonResponse(
-  response: RadioMetadataResponse,
-  origin: string,
-  requestId: string,
-  status = response.ok ? 200 : statusForError(response.error.code)
-): Response {
-  const payload = response.ok
-    ? {
-        ...response,
-        refreshAfterMs: Math.max(0, response.data.expiresAt - Date.now()),
-      }
-    : response;
-  return Response.json(payload, {
-    headers: {
-      "Access-Control-Allow-Origin": origin,
-      "Cache-Control": "private, no-store",
-      "x-request-id": requestId,
-    },
-    status,
-  });
-}
-
 function statusForError(code: RadioMetadataErrorCode): number {
   switch (code) {
     case "RADIO_METADATA_URL_REQUIRED":
@@ -168,6 +146,28 @@ function statusForError(code: RadioMetadataErrorCode): number {
       return 500;
     }
   }
+}
+
+function jsonResponse(
+  response: RadioMetadataResponse,
+  origin: string,
+  requestId: string,
+  status = response.ok ? 200 : statusForError(response.error.code)
+): Response {
+  const payload = response.ok
+    ? {
+        ...response,
+        refreshAfterMs: Math.max(0, response.data.expiresAt - Date.now()),
+      }
+    : response;
+  return Response.json(payload, {
+    headers: {
+      "Access-Control-Allow-Origin": origin,
+      "Cache-Control": "private, no-store",
+      "x-request-id": requestId,
+    },
+    status,
+  });
 }
 
 type MetadataConfigResult =

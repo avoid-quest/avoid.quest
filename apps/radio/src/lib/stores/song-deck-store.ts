@@ -122,6 +122,34 @@ function showTrouble(deckId: DeckId, song: DeckSong, trouble: string): void {
   }, SONG_TROUBLE_MS);
 }
 
+/** Puts the song that is next on its deck, paused. */
+export async function loadNextSong(deckId: DeckId): Promise<void> {
+  const next = deckSongs.state[deckId];
+  if (
+    !next?.isFound ||
+    next.before !== undefined ||
+    isInUse(getPlaybackChannelRuntime(deckId))
+  ) {
+    return;
+  }
+  const before = radioOn(deckId);
+  const isOther = canComeBack(before) && !isSameSource(before, next.radio);
+  const landed = { ...next, before: isOther ? before : null };
+  put(deckId, landed);
+  await getDjDeckModule()
+    .deck(deckId)
+    .load({ autoPlay: false, radio: next.radio, type: "track" });
+  if (deckSongs.state[deckId] !== landed) {
+    return;
+  }
+  if (isSameSource(radioOn(deckId), next.radio)) {
+    announceSong(`${next.song.title} waits on ${deckName(deckId)}`);
+  } else {
+    // The deck says why itself.
+    put(deckId, undefined);
+  }
+}
+
 /**
  * Sends a song to a deck, where it waits, paused. While something is heard there, it is next. The
  * newest one takes the place of the one before.
@@ -222,34 +250,6 @@ export function sendAnswer(from: DeckId, song: RecognizedSong): void {
     signal.addEventListener("abort", () => attempt.abort());
     return radio;
   });
-}
-
-/** Puts the song that is next on its deck, paused. */
-export async function loadNextSong(deckId: DeckId): Promise<void> {
-  const next = deckSongs.state[deckId];
-  if (
-    !next?.isFound ||
-    next.before !== undefined ||
-    isInUse(getPlaybackChannelRuntime(deckId))
-  ) {
-    return;
-  }
-  const before = radioOn(deckId);
-  const isOther = canComeBack(before) && !isSameSource(before, next.radio);
-  const landed = { ...next, before: isOther ? before : null };
-  put(deckId, landed);
-  await getDjDeckModule()
-    .deck(deckId)
-    .load({ autoPlay: false, radio: next.radio, type: "track" });
-  if (deckSongs.state[deckId] !== landed) {
-    return;
-  }
-  if (isSameSource(radioOn(deckId), next.radio)) {
-    announceSong(`${next.song.title} waits on ${deckName(deckId)}`);
-  } else {
-    // The deck says why itself.
-    put(deckId, undefined);
-  }
 }
 
 /** Takes the song off the deck again, which has what it had before. */

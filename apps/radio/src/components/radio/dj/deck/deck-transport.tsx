@@ -227,6 +227,41 @@ function PlayAndTime({
   );
 }
 
+function TransportProgress({
+  trackProgress,
+  onSeek,
+}: {
+  trackProgress?: { position: number; duration: number };
+  onSeek: (position: number) => void;
+}) {
+  if (!trackProgress) {
+    return null;
+  }
+
+  const isLiveStream = !Number.isFinite(trackProgress.duration);
+  const hasValidDuration = trackProgress.duration > 0;
+
+  if (isLiveStream) {
+    return (
+      <div className="text-muted-foreground text-2xs font-mono tabular-nums">
+        {formatTime(trackProgress.position)}
+      </div>
+    );
+  }
+
+  if (!hasValidDuration) {
+    return null;
+  }
+
+  return (
+    <SeekableProgress
+      duration={trackProgress.duration}
+      onSeek={onSeek}
+      position={trackProgress.position}
+    />
+  );
+}
+
 /** A track's names above its bar. */
 function TrackLines({
   artist,
@@ -388,40 +423,5 @@ export function DeckTransport({
         <TransportProgress onSeek={seek} trackProgress={trackProgress} />
       ) : null}
     </div>
-  );
-}
-
-function TransportProgress({
-  trackProgress,
-  onSeek,
-}: {
-  trackProgress?: { position: number; duration: number };
-  onSeek: (position: number) => void;
-}) {
-  if (!trackProgress) {
-    return null;
-  }
-
-  const isLiveStream = !Number.isFinite(trackProgress.duration);
-  const hasValidDuration = trackProgress.duration > 0;
-
-  if (isLiveStream) {
-    return (
-      <div className="text-muted-foreground text-2xs font-mono tabular-nums">
-        {formatTime(trackProgress.position)}
-      </div>
-    );
-  }
-
-  if (!hasValidDuration) {
-    return null;
-  }
-
-  return (
-    <SeekableProgress
-      duration={trackProgress.duration}
-      onSeek={onSeek}
-      position={trackProgress.position}
-    />
   );
 }

@@ -45,6 +45,53 @@ function parameterValue(node: GraphNode, key: string): number | undefined {
     : undefined;
 }
 
+function effectBinding(
+  node: GraphNode,
+  key: string,
+  authored: number,
+  effect: EffectConfig,
+  laneId: string,
+  plan: EnginePlan
+): ParamBinding | undefined {
+  let field = key;
+  let kind: ParamBinding["kind"] = "value";
+  if (node.type === "filter") {
+    kind = key === "Q" ? "gain" : "value";
+    field = `${node.data.type === "lowpass" ? "lowPass" : "highPass"}.${key === "Q" ? "q" : "frequency"}`;
+  }
+  const target = {
+    effectId: effect.id,
+    field,
+    kind: "effect" as const,
+    laneId,
+  };
+  const stored: unknown = Reflect.get(effect, field);
+  if (typeof stored !== "number") {
+    return;
+  }
+  let base = stored;
+  // A zero linear base stores its multiplier so the control can open again.
+  if (authored === 0 && kind === "value") {
+    base =
+      field === "outputGain"
+        ? (plan.gains.find(
+            (entry) =>
+              entry.target.kind === "effect" &&
+              entry.target.effectId === effect.id &&
+              entry.target.field === field
+          )?.factor ?? 1)
+        : 1;
+  }
+  return {
+    authored,
+    base,
+    coupled:
+      (node.type === "filter" && key === "Q") || isCoupledParameter(target),
+    kind,
+    target,
+  };
+}
+
 /** Compiler provenance resolves folded Gains and fan-out without probe compiles. */
 export function bindParam(
   graph: NodeGraph,
@@ -114,53 +161,6 @@ export function bindParam(
     }
   }
   return [];
-}
-
-function effectBinding(
-  node: GraphNode,
-  key: string,
-  authored: number,
-  effect: EffectConfig,
-  laneId: string,
-  plan: EnginePlan
-): ParamBinding | undefined {
-  let field = key;
-  let kind: ParamBinding["kind"] = "value";
-  if (node.type === "filter") {
-    kind = key === "Q" ? "gain" : "value";
-    field = `${node.data.type === "lowpass" ? "lowPass" : "highPass"}.${key === "Q" ? "q" : "frequency"}`;
-  }
-  const target = {
-    effectId: effect.id,
-    field,
-    kind: "effect" as const,
-    laneId,
-  };
-  const stored: unknown = Reflect.get(effect, field);
-  if (typeof stored !== "number") {
-    return;
-  }
-  let base = stored;
-  // A zero linear base stores its multiplier so the control can open again.
-  if (authored === 0 && kind === "value") {
-    base =
-      field === "outputGain"
-        ? (plan.gains.find(
-            (entry) =>
-              entry.target.kind === "effect" &&
-              entry.target.effectId === effect.id &&
-              entry.target.field === field
-          )?.factor ?? 1)
-        : 1;
-  }
-  return {
-    authored,
-    base,
-    coupled:
-      (node.type === "filter" && key === "Q") || isCoupledParameter(target),
-    kind,
-    target,
-  };
 }
 
 /** How much more, or less, of the signal a share lets through at `value` than as authored. */

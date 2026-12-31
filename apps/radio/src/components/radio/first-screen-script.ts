@@ -33,13 +33,16 @@ export function startFirstScreen(
       return [];
     }
   };
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- the page carries this function as text, so what it uses is in it
   const text = (value: unknown) =>
     typeof value === "string" ? value : undefined;
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- as above
   const field = (value: unknown, name: string): unknown =>
     typeof value === "object" && value !== null
       ? Reflect.get(value, name)
       : undefined;
   // Equal numbers go by id, as in the app's own list.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- as above
   const byNumber = (key: string) => (a: Stored, b: Stored) =>
     (Number(a[key]) || 0) - (Number(b[key]) || 0) ||
     (String(a.id) < String(b.id) ? -1 : 1);

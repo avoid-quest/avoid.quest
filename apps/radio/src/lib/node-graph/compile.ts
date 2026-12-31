@@ -628,6 +628,9 @@ function dryOf(
     : null;
 }
 
+const isBranchSoloed = ({ chain, exits }: SplitBranch) =>
+  chain.solo || exits.some((exit) => exit.solo);
+
 /**
  * Builds the plan from the segments: each lane's, then each segment its
  * cables reach, once, as a cable first needs its far end.
@@ -900,13 +903,11 @@ class PlanBuilder {
       );
     const audible = [...ports.values()].filter(carries).length;
     const share = effect.type === "AudioEffectComposite" ? 1 / audible : 1;
-    const soloed = ({ chain, exits }: SplitBranch) =>
-      chain.solo || exits.some((exit) => exit.solo);
-    const anySolo = [...ports.values()].some(soloed);
+    const anySolo = [...ports.values()].some(isBranchSoloed);
     for (const [position, port] of ports) {
       const from: Endpoint = { ...endpoint, port: position };
       const { chain } = port;
-      const open = !chain.muted && (!anySolo || soloed(port));
+      const open = !chain.muted && (!anySolo || isBranchSoloed(port));
       const dry =
         splitDry && carries(port)
           ? {
@@ -914,7 +915,7 @@ class PlanBuilder {
               trim: multiply(splitDry, { gain: share, muted: false }),
             }
           : undefined;
-      this.leaveOutSoloed(port, anySolo && !soloed(port));
+      this.leaveOutSoloed(port, anySolo && !isBranchSoloed(port));
       if (dry && plays(dry.trim)) {
         this.rideDry(port);
       }

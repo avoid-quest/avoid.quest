@@ -28,9 +28,9 @@ export function MixerRouting() {
 
   // Outputs are picked in settings after permission is granted there; the
   // list this component loaded on mount may predate that, so reload it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the chosen outputs change
   useEffect(() => {
     void refreshDevices();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- another choice in settings is the only sign that there are names now
   }, [cueOutputId, configuredMainOutputId, refreshDevices]);
   const canResolveDevices = isSinkIdSupported();
   const mainLabel = canResolveDevices

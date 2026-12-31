@@ -1,12 +1,6 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn } from "@avoid.quest/ui";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import type {
   ChannelSelection,
@@ -381,25 +375,27 @@ function DeckPanelInner({
   };
   const handleCancelPickSource = () => setIsPickingSource(false);
 
-  // A new source arrived (from the picker or a drop): close the picker.
-  // Keyed on the source's identity and the sound playing it, not the
-  // record: every channel write (a fader on either deck, say) hands the
-  // deck a new `radio` object. A device or shared tab keeps the deck's id
-  // and has no stream URL, but every load that commits plays on a new sound.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the deck's source changes
-  useEffect(() => {
+  // A new source arrived (from the picker or a drop): close the picker. Every fader hands the
+  // deck a new `radio` object, so that isn't it. A device or shared tab keeps the deck's id and
+  // has no stream URL, but every load that commits plays on a new sound.
+  const source = { id: radio?.id, soundId, streamUrl: radio?.streamUrl };
+  const [lastSource, setLastSource] = useState(source);
+  if (
+    source.id !== lastSource.id ||
+    source.streamUrl !== lastSource.streamUrl ||
+    source.soundId !== lastSource.soundId
+  ) {
+    setLastSource(source);
     setIsPickingSource(false);
-  }, [radio?.id, radio?.streamUrl, soundId]);
-
-  // A different source replaced the one being changed (a dropped file, say):
-  // close the change forms too. Moving to the next track of the same item
-  // keeps the source, and the form, as they are.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the deck's source is replaced
-  useEffect(() => {
-    setIsChangingUrl(false);
-    setIsChangingFile(false);
-    setIsChangingDevice(false);
-  }, [radio?.id]);
+    // A different source replaced the one being changed (a dropped file, say):
+    // close the change forms too. Moving to the next track of the same item
+    // keeps the source, and the form, as they are.
+    if (source.id !== lastSource.id) {
+      setIsChangingUrl(false);
+      setIsChangingFile(false);
+      setIsChangingDevice(false);
+    }
+  }
 
   // Beside Play it says why the deck doesn't play. While it does, it is about something else, like
   // the next track, and the seek bar stays.
@@ -410,11 +406,11 @@ function DeckPanelInner({
   const area = useRef<HTMLDivElement>(null);
   const hasFocus = useRef(false);
   const isArriving = arrival !== null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever an arrival starts or ends
   useLayoutEffect(() => {
     if (hasFocus.current) {
       area.current?.focus();
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- an arrival that starts or ends takes away what has the focus
   }, [isArriving]);
 
   // Build the DeckContext value for child components

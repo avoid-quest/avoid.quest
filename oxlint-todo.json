@@ -584,14 +584,6 @@
     "apps/radio/src/utils/platform.functions.ts",
     "packages/error/src/in-page.ts"
   ],
-  "react/exhaustive-effect-dependencies": [
-    "apps/radio/src/components/radio/dj/deck/deck-next-line.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
-    "apps/radio/src/components/radio/dj/mixer/mixer-routing.tsx",
-    "apps/radio/src/components/radio/node/node-inspector.tsx",
-    "apps/radio/src/lib/hooks/use-node-midi.ts",
-    "apps/radio/src/lib/hooks/use-radio-metadata.ts"
-  ],
   "react/globals": [
     "apps/radio/src/components/radio/node/node-inspector.test.tsx",
     "apps/radio/src/lib/hooks/use-deck-state.test.tsx"
@@ -631,13 +623,11 @@
     "apps/radio/src/routes/__root.tsx"
   ],
   "react/refs": [
-    "apps/radio/src/components/radio/dj/external-search/search-input.tsx",
-    "apps/radio/src/lib/hooks/use-node-midi.ts"
+    "apps/radio/src/components/radio/dj/external-search/search-input.tsx"
   ],
   "react/set-state-in-effect": [
     "apps/radio/src/components/audio/effect-params/werkstatt-params.tsx",
     "apps/radio/src/components/client-only.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
     "apps/radio/src/components/radio/dj/device-form.tsx",
     "apps/radio/src/components/radio/radio-now-playing.tsx",
     "apps/radio/src/components/radio/radio-search-bar.tsx",

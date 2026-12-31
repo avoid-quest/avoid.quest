@@ -28,7 +28,6 @@ export function DeckNextLine({
   const line = useRef<HTMLDivElement>(null);
   const hasFocus = useRef(false);
   const state = shown && note;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the line says something else
   useLayoutEffect(() => {
     // A button that goes away with the focus tells nobody, so it may be elsewhere by now.
     const { activeElement } = document;
@@ -37,6 +36,7 @@ export function DeckNextLine({
       line.current?.closest<HTMLElement>('[role="group"]')?.focus();
     }
     hasFocus.current = false;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a line that says something else takes away what has the focus
   }, [state]);
 
   return (

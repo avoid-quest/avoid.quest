@@ -484,12 +484,12 @@ function InspectorPanel({
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const headingId = `node-inspector-${node.id}`;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: focus follows the inspected node
   useEffect(() => {
     const active = document.activeElement;
     if (!active || active === document.body) {
       panelRef.current?.focus();
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- what opened another node may be gone, and the focus with it
   }, [node.id]);
   const close = () => {
     const hadFocus = panelRef.current?.contains(document.activeElement);

@@ -187,15 +187,16 @@ export function useRadioMetadata({
         : RETRY_INTERVAL_MS,
   });
 
+  const { isFetching, isStale, refetch } = query;
   const wasPolling = useRef(poll);
   useEffect(() => {
     const startedPolling = poll && !wasPolling.current;
     wasPolling.current = poll;
 
-    if (startedPolling && enabled && query.isStale && !query.isFetching) {
-      void query.refetch();
+    if (startedPolling && enabled && isStale && !isFetching) {
+      void refetch();
     }
-  }, [enabled, poll, query.isFetching, query.isStale, query.refetch]);
+  }, [enabled, isFetching, isStale, poll, refetch]);
 
   if (!isEligible) {
     return {

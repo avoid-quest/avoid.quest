@@ -84,6 +84,7 @@ function LinkRow({
       id={id}
       tabIndex={-1}
     >
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- StationRowText writes its name. */}
       <td className="flex min-w-0 flex-1">
         <button
           className={stationRowButtonClassName}
@@ -150,6 +151,7 @@ function SearchResultRow({
       <span
         aria-label="In your collection"
         className="text-muted-foreground flex size-7 shrink-0 items-center justify-center"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An inline drawing, in the colour of the text.
         role="img"
       >
         <CheckIcon className="size-3.5" />
@@ -277,7 +279,7 @@ function PastedLinkList({
         aria-label="Station results"
         className="flex w-0 min-w-full flex-col p-1"
         id={listId}
-        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: grid popups can use native table semantics.
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- Grid popups can use native table semantics.
         role="grid"
       >
         <tbody className="flex flex-col">
@@ -376,7 +378,7 @@ function SearchResults({
       aria-label="Station results"
       className="flex w-0 min-w-full flex-col p-1"
       id={listId}
-      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: grid popups can use native table semantics.
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- Grid popups can use native table semantics.
       role="grid"
     >
       <tbody className="flex flex-col">
@@ -632,12 +634,11 @@ export function RadioSearchBar({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         ref={inputRef}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- It is an input, and says that a grid of results belongs to it.
         role="combobox"
         value={query}
       />
-      <span className="sr-only" role="status">
-        {statusLabel}
-      </span>
+      <output className="sr-only">{statusLabel}</output>
 
       {showDropdown ? (
         <div

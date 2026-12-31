@@ -184,11 +184,10 @@ export function StationNodeBody({
         />
       </div>
       {/* Menu after the header so Tab reaches the station first */}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn("absolute top-1.5 right-1.5", INTERACTIVE)}
         onKeyDown={keepControlKeys}
+        role="presentation"
       >
         <RadioItemActions
           onDelete={onDelete}
@@ -201,9 +200,11 @@ export function StationNodeBody({
         />
       </div>
       {songPlace ? (
-        // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
-        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
-        <div className={INTERACTIVE} onKeyDown={keepControlKeys}>
+        <div
+          className={INTERACTIVE}
+          onKeyDown={keepControlKeys}
+          role="presentation"
+        >
           <SongLine className="mb-2 px-3" place={songPlace} radio={radio} />
         </div>
       ) : null}

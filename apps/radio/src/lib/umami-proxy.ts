@@ -39,11 +39,12 @@ async function readEventBody(request: Request): Promise<ArrayBuffer | null> {
       }
       length += value.byteLength;
       if (length > MAX_UMAMI_EVENT_BYTES) {
-        // biome-ignore lint/performance/noAwaitInLoops: stop this sequential stream before returning.
+        // oxlint-disable-next-line no-await-in-loop -- It ends the loop.
         await reader.cancel();
         return null;
       }
       chunks.push(value);
+      // oxlint-disable-next-line no-await-in-loop -- A stream gives one part after another.
       chunk = await reader.read();
     }
   } finally {

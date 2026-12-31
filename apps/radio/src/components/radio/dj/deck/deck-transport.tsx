@@ -307,15 +307,14 @@ export function DeckTransport({
                   )}
                 </div>
                 {trouble ? (
-                  <p
+                  <output
                     className={cn(
                       "line-clamp-2 text-xs",
                       trackProgress.duration > 0 && "absolute inset-0"
                     )}
-                    role="status"
                   >
                     {trouble}
-                  </p>
+                  </output>
                 ) : null}
               </div>
             </div>

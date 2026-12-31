@@ -332,6 +332,7 @@ export function SearchResults({
     <ScrollArea
       aria-label={label}
       className="nowheel min-h-0 flex-1"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- The scroll area says that it's only presentation, unless it gets a role.
       role="region"
     >
       <div className="space-y-2">

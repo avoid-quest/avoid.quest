@@ -202,10 +202,10 @@ export async function readWholeList(
       ) {
         const part = page.items.slice(at, at + LISTS_AT_ONCE);
         const lists = isInner ? [] : part.filter(({ isList }) => isList);
-        // biome-ignore lint/performance/noAwaitInLoops: no more than are needed, and few at a time
         const opened =
           lists.length > 0
-            ? await readLists(
+            ? // oxlint-disable-next-line no-await-in-loop -- No more than are needed, and few at a time.
+              await readLists(
                 lists.map((inner) => inner.url),
                 signal
               ).catch(lose)
@@ -213,6 +213,7 @@ export async function readWholeList(
         for (const item of part) {
           const inner = opened?.[lists.indexOf(item)];
           if (inner) {
+            // oxlint-disable-next-line no-await-in-loop -- Its songs come before those after it.
             await take(item.url, inner, true);
           } else if (item.isList) {
             lose();
@@ -226,6 +227,7 @@ export async function readWholeList(
         return;
       }
       cursors.add(nextCursor);
+      // oxlint-disable-next-line no-await-in-loop -- Each page says where the next one is.
       page = await readPage(listUrl, nextCursor, signal).catch(lose);
     }
   };

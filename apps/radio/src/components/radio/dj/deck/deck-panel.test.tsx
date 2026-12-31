@@ -696,8 +696,9 @@ describe("DeckPanel source picker", () => {
     expect(isPickerOpen(view)).toBeFalse();
   });
 
-  for (const surface of ["pending platform", "change loaded source"] as const) {
-    test(`${surface} search finds a station held only in the session library`, async () => {
+  test.each(["pending platform", "change loaded source"] as const)(
+    "%s search finds a station held only in the session library",
+    async (surface) => {
       addSessionRadio(SESSION_STATION);
       if (surface === "pending platform") {
         decks.open();
@@ -743,6 +744,6 @@ describe("DeckPanel source picker", () => {
       await waitFor(() =>
         expect(view.queryByText(SESSION_STATION.name) !== null).toBe(true)
       );
-    });
-  }
+    }
+  );
 });

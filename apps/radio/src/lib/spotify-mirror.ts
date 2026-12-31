@@ -111,7 +111,7 @@ export async function resolveSpotifyItemStream(
     .slice(0, FIRST_TRACK_ATTEMPTS)
     .entries()) {
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: match the first playable track in order
+      // oxlint-disable-next-line no-await-in-loop -- The first track in order that plays is taken.
       const stream = await resolveSpotifyTrackStream(track, options);
       return {
         metadata: {

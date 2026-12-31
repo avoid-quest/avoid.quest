@@ -31,8 +31,9 @@ test("paused progress schedules no frames and refreshes on seek", () => {
     return useTrackProgress("paused", false);
   });
   const baseline = renders.mock.calls.length;
+  const drawFrame = () => clock.advance(1000 / 60);
   for (let i = 0; i < 60; i += 1) {
-    act(() => clock.advance(1000 / 60));
+    act(drawFrame);
   }
   expect(clock.frames.size).toBe(0);
   expect(renders.mock.calls.length).toBe(baseline);
@@ -54,8 +55,9 @@ test("identical samples do not commit and hidden/source-less transports stop pol
     { initialProps: { soundId: "playing" as string | null, visible: true } }
   );
   const baseline = renders.mock.calls.length;
+  const waitQuarter = () => clock.advance(250);
   for (let i = 0; i < 8; i += 1) {
-    act(() => clock.advance(250));
+    act(waitQuarter);
   }
   expect(deck.time.mock.calls.length).toBeGreaterThan(1);
   expect(renders.mock.calls.length).toBe(baseline);

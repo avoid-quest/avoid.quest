@@ -147,7 +147,6 @@
   ],
   "avoid/no-test-in-loop": [
     "apps/radio/src/components/radio/blocked-storage-boot.test.ts",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.test.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-transport.test.tsx",
     "apps/radio/src/components/radio/node/device-nodes.test.tsx",
     "apps/radio/src/components/radio/node/source-search-popover.test.tsx",
@@ -206,70 +205,10 @@
     "apps/radio/src/lib/youtube/client.ts"
   ],
   "import/no-cycle": [
-    "apps/radio/src/components/audio/effect-params/container-params.tsx",
-    "apps/radio/src/components/audio/effect-params/effect-params.tsx",
     "apps/radio/src/lib/collections/migrations/multiple-to-node.ts",
     "apps/radio/src/lib/collections/migrations/node-to-multiple.ts",
     "apps/radio/src/lib/collections/node-session-persistence.ts",
-    "apps/radio/src/lib/collections/playback-sessions.ts",
-    "apps/radio/src/lib/node-graph/modulation-parameters.ts",
-    "apps/radio/src/lib/node-graph/validate.ts"
-  ],
-  "jsx-a11y/control-has-associated-label": [
-    "apps/radio/src/components/radio/node/node-source-row.tsx",
-    "apps/radio/src/components/radio/radio-search-bar.tsx"
-  ],
-  "jsx-a11y/label-has-associated-control": [
-    "apps/radio/src/components/settings/import-export.tsx"
-  ],
-  "jsx-a11y/no-noninteractive-element-to-interactive-role": [
-    "apps/radio/src/components/radio/radio-search-bar.tsx"
-  ],
-  "jsx-a11y/no-static-element-interactions": [
-    "apps/radio/src/components/audio/effect-item.tsx",
-    "apps/radio/src/components/radio/node/audio-input-content.tsx",
-    "apps/radio/src/components/radio/node/branch-controls.tsx",
-    "apps/radio/src/components/radio/node/branch-edge.tsx",
-    "apps/radio/src/components/radio/node/effect-node.test.tsx",
-    "apps/radio/src/components/radio/node/module-frame.tsx",
-    "apps/radio/src/components/radio/node/output-device-content.tsx",
-    "apps/radio/src/components/radio/node/source-node-frame.tsx",
-    "apps/radio/src/components/radio/node/speakers-node.tsx",
-    "apps/radio/src/components/radio/node/station-content.tsx",
-    "apps/radio/src/components/radio/node/track-content.tsx"
-  ],
-  "jsx-a11y/prefer-tag-over-role": [
-    "apps/radio/src/components/changelog/whats-new.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-transport.tsx",
-    "apps/radio/src/components/radio/dj/dj-console-mobile.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-results.tsx",
-    "apps/radio/src/components/radio/found-songs.tsx",
-    "apps/radio/src/components/radio/node/audio-input-controls.tsx",
-    "apps/radio/src/components/radio/node/index.tsx",
-    "apps/radio/src/components/radio/node/node-source-row.tsx",
-    "apps/radio/src/components/radio/radio-loading-skeleton.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.tsx",
-    "apps/radio/src/components/radio/radio-search-bar.tsx",
-    "apps/radio/src/components/radio/single/single-player-station-list.tsx",
-    "apps/radio/src/components/radio/song-versions.tsx",
-    "apps/radio/src/components/settings/radio-dialog.tsx",
-    "apps/radio/src/components/settings/settings-button.test.tsx"
-  ],
-  "no-await-in-loop": [
-    "apps/radio/src/lib/audio/client-static-audio-resolver.ts",
-    "apps/radio/src/lib/audio/local-audio-playlist.ts",
-    "apps/radio/src/lib/collections/node-session-persistence.ts",
-    "apps/radio/src/lib/db/export-import.ts",
-    "apps/radio/src/lib/later.ts",
-    "apps/radio/src/lib/platform-client.ts",
-    "apps/radio/src/lib/player/player.ts",
-    "apps/radio/src/lib/spotify-mirror.ts",
-    "apps/radio/src/lib/umami-proxy.ts",
-    "apps/radio/src/lib/whole-list.ts",
-    "apps/radio/src/lib/youtube/client.ts",
-    "apps/radio/src/utils/platform.functions.ts"
+    "apps/radio/src/lib/collections/playback-sessions.ts"
   ],
   "no-console": [
     "apps/discord-bot/src/deploy-commands.ts",
@@ -305,16 +244,6 @@
     "apps/radio/src/lib/root/root-bootstrap.ts",
     "apps/radio/vite.config.ts",
     "scripts/prepare-legal.ts"
-  ],
-  "no-loop-func": [
-    "apps/radio/src/components/audio/control-reset.test.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.test.tsx",
-    "apps/radio/src/components/radio/node/track-content.test.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/components/settings/import-export.test.tsx",
-    "apps/radio/src/components/settings/settings-regressions.test.tsx",
-    "apps/radio/src/lib/hooks/use-track-progress.test.tsx",
-    "apps/radio/src/lib/node-graph/modulation-runtime.ts"
   ],
   "no-use-before-define": [
     "apps/discord-bot/src/commands/search.ts",
@@ -547,7 +476,7 @@
     "apps/radio/src/components/audio/effect-chain.tsx",
     "apps/radio/src/components/audio/effect-item.tsx",
     "apps/radio/src/components/audio/effect-params/container-params.tsx",
-    "apps/radio/src/components/audio/effect-params/effect-params.tsx",
+    "apps/radio/src/components/audio/effect-params/plain-params.tsx",
     "apps/radio/src/components/audio/effect-params/param-group.tsx",
     "apps/radio/src/components/audio/effect-params/param-select.tsx",
     "apps/radio/src/components/audio/effect-params/werkstatt-params.tsx",
@@ -1037,13 +966,10 @@
     "apps/radio/src/lib/node-graph/modulation-delivery.test.ts",
     "apps/radio/src/lib/node-graph/modulation-runtime.test.ts",
     "apps/radio/src/lib/node-graph/modulation.test-helpers.ts",
-    "apps/radio/src/lib/node-playback.ts",
     "apps/radio/src/lib/node-source-loaders.test.ts",
     "apps/radio/src/lib/platform-client.test.ts",
     "apps/radio/src/lib/platform-stream-refresh.test.ts",
-    "apps/radio/src/lib/player/decks.ts",
     "apps/radio/src/lib/player/node-engine.test.ts",
-    "apps/radio/src/lib/player/single.ts",
     "apps/radio/src/lib/recognize/endpoint.test.ts",
     "apps/radio/src/lib/recognize/station-sound.test.ts",
     "apps/radio/src/lib/root/root-bootstrap.test.ts",
@@ -1051,7 +977,6 @@
     "apps/radio/src/lib/source-search-workflow.test.ts",
     "apps/radio/src/lib/spotify-mirror.test.ts",
     "apps/radio/src/lib/stations/external-station-workflow.test.ts",
-    "apps/radio/src/lib/stations/station-discovery-adapters.ts",
     "apps/radio/src/lib/whole-list.test.ts",
     "apps/radio/src/lib/youtube/client.test.ts",
     "packages/error/src/in-page.test.ts",

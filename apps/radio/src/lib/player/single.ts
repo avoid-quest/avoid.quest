@@ -252,6 +252,7 @@ export function createSinglePlayback({
       resetPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID);
       return Promise.resolve();
     },
+    // oxlint-disable-next-line typescript/require-await -- What it throws has to reach the caller's `catch`.
     rebindStation: async (station) => {
       const now = player();
       const radio = now && sourceIn(now.mix)?.radio;
@@ -264,6 +265,7 @@ export function createSinglePlayback({
         replace(now, station);
       }
     },
+    // oxlint-disable-next-line typescript/require-await -- What it throws has to reach the caller's `catch`.
     releaseStation: async (station) => {
       const now = player();
       if (now && isSameRadio(sourceIn(now.mix)?.radio, station)) {

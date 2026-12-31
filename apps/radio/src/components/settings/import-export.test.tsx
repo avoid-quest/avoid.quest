@@ -8,7 +8,7 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
     await import("@testing-library/react");
   const merge = mock(async (_data: unknown) => undefined);
   const replace = mock(async (_data: unknown) => undefined);
-  let failPreview = false;
+  const imported = { isBroken: false };
   const data = { id: "backup-a" };
   const otherData = { id: "backup-b" };
   void mock.module("@/lib/db/export-import", () => ({
@@ -30,7 +30,7 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
     },
     mergeImportedData: merge,
     previewImportChanges: () => {
-      if (failPreview) {
+      if (imported.isBroken) {
         throw new Error("invalid preview");
       }
       return {
@@ -50,7 +50,7 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
     cleanup();
     merge.mockClear();
     replace.mockClear();
-    failPreview = false;
+    imported.isBroken = false;
   });
 
   const changeUrl = (view: ReturnType<typeof render>, backup: string) => {
@@ -228,7 +228,7 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
                   : "Replace: overwrite the station list",
             })
           );
-          failPreview = failure === "preview";
+          imported.isBroken = failure === "preview";
           preview(failure === "read");
           await waitFor(() =>
             expect(
@@ -245,7 +245,7 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
           expect(merge).not.toHaveBeenCalled();
           expect(replace).not.toHaveBeenCalled();
           // A subsequent good preview still applies the selected mode and data.
-          failPreview = false;
+          imported.isBroken = false;
           preview(false);
           fireEvent.click(
             await view.findByRole("button", { name: "Apply import" })

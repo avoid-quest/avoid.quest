@@ -241,6 +241,7 @@ async function applyImportedChanges(
       try {
         for (const collection of collections) {
           attempted.push(collection);
+          // oxlint-disable-next-line no-await-in-loop -- Those before the one that fails are put back.
           await collection.utils.acceptMutations(pending);
         }
       } catch (error) {
@@ -261,6 +262,7 @@ async function applyImportedChanges(
         const failures = [error];
         for (const collection of attempted.toReversed()) {
           try {
+            // oxlint-disable-next-line no-await-in-loop -- Back in the opposite order.
             await collection.utils.acceptMutations(restore);
           } catch (restoreError) {
             failures.push(restoreError);

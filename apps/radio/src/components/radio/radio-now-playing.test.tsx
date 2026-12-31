@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, jest, test } from "bun:test";
+import { afterEach, describe, expect, jest, test } from "bun:test";
 
 import {
   environmentManager,
@@ -78,21 +78,12 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 afterEach(cleanup);
 
-let RadioNowPlaying: (typeof import("./radio-now-playing"))["RadioNowPlaying"];
-let RadioNowPlayingAnnouncement: (typeof import("./radio-now-playing"))["RadioNowPlayingAnnouncement"];
-let NowPlayingPanel: (typeof import("./single/single-player-now-playing"))["NowPlayingPanel"];
-let StationNodeBody: (typeof import("./node/station-node"))["StationNodeBody"];
-let StationList: (typeof import("./single/single-player-station-list"))["StationList"];
-let useRadioMetadata: (typeof import("@/lib/hooks/use-radio-metadata"))["useRadioMetadata"];
-
-beforeAll(async () => {
-  ({ RadioNowPlaying, RadioNowPlayingAnnouncement } =
-    await import("./radio-now-playing"));
-  ({ NowPlayingPanel } = await import("./single/single-player-now-playing"));
-  ({ StationNodeBody } = await import("./node/station-node"));
-  ({ StationList } = await import("./single/single-player-station-list"));
-  ({ useRadioMetadata } = await import("@/lib/hooks/use-radio-metadata"));
-});
+const { RadioNowPlaying, RadioNowPlayingAnnouncement } =
+  await import("./radio-now-playing");
+const { NowPlayingPanel } = await import("./single/single-player-now-playing");
+const { StationNodeBody } = await import("./node/station-node");
+const { StationList } = await import("./single/single-player-station-list");
+const { useRadioMetadata } = await import("@/lib/hooks/use-radio-metadata");
 
 const metadata: RadioNowPlayingMetadata = {
   album: "Series Name",

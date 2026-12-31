@@ -6,7 +6,6 @@ import type { EffectConfig } from "@/lib/audio/effects/types";
 import { isEffectNodeType } from "./catalogue";
 import { graphNodeSchema, isModulationNode, isStripSource } from "./schema";
 import type { GraphEdge, GraphNode, NativeNodeType, NodeGraph } from "./schema";
-import { analyseGraph } from "./validate";
 import type { Connection } from "./validate";
 
 export const controlDepth = (edge: GraphEdge): number =>
@@ -148,29 +147,6 @@ export function setModulatorParams(
       return parsed.success ? parsed.data : node;
     }),
   };
-}
-
-/** Parameter cables are resolved only on authored commits. */
-export function parameterCables(
-  graph: Pick<NodeGraph, "nodes" | "edges">,
-  analysis = analyseGraph(graph)
-): GraphEdge[] {
-  const { wired, issues } = analysis;
-  const refusedEdges = new Set(
-    issues.filter((issue) => issue.target === "edge").map((issue) => issue.id)
-  );
-  const refusedNodes = new Set(
-    issues.filter((issue) => issue.target === "node").map((issue) => issue.id)
-  );
-  return wired
-    .filter(
-      ({ edge }) =>
-        edge.targetHandle === "in:control:parameter" &&
-        !refusedEdges.has(edge.id) &&
-        !refusedNodes.has(edge.source) &&
-        !refusedNodes.has(edge.target)
-    )
-    .map(({ edge }) => edge);
 }
 
 /** Cable identity includes the effective parameter, even when omitted. */

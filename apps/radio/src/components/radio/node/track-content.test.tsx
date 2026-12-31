@@ -1,13 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import {
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  mock,
-  spyOn,
-  test,
-} from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
@@ -89,13 +81,8 @@ const { act, cleanup, fireEvent, render, within } =
 
 afterEach(cleanup);
 
-let TrackNodeContent: (typeof import("./track-content"))["TrackNodeContent"];
-let NodeActionsProvider: (typeof import("./node-actions"))["NodeActionsProvider"];
-
-beforeAll(async () => {
-  ({ TrackNodeContent } = await import("./track-content"));
-  ({ NodeActionsProvider } = await import("./node-actions"));
-});
+const { TrackNodeContent } = await import("./track-content");
+const { NodeActionsProvider } = await import("./node-actions");
 
 const noop = () => undefined;
 const asyncNoop = async () => undefined;

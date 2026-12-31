@@ -113,9 +113,9 @@ if (scenario === "drawer-fails") {
         throw chunk.promise;
       }
       return open ? (
-        <div aria-label="Settings" role="dialog">
+        <dialog aria-label="Settings" open>
           Settings
-        </div>
+        </dialog>
       ) : null;
     },
   }));

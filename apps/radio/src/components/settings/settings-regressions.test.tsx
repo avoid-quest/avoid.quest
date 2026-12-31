@@ -30,7 +30,7 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
     configurable: true,
     value: "test",
   });
-  let storedMode = "node";
+  const stored = { mode: "node" };
   let resolvedTheme = "dark";
   const setTheme = mock(() => undefined);
   void mock.module("next-themes", () => ({
@@ -39,21 +39,23 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   }));
   void mock.module("@/lib/hooks/use-settings", () => ({
     useSettings: () => ({
-      data: { player: { mode: storedMode, restoreStateOnLoad: true } },
+      data: { player: { mode: stored.mode, restoreStateOnLoad: true } },
       isReady: true,
     }),
   }));
   void mock.module("@/lib/use-mode-transition-snapshot", () => ({
     useModeTransitionSnapshot: () => ({ phase: "idle", requestedMode: null }),
   }));
-  let finishMode: () => void = () => undefined;
-  let failMode: () => void = () => undefined;
+  const change: { fail: () => void; finish: () => void } = {
+    fail: () => undefined,
+    finish: () => undefined,
+  };
   void mock.module("@/lib/mode-lifecycle-requests", () => ({
     modeLifecycleRequests: {
       requestMode: () =>
         new Promise<void>((resolve, reject) => {
-          finishMode = resolve;
-          failMode = () => reject(new Error("Failed"));
+          change.finish = resolve;
+          change.fail = () => reject(new Error("Failed"));
         }),
     },
   }));
@@ -116,7 +118,7 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   afterEach(() => {
     cleanup();
     save.mockClear();
-    storedMode = "node";
+    stored.mode = "node";
   });
 
   test("changing the website requires a refetch; manual field edits still save", async () => {
@@ -226,10 +228,10 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
       await act(async () => {
         await Promise.resolve();
         if (result === "commit") {
-          storedMode = "dj";
-          finishMode();
+          stored.mode = "dj";
+          change.finish();
         } else {
-          failMode();
+          change.fail();
         }
       });
       expect(view.queryByRole("status")).toBeNull();

@@ -113,6 +113,7 @@ const thePlayer = (): Player<DeckTrack> => {
 export const setSpeakers = async (patch: Partial<OutputRoutingSettings>) => {
   for (const deviceId of [patch.mainOutputId, patch.cueOutputId]) {
     if (deviceId) {
+      // oxlint-disable-next-line no-await-in-loop -- The main output is refused first, if both are gone.
       await Effect.runPromise(checkAudioOutput(deviceId));
     }
   }

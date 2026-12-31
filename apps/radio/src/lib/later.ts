@@ -61,7 +61,9 @@ export async function loadTheRest(
 ): Promise<void> {
   const failed: (() => Promise<unknown>)[] = [];
   for (const load of parts) {
+    // oxlint-disable-next-line no-await-in-loop -- The next one waits until the page is idle again.
     await whenIdle();
+    // oxlint-disable-next-line no-await-in-loop -- One after another, as said above.
     await load().catch(() => failed.push(load));
   }
   if (failed.length > 0) {

@@ -46,6 +46,7 @@ function DeckTabNext({ deckId }: { deckId: "deck-a" | "deck-b" }) {
     <SkipForwardIcon
       aria-label={`Next: ${next.name}`}
       className="size-3"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An inline drawing, in the colour of the text.
       role="img"
     />
   ) : null;
@@ -70,6 +71,7 @@ function DeckTabState({
       <TriangleAlertIcon
         aria-label={error}
         className="text-destructive ml-auto size-3 shrink-0"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An inline drawing, in the colour of the text.
         role="img"
       />
     );
@@ -207,9 +209,9 @@ export function DjConsoleMobile({
       ) : null}
 
       {/* Beside the tabs: a screen reader doesn't say what changes inside one */}
-      <span className="sr-only" role="status">
+      <output className="sr-only">
         {hiddenError ? `${deckName(hiddenDeck)}: ${hiddenError}` : null}
-      </span>
+      </output>
 
       {/* Deck tabs */}
       <Tabs onValueChange={handleDeckTabChange} value={mobileTab}>

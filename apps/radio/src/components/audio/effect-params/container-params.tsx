@@ -1,6 +1,7 @@
 import {
   describeEffect,
   isContainerType,
+  isEffectContainer,
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
 import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
@@ -20,18 +21,27 @@ import type { EffectChainConfig, EffectConfig } from "@/lib/audio";
 import { newEffect } from "@/lib/audio/effects/new-effect";
 
 import { EffectPicker } from "../effect-picker";
-import { EffectParams } from "./effect-params";
 import { ParamSelect } from "./param-select";
 import { ParamSlider } from "./param-slider";
+import { PlainParams } from "./plain-params";
 import { UniversalParams } from "./universal-params";
 
-type ContainerParamsProps = {
-  effect: ContainerEffectConfig;
+type EffectParamsProps = {
+  effect: EffectConfig;
   onUpdate: (config: Partial<EffectConfig>) => void;
   deckId?: "deck-a" | "deck-b";
+  /** Current position in the effect tree; nested containers keep this depth. */
   depth?: number;
   effectId?: string;
+  /**
+   * Where MIDI learn targets start, e.g. `node:<nodeId>` in Node mode. DJ
+   * decks leave it unset and get `<deckId>:effect:<effectId>`.
+   */
   midiTargetPrefix?: string;
+};
+
+type ContainerParamsProps = EffectParamsProps & {
+  effect: ContainerEffectConfig;
 };
 
 const DEFAULT_CROSSOVER_FREQUENCIES = [200, 1000, 5000] as const;
@@ -486,7 +496,7 @@ function ChainEditor({
   );
 }
 
-export function ContainerParams({
+function ContainerParams({
   effect,
   onUpdate,
   deckId,
@@ -602,5 +612,20 @@ export function ContainerParams({
         onUpdate={onUpdate}
       />
     </div>
+  );
+}
+
+/** Every setting of an effect, with those of the effects in it. */
+export function EffectParams({ effect, ...props }: EffectParamsProps) {
+  return isEffectContainer(effect) ? (
+    <ContainerParams effect={effect} {...props} />
+  ) : (
+    <PlainParams
+      deckId={props.deckId}
+      effect={effect}
+      effectId={props.effectId}
+      midiTargetPrefix={props.midiTargetPrefix}
+      onUpdate={props.onUpdate}
+    />
   );
 }

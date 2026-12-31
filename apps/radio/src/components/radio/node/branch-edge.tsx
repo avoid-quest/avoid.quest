@@ -57,11 +57,10 @@ export function BranchEdge({
         style={style}
       />
       <EdgeLabelRenderer>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; the tag is a button itself */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; the tag is a button itself */}
         <div
           className="nodrag nopan absolute"
           onKeyDown={keepControlKeys}
+          role="presentation"
           style={{
             pointerEvents: "all",
             transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,

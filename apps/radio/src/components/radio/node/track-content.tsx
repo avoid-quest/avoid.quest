@@ -122,11 +122,10 @@ export function TrackCard({
           <StationRowSubtitle>{trackSubtitle(radio)}</StationRowSubtitle>
         </StationRowText>
         {onRemove ? (
-          // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
-          // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
           <div
             className={cn("self-start", INTERACTIVE)}
             onKeyDown={keepControlKeys}
+            role="presentation"
           >
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -160,9 +159,11 @@ export function TrackCard({
         ) : null}
       </div>
       {songPlace ? (
-        // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
-        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
-        <div className={INTERACTIVE} onKeyDown={keepControlKeys}>
+        <div
+          className={INTERACTIVE}
+          onKeyDown={keepControlKeys}
+          role="presentation"
+        >
           <SongLine className="mb-2 px-3" place={songPlace} radio={radio} />
         </div>
       ) : null}

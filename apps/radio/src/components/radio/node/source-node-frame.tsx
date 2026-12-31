@@ -73,11 +73,10 @@ export function EmptySourceFrame({
           </Button>
         ) : null}
       </div>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn("nopan px-2 pb-2", INTERACTIVE)}
         onKeyDown={keepControlKeys}
+        role="presentation"
       >
         {children}
       </div>
@@ -118,14 +117,13 @@ export function SourceTransport({
   strip,
 }: SourceTransportProps) {
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
         "border-border-subtle flex flex-col gap-1 border-t px-3 py-1.5",
         INTERACTIVE
       )}
       onKeyDown={keepControlKeys}
+      role="presentation"
     >
       <div className="flex items-center gap-2">
         <SourcePlayButton

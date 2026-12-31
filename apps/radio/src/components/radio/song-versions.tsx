@@ -79,6 +79,7 @@ export function SongVersions({
   return (
     <div className="pr-1.5 pb-2 pl-14 text-xs">
       {isLooking ? (
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An output holds only text, and this holds rows.
         <div role="status">
           <span className="sr-only">Looking for it…</span>
           {["a", "b", "c"].map((row) => (
@@ -121,12 +122,9 @@ export function SongVersions({
                   {length}
                 </span>
                 {refused.includes(version.id) ? (
-                  <span
-                    className="text-muted-foreground shrink-0"
-                    role="status"
-                  >
+                  <output className="text-muted-foreground shrink-0">
                     Doesn&apos;t play here
-                  </span>
+                  </output>
                 ) : (
                   <Button
                     aria-label={`${label}: ${title} from ${name}${length ? `, ${length}` : ""}`}

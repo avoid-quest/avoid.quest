@@ -594,6 +594,7 @@ export function createNodePlayback({
         }
       }
     },
+    // oxlint-disable-next-line typescript/require-await -- What it throws has to reach the caller's `catch`.
     async deactivate() {
       persistence.flush();
       // A commit still queued in this tick's batch would be dropped once

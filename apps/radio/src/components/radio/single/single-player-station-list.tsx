@@ -89,6 +89,7 @@ function StationRow({
               <AudioLinesIcon
                 aria-label="Playing"
                 className="size-3.5 shrink-0"
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An inline drawing, in the colour of the text.
                 role="img"
               />
             ) : null

@@ -255,6 +255,7 @@ function StationSourceRow({
                   <AudioLinesIcon
                     aria-label="Playing"
                     className="size-3.5 shrink-0"
+                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An inline drawing, in the colour of the text.
                     role="img"
                   />
                 ) : null
@@ -322,6 +323,7 @@ export function RepickFileRow({
   const actions = useNodeActions();
   return (
     <li>
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- StationRowText writes its name. */}
       <button
         className={cn(stationRowButtonOnlyClassName, "opacity-60")}
         onClick={() =>

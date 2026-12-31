@@ -10,7 +10,6 @@ import {
   modulatedValue,
   modulationParameters,
   NATIVE_PARAM_RANGES,
-  parameterCables,
   setModulatorParams,
 } from "./modulation-parameters";
 import { modulationProgram } from "./modulation-program";
@@ -30,7 +29,7 @@ import { createPaletteNode } from "./palette";
 import { bindParam } from "./param-binding";
 import { nodeGraphSchema } from "./schema";
 import type { NodeGraph } from "./schema";
-import { connectionVerdict, validate } from "./validate";
+import { connectionVerdict, parameterCables, validate } from "./validate";
 
 const position = { x: 0, y: 0 };
 const audio = (source: string, target: string) => ({

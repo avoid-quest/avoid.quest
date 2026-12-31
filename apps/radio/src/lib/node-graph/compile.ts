@@ -39,7 +39,6 @@ import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
 import { getNodeDefinition, isEffectNodeType } from "./catalogue";
 import { laneChannelId, laneSoundId } from "./identifiers";
-import { parameterCables } from "./modulation-parameters";
 import { modulationProgram } from "./modulation-program";
 import {
   clampPan,
@@ -67,7 +66,7 @@ import type {
   SourceStrip,
 } from "./schema";
 import { isLocalFileGone } from "./sources";
-import { analyseGraph, parseHandleId } from "./validate";
+import { analyseGraph, parameterCables, parseHandleId } from "./validate";
 import type { Issue, ValidateOptions, WiredEdge } from "./validate";
 
 export type { NativeFilterPlan } from "./regions";

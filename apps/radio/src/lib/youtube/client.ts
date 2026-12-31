@@ -539,7 +539,7 @@ async function resolveProviderStreamUrl(
   let isRefused = false;
   for (const candidate of candidates) {
     options.signal.throwIfAborted();
-    // biome-ignore lint/performance/noAwaitInLoops: verify candidates in priority order
+    // oxlint-disable-next-line no-await-in-loop -- The best one that plays is taken.
     const verified = await verifyMediaStreamUrl(
       provider,
       candidate.url,
@@ -608,7 +608,7 @@ async function runWithProviderFailover<T>(
       "YouTube provider operation timed out"
     );
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: fail over strictly in curated provider order
+      // oxlint-disable-next-line no-await-in-loop -- The next provider is asked only if this one fails.
       return await operation(provider, deadline.signal);
     } catch (error) {
       if (parentSignal.aborted) {

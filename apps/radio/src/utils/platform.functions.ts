@@ -130,11 +130,12 @@ async function bandcampFetchWithRelayFallback(
   await direct.body?.cancel().catch(() => undefined);
   for (const relayBaseUrl of BANDCAMP_RELAY_BASE_URLS) {
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: try relays in priority order
+      // oxlint-disable-next-line no-await-in-loop -- The next relay is asked only if this one fails.
       const relayed = await fetch(relayBaseUrl + parsed.href, init);
       if (relayed.ok) {
         return relayed;
       }
+      // oxlint-disable-next-line no-await-in-loop -- Its connection is free before the next one opens.
       await relayed.body?.cancel().catch(() => undefined);
     } catch {
       // Try next relay

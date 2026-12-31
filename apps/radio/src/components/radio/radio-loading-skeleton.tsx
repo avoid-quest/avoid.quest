@@ -26,6 +26,7 @@ function LoadingFrame({
       data-loading-phase={phase}
       data-radio-mode={mode}
       data-testid="radio-loading-skeleton"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An output holds only text, and this holds a whole screen.
       role="status"
     >
       <span className="sr-only">Loading {mode} radio mode</span>

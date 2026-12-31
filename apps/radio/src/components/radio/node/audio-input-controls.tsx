@@ -244,10 +244,10 @@ export function FeedbackGuard({
   const id = useId();
   return (
     <div className="bg-warning/10 text-warning flex flex-col gap-1.5 rounded-md px-2.5 py-1.5 text-xs">
-      <p className="flex items-center gap-1.5" role="status">
+      <output className="flex items-center gap-1.5">
         <HeadphonesIcon aria-hidden="true" className="size-3.5 shrink-0" />
         Use headphones: a mic into speakers can howl
-      </p>
+      </output>
       {onEchoCancellationChange ? (
         <div className="flex items-center justify-between gap-2">
           <label

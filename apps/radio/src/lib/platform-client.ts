@@ -108,7 +108,7 @@ async function probeBandcampRelay(
         try {
           let length = 0;
           while (length < 2) {
-            // biome-ignore lint/performance/noAwaitInLoops: stop once a second byte disproves the one-byte range
+            // oxlint-disable-next-line no-await-in-loop -- A second byte disproves the one-byte range, and nothing more is read.
             const { done, value } = await reader.read();
             if (done) {
               break;
@@ -169,7 +169,7 @@ export async function selectBandcampRelayBaseUrl(
 
   try {
     for (const [index, relayBaseUrl] of BANDCAMP_RELAY_BASE_URLS.entries()) {
-      // biome-ignore lint/performance/noAwaitInLoops: preserve relay priority while probes run concurrently
+      // oxlint-disable-next-line no-await-in-loop -- All are asked at once already; the first in order that is ready counts.
       const ready = await probes[index];
       parentSignal?.throwIfAborted();
       if (ready) {

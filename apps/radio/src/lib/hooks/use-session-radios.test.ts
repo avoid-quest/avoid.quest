@@ -268,6 +268,30 @@ describe("session radios", () => {
     expect(getSessionRadios().map((radio) => radio.id)).toEqual(["rg_legacy"]);
   });
 
+  test("a saved station that doesn't read as one leaves the others on the list", async () => {
+    await sessionRadiosCollection.stateWhenReady();
+
+    const good = {
+      addedAt: 1,
+      id: "rb_good",
+      name: "Good",
+      streamUrl: "https://radio.example/good.mp3",
+    };
+    const saved = JSON.stringify({
+      "s:rb_bad": { data: { addedAt: 2, id: "rb_bad" }, versionKey: "v" },
+      "s:rb_good": { data: good, versionKey: "v" },
+    });
+    sessionStorage.setItem("radio-session-radios", saved);
+
+    const sync = sessionRadiosCollection.config.sync as {
+      manualTrigger?: () => void;
+    };
+    sync.manualTrigger?.();
+
+    expect(getSessionRadios().map((radio) => radio.id)).toEqual(["rb_good"]);
+    expect(sessionStorage.getItem("radio-session-radios")).toBe(saved);
+  });
+
   test("adds new session radios ahead of restored records", async () => {
     await sessionRadiosCollection.stateWhenReady();
 

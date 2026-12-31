@@ -201,12 +201,17 @@ function toSessionRadioRecord(radio: Radio): SessionRadioRecord {
 
 const convertedRadios = new WeakMap<SessionRadioRecord, Radio>();
 
-export function toSessionRadio(record: SessionRadioRecord): Radio {
+/** Undefined for a saved station that this release can't read. It stays saved. */
+export function toSessionRadio(record: SessionRadioRecord): Radio | undefined {
   const cached = convertedRadios.get(record);
   if (cached) {
     return cached;
   }
-  const { addedAt: _addedAt, ...radio } = sessionRadioSchema.parse(record);
+  const { data } = sessionRadioSchema.safeParse(record);
+  if (!data) {
+    return undefined;
+  }
+  const { addedAt: _addedAt, ...radio } = data;
   convertedRadios.set(record, radio);
   return radio;
 }
@@ -214,7 +219,9 @@ export function toSessionRadio(record: SessionRadioRecord): Radio {
 export function getSessionRadios(
   radios?: ReadonlyMap<string, SessionRadioRecord>
 ): Radio[] {
-  return getOrderedSessionRadioRecords(radios).map(toSessionRadio);
+  return getOrderedSessionRadioRecords(radios).flatMap(
+    (record) => toSessionRadio(record) ?? []
+  );
 }
 
 function readSessionRadioIds(key: string): Set<string> {

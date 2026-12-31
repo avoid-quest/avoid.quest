@@ -1,5 +1,7 @@
 import type { StorageApi } from "@tanstack/react-db";
 
+import { isStored } from "@/lib/audio/effects/old-names";
+
 import { forOlderReleases, readNewerSource } from "./stored-sources";
 
 /**
@@ -62,13 +64,15 @@ export function readRows<TRow>(
   if (stored === null || typeof stored !== "object" || Array.isArray(stored)) {
     throw new TypeError("Saved rows have to be an object");
   }
-  const entries = Object.values(stored);
+  const entries: readonly unknown[] = Object.values(stored);
   const rows: Record<string, StoredRow<TRow>> = {};
-  for (const row of entries) {
-    const key: unknown =
-      row?.data && typeof row.versionKey === "string"
-        ? getKey(row.data)
-        : undefined;
+  for (const entry of entries) {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- only `getKey` can say whether it is a TRow, and what that returns is checked
+    const row = entry as StoredRow<TRow> | null;
+    if (!row?.data || typeof row.versionKey !== "string") {
+      continue;
+    }
+    const key: unknown = getKey(row.data);
     if (typeof key === "string" || typeof key === "number") {
       rows[`${typeof key === "number" ? "n" : "s"}:${key}`] = row;
     }
@@ -163,9 +167,13 @@ export function createRowStorage<TRow>(
       if (withoutBackup !== null) {
         backUp(key, withoutBackup);
       }
-      const rows = JSON.parse(value);
+      const rows: unknown = JSON.parse(value);
       for (const [name, row] of damaged) {
-        if (rows[name]?.versionKey === row.versionKey) {
+        if (
+          isStored(rows) &&
+          isStored(rows[name]) &&
+          rows[name].versionKey === row.versionKey
+        ) {
           rows[name] = row;
         }
       }

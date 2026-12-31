@@ -190,11 +190,7 @@ function headersToObject(
   headers: HeadersInit | undefined
 ): Record<string, string> {
   const normalized = new Headers(headers);
-  const output: Record<string, string> = {};
-  normalized.forEach((value, key) => {
-    output[key] = value;
-  });
-  return output;
+  return Object.fromEntries(normalized.entries());
 }
 
 function incomingHeadersToHeaders(

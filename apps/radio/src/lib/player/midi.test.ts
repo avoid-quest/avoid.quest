@@ -107,11 +107,13 @@ const todays = (tree: readonly EffectConfig[]) => {
     after: (targetId: string, value: number): EffectConfig[] => {
       changes.length = 0;
       actions.find((action) => action.targetId === targetId)?.dispatch(value);
-      return changes.reduce<EffectConfig[]>(
-        (all, change) =>
-          change.type === "set-dry-wet" ? all : changeEffectTree(all, change),
-        [...tree]
-      );
+      let all = [...tree];
+      for (const change of changes) {
+        if (change.type !== "set-dry-wet") {
+          all = changeEffectTree(all, change);
+        }
+      }
+      return all;
     },
   };
 };

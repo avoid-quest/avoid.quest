@@ -1064,9 +1064,9 @@ describe("Node patch backups", () => {
     const radios = Array.from({ length: 26 }, (_, index) =>
       stationRadio(`station-${index}`)
     );
-    radios.forEach((radio, index) => {
+    for (const [index, radio] of radios.entries()) {
       saveRadio(radio, index);
-    });
+    }
     const graph = buildNodeGraphFromTemplate("start-from-multiple", {
       saved: [...radiosCollection.state.values()] as Radio[],
     });

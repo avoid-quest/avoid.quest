@@ -1378,10 +1378,11 @@ export function toggleBypass(
       : []
   );
   const enabled = effects.every((effect) => !effect.enabled);
-  return effects.reduce(
-    (next, effect) => setEffectParams(next, effect.id, { enabled }),
-    graph
-  );
+  let next = graph;
+  for (const effect of effects) {
+    next = setEffectParams(next, effect.id, { enabled });
+  }
+  return next;
 }
 
 /** How far a copy lands from its original, down and right. */

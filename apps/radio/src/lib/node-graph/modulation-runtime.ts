@@ -848,13 +848,13 @@ function offsetOf(
   cables: readonly Cable[],
   values: Readonly<Record<string, number>>
 ) {
-  return cables.reduce((sum, cable) => {
+  let sum = 0;
+  for (const cable of cables) {
     const value = values[cable.source];
-    return (
-      sum +
-      (value !== undefined && Number.isFinite(value) ? value * cable.depth : 0)
-    );
-  }, 0);
+    sum +=
+      value !== undefined && Number.isFinite(value) ? value * cable.depth : 0;
+  }
+  return sum;
 }
 /** Folded decibel/linear gains multiply; strip pans add before the physical clamp. */
 function effectiveValue(

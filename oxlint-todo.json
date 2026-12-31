@@ -1607,21 +1607,6 @@
   "unicorn/custom-error-definition": [
     "apps/radio/src/lib/node-graph/regions.ts"
   ],
-  "unicorn/no-array-for-each": [
-    "apps/discord-bot/src/voice/direct-audio.ts",
-    "apps/radio/src/lib/db/export-import.test.ts",
-    "apps/radio/src/lib/node-graph/modulation-native.ts"
-  ],
-  "unicorn/no-array-reduce": [
-    "apps/radio/src/lib/audio/effects/retired-effects.test.ts",
-    "apps/radio/src/lib/channel-effects.test.ts",
-    "apps/radio/src/lib/collections/playback-sessions.ts",
-    "apps/radio/src/lib/collections/repair-row.ts",
-    "apps/radio/src/lib/node-graph/compile.test.ts",
-    "apps/radio/src/lib/node-graph/graph-edits.ts",
-    "apps/radio/src/lib/node-graph/modulation-runtime.ts",
-    "apps/radio/src/lib/player/midi.test.ts"
-  ],
   "unicorn/no-await-expression-member": [
     "apps/radio/old-names.test.ts",
     "apps/radio/scripts/check-node-chunk.ts",

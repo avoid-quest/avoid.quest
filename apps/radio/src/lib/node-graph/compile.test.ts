@@ -268,21 +268,23 @@ function effectIds(effects: readonly EffectConfig[]): string[] {
  * mix around it. Recorded there on 25 December 2026, the tests that ask this were within 0.001 dB.
  */
 function render(effects: readonly EffectConfig[], level = 0.2): number {
-  return effects.reduce((input, effect) => {
+  let input = level;
+  for (const effect of effects) {
     const { dryWet, inputGain, outputGain, signalGain = 1 } = effect;
     const trimmed = input * signalGain;
     const driven = trimmed * inputGain;
     let wet = driven;
     if (isEffectContainer(effect)) {
-      wet = effect.chains.reduce(
-        (sum, chain) => sum + chain.gain * render(chain.effects, driven),
-        0
-      );
+      wet = 0;
+      for (const chain of effect.chains) {
+        wet += chain.gain * render(chain.effects, driven);
+      }
     } else if (effect.type === "StereoTool") {
       wet = driven * 10 ** (numberOf(effect, "volume") / 20);
     }
-    return outputGain * ((1 - dryWet) * trimmed + dryWet * wet);
-  }, level);
+    input = outputGain * ((1 - dryWet) * trimmed + dryWet * wet);
+  }
+  return input;
 }
 
 describe("compile: the migrated Multiple layout", () => {

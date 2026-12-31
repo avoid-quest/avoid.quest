@@ -115,6 +115,36 @@ beforeAll(async () => {
   ({ buildNodeGraphFromTemplate } = await import("@/lib/node-graph/templates"));
 });
 
+function radio(id: string, name: string): Radio {
+  return {
+    enabled: true,
+    id,
+    name,
+    streamUrl: `https://radio.example/${id}.mp3`,
+  };
+}
+
+/** KEXP and NTS 1 wired to Speakers, and BBC 4 not wired yet. */
+function seededStore() {
+  const graph = buildNodeGraphFromTemplate("start-from-multiple", {
+    saved: [
+      radio("kexp", "KEXP"),
+      radio("nts", "NTS 1"),
+      radio("bbc", "BBC 4"),
+    ],
+  });
+  return createNodeStore({
+    ...graph,
+    edges: graph.edges.filter((edge) => edge.source !== "src-bbc"),
+  });
+}
+
+/** Opens a Base UI Select, then lets its positioning frames settle. */
+async function openSelect(trigger: HTMLElement) {
+  fireEvent.click(trigger);
+  await act(() => jest.advanceTimersByTimeAsync(20));
+}
+
 describe("selected cable rewiring", () => {
   test("a selected cable exposes a tap and keyboard action in the toolbar", () => {
     const store = seededStore();
@@ -269,36 +299,6 @@ describe("selected cable rewiring", () => {
     expect(store.state.history.past).toHaveLength(1);
   });
 });
-
-function radio(id: string, name: string): Radio {
-  return {
-    enabled: true,
-    id,
-    name,
-    streamUrl: `https://radio.example/${id}.mp3`,
-  };
-}
-
-/** KEXP and NTS 1 wired to Speakers, and BBC 4 not wired yet. */
-function seededStore() {
-  const graph = buildNodeGraphFromTemplate("start-from-multiple", {
-    saved: [
-      radio("kexp", "KEXP"),
-      radio("nts", "NTS 1"),
-      radio("bbc", "BBC 4"),
-    ],
-  });
-  return createNodeStore({
-    ...graph,
-    edges: graph.edges.filter((edge) => edge.source !== "src-bbc"),
-  });
-}
-
-/** Opens a Base UI Select, then lets its positioning frames settle. */
-async function openSelect(trigger: HTMLElement) {
-  fireEvent.click(trigger);
-  await act(() => jest.advanceTimersByTimeAsync(20));
-}
 
 describe("ConnectDialog", () => {
   test("Speakers offers only the Station outputs not wired to it yet", async () => {

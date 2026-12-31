@@ -90,13 +90,7 @@
     "apps/radio/src/lib/hooks/use-session-radios.test.ts"
   ],
   "no-use-before-define": [
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
-    "apps/radio/src/components/radio/node/connect-dialog.test.tsx",
-    "apps/radio/src/components/radio/node/node-canvas.test.tsx",
-    "apps/radio/src/lib/midi/midi-control.test.ts",
-    "apps/radio/src/lib/node-graph/graph-edits.test.ts",
-    "apps/radio/src/lib/player/midi.test.ts",
-    "apps/radio/src/lib/recognize/endpoint.test.ts"
+    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx"
   ],
   "promise/avoid-new": [
     "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",

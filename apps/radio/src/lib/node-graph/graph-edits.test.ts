@@ -107,6 +107,27 @@ function modulationPatch(): NodeGraph {
   });
 }
 
+/** An authored fixture with a stable id for cable-edit assertions. */
+function withLoose(graph: NodeGraph, type: NodeType) {
+  const node = createPaletteNode(type, type, { x: 240, y: 0 });
+  if (!node) {
+    throw new Error(`Cannot create fixture ${type}`);
+  }
+  return {
+    graph: { ...graph, nodes: [...graph.nodes, node] },
+    nodeId: node.id,
+  };
+}
+
+function inserted(graph: NodeGraph, type: NodeType, edgeId: string) {
+  const loose = withLoose(graph, type);
+  const edit = insertNodeOnEdge(loose.graph, loose.nodeId, edgeId);
+  if (!edit.ok) {
+    throw new Error(edit.message);
+  }
+  return { graph: edit.graph, nodeId: loose.nodeId };
+}
+
 describe("addStationNode", () => {
   test("adds a Station below the others, wired to Speakers", () => {
     const { graph, nodeId } = addStationNode(patch(radio("a")), radio("b"));
@@ -940,27 +961,6 @@ describe("setNativeParams", () => {
     expect(setNativeParams(withPan, panId, { frequency: 400 })).toBe(withPan);
   });
 });
-
-/** An authored fixture with a stable id for cable-edit assertions. */
-function withLoose(graph: NodeGraph, type: NodeType) {
-  const node = createPaletteNode(type, type, { x: 240, y: 0 });
-  if (!node) {
-    throw new Error(`Cannot create fixture ${type}`);
-  }
-  return {
-    graph: { ...graph, nodes: [...graph.nodes, node] },
-    nodeId: node.id,
-  };
-}
-
-function inserted(graph: NodeGraph, type: NodeType, edgeId: string) {
-  const loose = withLoose(graph, type);
-  const edit = insertNodeOnEdge(loose.graph, loose.nodeId, edgeId);
-  if (!edit.ok) {
-    throw new Error(edit.message);
-  }
-  return { graph: edit.graph, nodeId: loose.nodeId };
-}
 
 function effectIn(graph: NodeGraph, id: string): Record<string, unknown> {
   const node = graph.nodes.find((entry) => entry.id === id);

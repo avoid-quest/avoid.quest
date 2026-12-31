@@ -508,12 +508,6 @@
     "apps/radio/src/components/radio/radio-now-playing.tsx",
     "apps/radio/src/lib/audio/hooks/use-audio-devices.ts"
   ],
-  "react/static-components": [
-    "apps/radio/src/components/audio/effect-item.tsx",
-    "apps/radio/src/components/audio/volume-control.tsx",
-    "apps/radio/src/components/radio/dj/dj-radio-list.tsx",
-    "apps/radio/src/components/radio/node/node-inspector.tsx"
-  ],
   "react/todo": [
     "apps/radio/src/components/changelog/whats-new.tsx",
     "apps/radio/src/components/import-page.tsx",

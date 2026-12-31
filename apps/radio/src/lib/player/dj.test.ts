@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { edit } from "@avoid.quest/media/player";
 
@@ -60,9 +68,12 @@ beforeEach(async () => {
     player: { mode: "dj", restoreStateOnLoad: true },
   });
   modes.decks = decks;
+  jest.useFakeTimers();
 });
 
 afterEach(() => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   // Other tests share this page.
   modes.decks = undefined;
   modes.player = undefined;
@@ -160,7 +171,7 @@ test("a song goes on where it was when the page was left", async () => {
   for (second of [50, 51]) {
     leavePage?.();
     persistence.flushPlaybackSessionWrites();
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
     expect(getPlaybackChannel("dj", "deck-a")?.position).toBe(second);
     expect(playbackSessionsCollection.state.get("dj")).toMatchObject({
       $hasPendingWrites: false,

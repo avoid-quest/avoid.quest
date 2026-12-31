@@ -195,16 +195,17 @@ test("guide retrieval still blocks private redirects", async () => {
 });
 
 test("cold guide build fetches the shared NTS live feed once for both channels", async () => {
+  // It answers once another station is asked, so after both channels have asked.
+  const others = Promise.withResolvers<void>();
   const { calls, fetchImpl } = testNetwork(async (url) => {
     if (url !== "https://www.nts.live/api/v2/live") {
+      others.resolve();
       return new Response(null, { status: 503 });
     }
-    await Bun.sleep(5);
+    await others.promise;
     return Response.json(nts);
   });
-  const response = await createRadioGuide({
-    fetchImpl,
-  }).handle();
+  const response = await createRadioGuide({ fetchImpl }).handle();
   const xml = await response.text();
   expect(calls.filter((url) => url.includes("nts.live"))).toEqual([
     "https://www.nts.live/api/v2/live",

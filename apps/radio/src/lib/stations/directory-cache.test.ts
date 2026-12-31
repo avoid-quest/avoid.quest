@@ -284,7 +284,7 @@ test("Radio Browser retries a DNS outage instead of caching a partial search", a
 
 test("Radio Browser checks three addresses at a time and each hostname once, in the directory's order", async () => {
   const { store } = testStore();
-  const hosts = ["a", "inside", "a", "b", "inside", "c", "d"];
+  const hosts = ["a", "inside", "b", "c", "a", "inside", "d"];
   spyOn(fetchTarget, "fetch").mockImplementation((input) =>
     Promise.resolve(
       Response.json(
@@ -301,6 +301,7 @@ test("Radio Browser checks three addresses at a time and each hostname once, in 
   const asked: string[] = [];
   let open = 0;
   let mostOpen = 0;
+  const lastAnswered = Promise.withResolvers<void>();
   const found = await searchCachedRadioBrowser(
     store,
     "side by side",
@@ -309,25 +310,29 @@ test("Radio Browser checks three addresses at a time and each hostname once, in 
       asked.push(hostname);
       open += 1;
       mostOpen = Math.max(mostOpen, open);
-      // The first host answers last.
-      await Bun.sleep(hostname === "a.example" ? 30 : 5);
+      // The first host answers after all others.
+      await (hostname === "a.example"
+        ? lastAnswered.promise
+        : Promise.resolve());
       open -= 1;
+      if (hostname === "d.example") {
+        lastAnswered.resolve();
+      }
       return [hostname === "inside.example" ? "10.0.0.1" : "93.184.216.34"];
     }
   );
 
   expect(found.map(({ name }) => name)).toEqual([
     "a 0",
-    "a 2",
-    "b 3",
-    "c 5",
+    "b 2",
+    "c 3",
+    "a 4",
     "d 6",
   ]);
   expect(asked.toSorted()).toEqual(
     ["a", "b", "c", "d", "inside"].map((host) => `${host}.example`)
   );
-  expect(mostOpen).toBeGreaterThan(1);
-  expect(mostOpen).toBeLessThanOrEqual(3);
+  expect(mostOpen).toBe(3);
 });
 
 test("Radio Browser caches valid empty searches", async () => {

@@ -1,4 +1,4 @@
-import { expect, mock, test } from "bun:test";
+import { afterEach, expect, jest, mock, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio";
 import { createStationDiscovery } from "@/lib/stations/station-discovery";
@@ -12,6 +12,11 @@ const radio = (name: string): Radio => ({
   name,
   streamUrl: `https://radio.example/${name}`,
 });
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 function setup() {
   const searchPlatform = mock(async ({ platform }: { platform: string }) => [
     {
@@ -205,17 +210,21 @@ test("directory failures are reported with available results and reject an other
 });
 
 test("the first row is kept for a show, which stations tell last", async () => {
+  jest.useFakeTimers();
   const fixture = setup();
   const original = fixture.searchPlatform.getMockImplementation();
-  const search = async (shows: Promise<unknown>) => {
+  /** `answer` is what the shows say once the stations are asked, too. */
+  const search = async (answer: () => void) => {
+    const asked = Promise.withResolvers<void>();
     const steps: string[][] = [];
     fixture.searchPlatform.mockImplementation(async (params) => {
       if (params.platform === "radio-shows") {
-        await shows;
+        await asked.promise;
+        answer();
       }
       return (await original?.(params)) ?? [];
     });
-    const results = await fixture.workflow.search(
+    const searching = fixture.workflow.search(
       {
         onProgress: (partial) => {
           const [first] = partial;
@@ -228,19 +237,20 @@ test("the first row is kept for a show, which stations tell last", async () => {
       },
       new AbortController().signal
     );
+    await jest.advanceTimersByTimeAsync(300);
+    asked.resolve();
+    const results = await searching;
     return { first: results[0], steps };
   };
 
-  const late = await search(Bun.sleep(20));
+  const late = await search(() => undefined);
   expect(late.steps[0]).toEqual(["empty", "leading-show"]);
   expect(late.steps.at(-1)).toEqual(["radio-shows", "leading-show"]);
   expect(late.first).toMatchObject({ title: "Ambient track" });
 
-  const silent = await search(
-    Bun.sleep(20).then(() => {
-      throw new Error("offline");
-    })
-  );
+  const silent = await search(() => {
+    throw new Error("offline");
+  });
   expect(silent.steps[0]).toEqual(["empty", "leading-show"]);
   expect(silent.steps.at(-1)?.[0]).toBe("bandcamp");
   expect(silent.first?.platform).toBe("bandcamp");

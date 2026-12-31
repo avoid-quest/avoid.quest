@@ -1,5 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
-import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { installSettingsTestDom } from "./settings-test-dom";
 
@@ -115,8 +123,13 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   const { ModeSelect } = await import("./mode-select");
   const { ThemeProvider } = await import("../theme/theme-provider");
 
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
   afterEach(() => {
     cleanup();
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
     save.mockClear();
     stored.mode = "node";
   });

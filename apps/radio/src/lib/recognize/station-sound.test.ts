@@ -65,11 +65,9 @@ async function codeOf(response: Response) {
 describe("station sound", () => {
   test("hands over the beginning of a station, and lets go of it", async () => {
     let sent = 0;
-    let isOpen = true;
+    const left = Promise.withResolvers<void>();
     const station = new ReadableStream<Uint8Array>({
-      cancel: () => {
-        isOpen = false;
-      },
+      cancel: () => left.resolve(),
       pull: (controller) => {
         sent += 1;
         controller.enqueue(new Uint8Array(300_000).fill(sent));
@@ -81,8 +79,7 @@ describe("station sound", () => {
 
     expect(bytes.length).toBe(MAX_BYTES);
     expect([bytes[0], bytes.at(-1)]).toEqual([1, 4]);
-    await Bun.sleep(1);
-    expect(isOpen).toBe(false);
+    await expect(left.promise).resolves.toBeUndefined();
     expect(Object.fromEntries(response.headers)).toMatchObject({
       "cache-control": "no-store",
       "content-disposition": "attachment",

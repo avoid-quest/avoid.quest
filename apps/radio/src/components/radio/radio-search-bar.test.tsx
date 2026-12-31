@@ -5,6 +5,7 @@ import {
   beforeEach,
   describe,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -78,6 +79,7 @@ const offline = { search: async () => [] };
 let browserSearch: StationDirectoryAdapter["search"] = offline.search;
 let gardenSearch: StationDirectoryAdapter["search"] = offline.search;
 beforeEach(() => {
+  jest.useFakeTimers();
   browserSearch = offline.search;
   gardenSearch = offline.search;
 });
@@ -96,7 +98,11 @@ void mock.module("@/lib/stations/station-discovery-adapters", () => ({
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 let RadioSearchBar: (typeof import("./radio-search-bar"))["RadioSearchBar"];
 
@@ -280,7 +286,7 @@ describe("RadioSearchBar and past shows", () => {
     const { search } = withServer();
     const { type } = renderSearch({});
     type("arsider");
-    await act(() => Bun.sleep(700));
+    await act(() => jest.advanceTimersByTimeAsync(700));
     expect(search).not.toHaveBeenCalled();
   });
 });
@@ -477,7 +483,8 @@ test("the first result stays the active one when the same one is first for a new
     return browser.promise;
   };
   type("radio g");
-  await act(() => asked.promise);
+  await act(() => jest.advanceTimersByTimeAsync(300));
+  await asked.promise;
   act(() => {
     browser.resolve([directoryCandidate("radio-browser", "Radio Gold")]);
   });
@@ -512,7 +519,7 @@ test.each([
     type(first);
     await view.findByRole("button", { name: `Listen to ${names[0]}` });
     await waitFor(() => expect(view.queryByText("Searching…")).toBeNull());
-    await act(() => Bun.sleep(20));
+    await act(() => jest.advanceTimersByTimeAsync(20));
     for (const text of others) {
       type(text);
     }

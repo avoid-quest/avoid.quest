@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -68,10 +76,13 @@ beforeEach(() => {
     } as unknown as ReturnType<typeof searching.useExternalSearch>),
     spyOn(items, "loadPlatformItem").mockImplementation(() => loading.promise)
   );
+  jest.useFakeTimers();
 });
 afterEach(async () => {
   cleanup();
-  await act(() => Bun.sleep(2));
+  await act(() => jest.advanceTimersByTimeAsync(2));
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   for (const spy of spies.splice(0)) {
     spy.mockRestore();
   }
@@ -102,7 +113,7 @@ const open = (onLoad = mock(async (_: Radio) => undefined)) => {
   return { onLoad, view };
 };
 type View = ReturnType<typeof open>["view"];
-const settle = (ms = 5) => act(() => Bun.sleep(ms));
+const settle = (ms = 5) => act(() => jest.advanceTimersByTimeAsync(ms));
 const type = async (view: View, text: string) => {
   const input = view.getByRole("searchbox");
   fireEvent.change(input, { target: { value: text } });

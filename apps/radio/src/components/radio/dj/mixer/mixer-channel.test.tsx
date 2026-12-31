@@ -105,6 +105,14 @@ describe("MixerChannel", () => {
     "sixty samples move the meter %s without rendering the controls",
     async (name) => {
       const clock = installAnimationTestEnvironment();
+      // The frames and their time are moved by hand below.
+      jest.useFakeTimers({
+        doNotFake: [
+          "cancelAnimationFrame",
+          "performance",
+          "requestAnimationFrame",
+        ],
+      });
       const deck = pretendPlays("sound-a");
       const formatPercent = spyOn(formatUtils, "formatPercent");
       try {
@@ -127,7 +135,7 @@ describe("MixerChannel", () => {
         };
         play(0.01);
         // Silent, a meter looks only ten times a second.
-        await Bun.sleep(150);
+        await jest.advanceTimersByTimeAsync(150);
         for (let tick = 1; tick <= 60; tick += 1) {
           play(tick / 100);
           clock.advance(1000 / 60);
@@ -143,6 +151,7 @@ describe("MixerChannel", () => {
         cleanup();
         deck.stop();
         formatPercent.mockRestore();
+        jest.useRealTimers();
         clock.restore();
       }
     }

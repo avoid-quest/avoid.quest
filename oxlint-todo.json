@@ -111,12 +111,6 @@
     "apps/radio/src/lib/umami-proxy.ts",
     "apps/radio/src/lib/youtube/client.ts"
   ],
-  "import/no-cycle": [
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.ts",
-    "apps/radio/src/lib/collections/migrations/node-to-multiple.ts",
-    "apps/radio/src/lib/collections/node-session-persistence.ts",
-    "apps/radio/src/lib/collections/playback-sessions.ts"
-  ],
   "no-console": [
     "apps/discord-bot/src/deploy-commands.ts",
     "apps/discord-bot/src/events/interaction-create.ts",
@@ -177,7 +171,6 @@
     "apps/radio/src/components/settings/audio-settings.tsx",
     "apps/radio/src/components/settings/radio-management.tsx",
     "apps/radio/src/components/settings/settings-form.tsx",
-    "apps/radio/src/lib/collections/node-session-persistence.ts",
     "apps/radio/src/lib/collections/playback-sessions.ts",
     "apps/radio/src/lib/collections/radios.ts",
     "apps/radio/src/lib/collections/settings.ts",

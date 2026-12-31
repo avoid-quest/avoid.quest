@@ -24,9 +24,9 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
     createNodeSessionPersistence,
     createPlaybackSessionPersistence,
     getPlaybackSessionPersistence,
-    flushPlaybackSessionWrites,
-    onPageLeave,
   } = await import("./node-session-persistence");
+  const { flushPlaybackSessionWrites, onPageLeave } =
+    await import("./session-writes");
 
   beforeAll(async () => {
     await playbackSessionsCollection.stateWhenReady();

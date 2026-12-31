@@ -11,14 +11,14 @@ import {
 import { edit } from "@avoid.quest/media/player";
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
-// biome-ignore lint/performance/noNamespaceImport: this test leaves the page by hand.
-import * as persistence from "@/lib/collections/node-session-persistence";
 import {
   createDefaultChannel,
   getPlaybackChannel,
   playbackSessionsCollection,
   updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
+// biome-ignore lint/performance/noNamespaceImport: this test leaves the page by hand.
+import * as persistence from "@/lib/collections/session-writes";
 import { settingsCollection } from "@/lib/collections/settings";
 // biome-ignore lint/performance/noNamespaceImport: swap only what a controller moves.
 import * as midi from "@/lib/midi";

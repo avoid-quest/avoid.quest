@@ -20,7 +20,6 @@ import { Effect } from "effect";
 import type { Radio } from "@/lib/audio";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
-import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   createDefaultChannel,
   getPlaybackSession,
@@ -28,6 +27,7 @@ import {
   updatePlaybackChannel,
   updatePlaybackSession,
 } from "@/lib/collections/playback-sessions";
+import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
 import { getDeckA, getMixer } from "@/lib/hooks/use-dj-state";
 import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";

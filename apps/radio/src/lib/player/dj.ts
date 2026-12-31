@@ -1,10 +1,10 @@
 import type { Player } from "@avoid.quest/media/player";
 
-import { onPageLeave } from "@/lib/collections/node-session-persistence";
 import {
   getPlaybackSession,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
+import { onPageLeave } from "@/lib/collections/session-writes";
 import { getMidiControl } from "@/lib/midi";
 
 import { modes } from "./current";

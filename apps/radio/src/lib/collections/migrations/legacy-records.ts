@@ -14,7 +14,11 @@
 
 import type { PendingMutation } from "@tanstack/react-db";
 
-import type { PlaybackSessionId } from "../playback-sessions";
+import { isStored } from "@/lib/audio/effects/old-names";
+import type { Radio } from "@/lib/audio/playback/types";
+
+import { normalizeRadio } from "../playback-session-schema";
+import type { PlaybackSessionId } from "../playback-session-schema";
 
 /**
  * The retired session id. It is typed as a session id only so a stored
@@ -22,6 +26,46 @@ import type { PlaybackSessionId } from "../playback-sessions";
  */
 export const LEGACY_MULTIPLE_SESSION_ID =
   "multiple" as unknown as PlaybackSessionId;
+
+/** localStorage key holding the pre-migration Multiple record, written once. */
+export const MULTIPLE_BACKUP_STORAGE_KEY = "radio-app-multiple-backup";
+
+export type MultipleBackup = {
+  /** The player mode stored before the migration rewrote it. */
+  mode: string | null;
+  /** The `"multiple"` session record exactly as it was stored. */
+  session: unknown;
+  createdAt: number;
+};
+
+/**
+ * A channel radio as the session schema accepts it, or null when it is not a
+ * playable station. A snapshot from an older release can hold a field the
+ * schema now rejects (a retired metadata kind, say); the station then keeps
+ * its id, name and stream, so the insert cannot fail on it.
+ */
+export function readLegacyRadio(value: unknown): Radio | null {
+  if (!(
+    isStored(value) &&
+    typeof value.name === "string" &&
+    typeof value.streamUrl === "string"
+  )) {
+    return null;
+  }
+  const radio = normalizeRadio(value);
+  if (radio) {
+    return radio;
+  }
+  const id =
+    typeof value.id === "string" || typeof value.id === "number"
+      ? value.id
+      : undefined;
+  return {
+    ...(id === undefined ? {} : { id }),
+    name: value.name,
+    streamUrl: value.streamUrl,
+  };
+}
 
 type LegacyRecord = { id: string } & Record<string, unknown>;
 

@@ -230,21 +230,16 @@ export function createModeManager({
     previousMode: PlaybackSessionId | null,
     activeModeToDeactivate: PlaybackSessionId | null = null
   ): Promise<void> {
-    let cleanupError: unknown = null;
-    if (activeModeToDeactivate) {
-      try {
-        await lifecycles[activeModeToDeactivate].deactivate();
-      } catch (error) {
-        cleanupError = error;
-      }
-    }
+    const cleanup = activeModeToDeactivate
+      ? lifecycles[activeModeToDeactivate].deactivate()
+      : Promise.resolve();
     if (!previousMode) {
-      emit({ currentMode: null, phase: "inactive", requestedMode: null });
-      if (cleanupError) {
-        throw cleanupError;
-      }
+      await cleanup.finally(() =>
+        emit({ currentMode: null, phase: "inactive", requestedMode: null })
+      );
       return;
     }
+    await cleanup.catch(() => undefined);
     await lifecycles[previousMode].activate();
     emit({
       currentMode: previousMode,

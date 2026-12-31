@@ -1,5 +1,6 @@
 import { captureError } from "@avoid.quest/error";
 
+import { abortReason, runUntilAbort } from "@/lib/abort";
 import type { Radio } from "@/lib/audio";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -102,37 +103,6 @@ let activeAudioProbeCount = 0;
 /** While playback is loading or buffering, probe one stream at a time. */
 let audioProbeThrottled = false;
 
-function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException("Search aborted", "AbortError");
-}
-
-function stopWaitingOnAbort<T>(
-  promise: Promise<T>,
-  signal: AbortSignal
-): Promise<T> {
-  if (signal.aborted) {
-    return Promise.reject(abortReason(signal));
-  }
-  return new Promise<T>((resolve, reject) => {
-    const abort = () => {
-      cleanup();
-      reject(abortReason(signal));
-    };
-    const cleanup = () => signal.removeEventListener("abort", abort);
-    signal.addEventListener("abort", abort, { once: true });
-    promise.then(
-      (value) => {
-        cleanup();
-        resolve(value);
-      },
-      (error: unknown) => {
-        cleanup();
-        reject(error);
-      }
-    );
-  });
-}
-
 function drainAudioProbeQueue(): void {
   const concurrency = preferredAudioProbeConcurrency();
   while (activeAudioProbeCount < concurrency && pendingAudioProbes.length > 0) {
@@ -161,13 +131,8 @@ function scheduleAudioProbe<T>(
       started = true;
       signal.removeEventListener("abort", abort);
       activeAudioProbeCount += 1;
-      let pending: Promise<T>;
-      try {
-        pending = probe();
-      } catch (error) {
-        pending = Promise.reject(error);
-      }
-      stopWaitingOnAbort(pending, signal).then(resolve, reject);
+      const pending = probe();
+      runUntilAbort(() => pending, signal).then(resolve, reject);
       const releasePhysicalSlot = () => {
         activeAudioProbeCount -= 1;
         drainAudioProbeQueue();

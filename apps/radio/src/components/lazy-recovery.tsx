@@ -252,6 +252,7 @@ export class LazyBoundary extends Component<
       return this.props.children;
     }
     if (!(error instanceof LazyLoadError)) {
+      // oxlint-disable-next-line typescript/only-throw-error -- The next boundary gets it as it was thrown, whatever it is.
       throw error;
     }
     const { className, frame, label, variant } = this.props;

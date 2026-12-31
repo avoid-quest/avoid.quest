@@ -6,6 +6,8 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 
+import { abortReason } from "@/lib/abort";
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://radio.test",
 });
@@ -32,7 +34,7 @@ const pendingRequest = mock(
   ({ data, signal }: { data: { query: string }; signal?: AbortSignal }) => {
     calls.push({ query: data.query, signal });
     return new Promise<never>((_, reject) => {
-      signal?.addEventListener("abort", () => reject(signal.reason), {
+      signal?.addEventListener("abort", () => reject(abortReason(signal)), {
         once: true,
       });
     });

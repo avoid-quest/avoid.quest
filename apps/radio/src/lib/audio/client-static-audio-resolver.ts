@@ -11,6 +11,7 @@ import type {
   PublicHostnameResolver,
 } from "@avoid.quest/sources";
 
+import { runUntilAbort } from "@/lib/abort";
 import type {
   StaticAudioMetadata,
   StaticAudioTrack,
@@ -449,30 +450,6 @@ function requestInit(signal: AbortSignal): RequestInit {
     referrerPolicy: "no-referrer",
     signal,
   };
-}
-
-function runUntilAbort<T>(
-  run: () => Promise<T>,
-  signal: AbortSignal
-): Promise<T> {
-  if (signal.aborted) {
-    return Promise.reject(signal.reason);
-  }
-
-  return new Promise<T>((resolve, reject) => {
-    const abort = () => reject(signal.reason);
-    signal.addEventListener("abort", abort, { once: true });
-    run().then(
-      (value) => {
-        signal.removeEventListener("abort", abort);
-        resolve(value);
-      },
-      (error: unknown) => {
-        signal.removeEventListener("abort", abort);
-        reject(error);
-      }
-    );
-  });
 }
 
 async function resolvePlaylist(

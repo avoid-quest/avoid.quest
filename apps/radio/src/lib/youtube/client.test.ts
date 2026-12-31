@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { abortReason } from "@/lib/abort";
+
 import {
   CURATED_YOUTUBE_PROVIDERS,
   createCuratedYouTubeClient,
@@ -9,8 +11,7 @@ import {
 function pendingUntilAborted(init?: RequestInit): Promise<Response> {
   return new Promise<Response>((_resolve, reject) => {
     const signal = init?.signal;
-    const rejectAbort = () =>
-      reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+    const rejectAbort = () => signal && reject(abortReason(signal));
     if (signal?.aborted) {
       rejectAbort();
     } else {

@@ -7,6 +7,7 @@ import {
 import type { PublicHostnameResolver } from "@avoid.quest/sources";
 import { isMixcloudStreamUrl } from "@avoid.quest/sources/mixcloud";
 
+import { runUntilAbort } from "@/lib/abort";
 import {
   DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS,
   probeBrowserReadableAudio,
@@ -63,43 +64,6 @@ export type PlatformItem = {
 export type RadioGardenSearchCandidate = RadioGardenSearchResult & {
   streamUrl: string;
 };
-
-function awaitWithSignal<T>(
-  operation: () => Promise<T>,
-  signal: AbortSignal | undefined
-): Promise<T> {
-  if (signal === undefined) {
-    return operation();
-  }
-  signal.throwIfAborted();
-
-  return new Promise<T>((resolve, reject) => {
-    const cleanup = () => signal.removeEventListener("abort", handleAbort);
-    const handleAbort = () => {
-      cleanup();
-      reject(signal.reason);
-    };
-    signal.addEventListener("abort", handleAbort, { once: true });
-    let pending: Promise<T>;
-    try {
-      pending = operation();
-    } catch (error) {
-      cleanup();
-      reject(error);
-      return;
-    }
-    pending.then(
-      (value) => {
-        cleanup();
-        resolve(value);
-      },
-      (error: unknown) => {
-        cleanup();
-        reject(error);
-      }
-    );
-  });
-}
 
 function validateBandcampStreamUrl(streamUrl: string): string {
   const validated = validateBandcampCdnUrl(streamUrl);
@@ -308,7 +272,7 @@ async function validateRadioGardenItem(
     timeoutMs
   );
   try {
-    const validation = await awaitWithSignal(
+    const validation = await runUntilAbort(
       () =>
         validateResolvedPublicHttpUrl(item.streamUrl, {
           resolveHostname,
@@ -401,7 +365,7 @@ export async function resolvePlatformItem(
   signal?.throwIfAborted();
   const { loadPlatformItem } = await import("@/utils/platform.functions");
   signal?.throwIfAborted();
-  const result = await awaitWithSignal(
+  const result = await runUntilAbort(
     () => loadPlatformItem({ data: { url } }),
     signal
   );
@@ -451,7 +415,7 @@ export async function resolveSpotifyItem(
   }: SpotifyItemDependencies
 ): Promise<PlatformItem> {
   signal?.throwIfAborted();
-  const metadata = await awaitWithSignal(() => loadMetadata(url), signal);
+  const metadata = await runUntilAbort(() => loadMetadata(url), signal);
   if (metadata.platform !== "spotify") {
     throw new Error("Platform returned mismatched metadata");
   }

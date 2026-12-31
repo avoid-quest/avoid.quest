@@ -125,7 +125,7 @@ describe("mode lifecycle requests", () => {
     const capture = spyOn(Sentry, "captureException").mockReturnValue(
       "1234567890abcdef1234567890abcdef"
     );
-    let failure: unknown = new Error("Mode module could not load");
+    let failure = new Error("Mode module could not load");
     const inactive = {
       activate: async () => undefined,
       deactivate: async () => undefined,
@@ -148,11 +148,14 @@ describe("mode lifecycle requests", () => {
       expect(manager.getSnapshot().phase).toBe("inactive");
 
       capture.mockClear();
-      failure = reportPlaybackActionError(capturePlaybackActionError, {
-        cause: new Error("Audio engine could not start"),
-        code: "PLAYBACK_FAILED",
-        mode: "node",
-      });
+      failure = Object.assign(
+        new Error("Audio engine could not start"),
+        reportPlaybackActionError(capturePlaybackActionError, {
+          cause: new Error("Audio engine could not start"),
+          code: "PLAYBACK_FAILED",
+          mode: "node",
+        })
+      );
       await expect(requests.requestMode("node")).rejects.toBe(failure);
       expect(capture).toHaveBeenCalledTimes(1);
 

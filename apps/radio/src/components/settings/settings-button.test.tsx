@@ -109,6 +109,7 @@ if (scenario === "drawer-fails") {
   void mock.module("./settings-drawer", () => ({
     SettingsDrawer: ({ open }: { open: boolean }) => {
       if (!arrived) {
+        // oxlint-disable-next-line typescript/only-throw-error -- React waits for a promise that is thrown.
         throw chunk.promise;
       }
       return open ? (

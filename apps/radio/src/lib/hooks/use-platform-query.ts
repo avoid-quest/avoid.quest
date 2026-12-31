@@ -88,7 +88,7 @@ export function usePlatformItem(url: string | null) {
       }
       const result = await loadPlatformItem(url);
       if (!result.success) {
-        throw result.cause ?? new Error(result.error);
+        throw new Error(result.error, { cause: result.cause });
       }
       return result.radio;
     },

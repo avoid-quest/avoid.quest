@@ -186,6 +186,7 @@ export function useCableSurgeryShortcuts({
   validateOptions,
   store = nodeStore,
 }: CableSurgeryOptions) {
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the canvas keys, which count with nothing focused too
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (

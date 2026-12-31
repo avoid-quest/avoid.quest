@@ -47,6 +47,7 @@ export function Radios() {
   const runningMode =
     transition.currentMode ?? transition.requestedMode ?? mode;
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player, which starts the mode that is set
   useEffect(() => {
     if (!hasSettings) {
       return;

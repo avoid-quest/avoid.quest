@@ -217,6 +217,7 @@ export function RadioLoadingSkeleton({
   mode?: RadioMode;
   phase?: "database" | "mode";
 }) {
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the first screen, which stays up while this one waits
   useLayoutEffect(holdFirstScreen, []);
 
   return (

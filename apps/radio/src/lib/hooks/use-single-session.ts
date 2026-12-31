@@ -53,6 +53,7 @@ export function useSingleSession() {
   const isMuted = Boolean(activeChannel?.muted) || volume <= 0;
   const error = activeRuntime.error?.message ?? null;
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player, which has a Station that was edited, saved or deleted since
   useEffect(() => {
     if (!(storedRadio && savedRadios.isReady)) {
       return;

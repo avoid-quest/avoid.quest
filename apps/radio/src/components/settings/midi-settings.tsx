@@ -200,6 +200,7 @@ export function MidiSettings() {
   const control = getMidiControl();
   const snapshot = useMidiControlSnapshot();
   const ownedLearning = useRef<string | null>(null);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- MIDI, which stops learning once nobody is here to see it
   useEffect(() => {
     // Tells what the browser allows. Without a controller, nothing else has asked.
     control.start();
@@ -266,6 +267,7 @@ export function MidiSettings() {
     }
   };
   const [confirmClear, setConfirmClear] = useState(false);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- a timer, after which one more press doesn't clear everything
   useEffect(() => {
     if (!confirmClear) {
       return;

@@ -24,11 +24,11 @@ export function DeckNextLine({
   const metadata = shown?.platformMetadata;
   const note = next ? "Next" : "Previous";
 
-  // Its buttons go away with a press, or when the track ends. The keyboard goes on from the deck.
   const line = useRef<HTMLDivElement>(null);
   const hasFocus = useRef(false);
   const state = shown && note;
   const lastState = useRef(state);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the keyboard, which goes on from the deck: these buttons go away with a press, or when the track ends
   useLayoutEffect(() => {
     const saysSomethingElse = state !== lastState.current;
     lastState.current = state;

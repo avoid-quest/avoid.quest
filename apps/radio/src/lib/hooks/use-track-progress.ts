@@ -23,6 +23,7 @@ export function useTrackProgress(
 
   const lastProgress = useRef<TrackProgressState | null>(null);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the time of the sound, which only the player knows, while somebody can see it
   useEffect(() => {
     if (!(soundId && ready)) {
       return;

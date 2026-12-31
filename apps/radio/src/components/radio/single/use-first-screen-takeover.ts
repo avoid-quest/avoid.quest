@@ -20,6 +20,7 @@ export function useFirstScreenTakeover({
   const hasTakenOver = useRef(false);
   const isStartingPressed = useRef(false);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the first screen, which React didn't draw: its scroll, focus and press go on in this one
   useLayoutEffect(() => {
     if (hasTakenOver.current) {
       return;

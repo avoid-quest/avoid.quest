@@ -23,6 +23,7 @@ export function useNodeMidi(graph: NodeGraph | null): void {
   });
   const signature = graph ? nodeMidiSignature(graph) : "";
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- MIDI, which drives the patch while Node is open
   useEffect(() => {
     const control = getMidiControl();
     const deactivate = control.activateNode();
@@ -37,6 +38,7 @@ export function useNodeMidi(graph: NodeGraph | null): void {
     };
   }, []);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- MIDI, whose actions are what is in the patch
   useEffect(() => {
     bindGraph();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the signature is the patch's shape; a knob turn changes only the patch

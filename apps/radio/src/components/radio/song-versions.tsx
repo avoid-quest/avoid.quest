@@ -51,8 +51,9 @@ export function SongVersions({
   const [loadingId, setLoadingId] = useState<string | null>(null);
   /** Tried here, and they didn't open. */
   const [refused, setRefused] = useState<readonly string[]>([]);
-  // Only the latest press loads, and none once the song is closed.
+  // Only the latest press loads.
   const latest = useRef<AbortController | null>(null);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the version that loads, which nobody waits for once the song is closed
   useEffect(() => () => latest.current?.abort(), []);
 
   const handleLoad = async (version: SongVersion) => {

@@ -277,6 +277,7 @@ export function useUnpluggedPause(
   isPlaying: boolean,
   pause: () => void
 ) {
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player, which goes on by itself when a device is unplugged
   useEffect(() => {
     if (unplugged && isPlaying) {
       pause();

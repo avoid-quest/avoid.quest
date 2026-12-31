@@ -11,6 +11,7 @@ export function RootErrorView({ error, reset }: ErrorComponentProps) {
       ? error.safeMessage
       : "An unexpected error stopped this page.";
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- Sentry, which hears of each error once
   useEffect(() => {
     captureError(error, {
       operation: "root-error-boundary",

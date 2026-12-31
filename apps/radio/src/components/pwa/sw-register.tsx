@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 export function SWRegister() {
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the service worker, which registers once the page has loaded and has nothing to do
   useEffect(() => {
     if (!("serviceWorker" in navigator)) {
       return;

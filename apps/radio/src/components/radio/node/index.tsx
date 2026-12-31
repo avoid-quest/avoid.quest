@@ -108,6 +108,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
   usePaletteShortcut(openPalette);
   useUndoShortcuts();
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- sources that still load, which aren't added once Node is gone
   useEffect(() => () => invalidateSourceRequests(), []);
 
   /** Replaces the patch with a template, as one undo step, then fits it. */
@@ -130,6 +131,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
   const isAnyPlaying = playingCount > 0;
   const hasSources = sources.length > 0;
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the Space key, which plays and pauses from anywhere on the page
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (

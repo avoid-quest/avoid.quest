@@ -189,6 +189,7 @@ export function useRadioMetadata({
 
   const { isFetching, isStale, refetch } = query;
   const wasPolling = useRef(poll);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the server: a station that starts to play asks at once when what is known of it is old
   useEffect(() => {
     const startedPolling = poll && !wasPolling.current;
     wasPolling.current = poll;

@@ -54,6 +54,7 @@ function ignoresUndo(target: EventTarget | null): boolean {
  * Fields keep their own text undo; a fader has none.
  */
 export function useUndoShortcuts(store: NodeStore = nodeStore) {
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the keys for Undo and Redo, from anywhere on the page
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (

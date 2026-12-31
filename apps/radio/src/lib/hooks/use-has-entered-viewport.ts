@@ -5,6 +5,7 @@ export function useHasEnteredViewport<T extends Element>() {
   const [isVisible, setIsVisible] = useState(false);
   const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- how far somebody scrolled, which only the browser tells
   useEffect(() => {
     if (!element || typeof IntersectionObserver === "undefined") {
       return;

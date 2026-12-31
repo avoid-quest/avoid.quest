@@ -13,6 +13,7 @@ const INITIAL_SNAPSHOT: ModeTransitionSnapshot = {
 export function useModeTransitionSnapshot(): ModeTransitionSnapshot {
   const [snapshot, setSnapshot] = useState(INITIAL_SNAPSHOT);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- which mode runs, as told by code that loads later
   useEffect(() => {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;

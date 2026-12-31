@@ -113,12 +113,12 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   });
 
   const sessionRadios = useSessionRadios();
-  // Its address is asked for at the tap, by what is there by then.
   const hasPlatformStation = [
     currentRadio,
     ...sessionRadios,
     ...(radios ?? []),
   ].some((radio) => radio?.platformMetadata);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the code for platforms: a station's address is asked for at the tap, by what is there by then
   useEffect(() => {
     if (hasPlatformStation) {
       loadPlatforms().catch(() => undefined);
@@ -156,8 +156,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     stations: [...sessionRadios, ...(radios ?? [])],
   });
 
-  // Nothing selected (cold start, or the station was deleted): show the
-  // first station paused instead of an empty panel.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player: with nothing selected (cold start, or the station was deleted) it gets the first station, paused
   useEffect(() => {
     const [first] = radios ?? [];
     if (!currentRadio && first && !isStartingPressed.current) {
@@ -165,6 +164,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
     }
   }, [currentRadio, isStartingPressed, radios, selectRadio]);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the Space key, which plays and pauses from anywhere on the page
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (

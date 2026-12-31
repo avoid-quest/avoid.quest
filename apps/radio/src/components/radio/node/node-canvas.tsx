@@ -1098,8 +1098,7 @@ function Canvas({
     }
   };
 
-  // C on a focused node opens the Connect… dialog; with none focused, the
-  // one selected node.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the C key, which opens the Connect… dialog on the focused node, or with none focused on the one selected
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
@@ -1128,8 +1127,7 @@ function Canvas({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onOpenConnect]);
 
-  // P puts two selected FX in series side by side (Split → both → Merge),
-  // and S puts them back in series. Each is one undo step.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the P key, which puts two selected FX in series side by side (Split → both → Merge), and S, which puts them back, each as one undo step
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
@@ -1163,7 +1161,7 @@ function Canvas({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // A canvas that goes mid-drag leaves no ports lit behind it.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the ports that a drag lights up, which don't stay lit when the canvas goes in the middle of it
   useEffect(
     () => () => {
       clearConnectionHints();
@@ -1171,23 +1169,21 @@ function Canvas({
     []
   );
 
-  // React Flow's first fit centres an untouched patch; it is redone once the
-  // nodes are measured, so on a phone a tall patch opens on its top. A
-  // pending reveal pans to its node instead, and a persisted viewport that
-  // shows the patch stays.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- React Flow's first fit, which centres an untouched patch: it is redone once the nodes are measured, so that a tall one opens on its top on a phone
   useEffect(() => {
     if (!nodesInitialized || alignedRef.current) {
       return;
     }
     alignedRef.current = true;
+    // A pending reveal pans to its node instead, and a persisted viewport that
+    // shows the patch stays.
     if (!reveal && needsFit(fitTools, wrapperRef.current, initialViewport)) {
       passingRef.current = true;
       fitPatch(fitTools, wrapperRef.current, isPhone);
     }
   }, [fitTools, initialViewport, isPhone, nodesInitialized, reveal]);
 
-  // Turning a phone can leave the whole patch outside the canvas. Its size
-  // tells when: with "reduce motion" the CSS lets it change frames later.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the size of the canvas: turning a phone can leave the whole patch outside of it, and with "reduce motion" the CSS lets it change frames later
   useEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) {
@@ -1204,8 +1200,8 @@ function Canvas({
     return () => observer.disconnect();
   }, [fitTools, isPhone]);
 
-  // A patch replaced in place, as an import does, brings its own view.
   const { x: viewX, y: viewY, zoom: viewZoom } = graph.viewport;
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- React Flow's view: a patch replaced in place, as an import does, brings its own
   useEffect(() => {
     const viewport = { x: viewX, y: viewY, zoom: viewZoom };
     if (sameViewport(viewport, viewRef.current)) {
@@ -1225,7 +1221,7 @@ function Canvas({
     return () => cancelAnimationFrame(frame);
   }, [fitTools, isPhone, viewX, viewY, viewZoom]);
 
-  // A template load can move everything; fit it back in view, once.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- React Flow's view: a template load can move everything, so it is fitted once
   useEffect(() => {
     if (fitRequest === 0) {
       return;
@@ -1239,7 +1235,7 @@ function Canvas({
     return () => cancelAnimationFrame(frame);
   }, [fitRequest, fitTools, isPhone, onFitHandled]);
 
-  // F fits the patch in view, unless typing or inside a menu or dialog.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the F key, which fits the patch in view, unless typing or inside a menu or dialog
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
@@ -1270,9 +1266,7 @@ function Canvas({
     onInsertInto: onOpenPalette,
   });
 
-  // A node picked for a cable let go in space moves, once measured, so the
-  // port the cable takes is level with where it was let go, whatever the
-  // node's height. It stays the one undo step that added it.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- React Flow's measures: a node picked for a cable let go in space moves, so that its port is level with where that was. It stays the one undo step that added it
   useEffect(() => {
     const ports =
       portDrop && getInternalNode(portDrop.nodeId)?.internals.handleBounds;
@@ -1301,8 +1295,7 @@ function Canvas({
     );
   }, [getInternalNode, nodesInitialized, onPortDropHandled, portDrop]);
 
-  // Pan to a node added out of view, once it is measured, so that a tall one
-  // is not judged in view by its top edge.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- React Flow's view, which pans to a node added out of it once that is measured, as a tall one isn't in view by its top edge
   useEffect(() => {
     const frame = wrapperRef.current?.getBoundingClientRect();
     if (

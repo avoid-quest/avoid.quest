@@ -37,6 +37,7 @@ export function ImportPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isImporting, setIsImporting] = useState(false);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the address of the page, which holds what to import and only the browser has
   useEffect(() => {
     const handleImport = () => {
       if (!hasImportDataInUrl()) {

@@ -69,7 +69,7 @@ function DrawerLoading({
   onBack: () => void;
   onLoadingChange: (isLoading: boolean) => void;
 }) {
-  // The button lies outside the Suspense that waits for the drawer.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the button, which lies outside the Suspense that waits for the drawer
   useEffect(() => {
     onLoadingChange(true);
     return () => onLoadingChange(false);
@@ -89,15 +89,14 @@ export function SettingsButton({
   const failureRef = useRef<HTMLDivElement>(null);
   const drawerId = useId();
 
-  // Nothing handles Escape until the drawer chunk arrives, so a pending open
-  // or a load failure is dismissed here; focus inside the failure notice
-  // returns to the trigger. A mounted drawer prevents the default when it
-  // handles Escape itself, including while a keyboard reorder keeps it open.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the Escape key, which nothing handles until the drawer chunk arrives: it dismisses a pending open or a load failure
   useEffect(() => {
     if (!isOpen) {
       return;
     }
     const cancelPendingOpen = (event: KeyboardEvent) => {
+      // A mounted drawer prevents the default when it handles Escape itself,
+      // including while a keyboard reorder keeps it open.
       if (event.key === "Escape" && !event.defaultPrevented) {
         const focusInFailure =
           failureRef.current?.contains(document.activeElement) ?? false;

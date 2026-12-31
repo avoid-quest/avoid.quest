@@ -111,6 +111,7 @@ export function SearchInput({
   const { mutate: search, isPending, reset } = useExternalSearch();
   const requestGuard = useRef(createSearchRequestGuard()).current;
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the search that runs, which ends when another platform or filter is chosen
   useLayoutEffect(() => {
     requestGuard.setContext(searchContextKey);
     reset();

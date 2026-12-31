@@ -299,13 +299,13 @@ export function useNextSong(deckId: DeckId): DeckSongView {
   const { hasEnded, isPlaying } = usePlaybackChannelRuntimeView(deckId);
   const isDue =
     sent.canLoad && (radio === null || (hasEnded && canComeBack(radio)));
-  // Before an empty deck is drawn. What rings on in the effects of the last one isn't cut off by it.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player: the deck gets the song once it is due, before an empty deck is drawn. What rings on in the effects of the last one isn't cut off by it
   useLayoutEffect(() => {
     if (isDue) {
       void loadNextSong(deckId);
     }
   }, [deckId, isDue]);
-  // Once it plays there, there is nothing to undo.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player: once the song plays there, there is nothing to undo
   useEffect(() => {
     if (isPlaying && deckSongs.state[deckId]?.before !== undefined) {
       put(deckId, undefined);
@@ -327,7 +327,7 @@ export function useAnswerOnDeck(
   const { next, song: sent, trouble } = useDeckSong(target);
   const isArriving = useArrival(target) !== null;
 
-  // It is looked for before anybody asks, without a word, so that one press is quick.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the search for the song, which begins before anybody asks, without a word, so that one press is quick
   useEffect(() => {
     if (!song) {
       return;

@@ -189,6 +189,7 @@ export function SongLine({
   const station = stationKey(radio);
   const question = useSongQuestion(place, station);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the question of which song it is, which is over once another station plays or its last line is gone
   useEffect(() => followStation(place, station), [place, station]);
 
   return (

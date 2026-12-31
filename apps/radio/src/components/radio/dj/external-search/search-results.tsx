@@ -79,6 +79,7 @@ function RowCover({ url }: { url: string | undefined }) {
   const { elementRef, hasEnteredViewport } =
     useHasEnteredViewport<HTMLDivElement>();
   const picture = useRef<HTMLImageElement>(null);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the download of the cover, which ends when the row goes
   useEffect(() => {
     const image = picture.current;
     if (!(image && url && hasEnteredViewport)) {
@@ -135,6 +136,7 @@ function ResultItem({
   onLoadingChange: (loading: boolean) => void;
 }) {
   const mounted = useRef<boolean>(true);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- a load that outlives its row, and then has nobody to tell
   useEffect(() => {
     mounted.current = true;
     return () => {

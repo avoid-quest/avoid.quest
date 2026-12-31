@@ -46,10 +46,12 @@ export function useUnifiedRadioSearch(
     setKnown({ radios: localRadios, signature: localRadiosSignature });
   }
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the search for stations, whose tries wait while the player needs the line
   useEffect(() => {
     setStationDiscoveryPlaybackNeedsNetwork(playbackNeedsNetwork);
   }, [playbackNeedsNetwork]);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the search for stations, which goes on by itself and ends with what it was for
   useEffect(() => {
     if (!enabled) {
       return;

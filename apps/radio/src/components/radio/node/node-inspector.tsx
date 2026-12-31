@@ -484,6 +484,7 @@ function InspectorPanel({
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const headingId = `node-inspector-${node.id}`;
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the keyboard, which follows the inspected node unless something else has it
   useEffect(() => {
     const active = document.activeElement;
     if (!active || active === document.body) {

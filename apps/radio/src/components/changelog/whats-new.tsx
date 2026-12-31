@@ -88,6 +88,7 @@ export function WhatsNew() {
     loadEntries();
   };
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- what this browser has seen: a list that is open counts once its entries are there
   useEffect(() => {
     if (isOpen && entries && newestDate && hasUnseen) {
       markChangelogSeen(storageKey, newestDate);

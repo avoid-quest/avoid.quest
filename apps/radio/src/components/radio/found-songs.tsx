@@ -42,6 +42,7 @@ export function foundWhen(foundAt: number, now = new Date()): string {
 
 function CopyButton({ song }: { song: FoundSong }) {
   const [isCopied, setIsCopied] = useState(false);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- a timer, after which the button says Copy again
   useEffect(() => {
     if (!isCopied) {
       return;

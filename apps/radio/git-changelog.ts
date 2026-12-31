@@ -17,14 +17,15 @@ const SCAN_COUNT = 400;
 // A shallow CI clone is deepened this far before reading history.
 const DEEPEN_COUNT = 500;
 
-const CONVENTIONAL_SUBJECT = /^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/;
-const PULL_REQUEST_SUFFIX = /\s*\(#\d+\)$/;
-const CHANGELOG_LINE = /^changelog:[ \t]*(.*)$/im;
-const CHANGELOG_LINES = /^changelog:[ \t]*(.*)$/gim;
-const CHANGELOG_SINCE = /^changelog-since:[ \t]*([0-9a-f]{4,40})[ \t]*$/im;
-const REVERTED_COMMIT = /This reverts commit ([0-9a-f]{40})/g;
+const CONVENTIONAL_SUBJECT = /^(?<type>\w+)(?:\([^)]*\))?!?:\s*(?<text>.+)$/u;
+const PULL_REQUEST_SUFFIX = /\s*\(#\d+\)$/u;
+const CHANGELOG_LINE = /^changelog:[ \t]*(?<text>.*)$/imu;
+const CHANGELOG_LINES = /^changelog:[ \t]*(?<text>.*)$/gimu;
+const CHANGELOG_SINCE =
+  /^changelog-since:[ \t]*(?<hash>[0-9a-f]{4,40})[ \t]*$/imu;
+const REVERTED_COMMIT = /This reverts commit (?<hash>[0-9a-f]{40})/gu;
 // Where a squash merge starts listing the commits it squashed.
-const SQUASHED_COMMITS = /^\* /m;
+const SQUASHED_COMMITS = /^\* /mu;
 const HIDDEN_VALUES = new Set(["-", "no", "none", "skip"]);
 
 type GitChangelogOptions = {
@@ -51,8 +52,9 @@ function findRevertedCommits(commits: Commit[]) {
       continue;
     }
     for (const match of body.matchAll(REVERTED_COMMIT)) {
-      if (match[1]) {
-        reverted.add(match[1]);
+      const target = match.groups?.hash;
+      if (target) {
+        reverted.add(target);
       }
     }
   }
@@ -76,7 +78,7 @@ function readOwnBody({ body, subject }: Commit) {
 function readChangelogLines(commit: Commit) {
   return Array.from(
     readOwnBody(commit).matchAll(CHANGELOG_LINES),
-    (match) => match[1]?.trim() ?? ""
+    (match) => match.groups?.text?.trim() ?? ""
   ).filter(Boolean);
 }
 
@@ -95,9 +97,12 @@ function squashesListedType({ body }: Commit, types: string[]) {
     .split(SQUASHED_COMMITS)
     .some((squashed) => {
       const type = CONVENTIONAL_SUBJECT.exec(squashed.split("\n", 1)[0] ?? "");
-      const line = CHANGELOG_LINE.exec(squashed)?.[1]?.trim().toLowerCase();
+      const line = CHANGELOG_LINE.exec(squashed)
+        ?.groups?.text?.trim()
+        .toLowerCase();
       return (
-        types.includes(type?.[1] ?? "") && !(line && HIDDEN_VALUES.has(line))
+        types.includes(type?.groups?.type ?? "") &&
+        !(line && HIDDEN_VALUES.has(line))
       );
     });
 }
@@ -106,8 +111,8 @@ function squashesListedType({ body }: Commit, types: string[]) {
 function readSubjectText(commit: Commit, types: string[]) {
   const conventional = CONVENTIONAL_SUBJECT.exec(commit.subject);
   if (conventional) {
-    return types.includes(conventional[1] ?? "")
-      ? conventional[2]?.replace(PULL_REQUEST_SUFFIX, "")
+    return types.includes(conventional.groups?.type ?? "")
+      ? conventional.groups?.text?.replace(PULL_REQUEST_SUFFIX, "")
       : undefined;
   }
   return PULL_REQUEST_SUFFIX.test(commit.subject) &&
@@ -152,7 +157,9 @@ function findCoveredCommits(
     ) {
       continue;
     }
-    const since = CHANGELOG_SINCE.exec(readOwnBody(commit))?.[1]?.toLowerCase();
+    const since = CHANGELOG_SINCE.exec(
+      readOwnBody(commit)
+    )?.groups?.hash?.toLowerCase();
     if (!since) {
       continue;
     }

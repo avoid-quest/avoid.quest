@@ -36,7 +36,7 @@ const PARTS = {
 async function build(parts: Record<string, string>) {
   await rm(root, { force: true, recursive: true });
   const lazy = Object.keys(parts).filter(
-    (name) => !/shared|opening|start/.test(name)
+    (name) => !/shared|opening|start/u.test(name)
   );
   const files = {
     ...parts,

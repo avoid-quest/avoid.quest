@@ -21,8 +21,8 @@ import type {
 } from "./types";
 
 const MAX_METADATA_URLS = 5;
-const SHOUTCAST_SID_PATTERN = /^\d{1,5}$/;
-const TIMEOUT_PATTERN = /timed?\s*out|abort/i;
+const SHOUTCAST_SID_PATTERN = /^\d{1,5}$/u;
+const TIMEOUT_PATTERN = /timed?\s*out|abort/iu;
 
 type RadioMetadataWorkflowContext = {
   origin: string;

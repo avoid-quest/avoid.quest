@@ -1,4 +1,4 @@
-const LEADING_SLASH_PATTERN = /^\//;
+const LEADING_SLASH_PATTERN = /^\//u;
 // Public ingestion key, used only on the first-party production hostname.
 const DEFAULT_CLIENT_SENTRY_DSN =
   "https://444829d47e194352a94b3739c56ca4ee@o4510834344656896.ingest.de.sentry.io/4510834349375568";

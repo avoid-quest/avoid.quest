@@ -75,7 +75,7 @@ function inPlace(
 
 /** "aphextwin.bandcamp.com/album/syro": all that is known of a link before it loads. */
 const shortLink = (link: string) =>
-  link.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/[?#].*$/, "");
+  link.replace(/^https?:\/\/(?:www\.)?/iu, "").replace(/[?#].*$/u, "");
 
 function ExternalSearchContent({
   mode,

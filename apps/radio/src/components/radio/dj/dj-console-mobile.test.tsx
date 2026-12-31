@@ -23,8 +23,8 @@ import { sendSong, undoSong } from "@/lib/stores/song-deck-store";
 import { installAnimationTestEnvironment } from "./shared/animation-test-utils";
 
 const renderedDeckIds: string[] = [];
-const DECK_A_TAB = /^A/;
-const DECK_B_TAB = /^B/;
+const DECK_A_TAB = /^A/u;
+const DECK_B_TAB = /^B/u;
 const handleChange = () => undefined;
 
 void mock.module("./deck/deck-panel", () => ({

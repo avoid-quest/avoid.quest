@@ -29,7 +29,7 @@ afterAll(() => {
   Error.prepareStackTrace = prepareStackTrace;
 });
 
-const TEST_FILE = /\.test\.tsx?$/;
+const TEST_FILE = /\.test\.tsx?$/u;
 const nodeDir = import.meta.dir;
 const files = [...new Bun.Glob("**/*.{ts,tsx}").scanSync(nodeDir)]
   .filter((file) => !TEST_FILE.test(file))

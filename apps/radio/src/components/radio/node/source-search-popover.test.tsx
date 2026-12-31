@@ -76,7 +76,7 @@ afterEach(() => {
   cleanup();
   mock.restore();
 });
-const GARDEN_RESULT = /Garden/;
+const GARDEN_RESULT = /Garden/u;
 const station: Radio = {
   id: "directory",
   name: "Garden",
@@ -185,15 +185,15 @@ test("a query cancels a found song that still opens, and it can be loaded again"
     </QueryClientProvider>
   );
   fireEvent.click(view.getByRole("button", { name: "Search sources" }));
-  fireEvent.click(view.getByRole("button", { name: /^Xtal/ }));
+  fireEvent.click(view.getByRole("button", { name: /^Xtal/u }));
   await settle();
-  fireEvent.click(view.getByRole("button", { name: /^Load/ }));
+  fireEvent.click(view.getByRole("button", { name: /^Load/u }));
   fireEvent.change(view.getByRole("searchbox"), { target: { value: "new" } });
   opening.resolve({ radio: station, seconds: 293 });
   await settle();
   expect(onLoad).not.toHaveBeenCalled();
   expect(view.queryByRole("searchbox")).not.toBeNull();
-  fireEvent.click(view.getByRole("button", { name: /^Load/ }));
+  fireEvent.click(view.getByRole("button", { name: /^Load/u }));
   await settle();
   expect(onLoad).toHaveBeenCalledTimes(1);
   await act(async () => {

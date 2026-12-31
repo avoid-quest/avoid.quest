@@ -1,7 +1,7 @@
 import { LegalPage } from "@avoid.quest/brand/legal-page";
 import { createFileRoute } from "@tanstack/react-router";
 
-const SOURCE_REVISION = /^[a-f0-9]{40}$/;
+const SOURCE_REVISION = /^[a-f0-9]{40}$/u;
 
 export const Route = createFileRoute("/legal")({
   component: Legal,

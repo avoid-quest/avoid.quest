@@ -112,7 +112,7 @@ describe("DeckTransport", () => {
   });
 
   test("a station's time has its place before it runs, so that Play doesn't move", () => {
-    expect(renderTransport()).toMatch(/class="[^"]*\binvisible\b[^"]*">0:00</);
+    expect(renderTransport()).toMatch(/class="[^"]*\binvisible\b[^"]*">0:00</u);
   });
 
   test("a track has its bar, its length and its artist before Play", () => {
@@ -148,7 +148,7 @@ describe("DeckTransport", () => {
       url: "",
     };
     const html = renderTransport();
-    expect(html).toMatch(/role="status"[^>]*>Couldn(&#x27;|')t play it\./);
+    expect(html).toMatch(/role="status"[^>]*>Couldn(?:&#x27;|')t play it\./u);
     expect(html).toContain("invisible");
     deckContextMock.isLoading = true;
     expect(renderTransport()).not.toContain("play it.");
@@ -167,7 +167,7 @@ describe("DeckTransport", () => {
     expect(html).toContain('title="Xtal · Aphex Twin"');
     expect(html).toContain('aria-label="Seek position"');
     expect(html).toContain(">–:––<");
-    expect(html).toMatch(/<button[^>]*aria-label="Repeat"[^>]*disabled/);
+    expect(html).toMatch(/<button[^>]*aria-label="Repeat"[^>]*disabled/u);
   });
 
   test("marks active radio transports with a border, not a playback badge", () => {

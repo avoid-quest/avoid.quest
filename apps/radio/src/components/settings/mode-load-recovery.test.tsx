@@ -3,7 +3,7 @@ import { expect, mock, spyOn, test } from "bun:test";
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
-const NOTIFICATIONS = /Notifications/;
+const NOTIFICATIONS = /Notifications/u;
 
 const scenario = process.env.AVOID_QUEST_DJ_RECOVERY_TEST;
 if (scenario) {

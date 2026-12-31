@@ -247,7 +247,7 @@ function endIssue(
 }
 
 /** "An Audio input", but "A Station". */
-const STARTS_WITH_VOWEL = /^[AEIOU]/;
+const STARTS_WITH_VOWEL = /^[AEIOU]/u;
 
 /** Outputs named like a place, with no article. */
 const BARE_OUTPUT_NAMES: ReadonlySet<GraphNode["type"]> = new Set([

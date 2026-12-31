@@ -12,7 +12,7 @@ export const stationPage = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("station-page")])
   .validator(
     validateServerInput(
-      z.object({ url: z.url({ protocol: /^https?$/ }).max(2048) })
+      z.object({ url: z.url({ protocol: /^https?$/u }).max(2048) })
     )
   )
   .handler(({ data }) =>

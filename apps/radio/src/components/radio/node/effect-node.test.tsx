@@ -123,11 +123,11 @@ beforeAll(async () => {
 });
 
 const noop = () => undefined;
-const OPTIONS_BUTTON = /^Options for /;
+const OPTIONS_BUTTON = /^Options for /u;
 
 /** The controls' names end in their label: "Compressor threshold", or are it: "Delay". */
 function endsWith(label: string): RegExp {
-  return new RegExp(`(?:^| )${label}$`, "i");
+  return new RegExp(`(?:^| )${label}$`, "iu");
 }
 
 function renderBody(

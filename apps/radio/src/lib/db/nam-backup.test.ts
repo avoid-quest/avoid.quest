@@ -19,10 +19,10 @@ import {
   validateNamModelBackup,
 } from "./nam-backup";
 
-const INVALID_BACKUP = /Invalid NAM model backup/;
-const INVALID_MODEL = /NAM model must contain a JSON object/;
-const MISSING_MODEL = /Missing local NAM model/;
-const INVALID_MISSING = /Invalid missing NAM model list/;
+const INVALID_BACKUP = /Invalid NAM model backup/u;
+const INVALID_MODEL = /NAM model must contain a JSON object/u;
+const MISSING_MODEL = /Missing local NAM model/u;
+const INVALID_MISSING = /Invalid missing NAM model list/u;
 const modelData = '{"version":"0.5.2","weights":[1,2,3]}';
 
 function modelGraph(modelId: string): NodeGraph {

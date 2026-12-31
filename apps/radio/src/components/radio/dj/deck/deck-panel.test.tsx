@@ -214,8 +214,8 @@ function isPickerOpen(view: ReturnType<typeof renderDeckA>) {
   return view.queryByRole("tab", { name: "Other sources" }) !== null;
 }
 
-const CHANGE_SOURCE = /change source/i;
-const CHANGE_DEVICE = /change device/i;
+const CHANGE_SOURCE = /change source/iu;
+const CHANGE_DEVICE = /change device/iu;
 
 function openSourcePicker(view: ReturnType<typeof renderDeckA>) {
   fireEvent.click(view.getByRole("button", { name: CHANGE_SOURCE }));
@@ -478,7 +478,7 @@ describe("DeckPanel source picker", () => {
       shown.push(this);
     };
     const openEffects = () => {
-      const trigger = renderDeckA().getByRole("button", { name: /^Effects/ });
+      const trigger = renderDeckA().getByRole("button", { name: /^Effects/u });
       if (trigger.getAttribute("aria-expanded") === "false") {
         fireEvent.click(trigger);
       }
@@ -541,7 +541,7 @@ describe("DeckPanel source picker", () => {
     try {
       const view = renderDeckA();
       fireEvent.click(view.getByRole("button", { name: "Tracks (1/3)" }));
-      fireEvent.click(view.getByRole("button", { name: /^3\s*A$/ }));
+      fireEvent.click(view.getByRole("button", { name: /^3\s*A$/u }));
       expect(load).toHaveBeenCalledWith(
         expect.objectContaining({
           radio: expect.objectContaining({
@@ -590,8 +590,10 @@ describe("DeckPanel source picker", () => {
       const view = renderDeckA();
       openSourcePicker(view);
       fireEvent.click(view.getByRole("tab", { name: "Found songs" }));
-      fireEvent.click(await view.findByRole("button", { name: /^Xtal/ }));
-      fireEvent.click(await view.findByRole("button", { name: /^Next: Xtal/ }));
+      fireEvent.click(await view.findByRole("button", { name: /^Xtal/u }));
+      fireEvent.click(
+        await view.findByRole("button", { name: /^Next: Xtal/u })
+      );
       await waitFor(() => expect(isPickerOpen(view)).toBeFalse());
       expect(view.getByRole("button", { name: "Take Xtal off" })).toBeTruthy();
 

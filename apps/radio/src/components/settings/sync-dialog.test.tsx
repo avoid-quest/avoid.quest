@@ -58,7 +58,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 const { SyncDialog } = await import("./sync-dialog");
-const OTHER_STATION = /Other station/;
+const OTHER_STATION = /Other station/u;
 const changes: SyncChanges = {
   additions: [{ name: "New station", streamUrl: "https://example.com/live" }],
   deletions: [],
@@ -235,8 +235,8 @@ const dependentChanges: SyncChanges = {
     },
   ],
 };
-const MOVED_LABEL = /^Moved station/;
-const ADOPTING_LABEL = /^Adopting station/;
+const MOVED_LABEL = /^Moved station/u;
+const ADOPTING_LABEL = /^Adopting station/u;
 
 function isChecked(view: ReturnType<typeof render>, label: RegExp) {
   return (

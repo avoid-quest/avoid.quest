@@ -15,8 +15,8 @@ const PLACEHOLDER_GENRE_VALUES = new Set([
   "libretime!",
 ]);
 
-const GENERATED_SLUG_PATTERN = /^(?=[a-z\d]*[a-z])(?=[a-z\d]*\d)[a-z\d]{10,}$/;
-const MOUNT_PATH_PATTERN = /^\/[\w.-]*$/;
+const GENERATED_SLUG_PATTERN = /^(?=[a-z\d]*[a-z])(?=[a-z\d]*\d)[a-z\d]{10,}$/u;
+const MOUNT_PATH_PATTERN = /^\/[\w.-]*$/u;
 
 function isPlaceholderMetadataValue(value: string): boolean {
   const text = value.trim();
@@ -27,9 +27,9 @@ function isPlaceholderMetadataValue(value: string): boolean {
   );
 }
 
-const GENRE_SEPARATOR_PATTERN = /[,;|]/;
+const GENRE_SEPARATOR_PATTERN = /[,;|]/u;
 // "Rock/Pop" is two genres; a spaced "R&B / Soul" stays one label.
-const GENRE_SLASH_PATTERN = /(?<=\S)\/(?=\S)/;
+const GENRE_SLASH_PATTERN = /(?<=\S)\/(?=\S)/u;
 
 /** Distinct genres, keeping the first spelling and dropping placeholders. */
 export function splitGenres(genre?: string | null): string[] {

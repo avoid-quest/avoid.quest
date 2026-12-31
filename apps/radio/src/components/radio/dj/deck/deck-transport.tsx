@@ -204,7 +204,7 @@ export function DeckTransport({
     metadata && "name" in metadata ? metadata.name || radio.name : radio.name;
   const artist =
     metadata && "artist" in metadata
-      ? metadata.artist?.replace(/ - Topic$/, "")
+      ? metadata.artist?.replace(/ - Topic$/u, "")
       : undefined;
 
   const isRadioSource =

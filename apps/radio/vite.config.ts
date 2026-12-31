@@ -19,9 +19,9 @@ import { oldNamesPlugin } from "./old-names.ts";
 import { openingFilesPlugin } from "./opening-files.ts";
 
 const SITE = "https://radio.avoid.quest";
-const PRELOAD_HELPER_MODULE = /\0vite\/preload-helper\.js$/;
-const REACT = /\/node_modules\/(?:react|react-dom|scheduler)\//;
-const SHARED_AUDIO_MODULE = /\/node_modules\/@opendaw\/lib-(?:std|dsp)\//;
+const PRELOAD_HELPER_MODULE = /\0vite\/preload-helper\.js$/u;
+const REACT = /\/node_modules\/(?:react|react-dom|scheduler)\//u;
+const SHARED_AUDIO_MODULE = /\/node_modules\/@opendaw\/lib-(?:std|dsp)\//u;
 const APP_VERSION = process.env.npm_package_version || "0.7.2";
 
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;

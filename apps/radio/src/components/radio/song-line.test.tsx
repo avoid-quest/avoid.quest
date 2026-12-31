@@ -183,7 +183,9 @@ const line = (
   </div>
 );
 const menu = (view: View) =>
-  view.getAllByRole("button", { name: /^Options for/ })[0] as HTMLButtonElement;
+  view.getAllByRole("button", {
+    name: /^Options for/u,
+  })[0] as HTMLButtonElement;
 const settle = (ms = 0) => act(() => Bun.sleep(ms));
 /** Opens the menu and tells what it offers for the song, if anything. */
 const offer = async (view: View) => {
@@ -191,7 +193,7 @@ const offer = async (view: View) => {
   fireEvent.click(menu(view));
   await settle();
   return (
-    view.queryByRole("menuitem", { name: /song|listening/ })?.textContent ??
+    view.queryByRole("menuitem", { name: /song|listening/u })?.textContent ??
     null
   );
 };
@@ -273,7 +275,7 @@ test("the answer leads to the kept songs", async () => {
   const view = render(line());
   await ask(view);
   await reads(view, FOUND);
-  const kept = view.getByRole("button", { name: /Kept in Found songs/ });
+  const kept = view.getByRole("button", { name: /Kept in Found songs/u });
   fireEvent.click(kept);
   const list = await view.findByRole("group", { name: "Found songs" });
   expect(list.textContent).toContain("Band · One");

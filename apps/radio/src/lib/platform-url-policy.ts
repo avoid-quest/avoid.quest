@@ -185,8 +185,8 @@ const LINKS = [
   { id: Spotify.id, parseUrl: Spotify.parseUrl },
   { id: YouTube.id, parseUrl: YouTube.parseUrl },
 ];
-const SCHEME = /^[a-z][a-z\d+.-]*:/i;
-const HTTP_LINK = /^https?:\/\/\S+$/i;
+const SCHEME = /^[a-z][a-z\d+.-]*:/iu;
+const HTTP_LINK = /^https?:\/\/\S+$/iu;
 
 /**
  * The link that somebody pasted, also as an address bar gives it, without

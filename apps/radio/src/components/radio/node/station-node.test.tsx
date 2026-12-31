@@ -95,7 +95,7 @@ const kexp: Radio = {
 };
 
 const noop = () => undefined;
-const PLAY_BUTTON = /^Play/;
+const PLAY_BUTTON = /^Play/u;
 
 type BodyProps = Parameters<typeof StationNodeBody>[0];
 

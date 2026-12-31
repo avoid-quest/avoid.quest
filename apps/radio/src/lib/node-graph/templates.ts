@@ -80,8 +80,8 @@ function slug(text: string): string {
   return (
     text
       .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "") || "station"
+      .replaceAll(/[^a-z0-9]+/gu, "-")
+      .replaceAll(/^-|-$/gu, "") || "station"
   );
 }
 
@@ -214,7 +214,7 @@ export const DUCK_NODE_ID = "duck";
  * Station names that read as talk rather than music. Names only: station
  * blurbs mention podcasts and talks far too often to go by.
  */
-const TALK_STATION = /\b(talk|news|speech|spoken|radio 4|world service)\b/i;
+const TALK_STATION = /\b(?:talk|news|speech|spoken|radio 4|world service)\b/iu;
 
 /**
  * A ducking Compressor: keyed, a talk station at speaking level pulls the

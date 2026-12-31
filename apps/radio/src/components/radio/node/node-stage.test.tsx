@@ -112,8 +112,8 @@ const nts = {
   streamUrl: "https://radio.example/nts.mp3",
 };
 
-const REPICK_ROW = /Pick the file again/;
-const BULK_TRANSPORT = /^(Play|Pause) all/;
+const REPICK_ROW = /Pick the file again/u;
+const BULK_TRANSPORT = /^(?:Play|Pause) all/u;
 
 function renderStage() {
   const controls = {

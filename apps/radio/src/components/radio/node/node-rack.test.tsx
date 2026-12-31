@@ -164,8 +164,8 @@ const inspectNode = mock((_nodeId: string) => undefined);
 const revealNode = mock((_nodeId: string) => undefined);
 
 /** A saved station's menu button, "Options for KEXP". */
-const STATION_MENU = /^Options for/;
-const REPICK_ROW = /Pick the file again/;
+const STATION_MENU = /^Options for/u;
+const REPICK_ROW = /Pick the file again/u;
 
 const actions: NodeActions = {
   fillSource: asyncNoop,

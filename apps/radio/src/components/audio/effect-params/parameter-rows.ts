@@ -16,20 +16,20 @@ type Rule = Omit<ParameterRow, "parameters"> & { keys: RegExp };
  * Which controls sit together, by what openDAW calls them. No rule names an
  * effect, so one that comes with the next openDAW is laid out as well.
  */
-const FIRST: readonly Rule[] = [{ keys: /^delay/, title: "Time" }];
+const FIRST: readonly Rule[] = [{ keys: /^delay/u, title: "Time" }];
 const AFTER_THE_REST: readonly Rule[] = [
-  { keys: /^(?:env)?(?:attack|hold|release)$/i, title: "Envelope" },
-  { keys: /^(?:inputgain|makeup|mix)$/, title: "Gain" },
-  { keys: /^(?:auto|lookahead)/, title: "Auto" },
-  { keys: /^carrier/, title: "Carrier" },
-  { keys: /^modulator(?:Min|Max)/, title: "Modulator" },
-  { keys: /^(?:lfo|excursion)/, title: "Modulation" },
-  { keys: /^(?:offset|channelOffset)$/, title: "Phase" },
-  { keys: /^(?:invert|swap)/, title: "Channels" },
-  { isFolded: true, keys: /Diffusion/, title: "Diffusion" },
-  { isFolded: true, keys: /^pre(?:Sync|Millis)/, title: "Pre-delay" },
-  { isFolded: true, keys: /^q(?:Start|End)$/, title: "Filter bank" },
-  { isFolded: true, keys: /^(?:dry|wet)$/, title: "Levels" },
+  { keys: /^(?:env)?(?:attack|hold|release)$/iu, title: "Envelope" },
+  { keys: /^(?:inputgain|makeup|mix)$/u, title: "Gain" },
+  { keys: /^(?:auto|lookahead)/u, title: "Auto" },
+  { keys: /^carrier/u, title: "Carrier" },
+  { keys: /^modulator(?:Min|Max)/u, title: "Modulator" },
+  { keys: /^(?:lfo|excursion)/u, title: "Modulation" },
+  { keys: /^(?:offset|channelOffset)$/u, title: "Phase" },
+  { keys: /^(?:invert|swap)/u, title: "Channels" },
+  { isFolded: true, keys: /Diffusion/u, title: "Diffusion" },
+  { isFolded: true, keys: /^pre(?:Sync|Millis)/u, title: "Pre-delay" },
+  { isFolded: true, keys: /^q(?:Start|End)$/u, title: "Filter bank" },
+  { isFolded: true, keys: /^(?:dry|wet)$/u, title: "Levels" },
 ];
 
 const KINDS = ["choice", "number", "switch"];
@@ -71,8 +71,8 @@ export type ParameterBand = {
 /** `highPass` as `High Pass`. */
 const bandName = (part: string): string =>
   part
-    .replaceAll(/(?=[A-Z])/g, " ")
-    .replace(/^./, (first) => first.toUpperCase());
+    .replaceAll(/(?=[A-Z])/gu, " ")
+    .replace(/^./u, (first) => first.toUpperCase());
 
 /** The bands of an equalizer: parts of an effect that have the same few controls each. */
 export function parameterBands(type: EffectType): ParameterBand[] {

@@ -1,5 +1,5 @@
 const SESSION_COOKIE_NAME = "radio_session_id";
-const SESSION_ID_PATTERN = /^[0-9a-f]{64}$/;
+const SESSION_ID_PATTERN = /^[0-9a-f]{64}$/u;
 
 function isValidSessionId(
   sessionId: string | null | undefined

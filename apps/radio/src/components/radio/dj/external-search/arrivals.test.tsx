@@ -119,7 +119,9 @@ const search = async (view: View, ...ids: string[]) => {
   act(() => found.progress(ids.map(result)));
 };
 const pick = async (view: View, id: string) => {
-  fireEvent.click(view.getByRole("button", { name: new RegExp(`Song ${id}`) }));
+  fireEvent.click(
+    view.getByRole("button", { name: new RegExp(`Song ${id}`, "u") })
+  );
   await settle();
 };
 

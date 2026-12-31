@@ -654,7 +654,7 @@ describe("RadioNowPlaying", () => {
     expect(view.getByText("ARSIDER")).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Details for ROL" }));
     const details = within(view.getByRole("dialog"));
-    expect(details.queryByText(/station/i)).toBeNull();
+    expect(details.queryByText(/station/iu)).toBeNull();
     fireEvent.click(details.getByRole("button", { name: "Close" }));
     view.rerender(panel(radio));
     expect(view.queryByRole("slider", { name: "Seek position" })).toBeNull();
@@ -823,7 +823,7 @@ describe("RadioNowPlaying", () => {
       </QueryClientProvider>
     );
 
-    expect(view.getByRole("button", { name: /^Example/ }).textContent).toBe(
+    expect(view.getByRole("button", { name: /^Example/u }).textContent).toBe(
       "Example RadioCurrent Show · Host Name"
     );
     fireEvent.click(

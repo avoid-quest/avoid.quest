@@ -90,9 +90,9 @@ beforeEach(resetCollections);
 afterEach(resetCollections);
 
 const position = { x: 0, y: 0 };
-const INVALID_PATCH = /Invalid patch/;
-const NEEDS_LOOP = /That would feed the sound back into itself/;
-const NEWER_VERSION = /newer version/;
+const INVALID_PATCH = /Invalid patch/u;
+const NEEDS_LOOP = /That would feed the sound back into itself/u;
+const NEWER_VERSION = /newer version/u;
 /** The version of a patch from a later release. */
 const NEWER = NODE_GRAPH_VERSION + 1;
 

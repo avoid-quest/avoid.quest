@@ -206,10 +206,10 @@ export function createExternalPlatformSearchWorkflow({
   }
 
   return {
-    async search(
+    search: async (
       params: ExternalPlatformSearchParams,
       signal?: AbortSignal
-    ): Promise<UnifiedSearchResult[]> {
+    ): Promise<UnifiedSearchResult[]> => {
       if (signal?.aborted) {
         throw signal.reason;
       }

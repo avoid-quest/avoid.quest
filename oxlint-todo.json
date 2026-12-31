@@ -1407,12 +1407,7 @@
   "typescript/unbound-method": [
     "apps/radio/src/components/audio/effect-chain-order.test.tsx",
     "apps/radio/src/components/radio/node/react-compiler.test.ts",
-    "apps/radio/src/components/radio/node/source-search-popover.test.tsx",
-    "apps/radio/src/lib/collections/playback-sessions.ts",
-    "apps/radio/src/lib/hooks/use-external-search.ts",
-    "apps/radio/src/lib/hooks/use-midi.ts",
     "apps/radio/src/lib/hooks/use-session-radios.test.ts",
-    "apps/radio/src/lib/node-source-loaders.ts",
     "apps/radio/src/lib/stations/external-station-workflow.test.ts"
   ],
   "unicorn/consistent-function-scoping": [

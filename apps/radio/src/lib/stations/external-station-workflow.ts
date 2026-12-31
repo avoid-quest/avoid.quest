@@ -649,10 +649,10 @@ export function createStationIntake(dependencies: StationIntakeDependencies) {
   };
 
   return {
-    async createSession(
+    createSession: async (
       candidate: StationCandidate,
       { isCurrent }: { isCurrent?: () => boolean } = {}
-    ): Promise<StationIntakeResult> {
+    ): Promise<StationIntakeResult> => {
       const prepared = await prepare(candidate);
       if (!prepared.ok) {
         return prepared;

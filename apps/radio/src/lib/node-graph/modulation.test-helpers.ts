@@ -22,17 +22,19 @@ class Context extends FakeAudioContext {
 }
 export class TestModulationWorklet extends FakeGainNode {
   static current: TestModulationWorklet;
-  readonly port = {
+  readonly port = Object.assign(new EventTarget(), {
     close: () => undefined,
-    onmessage: null as ((event: MessageEvent) => void) | null,
     postMessage: () => undefined,
-  };
+    start: () => undefined,
+  });
   constructor(context: Context) {
     super(context);
     TestModulationWorklet.current = this;
   }
   emit(values: Record<string, number>) {
-    this.port.onmessage?.({ data: { type: "values", values } } as MessageEvent);
+    this.port.dispatchEvent(
+      new MessageEvent("message", { data: { type: "values", values } })
+    );
   }
 }
 const originalWorklet = globalThis.AudioWorkletNode;

@@ -2,6 +2,7 @@ import { beforeEach, expect, mock, test } from "bun:test";
 
 import type { Player } from "@avoid.quest/media/player";
 import { Effect } from "effect";
+import { JSDOM } from "jsdom";
 
 import {
   getAudioSettings,
@@ -207,9 +208,10 @@ test("tells what is on only while a mode is on, and leaves the mix as it was", (
 
 test("another station shows at once, and its next show once the picture is there", () => {
   const { Image } = globalThis;
-  const pictures: Partial<HTMLImageElement>[] = [];
+  const { window } = new JSDOM("");
+  const pictures: HTMLImageElement[] = [];
   globalThis.Image = function image() {
-    const picture = {};
+    const picture = window.document.createElement("img");
     pictures.push(picture);
     return picture;
   } as never;
@@ -225,8 +227,7 @@ test("another station shows at once, and its next show once the picture is there
       { name, streamUrl: `https://radio.example/${name}` },
       { images: [{ url: `https://radio.example/${title}.jpg` }], title }
     );
-  const arrive = () =>
-    pictures.at(-1)?.onload?.call(globalThis as never, new Event("load"));
+  const arrive = () => pictures.at(-1)?.dispatchEvent(new window.Event("load"));
   try {
     expect(asks(() => tell("two", "Night"))).toBe(true);
     arrive();

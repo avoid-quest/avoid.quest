@@ -35,12 +35,13 @@ export class FakeAudioParam {
   }
 }
 
-export class FakeGainNode {
+export class FakeGainNode extends EventTarget {
   readonly connections = new Set<unknown>();
   readonly context: FakeAudioContext;
   readonly gain: FakeAudioParam;
 
   constructor(context: FakeAudioContext, value = 1) {
+    super();
     this.context = context;
     this.gain = new FakeAudioParam(value);
   }

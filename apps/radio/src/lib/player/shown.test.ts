@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, jest, mock, test } from "bun:test";
 import { existsSync } from "node:fs";
 
+import { JSDOM } from "jsdom";
+
 import type { Radio } from "@/lib/audio";
 import { radios } from "@/lib/const";
 import type { OnAir } from "@/lib/metadata/display";
@@ -109,13 +111,14 @@ describe("the lock screen", () => {
 
 describe("a show and its picture", () => {
   const { Image } = globalThis;
+  const { window } = new JSDOM("");
   const night = {
     images: [{ url: "https://radio.example/night.jpg" }],
     title: "Night",
   };
   /** The picture that is asked for, and what the lock screen is told. */
   const wait = (now: OnAir | null) => {
-    const picture: Partial<HTMLImageElement> = {};
+    const picture = window.document.createElement("img");
     globalThis.Image = function image() {
       return picture;
     } as never;
@@ -131,14 +134,14 @@ describe("a show and its picture", () => {
     const { picture, tell } = wait(night);
     expect(picture.src).toBe("https://radio.example/night.jpg");
     expect(tell).not.toHaveBeenCalled();
-    picture.onload?.call(globalThis as never, new Event("load"));
+    picture.dispatchEvent(new window.Event("load"));
     expect(tell.mock.calls).toEqual([[night]]);
   });
 
   test("go apart when the picture can't be had, for the logo", () => {
     jest.useFakeTimers();
     const { picture, tell } = wait(night);
-    picture.onerror?.call(globalThis as never, new Event("error"));
+    picture.dispatchEvent(new window.Event("error"));
     jest.advanceTimersByTime(9000);
     expect(tell.mock.calls).toEqual([[{ images: [], title: "Night" }]]);
   });
@@ -156,7 +159,8 @@ describe("a show and its picture", () => {
     jest.useFakeTimers();
     const { picture, stop, tell } = wait(night);
     stop();
-    expect(picture.onload).toBeNull();
+    picture.dispatchEvent(new window.Event("load"));
+    expect(tell).not.toHaveBeenCalled();
     jest.advanceTimersByTime(9000);
     expect(tell).not.toHaveBeenCalled();
   });

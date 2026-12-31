@@ -221,6 +221,7 @@ export function createModulationRuntime(options: Options) {
   let host: ModulationHost | null = null;
   let program: ModulationProgram = { followers: [], links: [], nodes: [] };
   let node: AudioWorkletNode | null = null;
+  let listening: AbortController | null = null;
   let silent: GainNode | null = null;
   let context: AudioContext | null = null;
   let pending: Promise<void> | null = null;
@@ -312,8 +313,8 @@ export function createModulationRuntime(options: Options) {
       safely(() =>
         previous.port.postMessage({ type: "stop" } satisfies ModulationMessage)
       );
-      previous.port.onmessage = null;
-      previous.onprocessorerror = null;
+      listening?.abort();
+      listening = null;
       safely(() => previous.disconnect());
       safely(() => previous.port.close());
     }
@@ -525,13 +526,25 @@ export function createModulationRuntime(options: Options) {
       silent.gain.value = 0;
       node.connect(silent);
       silent.connect(audio.destination);
-      node.onprocessorerror = () => {
-        safely(() => deliver({}));
-        releaseNative();
-        releaseWorklet();
-        report(new Error("Modulation worklet stopped"));
-      };
-      node.port.onmessage = ({ data }: MessageEvent<Packet>) => frame(data);
+      listening = new AbortController();
+      const { signal } = listening;
+      node.addEventListener(
+        "processorerror",
+        () => {
+          safely(() => deliver({}));
+          releaseNative();
+          releaseWorklet();
+          report(new Error("Modulation worklet stopped"));
+        },
+        { signal }
+      );
+      node.port.addEventListener(
+        "message",
+        ({ data }: MessageEvent<Packet>) => frame(data),
+        { signal }
+      );
+      // Only `onmessage` would start it by itself.
+      node.port.start();
       audio.addEventListener("statechange", stateChanged);
     }
     withNativeFallback(configure);

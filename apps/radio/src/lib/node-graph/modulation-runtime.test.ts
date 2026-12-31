@@ -44,13 +44,9 @@ class ModulationWorklet extends FakeGainNode {
   static current: ModulationWorklet | null = null;
   readonly dsp = new ModulationDsp(1000);
   readonly messages: ModulationMessage[] = [];
-  readonly port = {
+  private isStarted = false;
+  readonly port = Object.assign(new EventTarget(), {
     close: () => undefined,
-    onmessage: null as
-      | ((
-          event: MessageEvent<{ type: string; values: Record<string, number> }>
-        ) => void)
-      | null,
     postMessage: (message: ModulationMessage) => {
       this.messages.push(message);
       if (message.type === "configure") {
@@ -63,7 +59,10 @@ class ModulationWorklet extends FakeGainNode {
         this.dsp.midi(message.bytes);
       }
     },
-  };
+    start: () => {
+      this.isStarted = true;
+    },
+  });
   readonly numberOfInputs: number;
   constructor(
     context: ModulationContext,
@@ -73,6 +72,14 @@ class ModulationWorklet extends FakeGainNode {
     super(context);
     this.numberOfInputs = options.numberOfInputs ?? 1;
     ModulationWorklet.current = this;
+  }
+  /** What the worklet measured, which a port keeps to itself until it is started. */
+  emit(values: Record<string, number>) {
+    if (this.isStarted) {
+      this.port.dispatchEvent(
+        new MessageEvent("message", { data: { type: "values", values } })
+      );
+    }
   }
 }
 
@@ -328,7 +335,9 @@ describe("modulation runtime startup", () => {
       other: 70 / 127,
       released: 0,
     });
-    expect(first.port.onmessage).toBeNull();
+    const { values: known } = modulationReadouts.state;
+    first.emit({ env: 0.1 });
+    expect(modulationReadouts.state.values).toBe(known);
     // Releasing channel 0's note leaves channel 1's same-pitch note held.
     publishModulationMidi(new Uint8Array([0x80, 60, 0]));
     publishModulationMidi(new Uint8Array([0xb0, 123, 0]));
@@ -373,7 +382,9 @@ describe("modulation runtime startup", () => {
     if (!worklet) {
       throw new Error("Missing modulation worklet");
     }
-    expect(first.port.onmessage).toBeNull();
+    const { values: known } = modulationReadouts.state;
+    first.emit({ f1: 0.1 });
+    expect(modulationReadouts.state.values).toBe(known);
     const values = worklet.dsp.process(
       Array.from({ length: 33 }, () => [new Float32Array(1000).fill(0.25)]),
       1000
@@ -438,10 +449,7 @@ describe("modulation runtime startup", () => {
       const bridge = native.sources.get("cc");
       expect(bridge).toBeDefined();
       native.sources.get("reused")?.value.setValue(0.875);
-      const emit = () =>
-        worklet.port.onmessage?.({
-          data: { type: "values", values: worklet.dsp.process([], 100) },
-        } as MessageEvent);
+      const emit = () => worklet.emit(worklet.dsp.process([], 100));
       const telemetry = () =>
         worklet.messages
           .filter((message) => message.type === "native-values")
@@ -535,9 +543,7 @@ describe("modulation runtime startup", () => {
     expect(native.sources.size).toBe(0);
     runModulation();
     await h.runtime.whenSettled();
-    worklet.port.onmessage?.({
-      data: { type: "values", values: { env: 0.75 } },
-    } as MessageEvent);
+    worklet.emit({ env: 0.75 });
     expect(native.sources.get("env")?.value.getValue()).toBeCloseTo(0.875);
     expect(modulationReadouts.state.nativeWarning).toBeNull();
     expect(h.context.addEventListener).toHaveBeenCalledTimes(1);
@@ -557,9 +563,7 @@ describe("modulation runtime startup", () => {
     const worklet = await start(h.context);
     transaction.mockClear();
     for (let index = 0; index < 20; index += 1) {
-      worklet.port.onmessage?.({
-        data: { type: "values", values: {} },
-      } as MessageEvent);
+      worklet.emit({});
     }
     expect(transaction).not.toHaveBeenCalled();
   });
@@ -812,9 +816,7 @@ describe("modulation runtime startup", () => {
           expect(() => h.runtime.refresh()).not.toThrow();
         } else {
           native.state.nextDispatchError = "native write failed";
-          worklet.port.onmessage?.({
-            data: { type: "values", values: { cc: 0.25 } },
-          } as MessageEvent);
+          worklet.emit({ cc: 0.25 });
         }
       }
       expect(native.sources.size).toBe(0);
@@ -825,9 +827,7 @@ describe("modulation runtime startup", () => {
       expect(modulationReadouts.state.nativeWarning).toContain(
         "native write failed"
       );
-      worklet.port.onmessage?.({
-        data: { type: "values", values: { cc: 0.75 } },
-      } as MessageEvent);
+      worklet.emit({ cc: 0.75 });
       expect(modulationReadouts.state.values).toEqual({ cc: 0.75 });
     }
   );
@@ -841,7 +841,8 @@ describe("modulation runtime startup", () => {
     expect(() => h.runtime.dispose()).not.toThrow();
     expect(native.sources.size).toBe(0);
     expect(worklet.connections).toHaveLength(0);
-    expect(worklet.port.onmessage).toBeNull();
+    expect(modulationReadouts.state.values).toEqual({});
+    worklet.emit({ macro: 0.5 });
     expect(modulationReadouts.state.values).toEqual({});
     expect(modulationReadouts.state.status).toBe("idle");
   });
@@ -893,9 +894,7 @@ describe("modulation runtime startup", () => {
     const worklet = await start(h.context);
     expect(native.sources.size).toBe(1);
     const bridge = native.sources.get("cc");
-    worklet.port.onmessage?.({
-      data: { type: "values", values: { cc: -0.375 } },
-    } as MessageEvent);
+    worklet.emit({ cc: -0.375 });
     expect(bridge?.value.getValue()).toBeCloseTo(0.3125);
     patch.edges = patch.edges.filter((edge) => edge.id !== "filter");
     h.runtime.sync(patch);
@@ -906,9 +905,7 @@ describe("modulation runtime startup", () => {
     );
     h.runtime.sync(patch);
     expect(native.sources.size).toBe(0);
-    worklet.port.onmessage?.({
-      data: { type: "values", values: { cc: 0.75 } },
-    } as MessageEvent);
+    worklet.emit({ cc: 0.75 });
     expect(modulationReadouts.state.values).toEqual({ cc: 0.75 });
   });
 });

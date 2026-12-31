@@ -52,12 +52,14 @@ export const whenPictured = (
     clearTimeout(timer);
     tell(pictured);
   };
-  image.onload = settle(now);
-  image.onerror = settle({ ...now, images: [] });
+  const show = settle(now);
+  const showLogo = settle({ ...now, images: [] });
+  image.addEventListener("load", show);
+  image.addEventListener("error", showLogo);
   image.src = picture.src;
   return () => {
     clearTimeout(timer);
-    image.onload = null;
-    image.onerror = null;
+    image.removeEventListener("load", show);
+    image.removeEventListener("error", showLogo);
   };
 };

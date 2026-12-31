@@ -9,37 +9,42 @@ class NodeModulationProcessor extends AudioWorkletProcessor {
 
   constructor() {
     super();
-    this.port.onmessage = ({ data }: MessageEvent<ModulationMessage>) => {
-      switch (data.type) {
-        case "ack": {
-          this.awaitingAck = false;
-          break;
-        }
-        case "configure": {
-          this.dsp.configure(data.program);
-          break;
-        }
-        case "gate": {
-          this.dsp.gate(data.id, data.on);
-          break;
-        }
-        case "midi": {
-          this.dsp.midi(data.bytes);
-          break;
-        }
-        case "native-values": {
-          this.dsp.setNativeValues(data.values);
-          break;
-        }
-        case "stop": {
-          this.running = false;
-          break;
-        }
-        default: {
-          break;
+    this.port.addEventListener(
+      "message",
+      ({ data }: MessageEvent<ModulationMessage>) => {
+        switch (data.type) {
+          case "ack": {
+            this.awaitingAck = false;
+            break;
+          }
+          case "configure": {
+            this.dsp.configure(data.program);
+            break;
+          }
+          case "gate": {
+            this.dsp.gate(data.id, data.on);
+            break;
+          }
+          case "midi": {
+            this.dsp.midi(data.bytes);
+            break;
+          }
+          case "native-values": {
+            this.dsp.setNativeValues(data.values);
+            break;
+          }
+          case "stop": {
+            this.running = false;
+            break;
+          }
+          default: {
+            break;
+          }
         }
       }
-    };
+    );
+    // Only `onmessage` would start it by itself.
+    this.port.start();
   }
 
   override process(

@@ -99,6 +99,11 @@ function open(
       );
       return window.sessionStorage.getItem("radio-first-screen") ?? undefined;
     },
+    /** The last of the app's files is there. */
+    load: () => {
+      const links = document.querySelectorAll("link");
+      links.item(links.length - 1).dispatchEvent(new window.Event("load"));
+    },
     names: () =>
       buttons().map((button) => button.querySelector("p")?.textContent),
     pressed: () =>
@@ -365,8 +370,7 @@ describe("what is on, before the app is there", () => {
     await wait();
     // The app's files come first.
     expect(page.document.querySelector("[data-stations] img")).toBeNull();
-    const links = page.document.querySelectorAll<HTMLLinkElement>("link");
-    links.item(links.length - 1).onload?.(new Event("load"));
+    page.load();
     await wait();
     return page.buttons().map((button) => ({
       line: button.querySelectorAll("p")[1]?.textContent,
@@ -398,8 +402,7 @@ describe("what is on, before the app is there", () => {
       local: stored([{ ...station("a"), logoUrl: own?.logoUrl }]),
     });
     await new Promise((done) => setTimeout(done, 20));
-    const links = page.document.querySelectorAll<HTMLLinkElement>("link");
-    links.item(links.length - 1).onload?.(new Event("load"));
+    page.load();
     await new Promise((done) => setTimeout(done, 20));
     const image = page.document.querySelector<HTMLImageElement>(
       "[data-stations] img"

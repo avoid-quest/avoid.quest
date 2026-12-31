@@ -45,13 +45,14 @@ export function ImportExport({
   const [importUrl, setImportUrl] = useState("");
   const [fileInputKey, setFileInputKey] = useState(0);
 
-  const lastExportDate = getLastExportDate();
+  const [lastExportDate, setLastExportDate] = useState(getLastExportDate);
 
   const handleExportFile = async () => {
     setIsExporting(true);
 
     setExportKind("file");
     await exportDatabase().finally(() => {
+      setLastExportDate(getLastExportDate());
       setIsExporting(false);
       setExportKind(null);
     });

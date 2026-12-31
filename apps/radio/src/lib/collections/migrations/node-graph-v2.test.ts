@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
 
@@ -107,8 +107,7 @@ describe("migrateNodeGraphSession", () => {
 
   test("keeps an unreadable patch when its backup cannot be stored", () => {
     const { record, sessions, update } = createSessions(unreadable);
-    const originalWarn = console.warn;
-    console.warn = mock(() => undefined);
+    const warn = spyOn(console, "warn").mockImplementation(() => undefined);
 
     try {
       migrateNodeGraphSession(sessions, {
@@ -118,7 +117,7 @@ describe("migrateNodeGraphSession", () => {
         },
       });
     } finally {
-      console.warn = originalWarn;
+      warn.mockRestore();
     }
 
     expect(update).not.toHaveBeenCalled();

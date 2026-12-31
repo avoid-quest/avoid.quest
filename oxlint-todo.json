@@ -85,9 +85,7 @@
     "apps/radio/src/components/radio/radio-mode-loader.test.ts"
   ],
   "no-console": [
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",
-    "apps/radio/src/lib/collections/migrations/node-graph-v2.test.ts",
-    "apps/radio/src/lib/hooks/use-session-radios.test.ts"
+    "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts"
   ],
   "no-use-before-define": [
     "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx"
@@ -307,11 +305,7 @@
     "apps/radio/src/lib/metadata/last-on-air.test.ts"
   ],
   "typescript/no-unsafe-assignment": [
-    "apps/radio/src/lib/hooks/use-session-radios.test.ts",
     "packages/error/src/in-page.test.ts"
-  ],
-  "typescript/unbound-method": [
-    "apps/radio/src/lib/hooks/use-session-radios.test.ts"
   ],
   "unicorn/consistent-function-scoping": [
     "apps/radio/old-names.test.ts",

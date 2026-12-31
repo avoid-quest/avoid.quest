@@ -2,8 +2,10 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 
 import { effect as makeEffect } from "@avoid.quest/media/opendaw";
+import { z } from "zod";
 
 import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
+import { recordOf } from "@/lib/test-values";
 
 import {
   convertStoredSessions,
@@ -57,6 +59,26 @@ console.log("RESULT" + JSON.stringify({ nodeVolume, opened, saved, taken: deck()
 process.exit(0);
 `;
 
+/** What the page of its own prints. */
+const pageSchema = z.object({
+  nodeVolume: z.unknown(),
+  opened: z.object({
+    effect: z.unknown(),
+    node: z.unknown(),
+    pitch: z.unknown(),
+  }),
+  saved: z.string(),
+  taken: z.unknown(),
+  takenNode: z.unknown(),
+});
+const savedSchema = z.object({
+  "s:dj": z.object({
+    data: z.object({
+      channels: z.array(z.looseObject({ effects: z.array(z.unknown()) })),
+    }),
+  }),
+});
+
 test("sessions stored with retired effects open, save and arrive from another tab converted", async () => {
   const page = Bun.spawn([process.execPath, "-e", PAGE], {
     cwd: resolve(import.meta.dir, "../../.."),
@@ -71,8 +93,8 @@ test("sessions stored with retired effects open, save and arrive from another ta
   if (!line) {
     throw new Error(`${output}\n${errors}`);
   }
-  const { nodeVolume, opened, saved, taken, takenNode } = JSON.parse(
-    line.slice("RESULT".length)
+  const { nodeVolume, opened, saved, taken, takenNode } = pageSchema.parse(
+    JSON.parse(line.slice("RESULT".length))
   );
 
   expect(opened.effect).toMatchObject({
@@ -89,12 +111,13 @@ test("sessions stored with retired effects open, save and arrive from another ta
   expect(opened.pitch).toMatchObject({ semitones: 7.02, type: "PitchShifter" });
   expect(opened.pitch).not.toHaveProperty("pitchFactor");
 
-  const rows = JSON.parse(saved);
-  expect(rows["s:dj"].data.channels[0]).toMatchObject({
+  const [first, second] = savedSchema.parse(JSON.parse(saved))["s:dj"].data
+    .channels;
+  expect(first).toMatchObject({
     effects: [{ threshold: -20, type: "compressor" }],
     volume: 0.5,
   });
-  expect(rows["s:dj"].data.channels[1].effects[0]).toMatchObject({
+  expect(second?.effects[0]).toMatchObject({
     semitones: 7.02,
     type: "pitchShifter",
   });
@@ -216,7 +239,7 @@ describe("a session from before Radio's own engine balanced its branches", () =>
   test("marks a patch only once Node has settled it, as an old tab can save it until then", () => {
     openDawRuns(false);
     const saved = (data: unknown) =>
-      JSON.parse(JSON.stringify(data, withBalanceMark));
+      recordOf(JSON.stringify(data, withBalanceMark));
     const read = readStoredSession({ graph: patch });
     expect(read).toEqual({ graph: { ...patch, equalPower: true } });
     // Version 2, which that tab can still read.
@@ -258,7 +281,7 @@ describe("a session from before Radio's own engine balanced its branches", () =>
 
 describe("a session saved for releases before openDAW's names", () => {
   const saved = (session: object) =>
-    JSON.parse(JSON.stringify(session, withBalanceMark));
+    recordOf(JSON.stringify(session, withBalanceMark));
   const position = { x: 0, y: 0 };
   const patch = (...effects: { id: string; type: string }[]) => ({
     edges: effects.map(({ id }) => ({
@@ -282,10 +305,13 @@ describe("a session saved for releases before openDAW's names", () => {
       makeEffect("Corrode", "rust"),
     ];
     const session = { channels: [{ effects, id: "deck-a" }], id: "dj" };
-    const { channels } = saved(session);
-    expect(channels[0].effects).toMatchObject([
-      { id: "room", preDelayMillis: 40, type: "plateReverb" },
-      { enabled: false, id: "rust", type: "waveshaper" },
+    expect(saved(session).channels).toMatchObject([
+      {
+        effects: [
+          { id: "room", preDelayMillis: 40, type: "plateReverb" },
+          { enabled: false, id: "rust", type: "waveshaper" },
+        ],
+      },
     ]);
     expect(
       readStoredSession(

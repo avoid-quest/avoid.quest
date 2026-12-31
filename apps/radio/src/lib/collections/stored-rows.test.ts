@@ -6,6 +6,8 @@ import {
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
 
+import { recordOf } from "@/lib/test-values";
+
 import { createRowStorage } from "./stored-rows";
 
 type Row = { id: number | string; name: string };
@@ -60,7 +62,7 @@ test("rows filed the old way open and stay", async () => {
   expect([...stored.keys()]).toEqual(["rows"]);
 
   await collection.insert({ id: "c", name: "New" }).when("settled");
-  expect(Object.keys(JSON.parse(stored.get("rows") ?? "")).toSorted()).toEqual([
+  expect(Object.keys(recordOf(stored.get("rows"))).toSorted()).toEqual([
     "n:7",
     "n:9",
     "s:a",
@@ -78,7 +80,7 @@ test.each(["{invalid", "null", "[1]", '"text"'])(
     expect(stored.get("rows:corrupt")).toBe(saved);
 
     await collection.insert({ id: "c", name: "New" }).when("settled");
-    expect(Object.keys(JSON.parse(stored.get("rows") ?? ""))).toEqual(["s:c"]);
+    expect(Object.keys(recordOf(stored.get("rows")))).toEqual(["s:c"]);
   }
 );
 
@@ -101,7 +103,7 @@ test.each([
     expect(stored.get("rows:corrupt")).toBe(saved);
 
     await collection.insert({ id: "c", name: "New" }).when("settled");
-    expect(Object.keys(JSON.parse(stored.get("rows") ?? ""))).toEqual([
+    expect(Object.keys(recordOf(stored.get("rows")))).toEqual([
       "s:a",
       "s:b",
       "s:c",
@@ -145,13 +147,13 @@ test("a repaired row is saved as it was until this page changes it", () => {
       repair: (_row, key) => (key === "b" ? { id: "b", name: "?" } : undefined),
     }
   );
-  const read = () => JSON.parse(storage.getItem("rows") ?? "");
+  const read = () => recordOf(storage.getItem("rows"));
   const repaired = { data: { id: "b", name: "?" }, versionKey: "v1" };
   expect(read()).toEqual({ "s:a": row("a"), "s:b": repaired });
 
   const changed = { ...row("a"), versionKey: "v2" };
   storage.setItem("rows", JSON.stringify({ ...read(), "s:a": changed }));
-  expect(JSON.parse(stored.get("rows") ?? "")).toEqual({
+  expect(recordOf(stored.get("rows"))).toEqual({
     "s:a": changed,
     "s:b": newer,
   });
@@ -159,7 +161,7 @@ test("a repaired row is saved as it was until this page changes it", () => {
 
   const own = { ...repaired, versionKey: "v2" };
   storage.setItem("rows", JSON.stringify({ "s:a": changed, "s:b": own }));
-  expect(JSON.parse(stored.get("rows") ?? "")).toEqual({
+  expect(recordOf(stored.get("rows"))).toEqual({
     "s:a": changed,
     "s:b": own,
   });
@@ -233,7 +235,7 @@ test("rows are saved for older releases, and read back as this one's", () => {
   };
   const format = {
     read: (rows: unknown) =>
-      JSON.parse(JSON.stringify(rows).replaceAll("Old", "New")),
+      recordOf(JSON.stringify(rows).replaceAll("Old", "New")),
     write: (key: string, value: unknown) => (key === "name" ? "Old" : value),
   };
   const rows = JSON.stringify({
@@ -256,10 +258,7 @@ test("damaged rows stay until they have a backup", async () => {
   refuse.clear();
   await collection.insert({ id: "c", name: "New" }).when("settled");
   expect(stored.get("rows:corrupt")).toBe(saved);
-  expect(Object.keys(JSON.parse(stored.get("rows") ?? ""))).toEqual([
-    "s:a",
-    "s:c",
-  ]);
+  expect(Object.keys(recordOf(stored.get("rows")))).toEqual(["s:a", "s:c"]);
 });
 
 test.each(["{invalid", "[1]", null])(
@@ -275,10 +274,7 @@ test.each(["{invalid", "[1]", null])(
     }
     await collection.insert({ id: "b", name: "New" }).when("settled");
     expect([...collection.state.keys()]).toEqual(["a", "b"]);
-    expect(Object.keys(JSON.parse(stored.get("rows") ?? ""))).toEqual([
-      "s:a",
-      "s:b",
-    ]);
+    expect(Object.keys(recordOf(stored.get("rows")))).toEqual(["s:a", "s:b"]);
   }
 );
 

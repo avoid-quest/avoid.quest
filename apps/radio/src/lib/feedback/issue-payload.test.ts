@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
 import path from "node:path";
 
+import { z } from "zod";
+
+/** What the page of its own prints. */
+const resultSchema = z.object({
+  payloads: z.array(z.looseObject({ body: z.string() })),
+  status: z.number(),
+});
+
 test("the real feedback endpoint sends no legacy contact email to GitHub or logs", async () => {
   // A fresh process keeps the endpoint unit suite's module mocks out of this
   // check. Exercise the actual git-feedback formatter and GitHub adapter.
@@ -40,7 +48,7 @@ test("the real feedback endpoint sends no legacy contact email to GitHub or logs
   const errors = await new Response(child.stderr).text();
   expect(await child.exited).toBe(0);
   expect(output + errors).not.toContain("private@example.com");
-  const result = JSON.parse(output);
+  const result = resultSchema.parse(JSON.parse(output));
   expect(result.status).toBe(201);
   expect(result.payloads).toHaveLength(1);
   expect(result.payloads[0]).toMatchObject({

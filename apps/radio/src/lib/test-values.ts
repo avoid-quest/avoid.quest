@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** What a test is sure to find. It fails here where that is missing, and not somewhere later. */
 export function present<Value>(value: Value): NonNullable<Value> {
   if (value === null || value === undefined) {
@@ -16,6 +18,12 @@ export function instanceOf<Kind>(
   }
   return value;
 }
+
+/** An object that was saved as JSON. What is in it is still to be looked at. */
+export const recordOf = (
+  json: string | null | undefined
+): Record<string, unknown> =>
+  z.record(z.string(), z.unknown()).parse(JSON.parse(json ?? "null"));
 
 /**
  * Stands in for a `Whole` that a test needs little of. A part that isn't given

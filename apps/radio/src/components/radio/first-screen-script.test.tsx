@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
+import { z } from "zod";
 
 import { radios } from "@/lib/const";
 import { LAST_ON_AIR_KEY } from "@/lib/metadata/last-on-air";
@@ -159,6 +160,15 @@ console.log("RESULT" + JSON.stringify([first, await list(stores())]));
 process.exit(0);
 `;
 
+/** What the app lists, and what was stored then. */
+const visitsSchema = z.array(
+  z.object({
+    mode: z.string(),
+    shown: z.array(z.array(z.string().nullable())),
+    stores: z.record(z.string(), z.string()),
+  })
+);
+
 test("shows damaged and saved stations as the app itself lists them", async () => {
   const page = Bun.spawn([process.execPath, "-e", APP_PAGE], {
     cwd: resolve(import.meta.dir, "../../.."),
@@ -173,12 +183,12 @@ test("shows damaged and saved stations as the app itself lists them", async () =
   if (!line) {
     throw new Error(errors);
   }
-  const visits = JSON.parse(line.slice("RESULT".length));
+  const visits = visitsSchema.parse(JSON.parse(line.slice("RESULT".length)));
   expect(visits).toHaveLength(2);
   for (const app of visits) {
     const { buttons, document, names } = open(app.stores);
     expect(app.shown.length).toBeGreaterThan(5);
-    expect(
+    expect<unknown[]>(
       buttons().map((button, index) => [button.dataset.station, names()[index]])
     ).toEqual(app.shown);
     expect(

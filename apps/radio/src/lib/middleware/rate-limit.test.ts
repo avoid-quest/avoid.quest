@@ -3,6 +3,8 @@ import { beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 // biome-ignore lint/performance/noNamespaceImport: observe the production SDK capture boundary
 import * as Sentry from "@sentry/core";
 
+import { recordOf } from "@/lib/test-values";
+
 /** Captures the Worker logger's JSON lines for the duration of `run`. */
 async function captureLogs<A>(
   run: () => Promise<A>
@@ -19,7 +21,7 @@ async function captureLogs<A>(
   try {
     const result = await run();
     return {
-      lines: raw.map((line) => JSON.parse(String(line))),
+      lines: raw.map((line) => recordOf(String(line))),
       result,
     };
   } finally {

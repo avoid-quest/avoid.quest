@@ -348,14 +348,6 @@
     "apps/radio/src/components/radio/first-screen-script.test.tsx"
   ],
   "typescript/no-unsafe-argument": [
-    "apps/radio/opening-files.test.ts",
-    "apps/radio/src/components/radio/first-screen-script.test.tsx",
-    "apps/radio/src/lib/audio/effects/old-names.test.ts",
-    "apps/radio/src/lib/collections/radios.test.ts",
-    "apps/radio/src/lib/collections/stored-retired-effects.test.ts",
-    "apps/radio/src/lib/collections/stored-rows.test.ts",
-    "apps/radio/src/lib/db/export-import-session-radios.test.ts",
-    "apps/radio/src/lib/logger.test.ts",
     "apps/radio/src/lib/metadata/last-on-air.test.ts",
     "apps/radio/src/lib/mode-lifecycle-manager.test.ts",
     "apps/radio/src/lib/node-playback.test.ts",
@@ -363,22 +355,13 @@
   ],
   "typescript/no-unsafe-assignment": [
     "apps/discord-bot/src/voice/guild-player.test.ts",
-    "apps/radio/opening-files.test.ts",
-    "apps/radio/src/components/radio/first-screen-script.test.tsx",
     "apps/radio/src/components/radio/node/node-inspector.test.tsx",
     "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/lib/audio/effects/old-names.test.ts",
-    "apps/radio/src/lib/collections/damaged-sessions.test.ts",
     "apps/radio/src/lib/collections/found-songs.test.ts",
     "apps/radio/src/lib/collections/radios.test.ts",
     "apps/radio/src/lib/collections/settings.test.ts",
-    "apps/radio/src/lib/collections/stored-retired-effects.test.ts",
     "apps/radio/src/lib/collections/stored-sources.test.ts",
-    "apps/radio/src/lib/db/export-import-session-radios.test.ts",
-    "apps/radio/src/lib/db/export-import.test.ts",
-    "apps/radio/src/lib/feedback/issue-payload.test.ts",
     "apps/radio/src/lib/hooks/use-session-radios.test.ts",
-    "apps/radio/src/lib/middleware/rate-limit.test.ts",
     "apps/radio/src/lib/proxy/request-policy.test.ts",
     "packages/error/src/in-page.test.ts",
     "packages/error/src/index.test.ts"
@@ -386,8 +369,6 @@
   "typescript/no-unsafe-call": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx",
     "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/lib/db/export-import.test.ts",
-    "apps/radio/src/lib/logger.test.ts",
     "apps/radio/src/worker-routes.test.ts"
   ],
   "typescript/no-unsafe-class-instance-assignment": [
@@ -400,18 +381,8 @@
     "apps/discord-bot/src/voice/guild-player.test.ts"
   ],
   "typescript/no-unsafe-member-access": [
-    "apps/radio/opening-files.test.ts",
-    "apps/radio/src/components/radio/first-screen-script.test.tsx",
     "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/lib/audio/effects/old-names.test.ts",
-    "apps/radio/src/lib/collections/damaged-sessions.test.ts",
-    "apps/radio/src/lib/collections/found-songs.test.ts",
-    "apps/radio/src/lib/collections/radios.test.ts",
-    "apps/radio/src/lib/collections/stored-retired-effects.test.ts",
     "apps/radio/src/lib/collections/stored-sources.test.ts",
-    "apps/radio/src/lib/db/export-import.test.ts",
-    "apps/radio/src/lib/feedback/issue-payload.test.ts",
-    "apps/radio/src/lib/logger.test.ts",
     "apps/radio/src/lib/proxy/request-policy.test.ts",
     "apps/radio/src/worker-routes.test.ts",
     "packages/error/src/in-page.test.ts"
@@ -419,13 +390,7 @@
   "typescript/no-unsafe-return": [
     "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
     "apps/radio/src/lib/audio/effects/effect-config-schema.test.ts",
-    "apps/radio/src/lib/audio/effects/old-names.test.ts",
-    "apps/radio/src/lib/collections/stored-retired-effects.test.ts",
-    "apps/radio/src/lib/collections/stored-rows.test.ts",
     "apps/radio/src/lib/collections/stored-sources.test.ts",
-    "apps/radio/src/lib/db/export-import.test.ts",
-    "apps/radio/src/lib/logger.test.ts",
-    "apps/radio/src/lib/middleware/rate-limit.test.ts",
     "apps/radio/src/lib/sentry/tunnel.test.ts",
     "apps/radio/src/worker-routes.test.ts",
     "packages/error/src/in-page.test.ts"
@@ -533,7 +498,6 @@
   "unicorn/prefer-structured-clone": [
     "apps/radio/src/components/radio/node/track-content.test.tsx",
     "apps/radio/src/lib/audio/effects/effect-tree-routing-coverage.test.ts",
-    "apps/radio/src/lib/audio/effects/old-names.test.ts",
     "apps/radio/src/lib/collections/playback-session-effect-migration.test.ts",
     "apps/radio/src/lib/collections/playback-sessions.test.ts",
     "apps/radio/src/lib/node-graph/crossfade.test.ts",

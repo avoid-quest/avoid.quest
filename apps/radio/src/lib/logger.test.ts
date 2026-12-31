@@ -10,6 +10,8 @@ import {
 
 import { Effect } from "effect";
 
+import { instanceOf, recordOf } from "@/lib/test-values";
+
 import {
   logAuthFailure,
   logRateLimitFault,
@@ -17,9 +19,9 @@ import {
   ServerLoggerLayer,
 } from "./logger";
 
-let info: ReturnType<typeof spyOn>;
-let warn: ReturnType<typeof spyOn>;
-let error: ReturnType<typeof spyOn>;
+let info: ReturnType<typeof spyOn<Console, "info">>;
+let warn: ReturnType<typeof spyOn<Console, "warn">>;
+let error: ReturnType<typeof spyOn<Console, "error">>;
 
 beforeAll(() => {
   info = spyOn(console, "info").mockImplementation(() => undefined);
@@ -43,7 +45,7 @@ const run = (effect: Effect.Effect<void>) =>
   Effect.runSync(effect.pipe(Effect.provide(ServerLoggerLayer)));
 
 const lineOf = (spy: typeof info) =>
-  JSON.parse(String(spy.mock.calls.at(-1)?.[0]));
+  recordOf(String(spy.mock.calls.at(-1)?.[0]));
 
 describe("server logger", () => {
   test("writes one JSON line per event with its annotations", () => {
@@ -80,12 +82,8 @@ describe("server logger", () => {
 
   test("security events carry only the route and outcome", () => {
     run(logAuthFailure("feedback"));
-    expect(Object.keys(lineOf(warn).annotations).toSorted()).toEqual([
-      "code",
-      "identifier",
-      "operation",
-      "status",
-      "surface",
-    ]);
+    expect(
+      Object.keys(instanceOf(Object, lineOf(warn).annotations)).toSorted()
+    ).toEqual(["code", "identifier", "operation", "status", "surface"]);
   });
 });

@@ -49,7 +49,7 @@ export function useFirstScreenTakeover({
     // The first screen stays until the station is selected, so no other row
     // lights up. Selected before it plays, it stays if the browser refuses.
     const release = holdFirstScreen();
-    selectRadio(station).then(() => {
+    void selectRadio(station).then(() => {
       isStartingPressed.current = false;
       release();
       return play();

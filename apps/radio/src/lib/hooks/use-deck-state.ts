@@ -45,10 +45,10 @@ function createDeckActions(
   return {
     cancelPendingSource: () => pendingSource.cancel(deckId),
     loadSource: deck.load,
-    pause: () => deck.transport({ type: "pause" }),
+    pause: () => void deck.transport({ type: "pause" }),
     play: () => deck.transport({ type: "play" }),
     reset: () => deck.transport({ type: "reset" }),
-    seek: (position) => deck.transport({ position, type: "seek" }),
+    seek: (position) => void deck.transport({ position, type: "seek" }),
     setAutoplay: (enabled) => deck.change({ enabled, type: "autoplay" }),
     setChannelFilter: (value) => deck.change({ type: "channel-filter", value }),
     setEffectsDryWet: (value) =>

@@ -1,5 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { abortReason } from "@/lib/abort";
 import type {
   OpenedList,
   SourceListPage,
@@ -183,7 +184,7 @@ describe("a list that can't be read in full", () => {
     const controller = new AbortController();
     from.readLists.mockImplementation(() => {
       controller.abort();
-      return Promise.reject(controller.signal.reason);
+      return Promise.reject(abortReason(controller.signal));
     });
     await expect(
       readWholeList(LABEL, controller.signal, from)

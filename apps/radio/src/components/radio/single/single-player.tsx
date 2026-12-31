@@ -161,7 +161,7 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   useEffect(() => {
     const [first] = radios ?? [];
     if (!currentRadio && first && !isStartingPressed.current) {
-      selectRadio(first);
+      void selectRadio(first);
     }
   }, [currentRadio, isStartingPressed, radios, selectRadio]);
 

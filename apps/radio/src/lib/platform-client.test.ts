@@ -2,6 +2,8 @@ import { describe, expect, mock, test } from "bun:test";
 
 import { AppError } from "@avoid.quest/error";
 
+import { abortReason } from "@/lib/abort";
+
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 import {
   preparePlatformItem,
@@ -192,8 +194,7 @@ describe("preparePlatformItem", () => {
       (_input: RequestInfo | URL, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           const signal = init?.signal;
-          const rejectAbort = () =>
-            reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+          const rejectAbort = () => signal && reject(abortReason(signal));
           if (signal?.aborted) {
             rejectAbort();
           } else {

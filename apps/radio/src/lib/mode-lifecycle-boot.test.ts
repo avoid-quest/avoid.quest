@@ -40,7 +40,7 @@ beforeEach(async () => {
 describe("runModeLifecycleSynchronization", () => {
   test("tags mode when the lifecycle module fails to load", async () => {
     const capture = spyOn(errorSdk, "captureError").mockReturnValue(undefined);
-    const rejection = "synthetic-lifecycle-import-rejection";
+    const rejection = new Error("synthetic-lifecycle-import-rejection");
     try {
       await expect(
         runModeLifecycleSynchronization("dj", () => Promise.reject(rejection))

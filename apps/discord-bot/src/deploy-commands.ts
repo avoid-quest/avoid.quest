@@ -30,4 +30,4 @@ async function deploy(): Promise<void> {
   }
 }
 
-deploy();
+void deploy();

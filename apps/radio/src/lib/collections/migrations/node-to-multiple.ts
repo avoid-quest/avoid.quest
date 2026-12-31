@@ -179,11 +179,11 @@ type NodeToMultipleOptions = {
  * session has any, else from the backup, and moves a "node" mode back to
  * "multiple". An existing `"multiple"` record is left alone. Idempotent.
  */
-export function migrateNodeToMultiple({
+export async function migrateNodeToMultiple({
   sessions,
   settings,
   storage = getBrowserStorage("localStorage") ?? null,
-}: NodeToMultipleOptions): void {
+}: NodeToMultipleOptions): Promise<void> {
   // The current schemas reject both records, so they are written unvalidated.
   if (!sessions.state.has(LEGACY_MULTIPLE_SESSION_ID)) {
     const node = sessions.state.get("node");
@@ -196,11 +196,11 @@ export function migrateNodeToMultiple({
       fromLanes.channels.length > 0
         ? fromLanes
         : (readMultipleBackup(storage)?.session ?? fromLanes);
-    writeLegacyRecord(sessions, { ...multiple, id: "multiple" });
+    await writeLegacyRecord(sessions, { ...multiple, id: "multiple" });
   }
   const current = settings.state.get(SETTINGS_ID);
   if (current?.player.mode === "node") {
-    writeLegacyRecord(settings, {
+    await writeLegacyRecord(settings, {
       ...current,
       player: { ...current.player, mode: "multiple" },
     });

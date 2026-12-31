@@ -17,7 +17,11 @@ async function applySettings(
   patch: Partial<OutputRoutingSettings>
 ): Promise<void> {
   clearDjOutputError();
-  await (modes.setSpeakers ?? saveOutputSettings)(patch);
+  if (modes.setSpeakers) {
+    await modes.setSpeakers(patch);
+  } else {
+    saveOutputSettings(patch);
+  }
 }
 
 export async function applyMainOutputDevice(deviceId: string): Promise<void> {

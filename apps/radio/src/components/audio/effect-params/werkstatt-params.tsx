@@ -154,7 +154,7 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
   function selectPreset(id: string) {
     const preset = WERKSTATT_PRESETS.find((item) => item.id === id);
     if (preset) {
-      applySource(preset.source, true);
+      void applySource(preset.source, true);
     }
   }
 
@@ -163,7 +163,7 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
   }
 
   function compileDraft() {
-    applySource(draft, false);
+    void applySource(draft, false);
   }
 
   function resetParameters() {

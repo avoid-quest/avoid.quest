@@ -260,7 +260,7 @@ export function ModulationControls({
           <Button
             onClick={() => {
               runModulation();
-              getMidiControl().connect();
+              void getMidiControl().connect();
             }}
             size="sm"
             variant="outline"

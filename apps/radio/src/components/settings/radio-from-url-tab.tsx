@@ -312,7 +312,7 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!isLoading && url.trim()) {
-      handleFetch();
+      void handleFetch();
     }
   };
 

@@ -73,7 +73,7 @@ describe("resetAllSettings", () => {
       insertStaleSession(id);
     }
     // A Multiple record as the release before Node left it.
-    writeLegacyRecord(playbackSessionsCollection, {
+    await writeLegacyRecord(playbackSessionsCollection, {
       activeChannelId: null,
       channels: [],
       id: "multiple",

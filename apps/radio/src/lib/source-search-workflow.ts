@@ -1,3 +1,4 @@
+import { abortReason } from "@/lib/abort";
 import type { Radio } from "@/lib/audio";
 import type {
   ExternalPlatformSearchParams,
@@ -161,7 +162,7 @@ export function createSourceSearchWorkflow({
             let cancel: () => void = () => undefined;
             const abort = () => {
               cancel();
-              reject(signal.reason);
+              reject(abortReason(signal));
             };
             signal.addEventListener("abort", abort, { once: true });
             cancel = discovery.search(

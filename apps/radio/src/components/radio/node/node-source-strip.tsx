@@ -229,7 +229,7 @@ export function NodeSourceStripPanel({
               onEchoCancellationChange: (echoCancellation) =>
                 deviceCommit({ echoCancellation }),
               onToggleLive: () => {
-                playback.setPlaying(node.id, !isPlaying);
+                void playback.setPlaying(node.id, !isPlaying);
               },
               strip: node.data.strip,
             }

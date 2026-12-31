@@ -96,7 +96,7 @@ function InputState({
         className="w-full"
         disabled={devices.isLoading}
         onClick={() => {
-          devices.requestPermission();
+          void devices.requestPermission();
         }}
         size="sm"
         variant="outline"
@@ -177,7 +177,7 @@ function InputSetup({
               label="Audio input device"
               onChange={onPickDevice}
               onRefresh={() => {
-                devices.refreshDevices();
+                void devices.refreshDevices();
               }}
               placeholder={
                 unplugged ? data.deviceLabel || "Unplugged" : "Choose an input"
@@ -363,7 +363,7 @@ export function AudioInputNodeContent({
       isUnplugged(data.deviceId, devices.inputs, devices.inputsListed),
     isPlaying,
     () => {
-      playback.setPlaying(id, false);
+      void playback.setPlaying(id, false);
     }
   );
   const commit = (patch: Parameters<typeof setDeviceParams>[2]) => {
@@ -392,7 +392,7 @@ export function AudioInputNodeContent({
       }
       onRemove={() => actions.removeNode(id)}
       onToggleLive={() => {
-        playback.setPlaying(id, !isPlaying);
+        void playback.setPlaying(id, !isPlaying);
       }}
       onToggleMute={() => {
         playback.toggleMute(id);

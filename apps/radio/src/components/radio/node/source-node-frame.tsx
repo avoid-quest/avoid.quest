@@ -169,7 +169,7 @@ export function useSourceLane(nodeId: string) {
       snapshotNodeGraph();
     },
     onTogglePlayPause: () => {
-      playback.setPlaying(nodeId, !isPlaying);
+      void playback.setPlaying(nodeId, !isPlaying);
     },
     onVolumeChange: (volume: number) => playback.setVolume(nodeId, volume),
     onVolumeCommit: () => snapshotNodeGraph(),

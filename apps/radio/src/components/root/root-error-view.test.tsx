@@ -41,7 +41,7 @@ beforeEach(() => {
   );
 });
 
-mock.module("@tanstack/react-router", () => ({
+void mock.module("@tanstack/react-router", () => ({
   Link: ({ children, to: _to }: { children: React.ReactNode; to: string }) => (
     <a href="/">{children}</a>
   ),

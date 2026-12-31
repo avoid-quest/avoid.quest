@@ -33,22 +33,22 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   let storedMode = "node";
   let resolvedTheme = "dark";
   const setTheme = mock(() => undefined);
-  mock.module("next-themes", () => ({
+  void mock.module("next-themes", () => ({
     ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
     useTheme: () => ({ resolvedTheme, setTheme, theme: resolvedTheme }),
   }));
-  mock.module("@/lib/hooks/use-settings", () => ({
+  void mock.module("@/lib/hooks/use-settings", () => ({
     useSettings: () => ({
       data: { player: { mode: storedMode, restoreStateOnLoad: true } },
       isReady: true,
     }),
   }));
-  mock.module("@/lib/use-mode-transition-snapshot", () => ({
+  void mock.module("@/lib/use-mode-transition-snapshot", () => ({
     useModeTransitionSnapshot: () => ({ phase: "idle", requestedMode: null }),
   }));
   let finishMode: () => void = () => undefined;
   let failMode: () => void = () => undefined;
-  mock.module("@/lib/mode-lifecycle-requests", () => ({
+  void mock.module("@/lib/mode-lifecycle-requests", () => ({
     modeLifecycleRequests: {
       requestMode: () =>
         new Promise<void>((resolve, reject) => {
@@ -57,24 +57,24 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
         }),
     },
   }));
-  mock.module("./radio-management", () => ({
+  void mock.module("./radio-management", () => ({
     LoadingFallback: () => <div>Loading</div>,
     RadioManagement: () => <div>Radios</div>,
   }));
-  mock.module("./audio-settings", () => ({
+  void mock.module("./audio-settings", () => ({
     AudioSettings: () => <div>Audio</div>,
   }));
-  mock.module("./midi-settings", () => ({
+  void mock.module("./midi-settings", () => ({
     MidiSettings: () => <div>MIDI</div>,
   }));
-  mock.module("@/lib/collections", () => ({
+  void mock.module("@/lib/collections", () => ({
     setRestoreStateOnLoad: () => undefined,
   }));
-  mock.module("@/lib/settings", () => ({
+  void mock.module("@/lib/settings", () => ({
     resetAllSettings: () => Promise.resolve(),
   }));
   // This remains one instance across the Data subtabs, as the real import draft does.
-  mock.module("./import-export", () => ({
+  void mock.module("./import-export", () => ({
     ImportExport: ({ activePanel }: { activePanel: string }) => {
       const [count, setCount] = useState(0);
       return (
@@ -87,16 +87,16 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   const save = mock((_input: unknown) =>
     Promise.resolve({ data: {}, ok: true })
   );
-  mock.module("@/lib/stations/external-station-workflow", () => ({
+  void mock.module("@/lib/stations/external-station-workflow", () => ({
     stationIntake: { save },
   }));
-  mock.module("@/lib/stations/station-save-notification", () => ({
+  void mock.module("@/lib/stations/station-save-notification", () => ({
     notifyStationSave: () => undefined,
   }));
-  mock.module("./radio-field-preview", () => ({
+  void mock.module("./radio-field-preview", () => ({
     RadioFieldPreview: () => null,
   }));
-  mock.module("@/utils/station-page.functions", () => ({
+  void mock.module("@/utils/station-page.functions", () => ({
     stationPage: ({ data: { url } }: { data: { url: string } }) =>
       Promise.resolve({
         data: {

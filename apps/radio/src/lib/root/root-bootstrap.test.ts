@@ -109,10 +109,10 @@ describe("initializeRootCollections", () => {
 });
 
 describe("applyRootSyncChanges", () => {
-  test("delegates to radio sync application", () => {
+  test("delegates to radio sync application", async () => {
     const applyChanges = mock((_changes: SyncChanges) => undefined);
 
-    applyRootSyncChanges(sampleChanges, applyChanges);
+    await applyRootSyncChanges(sampleChanges, applyChanges);
 
     expect(applyChanges).toHaveBeenCalledWith(sampleChanges);
   });

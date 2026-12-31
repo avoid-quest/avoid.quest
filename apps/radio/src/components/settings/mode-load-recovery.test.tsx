@@ -62,11 +62,11 @@ if (scenario) {
     lifecycles,
   });
   const requests = createModeLifecycleRequests({ manager });
-  mock.module("@/lib/mode-lifecycle-requests", () => ({
+  void mock.module("@/lib/mode-lifecycle-requests", () => ({
     modeLifecycleRequests: requests,
   }));
   let storedMode = scenario === "startup" ? "dj" : "single";
-  mock.module("@/lib/hooks/use-settings", () => ({
+  void mock.module("@/lib/hooks/use-settings", () => ({
     usePlayerModeState: () => ({
       hasSettings: true,
       isReady: true,
@@ -77,11 +77,11 @@ if (scenario) {
       isReady: true,
     }),
   }));
-  mock.module("@/lib/hooks/use-radios", () => ({
+  void mock.module("@/lib/hooks/use-radios", () => ({
     useEnabledRadios: () => ({ data: [], isReady: true }),
   }));
   const loadDjPlayer = mock(async () => ({ default: () => <p>DJ player</p> }));
-  mock.module("../radio/radio-mode-loader", () => ({
+  void mock.module("../radio/radio-mode-loader", () => ({
     loadDjPlayer,
     loadNodeRadios: async () => ({ default: () => <p>Node player</p> }),
     loadSingleRadio: async () => ({ default: () => <p>Single player</p> }),

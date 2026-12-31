@@ -58,7 +58,7 @@ test("plays a video when none of the songs does", async () => {
 
 test("doesn't play another length of the song", async () => {
   const resolveStream = mock(() => Promise.resolve("unused"));
-  expect(
+  await expect(
     resolveSpotifyTrackStream(
       { ...track, duration: 236 },
       {
@@ -69,8 +69,8 @@ test("doesn't play another length of the song", async () => {
   expect(resolveStream).not.toHaveBeenCalled();
 });
 
-test("says when YouTube can't be searched", () => {
-  expect(
+test("says when YouTube can't be searched", async () => {
+  await expect(
     resolveSpotifyTrackStream(track, {
       youtube: {
         resolveStream: () => Promise.resolve("unused"),

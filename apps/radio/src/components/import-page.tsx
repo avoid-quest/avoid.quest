@@ -38,7 +38,7 @@ export function ImportPage() {
   const [isImporting, setIsImporting] = useState(false);
 
   useEffect(() => {
-    const handleImport = async () => {
+    const handleImport = () => {
       if (!hasImportDataInUrl()) {
         setIsLoading(false);
         return;
@@ -48,15 +48,15 @@ export function ImportPage() {
         const data = autoImportFromUrl();
         if (data) {
           setImportData(data);
-          const preview = await previewImportChanges(data);
+          const preview = previewImportChanges(data);
           setImportPreview(preview);
         } else {
           // No import data found, redirect to home
-          navigate({ to: "/" });
+          void navigate({ to: "/" });
         }
       } catch {
         toast.error("Couldn't read share link");
-        navigate({ to: "/" });
+        void navigate({ to: "/" });
       } finally {
         setIsLoading(false);
       }
@@ -78,7 +78,7 @@ export function ImportPage() {
         await mergeImportedData(importData);
       }
 
-      navigate({ to: "/" });
+      void navigate({ to: "/" });
     } catch {
       // The import library already reports the failure.
     } finally {
@@ -87,7 +87,7 @@ export function ImportPage() {
   };
 
   const handleCancel = () => {
-    navigate({ to: "/" });
+    void navigate({ to: "/" });
   };
   const handleImportModeChange = (value: string) => {
     setImportMode(value as ImportMode);

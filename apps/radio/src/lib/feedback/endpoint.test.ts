@@ -15,10 +15,10 @@ const createGitHubAdapterMock = mock((_options: unknown) => ({
   createIssue: createIssueMock,
 }));
 
-mock.module("git-feedback/github", () => ({
+void mock.module("git-feedback/github", () => ({
   createGitHubAdapter: createGitHubAdapterMock,
 }));
-mock.module("git-feedback/server", () => ({
+void mock.module("git-feedback/server", () => ({
   createFeedbackEndpoint: createFeedbackEndpointMock,
 }));
 const VALID_SESSION_ID =

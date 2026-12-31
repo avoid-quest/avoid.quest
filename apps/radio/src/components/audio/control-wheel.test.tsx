@@ -65,7 +65,9 @@ function wheel(element: Element, deltaY: number, ctrlKey = false) {
     ctrlKey,
     deltaY,
   });
-  act(() => element.dispatchEvent(event));
+  act(() => {
+    element.dispatchEvent(event);
+  });
   return event;
 }
 
@@ -76,7 +78,9 @@ function pressKey(element: Element, name: string, shiftKey = false) {
     key: name,
     shiftKey,
   });
-  act(() => element.dispatchEvent(event));
+  act(() => {
+    element.dispatchEvent(event);
+  });
   return event;
 }
 
@@ -234,11 +238,11 @@ describe("fine control wheel changes", () => {
     );
     const knob = requireElement(view.container, '[role="slider"]');
     wheel(knob, -120);
-    act(() =>
+    act(() => {
       knob.dispatchEvent(
         new dom.window.MouseEvent("dblclick", { bubbles: true, button: 0 })
-      )
-    );
+      );
+    });
     wheel(knob, -120);
     expect(changes).toEqual([0.51, 0.5, 0.51]);
   });
@@ -437,11 +441,11 @@ describe("immediate control input with throttled audio updates", () => {
     });
     wheel(knob, -120);
     pressKey(knob, "ArrowUp");
-    act(() =>
+    act(() => {
       knob.dispatchEvent(
         new dom.window.MouseEvent("dblclick", { bubbles: true, button: 0 })
-      )
-    );
+      );
+    });
     view.rerender(control(0.51));
     expect(knob.getAttribute("aria-valuenow")).toBe("0.5");
     pressKey(knob, "ArrowUp");
@@ -517,11 +521,11 @@ describe("immediate control input with throttled audio updates", () => {
     wheel(thumb, -120);
     pressKey(thumb, "ArrowDown");
     expect(changes.at(-1)).toEqual([0.7]); // Ordinary keys preserve the legal drag step.
-    act(() =>
+    act(() => {
       thumb.dispatchEvent(
         new dom.window.MouseEvent("dblclick", { bubbles: true, button: 0 })
-      )
-    );
+      );
+    });
     view.rerender(control(0.6));
     expect(thumb.getAttribute("aria-valuenow")).toBe("0.5");
     pressKey(thumb, "ArrowUp");

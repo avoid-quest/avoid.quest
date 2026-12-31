@@ -199,12 +199,12 @@ class GuildPlayer {
         return;
       }
       this.updateVoiceStatus("");
-      this.playNext();
+      void this.playNext();
     });
 
     this.player.on("error", (error) => {
       console.error(`[GuildPlayer ${guildId}] Audio error:`, error.message);
-      this.playNext();
+      void this.playNext();
     });
   }
 
@@ -267,21 +267,19 @@ class GuildPlayer {
 
     patchConnectionForStereo(this.connection);
 
-    this.connection.on(VoiceConnectionStatus.Disconnected, async () => {
+    this.connection.on(VoiceConnectionStatus.Disconnected, () => {
       if (!this.connection) {
         return;
       }
-      try {
-        await Promise.race([
-          entersState(this.connection, VoiceConnectionStatus.Signalling, 5000),
-          entersState(this.connection, VoiceConnectionStatus.Connecting, 5000),
-        ]);
-      } catch {
+      Promise.race([
+        entersState(this.connection, VoiceConnectionStatus.Signalling, 5000),
+        entersState(this.connection, VoiceConnectionStatus.Connecting, 5000),
+      ]).catch(() => {
         // Somebody may have stopped this player and started another since.
         if (players.get(this.guildId) === this) {
           destroyGuildPlayer(this.guildId);
         }
-      }
+      });
     });
 
     this.clearDisconnectTimer();
@@ -426,7 +424,7 @@ class GuildPlayer {
     if (next) {
       this.play(next).catch((err) => {
         console.error("[GuildPlayer] Skip play failed:", err);
-        this.playNext();
+        void this.playNext();
       });
     } else {
       this.updateVoiceStatus("");

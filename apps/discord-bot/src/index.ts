@@ -9,15 +9,19 @@ const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
 });
 
-client.once(Events.ClientReady, handleReady);
-client.on(Events.InteractionCreate, handleInteractionCreate);
+client.once(Events.ClientReady, (ready) => {
+  void handleReady(ready);
+});
+client.on(Events.InteractionCreate, (interaction) => {
+  void handleInteractionCreate(interaction);
+});
 client.on(Events.VoiceStateUpdate, handleVoiceStateUpdate);
 
-client.login(config.discordToken());
+void client.login(config.discordToken());
 
 function shutdown() {
   console.log("Shutting down...");
-  client.destroy();
+  void client.destroy();
   process.exit(0);
 }
 

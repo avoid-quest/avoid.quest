@@ -126,7 +126,7 @@ export function SourceList({
               hasFailed={isFetchNextPageError}
               isLoading={isFetchingNextPage}
               onMore={() => {
-                fetchNextPage();
+                void fetchNextPage();
               }}
             />
           ) : null

@@ -266,7 +266,7 @@ export function StationNodeContent({
         actions.selectDiscoveredForStation(id, picked)
       }
       onSelectLocal={(picked) => {
-        actions.fillStation(id, picked);
+        void actions.fillStation(id, picked);
       }}
       onSubmitUrl={(url, signal) =>
         actions.fillStationFromUrl(id, url, beginSourceRequest(id, signal))

@@ -18,6 +18,7 @@ import {
 // @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
+import { abortReason } from "@/lib/abort";
 import type { Radio } from "@/lib/audio";
 import {
   radioMetadataKeys,
@@ -244,21 +245,21 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
     await waitFor(() => expect(requests).toHaveLength(1));
     await waitFor(() => expect(view.result.current.metadata).toBeTruthy());
     view.rerender({ poll: true });
-    await act(() => {
+    act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
     expect(requests).toHaveLength(1);
 
     now = servedAt + 59_999;
-    await act(() => {
+    act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
     expect(requests).toHaveLength(1);
 
     now = servedAt + 60_001;
-    await act(() => {
+    act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
@@ -928,9 +929,11 @@ test("unmounting a metadata request aborts its network signal", async () => {
     (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       signal = init?.signal;
       return new Promise<Response>((_resolve, reject) =>
-        signal?.addEventListener("abort", () => reject(signal?.reason), {
-          once: true,
-        })
+        signal?.addEventListener(
+          "abort",
+          () => signal && reject(abortReason(signal)),
+          { once: true }
+        )
       );
     },
     { preconnect: originalFetch.preconnect }

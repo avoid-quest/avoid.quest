@@ -29,9 +29,9 @@ if (scenario) {
     Object.defineProperty(globalThis, key, { configurable: true, value });
   }
   // Only the rendering boundary is replaced; boot, loaders and collections are real.
-  mock.module("./single", () => ({ SingleRadio: () => null }));
-  mock.module("./node", () => ({ NodeRadios: () => null }));
-  mock.module("./dj/dj-player", () => ({ DjPlayer: () => null }));
+  void mock.module("./single", () => ({ SingleRadio: () => null }));
+  void mock.module("./node", () => ({ NodeRadios: () => null }));
+  void mock.module("./dj/dj-player", () => ({ DjPlayer: () => null }));
 
   const sessions = await import("@/lib/collections/playback-sessions");
   const settings = await import("@/lib/collections/settings");
@@ -154,7 +154,7 @@ if (scenario) {
       const pending = preparePlaybackSessions();
       try {
         await started.promise;
-        writeLegacyRecord(sessions.playbackSessionsCollection, {
+        await writeLegacyRecord(sessions.playbackSessionsCollection, {
           ...seedNode,
           id: "multiple",
         });

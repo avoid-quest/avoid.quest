@@ -16,7 +16,8 @@ export function useModeTransitionSnapshot(): ModeTransitionSnapshot {
   useEffect(() => {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
-    loadModeRequests().then((modeLifecycleRequests) => {
+    // `startMode` needs the same code, and reports it when that doesn't load.
+    void loadModeRequests().then((modeLifecycleRequests) => {
       if (cancelled) {
         return;
       }

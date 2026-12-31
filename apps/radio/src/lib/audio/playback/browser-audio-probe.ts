@@ -1,3 +1,5 @@
+import { abortReason } from "@/lib/abort";
+
 export const DEFAULT_BROWSER_AUDIO_PROBE_TIMEOUT_MS = 4000;
 
 export type BrowserAudioFetch = (
@@ -12,10 +14,6 @@ type BrowserAudioProbeOptions = {
   signal?: AbortSignal;
   timeoutMs?: number;
 };
-
-function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException("Request aborted", "AbortError");
-}
 
 export async function probeBrowserReadableAudio(
   url: string,

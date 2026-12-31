@@ -11,10 +11,10 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
   let failPreview = false;
   const data = { id: "backup-a" };
   const otherData = { id: "backup-b" };
-  mock.module("@/lib/db/export-import", () => ({
+  void mock.module("@/lib/db/export-import", () => ({
     copyShareUrlToClipboard: async () => undefined,
     exportDatabase: async () => undefined,
-    generateShareUrl: async () => "",
+    generateShareUrl: () => "",
     getLastExportDate: () => null,
     importFromFile: (file: File) => {
       if (file.name === "invalid.json") {
@@ -42,7 +42,7 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
     },
     replaceImportedData: replace,
   }));
-  mock.module("@/components/import-patch-preview", () => ({
+  void mock.module("@/components/import-patch-preview", () => ({
     ImportPatchPreview: () => null,
   }));
   const { ImportExport } = await import("./import-export");

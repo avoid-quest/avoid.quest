@@ -3,7 +3,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { Effect } from "effect";
 
 const waiting: Promise<unknown>[] = [];
-mock.module("cloudflare:workers", () => ({
+void mock.module("cloudflare:workers", () => ({
   env: {},
   waitUntil: (promise: Promise<unknown>) => {
     waiting.push(promise);

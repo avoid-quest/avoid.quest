@@ -83,7 +83,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const offline = { search: async () => [] };
-mock.module("@/lib/stations/station-discovery-adapters", () => ({
+void mock.module("@/lib/stations/station-discovery-adapters", () => ({
   createProductionStationDiscovery: () =>
     createStationDiscovery({
       radioBrowser: offline,

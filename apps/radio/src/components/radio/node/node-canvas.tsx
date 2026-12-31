@@ -227,10 +227,10 @@ function fitPatch(
   const frame = wrapper?.getBoundingClientRect();
   const nodes = getNodes();
   if (!(isPhone && frame && nodes.length > 0)) {
-    fitView({ ...FIT_VIEW_OPTIONS, duration });
+    void fitView({ ...FIT_VIEW_OPTIONS, duration });
     return;
   }
-  setViewport(
+  void setViewport(
     phoneFitViewport(getNodesBounds(nodes), frame.width, frame.height),
     { duration }
   );
@@ -316,7 +316,7 @@ function showView(
   if (isFitted) {
     fitPatch(tools, wrapper, isPhone);
   } else {
-    tools.setViewport(viewport);
+    void tools.setViewport(viewport);
   }
   return isFitted;
 }
@@ -1090,11 +1090,11 @@ function Canvas({
     const far = farViewRef.current;
     if (far && getZoom() > far.zoom) {
       farViewRef.current = null;
-      setViewport(far, { duration: 200 });
+      void setViewport(far, { duration: 200 });
     } else if (getZoom() < NEAR_ZOOM) {
       farViewRef.current = getViewport();
       passingRef.current = false;
-      fitView({ ...FIT_VIEW_OPTIONS, duration: 200, nodes: [{ id }] });
+      void fitView({ ...FIT_VIEW_OPTIONS, duration: 200, nodes: [{ id }] });
     }
   };
 
@@ -1322,7 +1322,12 @@ function Canvas({
     if (!isNodeIntersecting(node, shown, false)) {
       passingRef.current = false;
       const zoom = getZoom();
-      fitView({ duration: 250, maxZoom: zoom, minZoom: zoom, nodes: [node] });
+      void fitView({
+        duration: 250,
+        maxZoom: zoom,
+        minZoom: zoom,
+        nodes: [node],
+      });
     }
   }, [
     fitView,

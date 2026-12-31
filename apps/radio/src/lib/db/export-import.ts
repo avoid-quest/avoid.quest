@@ -303,7 +303,7 @@ async function applyImportedChanges(
     } else {
       loadNodeGraph(importedGraph);
     }
-    applyImportedMasterVolume();
+    void applyImportedMasterVolume();
   }
 }
 

@@ -2,6 +2,7 @@ import { findSong, openSong, Upstream } from "@avoid.quest/sources";
 import type { KnownSong, SongSource, SongVersion } from "@avoid.quest/sources";
 import { Effect, Option, Stream } from "effect";
 
+import { abortReason } from "@/lib/abort";
 import type { Radio } from "@/lib/audio";
 import { externalPlatformSearchWorkflow } from "@/lib/hooks/use-external-search";
 import { loadSourceUrl } from "@/lib/node-source-loaders";
@@ -40,7 +41,7 @@ async function openSilently(
   const audio = new Audio();
   try {
     return await new Promise<number>((resolve, reject) => {
-      signal.addEventListener("abort", () => reject(signal.reason));
+      signal.addEventListener("abort", () => reject(abortReason(signal)));
       audio.addEventListener("loadedmetadata", () => resolve(audio.duration));
       audio.addEventListener("error", () => reject(new Error("No sound")));
       audio.crossOrigin = "anonymous";

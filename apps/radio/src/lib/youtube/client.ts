@@ -16,6 +16,7 @@ import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import { Effect, Result } from "effect";
 import { FetchHttpClient } from "effect/http";
 
+import { abortReason } from "@/lib/abort";
 import { coverOf, thumbnailOf } from "@/lib/cover";
 import type {
   SourceListPage,
@@ -419,7 +420,7 @@ async function readFirstChunk(
   let onAbort: (() => void) | undefined;
   const abortPromise = new Promise<never>((_resolve, reject) => {
     onAbort = () => {
-      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      reject(abortReason(signal));
     };
     signal.addEventListener("abort", onAbort, { once: true });
   });

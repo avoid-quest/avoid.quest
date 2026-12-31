@@ -138,7 +138,7 @@ describe("migrateNodeToMultiple", () => {
     });
     insertNodeSession();
 
-    migrateNodeToMultiple({
+    await migrateNodeToMultiple({
       sessions: playbackSessionsCollection,
       settings: settingsCollection,
       storage: createMemoryStorage(),
@@ -182,7 +182,7 @@ describe("migrateNodeToMultiple", () => {
   };
   for (const [name, strip] of Object.entries(strippedPatches)) {
     test(`rebuilds from the backup when the patch ${name}`, async () => {
-      writeLegacyRecord(settingsCollection, {
+      await writeLegacyRecord(settingsCollection, {
         id: SETTINGS_ID,
         player: { mode: "multiple", restoreStateOnLoad: true },
       });
@@ -219,7 +219,7 @@ describe("migrateNodeToMultiple", () => {
         id: "multiple",
         masterVolume: 0.7,
       };
-      writeLegacyRecord(playbackSessionsCollection, stored);
+      await writeLegacyRecord(playbackSessionsCollection, stored);
       await settle();
       const storage = createMemoryStorage();
       // Forward, then empty the patch, then back.
@@ -238,7 +238,7 @@ describe("migrateNodeToMultiple", () => {
       // The migration's delete of "multiple" must persist before the write.
       await settle();
 
-      migrateNodeToMultiple({
+      await migrateNodeToMultiple({
         sessions: playbackSessionsCollection,
         settings: settingsCollection,
         storage,
@@ -257,7 +257,7 @@ describe("migrateNodeToMultiple", () => {
 
   test("round-trips through the forward migration", async () => {
     insertNodeSession();
-    migrateNodeToMultiple({
+    await migrateNodeToMultiple({
       sessions: playbackSessionsCollection,
       settings: settingsCollection,
       storage: null,
@@ -288,7 +288,7 @@ describe("migrateNodeToMultiple", () => {
       player: { mode: "dj", restoreStateOnLoad: true },
     });
     insertNodeSession();
-    migrateNodeToMultiple({
+    await migrateNodeToMultiple({
       sessions: playbackSessionsCollection,
       settings: settingsCollection,
       storage: null,
@@ -299,7 +299,7 @@ describe("migrateNodeToMultiple", () => {
       draft.masterVolume = 0.1;
     });
 
-    migrateNodeToMultiple({
+    await migrateNodeToMultiple({
       sessions: playbackSessionsCollection,
       settings: settingsCollection,
       storage: null,

@@ -90,7 +90,7 @@ export function useAudioDevices(
   // Load devices when enabled
   useEffect(() => {
     if (enabled) {
-      loadDevices();
+      void loadDevices();
     }
   }, [enabled, loadDevices]);
 
@@ -111,7 +111,7 @@ export function useAudioDevices(
       const { state } = status;
       setPermissionState(state);
       if (state === "granted") {
-        loadDevices();
+        void loadDevices();
       }
     };
     navigator.permissions
@@ -141,7 +141,7 @@ export function useAudioDevices(
     if (typeof navigator === "undefined" || !navigator.mediaDevices) {
       return;
     }
-    const handler = () => loadDevices();
+    const handler = () => void loadDevices();
     navigator.mediaDevices.addEventListener("devicechange", handler);
     return () => {
       navigator.mediaDevices.removeEventListener("devicechange", handler);

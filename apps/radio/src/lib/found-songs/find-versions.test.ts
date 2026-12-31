@@ -264,8 +264,8 @@ test("one platform that fails is no trouble, all of them are", async () => {
     })
   ).toBe("bandcamp-0");
   uploads = { bandcamp: down, soundcloud: down, youtube: down };
-  expect(loadBestVersion(SONG, signal())).rejects.toThrow("down");
-  expect(findVersions(SONG, signal())).rejects.toThrow("down");
+  await expect(loadBestVersion(SONG, signal())).rejects.toThrow("down");
+  await expect(findVersions(SONG, signal())).rejects.toThrow("down");
 });
 
 test("stops when nobody waits any more", async () => {
@@ -273,7 +273,7 @@ test("stops when nobody waits any more", async () => {
   const attempt = new AbortController();
   const loading = loadBestVersion(SONG, attempt.signal);
   attempt.abort();
-  expect(loading).rejects.toThrow();
+  await expect(loading).rejects.toThrow();
 });
 
 test.each(["file#never", "never.m3u8"])(
@@ -290,7 +290,7 @@ test.each(["file#never", "never.m3u8"])(
     const loading = loadBestVersion(SONG, attempt.signal);
     await untilOpening(1);
     attempt.abort();
-    expect(loading).rejects.toThrow();
+    await expect(loading).rejects.toThrow();
     await untilOpening(0);
     // Another one is there already.
     expect(

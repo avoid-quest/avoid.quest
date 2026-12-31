@@ -50,7 +50,7 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
   const handleCopyStreamLink = (event: React.MouseEvent) => {
     event.stopPropagation();
     if (radio) {
-      copyStreamUrl(radio);
+      void copyStreamUrl(radio);
     }
   };
   const handleGoToWebsite = (event: React.MouseEvent) => {

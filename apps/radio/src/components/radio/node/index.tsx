@@ -152,7 +152,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
       if (isAnyPlaying) {
         pauseAll();
       } else {
-        playAll();
+        void playAll();
       }
     };
     window.addEventListener("keydown", handleKeyDown);

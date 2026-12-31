@@ -857,7 +857,7 @@ describe("node session persistence", () => {
       type: "NeuralAmp",
     });
     await Promise.resolve();
-    writeLegacyRecord(playbackSessionsCollection, {
+    await writeLegacyRecord(playbackSessionsCollection, {
       ...(own as NonNullable<typeof own>),
       graph: otherGraph,
     });
@@ -1202,7 +1202,7 @@ describe("session persistence and init", () => {
       player: { mode: "node", restoreStateOnLoad: true },
     });
     // A node session as a v1 release stored it: no strips, version 1.
-    writeLegacyRecord(playbackSessionsCollection, {
+    await writeLegacyRecord(playbackSessionsCollection, {
       activeChannelId: null,
       channels: createDuckChannels(),
       crossfadePosition: 0.5,
@@ -1254,7 +1254,7 @@ describe("session persistence and init", () => {
         const channels = [
           { ...createDefaultChannel("n:future", "node"), effects: [effect] },
         ];
-        writeLegacyRecord(playbackSessionsCollection, {
+        await writeLegacyRecord(playbackSessionsCollection, {
           ...session,
           channels,
           graph,
@@ -1578,7 +1578,7 @@ describe("session persistence and init", () => {
     });
 
     // Settings and a Multiple record as a release before Node left them.
-    writeLegacyRecord(settingsCollection, {
+    await writeLegacyRecord(settingsCollection, {
       id: SETTINGS_ID,
       player: {
         mode: "multiple",
@@ -1617,7 +1617,7 @@ describe("session persistence and init", () => {
       masterVolume: 0.6,
     });
 
-    writeLegacyRecord(playbackSessionsCollection, {
+    await writeLegacyRecord(playbackSessionsCollection, {
       activeChannelId: null,
       channels: [
         {

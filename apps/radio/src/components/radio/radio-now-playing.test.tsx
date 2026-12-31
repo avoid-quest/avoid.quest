@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 
 import {
   environmentManager,
@@ -76,7 +76,14 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-afterEach(cleanup);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 const { RadioNowPlaying, RadioNowPlayingAnnouncement } =
   await import("./radio-now-playing");
@@ -192,7 +199,7 @@ test("gates preview requests and refreshes metadata when polling starts", async 
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await act(() => jest.advanceTimersByTimeAsync(0));
     expect(requests).toHaveLength(1);
 
     view.rerender({ enabled: true, poll: true });
@@ -272,7 +279,6 @@ test.each([
   async ({ background, poll, requested }) => {
     const client = new QueryClient();
     const originalFetch = globalThis.fetch;
-    const realSetImmediate = setImmediate;
     const wasServer = environmentManager.isServer();
     let requests = 0;
     globalThis.fetch = Object.assign(
@@ -290,7 +296,6 @@ test.each([
     );
     // Query loaded before this file's window, and a server doesn't poll.
     environmentManager.setIsServer(() => false);
-    jest.useFakeTimers();
 
     try {
       const view = renderHook(
@@ -303,12 +308,11 @@ test.each([
           ),
         }
       );
-      // The answer comes on the real clock; the query reports it in a timer.
+      // The query reports the answer in a timer of its own.
       const pass = (ms: number) =>
         act(async () => {
-          jest.advanceTimersByTime(ms);
-          await new Promise((resolve) => realSetImmediate(resolve));
-          jest.advanceTimersByTime(1);
+          await jest.advanceTimersByTimeAsync(ms);
+          await jest.advanceTimersByTimeAsync(1);
         });
       await pass(1);
       act(() => focusManager.setFocused(false));
@@ -318,7 +322,6 @@ test.each([
       expect(view.result.current.metadata?.title).toBe(`Song ${requested}`);
     } finally {
       cleanup();
-      jest.useRealTimers();
       environmentManager.setIsServer(() => wasServer);
       act(() => focusManager.setFocused(undefined));
       globalThis.fetch = originalFetch;
@@ -421,7 +424,7 @@ describe("RadioNowPlaying", () => {
     );
     const name = () => view.getByTitle(long.name.trim(), { exact: false });
     expect(name().className).not.toContain("max-w");
-    await act(() => Bun.sleep(320));
+    await act(() => jest.advanceTimersByTimeAsync(320));
     // The note hangs out of the line there, so the name must end before the panel does.
     expect(view.getByRole("status").className).toContain("lg:w-0");
     expect(name().className).toContain("lg:max-w-[calc(100%-13rem)]");
@@ -440,7 +443,7 @@ describe("RadioNowPlaying", () => {
         );
         // A quick start doesn't flicker.
         expect(view.queryByRole("status")).toBeNull();
-        await act(() => Bun.sleep(320));
+        await act(() => jest.advanceTimersByTimeAsync(320));
         expect(view.getByRole("status").textContent).toBe("Connecting…");
         expect(
           view.getByRole("heading", { name: nowPlaying?.title ?? radio.name })
@@ -1020,7 +1023,7 @@ test("Single shows buffering distinctly and its connecting transport remains can
     volume: 1,
   };
   const view = render(<NowPlayingPanel {...props} isLoading={true} />);
-  await act(() => Bun.sleep(320));
+  await act(() => jest.advanceTimersByTimeAsync(320));
   const cancel = view.getByRole("button", { name: "Cancel" });
   expect(cancel.getAttribute("aria-disabled")).toBeNull();
   fireEvent.click(cancel);

@@ -2,8 +2,10 @@
 import {
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -144,8 +146,13 @@ beforeAll(async () => {
     await import("@/components/audio/effect-params/parameter-rows"));
 });
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(() => {
   cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   setViewportWidth(1024);
 });
 
@@ -199,7 +206,7 @@ describe("modulation cable availability", () => {
     fireEvent.click(cutoff);
     expect(store.state.graph).toEqual(graph);
     fireEvent.keyDown(cutoff, { key: "Escape" });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => jest.advanceTimersByTimeAsync(20));
     act(() => {
       nodeStoreModule.commitNodeGraph(
         (current) => ({
@@ -211,7 +218,7 @@ describe("modulation cable availability", () => {
       );
     });
     fireEvent.click(trigger);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => jest.advanceTimersByTimeAsync(20));
     const freed = await view.findByRole("option", { name: "Cutoff" });
     expect(freed.getAttribute("aria-disabled")).not.toBe("true");
     fireEvent.pointerDown(freed);
@@ -842,7 +849,7 @@ describe("NodeInspector", () => {
       });
       nodeStoreModule.setNodeSelection({ edges: [], nodes: ["second"] }, store);
     });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    await act(() => jest.advanceTimersByTimeAsync(60));
     const station = store.state.graph?.nodes.find(
       (node) => node.id === "second"
     );
@@ -915,7 +922,7 @@ describe("NodeInspector", () => {
     act(() => {
       fireEvent.keyUp(knob as HTMLElement, { key: "ArrowUp" });
     });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+    await act(() => jest.advanceTimersByTimeAsync(80));
     expect(store.state.history.present).toBe(store.state.graph);
     expect(store.state.history.past.at(-1)).toBe(before ?? undefined);
   });
@@ -1370,7 +1377,7 @@ test.each(["curve", "steps"] as const)(
     } finally {
       clock.mockRestore();
     }
-    await act(() => new Promise((resolve) => setTimeout(resolve, 65)));
+    await act(() => jest.advanceTimersByTimeAsync(65));
     expect(store.state.history.past).toHaveLength(1);
     const final = store.state.graph;
     act(() => {
@@ -1556,7 +1563,7 @@ test("an external pattern replacement cancels the editor's queued write", async 
   } finally {
     clock.mockRestore();
   }
-  await act(() => new Promise((resolve) => setTimeout(resolve, 65)));
+  await act(() => jest.advanceTimersByTimeAsync(65));
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(slider.getAttribute("aria-valuenow")).toBe("0.9");
 });

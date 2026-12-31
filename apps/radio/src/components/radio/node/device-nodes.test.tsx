@@ -6,6 +6,7 @@ import {
   beforeEach,
   describe,
   expect,
+  jest,
   mock,
   test,
 } from "bun:test";
@@ -69,7 +70,11 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 type Device = { deviceId: string; kind: string; label: string };
 
@@ -159,6 +164,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  jest.useFakeTimers();
   media.devices = [MIC, LINE, USB];
   media.permission = "prompt";
   media.getUserMedia.mockClear();
@@ -168,9 +174,7 @@ beforeEach(() => {
 const noop = () => undefined;
 
 async function flush() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
+  await act(() => jest.advanceTimersByTimeAsync(0));
 }
 
 type InputData = Parameters<typeof AudioInputNodeBody>[0]["data"];
@@ -362,7 +366,7 @@ describe("Audio input node", () => {
 
     await act(async () => {
       plug([LINE, USB]);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await jest.advanceTimersByTimeAsync(0);
     });
     expect(
       view.getByText("Unplugged: plug it back in or pick another")
@@ -370,7 +374,7 @@ describe("Audio input node", () => {
 
     await act(async () => {
       plug([MIC, LINE, USB]);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await jest.advanceTimersByTimeAsync(0);
     });
     expect(
       view.queryByText("Unplugged: plug it back in or pick another")
@@ -387,7 +391,7 @@ describe("Audio input node", () => {
 
     await act(async () => {
       plug([USB]);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await jest.advanceTimersByTimeAsync(0);
     });
     expect(
       view.getByText("Unplugged: plug it back in or pick another")
@@ -445,7 +449,7 @@ describe("Audio input node", () => {
 
     await act(async () => {
       plug([LINE, USB]);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await jest.advanceTimersByTimeAsync(0);
     });
 
     expect(controls.setPlaying).toHaveBeenCalledWith("mic", false);

@@ -1,5 +1,14 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
@@ -79,7 +88,14 @@ void mock.module("@/lib/stations/station-discovery-adapters", () => ({
 const { act, cleanup, fireEvent, render, within } =
   await import("@testing-library/react");
 
-afterEach(cleanup);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 const { TrackNodeContent } = await import("./track-content");
 const { NodeActionsProvider } = await import("./node-actions");
@@ -281,7 +297,7 @@ test("a platform link pending in one view cannot report a stale failure after th
     fireEvent.change(other, { target: { value: "new search" } });
     await act(async () => {
       finish({ code: "LOAD_FAILED", error: "Old link failed", success: false });
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await jest.advanceTimersByTimeAsync(10);
     });
     expect(patch.textContent).not.toContain("Old link failed");
   } finally {

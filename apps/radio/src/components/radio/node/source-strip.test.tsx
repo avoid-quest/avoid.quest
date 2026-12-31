@@ -3,8 +3,10 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
+  jest,
   mock,
   test,
 } from "bun:test";
@@ -88,8 +90,13 @@ beforeAll(async () => {
     await import("./source-strip"));
 });
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(() => {
   cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   lane.level.mockClear();
 });
 
@@ -196,9 +203,7 @@ describe("SourceStrip", () => {
     async (kind) => {
       const view = renderStrip(kind);
       // The seek bar appears once the first position poll lands.
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      });
+      await act(() => jest.advanceTimersByTimeAsync(50));
       const controls = new Set(STRIP_CONTROLS[kind]);
       const expected = Object.fromEntries(
         Object.keys(shown(view)).map((control) => [
@@ -254,9 +259,7 @@ describe("SourceStrip", () => {
       media,
       strip: media.strip,
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await act(() => jest.advanceTimersByTimeAsync(50));
     act(() => {
       fireEvent.click(view.getByRole("button", { name: "Set cue" }));
       fireEvent.click(view.getByRole("button", { name: "Cue: jump to 0:42" }));
@@ -274,11 +277,11 @@ describe("SourceStrip", () => {
 
   test("the meter asks for the lane's sound, and no more once it is gone", async () => {
     const view = renderStrip("station", { soundId: "sound" });
-    await act(() => Bun.sleep(150));
+    await act(() => jest.advanceTimersByTimeAsync(150));
     expect(lane.level).toHaveBeenCalledWith("n:kexp");
     view.unmount();
     lane.level.mockClear();
-    await act(() => Bun.sleep(150));
+    await act(() => jest.advanceTimersByTimeAsync(150));
     expect(lane.level).not.toHaveBeenCalled();
   });
 
@@ -310,7 +313,7 @@ describe("SourceStrip", () => {
       });
     });
     expect(onStripChange.mock.calls).toEqual([[{ trimDb: 0.5 }]]);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    await act(() => jest.advanceTimersByTimeAsync(60));
     expect(onStripChange.mock.calls).toEqual([
       [{ trimDb: 0.5 }],
       [{ pan: 0.01, speed: Number((0.5 * 4 ** 0.51).toPrecision(12)) }],
@@ -334,7 +337,7 @@ describe("SourceStrip", () => {
         key: "End",
       });
     });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    await act(() => jest.advanceTimersByTimeAsync(60));
     expect(onStripChange.mock.calls).toEqual([
       [{ trimDb: 0.5 }],
       [{ pan: 1, speed: 2 }],
@@ -353,7 +356,7 @@ describe("SourceStrip", () => {
       });
     });
     view.unmount();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    await act(() => jest.advanceTimersByTimeAsync(60));
     expect(onStripChange.mock.calls).toEqual([[{ trimDb: 0.5 }]]);
   });
 });
@@ -468,7 +471,7 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
       throw new Error("Missing meter observer");
     }
     expect(observer.root).toBe(view.container.firstElementChild);
-    await act(() => Bun.sleep(150));
+    await act(() => jest.advanceTimersByTimeAsync(150));
     expect(lane.level).toHaveBeenCalled();
     act(() =>
       observer.callback(
@@ -478,7 +481,7 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
     );
     lane.level.mockClear();
     const count = rendered.mock.calls.length;
-    await act(() => Bun.sleep(150));
+    await act(() => jest.advanceTimersByTimeAsync(150));
     expect(lane.level).not.toHaveBeenCalled();
     expect(rendered).toHaveBeenCalledTimes(count);
     expect(
@@ -490,7 +493,7 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
         {} as IntersectionObserver
       )
     );
-    await act(() => Bun.sleep(150));
+    await act(() => jest.advanceTimersByTimeAsync(150));
     expect(lane.level).toHaveBeenCalled();
     // Out and in again at once, as when a patch is fitted right after it opened.
     act(() =>
@@ -503,7 +506,7 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
       )
     );
     lane.level.mockClear();
-    await act(() => Bun.sleep(150));
+    await act(() => jest.advanceTimersByTimeAsync(150));
     expect(lane.level).toHaveBeenCalled();
     view.unmount();
     expect(observer.disconnect).toHaveBeenCalledTimes(1);

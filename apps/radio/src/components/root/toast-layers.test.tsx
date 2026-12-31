@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
-import { expect, mock, test } from "bun:test";
+import { expect, jest, mock, test } from "bun:test";
 
 import { installSettingsTestDom } from "../settings/settings-test-dom";
 
@@ -62,6 +62,7 @@ if (scenario) {
   };
 
   test(`a toast action works while a ${scenario} is open, and real outside presses still dismiss it`, async () => {
+    jest.useFakeTimers();
     const onOpenChange = mock((_open: boolean) => undefined);
     const undo = mock(() => undefined);
     const view = render(
@@ -84,7 +85,7 @@ if (scenario) {
       expect(toaster?.dataset.yPosition).toBe(
         scenario === "phone" ? "top" : "bottom"
       );
-      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      await act(() => jest.advanceTimersByTimeAsync(0));
 
       fireEvent.pointerDown(action);
       fireEvent.focus(action);
@@ -99,6 +100,7 @@ if (scenario) {
       );
     } finally {
       cleanup();
+      jest.useRealTimers();
     }
   });
 } else {

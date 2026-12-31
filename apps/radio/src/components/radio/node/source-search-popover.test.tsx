@@ -1,4 +1,12 @@
-import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
@@ -71,8 +79,13 @@ const searchHook = await import("@/lib/hooks/use-external-search");
 const loaders = await import("@/lib/node-source-loaders");
 const finder = await import("@/lib/found-songs/find-versions");
 const { foundSongsCollection } = await import("@/lib/collections/found-songs");
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(() => {
   cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   mock.restore();
 });
 const GARDEN_RESULT = /Garden/u;
@@ -176,7 +189,7 @@ test("a query cancels a found song that still opens, and it can be loaded again"
     station: "NTS 1",
     title: "Xtal",
   });
-  const settle = () => act(() => Bun.sleep(5));
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(5));
   const onLoad = mock(async (_radio: Radio): Promise<void> => undefined);
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
@@ -332,9 +345,7 @@ for (const canceled of [false, true]) {
         target: { value: "new query" },
       });
     }
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await act(() => jest.advanceTimersByTimeAsync(0));
     expect(session).toHaveLength(canceled ? 0 : 1);
     expect(onLoad).toHaveBeenCalledTimes(canceled ? 0 : 1);
     if (!canceled) {
@@ -367,23 +378,21 @@ test("station library search respects the supplied visible collection instead of
   if (!curated) {
     throw new Error("Missing curated fixture");
   }
-  let matches: SourceSearchResult[] = [];
-  await act(async () => {
-    matches = await result.current.mutateAsync({
-      knownStations: [],
-      platform: "local",
-      query: curated.name,
+  /** Asks for the station's name; the search first waits until nobody types any more. */
+  const search = (knownStations: Radio[]) =>
+    act(async () => {
+      const found = result.current.mutateAsync({
+        knownStations,
+        platform: "local",
+        query: curated.name,
+      });
+      await jest.advanceTimersByTimeAsync(300);
+      return found;
     });
-  });
+  let matches = await search([]);
   expect(matches).toEqual([]);
   const visible = { ...curated, id: "visible-station" };
-  await act(async () => {
-    matches = await result.current.mutateAsync({
-      knownStations: [visible],
-      platform: "local",
-      query: curated.name,
-    });
-  });
+  matches = await search([visible]);
   expect(matches).toHaveLength(1);
   expect(matches[0]?.radio).toMatchObject({ id: visible.id });
   client.clear();

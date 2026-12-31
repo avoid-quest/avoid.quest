@@ -1,4 +1,13 @@
-import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import {
   act,
@@ -64,10 +73,15 @@ const changes: SyncChanges = {
   updates: [],
 };
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(async () => {
   cleanup();
   // Flush Radix's deferred focus cleanup before restoring this DOM's globals.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await act(() => jest.advanceTimersByTimeAsync(0));
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   mock.restore();
 });
 

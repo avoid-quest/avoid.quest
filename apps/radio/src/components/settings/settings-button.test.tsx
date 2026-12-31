@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
 
 import { installSettingsTestDom } from "./settings-test-dom";
 
@@ -40,15 +40,18 @@ if (scenario === "drawer-fails") {
       throw new TypeError("Failed to fetch dynamically imported module");
     },
   }));
-  const { act, cleanup, configure, fireEvent, render, waitFor } =
+  const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
-  // Each of these runs in a process of its own, beside the whole suite.
-  configure({ asyncUtilTimeout: 10_000 });
   const { SettingsButton } = await import("./settings-button");
 
-  const timer = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-  afterEach(cleanup);
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    cleanup();
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  });
 
   test("Back closes the notice of a failed drawer load", async () => {
     const { length } = window.history;
@@ -57,10 +60,7 @@ if (scenario === "drawer-fails") {
     fireEvent.click(trigger, { detail: 0 });
     await view.findByRole("button", { name: "Close" });
     // The notice takes over the step of the pending open, two timers later. Only these say when.
-    await act(async () => {
-      await timer();
-      await timer();
-    });
+    await act(() => jest.advanceTimersByTimeAsync(2));
     await waitFor(() => expect(window.history.length).toBe(length + 1));
     window.history.back();
     await waitFor(() =>
@@ -119,13 +119,18 @@ if (scenario === "drawer-fails") {
       ) : null;
     },
   }));
-  const { act, cleanup, configure, fireEvent, render, waitFor } =
+  const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
-  // Each of these runs in a process of its own, beside the whole suite.
-  configure({ asyncUtilTimeout: 10_000 });
   const { SettingsButton } = await import("./settings-button");
 
-  afterEach(cleanup);
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    cleanup();
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  });
 
   test("Back cancels a pending open", async () => {
     const { length } = window.history;
@@ -184,13 +189,18 @@ if (scenario === "drawer-fails") {
       </label>
     ),
   }));
-  const { act, cleanup, configure, fireEvent, render, waitFor } =
+  const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
-  // Each of these runs in a process of its own, beside the whole suite.
-  configure({ asyncUtilTimeout: 10_000 });
   const { SettingsButton } = await import("./settings-button");
 
-  afterEach(cleanup);
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    cleanup();
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  });
 
   test("a cold click survives lazy loading, keeps the trigger stable and restores focus on Escape", async () => {
     const view = render(<SettingsButton />);

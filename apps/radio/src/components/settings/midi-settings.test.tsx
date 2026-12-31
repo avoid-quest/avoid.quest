@@ -4,6 +4,7 @@ import {
   beforeAll,
   beforeEach,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -77,14 +78,18 @@ let playerMode: ReturnType<typeof spyOn<typeof settingsHooks, "usePlayerMode">>;
 
 beforeEach(() => {
   installGlobals();
+  jest.useFakeTimers();
   playerMode = spyOn(settingsHooks, "usePlayerMode").mockReturnValue("single");
   // Another browser suite may have created the singleton without Web MIDI.
   // Recompute its status only after this test's navigator is installed.
   getMidiControl().cleanup();
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await act(() => jest.advanceTimersByTimeAsync(0));
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   const control = getMidiControl();
   control.change({ type: "clear-mappings" });
   control.change({ enabled: false, type: "set-enabled" });
@@ -92,8 +97,7 @@ afterEach(() => {
   playerMode.mockRestore();
 });
 
-afterAll(async () => {
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+afterAll(() => {
   for (const [key, descriptor] of previousGlobals) {
     if (descriptor) {
       Object.defineProperty(globalThis, key, descriptor);

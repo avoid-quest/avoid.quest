@@ -1,4 +1,13 @@
-import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  test,
+} from "bun:test";
 
 import {
   describeEffect,
@@ -93,7 +102,14 @@ beforeAll(async () => {
     await import("@/lib/audio/effects/effect-config-schema"));
 });
 
-afterEach(cleanup);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 const noop = () => undefined;
 
@@ -217,7 +233,7 @@ describe("EffectParams selects", () => {
       const view = render(<EffectParams effect={effect} onUpdate={onUpdate} />);
 
       fireEvent.click(view.getByRole("combobox", { name: label }));
-      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      await act(() => jest.advanceTimersByTimeAsync(20));
       const item = view.getByRole("option", { name: option });
       fireEvent.pointerDown(item);
       fireEvent.click(item);
@@ -242,7 +258,7 @@ describe("EffectParams selects", () => {
     expect(modulator.textContent).toContain("External");
 
     fireEvent.click(modulator);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => jest.advanceTimersByTimeAsync(20));
     const item = view.getByRole("option", { name: "Noise White" });
     fireEvent.pointerDown(item);
     fireEvent.click(item);
@@ -416,7 +432,7 @@ describe("shared root and nested controls", () => {
     });
     expect(updated.chains[0]?.effects[1]).toEqual(gate);
     fireEvent.click(view.getByRole("combobox", { name: "Sidechain input" }));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => jest.advanceTimersByTimeAsync(20));
     const deckB = view.getByRole("option", { name: "Deck B" });
     fireEvent.pointerDown(deckB);
     fireEvent.click(deckB);

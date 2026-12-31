@@ -1018,9 +1018,6 @@
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"
   ],
-  "typescript/no-unnecessary-type-conversion": [
-    "apps/radio/src/components/settings/radio-management.tsx"
-  ],
   "typescript/no-unnecessary-type-parameters": [
     "apps/radio/src/lib/collections/memory-fallback-storage.ts",
     "apps/radio/src/lib/collections/playback-sessions.ts",

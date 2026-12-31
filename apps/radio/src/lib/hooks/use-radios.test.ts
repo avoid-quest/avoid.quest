@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { radiosCollection } from "@/lib/collections/radios";
 
-import { reorderRadios } from "./use-radios";
+import { inOrder, reorderRadios } from "./use-radios";
 
 async function clearRadios() {
   await radiosCollection.stateWhenReady();
@@ -54,6 +54,28 @@ test("the reorder action persists all changed stations together", async () => {
   expect(radiosCollection.state.get("reorder-0")?.order).toBe(2);
   expect(radiosCollection.state.get("reorder-1")?.order).toBe(1);
   expect(radiosCollection.state.get("reorder-2")?.order).toBe(0);
+});
+
+test("stations saved long ago, with a number as their id, stand among the others", () => {
+  const saved = [2, "abc", 10].map((id) =>
+    Object.assign(
+      {
+        enabled: true,
+        id: "",
+        isSystem: false,
+        name: "Old one",
+        order: 0,
+        streamUrl: "https://example.com/old",
+      },
+      { id }
+    )
+  );
+  const ids = (rows: typeof saved) =>
+    inOrder(rows)
+      .map(({ id }) => id)
+      .join();
+  expect(ids(saved)).toBe("10,2,abc");
+  expect(ids(saved.toReversed())).toBe("10,2,abc");
 });
 
 const FULL = new DOMException("exceeded the quota", "QuotaExceededError");

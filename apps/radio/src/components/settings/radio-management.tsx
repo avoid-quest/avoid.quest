@@ -41,6 +41,9 @@ import { SearchField } from "../radio/search-field";
 import { stationFallbackSubtitle } from "../radio/station-row";
 import { RadioDialog } from "./radio-dialog";
 
+/** Text, as the list compares it with. A station that was saved long ago may have a number. */
+const idOf = (radio: Radio): string => radio.id?.toString() ?? "";
+
 type SortableRadioItemProps = {
   radio: Radio;
   disabled?: boolean;
@@ -65,7 +68,7 @@ function SortableRadioItem({
     transform,
     transition,
     isDragging,
-  } = useSortable({ disabled: sortDisabled, id: radio.id ?? "" });
+  } = useSortable({ disabled: sortDisabled, id: idOf(radio) });
 
   const OPACITY_DRAGGING = 0.5;
   const style = {
@@ -228,8 +231,8 @@ export function RadioManagement() {
       return;
     }
 
-    const oldIndex = radios.findIndex((radio) => radio.id === active.id);
-    const newIndex = radios.findIndex((radio) => radio.id === over.id);
+    const oldIndex = radios.findIndex((radio) => idOf(radio) === active.id);
+    const newIndex = radios.findIndex((radio) => idOf(radio) === over.id);
 
     if (oldIndex !== -1 && newIndex !== -1) {
       const reorderedRadios = arrayMove(radios, oldIndex, newIndex);
@@ -306,7 +309,7 @@ export function RadioManagement() {
           sensors={sensors}
         >
           <SortableContext
-            items={visibleRadios.map((radio) => radio.id?.toString() ?? "")}
+            items={visibleRadios.map(idOf)}
             strategy={verticalListSortingStrategy}
           >
             {visibleRadios.length > 0 ? (

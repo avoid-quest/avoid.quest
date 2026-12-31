@@ -14,9 +14,12 @@ import { createCollectionSelector } from "./collection-selector";
 const useRadioRows = createCollectionSelector(radiosCollection);
 
 /** By their number, and equal ones by id, as on the first screen. A damaged row may have none. */
-const inOrder = (rows: Iterable<RadioRecord>): RadioRecord[] =>
+export const inOrder = (rows: Iterable<RadioRecord>): RadioRecord[] =>
   [...rows].toSorted(
-    (a, b) => (a.order || 0) - (b.order || 0) || (a.id < b.id ? -1 : 1)
+    (a, b) =>
+      (a.order || 0) - (b.order || 0) ||
+      // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- A station that was saved long ago may have a number.
+      (String(a.id) < String(b.id) ? -1 : 1)
   );
 
 /** The stations that show, in their order. */

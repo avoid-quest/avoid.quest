@@ -28,16 +28,21 @@ export function DeckNextLine({
   const line = useRef<HTMLDivElement>(null);
   const hasFocus = useRef(false);
   const state = shown && note;
+  const lastState = useRef(state);
   useLayoutEffect(() => {
+    const saysSomethingElse = state !== lastState.current;
+    lastState.current = state;
     // A button that goes away with the focus tells nobody, so it may be elsewhere by now.
     const { activeElement } = document;
     const isInLine = line.current?.contains(activeElement);
-    if (hasFocus.current && (isInLine || activeElement === document.body)) {
+    const isLost = activeElement === document.body;
+    if (hasFocus.current && (isInLine ? saysSomethingElse : isLost)) {
       line.current?.closest<HTMLElement>('[role="group"]')?.focus();
     }
-    hasFocus.current = false;
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a line that says something else takes away what has the focus
-  }, [state]);
+    hasFocus.current &&=
+      line.current?.contains(document.activeElement) ?? false;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- "Load" goes away when the deck plays, maybe with the focus
+  }, [state, canLoad]);
 
   return (
     <div

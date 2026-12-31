@@ -674,10 +674,24 @@ test("a line whose button went away doesn't take the keyboard back from elsewher
   view.getByRole("button", { name: "Load" }).focus();
   await plays();
   expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  expect(hasKeyboard()).toBe("Deck B");
   view.getByRole("button", { name: "Close" }).focus();
   await ends();
   expect(readsB(view)).toBe("busy Previous [Undo]");
   expect(hasKeyboard()).toBe("Close");
+});
+
+test("a button that stays keeps the keyboard when the one beside it goes", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  await pauses();
+  view.getByRole("button", { name: "Take Xtal off" }).focus();
+  await plays();
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  expect(hasKeyboard()).toBe("Take Xtal off");
 });
 
 test("a file that made room doesn't come back broken", async () => {

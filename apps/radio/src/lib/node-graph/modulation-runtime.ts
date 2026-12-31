@@ -289,6 +289,25 @@ function destinations(
   );
 }
 
+const report = (error: unknown, nativeOnly = false) => {
+  modulationReadouts.setState((state) =>
+    nativeOnly
+      ? {
+          ...state,
+          nativeWarning: `Native modulation unavailable: ${String(error)}`,
+        }
+      : { ...state, error: String(error), status: "error" }
+  );
+};
+
+const safely = (release: () => void) => {
+  try {
+    release();
+  } catch (error) {
+    report(error);
+  }
+};
+
 /** One serial startup owns one worklet, native session and all input subscriptions. */
 export function createModulationRuntime(options: Options) {
   const {
@@ -425,23 +444,6 @@ export function createModulationRuntime(options: Options) {
     string,
     Extract<ModulationMessage, { type: "midi" }>
   >();
-  const report = (error: unknown, nativeOnly = false) => {
-    modulationReadouts.setState((state) =>
-      nativeOnly
-        ? {
-            ...state,
-            nativeWarning: `Native modulation unavailable: ${String(error)}`,
-          }
-        : { ...state, error: String(error), status: "error" }
-    );
-  };
-  const safely = (release: () => void) => {
-    try {
-      release();
-    } catch (error) {
-      report(error);
-    }
-  };
   const stateChanged = () =>
     modulationReadouts.setState((state) => ({
       ...state,

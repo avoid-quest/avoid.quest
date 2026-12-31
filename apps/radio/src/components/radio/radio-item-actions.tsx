@@ -68,6 +68,10 @@ type RadioItemActionsProps = {
   song?: SongPlace;
 };
 
+const handleStopPropagation = (event: React.MouseEvent) => {
+  event.stopPropagation();
+};
+
 export function RadioItemActions({
   radio,
   onEdit,
@@ -137,10 +141,6 @@ export function RadioItemActions({
     event.stopPropagation();
     openStationWebsite(radio);
   };
-  const handleStopPropagation = (event: React.MouseEvent) => {
-    event.stopPropagation();
-  };
-
   return (
     <>
       <DropdownMenu>

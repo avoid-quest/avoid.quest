@@ -116,6 +116,23 @@ const deviceInput = (
 const messageOf = (error: unknown, otherwise: string): string =>
   error instanceof Error ? error.message : otherwise;
 
+const failed = (
+  deckId: DeckId,
+  message: string,
+  code: string,
+  error?: unknown
+): DjDeckLoadResult => {
+  captureDjError(message, code, error, null, deckId);
+  return { message, type: "failed" };
+};
+
+const at = (other: Radio) => {
+  const metadata = other.platformMetadata;
+  return metadata && "tracks" in metadata
+    ? metadata.currentTrackIndex
+    : undefined;
+};
+
 /**
  * DJ mode on `createPlayer` of `@avoid.quest/media`. The mix says what should sound. What Radio
  * saves, and what its screens read, follows from that and from what the player says of it.
@@ -243,12 +260,6 @@ export function createDecks({
   /** One of the tracks that the deck has already, without starting its list anew. */
   const skipTrack = (deckId: DeckId, radio: Radio): boolean => {
     const queue = player().mix.channels[deckId]?.queue;
-    const at = (other: Radio) => {
-      const metadata = other.platformMetadata;
-      return metadata && "tracks" in metadata
-        ? metadata.currentTrackIndex
-        : undefined;
-    };
     const track = queue?.entries.find(
       (entry) => entry.radio.id === radio.id && at(entry.radio) === at(radio)
     );
@@ -260,15 +271,6 @@ export function createDecks({
     return true;
   };
 
-  const failed = (
-    deckId: DeckId,
-    message: string,
-    code: string,
-    error?: unknown
-  ): DjDeckLoadResult => {
-    captureDjError(message, code, error, null, deckId);
-    return { message, type: "failed" };
-  };
   const LOADED: DjDeckLoadResult = { type: "loaded" };
 
   /** Loads files or an address, which takes a while, unless another load comes first. */

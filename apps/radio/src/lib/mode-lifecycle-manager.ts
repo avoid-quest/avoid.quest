@@ -126,6 +126,17 @@ function createLifecycle(
   };
 }
 
+const loadSingle = async () => {
+  const { singlePlayback } = await import("./player/single.js");
+  return singlePlayback;
+};
+
+const loadNode = async () => {
+  await import("./player/node.js");
+  const { getNodePlayback } = await import("./node-playback.js");
+  return getNodePlayback();
+};
+
 export function createModeLifecycleRegistry({
   loadDjWorkflow = () => import("./player/dj.js"),
 }: CreateModeLifecycleRegistryOptions = {}): Record<
@@ -147,15 +158,6 @@ export function createModeLifecycleRegistry({
     // starts over. Vite's preload helper rethrows into this catch.
     djModule ??= startDj();
     return djModule;
-  };
-  const loadSingle = async () => {
-    const { singlePlayback } = await import("./player/single.js");
-    return singlePlayback;
-  };
-  const loadNode = async () => {
-    await import("./player/node.js");
-    const { getNodePlayback } = await import("./node-playback.js");
-    return getNodePlayback();
   };
   return {
     dj: {

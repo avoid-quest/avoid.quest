@@ -436,19 +436,21 @@ function speakersPresent(graph: NodeGraph): boolean {
   return graph.nodes.some((node) => node.type === "speakers");
 }
 
+const strip = (definition: NodeDefinition) =>
+  definition.native
+    ? NATIVE_NODE_TYPES.indexOf(definition.native)
+    : NATIVE_NODE_TYPES.length;
+
+const place = (definition: NodeDefinition) =>
+  PLACE_ORDER.includes(definition.type)
+    ? PLACE_ORDER.indexOf(definition.type)
+    : PLACE_ORDER.length;
+
 /**
  * The native strip (Filter, Pan, Gain) leads FX; effects go by name.
  * Other sections keep `PLACE_ORDER`.
  */
 function byStripThenName(left: NodeDefinition, right: NodeDefinition) {
-  const strip = (definition: NodeDefinition) =>
-    definition.native
-      ? NATIVE_NODE_TYPES.indexOf(definition.native)
-      : NATIVE_NODE_TYPES.length;
-  const place = (definition: NodeDefinition) =>
-    PLACE_ORDER.includes(definition.type)
-      ? PLACE_ORDER.indexOf(definition.type)
-      : PLACE_ORDER.length;
   return (
     strip(left) - strip(right) ||
     place(left) - place(right) ||

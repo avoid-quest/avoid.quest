@@ -29,6 +29,19 @@ function RootPending() {
   return <RadioLoadingSkeleton phase="database" />;
 }
 
+const handleApplySyncChanges = async (changes: SyncChanges) => {
+  try {
+    const { applyRootSyncChanges } = await importRootBootstrap();
+    await applyRootSyncChanges(changes);
+  } catch (error) {
+    captureError(error, {
+      operation: "applyRadioSyncChanges",
+      surface: "ui",
+    });
+    throw error;
+  }
+};
+
 function RootContent() {
   const initialSyncChanges = Route.useLoaderData();
   // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
@@ -36,19 +49,6 @@ function RootContent() {
   const [showSyncDialog, setShowSyncDialog] = useState(
     Boolean(initialSyncChanges)
   );
-
-  const handleApplySyncChanges = async (changes: SyncChanges) => {
-    try {
-      const { applyRootSyncChanges } = await importRootBootstrap();
-      await applyRootSyncChanges(changes);
-    } catch (error) {
-      captureError(error, {
-        operation: "applyRadioSyncChanges",
-        surface: "ui",
-      });
-      throw error;
-    }
-  };
 
   return (
     <>

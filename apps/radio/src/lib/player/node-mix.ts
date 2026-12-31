@@ -164,13 +164,14 @@ const keep = (
     })
   );
 
+const isDevice = ({ type }: SinkPlan) => type === "deviceOut";
+
 const outputsOf = ({
   masterVolume: volume,
   plan: { sinks },
   speakers,
 }: NodeMixInput): Readonly<Record<string, Output>> => {
   const all = [...sinks.values()];
-  const isDevice = ({ type }: SinkPlan) => type === "deviceOut";
   const own = { muted: all.find((sink) => !isDevice(sink))?.muted, volume };
   const known = speakersOf(speakers, own);
   return {

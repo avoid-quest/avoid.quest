@@ -161,6 +161,14 @@ function SettingRow({
   );
 }
 
+const handleRestoreStateToggle = (checked: boolean) => {
+  try {
+    setRestoreStateOnLoad(checked);
+  } catch {
+    toast.error("Couldn't save setting");
+  }
+};
+
 function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
   const { theme, setTheme } = useTheme();
   const handleThemeChange = (values: string[]) => {
@@ -170,14 +178,6 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
       setTheme(value);
     }
   };
-  const handleRestoreStateToggle = (checked: boolean) => {
-    try {
-      setRestoreStateOnLoad(checked);
-    } catch {
-      toast.error("Couldn't save setting");
-    }
-  };
-
   return (
     <div className="divide-y">
       <SettingRow

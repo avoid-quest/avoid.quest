@@ -461,6 +461,9 @@ export type RegionInput = {
   sinks: ReadonlySet<string>;
 };
 
+const plays = (solo: boolean, soloed: readonly boolean[]) =>
+  isEffectChainActive({ muted: false, solo }, soloed.includes(true));
+
 /** Lowers one segment's series and the regions inside it into one tree. */
 class SegmentLowerer {
   readonly nodes: string[] = [];
@@ -777,8 +780,6 @@ class SegmentLowerer {
     if (!base.enabled) {
       return;
     }
-    const plays = (solo: boolean, soloed: readonly boolean[]) =>
-      isEffectChainActive({ muted: false, solo }, soloed.includes(true));
     for (const [index, { cables }] of ports.entries()) {
       const siblings = cables.map(({ edge }) => edge.solo === true);
       for (const { edge } of cables) {

@@ -236,6 +236,20 @@ const DUCK_FX_X = STATION_WIDTH + 120;
 /** The Compressor body, three knobs wide, plus a cable's length. */
 const DUCK_SPEAKERS_X = DUCK_FX_X + 224 + 120;
 
+const cable = (
+  source: string,
+  target: string,
+  targetHandle = AUDIO_IN_HANDLE
+): GraphEdge => ({
+  gain: 1,
+  id: `${source}->${target}`,
+  muted: false,
+  source,
+  sourceHandle: AUDIO_OUT_HANDLE,
+  target,
+  targetHandle,
+});
+
 /**
  * Two stations and a Compressor: the music plays through the Compressor,
  * the talk plays straight to Speakers and also keys the Compressor. The
@@ -269,19 +283,6 @@ function duck(sources: NodeTemplateSources): NodeGraph {
   });
   const music = station(musicRadio, "music", 0);
   const talk = station(talkRadio, "talk", STATION_ROW_HEIGHT);
-  const cable = (
-    source: string,
-    target: string,
-    targetHandle = AUDIO_IN_HANDLE
-  ): GraphEdge => ({
-    gain: 1,
-    id: `${source}->${target}`,
-    muted: false,
-    source,
-    sourceHandle: AUDIO_OUT_HANDLE,
-    target,
-    targetHandle,
-  });
   return {
     edges: [
       cable(music.id, DUCK_NODE_ID),

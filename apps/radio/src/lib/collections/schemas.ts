@@ -5,7 +5,7 @@ import type { PlatformMetadata } from "@/lib/platform-types";
 /**
  * Platform metadata schema for persistence boundary validation.
  * Uses discriminated union on `platform` to ensure valid data from localStorage.
- * Each variant validates the discriminant + required fields but uses passthrough()
+ * Each variant validates the discriminant + required fields but uses loose()
  * for platform-specific optional fields that vary by item type.
  * The final pipe(z.custom<PlatformMetadata>()) narrows the Zod output to the
  * full PlatformMetadata union type for downstream TypeScript consumers.
@@ -16,7 +16,7 @@ const bandcampMetadataSchema = z
     platform: z.literal("bandcamp"),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const soundcloudMetadataSchema = z
   .object({
@@ -24,7 +24,7 @@ const soundcloudMetadataSchema = z
     platform: z.literal("soundcloud"),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const mixcloudMetadataSchema = z
   .object({
@@ -32,7 +32,7 @@ const mixcloudMetadataSchema = z
     platform: z.literal("mixcloud"),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const radioShowsMetadataSchema = z
   .object({
@@ -40,7 +40,7 @@ const radioShowsMetadataSchema = z
     platform: z.literal("radio-shows"),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const spotifyMetadataSchema = z
   .object({
@@ -49,7 +49,7 @@ const spotifyMetadataSchema = z
     spotifyId: z.string(),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const youtubeMetadataSchema = z
   .object({
@@ -57,7 +57,7 @@ const youtubeMetadataSchema = z
     platform: z.literal("youtube"),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const deviceInputMetadataSchema = z
   .object({
@@ -69,7 +69,7 @@ const deviceInputMetadataSchema = z
     sourceUrl: z.string().optional(),
     url: z.literal(""),
   })
-  .passthrough();
+  .loose();
 
 const staticAudioMetadataSchema = z
   .object({
@@ -78,7 +78,7 @@ const staticAudioMetadataSchema = z
     platform: z.literal("static-audio"),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const radioGardenMetadataSchema = z
   .object({
@@ -87,7 +87,7 @@ const radioGardenMetadataSchema = z
     platform: z.literal("radiogarden"),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const radioBrowserMetadataSchema = z
   .object({
@@ -97,7 +97,7 @@ const radioBrowserMetadataSchema = z
     stationUuid: z.string(),
     url: z.string(),
   })
-  .passthrough();
+  .loose();
 
 const fileMetadataSchema = z
   .object({
@@ -105,7 +105,7 @@ const fileMetadataSchema = z
     platform: z.literal("local-file"),
     url: z.literal(""),
   })
-  .passthrough();
+  .loose();
 
 export const platformMetadataSchema = z
   .discriminatedUnion("platform", [

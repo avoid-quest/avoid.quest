@@ -120,7 +120,7 @@ export const MODULATION_DATA_SCHEMAS = {
       sustainPoint: z.number().int().min(-1).default(3),
     })
     .refine((data) => data.sustainPoint <= data.points.length - 2, {
-      message: "Hold point must precede the final envelope point",
+      error: "Hold point must precede the final envelope point",
       path: ["sustainPoint"],
     }),
   randomiser: z.object({
@@ -187,7 +187,7 @@ export function normalizeModulationData(
           field.minValue ?? Number.NEGATIVE_INFINITY,
           Math.min(
             field.maxValue ?? Number.POSITIVE_INFINITY,
-            field.isInt ? Math.round(value) : value
+            field.format === "safeint" ? Math.round(value) : value
           )
         );
       }

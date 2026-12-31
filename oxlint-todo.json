@@ -885,15 +885,10 @@
     "apps/radio/src/components/settings/radio-form.tsx",
     "apps/radio/src/components/settings/radio-from-url-tab.tsx",
     "apps/radio/src/components/settings/radio-garden-tab.tsx",
-    "apps/radio/src/lib/collections/schemas.ts",
-    "apps/radio/src/lib/collections/stored-sources.test.ts",
-    "apps/radio/src/lib/node-graph/modulation-schema.ts",
-    "apps/radio/src/lib/node-graph/schema.ts",
     "apps/radio/src/lib/platform-types.ts",
     "apps/radio/src/lib/source-strip.ts",
     "apps/radio/src/routes/api/stations[.]json.ts",
     "apps/radio/src/routes/manifest.ts",
-    "apps/radio/src/utils/platform.functions.ts",
     "apps/radio/vite.config.ts"
   ],
   "typescript/no-implied-eval": [

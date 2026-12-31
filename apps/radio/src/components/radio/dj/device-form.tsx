@@ -13,7 +13,7 @@ import {
   Spinner,
 } from "@avoid.quest/ui";
 import { MicIcon, RefreshCwIcon, ShieldAlertIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useAudioDevices } from "@/lib/audio";
 
@@ -36,12 +36,11 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
   // Filter out devices with empty deviceId (browser placeholder entries)
   const validDevices = inputDevices.filter((d) => d.deviceId);
 
-  // Auto-select first device when devices become available
-  useEffect(() => {
-    if (validDevices.length > 0) {
-      setSelectedDeviceId((prev) => prev ?? validDevices[0]?.deviceId ?? null);
-    }
-  }, [validDevices]);
+  // The first device is chosen once there is one, and stays when another comes before it.
+  const [firstDevice] = validDevices;
+  if (firstDevice && selectedDeviceId === null) {
+    setSelectedDeviceId(firstDevice.deviceId);
+  }
 
   const handleLoad = () => {
     if (selectedDeviceId) {

@@ -100,9 +100,11 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
     () => getWerkstattRuntimeStatus(effect.id)
   );
 
-  useEffect(() => {
+  const [lastApplied, setLastApplied] = useState(appliedSource);
+  if (appliedSource !== lastApplied) {
+    setLastApplied(appliedSource);
     setDraft(appliedSource);
-  }, [appliedSource]);
+  }
 
   useEffect(() => {
     let active = true;

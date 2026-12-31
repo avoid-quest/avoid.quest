@@ -185,7 +185,6 @@
     "apps/radio/src/components/pwa/sw-register.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-next-line.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
-    "apps/radio/src/components/radio/dj/device-form.tsx",
     "apps/radio/src/components/radio/dj/external-search/index.tsx",
     "apps/radio/src/components/radio/dj/external-search/search-input.tsx",
     "apps/radio/src/components/radio/dj/external-search/search-results.tsx",
@@ -216,7 +215,6 @@
     "apps/radio/src/components/root/root-error-view.tsx",
     "apps/radio/src/components/root/root-shell.tsx",
     "apps/radio/src/components/settings/midi-settings.tsx",
-    "apps/radio/src/components/settings/radio-field-preview.tsx",
     "apps/radio/src/components/settings/settings-button.tsx",
     "apps/radio/src/components/theme/theme-provider.tsx",
     "apps/radio/src/lib/audio/hooks/use-audio-devices.ts",
@@ -227,7 +225,6 @@
     "apps/radio/src/lib/hooks/use-media-session.ts",
     "apps/radio/src/lib/hooks/use-midi.ts",
     "apps/radio/src/lib/hooks/use-node-midi.ts",
-    "apps/radio/src/lib/hooks/use-platform-metadata.ts",
     "apps/radio/src/lib/hooks/use-platform-query.ts",
     "apps/radio/src/lib/hooks/use-radio-metadata.ts",
     "apps/radio/src/lib/hooks/use-single-session.ts",
@@ -626,15 +623,9 @@
     "apps/radio/src/components/radio/dj/external-search/search-input.tsx"
   ],
   "react/set-state-in-effect": [
-    "apps/radio/src/components/audio/effect-params/werkstatt-params.tsx",
     "apps/radio/src/components/client-only.tsx",
-    "apps/radio/src/components/radio/dj/device-form.tsx",
     "apps/radio/src/components/radio/radio-now-playing.tsx",
-    "apps/radio/src/components/radio/radio-search-bar.tsx",
-    "apps/radio/src/lib/audio/hooks/use-audio-devices.ts",
-    "apps/radio/src/lib/hooks/use-has-entered-viewport.ts",
-    "apps/radio/src/lib/hooks/use-platform-metadata.ts",
-    "apps/radio/src/lib/hooks/use-unified-radio-search.ts"
+    "apps/radio/src/lib/audio/hooks/use-audio-devices.ts"
   ],
   "react/static-components": [
     "apps/radio/src/components/audio/effect-item.tsx",

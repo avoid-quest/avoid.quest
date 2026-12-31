@@ -1,6 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
+import { useDebouncedValue } from "@tanstack/react-pacer";
 import { ImageIcon, Volume2Icon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { RadioLogo } from "../radio/radio-logo";
 
@@ -15,11 +16,7 @@ export function RadioFieldPreview({
   value,
   radioName,
 }: RadioFieldPreviewProps) {
-  const [previewUrl, setPreviewUrl] = useState(value);
-  useEffect(() => {
-    const timeout = setTimeout(() => setPreviewUrl(value), 300);
-    return () => clearTimeout(timeout);
-  }, [value]);
+  const [previewUrl] = useDebouncedValue(value, { wait: 300 });
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const audioError = failedUrl === previewUrl;
   const handleAudioError = () => {

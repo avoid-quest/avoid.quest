@@ -6,13 +6,7 @@ export function useHasEnteredViewport<T extends Element>() {
   const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
 
   useEffect(() => {
-    if (!element) {
-      return;
-    }
-
-    if (typeof IntersectionObserver === "undefined") {
-      setHasEnteredViewport(true);
-      setIsVisible(true);
+    if (!element || typeof IntersectionObserver === "undefined") {
       return;
     }
 
@@ -28,5 +22,12 @@ export function useHasEnteredViewport<T extends Element>() {
     return () => observer.disconnect();
   }, [element]);
 
-  return { elementRef: setElement, hasEnteredViewport, isVisible };
+  // Where nobody can tell, all that is there counts as seen.
+  const isUnwatched =
+    element !== null && typeof IntersectionObserver === "undefined";
+  return {
+    elementRef: setElement,
+    hasEnteredViewport: hasEnteredViewport || isUnwatched,
+    isVisible: isVisible || isUnwatched,
+  };
 }

@@ -504,9 +504,12 @@ export function RadioSearchBar({
     results.find((result) => result.key === activeKey) ?? results[0];
   const clampedActiveIndex = activeResult ? results.indexOf(activeResult) : 0;
   const selectedKey = activeResult?.key ?? null;
-  useEffect(() => {
+  // It stays the active one when others arrive before it.
+  const [lastSelectedKey, setLastSelectedKey] = useState(selectedKey);
+  if (selectedKey !== lastSelectedKey) {
+    setLastSelectedKey(selectedKey);
     setActiveKey(selectedKey);
-  }, [selectedKey]);
+  }
   const moveActive = (step: number) => {
     const next = Math.max(0, Math.min(clampedActiveIndex + step, lastIndex));
     setActiveKey(results[next]?.key ?? null);

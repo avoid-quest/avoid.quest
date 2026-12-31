@@ -1,5 +1,5 @@
 import { useStore } from "@tanstack/react-store";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { setStationDiscoveryPlaybackNeedsNetwork } from "@/lib/stations/station-discovery";
@@ -34,17 +34,14 @@ export function useUnifiedRadioSearch(
   const [snapshot, setSnapshot] =
     useState<StationDiscoverySnapshot>(INITIAL_SNAPSHOT);
   const localRadiosSignature = JSON.stringify(localRadios);
-  const latestLocalRadios = useRef({
+  // A new list of the same stations doesn't search again.
+  const [known, setKnown] = useState({
+    radios: localRadios,
     signature: localRadiosSignature,
-    value: localRadios,
   });
-
-  useEffect(() => {
-    latestLocalRadios.current = {
-      signature: localRadiosSignature,
-      value: localRadios,
-    };
-  }, [localRadios, localRadiosSignature]);
+  if (known.signature !== localRadiosSignature) {
+    setKnown({ radios: localRadios, signature: localRadiosSignature });
+  }
 
   useEffect(() => {
     setStationDiscoveryPlaybackNeedsNetwork(playbackNeedsNetwork);
@@ -52,17 +49,11 @@ export function useUnifiedRadioSearch(
 
   useEffect(() => {
     if (!enabled) {
-      setSnapshot((current) =>
-        current.isSearching ? { ...current, isSearching: false } : current
-      );
-      return;
-    }
-    if (latestLocalRadios.current.signature !== localRadiosSignature) {
       return;
     }
     return discovery.search(
       {
-        knownStations: latestLocalRadios.current.value,
+        knownStations: known.radios,
         playbackNeedsNetwork: Object.values(
           playbackRuntimeStore.state.channels
         ).some((channel) => channel.isLoading || channel.isBuffering),
@@ -70,10 +61,11 @@ export function useUnifiedRadioSearch(
       },
       setSnapshot
     );
-  }, [discovery, enabled, localRadiosSignature, query]);
+  }, [discovery, enabled, known.radios, query]);
 
   return {
     ...snapshot,
+    isSearching: enabled && snapshot.isSearching,
     retry: () => setDiscovery(createProductionStationDiscovery()),
   };
 }

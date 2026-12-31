@@ -1149,9 +1149,7 @@
     "apps/radio/src/lib/stations/external-station-workflow.test.ts",
     "apps/radio/src/lib/xmltv.test.ts",
     "packages/error/src/in-page.test.ts",
-    "packages/error/src/in-page.ts",
     "packages/error/src/index.test.ts",
-    "packages/error/src/index.ts",
     "scripts/prepare-legal.ts"
   ],
   "typescript/no-unsafe-call": [
@@ -1300,8 +1298,7 @@
     "apps/radio/src/lib/proxy/request-policy.test.ts",
     "apps/radio/src/lib/xmltv.test.ts",
     "apps/radio/src/worker-routes.test.ts",
-    "packages/error/src/in-page.test.ts",
-    "packages/error/src/index.ts"
+    "packages/error/src/in-page.test.ts"
   ],
   "typescript/no-unsafe-return": [
     "apps/radio/src/components/audio/control-wheel.test.tsx",

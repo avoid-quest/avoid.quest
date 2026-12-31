@@ -286,7 +286,7 @@ export class ModulationDsp {
     }
     for (let frame = 0; frame < frames; frame += 1) {
       for (let index = 0; index < this.ordered.length; index += 1) {
-        this.processVoice(this.ordered[index] as Voice, audio, frame);
+        this.processVoice(this.ordered[index], audio, frame);
       }
     }
     for (const voice of this.ordered) {
@@ -311,7 +311,7 @@ export class ModulationDsp {
     const dt = 1 / this.sampleRate;
     let input = 0;
     for (let index = 0; index < voice.inputs.length; index += 1) {
-      const link = voice.inputs[index] as ControlLink;
+      const link = voice.inputs[index];
       input += (this.values[link.source] ?? 0) * link.depth;
     }
     const { triggered } = voice;

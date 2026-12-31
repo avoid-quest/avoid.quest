@@ -548,7 +548,7 @@ function ContainerParams({
         effect.crossoverFrequencies,
         bandCount
       ),
-    } as Partial<EffectConfig>);
+    });
   }
 
   return (

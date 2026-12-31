@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@avoid.quest/ui";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { getPlatformSourceColor } from "@/lib/dj-library-sources";
@@ -109,7 +109,8 @@ export function SearchInput({
 }: SearchInputProps) {
   const [query, setQuery] = useState("");
   const { mutate: search, isPending, reset } = useExternalSearch();
-  const requestGuard = useRef(createSearchRequestGuard()).current;
+  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
+  const [requestGuard] = useState(createSearchRequestGuard);
 
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the search that runs, which ends when another platform or filter is chosen
   useLayoutEffect(() => {

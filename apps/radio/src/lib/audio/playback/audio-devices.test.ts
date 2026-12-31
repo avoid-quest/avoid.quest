@@ -14,12 +14,15 @@ afterEach(() => {
 describe("asking for the microphone", () => {
   const ask = async (
     getUserMedia: () => Promise<unknown>,
-    audioSession = { type: "auto" }
+    audioSession?: { type: string }
   ) => {
     const mediaDevices = { dispatchEvent: () => true, getUserMedia };
     Object.defineProperty(globalThis, "navigator", {
       configurable: true,
-      value: { audioSession, mediaDevices },
+      value: {
+        audioSession: audioSession ?? { type: "auto" },
+        mediaDevices,
+      },
     });
     return await requestDevicePermission();
   };

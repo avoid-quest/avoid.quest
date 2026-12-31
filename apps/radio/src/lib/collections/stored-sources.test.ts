@@ -72,7 +72,7 @@ const olderSchema = z.discriminatedUnion("platform", [
 function saveRow(data: { id: string } & Record<string, unknown>) {
   const texts = new Map<string, string>();
   const open = () =>
-    createRowStorage<{ id: string }>(
+    createRowStorage(
       {
         getItem: (key) => texts.get(key) ?? null,
         removeItem: (key) => texts.delete(key),

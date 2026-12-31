@@ -95,14 +95,14 @@ export function readRows<TRow>(
  * or can't be read at all leaves the rows from before, and the next save writes
  * them all again.
  */
-export function createRowStorage<TRow>(
+export function createRowStorage(
   storage: StorageApi,
-  getKey: (row: TRow) => string | number,
+  getKey: (row: never) => string | number,
   format: RowFormat = {}
 ): StorageApi {
   let saved: string | null = null;
   let readable: string | null = null;
-  const damaged = new Map<string, StoredRow<TRow>>();
+  const damaged = new Map<string, StoredRow<never>>();
   let withoutBackup: string | null = null;
 
   /** Only values in it were damaged: the collection still has all its rows. */

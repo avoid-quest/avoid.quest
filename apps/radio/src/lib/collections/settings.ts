@@ -156,7 +156,8 @@ export function migrateLegacyPlayerMode(): void {
     settingsCollection.update(SETTINGS_ID, (draft) => {
       draft.player.mode = next;
     });
-    replacedPlayerMode ??= String(mode);
+    replacedPlayerMode ??=
+      typeof mode === "string" ? mode : JSON.stringify(mode);
   } catch (error) {
     // A record stale elsewhere fails validation on update. Readers normalise
     // the mode, so startup goes on rather than failing here.

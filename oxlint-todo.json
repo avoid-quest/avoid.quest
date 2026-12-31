@@ -855,25 +855,8 @@
     "packages/error/src/index.test.ts",
     "packages/error/src/sdk-reporting.test.ts"
   ],
-  "typescript/no-base-to-string": [
-    "apps/radio/src/components/radio/first-screen-script.ts",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/lib/collections/settings.ts",
-    "apps/radio/src/lib/collections/stored-sources.ts",
-    "apps/radio/src/lib/db/export-import.ts",
-    "apps/radio/src/lib/midi/midi-control.ts",
-    "apps/radio/src/lib/platform-client.test.ts",
-    "apps/radio/src/lib/stations/directory-cache.test.ts",
-    "apps/radio/src/lib/umami-proxy.test.ts",
-    "apps/radio/src/lib/youtube/client.test.ts"
-  ],
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"
-  ],
-  "typescript/no-unnecessary-type-parameters": [
-    "apps/radio/src/lib/collections/memory-fallback-storage.ts",
-    "apps/radio/src/lib/collections/playback-sessions.ts",
-    "apps/radio/src/lib/collections/stored-rows.ts"
   ],
   "typescript/no-unsafe-argument": [
     "apps/radio/opening-files.test.ts",
@@ -901,7 +884,6 @@
     "apps/radio/src/lib/mode-lifecycle-manager.test.ts",
     "apps/radio/src/lib/node-graph/catalogue.test.ts",
     "apps/radio/src/lib/node-graph/graph-edits.test.ts",
-    "apps/radio/src/lib/node-graph/modulation-runtime.test.ts",
     "apps/radio/src/lib/node-graph/moved-fx.test.ts",
     "apps/radio/src/lib/node-graph/palette.test.ts",
     "apps/radio/src/lib/node-graph/sources.test.ts",
@@ -1008,7 +990,6 @@
     "apps/radio/src/lib/logger.test.ts",
     "apps/radio/src/lib/middleware/rate-limit.test.ts",
     "apps/radio/src/lib/node-graph/moved-fx.test.ts",
-    "apps/radio/src/lib/player/player.test.ts",
     "apps/radio/src/lib/sentry/tunnel.test.ts",
     "apps/radio/src/worker-routes.test.ts",
     "packages/error/src/in-page.test.ts"
@@ -1185,7 +1166,6 @@
     "apps/radio/src/lib/player/node-mix.ts",
     "apps/radio/src/lib/player/player.test.ts",
     "apps/radio/src/lib/player/screen.ts",
-    "apps/radio/src/lib/player/shown.test.ts",
     "apps/radio/src/lib/player/single.test.ts",
     "apps/radio/src/lib/player/single.ts",
     "apps/radio/src/lib/proxy/request-policy.ts",
@@ -1201,23 +1181,6 @@
     "apps/radio/src/routes/__root.tsx",
     "apps/radio/src/worker-routes.test.ts",
     "packages/error/src/sdk-reporting.test.ts"
-  ],
-  "unicorn/custom-error-definition": [
-    "apps/radio/src/lib/node-graph/regions.ts"
-  ],
-  "unicorn/no-object-as-default-parameter": [
-    "apps/radio/src/components/radio/dj/shared/knob.test.tsx",
-    "apps/radio/src/lib/audio/playback/audio-devices.test.ts",
-    "apps/radio/src/lib/proxy/request-policy.ts"
-  ],
-  "unicorn/no-unreadable-array-destructuring": [
-    "scripts/prepare-legal.ts"
-  ],
-  "unicorn/prefer-add-event-listener": [
-    "apps/radio/src/components/radio/first-screen-script.ts",
-    "apps/radio/src/lib/node-graph/modulation-runtime.ts",
-    "apps/radio/src/lib/node-graph/modulation-worklet.ts",
-    "apps/radio/src/lib/player/shown.ts"
   ],
   "unicorn/prefer-structured-clone": [
     "apps/radio/src/components/radio/node/track-content.test.tsx",

@@ -31,17 +31,11 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 afterEach(cleanup);
 
-type KnobProps = Parameters<typeof Knob>[0];
+type KnobProps = Omit<Parameters<typeof Knob>[0], "onChange" | "value">;
 
-function renderKnob(
-  disabled = false,
-  props: Omit<KnobProps, "onChange" | "value"> = {
-    defaultValue: 0,
-    label: "Pan",
-    max: 1,
-    min: -1,
-  }
-) {
+const pan: KnobProps = { defaultValue: 0, label: "Pan", max: 1, min: -1 };
+
+function renderKnob(disabled = false, props = pan) {
   const onChange = mock((_value: number) => undefined);
   function Harness() {
     const [value, setValue] = useState(props.defaultValue ?? props.min);

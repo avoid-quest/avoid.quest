@@ -26,8 +26,8 @@ export type MemoryFallbackStorage = {
 };
 
 /** localStorage for one collection, or memory when storage is unavailable. */
-export function createMemoryFallbackStorage<TRow>(
-  getKey: (row: TRow) => string | number,
+export function createMemoryFallbackStorage(
+  getKey: (row: never) => string | number,
   format?: RowFormat
 ): MemoryFallbackStorage {
   // What was last read or saved, for when storage stops working during a visit.

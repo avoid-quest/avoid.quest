@@ -629,8 +629,9 @@ export const validateImportData = (data: unknown): DatabaseExport => {
     if (!isRecord(radio)) {
       throw new Error("Invalid radio data");
     }
+    const { id } = radio;
     radiosCollection.validateData(
-      { ...radio, id: radio.id ? String(radio.id) : "" },
+      { ...radio, id: typeof id === "number" ? String(id) : id || "" },
       "insert"
     );
   }

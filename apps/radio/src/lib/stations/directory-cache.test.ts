@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 
-import { testStore } from "@/lib/metadata/test-network";
+import { testStore, urlOf } from "@/lib/metadata/test-network";
 
 import {
   getCachedRadioGardenItem,
@@ -31,7 +31,7 @@ test("Radio Garden shares station attributes but resolves playback on every requ
   let attributes = 0;
   let streams = 0;
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
-    if (String(input).includes("/listen/")) {
+    if (urlOf(input).includes("/listen/")) {
       streams += 1;
       return Promise.resolve(
         new Response(null, {
@@ -112,7 +112,7 @@ test("Radio Browser shares validated searches and isolates query and limit", asy
   ];
 
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
-    const url = new URL(String(input));
+    const url = new URL(urlOf(input));
     if (url.pathname === "/json/servers") {
       return Promise.resolve(
         Response.json([{ name: "de1.api.radio-browser.info" }])
@@ -180,7 +180,7 @@ test("Radio Browser lists what one search found, and asks nothing more on a cach
     },
   ];
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
-    const { pathname } = new URL(String(input));
+    const { pathname } = new URL(urlOf(input));
     if (pathname === "/json/servers") {
       return Promise.resolve(
         Response.json([{ name: "de1.api.radio-browser.info" }])
@@ -248,7 +248,7 @@ test("Radio Browser retries a DNS outage instead of caching a partial search", a
   ];
 
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
-    const url = new URL(String(input));
+    const url = new URL(urlOf(input));
     if (url.pathname === "/json/servers") {
       return Promise.resolve(
         Response.json([{ name: "de1.api.radio-browser.info" }])
@@ -288,7 +288,7 @@ test("Radio Browser checks three addresses at a time and each hostname once, in 
   spyOn(fetchTarget, "fetch").mockImplementation((input) =>
     Promise.resolve(
       Response.json(
-        String(input).includes("/json/servers")
+        urlOf(input).includes("/json/servers")
           ? [{ name: "de1.api.radio-browser.info" }]
           : hosts.map((host, index) => ({
               name: `${host} ${index}`,
@@ -334,7 +334,7 @@ test("Radio Browser caches valid empty searches", async () => {
   const { store, ttls } = testStore();
   let searches = 0;
   spyOn(fetchTarget, "fetch").mockImplementation((input) => {
-    if (String(input).includes("/json/servers")) {
+    if (urlOf(input).includes("/json/servers")) {
       return Promise.resolve(
         Response.json([{ name: "de1.api.radio-browser.info" }])
       );

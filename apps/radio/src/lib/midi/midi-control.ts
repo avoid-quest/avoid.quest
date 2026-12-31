@@ -178,8 +178,11 @@ function migratePersistedControl(
       : []
   )
     .map((mapping) => {
-      const legacyId = String(mapping.actionId ?? mapping.targetId ?? "");
-      const targetId = LEGACY_TARGET_IDS[legacyId] ?? legacyId;
+      const legacyId = mapping.actionId ?? mapping.targetId;
+      const targetId =
+        typeof legacyId === "string"
+          ? (LEGACY_TARGET_IDS[legacyId] ?? legacyId)
+          : "";
       if (!targetId) {
         return null;
       }

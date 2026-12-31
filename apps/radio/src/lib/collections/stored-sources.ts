@@ -19,7 +19,7 @@ export function forOlderReleases(key: string, value: unknown): unknown {
     const { itemType, name, platform, tracks } = value;
     return {
       ...value,
-      fileName: String(name ?? ""),
+      fileName: typeof name === "string" ? name : "",
       itemType: tracks ? "playlist" : "track",
       newer: { itemType, platform },
       platform: "static-audio",

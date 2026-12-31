@@ -326,6 +326,29 @@ describe("shared root and nested controls", () => {
     }
   );
 
+  test("a Werkstatt draft stays until other source is applied", async () => {
+    const effect = offEffect("Werkstatt", "w", 0);
+    const show = (code: string) => (
+      <EffectParams
+        deckId="deck-a"
+        effect={{ ...effect, code }}
+        onUpdate={noop}
+      />
+    );
+    const view = render(show("// one"));
+    fireEvent.click(view.getByRole("button", { name: "Source editor" }));
+    const source = () =>
+      view.getByRole("textbox", {
+        name: "JavaScript processor",
+      });
+    fireEvent.change(source(), { target: { value: "// draft" } });
+    view.rerender(show("// one"));
+    expect(source()).toHaveProperty("value", "// draft");
+    view.rerender(show("// two"));
+    expect(source()).toHaveProperty("value", "// two");
+    await act(() => Promise.resolve());
+  });
+
   test.each(["deck", "node"])(
     "%s MIDI targets keep every chain and effect identity at two levels",
     (mode) => {

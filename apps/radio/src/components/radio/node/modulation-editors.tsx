@@ -29,9 +29,9 @@ function usePattern<T>(value: T, onChange: (next: T) => void) {
       wait: 32,
     }
   );
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the write that the throttle holds back, which is stale once Undo, reset or another editor replaces the pattern
   useEffect(() => {
-    // Schema validation clones arrays. Accept our own echo, cancel stale work
-    // when Undo, reset or another editor replaces the authored pattern.
+    // Schema validation clones arrays, so our own write comes back as another one.
     if (JSON.stringify(value) !== JSON.stringify(written.current)) {
       throttler.cancel();
       written.current = value;

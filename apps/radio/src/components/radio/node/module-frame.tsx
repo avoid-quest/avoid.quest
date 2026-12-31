@@ -147,7 +147,7 @@ export function useReleaseStep(onRelease: () => void) {
       wheel,
     };
   };
-  // A step still pending when the controls go is taken, not dropped.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the undo steps: one still pending when the controls go is taken, not dropped
   useEffect(() => () => takeStep(pending), []);
   return {
     onKeyDownCapture: flush,
@@ -682,6 +682,7 @@ export function ModulePorts({
 }) {
   const flow = useContext(FlowPortsContext);
   const shown = outputIds?.join(" ");
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- React Flow, which has to measure the ports again when some come or go
   useEffect(() => {
     if (flow && nodeId && shown !== undefined) {
       flow.updateNodeInternals(nodeId);

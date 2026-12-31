@@ -18,6 +18,7 @@ import { Messages } from "./messages";
 /** What starts once the app has taken over from the first screen. */
 function AfterOpening() {
   const isOpening = useIsFirstScreenUp();
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the code that loads once the app has the page to itself
   useEffect(() => {
     if (!isOpening) {
       void loadTheRest();
@@ -29,6 +30,7 @@ function AfterOpening() {
 export function RootShell({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(createRootQueryClient);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- somebody leaving the page, which pauses what plays, as the browser can bring it back
   useEffect(() => {
     const handlePageHide = () => {
       void loadModeRequests().then((modeLifecycleRequests) =>

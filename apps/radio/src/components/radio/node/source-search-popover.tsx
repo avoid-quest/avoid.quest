@@ -29,6 +29,7 @@ export function SourceSearchPopover({
   const hasFoundSongs = useFoundSongs().length > 0;
   const [error, setError] = useState<string | null>(null);
   const generation = useRef(0);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- a source that is still loading, which isn't added once this is gone
   useEffect(
     () => () => {
       generation.current += 1;

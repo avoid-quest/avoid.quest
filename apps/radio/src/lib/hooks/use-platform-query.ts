@@ -25,6 +25,7 @@ export type PlatformLoadCallbacks = {
 export function usePlatformLoad() {
   const queryClient = useQueryClient();
   const controllerRef = useRef<AbortController | null>(null);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the link that loads, which nobody waits for once this is gone
   useEffect(() => () => controllerRef.current?.abort(), []);
   const mutation = useMutation({
     mutationFn: ({ signal, url }: { signal: AbortSignal; url: string }) =>

@@ -76,6 +76,7 @@ export function Tone3000ModelParams({
   const [loader] = useState(createNamModelLoader);
   loader.synchronize(JSON.stringify([effect.modelId, effect.modelData]));
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- a file that is still being read, which nobody wants once this is gone
   useEffect(() => () => loader.invalidate(), [loader]);
 
   async function loadFile(file: File) {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 export function useNodeVisibility<T extends Element>() {
   const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState(true);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the browser, which tells whether the node can be seen
   useEffect(() => {
     const element = ref.current;
     if (!element || typeof IntersectionObserver === "undefined") {

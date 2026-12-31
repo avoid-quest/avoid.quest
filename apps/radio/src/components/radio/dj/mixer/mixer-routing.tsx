@@ -26,8 +26,7 @@ export function MixerRouting() {
 
   const { cueOutputId, mainOutputId: configuredMainOutputId } = audioSettings;
 
-  // Outputs are picked in settings after permission is granted there; the
-  // list this component loaded on mount may predate that, so reload it.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the browser's devices: outputs are picked in settings once there is a permission, and the list may be from before it
   useEffect(() => {
     void refreshDevices();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- another choice in settings is the only sign that there are names now

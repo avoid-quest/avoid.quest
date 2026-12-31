@@ -106,6 +106,7 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
     setDraft(appliedSource);
   }
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- openDAW, which reads the declarations of the draft in its own time
   useEffect(() => {
     let active = true;
     parseWerkstattDeclarations(draft)

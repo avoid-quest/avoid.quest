@@ -130,6 +130,7 @@ function ExternalSearchContent({
   };
   const [isLoadingStream, setIsLoadingStream] = useState(false);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- a pick on its way to the deck, which ends with the search
   useEffect(
     () => () => {
       latestPick.current = null;

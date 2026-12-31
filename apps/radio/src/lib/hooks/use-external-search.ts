@@ -60,6 +60,7 @@ const sourceSearch = createSourceSearchWorkflow({
 
 export function useExternalSearch() {
   const active = useRef<AbortController | null>(null);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the search that runs, which nobody waits for once this is gone
   useEffect(() => () => active.current?.abort(), []);
   const { reset: resetMutation, ...mutation } = useMutation({
     mutationFn: async (params: SourceSearchParams) => {

@@ -43,6 +43,7 @@ function MoreRows({
   const { elementRef, isVisible } = useHasEnteredViewport<HTMLDivElement>();
   const loadMore = useEffectEvent(onMore);
   const isWanted = isVisible && !isLoading && !hasFailed;
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- how far somebody scrolled: the next page loads at the end of the rows
   useEffect(() => {
     if (isWanted) {
       loadMore();

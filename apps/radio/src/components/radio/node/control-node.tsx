@@ -65,6 +65,7 @@ function ModulationMonitor({ id, bipolar }: { id: string; bipolar: boolean }) {
   );
   const samples = useRef<number[]>([]);
   const line = useRef<SVGPolylineElement>(null);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the trace, which is drawn past React as each value comes in
   useEffect(() => {
     if (!visible) {
       return;

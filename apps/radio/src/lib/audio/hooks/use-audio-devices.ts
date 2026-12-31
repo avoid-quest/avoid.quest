@@ -87,14 +87,14 @@ export function useAudioDevices(
     setIsLoading(false);
   }, [loadDevices]);
 
-  // Load devices when enabled
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the browser's devices, which are asked for once somebody wants them
   useEffect(() => {
     if (enabled) {
       void loadDevices();
     }
   }, [enabled, loadDevices]);
 
-  // Where the mic permission stands, and when the user changes it
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the browser's permission for the mic, and when the user changes it
   useEffect(() => {
     if (!(enabled && queryPermission)) {
       return;
@@ -133,7 +133,7 @@ export function useAudioDevices(
     };
   }, [enabled, queryPermission, loadDevices]);
 
-  // Listen for device changes (hot-plug)
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the browser's devices, as they are plugged in and out
   useEffect(() => {
     if (!enabled) {
       return;

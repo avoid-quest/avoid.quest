@@ -172,11 +172,9 @@ export function useNodeRadioManagement({
   // so the toast's Undo can bring them back playing.
   const hiddenWhilePlaying = useRef(new Set<string>());
 
-  // Snapshots follow their live records: an edit here or in Settings, a
-  // hide or show, or a session station saved under its new id. It runs when
-  // the records change (and once a patch loads), not on every graph edit, so
-  // a record that lags an edit here cannot undo it.
   const hasGraph = useStore(store, (state) => state.graph !== null);
+  // Not on every edit of the patch, so that a record that lags an edit here can't undo it.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the patch, whose copies of stations follow an edit, a hide or a save of theirs elsewhere
   useEffect(() => {
     if (!(hasGraph && savedRadios)) {
       return;

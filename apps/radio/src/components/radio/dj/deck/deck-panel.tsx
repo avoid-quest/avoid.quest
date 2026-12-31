@@ -403,11 +403,10 @@ function DeckPanelInner({
   // the next track, and the seek bar stays.
   const isLive = isPlaying && !isLoading;
 
-  // What has the focus goes away when an arrival starts or ends. The deck keeps it, so that Tab
-  // goes on from there.
   const area = useRef<HTMLDivElement>(null);
   const hasFocus = useRef(false);
   const isArriving = arrival !== null;
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the keyboard: what has the focus goes away with an arrival, and Tab goes on from the deck
   useLayoutEffect(() => {
     if (hasFocus.current) {
       area.current?.focus();

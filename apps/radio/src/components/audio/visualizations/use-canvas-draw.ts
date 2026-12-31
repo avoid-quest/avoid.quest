@@ -10,6 +10,7 @@ export function useCanvasDraw(
   const drawRef = useRef(draw);
   const scheduleRef = useRef<() => void>(() => undefined);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the size of the canvas, the theme and the resolution of the screen, which only the browser tells
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
@@ -74,6 +75,7 @@ export function useCanvasDraw(
     };
   }, []);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the canvas, which shows what there is to draw now
   useEffect(() => {
     drawRef.current = draw;
     scheduleRef.current();

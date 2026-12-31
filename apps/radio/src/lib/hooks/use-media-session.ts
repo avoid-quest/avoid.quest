@@ -51,6 +51,7 @@ function useOnAir(): void {
   });
   const song = useSongOnAir(radio);
   const now = song ?? metadata;
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player, which says on the lock screen what is on
   useEffect(() => {
     if (radio) {
       modes.tellOnAir?.(radio, now);
@@ -62,9 +63,11 @@ function useOnAir(): void {
 export function useMediaSession(options: MediaSessionOptions): void {
   useOnAir();
   const documentTitle = buildTitle(options);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the title of the tab
   useEffect(() => {
     document.title = documentTitle;
   }, [documentTitle]);
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the title of the tab, which names nothing once the mode is gone
   useEffect(
     () => () => {
       document.title = IDLE_RADIO_DOCUMENT_TITLE;

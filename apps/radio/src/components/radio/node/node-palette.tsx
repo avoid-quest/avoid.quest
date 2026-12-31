@@ -134,6 +134,7 @@ export function isCanvasKey(
 
 /** `/` opens the palette, unless typing or inside a menu or dialog. */
 export function usePaletteShortcut(onOpen: () => void) {
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the / key, from anywhere on the page
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (

@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 
 function BrowserThemeColor() {
   const { resolvedTheme } = useTheme();
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the browser's own bars, which have the colour of the page
   useEffect(() => {
     if (!resolvedTheme) {
       return;

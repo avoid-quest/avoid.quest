@@ -14,6 +14,7 @@ const SHORTCUT_INTERACTION_SELECTOR =
  * Shortcuts are disabled when typing in input fields.
  */
 export function useDjKeyboard() {
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the Q and W keys, from anywhere on the page
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const { target } = e;

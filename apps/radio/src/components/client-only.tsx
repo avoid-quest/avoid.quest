@@ -14,6 +14,7 @@ type ClientOnlyProps = {
 export function ClientOnly({ children, fallback = null }: ClientOnlyProps) {
   const [mounted, setMounted] = useState(false);
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the server's markup, which React has to find as it is before it draws anything else
   useEffect(() => {
     setMounted(true);
   }, []);

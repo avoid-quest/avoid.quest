@@ -214,8 +214,7 @@ function usePastedLink(
   const [isLoading, setIsLoading] = useState(false);
   // The submission in flight; a later query or pick aborts it.
   const pending = useRef<AbortController | null>(null);
-  // So does unmounting: a deleted Station's link must not fill a new one
-  // that takes its id.
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the link that loads: a deleted Station's must not fill a new one that takes its id
   useEffect(() => () => pending.current?.abort(), []);
   const url = onSubmitUrl ? pastedLink(query) : null;
   const submit = () => {
@@ -418,6 +417,7 @@ export function RadioSearchBar({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pointerType = useRef("mouse");
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the keyboard, which goes on where the first screen had it
   useLayoutEffect(() => {
     if (isInitiallyFocused) {
       const end = initialQuery.length;
@@ -453,6 +453,7 @@ export function RadioSearchBar({
     isOpen && !pastedUrl
   );
 
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- clicks anywhere else on the page, which close the results
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (!containerRef.current?.contains(event.target as Node)) {

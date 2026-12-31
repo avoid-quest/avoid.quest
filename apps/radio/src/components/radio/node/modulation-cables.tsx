@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@avoid.quest/ui";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import {
@@ -33,11 +33,11 @@ export function ModulationCableControls({
   edgeId: string;
   store?: NodeStore;
 }) {
-  const unapplied = useStore(unappliedModulation, (state) => state[edgeId]);
-  const edge = useStore(store, (state) =>
+  const unapplied = useSelector(unappliedModulation, (state) => state[edgeId]);
+  const edge = useSelector(store, (state) =>
     state.graph?.edges.find((entry) => entry.id === edgeId)
   );
-  const parameters = useStore(
+  const parameters = useSelector(
     store,
     (state) => {
       const target = state.graph?.nodes.find(
@@ -50,9 +50,9 @@ export function ModulationCableControls({
         ? modulationParameters(target)
         : [];
     },
-    sameParameters
+    { compare: sameParameters }
   );
-  const occupied = useStore(
+  const occupied = useSelector(
     store,
     (state) =>
       state.graph?.edges
@@ -65,7 +65,7 @@ export function ModulationCableControls({
             entry.targetHandle === edge?.targetHandle
         )
         .map((entry) => entry.parameter ?? "") ?? [],
-    sameEntries
+    { compare: sameEntries }
   );
   const release = useReleaseStep(() => snapshotNodeGraph(store));
   if (!(edge && parameters)) {
@@ -186,7 +186,7 @@ export function ModulationAssignments({
   nodeId: string;
   store: NodeStore;
 }) {
-  const edges = useStore<NodeStore["state"], GraphEdge[]>(
+  const edges = useSelector<NodeStore["state"], GraphEdge[]>(
     store,
     (state) =>
       state.graph?.edges.filter(
@@ -194,7 +194,7 @@ export function ModulationAssignments({
           (edge.target === nodeId || edge.source === nodeId) &&
           edge.targetHandle.startsWith("in:control:")
       ) ?? [],
-    sameEntries
+    { compare: sameEntries }
   );
   if (edges.length === 0) {
     return null;
@@ -223,7 +223,7 @@ function AssignmentName({
   edge: GraphEdge;
   store: NodeStore;
 }) {
-  const name = useStore(store, (state) => {
+  const name = useSelector(store, (state) => {
     const source = state.graph?.nodes.find((node) => node.id === edge.source);
     const target = state.graph?.nodes.find((node) => node.id === edge.target);
     return `${source ? getNodeDefinition(source.type).name : "Source"} → ${target ? getNodeDefinition(target.type).name : "Target"}`;

@@ -1,4 +1,4 @@
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -172,7 +172,7 @@ export function useNodeRadioManagement({
   // so the toast's Undo can bring them back playing.
   const hiddenWhilePlaying = useRef(new Set<string>());
 
-  const hasGraph = useStore(store, (state) => state.graph !== null);
+  const hasGraph = useSelector(store, (state) => state.graph !== null);
   // Not on every edit of the patch, so that a record that lags an edit here can't undo it.
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the patch, whose copies of stations follow an edit, a hide or a save of theirs elsewhere
   useEffect(() => {

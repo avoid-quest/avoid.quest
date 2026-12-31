@@ -58,7 +58,7 @@ const LoadPlatformItemSchema = z.object({
     .string()
     .min(1, "URL is required")
     .max(2048, "URL too long")
-    .refine((val) => URL.canParse(val), { message: "Invalid URL format" }),
+    .refine((val) => URL.canParse(val), { error: "Invalid URL format" }),
 });
 
 export type LoadPlatformItemResponse = AppResult<{
@@ -412,7 +412,7 @@ const OpenListSchema = LoadPlatformItemSchema.extend({
       const platform = detectPlayablePlatformFromUrl(url);
       return platform === "spotify" || isPagePlatform(platform);
     },
-    { message: "Radio can't open that link." }
+    { error: "Radio can't open that link." }
   ),
 });
 const ReadListSchema = OpenListSchema.extend({
@@ -485,7 +485,7 @@ const LoadSpotifyMetadataSchema = z.object({
     .string()
     .min(1, "URL is required")
     .max(2048, "URL too long")
-    .refine(isSpotifyPageUrl, { message: "Not a Spotify link" }),
+    .refine(isSpotifyPageUrl, { error: "Not a Spotify link" }),
 });
 
 export type LoadSpotifyMetadataResponse = AppResult<{

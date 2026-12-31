@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn } from "@avoid.quest/ui";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { SlidersHorizontalIcon } from "lucide-react";
 
 import type { Radio } from "@/lib/audio";
@@ -46,7 +46,7 @@ import { isUnplugged, useNodeDevices } from "./use-node-devices";
  * instead.
  */
 function useSoloedOut(nodeId: string, store: NodeStore): boolean {
-  return useStore(
+  return useSelector(
     store,
     ({ graph }) =>
       graph !== null && compiledPlan(graph).soloedOut.sources.has(nodeId)

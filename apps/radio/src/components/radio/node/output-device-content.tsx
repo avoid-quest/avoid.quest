@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avoid.quest/ui";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import {
   MonitorSpeakerIcon,
   MoreHorizontalIcon,
@@ -303,7 +303,7 @@ export function OutputDeviceNodeContent({
   const devices = useNodeDevices();
   // Follows Settings, where the main output (Speakers' device) is picked.
   const { mainOutputId } = useAudioSettings();
-  const status = useStore(nodeSinkStatuses, (state) => state[id]);
+  const status = useSelector(nodeSinkStatuses, (state) => state[id]);
   const commit = (patch: Parameters<typeof setDeviceParams>[2]) => {
     commitNodeGraph(
       (graph) => setDeviceParams(graph, id, patch),

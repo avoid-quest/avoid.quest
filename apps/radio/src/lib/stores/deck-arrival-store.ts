@@ -1,4 +1,4 @@
-import { Store, useStore } from "@tanstack/react-store";
+import { Store, useSelector } from "@tanstack/react-store";
 
 import type { Radio } from "@/lib/audio";
 import type { DeckId } from "@/lib/dj-deck";
@@ -30,7 +30,7 @@ const arrivals = new Store<Readonly<Partial<Record<DeckId, Arrival>>>>({});
 
 /** What is on its way to a deck, which shows it as if it were there. */
 export function useArrival(deckId: DeckId): Arrival | null {
-  const arrival = useStore(arrivals, (all) => all[deckId]);
+  const arrival = useSelector(arrivals, (all) => all[deckId]);
   const { radio } = useDjMediaDeck(deckId);
   const { isLoading, isPlaying } = usePlaybackChannelRuntimeView(deckId);
   // Once the deck plays, or has something else, that is what it shows.

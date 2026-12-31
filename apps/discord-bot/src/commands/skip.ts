@@ -1,5 +1,5 @@
 import type { ChatInputCommandInteraction } from "discord.js";
-import { SlashCommandBuilder } from "discord.js";
+import { MessageFlags, SlashCommandBuilder } from "discord.js";
 
 import { nowPlayingEmbed } from "../lib/embeds.js";
 import { skipGuildPlayback } from "../voice/guild-player.js";
@@ -14,7 +14,7 @@ export async function execute(
   if (!interaction.guildId) {
     await interaction.reply({
       content: "This command can only be used in a server.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return;
   }

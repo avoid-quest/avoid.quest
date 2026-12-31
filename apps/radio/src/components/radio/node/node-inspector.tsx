@@ -9,7 +9,7 @@ import {
   DrawerTitle,
   Switch,
 } from "@avoid.quest/ui";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -166,9 +166,9 @@ export function useNodeInspector({
     id: null,
     open: false,
   });
-  const selected = useStore(store, selectedInspectable);
+  const selected = useSelector(store, selectedInspectable);
   // A node deleted while open closes its Drawer.
-  const phoneExists = useStore(store, (state) =>
+  const phoneExists = useSelector(store, (state) =>
     isInspectable(findNode(state, phone.id))
   );
   const phoneNodeId = phoneExists ? phone.id : null;
@@ -209,7 +209,7 @@ function SourceInspectorParams({
   node: StripSourceNode;
   store: NodeStore;
 }) {
-  const graph = useStore(store, (state) => state.graph);
+  const graph = useSelector(store, (state) => state.graph);
   let content: React.ReactNode;
   if (node.type === "deviceIn") {
     content = (
@@ -424,7 +424,7 @@ export function NodeInspector({
   isPhone = false,
   store = nodeStore,
 }: NodeInspectorProps) {
-  const node = useStore(store, (state) => findNode(state, nodeId));
+  const node = useSelector(store, (state) => findNode(state, nodeId));
   const inspected = isInspectable(node) ? node : undefined;
 
   if (isPhone) {

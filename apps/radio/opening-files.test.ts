@@ -64,7 +64,7 @@ async function build(parts: Record<string, string>) {
       client: {
         build: {
           outDir: "client",
-          rollupOptions: { input: input("client.ts") },
+          rolldownOptions: { input: input("client.ts") },
         },
       },
       ssr: { build: { outDir: "server", ssr: input("server.ts") } },

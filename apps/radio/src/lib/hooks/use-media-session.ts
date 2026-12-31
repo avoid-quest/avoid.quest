@@ -1,4 +1,4 @@
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { useEffect } from "react";
 
 import type { Radio } from "@/lib/audio";
@@ -43,7 +43,7 @@ function buildTitle(options: MediaSessionOptions): string {
 
 /** Tells the player what is on at the one that is heard, also while nobody sees the page. */
 function useOnAir(): void {
-  const { isPlaying, radio } = useStore(leadStore);
+  const { isPlaying, radio } = useSelector(leadStore);
   const { metadata } = useRadioMetadata({
     background: true,
     poll: isPlaying,

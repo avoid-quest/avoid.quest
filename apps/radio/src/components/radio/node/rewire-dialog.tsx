@@ -51,7 +51,7 @@ export function RewireDialog({
   const target = targets.find(
     (entry) => entry.key === (targetKey ?? currentKey)
   );
-  const handleRewire = (event: React.FormEvent) => {
+  const handleRewire = (event: React.SubmitEvent) => {
     event.preventDefault();
     const current = store.state.graph;
     if (!(current && target) || target.reason !== null) {

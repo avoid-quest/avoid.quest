@@ -1,4 +1,4 @@
-import { Store, shallow, useStore } from "@tanstack/react-store";
+import { Store, shallow, useSelector } from "@tanstack/react-store";
 
 import type { AudioError } from "@/lib/audio";
 import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
@@ -35,10 +35,10 @@ export const playbackRuntimeStore = new Store<PlaybackRuntimeState>({
 });
 
 export function usePlaybackChannelRuntimeView(channelId: string) {
-  return useStore(
+  return useSelector(
     playbackRuntimeStore,
     (state) => state.channels[channelId] ?? initialChannelRuntimeState,
-    shallow
+    { compare: shallow }
   );
 }
 

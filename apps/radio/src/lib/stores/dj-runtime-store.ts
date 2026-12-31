@@ -1,4 +1,4 @@
-import { Store, useStore } from "@tanstack/react-store";
+import { Store, useSelector } from "@tanstack/react-store";
 
 import type { Radio } from "@/lib/audio";
 import {
@@ -26,7 +26,7 @@ const djUiStore = new Store<DjUiState>({
 
 /** What went wrong on a deck, or in the mixer itself. */
 export function useDjError(channelId = MIXER): string | null {
-  return useStore(djUiStore, (state) => state.errors[channelId] ?? null);
+  return useSelector(djUiStore, (state) => state.errors[channelId] ?? null);
 }
 
 export function getDjError(channelId = MIXER): string | null {

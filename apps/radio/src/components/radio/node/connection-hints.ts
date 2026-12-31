@@ -9,7 +9,7 @@
  * one hot path in Node mode worth a cache.
  */
 
-import { Store, useStore } from "@tanstack/react-store";
+import { Store, useSelector } from "@tanstack/react-store";
 
 import { connectableHandles, portKey } from "@/lib/node-graph/palette";
 import type { PaletteFrom } from "@/lib/node-graph/palette";
@@ -117,5 +117,5 @@ export function usePortHint(
   key: string,
   store: ConnectionHintStore = connectionHints
 ): Verdict | undefined {
-  return useStore(store, (hints) => readPortHint(hints, dragFrom, key));
+  return useSelector(store, (hints) => readPortHint(hints, dragFrom, key));
 }

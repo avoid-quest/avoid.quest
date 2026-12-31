@@ -1,7 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 
 import { Badge, Button, cn } from "@avoid.quest/ui";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { KeyRoundIcon, ListMusicIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -317,7 +317,7 @@ export function NodeRack({
   const plan = compiledPlan(graph);
   const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
   const groups = groupLanes(plan, nodesById);
-  const badges = useStore(nodeBypasses);
+  const badges = useSelector(nodeBypasses);
   const keyedBy = keyingStations(graph, plan, badges);
   const hidden = graph.nodes.flatMap((node) =>
     node.type === "station" && node.data.radio?.enabled === false

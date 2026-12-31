@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { json } from "@tanstack/react-start";
 
 import { radios } from "@/lib/const";
 import { getPublicKodiStations } from "@/lib/kodi-playlist";
@@ -11,7 +10,7 @@ export const Route = createFileRoute("/api/stations.json")({
   server: {
     handlers: {
       GET: () =>
-        json(
+        Response.json(
           {
             stations: getPublicKodiStations(radios),
           },

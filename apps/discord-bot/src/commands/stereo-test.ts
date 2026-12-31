@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 
 import { createAudioResource, StreamType } from "@discordjs/voice";
-import { GuildMember, SlashCommandBuilder } from "discord.js";
+import { GuildMember, MessageFlags, SlashCommandBuilder } from "discord.js";
 import type { ChatInputCommandInteraction } from "discord.js";
 
 import { playGuildDiagnosticResource } from "../voice/guild-player.js";
@@ -18,7 +18,7 @@ export async function execute(
   if (!(member instanceof GuildMember && member.voice.channel)) {
     await interaction.reply({
       content: "You need to be in a voice channel.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return;
   }

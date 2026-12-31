@@ -414,8 +414,7 @@ export function isStaticAudioMetadata(
   return metadata?.platform === "static-audio";
 }
 
-// Legacy alias for backward compatibility
-/** @deprecated Use StaticAudioMetadata instead */
+/** One picked file. A folder, or a file at an address, is `static-audio`. */
 export type FileMetadata = {
   platform: "local-file";
   itemType: "track";
@@ -428,7 +427,6 @@ export type FileMetadata = {
   objectUrl: string;
 };
 
-/** @deprecated Use isStaticAudioMetadata instead */
 export function isFileMetadata(
   metadata: PlatformMetadata | undefined | null
 ): metadata is FileMetadata {
@@ -479,7 +477,6 @@ export type Platform =
   | "mixcloud"
   | "radio-shows"
   | "external"
-  // deprecated, use "static-audio"
   | "local-file";
 
 export type PlatformMetadata =

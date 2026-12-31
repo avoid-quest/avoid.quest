@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { UniversalParams } from "@/components/audio/effect-params/universal-params";
@@ -129,7 +129,7 @@ export function BandControls({
 
 /** The out ports this split shows, as a string so the node re-renders only when they change. */
 function usePortIds(node: SplitGraphNode): string[] {
-  const key = useStore(nodeStore, (state) =>
+  const key = useSelector(nodeStore, (state) =>
     splitPortIds(node, state.graph?.edges ?? []).join(" ")
   );
   return key.split(" ");
@@ -143,7 +143,7 @@ export function SplitNode({
   selected,
 }: FlowNodeProps<EffectFlowNode>) {
   const actions = useNodeActions();
-  const bypassed = useStore(nodeBypasses, (state) => state[id]);
+  const bypassed = useSelector(nodeBypasses, (state) => state[id]);
   const node = { data, id, type } as SplitGraphNode;
   const outputs = usePortIds(node);
   const commit = (patch: Partial<EffectConfig>, step: boolean) => {
@@ -199,7 +199,7 @@ export function SplitInspectorParams({
   node: SplitGraphNode;
   store?: NodeStore;
 }) {
-  const graph = useStore(store, (state) => state.graph);
+  const graph = useSelector(store, (state) => state.graph);
   const effect = node.data.effect as EffectConfig;
   const cables = graph ? branchCables(graph, node.id) : [];
   const nodes = new Map(graph?.nodes.map((entry) => [entry.id, entry]));

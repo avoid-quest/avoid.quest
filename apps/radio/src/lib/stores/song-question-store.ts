@@ -1,6 +1,6 @@
 import { AppError } from "@avoid.quest/error";
 import type { RecognizedSong } from "@avoid.quest/media/recognize";
-import { Store, useStore } from "@tanstack/react-store";
+import { Store, useSelector } from "@tanstack/react-store";
 
 import type { Radio } from "@/lib/audio";
 import { keepSong } from "@/lib/collections/found-songs";
@@ -51,7 +51,7 @@ function put(place: string, asked: Asked | undefined) {
   songAnnouncement.setState(() => (asked ? spoken(asked.question) : ""));
 }
 
-export const useSongAnnouncement = (): string => useStore(songAnnouncement);
+export const useSongAnnouncement = (): string => useSelector(songAnnouncement);
 
 export const announceSong = (text: string) =>
   songAnnouncement.setState(() => text);
@@ -65,7 +65,7 @@ export function useSongQuestion(
   place: string,
   station: string
 ): SongQuestion | null {
-  return useStore(songQuestions, (all) => {
+  return useSelector(songQuestions, (all) => {
     const asked = all[place];
     return asked?.station === station ? asked.question : null;
   });
@@ -79,7 +79,7 @@ const songsOnAir = new Store<Readonly<Record<string, OnAir | undefined>>>({});
 export const songOnAir = (radio: Radio | null): OnAir | undefined =>
   songsOnAir.state[radio ? stationKey(radio) : ""];
 export const useSongOnAir = (radio: Radio | null): OnAir | undefined =>
-  useStore(songsOnAir, () => songOnAir(radio));
+  useSelector(songsOnAir, () => songOnAir(radio));
 
 function putOnAir(
   station: string,

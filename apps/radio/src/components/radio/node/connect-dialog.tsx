@@ -78,7 +78,7 @@ export function ConnectDialog({
       setTargetKey(null);
     }
   };
-  const handleConnect = (event: React.FormEvent) => {
+  const handleConnect = (event: React.SubmitEvent) => {
     event.preventDefault();
     if (!target) {
       return;

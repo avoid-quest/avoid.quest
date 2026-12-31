@@ -398,7 +398,7 @@ const effectNodeSchema = z
     type: z.enum(EFFECT_NODE_TYPES),
   })
   .refine((node) => node.data.effect.type === node.type, {
-    message: "Effect type must match the node type",
+    error: "Effect type must match the node type",
     path: ["data", "effect", "type"],
   })
   // The effect takes the node's id below, after its own check for ids used
@@ -410,7 +410,7 @@ const effectNodeSchema = z
         effect.chains.some((chain) => findEffectInTree(chain.effects, id))
       ),
     {
-      message: "An effect inside this node has the node's id",
+      error: "An effect inside this node has the node's id",
       path: ["data", "effect", "chains"],
     }
   )

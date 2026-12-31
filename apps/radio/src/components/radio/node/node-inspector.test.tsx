@@ -9,7 +9,7 @@ import {
   test,
 } from "bun:test";
 
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { JSDOM } from "jsdom";
 import { Profiler } from "react";
 
@@ -1305,7 +1305,7 @@ test.each(["curve", "steps"] as const)(
     });
     const store = nodeStoreModule.createNodeStore(graph);
     function Pattern() {
-      const node = useStore(store, (state) => state.graph?.nodes[0]);
+      const node = useSelector(store, (state) => state.graph?.nodes[0]);
       return node && (node.type === "steps" || node.type === "curve") ? (
         <ModuleControls
           onRelease={() => nodeStoreModule.snapshotNodeGraph(store)}

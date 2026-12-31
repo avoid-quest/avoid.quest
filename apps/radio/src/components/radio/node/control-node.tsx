@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
 import { Button } from "@avoid.quest/ui";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { useEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
@@ -53,13 +53,13 @@ function ModulationMonitor({ id, bipolar }: { id: string; bipolar: boolean }) {
         ? modulationReadouts.subscribe(() => listener(modulationReadouts.state))
         : { unsubscribe: () => undefined },
   };
-  const value = useStore(readouts, (state) => state.values[id] ?? 0);
-  const status = useStore(readouts, (state) => state.status);
-  const error = useStore(readouts, (state) =>
+  const value = useSelector(readouts, (state) => state.values[id] ?? 0);
+  const status = useSelector(readouts, (state) => state.status);
+  const error = useSelector(readouts, (state) =>
     state.status === "running" ? null : state.error
   );
-  const backend = useStore(readouts, (state) => state.backends[id]);
-  const nativeWarning = useStore(readouts, (state) => state.nativeWarning);
+  const backend = useSelector(readouts, (state) => state.backends[id]);
+  const nativeWarning = useSelector(readouts, (state) => state.nativeWarning);
   const needsRetry = Boolean(
     error || nativeWarning || backend === "unavailable"
   );

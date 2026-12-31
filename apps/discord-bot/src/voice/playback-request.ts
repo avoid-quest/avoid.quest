@@ -2,7 +2,7 @@ import type {
   ChatInputCommandInteraction,
   StringSelectMenuInteraction,
 } from "discord.js";
-import { GuildMember } from "discord.js";
+import { GuildMember, MessageFlags } from "discord.js";
 
 import { nowPlayingEmbed } from "../lib/embeds.js";
 import { startGuildPlayback } from "./guild-player.js";
@@ -43,7 +43,7 @@ export async function requestPlayback(
     if (options.messages.serverRequired) {
       await interaction.reply({
         content: options.messages.serverRequired,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
     return { status: "missing-guild" };
@@ -54,7 +54,7 @@ export async function requestPlayback(
   if (!(member instanceof GuildMember && member.voice.channel)) {
     await interaction.reply({
       content: options.messages.voiceChannelRequired,
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return { status: "missing-voice-channel" };
   }

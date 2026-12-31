@@ -10,6 +10,7 @@ import type {
 } from "discord.js";
 import {
   ActionRowBuilder,
+  MessageFlags,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
@@ -153,7 +154,7 @@ export async function handleSelection(
   if (!results) {
     await interaction.reply({
       content: "This search has expired. Please search again.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return;
   }
@@ -163,7 +164,7 @@ export async function handleSelection(
   if (!selected) {
     await interaction.reply({
       content: "Invalid selection.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return;
   }

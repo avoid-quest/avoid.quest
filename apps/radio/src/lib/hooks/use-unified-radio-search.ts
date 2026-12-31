@@ -1,4 +1,4 @@
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { useEffect, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
@@ -28,7 +28,7 @@ export function useUnifiedRadioSearch(
   localRadios: Radio[],
   enabled = true
 ) {
-  const playbackNeedsNetwork = useStore(playbackRuntimeStore, (state) =>
+  const playbackNeedsNetwork = useSelector(playbackRuntimeStore, (state) =>
     Object.values(state.channels).some(
       (channel) => channel.isLoading || channel.isBuffering
     )

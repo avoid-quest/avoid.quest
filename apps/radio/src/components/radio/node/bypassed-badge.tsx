@@ -1,5 +1,5 @@
 import { cn } from "@avoid.quest/ui";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import { toast } from "sonner";
 
 import { nodeBypasses } from "@/lib/node-playback";
@@ -44,6 +44,6 @@ export function BypassedBadge({
   className?: string;
   store?: NodeBypassStore;
 }) {
-  const why = useStore(store, (state) => state[nodeId]);
+  const why = useSelector(store, (state) => state[nodeId]);
   return why ? <BypassedLabel className={className} why={why} /> : null;
 }

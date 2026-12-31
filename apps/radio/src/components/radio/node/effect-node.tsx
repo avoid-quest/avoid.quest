@@ -1,4 +1,4 @@
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { ReactNode } from "react";
 
@@ -216,7 +216,7 @@ export function EffectNode({
   selected,
 }: FlowNodeProps<EffectFlowNode>) {
   const actions = useNodeActions();
-  const bypassed = useStore(nodeBypasses, (state) => state[id]);
+  const bypassed = useSelector(nodeBypasses, (state) => state[id]);
   const { effect } = data;
   const commit = (patch: Partial<EffectConfig>, step: boolean) => {
     commitNodeGraph(

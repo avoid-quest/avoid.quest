@@ -1,4 +1,5 @@
-import type { Interaction } from "discord.js";
+import { MessageFlags } from "discord.js";
+import type { Interaction, InteractionReplyOptions } from "discord.js";
 
 import { commands, handleSearchSelection } from "../commands/index.js";
 
@@ -20,8 +21,8 @@ export async function handleInteractionCreate(
       );
       const reply = {
         content: "An error occurred while executing this command.",
-        ephemeral: true,
-      };
+        flags: MessageFlags.Ephemeral,
+      } satisfies InteractionReplyOptions;
       const answer =
         interaction.replied || interaction.deferred
           ? interaction.followUp(reply)

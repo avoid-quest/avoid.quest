@@ -119,7 +119,7 @@ export function SearchInput({
     return () => requestGuard.invalidate();
   }, [requestGuard, reset, searchContextKey]);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = (event: React.SubmitEvent) => {
     event.preventDefault();
     if (isPending || !query.trim()) {
       return;

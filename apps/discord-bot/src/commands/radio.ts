@@ -1,5 +1,5 @@
 import type { ChatInputCommandInteraction } from "discord.js";
-import { SlashCommandBuilder } from "discord.js";
+import { MessageFlags, SlashCommandBuilder } from "discord.js";
 
 import { presetListEmbed } from "../lib/embeds.js";
 import { presets } from "../lib/presets.js";
@@ -41,7 +41,7 @@ export async function execute(
       if (!station) {
         await interaction.reply({
           content: `No station found matching "${name}". Use \`/radio\` to see available stations.`,
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
         return false;
       }

@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@avoid.quest/ui";
-import { useStore } from "@tanstack/react-store";
+import { useSelector } from "@tanstack/react-store";
 import {
   CableIcon,
   ChevronDownIcon,
@@ -98,7 +98,7 @@ export function NodeToolbar({
   store?: NodeStore;
 }) {
   const { canRedo, canUndo } = useNodeHistory(store);
-  const edgeId = useStore(store, (state) =>
+  const edgeId = useSelector(store, (state) =>
     state.selection.edges.length === 1 ? state.selection.edges[0] : null
   );
   return (

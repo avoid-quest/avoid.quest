@@ -58,14 +58,14 @@ const olderSchema = z.discriminatedUnion("platform", [
       platform: z.literal("static-audio"),
       url: z.string(),
     })
-    .passthrough(),
+    .loose(),
   z
     .object({
       itemType: z.literal("show"),
       platform: z.literal("mixcloud"),
       url: z.string(),
     })
-    .passthrough(),
+    .loose(),
 ]);
 
 /** Saves a row; what is in the browser then, and what a page reads of it. */

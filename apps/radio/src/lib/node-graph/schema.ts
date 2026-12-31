@@ -24,7 +24,6 @@ import { z } from "zod";
 import { nodeEffectConfigSchema } from "@/lib/audio/effects/effect-config-schema";
 import { convertRetiredNodes } from "@/lib/audio/effects/retired-effects";
 import { EFFECT_TYPES } from "@/lib/audio/effects/types";
-import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { MidiTransform } from "@/lib/midi/types";
 
 import {
@@ -635,7 +634,7 @@ export function withNodeData<TNode extends GraphNode>(
 /** `node` with `changes` in its effect, whose id and type stay the node's. */
 export function withEffect<TNode extends EffectNode>(
   node: TNode,
-  changes: Partial<EffectConfig>
+  changes: Partial<TNode["data"]["effect"]>
 ): TNode {
   const effect = { ...node.data.effect, ...changes };
   return {

@@ -100,6 +100,20 @@ export type NativeParams = Partial<
     Extract<GraphNode, { type: "crossfade" }>["data"]
 >;
 
+/** `fields` without those that `isWanted` refuses. */
+function onlyFields<TFields extends object>(
+  fields: TFields,
+  isWanted: (key: string) => boolean
+): Partial<TFields> {
+  const wanted: Partial<TFields> = { ...fields };
+  for (const key of Object.keys(wanted)) {
+    if (!isWanted(key)) {
+      Reflect.deleteProperty(wanted, key);
+    }
+  }
+  return wanted;
+}
+
 /** Shallow: true when every key in `patch` already has that value. */
 function holds(data: object, patch: object): boolean {
   return Object.entries(patch).every(
@@ -790,9 +804,7 @@ export function setNativeParams(
     if (node.id !== nodeId || !isNativeNode(node)) {
       return node;
     }
-    const own = Object.fromEntries(
-      Object.entries(patch).filter(([key]) => key in node.data)
-    );
+    const own = onlyFields(patch, (key) => key in node.data);
     if (holds(node.data, own)) {
       return node;
     }
@@ -827,9 +839,7 @@ export function setDeviceParams(
     ) {
       return node;
     }
-    const own = Object.fromEntries(
-      Object.entries(patch).filter(([key]) => key in node.data)
-    );
+    const own = onlyFields(patch, (key) => key in node.data);
     if (holds(node.data, own)) {
       return node;
     }
@@ -866,9 +876,7 @@ export function setSourceStrip(
       return node;
     }
     const { strip } = node.data;
-    const own = Object.fromEntries(
-      Object.entries(patch).filter(([key]) => key in strip)
-    );
+    const own = onlyFields(patch, (key) => key in strip);
     if (holds(strip, own)) {
       return node;
     }
@@ -1345,11 +1353,14 @@ export function swapEffect(
   if (!isSwappableType(type) || node.type === type) {
     return graph;
   }
-  const previous: Record<string, unknown> = { ...node.data.effect };
-  const carried = Object.fromEntries(
-    ["enabled", ...WRAPPER_PARAMETERS.map(({ key }) => key)].flatMap((key) =>
-      previous[key] === undefined ? [] : [[key, previous[key]]]
-    )
+  const { effect } = node.data;
+  const kept = new Set([
+    "enabled",
+    ...WRAPPER_PARAMETERS.map(({ key }) => key),
+  ]);
+  const carried = onlyFields(
+    effect,
+    (key) => kept.has(key) && Reflect.get(effect, key) !== undefined
   );
   const handles = new Set(getNodeDefinition(type).ports.map(portHandleId));
   const edges = graph.edges.filter(

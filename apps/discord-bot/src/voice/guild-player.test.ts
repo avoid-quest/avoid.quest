@@ -476,4 +476,16 @@ describe("GuildPlayer direct audio invalidation", () => {
     expect(stopGuildPlayback(guildId)).toEqual({ status: "stopped" });
     expect(connection.destroy).not.toHaveBeenCalled();
   });
+
+  test("play joins again after Discord closed the connection", async () => {
+    const guildId = "guild-back-again";
+    const { connection } = nextConnection();
+    await play(guildId, "first");
+    connection.state.status = voice.VoiceConnectionStatus.Destroyed;
+
+    await play(guildId, "second");
+
+    expect(joinVoiceChannelMock).toHaveBeenCalledTimes(2);
+    stopGuildPlayback(guildId);
+  });
 });

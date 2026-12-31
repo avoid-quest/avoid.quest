@@ -209,7 +209,11 @@ class GuildPlayer {
   }
 
   private get isConnected(): boolean {
-    return this.connection !== null;
+    // Discord closes it itself when it goes offline or takes the bot off a server.
+    return (
+      this.connection !== null &&
+      this.connection.state.status !== VoiceConnectionStatus.Destroyed
+    );
   }
 
   private get isPlaying(): boolean {
@@ -231,8 +235,8 @@ class GuildPlayer {
   }
 
   private closeConnection(): void {
-    // Discord closes it when somebody takes the bot off a server. A second time throws.
-    if (this.connection?.state.status !== VoiceConnectionStatus.Destroyed) {
+    // Closing it a second time throws.
+    if (this.isConnected) {
       this.connection?.destroy();
     }
     this.connection = null;

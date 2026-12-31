@@ -26,7 +26,7 @@ export type ChannelEffectsChange =
 
 export const patchEffect = <TEffect extends EffectConfig>(
   effect: TEffect,
-  patch: Partial<EffectConfig>
+  patch: Partial<TEffect>
 ): TEffect => ({ ...effect, ...patch });
 
 /** The tree with `change` made to it. A change of an effect that isn't there leaves it as it is. */

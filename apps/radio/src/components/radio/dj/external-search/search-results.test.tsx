@@ -22,6 +22,8 @@ import type { Radio } from "@/lib/audio";
 import type { LoadPlatformItemResult } from "@/lib/platform-item-loader";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
 
+const noop = () => undefined;
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
@@ -339,7 +341,7 @@ test("a cover loads once its row is on the screen, and is dropped with it", () =
     globalThis,
     "IntersectionObserver"
   );
-  let show: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
+  let show: (entries: { isIntersecting: boolean }[]) => void = noop;
   class Observer {
     constructor(tell: typeof show) {
       show = tell;

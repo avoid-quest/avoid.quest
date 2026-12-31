@@ -4,13 +4,14 @@ import { standIn } from "@/lib/test-values";
 
 import { installSettingsTestDom } from "./settings-test-dom";
 
+const speakerOf = (deviceId: string, label: string) => ({
+  deviceId,
+  kind: "audiooutput",
+  label,
+});
+
 if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   installSettingsTestDom();
-  const speakerOf = (deviceId: string, label: string) => ({
-    deviceId,
-    kind: "audiooutput",
-    label,
-  });
   const hall = speakerOf("hall", "Hall");
   let speakers = [hall];
   let isAllowed = true;
@@ -59,17 +60,18 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     modes.setSpeakers = undefined;
   });
 
+  const shows = async () => {
+    const view = render(<AudioSettings />);
+    await settle();
+    const texts = ["Main output", "CUE output"].map((name) =>
+      view.getByRole("combobox", { name }).textContent?.replace("▼", "")
+    );
+    view.unmount();
+    return texts;
+  };
+
   test("a speaker that is chosen and isn't there has a name, not a number", async () => {
     modes.player = standIn<NonNullable<typeof modes.player>>({});
-    const shows = async () => {
-      const view = render(<AudioSettings />);
-      await settle();
-      const texts = ["Main output", "CUE output"].map((name) =>
-        view.getByRole("combobox", { name }).textContent?.replace("▼", "")
-      );
-      view.unmount();
-      return texts;
-    };
     saveOutputSettings({ cueOutputId: "phones", mainOutputId: "hall" });
     expect(await shows()).toEqual(["Hall", "Unplugged"]);
     saveOutputSettings({ cueOutputId: "hall", mainOutputId: "phones" });
@@ -78,18 +80,19 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     expect(await shows()).toEqual(["System default", "Hall"]);
   });
 
+  const options = async () => {
+    const view = render(<AudioSettings />);
+    await settle();
+    fireEvent.click(view.getByRole("combobox", { name: "Main output" }));
+    await settle();
+    const texts = view
+      .getAllByRole("option")
+      .map(({ textContent }) => textContent);
+    view.unmount();
+    return texts;
+  };
+
   test("nothing is called unplugged while no mode is on, from an incomplete list, or by default", async () => {
-    const options = async () => {
-      const view = render(<AudioSettings />);
-      await settle();
-      fireEvent.click(view.getByRole("combobox", { name: "Main output" }));
-      await settle();
-      const texts = view
-        .getAllByRole("option")
-        .map(({ textContent }) => textContent);
-      view.unmount();
-      return texts;
-    };
     const plain = ["System default", "Hall"];
     saveOutputSettings({ cueOutputId: "hall", mainOutputId: "phones" });
     expect(await options()).toEqual(plain);

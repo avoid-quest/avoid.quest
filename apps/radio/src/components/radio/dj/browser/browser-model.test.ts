@@ -8,6 +8,14 @@ import {
 
 import { toDjBrowserRadio } from "./browser-model";
 
+const offeredWith = (mediaDevices: object) => {
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { mediaDevices },
+  });
+  return availablePlatformItems().map(({ name }) => name);
+};
+
 describe("DJ browser model", () => {
   test("keeps every existing source available in Other sources", () => {
     expect(PLATFORM_ITEMS.map(({ name }) => name)).toEqual([
@@ -26,13 +34,6 @@ describe("DJ browser model", () => {
 
   test("offers another tab's audio only where a browser can share it", () => {
     const before = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-    const offeredWith = (mediaDevices: object) => {
-      Object.defineProperty(globalThis, "navigator", {
-        configurable: true,
-        value: { mediaDevices },
-      });
-      return availablePlatformItems().map(({ name }) => name);
-    };
     try {
       const all = PLATFORM_ITEMS.map(({ name }) => name);
       expect(offeredWith({ getDisplayMedia: () => undefined })).toEqual(all);

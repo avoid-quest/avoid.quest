@@ -103,6 +103,10 @@ class OuterBoundary extends Component<
   }
 }
 
+function Broken(): ReactNode {
+  throw new Error("render bug");
+}
+
 describe("LazyBoundary", () => {
   test("contains a rejected import to its feature and keeps siblings mounted", async () => {
     const { Feature } = flakyChunk();
@@ -170,6 +174,7 @@ describe("LazyBoundary", () => {
 
   test("reports a failed import once across remounts, and again after Retry", async () => {
     const { Feature } = flakyChunk();
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- It draws this test's own `Feature`, which the rule doesn't see in JSX.
     const renderFeature = (key: string) => (
       <LazyBoundary key={key} label="Node mode">
         <Suspense fallback={<p>Loading…</p>}>
@@ -222,9 +227,6 @@ describe("LazyBoundary", () => {
   });
 
   test("errors other than a failed import reach the outer boundary", async () => {
-    function Broken(): ReactNode {
-      throw new Error("render bug");
-    }
     const view = render(
       <OuterBoundary>
         <LazyBoundary label="feedback">

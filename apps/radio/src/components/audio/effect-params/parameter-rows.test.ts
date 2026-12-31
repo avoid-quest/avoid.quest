@@ -81,9 +81,10 @@ describe("what the panel of an effect shows", () => {
   });
 });
 
+const labels = (...of: Parameters<typeof bodyControls>) =>
+  bodyControls(...of).map(({ label }) => label);
+
 test("a node's body shows the first few, the bands' gains, or the mix of what has neither", () => {
-  const labels = (...of: Parameters<typeof bodyControls>) =>
-    bodyControls(...of).map(({ label }) => label);
   expect(labels("Compressor", 4)).toEqual(["Threshold", "Ratio", "Knee"]);
   expect(labels("Reverb", 2)).toEqual(["Room-Size", "Pre-Delay"]);
   expect(labels("Revamp", 4)).toEqual([

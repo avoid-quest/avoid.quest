@@ -74,6 +74,8 @@ test("submitting a pending search again does not launch another request", () => 
   expect(search).toHaveBeenCalledTimes(1);
 });
 
+const noop = () => undefined;
+
 test("editing a query invalidates late results, progress and errors from the previous search", () => {
   const search = mock(
     (
@@ -91,7 +93,6 @@ test("editing a query invalidates late results, progress and errors from the pre
       reset: mock(() => undefined),
     })
   );
-  const noop = () => undefined;
   const onResults = mock(() => undefined);
   const onError = mock(() => undefined);
   const view = render(
@@ -134,7 +135,6 @@ test("keeps platform and filter selects out of the search form and provides an e
       reset: mock(() => undefined),
     })
   );
-  const noop = () => undefined;
   const view = render(
     <SearchInput
       bandcampFilter="t"

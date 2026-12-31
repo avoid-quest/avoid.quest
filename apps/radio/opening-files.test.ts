@@ -127,13 +127,14 @@ test("the page knows all that each mode opens with, and nothing of the others", 
   expect(single).not.toContain("there from the start");
 });
 
+const add = (name: keyof typeof PARTS, more: string) =>
+  build({ ...PARTS, [name]: `${PARTS[name]} console.log("${more}");` });
+
 test("Single may not get heavier than it is", async () => {
   const text = "Radio ".repeat(150_000);
   const heavy = Array.from({ length: 1_000_000 / 64 }, () =>
     crypto.getRandomValues(new Uint8Array(48)).toBase64()
   ).join("");
-  const add = (name: keyof typeof PARTS, more: string) =>
-    build({ ...PARTS, [name]: `${PARTS[name]} console.log("${more}");` });
   // Its own weight counts, zipped, and no other mode's.
   await add("components/radio/single/index.tsx", text);
   await add("components/radio/dj/dj-player.tsx", heavy);

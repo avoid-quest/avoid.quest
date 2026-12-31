@@ -207,6 +207,14 @@ test("gates preview requests and refreshes metadata when polling starts", async 
   }
 });
 
+/** To the tab, which asks for what is old a moment later. */
+const comeBack = () =>
+  act(async () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await jest.advanceTimersByTimeAsync(0);
+  });
+
 test("keeps a fresh preview through playback and refreshes after its deadline", async () => {
   const client = new QueryClient();
   const originalFetch = globalThis.fetch;
@@ -221,14 +229,6 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
     requests.push(urlOf(input));
     return Promise.resolve(Response.json(response));
   });
-
-  /** To the tab, which asks for what is old a moment later. */
-  const comeBack = () =>
-    act(async () => {
-      focusManager.setFocused(false);
-      focusManager.setFocused(true);
-      await jest.advanceTimersByTimeAsync(0);
-    });
 
   try {
     jest.setSystemTime(servedAt);
@@ -260,6 +260,13 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
     client.clear();
   }
 });
+
+// The query reports the answer in a timer of its own.
+const pass = (ms: number) =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+    await jest.advanceTimersByTimeAsync(1);
+  });
 
 test.each([
   { background: true, poll: true, requested: 3 },
@@ -296,12 +303,6 @@ test.each([
           ),
         }
       );
-      // The query reports the answer in a timer of its own.
-      const pass = (ms: number) =>
-        act(async () => {
-          await jest.advanceTimersByTimeAsync(ms);
-          await jest.advanceTimersByTimeAsync(1);
-        });
       await pass(1);
       act(() => focusManager.setFocused(false));
       await pass(200_001);
@@ -316,6 +317,22 @@ test.each([
       client.clear();
     }
   }
+);
+
+const panel = (shown: Radio) => (
+  <NowPlayingPanel
+    error={null}
+    isLoading={false}
+    isMuted={false}
+    isPlaying={false}
+    onMuteToggle={noop}
+    onPlayPause={noop}
+    onSeek={noop}
+    onVolumeChange={noop}
+    radio={shown}
+    soundId={null}
+    volume={1}
+  />
 );
 
 describe("RadioNowPlaying", () => {
@@ -619,21 +636,6 @@ describe("RadioNowPlaying", () => {
       },
       streamUrl: "https://radio.example/rol.mp3",
     };
-    const panel = (shown: Radio) => (
-      <NowPlayingPanel
-        error={null}
-        isLoading={false}
-        isMuted={false}
-        isPlaying={false}
-        onMuteToggle={noop}
-        onPlayPause={noop}
-        onSeek={noop}
-        onVolumeChange={noop}
-        radio={shown}
-        soundId={null}
-        volume={1}
-      />
-    );
     const view = render(panel(episode));
     expect(view.getByRole("slider", { name: "Seek position" })).toBeTruthy();
     expect(view.getByText("60:00")).toBeTruthy();

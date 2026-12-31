@@ -25,6 +25,8 @@ import { present, standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 
+const noop = () => undefined;
+
 const importing = installAnimationTestEnvironment();
 // Input change detection must initialize after the DOM is available.
 const { act, cleanup, fireEvent, render } =
@@ -313,13 +315,14 @@ test("a search that fails gives the deck back", async () => {
   expect(onLoad).not.toHaveBeenCalled();
 });
 
+const station = (id: string): SourceSearchResult => ({
+  ...result(id),
+  platform: "radio-browser",
+  radio: { id, name: `Song ${id}`, streamUrl: `https://stream.test/${id}` },
+  type: "station",
+});
+
 test("a station that fails gives the deck back, also when others push it out", async () => {
-  const station = (id: string): SourceSearchResult => ({
-    ...result(id),
-    platform: "radio-browser",
-    radio: { id, name: `Song ${id}`, streamUrl: `https://stream.test/${id}` },
-    type: "station",
-  });
   const checking = Promise.withResolvers<sources.SourceLoad>();
   spies.push(
     spyOn(sources, "loadSearchSource").mockReturnValue(checking.promise)
@@ -351,14 +354,15 @@ test("a link that leads nowhere gives the deck back and says so", async () => {
   expect(view.container.textContent).toContain("There's nothing at that link.");
 });
 
+const show = (name: string) =>
+  showArrivalOn("deck-b")(
+    { name, platformMetadata: RADIO.platformMetadata, streamUrl: "" },
+    () => undefined
+  );
+
 test("an arrival that is over takes no newer one away", () => {
   const view = render(<DeckB />);
-  const show = (name: string) =>
-    showArrivalOn("deck-b")(
-      { name, platformMetadata: RADIO.platformMetadata, streamUrl: "" },
-      () => undefined
-    );
-  let end = () => {};
+  let end: () => void = noop;
   act(() => {
     const first = show("One");
     end = show("Two");

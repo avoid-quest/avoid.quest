@@ -304,22 +304,8 @@
     "packages/error/src/in-page.test.ts"
   ],
   "unicorn/consistent-function-scoping": [
-    "apps/radio/old-names.test.ts",
-    "apps/radio/opening-files.test.ts",
-    "apps/radio/src/components/audio/control-wheel.test.tsx",
-    "apps/radio/src/components/audio/effect-params/container-params.test.ts",
-    "apps/radio/src/components/audio/effect-params/effect-params.test.tsx",
-    "apps/radio/src/components/audio/effect-params/parameter-rows.test.ts",
-    "apps/radio/src/components/audio/visualizations/use-canvas-draw.test.tsx",
-    "apps/radio/src/components/lazy-recovery.test.tsx",
-    "apps/radio/src/components/radio/dj/browser/browser-model.test.ts",
     "apps/radio/src/components/radio/dj/deck/deck-effect-undo.test.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.test.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
-    "apps/radio/src/components/radio/dj/external-search/arrivals.test.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-input.test.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-results.test.tsx",
-    "apps/radio/src/components/radio/first-screen-script.test.tsx",
     "apps/radio/src/components/radio/found-songs.test.tsx",
     "apps/radio/src/components/radio/node/effect-node.test.tsx",
     "apps/radio/src/components/radio/node/flow-elements.test.ts",
@@ -331,10 +317,6 @@
     "apps/radio/src/components/radio/node/source-nodes.test.tsx",
     "apps/radio/src/components/radio/node/split-nodes.test.tsx",
     "apps/radio/src/components/radio/node/use-node-radio-management.test.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/components/radio/song-line.test.tsx",
-    "apps/radio/src/components/settings/audio-settings.test.tsx",
-    "apps/radio/src/components/settings/settings-regressions.test.tsx",
     "apps/radio/src/lib/audio/client-static-audio-resolver.test.ts",
     "apps/radio/src/lib/audio/effects/effect-config-schema.test.ts",
     "apps/radio/src/lib/audio/effects/old-names.test.ts",
@@ -389,9 +371,7 @@
     "apps/radio/src/lib/source-lists.test.ts",
     "apps/radio/src/lib/source-search-workflow.test.ts",
     "apps/radio/src/lib/spotify-mirror.test.ts",
-    "apps/radio/src/lib/stations/external-station-workflow.test.ts",
-    "apps/radio/src/worker-routes.test.ts",
-    "packages/error/src/sdk-reporting.test.ts"
+    "apps/radio/src/lib/stations/external-station-workflow.test.ts"
   ],
   "unicorn/prefer-structured-clone": [
     "apps/radio/src/lib/collections/playback-sessions.test.ts"

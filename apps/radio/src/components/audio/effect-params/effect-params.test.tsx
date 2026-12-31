@@ -526,20 +526,20 @@ describe("shared root and nested controls", () => {
   });
 });
 
-describe("ParamSlider", () => {
-  function drag(slider: HTMLElement, type: string, clientY: number) {
-    fireEvent(
-      slider,
-      new dom.window.PointerEvent(type, {
-        bubbles: true,
-        buttons: 1,
-        cancelable: true,
-        clientY,
-        pointerId: 1,
-      })
-    );
-  }
+function drag(slider: HTMLElement, type: string, clientY: number) {
+  fireEvent(
+    slider,
+    new dom.window.PointerEvent(type, {
+      bubbles: true,
+      buttons: 1,
+      cancelable: true,
+      clientY,
+      pointerId: 1,
+    })
+  );
+}
 
+describe("ParamSlider", () => {
   test("frequency knobs sweep logarithmically, so bass is a short drag away", () => {
     const onChange = mock((_value: number) => undefined);
     const view = render(

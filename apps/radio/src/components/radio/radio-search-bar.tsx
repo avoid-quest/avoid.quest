@@ -495,6 +495,8 @@ export function RadioSearchBar({
     setQuery(event.target.value);
     setOpenedList(null);
     setActiveKey(null);
+    // What the arrow keys left isn't a new choice of the first one.
+    setLastSelectedKey(results[0]?.key ?? null);
     setIsOpen(true);
   };
   const hasQuery = query.trim().length > 0;

@@ -440,6 +440,31 @@ test("a late directory result preserves the keyboard-selected station identity",
   expect(onSelectDiscovered).toHaveBeenCalledWith(garden.radio);
 });
 
+test("typing on after the arrow keys starts at the first result again", async () => {
+  Object.defineProperty(window.HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: noop,
+  });
+  const [one, two, old] = ["Jazz One", "Jazz Two", "Jazz Old"].map((name) =>
+    directoryCandidate("radio-browser", name)
+  );
+  browserSearch = async (query) =>
+    [query === "jazz o" && old, one, query === "jazz" && two].filter(
+      (found) => found !== undefined && found !== false
+    );
+  const { search, type, view } = renderSearch({ radios: [] });
+  const isActive = () =>
+    document.getElementById(search.getAttribute("aria-activedescendant") ?? "")
+      ?.textContent;
+  type("jazz");
+  await view.findByRole("button", { name: "Listen to Jazz Two" });
+  fireEvent.keyDown(search, { key: "ArrowDown" });
+  expect(isActive()).toContain("Jazz Two");
+  type("jazz o");
+  await view.findByRole("button", { name: "Listen to Jazz Old" });
+  expect(isActive()).toContain("Jazz Old");
+});
+
 test("mouse selection restores input focus and touch selection avoids opening the keyboard", async () => {
   const { search, type, view } = renderSearch({});
   type("KEXP");

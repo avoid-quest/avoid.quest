@@ -52,7 +52,7 @@ export function DeckSongLine({
         </Button>
       }
       className="mt-1.5 px-2"
-      list={(close) => (
+      renderList={(close) => (
         <DeckFoundSongs deckId={target} label={name} onLoaded={close} />
       )}
       note={note}

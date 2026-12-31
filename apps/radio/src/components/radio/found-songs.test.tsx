@@ -200,7 +200,7 @@ const versionList = (
   return (
     <QueryClientProvider client={new QueryClient()}>
       <FoundSongs
-        versions={(song) => <SongVersions onLoad={onLoad} song={song} />}
+        renderVersions={(song) => <SongVersions onLoad={onLoad} song={song} />}
       />
     </QueryClientProvider>
   );

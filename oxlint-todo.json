@@ -500,14 +500,6 @@
     "apps/radio/src/components/radio/dj/deck/deck-tracklist.tsx",
     "apps/radio/src/components/radio/node/split-nodes.tsx"
   ],
-  "react/no-unstable-nested-components": [
-    "apps/radio/src/components/feedback/app-feedback.tsx",
-    "apps/radio/src/components/radio/dj/deck-found-songs.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.tsx",
-    "apps/radio/src/components/radio/node/source-search-popover.tsx",
-    "apps/radio/src/components/settings/settings-button.tsx",
-    "apps/radio/src/routes/__root.tsx"
-  ],
   "react/refs": [
     "apps/radio/src/components/radio/dj/external-search/search-input.tsx"
   ],

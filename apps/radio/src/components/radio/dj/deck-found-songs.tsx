@@ -22,7 +22,7 @@ export function DeckFoundSongs({
   const { isLoading, isPlaying } = usePlaybackChannelRuntimeView(deckId);
   return (
     <FoundSongs
-      versions={(song) => (
+      renderVersions={(song) => (
         <SongVersions
           label={label ?? (isPlaying || isLoading ? "Next" : "Load")}
           onLoad={async ({ url }) => {

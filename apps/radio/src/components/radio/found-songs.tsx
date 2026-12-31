@@ -75,13 +75,13 @@ function CopyButton({ song }: { song: FoundSong }) {
 }
 
 /**
- * The songs a listener asked about, newest first. With `versions`, one press opens a song to them;
+ * The songs a listener asked about, newest first. With `renderVersions`, one press opens a song to them;
  * without, its name can be copied.
  */
 export function FoundSongs({
-  versions,
+  renderVersions,
 }: {
-  versions?: (song: FoundSong) => ReactNode;
+  renderVersions?: (song: FoundSong) => ReactNode;
 }) {
   const songs = useFoundSongs();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -134,7 +134,7 @@ export function FoundSongs({
               return (
                 <li key={song.id}>
                   <div className={cn(stationRowClassName, "pr-1.5")}>
-                    {versions ? (
+                    {renderVersions ? (
                       <button
                         aria-expanded={isOpen}
                         className={stationRowButtonClassName}
@@ -161,7 +161,7 @@ export function FoundSongs({
                       <Trash2Icon aria-hidden="true" className="size-3.5" />
                     </Button>
                   </div>
-                  {isOpen ? versions?.(song) : null}
+                  {isOpen ? renderVersions?.(song) : null}
                 </li>
               );
             })}

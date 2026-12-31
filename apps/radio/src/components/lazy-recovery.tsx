@@ -209,7 +209,7 @@ type LazyBoundaryProps = {
   variant?: LoadFailedVariant;
   className?: string;
   /** Places the failure where the content would have been, e.g. a dialog. */
-  frame?: (failed: ReactNode) => ReactNode;
+  renderFrame?: (failed: ReactNode) => ReactNode;
 };
 
 /**
@@ -254,7 +254,7 @@ export class LazyBoundary extends Component<
       // oxlint-disable-next-line typescript/only-throw-error -- The next boundary gets it as it was thrown, whatever it is.
       throw error;
     }
-    const { className, frame, label, variant } = this.props;
+    const { className, label, renderFrame, variant } = this.props;
     const failed = (
       <LoadFailed
         className={className}
@@ -264,6 +264,6 @@ export class LazyBoundary extends Component<
         variant={variant}
       />
     );
-    return frame ? frame(failed) : failed;
+    return renderFrame ? renderFrame(failed) : failed;
   }
 }

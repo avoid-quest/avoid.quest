@@ -260,7 +260,7 @@ export function AppFeedback() {
       </Tooltip>
       {hasOpened ? (
         <LazyBoundary
-          frame={(failed) => (
+          renderFrame={(failed) => (
             <Dialog onOpenChange={setOpen} open={open}>
               <DialogContent aria-describedby={undefined} size="md">
                 <DialogHeader>

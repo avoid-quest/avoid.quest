@@ -40,7 +40,7 @@
     "cf-preview": "turbo cf-preview",
     "cf-typegen": "turbo cf-typegen",
     "cf-upload": "turbo cf-upload",
-    "check": "oxlint && oxfmt --check",
+    "check": "oxlint && oxlint-todo --check && oxfmt --check",
     "dev": "turbo dev",
     "fix": "oxlint --fix && oxfmt",
     "format": "oxfmt",

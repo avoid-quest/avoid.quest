@@ -135,7 +135,6 @@ function stopWaitingOnAbort<T>(
 
 function drainAudioProbeQueue(): void {
   const concurrency = preferredAudioProbeConcurrency();
-  // oxlint-disable-next-line no-unmodified-loop-condition -- invoked probe starter synchronously increments activeAudioProbeCount
   while (activeAudioProbeCount < concurrency && pendingAudioProbes.length > 0) {
     pendingAudioProbes.shift()?.();
   }

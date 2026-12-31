@@ -122,7 +122,6 @@ function manualVendorChunks(id: string): string | undefined {
     return openDawGroup;
   }
   for (const group of VENDOR_CHUNK_GROUPS) {
-    // oxlint-disable-next-line unicorn/prefer-regexp-test -- group.match is a custom chunk predicate, not String#match
     if (group.match(normalizedId)) {
       return group.name;
     }

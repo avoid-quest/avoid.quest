@@ -8,6 +8,7 @@ export default defineConfig({
     "**/*.astro",
     ".astro/**",
     ".wrangler/**",
+    "oxlint-todo.json",
     "apps/radio/cloudflare-env.d.ts",
     "apps/radio/src/routeTree.gen.ts",
   ],

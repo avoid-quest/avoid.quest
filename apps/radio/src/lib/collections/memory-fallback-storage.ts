@@ -1,3 +1,4 @@
+import { captureError } from "@avoid.quest/error";
 import type { StorageApi, StorageEventApi } from "@tanstack/react-db";
 
 import { getBrowserStorage } from "@/lib/browser-storage";
@@ -114,10 +115,11 @@ export function createMemoryFallbackStorage(
         if (keepInMemory || !storage) {
           throw error;
         }
-        console.warn(
-          `[${label}] Could not save; keeping them for this visit`,
-          error
-        );
+        captureError(error, {
+          operation: "keepRowsForThisVisit",
+          surface: "ui",
+          tags: { rows: label },
+        });
         keepInMemory = true;
         await write();
       }

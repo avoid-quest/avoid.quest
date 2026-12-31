@@ -57,28 +57,24 @@ export function createPlaybackSessionPersistence(
       }
       if (pending !== transaction) {
         pending = transaction;
-        transaction.when("settled").then(
-          () => {
-            recoveries.delete(transaction);
-            if (pending === transaction) {
-              writers.delete(writer);
-            }
-          },
-          (error: unknown) => {
-            // The transaction has rolled back before this promise rejects.
-            for (const recover of recoveries.get(transaction) ?? []) {
-              recover();
-            }
-            recoveries.delete(transaction);
-            if (pending === transaction) {
-              writers.delete(writer);
-            }
-            onError(error);
-            toast.error(
-              whyNotSaved(error, "Your mix settings could not be saved.")
-            );
+        const forget = () => {
+          recoveries.delete(transaction);
+          if (pending === transaction) {
+            writers.delete(writer);
           }
-        );
+        };
+        const recoverFrom = (error: unknown) => {
+          // The transaction has rolled back before this promise rejects.
+          for (const recover of recoveries.get(transaction) ?? []) {
+            recover();
+          }
+          forget();
+          onError(error);
+          toast.error(
+            whyNotSaved(error, "Your mix settings could not be saved.")
+          );
+        };
+        transaction.when("settled").then(forget, recoverFrom);
       }
     },
     /** Waits for writes made while waiting too, e.g. a commit's. */

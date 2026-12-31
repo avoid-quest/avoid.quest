@@ -1,3 +1,4 @@
+import { captureError } from "@avoid.quest/error";
 import {
   createCollection,
   localStorageCollectionOptions,
@@ -11,6 +12,7 @@ import { CHANGELOG_STORAGE_KEY, settings as defaultSettings } from "../const";
 import { normalizePlayerMode } from "../normalize-player-mode";
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 import { repairRow } from "./repair-row";
+import { untilThere } from "./until-there";
 
 const playerModeSchema = z.enum(["node", "single", "dj"]);
 
@@ -161,7 +163,7 @@ export function migrateLegacyPlayerMode(): void {
   } catch (error) {
     // A record stale elsewhere fails validation on update. Readers normalise
     // the mode, so startup goes on rather than failing here.
-    console.warn("[settings] Could not rewrite the legacy player mode", error);
+    captureError(error, { operation: "migratePlayerMode", surface: "ui" });
   }
 }
 
@@ -178,19 +180,8 @@ export function getSettings(): SettingsRecord | undefined {
 }
 
 /** On a first visit the settings arrive a moment after the page. */
-export async function waitForSettings(): Promise<void> {
-  if (getSettings()) {
-    return;
-  }
-  await new Promise<void>((resolve) => {
-    const subscription = settingsCollection.subscribeChanges(() => {
-      if (getSettings()) {
-        subscription.unsubscribe();
-        resolve();
-      }
-    });
-  });
-}
+export const waitForSettings = (): Promise<void> =>
+  untilThere(settingsCollection, () => getSettings() !== undefined);
 
 /**
  * Update player mode

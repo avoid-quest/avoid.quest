@@ -1,3 +1,4 @@
+import { captureError } from "@avoid.quest/error";
 import type { StorageApi } from "@tanstack/react-db";
 
 import { isStored } from "@/lib/audio/effects/old-names";
@@ -139,13 +140,21 @@ export function createRowStorage(
       isDamaged = result.isDamaged || damaged.size > 0;
       readable = JSON.stringify(good);
     } catch (error) {
-      console.warn(`[${key}] Could not read the saved rows`, error);
+      captureError(error, {
+        operation: "readSavedRows",
+        surface: "ui",
+        tags: { rows: key },
+      });
     }
     if (isDamaged) {
       try {
         backUp(key, text);
       } catch (error) {
-        console.warn(`[${key}] Could not back up damaged rows`, error);
+        captureError(error, {
+          operation: "backUpDamagedRows",
+          surface: "ui",
+          tags: { rows: key },
+        });
       }
     }
   };

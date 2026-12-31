@@ -39,7 +39,6 @@ export async function runModeLifecycleSynchronization(
  */
 export const startMode = (mode: PlaybackSessionId): Promise<void> =>
   runModeLifecycleSynchronization(mode, loadModeRequests).catch(
-    (error: unknown) => {
-      console.error("[radio] Failed to synchronize playback mode:", error);
-    }
+    // Both of its steps have told Sentry already.
+    () => undefined
   );

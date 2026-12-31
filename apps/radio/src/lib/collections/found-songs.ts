@@ -1,9 +1,10 @@
-import { captureError } from "@avoid.quest/error";
 import {
   createCollection,
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
 import { z } from "zod";
+
+import { reportFailureOf } from "@/lib/report-failure";
 
 import { generateId } from "../types";
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
@@ -105,9 +106,7 @@ export function keepSong(
         await foundSongsCollection.delete(oldest).when("settled");
       }
     })
-    .catch((error: unknown) =>
-      captureError(error, { operation: "keepFoundSong", surface: "ui" })
-    );
+    .catch(reportFailureOf("keepFoundSong"));
 }
 
 export function removeSong(id: string): void {
@@ -115,9 +114,7 @@ export function removeSong(id: string): void {
     foundSongsCollection
       .delete(id)
       .when("settled")
-      .catch((error: unknown) =>
-        captureError(error, { operation: "removeFoundSong", surface: "ui" })
-      );
+      .catch(reportFailureOf("removeFoundSong"));
   }
 }
 
@@ -129,9 +126,7 @@ export function putSongBack(song: FoundSong): void {
         () => foundSongsCollection.insert(song).when("settled"),
         "found-songs"
       )
-      .catch((error: unknown) =>
-        captureError(error, { operation: "putFoundSongBack", surface: "ui" })
-      );
+      .catch(reportFailureOf("putFoundSongBack"));
   }
 }
 

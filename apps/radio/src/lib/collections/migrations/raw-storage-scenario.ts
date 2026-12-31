@@ -219,9 +219,7 @@ const legacyMultipleRecord = (masterVolume: number) => ({
   masterVolume,
 });
 
-async function settle(): Promise<void> {
-  await new Promise((resolveTimer) => setTimeout(resolveTimer, 20));
-}
+const settle = (): Promise<void> => Bun.sleep(20);
 
 async function runScenario({
   crossTab,
@@ -399,6 +397,7 @@ async function runScenario({
 if (import.meta.main) {
   const options = optionsSchema.parse(JSON.parse(process.argv[2] ?? "{}"));
   const result = await runScenario(options);
+  // oxlint-disable-next-line no-console -- the test that started this process reads its result there
   console.log(`${RESULT_PREFIX}${JSON.stringify(result)}`);
   process.exit(0);
 }

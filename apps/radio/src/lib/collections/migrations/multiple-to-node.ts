@@ -13,6 +13,8 @@
  * settings step is `migrateLegacyPlayerMode` in `collections/settings.ts`.
  */
 
+import { captureError } from "@avoid.quest/error";
+
 import { isStored } from "@/lib/audio/effects/old-names";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
@@ -25,6 +27,7 @@ import { isLocalFileGone } from "@/lib/node-graph/sources";
 import { buildStationPatch } from "@/lib/node-graph/templates";
 import type { StationSeed } from "@/lib/node-graph/templates";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
+import { reportFailureOf } from "@/lib/report-failure";
 
 import { subscribeToOtherTabStorageWrites } from "../other-tab-writes";
 import {
@@ -193,10 +196,7 @@ function backupMultipleRecord(
     storage.setItem(MULTIPLE_BACKUP_STORAGE_KEY, JSON.stringify(backup));
     return hasReadableBackup(storage);
   } catch (error) {
-    console.warn(
-      "[multiple-to-node] Could not back up the Multiple session",
-      error
-    );
+    captureError(error, { operation: "backUpMultiple", surface: "ui" });
     return false;
   }
 }
@@ -241,32 +241,21 @@ export function migrateMultipleSession(
         // The backup did not fit, so nothing else holds it: it goes only
         // once Node is stored. A full store refuses the insert and rolls it
         // back, and it stays.
-        insert.when("settled").then(
-          () => {
-            // Only the record Node was built from: a newer one another tab
-            // wrote meanwhile is not in Node, and no backup holds it either.
-            // An unchanged row reads back as the same object, and any
-            // write replaces it.
-            if (sessions.state.get(LEGACY_MULTIPLE_SESSION_ID) === multiple) {
-              sessions.delete(LEGACY_MULTIPLE_SESSION_ID);
-            }
-          },
-          (error: unknown) => {
-            console.warn(
-              "[multiple-to-node] Could not store the Node session",
-              error
-            );
+        insert.when("settled").then(() => {
+          // Only the record Node was built from: a newer one another tab
+          // wrote meanwhile is not in Node, and no backup holds it either.
+          // An unchanged row reads back as the same object, and any
+          // write replaces it.
+          if (sessions.state.get(LEGACY_MULTIPLE_SESSION_ID) === multiple) {
+            sessions.delete(LEGACY_MULTIPLE_SESSION_ID);
           }
-        );
+        }, reportFailureOf("storeMigratedSession"));
         return;
       }
     } catch (error) {
       // Never block startup on an old record: init builds Node from the
       // Starter patch when "node" is missing.
-      console.warn(
-        "[multiple-to-node] Could not migrate the Multiple session",
-        error
-      );
+      captureError(error, { operation: "migrateMultiple", surface: "ui" });
       if (!backedUp) {
         // Nothing else holds it, so it stays for a later run.
         return;
@@ -318,9 +307,9 @@ export function watchLegacyMultipleWrites({
       return;
     }
     migrateLegacyPlayerMode();
-    requestMode(normalizePlayerMode(mode)).catch((error: unknown) => {
-      console.warn("[multiple-to-node] Could not follow the mode", error);
-    });
+    requestMode(normalizePlayerMode(mode)).catch(
+      reportFailureOf("followOtherTabMode")
+    );
   });
   return () => {
     stopSessions();

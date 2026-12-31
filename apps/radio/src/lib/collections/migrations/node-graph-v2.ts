@@ -14,6 +14,8 @@
  * update failing on it. When the copy can't be stored the graph stays.
  */
 
+import { captureError } from "@avoid.quest/error";
+
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { migrateNodeGraph, NODE_GRAPH_VERSION } from "@/lib/node-graph/schema";
 
@@ -77,10 +79,7 @@ function backupUnreadableGraph(
       (entry) => JSON.stringify(entry) === serialized
     );
   } catch (backupError) {
-    console.warn(
-      "[node-graph-v2] Could not back up the unreadable patch",
-      backupError
-    );
+    captureError(backupError, { operation: "backUpPatch", surface: "ui" });
     return false;
   }
 }
@@ -121,6 +120,6 @@ export function migrateNodeGraphSession(
       }
     });
   } catch (error) {
-    console.warn("[node-graph-v2] Could not upgrade the node session", error);
+    captureError(error, { operation: "upgradePatch", surface: "ui" });
   }
 }

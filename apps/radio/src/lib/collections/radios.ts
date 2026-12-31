@@ -1,3 +1,4 @@
+import { captureError } from "@avoid.quest/error";
 import {
   createCollection,
   createTransaction,
@@ -30,14 +31,14 @@ export function getDismissedRadios(): Set<string> {
   try {
     return new Set(z.array(z.string()).parse(JSON.parse(stored)));
   } catch (error) {
-    console.warn("[radios] Could not read dismissed stations", error);
+    captureError(error, { operation: "readDismissedRadios", surface: "ui" });
     try {
       preserveCorruptData(storage, DISMISSED_RADIOS_KEY, stored);
     } catch (backupError) {
-      console.warn(
-        "[radios] Could not back up dismissed stations",
-        backupError
-      );
+      captureError(backupError, {
+        operation: "backUpDismissedRadios",
+        surface: "ui",
+      });
     }
     return new Set();
   }
@@ -377,7 +378,7 @@ export async function initializeRadios(): Promise<SyncChanges | null> {
     } catch (error) {
       // The saved library is intact, so the app still opens. Applying the
       // rest would fail the same way; both are retried on the next launch.
-      console.warn("[radios] Could not remove retired stations", error);
+      captureError(error, { operation: "removeRetiredRadios", surface: "ui" });
       return null;
     }
     // Clear deletions from return since they're auto-applied

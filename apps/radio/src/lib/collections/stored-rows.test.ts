@@ -1,5 +1,6 @@
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 
+import * as errorSdk from "@avoid.quest/error";
 import {
   createCollection,
   localStorageCollectionOptions,
@@ -42,8 +43,9 @@ function openCollection(saved: string, ...refused: string[]) {
   return { collection, refuse, stored };
 }
 
-const warn = spyOn(console, "warn").mockImplementation(() => undefined);
-afterEach(() => warn.mockClear());
+const told = spyOn(errorSdk, "captureError").mockReturnValue(undefined);
+afterEach(() => told.mockClear());
+afterAll(() => told.mockRestore());
 
 const row = (id: number | string) => ({
   data: { id, name: `Row ${id}` },
@@ -65,7 +67,7 @@ test("rows filed the old way open and stay", async () => {
     "s:b",
     "s:c",
   ]);
-  expect(warn).not.toHaveBeenCalled();
+  expect(told).not.toHaveBeenCalled();
 });
 
 test.each(["{invalid", "null", "[1]", '"text"'])(

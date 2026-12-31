@@ -1,3 +1,7 @@
+import { Effect } from "effect";
+
+import { runtime } from "@/lib/worker-runtime";
+
 const RADIO_BLACKOUT_PRIMARY_UPSTREAM_URLS = [
   "http://s.streampunk.cc/blackout.mp3",
   "http://zeppelin.streampunk.cc/_stream/blackout.mp3",
@@ -164,7 +168,9 @@ export async function handleRadioBlackoutStreamRequest(
       headers: streamResponseHeaders(upstream, defaultContentType),
     });
   } catch (error) {
-    console.error("[radio-blackout-stream] HTTP relay failed", error);
+    await runtime.runPromise(
+      Effect.logError("Radio BlackOut relay failed", error)
+    );
     return new Response("Radio BlackOut upstream is unavailable", {
       headers: { "Cache-Control": "no-store" },
       status: 502,

@@ -1,4 +1,6 @@
 import { acquireScopedSync } from "@/lib/effect-scope";
+import { loadOnce } from "@/lib/load-once";
+import { reportFailureOf } from "@/lib/report-failure";
 
 import { createBrowserMidiAdapter } from "./browser-midi-adapter";
 import { createLocalMidiMappingPersistence } from "./local-midi-mapping-persistence";
@@ -15,25 +17,17 @@ type MidiRuntime = {
   state: typeof import("@/lib/hooks/use-dj-state");
 };
 let runtime: MidiRuntime | undefined;
-let runtimePromise: Promise<MidiRuntime> | undefined;
 
 /** Permission/device observation must not import the DJ/audio runtime. */
-export function preloadMidiRuntime(): Promise<MidiRuntime> {
-  runtimePromise ??= Promise.all([
+export const preloadMidiRuntime = loadOnce(async (): Promise<MidiRuntime> => {
+  const [actions, decks, state] = await Promise.all([
     import("@/lib/dj-actions"),
     import("@/lib/dj-deck"),
     import("@/lib/hooks/use-dj-state"),
-  ])
-    .then(([actions, decks, state]) => {
-      runtime = { actions, decks, state };
-      return runtime;
-    })
-    .catch((error: unknown) => {
-      runtimePromise = undefined;
-      throw error;
-    });
-  return runtimePromise;
-}
+  ]);
+  runtime = { actions, decks, state };
+  return runtime;
+});
 
 function requireRuntime(): MidiRuntime {
   if (!runtime) {
@@ -84,9 +78,7 @@ export function getMidiControl(): MidiControl {
                 action.dispatch(value);
               }
             })
-            .catch((error: unknown) => {
-              console.error("[midi] Failed to load MIDI action:", error);
-            });
+            .catch(reportFailureOf("loadMidi"));
         },
       })),
     });

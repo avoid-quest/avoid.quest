@@ -5,9 +5,11 @@ import {
   expect,
   jest,
   mock,
+  spyOn,
   test,
 } from "bun:test";
 
+import * as errorSdk from "@avoid.quest/error";
 import { DEFAULT_EFFECT_TEMPO } from "@avoid.quest/media/opendaw";
 
 import type { Radio } from "@/lib/audio/playback/types";
@@ -545,9 +547,7 @@ describe("migrateMultipleSession", () => {
   });
 
   test("still deletes multiple when the node insert fails", () => {
-    const warn = mock(() => undefined);
-    const originalWarn = console.warn;
-    console.warn = warn;
+    const told = spyOn(errorSdk, "captureError").mockReturnValue(undefined);
     const deleted: string[] = [];
     const sessions = {
       delete: (id: string) => deleted.push(id),
@@ -562,13 +562,13 @@ describe("migrateMultipleSession", () => {
       expect(() =>
         migrateMultipleSession({ ...collections, sessions }, storage)
       ).not.toThrow();
+      expect(told).toHaveBeenCalledTimes(1);
     } finally {
-      console.warn = originalWarn;
+      told.mockRestore();
     }
 
     expect(deleted).toEqual(["multiple"]);
     expect(storage.setItem).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   const unusableStorages = {

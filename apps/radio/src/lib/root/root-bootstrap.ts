@@ -3,6 +3,7 @@ import { initializeCriticalCollections } from "@/lib/collections/initialize";
 import { applySyncChanges } from "@/lib/collections/radios";
 import type { SyncChanges } from "@/lib/collections/radios";
 import { getSettings } from "@/lib/collections/settings";
+import { delay } from "@/lib/delay";
 import { startMode } from "@/lib/mode-lifecycle-boot";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 
@@ -18,10 +19,8 @@ export async function initializeRootCollections(
   const syncChanges = await initializeCriticalCollections(() => {
     screen = loadScreen(getSettings()?.player.mode ?? "single").then(
       () => true,
-      (error: unknown) => {
-        console.error("[radio] Failed to preload radio mode:", error);
-        return false;
-      }
+      // The page asks for it again as it shows it, and tells if that fails.
+      () => false
     );
   });
   if (isHome) {
@@ -32,7 +31,7 @@ export async function initializeRootCollections(
       await start(mode);
     }
     // The first screen gets its turn, for a finger or a key, before React draws all of the next one.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await delay(0);
   }
   return syncChanges;
 }
@@ -50,11 +49,4 @@ export async function applyRootSyncChanges(
   ) => void | Promise<void> = applySyncChanges
 ): Promise<void> {
   await applyChanges(changes);
-}
-
-export function reportRootBootstrapError(
-  error: unknown,
-  log: (message: string, error: unknown) => void = console.error
-): void {
-  log("[radio] Failed to initialize collections:", error);
 }

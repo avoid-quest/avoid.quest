@@ -30,12 +30,12 @@ export const relayEpisode = Effect.fn("radio.relayEpisode")(
     answer.headers.set("cache-control", "private, max-age=3600");
     return answer;
   },
-  Effect.catch((error) =>
-    Effect.logWarning(error).pipe(
+  Effect.catch((failure) =>
+    Effect.logWarning(failure).pipe(
       Effect.as(
         new Response("The station doesn't give it out right now", {
           headers: { "cache-control": "no-store" },
-          status: isSourceError(error) ? httpStatus(error) : 502,
+          status: isSourceError(failure) ? httpStatus(failure) : 502,
         })
       )
     )

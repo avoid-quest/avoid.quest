@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { getMidiControl, preloadMidiRuntime } from "@/lib/midi";
 import type { MidiControlSnapshot } from "@/lib/midi";
+import { reportFailureOf } from "@/lib/report-failure";
 
 export function useMidiControlSnapshot(): MidiControlSnapshot {
   const control = getMidiControl();
@@ -15,9 +16,7 @@ export function useMidiControlSnapshot(): MidiControlSnapshot {
 export function useMidi(): void {
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- MIDI, which drives the decks while DJ is open
   useEffect(() => {
-    preloadMidiRuntime().catch((error: unknown) => {
-      console.error("[midi] Failed to prepare DJ controls:", error);
-    });
+    preloadMidiRuntime().catch(reportFailureOf("loadMidi"));
     return getMidiControl().activateDj();
   }, []);
 }

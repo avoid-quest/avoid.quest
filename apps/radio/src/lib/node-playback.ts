@@ -176,9 +176,6 @@ function withMonitorsFrom(graph: NodeGraph, local: NodeGraph): NodeGraph {
 }
 
 function reportPatchConflict(): void {
-  console.warn(
-    "[NodePlayback] The patch changed in another tab during an edit here; this tab's edit was kept"
-  );
   toast.warning(
     "This patch also changed in another tab. The edit made here replaced that change.",
     { id: "node-patch-conflict" }
@@ -349,12 +346,9 @@ export function createNodePlayback({
       }
       return;
     }
-    batch = new Promise<void>((resolve) => {
-      queueMicrotask(() => {
-        batch = null;
-        applyPendingCommit();
-        resolve();
-      });
+    batch = Promise.resolve().then(() => {
+      batch = null;
+      applyPendingCommit();
     });
   };
 

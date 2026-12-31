@@ -4,6 +4,12 @@ import type { Radio } from "@/lib/audio";
 import { stationIntake } from "@/lib/stations/external-station-workflow";
 import { notifyStationSave } from "@/lib/stations/station-save-notification";
 
+const showFailure =
+  (otherwise: string) =>
+  (error: unknown): void => {
+    toast.error(error instanceof Error ? error.message : otherwise);
+  };
+
 export function createDiscoveredStationActions(
   onSelected: (radio: Radio) => void | Promise<void>
 ) {
@@ -21,11 +27,7 @@ export function createDiscoveredStationActions(
         }
         return onPicked(result.data.radio);
       })
-      .catch((error: unknown) => {
-        toast.error(
-          error instanceof Error ? error.message : "Couldn't open station"
-        );
-      });
+      .catch(showFailure("Couldn't open station"));
   };
 
   const saveDiscoveredStation = (radio: Radio) => {
@@ -38,11 +40,7 @@ export function createDiscoveredStationActions(
         }
         notifyStationSave(result.data, `Saved "${result.data.radio.name}"`);
       })
-      .catch((error: unknown) => {
-        toast.error(
-          error instanceof Error ? error.message : "Couldn't save station"
-        );
-      });
+      .catch(showFailure("Couldn't save station"));
   };
 
   return { saveDiscoveredStation, selectDiscoveredStation };

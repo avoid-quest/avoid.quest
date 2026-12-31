@@ -520,6 +520,7 @@ export function createDecks({
       }
     },
     load: async (intent) => (open ? await load(deckId, intent) : LOADED),
+    // oxlint-disable-next-line typescript/require-await -- What it throws has to reach the caller's `catch`.
     transport: async (intent) => {
       if (open) {
         transport(deckId, intent);

@@ -168,7 +168,7 @@ const productionStationDiscoveryAdapters: StationDiscoveryAdapters = {
 export function createProductionStationDiscovery(
   options: { radioBrowser?: boolean; radioGarden?: boolean } = {}
 ) {
-  const emptyDirectory = { search: async () => [] };
+  const emptyDirectory = { search: () => Promise.resolve([]) };
   return createStationDiscovery({
     ...productionStationDiscoveryAdapters,
     radioBrowser:

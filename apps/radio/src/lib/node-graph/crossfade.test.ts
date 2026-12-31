@@ -111,6 +111,56 @@ const two = (position: number, a: object = {}, b: object = {}) =>
     [cable("one", "x", A), cable("two", "x", B), cable("x", "speakers")]
   );
 
+const patchAt = (position: number) =>
+  graphOf(
+    [
+      station("one"),
+      station("two"),
+      station("other"),
+      fader(position),
+      fx("echo", "Delay"),
+    ],
+    [
+      cable("one", "x", A),
+      cable("two", "x", B),
+      cable("x", "echo"),
+      cable("echo", "speakers"),
+      cable("other", "speakers"),
+    ]
+  );
+
+/** One station through a Band Split, and each band's way into the Crossfade. */
+const banded = (
+  position: number,
+  sides: readonly { into: string }[],
+  effect: object = {},
+  more: { nodes?: object[]; edges?: object[] } = {}
+) => {
+  const bands = createPaletteNode("FrequencySplit", "bands", { x: 0, y: 0 });
+  if (bands?.type !== "FrequencySplit") {
+    throw new Error("Expected a Band Split");
+  }
+  return graphOf(
+    [
+      station("one"),
+      {
+        ...bands,
+        data: { effect: { ...bands.data.effect, ...effect } },
+      },
+      fader(position),
+      ...(more.nodes ?? []),
+    ],
+    [
+      cable("one", "bands"),
+      ...sides.map((side, index) =>
+        cable("bands", "x", { ...side, out: `band-${index + 1}` })
+      ),
+      cable("x", "speakers"),
+      ...(more.edges ?? []),
+    ]
+  );
+};
+
 describe("Crossfade", () => {
   test("opens B as it closes A, both 3 dB down halfway and never louder together", () => {
     expect(crossfadeGain("a", 0)).toBe(1);
@@ -167,25 +217,8 @@ describe("Crossfade", () => {
   });
 
   test("a move changes only the channels that go into it", () => {
-    const patch = (position: number) =>
-      graphOf(
-        [
-          station("one"),
-          station("two"),
-          station("other"),
-          fader(position),
-          fx("echo", "Delay"),
-        ],
-        [
-          cable("one", "x", A),
-          cable("two", "x", B),
-          cable("x", "echo"),
-          cable("echo", "speakers"),
-          cable("other", "speakers"),
-        ]
-      );
-    const before = mixOf(patch(0.4));
-    const after = mixOf(patch(0.6), before);
+    const before = mixOf(patchAt(0.4));
+    const after = mixOf(patchAt(0.6), before);
     const isNew = Object.keys(after.channels).filter(
       (id) => after.channels[id] !== before.channels[id]
     );
@@ -308,37 +341,6 @@ describe("Crossfade", () => {
     }
   );
 
-  /** One station through a Band Split, and each band's way into the Crossfade. */
-  const banded = (
-    position: number,
-    sides: readonly { into: string }[],
-    effect: object = {},
-    more: { nodes?: object[]; edges?: object[] } = {}
-  ) => {
-    const bands = createPaletteNode("FrequencySplit", "bands", { x: 0, y: 0 });
-    if (bands?.type !== "FrequencySplit") {
-      throw new Error("Expected a Band Split");
-    }
-    return graphOf(
-      [
-        station("one"),
-        {
-          ...bands,
-          data: { effect: { ...bands.data.effect, ...effect } },
-        },
-        fader(position),
-        ...(more.nodes ?? []),
-      ],
-      [
-        cable("one", "bands"),
-        ...sides.map((side, index) =>
-          cable("bands", "x", { ...side, out: `band-${index + 1}` })
-        ),
-        cable("x", "speakers"),
-        ...(more.edges ?? []),
-      ]
-    );
-  };
   const STATES = [
     ["on", {}],
     ["off", { enabled: false }],
@@ -567,19 +569,29 @@ test("a modulator on a Gain in front of a Crossfade moves that side alone", () =
   expect(binding && mapParamValue(binding, 0)).toBeCloseTo(Math.SQRT1_2, 6);
 });
 
-describe("a patch with a Crossfade", () => {
-  const readData = (data: unknown) => {
-    const read = migrateNodeGraph({
-      edges: [],
-      nodes: [
-        { ...node("x", "crossfade"), data },
-        node("speakers", "speakers"),
-      ],
-      version: 3,
-    });
-    return read.status === "ok" ? read.graph.nodes[0]?.data : read;
-  };
+const readData = (data: unknown) => {
+  const read = migrateNodeGraph({
+    edges: [],
+    nodes: [{ ...node("x", "crossfade"), data }, node("speakers", "speakers")],
+    version: 3,
+  });
+  return read.status === "ok" ? read.graph.nodes[0]?.data : read;
+};
 
+const edgeFrom = (id: string) =>
+  ({ handle: "out:audio:main", node: id, type: "source" }) as const;
+
+const sideTaken = (edges: object[]) =>
+  autoConnection(
+    graphOf(
+      [station("one"), station("two"), station("three"), fader(0.5)],
+      edges
+    ),
+    edgeFrom("three"),
+    "x"
+  )?.targetHandle;
+
+describe("a patch with a Crossfade", () => {
   test("keeps where the fader is", () => {
     const graph = setNativeParams(two(0.5), "x", { position: 0.2 });
     const back = migrateNodeGraph(recordOf(JSON.stringify(graph)));
@@ -596,21 +608,12 @@ describe("a patch with a Crossfade", () => {
   });
 
   test("a cable let go on it takes the free side", () => {
-    const from = (id: string) =>
-      ({ handle: "out:audio:main", node: id, type: "source" }) as const;
-    const drop = (edges: object[]) =>
-      autoConnection(
-        graphOf(
-          [station("one"), station("two"), station("three"), fader(0.5)],
-          edges
-        ),
-        from("three"),
-        "x"
-      )?.targetHandle;
-    expect(drop([])).toBe("in:audio:a");
-    expect(drop([cable("one", "x", A)])).toBe("in:audio:b");
-    expect(drop([cable("one", "x", B)])).toBe("in:audio:a");
-    expect(drop([cable("one", "x", A), cable("two", "x", B)])).toBeUndefined();
+    expect(sideTaken([])).toBe("in:audio:a");
+    expect(sideTaken([cable("one", "x", A)])).toBe("in:audio:b");
+    expect(sideTaken([cable("one", "x", B)])).toBe("in:audio:a");
+    expect(
+      sideTaken([cable("one", "x", A), cable("two", "x", B)])
+    ).toBeUndefined();
   });
 
   test("the bands of a Band Split that are let go on it stay on one side", () => {

@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { useShowSearch } from "@/lib/hooks/use-show-search";
@@ -353,6 +354,16 @@ function DirectoryFailure({
   );
 }
 
+type SearchResultsProps = {
+  results: UnifiedRadioSearchResult[];
+  listId: string;
+  resultIdPrefix: string;
+  activeIndex: number;
+  canSave: boolean;
+  onSave: (result: UnifiedRadioSearchResult) => void;
+  onSelect: (result: UnifiedRadioSearchResult) => void;
+};
+
 function SearchResults({
   results,
   listId,
@@ -361,15 +372,7 @@ function SearchResults({
   canSave,
   onSave,
   onSelect,
-}: {
-  results: UnifiedRadioSearchResult[];
-  listId: string;
-  resultIdPrefix: string;
-  activeIndex: number;
-  canSave: boolean;
-  onSave: (result: UnifiedRadioSearchResult) => void;
-  onSelect: (result: UnifiedRadioSearchResult) => void;
-}) {
+}: SearchResultsProps) {
   if (results.length === 0) {
     return null;
   }
@@ -398,6 +401,89 @@ function SearchResults({
   );
 }
 
+/** The result that Enter plays. Arrow keys move it. */
+function useActiveResult(results: readonly UnifiedRadioSearchResult[]) {
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [first] = results;
+  const chosen = results.find(({ key }) => key === activeKey);
+  // The first one for this text stays the active one when others arrive before it.
+  if (!chosen && first && !first.isLeftOver) {
+    setActiveKey(first.key);
+  }
+  const active = chosen ?? first;
+  return { activeIndex: active ? results.indexOf(active) : 0, setActiveKey };
+}
+
+/** All that is under the field: a list that was opened, or what was found, and what failed. */
+function SearchDropdown({
+  className,
+  children: openedList,
+  directory: { failedSources, isSearching, retry },
+  emptyLabel,
+  link,
+  listId,
+  resultIdPrefix,
+  shows,
+  showsRef,
+  ...found
+}: SearchResultsProps & {
+  children: ReactNode;
+  className: string | undefined;
+  directory: Pick<
+    ReturnType<typeof useUnifiedRadioSearch>,
+    "failedSources" | "isSearching" | "retry"
+  >;
+  emptyLabel: string;
+  link: PastedLink;
+  /** The past shows, which come after the stations. */
+  shows: ReactNode;
+  showsRef: RefObject<HTMLDivElement | null>;
+}) {
+  const { url } = link;
+  const hasResults = found.results.length > 0;
+  return (
+    <div
+      className={cn(
+        "bg-popover text-popover-foreground ring-foreground/10 absolute right-0 left-0 z-50 mt-1 overflow-hidden rounded-lg shadow-md ring-1",
+        className
+      )}
+    >
+      {openedList ? (
+        <div className="flex h-72 flex-col p-2">{openedList}</div>
+      ) : (
+        <ScrollArea className="max-h-72">
+          {url ? (
+            <PastedLinkList
+              link={{ ...link, url }}
+              listId={listId}
+              optionId={`${resultIdPrefix}-0`}
+            />
+          ) : (
+            <SearchResults
+              {...found}
+              listId={listId}
+              resultIdPrefix={resultIdPrefix}
+            />
+          )}
+          {shows ? (
+            <div className="p-1" ref={showsRef}>
+              {shows}
+            </div>
+          ) : null}
+          {url || hasResults || shows ? null : (
+            <EmptyHint>{emptyLabel}</EmptyHint>
+          )}
+        </ScrollArea>
+      )}
+      <DirectoryFailure
+        hasResults={hasResults}
+        retry={retry}
+        visible={!url && Boolean(failedSources?.length) && !isSearching}
+      />
+    </div>
+  );
+}
+
 export function RadioSearchBar({
   radios,
   onSelectDiscovered,
@@ -413,8 +499,6 @@ export function RadioSearchBar({
 }: RadioSearchBarProps) {
   const [query, setQuery] = useState(initialQuery);
   const [isOpen, setIsOpen] = useState(false);
-  // The result Enter plays; arrow keys move it.
-  const [activeKey, setActiveKey] = useState<string | null>(null);
   const resultIdPrefix = useId();
   const listId = `${resultIdPrefix}-list`;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -449,12 +533,14 @@ export function RadioSearchBar({
     }
   };
   const showRows = useRef<HTMLDivElement>(null);
-  const shows = useShowSearch(playsShows && isOpen && !pastedUrl ? query : "");
+  const isSearchable = isOpen && !pastedUrl;
+  const shows = useShowSearch(playsShows && isSearchable ? query : "");
   const { isSearching, results, failedSources, retry } = useUnifiedRadioSearch(
     pastedUrl ? "" : query,
     radios,
-    isOpen && !pastedUrl
+    isSearchable
   );
+  const { activeIndex, setActiveKey } = useActiveResult(results);
 
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- clicks anywhere else on the page, which close the results
   useEffect(() => {
@@ -505,16 +591,8 @@ export function RadioSearchBar({
   const hasQuery = query.trim().length > 0;
   const showDropdown = isOpen && hasQuery;
   const lastIndex = results.length - 1;
-  const [firstResult] = results;
-  const chosenResult = results.find((result) => result.key === activeKey);
-  // The first one for this text stays the active one when others arrive before it.
-  if (!chosenResult && firstResult && !firstResult.isLeftOver) {
-    setActiveKey(firstResult.key);
-  }
-  const activeResult = chosenResult ?? firstResult;
-  const clampedActiveIndex = activeResult ? results.indexOf(activeResult) : 0;
   const moveActive = (step: number) => {
-    const next = Math.max(0, Math.min(clampedActiveIndex + step, lastIndex));
+    const next = Math.max(0, Math.min(activeIndex + step, lastIndex));
     setActiveKey(results[next]?.key ?? null);
     document
       .getElementById(`${resultIdPrefix}-${next}`)
@@ -538,7 +616,7 @@ export function RadioSearchBar({
       submitLink();
       return true;
     }
-    const active = results[clampedActiveIndex];
+    const active = results[activeIndex];
     if (active) {
       selectResult(active);
       return true;
@@ -566,7 +644,7 @@ export function RadioSearchBar({
     }
     if (!pastedUrl && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
-      if (event.key === "ArrowDown" && clampedActiveIndex >= lastIndex) {
+      if (event.key === "ArrowDown" && activeIndex >= lastIndex) {
         // The past shows come after the stations.
         showRows.current?.querySelector("button")?.focus();
         return;
@@ -593,10 +671,8 @@ export function RadioSearchBar({
     </Suspense>
   );
 
-  const emptyLabel = searchEmptyLabel(
-    isSearching || shows.isSearching,
-    Boolean(failedSources?.length)
-  );
+  const isBusy = isSearching || shows.isSearching;
+  const emptyLabel = searchEmptyLabel(isBusy, Boolean(failedSources?.length));
   const statusLabel = searchStatus(
     showDropdown,
     link,
@@ -606,7 +682,7 @@ export function RadioSearchBar({
   const hasResultsPopup =
     showDropdown && (pastedUrl !== null || results.length > 0);
   const activeResultId = hasResultsPopup
-    ? `${resultIdPrefix}-${clampedActiveIndex}`
+    ? `${resultIdPrefix}-${activeIndex}`
     : undefined;
 
   return (
@@ -627,7 +703,7 @@ export function RadioSearchBar({
         aria-expanded={showDropdown}
         aria-haspopup="grid"
         aria-label="Search stations"
-        isSearching={isSearching || shows.isSearching}
+        isSearching={isBusy}
         // Pasted links can be long (signed HLS, share links); text stays short.
         maxLength={onSubmitUrl ? 2048 : 200}
         onChange={handleQueryChange}
@@ -642,55 +718,23 @@ export function RadioSearchBar({
       <output className="sr-only">{statusLabel}</output>
 
       {showDropdown ? (
-        <div
-          className={cn(
-            "bg-popover text-popover-foreground ring-foreground/10 absolute right-0 left-0 z-50 mt-1 overflow-hidden rounded-lg shadow-md ring-1",
-            dropdownClassName
-          )}
+        <SearchDropdown
+          activeIndex={activeIndex}
+          canSave={Boolean(onSaveDiscovered)}
+          className={dropdownClassName}
+          directory={{ failedSources, isSearching, retry }}
+          emptyLabel={emptyLabel}
+          link={{ ...link, submit: submitLink }}
+          listId={listId}
+          onSave={saveResult}
+          onSelect={selectResult}
+          resultIdPrefix={resultIdPrefix}
+          results={results}
+          shows={shows.results.length > 0 ? showRowsOf(null) : null}
+          showsRef={showRows}
         >
-          {openedList ? (
-            <div className="flex h-72 flex-col p-2">
-              {showRowsOf(openedList)}
-            </div>
-          ) : (
-            <ScrollArea className="max-h-72">
-              {pastedUrl ? (
-                <PastedLinkList
-                  link={{ ...link, submit: submitLink, url: pastedUrl }}
-                  listId={listId}
-                  optionId={`${resultIdPrefix}-0`}
-                />
-              ) : (
-                <SearchResults
-                  activeIndex={clampedActiveIndex}
-                  canSave={Boolean(onSaveDiscovered)}
-                  listId={listId}
-                  onSave={saveResult}
-                  onSelect={selectResult}
-                  resultIdPrefix={resultIdPrefix}
-                  results={results}
-                />
-              )}
-              {shows.results.length > 0 ? (
-                <div className="p-1" ref={showRows}>
-                  {showRowsOf(null)}
-                </div>
-              ) : null}
-              {pastedUrl ||
-              results.length > 0 ||
-              shows.results.length > 0 ? null : (
-                <EmptyHint>{emptyLabel}</EmptyHint>
-              )}
-            </ScrollArea>
-          )}
-          <DirectoryFailure
-            hasResults={results.length > 0}
-            retry={retry}
-            visible={
-              !pastedUrl && Boolean(failedSources?.length) && !isSearching
-            }
-          />
-        </div>
+          {openedList ? showRowsOf(openedList) : null}
+        </SearchDropdown>
       ) : null}
     </div>
   );

@@ -87,6 +87,19 @@ export function NodeSourceRow(props: NodeSourceRowProps) {
   );
 }
 
+/** What a source's lane does now. */
+function useLaneState(nodeId: string) {
+  const runtime = usePlaybackChannelRuntimeView(laneChannelId(nodeId));
+  const isPlaying = runtime?.isPlaying ?? false;
+  const isLoading = runtime?.isLoading ?? false;
+  return {
+    error: runtime?.error?.message?.trim(),
+    isLive: isPlaying && !isLoading,
+    isLoading,
+    isPlaying,
+  };
+}
+
 /** What an Audio input row says under its name. */
 function inputSubtitle(permission: string, unplugged: boolean): string {
   if (permission === "denied") {
@@ -110,12 +123,8 @@ function InputSourceRow({
   strip,
   children,
 }: NodeSourceRowProps) {
-  const runtime = usePlaybackChannelRuntimeView(laneChannelId(nodeId));
+  const { error, isLive, isLoading, isPlaying } = useLaneState(nodeId);
   const devices = useNodeDevices();
-  const isPlaying = runtime?.isPlaying ?? false;
-  const isLoading = runtime?.isLoading ?? false;
-  const error = runtime?.error?.message?.trim();
-  const isLive = isPlaying && !isLoading;
   const metadata = radio.platformMetadata;
   const deviceId = isDeviceInputMetadata(metadata) ? metadata.deviceId : null;
   const isDisplay =
@@ -208,11 +217,7 @@ function StationSourceRow({
   strip,
   children,
 }: NodeSourceRowProps) {
-  const runtime = usePlaybackChannelRuntimeView(laneChannelId(nodeId));
-  const isPlaying = runtime?.isPlaying ?? false;
-  const isLoading = runtime?.isLoading ?? false;
-  const error = runtime?.error?.message?.trim();
-  const isLive = isPlaying && !isLoading;
+  const { error, isLive, isLoading, isPlaying } = useLaneState(nodeId);
   const { elementRef, hasEnteredViewport } =
     useHasEnteredViewport<HTMLDivElement>();
   // A Track or File has no now playing to fetch; its subtitle says where

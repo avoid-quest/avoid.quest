@@ -318,30 +318,30 @@ describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
   });
 });
 
-describe("bulk library persistence", () => {
-  function seedLibrary() {
-    const radios: RadioRecord[] = Array.from({ length: 200 }, (_, index) => ({
-      enabled: true,
-      id: `station-${index}`,
-      isSystem: false,
-      name: `Station ${index}`,
-      order: index,
-      streamUrl: `https://example.com/${index}`,
-    }));
-    storage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(
-        Object.fromEntries(
-          radios.map((radio) => [
-            `s:${radio.id}`,
-            { data: radio, versionKey: radio.id },
-          ])
-        )
+function seedLibrary() {
+  const radios: RadioRecord[] = Array.from({ length: 200 }, (_, index) => ({
+    enabled: true,
+    id: `station-${index}`,
+    isSystem: false,
+    name: `Station ${index}`,
+    order: index,
+    streamUrl: `https://example.com/${index}`,
+  }));
+  storage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(
+      Object.fromEntries(
+        radios.map((radio) => [
+          `s:${radio.id}`,
+          { data: radio, versionKey: radio.id },
+        ])
       )
-    );
-    return radios;
-  }
+    )
+  );
+  return radios;
+}
 
+describe("bulk library persistence", () => {
   test("persists a 200-station reorder once and skips unchanged rows", async () => {
     const saved = seedLibrary();
     const { reorderRadios, radiosCollection } = await reloadRadios();

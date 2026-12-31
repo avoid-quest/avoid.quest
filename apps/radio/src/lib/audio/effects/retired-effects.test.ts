@@ -135,14 +135,14 @@ describe("a stored Limiter", () => {
   });
 });
 
-describe("a stored Distortion", () => {
-  const driven = (amount: number, x: number) => {
-    const drive = 1 + 49 * (amount / 100) ** 2;
-    return amount === 0
-      ? x
-      : ((2 / Math.PI) * Math.atan(drive * x)) / Math.sqrt(drive);
-  };
+const driven = (amount: number, x: number) => {
+  const drive = 1 + 49 * (amount / 100) ** 2;
+  return amount === 0
+    ? x
+    : ((2 / Math.PI) * Math.atan(drive * x)) / Math.sqrt(drive);
+};
 
+describe("a stored Distortion", () => {
   test.each([0, 1, 25, 50, 75, 100])(
     "at %d plays the same samples",
     (amount) => {
@@ -391,6 +391,18 @@ describe("convertRetiredNodes", () => {
   });
 });
 
+const branch = (id: string, pan: number, effects: object[] = []) => ({
+  effects,
+  gain: 0.5,
+  id,
+  pan,
+});
+
+const gains = (effects: object[]) =>
+  (convertRetiredChain(effects) as { chains?: { gain: number }[] }[])
+    .find(({ chains }) => chains)
+    ?.chains?.map(({ gain }) => gain);
+
 describe("FX Composite beside a retired effect", () => {
   const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
@@ -407,20 +419,10 @@ describe("FX Composite beside a retired effect", () => {
     Object.assign(globalThis, { AudioWorkletNode });
   });
 
-  const branch = (id: string, pan: number, effects: object[] = []) => ({
-    effects,
-    gain: 0.5,
-    id,
-    pan,
-  });
   const split = (effects: object[] = []) => ({
     ...stored("fxComposite", {}, "split"),
     chains: [branch("a", 0, effects), branch("b", -1)],
   });
-  const gains = (effects: object[]) =>
-    (convertRetiredChain(effects) as { chains?: { gain: number }[] }[])
-      .find(({ chains }) => chains)
-      ?.chains?.map(({ gain }) => gain);
   const limiter = stored("limiter", { threshold: -9 }, "limit");
 
   test("plays its branches as Radio's own engine did once openDAW takes the chain", () => {

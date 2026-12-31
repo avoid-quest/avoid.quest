@@ -44,6 +44,9 @@ const rounded = (value: unknown): unknown =>
     )
   );
 
+const readStored = (stored: object) =>
+  effectConfigSchema.parse({ ...shared, ...stored });
+
 describe("an effect under the name that kit had for it", () => {
   test("reads as openDAW has it, and Node takes it too", () => {
     for (const { after, before } of saved) {
@@ -64,39 +67,38 @@ describe("an effect under the name that kit had for it", () => {
   });
 
   test("a choice or a slope saved as text counts as its number", () => {
-    const read = (stored: object) =>
-      effectConfigSchema.parse({ ...shared, ...stored });
-    expect(read({ bandCount: "12", type: "vocoder" })).toMatchObject({
+    expect(readStored({ bandCount: "12", type: "vocoder" })).toMatchObject({
       bandCount: 12,
     });
-    expect(read({ highPassOrder: "3", type: "revamp" })).toMatchObject({
+    expect(readStored({ highPassOrder: "3", type: "revamp" })).toMatchObject({
       "highPass.order": 2,
     });
   });
 });
 
 describe("what was saved damaged, or by one of two releases", () => {
-  const read = (stored: object) =>
-    effectConfigSchema.parse({ ...shared, ...stored });
-
   test("is never louder than its knobs could make it", () => {
     const loudest = { autoGain: false, type: "crusher" };
-    expect(read({ ...loudest, boost: 4000 })).toEqual(
-      read({ ...loudest, boost: 40 })
+    expect(readStored({ ...loudest, boost: 4000 })).toEqual(
+      readStored({ ...loudest, boost: 40 })
     );
-    expect(read({ amount: 0, type: "fold", volume: 4000 })).toMatchObject({
-      volume: 40,
-    });
-    expect(read({ amount: 40, type: "fold", volume: 4000 })).toMatchObject({
+    expect(readStored({ amount: 0, type: "fold", volume: 4000 })).toMatchObject(
+      {
+        volume: 40,
+      }
+    );
+    expect(
+      readStored({ amount: 40, type: "fold", volume: 4000 })
+    ).toMatchObject({
       volume: 20,
     });
   });
 
   test("starts as it did then where a number is gone, as JSON has none for NaN", () => {
-    expect(read({ crush: null, type: "crusher" })).toEqual(
-      read({ type: "crusher" })
+    expect(readStored({ crush: null, type: "crusher" })).toEqual(
+      readStored({ type: "crusher" })
     );
-    expect(read({ midBellGain: null, type: "revamp" })).toMatchObject({
+    expect(readStored({ midBellGain: null, type: "revamp" })).toMatchObject({
       "midBell.gain": 0,
     });
   });
@@ -104,11 +106,13 @@ describe("what was saved damaged, or by one of two releases", () => {
   test("keeps a Vocoder's key only where it was heard", () => {
     const keyed = { sidechain: { channelId: "deck-b" }, type: "vocoder" };
     expect(
-      read({ ...keyed, modulatorSource: "noise-pink" }).sidechain
+      readStored({ ...keyed, modulatorSource: "noise-pink" }).sidechain
     ).toBeUndefined();
-    expect(read({ ...keyed, modulatorSource: "external" })).toMatchObject({
-      sidechain: { channelId: "deck-b" },
-    });
+    expect(readStored({ ...keyed, modulatorSource: "external" })).toMatchObject(
+      {
+        sidechain: { channelId: "deck-b" },
+      }
+    );
     // Here it is always heard, and there only so.
     expect(
       withOldNames({ ...effect("Vocoder", "v"), sidechain: keyed.sidechain })
@@ -154,10 +158,17 @@ describe("a knob that had another name", () => {
   });
 });
 
-describe("an effect saved for releases before openDAW's names", () => {
-  const written = (config: object) =>
-    recordOf(JSON.stringify(withOldNames({ ...config })));
+const written = (config: object) =>
+  recordOf(JSON.stringify(withOldNames({ ...config })));
 
+const namesOf = (type: string, key: string) =>
+  describeEffect(type)?.parameters.flatMap((parameter) =>
+    parameter.key === key && parameter.kind === "choice"
+      ? parameter.options.map(({ name }) => name)
+      : []
+  );
+
+describe("an effect saved for releases before openDAW's names", () => {
   test("is what they saved themselves", () => {
     for (const { before } of saved) {
       const stored: Record<string, unknown> = { ...shared, ...before };
@@ -246,12 +257,6 @@ describe("an effect saved for releases before openDAW's names", () => {
   });
 
   test("has openDAW's own names for its choices", () => {
-    const namesOf = (type: string, key: string) =>
-      describeEffect(type)?.parameters.flatMap((parameter) =>
-        parameter.key === key && parameter.kind === "choice"
-          ? parameter.options.map(({ name }) => name)
-          : []
-      );
     expect(namesOf("Delay", "delayMusical")).toEqual([...DELAY_FRACTIONS]);
     expect(namesOf("Tidal", "rate")).toEqual([...TIDAL_FRACTIONS]);
     expect(namesOf("Autotune", "scale")).toHaveLength(AUTOTUNE_SCALES.length);

@@ -58,6 +58,16 @@ function render(effect: SplitEffect, cabled: number[], sampleRate?: number) {
   };
 }
 
+const blend = (signals: Float32Array[][]) =>
+  signals[0]?.map((channel, side) =>
+    channel.map((_, frame) =>
+      signals.reduce(
+        (total, signal) => total + 0.5 * (signal[side]?.[frame] ?? 0),
+        0
+      )
+    )
+  ) ?? [];
+
 describe("createSplitStage", () => {
   test("stereo split ports carry independent left and right signals", () => {
     const { input, port } = render(split("StereoComposite"), [0, 1]);
@@ -175,15 +185,6 @@ describe("createSplitStage", () => {
     const { graph, port, stage } = render(effect, [0, 1]);
     const before = render(effect, [0, 1]);
     const after = render(moved, [0, 1]);
-    const blend = (signals: Float32Array[][]) =>
-      signals[0]?.map((channel, side) =>
-        channel.map((_, frame) =>
-          signals.reduce(
-            (total, signal) => total + 0.5 * (signal[side]?.[frame] ?? 0),
-            0
-          )
-        )
-      ) ?? [];
 
     stage.update({ cabled: [0, 1], effect: moved });
     // Half way through the fade, each band is half the old, half the new.

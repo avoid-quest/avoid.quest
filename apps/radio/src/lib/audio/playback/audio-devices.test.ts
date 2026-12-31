@@ -11,22 +11,22 @@ afterEach(() => {
   });
 });
 
-describe("asking for the microphone", () => {
-  const ask = async (
-    getUserMedia: () => Promise<unknown>,
-    audioSession?: { type: string }
-  ) => {
-    const mediaDevices = { dispatchEvent: () => true, getUserMedia };
-    Object.defineProperty(globalThis, "navigator", {
-      configurable: true,
-      value: {
-        audioSession: audioSession ?? { type: "auto" },
-        mediaDevices,
-      },
-    });
-    return await requestDevicePermission();
-  };
+const ask = async (
+  getUserMedia: () => Promise<unknown>,
+  audioSession?: { type: string }
+) => {
+  const mediaDevices = { dispatchEvent: () => true, getUserMedia };
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: {
+      audioSession: audioSession ?? { type: "auto" },
+      mediaDevices,
+    },
+  });
+  return await requestDevicePermission();
+};
 
+describe("asking for the microphone", () => {
   test("lets go of it again", async () => {
     const stop = mock(() => undefined);
     const stream = { getTracks: () => [{ stop }] };
@@ -57,13 +57,14 @@ describe("asking for the microphone", () => {
   });
 });
 
+const device = (kind: string, deviceId: string, label = "") => ({
+  deviceId,
+  groupId: "",
+  kind,
+  label,
+});
+
 test("lists microphones and speakers, with a name for each", async () => {
-  const device = (kind: string, deviceId: string, label = "") => ({
-    deviceId,
-    groupId: "",
-    kind,
-    label,
-  });
   const all = [
     device("audioinput", "desk", "Desk"),
     device("videoinput", "camera"),

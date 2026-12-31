@@ -1546,7 +1546,8 @@ describe("local NAM file backups", () => {
 
   test("a backup with Node data is version 3, a library-only one version 2", async () => {
     seedLocalPatch();
-    expect((await createDatabaseExport()).version).toBe(3);
+    const seeded = await createDatabaseExport();
+    expect(seeded.version).toBe(3);
 
     await resetCollections();
     saveRadio(stationRadio("kexp"));
@@ -1554,12 +1555,14 @@ describe("local NAM file backups", () => {
       id: SETTINGS_ID,
       player: { mode: "single", restoreStateOnLoad: true },
     });
-    expect((await createDatabaseExport()).version).toBe(2);
+    const libraryOnly = await createDatabaseExport();
+    expect(libraryOnly.version).toBe(2);
 
     settingsCollection.update(SETTINGS_ID, (draft) => {
       draft.player.mode = "node";
     });
-    expect((await createDatabaseExport()).version).toBe(3);
+    const withNode = await createDatabaseExport();
+    expect(withNode.version).toBe(3);
   });
 
   test.each(importers)(

@@ -1,5 +1,6 @@
 const SESSION_COOKIE_NAME = "radio_session_id";
-const SESSION_MAX_AGE = 60 * 60 * 24 * 365; // 1 year
+// 1 year
+const SESSION_MAX_AGE = 60 * 60 * 24 * 365;
 
 /**
  * Create a session cookie string

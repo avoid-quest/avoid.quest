@@ -202,10 +202,10 @@ export async function readWholeList(
       ) {
         const part = page.items.slice(at, at + LISTS_AT_ONCE);
         const lists = isInner ? [] : part.filter(({ isList }) => isList);
+        // biome-ignore lint/performance/noAwaitInLoops: no more than are needed, and few at a time
         const opened =
           lists.length > 0
-            ? // biome-ignore lint/performance/noAwaitInLoops: no more than are needed, and few at a time
-              await readLists(
+            ? await readLists(
                 lists.map((inner) => inner.url),
                 signal
               ).catch(lose)

@@ -56,9 +56,8 @@ test("public guide tolerates partial failures and caches without sessions", asyn
   expect(calls).toHaveLength(coldRequests);
   setSystemTime(now + 299_000);
   const anotherWorker = createRadioGuide(dependencies);
-  expect((await anotherWorker.handle()).headers.get("Cache-Control")).toBe(
-    "public, max-age=1"
-  );
+  const another = await anotherWorker.handle();
+  expect(another.headers.get("Cache-Control")).toBe("public, max-age=1");
   expect(calls).toHaveLength(coldRequests);
   setSystemTime(now + 300_001);
   await anotherWorker.handle();
@@ -92,7 +91,8 @@ test("slow providers have a hard deadline and at most three concurrent fetches",
     timeoutMs: 45,
   });
   const started = performance.now();
-  const xml = await (await guide.handle()).text();
+  const response = await guide.handle();
+  const xml = await response.text();
   expect(performance.now() - started).toBeLessThan(500);
   expect(maximum).toBe(3);
   expect(active).toBe(0);
@@ -157,13 +157,12 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
     }
     return new Response(null, { status: 503 });
   });
-  const xml = await (
-    await createRadioGuide({
-      fetchImpl,
-      providerTimeoutMs: 30,
-      timeoutMs: 200,
-    }).handle()
-  ).text();
+  const response = await createRadioGuide({
+    fetchImpl,
+    providerTimeoutMs: 30,
+    timeoutMs: 200,
+  }).handle();
+  const xml = await response.text();
   expect(cancelled).toBe(3);
   expect(xml.match(/<programme /gu)).toHaveLength(2);
 });
@@ -172,11 +171,10 @@ test("guide retrieval still blocks private redirects", async () => {
   const { calls, fetchImpl } = testNetwork(() =>
     Response.redirect("http://127.0.0.1/private", 302)
   );
-  const xml = await (
-    await createRadioGuide({
-      fetchImpl,
-    }).handle()
-  ).text();
+  const response = await createRadioGuide({
+    fetchImpl,
+  }).handle();
+  const xml = await response.text();
   expect(calls.some((url) => url.includes("127.0.0.1"))).toBe(false);
   expect(xml).not.toContain("<programme ");
   expect(xml.match(/<channel /gu)).toHaveLength(10);
@@ -190,11 +188,10 @@ test("cold guide build fetches the shared NTS live feed once for both channels",
     await Bun.sleep(5);
     return Response.json(nts);
   });
-  const xml = await (
-    await createRadioGuide({
-      fetchImpl,
-    }).handle()
-  ).text();
+  const response = await createRadioGuide({
+    fetchImpl,
+  }).handle();
+  const xml = await response.text();
   expect(calls.filter((url) => url.includes("nts.live"))).toEqual([
     "https://www.nts.live/api/v2/live",
   ]);

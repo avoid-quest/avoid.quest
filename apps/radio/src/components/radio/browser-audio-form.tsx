@@ -62,9 +62,9 @@ export function BrowserAudioHelp({
         Open source tab
       </a>
       <p className="text-muted-foreground">
-        Desktop Chrome / Edge recommended. Only a tab's audio can be shared, so
-        the mixer never captures itself; route desktop apps through a virtual
-        audio input instead. Protected content may be silent.
+        Desktop Chrome / Edge recommended. Only a tab&apos;s audio can be
+        shared, so the mixer never captures itself; route desktop apps through a
+        virtual audio input instead. Protected content may be silent.
       </p>
     </div>
   );

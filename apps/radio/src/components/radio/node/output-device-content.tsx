@@ -96,7 +96,7 @@ function OutputState({
     return (
       <InlineError>
         <span>
-          Couldn't play here, playing through Speakers: {status.message}
+          Couldn&apos;t play here, playing through Speakers: {status.message}
         </span>
         <Button
           aria-label="Retry output device"

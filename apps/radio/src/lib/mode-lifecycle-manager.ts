@@ -178,13 +178,25 @@ export function createModeLifecycleRegistry({
       },
     },
     node: createLifecycle(
-      async () => (await loadNode()).activate(),
-      async () => (await loadNode()).deactivate()
+      async () => {
+        const node = await loadNode();
+        return node.activate();
+      },
+      async () => {
+        const node = await loadNode();
+        return node.deactivate();
+      }
     ),
     single: {
       ...createLifecycle(
-        async () => (await loadSingle()).activate(),
-        async () => (await loadSingle()).deactivate()
+        async () => {
+          const single = await loadSingle();
+          return single.activate();
+        },
+        async () => {
+          const single = await loadSingle();
+          return single.deactivate();
+        }
       ),
       async prepare() {
         await loadSingle();

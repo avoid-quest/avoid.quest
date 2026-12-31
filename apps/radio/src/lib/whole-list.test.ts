@@ -141,7 +141,8 @@ describe("a whole list", () => {
       [LABEL]: { items: [song("one")], nextCursor: "#2" },
       [`${LABEL}#2`]: { items: [], nextCursor: "#2" },
     });
-    expect((await read(from)).names).toEqual(["one"]);
+    const list = await read(from);
+    expect(list.names).toEqual(["one"]);
   });
 });
 

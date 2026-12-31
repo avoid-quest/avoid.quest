@@ -138,16 +138,17 @@ describe("radio metadata API", () => {
 
     setSystemTime(start + 899_000);
     const other = worker({ fetchImpl, store });
-    expect((await other(request)).body).toEqual({
+    const repeated = await other(request);
+    expect(repeated.body).toEqual({
       ...first.body,
       refreshAfterMs: 1000,
     } as RadioMetadataResponse);
-    expect(
-      codeOf((await other(airtime("https://other.example/live-info"))).body)
-    ).toBe("Track 2");
+    const elsewhere = await other(airtime("https://other.example/live-info"));
+    expect(codeOf(elsewhere.body)).toBe("Track 2");
 
     setSystemTime(start + 900_000);
-    expect(codeOf((await other(request)).body)).toBe("Track 3");
+    const later = await other(request);
+    expect(codeOf(later.body)).toBe("Track 3");
   });
 
   test("stores no failure for others", async () => {

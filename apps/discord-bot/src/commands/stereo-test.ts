@@ -34,8 +34,10 @@ export async function execute(
   const secPerSide = 1;
   const samplesPerSide = sampleRate * secPerSide;
   const reps = 3;
-  const totalFrames = samplesPerSide * 2 * reps; // L+R per rep
-  const buf = Buffer.alloc(totalFrames * 4); // 4 bytes per stereo frame (s16le x 2ch)
+  // L+R per rep
+  const totalFrames = samplesPerSide * 2 * reps;
+  // 4 bytes per stereo frame (s16le x 2ch)
+  const buf = Buffer.alloc(totalFrames * 4);
 
   for (let rep = 0; rep < reps; rep += 1) {
     const baseOffset = rep * samplesPerSide * 2 * 4;
@@ -45,8 +47,10 @@ export async function execute(
       const s = Math.floor(
         Math.sin((2 * Math.PI * 440 * i) / sampleRate) * 16_000
       );
-      buf.writeInt16LE(s, off); // L
-      buf.writeInt16LE(0, off + 2); // R silent
+      // L
+      buf.writeInt16LE(s, off);
+      // R silent
+      buf.writeInt16LE(0, off + 2);
     }
     // Right-only section
     for (let i = 0; i < samplesPerSide; i += 1) {
@@ -54,8 +58,10 @@ export async function execute(
       const s = Math.floor(
         Math.sin((2 * Math.PI * 554 * i) / sampleRate) * 16_000
       );
-      buf.writeInt16LE(0, off); // L silent
-      buf.writeInt16LE(s, off + 2); // R
+      // L silent
+      buf.writeInt16LE(0, off);
+      // R
+      buf.writeInt16LE(s, off + 2);
     }
   }
 

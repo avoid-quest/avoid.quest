@@ -16,6 +16,7 @@ export function useFirstScreenTakeover({
   selectRadio: (radio: Radio) => Promise<void>;
   stations: Radio[];
 }) {
+  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
   const [{ isSearching, query }] = useState(readFirstScreen);
   const hasTakenOver = useRef(false);
   const isStartingPressed = useRef(false);

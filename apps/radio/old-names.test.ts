@@ -76,6 +76,7 @@ test("asks twice for a file, then goes on without it", async () => {
 
 test("leaves a build that isn't a release alone", async () => {
   delete process.env.CI;
-  expect((await build()).files.size).toBe(0);
+  const built = await build();
+  expect(built.files.size).toBe(0);
   expect(asked).toEqual([]);
 });

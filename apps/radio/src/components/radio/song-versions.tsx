@@ -125,7 +125,7 @@ export function SongVersions({
                     className="text-muted-foreground shrink-0"
                     role="status"
                   >
-                    Doesn't play here
+                    Doesn&apos;t play here
                   </span>
                 ) : (
                   <Button

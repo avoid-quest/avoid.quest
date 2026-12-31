@@ -22,7 +22,7 @@ export function AudioInputNode(props: FlowNodeProps<AudioInputFlowNode>) {
         selected={props.selected}
       />
       <SourceOutPort
-        isLive={Boolean(runtime?.isPlaying && !runtime.isLoading)}
+        isLive={runtime?.isPlaying && !runtime.isLoading}
         name={title}
         type="deviceIn"
       />

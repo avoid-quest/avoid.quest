@@ -63,7 +63,7 @@ const NodeCanvas = lazyWithRetry(() =>
 // The panes read it while they draw, which throws where site data is blocked.
 const paneStorage = getBrowserStorage("localStorage") ?? {
   getItem: () => null,
-  setItem: () => {},
+  setItem: () => undefined,
 };
 
 /** Space toggles playback unless the key already activates something else. */

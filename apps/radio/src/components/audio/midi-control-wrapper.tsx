@@ -108,7 +108,7 @@ export function MidiControlWrapper({
           }
         >
           {hasMidi && <MidiBadge />}
-          {!!isThisLearning && (
+          {isThisLearning && (
             <span className="border-primary pointer-events-none absolute inset-0 z-10 animate-pulse rounded border-2 border-dashed" />
           )}
           {typeof children === "function" ? children(ghostValue) : children}

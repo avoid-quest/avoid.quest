@@ -51,7 +51,7 @@ export function RadioFieldPreview({
               <div className="border-destructive/20 bg-destructive/10 flex items-center justify-center rounded-md border p-2">
                 <div className="text-center">
                   <Volume2Icon className="text-destructive mx-auto mb-1 size-4" />
-                  <p className="text-destructive text-xs">Couldn't load</p>
+                  <p className="text-destructive text-xs">Couldn&apos;t load</p>
                 </div>
               </div>
             ) : (

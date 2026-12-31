@@ -183,7 +183,7 @@ function ScrapedStationEditor({
       {missing.length > 0 ? (
         <div className="border-t pt-3">
           <p className="text-muted-foreground text-xs">
-            Couldn't detect: {missing.join(", ")}
+            Couldn&apos;t detect: {missing.join(", ")}
           </p>
         </div>
       ) : null}

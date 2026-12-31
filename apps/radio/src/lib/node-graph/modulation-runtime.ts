@@ -19,25 +19,24 @@ import type {
   NativeModulationSession,
   NativeModulationSpec,
 } from "./modulation-native";
-import type { ModulationSpec } from "./modulation-schema";
-
-function isNativeModulation(
-  spec: ModulationSpec
-): spec is NativeModulationSpec {
-  return NATIVE_TYPES.has(spec.type);
-}
-
 import {
   controlDepth,
   modulatedValue,
   modulationParameters,
 } from "./modulation-parameters";
 import type { ModulationParameter } from "./modulation-parameters";
+import type { ModulationSpec } from "./modulation-schema";
 import { MODULATION_DATA_SCHEMAS } from "./modulation-schema";
 import { bindParam, mapParamValue, shareRatio } from "./param-binding";
 import type { ParamBinding } from "./param-binding";
 import { isModulationNode } from "./schema";
 import type { GraphEdge, GraphNode, NodeGraph } from "./schema";
+
+function isNativeModulation(
+  spec: ModulationSpec
+): spec is NativeModulationSpec {
+  return NATIVE_TYPES.has(spec.type);
+}
 
 const idle = () => ({
   backends: {} as Record<string, "openDAW" | "DSP" | "unavailable">,
@@ -97,8 +96,10 @@ type Options = {
   /** Loads what runs openDAW's modulators; one session on that host by default. */
   loadSession?: () => Promise<typeof createNativeModulationSession>;
 };
-const loadNativeSession = async () =>
-  (await import("./modulation-native")).createNativeModulationSession;
+const loadNativeSession = async () => {
+  const { createNativeModulationSession } = await import("./modulation-native");
+  return createNativeModulationSession;
+};
 
 /** One serial startup owns one worklet, native session and all input subscriptions. */
 export function createModulationRuntime(options: Options) {

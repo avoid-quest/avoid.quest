@@ -1,7 +1,5 @@
 import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 
-const compiler = await import("./compile");
-
 import { compiledPlan } from "./compiled-plan";
 import { nodeGraphSchema } from "./schema";
 import {
@@ -10,6 +8,8 @@ import {
   localFileRadio,
 } from "./sources";
 import { buildNodeGraphFromTemplate } from "./templates";
+
+const compiler = await import("./compile");
 
 const compileSpy = spyOn(compiler, "compile");
 afterEach(() => compileSpy.mockClear());

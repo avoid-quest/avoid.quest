@@ -363,7 +363,8 @@ export type DeviceInputMetadata = {
   deviceLabel: string;
   channelSelection: ChannelSelection;
   channelCount: number;
-  channelMode?: string; // deprecated, backward compat
+  // deprecated, backward compat
+  channelMode?: string;
 };
 
 export function isDeviceInputMetadata(
@@ -385,7 +386,8 @@ export type StaticAudioTrack = {
 export type StaticAudioMetadata = {
   platform: "static-audio";
   itemType: "track" | "playlist";
-  url: string; // Original URL (empty for local files)
+  // Original URL (empty for local files)
+  url: string;
 
   // Track info
   fileName: string;
@@ -395,7 +397,8 @@ export type StaticAudioMetadata = {
   mimeType: string;
 
   // Stream handling
-  streamUrl: string; // Blob URL (local) or HTTP URL (remote)
+  // Blob URL (local) or HTTP URL (remote)
+  streamUrl: string;
   isLocal: boolean;
 
   // Playlist only
@@ -476,7 +479,8 @@ export type Platform =
   | "mixcloud"
   | "radio-shows"
   | "external"
-  | "local-file"; // deprecated, use "static-audio"
+  // deprecated, use "static-audio"
+  | "local-file";
 
 export type PlatformMetadata =
   | BandcampMetadata

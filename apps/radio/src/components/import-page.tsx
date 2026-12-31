@@ -111,7 +111,7 @@ export function ImportPage() {
         <div className="text-center">
           <h1 className="mb-2 text-lg font-semibold">Nothing to import</h1>
           <p className="text-muted-foreground mb-6 text-sm">
-            This link doesn't contain stations to import.
+            This link doesn&apos;t contain stations to import.
           </p>
           <Button onClick={handleCancel} size="sm">
             <HomeIcon className="size-3.5" />

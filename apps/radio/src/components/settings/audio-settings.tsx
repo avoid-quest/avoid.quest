@@ -70,10 +70,8 @@ export function AudioSettings() {
   const [cueOutputId, setCueOutputId] = useState<string | null>(
     audioSettings.cueOutputId
   );
-  const [mainDelayMs, setMainDelayMsState] = useState(
-    delaySettings.mainDelayMs
-  );
-  const [cueDelayMs, setCueDelayMsState] = useState(delaySettings.cueDelayMs);
+  const [mainDelayMs, setMainDelayMs] = useState(delaySettings.mainDelayMs);
+  const [cueDelayMs, setCueDelayMs] = useState(delaySettings.cueDelayMs);
   const [diagnostic, setDiagnostic] = useState<string | null>(null);
   const [isCapturingDiagnostic, setIsCapturingDiagnostic] = useState(false);
 
@@ -136,9 +134,9 @@ export function AudioSettings() {
   const handleMainDelayChange = async (value: number) => {
     try {
       await setMainOutputDelay(value);
-      setMainDelayMsState(getDelaySettings().mainDelayMs);
+      setMainDelayMs(getDelaySettings().mainDelayMs);
     } catch {
-      setMainDelayMsState(getDelaySettings().mainDelayMs);
+      setMainDelayMs(getDelaySettings().mainDelayMs);
       toast.error("Couldn't set main delay");
     }
   };
@@ -146,9 +144,9 @@ export function AudioSettings() {
   const handleCueDelayChange = async (value: number) => {
     try {
       await setCueOutputDelay(value);
-      setCueDelayMsState(getDelaySettings().cueDelayMs);
+      setCueDelayMs(getDelaySettings().cueDelayMs);
     } catch {
-      setCueDelayMsState(getDelaySettings().cueDelayMs);
+      setCueDelayMs(getDelaySettings().cueDelayMs);
       toast.error("Couldn't set CUE delay");
     }
   };
@@ -162,7 +160,7 @@ export function AudioSettings() {
       if (detected === null) {
         toast.error("Couldn't detect latency");
       } else {
-        setMainDelayMsState(detected);
+        setMainDelayMs(detected);
         toast.success(`Main delay set to ${Math.round(detected)} ms`);
       }
     } catch {

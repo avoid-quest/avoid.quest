@@ -29,7 +29,10 @@ export function DeckFoundSongs({
             const result = await sendSong(
               deckId,
               song,
-              async (signal) => (await openVersion(url, signal))?.radio ?? null,
+              async (signal) => {
+                const version = await openVersion(url, signal);
+                return version?.radio ?? null;
+              },
               "Doesn't play here"
             );
             if (result === "loaded") {

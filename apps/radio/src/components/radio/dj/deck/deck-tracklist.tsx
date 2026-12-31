@@ -205,10 +205,10 @@ function TrackRow({
       type="button"
     >
       <div className="flex size-4 shrink-0 items-center justify-center">
-        {!!isPending && (
+        {isPending && (
           <Spinner aria-label="Loading track" className="size-2.5" />
         )}
-        {!isPending && !!isCurrent && (
+        {!isPending && isCurrent && (
           <PlayIcon aria-label="Current track" className="size-2.5" />
         )}
         {!(isPending || isCurrent) && (

@@ -206,11 +206,6 @@
     "apps/radio/src/lib/umami-proxy.ts",
     "apps/radio/src/lib/youtube/client.ts"
   ],
-  "import/first": [
-    "apps/radio/src/components/radio/dj/deck/deck-effect-undo.test.tsx",
-    "apps/radio/src/lib/node-graph/compiled-plan.test.ts",
-    "apps/radio/src/lib/node-graph/modulation-runtime.ts"
-  ],
   "import/no-cycle": [
     "apps/radio/src/components/audio/effect-params/container-params.tsx",
     "apps/radio/src/components/audio/effect-params/effect-params.tsx",
@@ -311,20 +306,6 @@
     "apps/radio/src/lib/root/root-bootstrap.ts",
     "apps/radio/vite.config.ts",
     "scripts/prepare-legal.ts"
-  ],
-  "no-empty-function": [
-    "apps/discord-bot/src/voice/guild-player.ts",
-    "apps/radio/src/components/radio/node/index.tsx"
-  ],
-  "no-inline-comments": [
-    "apps/discord-bot/src/commands/stereo-test.ts",
-    "apps/discord-bot/src/voice/stereo-patch.ts",
-    "apps/radio/src/components/audio/control-wheel.test.tsx",
-    "apps/radio/src/components/settings/sync-dialog.tsx",
-    "apps/radio/src/lib/audio/effects/retired-effects.test.ts",
-    "apps/radio/src/lib/middleware/session.ts",
-    "apps/radio/src/lib/platform-types.ts",
-    "apps/radio/src/lib/whole-list.ts"
   ],
   "no-loop-func": [
     "apps/radio/src/components/audio/control-reset.test.tsx",
@@ -513,31 +494,12 @@
     "apps/radio/src/components/radio/node/node-inspector.test.tsx",
     "apps/radio/src/lib/hooks/use-deck-state.test.tsx"
   ],
-  "react/hook-use-state": [
-    "apps/radio/src/components/audio/effect-params/tone3000-model-params.tsx",
-    "apps/radio/src/components/radio/index.tsx",
-    "apps/radio/src/components/radio/node/node-canvas.tsx",
-    "apps/radio/src/components/radio/single/use-first-screen-takeover.ts",
-    "apps/radio/src/components/root/root-shell.tsx",
-    "apps/radio/src/components/settings/audio-settings.tsx",
-    "apps/radio/src/routes/__root.tsx"
-  ],
   "react/incompatible-library": [
     "apps/radio/src/components/settings/radio-form.tsx"
   ],
   "react/no-array-index-key": [
     "apps/radio/src/components/radio/dj/deck/deck-tracklist.tsx",
     "apps/radio/src/components/radio/node/split-nodes.tsx"
-  ],
-  "react/no-unescaped-entities": [
-    "apps/radio/src/components/changelog/whats-new.tsx",
-    "apps/radio/src/components/import-page.tsx",
-    "apps/radio/src/components/radio/browser-audio-form.tsx",
-    "apps/radio/src/components/radio/node/output-device-content.tsx",
-    "apps/radio/src/components/radio/song-versions.tsx",
-    "apps/radio/src/components/root/root-error-view.tsx",
-    "apps/radio/src/components/settings/radio-field-preview.tsx",
-    "apps/radio/src/components/settings/radio-from-url-tab.tsx"
   ],
   "react/no-unstable-nested-components": [
     "apps/radio/src/components/feedback/app-feedback.tsx",
@@ -1055,14 +1017,6 @@
   ],
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"
-  ],
-  "typescript/no-unnecessary-type-conversion": [
-    "apps/radio/src/components/audio/midi-control-wrapper.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-tracklist.tsx",
-    "apps/radio/src/components/radio/node/audio-input-node.tsx",
-    "apps/radio/src/components/settings/radio-management.tsx",
-    "apps/radio/src/lib/hooks/use-radios.ts",
-    "packages/error/src/in-page.test.ts"
   ],
   "typescript/no-unnecessary-type-parameters": [
     "apps/radio/src/lib/collections/memory-fallback-storage.ts",
@@ -1606,24 +1560,6 @@
   ],
   "unicorn/custom-error-definition": [
     "apps/radio/src/lib/node-graph/regions.ts"
-  ],
-  "unicorn/no-await-expression-member": [
-    "apps/radio/old-names.test.ts",
-    "apps/radio/scripts/check-node-chunk.ts",
-    "apps/radio/src/components/radio/dj/deck-found-songs.tsx",
-    "apps/radio/src/components/radio/node/node-inspector.test.tsx",
-    "apps/radio/src/lib/db/export-import.test.ts",
-    "apps/radio/src/lib/found-songs/find-versions.test.ts",
-    "apps/radio/src/lib/found-songs/find-versions.ts",
-    "apps/radio/src/lib/metadata/guide.test.ts",
-    "apps/radio/src/lib/metadata/metadata-workflow.test.ts",
-    "apps/radio/src/lib/mode-lifecycle-manager.ts",
-    "apps/radio/src/lib/node-graph/modulation-runtime.ts",
-    "apps/radio/src/lib/player/node-engine.ts",
-    "apps/radio/src/lib/recognize/station-sound.test.ts",
-    "apps/radio/src/lib/umami-proxy.test.ts",
-    "apps/radio/src/lib/whole-list.test.ts",
-    "packages/error/src/in-page.ts"
   ],
   "unicorn/no-object-as-default-parameter": [
     "apps/radio/src/components/radio/dj/shared/knob.test.tsx",

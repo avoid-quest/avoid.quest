@@ -596,8 +596,10 @@ export const createNodeEngineOn =
             look();
           }),
         // openDAW's own code comes along, which few patches need.
-        loadSession: async () =>
-          (await import("./modulation")).createSessionsOn(places),
+        loadSession: async () => {
+          const { createSessionsOn } = await import("./modulation");
+          return createSessionsOn(places);
+        },
       },
       onParamsChanged(listener) {
         paramListeners.add(listener);

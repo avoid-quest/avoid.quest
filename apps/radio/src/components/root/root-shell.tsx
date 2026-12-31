@@ -28,6 +28,7 @@ function AfterOpening() {
 }
 
 export function RootShell({ children }: { children: React.ReactNode }) {
+  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
   const [queryClient] = useState(createRootQueryClient);
 
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- somebody leaving the page, which pauses what plays, as the browser can bring it back

@@ -6,7 +6,7 @@ import { JSDOM } from "jsdom";
 
 import type { Radio } from "@/lib/audio";
 
-const OCCUPIED_SOURCE = /NTS 1 audio/;
+const OCCUPIED_SOURCE = /NTS 1 audio/u;
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,

@@ -27,7 +27,7 @@ const LIST = "/src/lib/opening-files.ts";
  * `src/lib/later.ts`.
  */
 const MOST_KB = 595;
-const PACKAGE = /^.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\/.*$/;
+const PACKAGE = /^.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\/.*$/u;
 
 /** What takes most of these files, before it is made small. */
 function largest(files: Rolldown.OutputChunk[]): string {

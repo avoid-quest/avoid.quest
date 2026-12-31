@@ -35,7 +35,7 @@ function sites(answers: Record<string, (url: URL, init: Request) => Response>) {
   const answer = (input: string | URL | Request, init?: RequestInit) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    if (/dns-query|\/resolve/.test(url.pathname)) {
+    if (/dns-query|\/resolve/u.test(url.pathname)) {
       return Promise.resolve(
         json({ Answer: [{ data: "93.184.216.34", type: 1 }], Status: 0 })
       );

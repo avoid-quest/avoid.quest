@@ -153,7 +153,7 @@ afterEach(() => {
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
 const position = { x: 0, y: 0 };
-const REPICK_FILE = /Lost\.wav.*Pick the file again/;
+const REPICK_FILE = /Lost\.wav.*Pick the file again/u;
 
 describe("modulation cable availability", () => {
   test("the parameter selector prevents duplicate assignments and releases removed choices", async () => {
@@ -1134,7 +1134,7 @@ describe("NodeInspector: a Track's tracklist", () => {
       const store = albumStore();
       nodeStoreModule.setNodeSelection({ edges: [], nodes: ["album"] }, store);
       const view = renderHarness(store);
-      fireEvent.click(view.getByRole("button", { name: /Two$/ }));
+      fireEvent.click(view.getByRole("button", { name: /Two$/u }));
       expect(playTrack).toHaveBeenCalledWith("album", 1);
     } finally {
       playTrack.mockRestore();
@@ -1156,7 +1156,9 @@ describe("NodeInspector: a Track's tracklist", () => {
       />
     );
 
-    const [first, , repeated] = view.getAllByRole("button", { name: /[A-C]$/ });
+    const [first, , repeated] = view.getAllByRole("button", {
+      name: /[A-C]$/u,
+    });
     expect(view.getAllByLabelText("Current track")).toHaveLength(1);
     for (const row of [
       first,

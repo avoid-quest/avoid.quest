@@ -52,7 +52,7 @@ export type NodeDefinition = {
 };
 
 const UNLIMITED = Number.POSITIVE_INFINITY;
-const SPLIT_BRANCH_ID = /^branch-[1-9]\d*$/;
+const SPLIT_BRANCH_ID = /^branch-[1-9]\d*$/u;
 
 function audioIn(id = "main", label = "In", max = UNLIMITED): NodePort {
   return { direction: "in", id, kind: "audio", label, max };

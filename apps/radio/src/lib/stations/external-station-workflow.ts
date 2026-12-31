@@ -142,7 +142,7 @@ const REQUIRED_METADATA_STRING_KEYS = new Set([
   "platform",
   "url",
 ]);
-const TRAILING_SLASH_PATTERN = /\/$/;
+const TRAILING_SLASH_PATTERN = /\/$/u;
 
 function normalizeMetadataValue(value: unknown, parentKey?: string): unknown {
   if (typeof value === "string") {

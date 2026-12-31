@@ -1,6 +1,6 @@
 const NETWORK_FAILURE =
-  /failed to fetch|networkerror|load failed|network request failed/i;
-const TRAILING_PERIOD = /\.$/;
+  /failed to fetch|networkerror|load failed|network request failed/iu;
+const TRAILING_PERIOD = /\.$/u;
 
 /** A file or remote-file load failure, in words for the person loading it. */
 export function describeFileLoadFailure(reason: string): string {

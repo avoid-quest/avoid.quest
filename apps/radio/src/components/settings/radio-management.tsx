@@ -133,7 +133,7 @@ function SortableRadioItem({
   );
 }
 
-const WHITESPACE = /\s+/;
+const WHITESPACE = /\s+/u;
 
 function stationName(radios: Radio[] | undefined, id: UniqueIdentifier) {
   return (

@@ -19,7 +19,7 @@ import {
   toAppError,
 } from "./index";
 
-const PRIVATE_DATA = /private|session=|secret/;
+const PRIVATE_DATA = /private|session=|secret/u;
 const EVENT_ID = "1234567890abcdef1234567890abcdef";
 let captureException: ReturnType<
   typeof spyOn<typeof Sentry, "captureException">

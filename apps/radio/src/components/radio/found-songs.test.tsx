@@ -129,9 +129,9 @@ test("lists the songs newest first, with artist and station", () => {
 
 test("the time says the day only when it isn't today", () => {
   const when = (time: number) => foundWhen(time, NOW);
-  expect(when(at(23, 22, 41))).toMatch(/^\D{0,3}\d\d:41/);
-  expect(when(at(22, 21, 58))).toMatch(/Tue.*58/);
-  expect(when(at(17, 23, 30))).toMatch(/Thu.*30/);
+  expect(when(at(23, 22, 41))).toMatch(/^\D{0,3}\d\d:41/u);
+  expect(when(at(22, 21, 58))).toMatch(/Tue.*58/u);
+  expect(when(at(17, 23, 30))).toMatch(/Thu.*30/u);
   expect(when(at(16, 22, 0))).toContain("16");
   expect(when(at(16, 22, 0))).not.toContain(":");
   expect(when(new Date(2025, 11, 23).getTime())).toContain("2025");
@@ -206,7 +206,7 @@ const versionList = (
   );
 };
 const openXtal = async (view: View) => {
-  fireEvent.click(view.getByRole("button", { name: /^Xtal/ }));
+  fireEvent.click(view.getByRole("button", { name: /^Xtal/u }));
   await settle();
 };
 
@@ -228,8 +228,8 @@ test("one press opens a song to its versions, and one more loads one", async () 
   // It says so in its own row, and can't be pressed again.
   expect(
     view.getByText("Doesn't play here").closest("li")?.textContent
-  ).toMatch(/^SoundCloud/);
-  expect(view.queryByRole("button", { name: /SoundCloud/ })).toBeNull();
+  ).toMatch(/^SoundCloud/u);
+  expect(view.queryByRole("button", { name: /SoundCloud/u })).toBeNull();
   const button = view.getByRole("button", { name: "Load: Xtal from Bandcamp" });
   fireEvent.click(button);
   await settle();
@@ -237,7 +237,7 @@ test("one press opens a song to its versions, and one more loads one", async () 
   expect(button.textContent).toBe("Load");
 
   await openXtal(view);
-  expect(view.queryByRole("button", { name: /^Load/ })).toBeNull();
+  expect(view.queryByRole("button", { name: /^Load/u })).toBeNull();
 });
 
 test("only the latest press loads, and none once the song is closed", async () => {
@@ -252,8 +252,8 @@ test("only the latest press loads, and none once the song is closed", async () =
     )
   );
   await openXtal(view);
-  fireEvent.click(view.getByRole("button", { name: /SoundCloud/ }));
-  fireEvent.click(view.getByRole("button", { name: /Bandcamp/ }));
+  fireEvent.click(view.getByRole("button", { name: /SoundCloud/u }));
+  fireEvent.click(view.getByRole("button", { name: /Bandcamp/u }));
   expect(signals.map(({ aborted }) => aborted)).toEqual([true, false]);
   await openXtal(view);
   expect(signals.map(({ aborted }) => aborted)).toEqual([true, true]);
@@ -273,7 +273,7 @@ test("says when a song isn't there, or nobody answers", async () => {
   spyOn(finder, "findVersions").mockResolvedValue([version("1", "soundcloud")]);
   act(() => onlineManager.setOnline(true));
   await settle();
-  expect(down.getByRole("button", { name: /SoundCloud/ })).toBeTruthy();
+  expect(down.getByRole("button", { name: /SoundCloud/u })).toBeTruthy();
 });
 
 test("Single's menu opens the list, once there is a song in it", async () => {
@@ -341,7 +341,7 @@ test("a deck that waits gets a song, paused", async () => {
   fireEvent.click(view.getByRole("tab", { name: "Found songs" }));
   await settle();
   await openXtal(view);
-  fireEvent.click(await view.findByRole("button", { name: /^Load/ }));
+  fireEvent.click(await view.findByRole("button", { name: /^Load/u }));
   await settle();
   expect(load.mock.calls).toEqual([XTAL_PAUSED]);
 });
@@ -373,7 +373,7 @@ test("a deck's menu has the songs too, and while it plays one is next", async ()
   fireEvent.click(view.getByRole("menuitem", { name: "Found songs" }));
   const list = await view.findByRole("group", { name: "Found songs" });
   await openXtal(view);
-  const button = await view.findByRole("button", { name: /^Next: Xtal/ });
+  const button = await view.findByRole("button", { name: /^Next: Xtal/u });
   expect(button.textContent).toBe("Next");
   fireEvent.click(button);
   await settle();
@@ -407,7 +407,7 @@ test("the answer's list names the deck a song goes to", async () => {
     </QueryClientProvider>
   );
   await openXtal(view);
-  const button = await view.findByRole("button", { name: /^Deck A: Xtal/ });
+  const button = await view.findByRole("button", { name: /^Deck A: Xtal/u });
   expect(button.textContent).toBe("Deck A");
   fireEvent.click(button);
   await settle();
@@ -439,7 +439,7 @@ test("a version is on its deck from the press on, and can be stopped", async () 
   fireEvent.click(view.getByRole("tab", { name: "Found songs" }));
   await settle();
   await openXtal(view);
-  const load = () => view.getByRole("button", { name: /^Load/ });
+  const load = () => view.getByRole("button", { name: /^Load/u });
   fireEvent.click(load());
   await shows("Xtal");
   fireEvent.click(deck);
@@ -469,7 +469,7 @@ test("Node adds a song paused, where its sources are searched", async () => {
   fireEvent.click(view.getByRole("button", { name: "Search sources" }));
   await settle();
   await openXtal(view);
-  fireEvent.click(view.getByRole("button", { name: /^Load/ }));
+  fireEvent.click(view.getByRole("button", { name: /^Load/u }));
   await settle();
   expect(added.mock.calls).toEqual([[radio, { isPaused: true }]]);
   act(empty);
@@ -487,7 +487,7 @@ test("a version that doesn't open says the same in the list and on the deck", as
     </QueryClientProvider>
   );
   await openXtal(view);
-  fireEvent.click(await view.findByRole("button", { name: /^Next: Xtal/ }));
+  fireEvent.click(await view.findByRole("button", { name: /^Next: Xtal/u }));
   await settle();
   expect(view.getAllByText("Doesn't play here")).toHaveLength(2);
   expect(load).not.toHaveBeenCalled();

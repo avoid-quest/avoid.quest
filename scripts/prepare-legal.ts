@@ -30,7 +30,7 @@ type Manifest = {
 };
 const visited = new Set<string>();
 const notices: string[] = [];
-const licensePattern = /^(licen[sc]e|copying|notice|copyright)(\.|$)/i;
+const licensePattern = /^(licen[sc]e|copying|notice|copyright)(\.|$)/iu;
 
 function findDependency(directory: string, name: string): string | undefined {
   const candidate = path.join(directory, "node_modules", name);
@@ -120,7 +120,7 @@ if (app === "radio") {
       cwd: root,
       encoding: "utf-8",
     }).trim();
-  if (!/^[a-f0-9]{40}$/.test(revision)) {
+  if (!/^[a-f0-9]{40}$/u.test(revision)) {
     throw new Error("SOURCE_REVISION must be a full git commit hash");
   }
   // Archives contain tracked source only, never local credentials or dependencies.

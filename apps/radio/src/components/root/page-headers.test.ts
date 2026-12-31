@@ -9,7 +9,7 @@ test("the prerendered pages get the same headers as the Worker's, 404.html at an
     resolve(import.meta.dir, "../../../public/_headers"),
     "utf-8"
   );
-  const [, rules = ""] = file.split(/^\/\*$/m);
+  const [, rules = ""] = file.split(/^\/\*$/mu);
   const headers = rules
     .split("\n")
     .filter((line) => line.startsWith("  "))

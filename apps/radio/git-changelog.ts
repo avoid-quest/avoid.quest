@@ -17,14 +17,14 @@ const SCAN_COUNT = 400;
 // A shallow CI clone is deepened this far before reading history.
 const DEEPEN_COUNT = 500;
 
-const CONVENTIONAL_SUBJECT = /^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/;
-const PULL_REQUEST_SUFFIX = /\s*\(#\d+\)$/;
-const CHANGELOG_LINE = /^changelog:[ \t]*(.*)$/im;
-const CHANGELOG_LINES = /^changelog:[ \t]*(.*)$/gim;
-const CHANGELOG_SINCE = /^changelog-since:[ \t]*([0-9a-f]{4,40})[ \t]*$/im;
-const REVERTED_COMMIT = /This reverts commit ([0-9a-f]{40})/g;
+const CONVENTIONAL_SUBJECT = /^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/u;
+const PULL_REQUEST_SUFFIX = /\s*\(#\d+\)$/u;
+const CHANGELOG_LINE = /^changelog:[ \t]*(.*)$/imu;
+const CHANGELOG_LINES = /^changelog:[ \t]*(.*)$/gimu;
+const CHANGELOG_SINCE = /^changelog-since:[ \t]*([0-9a-f]{4,40})[ \t]*$/imu;
+const REVERTED_COMMIT = /This reverts commit ([0-9a-f]{40})/gu;
 // Where a squash merge starts listing the commits it squashed.
-const SQUASHED_COMMITS = /^\* /m;
+const SQUASHED_COMMITS = /^\* /mu;
 const HIDDEN_VALUES = new Set(["-", "no", "none", "skip"]);
 
 type GitChangelogOptions = {

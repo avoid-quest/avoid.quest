@@ -120,7 +120,7 @@ test("a show's link opens what is in it, with day and length, and loads nothing"
 
 test("one of them loads by its own page", async () => {
   const { onLoad, press } = await paste(SHOW);
-  await press(/^RS cane/);
+  await press(/^RS cane/u);
   expect(load.mock.calls.map(([url]) => url)).toEqual([episode("cane").url]);
   expect(onLoad.mock.calls).toMatchObject([[{ id: "loaded" }]]);
 });
@@ -218,7 +218,7 @@ test("a list in a list opens, and Back goes to where it was", async () => {
   );
   const { press, rows, view } = await paste("https://bandcamp.com/avoid");
   expect(rows()).toEqual(["Volume Alpha", "C418 · album"]);
-  await press(/^BC Volume Alpha/);
+  await press(/^BC Volume Alpha/u);
   expect(load).not.toHaveBeenCalled();
   expect(view.getByRole("region", { name: "Volume Alpha" })).toBeTruthy();
   await press("Back");

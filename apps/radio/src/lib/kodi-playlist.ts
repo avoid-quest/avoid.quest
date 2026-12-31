@@ -24,8 +24,8 @@ export type PublicStation = {
 
 function cleanM3uText(value: string): string {
   return value
-    .replaceAll(/[\r\n]+/g, " ")
-    .replaceAll(/\s+/g, " ")
+    .replaceAll(/[\r\n]+/gu, " ")
+    .replaceAll(/\s+/gu, " ")
     .trim();
 }
 
@@ -34,7 +34,7 @@ function cleanM3uAttribute(value: string): string {
 }
 
 function toKodiTvgName(name: string): string {
-  return cleanM3uText(name).replaceAll(/\s+/g, "_");
+  return cleanM3uText(name).replaceAll(/\s+/gu, "_");
 }
 
 function toStableStationId(radio: Radio): string {
@@ -47,8 +47,8 @@ function toStableStationId(radio: Radio): string {
 
   const slug = cleanM3uText(radio.name)
     .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, "-")
-    .replaceAll(/^-+|-+$/g, "");
+    .replaceAll(/[^a-z0-9]+/gu, "-")
+    .replaceAll(/^-+|-+$/gu, "");
 
   return `avoid-radio-${slug || "station"}`;
 }

@@ -24,7 +24,7 @@ const RadioGardenStreamSchema = z.object({
     .string()
     .min(1, "Channel ID is required")
     .max(100)
-    .regex(/^[\w-]+$/, "Invalid Radio Garden channel ID"),
+    .regex(/^[\w-]+$/u, "Invalid Radio Garden channel ID"),
 });
 
 export type RadioGardenSearchCandidate = RadioGardenSearchResult & {

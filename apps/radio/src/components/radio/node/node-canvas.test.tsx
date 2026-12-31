@@ -169,7 +169,7 @@ beforeAll(async () => {
 });
 
 const noop = () => undefined;
-const EMPTY_HINT = /^Search tracks, shows or stations, or/;
+const EMPTY_HINT = /^Search tracks, shows or stations, or/u;
 const CABLE_HINT =
   "Drag between ports to connect, or to empty space to add a node";
 
@@ -653,7 +653,7 @@ describe("NodeCanvas", () => {
       <NodeCanvasHint graph={templates.buildNodeGraphFromTemplate("blank")} />
     );
 
-    expect(view.getByText(/^Search to add a source, or/)).toBeTruthy();
+    expect(view.getByText(/^Search to add a source, or/u)).toBeTruthy();
   });
 
   test("a finger is told of +, and never of a key or of dragging to empty space", () => {

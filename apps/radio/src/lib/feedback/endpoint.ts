@@ -68,7 +68,7 @@ function readStringMetadata(
 function formatTableCell(value: string | undefined): string {
   return (value || "Not provided")
     .replaceAll("|", "\\|")
-    .replaceAll(/\s+/g, " ");
+    .replaceAll(/\s+/gu, " ");
 }
 
 function publicPageUrl(value: string | undefined): string | undefined {

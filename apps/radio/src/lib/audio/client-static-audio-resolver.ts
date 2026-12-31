@@ -23,11 +23,11 @@ import { getFilenameFromUrl, isAudioUrl, isPlaylistUrl } from "./remote-url.js";
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024;
 const MAX_PLAYLIST_RESOURCES = 1000;
-const BYTE_ORDER_MARK_PATTERN = /^\uFEFF/;
-const HLS_DIRECTIVE_PATTERN = /^#EXT-X-/m;
-const HLS_URI_ATTRIBUTE_PATTERN = /[,:](?:URI|SERVER-URI)="([^"]+)"/g;
-const HTML_PATTERN = /^\s*(?:<!doctype\s+html|<html|<body)/i;
-const LINE_BREAK_PATTERN = /\r?\n/;
+const BYTE_ORDER_MARK_PATTERN = /^\uFEFF/u;
+const HLS_DIRECTIVE_PATTERN = /^#EXT-X-/mu;
+const HLS_URI_ATTRIBUTE_PATTERN = /[,:](?:URI|SERVER-URI)="([^"]+)"/gu;
+const HTML_PATTERN = /^\s*(?:<!doctype\s+html|<html|<body)/iu;
+const LINE_BREAK_PATTERN = /\r?\n/u;
 const UNREACHABLE = "The link couldn't be reached";
 const NOT_HERE = "This link doesn't play here";
 const PLAYLIST_CONTENT_TYPES = new Set([

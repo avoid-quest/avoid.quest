@@ -252,7 +252,7 @@ describe("RadioSearchBar and past shows", () => {
     expect(open.mock.calls[0]?.[0]).toBe(show.url);
     expect(view.queryByRole("button", { name: "Load all" })).toBeNull();
 
-    fireEvent.click(view.getByRole("button", { name: /ROL/ }));
+    fireEvent.click(view.getByRole("button", { name: /ROL/u }));
     await waitFor(() => expect(onSelectDiscovered).toHaveBeenCalledWith(rol));
     expect(load.mock.calls[0]?.[0]).toBe(episode.url);
     expect(field.value).toBe("");

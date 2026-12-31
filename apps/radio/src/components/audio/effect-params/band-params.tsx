@@ -16,7 +16,7 @@ type BandParamsProps = {
 
 /** `High Pass` as `HP`. */
 const initials = (name: string): string =>
-  name.replaceAll(/(?<=\w)\w+|\s/g, "");
+  name.replaceAll(/(?<=\w)\w+|\s/gu, "");
 
 /** `High-Pass Freq` in the column of `High Pass` as `Freq`. */
 const inColumn = (name: string, band: string): string => {

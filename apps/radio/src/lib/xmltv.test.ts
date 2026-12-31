@@ -70,7 +70,7 @@ test("the guide holds the shows of the coming day, 48 at most", () => {
         [station],
         new Map([[station.id, programmes]]),
         now
-      ).matchAll(/<title>(.*?)<\/title>/g),
+      ).matchAll(/<title>(.*?)<\/title>/gu),
     ].map(([, title]) => title);
   expect(
     titles([

@@ -22,7 +22,7 @@ type EdgeInput = NodeGraphInput["edges"][number];
 
 const position = { x: 0, y: 0 };
 /** Words a refusal should never use: engine terms and unshipped nodes. */
-const JARGON = /patch \w+ into|sidechain/i;
+const JARGON = /patch \w+ into|sidechain/iu;
 
 function station(id: string): NodeInput {
   return {

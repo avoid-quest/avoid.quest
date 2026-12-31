@@ -55,8 +55,8 @@ export function isAudioFile(file: File): boolean {
   return ACCEPTED_AUDIO_EXTENSIONS.has(ext);
 }
 
-const FILE_EXTENSION_RE = /\.[^.]+$/;
-const SEPARATOR_RE = /[_-]+/g;
+const FILE_EXTENSION_RE = /\.[^.]+$/u;
+const SEPARATOR_RE = /[_-]+/gu;
 
 /**
  * Strip file extension and clean up the filename for display.

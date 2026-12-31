@@ -50,7 +50,7 @@ type EffectChainProps = {
   onTempoChange?: (tempo: number) => void;
 };
 
-const NOTE_LENGTH = /^\d+\/\d+$/;
+const NOTE_LENGTH = /^\d+\/\d+$/u;
 
 /**
  * Only effects with a time in notes follow the synced tempo. Containers forward tempo

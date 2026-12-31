@@ -7,7 +7,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_RESULT_LIMIT = 8;
 const MAX_CONCURRENT_AUDIO_PROBES = 2;
 const GENERIC_SEARCH_TERMS = new Set(["am", "fm", "radio", "station"]);
-const TRAILING_SLASH_PATTERN = /\/$/;
+const TRAILING_SLASH_PATTERN = /\/$/u;
 
 export type StationDiscoverySource = "local" | "radio-browser" | "radio-garden";
 

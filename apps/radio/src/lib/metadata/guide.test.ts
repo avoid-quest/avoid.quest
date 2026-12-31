@@ -97,7 +97,7 @@ test("slow providers have a hard deadline and at most three concurrent fetches",
   expect(maximum).toBe(3);
   expect(active).toBe(0);
   expect(aborted).toBeGreaterThanOrEqual(3);
-  expect(xml.match(/<channel /g)).toHaveLength(10);
+  expect(xml.match(/<channel /gu)).toHaveLength(10);
 });
 
 test("oversized and stalled bodies are cancelled while other channels remain available", async () => {
@@ -165,7 +165,7 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
     }).handle()
   ).text();
   expect(cancelled).toBe(3);
-  expect(xml.match(/<programme /g)).toHaveLength(2);
+  expect(xml.match(/<programme /gu)).toHaveLength(2);
 });
 
 test("guide retrieval still blocks private redirects", async () => {
@@ -179,7 +179,7 @@ test("guide retrieval still blocks private redirects", async () => {
   ).text();
   expect(calls.some((url) => url.includes("127.0.0.1"))).toBe(false);
   expect(xml).not.toContain("<programme ");
-  expect(xml.match(/<channel /g)).toHaveLength(10);
+  expect(xml.match(/<channel /gu)).toHaveLength(10);
 });
 
 test("cold guide build fetches the shared NTS live feed once for both channels", async () => {

@@ -19,7 +19,7 @@ function xml(value: string): string {
 }
 
 function timestamp(value: number): string {
-  return `${new Date(value).toISOString().slice(0, 19).replaceAll(/[-:T]/g, "")} +0000`;
+  return `${new Date(value).toISOString().slice(0, 19).replaceAll(/[-:T]/gu, "")} +0000`;
 }
 
 type TimedProgramme = BroadcastProgramme & { end: number; start: number };

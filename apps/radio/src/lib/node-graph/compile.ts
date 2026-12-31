@@ -1440,7 +1440,7 @@ function finalizeGains(
       const owner =
         builder.lanes.get(target.laneId) ?? builder.units.get(target.laneId);
       const effect = owner && findEffectInTree(owner.effects, target.effectId);
-      const value = effect && Reflect.get(effect, target.field);
+      const value: unknown = effect && Reflect.get(effect, target.field);
       if (typeof value === "number") {
         placement.value = value;
       }

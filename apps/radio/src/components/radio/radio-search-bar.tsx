@@ -316,6 +316,7 @@ function searchStatus(
 }
 
 function isComposing(event: KeyboardEvent) {
+  // oxlint-disable-next-line typescript/no-deprecated -- Safari ends a word before the Enter that picks it, so only this number tells it from an Enter that searches.
   return event.isComposing || event.keyCode === 229;
 }
 

@@ -5,7 +5,6 @@ import {
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
 import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useState } from "react";
 

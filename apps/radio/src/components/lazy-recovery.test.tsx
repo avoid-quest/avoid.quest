@@ -11,7 +11,6 @@ import {
 
 // biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { Component, Suspense } from "react";
 import type { ReactNode } from "react";

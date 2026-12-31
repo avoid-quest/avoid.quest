@@ -10,7 +10,6 @@ import {
   test,
 } from "bun:test";
 
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { DEFAULT_INPUT_STRIP } from "@/lib/node-graph/schema";

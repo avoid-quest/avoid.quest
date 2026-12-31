@@ -2,7 +2,6 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";

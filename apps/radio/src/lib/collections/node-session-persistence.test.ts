@@ -1,6 +1,5 @@
 import { afterEach, beforeAll, expect, mock, spyOn, test } from "bun:test";
 
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { toast } from "sonner";
 

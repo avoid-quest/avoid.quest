@@ -10,7 +10,6 @@ import {
 } from "bun:test";
 
 import { useStore } from "@tanstack/react-store";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { Profiler } from "react";
 

@@ -9,7 +9,6 @@ import {
   test,
 } from "bun:test";
 
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 // biome-ignore lint/performance/noNamespaceImport: restore the hook spy without replacing the shared module.

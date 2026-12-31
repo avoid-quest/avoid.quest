@@ -11,7 +11,6 @@ import {
 } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import type { Radio } from "@/lib/audio";
@@ -61,17 +60,19 @@ class ObserverStub {
   }
 }
 
-Object.defineProperty(dom.window, "matchMedia", {
-  configurable: true,
-  value: (query: string) => ({
-    addEventListener: () => undefined,
-    addListener: () => undefined,
-    matches: false,
-    media: query,
-    removeEventListener: () => undefined,
-    removeListener: () => undefined,
-  }),
-});
+const setSmallScreen = (matches: boolean) =>
+  Object.defineProperty(dom.window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      addEventListener: () => undefined,
+      addListener: () => undefined,
+      matches,
+      media: query,
+      removeEventListener: () => undefined,
+      removeListener: () => undefined,
+    }),
+  });
+setSmallScreen(false);
 
 const previousGlobals = new Map<string, PropertyDescriptor | undefined>();
 for (const [key, value] of Object.entries({
@@ -469,8 +470,6 @@ describe("DeckPanel source picker", () => {
   });
 
   test("on a small screen, a section that opens below the edge comes into sight, and nothing else moves it", () => {
-    const { matchMedia } = dom.window;
-    const media = spyOn(dom.window, "matchMedia");
     const shown: Element[] = [];
     dom.window.Element.prototype.scrollIntoView = function scrollIntoView(
       this: Element
@@ -498,16 +497,13 @@ describe("DeckPanel source picker", () => {
     end(openEffects().panel);
     expect(shown).toEqual([]);
     cleanup();
-    media.mockImplementation((query: string) => ({
-      ...matchMedia(query),
-      matches: true,
-    }));
+    setSmallScreen(true);
     const { inside, panel, section } = openEffects();
     end(panel);
     expect(shown).toEqual([section]);
     end(inside);
     expect(shown).toHaveLength(1);
-    media.mockRestore();
+    setSmallScreen(false);
     Reflect.deleteProperty(dom.window.Element.prototype, "scrollIntoView");
   });
 

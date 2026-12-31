@@ -13,7 +13,6 @@ import {
 import * as errorSdk from "@avoid.quest/error";
 import { AppError } from "@avoid.quest/error";
 import { cleanup, render } from "@testing-library/react";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {

@@ -2,7 +2,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { DisplayAudioError } from "@/lib/audio/playback/display-audio";

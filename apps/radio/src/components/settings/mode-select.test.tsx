@@ -9,7 +9,6 @@ import {
 } from "bun:test";
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {

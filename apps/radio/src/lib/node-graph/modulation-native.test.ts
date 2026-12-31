@@ -10,7 +10,6 @@ import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { Option, Terminable, ValueMapping } from "@opendaw/lib-std";
 import catalogue from "@opendaw/stock-plugins/dist/plugins/catalogue.json";
 import type { ModulationBox } from "@opendaw/studio-boxes";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";

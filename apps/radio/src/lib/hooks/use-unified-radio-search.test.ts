@@ -1,7 +1,6 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
 import { cleanup, render } from "@testing-library/react";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 

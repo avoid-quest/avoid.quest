@@ -10,12 +10,13 @@ import {
 
 import { toPlatformError } from "./platform-source-error";
 
+const said = (cause: unknown) => {
+  const error = toPlatformError("radiogarden", cause);
+  expect(error.cause).toBe(cause);
+  return [error.safeMessage, error.status, error.expected];
+};
+
 test("a listener reads what is true of their link, and the report keeps the cause", () => {
-  const said = (cause: unknown) => {
-    const error = toPlatformError("radiogarden", cause);
-    expect(error.cause).toBe(cause);
-    return [error.safeMessage, error.status, error.expected];
-  };
   const noAnswer = "Radio Garden doesn't answer right now. Try again in a bit.";
   // Somebody mistyped the link: trying again doesn't help, and it is no fault to report.
   expect(said(new NotFound({ message: "404 from radio.garden" }))).toEqual([
@@ -37,9 +38,10 @@ test("a listener reads what is true of their link, and the report keeps the caus
   expect(said(new Error("no stream"))).toEqual([noAnswer, 500, false]);
 });
 
+const category = (cause: unknown) =>
+  toPlatformError("soundcloud", cause).category;
+
 test("a platform that can't be reached is told apart from one that answers", () => {
-  const category = (cause: unknown) =>
-    toPlatformError("soundcloud", cause).category;
   expect(category(new NetworkError({ message: "reset" }))).toBe("network");
   expect(category(new RateLimited({ message: "429" }))).toBe("dependency");
 });

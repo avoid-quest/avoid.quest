@@ -29,6 +29,15 @@ function youtubeClient(
 const unusedSpotify = () =>
   Promise.reject(new Error("Spotify must remain unused"));
 
+const track = (spotifyId: string, name: string) => ({
+  artist: "Rahill",
+  duration: 160,
+  name,
+  spotifyId,
+  streamUrl: `spotify:track:${spotifyId}`,
+  url: `https://open.spotify.com/track/${spotifyId}`,
+});
+
 describe("browser platform item loader", () => {
   test("resolves YouTube URLs in the browser without calling the app server", async () => {
     const resolvePlatformItem = mock(() => {
@@ -404,14 +413,6 @@ describe("browser platform item loader", () => {
 
   test("stops matching a Spotify playlist once its load is aborted", async () => {
     const url = "https://open.spotify.com/playlist/432nsnOM9L55tkiOFnHbI2";
-    const track = (spotifyId: string, name: string) => ({
-      artist: "Rahill",
-      duration: 160,
-      name,
-      spotifyId,
-      streamUrl: `spotify:track:${spotifyId}`,
-      url: `https://open.spotify.com/track/${spotifyId}`,
-    });
     const metadata: SpotifyMetadata = {
       itemType: "playlist",
       platform: "spotify",
@@ -457,35 +458,36 @@ describe("browser platform item loader", () => {
   });
 });
 
-describe("a list", () => {
-  const unused = () => Promise.reject(new Error("unused"));
-  const listLoader = (
-    isPartial: boolean,
-    resolvePlatformItem: () => Promise<never> = unused
-  ) => {
-    const readWholeList = mock((url: string, _signal?: AbortSignal) =>
-      Promise.resolve({
-        isPartial,
-        metadata: {
-          itemType: "playlist" as const,
-          name: "A set",
-          platform: "soundcloud" as const,
-          tracks: [{ name: "One", streamUrl: "page:https://a.example/1" }],
-          url,
-        },
-        streamUrl: "page:https://a.example/1",
-      })
-    );
-    const load = createPlatformItemLoader({
-      getYouTubeClient: () => youtubeClient(unused),
-      readWholeList,
-      resolvePlatformItem,
-      resolveSpotifyItem: unusedSpotify,
-      resolveStaticAudio: unused,
-    });
-    return { load, readWholeList };
-  };
+const unused = () => Promise.reject(new Error("unused"));
 
+const listLoader = (
+  isPartial: boolean,
+  resolvePlatformItem: () => Promise<never> = unused
+) => {
+  const readWholeList = mock((url: string, _signal?: AbortSignal) =>
+    Promise.resolve({
+      isPartial,
+      metadata: {
+        itemType: "playlist" as const,
+        name: "A set",
+        platform: "soundcloud" as const,
+        tracks: [{ name: "One", streamUrl: "page:https://a.example/1" }],
+        url,
+      },
+      streamUrl: "page:https://a.example/1",
+    })
+  );
+  const load = createPlatformItemLoader({
+    getYouTubeClient: () => youtubeClient(unused),
+    readWholeList,
+    resolvePlatformItem,
+    resolveSpotifyItem: unusedSpotify,
+    resolveStaticAudio: unused,
+  });
+  return { load, readWholeList };
+};
+
+describe("a list", () => {
   test.each([
     "https://c418.bandcamp.com/album/minecraft-volume-alpha",
     "https://soundcloud.com/bubble_wrap/sets/imballata",

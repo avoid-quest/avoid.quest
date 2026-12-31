@@ -182,6 +182,12 @@ afterEach(async () => {
   resetAllPlaybackRuntime();
 });
 
+const lifecycle = (): ModeLifecycle => ({
+  activate: mock(() => Promise.resolve()),
+  deactivate: mock(() => Promise.resolve()),
+  getPhase: () => "inactive",
+});
+
 describe("mode lifecycle manager", () => {
   test("Single and Node transitions and pagehide reset never load the DJ workflow", async () => {
     insertPlaybackSession("single");
@@ -757,11 +763,6 @@ describe("mode lifecycle manager", () => {
 
   test("a switch that follows the settings leaves them alone", async () => {
     const commitMode = mock((_mode: PlaybackSessionId) => undefined);
-    const lifecycle = (): ModeLifecycle => ({
-      activate: mock(() => Promise.resolve()),
-      deactivate: mock(() => Promise.resolve()),
-      getPhase: () => "inactive",
-    });
     const manager = createModeManager({
       commitMode,
       initialMode: "single",

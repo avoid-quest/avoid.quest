@@ -158,15 +158,15 @@ describe("getRefreshRequest", () => {
   });
 });
 
-describe("renewalOf", () => {
-  const renew = (resolveStream: ResolvePlatformStream) => {
-    const renewal = renewalOf(youtube, resolveStream);
-    if (!renewal) {
-      throw new Error("a video renews");
-    }
-    return Effect.runPromise(renewal);
-  };
+const renew = (resolveStream: ResolvePlatformStream) => {
+  const renewal = renewalOf(youtube, resolveStream);
+  if (!renewal) {
+    throw new Error("a video renews");
+  }
+  return Effect.runPromise(renewal);
+};
 
+describe("renewalOf", () => {
   test("gives the radio at its platform's fresh address", async () => {
     const resolveStream = mock(() =>
       Promise.resolve({
@@ -356,8 +356,25 @@ test("a later Spotify occurrence picked first goes on from there", async () => {
   expect(nextOf(picked)?.streamUrl).toBe(last.streamUrl);
 });
 
+const page = (slug: string) => `https://radioblackout.org/podcast/${slug}/`;
+
+/** Another address each time, as signed ones are. */
+const station = () => {
+  let count = 0;
+  return mock<ResolvePlatformStream>((input) => {
+    count += 1;
+    return Promise.resolve(
+      "canonicalUrl" in input
+        ? {
+            streamFormat: "hls",
+            streamUrl: `${input.canonicalUrl}${count}.m3u8`,
+          }
+        : null
+    );
+  });
+};
+
 describe("a long list, whose tracks are known by their pages", () => {
-  const page = (slug: string) => `https://radioblackout.org/podcast/${slug}/`;
   const track = (slug: string) => ({
     name: slug,
     streamUrl: `page:${page(slug)}`,
@@ -373,21 +390,6 @@ describe("a long list, whose tracks are known by their pages", () => {
       url: "https://radioblackout.org/shows/arsider/",
     },
     streamUrl: `page:${page("one")}`,
-  };
-  /** Another address each time, as signed ones are. */
-  const station = () => {
-    let count = 0;
-    return mock<ResolvePlatformStream>((input) => {
-      count += 1;
-      return Promise.resolve(
-        "canonicalUrl" in input
-          ? {
-              streamFormat: "hls",
-              streamUrl: `${input.canonicalUrl}${count}.m3u8`,
-            }
-          : null
-      );
-    });
   };
 
   test("asks for an episode by its own page, once it plays", async () => {

@@ -38,20 +38,20 @@ test("plays another upload when the first one doesn't", async () => {
   ]);
 });
 
+const searchUploads = (_query: string, filter?: "songs" | "videos") =>
+  Promise.resolve(
+    (filter === "songs" ? ["song1", "song2", "song3"] : ["video1"]).map(upload)
+  );
+
+const resolveOnlyVideo = (videoId: string) =>
+  videoId === "video1"
+    ? Promise.resolve("https://media.example/video1.webm")
+    : Promise.reject(new Error("geo-blocked"));
+
 test("plays a video when none of the songs does", async () => {
-  const search = (_query: string, filter?: "songs" | "videos") =>
-    Promise.resolve(
-      (filter === "songs" ? ["song1", "song2", "song3"] : ["video1"]).map(
-        upload
-      )
-    );
-  const resolveStream = (videoId: string) =>
-    videoId === "video1"
-      ? Promise.resolve("https://media.example/video1.webm")
-      : Promise.reject(new Error("geo-blocked"));
   expect(
     await resolveSpotifyTrackStream(track, {
-      youtube: { resolveStream, search },
+      youtube: { resolveStream: resolveOnlyVideo, search: searchUploads },
     })
   ).toMatchObject({ youtubeVideoId: "video1" });
 });

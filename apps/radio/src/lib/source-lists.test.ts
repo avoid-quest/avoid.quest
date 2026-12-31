@@ -88,6 +88,9 @@ const nts = (total: number) => ({
   "/api/v2/shows/flo": () => json({ name: "Flo" }),
 });
 
+const attribute = (value: unknown) =>
+  JSON.stringify(value).replaceAll('"', "&quot;");
+
 describe("a list that somebody opens", () => {
   test("a show opens with its name and its episodes, each with its day and cover", async () => {
     const { run } = sites(blackout([row("rol"), row("cane")]));
@@ -115,8 +118,6 @@ describe("a list that somebody opens", () => {
 
   test("an artist without a picture has the first album's cover, as large as a player shows it", async () => {
     const page = "https://hyperdub.bandcamp.com/";
-    const attribute = (value: unknown) =>
-      JSON.stringify(value).replaceAll('"', "&quot;");
     const { run } = sites({
       "bandcamp.com/music": () =>
         new Response(

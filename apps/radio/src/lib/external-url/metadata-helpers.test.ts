@@ -139,21 +139,22 @@ describe("getCurrentTrackIndex", () => {
   });
 });
 
-describe("findTrackIndex in a playlist that repeats a song", () => {
-  const url = (song: string) => `https://media.example/${song}.m4a`;
-  const playlist = (currentTrackIndex?: number): PlatformMetadata => ({
-    currentTrackIndex,
-    itemType: "playlist",
-    platform: "youtube",
-    tracks: [
-      { name: "A", streamUrl: url("a"), videoId: "a" },
-      { name: "B", streamUrl: "yt:b", videoId: "b" },
-      { name: "A", streamUrl: "yt:a", videoId: "a" },
-      { name: "A", streamUrl: url("a"), videoId: "a" },
-    ],
-    url: "https://www.youtube.com/playlist?list=x",
-  });
+const url = (song: string) => `https://media.example/${song}.m4a`;
 
+const playlist = (currentTrackIndex?: number): PlatformMetadata => ({
+  currentTrackIndex,
+  itemType: "playlist",
+  platform: "youtube",
+  tracks: [
+    { name: "A", streamUrl: url("a"), videoId: "a" },
+    { name: "B", streamUrl: "yt:b", videoId: "b" },
+    { name: "A", streamUrl: "yt:a", videoId: "a" },
+    { name: "A", streamUrl: url("a"), videoId: "a" },
+  ],
+  url: "https://www.youtube.com/playlist?list=x",
+});
+
+describe("findTrackIndex in a playlist that repeats a song", () => {
   test("the kept position wins, by stream URL or by video", () => {
     expect(findTrackIndex(playlist(3), url("a"))).toBe(3);
     expect(findTrackIndex(playlist(3), "yt:a")).toBe(3);

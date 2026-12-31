@@ -67,6 +67,9 @@ async function codeOf(response: Response) {
   return `${response.status} ${code}`;
 }
 
+const moved = (location: string) =>
+  new Response(null, { headers: { location }, status: 302 });
+
 describe("station sound", () => {
   test("hands over the beginning of a station, and lets go of it", async () => {
     let sent = 0;
@@ -157,8 +160,6 @@ describe("station sound", () => {
   });
 
   test("follows a station that moved, but not to a private address", async () => {
-    const moved = (location: string) =>
-      new Response(null, { headers: { location }, status: 302 });
     const { ask, upstream } = setup(() => moved("http://10.0.0.1/x.mp3"));
     expect(await codeOf(await ask(STATION))).toBe(
       "502 STATION_SOUND_UNREACHABLE"

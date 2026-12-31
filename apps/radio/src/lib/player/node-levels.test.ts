@@ -229,21 +229,38 @@ function branch(input: Float32Array[], gain: number, pan: number) {
 
 const SILENCE = [new Float32Array(FRAMES), new Float32Array(FRAMES)];
 
-describe("Splits whose branches go different places", () => {
-  const twoWays = (
-    cables: { fx?: Partial<EdgeInput>; desk?: Partial<EdgeInput> } = {}
-  ) => [
-    cable("a", "split"),
-    cable("split", "fx", { from: "branch-1", ...cables.fx }),
-    cable("fx", "speakers"),
-    cable("split", "desk", { from: "branch-2", ...cables.desk }),
-  ];
-  const shaped = (chain: EffectChainConfig, index: number) => ({
-    ...chain,
-    gain: index === 0 ? 0.5 : 1,
-    pan: index === 0 ? -0.5 : 0.5,
-  });
+const twoWays = (
+  cables: { fx?: Partial<EdgeInput>; desk?: Partial<EdgeInput> } = {}
+) => [
+  cable("a", "split"),
+  cable("split", "fx", { from: "branch-1", ...cables.fx }),
+  cable("fx", "speakers"),
+  cable("split", "desk", { from: "branch-2", ...cables.desk }),
+];
 
+const shaped = (chain: EffectChainConfig, index: number) => ({
+  ...chain,
+  gain: index === 0 ? 0.5 : 1,
+  pan: index === 0 ? -0.5 : 0.5,
+});
+
+// A level-dependent effect: it clips at 0.2.
+const clip = (sample: number) => Math.max(-0.2, Math.min(0.2, sample));
+
+const cablesFor = (solo: boolean) => [
+  cable("a", "split"),
+  cable("split", "speakers", { from: "branch-1", pan: -1 }),
+  cable("split", "desk", { from: "branch-1", pan: 1, solo }),
+];
+
+const at = (edges: EdgeInput[]) =>
+  play(
+    split("AudioEffectComposite", { dryWet: 0.5 }, shaped),
+    edges,
+    (sample) => sample * 0.25
+  );
+
+describe("Splits whose branches go different places", () => {
   test("each branch keeps its gain and pan, with FX on it or not", () => {
     const played = play(
       split("AudioEffectComposite", { dryWet: 1 }, shaped),
@@ -341,8 +358,6 @@ describe("Splits whose branches go different places", () => {
   });
 
   test("a branch's gain acts after its FX, its cable's before; their pans add after", () => {
-    // A level-dependent effect: it clips at 0.2.
-    const clip = (sample: number) => Math.max(-0.2, Math.min(0.2, sample));
     const played = play(
       split("AudioEffectComposite", { dryWet: 1 }, shaped),
       twoWays({ desk: { pan: -0.5 }, fx: { gain: 2, pan: 0.75 } }),
@@ -359,7 +374,6 @@ describe("Splits whose branches go different places", () => {
   });
 
   test("signal trim reaches both paths, wet input trim precedes FX, and dry bypasses them", () => {
-    const clip = (sample: number) => Math.max(-0.2, Math.min(0.2, sample));
     const played = play(
       split(
         "AudioEffectComposite",
@@ -417,14 +431,9 @@ describe("Splits whose branches go different places", () => {
   });
 
   test("cables on one port keep their own pan and solo", () => {
-    const cables = (solo: boolean) => [
-      cable("a", "split"),
-      cable("split", "speakers", { from: "branch-1", pan: -1 }),
-      cable("split", "desk", { from: "branch-1", pan: 1, solo }),
-    ];
     const both = play(
       split("AudioEffectComposite", { dryWet: 1 }, shaped),
-      cables(false)
+      cablesFor(false)
     );
     // Each cable's pan adds to the chain's.
     const panned = (pan: number) =>
@@ -437,7 +446,7 @@ describe("Splits whose branches go different places", () => {
     // The soloed cable leaves its sibling out.
     const soloed = play(
       split("AudioEffectComposite", { dryWet: 1 }, shaped),
-      cables(true)
+      cablesFor(true)
     );
     expect(residualDb(soloed.output("speakers"), SILENCE, TAIL)).toBeLessThan(
       -90
@@ -593,12 +602,6 @@ describe("Splits whose branches go different places", () => {
 
   test("a follower after branch FX hears the branch exit, and nothing once its cable goes", () => {
     const wires = [...twoWays(), cable("fx", "follower")];
-    const at = (edges: EdgeInput[]) =>
-      play(
-        split("AudioEffectComposite", { dryWet: 0.5 }, shaped),
-        edges,
-        (sample) => sample * 0.25
-      );
     const played = at(wires);
     expect(
       residualDb(played.follower() ?? [], played.output("speakers"), TAIL)

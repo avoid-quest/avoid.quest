@@ -967,6 +967,17 @@ describe("createStationIntake", () => {
   });
 });
 
+const episode = (streamUrl: string): Radio => ({
+  id: 1,
+  name: "ROL",
+  platformMetadata: {
+    itemType: "episode",
+    platform: "radio-shows",
+    url: "https://radioblackout.org/podcast/rol/",
+  },
+  streamUrl,
+});
+
 describe("findLiveStation", () => {
   const stored = {
     id: "rb_station-1",
@@ -1000,16 +1011,6 @@ describe("findLiveStation", () => {
   });
 
   test("a past show is the same one at another address, which changes", async () => {
-    const episode = (streamUrl: string): Radio => ({
-      id: 1,
-      name: "ROL",
-      platformMetadata: {
-        itemType: "episode",
-        platform: "radio-shows",
-        url: "https://radioblackout.org/podcast/rol/",
-      },
-      streamUrl,
-    });
     const harness = createHarness();
     const kept = await harness.intake.createSession({
       origin: "discovery",
@@ -1040,12 +1041,12 @@ describe("findLiveStation", () => {
   });
 });
 
+const full = () =>
+  Promise.reject(new DOMException("exceeded the quota", "QuotaExceededError"));
+
+const names = () => [...radiosCollection.state.values()].map((r) => r.name);
+
 describe("a browser whose storage is full", () => {
-  const full = () =>
-    Promise.reject(
-      new DOMException("exceeded the quota", "QuotaExceededError")
-    );
-  const names = () => [...radiosCollection.state.values()].map((r) => r.name);
   const fields = {
     description: "",
     logoUrl: "",

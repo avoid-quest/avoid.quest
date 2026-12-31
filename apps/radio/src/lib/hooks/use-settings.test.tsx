@@ -1,5 +1,10 @@
 import { afterEach, beforeAll, beforeEach, expect, jest, test } from "bun:test";
 
+const listen = (to: Set<() => void>, listener: () => void) => {
+  to.add(listener);
+  return () => to.delete(listener);
+};
+
 if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
   const { useLiveQuery } = await import("@tanstack/react-db");
   const { act, cleanup, render, renderHook } =
@@ -235,10 +240,6 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     const heard = {
       rows: new Set<() => void>(),
       status: new Set<() => void>(),
-    };
-    const listen = (to: Set<() => void>, listener: () => void) => {
-      to.add(listener);
-      return () => to.delete(listener);
     };
     let status = "loading";
     const useRows = createCollectionSelector({

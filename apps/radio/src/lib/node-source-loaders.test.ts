@@ -178,6 +178,8 @@ describe("loadStreamStation", () => {
   });
 });
 
+const isCurrent = () => true;
+
 describe("loadSearchSource", () => {
   const station: Radio = {
     id: "directory-id",
@@ -193,7 +195,6 @@ describe("loadSearchSource", () => {
         ok: true as const,
       })
     );
-    const isCurrent = () => true;
     expect(
       await loadSearchSource(station, { createSession, isCurrent })
     ).toEqual({ radio: session });

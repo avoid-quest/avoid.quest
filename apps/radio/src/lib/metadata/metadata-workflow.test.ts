@@ -67,6 +67,8 @@ afterEach(() => {
   setSystemTime();
 });
 
+const page = () => new Response("<!doctype html><title>Fm</title>");
+
 describe("radio metadata API", () => {
   test("keeps the JSON that other players read by station ID", async () => {
     const now = Date.parse("2026-10-23T12:50:00Z");
@@ -265,7 +267,6 @@ describe("radio metadata API", () => {
 
   test("says that a station with nothing to read is unsupported, not broken", async () => {
     const metadataUrl = "https://status.example/now.json";
-    const page = () => new Response("<!doctype html><title>Fm</title>");
     const [icecast, icy] = ["icecast-status", "icy"];
     for (const [kind, service, stream] of [
       [icy, page, () => new Response("sound")],
@@ -286,6 +287,9 @@ describe("radio metadata API", () => {
     }
   });
 });
+
+const many = (count: number) =>
+  Array.from({ length: count }, (_, i) => `https://s${i}.example/info`);
 
 describe("radio metadata API and private addresses", () => {
   test("stops at a redirect to one, whatever else could answer", async () => {
@@ -330,8 +334,6 @@ describe("radio metadata API and private addresses", () => {
   test("refuses bad requests before it asks anybody", async () => {
     const { calls, fetchImpl } = testNetwork(() => status(200));
     const read = worker({ fetchImpl });
-    const many = (count: number) =>
-      Array.from({ length: count }, (_, i) => `https://s${i}.example/info`);
     for (const [params, expected] of [
       [{ kind: "icy" }, "400 RADIO_METADATA_URL_REQUIRED"],
       [

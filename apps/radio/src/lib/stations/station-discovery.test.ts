@@ -195,7 +195,7 @@ describe("StationDiscovery", () => {
     );
     await waitForSearch();
     older.resolve([candidate("radio-browser", "Older Radio")]);
-    await Promise.resolve();
+    await jest.advanceTimersByTimeAsync(0);
 
     expect(snapshots.at(-1)?.results.map((result) => result.name)).toEqual([
       "Newer Radio",

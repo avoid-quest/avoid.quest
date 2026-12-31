@@ -42,8 +42,10 @@ if (scenario) {
   const { toast, Toaster } = await import("sonner");
   const { createModeLifecycleRegistry, createModeManager } =
     await import("@/lib/mode-lifecycle-manager");
-  const { createModeLifecycleRequests } =
+  const { createModeLifecycleRequests, modeLifecycleRequests } =
     await import("@/lib/mode-lifecycle-requests");
+  const { initializeSettings, setPlayerMode } =
+    await import("@/lib/collections/settings");
   const { playbackSessionsCollection } =
     await import("@/lib/collections/playback-sessions");
   const loadDjWorkflow = mock(() =>
@@ -61,36 +63,30 @@ if (scenario) {
     lifecycles,
   });
   const requests = createModeLifecycleRequests({ manager });
-  void mock.module("@/lib/mode-lifecycle-requests", () => ({
-    modeLifecycleRequests: requests,
-  }));
-  let storedMode = scenario === "startup" ? "dj" : "single";
-  void mock.module("@/lib/hooks/use-settings", () => ({
-    usePlayerModeState: () => ({
-      hasSettings: true,
-      isReady: true,
-      mode: storedMode,
-    }),
-    useSettings: () => ({
-      data: { player: { mode: storedMode } },
-      isReady: true,
-    }),
-  }));
-  void mock.module("@/lib/hooks/use-radios", () => ({
-    useEnabledRadios: () => ({ data: [], isReady: true }),
-  }));
-  const loadDjPlayer = mock(() =>
-    Promise.resolve({ default: () => <p>DJ player</p> })
-  );
-  void mock.module("../radio/radio-mode-loader", () => ({
-    loadDjPlayer,
-    loadNodeRadios: () =>
-      Promise.resolve({ default: () => <p>Node player</p> }),
-    loadSingleRadio: () =>
-      Promise.resolve({ default: () => <p>Single player</p> }),
-    loadedModes: {},
-    preloadRadioMode: () => Promise.resolve(),
-  }));
+  // The page's own requests, with the manager of this test behind them.
+  for (const name of [
+    "getTransitionSnapshot",
+    "requestMode",
+    "subscribeTransitionSnapshot",
+    "synchronizeMode",
+  ] as const) {
+    spyOn(modeLifecycleRequests, name).mockImplementation(requests[name]);
+  }
+  await initializeSettings();
+  setPlayerMode(scenario === "startup" ? "dj" : "single");
+  const loader = await import("../radio/radio-mode-loader");
+  const loadDjPlayer = spyOn(loader, "loadDjPlayer").mockResolvedValue({
+    default: () => <p>DJ player</p>,
+  });
+  spyOn(loader, "loadNodeRadios").mockResolvedValue({
+    default: () => <p>Node player</p>,
+  });
+  spyOn(loader, "loadSingleRadio").mockResolvedValue({
+    default: () => <p>Single player</p>,
+  });
+  spyOn(loader, "preloadRadioMode").mockResolvedValue({
+    default: () => null,
+  });
   const { ModeSelect } = await import("./mode-select");
   const { Radios } = await import("../radio");
 
@@ -201,15 +197,8 @@ if (scenario) {
 
       // A settings write from another tab must not replace the running player
       // when this tab cannot load DJ, or select DJ in the toggle after failure.
-      storedMode = "dj";
-      view.rerender(
-        <>
-          <ModeSelect />
-          <Radios />
-          <Toaster />
-        </>
-      );
       await act(async () => {
+        setPlayerMode("dj");
         await Promise.resolve();
       });
       expect(

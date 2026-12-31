@@ -1,18 +1,15 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: local state in the panel test double
+// biome-ignore-all lint/performance/noJsxPropsBind: handlers of the test
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+import type { Radio } from "@/lib/audio";
 import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  mock,
-  test,
-} from "bun:test";
-
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { useState } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-
+  initializePlaybackSessions,
+  updatePlaybackChannel,
+} from "@/lib/collections/playback-sessions";
+import { pretendDecks } from "@/lib/player/fake-decks";
+import { pretendPlays } from "@/lib/player/fake-player";
 import { setDjError } from "@/lib/stores/dj-runtime-store";
 import {
   resetPlaybackChannelRuntime,
@@ -22,76 +19,96 @@ import { sendSong, undoSong } from "@/lib/stores/song-deck-store";
 
 import { installAnimationTestEnvironment } from "./shared/animation-test-utils";
 
-const renderedDeckIds: string[] = [];
 const DECK_A_TAB = /^A/u;
 const DECK_B_TAB = /^B/u;
 const handleChange = () => undefined;
 
-void mock.module("./deck/deck-panel", () => ({
-  DeckPanel: ({ deckId, visible }: { deckId: string; visible: boolean }) => {
-    const [query, setQuery] = useState("");
-    const [draft, setDraft] = useState("");
-    renderedDeckIds.push(deckId);
-    return (
-      <div data-visible={visible}>
-        {deckId}
-        <input
-          aria-label={`${deckId} query`}
-          onInput={(event) => setQuery(event.currentTarget.value)}
-          value={query}
-        />
-        <textarea
-          aria-label={`${deckId} draft`}
-          onInput={(event) => setDraft(event.currentTarget.value)}
-          value={draft}
-        />
-      </div>
-    );
-  },
-}));
+const importing = installAnimationTestEnvironment();
+// React DOM checks for input events when it loads, so it loads after the DOM.
+const { act, cleanup, fireEvent, render, within } =
+  await import("@testing-library/react");
+const { DjConsoleMobile } = await import("./dj-console-mobile");
+importing.restore();
 
-void mock.module("@/components/settings/settings-button", () => ({
-  SettingsButton: () => <button type="button">settings</button>,
-}));
-
-let DjConsoleMobile: (typeof import("./dj-console-mobile"))["DjConsoleMobile"];
 let clock: ReturnType<typeof installAnimationTestEnvironment>;
-beforeAll(async () => {
-  ({ DjConsoleMobile } = await import("./dj-console-mobile"));
-});
-beforeEach(() => {
+let decks: ReturnType<typeof pretendDecks>;
+beforeEach(async () => {
   clock = installAnimationTestEnvironment();
+  // jsdom has none, and the scroll area asks for them.
+  Element.prototype.getAnimations = () => [];
+  await initializePlaybackSessions();
+  decks = pretendDecks();
+  jest.useFakeTimers();
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await act(() => jest.advanceTimersByTimeAsync(0));
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+  decks.stop();
+  resetPlaybackChannelRuntime("deck-b");
   clock.restore();
 });
 
 function consoleView() {
   return (
-    <DjConsoleMobile
-      crossfadePosition={0.5}
-      deckACueEnabled={false}
-      deckBCueEnabled={false}
-      isCueActive={false}
-      masterVolume={0.8}
-      onCrossfadeChange={handleChange}
-      onDeckACueChange={handleChange}
-      onDeckBCueChange={handleChange}
-      onMasterVolumeChange={handleChange}
-      radios={[]}
-    />
+    <QueryClientProvider client={new QueryClient()}>
+      <DjConsoleMobile
+        crossfadePosition={0.5}
+        deckACueEnabled={false}
+        deckBCueEnabled={false}
+        isCueActive={false}
+        masterVolume={0.8}
+        onCrossfadeChange={handleChange}
+        onDeckACueChange={handleChange}
+        onDeckBCueChange={handleChange}
+        onMasterVolumeChange={handleChange}
+        radios={[]}
+      />
+    </QueryClientProvider>
   );
 }
 
+/** A deck's own part of the page, also while it is out of sight. */
+const deckOf = (view: ReturnType<typeof render>, name: "A" | "B") =>
+  view.getByLabelText(`Deck ${name}`);
+
+const setDeckB = (radio: Radio | null) =>
+  updatePlaybackChannel("dj", "deck-b", (draft) => {
+    draft.radio = radio;
+  });
+
 describe("DjConsoleMobile", () => {
   test("mounts both panels and hides the inactive deck", () => {
-    renderedDeckIds.length = 0;
-    const html = renderToStaticMarkup(consoleView());
-    expect(renderedDeckIds).toEqual(["deck-a", "deck-b"]);
-    expect(html.includes('hidden=""')).toBeTrue();
-    expect(html.includes('inert=""')).toBeTrue();
-    expect(html.includes('data-visible="false"')).toBeTrue();
+    setDeckB({
+      id: "b",
+      name: "Song B",
+      platformMetadata: { itemType: "track", platform: "bandcamp", url: "" },
+      streamUrl: "https://track.test/b",
+    });
+    const heard = pretendPlays("sound-b", "deck-b");
+    try {
+      setPlaybackChannelRuntime("deck-b", () => ({
+        isPlaying: true,
+        soundId: "sound-b",
+      }));
+      const view = render(consoleView());
+      const hidden = () =>
+        [deckOf(view, "A"), deckOf(view, "B")].map((deck) =>
+          Boolean(deck.closest("[hidden][inert]"))
+        );
+      expect(hidden()).toEqual([false, true]);
+      // Nobody sees how far its song is, so it isn't asked.
+      act(() => clock.advance(1000));
+      expect(heard.time).not.toHaveBeenCalled();
+      fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
+      expect(hidden()).toEqual([true, false]);
+      act(() => clock.advance(1000));
+      expect(heard.time).toHaveBeenCalledWith("deck-b");
+    } finally {
+      heard.stop();
+      setDeckB(null);
+    }
   });
 
   test("a deck out of sight says on its tab that it failed", () => {
@@ -147,25 +164,23 @@ describe("DjConsoleMobile", () => {
 
   test("A to B to A retains per-deck search and unapplied draft state", () => {
     const view = render(consoleView());
-    const query = view.getByLabelText("deck-a query") as HTMLInputElement;
-    const draft = view.getByLabelText("deck-a draft") as HTMLTextAreaElement;
-    fireEvent.input(query, { target: { value: "ambient" } });
-    fireEvent.input(draft, { target: { value: "unapplied processor" } });
+    const [a, b] = [deckOf(view, "A"), deckOf(view, "B")];
+    const search = (deck: HTMLElement) =>
+      within(deck).getByRole("searchbox", { hidden: true });
+    const query = search(a);
+    fireEvent.change(query, { target: { value: "ambient" } });
+    // What the deck lists while nothing is searched for.
+    const sources = within(a).getByRole("tab", { name: "Other sources" });
+    fireEvent.click(sources);
     fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
-    expect(
-      view.getByLabelText("deck-a query").closest("[hidden]")
-    ).toBeTruthy();
-    expect(view.getByLabelText("deck-b query").closest("[hidden]")).toBeNull();
-    fireEvent.input(view.getByLabelText("deck-b query"), {
-      target: { value: "jazz" },
-    });
+    expect(search(a).closest("[hidden]")).toBeTruthy();
+    expect(search(b).closest("[hidden]")).toBeNull();
+    fireEvent.change(search(b), { target: { value: "jazz" } });
     fireEvent.click(view.getByRole("tab", { name: DECK_A_TAB }));
-    expect(view.getByLabelText("deck-a query")).toBe(query);
-    expect(query.value).toBe("ambient");
-    expect(draft.value).toBe("unapplied processor");
-    expect(
-      (view.getByLabelText("deck-b query") as HTMLInputElement).value
-    ).toBe("jazz");
+    expect(search(a)).toBe(query);
+    expect(within(a).getByDisplayValue("ambient")).toBe(query);
+    expect(sources.getAttribute("aria-selected")).toBe("true");
+    expect(within(b).getByDisplayValue("jazz")).toBe(search(b));
     act(() => clock.advance(1000));
   });
 });

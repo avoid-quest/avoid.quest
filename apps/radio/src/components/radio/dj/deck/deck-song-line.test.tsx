@@ -650,6 +650,36 @@ test("the keyboard goes on from the deck when its line changes by itself", async
   expect(hasKeyboard()).toBe("Deck B");
 });
 
+test("a deck that got the keyboard from its line leaves it where it went after that", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await pressOnB(view, "Take Xtal off");
+  expect(readsB(view)).toBe("");
+  expect(hasKeyboard()).toBe("Deck B");
+  answer = Promise.withResolvers();
+  await press(view, "Load it on Deck B");
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  expect(hasKeyboard()).toBe("Load it on Deck B");
+});
+
+test("a line whose button went away doesn't take the keyboard back from elsewhere", async () => {
+  put("deck-b", track("busy"));
+  await plays();
+  const view = await ask();
+  await press(view, "Load it on Deck B");
+  await settle(track("xtal"));
+  await pauses();
+  view.getByRole("button", { name: "Load" }).focus();
+  await plays();
+  expect(readsB(view)).toBe("Xtal Next [Take Xtal off]");
+  view.getByRole("button", { name: "Close" }).focus();
+  await ends();
+  expect(readsB(view)).toBe("busy Previous [Undo]");
+  expect(hasKeyboard()).toBe("Close");
+});
+
 test("a file that made room doesn't come back broken", async () => {
   put("deck-b", {
     ...track("mine"),

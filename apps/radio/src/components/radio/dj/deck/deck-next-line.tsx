@@ -30,9 +30,13 @@ export function DeckNextLine({
   const state = shown && note;
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the line says something else
   useLayoutEffect(() => {
-    if (hasFocus.current) {
+    // A button that goes away with the focus tells nobody, so it may be elsewhere by now.
+    const { activeElement } = document;
+    const isInLine = line.current?.contains(activeElement);
+    if (hasFocus.current && (isInLine || activeElement === document.body)) {
       line.current?.closest<HTMLElement>('[role="group"]')?.focus();
     }
+    hasFocus.current = false;
   }, [state]);
 
   return (

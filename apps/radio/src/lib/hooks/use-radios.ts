@@ -16,8 +16,7 @@ const useRadioRows = createCollectionSelector(radiosCollection);
 /** By their number, and equal ones by id, as on the first screen. A damaged row may have none. */
 const inOrder = (rows: Iterable<RadioRecord>): RadioRecord[] =>
   [...rows].toSorted(
-    (a, b) =>
-      (a.order || 0) - (b.order || 0) || (String(a.id) < String(b.id) ? -1 : 1)
+    (a, b) => (a.order || 0) - (b.order || 0) || (a.id < b.id ? -1 : 1)
   );
 
 /** The stations that show, in their order. */

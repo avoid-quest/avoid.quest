@@ -65,7 +65,7 @@ function SortableRadioItem({
     transform,
     transition,
     isDragging,
-  } = useSortable({ disabled: sortDisabled, id: radio.id?.toString() ?? "" });
+  } = useSortable({ disabled: sortDisabled, id: radio.id ?? "" });
 
   const OPACITY_DRAGGING = 0.5;
   const style = {
@@ -228,12 +228,8 @@ export function RadioManagement() {
       return;
     }
 
-    const oldIndex = radios.findIndex(
-      (radio) => radio.id?.toString() === active.id
-    );
-    const newIndex = radios.findIndex(
-      (radio) => radio.id?.toString() === over.id
-    );
+    const oldIndex = radios.findIndex((radio) => radio.id === active.id);
+    const newIndex = radios.findIndex((radio) => radio.id === over.id);
 
     if (oldIndex !== -1 && newIndex !== -1) {
       const reorderedRadios = arrayMove(radios, oldIndex, newIndex);

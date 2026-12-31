@@ -122,7 +122,7 @@ test("the real SDK sends an early error as it sends one that it hears itself", a
     _url: unknown,
     { body }: { body: string }
   ) => {
-    sent.push(String(body));
+    sent.push(body);
     return Promise.resolve(new Response(null, { status: 200 }));
   }) as unknown as typeof fetch);
   try {

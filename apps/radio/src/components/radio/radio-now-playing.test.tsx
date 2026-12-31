@@ -352,8 +352,9 @@ describe("RadioNowPlaying", () => {
     ).toEqual(["Art Pop", "Downtempo", "R&B / Soul"]);
   });
 
-  for (const genre of [undefined, "", " , , "]) {
-    test(`omits empty genre rows for ${JSON.stringify(genre)}`, () => {
+  test.each([undefined, "", " , , "])(
+    "omits empty genre rows for %j",
+    (genre) => {
       const view = render(
         <RadioNowPlaying
           metadata={{ ...metadata, genre }}
@@ -365,11 +366,12 @@ describe("RadioNowPlaying", () => {
         view.getByRole("button", { name: "Details for Current Show" })
       );
       expect(within(view.getByRole("dialog")).queryByRole("list")).toBeNull();
-    });
-  }
+    }
+  );
 
-  for (const variant of ["featured", "compact"] as const) {
-    test(`uses the same show identity and details in ${variant} mode`, () => {
+  test.each(["featured", "compact"] as const)(
+    "uses the same show identity and details in %s mode",
+    (variant) => {
       const view = render(
         <RadioNowPlaying metadata={metadata} radio={radio} variant={variant} />
       );
@@ -407,8 +409,8 @@ describe("RadioNowPlaying", () => {
           .getByRole("link", { name: "Open source page" })
           .getAttribute("href")
       ).toBe(metadata.itemUrl ?? null);
-    });
-  }
+    }
+  );
 
   test("a long name in the middle leaves room for the note beside it", async () => {
     const long = { ...radio, name: "Radio Universidad Nacional ".repeat(5) };
@@ -428,41 +430,46 @@ describe("RadioNowPlaying", () => {
     expect(name().className).toContain("lg:max-w-[calc(100%-13rem)]");
   });
 
-  for (const variant of ["featured", "compact"] as const) {
-    for (const nowPlaying of [metadata, null]) {
-      test(`shows only a transient connection status in ${variant} mode ${nowPlaying ? "with" : "without"} metadata`, async () => {
-        const view = render(
-          <RadioNowPlaying
-            isLoading={true}
-            metadata={nowPlaying}
-            radio={radio}
-            variant={variant}
-          />
-        );
-        // A quick start doesn't flicker.
-        expect(view.queryByRole("status")).toBeNull();
-        await act(() => jest.advanceTimersByTimeAsync(320));
-        expect(view.getByRole("status").textContent).toBe("Connecting…");
-        expect(
-          view.getByRole("heading", { name: nowPlaying?.title ?? radio.name })
-        ).toBeTruthy();
-        view.rerender(
-          <RadioNowPlaying
-            isLoading={false}
-            metadata={nowPlaying}
-            radio={radio}
-            variant={variant}
-          />
-        );
-        expect(view.queryByRole("status")).toBeNull();
-        expect(view.queryByText("Now playing")).toBeNull();
-        expect(view.queryByText("Ready")).toBeNull();
-      });
+  test.each([
+    ["featured", "with", metadata],
+    ["featured", "without", null],
+    ["compact", "with", metadata],
+    ["compact", "without", null],
+  ] as const)(
+    "shows only a transient connection status in %s mode %s metadata",
+    async (variant, _, nowPlaying) => {
+      const view = render(
+        <RadioNowPlaying
+          isLoading={true}
+          metadata={nowPlaying}
+          radio={radio}
+          variant={variant}
+        />
+      );
+      // A quick start doesn't flicker.
+      expect(view.queryByRole("status")).toBeNull();
+      await act(() => jest.advanceTimersByTimeAsync(320));
+      expect(view.getByRole("status").textContent).toBe("Connecting…");
+      expect(
+        view.getByRole("heading", { name: nowPlaying?.title ?? radio.name })
+      ).toBeTruthy();
+      view.rerender(
+        <RadioNowPlaying
+          isLoading={false}
+          metadata={nowPlaying}
+          radio={radio}
+          variant={variant}
+        />
+      );
+      expect(view.queryByRole("status")).toBeNull();
+      expect(view.queryByText("Now playing")).toBeNull();
+      expect(view.queryByText("Ready")).toBeNull();
     }
-  }
+  );
 
-  for (const variant of ["featured", "compact"] as const) {
-    test(`says why it doesn't play in the place of its small line in ${variant} mode`, () => {
+  test.each(["featured", "compact"] as const)(
+    "says why it doesn't play in the place of its small line in %s mode",
+    (variant) => {
       const words = "Couldn't reach it. Press Play again.";
       const card = (error: string | null, isLoading = false) => (
         <RadioNowPlaying
@@ -481,8 +488,8 @@ describe("RadioNowPlaying", () => {
       view.rerender(card(words, true));
       expect(view.queryByRole("status")).toBeNull();
       expect(view.getByText("Example Radio")).toBeTruthy();
-    });
-  }
+    }
+  );
 
   test("falls back to station identity without inventing current show data", () => {
     const view = render(<RadioNowPlaying radio={radio} />);
@@ -541,42 +548,39 @@ describe("RadioNowPlaying", () => {
     ).toBeTruthy();
   });
 
-  for (const identity of [
+  test.each([
     { artist: "Track Artist", title: "Track Title" },
     { artist: "Track Artist", title: undefined },
     { artist: undefined, title: undefined },
-  ]) {
-    test(`labels provider station copy neutrally with identity ${JSON.stringify(identity)}`, () => {
-      const description = "Independent community radio broadcasting worldwide.";
-      const view = render(
-        <RadioNowPlaying
-          metadata={{
-            ...metadata,
-            ...identity,
-            description,
-          }}
-          radio={radio}
-        />
-      );
-      fireEvent.click(
-        view.getByRole("button", {
-          name: `Details for ${identity.title ?? identity.artist ?? radio.name}`,
-        })
-      );
-      const details = within(view.getByRole("dialog"));
-      expect(
-        details.getByRole("heading", { name: "Description" })
-      ).toBeTruthy();
-      expect(details.getByText(description)).toBeTruthy();
-      expect(details.getByText("Static station description.")).toBeTruthy();
-      expect(
-        details.queryByRole("heading", { name: "About this broadcast" })
-      ).toBeNull();
-    });
-  }
+  ])("labels provider station copy neutrally with identity %j", (identity) => {
+    const description = "Independent community radio broadcasting worldwide.";
+    const view = render(
+      <RadioNowPlaying
+        metadata={{
+          ...metadata,
+          ...identity,
+          description,
+        }}
+        radio={radio}
+      />
+    );
+    fireEvent.click(
+      view.getByRole("button", {
+        name: `Details for ${identity.title ?? identity.artist ?? radio.name}`,
+      })
+    );
+    const details = within(view.getByRole("dialog"));
+    expect(details.getByRole("heading", { name: "Description" })).toBeTruthy();
+    expect(details.getByText(description)).toBeTruthy();
+    expect(details.getByText("Static station description.")).toBeTruthy();
+    expect(
+      details.queryByRole("heading", { name: "About this broadcast" })
+    ).toBeNull();
+  });
 
-  for (const description of [undefined, "", " \n "]) {
-    test(`omits empty provider description ${JSON.stringify(description)}`, () => {
+  test.each([undefined, "", " \n "])(
+    "omits empty provider description %j",
+    (description) => {
       const view = render(
         <RadioNowPlaying
           metadata={{ ...metadata, description }}
@@ -591,8 +595,8 @@ describe("RadioNowPlaying", () => {
         details.queryByRole("heading", { name: "Description" })
       ).toBeNull();
       expect(details.getByText("Static station description.")).toBeTruthy();
-    });
-  }
+    }
+  );
 
   test("does not repeat identical descriptions or render unsafe station links", () => {
     const view = render(

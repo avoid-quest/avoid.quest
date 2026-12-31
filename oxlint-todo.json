@@ -104,24 +104,6 @@
     "apps/radio/src/lib/hooks/use-unified-radio-search.test.ts",
     "apps/radio/src/lib/metadata/edge-store.test.ts"
   ],
-  "avoid/no-test-in-loop": [
-    "apps/radio/src/components/radio/blocked-storage-boot.test.ts",
-    "apps/radio/src/components/radio/dj/deck/deck-transport.test.tsx",
-    "apps/radio/src/components/radio/node/device-nodes.test.tsx",
-    "apps/radio/src/components/radio/node/source-search-popover.test.tsx",
-    "apps/radio/src/components/radio/node/track-content.test.tsx",
-    "apps/radio/src/components/radio/radio-mode-loader.test.ts",
-    "apps/radio/src/components/radio/radio-mode-retry.test.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/components/settings/import-export.test.tsx",
-    "apps/radio/src/components/settings/settings-regressions.test.tsx",
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",
-    "apps/radio/src/lib/collections/migrations/node-to-multiple.test.ts",
-    "apps/radio/src/lib/collections/playback-sessions.test.ts",
-    "apps/radio/src/lib/db/export-import-session-radios.test.ts",
-    "apps/radio/src/lib/node-graph/graph-edits.test.ts",
-    "apps/radio/src/lib/player/mix.test.ts"
-  ],
   "complexity": [
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-transport.tsx",

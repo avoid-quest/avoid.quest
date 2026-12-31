@@ -140,12 +140,15 @@ async function seedFullSessionHistory() {
   await settle();
 }
 
+const APPLY = [
+  ["merge", mergeImportedData],
+  ["replace", replaceImportedData],
+] as const;
+
 describe("imported patch session radios", () => {
-  for (const [label, apply] of [
-    ["merge", mergeImportedData],
-    ["replace", replaceImportedData],
-  ] as const) {
-    test(`${label} persists an unsaved Station from the imported patch`, async () => {
+  test.each(APPLY)(
+    "%s persists an unsaved Station from the imported patch",
+    async (_, apply) => {
       await apply(backup());
       await settle();
 
@@ -155,9 +158,12 @@ describe("imported patch session radios", () => {
       expect(playbackSessionsCollection.state.get("node")?.masterVolume).toBe(
         0.4
       );
-    });
+    }
+  );
 
-    test(`${label} rolls back invalid disconnected session radios before persistence`, async () => {
+  test.each(APPLY)(
+    "%s rolls back invalid disconnected session radios before persistence",
+    async (_, apply) => {
       await seedFullSessionHistory();
       const previousRows = sessionRows();
       const previousStoredRows = storedSessionRows();
@@ -193,61 +199,66 @@ describe("imported patch session radios", () => {
         accept.mockRestore();
         errors.mockRestore();
       }
-    });
-
-    for (const collection of [
-      sessionRadiosCollection,
-      playbackSessionsCollection,
-    ]) {
-      test(`${label} restores session radios after ${collection.id} persistence fails`, async () => {
-        await seedFullSessionHistory();
-        const previousRows = sessionRows();
-        const previousStoredRows = storedSessionRows();
-        const previousSession = recordData(
-          playbackSessionsCollection.state.get("node")
-        );
-        const previousSettings = recordData(
-          settingsCollection.state.get("app-settings")
-        );
-        const previousEditor = nodeStore.state;
-        const originalAccept = collection.utils.acceptMutations;
-        const accept = spyOn(
-          collection.utils,
-          "acceptMutations"
-        ).mockImplementationOnce(async (pending) => {
-          // TanStack DB takes rows only through the collection's own function.
-          accept.mockRestore();
-          await originalAccept(pending);
-          throw new Error("session-radio import persistence failed");
-        });
-        const errors = spyOn(console, "error").mockImplementation(
-          () => undefined
-        );
-        const success = spyOn(toast, "success");
-        try {
-          await expect(apply(backup())).rejects.toThrow(
-            "session-radio import persistence failed"
-          );
-          await settle();
-
-          expect(sessionRows()).toEqual(previousRows);
-          expect(storedSessionRows()).toEqual(previousStoredRows);
-          expect(sessionRadiosCollection.state.has("rb_imported")).toBe(false);
-          expect(
-            recordData(playbackSessionsCollection.state.get("node"))
-          ).toEqual(previousSession);
-          expect(
-            recordData(settingsCollection.state.get("app-settings"))
-          ).toEqual(previousSettings);
-          expect(radiosCollection.state.size).toBe(0);
-          expect(nodeStore.state).toBe(previousEditor);
-          expect(success).not.toHaveBeenCalled();
-        } finally {
-          accept.mockRestore();
-          errors.mockRestore();
-          success.mockRestore();
-        }
-      });
     }
-  }
+  );
+
+  test.each(
+    [sessionRadiosCollection, playbackSessionsCollection].flatMap(
+      (collection) =>
+        APPLY.map(
+          ([label, apply]) => [label, collection.id, collection, apply] as const
+        )
+    )
+  )(
+    "%s restores session radios after %s persistence fails",
+    async (_, __, collection, apply) => {
+      await seedFullSessionHistory();
+      const previousRows = sessionRows();
+      const previousStoredRows = storedSessionRows();
+      const previousSession = recordData(
+        playbackSessionsCollection.state.get("node")
+      );
+      const previousSettings = recordData(
+        settingsCollection.state.get("app-settings")
+      );
+      const previousEditor = nodeStore.state;
+      const originalAccept = collection.utils.acceptMutations;
+      const accept = spyOn(
+        collection.utils,
+        "acceptMutations"
+      ).mockImplementationOnce(async (pending) => {
+        // TanStack DB takes rows only through the collection's own function.
+        accept.mockRestore();
+        await originalAccept(pending);
+        throw new Error("session-radio import persistence failed");
+      });
+      const errors = spyOn(console, "error").mockImplementation(
+        () => undefined
+      );
+      const success = spyOn(toast, "success");
+      try {
+        await expect(apply(backup())).rejects.toThrow(
+          "session-radio import persistence failed"
+        );
+        await settle();
+
+        expect(sessionRows()).toEqual(previousRows);
+        expect(storedSessionRows()).toEqual(previousStoredRows);
+        expect(sessionRadiosCollection.state.has("rb_imported")).toBe(false);
+        expect(
+          recordData(playbackSessionsCollection.state.get("node"))
+        ).toEqual(previousSession);
+        expect(
+          recordData(settingsCollection.state.get("app-settings"))
+        ).toEqual(previousSettings);
+        expect(radiosCollection.state.size).toBe(0);
+        expect(nodeStore.state).toBe(previousEditor);
+        expect(success).not.toHaveBeenCalled();
+      } finally {
+        accept.mockRestore();
+        errors.mockRestore();
+        success.mockRestore();
+      }
+    }
+  );
 });

@@ -199,8 +199,9 @@ describe("DeckTransport", () => {
     expect(decks.join("").includes("aria-live")).toBeFalse();
   });
 
-  for (const side of ["left", "right"] as const) {
-    test(`shows current radio metadata inside the ${side} transport`, () => {
+  test.each(["left", "right"] as const)(
+    "shows current radio metadata inside the %s transport",
+    (side) => {
       deckContextMock.deckSide = side;
       const nowPlaying: LiveStatus = {
         artist: "Current Host",
@@ -221,6 +222,6 @@ describe("DeckTransport", () => {
       expect(html.includes("Details for Current Show")).toBeTrue();
       expect(html.includes('src="https://example.com/show.jpg"')).toBeTrue();
       expect(html.includes('aria-label="Play deck A"')).toBeTrue();
-    });
-  }
+    }
+  );
 });

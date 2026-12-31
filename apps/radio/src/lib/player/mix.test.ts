@@ -222,8 +222,9 @@ const deckIn = (session: PlaybackSessionRecord, id: string) => {
 };
 
 describe("a saved DJ session as a mix", () => {
-  for (const [name, session] of Object.entries(SHAPES)) {
-    test(`is one that kit takes, and gives the session back: ${name}`, () => {
+  test.each(Object.entries(SHAPES))(
+    "is one that kit takes, and gives the session back: %s",
+    (_, session) => {
       const mix = mixOf(session, { ...SPEAKERS, cueOutputId: "phones" });
       expect(() => readMix(JSON.parse(JSON.stringify(mix)))).not.toThrow();
       const { decks, mixer } = savedOf(mix);
@@ -235,8 +236,8 @@ describe("a saved DJ session as a mix", () => {
       });
       expect<object>(decks["deck-a"]).toEqual(deckIn(session, "deck-a"));
       expect<object>(decks["deck-b"]).toEqual(deckIn(session, "deck-b"));
-    });
-  }
+    }
+  );
 
   test("an album is a queue at its track, without those that can't play", () => {
     const mix = mixOf(sessionWith({ radio: album() }), SPEAKERS);

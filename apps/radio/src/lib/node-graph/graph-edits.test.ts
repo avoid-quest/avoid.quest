@@ -1982,14 +1982,12 @@ describe("cable surgery undo", () => {
     ],
   ];
 
-  for (const [name, before, edit] of edits) {
-    test(`one undo takes back the ${name}`, () => {
-      const store = createNodeStore(before);
-      commitNodeGraph(edit, store, "snapshot");
-      expect(store.state.graph).not.toBe(before);
+  test.each(edits)("one undo takes back the %s", (_, before, edit) => {
+    const store = createNodeStore(before);
+    commitNodeGraph(edit, store, "snapshot");
+    expect(store.state.graph).not.toBe(before);
 
-      expect(undoNodeGraph(store)).toBe(true);
-      expect(store.state.graph).toBe(before);
-    });
-  }
+    expect(undoNodeGraph(store)).toBe(true);
+    expect(store.state.graph).toBe(before);
+  });
 });

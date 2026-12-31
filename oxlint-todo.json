@@ -870,13 +870,7 @@
   "typescript/no-deprecated": [
     "apps/radio/opening-files.test.ts",
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-input.tsx",
-    "apps/radio/src/components/radio/node/connect-dialog.tsx",
-    "apps/radio/src/components/radio/node/rewire-dialog.tsx",
     "apps/radio/src/components/radio/radio-search-bar.tsx",
-    "apps/radio/src/components/settings/radio-form.tsx",
-    "apps/radio/src/components/settings/radio-from-url-tab.tsx",
-    "apps/radio/src/components/settings/radio-garden-tab.tsx",
     "apps/radio/src/lib/platform-types.ts",
     "apps/radio/src/lib/source-strip.ts",
     "apps/radio/src/routes/api/stations[.]json.ts",

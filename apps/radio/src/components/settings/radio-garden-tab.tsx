@@ -49,7 +49,7 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
   const [isAdding, setIsAdding] = useState(false);
   const selected = results.find((result) => result.channelId === selectedId);
 
-  const handleSearch = async (event: React.FormEvent) => {
+  const handleSearch = async (event: React.SubmitEvent) => {
     event.preventDefault();
     if (!query.trim()) {
       return;

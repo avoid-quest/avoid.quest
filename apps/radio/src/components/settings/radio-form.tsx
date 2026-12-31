@@ -131,7 +131,7 @@ export function RadioForm({
     resolver: zodResolver(radioSchema),
   });
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) =>
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) =>
     form.handleSubmit((data) => handleFormSubmit(data, mode, radio, onSuccess))(
       event
     );

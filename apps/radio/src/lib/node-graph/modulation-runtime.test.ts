@@ -167,18 +167,19 @@ async function start(context: ModulationContext) {
   return worklet;
 }
 
+const scalar = <T>(initial: T) => {
+  let value = initial;
+  return {
+    getValue: () => value,
+    setValue: (next: T) => {
+      value = next;
+    },
+  };
+};
+
 // Real BoxGraph assignments are covered by modulation-native.test.ts. This host permits
 // write/cleanup failures while exposing the surviving source values.
 function nativeHost() {
-  const scalar = <T>(initial: T) => {
-    let value = initial;
-    return {
-      getValue: () => value,
-      setValue: (next: T) => {
-        value = next;
-      },
-    };
-  };
   const macro = (id: string) => {
     const value = scalar(0.5);
     return {
@@ -278,34 +279,42 @@ function nativeHost() {
   return { host, sources, state };
 }
 
+const patchOf = (followers: number) =>
+  graph(
+    {
+      ...palette("midiIn", "gate", { x: 0, y: 0 }),
+      data: { mode: "gate" },
+    },
+    { ...palette("midiIn", "key", { x: 0, y: 0 }), data: { mode: "key" } },
+    {
+      ...palette("midiIn", "other", { x: 0, y: 0 }),
+      data: { channel: 1, mode: "velocity" },
+    },
+    palette("midiIn", "cc", { x: 0, y: 0 }),
+    {
+      ...palette("envelope", "env", { x: 0, y: 0 }),
+      data: { attack: 0.001, decay: 0.001, sustain: 0.5 },
+    },
+    {
+      ...palette("curve", "released", { x: 0, y: 0 }),
+      data: { loop: false },
+    },
+    ...Array.from({ length: followers }, (_, index) =>
+      palette("follower", `f${index}`, { x: 0, y: 0 })
+    )
+  );
+
+const followersIn = (count: number) =>
+  graph(
+    ...Array.from({ length: count }, (_, index) =>
+      palette("follower", `f${index}`, { x: 0, y: 0 })
+    )
+  );
+
 describe("modulation runtime startup", () => {
   test("replacing the worklet retains held gates, per-channel notes and the latest CC", async () => {
     const h = harness();
-    const patch = (followers: number) =>
-      graph(
-        {
-          ...palette("midiIn", "gate", { x: 0, y: 0 }),
-          data: { mode: "gate" },
-        },
-        { ...palette("midiIn", "key", { x: 0, y: 0 }), data: { mode: "key" } },
-        {
-          ...palette("midiIn", "other", { x: 0, y: 0 }),
-          data: { channel: 1, mode: "velocity" },
-        },
-        palette("midiIn", "cc", { x: 0, y: 0 }),
-        {
-          ...palette("envelope", "env", { x: 0, y: 0 }),
-          data: { attack: 0.001, decay: 0.001, sustain: 0.5 },
-        },
-        {
-          ...palette("curve", "released", { x: 0, y: 0 }),
-          data: { loop: false },
-        },
-        ...Array.from({ length: followers }, (_, index) =>
-          palette("follower", `f${index}`, { x: 0, y: 0 })
-        )
-      );
-    h.runtime.sync(patch(1));
+    h.runtime.sync(patchOf(1));
     const first = await start(h.context);
     publishModulationMidi(new Uint8Array([0x90, 60, 100]));
     publishModulationMidi(new Uint8Array([0x90, 62, 90]));
@@ -325,7 +334,7 @@ describe("modulation runtime startup", () => {
       other: 70 / 127,
     });
 
-    h.runtime.sync(patch(2));
+    h.runtime.sync(patchOf(2));
     await h.runtime.whenSettled();
     const second = ModulationWorklet.current;
     expect(second).not.toBe(first);
@@ -344,7 +353,7 @@ describe("modulation runtime startup", () => {
     publishModulationMidi(new Uint8Array([0x80, 60, 0]));
     publishModulationMidi(new Uint8Array([0xb0, 123, 0]));
     gateModulator("env", false);
-    h.runtime.sync(patch(3));
+    h.runtime.sync(patchOf(3));
     await h.runtime.whenSettled();
     expect(ModulationWorklet.current?.dsp.process([], 100)).toMatchObject({
       cc: 99 / 127,
@@ -355,7 +364,7 @@ describe("modulation runtime startup", () => {
       released: 0,
     });
     publishModulationMidi(new Uint8Array([255]));
-    h.runtime.sync(patch(4));
+    h.runtime.sync(patchOf(4));
     await h.runtime.whenSettled();
     expect(ModulationWorklet.current?.dsp.process([], 100)).toMatchObject({
       cc: 0,
@@ -367,17 +376,11 @@ describe("modulation runtime startup", () => {
 
   test("followers past eight keep their audio inputs when the patch grows", async () => {
     const h = harness();
-    const followers = (count: number) =>
-      graph(
-        ...Array.from({ length: count }, (_, index) =>
-          palette("follower", `f${index}`, { x: 0, y: 0 })
-        )
-      );
-    h.runtime.sync(followers(12));
+    h.runtime.sync(followersIn(12));
     const first = await start(h.context);
     expect(h.context.connectedTaps.size).toBe(12);
     expect(modulationReadouts.state.error).toBeNull();
-    h.runtime.sync(followers(33));
+    h.runtime.sync(followersIn(33));
     await h.runtime.whenSettled();
     expect(h.context.connectedTaps.size).toBe(33);
     const worklet = ModulationWorklet.current;

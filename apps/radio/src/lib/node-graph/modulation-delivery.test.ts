@@ -151,6 +151,11 @@ const cutoff: EngineParamTarget = {
   laneId: "s",
 };
 
+const into = (source: string, side: string) => ({
+  ...audio(source, "x"),
+  targetHandle: `in:audio:${side}`,
+});
+
 describe("resolved modulation delivery", () => {
   test.each(["inputGain", "outputGain"] as const)(
     "a Split key authored at zero %s stays connected only while modulation can raise it",
@@ -617,10 +622,6 @@ describe("resolved modulation delivery", () => {
         position,
         type: "crossfade",
       });
-      const into = (source: string, side: string) => ({
-        ...audio(source, "x"),
-        targetHandle: `in:audio:${side}`,
-      });
       const wire = (edges: Partial<NodeGraph["edges"][number]>[]) => ({
         ...graph,
         edges: [...edges, control("lfo", "x", "position", 1)].map((edge) => ({
@@ -772,6 +773,8 @@ test("commits retain surviving overlays and clear only removed physical keys", a
   expect(h.values.size).toBe(0);
 });
 
+const noControl = () => "openDAW has no control for this here";
+
 test.each(["Delay", "Werkstatt"] as const)(
   "%s unresolved targets mark their cable unavailable",
   async (type) => {
@@ -789,8 +792,7 @@ test.each(["Delay", "Werkstatt"] as const)(
         ? { ...edge, parameter: field, target: "fx" }
         : edge
     );
-    const why = () => "openDAW has no control for this here";
-    const h = await harness(graph, why);
+    const h = await harness(graph, noControl);
     // Delivery and the cable's "not applied" read the same reason.
     expect(unappliedModulation.state["lfo:cut:frequency"]).toEqual({
       partly: false,

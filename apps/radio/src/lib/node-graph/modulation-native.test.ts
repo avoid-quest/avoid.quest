@@ -22,6 +22,8 @@ import { createNativeModulationSession } from "./modulation-native";
 import type { NativeModulationSpec } from "./modulation-native";
 import { MODULATION_DATA_SCHEMAS } from "./modulation-schema";
 
+const noop = () => undefined;
+
 const originalWorklet = globalThis.AudioWorkletNode;
 const originalStorage = Object.getOwnPropertyDescriptor(
   globalThis,
@@ -41,6 +43,27 @@ afterEach(() => {
     Reflect.deleteProperty(globalThis, "localStorage");
   }
 });
+const node = () => ({
+  connect: () => undefined,
+  disconnect: () => undefined,
+  gain: { value: 0 },
+  pan: { value: 0 },
+});
+
+const destination = (source: string) => ({
+  depth: -0.25,
+  enabled: true,
+  id: source,
+  soundId: "sound",
+  source,
+  target: {
+    effectId: "comp",
+    field: "threshold",
+    kind: "effect" as const,
+    laneId: "lane",
+  },
+});
+
 async function harness() {
   Reflect.set(globalThis, "AudioWorkletNode", class {});
   Object.defineProperty(globalThis, "localStorage", {
@@ -55,12 +78,6 @@ async function harness() {
   ]);
   // openDAW's effects are plugins, whose fields the served catalogue describes.
   adapters.PluginCatalogue.install(catalogue);
-  const node = () => ({
-    connect: () => undefined,
-    disconnect: () => undefined,
-    gain: { value: 0 },
-    pan: { value: 0 },
-  });
   const project = core.Project.fromSkeleton(
     {
       audioContext: {
@@ -113,7 +130,7 @@ async function harness() {
   });
   let current = group;
   const asked: string[] = [];
-  let endpoints: () => void = () => undefined;
+  let endpoints: () => void = noop;
   const initialBoxes = project.boxGraph.boxes().length;
   const engine: ModulationHost = {
     field: (sound, target) => {
@@ -123,7 +140,7 @@ async function harness() {
     onEndpointsChanged: (listener) => {
       endpoints = listener;
       return () => {
-        endpoints = () => undefined;
+        endpoints = noop;
       };
     },
     project,
@@ -132,19 +149,6 @@ async function harness() {
   };
   const native = createNativeModulationSession(engine, () => undefined);
   cleanups.push(() => native.dispose());
-  const destination = (source: string) => ({
-    depth: -0.25,
-    enabled: true,
-    id: source,
-    soundId: "sound",
-    source,
-    target: {
-      effectId: "comp",
-      field: "threshold",
-      kind: "effect" as const,
-      laneId: "lane",
-    },
-  });
   const assignments = () =>
     project.boxGraph
       .boxes()
@@ -353,12 +357,12 @@ test("effects on another engine get a copy of their modulator, which starts with
   const engines = { one: one.engine, two: two.engine };
   /** Which engine runs each effect. */
   const runs: Record<string, keyof typeof engines> = { a: "one" };
-  let moved: () => void = () => undefined;
+  let moved: () => void = noop;
   const places: Places = {
     follow: (listener) => {
       moved = listener;
       return () => {
-        moved = () => undefined;
+        moved = noop;
       };
     },
     of: (effectId) => {

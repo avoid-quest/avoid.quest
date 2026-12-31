@@ -84,6 +84,11 @@ describe("starter", () => {
   });
 });
 
+const stations = (count: number) =>
+  Array.from({ length: count }, (_, index) =>
+    radio(String(index), { enabled: true, order: index })
+  );
+
 describe("start-from-multiple", () => {
   test("orders enabled saved stations by order, then session stations", () => {
     const graph = buildNodeGraphFromTemplate("start-from-multiple", {
@@ -144,10 +149,6 @@ describe("start-from-multiple", () => {
   });
 
   test("lays out one column up to eight stations, then two", () => {
-    const stations = (count: number) =>
-      Array.from({ length: count }, (_, index) =>
-        radio(String(index), { enabled: true, order: index })
-      );
     const one = buildNodeGraphFromTemplate("start-from-multiple", {
       saved: stations(8),
     });

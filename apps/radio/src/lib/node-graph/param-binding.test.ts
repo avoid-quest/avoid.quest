@@ -256,6 +256,9 @@ test("equal key levels retain distinct Gain provenance", () => {
   }
 });
 
+const speakers = (plan: ReturnType<typeof compile>) =>
+  [...plan.cables.values()].filter((cable) => cable.to.id === "o");
+
 test("a Follower on an unused Split port opens a tap without taking an audible dry share", () => {
   const split = offEffect("AudioEffectComposite", "split", 0);
   split.enabled = true;
@@ -285,8 +288,6 @@ test("a Follower on an unused Split port opens a tap without taking an audible d
     target: "tap",
   });
   const after = compile(graph);
-  const speakers = (plan: ReturnType<typeof compile>) =>
-    [...plan.cables.values()].filter((cable) => cable.to.id === "o");
   expect(after.issues).toEqual([]);
   expect(after.modules.has("tap:tap")).toBe(true);
   expect(

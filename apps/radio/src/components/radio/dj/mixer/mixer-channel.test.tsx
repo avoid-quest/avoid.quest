@@ -9,7 +9,6 @@ import {
   test,
 } from "bun:test";
 
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 
 import { initializePlaybackSessions } from "@/lib/collections/playback-sessions";
@@ -18,7 +17,6 @@ import { pretendPlays } from "@/lib/player/fake-player";
 import { resetPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
-import { MixerMaster } from "./mixer-master";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -67,6 +65,10 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
+// React DOM checks for input events when it loads, so it loads after the DOM.
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
+const { MixerMaster } = await import("./mixer-master");
 let MixerChannel: (typeof import("./mixer-channel"))["MixerChannel"];
 let formatUtils: typeof import("../shared/format-utils");
 

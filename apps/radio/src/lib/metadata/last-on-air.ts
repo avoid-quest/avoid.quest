@@ -1,4 +1,5 @@
-import { pickImage } from "@avoid.quest/sources";
+import { LiveStatusSchema, pickImage } from "@avoid.quest/sources";
+import { Option, Schema } from "effect";
 
 import { showLine } from "./display";
 import type { LiveStatus, RadioNowPlaying } from "./types";
@@ -23,16 +24,39 @@ type LastOnAir = Omit<RadioNowPlaying, "description"> & {
 };
 type Kept = Readonly<Record<string, LastOnAir | undefined>>;
 
+const decodeLastOnAir = Schema.decodeUnknownOption(
+  Schema.Struct({
+    ...LiveStatusSchema.fields,
+    artworkUrl: Schema.NullOr(Schema.String),
+    line: Schema.String,
+    picture: Schema.optional(Schema.String),
+    rawTitle: Schema.NullOr(Schema.String),
+    source: Schema.String,
+    stationDescription: Schema.NullOr(Schema.String),
+    stationName: Schema.NullOr(Schema.String),
+    streamUrl: Schema.String,
+  })
+);
+
 let kept: Kept | undefined;
 
-const read = (): Kept => {
+const readStored = (): Kept => {
   try {
-    kept ??= JSON.parse(localStorage.getItem(LAST_ON_AIR_KEY) ?? "{}") ?? {};
+    const stored: unknown = JSON.parse(
+      localStorage.getItem(LAST_ON_AIR_KEY) ?? "{}"
+    );
+    return Object.fromEntries(
+      Object.entries(stored ?? {}).map(([streamUrl, show]) => [
+        streamUrl,
+        Option.getOrUndefined(decodeLastOnAir(show)),
+      ])
+    );
   } catch {
     // Blocked or damaged: it is asked for anyway.
+    return {};
   }
-  return (kept ??= {});
 };
+const read = (): Kept => (kept ??= readStored());
 const isStillOn = (show: LastOnAir | undefined): show is LastOnAir =>
   (show?.endsAt ?? 0) > Date.now();
 

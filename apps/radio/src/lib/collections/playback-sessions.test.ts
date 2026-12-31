@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 
 import {
   createLocalNamModelId,
@@ -140,9 +148,12 @@ async function resetPlaybackState() {
 
 beforeEach(async () => {
   await resetPlaybackState();
+  jest.useFakeTimers();
 });
 
 afterEach(async () => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   stopLegacyMultipleListeners();
   await resetPlaybackState();
 });
@@ -861,7 +872,7 @@ describe("node session persistence", () => {
       ...(own as NonNullable<typeof own>),
       graph: otherGraph,
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
     expect(
       getPlaybackSession("node")?.graph?.nodes.some((node) => node.id === "amp")
     ).toBe(true);
@@ -1211,7 +1222,7 @@ describe("session persistence and init", () => {
       id: "node",
       masterVolume: 0.6,
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
     expect(
       (getPlaybackSession("node")?.graph as { version: number } | undefined)
         ?.version
@@ -1260,7 +1271,7 @@ describe("session persistence and init", () => {
           graph,
           masterVolume: 0.37,
         });
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await jest.advanceTimersByTimeAsync(0);
         const before = JSON.stringify(getPlaybackSession("node")?.graph);
 
         await initializePlaybackSessions();
@@ -1671,7 +1682,7 @@ describe("session persistence and init", () => {
     });
     sessionStorage.setItem(DESK_KEY, "{}");
     // Unvalidated writes land once the inserts above persist.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
     expect(
       playbackSessionsCollection.state.has(LEGACY_MULTIPLE_SESSION_ID)
     ).toBe(true);

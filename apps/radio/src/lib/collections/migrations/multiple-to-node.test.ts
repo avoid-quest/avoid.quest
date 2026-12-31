@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  test,
+} from "bun:test";
 
 import { DEFAULT_EFFECT_TEMPO } from "@avoid.quest/media/opendaw";
 
@@ -110,9 +118,7 @@ function multipleRecord(stations: MultipleStation[], masterVolume = 1) {
 }
 
 /** Lets unvalidated writes land; they wait for pending mutations to persist. */
-async function settle() {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
+const settle = () => jest.advanceTimersByTimeAsync(0);
 
 /** Stores a Multiple record the way an older release left it. */
 async function insertMultiple(stations: MultipleStation[], masterVolume = 1) {
@@ -222,8 +228,15 @@ async function reset() {
   }
 }
 
-beforeEach(reset);
-afterEach(reset);
+beforeEach(async () => {
+  await reset();
+  jest.useFakeTimers();
+});
+afterEach(async () => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+  await reset();
+});
 
 describe("migrateMultipleSession", () => {
   test("drops a channel whose session radio left sessionStorage", async () => {

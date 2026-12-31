@@ -3,6 +3,7 @@ import {
   beforeEach,
   describe,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -100,7 +101,7 @@ const planOf = (nodes: object[], edges: object[]) => {
 };
 const alone = (from: Radio, data: object = {}, type = "station") =>
   planOf([node("a", type, { radio: from, ...data })], [cable("a", "speakers")]);
-const tick = () => new Promise((done) => setTimeout(done, 0));
+const tick = () => jest.advanceTimersByTimeAsync(0);
 
 const nowhere: Places = { follow: () => () => undefined, of: () => undefined };
 
@@ -139,9 +140,12 @@ const openNode = (places = nowhere) => {
 
 let leaveBrowser = (): void => undefined;
 beforeEach(() => {
+  jest.useFakeTimers();
   leaveBrowser = pretendBrowser(CHROME);
 });
 afterEach(() => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   leaveBrowser();
   modes.player = undefined;
   resetAllPlaybackRuntime();

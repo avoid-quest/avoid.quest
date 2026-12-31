@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 // biome-ignore lint/performance/noNamespaceImport: exercise the installed SDK
 import * as Sentry from "@sentry/react";
@@ -34,6 +42,7 @@ const known = Reflect.getOwnPropertyDescriptor(globalThis, "window");
 let sentry: typeof InPage;
 
 beforeEach(async () => {
+  jest.useFakeTimers();
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: page,
@@ -45,6 +54,7 @@ beforeEach(async () => {
   sentry = await import(`./in-page?${crypto.randomUUID()}`);
 });
 afterEach(() => {
+  jest.useRealTimers();
   if (known) {
     Object.defineProperty(globalThis, "window", known);
   } else {
@@ -58,7 +68,7 @@ const rejectInPage = (reason: unknown) =>
   page.dispatchEvent(
     Object.assign(new Event("unhandledrejection"), { reason })
   );
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+const settle = () => jest.advanceTimersByTimeAsync(5);
 const ONERROR = "auto.browser.global_handlers.onerror";
 
 test("what goes wrong before Sentry is there brings it, and is handed over once, in order", async () => {
@@ -117,6 +127,8 @@ test("without an address nothing is kept, nor Sentry loaded", async () => {
 });
 
 test("the real SDK sends an early error as it sends one that it hears itself", async () => {
+  // The SDK sends by timers of its own, and says when it is done.
+  jest.useRealTimers();
   const sent: string[] = [];
   const fetched = spyOn(globalThis, "fetch").mockImplementation(((
     _url: unknown,

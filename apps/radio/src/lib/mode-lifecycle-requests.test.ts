@@ -1,4 +1,13 @@
-import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 // biome-ignore lint/performance/noNamespaceImport: observe production reporting without replacing the error module
 import * as Sentry from "@sentry/core";
@@ -66,7 +75,7 @@ function storeMode(mode: PlaybackSessionId) {
 
 // Let synchronization reach the manager while its transition is in flight.
 function flushTasks() {
-  return new Promise((resolve) => setTimeout(resolve, 0));
+  return jest.advanceTimersByTimeAsync(0);
 }
 
 function fakeLifecycle(): ModeLifecycle {
@@ -116,6 +125,11 @@ function createCrossTabHarness() {
 beforeEach(async () => {
   await resetPlaybackSessions();
   await resetSettings();
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
 });
 
 describe("mode lifecycle requests", () => {

@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 
 import {
   createLocalNamModelId,
@@ -85,9 +93,16 @@ async function resetCollections() {
   loadNodeGraph(null);
 }
 
-beforeEach(resetCollections);
+beforeEach(async () => {
+  await resetCollections();
+  jest.useFakeTimers();
+});
 
-afterEach(resetCollections);
+afterEach(async () => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+  await resetCollections();
+});
 
 const position = { x: 0, y: 0 };
 const INVALID_PATCH = /Invalid patch/u;
@@ -643,7 +658,7 @@ describe("mergeImportedData", () => {
         restoreStateOnLoad: true,
       },
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
 
     await mergeImportedData(
       validateImportData({
@@ -1219,7 +1234,7 @@ describe("Node patch backups", () => {
           settings: { player: { mode: "node" } },
         })
       );
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await jest.advanceTimersByTimeAsync(0);
 
       expect(getPlaybackSession("node")?.masterVolume).toBe(0.1);
       expect(outputs).toHaveBeenCalled();
@@ -1253,7 +1268,7 @@ describe("Node patch backups", () => {
             settings: { player: { mode } },
           })
         );
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await jest.advanceTimersByTimeAsync(0);
         expect(getSettings()?.player.mode).toBe(mode);
         expect(outputs).not.toHaveBeenCalled();
         expect(player.mix).toBe(mix);
@@ -1328,7 +1343,7 @@ describe("Node patch backups", () => {
     );
     const graph = { ...session.graph, futureField: "keep me", version: NEWER };
     await writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
     loadNodeGraphMigration(migrateNodeGraph(graph));
     const imported = buildNodeGraphFromTemplate("blank");
 
@@ -1374,7 +1389,7 @@ describe("Node patch backups", () => {
         ...session,
         graph,
       });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await jest.advanceTimersByTimeAsync(0);
 
       const exported = await createDatabaseExport();
 
@@ -1520,7 +1535,7 @@ describe("local NAM file backups", () => {
     await saveNamModel(modelId, bytes);
     const graph = { ...patchWithModel(modelId), version: NEWER };
     await writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
 
     const exported = await createDatabaseExport();
 
@@ -1847,7 +1862,7 @@ describe("found songs in a backup", () => {
       song("oldest", 1),
       song("older", 2),
     ]);
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
     await mergeImportedData(parseImportData(backup));
     expect(ids()).toHaveLength(300);
     expect(ids()[0]).toBe("new");

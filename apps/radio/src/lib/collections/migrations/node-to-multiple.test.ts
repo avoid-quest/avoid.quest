@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio/playback/types";
 import { buildNodeSessionFromTemplate } from "@/lib/node-graph/template-sessions";
@@ -64,13 +64,18 @@ async function reset() {
   }
 }
 
-beforeEach(reset);
-afterEach(reset);
+beforeEach(async () => {
+  await reset();
+  jest.useFakeTimers();
+});
+afterEach(async () => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+  await reset();
+});
 
 /** Lets unvalidated writes land; they wait for pending mutations to persist. */
-async function settle() {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
+const settle = () => jest.advanceTimersByTimeAsync(0);
 
 /** The stored `"multiple"` record, which the session schema now rejects. */
 function getMultiple(): unknown {

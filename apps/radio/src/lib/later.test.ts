@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, jest, spyOn, test } from "bun:test";
 
 import { loadTheRest } from "./later";
 import { getMidiControl } from "./midi";
@@ -8,6 +8,7 @@ import { MIDI_STORAGE_KEY } from "./midi/storage-key";
 async function inPage(
   run: (page: EventTarget, idle: (() => void)[]) => Promise<void>
 ) {
+  jest.useFakeTimers();
   const known = Reflect.getOwnPropertyDescriptor(globalThis, "window");
   const idle: (() => void)[] = [];
   const page = Object.assign(new EventTarget(), {
@@ -20,6 +21,7 @@ async function inPage(
   try {
     await run(page, idle);
   } finally {
+    jest.useRealTimers();
     if (known) {
       Object.defineProperty(globalThis, "window", known);
     } else {
@@ -27,7 +29,7 @@ async function inPage(
     }
   }
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settle = () => jest.advanceTimersByTimeAsync(0);
 
 test("the rest comes one after another, and what fails comes once the network is back", () =>
   inPage(async (page, idle) => {
@@ -78,7 +80,9 @@ test.each([
   ["a controller can move things once the app is there", '{"state":{}}', 1],
   ["who has no controller loads nothing for one", null, 0],
 ])("%s", (_, saved, starts) =>
-  inPage(async (_page, idle) => {
+  inPage(async (page) => {
+    // This one never has anything to do.
+    Object.assign(page, { requestIdleCallback: (then: () => void) => then() });
     const start = spyOn(getMidiControl(), "start").mockReturnValue(undefined);
     const known = Reflect.getOwnPropertyDescriptor(globalThis, "localStorage");
     Object.defineProperty(globalThis, "localStorage", {
@@ -90,9 +94,7 @@ test.each([
     try {
       const all = loadTheRest();
       expect(start).not.toHaveBeenCalled();
-      const next = setInterval(() => idle.shift()?.(), 1);
       await all;
-      clearInterval(next);
       expect(start).toHaveBeenCalledTimes(starts);
     } finally {
       start.mockRestore();

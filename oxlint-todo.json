@@ -287,11 +287,6 @@
     "apps/radio/src/utils/platform.functions.ts",
     "packages/error/src/in-page.ts"
   ],
-  "react/set-state-in-effect": [
-    "apps/radio/src/components/client-only.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.tsx",
-    "apps/radio/src/lib/audio/hooks/use-audio-devices.ts"
-  ],
   "react/todo": [
     "apps/radio/src/components/changelog/whats-new.tsx",
     "apps/radio/src/components/import-page.tsx",

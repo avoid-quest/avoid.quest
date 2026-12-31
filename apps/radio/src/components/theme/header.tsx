@@ -1,7 +1,7 @@
 import { AvoidLogo, Skeleton } from "@avoid.quest/ui";
+import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, useSyncExternalStore } from "react";
 
-import { ClientOnly } from "../client-only";
 import { LazyBoundary, lazyWithRetry } from "../lazy-recovery";
 
 // Each control loads and fails on its own, so a missing chunk costs one button.

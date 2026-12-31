@@ -592,8 +592,12 @@ test("the embedded input inspector retains an accessible Remove action", async (
   expect(onRemove).toHaveBeenCalledTimes(1);
 });
 
-for (const supported of [true, false]) {
-  test(`the embedded output inspector retains removal when sink selection is ${supported ? "supported" : "unsupported"}`, async () => {
+test.each([
+  ["supported", true],
+  ["unsupported", false],
+] as const)(
+  "the embedded output inspector retains removal when sink selection is %s",
+  async (_, supported) => {
     const onRemove = mock(noop);
     const view = render(
       <OutputHarness
@@ -606,5 +610,5 @@ for (const supported of [true, false]) {
     await flush();
     fireEvent.click(view.getByRole("button", { name: "Remove output device" }));
     expect(onRemove).toHaveBeenCalledTimes(1);
-  });
-}
+  }
+);

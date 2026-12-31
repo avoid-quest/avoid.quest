@@ -185,8 +185,9 @@ describe("migrateNodeToMultiple", () => {
       }
     },
   };
-  for (const [name, strip] of Object.entries(strippedPatches)) {
-    test(`rebuilds from the backup when the patch ${name}`, async () => {
+  test.each(Object.entries(strippedPatches))(
+    "rebuilds from the backup when the patch %s",
+    async (_, strip) => {
       await writeLegacyRecord(settingsCollection, {
         id: SETTINGS_ID,
         player: { mode: "multiple", restoreStateOnLoad: true },
@@ -257,8 +258,8 @@ describe("migrateNodeToMultiple", () => {
       ).toEqual([{ id: "multi:kexp", volume: 0.25 }]);
       expect(readMultipleBackup(storage)?.mode).toBe("multiple");
       expect(storedMode()).toBe("multiple");
-    });
-  }
+    }
+  );
 
   test("round-trips through the forward migration", async () => {
     insertNodeSession();

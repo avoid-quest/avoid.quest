@@ -120,26 +120,24 @@ if (scenario) {
     expect(windowErrors).toEqual([]);
   });
 } else {
-  for (const pageScenario of Object.keys(scenarios)) {
-    test(`boot with ${pageScenario}`, async () => {
-      // Each process is a fresh page: module caches and collection storage start together.
-      const child = Bun.spawn([process.execPath, "test", import.meta.path], {
-        env: {
-          ...process.env,
-          AVOID_QUEST_BLOCKED_STORAGE_SCENARIO: pageScenario,
-        },
-        stderr: "pipe",
-        stdout: "pipe",
-        timeout: 10_000,
-      });
-      const [stderr, exitCode] = await Promise.all([
-        new Response(child.stderr).text(),
-        child.exited,
-      ]);
-      expect({ errors: exitCode === 0 ? "" : stderr, exitCode }).toEqual({
-        errors: "",
-        exitCode: 0,
-      });
+  test.each(Object.keys(scenarios))("boot with %s", async (pageScenario) => {
+    // Each process is a fresh page: module caches and collection storage start together.
+    const child = Bun.spawn([process.execPath, "test", import.meta.path], {
+      env: {
+        ...process.env,
+        AVOID_QUEST_BLOCKED_STORAGE_SCENARIO: pageScenario,
+      },
+      stderr: "pipe",
+      stdout: "pipe",
+      timeout: 10_000,
     });
-  }
+    const [stderr, exitCode] = await Promise.all([
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+    expect({ errors: exitCode === 0 ? "" : stderr, exitCode }).toEqual({
+      errors: "",
+      exitCode: 0,
+    });
+  });
 }

@@ -325,23 +325,21 @@ if (scenario) {
     expect(getCachedNamModel(modelId)).toBeNull();
   });
 } else {
-  for (const pageScenario of scenarios) {
-    test(`mode boot: ${pageScenario}`, async () => {
-      // Each process is a fresh page: module caches and collection storage start together.
-      const child = Bun.spawn([process.execPath, "test", import.meta.path], {
-        env: { ...process.env, AVOID_QUEST_MODE_BOOT_SCENARIO: pageScenario },
-        stderr: "pipe",
-        stdout: "pipe",
-        timeout: 5000,
-      });
-      const [stderr, exitCode] = await Promise.all([
-        new Response(child.stderr).text(),
-        child.exited,
-      ]);
-      expect({ errors: exitCode === 0 ? "" : stderr, exitCode }).toEqual({
-        errors: "",
-        exitCode: 0,
-      });
+  test.each(scenarios)("mode boot: %s", async (pageScenario) => {
+    // Each process is a fresh page: module caches and collection storage start together.
+    const child = Bun.spawn([process.execPath, "test", import.meta.path], {
+      env: { ...process.env, AVOID_QUEST_MODE_BOOT_SCENARIO: pageScenario },
+      stderr: "pipe",
+      stdout: "pipe",
+      timeout: 5000,
     });
-  }
+    const [stderr, exitCode] = await Promise.all([
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+    expect({ errors: exitCode === 0 ? "" : stderr, exitCode }).toEqual({
+      errors: "",
+      exitCode: 0,
+    });
+  });
 }

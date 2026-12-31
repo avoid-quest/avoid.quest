@@ -121,8 +121,9 @@ if (mode) {
     }
   });
 } else {
-  for (const playerMode of ["single", "node", "dj"]) {
-    test(`${playerMode} retries a failed chunk only when asked`, async () => {
+  test.each(["single", "node", "dj"])(
+    "%s retries a failed chunk only when asked",
+    async (playerMode) => {
       const child = Bun.spawn([process.execPath, "test", import.meta.path], {
         env: { ...process.env, AVOID_QUEST_RENDER_RETRY_MODE: playerMode },
         stderr: "pipe",
@@ -137,6 +138,6 @@ if (mode) {
         errors: "",
         exitCode: 0,
       });
-    });
-  }
+    }
+  );
 }

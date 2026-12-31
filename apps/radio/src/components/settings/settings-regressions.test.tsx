@@ -227,8 +227,9 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
     }
   });
 
-  for (const result of ["commit", "rollback"]) {
-    test(`mode request is busy immediately, delays its spinner, and ${result}s selection`, async () => {
+  test.each(["commit", "rollback"])(
+    "mode request is busy immediately, delays its spinner, and %ss selection",
+    async (result) => {
       const view = render(<ModeSelect />);
       const dj = view.getByRole("button", { name: "DJ" });
       fireEvent.click(dj);
@@ -254,11 +255,12 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
           .getByRole("button", { name: result === "commit" ? "DJ" : "Node" })
           .getAttribute("aria-pressed")
       ).toBe("true");
-    });
-  }
+    }
+  );
 
-  for (const scale of ["linear", "log"] as const) {
-    test(`${scale} knob does not jump when Shift changes during a drag`, () => {
+  test.each(["linear", "log"] as const)(
+    "%s knob does not jump when Shift changes during a drag",
+    (scale) => {
       function Harness() {
         const [value, setValue] = useState(1);
         return (
@@ -304,8 +306,8 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
         fine - normal
       );
       pointer("pointerup", 46);
-    });
-  }
+    }
+  );
 
   test("tooltips delay hover, share the skip delay, and show keyboard descriptions promptly", async () => {
     const { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } =

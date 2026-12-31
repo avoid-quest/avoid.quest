@@ -140,8 +140,9 @@ function openSearch(
   return { onLoad, view };
 }
 
-for (const cancellation of ["query", "close", "unmount"] as const) {
-  test(`a ${cancellation} cancels a pending toolbar pick before it can load`, async () => {
+test.each(["query", "close", "unmount"] as const)(
+  "a %s cancels a pending toolbar pick before it can load",
+  async (cancellation) => {
     const pending = Promise.withResolvers<SourceLoad>();
     const load = spyOn(loaders, "loadSearchSource").mockImplementation(
       () => pending.promise
@@ -164,8 +165,8 @@ for (const cancellation of ["query", "close", "unmount"] as const) {
       await pending.promise;
     });
     expect(onLoad).not.toHaveBeenCalled();
-  });
-}
+  }
+);
 
 test("a query cancels a found song that still opens, and it can be loaded again", async () => {
   const opening = Promise.withResolvers<{ radio: Radio; seconds: number }>();
@@ -266,8 +267,9 @@ test("a newer selection owns the toolbar error even if the older load rejects la
   expect(onLoad).not.toHaveBeenCalled();
 });
 
-for (const cancellation of ["query", "unmount"] as const) {
-  test(`a direct stream canceled by ${cancellation} never enters the session collection`, async () => {
+test.each(["query", "unmount"] as const)(
+  "a direct stream canceled by %s never enters the session collection",
+  async (cancellation) => {
     const add = mock(() => undefined);
     const remove = mock(() => undefined);
     const intake = createStationIntake({
@@ -304,11 +306,15 @@ for (const cancellation of ["query", "unmount"] as const) {
     expect(add).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
     expect(onLoad).not.toHaveBeenCalled();
-  });
-}
+  }
+);
 
-for (const canceled of [false, true]) {
-  test(`a DJ directory pick ${canceled ? "canceled by a new query stays out of" : "enters"} the session library`, async () => {
+test.each([
+  ["enters", false],
+  ["canceled by a new query stays out of", true],
+] as const)(
+  "a DJ directory pick %s the session library",
+  async (_, canceled) => {
     searchStub();
     const session: Radio[] = [];
     const intake = createStationIntake({
@@ -351,8 +357,8 @@ for (const canceled of [false, true]) {
     if (!canceled) {
       expect(sessionsAtLoad[0]).toHaveLength(1);
     }
-  });
-}
+  }
+);
 
 test("station library search respects the supplied visible collection instead of restoring hidden defaults", async () => {
   const { renderHook } = await import("@testing-library/react");

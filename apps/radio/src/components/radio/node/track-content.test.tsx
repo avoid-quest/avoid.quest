@@ -305,8 +305,9 @@ test("a platform link pending in one view cannot report a stale failure after th
   }
 });
 
-for (const provider of ["radio-browser", "radiogarden", "local"]) {
-  test(`Track ${provider} filter syncs both views and survives stored remount`, () => {
+test.each(["radio-browser", "radiogarden", "local"])(
+  "Track %s filter syncs both views and survives stored remount",
+  (provider) => {
     const { patch, inspector, store, view, client, actions } =
       renderBothViews();
     const expectedLabel = PROVIDER_LABELS[provider];
@@ -343,5 +344,5 @@ for (const provider of ["radio-browser", "radiogarden", "local"]) {
       </QueryClientProvider>
     );
     expect(selectedPlatformLabel(reopened.container)).toBe(expectedLabel);
-  });
-}
+  }
+);

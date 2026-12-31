@@ -580,8 +580,9 @@ describe("migrateMultipleSession", () => {
       },
     }),
   };
-  for (const [name, createStorage] of Object.entries(unusableStorages)) {
-    test(`keeps multiple when the node insert fails with ${name}`, () => {
+  test.each(Object.entries(unusableStorages))(
+    "keeps multiple when the node insert fails with %s",
+    (_, createStorage) => {
       const originalWarn = console.warn;
       console.warn = mock(() => undefined);
       const deleted: string[] = [];
@@ -600,8 +601,8 @@ describe("migrateMultipleSession", () => {
       }
 
       expect(deleted).toEqual([]);
-    });
-  }
+    }
+  );
 
   test("replaces a corrupt backup before giving up the record", () => {
     const originalWarn = console.warn;
@@ -714,30 +715,31 @@ describe("migrateMultipleSession", () => {
     },
   };
 
-  for (const stored of [true, false]) {
-    test(`without a backup, multiple ${stored ? "goes once Node is stored" : "stays when Node cannot be stored"}`, async () => {
-      const originalWarn = console.warn;
-      console.warn = mock(() => undefined);
-      await insertMultiple([{ radio: radio("kexp") }]);
-      const persisted = Promise.withResolvers<void>();
-      const sessions = sessionsPersistingOn(persisted.promise);
+  test.each([
+    ["goes once Node is stored", true],
+    ["stays when Node cannot be stored", false],
+  ] as const)("without a backup, multiple %s", async (_, stored) => {
+    const originalWarn = console.warn;
+    console.warn = mock(() => undefined);
+    await insertMultiple([{ radio: radio("kexp") }]);
+    const persisted = Promise.withResolvers<void>();
+    const sessions = sessionsPersistingOn(persisted.promise);
 
-      try {
-        migrateMultipleSession({ ...collections, sessions }, fullStorage);
-        expect(hasMultiple()).toBe(true);
+    try {
+      migrateMultipleSession({ ...collections, sessions }, fullStorage);
+      expect(hasMultiple()).toBe(true);
 
-        if (stored) {
-          persisted.resolve();
-        } else {
-          persisted.reject(new Error("QuotaExceededError"));
-        }
-        await settle();
-      } finally {
-        console.warn = originalWarn;
+      if (stored) {
+        persisted.resolve();
+      } else {
+        persisted.reject(new Error("QuotaExceededError"));
       }
-      expect(hasMultiple()).toBe(!stored);
-    });
-  }
+      await settle();
+    } finally {
+      console.warn = originalWarn;
+    }
+    expect(hasMultiple()).toBe(!stored);
+  });
 
   test("without a backup, a newer multiple written meanwhile stays", async () => {
     const originalWarn = console.warn;
@@ -935,8 +937,9 @@ describe("watchLegacyMultipleWrites", () => {
 });
 
 describe("from raw localStorage", () => {
-  for (const restoreStateOnLoad of [true, false]) {
-    test(`migrates and later updates validate (restoreStateOnLoad ${restoreStateOnLoad})`, async () => {
+  test.each([true, false])(
+    "migrates and later updates validate (restoreStateOnLoad %s)",
+    async (restoreStateOnLoad) => {
       const result = await runRawStorageScenario({
         crossTab: false,
         restoreStateOnLoad,
@@ -961,8 +964,8 @@ describe("from raw localStorage", () => {
       );
       expect(result.masterVolume).toBe(restoreStateOnLoad ? 0.3 : 1);
       expect(result.laneVolumes).toEqual(restoreStateOnLoad ? [0.9, 1] : []);
-    });
-  }
+    }
+  );
 
   test("a multiple record synced from another tab is removed", async () => {
     const result = await runRawStorageScenario({

@@ -47,7 +47,7 @@ export function NotFoundView() {
       <div className="text-center">
         <h1 className="mb-2 text-lg font-semibold">Page not found</h1>
         <p className="text-muted-foreground mb-6 text-sm">
-          This page doesn't exist or has moved.
+          This page doesn&apos;t exist or has moved.
         </p>
         <Link to="/">
           <Button size="sm">

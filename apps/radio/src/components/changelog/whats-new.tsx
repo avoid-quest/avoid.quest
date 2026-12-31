@@ -125,7 +125,7 @@ export function WhatsNew() {
           ) : null}
         </PopoverTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
-          What's new
+          What&apos;s new
         </TooltipContent>
       </Tooltip>
       <PopoverContent align="end" className="w-80" flush>

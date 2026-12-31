@@ -141,7 +141,7 @@ export function useAudioDevices(
     if (typeof navigator === "undefined" || !navigator.mediaDevices) {
       return;
     }
-    const handler = () => loadDevices();
+    const handler = () => void loadDevices();
     navigator.mediaDevices.addEventListener("devicechange", handler);
     return () => {
       navigator.mediaDevices.removeEventListener("devicechange", handler);

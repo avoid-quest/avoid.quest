@@ -5,7 +5,7 @@ import { usePlatformLoad } from "@/lib/hooks/use-platform-query";
 
 type UseDjTrackLoadOptions = {
   mode?: "dj" | "node";
-  onLoad: (radio: Radio) => void;
+  onLoad: (radio: Radio) => void | Promise<void>;
   onError?: (message: string, code: string) => void;
   onSettled?: () => void;
 };
@@ -32,7 +32,7 @@ export function useDjTrackLoad(options: UseDjTrackLoadOptions) {
         options.onSettled?.();
       },
       onSuccess: (radio) => {
-        options.onLoad(radio);
+        void options.onLoad(radio);
         options.onSettled?.();
       },
     });

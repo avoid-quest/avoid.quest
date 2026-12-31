@@ -267,21 +267,19 @@ class GuildPlayer {
 
     patchConnectionForStereo(this.connection);
 
-    this.connection.on(VoiceConnectionStatus.Disconnected, async () => {
+    this.connection.on(VoiceConnectionStatus.Disconnected, () => {
       if (!this.connection) {
         return;
       }
-      try {
-        await Promise.race([
-          entersState(this.connection, VoiceConnectionStatus.Signalling, 5000),
-          entersState(this.connection, VoiceConnectionStatus.Connecting, 5000),
-        ]);
-      } catch {
+      Promise.race([
+        entersState(this.connection, VoiceConnectionStatus.Signalling, 5000),
+        entersState(this.connection, VoiceConnectionStatus.Connecting, 5000),
+      ]).catch(() => {
         // Somebody may have stopped this player and started another since.
         if (players.get(this.guildId) === this) {
           destroyGuildPlayer(this.guildId);
         }
-      }
+      });
     });
 
     this.clearDisconnectTimer();

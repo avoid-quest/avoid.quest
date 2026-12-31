@@ -106,7 +106,7 @@ export function RadioItemActions({
     if (await show(enabled)) {
       toast.success(
         enabled ? `Showing "${radio.name}"` : `Hid "${radio.name}"`,
-        { action: { label: "Undo", onClick: () => show(!enabled) } }
+        { action: { label: "Undo", onClick: () => void show(!enabled) } }
       );
     }
   };

@@ -1235,16 +1235,6 @@
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"
   ],
-  "typescript/no-misused-promises": [
-    "apps/discord-bot/src/index.ts",
-    "apps/discord-bot/src/voice/guild-player.ts",
-    "apps/radio/src/components/radio/dj/external-search/index.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-results.tsx",
-    "apps/radio/src/components/radio/index.tsx",
-    "apps/radio/src/components/radio/radio-item-actions.tsx",
-    "apps/radio/src/lib/audio/hooks/use-audio-devices.ts",
-    "apps/radio/src/lib/hooks/use-deck-state.ts"
-  ],
   "typescript/no-unnecessary-type-conversion": [
     "apps/radio/src/components/audio/midi-control-wrapper.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-tracklist.tsx",

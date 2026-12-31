@@ -9,8 +9,12 @@ const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
 });
 
-client.once(Events.ClientReady, handleReady);
-client.on(Events.InteractionCreate, handleInteractionCreate);
+client.once(Events.ClientReady, (ready) => {
+  void handleReady(ready);
+});
+client.on(Events.InteractionCreate, (interaction) => {
+  void handleInteractionCreate(interaction);
+});
 client.on(Events.VoiceStateUpdate, handleVoiceStateUpdate);
 
 void client.login(config.discordToken());

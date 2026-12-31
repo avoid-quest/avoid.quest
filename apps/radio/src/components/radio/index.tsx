@@ -55,7 +55,9 @@ export function Radios() {
     // replacement. Committing that could fail on the same stale record
     // the settings step could not rewrite and roll the mode back.
     // In a turn of its own, as the screen that is drawn now would come only after it.
-    const turn = setTimeout(() => startMode(mode), 0);
+    const turn = setTimeout(() => {
+      void startMode(mode);
+    }, 0);
     return () => clearTimeout(turn);
   }, [mode, hasSettings]);
 

@@ -265,7 +265,7 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
       env: { ...process.env, AVOID_QUEST_IMPORT_REGRESSION: "1" },
       stderr: "pipe",
       stdout: "pipe",
-      timeout: 20_000,
+      timeout: 5000,
     });
     const [stderr, exitCode] = await Promise.all([
       new Response(child.stderr).text(),
@@ -275,5 +275,5 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
       errors: "",
       exitCode: 0,
     });
-  }, 25_000);
+  });
 }

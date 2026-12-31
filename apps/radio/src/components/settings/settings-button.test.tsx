@@ -263,7 +263,7 @@ if (scenario === "drawer-fails") {
         },
         stderr: "pipe",
         stdout: "pipe",
-        timeout: 20_000,
+        timeout: 5000,
       });
       const [stderr, exitCode] = await Promise.all([
         new Response(child.stderr).text(),
@@ -273,7 +273,6 @@ if (scenario === "drawer-fails") {
         errors: "",
         exitCode: 0,
       });
-    },
-    25_000
+    }
   );
 }

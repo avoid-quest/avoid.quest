@@ -186,7 +186,7 @@ test("shows damaged and saved stations as the app itself lists them", async () =
         .mode
     ).toBe(app.mode);
   }
-}, 30_000);
+});
 
 beforeEach(() => {
   jest.useFakeTimers();

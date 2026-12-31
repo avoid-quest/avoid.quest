@@ -122,17 +122,6 @@
     "apps/radio/src/lib/node-graph/graph-edits.test.ts",
     "apps/radio/src/lib/player/mix.test.ts"
   ],
-  "avoid/no-test-timeout-or-unreasoned-skip": [
-    "apps/radio/src/components/audio/visualizations/use-canvas-draw.test.tsx",
-    "apps/radio/src/components/radio/first-screen-script.test.tsx",
-    "apps/radio/src/components/settings/audio-settings.test.tsx",
-    "apps/radio/src/components/settings/import-export.test.tsx",
-    "apps/radio/src/components/settings/settings-button.test.tsx",
-    "apps/radio/src/components/settings/settings-regressions.test.tsx",
-    "apps/radio/src/lib/collections/node-session-persistence.test.ts",
-    "apps/radio/src/lib/hooks/use-settings.test.tsx",
-    "apps/radio/src/lib/node-graph/validate.test.ts"
-  ],
   "complexity": [
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-transport.tsx",

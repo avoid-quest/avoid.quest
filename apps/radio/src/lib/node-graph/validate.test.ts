@@ -1545,7 +1545,7 @@ describe("validate: large patches", () => {
     const analysis = analyseGraph(graph(nodes, edges));
     expect(analysis.issues).toEqual([]);
     expect(analysis.wired).toHaveLength(edges.length);
-  }, 3000);
+  });
 
   test.each([
     ["station", 25],

@@ -14,6 +14,11 @@ test("the prerendered pages get the same headers as the Worker's, 404.html at an
     .split("\n")
     .filter((line) => line.startsWith("  "))
     .map((line) => line.trim().split(": "));
-  // @ts-expect-error the route's headers don't read their argument.
-  expect(Object.fromEntries(headers)).toEqual(await Route.options.headers?.());
+  const pageHeaders = Route.options.headers;
+  if (!pageHeaders) {
+    throw new Error("the pages send no headers");
+  }
+  // They don't read their argument.
+  const sent: unknown = await Reflect.apply(pageHeaders, undefined, []);
+  expect(Object.fromEntries(headers)).toEqual(sent);
 });

@@ -669,9 +669,6 @@
     "apps/radio/src/components/radio/node/source-node-frame.tsx",
     "apps/radio/src/components/radio/radio-logo.tsx"
   ],
-  "typescript/ban-ts-comment": [
-    "apps/radio/src/components/root/page-headers.test.ts"
-  ],
   "typescript/consistent-type-assertions": [
     "apps/discord-bot/src/voice/direct-audio.test.ts",
     "apps/discord-bot/src/voice/direct-audio.ts",

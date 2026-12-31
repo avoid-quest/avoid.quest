@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 import { getMidiControl } from "@/lib/midi";
 import {
@@ -18,8 +18,9 @@ type ActionsBinding = ReturnType<
  */
 export function useNodeMidi(graph: NodeGraph | null): void {
   const bindingRef = useRef<ActionsBinding | null>(null);
-  const latestGraphRef = useRef(graph);
-  latestGraphRef.current = graph;
+  const bindGraph = useEffectEvent(() => {
+    bindingRef.current?.update(graph ? createNodeMidiActions(graph) : []);
+  });
   const signature = graph ? nodeMidiSignature(graph) : "";
 
   useEffect(() => {
@@ -36,9 +37,8 @@ export function useNodeMidi(graph: NodeGraph | null): void {
     };
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the signature stands for the graph's shape
   useEffect(() => {
-    const latest = latestGraphRef.current;
-    bindingRef.current?.update(latest ? createNodeMidiActions(latest) : []);
+    bindGraph();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the signature is the patch's shape; a knob turn changes only the patch
   }, [signature]);
 }

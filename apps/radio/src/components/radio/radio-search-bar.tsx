@@ -500,13 +500,14 @@ export function RadioSearchBar({
   const hasQuery = query.trim().length > 0;
   const showDropdown = isOpen && hasQuery;
   const lastIndex = results.length - 1;
-  const activeResult =
-    results.find((result) => result.key === activeKey) ?? results[0];
+  const [firstResult] = results;
+  const chosenResult = results.find((result) => result.key === activeKey);
+  // The first one for this text stays the active one when others arrive before it.
+  if (!chosenResult && firstResult && !firstResult.isLeftOver) {
+    setActiveKey(firstResult.key);
+  }
+  const activeResult = chosenResult ?? firstResult;
   const clampedActiveIndex = activeResult ? results.indexOf(activeResult) : 0;
-  const selectedKey = activeResult?.key ?? null;
-  useEffect(() => {
-    setActiveKey(selectedKey);
-  }, [selectedKey]);
   const moveActive = (step: number) => {
     const next = Math.max(0, Math.min(clampedActiveIndex + step, lastIndex));
     setActiveKey(results[next]?.key ?? null);

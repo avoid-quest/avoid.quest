@@ -425,7 +425,7 @@ class GuildPlayer {
       this.ignoredIdleResources.delete(skippedResource);
     }
     if (next) {
-      this.play(next).catch((err) => {
+      this.play(next).catch((err: unknown) => {
         console.error("[GuildPlayer] Skip play failed:", err);
         void this.playNext();
       });

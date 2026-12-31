@@ -28,12 +28,21 @@ export function DeckNextLine({
   const line = useRef<HTMLDivElement>(null);
   const hasFocus = useRef(false);
   const state = shown && note;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs whenever the line says something else
+  const lastState = useRef(state);
   useLayoutEffect(() => {
-    if (hasFocus.current) {
+    const saysSomethingElse = state !== lastState.current;
+    lastState.current = state;
+    // A button that goes away with the focus tells nobody, so it may be elsewhere by now.
+    const { activeElement } = document;
+    const isInLine = line.current?.contains(activeElement);
+    const isLost = activeElement === document.body;
+    if (hasFocus.current && (isInLine ? saysSomethingElse : isLost)) {
       line.current?.closest<HTMLElement>('[role="group"]')?.focus();
     }
-  }, [state]);
+    hasFocus.current &&=
+      line.current?.contains(document.activeElement) ?? false;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- "Load" goes away when the deck plays, maybe with the focus
+  }, [state, canLoad]);
 
   return (
     <div

@@ -18,7 +18,7 @@ export async function initializeRootCollections(
   const syncChanges = await initializeCriticalCollections(() => {
     screen = loadScreen(getSettings()?.player.mode ?? "single").then(
       () => true,
-      (error) => {
+      (error: unknown) => {
         console.error("[radio] Failed to preload radio mode:", error);
         return false;
       }

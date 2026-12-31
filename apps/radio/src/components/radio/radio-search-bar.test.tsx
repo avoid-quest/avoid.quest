@@ -440,6 +440,92 @@ test("a late directory result preserves the keyboard-selected station identity",
   expect(onSelectDiscovered).toHaveBeenCalledWith(garden.radio);
 });
 
+test("typing on after the arrow keys starts at the first result again", async () => {
+  Object.defineProperty(window.HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: noop,
+  });
+  const [one, two, old] = ["Jazz One", "Jazz Two", "Jazz Old"].map((name) =>
+    directoryCandidate("radio-browser", name)
+  );
+  browserSearch = async (query) =>
+    [query === "jazz o" && old, one, query === "jazz" && two].filter(
+      (found) => found !== undefined && found !== false
+    );
+  const { search, type, view } = renderSearch({ radios: [] });
+  const isActive = () =>
+    document.getElementById(search.getAttribute("aria-activedescendant") ?? "")
+      ?.textContent;
+  type("jazz");
+  await view.findByRole("button", { name: "Listen to Jazz Two" });
+  fireEvent.keyDown(search, { key: "ArrowDown" });
+  expect(isActive()).toContain("Jazz Two");
+  type("jazz o");
+  await view.findByRole("button", { name: "Listen to Jazz Old" });
+  expect(isActive()).toContain("Jazz Old");
+});
+
+test("the first result stays the active one when the same one is first for a new text", async () => {
+  const garden = directoryCandidate("radio-garden", "Radio Garden");
+  gardenSearch = async () => [garden];
+  const { search, type, view } = renderSearch({ radios: [] });
+  type("radio");
+  await view.findByRole("button", { name: "Listen to Radio Garden" });
+  const browser = deferred<StationDiscoveryCandidate[]>();
+  const asked = deferred<undefined>();
+  browserSearch = () => {
+    asked.resolve(undefined);
+    return browser.promise;
+  };
+  type("radio g");
+  await act(() => asked.promise);
+  act(() => {
+    browser.resolve([directoryCandidate("radio-browser", "Radio Gold")]);
+  });
+  await view.findByRole("button", { name: "Listen to Radio Gold" });
+  expect(
+    document.getElementById(search.getAttribute("aria-activedescendant") ?? "")
+      ?.textContent
+  ).toContain("Radio Garden");
+});
+
+test.each([
+  ["after a typo", ["jazz", "jazz q", "jazz t"], ["Jazz One", "Jazz Two"]],
+  [
+    "that didn't fit on the list",
+    ["jazz", "jazz t"],
+    [..."12345678".split("").map((n) => `Jazz ${n}`), "Jazz Two"],
+  ],
+  [
+    "that didn't fit the text",
+    ["jazz one", "jazz t"],
+    ["Jazz One", "Jazz Two"],
+  ],
+])(
+  "a result left over %s isn't taken for a new one",
+  async (_, texts, names) => {
+    browserSearch = async (query) =>
+      (query === "jazz t" ? ["Jazz Top", "Jazz Two"] : names).map((name) =>
+        directoryCandidate("radio-browser", name)
+      );
+    const { search, type, view } = renderSearch({ radios: [] });
+    const [first = "", ...others] = texts;
+    type(first);
+    await view.findByRole("button", { name: `Listen to ${names[0]}` });
+    await waitFor(() => expect(view.queryByText("Searching…")).toBeNull());
+    await act(() => Bun.sleep(20));
+    for (const text of others) {
+      type(text);
+    }
+    await view.findByRole("button", { name: "Listen to Jazz Top" });
+    expect(
+      document.getElementById(
+        search.getAttribute("aria-activedescendant") ?? ""
+      )?.textContent
+    ).toContain("Jazz Top");
+  }
+);
+
 test("mouse selection restores input focus and touch selection avoids opening the keyboard", async () => {
   const { search, type, view } = renderSearch({});
   type("KEXP");

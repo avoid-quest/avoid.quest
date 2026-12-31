@@ -1,8 +1,11 @@
 import { useStore } from "@tanstack/react-store";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
-import { setStationDiscoveryPlaybackNeedsNetwork } from "@/lib/stations/station-discovery";
+import {
+  asLeftOver,
+  setStationDiscoveryPlaybackNeedsNetwork,
+} from "@/lib/stations/station-discovery";
 import type {
   StationDiscoveryResult,
   StationDiscoverySnapshot,
@@ -31,20 +34,17 @@ export function useUnifiedRadioSearch(
     )
   );
   const [discovery, setDiscovery] = useState(createProductionStationDiscovery);
-  const [snapshot, setSnapshot] =
-    useState<StationDiscoverySnapshot>(INITIAL_SNAPSHOT);
+  const [found, setFound] = useState({ query: "", snapshot: INITIAL_SNAPSHOT });
+  const { snapshot } = found;
   const localRadiosSignature = JSON.stringify(localRadios);
-  const latestLocalRadios = useRef({
+  // A new list of the same stations doesn't search again.
+  const [known, setKnown] = useState({
+    radios: localRadios,
     signature: localRadiosSignature,
-    value: localRadios,
   });
-
-  useEffect(() => {
-    latestLocalRadios.current = {
-      signature: localRadiosSignature,
-      value: localRadios,
-    };
-  }, [localRadios, localRadiosSignature]);
+  if (known.signature !== localRadiosSignature) {
+    setKnown({ radios: localRadios, signature: localRadiosSignature });
+  }
 
   useEffect(() => {
     setStationDiscoveryPlaybackNeedsNetwork(playbackNeedsNetwork);
@@ -52,28 +52,27 @@ export function useUnifiedRadioSearch(
 
   useEffect(() => {
     if (!enabled) {
-      setSnapshot((current) =>
-        current.isSearching ? { ...current, isSearching: false } : current
-      );
-      return;
-    }
-    if (latestLocalRadios.current.signature !== localRadiosSignature) {
       return;
     }
     return discovery.search(
       {
-        knownStations: latestLocalRadios.current.value,
+        knownStations: known.radios,
         playbackNeedsNetwork: Object.values(
           playbackRuntimeStore.state.channels
         ).some((channel) => channel.isLoading || channel.isBuffering),
         query,
       },
-      setSnapshot
+      (next) => setFound({ query, snapshot: next })
     );
-  }, [discovery, enabled, localRadiosSignature, query]);
+  }, [discovery, enabled, known.radios, query]);
 
   return {
     ...snapshot,
+    isSearching: enabled && snapshot.isSearching,
+    results:
+      found.query === query
+        ? snapshot.results
+        : snapshot.results.map(asLeftOver),
     retry: () => setDiscovery(createProductionStationDiscovery()),
   };
 }

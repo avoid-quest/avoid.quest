@@ -155,41 +155,34 @@ function createPublicSocketLookup(
   }
 
   return (hostname, options, callback) => {
-    resolveSocketAddresses(hostname, options)
-      .then((addresses) => {
-        const publicAddresses = addresses.filter(
-          ({ address: candidateAddress }) => isPublicHost(candidateAddress)
+    const answer = async () => {
+      let publicAddresses: LookupAddress[];
+      try {
+        const addresses = await resolveSocketAddresses(hostname, options);
+        publicAddresses = addresses.filter(({ address }) =>
+          isPublicHost(address)
         );
-
-        if (publicAddresses.length === 0) {
-          callback(new DirectAudioFetchError("internal-address", url), "", 0);
-          return;
-        }
-
-        if (options.all) {
-          callback(null, [...publicAddresses]);
-          return;
-        }
-
-        const [address] = publicAddresses;
-        if (!address) {
-          callback(
-            new DirectAudioFetchError("hostname-resolution-failed", url),
-            "",
-            0
-          );
-          return;
-        }
-
-        callback(null, address.address, address.family);
-      })
-      .catch(() => {
+      } catch {
         callback(
           new DirectAudioFetchError("hostname-resolution-failed", url),
           "",
           0
         );
-      });
+        return;
+      }
+
+      const [first] = publicAddresses;
+      if (!first) {
+        callback(new DirectAudioFetchError("internal-address", url), "", 0);
+        return;
+      }
+      if (options.all) {
+        callback(null, publicAddresses);
+        return;
+      }
+      callback(null, first.address, first.family);
+    };
+    void answer();
   };
 }
 

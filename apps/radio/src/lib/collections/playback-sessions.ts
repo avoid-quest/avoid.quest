@@ -793,7 +793,7 @@ function scheduleNamModelCleanup(candidates: Iterable<string>): void {
       return;
     }
     deleteUnreferencedNamModels(pending, collectReferencedNamModelIds()).catch(
-      (error) =>
+      (error: unknown) =>
         console.warn(
           "[playback-sessions] Could not garbage-collect local NAM models",
           error

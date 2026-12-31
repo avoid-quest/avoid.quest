@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { json } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/manifest")({
   server: {
@@ -59,7 +58,7 @@ export const Route = createFileRoute("/manifest")({
           start_url: "/",
           theme_color: "#000000",
         };
-        return json(manifest, {
+        return Response.json(manifest, {
           headers: {
             "Content-Type": "application/manifest+json",
           },

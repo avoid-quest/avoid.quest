@@ -868,14 +868,10 @@
     "apps/radio/src/lib/youtube/client.test.ts"
   ],
   "typescript/no-deprecated": [
-    "apps/radio/opening-files.test.ts",
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
     "apps/radio/src/components/radio/radio-search-bar.tsx",
     "apps/radio/src/lib/platform-types.ts",
-    "apps/radio/src/lib/source-strip.ts",
-    "apps/radio/src/routes/api/stations[.]json.ts",
-    "apps/radio/src/routes/manifest.ts",
-    "apps/radio/vite.config.ts"
+    "apps/radio/src/lib/source-strip.ts"
   ],
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"

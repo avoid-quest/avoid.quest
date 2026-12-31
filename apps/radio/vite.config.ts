@@ -152,7 +152,7 @@ function clientChunkBoundariesPlugin(): Plugin {
       const client = name === "client";
       return {
         build: {
-          rollupOptions: {
+          rolldownOptions: {
             output: {
               // SSR's CSS ?url imports must name the same client assets.
               assetFileNames: "assets/immutable-[name]-[hash][extname]",

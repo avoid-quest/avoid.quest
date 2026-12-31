@@ -50,11 +50,11 @@ test("external reorders with the same IDs replace the displayed order", () => {
 
 test("an optimistic drag waits for acknowledgement, then follows external reorders", () => {
   const original = dnd.DndContext;
-  let dragEnd: dnd.DndContextProps["onDragEnd"];
+  let shown: dnd.DndContextProps = {};
   const intercept = spyOn(dnd, "DndContext").mockImplementation(
     Object.assign(
       (props: dnd.DndContextProps) => {
-        dragEnd = props.onDragEnd;
+        shown = props;
         return createElement(original, props);
       },
       { $$typeof: original.$$typeof }
@@ -65,7 +65,7 @@ test("an optimistic drag waits for acknowledgement, then follows external reorde
     const view = render(chain([gate, maximizer], onReorder));
     const initial = order(view.container);
     act(() =>
-      dragEnd?.(
+      shown.onDragEnd?.(
         standIn<dnd.DragEndEvent>({
           active: { id: "gate" },
           over: { id: "Maximizer" },

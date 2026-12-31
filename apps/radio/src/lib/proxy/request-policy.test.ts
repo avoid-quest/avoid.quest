@@ -63,7 +63,12 @@ describe("createProxyRequestPolicy", () => {
 
   test("runs proxy handlers through shared auth and request context", async () => {
     const validateAuthAndRateLimit = mock(
-      async (_request, _env, _identifier, options) => {
+      async (
+        _request: Request,
+        _env: unknown,
+        _identifier: string,
+        options?: { createSessionIfMissing?: boolean }
+      ) => {
         await Promise.resolve();
         return {
           ip: "127.0.0.1",
@@ -105,7 +110,12 @@ describe("createProxyRequestPolicy", () => {
 
   test("creates GET adapters backed by the shared proxy policy", async () => {
     const validateAuthAndRateLimit = mock(
-      async (_request, _env, _identifier, options) => {
+      async (
+        _request: Request,
+        _env: unknown,
+        _identifier: string,
+        options?: { createSessionIfMissing?: boolean }
+      ) => {
         await Promise.resolve();
         return {
           ip: "127.0.0.1",

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import { getChangelogSeenAt } from "@/lib/changelog";
+import { moduleOf } from "@/lib/test-values";
 
 import { CHANGELOG_STORAGE_KEY } from "../const";
 import {
@@ -161,13 +162,12 @@ describe("damaged saved settings", () => {
 
   async function reloadSettings() {
     reloadCount += 1;
-    recoveredModule = await import(
-      `./settings.ts?recovery-test=${reloadCount}`
+    const reloaded = moduleOf<typeof import("./settings")>(
+      await import(`./settings.ts?recovery-test=${reloadCount}`),
+      "settingsCollection"
     );
-    if (!recoveredModule) {
-      throw new Error("Settings did not load");
-    }
-    return recoveredModule;
+    recoveredModule = reloaded;
+    return reloaded;
   }
 
   test.each(["dj", "multiple"])(

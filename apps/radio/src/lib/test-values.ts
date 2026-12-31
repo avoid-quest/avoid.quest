@@ -25,6 +25,15 @@ export const recordOf = (
 ): Record<string, unknown> =>
   z.record(z.string(), z.unknown()).parse(JSON.parse(json ?? "null"));
 
+/** A module that a test opens again, as a new page does. `name` is one of its exports. */
+export function moduleOf<Module>(loaded: unknown, name: keyof Module): Module {
+  if (!(typeof loaded === "object" && loaded && name in loaded)) {
+    throw new TypeError(`It has no ${String(name)}`);
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- TypeScript only knows a module by a fixed path, and this one is put together.
+  return loaded as Module;
+}
+
 /**
  * Stands in for a `Whole` that a test needs little of. A part that isn't given
  * isn't there: code that comes to need it fails the test.

@@ -63,7 +63,7 @@ describe.each(Object.entries(SCHEMAS))("%s effect config", (_, schema) => {
   });
 
   test("brings a number past any knob, then or now, to where one ends", () => {
-    const loud = (type: EffectType, knob: string, value = 1e12) =>
+    const loud = (type: EffectType, knob: string, value = 1e12): unknown =>
       Reflect.get(
         schema.parse({ ...offEffect(type, "fx"), [knob]: value }),
         knob

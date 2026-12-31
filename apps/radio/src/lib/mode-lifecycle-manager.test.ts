@@ -705,7 +705,7 @@ describe("mode lifecycle manager", () => {
     const releaseActivation = Promise.withResolvers<void>();
     const committedModes: string[] = [];
     const manager = createModeManager({
-      commitMode: mock((mode) => {
+      commitMode: mock((mode: string) => {
         committedModes.push(mode);
       }),
       initialMode: "single",

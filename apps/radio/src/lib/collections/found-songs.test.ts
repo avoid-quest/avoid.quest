@@ -7,7 +7,7 @@ import {
   test,
 } from "bun:test";
 
-import { recordOf } from "@/lib/test-values";
+import { moduleOf, recordOf } from "@/lib/test-values";
 
 const STORAGE_KEY = "radio-found-songs";
 const HOUR = 60 * 60 * 1000;
@@ -24,7 +24,10 @@ let songs: typeof import("./found-songs");
 async function open() {
   await songs?.foundSongsCollection.cleanup();
   loads += 1;
-  songs = await import(`./found-songs.ts?load=${loads}`);
+  songs = moduleOf(
+    await import(`./found-songs.ts?load=${loads}`),
+    "foundSongsCollection"
+  );
 }
 
 beforeEach(async () => {

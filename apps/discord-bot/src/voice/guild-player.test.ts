@@ -140,12 +140,17 @@ beforeAll(async () => {
   // Keep every dependency real again for test files that run after this one.
   spyOn(voice, "createAudioPlayer").mockImplementation(() => {
     const player = {
-      on: mock((event: string, listener: (...args: unknown[]) => void) => {
-        if (event === AudioPlayerStatus.Idle) {
-          emitAudioPlayerIdle = listener;
+      on: mock(
+        (
+          event: voice.AudioPlayerStatus,
+          listener: (...args: unknown[]) => void
+        ) => {
+          if (event === AudioPlayerStatus.Idle) {
+            emitAudioPlayerIdle = listener;
+          }
+          return player;
         }
-        return player;
-      }),
+      ),
       pause: mock(() => {
         player.state.status = AudioPlayerStatus.Paused;
         return true;
@@ -331,7 +336,7 @@ describe("GuildPlayer direct audio invalidation", () => {
 
     expect(skipGuildPlayback(guildId)).toMatchObject({
       status: "playing-next",
-      track: expect.objectContaining({ title: "second" }),
+      track: { title: "second" },
     });
     await flushPromises();
 
@@ -381,7 +386,7 @@ describe("GuildPlayer direct audio invalidation", () => {
     });
     expect(skipGuildPlayback(guildId)).toMatchObject({
       status: "playing-next",
-      track: expect.objectContaining({ title: "second" }),
+      track: { title: "second" },
     });
     await flushPromises();
     const replacement = audioPlayerPlayMock.mock.calls.at(-1)?.[0];

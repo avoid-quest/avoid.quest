@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import { z } from "zod";
 
-import { recordOf } from "@/lib/test-values";
+import { moduleOf, recordOf } from "@/lib/test-values";
 
 import { radios as defaultRadios } from "../const";
 import type { RadioRecord } from "./radios";
@@ -44,9 +44,8 @@ function seedSavedRadios(edit?: (radio: RadioRecord) => void) {
     };
     if (radio.metadataConfig?.kind === "nts-live-api") {
       // Preserve the property order used by older releases, even after formatting.
-      saved.metadataConfig = JSON.parse(
-        `{"kind":"nts-live-api","channel":"${radio.metadataConfig.channel}"}`
-      );
+      const { channel, kind } = radio.metadataConfig;
+      saved.metadataConfig = Object.assign({ kind }, { channel });
     }
     edit?.(saved);
     return [`s:${saved.id}`, { data: saved, versionKey: `version-${index}` }];
@@ -57,11 +56,13 @@ function seedSavedRadios(edit?: (radio: RadioRecord) => void) {
 async function reloadRadios() {
   await radioModule?.radiosCollection.cleanup();
   reloadCount += 1;
-  radioModule = (await import(
-    `./radios.ts?sync-test=${reloadCount}`
-  )) as typeof import("./radios");
-  await radioModule.radiosCollection.stateWhenReady();
-  return radioModule;
+  const reloaded = moduleOf<typeof import("./radios")>(
+    await import(`./radios.ts?sync-test=${reloadCount}`),
+    "radiosCollection"
+  );
+  radioModule = reloaded;
+  await reloaded.radiosCollection.stateWhenReady();
+  return reloaded;
 }
 
 beforeEach(() => {

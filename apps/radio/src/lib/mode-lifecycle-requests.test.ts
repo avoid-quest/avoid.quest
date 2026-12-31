@@ -453,6 +453,29 @@ describe("settings synchronization during a transition", () => {
     });
   });
 
+  test("a queued change stays dropped when the settings are cleared", async () => {
+    insertSettings("dj");
+    const { lifecycles, manager, preparation, preparing, requests } =
+      createCrossTabHarness();
+
+    const toDj = requests.synchronizeMode("dj");
+    await preparing;
+    storeMode("node");
+    const toNode = requests.synchronizeMode("node");
+    await flushTasks();
+    storeMode("dj");
+    await requests.synchronizeMode("dj");
+    await resetSettings();
+    preparation.resolve();
+    await Promise.all([toDj, toNode]);
+
+    expect(lifecycles.node.activate).not.toHaveBeenCalled();
+    expect(manager.getSnapshot()).toMatchObject({
+      currentMode: "dj",
+      phase: "active",
+    });
+  });
+
   test("what somebody chooses while the first mode starts comes after it", async () => {
     const starting = Promise.withResolvers<void>();
     const lifecycles = {

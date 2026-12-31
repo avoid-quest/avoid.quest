@@ -2,6 +2,7 @@ import type { RecognizedSong } from "@avoid.quest/media/recognize";
 import { Store, useSelector } from "@tanstack/react-store";
 import { useEffect, useLayoutEffect } from "react";
 
+import { runUntilAbort } from "@/lib/abort";
 import type { Radio } from "@/lib/audio";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
 import { getDjDeckModule } from "@/lib/dj-deck";
@@ -154,10 +155,7 @@ export async function sendSong(
   put(deckId, sent);
   announceSong(wasFree ? "Looking for it" : `Next on ${deckName(deckId)}`);
   // Whoever waits for it hears of a stop at once, however long the search takes to end.
-  const stopped = new Promise<undefined>((resolve) => {
-    signal.addEventListener("abort", () => resolve(undefined));
-  });
-  const found = await Promise.race([find(signal), stopped]).catch(
+  const found = await runUntilAbort(() => find(signal), signal).catch(
     () => undefined
   );
   if (signal.aborted) {

@@ -109,6 +109,7 @@ function scheduleAudioProbe<T>(
   probe: () => Promise<T>,
   signal: AbortSignal
 ): Promise<T> {
+  // oxlint-disable-next-line promise/avoid-new -- a probe waits in a queue, and starts when another one calls it
   return new Promise<T>((resolve, reject) => {
     let settled = false;
     let started = false;

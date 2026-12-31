@@ -576,6 +576,7 @@ export const createNodeEngineOn =
           return context;
         },
         getNativeHost: () =>
+          // oxlint-disable-next-line promise/avoid-new -- the player tells its state by calls
           new Promise((found, failed) => {
             const look = (): void => {
               const place = places.of(CLOCK);

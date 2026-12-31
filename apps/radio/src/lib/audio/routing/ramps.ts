@@ -42,7 +42,3 @@ export function rampGain(gain: GainNode, level: number): void {
   holdParam(gain.gain, now);
   gain.gain.linearRampToValueAtTime(level, now + LANE_DUCK_MS / 1000);
 }
-
-export function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}

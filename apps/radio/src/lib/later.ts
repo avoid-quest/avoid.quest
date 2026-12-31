@@ -37,6 +37,7 @@ const AFTERWARDS = [loadSentry, startMidi];
 
 /** When the page has nothing to do, or after a moment where the browser can't tell (Safari). */
 const whenIdle = () =>
+  // oxlint-disable-next-line promise/avoid-new -- the browser tells it by a call
   new Promise<void>((resolve) => {
     if ("requestIdleCallback" in window) {
       window.requestIdleCallback(() => resolve(), { timeout: 5000 });
@@ -47,6 +48,7 @@ const whenIdle = () =>
 
 /** When the network is back, or after a while: a server that was away tells nobody. */
 const whenBack = () =>
+  // oxlint-disable-next-line promise/avoid-new -- the browser tells it by an event
   new Promise<void>((resolve) => {
     window.addEventListener("online", () => resolve(), { once: true });
     setTimeout(resolve, 30_000);

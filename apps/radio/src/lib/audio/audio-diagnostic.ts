@@ -1,9 +1,9 @@
+import { delay } from "@/lib/delay";
+
 import { getAudioSettings, getDelaySettings } from "../collections/settings.js";
 import type { OutputRoutingSettings } from "../output-routing.js";
 import { modes } from "../player/current.js";
 
-const wait = (durationMs: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, durationMs));
 const redactOutputDeviceId = (deviceId: string): string =>
   deviceId === "default" ? deviceId : "<redacted>";
 
@@ -66,7 +66,7 @@ const NOTHING: Pick<KitPlayer, "latency" | "state"> = {
 /** What "Capture audio diagnostic" in the settings gives, to be sent along with a complaint. */
 export async function captureAudioDiagnostic(durationMs = 5000) {
   const start = describePlayer(modes.player ?? NOTHING);
-  await wait(durationMs);
+  await delay(durationMs);
   return {
     capturedAt: new Date().toISOString(),
     durationMs,

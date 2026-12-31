@@ -157,6 +157,7 @@ export function createSourceSearchWorkflow({
       ) {
         groups.set("stations", []);
         pending.push(
+          // oxlint-disable-next-line promise/avoid-new -- the directories tell what they find by calls, more than once
           new Promise<void>((resolve, reject) => {
             const discovery = createDiscovery(params.platform);
             let cancel: () => void = () => undefined;

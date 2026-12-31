@@ -72,6 +72,7 @@ function getDisplayName(fileName: string): string {
  * Create an object URL and probe duration via a temporary <audio> element.
  */
 export function extractFileMetadata(file: File): Promise<FileAudioMetadata> {
+  // oxlint-disable-next-line promise/avoid-new -- an audio element tells by events
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const audio = new Audio();

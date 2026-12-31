@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
+import { delay } from "@/lib/delay";
 
 import { OfflineGraph, residualDb, testProgram } from "./offline-graph";
 import type { OfflineNode } from "./offline-graph";
-import { delay, LANE_DUCK_MS } from "./ramps";
+import { LANE_DUCK_MS } from "./ramps";
 import { createSplitStage } from "./split-stage";
 import type { SplitEffect } from "./split-stage";
 

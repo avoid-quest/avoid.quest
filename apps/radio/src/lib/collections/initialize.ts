@@ -1,3 +1,5 @@
+import { loadOnce } from "@/lib/load-once";
+
 import { initializeRadios, radiosCollection } from "./radios";
 import { initializeSettings, settingsCollection } from "./settings";
 
@@ -25,18 +27,12 @@ export async function initializeCriticalCollections(
  * recovered from damaged storage arrive only once init inserts them.
  */
 let radiosInitialization: Promise<unknown> | undefined;
-let playbackPreparation: Promise<void> | undefined;
 
 /** Apply page-load restoration once, shared by independently loaded views. */
-export function preparePlaybackSessions(): Promise<void> {
-  playbackPreparation ??= Promise.all([
+export const preparePlaybackSessions = loadOnce(async (): Promise<void> => {
+  const [{ initializePlaybackSessions }] = await Promise.all([
     import("./playback-sessions"),
     radiosInitialization,
-  ])
-    .then(([{ initializePlaybackSessions }]) => initializePlaybackSessions())
-    .catch((error: unknown) => {
-      playbackPreparation = undefined;
-      throw error;
-    });
-  return playbackPreparation;
-}
+  ]);
+  await initializePlaybackSessions();
+});

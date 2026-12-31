@@ -23,7 +23,10 @@ import type {
 import { findTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { loadPlatforms } from "@/lib/later";
 import { isSpotifyMetadata, isYouTubeMetadata } from "@/lib/platform-types";
-import type { SpotifyMetadata } from "@/lib/platform-types";
+import type {
+  PlatformStreamFormat,
+  SpotifyMetadata,
+} from "@/lib/platform-types";
 import {
   detectPlayablePlatformFromUrl,
   isPagePlatform,
@@ -253,15 +256,17 @@ export function renewalOf(
   );
 }
 
-function withTrackAt<TMetadata extends { tracks?: readonly object[] }>(
+type TrackStream = { format?: PlatformStreamFormat; streamUrl: string };
+
+function withTrackAt<TMetadata extends { tracks?: readonly TrackStream[] }>(
   metadata: TMetadata,
   index: number,
-  changes: object
+  stream: TrackStream
 ): TMetadata {
   return {
     ...metadata,
     tracks: metadata.tracks?.map((track, at) =>
-      at === index ? { ...track, ...changes } : track
+      at === index ? { ...track, ...stream } : track
     ),
   };
 }

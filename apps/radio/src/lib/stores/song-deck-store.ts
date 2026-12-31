@@ -77,10 +77,13 @@ const isFree = (deckId: DeckId) => {
   );
 };
 
-const withChanges = <T extends object>(before: T, changes: object): T => ({
-  ...before,
-  ...changes,
-});
+type MetadataNames = { artist?: string; artwork?: string; name?: string };
+
+/** Not every platform has these three, and none has another use for one of them. */
+const withNames = <TMetadata extends MetadataNames & { platform: string }>(
+  metadata: TMetadata,
+  names: MetadataNames
+): TMetadata => ({ ...metadata, ...names });
 
 /** Shows a version under the names and the cover that were found, so that nothing changes when it is there. */
 function withSong(radio: Radio, song: SongNames): Radio {
@@ -94,7 +97,7 @@ function withSong(radio: Radio, song: SongNames): Radio {
     name: song.title,
     platformMetadata:
       platformMetadata &&
-      withChanges(platformMetadata, {
+      withNames(platformMetadata, {
         ...(song.artist ? { artist: song.artist } : {}),
         artwork,
         name: song.title,

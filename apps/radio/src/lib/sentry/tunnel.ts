@@ -94,12 +94,14 @@ export function readEnvelopeHeader(
   }
 
   try {
-    const parsed = JSON.parse(headerLine) as unknown;
+    const parsed: unknown = JSON.parse(headerLine);
     if (!parsed || typeof parsed !== "object") {
       return null;
     }
 
-    return parsed as { dsn?: string };
+    return "dsn" in parsed && typeof parsed.dsn === "string"
+      ? { dsn: parsed.dsn }
+      : {};
   } catch {
     return null;
   }

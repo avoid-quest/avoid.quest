@@ -91,7 +91,7 @@ export function ImportPage() {
     void navigate({ to: "/" });
   };
   const handleImportModeChange = (value: string) => {
-    setImportMode(value as ImportMode);
+    setImportMode(value === "replace" ? "replace" : "merge");
   };
 
   if (isLoading) {

@@ -146,7 +146,7 @@ export function ImportExport({
     setFileInputKey((key) => key + 1);
   };
   const handleImportModeChange = (value: string) => {
-    setImportMode(value as ImportMode);
+    setImportMode(value === "replace" ? "replace" : "merge");
   };
 
   return (

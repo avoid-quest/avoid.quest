@@ -35,8 +35,8 @@ export function usePlayerMode() {
 }
 
 const DEFAULT_DELAY = { cueDelayMs: 0, mainDelayMs: 0 };
-const DEFAULT_AUDIO = {
-  cueOutputId: null as string | null,
+const DEFAULT_AUDIO: NonNullable<SettingsRecord["audio"]> = {
+  cueOutputId: null,
   delay: DEFAULT_DELAY,
   mainOutputId: "default",
 };

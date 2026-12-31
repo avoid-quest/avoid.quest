@@ -3,7 +3,6 @@ import { Store, useSelector } from "@tanstack/react-store";
 import type { Radio } from "@/lib/audio";
 import type { DeckId } from "@/lib/dj-deck";
 import { useDjMediaDeck } from "@/lib/hooks/use-dj-state";
-import type { UnifiedSearchResult } from "@/lib/platform-types";
 
 import { getDjDeck } from "./dj-desk-store";
 import { setDjError } from "./dj-runtime-store";
@@ -61,13 +60,11 @@ export function arrivingRadio({
   artist,
   artwork,
   duration,
-  platform = "bandcamp",
   title,
 }: {
   artist?: string | undefined;
   artwork?: string | undefined;
   duration?: number | undefined;
-  platform?: UnifiedSearchResult["platform"];
   title: string;
 }): Radio {
   return {
@@ -80,9 +77,9 @@ export function arrivingRadio({
       duration,
       itemType: "track",
       name: title,
-      platform,
+      platform: "bandcamp",
       url: "",
-    } as Radio["platformMetadata"],
+    },
     streamUrl: "",
   };
 }

@@ -8,24 +8,20 @@ import type { FeedbackItem } from "git-feedback/server";
 import { validateAuthAndRateLimit } from "@/lib/middleware/rate-limit";
 import { createSessionCookie } from "@/lib/middleware/session";
 
-import { FEEDBACK_CATEGORIES } from "./config";
+import { FEEDBACK_CATEGORIES, isFeedbackCategory } from "./config";
+import type { FeedbackCategory } from "./config";
 
-const FEEDBACK_REPOSITORY = "avoid-quest/avoid.quest";
-const [FEEDBACK_REPOSITORY_OWNER, FEEDBACK_REPOSITORY_NAME] =
-  FEEDBACK_REPOSITORY.split("/") as [string, string];
-const FEEDBACK_LABELS_BY_CATEGORY: Record<
-  (typeof FEEDBACK_CATEGORIES)[number],
-  string
-> = {
+const FEEDBACK_REPOSITORY = { owner: "avoid-quest", repo: "avoid.quest" };
+const FEEDBACK_LABELS_BY_CATEGORY: Record<FeedbackCategory, string> = {
   bug: "bug",
   idea: "enhancement",
   question: "question",
 };
-const FEEDBACK_CATEGORY_NAMES_BY_VALUE = {
+const FEEDBACK_CATEGORY_NAMES_BY_VALUE: Record<FeedbackCategory, string> = {
   bug: "Bug report",
   idea: "Feature idea",
   question: "Question",
-} as const;
+};
 const FEEDBACK_MODE_NAMES_BY_VALUE: Readonly<Record<string, string>> = {
   dj: "DJ",
   // Retired with Node, but kept: a report from a client still offering it
@@ -53,10 +49,6 @@ function feedbackError(error: SubmissionErrorCode, status: number): Response {
   return Response.json({ error, ok: false }, { status });
 }
 
-function readFeedbackEnv(bindings: unknown): FeedbackEnv {
-  return bindings as FeedbackEnv;
-}
-
 function readStringMetadata(
   item: FeedbackItem,
   key: string
@@ -81,10 +73,9 @@ function publicPageUrl(value: string | undefined): string | undefined {
 }
 
 function formatRadioFeedbackIssueBody(item: FeedbackItem): string {
-  const category =
-    FEEDBACK_CATEGORY_NAMES_BY_VALUE[
-      item.category as keyof typeof FEEDBACK_CATEGORY_NAMES_BY_VALUE
-    ] ?? item.category?.trim();
+  const category = isFeedbackCategory(item.category)
+    ? FEEDBACK_CATEGORY_NAMES_BY_VALUE[item.category]
+    : item.category?.trim();
   const mode = readStringMetadata(item, "mode");
   // The mode is untrusted client metadata, so only known modes, the retired
   // Multiple included, are echoed; anything else reads as Unknown.
@@ -126,22 +117,15 @@ function createRadioFeedbackEndpoint(token: string) {
       client: octokit,
       customizeIssueInput(input, { issue }) {
         const labels = new Set(input.labels);
-        const categoryLabel = issue.category
-          ? FEEDBACK_LABELS_BY_CATEGORY[
-              issue.category as (typeof FEEDBACK_CATEGORIES)[number]
-            ]
-          : undefined;
-
-        if (categoryLabel) {
-          labels.add(categoryLabel);
+        if (isFeedbackCategory(issue.category)) {
+          labels.add(FEEDBACK_LABELS_BY_CATEGORY[issue.category]);
         }
 
         return { ...input, labels: [...labels] };
       },
       input: {
         labels: ["git-feedback", "radio"],
-        owner: FEEDBACK_REPOSITORY_OWNER,
-        repo: FEEDBACK_REPOSITORY_NAME,
+        ...FEEDBACK_REPOSITORY,
       },
     }),
     categories: FEEDBACK_CATEGORIES,
@@ -174,9 +158,8 @@ function reportFeedbackFailure(code: string): void {
 
 export async function handleFeedbackRequest(
   request: Request,
-  bindings: unknown
+  env: FeedbackEnv
 ): Promise<Response> {
-  const env = readFeedbackEnv(bindings);
   const token = env.GIT_FEEDBACK_GITHUB_TOKEN?.trim();
 
   if (!token) {

@@ -77,19 +77,28 @@ const isFree = (deckId: DeckId) => {
   );
 };
 
+const withChanges = <T extends object>(before: T, changes: object): T => ({
+  ...before,
+  ...changes,
+});
+
 /** Shows a version under the names and the cover that were found, so that nothing changes when it is there. */
 function withSong(radio: Radio, song: SongNames): Radio {
   const artwork = song.artworkUrl ?? radio.logoUrl;
+  const { platformMetadata } = radio.platformMetadata
+    ? radio
+    : arrivingRadio({ artwork, title: song.title });
   return {
     ...radio,
     logoUrl: artwork,
     name: song.title,
-    platformMetadata: {
-      ...radio.platformMetadata,
-      ...(song.artist ? { artist: song.artist } : {}),
-      artwork,
-      name: song.title,
-    } as Radio["platformMetadata"],
+    platformMetadata:
+      platformMetadata &&
+      withChanges(platformMetadata, {
+        ...(song.artist ? { artist: song.artist } : {}),
+        artwork,
+        name: song.title,
+      }),
   };
 }
 

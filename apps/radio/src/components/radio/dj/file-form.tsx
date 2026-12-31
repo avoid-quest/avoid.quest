@@ -128,7 +128,7 @@ export function FileForm({
     }
   };
   const handleTabChange = (value: string) => {
-    setActiveTab(value as "file" | "url");
+    setActiveTab(value === "url" ? "url" : "file");
     setError(null);
   };
   const handleUrlChange = (event: React.ChangeEvent<HTMLInputElement>) =>

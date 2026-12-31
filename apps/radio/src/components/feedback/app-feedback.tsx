@@ -35,14 +35,11 @@ import { Suspense, useState } from "react";
 import { toast } from "sonner";
 
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import { FEEDBACK_ENDPOINT } from "@/lib/feedback/config";
-import type { FEEDBACK_CATEGORIES } from "@/lib/feedback/config";
+import { FEEDBACK_ENDPOINT, isFeedbackCategory } from "@/lib/feedback/config";
+import type { FeedbackCategory } from "@/lib/feedback/config";
 import { usePlayerMode } from "@/lib/hooks/use-settings";
 
-const feedbackCategoryLabels: Record<
-  (typeof FEEDBACK_CATEGORIES)[number],
-  string
-> = {
+const feedbackCategoryLabels: Record<FeedbackCategory, string> = {
   bug: "Bug report",
   idea: "Feature idea",
   question: "Question",
@@ -154,11 +151,9 @@ function FeedbackCategoryField({ viewModel }: FeedbackCategoryFieldSlotProps) {
         <SelectContent>
           {viewModel.categories.map((category) => (
             <SelectItem key={category} value={category}>
-              {
-                feedbackCategoryLabels[
-                  category as (typeof FEEDBACK_CATEGORIES)[number]
-                ]
-              }
+              {isFeedbackCategory(category)
+                ? feedbackCategoryLabels[category]
+                : category}
             </SelectItem>
           ))}
         </SelectContent>

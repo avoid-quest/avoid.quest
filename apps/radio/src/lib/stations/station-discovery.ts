@@ -79,13 +79,6 @@ export type StationDiscovery = {
   ) => () => void;
 };
 
-type NetworkInformationNavigator = Navigator & {
-  connection?: {
-    effectiveType?: string;
-    saveData?: boolean;
-  };
-};
-
 function preferredAudioProbeConcurrency(): number {
   if (audioProbeThrottled) {
     return 1;
@@ -93,7 +86,7 @@ function preferredAudioProbeConcurrency(): number {
   if (typeof navigator === "undefined") {
     return MAX_CONCURRENT_AUDIO_PROBES;
   }
-  const { connection } = navigator as NetworkInformationNavigator;
+  const { connection } = navigator;
   return connection?.saveData === true ||
     connection?.effectiveType?.endsWith("2g") === true
     ? 1

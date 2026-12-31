@@ -28,7 +28,7 @@ export function startFirstScreen(
         JSON.parse(window[storage].getItem(key) ?? ""),
         ({ id }) => id
       );
-      return Object.values(rows).map((row) => (row as { data: Stored }).data);
+      return Object.values(rows).map(({ data }) => data);
     } catch {
       return [];
     }
@@ -47,8 +47,8 @@ export function startFirstScreen(
   const settings = read("localStorage", "radio-app-settings").find(
     ({ id }) => id === "app-settings"
   );
-  const player = settings?.player as Stored | undefined;
-  const mode = player?.mode === "multiple" ? "node" : player?.mode;
+  const savedMode = field(settings?.player, "mode");
+  const mode = savedMode === "multiple" ? "node" : savedMode;
   if (mode === "dj" || mode === "node") {
     for (const part of screen.querySelectorAll<HTMLElement>("[data-mode]")) {
       part.hidden = part.dataset.mode !== mode;
@@ -90,7 +90,7 @@ export function startFirstScreen(
   } catch {
     // Then each row says where the station is.
   }
-  const pictures: { row: HTMLElement; src: string; style: string }[] = [];
+  const pictures: { row: Element; src: string; style: string }[] = [];
   /** In place of the sign that stands there, once all of it can be drawn. */
   const drawPicture = ({ row, src, style }: (typeof pictures)[number]) => {
     const place = row.querySelector("[data-slot=media-artwork]");
@@ -118,7 +118,7 @@ export function startFirstScreen(
   }
 
   const drawRow = (station: Stored) => {
-    const row = template.cloneNode(true) as HTMLElement;
+    const row = document.importNode(template, true);
     const last = field(onAir, text(station.streamUrl) ?? "");
     const show = Number(field(last, "endsAt")) > Date.now() ? last : undefined;
     const logo = text(station.logoUrl) ?? "";

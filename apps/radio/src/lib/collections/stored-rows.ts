@@ -69,7 +69,11 @@ export function readRows<TRow>(
   for (const entry of entries) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- only `getKey` can say whether it is a TRow, and what that returns is checked
     const row = entry as StoredRow<TRow> | null;
-    if (!row?.data || typeof row.versionKey !== "string") {
+    if (
+      !row?.data ||
+      typeof row.data !== "object" ||
+      typeof row.versionKey !== "string"
+    ) {
       continue;
     }
     const key: unknown = getKey(row.data);

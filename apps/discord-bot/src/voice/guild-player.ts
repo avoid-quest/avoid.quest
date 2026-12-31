@@ -230,10 +230,16 @@ class GuildPlayer {
     );
   }
 
-  private async join(channel: VoiceBasedChannel): Promise<void> {
-    if (this.connection) {
-      this.connection.destroy();
+  private closeConnection(): void {
+    // Discord closes it when somebody takes the bot off a server. A second time throws.
+    if (this.connection?.state.status !== VoiceConnectionStatus.Destroyed) {
+      this.connection?.destroy();
     }
+    this.connection = null;
+  }
+
+  private async join(channel: VoiceBasedChannel): Promise<void> {
+    this.closeConnection();
 
     this.channel = channel;
     this.connection = joinVoiceChannel({
@@ -242,13 +248,18 @@ class GuildPlayer {
       guildId: channel.guild.id,
     });
 
+    this.connection.on("error", (error) => {
+      console.error(
+        `[GuildPlayer ${this.guildId}] Voice connection error:`,
+        error.message
+      );
+    });
     this.connection.subscribe(this.player);
 
     try {
       await entersState(this.connection, VoiceConnectionStatus.Ready, 20_000);
     } catch (error) {
-      this.connection.destroy();
-      this.connection = null;
+      this.closeConnection();
       throw new Error("Failed to connect to voice channel within 20 seconds", {
         cause: error,
       });
@@ -532,8 +543,7 @@ class GuildPlayer {
     this.invalidateActivePlay();
     this.updateVoiceStatus("");
     this.player.stop(true);
-    this.connection?.destroy();
-    this.connection = null;
+    this.closeConnection();
     this.channel = null;
     this.queue.clear();
   }

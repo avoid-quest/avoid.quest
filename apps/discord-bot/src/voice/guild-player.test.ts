@@ -112,6 +112,38 @@ function createDirectAudioStream(id: string): Readable {
   return Readable.from([Buffer.from(id)]);
 }
 
+/** The connection that the bot gets when it joins next, and what happens to it. */
+function nextConnection() {
+  const listeners = new Map<string, (...args: unknown[]) => void>();
+  const connection = {
+    destroy: mock(() => undefined),
+    on: mock((event: string, listener: (...args: unknown[]) => void) => {
+      listeners.set(event, listener);
+      return undefined;
+    }),
+    state: { status: "ready" },
+    subscribe: mock((_player: unknown) => undefined),
+  };
+  joinVoiceChannelMock.mockImplementationOnce(() => connection);
+  return {
+    connection,
+    emit: (event: string, ...args: unknown[]) =>
+      listeners.get(event)?.(...args),
+  };
+}
+
+async function play(guildId: string, title: string): Promise<void> {
+  fetchDirectAudioStreamMock.mockImplementation(async (url) => ({
+    resolvedUrl: url,
+    stream: createDirectAudioStream(url),
+  }));
+  await startGuildPlayback({
+    guildId,
+    tracks: [createTrack(title)],
+    voiceChannel: createVoiceChannel(guildId) as never,
+  });
+}
+
 beforeAll(async () => {
   // Bun's mock.restore() restores spies, but not mock.module() overrides.
   // Keep every dependency real again for test files that run after this one.
@@ -399,39 +431,49 @@ describe("GuildPlayer direct audio invalidation", () => {
 
   test("a connection lost before stop doesn't end what plays after it", async () => {
     const guildId = "guild-rejoin";
-    fetchDirectAudioStreamMock.mockImplementation(async (url) => ({
-      resolvedUrl: url,
-      stream: createDirectAudioStream(url),
-    }));
-    const play = (title: string) =>
-      startGuildPlayback({
-        guildId,
-        tracks: [createTrack(title)],
-        voiceChannel: createVoiceChannel(guildId) as never,
-      });
-    let loseConnection: (() => void) | undefined;
-    joinVoiceChannelMock.mockImplementationOnce(() => ({
-      destroy: mock(() => undefined),
-      on: mock((_event, listener) => {
-        loseConnection = listener;
-      }),
-      state: { status: "ready" },
-      subscribe: mock(() => undefined),
-    }));
-    await play("first");
+    const { emit } = nextConnection();
+    await play(guildId, "first");
 
     const reconnected = Promise.withResolvers<never>();
     spyOn(voice, "entersState")
       .mockReturnValueOnce(reconnected.promise)
       .mockReturnValueOnce(reconnected.promise);
-    loseConnection?.();
+    emit(voice.VoiceConnectionStatus.Disconnected);
     stopGuildPlayback(guildId);
-    await play("second");
+    await play(guildId, "second");
     reconnected.reject(new Error("It took longer than five seconds"));
     await flushPromises();
 
     expect(getGuildPlaybackSnapshot(guildId).currentTrack?.title).toBe(
       "second"
     );
+  });
+
+  test("an error of the voice connection doesn't end the bot", async () => {
+    const guildId = "guild-voice-error";
+    const { emit } = nextConnection();
+    await play(guildId, "first");
+    const errors = spyOn(console, "error").mockImplementation(() => undefined);
+
+    // Node ends the process when nobody listens to an "error".
+    emit("error", new Error("The voice server is gone"));
+
+    expect(errors).toHaveBeenLastCalledWith(
+      `[GuildPlayer ${guildId}] Voice connection error:`,
+      "The voice server is gone"
+    );
+    errors.mockRestore();
+    stopGuildPlayback(guildId);
+  });
+
+  test("a connection that Discord closed itself isn't closed again", async () => {
+    const guildId = "guild-removed";
+    const { connection } = nextConnection();
+    await play(guildId, "first");
+
+    connection.state.status = voice.VoiceConnectionStatus.Destroyed;
+
+    expect(stopGuildPlayback(guildId)).toEqual({ status: "stopped" });
+    expect(connection.destroy).not.toHaveBeenCalled();
   });
 });

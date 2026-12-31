@@ -25,13 +25,13 @@ if (mode) {
     });
   }
 
-  mock.module("@/lib/hooks/use-radios", () => ({
+  void mock.module("@/lib/hooks/use-radios", () => ({
     useEnabledRadios: () => ({ data: [], isReady: true }),
   }));
-  mock.module("@/lib/hooks/use-settings", () => ({
+  void mock.module("@/lib/hooks/use-settings", () => ({
     usePlayerModeState: () => ({ hasSettings: true, isReady: true, mode }),
   }));
-  mock.module("@/lib/mode-lifecycle-requests", () => ({
+  void mock.module("@/lib/mode-lifecycle-requests", () => ({
     modeLifecycleRequests: {
       getTransitionSnapshot: () => ({
         currentMode: null,
@@ -50,7 +50,7 @@ if (mode) {
       : Promise.reject(new Error("Temporary preparation failure"))
   );
   const loadedModes: Record<string, () => React.ReactNode> = {};
-  mock.module("./radio-mode-loader", () => ({
+  void mock.module("./radio-mode-loader", () => ({
     loadDjPlayer: load,
     loadedModes,
     loadNodeRadios: load,

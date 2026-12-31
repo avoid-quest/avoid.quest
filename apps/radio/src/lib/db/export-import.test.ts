@@ -578,7 +578,7 @@ describe("mergeImportedData", () => {
       streamUrl: "https://radio.example/original.mp3",
     });
 
-    mergeImportedData({
+    await mergeImportedData({
       exportDate: "2026-04-16T00:00:00.000Z",
       radios: [
         {
@@ -615,7 +615,7 @@ describe("mergeImportedData", () => {
       },
     });
 
-    mergeImportedData({
+    await mergeImportedData({
       exportDate: "2026-04-16T00:00:00.000Z",
       radios: [],
       settings: {
@@ -636,7 +636,7 @@ describe("mergeImportedData", () => {
     await settingsCollection.stateWhenReady();
 
     // A mode Node retired, as a release before Node stored it.
-    writeLegacyRecord(settingsCollection, {
+    await writeLegacyRecord(settingsCollection, {
       id: SETTINGS_ID,
       player: {
         mode: "multiple",
@@ -676,7 +676,7 @@ describe("mergeImportedData", () => {
       streamUrl: "https://radio.example/live",
     });
 
-    mergeImportedData({
+    await mergeImportedData({
       exportDate: "2026-07-10T00:00:00.000Z",
       radios: [
         {
@@ -715,7 +715,7 @@ describe("mergeImportedData", () => {
       streamUrl: "https://radio.example/original",
     });
 
-    mergeImportedData({
+    await mergeImportedData({
       exportDate: "2026-04-16T00:00:00.000Z",
       radios: [
         {
@@ -736,7 +736,7 @@ describe("stream format imports", () => {
   test("restores stream formats when replacing radios", async () => {
     await radiosCollection.stateWhenReady();
 
-    replaceImportedData({
+    await replaceImportedData({
       exportDate: "2026-07-10T00:00:00.000Z",
       radios: [
         {
@@ -1327,7 +1327,7 @@ describe("Node patch backups", () => {
       buildNodeGraphFromTemplate("starter")
     );
     const graph = { ...session.graph, futureField: "keep me", version: NEWER };
-    writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
+    await writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
     await new Promise((resolve) => setTimeout(resolve, 0));
     loadNodeGraphMigration(migrateNodeGraph(graph));
     const imported = buildNodeGraphFromTemplate("blank");
@@ -1370,7 +1370,10 @@ describe("Node patch backups", () => {
         buildNodeGraphFromTemplate("starter")
       );
       const graph = { ...shape, version: NEWER };
-      writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
+      await writeLegacyRecord(playbackSessionsCollection, {
+        ...session,
+        graph,
+      });
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       const exported = await createDatabaseExport();
@@ -1516,7 +1519,7 @@ describe("local NAM file backups", () => {
     const modelId = createLocalNamModelId();
     await saveNamModel(modelId, bytes);
     const graph = { ...patchWithModel(modelId), version: NEWER };
-    writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
+    await writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const exported = await createDatabaseExport();

@@ -367,7 +367,7 @@ function DeckPanelInner({
     if (isPlaying) {
       pause();
     } else {
-      play();
+      void play();
     }
   };
   const handleChangeSource = () => {

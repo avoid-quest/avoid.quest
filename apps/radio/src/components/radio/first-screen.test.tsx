@@ -37,7 +37,7 @@ beforeEach(async () => {
   opened += 1;
   const fresh: State = await import(`../../lib/first-screen.ts?page=${opened}`);
   state = { ...fresh };
-  mock.module("@/lib/first-screen", () => state);
+  void mock.module("@/lib/first-screen", () => state);
   ({ FirstScreen } = await import("./first-screen"));
   ({ RadioLoadingSkeleton } = await import("./radio-loading-skeleton"));
   ({ useFirstScreenTakeover } =

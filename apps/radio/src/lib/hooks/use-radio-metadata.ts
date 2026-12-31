@@ -193,7 +193,7 @@ export function useRadioMetadata({
     wasPolling.current = poll;
 
     if (startedPolling && enabled && query.isStale && !query.isFetching) {
-      query.refetch();
+      void query.refetch();
     }
   }, [enabled, poll, query.isFetching, query.isStale, query.refetch]);
 

@@ -35,7 +35,7 @@ if (scenario === "drawer-fails") {
     },
   });
   // A throwing factory does not reject the import, so fail on first use.
-  mock.module("./settings-drawer", () => ({
+  void mock.module("./settings-drawer", () => ({
     get SettingsDrawer() {
       throw new TypeError("Failed to fetch dynamically imported module");
     },
@@ -103,10 +103,10 @@ if (scenario === "drawer-fails") {
   // Escape or clicks while the open request is pending.
   const chunk = Promise.withResolvers<undefined>();
   let arrived = false;
-  chunk.promise.then(() => {
+  void chunk.promise.then(() => {
     arrived = true;
   });
-  mock.module("./settings-drawer", () => ({
+  void mock.module("./settings-drawer", () => ({
     SettingsDrawer: ({ open }: { open: boolean }) => {
       if (!arrived) {
         throw chunk.promise;
@@ -175,7 +175,7 @@ if (scenario === "drawer-fails") {
   });
 } else if (scenario) {
   installTriggerTestDom();
-  mock.module("./settings-form", () => ({
+  void mock.module("./settings-form", () => ({
     SettingsForm: ({ defaultTab }: { defaultTab?: string }) => (
       <label>
         Settings {defaultTab}

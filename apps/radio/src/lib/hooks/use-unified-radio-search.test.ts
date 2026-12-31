@@ -47,7 +47,7 @@ const search = mock(
   }
 );
 
-mock.module("@/lib/stations/station-discovery-adapters", () => ({
+void mock.module("@/lib/stations/station-discovery-adapters", () => ({
   createProductionStationDiscovery: () => ({ search }),
 }));
 

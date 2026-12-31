@@ -98,7 +98,7 @@ export function Tone3000ModelParams({
   function loadSelectedFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (file) {
-      loadFile(file);
+      void loadFile(file);
     }
   }
 

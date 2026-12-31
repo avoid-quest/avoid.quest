@@ -20,7 +20,7 @@ function AfterOpening() {
   const isOpening = useIsFirstScreenUp();
   useEffect(() => {
     if (!isOpening) {
-      loadTheRest();
+      void loadTheRest();
     }
   }, [isOpening]);
   return null;
@@ -31,7 +31,7 @@ export function RootShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const handlePageHide = () => {
-      loadModeRequests().then((modeLifecycleRequests) =>
+      void loadModeRequests().then((modeLifecycleRequests) =>
         modeLifecycleRequests.resetPageLifecycleState()
       );
     };

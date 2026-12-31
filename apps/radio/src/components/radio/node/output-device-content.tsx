@@ -243,7 +243,7 @@ export function OutputDeviceNodeBody({
                 className="h-auto min-h-7 w-full whitespace-normal"
                 disabled={devices.isLoading}
                 onClick={() => {
-                  devices.requestPermission();
+                  void devices.requestPermission();
                 }}
                 size="sm"
                 variant="outline"
@@ -257,7 +257,7 @@ export function OutputDeviceNodeBody({
               label="Output device"
               onChange={onPickDevice}
               onRefresh={() => {
-                devices.refreshDevices();
+                void devices.refreshDevices();
               }}
               placeholder={
                 data.deviceId

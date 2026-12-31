@@ -13,11 +13,11 @@ client.once(Events.ClientReady, handleReady);
 client.on(Events.InteractionCreate, handleInteractionCreate);
 client.on(Events.VoiceStateUpdate, handleVoiceStateUpdate);
 
-client.login(config.discordToken());
+void client.login(config.discordToken());
 
 function shutdown() {
   console.log("Shutting down...");
-  client.destroy();
+  void client.destroy();
   process.exit(0);
 }
 

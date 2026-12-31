@@ -27,7 +27,7 @@ const DECK_A_TAB = /^A/;
 const DECK_B_TAB = /^B/;
 const handleChange = () => undefined;
 
-mock.module("./deck/deck-panel", () => ({
+void mock.module("./deck/deck-panel", () => ({
   DeckPanel: ({ deckId, visible }: { deckId: string; visible: boolean }) => {
     const [query, setQuery] = useState("");
     const [draft, setDraft] = useState("");
@@ -50,7 +50,7 @@ mock.module("./deck/deck-panel", () => ({
   },
 }));
 
-mock.module("@/components/settings/settings-button", () => ({
+void mock.module("@/components/settings/settings-button", () => ({
   SettingsButton: () => <button type="button">settings</button>,
 }));
 

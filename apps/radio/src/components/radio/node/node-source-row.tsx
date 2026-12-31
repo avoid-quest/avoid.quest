@@ -124,7 +124,7 @@ function InputSourceRow({
     !isDisplay && isUnplugged(deviceId, devices.inputs, devices.inputsListed);
   const denied = !isDisplay && devices.permissionState === "denied";
   useUnpluggedPause(unplugged, isPlaying, () => {
-    controls.setPlaying(nodeId, false);
+    void controls.setPlaying(nodeId, false);
   });
 
   return (
@@ -143,7 +143,7 @@ function InputSourceRow({
           isLoading={isLoading}
           isPlaying={isPlaying}
           onToggle={() => {
-            controls.setPlaying(nodeId, !isPlaying);
+            void controls.setPlaying(nodeId, !isPlaying);
           }}
           target={radio.name}
         />
@@ -244,7 +244,7 @@ function StationSourceRow({
             isPlaying={isPlaying}
             label={radio.name}
             onClick={() => {
-              controls.setPlaying(nodeId, !isPlaying);
+              void controls.setPlaying(nodeId, !isPlaying);
             }}
             size="sm"
           />

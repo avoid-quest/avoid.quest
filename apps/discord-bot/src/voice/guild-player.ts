@@ -199,12 +199,12 @@ class GuildPlayer {
         return;
       }
       this.updateVoiceStatus("");
-      this.playNext();
+      void this.playNext();
     });
 
     this.player.on("error", (error) => {
       console.error(`[GuildPlayer ${guildId}] Audio error:`, error.message);
-      this.playNext();
+      void this.playNext();
     });
   }
 
@@ -426,7 +426,7 @@ class GuildPlayer {
     if (next) {
       this.play(next).catch((err) => {
         console.error("[GuildPlayer] Skip play failed:", err);
-        this.playNext();
+        void this.playNext();
       });
     } else {
       this.updateVoiceStatus("");

@@ -12,11 +12,13 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   const hall = speakerOf("hall", "Hall");
   let speakers = [hall];
   let permissionState = "granted";
-  mock.module("@/lib/audio/audio-diagnostic", () => ({
+  void mock.module("@/lib/audio/audio-diagnostic", () => ({
     captureAudioDiagnostic: () => Promise.resolve({}),
   }));
-  mock.module("@/lib/audio/utils", () => ({ isSinkIdSupported: () => true }));
-  mock.module("@/lib/audio", () => ({
+  void mock.module("@/lib/audio/utils", () => ({
+    isSinkIdSupported: () => true,
+  }));
+  void mock.module("@/lib/audio", () => ({
     useAudioDevices: () => ({
       isLoading: false,
       outputDevices: speakers,
@@ -26,7 +28,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     }),
   }));
   let chosen = { cueOutputId: "phones", mainOutputId: "hall" };
-  mock.module("@/lib/collections", () => ({
+  void mock.module("@/lib/collections", () => ({
     getAudioSettings: () => chosen,
     getDelaySettings: () => ({ cueDelayMs: 0, mainDelayMs: 0 }),
   }));
@@ -34,7 +36,9 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     chosen = { ...chosen, mainOutputId };
     return Promise.resolve();
   });
-  mock.module("@/lib/dj-actions", () => ({ applyMainOutputDevice: choose }));
+  void mock.module("@/lib/dj-actions", () => ({
+    applyMainOutputDevice: choose,
+  }));
   const { act, cleanup, fireEvent, render } =
     await import("@testing-library/react");
   const { modes } = await import("@/lib/player/current");

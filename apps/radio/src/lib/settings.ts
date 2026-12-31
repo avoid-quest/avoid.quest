@@ -50,7 +50,7 @@ export const resetAllSettings = async (): Promise<void> => {
   }
 
   // Reinitialize with defaults
-  initializeSettings();
+  await initializeSettings();
   await initializeRadios();
   await initializePlaybackSessions();
 };

@@ -211,7 +211,9 @@ describe("selected cable rewiring", () => {
       target: "merge",
     });
     expect(store.state.history.past).toHaveLength(1);
-    act(() => nodeStoreModule.undoNodeGraph(store));
+    act(() => {
+      nodeStoreModule.undoNodeGraph(store);
+    });
     expect(store.state.graph).toEqual(graph);
   });
 

@@ -128,7 +128,7 @@ export function RadioItemActions({
 
   const handleCopyStreamLink = (event: React.MouseEvent) => {
     event.stopPropagation();
-    copyStreamUrl(radio);
+    void copyStreamUrl(radio);
   };
 
   const handleGoToWebsite = (event: React.MouseEvent) => {

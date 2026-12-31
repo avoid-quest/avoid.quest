@@ -72,7 +72,7 @@ const sessionRadiosState = {
   removeSessionRadio: mock((_id: string | number) => undefined),
 };
 
-mock.module("@/lib/hooks/use-session-radios", () => ({
+void mock.module("@/lib/hooks/use-session-radios", () => ({
   isSessionRadio: (radio: Radio) => String(radio.id ?? "").startsWith("rg_"),
   removeSessionRadio: sessionRadiosState.removeSessionRadio,
   useSessionRadios: () => sessionRadiosState.radios,
@@ -80,7 +80,7 @@ mock.module("@/lib/hooks/use-session-radios", () => ({
 
 const saveDiscoveredStation = mock((_radio: Radio) => undefined);
 
-mock.module("@/lib/hooks/use-discovered-station-actions", () => ({
+void mock.module("@/lib/hooks/use-discovered-station-actions", () => ({
   createDiscoveredStationActions: () => ({
     saveDiscoveredStation,
     selectDiscoveredStation: mock((_radio: Radio) => undefined),

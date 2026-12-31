@@ -30,7 +30,7 @@ export function MixerRouting() {
   // list this component loaded on mount may predate that, so reload it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the chosen outputs change
   useEffect(() => {
-    refreshDevices();
+    void refreshDevices();
   }, [cueOutputId, configuredMainOutputId, refreshDevices]);
   const canResolveDevices = isSinkIdSupported();
   const mainLabel = canResolveDevices

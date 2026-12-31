@@ -210,7 +210,7 @@ export function ImportExport({
                   className="space-y-2"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    handleUrlImport();
+                    void handleUrlImport();
                   }}
                 >
                   <Input

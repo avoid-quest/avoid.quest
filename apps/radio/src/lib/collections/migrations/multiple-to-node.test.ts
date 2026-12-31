@@ -119,14 +119,14 @@ async function insertMultiple(stations: MultipleStation[], masterVolume = 1) {
   const record = multipleRecord(stations, masterVolume);
   // A delete still persisting would clash with the write.
   await settle();
-  writeLegacyRecord(playbackSessionsCollection, record);
+  await writeLegacyRecord(playbackSessionsCollection, record);
   await settle();
   return record;
 }
 
 /** Stores settings whose mode is still "multiple". */
 async function insertMultipleSettings() {
-  writeLegacyRecord(settingsCollection, {
+  await writeLegacyRecord(settingsCollection, {
     id: SETTINGS_ID,
     player: { mode: "multiple", restoreStateOnLoad: true },
   });
@@ -638,7 +638,7 @@ describe("migrateMultipleSession", () => {
     playbackSessionsCollection.insert(buildNodeSessionFromTemplate("blank"));
     await settle();
     // A record the rollback parser rejects: its channels are not channels.
-    writeLegacyRecord(playbackSessionsCollection, {
+    await writeLegacyRecord(playbackSessionsCollection, {
       channels: ["garbage"],
       id: "multiple",
     });

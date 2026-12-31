@@ -257,7 +257,7 @@ async function writeFromOtherTab(
   if (!session) {
     throw new Error("No node session");
   }
-  writeLegacyRecord(
+  await writeLegacyRecord(
     playbackSessionsCollection,
     JSON.parse(
       JSON.stringify({
@@ -384,7 +384,7 @@ describe("Node Playback", () => {
   test("a future patch cannot compile, edit, or play its cached channels", async () => {
     const session = buildNodeSessionFromGraph(patch([station("a")]));
     const graph = { ...session.graph, futureField: "keep me", version: NEWER };
-    writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
+    await writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
     await new Promise((resolve) => setTimeout(resolve, 0));
     const harness = createHarness();
     const { playback, store } = harness;

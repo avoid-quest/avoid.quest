@@ -146,7 +146,7 @@ function ResultItem({
       onError("");
       if (mode === "node") {
         // Node owns source preparation and allows a newer pick to supersede it.
-        onLoad(radio);
+        void onLoad(radio);
       } else {
         await onLoad(radio);
       }
@@ -183,7 +183,7 @@ function ResultItem({
     onLoadingChange(true);
     onPick?.(result);
     if (result.radio) {
-      finishLoad(result.radio);
+      void finishLoad(result.radio);
     } else {
       loadItem(result.url);
     }

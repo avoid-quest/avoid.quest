@@ -39,7 +39,7 @@ const pendingRequest = mock(
   }
 );
 
-mock.module("@/utils/search.functions", () => ({
+void mock.module("@/utils/search.functions", () => ({
   bandcampSearch: pendingRequest,
   mixcloudSearch: pendingRequest,
   soundcloudSearch: pendingRequest,

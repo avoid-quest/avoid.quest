@@ -243,7 +243,7 @@ function ExternalSearchContent({
           if ("error" in loaded) {
             setError(loaded.error);
           } else {
-            onLoad(loaded.radio);
+            return onLoad(loaded.radio);
           }
         })
         .catch((cause: unknown) => {

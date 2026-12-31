@@ -52,17 +52,17 @@ export function ImportPage() {
           setImportPreview(preview);
         } else {
           // No import data found, redirect to home
-          navigate({ to: "/" });
+          void navigate({ to: "/" });
         }
       } catch {
         toast.error("Couldn't read share link");
-        navigate({ to: "/" });
+        void navigate({ to: "/" });
       } finally {
         setIsLoading(false);
       }
     };
 
-    handleImport();
+    void handleImport();
   }, [navigate]);
 
   const handleApplyImport = async () => {
@@ -78,7 +78,7 @@ export function ImportPage() {
         await mergeImportedData(importData);
       }
 
-      navigate({ to: "/" });
+      void navigate({ to: "/" });
     } catch {
       // The import library already reports the failure.
     } finally {
@@ -87,7 +87,7 @@ export function ImportPage() {
   };
 
   const handleCancel = () => {
-    navigate({ to: "/" });
+    void navigate({ to: "/" });
   };
   const handleImportModeChange = (value: string) => {
     setImportMode(value as ImportMode);

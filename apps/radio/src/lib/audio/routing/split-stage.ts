@@ -241,7 +241,7 @@ export function createSplitStage(
       entry.gain.value = 0;
       rampGain(entry, 1);
       rampGain(old.entry, 0);
-      delay(LANE_DUCK_MS).then(() => unwire(old));
+      void delay(LANE_DUCK_MS).then(() => unwire(old));
     }
   };
 

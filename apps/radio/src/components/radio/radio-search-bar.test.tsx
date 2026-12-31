@@ -82,7 +82,7 @@ beforeEach(() => {
   browserSearch = offline.search;
   gardenSearch = offline.search;
 });
-mock.module("@/lib/stations/station-discovery-adapters", () => ({
+void mock.module("@/lib/stations/station-discovery-adapters", () => ({
   createProductionStationDiscovery: () =>
     createStationDiscovery({
       radioBrowser: {

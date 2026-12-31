@@ -36,9 +36,9 @@ if (scenario) {
     value: dom.window,
   });
   // Only the rendering boundary is replaced; boot, loaders and collections are real.
-  mock.module("./single", () => ({ SingleRadio: () => null }));
-  mock.module("./node", () => ({ NodeRadios: () => null }));
-  mock.module("./dj/dj-player", () => ({ DjPlayer: () => null }));
+  void mock.module("./single", () => ({ SingleRadio: () => null }));
+  void mock.module("./node", () => ({ NodeRadios: () => null }));
+  void mock.module("./dj/dj-player", () => ({ DjPlayer: () => null }));
 
   const windowErrors: unknown[] = [];
   dom.window.addEventListener("error", (event: ErrorEvent) => {

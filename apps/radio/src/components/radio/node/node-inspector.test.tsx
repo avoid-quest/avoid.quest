@@ -201,7 +201,7 @@ describe("modulation cable availability", () => {
     expect(store.state.graph).toEqual(graph);
     fireEvent.keyDown(cutoff, { key: "Escape" });
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    act(() =>
+    act(() => {
       nodeStoreModule.commitNodeGraph(
         (current) => ({
           ...current,
@@ -209,8 +209,8 @@ describe("modulation cable availability", () => {
         }),
         store,
         "snapshot"
-      )
-    );
+      );
+    });
     fireEvent.click(trigger);
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     const freed = await view.findByRole("option", { name: "Cutoff" });
@@ -223,7 +223,9 @@ describe("modulation cable availability", () => {
         store.state.graph ?? graph
       )
     ).toEqual([]);
-    act(() => nodeStoreModule.undoNodeGraph(store));
+    act(() => {
+      nodeStoreModule.undoNodeGraph(store);
+    });
     expect(store.state.graph?.edges[0]?.parameter).toBe("Q");
   });
 
@@ -1416,7 +1418,7 @@ test("unrelated FX edits do not render modulation assignments or their controls"
     </Profiler>
   );
   const count = rendered.mock.calls.length;
-  act(() =>
+  act(() => {
     nodeStoreModule.commitNodeGraph(
       (current) => ({
         ...current,
@@ -1427,11 +1429,11 @@ test("unrelated FX edits do not render modulation assignments or their controls"
         ),
       }),
       store
-    )
-  );
+    );
+  });
   expect(rendered).toHaveBeenCalledTimes(count);
   // A base value on the target does not change the parameter definitions either.
-  act(() =>
+  act(() => {
     nodeStoreModule.commitNodeGraph(
       (current) => ({
         ...current,
@@ -1442,18 +1444,18 @@ test("unrelated FX edits do not render modulation assignments or their controls"
         ),
       }),
       store
-    )
-  );
+    );
+  });
   expect(rendered).toHaveBeenCalledTimes(count);
-  act(() =>
+  act(() => {
     nodeStoreModule.commitNodeGraph(
       (current) => ({
         ...current,
         edges: current.edges.map((edge) => ({ ...edge, depth: -0.5 })),
       }),
       store
-    )
-  );
+    );
+  });
   expect(
     view
       .getByRole("slider", { name: "Modulation depth" })

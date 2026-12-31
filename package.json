@@ -40,7 +40,7 @@
     "cf-preview": "turbo cf-preview",
     "cf-typegen": "turbo cf-typegen",
     "cf-upload": "turbo cf-upload",
-    "check": "oxlint && oxfmt --check",
+    "check": "oxlint && oxlint-todo --check && oxfmt --check",
     "dev": "turbo dev",
     "fix": "oxlint --fix && oxfmt",
     "format": "oxfmt",
@@ -52,7 +52,7 @@
     "typecheck": "effect-tsgo tsrs -p tsconfig.json --noEmit && turbo typecheck"
   },
   "devDependencies": {
-    "@avoid.quest/config": "^0.1.0-beta.6",
+    "@avoid.quest/config": "^0.1.0-beta.8",
     "@effect/tsgo": "^0.79.0",
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",

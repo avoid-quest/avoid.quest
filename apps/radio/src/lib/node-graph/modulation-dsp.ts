@@ -285,7 +285,6 @@ export class ModulationDsp {
       }
     }
     for (let frame = 0; frame < frames; frame += 1) {
-      // oxlint-disable-next-line typescript/prefer-for-of -- avoid iterator allocation in the audio sample loop
       for (let index = 0; index < this.ordered.length; index += 1) {
         this.processVoice(this.ordered[index] as Voice, audio, frame);
       }
@@ -311,7 +310,6 @@ export class ModulationDsp {
     const { spec } = voice;
     const dt = 1 / this.sampleRate;
     let input = 0;
-    // oxlint-disable-next-line typescript/prefer-for-of -- avoid iterator allocation in the audio sample loop
     for (let index = 0; index < voice.inputs.length; index += 1) {
       const link = voice.inputs[index] as ControlLink;
       input += (this.values[link.source] ?? 0) * link.depth;

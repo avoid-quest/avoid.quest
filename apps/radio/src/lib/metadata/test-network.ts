@@ -3,6 +3,10 @@ import { Effect } from "effect";
 
 type Answer = (url: string, init?: RequestInit) => Promise<Response> | Response;
 
+/** Where a request goes, in any of the forms that `fetch` takes. */
+export const urlOf = (input: RequestInfo | URL): string =>
+  input instanceof Request ? input.url : String(input);
+
 /** A network that answers what the test says, and every DNS question with a public address. */
 export function testNetwork(
   answer: Answer,
@@ -15,7 +19,7 @@ export function testNetwork(
   const calls: string[] = [];
   const fetchImpl = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : String(input);
+      const url = urlOf(input);
       const { hostname, searchParams } = new URL(url);
       if (hostname !== "cloudflare-dns.com") {
         calls.push(url);

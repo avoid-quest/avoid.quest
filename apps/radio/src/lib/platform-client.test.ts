@@ -3,6 +3,7 @@ import { describe, expect, mock, test } from "bun:test";
 import { AppError } from "@avoid.quest/error";
 
 import { abortReason } from "@/lib/abort";
+import { urlOf } from "@/lib/metadata/test-network";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 import {
@@ -73,7 +74,7 @@ describe("preparePlatformItem", () => {
 
   test("selects seep when its one-byte audio probe succeeds", async () => {
     const fetchImpl = mock((input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input)).toBe(BANDCAMP_RELAY_BASE_URLS[0] + BANDCAMP_STREAM);
+      expect(urlOf(input)).toBe(BANDCAMP_RELAY_BASE_URLS[0] + BANDCAMP_STREAM);
       expect(new Headers(init?.headers).get("Range")).toBe("bytes=0-0");
       return Promise.resolve(rangedAudioResponse());
     });

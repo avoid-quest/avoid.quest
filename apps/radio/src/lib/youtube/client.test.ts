@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import { abortReason } from "@/lib/abort";
+import { urlOf } from "@/lib/metadata/test-network";
 
 import {
   CURATED_YOUTUBE_PROVIDERS,
@@ -72,7 +73,7 @@ describe("curated YouTube client", () => {
     const asked: string[] = [];
     const client = createCuratedYouTubeClient(CURATED_YOUTUBE_PROVIDERS, {
       fetchImpl: ((input: string | URL | Request) => {
-        asked.push(new URL(String(input)).hostname);
+        asked.push(new URL(urlOf(input)).hostname);
         return Promise.resolve(Response.json({ items: [] }));
       }) as unknown as typeof fetch,
     });
@@ -92,7 +93,7 @@ describe("curated YouTube client", () => {
     const hosts: string[] = [];
     const companionUrl = "https://yt-comp4.chocolatemoo53.com/videoplayback";
     const fetchImpl = mock((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input));
+      const url = new URL(urlOf(input));
       hosts.push(url.host);
       if (url.host !== "yt.chocolatemoo53.com") {
         return Promise.resolve(new Response("unavailable", { status: 503 }));
@@ -180,7 +181,7 @@ describe("curated YouTube client", () => {
     }));
     const fetchImpl = mock(
       (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-        const url = String(input);
+        const url = urlOf(input);
         requests.push(url);
         if (url.includes("/streams/")) {
           const providerHost = new URL(url).host;
@@ -248,17 +249,17 @@ describe("curated YouTube client", () => {
   ])("tells refused sound from no answer: $code", async (expected) => {
     const client = createCuratedYouTubeClient(undefined, {
       fetchImpl: mock((input: string | URL | Request) =>
-        String(input).includes("/sound")
+        urlOf(input).includes("/sound")
           ? expected.sound()
           : Promise.resolve(
-              String(input).includes("/streams/")
+              urlOf(input).includes("/streams/")
                 ? Response.json({
                     audioStreams: [
                       {
                         bitrate: 128_000,
                         codec: "opus",
                         mimeType: "audio/webm",
-                        url: `${new URL(String(input)).origin}/sound.webm`,
+                        url: `${new URL(urlOf(input)).origin}/sound.webm`,
                       },
                     ],
                     duration: 125,
@@ -271,7 +272,7 @@ describe("curated YouTube client", () => {
                       {
                         bitrate: "128000",
                         type: 'audio/webm; codecs="opus"',
-                        url: `${new URL(String(input)).origin}/sound.webm`,
+                        url: `${new URL(urlOf(input)).origin}/sound.webm`,
                       },
                     ],
                     lengthSeconds: 125,
@@ -304,7 +305,7 @@ describe("curated YouTube client", () => {
       "provider-4.example",
     ] as const;
     const fetchImpl = mock((input: RequestInfo | URL) => {
-      const { host } = new URL(String(input));
+      const { host } = new URL(urlOf(input));
       if (host === hosts[0] || host === hosts[2]) {
         return Promise.resolve(
           new Response("upstream unavailable", { status: 500 })
@@ -341,7 +342,7 @@ describe("curated YouTube client", () => {
 
   test("searches and resolves through a curated browser provider", async () => {
     const fetchImpl = mock((input: RequestInfo | URL) => {
-      const url = String(input);
+      const url = urlOf(input);
       if (url.includes("/search?")) {
         return Promise.resolve(
           Response.json({
@@ -440,7 +441,7 @@ describe("curated YouTube client", () => {
   test("fails over song search from Piped to Invidious providers", async () => {
     const requests: string[] = [];
     const fetchImpl = mock((input: RequestInfo | URL) => {
-      const url = String(input);
+      const url = urlOf(input);
       requests.push(url);
       if (url.includes("api.piped.example")) {
         return Promise.resolve(new Response("unavailable", { status: 503 }));
@@ -487,7 +488,7 @@ describe("curated YouTube client", () => {
 
   test("fails over when a stream probe returns an empty or stalled body", async () => {
     const fetchImpl = mock((input: RequestInfo | URL) => {
-      const url = String(input);
+      const url = urlOf(input);
       if (url.includes("/streams/")) {
         const { host } = new URL(url);
         return Promise.resolve(

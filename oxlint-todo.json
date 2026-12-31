@@ -855,18 +855,6 @@
     "packages/error/src/index.test.ts",
     "packages/error/src/sdk-reporting.test.ts"
   ],
-  "typescript/no-base-to-string": [
-    "apps/radio/src/components/radio/first-screen-script.ts",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/lib/collections/settings.ts",
-    "apps/radio/src/lib/collections/stored-sources.ts",
-    "apps/radio/src/lib/db/export-import.ts",
-    "apps/radio/src/lib/midi/midi-control.ts",
-    "apps/radio/src/lib/platform-client.test.ts",
-    "apps/radio/src/lib/stations/directory-cache.test.ts",
-    "apps/radio/src/lib/umami-proxy.test.ts",
-    "apps/radio/src/lib/youtube/client.test.ts"
-  ],
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"
   ],

@@ -135,7 +135,10 @@ export function startFirstScreen(
     const button = row.querySelector("button");
     if (name && details && button) {
       button.dataset.station = String(station.id);
-      name.textContent = String(station.name ?? "");
+      name.textContent =
+        typeof station.name === "number"
+          ? String(station.name)
+          : (text(station.name) ?? "");
       details.textContent =
         text(field(show, "line")) ||
         formatLocation(text(station.placeTitle), text(station.countryTitle)) ||

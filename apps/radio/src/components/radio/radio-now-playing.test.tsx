@@ -23,6 +23,7 @@ import {
   radioMetadataKeys,
   radioMetadataRefreshInterval,
 } from "@/lib/hooks/use-radio-metadata";
+import { urlOf } from "@/lib/metadata/test-network";
 import type { RadioNowPlaying as RadioNowPlayingMetadata } from "@/lib/metadata/types";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -167,7 +168,7 @@ test("gates preview requests and refreshes metadata when polling starts", async 
   const requests: string[] = [];
   globalThis.fetch = Object.assign(
     (input: Parameters<typeof fetch>[0]) => {
-      requests.push(String(input));
+      requests.push(urlOf(input));
       return Promise.resolve(Response.json({ data: metadata, ok: true }));
     },
     { preconnect: originalFetch.preconnect }
@@ -226,7 +227,7 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
   };
   globalThis.fetch = Object.assign(
     (input: Parameters<typeof fetch>[0]) => {
-      requests.push(String(input));
+      requests.push(urlOf(input));
       return Promise.resolve(Response.json(response));
     },
     { preconnect: originalFetch.preconnect }

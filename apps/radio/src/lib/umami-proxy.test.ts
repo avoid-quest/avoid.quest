@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { urlOf } from "@/lib/metadata/test-network";
+
 import { handleUmamiRequest, MAX_UMAMI_EVENT_BYTES } from "./umami-proxy";
 
 const ORIGIN = "https://radio.avoid.quest";
@@ -22,7 +24,7 @@ describe("Umami first-party proxy", () => {
         headers: { Authorization: "Bearer private", Cookie: "session=private" },
       }),
       (input, init) => {
-        expect(String(input)).toBe("https://umami.net-work.studio/script.js");
+        expect(urlOf(input)).toBe("https://umami.net-work.studio/script.js");
         expect(init?.method).toBe("GET");
         expect(init?.redirect).toBe("manual");
         expect(new Headers(init?.headers).has("Authorization")).toBe(false);

@@ -182,7 +182,8 @@ describe("station sound", () => {
 
   test("has a limit", async () => {
     const { ask, upstream } = setup(() => sound("x"), false);
-    expect((await ask(STATION)).status).toBe(429);
+    const response = await ask(STATION);
+    expect(response.status).toBe(429);
     expect(upstream).not.toHaveBeenCalled();
   });
 });

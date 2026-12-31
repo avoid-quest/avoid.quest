@@ -318,9 +318,8 @@ describe("Umami first-party proxy", () => {
         method: "POST",
       }),
       async (input, init) => {
-        expect((await new Request(input, init).arrayBuffer()).byteLength).toBe(
-          MAX_UMAMI_EVENT_BYTES
-        );
+        const body = await new Request(input, init).arrayBuffer();
+        expect(body.byteLength).toBe(MAX_UMAMI_EVENT_BYTES);
         return new Response(null, { status: 202 });
       }
     );

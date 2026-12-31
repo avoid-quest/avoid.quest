@@ -159,7 +159,8 @@ afterEach(() => {
 
 const best = async (found: typeof uploads) => {
   uploads = found;
-  return (await loadBestVersion(SONG, signal()))?.name ?? null;
+  const version = await loadBestVersion(SONG, signal());
+  return version?.name ?? null;
 };
 
 test("takes the best one that really plays", async () => {
@@ -182,7 +183,8 @@ test("asks for the title in its own script, where Shazam has translated it", asy
   typed = "Aphex Twin クスタル";
   uploads = { soundcloud: [{ seconds: 295, stream: "whole.m3u8" }] };
   const song = { ...SONG, originalTitle: "クスタル" };
-  expect((await loadBestVersion(song, signal()))?.name).toBe("soundcloud-0");
+  const version = await loadBestVersion(song, signal());
+  expect(version?.name).toBe("soundcloud-0");
   expect(await findVersions(song, signal())).toHaveLength(1);
 });
 
@@ -202,7 +204,8 @@ test("Bandcamp's stream isn't opened just to hear how long it is", async () => {
     soundcloud: [{ seconds: 295 }],
   };
   lengths = { "bandcamp-0": 294 };
-  expect((await loadBestVersion(SONG, signal()))?.name).toBe("bandcamp-0");
+  const version = await loadBestVersion(SONG, signal());
+  expect(version?.name).toBe("bandcamp-0");
   // What its platform says still has to be the length of another one.
   lengths = { "bandcamp-0": 212 };
   expect(await loadBestVersion(SONG, signal())).toBeNull();

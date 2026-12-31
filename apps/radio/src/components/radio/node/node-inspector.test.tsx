@@ -218,11 +218,8 @@ describe("modulation cable availability", () => {
     fireEvent.pointerDown(freed);
     fireEvent.click(freed);
     expect(store.state.graph?.edges[0]?.parameter).toBe("frequency");
-    expect(
-      (await import("@/lib/node-graph/validate")).validate(
-        store.state.graph ?? graph
-      )
-    ).toEqual([]);
+    const { validate } = await import("@/lib/node-graph/validate");
+    expect(validate(store.state.graph ?? graph)).toEqual([]);
     act(() => {
       nodeStoreModule.undoNodeGraph(store);
     });

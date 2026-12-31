@@ -204,7 +204,8 @@ if (manifest) {
   }
 
   // Import/export can compile a patch; opening Single or DJ must not load the Node engine.
-  const { routes } = (await import(manifest)).tsrStartManifest();
+  const startManifest = await import(manifest);
+  const { routes } = startManifest.tsrStartManifest();
   const homeQueue = [
     ...routes.__root__.preloads,
     ...routes["/"].preloads,

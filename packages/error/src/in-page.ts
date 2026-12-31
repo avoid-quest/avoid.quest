@@ -40,7 +40,10 @@ export function keepErrors(
   if (!config.dsn || begin) {
     return;
   }
-  begin = async () => (await load()).startSentry(config);
+  begin = async () => {
+    const loaded = await load();
+    return loaded.startSentry(config);
+  };
   window.addEventListener("error", keep);
   window.addEventListener("unhandledrejection", keep);
 }

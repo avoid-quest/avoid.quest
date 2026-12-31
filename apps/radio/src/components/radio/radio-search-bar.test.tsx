@@ -112,6 +112,8 @@ let RadioSearchBar: (typeof import("./radio-search-bar"))["RadioSearchBar"];
 
 beforeAll(async () => {
   ({ RadioSearchBar } = await import("./radio-search-bar"));
+  // It loads with the first shows, and the test clock doesn't wait for a real import.
+  await import("./single/show-rows");
 });
 
 const kexp: Radio = {

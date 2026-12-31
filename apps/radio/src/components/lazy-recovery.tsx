@@ -4,7 +4,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import { Component, lazy, useId } from "react";
 import type {
   ComponentProps,
-  ComponentType,
+  ElementType,
   ErrorInfo,
   LazyExoticComponent,
   ReactNode,
@@ -38,8 +38,7 @@ class LazyLoadError extends Error {
  * the same URL again fails at once (HTML allowed refetching only in 2026, and
  * Safari still lags). After a failed retry, the fallback points to Reload.
  */
-// biome-ignore lint/suspicious/noExplicitAny: matches React.lazy's own signature.
-export function lazyWithRetry<T extends ComponentType<any>>(
+export function lazyWithRetry<T extends Exclude<ElementType, string>>(
   load: () => Promise<{ default: T }>
 ) {
   let failures = 0;

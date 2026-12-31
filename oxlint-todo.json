@@ -1011,8 +1011,7 @@
     "apps/radio/vite.config.ts"
   ],
   "typescript/no-explicit-any": [
-    "apps/discord-bot/src/voice/stereo-patch.ts",
-    "apps/radio/src/components/lazy-recovery.tsx"
+    "apps/discord-bot/src/voice/stereo-patch.ts"
   ],
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"

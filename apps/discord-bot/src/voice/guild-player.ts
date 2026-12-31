@@ -209,7 +209,11 @@ class GuildPlayer {
   }
 
   private get isConnected(): boolean {
-    return this.connection !== null;
+    // Discord closes it itself when it goes offline or takes the bot off a server.
+    return (
+      this.connection !== null &&
+      this.connection.state.status !== VoiceConnectionStatus.Destroyed
+    );
   }
 
   private get isPlaying(): boolean {
@@ -231,8 +235,8 @@ class GuildPlayer {
   }
 
   private closeConnection(): void {
-    // Discord closes it when somebody takes the bot off a server. A second time throws.
-    if (this.connection?.state.status !== VoiceConnectionStatus.Destroyed) {
+    // Closing it a second time throws.
+    if (this.isConnected) {
       this.connection?.destroy();
     }
     this.connection = null;
@@ -240,49 +244,48 @@ class GuildPlayer {
 
   private async join(channel: VoiceBasedChannel): Promise<void> {
     this.closeConnection();
+    this.clearDisconnectTimer();
 
     this.channel = channel;
-    this.connection = joinVoiceChannel({
+    const connection = joinVoiceChannel({
       adapterCreator: channel.guild.voiceAdapterCreator,
       channelId: channel.id,
       guildId: channel.guild.id,
     });
+    this.connection = connection;
 
-    this.connection.on("error", (error) => {
+    connection.on("error", (error) => {
       console.error(
         `[GuildPlayer ${this.guildId}] Voice connection error:`,
         error.message
       );
     });
-    this.connection.subscribe(this.player);
+    connection.subscribe(this.player);
 
     try {
-      await entersState(this.connection, VoiceConnectionStatus.Ready, 20_000);
+      await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
     } catch (error) {
-      this.closeConnection();
+      if (this.connection === connection) {
+        this.closeConnection();
+      }
       throw new Error("Failed to connect to voice channel within 20 seconds", {
         cause: error,
       });
     }
 
-    patchConnectionForStereo(this.connection);
+    patchConnectionForStereo(connection);
 
-    this.connection.on(VoiceConnectionStatus.Disconnected, () => {
-      if (!this.connection) {
-        return;
-      }
+    connection.on(VoiceConnectionStatus.Disconnected, () => {
       Promise.race([
-        entersState(this.connection, VoiceConnectionStatus.Signalling, 5000),
-        entersState(this.connection, VoiceConnectionStatus.Connecting, 5000),
+        entersState(connection, VoiceConnectionStatus.Signalling, 5000),
+        entersState(connection, VoiceConnectionStatus.Connecting, 5000),
       ]).catch(() => {
-        // Somebody may have stopped this player and started another since.
-        if (players.get(this.guildId) === this) {
+        // The bot may have stopped or joined again since.
+        if (this.connection === connection) {
           destroyGuildPlayer(this.guildId);
         }
       });
     });
-
-    this.clearDisconnectTimer();
   }
 
   private async joinIfNeeded(channel: VoiceBasedChannel): Promise<void> {

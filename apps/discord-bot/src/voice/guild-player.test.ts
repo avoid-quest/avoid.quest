@@ -476,4 +476,54 @@ describe("GuildPlayer direct audio invalidation", () => {
     expect(stopGuildPlayback(guildId)).toEqual({ status: "stopped" });
     expect(connection.destroy).not.toHaveBeenCalled();
   });
+
+  test("play joins again after Discord closed the connection", async () => {
+    const guildId = "guild-back-again";
+    const { connection } = nextConnection();
+    await play(guildId, "first");
+    connection.state.status = voice.VoiceConnectionStatus.Destroyed;
+
+    await play(guildId, "second");
+
+    expect(joinVoiceChannelMock).toHaveBeenCalledTimes(2);
+    stopGuildPlayback(guildId);
+  });
+
+  test("a connection lost before Discord closed it doesn't end the next one", async () => {
+    const guildId = "guild-offline-for-a-moment";
+    const { connection, emit } = nextConnection();
+    await play(guildId, "first");
+    const reconnected = Promise.withResolvers<never>();
+    spyOn(voice, "entersState")
+      .mockReturnValueOnce(reconnected.promise)
+      .mockReturnValueOnce(reconnected.promise);
+    emit(voice.VoiceConnectionStatus.Disconnected);
+    connection.state.status = voice.VoiceConnectionStatus.Destroyed;
+
+    await play(guildId, "second");
+    reconnected.reject(new Error("It took longer than five seconds"));
+    await flushPromises();
+
+    expect(getGuildPlaybackSnapshot(guildId).currentTrack?.title).toBe(
+      "second"
+    );
+    stopGuildPlayback(guildId);
+  });
+
+  test("a connection that never got ready doesn't close the next one", async () => {
+    const guildId = "guild-closed-too-early";
+    const ready = Promise.withResolvers<never>();
+    spyOn(voice, "entersState").mockReturnValueOnce(ready.promise);
+    const { connection } = nextConnection();
+    const first = play(guildId, "first");
+    connection.state.status = voice.VoiceConnectionStatus.Destroyed;
+    const next = nextConnection();
+    await play(guildId, "second");
+
+    ready.reject(new Error("It took longer than 20 seconds"));
+
+    await expect(first).rejects.toThrow("Failed to connect");
+    expect(next.connection.destroy).not.toHaveBeenCalled();
+    stopGuildPlayback(guildId);
+  });
 });

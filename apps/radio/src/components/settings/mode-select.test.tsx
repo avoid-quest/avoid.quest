@@ -2,7 +2,9 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -73,8 +75,15 @@ beforeAll(async () => {
 });
 afterAll(() => preload.mockRestore());
 
+const settle = () => act(() => jest.advanceTimersByTimeAsync(5));
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(() => {
   cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   preload.mockReset();
   preload.mockResolvedValue(screen);
   storedMode = "node";
@@ -113,7 +122,6 @@ test("a mode chosen before a first visit has settings starts once it has", async
     modeLifecycleRequests,
     "requestMode"
   ).mockResolvedValue();
-  const settle = () => act(() => Bun.sleep(5));
   if (getSettings()) {
     settingsCollection.delete("app-settings");
   }
@@ -137,7 +145,6 @@ test("another mode can be chosen while the page's first one starts", async () =>
     "requestMode"
   ).mockResolvedValue();
   const snapshot = spyOn(modeLifecycleRequests, "getTransitionSnapshot");
-  const settle = () => act(() => Bun.sleep(5));
   storedMode = "single";
 
   for (const [currentMode, isTaken] of [
@@ -169,7 +176,6 @@ test("a mode loads from the touch on, and the one before stays until it is there
     modeLifecycleRequests,
     "requestMode"
   ).mockResolvedValue();
-  const settle = () => act(() => Bun.sleep(5));
   storedMode = "single";
   const loading = Promise.withResolvers<typeof screen>();
   preload.mockReturnValue(loading.promise);

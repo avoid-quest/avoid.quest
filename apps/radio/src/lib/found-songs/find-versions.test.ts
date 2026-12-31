@@ -1,4 +1,12 @@
-import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 
 import type { Radio } from "@/lib/audio";
 import * as search from "@/lib/hooks/use-external-search";
@@ -18,14 +26,38 @@ let typed = "";
 
 /** The streams that are being opened right now. */
 const opening = new Set<unknown>();
+let onOpening = () => undefined as void;
+const open = (stream: unknown) => {
+  opening.add(stream);
+  onOpening();
+};
+const shut = (stream: unknown) => {
+  opening.delete(stream);
+  onOpening();
+};
+const untilOpening = (count: number) => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  onOpening = () => {
+    if (opening.size === count) {
+      resolve();
+    }
+  };
+  onOpening();
+  return promise;
+};
+/** More than a stream gets to open. */
+const giveUp = async () => {
+  await untilOpening(1);
+  await jest.advanceTimersByTimeAsync(6000);
+};
 
 /** A playlist of three parts, or of a preview. */
 const server = Bun.serve({
   fetch: async ({ signal: gone, url }) => {
     if (url.endsWith("/never.m3u8")) {
-      opening.add(url);
+      open(url);
       await new Promise((resolve) => gone.addEventListener("abort", resolve));
-      opening.delete(url);
+      shut(url);
     }
     if (url.endsWith("/gone.m3u8")) {
       return new Response("", { status: 403 });
@@ -51,7 +83,7 @@ class FakeAudio {
   set src(url: string) {
     const [, what] = url.split("#");
     expect(this.muted).toBe(true);
-    opening.add(this);
+    open(this);
     if (what === "never") {
       return;
     }
@@ -63,7 +95,7 @@ class FakeAudio {
   }
   load() {}
   removeAttribute() {
-    opening.delete(this);
+    shut(this);
   }
 }
 
@@ -80,7 +112,6 @@ let lengths: Record<string, number> = {};
 /** `videos`: what YouTube has there, when it isn't the same as among its songs. */
 let uploads: Partial<Record<Platform | "videos", Uploads>> = {};
 const originalAudio = Object.getOwnPropertyDescriptor(globalThis, "Audio");
-const { setTimeout: realTimeout } = globalThis;
 const restore: (() => void)[] = [];
 const signal = () => new AbortController().signal;
 
@@ -89,9 +120,6 @@ beforeEach(() => {
     configurable: true,
     value: FakeAudio,
   });
-  // Nobody waits six seconds for a stream that never opens.
-  globalThis.setTimeout = ((run: () => void, ms = 0) =>
-    realTimeout(run, ms === 6000 ? 600 : ms)) as typeof setTimeout;
   const searching = spyOn(
     search.externalPlatformSearchWorkflow,
     "search"
@@ -146,7 +174,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
-  globalThis.setTimeout = realTimeout;
+  jest.useRealTimers();
   for (const undo of restore.splice(0)) {
     undo();
   }
@@ -243,18 +271,19 @@ test("lists what plays here, also what isn't certain, but loads only what is", a
 });
 
 test("a browser that opens nothing before Play gets the best one all the same", async () => {
-  expect(
-    await best({
-      bandcamp: [{ stream: "file#never" }],
-      youtube: [{ seconds: 295 }],
-    })
-  ).toBe("bandcamp-0");
-  expect(
-    await best({
-      bandcamp: [{ stream: "file#never" }],
-      youtube: [{ seconds: 295, stream: "file#295" }],
-    })
-  ).toBe("youtube-0");
+  jest.useFakeTimers();
+  const only = best({
+    bandcamp: [{ stream: "file#never" }],
+    youtube: [{ seconds: 295 }],
+  });
+  await giveUp();
+  expect(await only).toBe("bandcamp-0");
+  const other = best({
+    bandcamp: [{ stream: "file#never" }],
+    youtube: [{ seconds: 295, stream: "file#295" }],
+  });
+  await giveUp();
+  expect(await other).toBe("youtube-0");
 });
 
 test("one platform that fails is no trouble, all of them are", async () => {
@@ -282,11 +311,7 @@ test("stops when nobody waits any more", async () => {
 test.each(["file#never", "never.m3u8"])(
   "%s isn't kept opening for nobody",
   async (stream) => {
-    const untilOpening = async (count: number) => {
-      while (opening.size !== count) {
-        await Bun.sleep(1);
-      }
-    };
+    jest.useFakeTimers();
     // Nobody wants it any more.
     uploads = { soundcloud: [{ seconds: 295, stream }] };
     const attempt = new AbortController();
@@ -307,7 +332,9 @@ test.each(["file#never", "never.m3u8"])(
     const slow = `slow|${
       stream.startsWith("file") ? stream : `${server.url.origin}/${stream}`
     }`;
-    expect(await openVersion(slow, signal())).toMatchObject({ seconds: 0 });
+    const opened = openVersion(slow, signal());
+    await giveUp();
+    expect(await opened).toMatchObject({ seconds: 0 });
     await untilOpening(0);
   }
 );

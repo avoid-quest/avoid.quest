@@ -1,4 +1,12 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 
 // biome-ignore lint/performance/noNamespaceImport: observe reporting from the real directory workflow
 import * as Sentry from "@sentry/core";
@@ -35,9 +43,14 @@ function candidate(
   };
 }
 
-async function waitForSearch(): Promise<void> {
-  await Bun.sleep(SEARCH_DELAY_MS);
-}
+const waitForSearch = () => jest.advanceTimersByTimeAsync(SEARCH_DELAY_MS);
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe("StationDiscovery", () => {
   test("returns Radio Garden results when Radio Browser fails", async () => {
@@ -121,7 +134,7 @@ describe("StationDiscovery", () => {
     });
 
     resolveRadioBrowser([candidate("radio-browser", "Browser Radio")]);
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
 
     expect(snapshots.at(-1)).toMatchObject({
       isSearching: false,
@@ -278,7 +291,7 @@ describe("StationDiscovery", () => {
         prepare: async (entry) => {
           activeProbes += 1;
           peakActiveProbes = Math.max(peakActiveProbes, activeProbes);
-          await Bun.sleep(5);
+          await jest.advanceTimersByTimeAsync(5);
           activeProbes -= 1;
           return entry;
         },
@@ -287,7 +300,7 @@ describe("StationDiscovery", () => {
 
     discovery.search({ knownStations: [], query: "radio" }, () => undefined);
     await waitForSearch();
-    await Bun.sleep(30);
+    await jest.advanceTimersByTimeAsync(30);
 
     expect(peakActiveProbes).toBe(2);
   });
@@ -528,7 +541,7 @@ describe("StationDiscovery", () => {
     for (const finishProbe of finishOlderProbes) {
       finishProbe();
     }
-    await Bun.sleep(0);
+    await jest.advanceTimersByTimeAsync(0);
 
     expect(newerProbeStarted).toBe(true);
     expect(peakPhysicalProbes).toBe(2);

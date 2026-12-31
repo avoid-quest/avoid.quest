@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
 
 import { installSettingsTestDom } from "./settings-test-dom";
 
@@ -44,8 +44,13 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   const { modes } = await import("@/lib/player/current");
   const { AudioSettings } = await import("./audio-settings");
 
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
   afterEach(() => {
     cleanup();
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
     speakers = [hall];
     permissionState = "granted";
     modes.player = undefined;
@@ -72,7 +77,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     const options = async () => {
       const view = render(<AudioSettings />);
       fireEvent.click(view.getByRole("combobox", { name: "Main output" }));
-      await act(() => Bun.sleep(50));
+      await act(() => jest.advanceTimersByTimeAsync(50));
       const texts = view
         .getAllByRole("option")
         .map(({ textContent }) => textContent);
@@ -99,9 +104,9 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     const view = render(<AudioSettings />);
     const picker = view.getByRole("combobox", { name: "Main output" });
     act(() => picker.focus());
-    await act(() => Bun.sleep(50));
+    await act(() => jest.advanceTimersByTimeAsync(50));
     fireEvent.keyDown(picker, { key: "P" });
-    await act(() => Bun.sleep(50));
+    await act(() => jest.advanceTimersByTimeAsync(50));
     expect(choose.mock.calls).toEqual([["phones"]]);
     choose.mockClear();
   });
@@ -112,7 +117,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     speakers = [hall, speakerOf("phones", "Phones")];
     const view = render(<AudioSettings />);
     const picker = view.getByRole("combobox", { name: "Main output" });
-    const settle = () => act(() => Bun.sleep(50));
+    const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
     fireEvent.click(picker);
     await settle();
     const phones = view.getByRole("option", { name: "Phones" });

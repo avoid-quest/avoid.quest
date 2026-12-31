@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -68,17 +76,20 @@ beforeEach(() => {
   station = spyOn(sources, "loadStreamStation").mockResolvedValue({
     radio: { ...RADIO, id: "station" },
   });
+  jest.useFakeTimers();
 });
 afterEach(async () => {
   cleanup();
-  await act(() => Bun.sleep(2));
+  await act(() => jest.advanceTimersByTimeAsync(2));
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   for (const spy of [open, more, load, station]) {
     spy.mockRestore();
   }
   environment.restore();
 });
 
-const settle = (ms = 10) => act(() => Bun.sleep(ms));
+const settle = (ms = 10) => act(() => jest.advanceTimersByTimeAsync(ms));
 const paste = async (link: string) => {
   const onLoad = mock(async (_: Radio) => undefined);
   const client = new QueryClient({

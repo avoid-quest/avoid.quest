@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import {
   act,
@@ -73,7 +81,7 @@ const put = (deckId: string, radio: Radio | null) => {
 const now = (state: Parameters<typeof setPlaybackChannelRuntime>[1]) =>
   act(async () => {
     setPlaybackChannelRuntime("deck-b", state);
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
 const plays = () => now(() => ({ hasEnded: false, isPlaying: true }));
 const pauses = () => now(() => ({ isPlaying: false }));
@@ -166,13 +174,16 @@ beforeEach(async () => {
       }),
     } as unknown as ReturnType<typeof decks.getDjDeckModule>)
   );
+  jest.useFakeTimers();
 });
 afterEach(async () => {
   cleanup();
   closeSongQuestion("deck-a");
   put("deck-b", null);
   await undoSong("deck-b");
-  await act(() => Bun.sleep(2));
+  await act(() => jest.advanceTimersByTimeAsync(2));
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   for (const spy of spies.splice(0)) {
     spy.mockRestore();
   }
@@ -205,7 +216,7 @@ const press = (view: View, name: string) =>
     const button = view.getByRole("button", { name });
     button.focus();
     fireEvent.click(button);
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
 /** Presses what Deck B shows. */
 const pressOnB = (view: View, name: string) =>
@@ -215,7 +226,7 @@ const pressOnB = (view: View, name: string) =>
     ).getByRole("button", { name });
     button.focus();
     fireEvent.click(button);
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
 const hasKeyboard = () =>
   document.activeElement?.getAttribute("aria-label") ??
@@ -257,7 +268,7 @@ const askAgain = async (view: View) => {
   await press(view, "Deck A options");
   await act(async () => {
     fireEvent.click(view.getByRole("menuitem", { name: "Identify song" }));
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
 };
 const ask = async () => {
@@ -268,7 +279,7 @@ const ask = async () => {
 const settle = (radio: Radio | null) =>
   act(async () => {
     answer.resolve(radio);
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
 
 test("the song waits on the free deck, paused, and one press brings back what was there", async () => {
@@ -287,7 +298,7 @@ test("the song waits on the free deck, paused, and one press brings back what wa
   expect(document.activeElement?.textContent).toBe("Deck B");
   await act(async () => {
     fireEvent.click(document.activeElement as HTMLElement);
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
   expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
   expect(readsB(view)).toBe("");
@@ -384,7 +395,7 @@ test("an ejected deck takes the song, and has nothing to bring back", async () =
   await settle(track("xtal"));
   await act(async () => {
     put("deck-b", null);
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
   expect(loads).toEqual(["deck-b xtal"]);
   expect(readsB(view)).toBe("");
@@ -459,7 +470,7 @@ test("the other deck shows the song from the press on, and can stop it", async (
   expect(arrives(view)?.textContent).toBe("Xtal Aphex Twin");
   await act(async () => {
     arrives(view)?.click();
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
   expect(arrives(view)?.textContent).toBe("");
   expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
@@ -530,7 +541,7 @@ test("a look ahead that failed isn't what the press gets", async () => {
   const view = await ask();
   await act(async () => {
     answer.reject(new Error("No platform answered"));
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
   });
   expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
   answer = Promise.withResolvers();
@@ -571,7 +582,7 @@ test("nothing comes to a deck that nobody looks at, and the song is next there",
   await settle(track("xtal"));
   expect(loads).toEqual([]);
   const back = render(line());
-  await act(() => Bun.sleep(5));
+  await act(() => jest.advanceTimersByTimeAsync(5));
   await now(() => ({ soundId: "before" }));
   expect(loads).toEqual([]);
   expect(readsB(back)).toBe("Xtal Next [Load] [Take Xtal off]");
@@ -606,7 +617,7 @@ test("says on both decks when it can't, and for a moment only", async () => {
     expect(reads(view)).toBe("Xtal Looking for it… [Deck B*] [Close]");
     await act(async () => {
       answer.reject(new Error("No platform answered"));
-      await Bun.sleep(5);
+      await jest.advanceTimersByTimeAsync(5);
     });
     expect(reads(view)).toContain("Couldn't look for it. Try again in a bit.");
   } finally {
@@ -641,7 +652,7 @@ test("what somebody picks on the deck stays, also when the song is found first",
   expect(loads).toEqual(["deck-b xtal"]);
   act(() => put("deck-b", track("my pick")));
   view.rerender(line());
-  await act(() => Bun.sleep(5));
+  await act(() => jest.advanceTimersByTimeAsync(5));
   expect(loads).toEqual(["deck-b xtal"]);
   expect(readsB(view)).toBe("");
 });

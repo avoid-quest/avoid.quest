@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 
@@ -11,9 +11,12 @@ importing.restore();
 let environment: ReturnType<typeof installAnimationTestEnvironment>;
 beforeEach(() => {
   environment = installAnimationTestEnvironment();
+  jest.useFakeTimers();
 });
 afterEach(() => {
   cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   environment.restore();
 });
 
@@ -25,7 +28,7 @@ const button = (isLoading: boolean, isPlaying: boolean, press = () => {}) => (
     onClick={press}
   />
 );
-const wait = (ms: number) => act(() => Bun.sleep(ms));
+const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
 test("a quick start doesn't flicker, a slow one shows and can be stopped", async () => {
   const press = mock(() => undefined);

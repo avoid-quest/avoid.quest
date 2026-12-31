@@ -3,6 +3,7 @@ import {
   afterEach,
   beforeEach,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -101,13 +102,16 @@ beforeEach(async () => {
       title: "Xtal",
     },
   ]);
+  jest.useFakeTimers();
 });
 afterEach(async () => {
   onlineManager.setOnline(true);
   cleanup();
   resetPlaybackChannelRuntime("deck-a");
   await undoSong("deck-a");
-  await act(() => Bun.sleep(2));
+  await act(() => jest.advanceTimersByTimeAsync(2));
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   for (const spy of spies.splice(0)) {
     spy.mockRestore();
   }
@@ -120,7 +124,7 @@ const rows = (view: View) =>
   [...view.container.querySelectorAll("li")].map((row) =>
     [...row.querySelectorAll("p")].map((line) => line.textContent).join(" | ")
   );
-const settle = () => act(() => Bun.sleep(5));
+const settle = () => act(() => jest.advanceTimersByTimeAsync(5));
 
 test("lists the songs newest first, with artist and station", () => {
   const view = render(<FoundSongs />);
@@ -444,6 +448,7 @@ test("a version is on its deck from the press on, and can be stopped", async () 
   await shows("Xtal");
   fireEvent.click(deck);
   await shows("");
+  await settle();
   expect(load().textContent).toBe("Load");
   // A version that doesn't open gives the deck back.
   fireEvent.click(load());

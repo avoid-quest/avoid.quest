@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, expect, jest, mock, spyOn, test } from "bun:test";
 
 import { testStore, urlOf } from "@/lib/metadata/test-network";
 
@@ -16,6 +16,7 @@ const fetchTarget: {
   ) => Promise<Response>;
 } = globalThis;
 afterEach(() => {
+  jest.useRealTimers();
   globalThis.fetch = originalFetch;
 });
 
@@ -301,7 +302,8 @@ test("Radio Browser checks three addresses at a time and each hostname once, in 
   const asked: string[] = [];
   let open = 0;
   let mostOpen = 0;
-  const found = await searchCachedRadioBrowser(
+  jest.useFakeTimers();
+  const searching = searchCachedRadioBrowser(
     store,
     "side by side",
     10,
@@ -310,11 +312,13 @@ test("Radio Browser checks three addresses at a time and each hostname once, in 
       open += 1;
       mostOpen = Math.max(mostOpen, open);
       // The first host answers last.
-      await Bun.sleep(hostname === "a.example" ? 30 : 5);
+      await jest.advanceTimersByTimeAsync(hostname === "a.example" ? 30 : 5);
       open -= 1;
       return [hostname === "inside.example" ? "10.0.0.1" : "93.184.216.34"];
     }
   );
+  await jest.advanceTimersByTimeAsync(35);
+  const found = await searching;
 
   expect(found.map(({ name }) => name)).toEqual([
     "a 0",

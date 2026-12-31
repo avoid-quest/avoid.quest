@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { toast } from "sonner";
 
@@ -14,8 +22,13 @@ async function clearRadios() {
   }
 }
 
-beforeEach(clearRadios);
+beforeEach(async () => {
+  await clearRadios();
+  jest.useFakeTimers();
+});
 afterEach(async () => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   mock.restore();
   await clearRadios();
 });
@@ -49,7 +62,7 @@ test("the reorder action persists all changed stations together", async () => {
     return acceptMutations(pending);
   });
   reorderRadios(["reorder-2", "reorder-1", "reorder-0"]);
-  await Bun.sleep(0);
+  await jest.advanceTimersByTimeAsync(0);
   expect(written).toEqual([2]);
   expect(radiosCollection.state.get("reorder-0")?.order).toBe(2);
   expect(radiosCollection.state.get("reorder-1")?.order).toBe(1);
@@ -90,7 +103,7 @@ test.each([
     throw error;
   });
   reorderRadios(["reorder-2", "reorder-1", "reorder-0"]);
-  await Bun.sleep(0);
+  await jest.advanceTimersByTimeAsync(0);
   expect(errorToast).toHaveBeenCalledWith(said);
   expect(radiosCollection.state.get("reorder-0")?.order).toBe(0);
   expect(radiosCollection.state.get("reorder-2")?.order).toBe(2);

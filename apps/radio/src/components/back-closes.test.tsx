@@ -1,5 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterAll, afterEach, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
@@ -45,7 +53,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 /** The step in the history is taken, or left, a moment later. */
-const settled = () => act(() => Bun.sleep(40));
+const settled = () => act(() => jest.advanceTimersByTimeAsync(40));
 
 /** Once what is open has its step in the history, which kit marks there. */
 async function goBack() {
@@ -55,10 +63,15 @@ async function goBack() {
   window.history.back();
 }
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(async () => {
   cleanup();
   client.clear();
   await settled();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
 });
 afterAll(() => environment.restore());
 

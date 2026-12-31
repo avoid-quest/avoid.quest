@@ -1,5 +1,5 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterEach, describe, expect, jest, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 
 import { AudioKnob as Knob, AudioSlider as Slider } from "@avoid.quest/ui";
 import { JSDOM } from "jsdom";
@@ -55,7 +55,14 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 const { act, cleanup, render } = await import("@testing-library/react");
-afterEach(cleanup);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 function wheel(element: Element, deltaY: number, ctrlKey = false) {
   const event = new dom.window.WheelEvent("wheel", {
@@ -383,7 +390,7 @@ describe("immediate control input with throttled audio updates", () => {
     });
     expect(audioChanges).toEqual([0.1]);
     expect(knob.getAttribute("aria-valuenow")).toBe("0.5");
-    await act(() => Bun.sleep(50));
+    await act(() => jest.advanceTimersByTimeAsync(50));
     expect(audioChanges).toEqual([0.1, 0.5]);
     expect(knob.getAttribute("aria-valuenow")).toBe("0.5");
   });
@@ -475,33 +482,28 @@ describe("immediate control input with throttled audio updates", () => {
   });
 
   test("requests the parent never renders expire before a matching external value", () => {
-    jest.useFakeTimers();
-    try {
-      const changes: number[] = [];
-      const control = (value: number) => (
-        <Knob
-          max={1}
-          min={0}
-          onChange={(next) => changes.push(next)}
-          value={value}
-        />
-      );
-      const view = render(control(0.51));
-      const knob = requireElement(view.container, '[role="slider"]');
-      wheel(knob, -120);
-      // Back to 0.51, so the parent skips both renders.
-      wheel(knob, 120);
-      act(() => {
-        jest.advanceTimersByTime(500);
-      });
-      // An external MIDI edit, not an echo.
-      view.rerender(control(0.52));
-      expect(knob.getAttribute("aria-valuenow")).toBe("0.52");
-      wheel(knob, -120);
-      expect(changes).toEqual([0.52, 0.51, 0.53]);
-    } finally {
-      jest.useRealTimers();
-    }
+    const changes: number[] = [];
+    const control = (value: number) => (
+      <Knob
+        max={1}
+        min={0}
+        onChange={(next) => changes.push(next)}
+        value={value}
+      />
+    );
+    const view = render(control(0.51));
+    const knob = requireElement(view.container, '[role="slider"]');
+    wheel(knob, -120);
+    // Back to 0.51, so the parent skips both renders.
+    wheel(knob, 120);
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+    // An external MIDI edit, not an echo.
+    view.rerender(control(0.52));
+    expect(knob.getAttribute("aria-valuenow")).toBe("0.52");
+    wheel(knob, -120);
+    expect(changes).toEqual([0.52, 0.51, 0.53]);
   });
 
   test("slider keys use immediate wheel and reset values while controlled props lag", () => {

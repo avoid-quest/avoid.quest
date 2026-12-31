@@ -172,9 +172,11 @@ export function normalizeModulationData(
   data: unknown
 ) {
   const stored = data && typeof data === "object" ? data : {};
+  const fields: Record<string, z.ZodDefault> =
+    MODULATION_DATA_SCHEMAS[type].shape;
   const normalized = Object.fromEntries(
-    Object.entries(MODULATION_DATA_SCHEMAS[type].shape).map(([key, schema]) => {
-      let value = Reflect.get(stored, key);
+    Object.entries(fields).map(([key, schema]) => {
+      let value: unknown = Reflect.get(stored, key);
       const field = schema.unwrap();
       if (
         field instanceof z.ZodNumber &&
@@ -193,11 +195,10 @@ export function normalizeModulationData(
       return [key, parsed.success ? parsed.data : schema.parse(undefined)];
     })
   );
-  if (type === "multiEnvelope") {
-    normalized.sustainPoint = Math.min(
-      normalized.sustainPoint,
-      normalized.points.length - 2
-    );
+  // Only a multiEnvelope has both.
+  const { points: envelope, sustainPoint } = normalized;
+  if (typeof sustainPoint === "number" && Array.isArray(envelope)) {
+    normalized.sustainPoint = Math.min(sustainPoint, envelope.length - 2);
   }
   return normalized;
 }

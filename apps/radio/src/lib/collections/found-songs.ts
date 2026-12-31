@@ -115,7 +115,7 @@ export function removeSong(id: string): void {
     foundSongsCollection
       .delete(id)
       .when("settled")
-      .catch((error) =>
+      .catch((error: unknown) =>
         captureError(error, { operation: "removeFoundSong", surface: "ui" })
       );
   }

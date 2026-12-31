@@ -258,7 +258,7 @@ function DeckPanelInner({
             setDjError(describeFileLoadFailure(result.message), deckId);
           }
         })
-        .catch((error) => {
+        .catch((error: unknown) => {
           console.error("[dj] Failed to load file source:", error);
         });
     },
@@ -310,7 +310,7 @@ function DeckPanelInner({
 
   const handleClear = () => {
     loadSource({ autoPlay: false, radio: null, type: "track" }).catch(
-      (error) => {
+      (error: unknown) => {
         console.error("[dj] Failed to clear deck source:", error);
       }
     );

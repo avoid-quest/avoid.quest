@@ -359,7 +359,7 @@ export function watchLegacyMultipleWrites({
       return;
     }
     migrateLegacyPlayerMode();
-    requestMode(normalizePlayerMode(mode)).catch((error) => {
+    requestMode(normalizePlayerMode(mode)).catch((error: unknown) => {
       console.warn("[multiple-to-node] Could not follow the mode", error);
     });
   });

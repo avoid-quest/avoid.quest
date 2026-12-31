@@ -72,7 +72,7 @@ function loadIntoDeck(deckId: DeckId, radio: Radio): Promise<unknown> {
   return getDjDeckModule()
     .deck(deckId)
     .load({ radio, type: "library" })
-    .catch((error) => {
+    .catch((error: unknown) => {
       console.error("[dj] Failed to load source:", error);
     });
 }

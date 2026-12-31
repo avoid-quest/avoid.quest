@@ -547,12 +547,6 @@
     "apps/radio/src/lib/youtube/client.ts",
     "packages/error/src/in-page.test.ts"
   ],
-  "promise/no-callback-in-promise": [
-    "apps/discord-bot/src/voice/direct-audio.ts"
-  ],
-  "promise/no-promise-in-callback": [
-    "apps/radio/src/components/settings/sync-dialog.test.tsx"
-  ],
   "promise/prefer-await-to-callbacks": [
     "apps/discord-bot/src/voice/direct-audio.ts",
     "apps/discord-bot/src/voice/guild-player.ts",
@@ -566,7 +560,6 @@
     "apps/radio/src/components/radio/node/node-inspector.test.tsx",
     "apps/radio/src/components/radio/radio-mode-loader.ts",
     "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/components/settings/sync-dialog.test.tsx",
     "apps/radio/src/lib/collections/found-songs.ts",
     "apps/radio/src/lib/collections/initialize.ts",
     "apps/radio/src/lib/collections/migrations/multiple-to-node.ts",
@@ -1643,16 +1636,6 @@
     "apps/radio/src/lib/hooks/use-session-radios.test.ts",
     "apps/radio/src/lib/node-source-loaders.ts",
     "apps/radio/src/lib/stations/external-station-workflow.test.ts"
-  ],
-  "typescript/use-unknown-in-catch-callback-variable": [
-    "apps/discord-bot/src/voice/guild-player.ts",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
-    "apps/radio/src/components/radio/dj/dj-radio-list.tsx",
-    "apps/radio/src/lib/collections/found-songs.ts",
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.ts",
-    "apps/radio/src/lib/collections/playback-sessions.ts",
-    "apps/radio/src/lib/hooks/use-radios.ts",
-    "apps/radio/src/lib/root/root-bootstrap.ts"
   ],
   "unicorn/consistent-function-scoping": [
     "apps/radio/old-names.test.ts",

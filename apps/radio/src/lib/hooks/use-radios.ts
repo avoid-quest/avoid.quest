@@ -62,7 +62,7 @@ export function deleteRadio(id: string): void {
  * Reorder radios
  */
 export function reorderRadios(orderedIds: string[]): void {
-  persistRadioOrder(orderedIds).catch((error) => {
+  persistRadioOrder(orderedIds).catch((error: unknown) => {
     captureError(error, { operation: "reorderRadios", surface: "ui" });
     toast.error(whyNotSaved(error, "Couldn't reorder stations"));
   });

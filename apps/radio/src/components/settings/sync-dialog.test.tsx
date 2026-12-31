@@ -125,8 +125,8 @@ test.each([
   ],
 ])(
   "%s keeps the dialog open and lets the listener retry",
-  async (error, said) => {
-    const onApply = mock((): Promise<void> => Promise.reject(error));
+  async (cause, said) => {
+    const onApply = mock((): Promise<void> => Promise.reject(cause));
     const onOpenChange = mock((_open: boolean) => undefined);
     const errorToast = spyOn(toast, "error").mockImplementation(
       () => "toast-id"

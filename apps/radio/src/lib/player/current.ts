@@ -28,7 +28,17 @@ interface Modes {
   single?: SinglePlayback | undefined;
 }
 
-export const modes: Modes = {};
+/** `modes.player`, for a screen that is open when it comes or goes. */
+export const playerStore = new Store<Modes["player"]>(undefined);
+
+export const modes: Modes = {
+  get player() {
+    return playerStore.state;
+  },
+  set player(player) {
+    playerStore.setState(() => player);
+  },
+};
 
 /** What one hears, or the loudest of it, whichever mode plays it: the lock screen shows this one. */
 export const leadStore = new Store<{

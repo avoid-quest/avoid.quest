@@ -638,6 +638,29 @@ export function analyseGraph(
   return { checked, issues: context.issues, wired };
 }
 
+/** Parameter cables are resolved only on authored commits. */
+export function parameterCables(
+  graph: Pick<NodeGraph, "nodes" | "edges">,
+  analysis = analyseGraph(graph)
+): GraphEdge[] {
+  const { wired, issues } = analysis;
+  const refusedEdges = new Set(
+    issues.filter((issue) => issue.target === "edge").map((issue) => issue.id)
+  );
+  const refusedNodes = new Set(
+    issues.filter((issue) => issue.target === "node").map((issue) => issue.id)
+  );
+  return wired
+    .filter(
+      ({ edge }) =>
+        edge.targetHandle === "in:control:parameter" &&
+        !refusedEdges.has(edge.id) &&
+        !refusedNodes.has(edge.source) &&
+        !refusedNodes.has(edge.target)
+    )
+    .map(({ edge }) => edge);
+}
+
 /** Validates a whole patch. An empty list means the compiler may take it. */
 export function validate(
   graph: ValidatableGraph,

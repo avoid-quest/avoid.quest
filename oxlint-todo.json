@@ -206,14 +206,10 @@
     "apps/radio/src/lib/youtube/client.ts"
   ],
   "import/no-cycle": [
-    "apps/radio/src/components/audio/effect-params/container-params.tsx",
-    "apps/radio/src/components/audio/effect-params/effect-params.tsx",
     "apps/radio/src/lib/collections/migrations/multiple-to-node.ts",
     "apps/radio/src/lib/collections/migrations/node-to-multiple.ts",
     "apps/radio/src/lib/collections/node-session-persistence.ts",
-    "apps/radio/src/lib/collections/playback-sessions.ts",
-    "apps/radio/src/lib/node-graph/modulation-parameters.ts",
-    "apps/radio/src/lib/node-graph/validate.ts"
+    "apps/radio/src/lib/collections/playback-sessions.ts"
   ],
   "jsx-a11y/control-has-associated-label": [
     "apps/radio/src/components/radio/node/node-source-row.tsx",
@@ -547,7 +543,7 @@
     "apps/radio/src/components/audio/effect-chain.tsx",
     "apps/radio/src/components/audio/effect-item.tsx",
     "apps/radio/src/components/audio/effect-params/container-params.tsx",
-    "apps/radio/src/components/audio/effect-params/effect-params.tsx",
+    "apps/radio/src/components/audio/effect-params/plain-params.tsx",
     "apps/radio/src/components/audio/effect-params/param-group.tsx",
     "apps/radio/src/components/audio/effect-params/param-select.tsx",
     "apps/radio/src/components/audio/effect-params/werkstatt-params.tsx",

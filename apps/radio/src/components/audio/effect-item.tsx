@@ -20,7 +20,7 @@ import type { EffectConfig } from "@/lib/audio";
 import { newEffect } from "@/lib/audio/effects/new-effect";
 
 import { effectIcon } from "./effect-constants";
-import { EffectParams } from "./effect-params/effect-params";
+import { EffectParams } from "./effect-params/container-params";
 import { EffectVisualization } from "./visualizations/effect-visualization";
 
 type EffectItemProps = {

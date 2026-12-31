@@ -1,9 +1,9 @@
-import { describeEffect, isEffectContainer } from "@avoid.quest/media/opendaw";
+import { describeEffect } from "@avoid.quest/media/opendaw";
+import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 
 import type { EffectConfig } from "@/lib/audio";
 
 import { BandParams } from "./band-params";
-import { ContainerParams } from "./container-params";
 import { ParamGroup } from "./param-group";
 import { ParameterControl } from "./parameter-control";
 import { parameterBands, parameterRows, shortName } from "./parameter-rows";
@@ -12,13 +12,11 @@ import { Tone3000ModelParams } from "./tone3000-model-params";
 import { UniversalParams } from "./universal-params";
 import { WerkstattParams } from "./werkstatt-params";
 
-type EffectParamsProps = {
-  effect: EffectConfig;
+type PlainParamsProps = {
+  effect: Exclude<EffectConfig, ContainerEffectConfig>;
   onUpdate: (config: Partial<EffectConfig>) => void;
   deckId?: "deck-a" | "deck-b";
   effectId?: string;
-  /** Current position in the effect tree; nested containers keep this depth. */
-  depth?: number;
   /**
    * Where MIDI learn targets start, e.g. `node:<nodeId>` in Node mode. DJ
    * decks leave it unset and get `<deckId>:effect:<effectId>`.
@@ -26,28 +24,14 @@ type EffectParamsProps = {
   midiTargetPrefix?: string;
 };
 
-/** Every setting of an effect, laid out from what openDAW says about it. */
-export function EffectParams({
+/** Every setting of an effect without others in it, laid out from what openDAW says about it. */
+export function PlainParams({
   effect,
   onUpdate,
   deckId,
   effectId,
-  depth = 0,
   midiTargetPrefix,
-}: EffectParamsProps) {
-  if (isEffectContainer(effect)) {
-    return (
-      <ContainerParams
-        deckId={deckId}
-        depth={depth}
-        effect={effect}
-        effectId={effectId}
-        midiTargetPrefix={midiTargetPrefix}
-        onUpdate={onUpdate}
-      />
-    );
-  }
-
+}: PlainParamsProps) {
   const targetPrefix =
     midiTargetPrefix ??
     (deckId && effectId ? `${deckId}:effect:${effectId}` : undefined);

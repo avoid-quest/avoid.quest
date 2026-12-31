@@ -81,13 +81,13 @@ for (const [key, value] of Object.entries({
   });
 }
 
-let EffectParams: (typeof import("./effect-params"))["EffectParams"];
+let EffectParams: (typeof import("./container-params"))["EffectParams"];
 let ParamSlider: (typeof import("./param-slider"))["ParamSlider"];
 let effectConfigSchema: (typeof import("@/lib/audio/effects/effect-config-schema"))["effectConfigSchema"];
 let nodeEffectConfigSchema: (typeof import("@/lib/audio/effects/effect-config-schema"))["nodeEffectConfigSchema"];
 
 beforeAll(async () => {
-  ({ EffectParams } = await import("./effect-params"));
+  ({ EffectParams } = await import("./container-params"));
   ({ ParamSlider } = await import("./param-slider"));
   ({ effectConfigSchema, nodeEffectConfigSchema } =
     await import("@/lib/audio/effects/effect-config-schema"));

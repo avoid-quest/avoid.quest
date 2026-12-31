@@ -14,7 +14,7 @@ import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { EffectParams } from "@/components/audio/effect-params/effect-params";
+import { EffectParams } from "@/components/audio/effect-params/container-params";
 import { EffectVisualization } from "@/components/audio/visualizations/effect-visualization";
 import type { EffectConfig, Radio } from "@/lib/audio";
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";

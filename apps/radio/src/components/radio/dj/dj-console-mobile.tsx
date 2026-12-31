@@ -81,6 +81,33 @@ function DeckTabState({
   ) : null;
 }
 
+function CueButton({
+  deck,
+  isOn,
+  onChange,
+}: {
+  deck: "A" | "B";
+  isOn: boolean;
+  onChange: (isOn: boolean) => void;
+}) {
+  return (
+    <Button
+      aria-label={`Cue deck ${deck}`}
+      aria-pressed={isOn}
+      className={cn(
+        "text-2xs shrink-0 gap-1 font-mono tracking-wider uppercase",
+        isOn && "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
+      )}
+      onClick={() => onChange(!isOn)}
+      size="sm"
+      variant={isOn ? "default" : "outline"}
+    >
+      <HeadphonesIcon className="size-3.5" />
+      {deck}
+    </Button>
+  );
+}
+
 export function DjConsoleMobile({
   radios,
   crossfadePosition,
@@ -101,8 +128,6 @@ export function DjConsoleMobile({
   const djError = useDjError();
   const hiddenDeck = mobileTab === "left" ? "deck-b" : "deck-a";
   const hiddenError = useDjError(hiddenDeck);
-  const handleDeckACueChange = () => onDeckACueChange(!deckACueEnabled);
-  const handleDeckBCueChange = () => onDeckBCueChange(!deckBCueEnabled);
   const handleCrossfadeChange = ([value]: number[]) =>
     onCrossfadeChange((value ?? 50) / 100);
   const handleMasterVolumeChange = ([value]: number[]) =>
@@ -149,20 +174,11 @@ export function DjConsoleMobile({
         {/* Cue A | master | cue B, like the desktop mixer */}
         <div className="flex items-center gap-2 px-1">
           {isCueActive ? (
-            <Button
-              aria-label="Cue deck A"
-              aria-pressed={deckACueEnabled}
-              className={cn(
-                "text-2xs shrink-0 gap-1 font-mono tracking-wider uppercase",
-                deckACueEnabled &&
-                  "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
-              )}
-              onClick={handleDeckACueChange}
-              size="sm"
-              variant={deckACueEnabled ? "default" : "outline"}
-            >
-              <HeadphonesIcon className="size-3.5" />A
-            </Button>
+            <CueButton
+              deck="A"
+              isOn={deckACueEnabled}
+              onChange={onDeckACueChange}
+            />
           ) : null}
           <div
             className="flex min-w-0 flex-1 items-center gap-2"
@@ -186,20 +202,11 @@ export function DjConsoleMobile({
             </span>
           </div>
           {isCueActive ? (
-            <Button
-              aria-label="Cue deck B"
-              aria-pressed={deckBCueEnabled}
-              className={cn(
-                "text-2xs shrink-0 gap-1 font-mono tracking-wider uppercase",
-                deckBCueEnabled &&
-                  "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
-              )}
-              onClick={handleDeckBCueChange}
-              size="sm"
-              variant={deckBCueEnabled ? "default" : "outline"}
-            >
-              <HeadphonesIcon className="size-3.5" />B
-            </Button>
+            <CueButton
+              deck="B"
+              isOn={deckBCueEnabled}
+              onChange={onDeckBCueChange}
+            />
           ) : null}
         </div>
       </div>

@@ -77,6 +77,30 @@ function inPlace(
 const shortLink = (link: string) =>
   link.replace(/^https?:\/\/(?:www\.)?/iu, "").replace(/[?#].*$/u, "");
 
+function SearchFooter({
+  isLoading,
+  onCancel,
+}: {
+  isLoading: boolean;
+  onCancel: (() => void) | undefined;
+}) {
+  return isLoading || onCancel ? (
+    <div className="border-border-subtle text-muted-foreground flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs">
+      {isLoading ? <span>Loading link…</span> : null}
+      {onCancel ? (
+        <Button
+          className="ml-auto"
+          onClick={onCancel}
+          size="sm"
+          variant="ghost"
+        >
+          Cancel
+        </Button>
+      ) : null}
+    </div>
+  ) : null;
+}
+
 function ExternalSearchContent({
   mode,
   children,
@@ -349,6 +373,8 @@ function ExternalSearchContent({
   };
 
   const list = lists.at(-1);
+  const hasStarted =
+    hasSearched || isSearching || Boolean(error) || results.length > 0;
   const searchContextKey = [
     presetPlatform ?? "unlocked",
     platform,
@@ -397,15 +423,8 @@ function ExternalSearchContent({
           onSettled={settle}
         />
       ) : null}
-      {list || hasSearched || isSearching || error || results.length > 0
-        ? null
-        : children}
-      {!list &&
-      (hasSearched ||
-        isSearching ||
-        error ||
-        results.length > 0 ||
-        !children) ? (
+      {list || hasStarted ? null : children}
+      {!list && (hasStarted || !children) ? (
         <SearchResults
           error={error}
           isSearching={isSearching}
@@ -421,21 +440,10 @@ function ExternalSearchContent({
         />
       ) : null}
 
-      {isLoadingLink || isLoadingStream || onCancel ? (
-        <div className="border-border-subtle text-muted-foreground flex shrink-0 items-center justify-between gap-2 border-t pt-2 text-xs">
-          {isLoadingLink || isLoadingStream ? <span>Loading link…</span> : null}
-          {onCancel ? (
-            <Button
-              className="ml-auto"
-              onClick={onCancel}
-              size="sm"
-              variant="ghost"
-            >
-              Cancel
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <SearchFooter
+        isLoading={isLoadingLink || isLoadingStream}
+        onCancel={onCancel}
+      />
     </div>
   );
 }

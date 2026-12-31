@@ -6,6 +6,7 @@ import { useState } from "react";
 import { RadioNowPlaying } from "@/components/radio/radio-now-playing";
 import { SeekableProgress } from "@/components/radio/seekable-progress";
 import { SourcePlayButton } from "@/components/radio/source-play-button";
+import type { Radio } from "@/lib/audio";
 import { useTrackProgress } from "@/lib/hooks/use-track-progress";
 import type { LiveStatus } from "@/lib/metadata/types";
 import type { PlatformMetadata } from "@/lib/platform-types";
@@ -146,6 +147,135 @@ function knownSeconds(
   return (metadata && "duration" in metadata && metadata.duration) || 0;
 }
 
+/** What to call the deck's track: its platform knows more than the station's row. */
+function trackNames(radio: Radio, metadata: PlatformMetadata | undefined) {
+  return {
+    artist:
+      metadata && "artist" in metadata
+        ? metadata.artist?.replace(/ - Topic$/u, "")
+        : undefined,
+    artworkUrl:
+      metadata && "artwork" in metadata
+        ? (metadata.thumbnail ?? metadata.artwork)
+        : radio.logoUrl,
+    title:
+      metadata && "name" in metadata ? metadata.name || radio.name : radio.name,
+  };
+}
+
+const isRadioSource = (
+  metadata: PlatformMetadata | undefined,
+  nowPlaying: LiveStatus | null | undefined
+): boolean =>
+  !metadata ||
+  metadata.platform === "radiogarden" ||
+  metadata.platform === "radio-browser" ||
+  Boolean(nowPlaying);
+
+type TrackProgress = { duration: number; position: number };
+
+/** The bar has its place before the track is opened, so Play moves nothing. */
+function progressWith(sampled: TrackProgress, knownDuration: number) {
+  const isMeasured = Number.isFinite(sampled.duration) && sampled.duration > 0;
+  return {
+    isSeekable: isMeasured || knownDuration > 0,
+    trackProgress:
+      isMeasured || knownDuration === 0
+        ? sampled
+        : { duration: knownDuration, position: sampled.position },
+  };
+}
+
+/** Play, and the time of what is live. That sits in the card, so starting doesn't shift the deck. */
+function PlayAndTime({
+  isLive,
+  liveTime,
+}: {
+  isLive: boolean;
+  liveTime: number | null;
+}) {
+  const {
+    deckId,
+    isArriving = false,
+    isBuffering,
+    isLoading,
+    isPlaying,
+    pause,
+    play,
+  } = useDeckContext();
+  return (
+    <div className="flex shrink-0 flex-col-reverse items-center gap-1 lg:flex-row lg:gap-2.5">
+      {isLive ? (
+        // It has its place before it runs, so that Play stays under the thumb.
+        <span
+          className={cn(
+            "text-muted-foreground text-2xs font-mono tabular-nums",
+            liveTime === null && "invisible"
+          )}
+        >
+          {formatTime(liveTime ?? 0)}
+        </span>
+      ) : null}
+      <TransportPlayButton
+        isBuffering={isBuffering}
+        isLoading={isLoading || isArriving}
+        isPlaying={isPlaying}
+        label={deckId === "deck-a" ? "deck A" : "deck B"}
+        onPlayPause={isPlaying || isLoading || isArriving ? pause : play}
+      />
+    </div>
+  );
+}
+
+/** A track's names above its bar. */
+function TrackLines({
+  artist,
+  knownDuration,
+  title,
+  trackProgress,
+}: {
+  artist: string | undefined;
+  knownDuration: number;
+  title: string;
+  trackProgress: TrackProgress;
+}) {
+  const { error, isArriving = false, isLoading, seek } = useDeckContext();
+  const trouble = isLoading ? null : error?.trim();
+  return (
+    <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+      <span
+        className="block w-full truncate text-sm leading-tight font-semibold"
+        title={[title, artist].filter(Boolean).join(" · ")}
+      >
+        {title}
+        {artist ? (
+          <span className="text-muted-foreground font-normal"> {artist}</span>
+        ) : null}
+      </span>
+      <div className="relative">
+        {/* The bar keeps its room under what the track says of itself. */}
+        <div className={cn(trouble && "invisible")}>
+          {isArriving ? (
+            <SeekableProgress disabled duration={knownDuration} position={0} />
+          ) : (
+            <TransportProgress onSeek={seek} trackProgress={trackProgress} />
+          )}
+        </div>
+        {trouble ? (
+          <output
+            className={cn(
+              "line-clamp-2 text-xs",
+              trackProgress.duration > 0 && "absolute inset-0"
+            )}
+          >
+            {trouble}
+          </output>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function DeckTransport({
   className,
   nowPlaying,
@@ -168,8 +298,6 @@ export function DeckTransport({
     tracks,
     currentTrackIndex,
     metadata,
-    play,
-    pause,
     setRepeat,
     setAutoplay,
     seek,
@@ -178,43 +306,19 @@ export function DeckTransport({
   } = useDeckContext();
 
   const sampled = useTrackProgress(soundId, isPlaying, visible, !isLoading);
-  const isMeasured = Number.isFinite(sampled.duration) && sampled.duration > 0;
-  const seconds = knownSeconds(
+  const knownDuration = knownSeconds(
     metadata,
     hasTracklist ? tracks?.[currentTrackIndex] : undefined
   );
-  // The bar has its place before the track is opened, so Play moves nothing.
-  const trackProgress =
-    isMeasured || seconds === 0
-      ? sampled
-      : { duration: seconds, position: sampled.position };
-  const isSeekable = isMeasured || seconds > 0;
-
-  const handlePlayPause = isPlaying || isLoading || isArriving ? pause : play;
-  const trouble = isLoading ? null : error?.trim();
+  const { isSeekable, trackProgress } = progressWith(sampled, knownDuration);
   if (!radio) {
     return null;
   }
 
-  const artworkUrl =
-    metadata && "artwork" in metadata
-      ? (metadata.thumbnail ?? metadata.artwork)
-      : radio.logoUrl;
-  const title =
-    metadata && "name" in metadata ? metadata.name || radio.name : radio.name;
-  const artist =
-    metadata && "artist" in metadata
-      ? metadata.artist?.replace(/ - Topic$/u, "")
-      : undefined;
-
-  const isRadioSource =
-    !metadata ||
-    metadata.platform === "radiogarden" ||
-    metadata.platform === "radio-browser" ||
-    Boolean(nowPlaying);
-  // Live time sits inside the card so starting playback doesn't shift the deck.
+  const { artist, artworkUrl, title } = trackNames(radio, metadata);
+  const isLive = isRadioSource(metadata, nowPlaying);
   const liveTime =
-    isRadioSource && trackProgress && !Number.isFinite(trackProgress.duration)
+    isLive && !Number.isFinite(trackProgress.duration)
       ? trackProgress.position
       : null;
 
@@ -224,10 +328,10 @@ export function DeckTransport({
         <div
           className={cn(
             "border-border-subtle bg-muted/30 flex w-full min-w-0 items-center gap-2.5 rounded-md border p-2 transition-colors",
-            isRadioSource && isPlaying && !isLoading && "border-foreground/40"
+            isLive && isPlaying && !isLoading && "border-foreground/40"
           )}
         >
-          {isRadioSource ? (
+          {isLive ? (
             <RadioNowPlaying
               className="flex-1"
               error={error}
@@ -243,26 +347,7 @@ export function DeckTransport({
             />
           )}
 
-          <div className="flex shrink-0 flex-col-reverse items-center gap-1 lg:flex-row lg:gap-2.5">
-            {isRadioSource ? (
-              // It has its place before it runs, so that Play stays under the thumb.
-              <span
-                className={cn(
-                  "text-muted-foreground text-2xs font-mono tabular-nums",
-                  liveTime === null && "invisible"
-                )}
-              >
-                {formatTime(liveTime ?? 0)}
-              </span>
-            ) : null}
-            <TransportPlayButton
-              isBuffering={isBuffering}
-              isLoading={isLoading || isArriving}
-              isPlaying={isPlaying}
-              label={deckId === "deck-a" ? "deck A" : "deck B"}
-              onPlayPause={handlePlayPause}
-            />
-          </div>
+          <PlayAndTime isLive={isLive} liveTime={liveTime} />
 
           {/* Repeat / Autoplay toggles */}
           <TransportToggles
@@ -276,48 +361,13 @@ export function DeckTransport({
           />
 
           {/* Title + progress */}
-          {!isRadioSource && (
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-              <span
-                className="block w-full truncate text-sm leading-tight font-semibold"
-                title={[title, artist].filter(Boolean).join(" · ")}
-              >
-                {title}
-                {artist ? (
-                  <span className="text-muted-foreground font-normal">
-                    {" "}
-                    {artist}
-                  </span>
-                ) : null}
-              </span>
-              <div className="relative">
-                {/* The bar keeps its room under what the track says of itself. */}
-                <div className={cn(trouble && "invisible")}>
-                  {isArriving ? (
-                    <SeekableProgress
-                      disabled
-                      duration={seconds}
-                      position={0}
-                    />
-                  ) : (
-                    <TransportProgress
-                      onSeek={seek}
-                      trackProgress={trackProgress}
-                    />
-                  )}
-                </div>
-                {trouble ? (
-                  <output
-                    className={cn(
-                      "line-clamp-2 text-xs",
-                      trackProgress.duration > 0 && "absolute inset-0"
-                    )}
-                  >
-                    {trouble}
-                  </output>
-                ) : null}
-              </div>
-            </div>
+          {isLive ? null : (
+            <TrackLines
+              artist={artist}
+              knownDuration={knownDuration}
+              title={title}
+              trackProgress={trackProgress}
+            />
           )}
 
           <DeckMenu
@@ -334,7 +384,7 @@ export function DeckTransport({
           </>
         )}
       </div>
-      {isRadioSource && liveTime === null ? (
+      {isLive && liveTime === null ? (
         <TransportProgress onSeek={seek} trackProgress={trackProgress} />
       ) : null}
     </div>

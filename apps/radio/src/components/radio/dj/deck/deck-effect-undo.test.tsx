@@ -7,31 +7,17 @@ import {
   test,
 } from "bun:test";
 
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { toast } from "sonner";
-
-import { offEffect } from "@/lib/audio/effects/effects.fixture";
-
-import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
-
-let EffectChain: (typeof import("@/components/audio/effect-chain"))["EffectChain"];
-let createEffectResetPatch: (typeof import("@/components/audio/effect-item"))["createEffectResetPatch"];
-let clock: ReturnType<typeof installAnimationTestEnvironment>;
-beforeAll(async () => {
-  const environment = installAnimationTestEnvironment();
-  ({ createEffectResetPatch } = await import("@/components/audio/effect-item"));
-  ({ EffectChain } = await import("@/components/audio/effect-chain"));
-  environment.restore();
-});
-
 import {
   findEffectInTree,
   isEffectContainer,
   normalizeEffectTree,
   validateEffectTree,
 } from "@avoid.quest/media/opendaw";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { toast } from "sonner";
 
 import type { EffectConfig } from "@/lib/audio";
+import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   initializePlaybackSessions,
@@ -48,7 +34,18 @@ import type { MidiMapping } from "@/lib/midi/types";
 import { pretendDecks } from "@/lib/player/fake-decks";
 import { getDjDeck } from "@/lib/stores/dj-desk-store";
 
+import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { changeDjEffectWithUndo } from "./deck-effect-undo";
+
+let EffectChain: (typeof import("@/components/audio/effect-chain"))["EffectChain"];
+let createEffectResetPatch: (typeof import("@/components/audio/effect-item"))["createEffectResetPatch"];
+let clock: ReturnType<typeof installAnimationTestEnvironment>;
+beforeAll(async () => {
+  const environment = installAnimationTestEnvironment();
+  ({ createEffectResetPatch } = await import("@/components/audio/effect-item"));
+  ({ EffectChain } = await import("@/components/audio/effect-chain"));
+  environment.restore();
+});
 
 let notify: ReturnType<typeof spyOn<typeof toast, "success">>;
 let getControl: ReturnType<typeof spyOn<typeof midi, "getMidiControl">>;

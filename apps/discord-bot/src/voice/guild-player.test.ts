@@ -488,4 +488,25 @@ describe("GuildPlayer direct audio invalidation", () => {
     expect(joinVoiceChannelMock).toHaveBeenCalledTimes(2);
     stopGuildPlayback(guildId);
   });
+
+  test("a connection lost before Discord closed it doesn't end the next one", async () => {
+    const guildId = "guild-offline-for-a-moment";
+    const { connection, emit } = nextConnection();
+    await play(guildId, "first");
+    const reconnected = Promise.withResolvers<never>();
+    spyOn(voice, "entersState")
+      .mockReturnValueOnce(reconnected.promise)
+      .mockReturnValueOnce(reconnected.promise);
+    emit(voice.VoiceConnectionStatus.Disconnected);
+    connection.state.status = voice.VoiceConnectionStatus.Destroyed;
+
+    await play(guildId, "second");
+    reconnected.reject(new Error("It took longer than five seconds"));
+    await flushPromises();
+
+    expect(getGuildPlaybackSnapshot(guildId).currentTrack?.title).toBe(
+      "second"
+    );
+    stopGuildPlayback(guildId);
+  });
 });

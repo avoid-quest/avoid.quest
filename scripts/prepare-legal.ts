@@ -30,7 +30,7 @@ type Manifest = {
 };
 const visited = new Set<string>();
 const notices: string[] = [];
-const licensePattern = /^(licen[sc]e|copying|notice|copyright)(\.|$)/iu;
+const licensePattern = /^(?:licen[sc]e|copying|notice|copyright)(?:\.|$)/iu;
 
 function findDependency(directory: string, name: string): string | undefined {
   const candidate = path.join(directory, "node_modules", name);

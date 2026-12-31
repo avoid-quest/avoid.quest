@@ -113,7 +113,7 @@ const nts = {
 };
 
 const REPICK_ROW = /Pick the file again/u;
-const BULK_TRANSPORT = /^(Play|Pause) all/u;
+const BULK_TRANSPORT = /^(?:Play|Pause) all/u;
 
 function renderStage() {
   const controls = {

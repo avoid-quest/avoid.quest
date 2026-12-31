@@ -148,7 +148,7 @@ describe("DeckTransport", () => {
       url: "",
     };
     const html = renderTransport();
-    expect(html).toMatch(/role="status"[^>]*>Couldn(&#x27;|')t play it\./u);
+    expect(html).toMatch(/role="status"[^>]*>Couldn(?:&#x27;|')t play it\./u);
     expect(html).toContain("invisible");
     deckContextMock.isLoading = true;
     expect(renderTransport()).not.toContain("play it.");

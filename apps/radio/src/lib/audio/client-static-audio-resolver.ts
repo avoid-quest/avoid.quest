@@ -25,7 +25,7 @@ const DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024;
 const MAX_PLAYLIST_RESOURCES = 1000;
 const BYTE_ORDER_MARK_PATTERN = /^\uFEFF/u;
 const HLS_DIRECTIVE_PATTERN = /^#EXT-X-/mu;
-const HLS_URI_ATTRIBUTE_PATTERN = /[,:](?:URI|SERVER-URI)="([^"]+)"/gu;
+const HLS_URI_ATTRIBUTE_PATTERN = /[,:](?:URI|SERVER-URI)="(?<uri>[^"]+)"/gu;
 const HTML_PATTERN = /^\s*(?:<!doctype\s+html|<html|<body)/iu;
 const LINE_BREAK_PATTERN = /\r?\n/u;
 const UNREACHABLE = "The link couldn't be reached";
@@ -248,7 +248,7 @@ async function validateHlsResourceUrls(
       resourceUrls.push(trimmed);
     }
     for (const match of line.matchAll(HLS_URI_ATTRIBUTE_PATTERN)) {
-      resourceUrls.push(match[1] ?? "");
+      resourceUrls.push(match.groups?.uri ?? "");
     }
     if (resourceUrls.length > MAX_PLAYLIST_RESOURCES) {
       throw new PlaylistError("Playlist contains too many resources");

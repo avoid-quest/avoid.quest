@@ -35,8 +35,13 @@ async function openSilently(
     if (!response.ok) {
       throw new Error("The stream is gone");
     }
-    const parts = (await response.text()).matchAll(/#EXTINF:([\d.]+)/gu);
-    return [...parts].reduce((sum, [, seconds]) => sum + Number(seconds), 0);
+    const parts = (await response.text()).matchAll(
+      /#EXTINF:(?<seconds>[\d.]+)/gu
+    );
+    return [...parts].reduce(
+      (sum, match) => sum + Number(match.groups?.seconds),
+      0
+    );
   }
   const audio = new Audio();
   try {

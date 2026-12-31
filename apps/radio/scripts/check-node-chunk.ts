@@ -48,10 +48,10 @@ const SETTINGS_DRAWER_MARKER =
 const NODE_ENGINE_MARKERS = ["Node mode isn't on."];
 const DJ_WORKFLOW_MARKER = "DJ playback session is not ready";
 const STATIC_IMPORT =
-  /(?:^|[;}\s])(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?["']\.\/([^"']+\.js)["']/gu;
-const DYNAMIC_IMPORT = /import\(\s*["']\.\/([^"']+\.js)["']\s*\)/gu;
-const MAPPED_DEP = /["'](?:\/assets\/|assets\/)?([\w.-]+\.js)["']/gu;
-const MANIFEST_ASSET = /\/assets\/([\w.-]+\.js)/gu;
+  /(?:^|[;}\s])(?:import|export)\s*(?:[\w$*{}\s,]+?\s*from\s*)?["']\.\/(?<file>[^"']+\.js)["']/gu;
+const DYNAMIC_IMPORT = /import\(\s*["']\.\/(?<file>[^"']+\.js)["']\s*\)/gu;
+const MAPPED_DEP = /["'](?:\/assets\/|assets\/)?(?<file>[\w.-]+\.js)["']/gu;
+const MANIFEST_ASSET = /\/assets\/(?<file>[\w.-]+\.js)/gu;
 const SCRIPT_FILE = /\.m?js$/u;
 const HASHED_OPENDAW_FILE = /^opendaw\/[\da-f]{16}\//u;
 const HOME_FEATURE_CHUNK =
@@ -78,7 +78,7 @@ function hasNodeSources(source: string): boolean {
 }
 
 function matches(source: string, pattern: RegExp): string[] {
-  return [...source.matchAll(pattern)].map((match) => match[1] ?? "");
+  return [...source.matchAll(pattern)].map((match) => match.groups?.file ?? "");
 }
 
 /** The chunks that load with `source`, through any number of static imports. */

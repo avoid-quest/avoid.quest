@@ -397,20 +397,6 @@
     "packages/error/src/in-page.ts",
     "packages/error/src/index.ts"
   ],
-  "prefer-named-capture-group": [
-    "apps/radio/git-changelog.ts",
-    "apps/radio/opening-files.ts",
-    "apps/radio/scripts/check-node-chunk.ts",
-    "apps/radio/src/components/field-size.test.ts",
-    "apps/radio/src/components/radio/dj/deck/deck-transport.test.tsx",
-    "apps/radio/src/components/radio/node/node-stage.test.tsx",
-    "apps/radio/src/lib/audio/client-static-audio-resolver.ts",
-    "apps/radio/src/lib/found-songs/find-versions.ts",
-    "apps/radio/src/lib/node-graph/templates.ts",
-    "apps/radio/src/lib/xmltv.test.ts",
-    "apps/radio/src/worker-routes.test.ts",
-    "scripts/prepare-legal.ts"
-  ],
   "promise/avoid-new": [
     "apps/discord-bot/src/voice/direct-audio.test.ts",
     "apps/discord-bot/src/voice/direct-audio.ts",

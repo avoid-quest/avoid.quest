@@ -27,7 +27,7 @@ const LIST = "/src/lib/opening-files.ts";
  * `src/lib/later.ts`.
  */
 const MOST_KB = 595;
-const PACKAGE = /^.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\/.*$/u;
+const PACKAGE = /^.*\/node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/.*$/u;
 
 /** What takes most of these files, before it is made small. */
 function largest(files: Rolldown.OutputChunk[]): string {
@@ -35,7 +35,9 @@ function largest(files: Rolldown.OutputChunk[]): string {
   for (const [id, { renderedLength }] of files.flatMap(({ modules }) =>
     Object.entries(modules)
   )) {
-    const name = PACKAGE.test(id) ? id.replace(PACKAGE, "$1") : "Radio itself";
+    const name = PACKAGE.test(id)
+      ? id.replace(PACKAGE, "$<name>")
+      : "Radio itself";
     sizes.set(name, (sizes.get(name) ?? 0) + renderedLength);
   }
   return [...sizes]

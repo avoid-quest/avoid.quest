@@ -11,8 +11,8 @@ test("Cloudflare asks the Worker for every route", async () => {
     new URL("routeTree.gen.ts", import.meta.url)
   ).text();
   const routes = Array.from(
-    tree.matchAll(/^ {2}'(.+)': typeof/gmu),
-    ([, route = ""]) => route
+    tree.matchAll(/^ {2}'(?<route>.+)': typeof/gmu),
+    ({ groups }) => groups?.route ?? ""
   );
   expect(routes).toContain("/legal");
 

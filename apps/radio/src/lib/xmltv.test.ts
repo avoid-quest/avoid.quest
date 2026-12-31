@@ -70,8 +70,8 @@ test("the guide holds the shows of the coming day, 48 at most", () => {
         [station],
         new Map([[station.id, programmes]]),
         now
-      ).matchAll(/<title>(.*?)<\/title>/gu),
-    ].map(([, title]) => title);
+      ).matchAll(/<title>(?<title>.*?)<\/title>/gu),
+    ].map(({ groups }) => groups?.title);
   expect(
     titles([
       { end: now, start: now - hour, title: "Over" },

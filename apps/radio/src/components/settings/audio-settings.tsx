@@ -185,9 +185,8 @@ export function AudioSettings() {
       toast.success("Audio diagnostic ready to copy");
     } catch {
       toast.error("Couldn't capture audio diagnostic");
-    } finally {
-      setIsCapturingDiagnostic(false);
     }
+    setIsCapturingDiagnostic(false);
   };
   let diagnosticLabel = "Capture audio diagnostic";
   if (isCapturingDiagnostic) {

@@ -51,12 +51,10 @@ export function ImportExport({
     setIsExporting(true);
 
     setExportKind("file");
-    try {
-      await exportDatabase();
-    } finally {
+    await exportDatabase().finally(() => {
       setIsExporting(false);
       setExportKind(null);
-    }
+    });
   };
 
   const handleGenerateShareUrl = async () => {
@@ -69,10 +67,9 @@ export function ImportExport({
       setShareUrl(url);
     } catch {
       toast.error("Couldn't create share link");
-    } finally {
-      setIsExporting(false);
-      setExportKind(null);
     }
+    setIsExporting(false);
+    setExportKind(null);
   };
 
   const handleFileImport = async (
@@ -92,9 +89,8 @@ export function ImportExport({
       setDraft({ data: importData, preview, source: file.name });
     } catch {
       toast.error("Couldn't read backup file");
-    } finally {
-      setIsImporting(false);
     }
+    setIsImporting(false);
   };
 
   const handleUrlImport = () => {
@@ -135,9 +131,8 @@ export function ImportExport({
       setFileInputKey((key) => key + 1);
     } catch {
       // The import library already reports the failure.
-    } finally {
-      setIsImporting(false);
     }
+    setIsImporting(false);
   };
 
   const handleCancelImport = () => {

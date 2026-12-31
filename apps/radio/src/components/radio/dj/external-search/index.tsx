@@ -192,14 +192,19 @@ function ExternalSearchContent({
     onLoad: async (radio) => {
       if (latestPick.current === "link" && isCurrentPick()) {
         const mine = endArrival.current;
-        try {
-          await onLoad(radio);
-        } finally {
+        const end = () => {
           // A pick made meanwhile has its own.
           if (endArrival.current === mine) {
             settle();
           }
+        };
+        try {
+          await onLoad(radio);
+        } catch (cause: unknown) {
+          end();
+          throw cause;
         }
+        end();
       }
     },
   });
@@ -323,13 +328,12 @@ function ExternalSearchContent({
         isCurrent,
         knownRadios: radios,
       });
-      if (!isCurrent()) {
-        return;
-      }
-      if ("error" in loaded) {
-        setError(loaded.error);
-      } else {
-        await onLoad(loaded.radio);
+      if (isCurrent()) {
+        if ("error" in loaded) {
+          setError(loaded.error);
+        } else {
+          await onLoad(loaded.radio);
+        }
       }
     } catch (cause: unknown) {
       if (isCurrent()) {
@@ -337,11 +341,10 @@ function ExternalSearchContent({
           cause instanceof Error ? cause.message : "Couldn’t load this source"
         );
       }
-    } finally {
-      // Not left to its row, which a new search may have taken away.
-      if (isCurrent()) {
-        settle();
-      }
+    }
+    // Not left to its row, which a new search may have taken away.
+    if (isCurrent()) {
+      settle();
     }
   };
 

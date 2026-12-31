@@ -97,15 +97,13 @@ export function FileForm({
       return;
     }
 
-    // Validate URL format
-    try {
-      const parsed = new URL(trimmed);
-      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-        setError("URL must start with http:// or https://");
-        return;
-      }
-    } catch {
+    if (!URL.canParse(trimmed)) {
       setError("Enter a full URL, starting with https://");
+      return;
+    }
+    const { protocol } = new URL(trimmed);
+    if (protocol !== "http:" && protocol !== "https:") {
+      setError("URL must start with http:// or https://");
       return;
     }
 

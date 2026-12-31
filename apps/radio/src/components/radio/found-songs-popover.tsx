@@ -14,7 +14,7 @@ export type FoundSongsPopoverProps = {
 
 export function FoundSongsPopover({
   anchor,
-  children = <FoundSongs />,
+  children,
   onOpenChange,
   open,
 }: FoundSongsPopoverProps) {
@@ -27,7 +27,7 @@ export function FoundSongsPopover({
         collisionPadding={12}
         finalFocus={anchor}
       >
-        {children}
+        {children === undefined ? <FoundSongs /> : children}
       </PopoverContent>
     </Popover>
   );

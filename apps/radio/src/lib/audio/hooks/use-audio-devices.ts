@@ -88,9 +88,8 @@ export function useAudioDevices(
     } catch (error) {
       console.warn("[useAudioDevices] Permission request failed:", error);
       setPermissionState("error");
-    } finally {
-      setIsLoading(false);
     }
+    setIsLoading(false);
   }, [loadDevices]);
 
   const refreshDevices = useCallback(async () => {

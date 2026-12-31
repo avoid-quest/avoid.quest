@@ -28,6 +28,8 @@ const modeIcons = {
   single: ListMusicIcon,
 } as const;
 
+const importModeRequests = () => import("@/lib/mode-lifecycle-requests");
+
 /** Loads a mode's screen, from the touch on. Who draws it says when that fails. */
 function prefetchMode(mode: string): Promise<unknown> {
   return preloadRadioMode(mode).catch(() => undefined);
@@ -57,7 +59,7 @@ export function ModeSelect({ className }: { className?: string }) {
     setRequestedMode(value);
     try {
       const [{ modeLifecycleRequests }] = await Promise.all([
-        import("@/lib/mode-lifecycle-requests"),
+        importModeRequests(),
         // The mode before stays, and plays, until the next one can show.
         prefetchMode(value),
       ]);
@@ -69,9 +71,8 @@ export function ModeSelect({ className }: { className?: string }) {
       if (!(error instanceof DjWorkflowLoadError)) {
         toast.error("Couldn't switch mode");
       }
-    } finally {
-      setRequestedMode(null);
     }
+    setRequestedMode(null);
   };
 
   if (!isReady) {

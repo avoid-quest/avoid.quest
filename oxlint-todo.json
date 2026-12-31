@@ -286,26 +286,6 @@
     "apps/radio/src/utils/platform.functions.ts",
     "packages/error/src/in-page.ts"
   ],
-  "react/todo": [
-    "apps/radio/src/components/changelog/whats-new.tsx",
-    "apps/radio/src/components/import-page.tsx",
-    "apps/radio/src/components/radio/dj/external-search/index.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-results.tsx",
-    "apps/radio/src/components/radio/dj/external-search/source-list.tsx",
-    "apps/radio/src/components/radio/found-songs-popover.tsx",
-    "apps/radio/src/components/radio/radio-item-actions.tsx",
-    "apps/radio/src/components/radio/radio-loading-skeleton.tsx",
-    "apps/radio/src/components/settings/audio-settings.tsx",
-    "apps/radio/src/components/settings/import-export.tsx",
-    "apps/radio/src/components/settings/mode-select.tsx",
-    "apps/radio/src/components/settings/radio-from-url-tab.tsx",
-    "apps/radio/src/components/settings/radio-garden-tab.tsx",
-    "apps/radio/src/components/settings/radio-management.tsx",
-    "apps/radio/src/components/settings/settings-form.tsx",
-    "apps/radio/src/components/settings/sync-dialog.tsx",
-    "apps/radio/src/lib/audio/hooks/use-audio-devices.ts",
-    "apps/radio/src/routes/__root.tsx"
-  ],
   "shadcn/no-arbitrary-values": [
     "apps/radio/src/components/audio/effect-chain.tsx",
     "apps/radio/src/components/audio/effect-item.tsx",

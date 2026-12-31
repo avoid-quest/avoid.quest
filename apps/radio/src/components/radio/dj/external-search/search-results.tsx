@@ -158,10 +158,9 @@ function ResultItem({
           cause instanceof Error ? cause.message : "Couldn’t load this source"
         );
       }
-    } finally {
-      if (mounted.current) {
-        onLoadingChange(false);
-      }
+    }
+    if (mounted.current) {
+      onLoadingChange(false);
     }
   };
   const { mutate: loadItem, isPending } = useDjTrackLoad({

@@ -20,7 +20,10 @@ export function useCanvasDraw(
     let frame: number | null = null;
     let size: CanvasSize = { height: 0, width: 0 };
     const schedule = () => {
-      frame ??= requestAnimationFrame(() => {
+      if (frame !== null) {
+        return;
+      }
+      frame = requestAnimationFrame(() => {
         frame = null;
         if (!(size.width && size.height)) {
           return;

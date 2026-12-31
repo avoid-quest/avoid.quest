@@ -58,9 +58,8 @@ export function ImportPage() {
       } catch {
         toast.error("Couldn't read share link");
         void navigate({ to: "/" });
-      } finally {
-        setIsLoading(false);
       }
+      setIsLoading(false);
     };
 
     handleImport();
@@ -82,9 +81,8 @@ export function ImportPage() {
       void navigate({ to: "/" });
     } catch {
       // The import library already reports the failure.
-    } finally {
-      setIsImporting(false);
     }
+    setIsImporting(false);
   };
 
   const handleCancel = () => {

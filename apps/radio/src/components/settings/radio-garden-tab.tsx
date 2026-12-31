@@ -69,9 +69,8 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
       });
       setSearchError("Couldn't search Radio Garden");
       setResults([]);
-    } finally {
-      setIsSearching(false);
     }
+    setIsSearching(false);
   };
 
   const handleSelect = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -98,32 +97,28 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
       return;
     }
     setIsAdding(true);
+    const name = editedName || selected.title;
     try {
       const resolved = await stationIntake.save({
-        name: editedName || selected.title,
+        name,
         origin: "radio-garden",
         result: selected,
       });
 
-      if (!resolved.ok) {
+      if (resolved.ok) {
+        notifyStationSave(resolved.data, `Added "${name}"`);
+        onSuccess();
+      } else {
         toast.error(`Couldn't add station: ${resolved.error.message}`);
-        return;
       }
-
-      notifyStationSave(
-        resolved.data,
-        `Added "${editedName || selected.title}"`
-      );
-      onSuccess();
     } catch (error) {
       captureError(error, {
         operation: "radio-garden.add",
         surface: "ui",
       });
       toast.error("Couldn't add station");
-    } finally {
-      setIsAdding(false);
     }
+    setIsAdding(false);
   };
   const handleQueryChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(event.target.value);

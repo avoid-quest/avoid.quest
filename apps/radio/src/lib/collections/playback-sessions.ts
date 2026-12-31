@@ -18,6 +18,7 @@ import {
 import { z } from "zod";
 
 import { effectConfigSchema } from "@/lib/audio/effects/effect-config-schema";
+import { isStored } from "@/lib/audio/effects/old-names";
 import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
@@ -222,7 +223,7 @@ function normalizeChannel(
   };
 }
 
-function readLegacyLocalStorage<T>(key: string): T | null {
+function readLegacyLocalStorage(key: string): unknown {
   if (typeof window === "undefined") {
     return null;
   }
@@ -231,17 +232,16 @@ function readLegacyLocalStorage<T>(key: string): T | null {
     if (!raw) {
       return null;
     }
-    return JSON.parse(raw) as T;
+    return JSON.parse(raw);
   } catch {
     return null;
   }
 }
 
-function readLegacyCollectionState<
-  T extends { state?: { values?: unknown[] } },
->(key: string): unknown[] {
-  const parsed = readLegacyLocalStorage<T>(key);
-  const values = parsed?.state?.values;
+function readLegacyCollectionState(key: string): unknown[] {
+  const saved = readLegacyLocalStorage(key);
+  const state = isStored(saved) ? saved.state : undefined;
+  const values = isStored(state) ? state.values : undefined;
   return Array.isArray(values) ? values : [];
 }
 
@@ -297,9 +297,7 @@ function readLegacySingleState():
       volume?: number;
     }
   | undefined {
-  const legacySingleValues = readLegacyCollectionState<{
-    state?: { values?: { radio?: unknown; volume?: number }[] };
-  }>(LEGACY_SINGLE_STATE_KEY);
+  const legacySingleValues = readLegacyCollectionState(LEGACY_SINGLE_STATE_KEY);
   return legacySingleValues[0] as
     | { radio?: unknown; volume?: number }
     | undefined;
@@ -379,36 +377,9 @@ function readLegacyDjState(): {
       }
     | undefined;
 } {
-  const legacyDecks = readLegacyCollectionState<{
-    state?: {
-      values?: {
-        id?: string;
-        radio?: unknown;
-        volume?: number;
-        muted?: boolean;
-        pan?: number;
-        speed?: number;
-        channelFilter?: number;
-        effects?: unknown[];
-        filter?: unknown;
-        effectsDryWet?: number;
-        repeat?: boolean;
-        autoplay?: boolean;
-      }[];
-    };
-  }>(LEGACY_DJ_DECKS_KEY);
+  const legacyDecks = readLegacyCollectionState(LEGACY_DJ_DECKS_KEY);
 
-  const legacyMixerValues = readLegacyCollectionState<{
-    state?: {
-      values?: {
-        crossfadePosition?: number;
-        masterVolume?: number;
-        headphoneVolume?: number;
-        deckACueEnabled?: boolean;
-        deckBCueEnabled?: boolean;
-      }[];
-    };
-  }>(LEGACY_DJ_MIXER_KEY);
+  const legacyMixerValues = readLegacyCollectionState(LEGACY_DJ_MIXER_KEY);
 
   return {
     legacyDecks,

@@ -858,11 +858,6 @@
   "typescript/no-implied-eval": [
     "apps/radio/src/components/radio/first-screen-script.test.tsx"
   ],
-  "typescript/no-unnecessary-type-parameters": [
-    "apps/radio/src/lib/collections/memory-fallback-storage.ts",
-    "apps/radio/src/lib/collections/playback-sessions.ts",
-    "apps/radio/src/lib/collections/stored-rows.ts"
-  ],
   "typescript/no-unsafe-argument": [
     "apps/radio/opening-files.test.ts",
     "apps/radio/src/components/audio/control-reset.test.tsx",

@@ -993,7 +993,8 @@ describe("two tabs", () => {
 
   const reset = () =>
     updatePlaybackSession("dj", (draft) => {
-      draft.startedAt = Date.now();
+      // Another one than before, as it began at another time.
+      draft.startedAt = (draft.startedAt ?? 0) + 1;
       for (const deck of draft.channels) {
         deck.radio = null;
       }

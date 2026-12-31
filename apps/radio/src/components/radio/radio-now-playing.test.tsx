@@ -214,10 +214,8 @@ test("gates preview requests and refreshes metadata when polling starts", async 
 test("keeps a fresh preview through playback and refreshes after its deadline", async () => {
   const client = new QueryClient();
   const originalFetch = globalThis.fetch;
-  const originalNow = Date.now;
   const requests: string[] = [];
-  const servedAt = Date.now();
-  let now = servedAt;
+  const servedAt = Date.parse("2026-10-23T12:00:00Z");
   const response = {
     data: { ...metadata, expiresAt: servedAt + 60_000, sampledAt: servedAt },
     ok: true,
@@ -232,8 +230,7 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
   );
 
   try {
-    // Keep the fixture and query receipt on the same clock, regardless of latency.
-    Date.now = () => now;
+    jest.setSystemTime(servedAt);
     const view = renderHook(({ poll }) => useRadioMetadata({ poll, radio }), {
       initialProps: { poll: false },
       wrapper: ({ children }) => (
@@ -249,21 +246,20 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
     });
     expect(requests).toHaveLength(1);
 
-    now = servedAt + 59_999;
+    jest.setSystemTime(servedAt + 59_999);
     act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
     expect(requests).toHaveLength(1);
 
-    now = servedAt + 60_001;
+    jest.setSystemTime(servedAt + 60_001);
     act(() => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
     await waitFor(() => expect(requests).toHaveLength(2));
   } finally {
-    Date.now = originalNow;
     act(() => focusManager.setFocused(undefined));
     globalThis.fetch = originalFetch;
     client.clear();

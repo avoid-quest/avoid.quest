@@ -2571,7 +2571,6 @@ describe("compile: key cables", () => {
 
   test("FX one after the other keyed from the same cables each get their own key", () => {
     const pan = node("pan", "pan", { pan: 0.2 });
-    const started = performance.now();
     const plan = build(
       [
         station("a"),
@@ -2594,9 +2593,12 @@ describe("compile: key cables", () => {
         key("talk", "gate"),
       ]
     );
-    // It settles at once: one key can't arrive with both.
-    expect(performance.now() - started).toBeLessThan(1000);
     expect(plan.issues).toEqual([]);
+    // One key can't arrive with both.
+    expect(routes(plan).filter((route) => route.includes("key"))).toEqual([
+      "lane:talk>key:node-key:comp",
+      "lane:talk>key:node-key:gate",
+    ]);
     expect(plan.units.get("mix")?.effects[0]?.sidechain).toEqual({
       channelId: "node-key:comp",
     });

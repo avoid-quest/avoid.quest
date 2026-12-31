@@ -133,16 +133,6 @@
     "apps/radio/src/lib/hooks/use-settings.test.tsx",
     "apps/radio/src/lib/node-graph/validate.test.ts"
   ],
-  "avoid/no-wall-clock-in-tests": [
-    "apps/radio/src/components/radio/first-screen-script.test.tsx",
-    "apps/radio/src/components/radio/node/source-search-popover.test.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/lib/hooks/use-media-session.test.ts",
-    "apps/radio/src/lib/hooks/use-session-radios.test.ts",
-    "apps/radio/src/lib/metadata/guide.test.ts",
-    "apps/radio/src/lib/node-graph/compile.test.ts",
-    "apps/radio/src/lib/player/decks.test.ts"
-  ],
   "complexity": [
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-transport.tsx",

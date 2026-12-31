@@ -1,4 +1,12 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
@@ -66,7 +74,10 @@ const render = <Result, Props>(
       createElement(QueryClientProvider, { client }, children),
   });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setSystemTime();
+});
 
 test("in Node the title counts what plays of the patch", () => {
   const view = render(
@@ -157,6 +168,8 @@ describe("what is on", () => {
   });
 
   test("a show that is over goes when nobody says what came next", async () => {
+    const noon = Date.parse("2026-10-23T12:00:00Z");
+    setSystemTime(noon);
     // On another station nobody has identified a song.
     const other: Radio = {
       ...radio,
@@ -174,10 +187,10 @@ describe("what is on", () => {
           getRadioMetadataConfig(other) ?? undefined
         ),
         { data: now, ok: true, refreshAfterMs: 0 },
-        { updatedAt: Date.now() - 60_000 }
+        { updatedAt: noon - 60_000 }
       );
     try {
-      const still = { ...show("Still on"), endsAt: Date.now() + 60_000 };
+      const still = { ...show("Still on"), endsAt: noon + 60_000 };
       put(still);
       const view = render(() =>
         useMediaSession({ mode: "node", playingCount: 1 })
@@ -188,7 +201,7 @@ describe("what is on", () => {
       );
       expect(tellOnAir.mock.calls).toEqual([[other, still]]);
       view.unmount();
-      put({ ...show("Over"), endsAt: Date.now() - 1000 });
+      put({ ...show("Over"), endsAt: noon - 1000 });
       render(() => useMediaSession({ mode: "node", playingCount: 1 }));
       await act(() =>
         waitFor(() => expect(tellOnAir).toHaveBeenLastCalledWith(other, null))

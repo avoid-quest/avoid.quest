@@ -8,7 +8,6 @@ import {
 } from "bun:test";
 
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { renderToString } from "react-dom/server";
 

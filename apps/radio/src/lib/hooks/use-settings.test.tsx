@@ -4,7 +4,6 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
   const { useLiveQuery } = await import("@tanstack/react-db");
   const { act, cleanup, render, renderHook } =
     await import("@testing-library/react");
-  // @ts-expect-error jsdom types are not installed in this workspace.
   const { JSDOM } = await import("jsdom");
   const { initializeSettings, setMainDelayMs, setPlayerMode } =
     await import("@/lib/collections/settings");

@@ -1,4 +1,3 @@
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 export function installSettingsTestDom() {

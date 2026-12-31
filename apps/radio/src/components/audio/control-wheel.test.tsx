@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, jest, test } from "bun:test";
 
 import { AudioKnob as Knob, AudioSlider as Slider } from "@avoid.quest/ui";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { createRef, useState } from "react";
 

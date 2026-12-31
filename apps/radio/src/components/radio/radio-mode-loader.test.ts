@@ -1,6 +1,5 @@
 import { expect, mock, spyOn, test } from "bun:test";
 
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
@@ -103,22 +102,18 @@ if (scenario) {
         throw new Error("Missing seeded session");
       }
       const quota = stored.length + 64;
-      const { setItem } = dom.window.Storage.prototype;
+      const setItem = localStorage.setItem.bind(localStorage);
       const write = spyOn(
         dom.window.Storage.prototype,
         "setItem"
-      ).mockImplementation(function (
-        this: Storage,
-        key: string,
-        value: string
-      ) {
+      ).mockImplementation((key, value) => {
         if (
           key === sessions.PLAYBACK_SESSIONS_STORAGE_KEY &&
           value.length > quota
         ) {
           throw new Error("storage quota exceeded");
         }
-        setItem.call(this, key, value);
+        setItem(key, value);
       });
       try {
         await loadSingleRadio();
@@ -243,20 +238,16 @@ if (scenario) {
       const stored = localStorage.getItem(
         sessions.PLAYBACK_SESSIONS_STORAGE_KEY
       );
-      const { setItem } = dom.window.Storage.prototype;
+      const setItem = localStorage.setItem.bind(localStorage);
       const log = spyOn(console, "error").mockImplementation(() => undefined);
       const write = spyOn(
         dom.window.Storage.prototype,
         "setItem"
-      ).mockImplementation(function (
-        this: Storage,
-        key: string,
-        value: string
-      ) {
+      ).mockImplementation((key, value) => {
         if (key === sessions.PLAYBACK_SESSIONS_STORAGE_KEY) {
           throw new Error("storage full");
         }
-        setItem.call(this, key, value);
+        setItem(key, value);
       });
       try {
         await expect(

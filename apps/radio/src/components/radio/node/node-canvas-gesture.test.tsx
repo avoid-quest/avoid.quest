@@ -10,7 +10,6 @@ import {
 } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
@@ -239,14 +238,17 @@ function release(node: HTMLElement, point: ReturnType<typeof touch>) {
 
 describe("a finger on the canvas", () => {
   beforeAll(() => {
-    dom.window.matchMedia = (media: string) => ({
-      addEventListener: noop,
-      matches: media === "(pointer: coarse)",
-      removeEventListener: noop,
+    Object.defineProperty(dom.window, "matchMedia", {
+      configurable: true,
+      value: (media: string) => ({
+        addEventListener: noop,
+        matches: media === "(pointer: coarse)",
+        removeEventListener: noop,
+      }),
     });
   });
   afterAll(() => {
-    delete dom.window.matchMedia;
+    Reflect.deleteProperty(dom.window, "matchMedia");
   });
 
   const shift = (view: HTMLElement) =>

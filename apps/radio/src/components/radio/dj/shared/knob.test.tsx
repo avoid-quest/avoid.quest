@@ -3,7 +3,6 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import { AudioKnob as Knob } from "@avoid.quest/ui";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { useState } from "react";
 

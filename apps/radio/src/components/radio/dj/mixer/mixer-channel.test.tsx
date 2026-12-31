@@ -10,7 +10,6 @@ import {
 } from "bun:test";
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { initializePlaybackSessions } from "@/lib/collections/playback-sessions";

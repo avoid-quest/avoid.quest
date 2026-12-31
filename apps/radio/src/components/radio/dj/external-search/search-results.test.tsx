@@ -14,7 +14,6 @@ import { AppError, fromProblemError } from "@avoid.quest/error";
 import * as Sentry from "@sentry/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 import { act } from "react";
 import type { ReactNode } from "react";

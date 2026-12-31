@@ -11,7 +11,6 @@ import {
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-store";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 import { createNodeStore } from "@/lib/node-graph/node-store";

@@ -2,7 +2,6 @@
 import { afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -749,7 +748,8 @@ describe("NodeCanvas: the view", () => {
     const pane = view.container.querySelector(".react-flow__pane") as Element;
     const drag = (type: string, x: number) =>
       act(() => {
-        const event = { clientX: x, clientY: x, view: dom.window };
+        const { defaultView } = dom.window.document;
+        const event = { clientX: x, clientY: x, view: defaultView };
         (type === "mousedown" ? pane : dom.window).dispatchEvent(
           new dom.window.MouseEvent(type, { ...event, bubbles: true })
         );

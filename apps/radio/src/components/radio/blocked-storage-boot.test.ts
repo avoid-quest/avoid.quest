@@ -1,6 +1,5 @@
 import { expect, mock, test } from "bun:test";
 
-// @ts-expect-error jsdom types are not installed in this workspace.
 import { JSDOM } from "jsdom";
 
 /** Which storage areas throw on access, as when the browser blocks site data. */

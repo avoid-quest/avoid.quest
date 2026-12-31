@@ -19,6 +19,6 @@ export default withSentry<SentryEnv>(
       environment: import.meta.env.MODE,
       release: __SENTRY_RELEASE__,
     }),
-  // @ts-expect-error TanStack types its second argument as Start options, not Worker bindings.
-  handler
+  // On its own it would take the Worker's bindings for Start's options.
+  { fetch: (request) => handler.fetch(request) }
 );

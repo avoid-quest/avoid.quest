@@ -38,6 +38,151 @@ const patch = buildNodeGraphFromTemplate("start-from-multiple", {
 });
 const selection = { edges: [], nodes: [] };
 
+const portFacing = (side: "source" | "target") =>
+  standIn<Element>({
+    classList: { contains: (name: string) => name === side },
+    getAttribute: (name: string) =>
+      name === "data-nodeid" ? "verb" : `${side}-handle`,
+  });
+
+const drawnWire = (edgeId: string, from: number, to: number) => ({
+  closest: () => ({ getAttribute: () => edgeId }),
+  isPointInStroke: ({ x }: { x: number }) => x >= from && x <= to,
+});
+
+const effect = (id: string, type: "Compressor" | "Reverb") => ({
+  data: {
+    effect: { ...createNodeEffectConfig(type, id), enabled: true },
+  },
+  id,
+  position: { x: 240, y: 0 },
+  type,
+});
+
+const classesOf = (patched: NodeGraph) => {
+  const { "kexp->split": _, ...rest } = Object.fromEntries(
+    toFlowEdges(patched, {
+      liveLanes: new Set(["n:src-kexp"]),
+      mix: compile(patched),
+      selection,
+    })
+      .filter((edge) => edge.source !== "src-nts")
+      .map((edge) => [edge.id, edge.className])
+  );
+  return rest;
+};
+
+const key = (graph: NodeGraph, idle: ReadonlyMap<string, string>) =>
+  toFlowEdges(graph, { idleKeys: idle, liveLanes: new Set(), selection })
+    .filter((edge) => edge.type === "key")
+    .map(({ ariaLabel, className, data, target }) => ({
+      ariaLabel,
+      className,
+      data,
+      target,
+    }));
+
+const wire = (
+  id: string,
+  source: string,
+  target: string,
+  extra: object = {}
+) => ({
+  id,
+  source,
+  sourceHandle: "out:audio:main",
+  target,
+  targetHandle: "in:audio:main",
+  ...extra,
+});
+
+const withCable = (cable: { muted?: boolean; gain?: number }): NodeGraph =>
+  nodeGraphSchema.parse({
+    ...patch,
+    edges: [
+      { ...wire("kexp->comp", "src-kexp", "comp"), ...cable },
+      wire("comp->speakers", "comp", "speakers"),
+    ],
+    nodes: [
+      ...patch.nodes,
+      {
+        data: { effect: createNodeEffectConfig("Compressor", "comp") },
+        id: "comp",
+        position: { x: 240, y: 0 },
+        type: "Compressor",
+      },
+    ],
+  });
+
+const keyClass = (solo: boolean, via: "lane" | "split") => {
+  const graph: NodeGraph = nodeGraphSchema.parse({
+    ...patch,
+    edges: [
+      wire("kexp->comp", "src-kexp", "comp"),
+      wire("comp->speakers", "comp", "speakers"),
+      ...(via === "lane"
+        ? [wire("nts->verb", "src-nts", "verb")]
+        : [
+            wire("nts->split", "src-nts", "split"),
+            wire("split->verb", "split", "verb", {
+              sourceHandle: "out:audio:branch-1",
+            }),
+            wire("split->desk", "split", "desk", {
+              sourceHandle: "out:audio:branch-2",
+            }),
+          ]),
+      wire("verb->speakers", "verb", "speakers"),
+      wire("verb->key", "verb", "comp", {
+        targetHandle: "in:sidechain:key",
+      }),
+    ],
+    nodes: [
+      ...patch.nodes.map((node) =>
+        node.id === "src-kexp"
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                strip: { ...(node.data as { strip: object }).strip, solo },
+              },
+            }
+          : node
+      ),
+      effect("comp", "Compressor"),
+      effect("verb", "Reverb"),
+      {
+        data: {
+          effect: createNodeEffectConfig("AudioEffectComposite", "split"),
+        },
+        id: "split",
+        position: { x: 120, y: 0 },
+        type: "AudioEffectComposite",
+      },
+      {
+        data: { deviceId: "usb" },
+        id: "desk",
+        position: { x: 480, y: 200 },
+        type: "deviceOut",
+      },
+    ],
+  });
+  const plan = compile(graph);
+  return toFlowEdges(graph, {
+    idleKeys: idleKeys(graph, plan),
+    liveLanes: new Set(["n:src-kexp", "n:src-nts"]),
+    mix: plan,
+    selection,
+  }).find((edge) => edge.id === "verb->key")?.className;
+};
+
+const classesWithCable = (cable: { muted?: boolean; gain?: number }) =>
+  Object.fromEntries(
+    toFlowEdges(withCable(cable), {
+      liveLanes: new Set(["n:src-kexp"]),
+      selection,
+    }).map((edge) => [edge.id, edge.className])
+  );
+
 describe("flow elements", () => {
   test("cables are named by what they carry and where it goes", () => {
     const edges = toFlowEdges(patch, {
@@ -115,22 +260,15 @@ describe("flow elements", () => {
   });
 
   test("only a port facing the cable counts as the port let go on", () => {
-    const port = (side: "source" | "target") =>
-      standIn<Element>({
-        classList: { contains: (name: string) => name === side },
-        getAttribute: (name: string) =>
-          name === "data-nodeid" ? "verb" : `${side}-handle`,
-      });
-
-    expect(facingPort(port("target"), { type: "source" })).toEqual({
+    expect(facingPort(portFacing("target"), { type: "source" })).toEqual({
       handle: "target-handle",
       node: "verb",
     });
-    expect(facingPort(port("source"), { type: "source" })).toEqual({
+    expect(facingPort(portFacing("source"), { type: "source" })).toEqual({
       handle: null,
       node: null,
     });
-    expect(facingPort(port("source"), { type: "target" })).toEqual({
+    expect(facingPort(portFacing("source"), { type: "target" })).toEqual({
       handle: "source-handle",
       node: "verb",
     });
@@ -141,14 +279,10 @@ describe("flow elements", () => {
   });
 
   test("the cable at a place is the topmost whose wire runs there", () => {
-    const wire = (edgeId: string, from: number, to: number) => ({
-      closest: () => ({ getAttribute: () => edgeId }),
-      isPointInStroke: ({ x }: { x: number }) => x >= from && x <= to,
-    });
     const canvas = {
       querySelectorAll: () => [
-        wire("a->speakers", 0, 20),
-        wire("b->speakers", 10, 30),
+        drawnWire("a->speakers", 0, 20),
+        drawnWire("b->speakers", 10, 30),
       ],
     };
 
@@ -373,44 +507,12 @@ describe("flow elements", () => {
   });
 
   test("a muted or silent cable stops the live glow, and so does what it feeds", () => {
-    const wire = (id: string, source: string, target: string) => ({
-      id,
-      source,
-      sourceHandle: "out:audio:main",
-      target,
-      targetHandle: "in:audio:main",
-    });
-    const graph = (cable: { muted?: boolean; gain?: number }): NodeGraph =>
-      nodeGraphSchema.parse({
-        ...patch,
-        edges: [
-          { ...wire("kexp->comp", "src-kexp", "comp"), ...cable },
-          wire("comp->speakers", "comp", "speakers"),
-        ],
-        nodes: [
-          ...patch.nodes,
-          {
-            data: { effect: createNodeEffectConfig("Compressor", "comp") },
-            id: "comp",
-            position: { x: 240, y: 0 },
-            type: "Compressor",
-          },
-        ],
-      });
-    const classes = (cable: { muted?: boolean; gain?: number }) =>
-      Object.fromEntries(
-        toFlowEdges(graph(cable), {
-          liveLanes: new Set(["n:src-kexp"]),
-          selection,
-        }).map((edge) => [edge.id, edge.className])
-      );
-
-    expect(classes({})).toEqual({
+    expect(classesWithCable({})).toEqual({
       "comp->speakers": "node-edge-live",
       "kexp->comp": "node-edge-live",
     });
     for (const silent of [{ muted: true }, { gain: 0 }]) {
-      expect(classes(silent)).toEqual({
+      expect(classesWithCable(silent)).toEqual({
         "comp->speakers": undefined,
         "kexp->comp": undefined,
       });
@@ -418,13 +520,6 @@ describe("flow elements", () => {
   });
 
   test("a branch whose chain is muted or turned down stops the live glow", () => {
-    const wire = (id: string, source: string, target: string) => ({
-      id,
-      source,
-      sourceHandle: "out:audio:main",
-      target,
-      targetHandle: "in:audio:main",
-    });
     const split = createNodeEffectConfig("AudioEffectComposite", "split");
     const graph = (chain: { muted?: boolean; gain?: number }): NodeGraph =>
       nodeGraphSchema.parse({
@@ -599,88 +694,6 @@ describe("flow elements", () => {
   });
 
   test("a key lights while its compiled point hears audio: a lane soloed off air still keys from its FX", () => {
-    const wire = (
-      id: string,
-      source: string,
-      target: string,
-      extra: object = {}
-    ) => ({
-      id,
-      source,
-      sourceHandle: "out:audio:main",
-      target,
-      targetHandle: "in:audio:main",
-      ...extra,
-    });
-    const effect = (id: string, type: "Compressor" | "Reverb") => ({
-      data: {
-        effect: { ...createNodeEffectConfig(type, id), enabled: true },
-      },
-      id,
-      position: { x: 240, y: 0 },
-      type,
-    });
-    const keyClass = (solo: boolean, via: "lane" | "split") => {
-      const graph: NodeGraph = nodeGraphSchema.parse({
-        ...patch,
-        edges: [
-          wire("kexp->comp", "src-kexp", "comp"),
-          wire("comp->speakers", "comp", "speakers"),
-          ...(via === "lane"
-            ? [wire("nts->verb", "src-nts", "verb")]
-            : [
-                wire("nts->split", "src-nts", "split"),
-                wire("split->verb", "split", "verb", {
-                  sourceHandle: "out:audio:branch-1",
-                }),
-                wire("split->desk", "split", "desk", {
-                  sourceHandle: "out:audio:branch-2",
-                }),
-              ]),
-          wire("verb->speakers", "verb", "speakers"),
-          wire("verb->key", "verb", "comp", {
-            targetHandle: "in:sidechain:key",
-          }),
-        ],
-        nodes: [
-          ...patch.nodes.map((node) =>
-            node.id === "src-kexp"
-              ? {
-                  ...node,
-                  data: {
-                    ...node.data,
-                    strip: { ...(node.data as { strip: object }).strip, solo },
-                  },
-                }
-              : node
-          ),
-          effect("comp", "Compressor"),
-          effect("verb", "Reverb"),
-          {
-            data: {
-              effect: createNodeEffectConfig("AudioEffectComposite", "split"),
-            },
-            id: "split",
-            position: { x: 120, y: 0 },
-            type: "AudioEffectComposite",
-          },
-          {
-            data: { deviceId: "usb" },
-            id: "desk",
-            position: { x: 480, y: 200 },
-            type: "deviceOut",
-          },
-        ],
-      });
-      const plan = compile(graph);
-      return toFlowEdges(graph, {
-        idleKeys: idleKeys(graph, plan),
-        liveLanes: new Set(["n:src-kexp", "n:src-nts"]),
-        mix: plan,
-        selection,
-      }).find((edge) => edge.id === "verb->key")?.className;
-    };
-
     for (const via of ["lane", "split"] as const) {
       expect(keyClass(false, via)).toBe("node-edge-key node-edge-key-live");
     }
@@ -693,19 +706,6 @@ describe("flow elements", () => {
   });
 
   test("a branch another branch's solo silences stops the live glow", () => {
-    const wire = (
-      id: string,
-      source: string,
-      target: string,
-      extra: object = {}
-    ) => ({
-      id,
-      source,
-      sourceHandle: "out:audio:main",
-      target,
-      targetHandle: "in:audio:main",
-      ...extra,
-    });
     const split = createNodeEffectConfig("AudioEffectComposite", "split");
     const graph = (
       branches: { handle: string; target: string; solo?: boolean }[],
@@ -768,18 +768,6 @@ describe("flow elements", () => {
           },
         ],
       });
-    const classes = (patched: NodeGraph) => {
-      const { "kexp->split": _, ...rest } = Object.fromEntries(
-        toFlowEdges(patched, {
-          liveLanes: new Set(["n:src-kexp"]),
-          mix: compile(patched),
-          selection,
-        })
-          .filter((edge) => edge.source !== "src-nts")
-          .map((edge) => [edge.id, edge.className])
-      );
-      return rest;
-    };
     const compOnly = {
       "comp->merge": "node-edge-live",
       "gate->merge": undefined,
@@ -790,7 +778,7 @@ describe("flow elements", () => {
 
     // A soloed branch cable.
     expect(
-      classes(
+      classesOf(
         graph([
           { handle: "branch-1", solo: true, target: "comp" },
           { handle: "branch-2", target: "gate" },
@@ -799,7 +787,7 @@ describe("flow elements", () => {
     ).toEqual(compOnly);
     // A soloed chain on the split itself.
     expect(
-      classes(
+      classesOf(
         graph(
           [
             { handle: "branch-1", target: "gate" },
@@ -811,7 +799,7 @@ describe("flow elements", () => {
     ).toEqual(compOnly);
     // Two cables on one port: the soloed one plays.
     expect(
-      classes(
+      classesOf(
         graph([
           { handle: "branch-1", solo: true, target: "comp" },
           { handle: "branch-1", target: "gate" },
@@ -821,7 +809,7 @@ describe("flow elements", () => {
     // A soloed cable on one port and a soloed chain on another: both play,
     // and only the branch with neither is left out.
     expect(
-      classes(
+      classesOf(
         graph(
           [
             { handle: "branch-1", solo: true, target: "comp" },
@@ -842,7 +830,7 @@ describe("flow elements", () => {
     });
     // No solo: every branch plays.
     expect(
-      classes(
+      classesOf(
         graph([
           { handle: "branch-1", target: "comp" },
           { handle: "branch-2", target: "gate" },
@@ -858,19 +846,6 @@ describe("flow elements", () => {
   });
 
   test("a Split's dry signal keeps glowing past a soloed branch that plays nothing, until its output trim turns it down", () => {
-    const wire = (
-      id: string,
-      source: string,
-      target: string,
-      extra: object = {}
-    ) => ({
-      id,
-      source,
-      sourceHandle: "out:audio:main",
-      target,
-      targetHandle: "in:audio:main",
-      ...extra,
-    });
     const split = createNodeEffectConfig("AudioEffectComposite", "split");
     const classes = (
       dryWet: number,
@@ -1158,15 +1133,6 @@ describe("flow elements", () => {
       ],
     });
     const plan = compile(duck);
-    const key = (graph: NodeGraph, idle: ReadonlyMap<string, string>) =>
-      toFlowEdges(graph, { idleKeys: idle, liveLanes: new Set(), selection })
-        .filter((edge) => edge.type === "key")
-        .map(({ ariaLabel, className, data, target }) => ({
-          ariaLabel,
-          className,
-          data,
-          target,
-        }));
 
     // The talk slot is empty, so the Compressor has nothing to listen to.
     expect(key(duck, idleKeys(duck, plan))).toEqual([

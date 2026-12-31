@@ -509,4 +509,21 @@ describe("GuildPlayer direct audio invalidation", () => {
     );
     stopGuildPlayback(guildId);
   });
+
+  test("a connection that never got ready doesn't close the next one", async () => {
+    const guildId = "guild-closed-too-early";
+    const ready = Promise.withResolvers<never>();
+    spyOn(voice, "entersState").mockReturnValueOnce(ready.promise);
+    const { connection } = nextConnection();
+    const first = play(guildId, "first");
+    connection.state.status = voice.VoiceConnectionStatus.Destroyed;
+    const next = nextConnection();
+    await play(guildId, "second");
+
+    ready.reject(new Error("It took longer than 20 seconds"));
+
+    await expect(first).rejects.toThrow("Failed to connect");
+    expect(next.connection.destroy).not.toHaveBeenCalled();
+    stopGuildPlayback(guildId);
+  });
 });

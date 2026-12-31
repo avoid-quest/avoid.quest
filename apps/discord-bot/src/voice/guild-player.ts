@@ -265,7 +265,9 @@ class GuildPlayer {
     try {
       await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
     } catch (error) {
-      this.closeConnection();
+      if (this.connection === connection) {
+        this.closeConnection();
+      }
       throw new Error("Failed to connect to voice channel within 20 seconds", {
         cause: error,
       });

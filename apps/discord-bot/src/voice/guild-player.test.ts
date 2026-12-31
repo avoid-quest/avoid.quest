@@ -53,6 +53,7 @@ const fetchDirectAudioStreamMock = mock<
 });
 
 let clearGuildPlayback!: GuildPlayerModule["clearGuildPlayback"];
+let getGuildPlaybackSnapshot!: GuildPlayerModule["getGuildPlaybackSnapshot"];
 let skipGuildPlayback!: GuildPlayerModule["skipGuildPlayback"];
 let startGuildPlayback!: GuildPlayerModule["startGuildPlayback"];
 let stopGuildPlayback!: GuildPlayerModule["stopGuildPlayback"];
@@ -166,6 +167,7 @@ beforeAll(async () => {
 
   ({
     clearGuildPlayback,
+    getGuildPlaybackSnapshot,
     skipGuildPlayback,
     startGuildPlayback,
     stopGuildPlayback,
@@ -393,5 +395,43 @@ describe("GuildPlayer direct audio invalidation", () => {
     await flushPromises();
 
     expect(audioPlayerPlayMock).not.toHaveBeenCalled();
+  });
+
+  test("a connection lost before stop doesn't end what plays after it", async () => {
+    const guildId = "guild-rejoin";
+    fetchDirectAudioStreamMock.mockImplementation(async (url) => ({
+      resolvedUrl: url,
+      stream: createDirectAudioStream(url),
+    }));
+    const play = (title: string) =>
+      startGuildPlayback({
+        guildId,
+        tracks: [createTrack(title)],
+        voiceChannel: createVoiceChannel(guildId) as never,
+      });
+    let loseConnection: (() => void) | undefined;
+    joinVoiceChannelMock.mockImplementationOnce(() => ({
+      destroy: mock(() => undefined),
+      on: mock((_event, listener) => {
+        loseConnection = listener;
+      }),
+      state: { status: "ready" },
+      subscribe: mock(() => undefined),
+    }));
+    await play("first");
+
+    const reconnected = Promise.withResolvers<never>();
+    spyOn(voice, "entersState")
+      .mockReturnValueOnce(reconnected.promise)
+      .mockReturnValueOnce(reconnected.promise);
+    loseConnection?.();
+    stopGuildPlayback(guildId);
+    await play("second");
+    reconnected.reject(new Error("It took longer than five seconds"));
+    await flushPromises();
+
+    expect(getGuildPlaybackSnapshot(guildId).currentTrack?.title).toBe(
+      "second"
+    );
   });
 });

@@ -266,7 +266,10 @@ class GuildPlayer {
           entersState(this.connection, VoiceConnectionStatus.Connecting, 5000),
         ]);
       } catch {
-        destroyGuildPlayer(this.guildId);
+        // Somebody may have stopped this player and started another since.
+        if (players.get(this.guildId) === this) {
+          destroyGuildPlayer(this.guildId);
+        }
       }
     });
 

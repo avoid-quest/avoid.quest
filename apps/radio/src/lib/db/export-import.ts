@@ -259,7 +259,7 @@ async function applyImportedChanges(
           })),
         };
         const failures = [error];
-        for (const collection of attempted.reverse()) {
+        for (const collection of attempted.toReversed()) {
           try {
             await collection.utils.acceptMutations(restore);
           } catch (restoreError) {

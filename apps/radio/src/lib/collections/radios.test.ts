@@ -192,8 +192,8 @@ describe("saved radio sync", () => {
     await applySyncChanges(changes);
     expect(await initializeRadios()).toBeNull();
     expect(
-      [...radiosCollection.state.values()].map((radio) => radio.name).sort()
-    ).toEqual(defaultRadios.map((radio) => radio.name).sort());
+      [...radiosCollection.state.values()].map((radio) => radio.name).toSorted()
+    ).toEqual(defaultRadios.map((radio) => radio.name).toSorted());
   });
 
   test("offers a new default that adopts the stream an updated default leaves", async () => {
@@ -221,8 +221,8 @@ describe("saved radio sync", () => {
     await applySyncChanges(changes);
     expect(await initializeRadios()).toBeNull();
     expect(
-      [...radiosCollection.state.values()].map((radio) => radio.name).sort()
-    ).toEqual(defaultRadios.map((radio) => radio.name).sort());
+      [...radiosCollection.state.values()].map((radio) => radio.name).toSorted()
+    ).toEqual(defaultRadios.map((radio) => radio.name).toSorted());
   });
 
   test("offers that new default again while its update is deferred", async () => {
@@ -339,7 +339,7 @@ describe("bulk library persistence", () => {
     const saved = seedLibrary();
     const { reorderRadios, radiosCollection } = await reloadRadios();
     const writes = spyOn(storage, "setItem");
-    const ids = saved.map((radio) => radio.id).reverse();
+    const ids = saved.map((radio) => radio.id).toReversed();
     await reorderRadios(ids);
     expect(writes).toHaveBeenCalledTimes(1);
     expect(ids.map((id) => radiosCollection.state.get(id)?.order)).toEqual(
@@ -357,7 +357,7 @@ describe("bulk library persistence", () => {
       throw new Error("Storage full");
     });
     await expect(
-      reorderRadios(saved.map((radio) => radio.id).reverse())
+      reorderRadios(saved.map((radio) => radio.id).toReversed())
     ).rejects.toThrow();
     expect(radiosCollection.state.size).toBe(saved.length);
     for (const radio of saved) {
@@ -365,7 +365,7 @@ describe("bulk library persistence", () => {
     }
     expect(storage.getItem(STORAGE_KEY)).toBe(original);
     write.mockRestore();
-    await reorderRadios(saved.map((radio) => radio.id).reverse());
+    await reorderRadios(saved.map((radio) => radio.id).toReversed());
     expect(radiosCollection.state.get(saved[0].id)?.order).toBe(199);
   });
 
@@ -598,7 +598,7 @@ describe("storage that refuses writes at startup", () => {
     expect(radiosCollection.state.size).toBe(defaultRadios.length);
     write.mockRestore();
 
-    const ids = [...radiosCollection.state.keys()].reverse();
+    const ids = [...radiosCollection.state.keys()].toReversed();
     await reorderRadios(ids);
     expect(ids.map((id) => radiosCollection.state.get(id)?.order)).toEqual(
       ids.map((_, index) => index)

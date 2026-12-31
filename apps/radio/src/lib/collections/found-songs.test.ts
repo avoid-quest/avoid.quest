@@ -126,5 +126,5 @@ test("a full storage keeps the song for this visit, beside the ones from before"
   isFull = true;
   songs.keepSong(XTAL, "NTS 1");
   await Bun.sleep(5);
-  expect(kept().sort()).toEqual(["Xtal on NTS 1", "Xtal on NTS 2"]);
+  expect(kept().toSorted()).toEqual(["Xtal on NTS 1", "Xtal on NTS 2"]);
 });

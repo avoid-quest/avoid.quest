@@ -232,7 +232,7 @@ function regionOf(
   if (split?.type !== SPLIT_TYPE) {
     return null;
   }
-  const branches = audioOuts(graph, split.id).sort(
+  const branches = audioOuts(graph, split.id).toSorted(
     (left, right) =>
       branchIndex(left.sourceHandle) - branchIndex(right.sourceHandle)
   );

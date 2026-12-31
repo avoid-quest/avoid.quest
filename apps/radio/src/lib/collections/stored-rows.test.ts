@@ -58,7 +58,7 @@ test("rows filed the old way open and stay", async () => {
   expect([...stored.keys()]).toEqual(["rows"]);
 
   await collection.insert({ id: "c", name: "New" }).when("settled");
-  expect(Object.keys(JSON.parse(stored.get("rows") ?? "")).sort()).toEqual([
+  expect(Object.keys(JSON.parse(stored.get("rows") ?? "")).toSorted()).toEqual([
     "n:7",
     "n:9",
     "s:a",

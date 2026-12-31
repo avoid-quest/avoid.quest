@@ -176,7 +176,7 @@ function getOrderedSessionRadioRecords(
     SessionRadioRecord
   > = sessionRadiosCollection.state
 ): SessionRadioRecord[] {
-  return [...radios.values()].sort((a, b) => b.addedAt - a.addedAt);
+  return [...radios.values()].toSorted((a, b) => b.addedAt - a.addedAt);
 }
 
 function getNextAddedAt(): number {

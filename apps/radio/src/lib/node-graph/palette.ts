@@ -456,7 +456,7 @@ function nodeTypesOnOffer(
         (definition) =>
           SECTION_OF[definition.category as keyof typeof SECTION_OF] === section
       )
-      .sort(byStripThenName)
+      .toSorted(byStripThenName)
       .map((definition) => definition.type)
   );
 }

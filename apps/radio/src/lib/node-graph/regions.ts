@@ -344,7 +344,7 @@ function splitPorts(
 ): string[] | null {
   switch (effect.type) {
     case "AudioEffectComposite": {
-      return [...new Set(outs.map(({ edge }) => edge.sourceHandle))].sort(
+      return [...new Set(outs.map(({ edge }) => edge.sourceHandle))].toSorted(
         (left, right) =>
           Number(portName(left).slice("branch-".length)) -
           Number(portName(right).slice("branch-".length))
@@ -427,7 +427,7 @@ function splitPortsOf(
       "FX inside a Split's branches don't play: cable them from its ports"
     );
   }
-  const configured = [...base.chains].sort(
+  const configured = base.chains.toSorted(
     (left, right) => left.order - right.order
   );
   return ports.map((port, index) => {

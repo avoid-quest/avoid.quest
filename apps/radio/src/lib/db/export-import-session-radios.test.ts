@@ -57,14 +57,14 @@ function recordData(record: object | undefined) {
 function sessionRows() {
   return [...sessionRadiosCollection.state.values()]
     .map(recordData)
-    .sort((a, b) => String(a?.id).localeCompare(String(b?.id)));
+    .toSorted((a, b) => String(a?.id).localeCompare(String(b?.id)));
 }
 
 function storedSessionRows() {
   const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}");
   return Object.values(stored)
     .map((entry) => recordData((entry as { data: object }).data))
-    .sort((a, b) => String(a?.id).localeCompare(String(b?.id)));
+    .toSorted((a, b) => String(a?.id).localeCompare(String(b?.id)));
 }
 
 async function settle() {

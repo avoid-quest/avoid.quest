@@ -60,7 +60,7 @@ function chainsBefore(
   const inputs = new Set<string>();
   return [
     ...lanes.values(),
-    ...[...units.values()].sort((left, right) => at(left) - at(right)),
+    ...[...units.values()].toSorted((left, right) => at(left) - at(right)),
   ].map((chain) => {
     if (!openDawPlayed()) {
       return { chain, isOwn: true };

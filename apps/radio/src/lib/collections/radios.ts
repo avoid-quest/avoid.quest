@@ -397,5 +397,5 @@ export async function initializeRadios(): Promise<SyncChanges | null> {
  */
 export function getAllRadios(): RadioRecord[] {
   const radios = [...radiosCollection.state.values()];
-  return radios.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  return radios.toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }

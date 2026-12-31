@@ -792,7 +792,7 @@ describe("findCycles", () => {
         { source: "f", target: "f" },
       ]
     );
-    expect(cycles.map((cycle) => [...cycle].sort())).toEqual([
+    expect(cycles.map((cycle) => cycle.toSorted())).toEqual([
       ["d", "e"],
       ["a", "b", "c"],
       ["f"],
@@ -1534,7 +1534,7 @@ describe("validate: large patches", () => {
     const ids = range(20_000).map((index) => `g${index}`);
     const nodes = [
       station("a"),
-      ...ids.map((id) => node(id, "gain")).reverse(),
+      ...ids.map((id) => node(id, "gain")).toReversed(),
       speakers,
     ];
     const edges = [

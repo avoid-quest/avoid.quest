@@ -23,7 +23,7 @@ describe("handleRadioBlackoutStreamRequest", () => {
       }
     );
 
-    expect(requests.map((request) => request.url).sort()).toEqual([
+    expect(requests.map((request) => request.url).toSorted()).toEqual([
       "http://s.streampunk.cc/blackout.mp3",
       "http://zeppelin.streampunk.cc/_stream/blackout.mp3",
     ]);
@@ -67,7 +67,7 @@ describe("handleRadioBlackoutStreamRequest", () => {
       }
     );
 
-    expect(urls.sort()).toEqual([
+    expect(urls.toSorted()).toEqual([
       "http://s.streampunk.cc/blackout.mp3",
       "http://s.streampunk.cc/blackout.ogg",
       "http://stream.radioblackout.org/blackout.ogg",

@@ -489,7 +489,7 @@ describe("failed imports", () => {
       )
     );
     expect(
-      [...radiosCollection.state.values()].map((radio) => radio.name).sort()
+      [...radiosCollection.state.values()].map((radio) => radio.name).toSorted()
     ).toEqual(["NUMERIC", "No ID"]);
     expect(radiosCollection.state.get("42")?.enabled).toBe(true);
     expect(getSettings()?.player).toEqual({

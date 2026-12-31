@@ -44,7 +44,7 @@ function restoreIndex(
       return next;
     }
   }
-  for (const id of position.siblings.slice(0, position.index).reverse()) {
+  for (const id of position.siblings.slice(0, position.index).toReversed()) {
     const previous = ids.indexOf(id);
     if (previous !== -1) {
       return previous + 1;
@@ -222,7 +222,7 @@ function restoreRemoved(
   snapshot: Snapshot
 ): EffectConfig[] {
   const position = [...snapshot.positions]
-    .reverse()
+    .toReversed()
     .find(({ chainId }) => chainId === null || findEffectChain(tree, chainId));
   if (!position) {
     return [...tree];

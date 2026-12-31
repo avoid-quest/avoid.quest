@@ -57,7 +57,7 @@ function groupLanes(
   const groups = new Map<string, RackGroup>();
   const routes = laneRoutes(plan);
   for (const lane of plan.lanes.values()) {
-    const sinkIds = [...(routes.get(lane.id) ?? [])].sort();
+    const sinkIds = [...(routes.get(lane.id) ?? [])].toSorted();
     const key = sinkIds.length > 0 ? sinkIds.join(" ") : UNWIRED_GROUP;
     const names = sinkIds.map((id) => {
       const sink = plan.sinks.get(id);
@@ -73,7 +73,7 @@ function groupLanes(
     groups.set(key, group);
   }
   // Wired groups first; the unwired one last.
-  return [...groups.values()].sort(
+  return [...groups.values()].toSorted(
     (left, right) =>
       Number(left.key === UNWIRED_GROUP) - Number(right.key === UNWIRED_GROUP)
   );
@@ -152,7 +152,7 @@ function keyingStations(
         stations.add(lane.radio.name);
       } else {
         // Keep the existing depth-first source-name order.
-        pending.push(...(into.get(key) ?? []).slice().reverse());
+        pending.push(...(into.get(key) ?? []).toReversed());
       }
     }
     stationCache.set(fromKey, stations);

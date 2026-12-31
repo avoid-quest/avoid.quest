@@ -60,7 +60,7 @@ export function getFoundSongs(
 ): FoundSong[] {
   return [...songs.values()]
     .flatMap((stored) => foundSongSchema.safeParse(stored).data ?? [])
-    .sort((a, b) => b.foundAt - a.foundAt);
+    .toSorted((a, b) => b.foundAt - a.foundAt);
 }
 
 /** Keeps a song that was found on `station`, once per show. */
@@ -165,7 +165,7 @@ export function importFoundSongs(
         : kept.filter(({ id }) => importedIds.has(id))),
       ...added,
     ]
-      .sort((a, b) => b.foundAt - a.foundAt)
+      .toSorted((a, b) => b.foundAt - a.foundAt)
       .slice(0, MAX_FOUND_SONGS)
       .map(({ id }) => id)
   );

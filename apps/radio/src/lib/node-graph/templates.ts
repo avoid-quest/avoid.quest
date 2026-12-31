@@ -65,7 +65,7 @@ function orderedStations({
 }: NodeTemplateSources): Radio[] {
   const enabled = saved
     .filter((radio) => radio.enabled)
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    .toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0));
   return [
     ...enabled,
     ...session.filter(

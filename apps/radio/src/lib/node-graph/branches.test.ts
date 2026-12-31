@@ -93,7 +93,7 @@ describe("branch base gain", () => {
               ...chain,
               gain: chain.order === 0 ? 0.5 : 0.25,
             }))
-            .reverse(),
+            .toReversed(),
         },
       },
     };

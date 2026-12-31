@@ -44,7 +44,7 @@ test("external reorders with the same IDs replace the displayed order", () => {
   const view = render(chain());
   const initial = order(view.container);
   view.rerender(chain([maximizer, gate]));
-  expect(order(view.container)).toEqual([...initial].reverse());
+  expect(order(view.container)).toEqual(initial.toReversed());
 });
 
 test("an optimistic drag waits for acknowledgement, then follows external reorders", () => {
@@ -70,9 +70,9 @@ test("an optimistic drag waits for acknowledgement, then follows external reorde
       } as dnd.DragEndEvent)
     );
     expect(onReorder).toHaveBeenCalledWith(["Maximizer", "gate"]);
-    expect(order(view.container)).toEqual([...initial].reverse());
+    expect(order(view.container)).toEqual(initial.toReversed());
     view.rerender(chain([{ ...gate, enabled: false }, maximizer], onReorder));
-    expect(order(view.container)).toEqual([...initial].reverse());
+    expect(order(view.container)).toEqual(initial.toReversed());
     view.rerender(chain([maximizer, gate], onReorder));
     view.rerender(chain([gate, maximizer], onReorder));
     expect(order(view.container)).toEqual(initial);

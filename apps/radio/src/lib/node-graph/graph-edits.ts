@@ -139,7 +139,7 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) =>
     entry && typeof entry === "object" && !Array.isArray(entry)
       ? Object.fromEntries(
-          Object.entries(entry).sort(([left], [right]) =>
+          Object.entries(entry).toSorted(([left], [right]) =>
             left.localeCompare(right)
           )
         )

@@ -62,7 +62,7 @@ const BUTTERWORTH_Q = Math.SQRT1_2;
 function shapeOf({ effect, cabled }: SplitStageConfig): string {
   return JSON.stringify([
     effect.type,
-    [...cabled].sort((left, right) => left - right),
+    cabled.toSorted((left, right) => left - right),
     effect.type === "FrequencySplit" ? effect.crossoverFrequencies : null,
   ]);
 }

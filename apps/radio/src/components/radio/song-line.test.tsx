@@ -149,7 +149,7 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   await act(() => Bun.sleep(5));
-  for (const undo of restore.splice(0).reverse()) {
+  for (const undo of restore.splice(0).toReversed()) {
     undo();
   }
   environment.restore();

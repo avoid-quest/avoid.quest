@@ -130,12 +130,12 @@ function createPublicSocketLookup(
   resolveSocketAddresses?: SocketAddressResolver
 ): LookupFunction {
   if (!resolveSocketAddresses) {
-    return (hostname, options, callback) => {
-      publicSocketLookup(hostname, options, (error, address, family) => {
-        if (error) {
-          callback(
+    return (hostname, options, answer) => {
+      publicSocketLookup(hostname, options, (failure, address, family) => {
+        if (failure) {
+          answer(
             new DirectAudioFetchError(
-              isNonPublicSocketError(error)
+              isNonPublicSocketError(failure)
                 ? "internal-address"
                 : "hostname-resolution-failed",
               url
@@ -146,16 +146,16 @@ function createPublicSocketLookup(
           return;
         }
         if (Array.isArray(address)) {
-          callback(null, address);
+          answer(null, address);
           return;
         }
-        callback(null, address, family ?? 4);
+        answer(null, address, family ?? 4);
       });
     };
   }
 
-  return (hostname, options, callback) => {
-    const answer = async () => {
+  return (hostname, options, answer) => {
+    const lookUp = async () => {
       let publicAddresses: LookupAddress[];
       try {
         const addresses = await resolveSocketAddresses(hostname, options);
@@ -163,7 +163,7 @@ function createPublicSocketLookup(
           isPublicHost(address)
         );
       } catch {
-        callback(
+        answer(
           new DirectAudioFetchError("hostname-resolution-failed", url),
           "",
           0
@@ -173,16 +173,16 @@ function createPublicSocketLookup(
 
       const [first] = publicAddresses;
       if (!first) {
-        callback(new DirectAudioFetchError("internal-address", url), "", 0);
+        answer(new DirectAudioFetchError("internal-address", url), "", 0);
         return;
       }
       if (options.all) {
-        callback(null, publicAddresses);
+        answer(null, publicAddresses);
         return;
       }
-      callback(null, first.address, first.family);
+      answer(null, first.address, first.family);
     };
-    void answer();
+    void lookUp();
   };
 }
 
@@ -240,6 +240,7 @@ function createDirectAudioNodeFetch(
   resolveSocketAddresses?: SocketAddressResolver
 ): FetchLike {
   return (input, init = {}) =>
+    // oxlint-disable-next-line promise/avoid-new -- Node's http tells by calls and events
     new Promise<Response>((resolve, reject) => {
       const url = new URL(input);
       const request = url.protocol === "https:" ? requestHttps : requestHttp;

@@ -4,6 +4,7 @@ import { config } from "./config.js";
 import { handleInteractionCreate } from "./events/interaction-create.js";
 import { handleReady } from "./events/ready.js";
 import { handleVoiceStateUpdate } from "./events/voice-state-update.js";
+import { logInfo } from "./log.js";
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
@@ -20,7 +21,7 @@ client.on(Events.VoiceStateUpdate, handleVoiceStateUpdate);
 void client.login(config.discordToken());
 
 function shutdown() {
-  console.log("Shutting down...");
+  logInfo("Shutting down...");
   void client.destroy();
   process.exit(0);
 }

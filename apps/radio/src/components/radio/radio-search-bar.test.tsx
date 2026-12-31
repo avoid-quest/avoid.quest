@@ -489,6 +489,43 @@ test("the first result stays the active one when the same one is first for a new
   ).toContain("Radio Garden");
 });
 
+test.each([
+  ["after a typo", ["jazz", "jazz q", "jazz t"], ["Jazz One", "Jazz Two"]],
+  [
+    "that didn't fit on the list",
+    ["jazz", "jazz t"],
+    [..."12345678".split("").map((n) => `Jazz ${n}`), "Jazz Two"],
+  ],
+  [
+    "that didn't fit the text",
+    ["jazz one", "jazz t"],
+    ["Jazz One", "Jazz Two"],
+  ],
+])(
+  "a result left over %s isn't taken for a new one",
+  async (_, texts, names) => {
+    browserSearch = async (query) =>
+      (query === "jazz t" ? ["Jazz Top", "Jazz Two"] : names).map((name) =>
+        directoryCandidate("radio-browser", name)
+      );
+    const { search, type, view } = renderSearch({ radios: [] });
+    const [first = "", ...others] = texts;
+    type(first);
+    await view.findByRole("button", { name: `Listen to ${names[0]}` });
+    await waitFor(() => expect(view.queryByText("Searching…")).toBeNull());
+    await act(() => Bun.sleep(20));
+    for (const text of others) {
+      type(text);
+    }
+    await view.findByRole("button", { name: "Listen to Jazz Top" });
+    expect(
+      document.getElementById(
+        search.getAttribute("aria-activedescendant") ?? ""
+      )?.textContent
+    ).toContain("Jazz Top");
+  }
+);
+
 test("mouse selection restores input focus and touch selection avoids opening the keyboard", async () => {
   const { search, type, view } = renderSearch({});
   type("KEXP");

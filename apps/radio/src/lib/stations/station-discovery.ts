@@ -35,6 +35,8 @@ export type StationDiscoveryResult = {
   logoUrl?: string;
   name: string;
   sources: StationDiscoverySource[];
+  /** Found for another text: on screen until there are some for this one. */
+  isLeftOver?: true;
 };
 
 export type StationDiscoverySnapshot = {
@@ -263,6 +265,10 @@ function earliestCrossProviderMatch(
   return match;
 }
 
+export const asLeftOver = (
+  result: StationDiscoveryResult
+): StationDiscoveryResult => ({ ...result, isLeftOver: true });
+
 function mergeResults(
   candidates: StationDiscoveryResult[]
 ): StationDiscoveryResult[] {
@@ -372,7 +378,7 @@ export function createStationDiscovery(
         input.playbackNeedsNetwork === true
       );
 
-      const staleRemoteResults = previousRemoteResults;
+      const staleRemoteResults = previousRemoteResults.map(asLeftOver);
       publish(snapshot([...localResults, ...staleRemoteResults], true, query));
       const controller = new AbortController();
       activeController = controller;

@@ -2,7 +2,10 @@ import { useStore } from "@tanstack/react-store";
 import { useEffect, useState } from "react";
 
 import type { Radio } from "@/lib/audio";
-import { setStationDiscoveryPlaybackNeedsNetwork } from "@/lib/stations/station-discovery";
+import {
+  asLeftOver,
+  setStationDiscoveryPlaybackNeedsNetwork,
+} from "@/lib/stations/station-discovery";
 import type {
   StationDiscoveryResult,
   StationDiscoverySnapshot,
@@ -31,8 +34,8 @@ export function useUnifiedRadioSearch(
     )
   );
   const [discovery, setDiscovery] = useState(createProductionStationDiscovery);
-  const [snapshot, setSnapshot] =
-    useState<StationDiscoverySnapshot>(INITIAL_SNAPSHOT);
+  const [found, setFound] = useState({ query: "", snapshot: INITIAL_SNAPSHOT });
+  const { snapshot } = found;
   const localRadiosSignature = JSON.stringify(localRadios);
   // A new list of the same stations doesn't search again.
   const [known, setKnown] = useState({
@@ -59,13 +62,17 @@ export function useUnifiedRadioSearch(
         ).some((channel) => channel.isLoading || channel.isBuffering),
         query,
       },
-      setSnapshot
+      (next) => setFound({ query, snapshot: next })
     );
   }, [discovery, enabled, known.radios, query]);
 
   return {
     ...snapshot,
     isSearching: enabled && snapshot.isSearching,
+    results:
+      found.query === query
+        ? snapshot.results
+        : snapshot.results.map(asLeftOver),
     retry: () => setDiscovery(createProductionStationDiscovery()),
   };
 }

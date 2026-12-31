@@ -413,8 +413,6 @@ export function RadioSearchBar({
   const [isOpen, setIsOpen] = useState(false);
   // The result Enter plays; arrow keys move it.
   const [activeKey, setActiveKey] = useState<string | null>(null);
-  // Found for the last text: they stay on screen until there are some for this one.
-  const [leftOver, setLeftOver] = useState<UnifiedRadioSearchResult[]>([]);
   const resultIdPrefix = useId();
   const listId = `${resultIdPrefix}-list`;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -497,7 +495,6 @@ export function RadioSearchBar({
     setQuery(event.target.value);
     setOpenedList(null);
     setActiveKey(null);
-    setLeftOver(results);
     setIsOpen(true);
   };
   const hasQuery = query.trim().length > 0;
@@ -506,11 +503,7 @@ export function RadioSearchBar({
   const [firstResult] = results;
   const chosenResult = results.find((result) => result.key === activeKey);
   // The first one for this text stays the active one when others arrive before it.
-  if (
-    !chosenResult &&
-    firstResult &&
-    leftOver.every(({ action }) => action !== firstResult.action)
-  ) {
+  if (!chosenResult && firstResult && !firstResult.isLeftOver) {
     setActiveKey(firstResult.key);
   }
   const activeResult = chosenResult ?? firstResult;

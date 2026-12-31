@@ -22,11 +22,12 @@ export async function handleInteractionCreate(
         content: "An error occurred while executing this command.",
         ephemeral: true,
       };
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp(reply);
-      } else {
-        await interaction.reply(reply);
-      }
+      const answer =
+        interaction.replied || interaction.deferred
+          ? interaction.followUp(reply)
+          : interaction.reply(reply);
+      // Discord takes no first answer after three seconds. Thrown from here, that ends the bot.
+      await answer.catch(() => undefined);
     }
     return;
   }

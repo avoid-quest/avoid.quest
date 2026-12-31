@@ -489,10 +489,6 @@
     "apps/radio/src/utils/platform.functions.ts",
     "packages/error/src/in-page.ts"
   ],
-  "react/globals": [
-    "apps/radio/src/components/radio/node/node-inspector.test.tsx",
-    "apps/radio/src/lib/hooks/use-deck-state.test.tsx"
-  ],
   "react/set-state-in-effect": [
     "apps/radio/src/components/client-only.tsx",
     "apps/radio/src/components/radio/radio-now-playing.tsx",

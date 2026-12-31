@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 
 import {
@@ -38,22 +38,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-let latestLoad: ReturnType<typeof useDeckAState>["loadSource"];
-let latestCancelPendingSource: ReturnType<
-  typeof useDeckAState
->["cancelPendingSource"];
-let latestPendingPlatform: ReturnType<typeof useDeckAState>["pendingPlatform"];
-let latestVolume: number;
-
-function Harness({ revision: _revision }: { revision: number }) {
-  const state = useDeckAState();
-  latestLoad = state.loadSource;
-  latestCancelPendingSource = state.cancelPendingSource;
-  latestPendingPlatform = state.pendingPlatform;
-  latestVolume = state.volume;
-  return null;
-}
-
 let decks: ReturnType<typeof pretendDecks>;
 beforeEach(async () => {
   await initializePlaybackSessions();
@@ -65,29 +49,29 @@ afterEach(() => {
 });
 
 test("the same deck has the same actions through every render", () => {
-  const view = render(<Harness revision={0} />);
-  const first = latestLoad;
-  view.rerender(<Harness revision={1} />);
-  expect(latestLoad).toBe(first);
+  const { rerender, result } = renderHook(() => useDeckAState());
+  const first = result.current.loadSource;
+  rerender();
+  expect(result.current.loadSource).toBe(first);
 });
 
 test("observes and cancels a pending platform source through the Deck adapter", async () => {
   decks.open();
-  render(<Harness revision={0} />);
+  const { result } = renderHook(() => useDeckAState());
   const [pendingItem] = PLATFORM_ITEMS;
   if (!pendingItem) {
     throw new Error("Expected a platform picker library item");
   }
 
   await act(async () => {
-    await latestLoad({ radio: pendingItem, type: "library" });
+    await result.current.loadSource({ radio: pendingItem, type: "library" });
   });
 
-  expect(latestPendingPlatform).toBe("external");
+  expect(result.current.pendingPlatform).toBe("external");
 
-  act(() => latestCancelPendingSource());
+  act(() => result.current.cancelPendingSource());
 
-  expect(latestPendingPlatform).toBeUndefined();
+  expect(result.current.pendingPlatform).toBeUndefined();
 });
 
 test("a deck shows what this page plays, and what is saved once nothing plays here", async () => {
@@ -106,14 +90,14 @@ test("a deck shows what this page plays, and what is saved once nothing plays he
     masterVolume: 1,
     tempo: 120,
   });
-  render(<Harness revision={0} />);
-  expect(latestVolume).toBe(0.25);
+  const { result } = renderHook(() => useDeckAState());
+  expect(result.current.volume).toBe(0.25);
 
   act(() =>
     djDesk.setState(() => savedOf({ channels: { "deck-a": { volume: 0.75 } } }))
   );
-  expect(latestVolume).toBe(0.75);
+  expect(result.current.volume).toBe(0.75);
 
   act(() => djDesk.setState(() => undefined));
-  expect(latestVolume).toBe(0.25);
+  expect(result.current.volume).toBe(0.25);
 });

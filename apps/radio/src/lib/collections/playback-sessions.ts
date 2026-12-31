@@ -14,6 +14,7 @@ import {
   createTransaction,
   localStorageCollectionOptions,
 } from "@tanstack/react-db";
+import { z } from "zod";
 
 import { isStored } from "@/lib/audio/effects/old-names";
 import type { EffectConfig } from "@/lib/audio/effects/types";
@@ -88,6 +89,17 @@ export const DECK_B_CHANNEL_ID = "deck-b";
 const LEGACY_SINGLE_STATE_KEY = "radio-app-single-state";
 const LEGACY_DJ_DECKS_KEY = "radio-app-dj-decks";
 const LEGACY_DJ_MIXER_KEY = "radio-app-dj-mixer";
+
+/** The mixer as it was saved once. What can't be read of it starts anew. */
+const legacyMixerSchema = z.object({
+  crossfadePosition: z.number().optional().catch(undefined),
+  deckACueEnabled: z.boolean().optional().catch(undefined),
+  deckBCueEnabled: z.boolean().optional().catch(undefined),
+  headphoneVolume: z.number().optional().catch(undefined),
+  masterVolume: z.number().optional().catch(undefined),
+});
+
+type LegacyMixer = z.infer<typeof legacyMixerSchema>;
 
 function normalizeChannel(
   value: unknown,
@@ -185,31 +197,18 @@ function readLegacySingleState():
 
 export function buildDjSessionFromLegacyState(params?: {
   legacyDecks?: unknown[];
-  legacyMixer?: {
-    crossfadePosition?: number;
-    masterVolume?: number;
-    headphoneVolume?: number;
-    deckACueEnabled?: boolean;
-    deckBCueEnabled?: boolean;
-  };
+  legacyMixer?: LegacyMixer;
 }): PlaybackSessionRecord {
   const defaultDeckA = createDefaultChannel(DECK_A_CHANNEL_ID, "deck-a", 0);
   const defaultDeckB = createDefaultChannel(DECK_B_CHANNEL_ID, "deck-b", 1);
-  const legacyDecks = params?.legacyDecks ?? [];
-  const legacyDeckMap = new Map(
-    legacyDecks
-      .map((deck) => deck as { id?: string })
-      .filter((deck) => typeof deck.id === "string")
-      .map((deck) => [deck.id as string, deck])
-  );
+  const legacyDecks = params?.legacyDecks?.filter(isStored) ?? [];
   const legacyMixer = params?.legacyMixer;
-
-  const legacyDeckA = legacyDeckMap.get(DECK_A_CHANNEL_ID) as
-    | Record<string, unknown>
-    | undefined;
-  const legacyDeckB = legacyDeckMap.get(DECK_B_CHANNEL_ID) as
-    | Record<string, unknown>
-    | undefined;
+  const legacyDeckA = legacyDecks.findLast(
+    ({ id }) => id === DECK_A_CHANNEL_ID
+  );
+  const legacyDeckB = legacyDecks.findLast(
+    ({ id }) => id === DECK_B_CHANNEL_ID
+  );
 
   const deckA = normalizeChannel(
     {
@@ -245,33 +244,11 @@ export function buildDjSessionFromLegacyState(params?: {
   };
 }
 
-function readLegacyDjState(): {
-  legacyDecks: unknown[];
-  legacyMixer:
-    | {
-        crossfadePosition?: number;
-        masterVolume?: number;
-        headphoneVolume?: number;
-        deckACueEnabled?: boolean;
-        deckBCueEnabled?: boolean;
-      }
-    | undefined;
-} {
-  const legacyDecks = readLegacyCollectionState(LEGACY_DJ_DECKS_KEY);
-
-  const legacyMixerValues = readLegacyCollectionState(LEGACY_DJ_MIXER_KEY);
-
+function readLegacyDjState() {
+  const [mixer] = readLegacyCollectionState(LEGACY_DJ_MIXER_KEY);
   return {
-    legacyDecks,
-    legacyMixer: legacyMixerValues[0] as
-      | {
-          crossfadePosition?: number;
-          masterVolume?: number;
-          headphoneVolume?: number;
-          deckACueEnabled?: boolean;
-          deckBCueEnabled?: boolean;
-        }
-      | undefined,
+    legacyDecks: readLegacyCollectionState(LEGACY_DJ_DECKS_KEY),
+    legacyMixer: legacyMixerSchema.safeParse(mixer).data,
   };
 }
 

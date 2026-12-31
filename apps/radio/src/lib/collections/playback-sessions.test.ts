@@ -491,6 +491,30 @@ describe("buildDjSessionFromLegacyState", () => {
     ]);
     expect(deckA?.effects.map((effect) => effect.order)).toEqual([0, 1, 2]);
   });
+
+  test("starts with what can be read of damaged old decks and an old mixer", async () => {
+    const saved = new Map<string, unknown[]>([
+      [LEGACY_DJ_DECKS_KEY, [null, { id: DECK_A_CHANNEL_ID, volume: 0.7 }]],
+      [LEGACY_DJ_MIXER_KEY, [{ crossfadePosition: "0.2", masterVolume: 0.8 }]],
+    ]);
+    const getItem = (key: string) =>
+      JSON.stringify({ state: { values: saved.get(key) } });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: Object.assign(new EventTarget(), { localStorage: { getItem } }),
+    });
+    try {
+      await initializePlaybackSessions();
+    } finally {
+      stopLegacyMultipleListeners();
+      Reflect.deleteProperty(globalThis, "window");
+    }
+
+    const session = getPlaybackSession("dj");
+    expect(session?.channels[0]?.volume).toBe(0.7);
+    expect(session?.crossfadePosition).toBe(0.5);
+    expect(session?.masterVolume).toBe(0.8);
+  });
 });
 
 describe("effect session migration", () => {

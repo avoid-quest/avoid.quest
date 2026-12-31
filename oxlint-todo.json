@@ -220,19 +220,6 @@
   "jsx-a11y/no-noninteractive-element-to-interactive-role": [
     "apps/radio/src/components/radio/radio-search-bar.tsx"
   ],
-  "jsx-a11y/no-static-element-interactions": [
-    "apps/radio/src/components/audio/effect-item.tsx",
-    "apps/radio/src/components/radio/node/audio-input-content.tsx",
-    "apps/radio/src/components/radio/node/branch-controls.tsx",
-    "apps/radio/src/components/radio/node/branch-edge.tsx",
-    "apps/radio/src/components/radio/node/effect-node.test.tsx",
-    "apps/radio/src/components/radio/node/module-frame.tsx",
-    "apps/radio/src/components/radio/node/output-device-content.tsx",
-    "apps/radio/src/components/radio/node/source-node-frame.tsx",
-    "apps/radio/src/components/radio/node/speakers-node.tsx",
-    "apps/radio/src/components/radio/node/station-content.tsx",
-    "apps/radio/src/components/radio/node/track-content.tsx"
-  ],
   "jsx-a11y/prefer-tag-over-role": [
     "apps/radio/src/components/changelog/whats-new.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",

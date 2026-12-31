@@ -166,11 +166,10 @@ export function OutputDeviceNodeBody({
         >
           {title}
         </span>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
         <div
           className={cn("flex shrink-0 items-center gap-0.5", INTERACTIVE)}
           onKeyDown={keepControlKeys}
+          role="presentation"
         >
           <Button
             aria-label={`${muteAction} ${title}`}
@@ -205,8 +204,6 @@ export function OutputDeviceNodeBody({
           </DropdownMenu>
         </div>
       </div>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn(
           embedded
@@ -215,6 +212,7 @@ export function OutputDeviceNodeBody({
           INTERACTIVE
         )}
         onKeyDown={keepControlKeys}
+        role="presentation"
       >
         {embedded ? (
           <Button

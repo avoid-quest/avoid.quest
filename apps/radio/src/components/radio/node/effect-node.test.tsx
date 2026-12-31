@@ -264,9 +264,7 @@ describe("EffectNodeBody", () => {
     const outside = mock(() => undefined);
     const effect = offEffect("Compressor", "c1", 0);
     const view = render(
-      // biome-ignore lint/a11y/noStaticElementInteractions: stands in for the canvas node wrapper
-      // biome-ignore lint/a11y/noNoninteractiveElementInteractions: stands in for the canvas node wrapper
-      <div onKeyDown={outside}>
+      <div onKeyDown={outside} role="presentation">
         <EffectNodeBody
           effect={effect}
           onChange={onChange}

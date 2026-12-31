@@ -244,11 +244,10 @@ export function ModuleHeader({
         {title}
       </span>
       {badge}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn("flex shrink-0 items-center gap-1", INTERACTIVE)}
         onKeyDown={keepControlKeys}
+        role="presentation"
       >
         {onEnabledChange && enabled !== undefined ? (
           <Switch
@@ -317,14 +316,13 @@ export function ModuleControls({
 }) {
   const release = useReleaseStep(onRelease);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself
     <div
       className={cn(
         "border-border-subtle bg-muted/30 flex items-start gap-x-2 rounded-b-[inherit] border-t px-2 py-2",
         INTERACTIVE
       )}
       onKeyDown={keepControlKeys}
+      role="presentation"
       {...release}
     >
       {children}

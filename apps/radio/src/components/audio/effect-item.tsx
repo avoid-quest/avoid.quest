@@ -138,13 +138,12 @@ export function EffectItem({
           </CardTitle>
         </div>
 
-        {/** biome-ignore lint/a11y/noNoninteractiveElementInteractions: just a toggle */}
-        {/** biome-ignore lint/a11y/noStaticElementInteractions: just a toggle */}
         <div
           className="flex shrink-0 items-center gap-2"
           onMouseDown={stopPropagation}
           onPointerDown={stopPropagation}
           onTouchStart={stopPropagation}
+          role="presentation"
         >
           <Switch
             aria-label={`${effectName} enabled`}

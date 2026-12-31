@@ -82,11 +82,10 @@ export function BranchControls({
           {paramFormatters.pan(branchPan(data))}
         </p>
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className="nodrag nopan nowheel flex items-start gap-x-2"
         onKeyDown={keepControlKeys}
+        role="presentation"
         {...release}
       >
         <ModuleKnob

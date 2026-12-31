@@ -153,53 +153,50 @@ function InputSetup({
   const { isDisplay, unplugged, canGoLive, showDeviceControls } =
     inputAvailability(data, devices);
   return (
-    <>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
-      <div
-        className={cn(
-          "border-border-subtle bg-muted/30 flex flex-col gap-2 border-t px-2 py-2",
-          embedded && "border-0 bg-transparent px-0 pt-0",
-          INTERACTIVE
-        )}
-        onKeyDown={keepControlKeys}
-      >
-        {isDisplay ? (
-          <BrowserAudioHelp key={data.sourceUrl} url={data.sourceUrl} />
-        ) : (
-          <InputState devices={devices} unplugged={unplugged} />
-        )}
-        {showDeviceControls ? (
-          <>
-            <DeviceSelect
-              devices={devices.inputs}
-              isLoading={devices.isLoading}
-              label="Audio input device"
-              onChange={onPickDevice}
-              onRefresh={() => {
-                void devices.refreshDevices();
-              }}
-              placeholder={
-                unplugged ? data.deviceLabel || "Unplugged" : "Choose an input"
-              }
-              value={data.deviceId}
-            />
-            {data.deviceId !== null && !unplugged ? (
-              <InputChannelSelect
-                onChange={onChannelsChange}
-                value={data.channelSelection}
-              />
-            ) : null}
-          </>
-        ) : null}
-        {data.feedsOutput && canGoLive && !isDisplay ? (
-          <FeedbackGuard
-            echoCancellation={data.echoCancellation}
-            onEchoCancellationChange={onEchoCancellationChange}
+    <div
+      className={cn(
+        "border-border-subtle bg-muted/30 flex flex-col gap-2 border-t px-2 py-2",
+        embedded && "border-0 bg-transparent px-0 pt-0",
+        INTERACTIVE
+      )}
+      onKeyDown={keepControlKeys}
+      role="presentation"
+    >
+      {isDisplay ? (
+        <BrowserAudioHelp key={data.sourceUrl} url={data.sourceUrl} />
+      ) : (
+        <InputState devices={devices} unplugged={unplugged} />
+      )}
+      {showDeviceControls ? (
+        <>
+          <DeviceSelect
+            devices={devices.inputs}
+            isLoading={devices.isLoading}
+            label="Audio input device"
+            onChange={onPickDevice}
+            onRefresh={() => {
+              void devices.refreshDevices();
+            }}
+            placeholder={
+              unplugged ? data.deviceLabel || "Unplugged" : "Choose an input"
+            }
+            value={data.deviceId}
           />
-        ) : null}
-      </div>
-    </>
+          {data.deviceId !== null && !unplugged ? (
+            <InputChannelSelect
+              onChange={onChannelsChange}
+              value={data.channelSelection}
+            />
+          ) : null}
+        </>
+      ) : null}
+      {data.feedsOutput && canGoLive && !isDisplay ? (
+        <FeedbackGuard
+          echoCancellation={data.echoCancellation}
+          onEchoCancellationChange={onEchoCancellationChange}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -257,9 +254,11 @@ export function AudioInputNodeBody({
           {title}
         </span>
         <InputLiveBadge isLive={isLive} isLoading={isLoading} />
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
-        <div className={INTERACTIVE} onKeyDown={keepControlKeys}>
+        <div
+          className={INTERACTIVE}
+          onKeyDown={keepControlKeys}
+          role="presentation"
+        >
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -290,14 +289,13 @@ export function AudioInputNodeBody({
         onEchoCancellationChange={onEchoCancellationChange}
         onPickDevice={onPickDevice}
       />
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: holds its controls' keys; each control is focusable itself */}
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: holds its controls' keys; each control is focusable itself */}
       <div
         className={cn(
           "border-border-subtle flex flex-col gap-1 rounded-b-[inherit] border-t px-2 py-1.5",
           INTERACTIVE
         )}
         onKeyDown={keepControlKeys}
+        role="presentation"
       >
         <div className="flex items-center gap-2">
           <InputLiveButton

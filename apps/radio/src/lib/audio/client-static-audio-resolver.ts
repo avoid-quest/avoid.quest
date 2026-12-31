@@ -230,7 +230,7 @@ async function validateTrackUrls(
     throw new PlaylistError("Playlist contains too many resources");
   }
   for (const entry of playlist.entries) {
-    // biome-ignore lint/performance/noAwaitInLoops: bound hostname lookups and fail at the first unsafe URL
+    // oxlint-disable-next-line no-await-in-loop -- One lookup at a time, and none after the first unsafe URL.
     await validatePlaylistResourceUrl(entry.url, resolveHostname, signal);
   }
 }
@@ -255,7 +255,7 @@ async function validateHlsResourceUrls(
     }
   }
   for (const resourceUrl of resourceUrls) {
-    // biome-ignore lint/performance/noAwaitInLoops: bound hostname lookups and fail at the first unsafe URL
+    // oxlint-disable-next-line no-await-in-loop -- One lookup at a time, and none after the first unsafe URL.
     await validatePlaylistResourceUrl(
       resourceUrl,
       resolveHostname,

@@ -253,20 +253,6 @@
     "apps/radio/src/components/settings/radio-dialog.tsx",
     "apps/radio/src/components/settings/settings-button.test.tsx"
   ],
-  "no-await-in-loop": [
-    "apps/radio/src/lib/audio/client-static-audio-resolver.ts",
-    "apps/radio/src/lib/audio/local-audio-playlist.ts",
-    "apps/radio/src/lib/collections/node-session-persistence.ts",
-    "apps/radio/src/lib/db/export-import.ts",
-    "apps/radio/src/lib/later.ts",
-    "apps/radio/src/lib/platform-client.ts",
-    "apps/radio/src/lib/player/player.ts",
-    "apps/radio/src/lib/spotify-mirror.ts",
-    "apps/radio/src/lib/umami-proxy.ts",
-    "apps/radio/src/lib/whole-list.ts",
-    "apps/radio/src/lib/youtube/client.ts",
-    "apps/radio/src/utils/platform.functions.ts"
-  ],
   "no-console": [
     "apps/discord-bot/src/deploy-commands.ts",
     "apps/discord-bot/src/events/interaction-create.ts",

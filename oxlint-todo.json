@@ -1182,17 +1182,6 @@
     "apps/radio/src/worker-routes.test.ts",
     "packages/error/src/sdk-reporting.test.ts"
   ],
-  "unicorn/custom-error-definition": [
-    "apps/radio/src/lib/node-graph/regions.ts"
-  ],
-  "unicorn/no-object-as-default-parameter": [
-    "apps/radio/src/components/radio/dj/shared/knob.test.tsx",
-    "apps/radio/src/lib/audio/playback/audio-devices.test.ts",
-    "apps/radio/src/lib/proxy/request-policy.ts"
-  ],
-  "unicorn/no-unreadable-array-destructuring": [
-    "scripts/prepare-legal.ts"
-  ],
   "unicorn/prefer-structured-clone": [
     "apps/radio/src/components/radio/node/track-content.test.tsx",
     "apps/radio/src/lib/audio/effects/effect-tree-routing-coverage.test.ts",

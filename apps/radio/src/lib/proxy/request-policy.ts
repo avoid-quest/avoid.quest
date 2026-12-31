@@ -61,11 +61,9 @@ function withSessionCookie(response: Response, sessionId: string): Response {
   });
 }
 
-export function createProxyRequestPolicy(
-  dependencies: ProxyPolicyDependencies = {
-    validateAuthAndRateLimit,
-  }
-) {
+export function createProxyRequestPolicy({
+  validateAuthAndRateLimit: validate = validateAuthAndRateLimit,
+}: Partial<ProxyPolicyDependencies> = {}) {
   const problem = (error: AppError, origin: string, requestId: string) =>
     problemResponse(error, {
       headers: getCorsHeaders(origin),
@@ -96,7 +94,7 @@ export function createProxyRequestPolicy(
       request: config.request,
       run: async ({ requestId }) => {
         const origin = resolveProxyOrigin(config.request);
-        const authResult = await dependencies.validateAuthAndRateLimit(
+        const authResult = await validate(
           config.request,
           config.env,
           config.identifier,

@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dir, "..");
-const [, , app] = process.argv;
+const app = process.argv[2];
 if (app !== "radio" && app !== "web") {
   throw new Error("Expected radio or web");
 }

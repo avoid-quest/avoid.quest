@@ -229,6 +229,7 @@ export class LoweringError extends Error {
 
   constructor(nodeId: string, code: IssueCode, message: string) {
     super(message);
+    this.name = "LoweringError";
     this.nodeId = nodeId;
     this.code = code;
   }

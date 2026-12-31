@@ -21,9 +21,10 @@ test("keeps an entry in the edge cache under a short address, for a minute at le
   const kept = new Map<string, Response>();
   globalThis.caches = {
     default: {
-      match: async (url: string) => kept.get(url)?.clone(),
-      put: async (url: string, response: Response) => {
+      match: (url: string) => Promise.resolve(kept.get(url)?.clone()),
+      put: (url: string, response: Response) => {
         kept.set(url, response);
+        return Promise.resolve();
       },
     },
   } as never;

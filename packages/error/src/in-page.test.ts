@@ -31,11 +31,13 @@ const startSentry = mock(() => ({
   withScope: ((report: (scope: unknown) => void) =>
     report("scope")) as typeof Sentry.withScope,
 }));
-const load = async () => {
+const load = () => {
   if (!isThere) {
-    throw new TypeError("Failed to fetch dynamically imported module");
+    return Promise.reject(
+      new TypeError("Failed to fetch dynamically imported module")
+    );
   }
-  return { startSentry };
+  return Promise.resolve({ startSentry });
 };
 
 const known = Reflect.getOwnPropertyDescriptor(globalThis, "window");

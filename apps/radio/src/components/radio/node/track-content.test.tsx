@@ -74,7 +74,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const adapters = await import("@/lib/stations/station-discovery-adapters");
-const offline = { search: async () => [] };
+const offline = { search: () => Promise.resolve([]) };
 const discovery = spyOn(
   adapters,
   "createProductionStationDiscovery"
@@ -82,7 +82,7 @@ const discovery = spyOn(
   createStationDiscovery({
     radioBrowser: offline,
     radioGarden: offline,
-    streamProbe: { prepare: async () => null },
+    streamProbe: { prepare: () => Promise.resolve(null) },
   })
 );
 afterAll(() => discovery.mockRestore());
@@ -104,7 +104,7 @@ const { TrackNodeContent } = await import("./track-content");
 const { NodeActionsProvider } = await import("./node-actions");
 
 const noop = () => undefined;
-const asyncNoop = async () => undefined;
+const asyncNoop = () => Promise.resolve();
 const LINK = "https://stream.example/live";
 const TRACK_ID = "track-race";
 

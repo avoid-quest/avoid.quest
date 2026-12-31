@@ -74,14 +74,14 @@ describe("runModeLifecycleSynchronization", () => {
           requestedMode: null,
         }),
         subscribe: () => () => undefined,
-        switchTo: mock(async () => undefined),
-        whenSettled: mock(async () => undefined),
+        switchTo: mock(() => Promise.resolve()),
+        whenSettled: mock(() => Promise.resolve()),
       },
     });
 
     try {
       await expect(
-        runModeLifecycleSynchronization("node", async () => requests)
+        runModeLifecycleSynchronization("node", () => Promise.resolve(requests))
       ).rejects.toBe(failure);
       expect(capture).toHaveBeenCalledTimes(1);
       expect(capture).toHaveBeenCalledWith(

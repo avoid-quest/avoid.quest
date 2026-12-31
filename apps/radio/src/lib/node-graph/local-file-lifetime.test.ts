@@ -41,14 +41,15 @@ afterEach(async () => {
 async function pickFile(name = "demo.mp3"): Promise<Radio> {
   const file = new File(["audio"], name, { type: "audio/mpeg" });
   const loaded = await loadLocalFile("file", file, {
-    loadFile: async (picked) => ({
-      displayName: picked.name,
-      duration: 10,
-      fileName: picked.name,
-      fileSize: picked.size,
-      mimeType: picked.type,
-      objectUrl: URL.createObjectURL(picked),
-    }),
+    loadFile: (picked) =>
+      Promise.resolve({
+        displayName: picked.name,
+        duration: 10,
+        fileName: picked.name,
+        fileSize: picked.size,
+        mimeType: picked.type,
+        objectUrl: URL.createObjectURL(picked),
+      }),
   });
   if ("error" in loaded) {
     throw new Error(loaded.error);

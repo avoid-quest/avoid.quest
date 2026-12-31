@@ -73,7 +73,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const adapters = await import("@/lib/stations/station-discovery-adapters");
-const offline = { search: async () => [] };
+const offline = { search: () => Promise.resolve([]) };
 const discovery = spyOn(
   adapters,
   "createProductionStationDiscovery"
@@ -81,7 +81,7 @@ const discovery = spyOn(
   createStationDiscovery({
     radioBrowser: offline,
     radioGarden: offline,
-    streamProbe: { prepare: async () => null },
+    streamProbe: { prepare: () => Promise.resolve(null) },
   })
 );
 afterAll(() => discovery.mockRestore());

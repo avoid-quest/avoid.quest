@@ -239,7 +239,7 @@ describe("curated YouTube client", () => {
     {
       code: "media-unplayable",
       isUnreachable: false,
-      sound: async () => new Response("no", { status: 403 }),
+      sound: () => Promise.resolve(new Response("no", { status: 403 })),
     },
     {
       code: "network-or-cors",

@@ -122,10 +122,12 @@ describe("DjConsoleMobile", () => {
     setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: true }));
     const view = render(consoleView());
     await act(async () => {
-      await sendSong("deck-b", { title: "Xtal" }, async () => ({
-        name: "Xtal",
-        streamUrl: "https://track.test/xtal",
-      }));
+      await sendSong("deck-b", { title: "Xtal" }, () =>
+        Promise.resolve({
+          name: "Xtal",
+          streamUrl: "https://track.test/xtal",
+        })
+      );
     });
     expect(
       [

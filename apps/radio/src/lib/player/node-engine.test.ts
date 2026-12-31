@@ -316,7 +316,7 @@ describe("a patch on the player", () => {
     expect(paused.mock.calls.slice(0, 2)).toEqual([["n:b"], ["n:a"]]);
   });
 
-  test("a browser that wants a tap offers Play, and no press pauses what waits", async () => {
+  test("a browser that wants a tap offers Play, and no press pauses what waits", () => {
     const { engine, paused, player, say, tap } = openNode();
     const ids = ["n:a", "n:b"];
     engine.apply(

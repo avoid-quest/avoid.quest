@@ -145,7 +145,7 @@ test("a song can be copied and taken out, and an empty list says how songs get t
   const copied: string[] = [];
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
-    value: { writeText: async (text: string) => copied.push(text) },
+    value: { writeText: (text: string) => Promise.resolve(copied.push(text)) },
   });
   const view = render(<FoundSongs />);
   fireEvent.click(view.getByRole("button", { name: "Copy Xtal" }));
@@ -190,15 +190,15 @@ const versionList = (
   onLoad: (
     version: SongVersion,
     signal: AbortSignal
-  ) => Promise<SongResult> = async () => "loaded"
+  ) => Promise<SongResult> = () => Promise.resolve("loaded")
 ) => {
   spies.push(
-    spyOn(finder, "findVersions").mockImplementation(async (song) => {
+    spyOn(finder, "findVersions").mockImplementation((song) => {
       expect(song).toEqual({ artist: "Aphex Twin", title: "Xtal" });
       if (found instanceof Error) {
-        throw found;
+        return Promise.reject(found);
       }
-      return found;
+      return Promise.resolve(found);
     })
   );
   return (
@@ -215,8 +215,10 @@ const openXtal = async (view: View) => {
 };
 
 test("one press opens a song to its versions, and one more loads one", async () => {
-  const loaded = mock(async ({ source }: SongVersion) =>
-    source === "bandcamp" ? ("loaded" as const) : ("refused" as const)
+  const loaded = mock(({ source }: SongVersion) =>
+    Promise.resolve(
+      source === "bandcamp" ? ("loaded" as const) : ("refused" as const)
+    )
   );
   const view = render(
     versionList(
@@ -312,7 +314,7 @@ const oneVersion = () => {
 
 /** Deck A as it is, and what is loaded on it. */
 const deckA = (state: Partial<ChannelRuntimeState> = {}) => {
-  const load = mock(async (_: unknown) => ({ type: "loaded" }));
+  const load = mock((_: unknown) => Promise.resolve({ type: "loaded" }));
   spies.push(
     spyOn(decks, "getDjDeckModule").mockReturnValue({
       deck: () => ({ load }),
@@ -461,11 +463,13 @@ test("a version is on its deck from the press on, and can be stopped", async () 
 test("Node adds a song paused, where its sources are searched", async () => {
   const radio = oneVersion();
   spies.push(
-    spyOn(loaders, "loadSearchSource").mockImplementation(async (picked) => ({
-      radio: picked,
-    }))
+    spyOn(loaders, "loadSearchSource").mockImplementation((picked) =>
+      Promise.resolve({
+        radio: picked,
+      })
+    )
   );
-  const added = mock(async (..._: unknown[]) => undefined);
+  const added = mock((..._: unknown[]) => Promise.resolve());
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
       <SourceSearchPopover onLoad={added} radios={[]} />

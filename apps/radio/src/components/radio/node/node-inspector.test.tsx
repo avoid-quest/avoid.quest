@@ -157,7 +157,7 @@ afterEach(() => {
 });
 
 const noop = () => undefined;
-const asyncNoop = async () => undefined;
+const asyncNoop = () => Promise.resolve();
 const position = { x: 0, y: 0 };
 const REPICK_FILE = /Lost\.wav.*Pick the file again/u;
 
@@ -545,7 +545,7 @@ function Harness({
   const actions = {
     fillSource: asyncNoop,
     fillStation: asyncNoop,
-    fillStationFromUrl: async () => null,
+    fillStationFromUrl: () => Promise.resolve(null),
     handleDeleteRadio: noop,
     handleEditRadio: noop,
     handleSaveSessionRadio: noop,
@@ -1147,7 +1147,7 @@ describe("NodeInspector: a Track's tracklist", () => {
       name,
       streamUrl: `https://media.example/${name}.mp3`,
     });
-    const onPlayTrack = mock(async () => undefined);
+    const onPlayTrack = mock(() => Promise.resolve());
     const view = render(
       <TracklistView
         currentTrackIndex={2}

@@ -129,11 +129,11 @@ afterEach(() => {
 });
 
 const noop = () => undefined;
-const asyncNoop = async () => undefined;
+const asyncNoop = () => Promise.resolve();
 const actions: NodeActions = {
   fillSource: asyncNoop,
   fillStation: asyncNoop,
-  fillStationFromUrl: async () => null,
+  fillStationFromUrl: () => Promise.resolve(null),
   handleDeleteRadio: noop,
   handleEditRadio: noop,
   handleSaveSessionRadio: noop,

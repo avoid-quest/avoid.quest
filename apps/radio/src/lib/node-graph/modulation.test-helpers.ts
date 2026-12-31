@@ -9,7 +9,7 @@ import type { createModulationRuntime } from "./modulation-runtime";
 class Context extends FakeAudioContext {
   readonly state = "running";
   readonly destination = new FakeGainNode(this);
-  readonly audioWorklet = { addModule: async () => undefined };
+  readonly audioWorklet = { addModule: () => Promise.resolve() };
   addEventListener() {
     /* This context stays running. */
   }

@@ -103,7 +103,7 @@ function DeckB() {
     </button>
   );
 }
-const open = (onLoad = mock(async (_: Radio) => undefined)) => {
+const open = (onLoad = mock((_: Radio) => Promise.resolve())) => {
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
       <ExternalSearch onArriving={showArrivalOn("deck-b")} onLoad={onLoad} />

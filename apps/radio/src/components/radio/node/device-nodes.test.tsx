@@ -126,11 +126,13 @@ beforeAll(async () => {
       addEventListener: (_type: string, handler: () => void) => {
         media.handlers.add(handler);
       },
-      enumerateDevices: async () =>
+      enumerateDevices: () =>
         // Without permission a browser hides names.
-        media.permission === "granted"
-          ? media.devices
-          : media.devices.map((device) => ({ ...device, label: "" })),
+        Promise.resolve(
+          media.permission === "granted"
+            ? media.devices
+            : media.devices.map((device) => ({ ...device, label: "" }))
+        ),
       dispatchEvent: () => true,
       getUserMedia: media.getUserMedia,
       removeEventListener: (_type: string, handler: () => void) => {
@@ -141,17 +143,18 @@ beforeAll(async () => {
   Object.defineProperty(dom.window.navigator, "permissions", {
     configurable: true,
     value: {
-      query: async () => ({
-        addEventListener: (_type: string, handler: () => void) => {
-          media.permissionHandlers.add(handler);
-        },
-        removeEventListener: (_type: string, handler: () => void) => {
-          media.permissionHandlers.delete(handler);
-        },
-        get state() {
-          return media.permission;
-        },
-      }),
+      query: () =>
+        Promise.resolve({
+          addEventListener: (_type: string, handler: () => void) => {
+            media.permissionHandlers.add(handler);
+          },
+          removeEventListener: (_type: string, handler: () => void) => {
+            media.permissionHandlers.delete(handler);
+          },
+          get state() {
+            return media.permission;
+          },
+        }),
     },
   });
   ({ AudioInputNodeBody } = await import("./audio-input-node"));
@@ -421,7 +424,9 @@ describe("Audio input node", () => {
   test("the Stage row pauses a live input whose device is unplugged", async () => {
     media.permission = "granted";
     const controls = {
-      setPlaying: mock(async (_nodeId: string, _playing: boolean) => undefined),
+      setPlaying: mock((_nodeId: string, _playing: boolean) =>
+        Promise.resolve()
+      ),
       setVolume: mock(noop),
       toggleMute: mock(noop),
     };

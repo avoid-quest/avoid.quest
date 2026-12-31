@@ -116,7 +116,7 @@ const BULK_TRANSPORT = /^(?:Play|Pause) all/u;
 
 function renderStage() {
   const controls = {
-    setPlaying: mock(async (_nodeId: string, _playing: boolean) => undefined),
+    setPlaying: mock((_nodeId: string, _playing: boolean) => Promise.resolve()),
     setVolume: mock((_nodeId: string, _volume: number) => undefined),
     toggleMute: mock((_nodeId: string) => undefined),
   };
@@ -326,7 +326,7 @@ describe("NodeStage", () => {
     );
     const revealNode = mock((_nodeId: string) => undefined);
     const noop = () => undefined;
-    const asyncNoop = async () => undefined;
+    const asyncNoop = () => Promise.resolve();
     const client = new QueryClient({
       defaultOptions: { queries: { enabled: false, retry: false } },
     });
@@ -336,7 +336,7 @@ describe("NodeStage", () => {
           value={{
             fillSource: asyncNoop,
             fillStation: asyncNoop,
-            fillStationFromUrl: async () => null,
+            fillStationFromUrl: () => Promise.resolve(null),
             handleDeleteRadio: noop,
             handleEditRadio: noop,
             handleSaveSessionRadio: noop,

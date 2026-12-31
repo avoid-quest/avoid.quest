@@ -397,7 +397,7 @@ describe("NodePalette devices", () => {
     { deviceId: "usb", kind: "audiooutput", label: "USB interface" },
     { deviceId: "hdmi", kind: "audiooutput", label: "Monitor" },
   ];
-  const enumerateDevices = mock(async () => devices);
+  const enumerateDevices = mock(() => Promise.resolve(devices));
 
   // An Output device plays through an <audio> element's setSinkId.
   class FakeMediaElement {
@@ -413,7 +413,7 @@ describe("NodePalette devices", () => {
         addEventListener: () => undefined,
         enumerateDevices,
         getDisplayMedia: () => Promise.reject(new Error("Not shared")),
-        getUserMedia: mock(async () => ({ getTracks: () => [] })),
+        getUserMedia: mock(() => Promise.resolve({ getTracks: () => [] })),
         removeEventListener: () => undefined,
       },
     });

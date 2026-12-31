@@ -124,7 +124,7 @@ async function harness(
       tap: () => null,
     },
     getContext,
-    getNativeHost: async () => null,
+    getNativeHost: () => Promise.resolve(null),
     getWorkletProcessorUrl: () => "/dsp.js",
   });
   ownModulation(runtime);

@@ -6,7 +6,7 @@ describe("createValidatedHlsFetchSetup", () => {
   test("preserves range requests while forcing safe fetch policy", async () => {
     const fetchSetup = createValidatedHlsFetchSetup({
       credentials: "omit",
-      resolveHostname: async () => ["93.184.216.34"],
+      resolveHostname: () => Promise.resolve(["93.184.216.34"]),
     });
     const { signal } = new AbortController();
     const request = await fetchSetup(
@@ -25,7 +25,7 @@ describe("createValidatedHlsFetchSetup", () => {
 
   test("rejects every HLS request whose hostname resolves privately", async () => {
     const fetchSetup = createValidatedHlsFetchSetup({
-      resolveHostname: async () => ["127.0.0.1"],
+      resolveHostname: () => Promise.resolve(["127.0.0.1"]),
     });
 
     await expect(
@@ -37,7 +37,7 @@ describe("createValidatedHlsFetchSetup", () => {
   });
 
   test("reuses one host resolution across playlist and segment requests", async () => {
-    const resolveHostname = mock(async () => ["93.184.216.34"]);
+    const resolveHostname = mock(() => Promise.resolve(["93.184.216.34"]));
     const fetchSetup = createValidatedHlsFetchSetup({ resolveHostname });
 
     await fetchSetup(

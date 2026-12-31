@@ -22,7 +22,7 @@ const station = (id: string): Radio => ({
   name: id,
   streamUrl: `https://radio.example/${id}.mp3`,
 });
-const nothing = mock(async () => undefined);
+const nothing = mock(() => Promise.resolve());
 /** Other tests share this page, and Single puts itself there only once. */
 const { single: singleOfThePage } = modes;
 let page: ReturnType<typeof installAnimationTestEnvironment>;
@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 test("tells the player of the station only after the screen has been drawn", async () => {
-  const rebindStation = mock(async () => undefined);
+  const rebindStation = mock(() => Promise.resolve());
   modes.single = {
     rebindStation,
     releaseStation: rebindStation,

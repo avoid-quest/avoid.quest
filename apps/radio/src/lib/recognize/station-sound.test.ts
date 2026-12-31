@@ -28,8 +28,8 @@ const lookUp = (url: URL) =>
   });
 
 function setup(answer: () => Response, success = true) {
-  const upstream = mock(
-    async (_url: string | URL | Request, _init?: RequestInit) => answer()
+  const upstream = mock((_url: string | URL | Request, _init?: RequestInit) =>
+    Promise.resolve(answer())
   );
   const network = async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -48,7 +48,11 @@ function setup(answer: () => Response, success = true) {
           },
         }
       ),
-      { "station-sound-rate-limit": { limit: async () => ({ success }) } },
+      {
+        "station-sound-rate-limit": {
+          limit: () => Promise.resolve({ success }),
+        },
+      },
       makeMetadataRuntime(network as typeof fetch)
     );
   return { ask, upstream };

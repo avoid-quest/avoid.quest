@@ -20,17 +20,18 @@ function createHarness(options?: {
 }) {
   const saved = [...(options?.saved ?? [])];
   const session = [...(options?.session ?? [])];
-  const addSaved = mock(async (radio: Omit<RadioRecord, "id">) => {
+  const addSaved = mock((radio: Omit<RadioRecord, "id">) => {
     const id = `saved-${saved.length + 1}`;
     saved.push({ id, ...radio });
-    return id;
+    return Promise.resolve(id);
   });
   const updateSaved = mock(
-    async (id: string, updates: Partial<Omit<RadioRecord, "id" | "order">>) => {
+    (id: string, updates: Partial<Omit<RadioRecord, "id" | "order">>) => {
       const radio = saved.find((candidate) => candidate.id === id);
       if (radio) {
         Object.assign(radio, updates);
       }
+      return Promise.resolve();
     }
   );
   const addSession = mock((radio: Radio) => {

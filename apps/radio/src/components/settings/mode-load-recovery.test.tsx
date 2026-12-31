@@ -51,8 +51,8 @@ if (scenario) {
   );
   const lifecycles = createModeLifecycleRegistry({ loadDjWorkflow });
   const single = {
-    activate: mock(async () => undefined),
-    deactivate: mock(async () => undefined),
+    activate: mock(() => Promise.resolve()),
+    deactivate: mock(() => Promise.resolve()),
     getPhase: () => "active" as const,
   };
   lifecycles.single = single;
@@ -79,13 +79,17 @@ if (scenario) {
   void mock.module("@/lib/hooks/use-radios", () => ({
     useEnabledRadios: () => ({ data: [], isReady: true }),
   }));
-  const loadDjPlayer = mock(async () => ({ default: () => <p>DJ player</p> }));
+  const loadDjPlayer = mock(() =>
+    Promise.resolve({ default: () => <p>DJ player</p> })
+  );
   void mock.module("../radio/radio-mode-loader", () => ({
     loadDjPlayer,
-    loadNodeRadios: async () => ({ default: () => <p>Node player</p> }),
-    loadSingleRadio: async () => ({ default: () => <p>Single player</p> }),
+    loadNodeRadios: () =>
+      Promise.resolve({ default: () => <p>Node player</p> }),
+    loadSingleRadio: () =>
+      Promise.resolve({ default: () => <p>Single player</p> }),
     loadedModes: {},
-    preloadRadioMode: async () => undefined,
+    preloadRadioMode: () => Promise.resolve(),
   }));
   const { ModeSelect } = await import("./mode-select");
   const { Radios } = await import("../radio");

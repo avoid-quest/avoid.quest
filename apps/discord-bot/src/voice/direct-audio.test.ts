@@ -66,7 +66,7 @@ describe("fetchDirectAudioStream", () => {
     await expect(
       fetchDirectAudioStream("https://audio.example/live.mp3", {
         fetchImpl,
-        resolveHostname: async () => ["10.0.0.12"],
+        resolveHostname: () => Promise.resolve(["10.0.0.12"]),
       })
     ).rejects.toMatchObject({
       reason: "internal-address",
@@ -80,10 +80,9 @@ describe("fetchDirectAudioStream", () => {
 
     await expect(
       fetchDirectAudioStream(url, {
-        resolveHostname: async () => ["93.184.216.34"],
-        resolveSocketAddresses: async () => [
-          { address: "127.0.0.1", family: 4 },
-        ],
+        resolveHostname: () => Promise.resolve(["93.184.216.34"]),
+        resolveSocketAddresses: () =>
+          Promise.resolve([{ address: "127.0.0.1", family: 4 }]),
       })
     ).rejects.toMatchObject({
       reason: "internal-address",
@@ -103,7 +102,7 @@ describe("fetchDirectAudioStream", () => {
     await expect(
       fetchDirectAudioStream(initialUrl, {
         fetchImpl,
-        resolveHostname: async () => ["93.184.216.34"],
+        resolveHostname: () => Promise.resolve(["93.184.216.34"]),
       })
     ).rejects.toBeInstanceOf(DirectAudioFetchError);
     expect(requestedUrls).toEqual([initialUrl]);
@@ -128,7 +127,7 @@ describe("fetchDirectAudioStream", () => {
 
     const result = await fetchDirectAudioStream(initialUrl, {
       fetchImpl,
-      resolveHostname: async () => ["93.184.216.34"],
+      resolveHostname: () => Promise.resolve(["93.184.216.34"]),
     });
 
     expect(result.resolvedUrl).toBe(finalUrl);
@@ -163,7 +162,7 @@ describe("fetchDirectAudioStream", () => {
       fetchDirectAudioStream(initialUrl, {
         fetchImpl,
         headerFetchTimeoutMs: 1,
-        resolveHostname: async () => ["93.184.216.34"],
+        resolveHostname: () => Promise.resolve(["93.184.216.34"]),
       })
     ).rejects.toBeInstanceOf(DirectAudioHeaderTimeoutError);
     await jest.advanceTimersByTimeAsync(1);
@@ -184,7 +183,7 @@ describe("fetchDirectAudioStream", () => {
       {
         fetchImpl,
         headerFetchTimeoutMs: 1,
-        resolveHostname: async () => ["93.184.216.34"],
+        resolveHostname: () => Promise.resolve(["93.184.216.34"]),
       }
     );
 
@@ -209,7 +208,7 @@ describe("fetchDirectAudioStream", () => {
       "https://audio.example/live.mp3",
       {
         fetchImpl,
-        resolveHostname: async () => ["93.184.216.34"],
+        resolveHostname: () => Promise.resolve(["93.184.216.34"]),
       }
     );
 

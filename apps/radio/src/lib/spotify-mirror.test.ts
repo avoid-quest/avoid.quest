@@ -62,7 +62,10 @@ test("doesn't play another length of the song", async () => {
     resolveSpotifyTrackStream(
       { ...track, duration: 236 },
       {
-        youtube: { resolveStream, search: async () => [upload("song1")] },
+        youtube: {
+          resolveStream,
+          search: () => Promise.resolve([upload("song1")]),
+        },
       }
     )
   ).rejects.toThrow("None of youtube");

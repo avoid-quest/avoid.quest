@@ -6,14 +6,14 @@ if (process.env.AVOID_QUEST_IMPORT_REGRESSION) {
   installSettingsTestDom();
   const { cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
-  const merge = mock(async (_data: unknown) => undefined);
-  const replace = mock(async (_data: unknown) => undefined);
+  const merge = mock((_data: unknown) => Promise.resolve());
+  const replace = mock((_data: unknown) => Promise.resolve());
   const imported = { isBroken: false };
   const data = { id: "backup-a" };
   const otherData = { id: "backup-b" };
   void mock.module("@/lib/db/export-import", () => ({
-    copyShareUrlToClipboard: async () => undefined,
-    exportDatabase: async () => undefined,
+    copyShareUrlToClipboard: () => Promise.resolve(),
+    exportDatabase: () => Promise.resolve(),
     generateShareUrl: () => "",
     getLastExportDate: () => null,
     importFromFile: (file: File) => {

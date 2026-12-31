@@ -73,6 +73,7 @@ export function Tone3000ModelParams({
 }: Tone3000ModelParamsProps) {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
   const [loader] = useState(createNamModelLoader);
   loader.synchronize(JSON.stringify([effect.modelId, effect.modelData]));
 

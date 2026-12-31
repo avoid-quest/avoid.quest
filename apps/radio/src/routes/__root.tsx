@@ -122,6 +122,7 @@ export const Route = createRootRoute({
 
 function RootContent() {
   const initialSyncChanges = Route.useLoaderData();
+  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
   const [syncChanges] = useState<SyncChanges | null>(initialSyncChanges);
   const [showSyncDialog, setShowSyncDialog] = useState(
     Boolean(initialSyncChanges)

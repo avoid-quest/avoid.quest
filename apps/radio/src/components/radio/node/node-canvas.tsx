@@ -551,6 +551,7 @@ function Canvas({
     new Map()
   );
   // Read once: React Flow takes its starting viewport only on mount.
+  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
   const [initialViewport] = useState(() => graph.viewport);
   // The view the canvas opened on or last settled on. The patch's own
   // viewport differing from it was set elsewhere, e.g. by an import.

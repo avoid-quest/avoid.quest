@@ -31,6 +31,7 @@ const radioModeLabels: Record<PlayerMode, string> = {
 };
 
 function RadioMode({ mode, radios }: { mode: PlayerMode; radios: Radio[] }) {
+  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
   const [Component] = useState(
     () => loadedModes[mode] ?? radioModeComponents[mode]
   );

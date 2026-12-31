@@ -10,9 +10,9 @@ if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {
   const frames = new Map<number, FrameRequestCallback>();
   let nextFrame = 0;
   Object.defineProperty(globalThis, "requestAnimationFrame", {
-    value: (callback: FrameRequestCallback) => {
+    value: (paint: FrameRequestCallback) => {
       nextFrame += 1;
-      frames.set(nextFrame, callback);
+      frames.set(nextFrame, paint);
       return nextFrame;
     },
   });
@@ -22,8 +22,8 @@ if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {
   const flush = () => {
     const pending = [...frames.values()];
     frames.clear();
-    for (const callback of pending) {
-      callback(0);
+    for (const paint of pending) {
+      paint(0);
     }
   };
   let resize: (
@@ -33,8 +33,8 @@ if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {
   const disconnect = mock(() => undefined);
   const construct = mock(() => undefined);
   class ResizeObserverStub {
-    constructor(callback: typeof resize) {
-      resize = callback;
+    constructor(tell: typeof resize) {
+      resize = tell;
       construct();
     }
     observe = observe;
@@ -49,8 +49,8 @@ if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: () => ({
-      addEventListener: (_event: string, callback: () => void) => {
-        resolutionChanged = callback;
+      addEventListener: (_event: string, listener: () => void) => {
+        resolutionChanged = listener;
       },
       removeEventListener: removeListener,
     }),

@@ -1472,8 +1472,8 @@ test("offscreen modulation traces stop live updates without unmounting controls"
   const { ModulationControls } = await import("./control-node");
   const callbacks: IntersectionObserverCallback[] = [];
   class VisibilityObserver {
-    constructor(callback: IntersectionObserverCallback) {
-      callbacks.push(callback);
+    constructor(tell: IntersectionObserverCallback) {
+      callbacks.push(tell);
     }
     observe() {
       /* Layout is supplied by the test. */

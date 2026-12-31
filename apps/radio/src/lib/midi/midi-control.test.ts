@@ -227,8 +227,8 @@ class FakeBrowser implements MidiBrowserAdapter {
     return Promise.resolve(this.access);
   }
 
-  requestFrame(callback: () => void): number {
-    this.frame = callback;
+  requestFrame(dispatch: () => void): number {
+    this.frame = dispatch;
     return 1;
   }
 

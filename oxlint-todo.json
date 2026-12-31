@@ -103,18 +103,6 @@
     "apps/radio/src/components/radio/found-songs.test.tsx",
     "apps/radio/src/lib/player/decks.test.ts"
   ],
-  "promise/prefer-await-to-callbacks": [
-    "apps/radio/src/components/audio/visualizations/use-canvas-draw.test.tsx",
-    "apps/radio/src/components/radio/node/node-canvas-gesture.test.tsx",
-    "apps/radio/src/components/radio/node/node-canvas.test.tsx",
-    "apps/radio/src/components/radio/node/node-inspector.test.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/lib/hooks/use-external-search.test.ts",
-    "apps/radio/src/lib/hooks/use-radios.test.ts",
-    "apps/radio/src/lib/midi/midi-control.test.ts",
-    "apps/radio/src/lib/midi/node-midi-actions.test.ts",
-    "apps/radio/src/lib/node-graph/modulation-runtime.test.ts"
-  ],
   "shadcn/no-arbitrary-values": [
     "apps/radio/src/components/audio/effect-chain.tsx",
     "apps/radio/src/components/audio/effect-item.tsx",

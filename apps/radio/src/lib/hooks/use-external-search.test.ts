@@ -86,7 +86,7 @@ test("a replaced search aborts its pending provider request", async () => {
   act(() => {
     replaced = search()
       .mutateAsync({ platform: "bandcamp", query: "old" })
-      .catch((error: unknown) => error);
+      .catch((reason: unknown) => reason);
   });
   await waitFor(() => expect(calls).toHaveLength(1));
 

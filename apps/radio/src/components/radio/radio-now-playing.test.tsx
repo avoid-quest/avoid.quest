@@ -1104,8 +1104,8 @@ test("viewport tracking keeps the entry latch while reporting current visibility
   Object.defineProperty(globalThis, "IntersectionObserver", {
     configurable: true,
     value: class {
-      constructor(callback: typeof notify) {
-        notify = callback;
+      constructor(tell: typeof notify) {
+        notify = tell;
       }
       observe() {
         /* JSDOM has no layout. */

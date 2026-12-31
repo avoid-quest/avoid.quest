@@ -41,17 +41,17 @@ class ObserverStub {
  */
 class MeasuringObserver {
   private static readonly live = new Set<MeasuringObserver>();
-  private readonly callback: (entries: ResizeEntry[]) => void;
+  private readonly tell: (entries: ResizeEntry[]) => void;
   private readonly targets = new Set<Element>();
 
-  constructor(callback: (entries: ResizeEntry[]) => void) {
-    this.callback = callback;
+  constructor(tell: (entries: ResizeEntry[]) => void) {
+    this.tell = tell;
   }
 
   /** Reports everything again, as after a change of the screen. */
   static report() {
-    for (const { callback, targets } of [...MeasuringObserver.live]) {
-      callback([...targets].map(entryOf));
+    for (const { targets, tell } of [...MeasuringObserver.live]) {
+      tell([...targets].map(entryOf));
     }
   }
 
@@ -62,7 +62,7 @@ class MeasuringObserver {
   observe(target: Element) {
     MeasuringObserver.live.add(this);
     this.targets.add(target);
-    this.callback([entryOf(target)]);
+    this.tell([entryOf(target)]);
   }
 
   unobserve(target: Element) {

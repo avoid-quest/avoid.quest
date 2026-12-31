@@ -868,14 +868,6 @@
     "apps/radio/src/lib/youtube/client.test.ts"
   ],
   "typescript/no-deprecated": [
-    "apps/discord-bot/src/commands/controls.ts",
-    "apps/discord-bot/src/commands/nowplaying.ts",
-    "apps/discord-bot/src/commands/queue.ts",
-    "apps/discord-bot/src/commands/radio.ts",
-    "apps/discord-bot/src/commands/search.ts",
-    "apps/discord-bot/src/commands/skip.ts",
-    "apps/discord-bot/src/commands/stereo-test.ts",
-    "apps/discord-bot/src/voice/playback-request.ts",
     "apps/radio/opening-files.test.ts",
     "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
     "apps/radio/src/components/radio/dj/external-search/search-input.tsx",

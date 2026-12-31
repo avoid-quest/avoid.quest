@@ -58,7 +58,7 @@ export function FileNodeBody({
   onRemove,
   ...transport
 }: FileNodeBodyProps) {
-  const radio = data.radio as Radio | null;
+  const { radio } = data;
   if (radio && !isLocalFileGone(radio)) {
     return (
       <TrackCard
@@ -135,7 +135,7 @@ export function FileNodeContent({
 }) {
   const actions = useNodeActions();
   const lane = useSourceLane(id);
-  const radio = data.radio as Radio | null;
+  const { radio } = data;
   const fill = (loading: Promise<{ radio: Radio } | { error: string }>) =>
     fillFile(id, loading, actions);
 

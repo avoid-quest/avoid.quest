@@ -20,7 +20,7 @@ export function SidechainParams({
   function handleSidechainChange(value: string) {
     onUpdate({
       sidechain: value === INTERNAL_INPUT ? undefined : { channelId: value },
-    } as Partial<EffectConfig>);
+    });
   }
 
   if (!deckId) {

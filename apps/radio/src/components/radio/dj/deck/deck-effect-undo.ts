@@ -29,11 +29,11 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const hasId = (value: unknown): value is { id: string } =>
+  record(value) && typeof value.id === "string";
+
 function identified(value: unknown): value is { id: string }[] {
-  return (
-    Array.isArray(value) &&
-    value.every((entry) => record(entry) && typeof entry.id === "string")
-  );
+  return Array.isArray(value) && value.every(hasId);
 }
 
 /** Anchor to surviving neighbours, falling back to the former index. */
@@ -71,9 +71,10 @@ function undoArray(
     const reset = after.find(({ id }) => id === entry.id);
     const currentIndex = result.findIndex(({ id }) => id === entry.id);
     if (reset && currentIndex !== -1) {
-      result[currentIndex] = undoValue(entry, reset, result[currentIndex]) as {
-        id: string;
-      };
+      const restored = undoValue(entry, reset, result[currentIndex]);
+      if (hasId(restored)) {
+        result[currentIndex] = restored;
+      }
     } else if (!reset && currentIndex === -1) {
       const at = restoreIndex(
         result.map(({ id }) => id),
@@ -125,6 +126,7 @@ function recoverReset(
   after: EffectConfig,
   current: EffectConfig
 ): EffectConfig {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- it takes every field from one of these three, which are the same effect
   const restored = undoValue(before, after, current) as EffectConfig;
   const layoutChanged =
     isEffectContainer(after) &&

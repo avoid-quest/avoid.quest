@@ -51,7 +51,7 @@ function DynamicControl({
         ...effect.parameters,
         [declaration.label]: nextValue,
       },
-    } as Partial<EffectConfig>);
+    });
   }
 
   function updateBoolean(checked: boolean) {
@@ -144,7 +144,7 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
           effect.parameters,
           reset
         ),
-      } as Partial<EffectConfig>);
+      });
     } catch (cause) {
       setDeclarationError(
         cause instanceof Error
@@ -173,7 +173,7 @@ export function WerkstattParams({ effect, onUpdate }: WerkstattParamsProps) {
     if (declarations) {
       onUpdate({
         parameters: reconcileWerkstattParameters(declarations.params, {}, true),
-      } as Partial<EffectConfig>);
+      });
     }
   }
 

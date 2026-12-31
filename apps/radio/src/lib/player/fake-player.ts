@@ -71,6 +71,7 @@ export const pretendPlays = (soundId: string, deckId = "deck-a") => {
   });
   const time = mock((_id: string) => heard.position ?? 0);
   const last = modes.player;
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- a stand-in with only what a screen reads
   modes.player = {
     level,
     get state() {

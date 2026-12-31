@@ -110,7 +110,7 @@ export function Tone3000ModelParams({
       modelData: null,
       modelId: null,
       modelName: null,
-    } as Partial<EffectConfig>);
+    });
   }
 
   return (

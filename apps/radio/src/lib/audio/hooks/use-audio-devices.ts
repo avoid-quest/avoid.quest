@@ -127,7 +127,7 @@ export function useAudioDevices(
       }
     };
     navigator.permissions
-      .query({ name: "microphone" as PermissionName })
+      .query({ name: "microphone" })
       .then((result) => {
         if (cancelled) {
           return;

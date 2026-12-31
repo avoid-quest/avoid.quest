@@ -72,7 +72,7 @@ const savedMix = (): SingleMix => {
     channels: {
       [SINGLE]: {
         muted: saved?.muted,
-        source: saved?.radio ? trackOf(saved.radio as Radio) : undefined,
+        source: saved?.radio ? trackOf(saved.radio) : undefined,
         // Louder than it was recorded only Web Audio could play it, and that stops on a locked iPhone.
         // And a stored row may hold anything.
         volume:

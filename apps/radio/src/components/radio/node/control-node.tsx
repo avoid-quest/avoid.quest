@@ -179,7 +179,7 @@ export function ModulationControls({
   store?: NodeStore;
 }) {
   const title = getNodeDefinition(node.type).name;
-  const values = node.data as Record<string, unknown>;
+  const valueOf = (key: string): unknown => Reflect.get(node.data, key);
   const commit = (patch: Record<string, unknown>, step = false) =>
     commitNodeGraph(
       (graph) => setModulatorParams(graph, node.id, patch),
@@ -201,14 +201,14 @@ export function ModulationControls({
                 name={name}
                 onChange={(value) => commit({ [field.key]: value }, true)}
                 options={field.options}
-                value={String(values[field.key])}
+                value={String(valueOf(field.key))}
               />
             );
           }
           if (field.kind === "toggle") {
             return (
               <ModuleSwitch
-                checked={Boolean(values[field.key])}
+                checked={Boolean(valueOf(field.key))}
                 key={field.key}
                 label={field.label}
                 name={name}
@@ -233,7 +233,7 @@ export function ModulationControls({
               onChange={(value) => commit({ [field.key]: value })}
               scale={field.scale}
               step={field.step}
-              value={Number(values[field.key])}
+              value={Number(valueOf(field.key))}
             />
           );
         })}
@@ -301,6 +301,7 @@ export function ControlNode({
   selected,
 }: FlowNodeProps<ControlFlowNode>) {
   const actions = useNodeActions();
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- the canvas hands over the id, type and data of one node of the patch
   const node = { data, id, type } as ModulationSpec;
   const title = getNodeDefinition(type).name;
   return (

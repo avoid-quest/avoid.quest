@@ -249,7 +249,7 @@ export function StationNodeContent({
 }) {
   const actions = useNodeActions();
   const lane = useSourceLane(id);
-  const radio = data.radio as Radio | null;
+  const radio: Radio | null = data.radio;
 
   return (
     <StationNodeBody

@@ -195,7 +195,7 @@ export function EffectChain({
   const activeEffect = activeId ? (effectsById.get(activeId) ?? null) : null;
 
   function handleDragStart(event: DragStartEvent) {
-    setActiveId(event.active.id as string);
+    setActiveId(String(event.active.id));
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -206,8 +206,8 @@ export function EffectChain({
       return;
     }
 
-    const oldIndex = sortedIds.indexOf(active.id as string);
-    const newIndex = sortedIds.indexOf(over.id as string);
+    const oldIndex = sortedIds.indexOf(String(active.id));
+    const newIndex = sortedIds.indexOf(String(over.id));
 
     if (oldIndex !== -1 && newIndex !== -1) {
       const newOrder = arrayMove(sortedIds, oldIndex, newIndex);

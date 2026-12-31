@@ -74,12 +74,14 @@ export class FakeAudioContext {
   createDelay(): DelayNode {
     const node = new FakeDelayNode(this);
     this.delays.push(node);
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- a stand-in with only what Radio sets on it
     return node as unknown as DelayNode;
   }
 
   createGain(): GainNode {
     const gain = new FakeGainNode(this);
     this.gains.push(gain);
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- a stand-in with only what Radio sets on it
     return gain as unknown as GainNode;
   }
 }

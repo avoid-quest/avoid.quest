@@ -191,8 +191,7 @@ export function NodeSourceStripPanel({
   const devices = useNodeDevices({
     enabled: node.type === "deviceIn" && showInputControls,
   });
-  const radio =
-    node.type === "deviceIn" ? null : (node.data.radio as Radio | null);
+  const radio: Radio | null = node.type === "deviceIn" ? null : node.data.radio;
   const station = useStationDetails(
     node.type === "station" ? radio : null,
     node.id

@@ -205,7 +205,7 @@ export function TrackNodeBody({
   songPlace,
   ...transport
 }: TrackNodeBodyProps) {
-  const radio = data.radio as Radio | null;
+  const radio: Radio | null = data.radio;
   if (radio) {
     return (
       <TrackCard
@@ -236,15 +236,11 @@ export function TrackNodeBody({
             onLoad={onLoad}
             onOtherLink={onStreamLink}
             onPlatformChange={(platform) => {
-              if (
-                platform === "all" ||
-                TRACK_SEARCH_PROVIDERS.includes(platform as TrackSearchPlatform)
-              ) {
-                onSearchPlatformChange(
-                  platform === "all"
-                    ? undefined
-                    : (platform as TrackSearchPlatform)
-                );
+              const provider = TRACK_SEARCH_PROVIDERS.find(
+                (known) => known === platform
+              );
+              if (platform === "all" || provider) {
+                onSearchPlatformChange(provider);
               }
             }}
             onSearchChange={onSearchChange}
@@ -274,7 +270,7 @@ export function TrackNodeContent({
   const actions = useNodeActions();
   const lane = useSourceLane(id);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const radio = data.radio as Radio | null;
+  const radio: Radio | null = data.radio;
   // The search stays open while a `yt:` pick resolves; a later pick, link
   // or platform, here or in the other view of this Track, supersedes it,
   // so only the latest request fills the Track or reports its error.

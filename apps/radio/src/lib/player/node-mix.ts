@@ -6,7 +6,6 @@ import {
 import type {
   Channel,
   Mix,
-  MixEffect,
   NativeEffect,
   Output,
 } from "@avoid.quest/media/player";
@@ -236,7 +235,7 @@ export function nodeMixOf(input: NodeMixInput, before?: NodeMix): NodeMix {
           effects,
           moved.filter(({ target }) => "effectId" in target)
         ),
-      ] as MixEffect[],
+      ],
       keyLock: transport?.keyLock,
       loop: transport?.loop,
       muted,

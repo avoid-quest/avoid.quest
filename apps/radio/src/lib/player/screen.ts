@@ -240,9 +240,7 @@ export function createScreen(
       saved = undefined;
       const desk = djDesk.state;
       if (desk) {
-        releaseFilesBut(
-          DECKS.map((deckId) => desk.decks[deckId].radio as Radio | null)
-        );
+        releaseFilesBut(DECKS.map((deckId) => desk.decks[deckId].radio));
       }
       djDesk.setState(() => undefined);
       speakers = {};

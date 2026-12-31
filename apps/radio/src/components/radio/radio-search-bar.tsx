@@ -459,7 +459,8 @@ export function RadioSearchBar({
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- clicks anywhere else on the page, which close the results
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (!containerRef.current?.contains(event.target as Node)) {
+      const { target } = event;
+      if (!(target instanceof Node && containerRef.current?.contains(target))) {
         setIsOpen(false);
       }
     }

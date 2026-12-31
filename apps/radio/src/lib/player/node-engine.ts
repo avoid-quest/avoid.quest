@@ -57,7 +57,7 @@ interface Source {
   readonly troubleOf: ReturnType<typeof createTroubles>;
 }
 
-const radioOf = ({ radio }: LanePlan): Radio => radio as Radio;
+const radioOf = ({ radio }: LanePlan): Radio => radio;
 const trackIndexOf = ({ radio }: DeckTrack): number =>
   getCurrentTrackIndex(radio.platformMetadata, radio.streamUrl);
 
@@ -68,7 +68,9 @@ const trackIndexOf = ({ radio }: DeckTrack): number =>
  * over on a new device or echo cancellation, which are capture
  * constraints; its channels switch live.
  */
-function sourceKey({ radio, source, transport }: LanePlan): string {
+function sourceKey(plan: LanePlan): string {
+  const { source, transport } = plan;
+  const radio = radioOf(plan);
   if (source.kind === "device") {
     return JSON.stringify(["device", source.deviceId, source.echoCancellation]);
   }
@@ -77,8 +79,8 @@ function sourceKey({ radio, source, transport }: LanePlan): string {
     radio.id ?? null,
     radio.streamUrl,
     // The same song again, later in its list, starts over.
-    getCurrentTrackIndex((radio as Radio).platformMetadata, radio.streamUrl),
-    toPlaybackInput(radio as Radio),
+    getCurrentTrackIndex(radio.platformMetadata, radio.streamUrl),
+    toPlaybackInput(radio),
   ]);
 }
 
@@ -220,7 +222,7 @@ export const createNodeEngineOn =
       const from = radioOf(source.plan);
       const radio = addresses.playing(now);
       // So that it is the same one when it comes back from the patch.
-      source.plan = { ...source.plan, radio: radio as LanePlan["radio"] };
+      source.plan = { ...source.plan, radio };
       queueMicrotask(() => options.commitTrack(id, from, radio));
     };
     const holdFiles = ({ state }: Player<DeckTrack>): void => {

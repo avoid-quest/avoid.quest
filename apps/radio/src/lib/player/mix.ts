@@ -206,7 +206,7 @@ const filterOf = (effects: DeckChannel["effects"] = []): FilterConfig => {
 
 /** The effects that the deck shows and saves. */
 export const effectsOf = ({ effects = [] }: DeckChannel): EffectConfig[] =>
-  // Only `mixOf` and Radio's own effect changes put any here.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- only `mixOf` and Radio's own effect changes put any here
   effects.filter(({ id }) => id !== STRIP_FILTER) as EffectConfig[];
 
 type SavedDeck = Omit<PlaybackChannelRecord, "id" | "order" | "role">;
@@ -238,7 +238,7 @@ export function savedOf(
       muted: channel.muted ?? false,
       pan: channel.pan ?? 0,
       position: channel.startAt,
-      radio: track ? (playing(track) as SavedDeck["radio"]) : null,
+      radio: track ? playing(track) : null,
       repeat: channel.loop ?? false,
       speed: channel.speed ?? 1,
       volume: channel.volume ?? 1,

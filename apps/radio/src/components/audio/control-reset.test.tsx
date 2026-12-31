@@ -107,19 +107,19 @@ function renderControl(kind: "knob" | "slider", disabled = false) {
   const setPointerCapture = mock((id: number) => {
     captured = id;
   });
-  for (const target of [control, sliderControl]) {
-    if (!target) {
-      continue;
-    }
-    Object.defineProperties(target, {
-      hasPointerCapture: { value: (id: number) => captured === id },
-      releasePointerCapture: {
-        value: () => {
-          captured = null;
-        },
+  const capture: PropertyDescriptorMap = {
+    hasPointerCapture: { value: (id: number) => captured === id },
+    releasePointerCapture: {
+      value: () => {
+        captured = null;
       },
-      setPointerCapture: { value: setPointerCapture },
-    });
+    },
+    setPointerCapture: { value: setPointerCapture },
+  };
+  for (const target of [control, sliderControl]) {
+    if (target) {
+      Object.defineProperties(target, capture);
+    }
   }
   return { control, onChange, onCommit, setPointerCapture };
 }

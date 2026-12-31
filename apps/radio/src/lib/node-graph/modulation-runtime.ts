@@ -262,12 +262,11 @@ export function createModulationRuntime(options: Options) {
       status: context?.state === "running" ? "running" : "suspended",
     }));
   const clearTaps = () => {
-    for (const tap of taps) {
-      safely(() => {
-        if (node) {
-          tap.source.disconnect(node, 0, tap.input);
-        }
-      });
+    const tapped = node;
+    if (tapped) {
+      for (const tap of taps) {
+        safely(() => tap.source.disconnect(tapped, 0, tap.input));
+      }
     }
     taps = [];
   };

@@ -147,7 +147,6 @@
   ],
   "avoid/no-test-in-loop": [
     "apps/radio/src/components/radio/blocked-storage-boot.test.ts",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.test.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-transport.test.tsx",
     "apps/radio/src/components/radio/node/device-nodes.test.tsx",
     "apps/radio/src/components/radio/node/source-search-popover.test.tsx",
@@ -287,16 +286,6 @@
     "apps/radio/src/lib/root/root-bootstrap.ts",
     "apps/radio/vite.config.ts",
     "scripts/prepare-legal.ts"
-  ],
-  "no-loop-func": [
-    "apps/radio/src/components/audio/control-reset.test.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.test.tsx",
-    "apps/radio/src/components/radio/node/track-content.test.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.test.tsx",
-    "apps/radio/src/components/settings/import-export.test.tsx",
-    "apps/radio/src/components/settings/settings-regressions.test.tsx",
-    "apps/radio/src/lib/hooks/use-track-progress.test.tsx",
-    "apps/radio/src/lib/node-graph/modulation-runtime.ts"
   ],
   "no-use-before-define": [
     "apps/discord-bot/src/commands/search.ts",

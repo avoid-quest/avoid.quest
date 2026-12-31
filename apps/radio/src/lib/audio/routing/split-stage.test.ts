@@ -2,9 +2,14 @@ import { describe, expect, test } from "bun:test";
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { delay } from "@/lib/delay";
+import { instanceOf, standIn } from "@/lib/test-values";
 
-import { OfflineGraph, residualDb, testProgram } from "./offline-graph";
-import type { OfflineNode } from "./offline-graph";
+import {
+  OfflineGraph,
+  OfflineNode,
+  residualDb,
+  testProgram,
+} from "./offline-graph";
 import { LANE_DUCK_MS } from "./ramps";
 import { createSplitStage } from "./split-stage";
 import type { SplitEffect } from "./split-stage";
@@ -18,7 +23,7 @@ function split(
   type: SplitEffect["type"],
   overrides: Partial<SplitEffect> = {}
 ): SplitEffect {
-  const base = offEffect(type, "split", 0) as SplitEffect;
+  const base: SplitEffect = offEffect(type, "split", 0);
   return {
     ...base,
     ...(base.type === "FrequencySplit"
@@ -34,20 +39,20 @@ function render(effect: SplitEffect, cabled: number[], sampleRate?: number) {
   const graph = new OfflineGraph(sampleRate);
   const [left, right] = testProgram(FRAMES);
   const source = graph.createSource(left, right);
-  const stage = createSplitStage(graph as unknown as BaseAudioContext, {
+  const stage = createSplitStage(standIn<BaseAudioContext>(graph), {
     cabled,
     effect,
   });
-  source.connect(stage.input as unknown as OfflineNode);
+  source.connect(instanceOf(OfflineNode, stage.input));
   const sum = graph.createGain();
   for (const position of cabled) {
-    (stage.port(position) as unknown as OfflineNode).connect(sum);
+    instanceOf(OfflineNode, stage.port(position)).connect(sum);
   }
   return {
     graph,
     input: [left, right],
     port: (position: number) =>
-      graph.render(stage.port(position) as unknown as OfflineNode, FRAMES),
+      graph.render(instanceOf(OfflineNode, stage.port(position)), FRAMES),
     stage,
     sum: () => graph.render(sum, FRAMES),
   };

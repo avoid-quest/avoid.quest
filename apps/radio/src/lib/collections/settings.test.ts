@@ -92,7 +92,7 @@ describe("player mode", () => {
     setPlayerMode("node");
     expect(() =>
       settingsCollection.update(SETTINGS_ID, (draft) => {
-        (draft.player as { mode: string }).mode = "multiple";
+        Object.assign(draft.player, { mode: "multiple" });
       })
     ).toThrow();
     expect(getSettings()?.player.mode).toBe("node");
@@ -102,7 +102,7 @@ describe("player mode", () => {
     setPlayerMode("single");
     expect(() =>
       settingsCollection.update(SETTINGS_ID, (draft) => {
-        (draft.player as { mode: string }).mode = "turntable";
+        Object.assign(draft.player, { mode: "turntable" });
       })
     ).toThrow();
     expect(getSettings()?.player.mode).toBe("single");

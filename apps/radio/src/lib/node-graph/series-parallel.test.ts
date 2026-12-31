@@ -24,7 +24,7 @@ function fx(id: string, type: EffectType, x: number): NodeInput {
     id,
     position: { x, y: 0 },
     type,
-  } as NodeInput;
+  };
 }
 
 function audio(source: string, target: string, gain = 1) {

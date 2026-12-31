@@ -72,7 +72,7 @@ function call(request: Request, bodyTimeoutMs?: number) {
 async function expectProblem(response: Response, status: number, code: string) {
   expect(response.status).toBe(status);
   expect(response.headers.get("cache-control")).toBe("no-store");
-  const body = (await response.json()) as { code: string; message: string };
+  const body: { code: string; message: string } = await response.json();
   expect(body.code).toBe(code);
   return body;
 }
@@ -312,11 +312,10 @@ describe("handleRecognizeRequest", () => {
 
   test("refuses when only the limiter other routes share is bound", async () => {
     const shared = { limit: () => Promise.resolve({ success: true }) };
-    const response = await handleRecognizeRequest(
-      makeRequest(),
-      { "proxy-rate-limit": shared } as object,
-      { lookup: lookupMock }
-    );
+    const env: object = { "proxy-rate-limit": shared };
+    const response = await handleRecognizeRequest(makeRequest(), env, {
+      lookup: lookupMock,
+    });
 
     await expectProblem(response, 429, "RATE_LIMITED");
     expect(lookupMock).not.toHaveBeenCalled();

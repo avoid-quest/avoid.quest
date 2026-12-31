@@ -676,7 +676,7 @@ describe("dropRefusal", () => {
   if (!mix) {
     throw new Error("Expected a Merge");
   }
-  const merged = {
+  const merged: typeof patch = {
     ...patch,
     edges: [
       ...patch.edges.filter((edge) => edge.source !== "src-a"),
@@ -689,7 +689,7 @@ describe("dropRefusal", () => {
       },
     ],
     nodes: [...patch.nodes, mix],
-  } as typeof patch;
+  };
   const fromB: PaletteFrom = {
     handle: AUDIO_OUT_HANDLE,
     node: "src-b",
@@ -733,7 +733,7 @@ describe("dropRefusal", () => {
     if (!(fip && gate && crusher)) {
       throw new Error("Expected a Station, a Gate and a Crusher");
     }
-    const keyed = {
+    const keyed: typeof duck = {
       ...duck,
       edges: [
         ...duck.edges.filter((edge) => edge.id !== "duck->speakers"),
@@ -746,7 +746,7 @@ describe("dropRefusal", () => {
         },
       ],
       nodes: [...duck.nodes, fip, gate, crusher],
-    } as typeof duck;
+    };
 
     test("a station dropped on an occupied FX input connects", () => {
       expect(validate(keyed)).toEqual([]);
@@ -797,7 +797,7 @@ describe("dropOnNode", () => {
   if (!comp) {
     throw new Error("Expected a Compressor");
   }
-  const loose = { ...patch, nodes: [...patch.nodes, comp] } as typeof patch;
+  const loose: typeof patch = { ...patch, nodes: [...patch.nodes, comp] };
 
   test("a key let go on a Compressor's key input keys it; on the body, it plays through", () => {
     expect(dropOnNode(loose, fromB, "comp", "in:sidechain:key")).toEqual({
@@ -824,7 +824,7 @@ describe("dropOnNode", () => {
     if (!mix) {
       throw new Error("Expected a Merge");
     }
-    const merged = {
+    const merged: typeof patch = {
       ...patch,
       edges: [
         ...patch.edges.filter((edge) => edge.source !== "src-a"),
@@ -837,7 +837,7 @@ describe("dropOnNode", () => {
         },
       ],
       nodes: [...patch.nodes, mix],
-    } as typeof patch;
+    };
 
     expect(dropOnNode(merged, fromB, "mix", AUDIO_IN_HANDLE)).toEqual({
       connect: {
@@ -855,7 +855,7 @@ describe("dropOnNode: occupied inputs", () => {
   if (!comp) {
     throw new Error("Expected a Compressor");
   }
-  const fed = {
+  const fed: typeof patch = {
     ...patch,
     edges: [
       ...patch.edges,
@@ -868,7 +868,7 @@ describe("dropOnNode: occupied inputs", () => {
       },
     ],
     nodes: [...patch.nodes, comp],
-  } as typeof patch;
+  };
   const fromB: PaletteFrom = {
     handle: AUDIO_OUT_HANDLE,
     node: "src-b",

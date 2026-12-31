@@ -33,6 +33,7 @@ import {
   playbackRuntimeStore,
   resetAllPlaybackRuntime,
 } from "@/lib/stores/playback-runtime-store";
+import { standIn } from "@/lib/test-values";
 
 import { modes } from "./current";
 import { CHROME, openFake, pretendBrowser } from "./fake-player";
@@ -450,7 +451,7 @@ describe("a patch on the player", () => {
           objectUrl: url,
           platform: "local-file",
           url: "",
-        } as unknown as NonNullable<Radio["platformMetadata"]>,
+        } as NonNullable<Radio["platformMetadata"]>,
         streamUrl: url,
       });
       engine.apply(alone(file, {}, "file"));
@@ -638,9 +639,10 @@ describe("a patch on the player", () => {
       field: (_sound: string, { field }: { field: string }) =>
         field === "feedback" ? {} : undefined,
     };
-    const place = { host, soundId: "seat" } as unknown as NonNullable<
-      ReturnType<Places["of"]>
-    >;
+    const place = standIn<NonNullable<ReturnType<Places["of"]>>>({
+      host,
+      soundId: "seat",
+    });
     let isThere = false;
     const { badges, engine, say } = openNode({
       follow: () => () => undefined,
@@ -671,7 +673,7 @@ describe("a patch on the player", () => {
   });
 
   test("finds the engine for openDAW's modulators, or says that there is none", async () => {
-    const host = {} as NonNullable<ReturnType<Places["of"]>>["host"];
+    const host = standIn<NonNullable<ReturnType<Places["of"]>>["host"]>({});
     let heed: () => void = () => undefined;
     let isThere = false;
     const { engine, say } = openNode({

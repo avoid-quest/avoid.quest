@@ -243,9 +243,10 @@ describe("session radios", () => {
       streamUrl: "https://radio.example/restore.mp3",
     });
 
-    const stored = JSON.parse(
-      sessionStorage.getItem("radio-session-radios") ?? "{}"
-    ) as Record<string, { data?: { name?: string; streamFormat?: string } }>;
+    const stored: Record<
+      string,
+      { data?: { name?: string; streamFormat?: string } }
+    > = JSON.parse(sessionStorage.getItem("radio-session-radios") ?? "{}");
 
     expect(stored["s:rg_restore"].data?.name).toBe("Restore");
     expect(stored["s:rg_restore"].data?.streamFormat).toBe("hls");

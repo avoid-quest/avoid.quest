@@ -32,7 +32,7 @@ function worker(dependencies: Dependencies) {
       ),
       requestId: "request-1",
     });
-    const body = (await response.json()) as RadioMetadataResponse;
+    const body: RadioMetadataResponse = await response.json();
     return { body, response, status: response.status };
   };
 }

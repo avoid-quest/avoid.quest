@@ -96,7 +96,7 @@ function reverb(id: string, overrides: Partial<EffectConfig> = {}): NodeInput {
     id,
     position: { x: 240, y: 0 },
     type: "Reverb",
-  } as NodeInput;
+  };
 }
 
 function cable(source: string, target: string) {
@@ -185,7 +185,7 @@ function mic(id: string, data: Record<string, unknown> = {}): NodeInput {
     id,
     position: { x: 0, y: 200 },
     type: "deviceIn",
-  } as NodeInput;
+  };
 }
 
 function youtubeTrack(id: string): Radio {
@@ -212,7 +212,7 @@ function trackNode(
     id,
     position: { x: 0, y: 0 },
     type,
-  } as NodeInput;
+  };
 }
 
 /** Node on the player, as far as the patch goes: the test says what sounds. */
@@ -656,18 +656,17 @@ describe("Node Playback volume and mute", () => {
 });
 
 describe("Node Playback across tabs", () => {
-  const micInput = (monitor: boolean): NodeInput =>
-    ({
-      data: {
-        channelSelection: { left: 0, right: 1 },
-        deviceId: "usb-mic",
-        deviceLabel: "Desk mic",
-        strip: { monitor },
-      },
-      id: "mic",
-      position: { x: 0, y: 200 },
-      type: "deviceIn",
-    }) as NodeInput;
+  const micInput = (monitor: boolean): NodeInput => ({
+    data: {
+      channelSelection: { left: 0, right: 1 },
+      deviceId: "usb-mic",
+      deviceLabel: "Desk mic",
+      strip: { monitor },
+    },
+    id: "mic",
+    position: { x: 0, y: 200 },
+    type: "deviceIn",
+  });
 
   test("takes in another tab's newer patch as no undo step, without writing it back", async () => {
     insertNodeSession(patch([station("a")]));
@@ -693,7 +692,7 @@ describe("Node Playback across tabs", () => {
   });
 
   test("settles a patch whose FX moved to openDAW, stored or from another tab", async () => {
-    const page = globalThis as { crossOriginIsolated?: boolean };
+    const page: { crossOriginIsolated?: boolean } = globalThis;
     const { AudioWorkletNode } = globalThis;
     page.crossOriginIsolated = true;
     Object.assign(globalThis, { AudioWorkletNode: class {} });

@@ -69,7 +69,7 @@ function turnedDown(nodes: object[], edges: object[]) {
 const DOWN = Number(EQUAL_POWER.toFixed(4));
 
 describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", () => {
-  const page = globalThis as { crossOriginIsolated?: boolean };
+  const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
 
   /** Whether openDAW runs here, as in Chromium, or not, as in Safari. */

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, jest, mock, test } from "bun:test";
 
 import { abortReason } from "@/lib/abort";
-import { urlOf } from "@/lib/metadata/test-network";
+import { asFetch, urlOf } from "@/lib/metadata/test-network";
 
 import {
   CURATED_YOUTUBE_PROVIDERS,
@@ -76,10 +76,10 @@ describe("curated YouTube client", () => {
   test("a songs search doesn't wait for the slowest provider first", async () => {
     const asked: string[] = [];
     const client = createCuratedYouTubeClient(CURATED_YOUTUBE_PROVIDERS, {
-      fetchImpl: ((input: string | URL | Request) => {
+      fetchImpl: asFetch((input: string | URL | Request) => {
         asked.push(new URL(urlOf(input)).hostname);
         return Promise.resolve(Response.json({ items: [] }));
-      }) as unknown as typeof fetch,
+      }),
     });
 
     await client.search("kraftwerk");
@@ -136,7 +136,7 @@ describe("curated YouTube client", () => {
       );
     });
     const client = createCuratedYouTubeClient(CURATED_YOUTUBE_PROVIDERS, {
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: asFetch(fetchImpl),
     });
 
     await expect(
@@ -164,7 +164,7 @@ describe("curated YouTube client", () => {
         { baseUrl: "https://second.example", id: "second", kind: "piped" },
       ],
       {
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl: asFetch(fetchImpl),
         operationTimeoutMs: 10,
         timeoutMs: 1000,
         verifyMedia: false,
@@ -216,7 +216,7 @@ describe("curated YouTube client", () => {
       }
     );
     const client = createCuratedYouTubeClient(providers, {
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: asFetch(fetchImpl),
       operationTimeoutMs: 100,
       timeoutMs: 10,
     });
@@ -236,9 +236,11 @@ describe("curated YouTube client", () => {
   test("asks every server once, and is done when none answers in time", async () => {
     jest.useFakeTimers();
     const client = createCuratedYouTubeClient(undefined, {
-      fetchImpl: mock((_input: string | URL | Request, init?: RequestInit) =>
-        pendingUntilAborted(init)
-      ) as unknown as typeof fetch,
+      fetchImpl: asFetch(
+        mock((_input: string | URL | Request, init?: RequestInit) =>
+          pendingUntilAborted(init)
+        )
+      ),
       timeoutMs: 10,
     });
     const answer = expect(
@@ -264,39 +266,41 @@ describe("curated YouTube client", () => {
     },
   ])("tells refused sound from no answer: $code", async (expected) => {
     const client = createCuratedYouTubeClient(undefined, {
-      fetchImpl: mock((input: string | URL | Request) =>
-        urlOf(input).includes("/sound")
-          ? expected.sound()
-          : Promise.resolve(
-              urlOf(input).includes("/streams/")
-                ? Response.json({
-                    audioStreams: [
-                      {
-                        bitrate: 128_000,
-                        codec: "opus",
-                        mimeType: "audio/webm",
-                        url: `${new URL(urlOf(input)).origin}/sound.webm`,
-                      },
-                    ],
-                    duration: 125,
-                    livestream: false,
-                    title: "Track",
-                    uploader: "Artist",
-                  })
-                : Response.json({
-                    adaptiveFormats: [
-                      {
-                        bitrate: "128000",
-                        type: 'audio/webm; codecs="opus"',
-                        url: `${new URL(urlOf(input)).origin}/sound.webm`,
-                      },
-                    ],
-                    lengthSeconds: 125,
-                    title: "Track",
-                    videoId: "abcdefghijk",
-                  })
-            )
-      ) as unknown as typeof fetch,
+      fetchImpl: asFetch(
+        mock((input: string | URL | Request) =>
+          urlOf(input).includes("/sound")
+            ? expected.sound()
+            : Promise.resolve(
+                urlOf(input).includes("/streams/")
+                  ? Response.json({
+                      audioStreams: [
+                        {
+                          bitrate: 128_000,
+                          codec: "opus",
+                          mimeType: "audio/webm",
+                          url: `${new URL(urlOf(input)).origin}/sound.webm`,
+                        },
+                      ],
+                      duration: 125,
+                      livestream: false,
+                      title: "Track",
+                      uploader: "Artist",
+                    })
+                  : Response.json({
+                      adaptiveFormats: [
+                        {
+                          bitrate: "128000",
+                          type: 'audio/webm; codecs="opus"',
+                          url: `${new URL(urlOf(input)).origin}/sound.webm`,
+                        },
+                      ],
+                      lengthSeconds: 125,
+                      title: "Track",
+                      videoId: "abcdefghijk",
+                    })
+              )
+        )
+      ),
     });
     await expect(client.resolveStream("abcdefghijk")).rejects.toMatchObject({
       errors: CURATED_YOUTUBE_PROVIDERS.map(() => ({ code: expected.code })),
@@ -336,7 +340,7 @@ describe("curated YouTube client", () => {
         kind: index === 0 ? ("piped" as const) : ("invidious" as const),
       })),
       {
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl: asFetch(fetchImpl),
         verifyMedia: false,
       }
     );
@@ -399,7 +403,7 @@ describe("curated YouTube client", () => {
     });
     const client = createCuratedYouTubeClient(
       [{ baseUrl: "https://api.piped.example", id: "piped", kind: "piped" }],
-      { fetchImpl: fetchImpl as unknown as typeof fetch, verifyMedia: false }
+      { fetchImpl: asFetch(fetchImpl), verifyMedia: false }
     );
 
     await expect(client.search("ambient", "songs")).resolves.toHaveLength(1);
@@ -428,17 +432,19 @@ describe("curated YouTube client", () => {
     const client = createCuratedYouTubeClient(
       [{ baseUrl: "https://api.piped.example", id: "piped", kind: "piped" }],
       {
-        fetchImpl: mock(() =>
-          Promise.resolve(
-            Response.json({
-              audioStreams,
-              duration: 125,
-              livestream: false,
-              title: "Track",
-              uploader: "Artist",
-            })
+        fetchImpl: asFetch(
+          mock(() =>
+            Promise.resolve(
+              Response.json({
+                audioStreams,
+                duration: 125,
+                livestream: false,
+                title: "Track",
+                uploader: "Artist",
+              })
+            )
           )
-        ) as unknown as typeof fetch,
+        ),
         verifyMedia: false,
       }
     );
@@ -484,7 +490,7 @@ describe("curated YouTube client", () => {
         },
         { baseUrl: "https://api.piped.example", id: "piped-1", kind: "piped" },
       ],
-      { fetchImpl: fetchImpl as unknown as typeof fetch, verifyMedia: false }
+      { fetchImpl: asFetch(fetchImpl), verifyMedia: false }
     );
 
     await expect(client.search("ambient", "songs")).resolves.toEqual([
@@ -560,7 +566,7 @@ describe("curated YouTube client", () => {
         { baseUrl: "https://healthy.example", id: "healthy", kind: "piped" },
       ],
       {
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl: asFetch(fetchImpl),
         operationTimeoutMs: 500,
         timeoutMs: 25,
       }

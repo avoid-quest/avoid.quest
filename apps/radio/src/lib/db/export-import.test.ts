@@ -170,7 +170,7 @@ function rawBackup(fields: Record<string, unknown>): DatabaseExport {
     settings: { player: { mode: "single" } },
     version: 3,
     ...fields,
-  } as DatabaseExport;
+  };
 }
 
 /** Reports `mode` as the one the mode lifecycle runs. */
@@ -191,7 +191,7 @@ function seedLocalPatch(): NodeGraph {
     player: { mode: "single", restoreStateOnLoad: true },
   });
   const graph = buildNodeGraphFromTemplate("start-from-multiple", {
-    saved: [...radiosCollection.state.values()] as Radio[],
+    saved: [...radiosCollection.state.values()],
   });
   playbackSessionsCollection.insert(buildNodeSessionFromGraph(graph));
   return graph;
@@ -994,7 +994,7 @@ describe("Node patch backups", () => {
 
   test("a backup with a Distortion beside the dry sound plays as loud as before", async () => {
     seedLocalPatch();
-    const page = globalThis as { crossOriginIsolated?: boolean };
+    const page: { crossOriginIsolated?: boolean } = globalThis;
     const { AudioWorkletNode } = globalThis;
     page.crossOriginIsolated = true;
     Object.assign(globalThis, { AudioWorkletNode: class {} });
@@ -1088,7 +1088,7 @@ describe("Node patch backups", () => {
       saveRadio(radio, index);
     }
     const graph = buildNodeGraphFromTemplate("start-from-multiple", {
-      saved: [...radiosCollection.state.values()] as Radio[],
+      saved: [...radiosCollection.state.values()],
     });
     expect(graph.nodes.filter((node) => node.type === "station")).toHaveLength(
       26

@@ -420,7 +420,7 @@ describe("validate: port kinds", () => {
   });
 
   test("a Band Split's ports past its band count are refused", () => {
-    const threeBands = {
+    const threeBands: NodeInput = {
       data: {
         effect: withBandCount(
           createNodeEffectConfig("FrequencySplit", "bands"),
@@ -430,7 +430,7 @@ describe("validate: port kinds", () => {
       id: "bands",
       position,
       type: "FrequencySplit",
-    } as NodeInput;
+    };
     const patch = graph(
       [station("a"), threeBands, speakers],
       [audio("a", "bands")]

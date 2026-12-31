@@ -392,7 +392,7 @@ describe("convertRetiredNodes", () => {
 });
 
 describe("FX Composite beside a retired effect", () => {
-  const page = globalThis as { crossOriginIsolated?: boolean };
+  const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
 
   /** Whether openDAW runs here, as in Chromium, or not, as in Safari. */

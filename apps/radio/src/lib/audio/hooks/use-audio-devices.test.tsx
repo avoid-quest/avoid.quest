@@ -3,6 +3,8 @@ import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act } from "react";
 
+import { standIn } from "@/lib/test-values";
+
 import * as devices from "../playback/audio-devices";
 import { useAudioDevices } from "./use-audio-devices";
 
@@ -55,11 +57,13 @@ test.each(["unmount", "disable"])(
         }
       });
       await act(async () => {
-        deferred.resolve({
-          addEventListener: add,
-          removeEventListener: remove,
-          state: "granted",
-        } as unknown as PermissionStatus);
+        deferred.resolve(
+          standIn<PermissionStatus>({
+            addEventListener: add,
+            removeEventListener: remove,
+            state: "granted",
+          })
+        );
         await deferred.promise;
       });
       expect(add).not.toHaveBeenCalled();

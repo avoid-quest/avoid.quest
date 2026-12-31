@@ -2,6 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 
 import type { Player } from "@avoid.quest/media/player";
 
+import { standIn } from "@/lib/test-values";
+
 import { modes } from "./current";
 import { getDeckProgress, getDeckSound } from "./sound";
 import type { DeckTrack } from "./track";
@@ -10,10 +12,10 @@ type Open = Player<DeckTrack>;
 
 const item: DeckTrack = { id: "sound", radio: { name: "A", streamUrl: "" } };
 const playerOf = (duration?: number, position = 7) =>
-  ({
+  standIn<Open>({
     state: { channels: { "deck-a": { duration, item } }, outputs: {} },
     time: () => position,
-  }) as unknown as Open;
+  });
 
 afterEach(() => {
   modes.player = undefined;

@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
 
+import { standIn } from "@/lib/test-values";
+
 import { getBrowserStorage, whyNotSaved } from "./browser-storage";
 
 test("returns the scope's storage area", () => {
-  const storage = {} as Storage;
+  const storage = standIn<Storage>({});
   expect(getBrowserStorage("sessionStorage", { sessionStorage: storage })).toBe(
     storage
   );

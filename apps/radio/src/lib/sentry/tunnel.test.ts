@@ -315,10 +315,10 @@ describe("handleSentryTunnelRequest", () => {
 
     const response = await handleSentryTunnelRequest(request, {
       fallbackDsn: TEST_SENTRY_DSN,
-      fetchImpl: (async () => {
+      fetchImpl: asFetch(async () => {
         await Promise.resolve();
         throw new Error("network failure");
-      }) as unknown as typeof fetch,
+      }),
     });
 
     expect(response.status).toBe(502);

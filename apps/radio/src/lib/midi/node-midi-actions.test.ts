@@ -420,7 +420,7 @@ describe("createNodeMidiActions", () => {
 
   test("the signature follows the patch's shape, not its params", () => {
     const graph = buildGraph();
-    const turned = setEffectParams(graph, "comp", { threshold: -12 } as never);
+    const turned = setEffectParams(graph, "comp", { threshold: -12 });
 
     expect(nodeMidiSignature(turned)).toBe(nodeMidiSignature(graph));
     expect(

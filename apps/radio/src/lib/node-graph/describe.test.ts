@@ -45,7 +45,7 @@ describe("edgeLabel", () => {
           id: "comp",
           position: { x: 0, y: 0 },
           type: "Compressor",
-        } as unknown as NodeGraph["nodes"][number],
+        } as NodeGraph["nodes"][number],
       ],
     };
 

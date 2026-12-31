@@ -22,9 +22,7 @@ let songs: typeof import("./found-songs");
 async function open() {
   await songs?.foundSongsCollection.cleanup();
   loads += 1;
-  songs = (await import(
-    `./found-songs.ts?load=${loads}`
-  )) as typeof import("./found-songs");
+  songs = await import(`./found-songs.ts?load=${loads}`);
 }
 
 beforeEach(async () => {

@@ -294,6 +294,7 @@ export function ImportExport({
                 <ImportPatchPreview patch={importPreview.nodePatch} />
 
                 <div className="space-y-2">
+                  {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- The group below names it, as a label names only one control. */}
                   <Label id="import-mode-label">Mode</Label>
                   <RadioGroup
                     aria-labelledby="import-mode-label"

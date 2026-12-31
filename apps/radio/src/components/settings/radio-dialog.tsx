@@ -40,12 +40,9 @@ function prefetchTab(load: () => Promise<unknown>) {
 
 function LoadingStationForm() {
   return (
-    <div
-      className="text-muted-foreground flex min-h-48 items-center justify-center text-sm"
-      role="status"
-    >
+    <output className="text-muted-foreground flex min-h-48 items-center justify-center text-sm">
       Loading station details…
-    </div>
+    </output>
   );
 }
 

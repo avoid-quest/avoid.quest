@@ -210,35 +210,6 @@
     "apps/radio/src/lib/collections/node-session-persistence.ts",
     "apps/radio/src/lib/collections/playback-sessions.ts"
   ],
-  "jsx-a11y/control-has-associated-label": [
-    "apps/radio/src/components/radio/node/node-source-row.tsx",
-    "apps/radio/src/components/radio/radio-search-bar.tsx"
-  ],
-  "jsx-a11y/label-has-associated-control": [
-    "apps/radio/src/components/settings/import-export.tsx"
-  ],
-  "jsx-a11y/no-noninteractive-element-to-interactive-role": [
-    "apps/radio/src/components/radio/radio-search-bar.tsx"
-  ],
-  "jsx-a11y/prefer-tag-over-role": [
-    "apps/radio/src/components/changelog/whats-new.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-transport.tsx",
-    "apps/radio/src/components/radio/dj/dj-console-mobile.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-results.tsx",
-    "apps/radio/src/components/radio/found-songs.tsx",
-    "apps/radio/src/components/radio/node/audio-input-controls.tsx",
-    "apps/radio/src/components/radio/node/index.tsx",
-    "apps/radio/src/components/radio/node/node-source-row.tsx",
-    "apps/radio/src/components/radio/radio-loading-skeleton.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.tsx",
-    "apps/radio/src/components/radio/radio-search-bar.tsx",
-    "apps/radio/src/components/radio/single/single-player-station-list.tsx",
-    "apps/radio/src/components/radio/song-versions.tsx",
-    "apps/radio/src/components/settings/radio-dialog.tsx",
-    "apps/radio/src/components/settings/settings-button.test.tsx"
-  ],
   "no-console": [
     "apps/discord-bot/src/deploy-commands.ts",
     "apps/discord-bot/src/events/interaction-create.ts",

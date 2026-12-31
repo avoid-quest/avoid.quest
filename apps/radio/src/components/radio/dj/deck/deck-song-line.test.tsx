@@ -7,6 +7,7 @@ import {
   render,
   within,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { getFoundSongs } from "@/lib/collections/found-songs";
@@ -179,17 +180,24 @@ afterEach(async () => {
 });
 
 type View = ReturnType<typeof render>;
+/** As deck-panel.tsx has it: its lines give the focus back to this role. */
+const Deck = ({ children, name }: { children: ReactNode; name: string }) => (
+  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- It's looked up by this role.
+  <div aria-label={name} role="group" tabIndex={-1}>
+    {children}
+  </div>
+);
 const line = (radio = station) => (
   <>
     <DeckMenu deckId="deck-a" onReset={async () => {}} radio={radio} />
-    <div aria-label="Deck A" role="group" tabIndex={-1}>
+    <Deck name="Deck A">
       <DeckSongLine deckId="deck-a" radio={radio} />
-    </div>
+    </Deck>
     <SongAnnouncement />
     <Arriving />
-    <div aria-label="Deck B" role="group" tabIndex={-1}>
+    <Deck name="Deck B">
       <DeckNextLine deckId="deck-b" />
-    </div>
+    </Deck>
   </>
 );
 const press = (view: View, name: string) =>
@@ -621,9 +629,9 @@ test("what somebody picks on the deck stays, also when the song is found first",
   const view = render(
     <>
       <DeckMenu deckId="deck-a" onReset={async () => {}} radio={station} />
-      <div aria-label="Deck A" role="group" tabIndex={-1}>
+      <Deck name="Deck A">
         <DeckSongLine deckId="deck-a" radio={station} />
-      </div>
+      </Deck>
     </>
   );
   await askAgain(view);

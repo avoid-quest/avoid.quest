@@ -234,6 +234,7 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
   if (readOnlyVersion !== null) {
     return (
       <div className="flex h-full items-center justify-center p-6">
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- An output holds only text, and this has a heading. */}
         <div className="max-w-md space-y-2" role="status">
           <h2 className="font-semibold">This patch is read-only</h2>
           <p className="text-muted-foreground text-sm">

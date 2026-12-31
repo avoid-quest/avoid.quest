@@ -638,6 +638,7 @@ function DeckPanelInner({
           hasFocus.current = true;
         }}
         ref={area}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- deck-next-line.tsx finds it by this role, to give the focus back.
         role="group"
         tabIndex={-1}
       >

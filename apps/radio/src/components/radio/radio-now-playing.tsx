@@ -197,7 +197,7 @@ function NotedLine({
         </p>
       ) : null}
       {note?.text ? (
-        <span
+        <output
           className={cn(
             "text-foreground min-w-0",
             // Why it doesn't play has to be read to its end.
@@ -207,11 +207,10 @@ function NotedLine({
               !note.isTrouble &&
               "lg:w-0 lg:overflow-visible lg:whitespace-nowrap"
           )}
-          role="status"
           title={note.text}
         >
           {note.text}
-        </span>
+        </output>
       ) : null}
     </div>
   );

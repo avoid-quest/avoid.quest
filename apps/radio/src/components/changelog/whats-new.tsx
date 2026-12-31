@@ -133,14 +133,11 @@ export function WhatsNew() {
           <PopoverTitle className="text-xs">What&apos;s new</PopoverTitle>
         </PopoverHeader>
         {entries === null ? (
-          <p
-            className="text-muted-foreground min-h-24 px-3 pb-2.5 text-sm"
-            role="status"
-          >
+          <output className="text-muted-foreground block min-h-24 px-3 pb-2.5 text-sm">
             {loadError
               ? "Couldn't load changes. Open again to retry."
               : "Loading changes…"}
-          </p>
+          </output>
         ) : null}
         {entries && entries.length > 0 ? (
           <ul className="max-h-80 shrink overflow-y-auto px-3 pb-2">

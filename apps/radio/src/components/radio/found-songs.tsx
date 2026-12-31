@@ -101,6 +101,7 @@ export function FoundSongs({
       aria-label="Found songs"
       className="flex min-h-0 min-w-0 flex-1 flex-col outline-none"
       ref={list}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A fieldset groups what a form asks for, and this is a list.
       role="group"
       tabIndex={-1}
     >

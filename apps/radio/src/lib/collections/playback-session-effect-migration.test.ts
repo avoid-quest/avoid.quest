@@ -6,6 +6,8 @@ import {
   MIN_EFFECT_TEMPO,
 } from "@avoid.quest/media/opendaw";
 
+import { recordOf } from "@/lib/test-values";
+
 import { parsePlaybackSessionRecord } from "./playback-sessions";
 
 function channelWithEffects(effects: unknown[]) {
@@ -239,7 +241,7 @@ describe("playback session effect migration", () => {
 
     const parsed = parsePlaybackSessionRecord(nestedSession);
     const roundTripped = parsePlaybackSessionRecord(
-      JSON.parse(JSON.stringify(parsed))
+      recordOf(JSON.stringify(parsed))
     );
 
     expect(roundTripped).toEqual(parsed);

@@ -310,7 +310,6 @@
   "typescript/no-unsafe-argument": [
     "apps/radio/src/lib/metadata/last-on-air.test.ts",
     "apps/radio/src/lib/mode-lifecycle-manager.test.ts",
-    "apps/radio/src/lib/node-playback.test.ts",
     "packages/error/src/index.test.ts"
   ],
   "typescript/no-unsafe-assignment": [
@@ -452,15 +451,7 @@
     "packages/error/src/sdk-reporting.test.ts"
   ],
   "unicorn/prefer-structured-clone": [
-    "apps/radio/src/components/radio/node/track-content.test.tsx",
-    "apps/radio/src/lib/audio/effects/effect-tree-routing-coverage.test.ts",
-    "apps/radio/src/lib/collections/playback-session-effect-migration.test.ts",
     "apps/radio/src/lib/collections/playback-sessions.test.ts",
-    "apps/radio/src/lib/node-graph/crossfade.test.ts",
-    "apps/radio/src/lib/node-graph/modulation-delivery.test.ts",
-    "apps/radio/src/lib/node-graph/moved-fx.test.ts",
-    "apps/radio/src/lib/node-playback.test.ts",
-    "apps/radio/src/lib/player/mix.test.ts",
     "packages/error/src/index.test.ts"
   ]
 }

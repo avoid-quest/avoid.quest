@@ -11,7 +11,7 @@ import {
   Textarea,
 } from "@avoid.quest/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useController, useForm } from "react-hook-form";
+import { useController, useForm, useWatch } from "react-hook-form";
 import type { Control } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -135,9 +135,10 @@ export function RadioForm({
     form.handleSubmit((data) => handleFormSubmit(data, mode, radio, onSuccess))(
       event
     );
-  const watchedName = form.watch("name");
-  const watchedLogoUrl = form.watch("logoUrl");
-  const watchedStreamUrl = form.watch("streamUrl");
+  const { control } = form;
+  const watchedName = useWatch({ control, name: "name" });
+  const watchedLogoUrl = useWatch({ control, name: "logoUrl" });
+  const watchedStreamUrl = useWatch({ control, name: "streamUrl" });
   const showPreviews = mode === "edit";
   const submitLabel = getSubmitLabel(form.formState.isSubmitting, mode);
 
@@ -146,28 +147,28 @@ export function RadioForm({
       <FieldSet>
         <FieldGroup>
           <RadioFormField
-            control={form.control}
+            control={control}
             label="Name"
             name="name"
             placeholder="Radio station name"
           />
 
           <RadioFormField
-            control={form.control}
+            control={control}
             label="Stream URL"
             name="streamUrl"
             placeholder="https://example.com/stream.mp3"
           />
 
           <RadioFormField
-            control={form.control}
+            control={control}
             label="Logo URL"
             name="logoUrl"
             placeholder="https://example.com/logo.png"
           />
 
           <RadioFormField
-            control={form.control}
+            control={control}
             label="Description"
             multiline
             name="description"
@@ -175,7 +176,7 @@ export function RadioForm({
           />
 
           <RadioFormField
-            control={form.control}
+            control={control}
             label="Website URL"
             name="websiteUrl"
             placeholder="https://example.com"

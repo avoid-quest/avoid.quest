@@ -493,9 +493,6 @@
     "apps/radio/src/components/radio/node/node-inspector.test.tsx",
     "apps/radio/src/lib/hooks/use-deck-state.test.tsx"
   ],
-  "react/incompatible-library": [
-    "apps/radio/src/components/settings/radio-form.tsx"
-  ],
   "react/no-array-index-key": [
     "apps/radio/src/components/radio/dj/deck/deck-tracklist.tsx",
     "apps/radio/src/components/radio/node/split-nodes.tsx"

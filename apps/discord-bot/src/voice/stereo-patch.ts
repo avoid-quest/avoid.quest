@@ -24,10 +24,12 @@ export function patchConnectionForStereo(connection: VoiceConnection): void {
       ns.ws.sendPacket({
         d: {
           delay: 0,
-          speaking: speaking ? 3 : 0, // Microphone|Soundshare (1|2) → stereo
+          // Microphone|Soundshare (1|2) → stereo
+          speaking: speaking ? 3 : 0,
           ssrc: ns.connectionData.ssrc,
         },
-        op: 5, // VoiceOpcodes.Speaking
+        // VoiceOpcodes.Speaking
+        op: 5,
       });
     };
   };
@@ -45,8 +47,10 @@ export function configureStereoEncoder(resource: AudioResource): void {
   // biome-ignore lint/suspicious/noExplicitAny: accessing internal @discordjs/opus encoder
   const rawEncoder = (resource.encoder as any).encoder;
   const ctl = rawEncoder.applyEncoderCTL ?? rawEncoder.encoderCTL;
-  ctl.call(rawEncoder, 4002, 256_000); // OPUS_SET_BITRATE
-  ctl.call(rawEncoder, 4022, 2); // OPUS_SET_FORCE_CHANNELS = stereo
+  // OPUS_SET_BITRATE
+  ctl.call(rawEncoder, 4002, 256_000);
+  // OPUS_SET_FORCE_CHANNELS = stereo
+  ctl.call(rawEncoder, 4022, 2);
   resource.encoder.setFEC(true);
   resource.encoder.setPLP(0.05);
 }

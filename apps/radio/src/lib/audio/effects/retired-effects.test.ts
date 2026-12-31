@@ -74,16 +74,25 @@ describe("a stored Limiter", () => {
   // With these settings openDAW's Compressor played `music` this many dB quieter than Radio's own
   // Limiter had, and never louder: recorded in Chromium, Firefox and WebKit on 25 December 2026.
   test.each([
-    [0, 0.5, 0], // 0.0
-    [-3, 0.5, 0], // 0.0
-    [-6, 0.5, 0], // 0.2
-    [-10, 0.5, 0], // 0.3
-    [-14, 0.5, 0], // 0.5
-    [-20, 0.425, -0.3], // 1.2
-    [-30, 0.3, -0.6], // 0.5
+    // 0.0
+    [0, 0.5, 0],
+    // 0.0
+    [-3, 0.5, 0],
+    // 0.2
+    [-6, 0.5, 0],
+    // 0.3
+    [-10, 0.5, 0],
+    // 0.5
+    [-14, 0.5, 0],
+    // 1.2
+    [-20, 0.425, -0.3],
+    // 0.5
+    [-30, 0.3, -0.6],
     [-34, 0.25, -0.6],
-    [-45, 0.1125, -0.6], // 0.8
-    [-60, 0, -0.6], // 1.2
+    // 0.8
+    [-45, 0.1125, -0.6],
+    // 1.2
+    [-60, 0, -0.6],
   ])("at %d dB attacks in %d ms with %d dB makeup", (threshold, ...rest) => {
     const [attack, makeup] = rest;
     expect(

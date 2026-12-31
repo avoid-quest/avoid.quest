@@ -213,7 +213,8 @@ export function SyncDialog({
         additions: changes.additions.filter((a) =>
           selectedAdditions.has(a.name)
         ),
-        deletions: [], // Deletions are auto-applied, not shown in dialog
+        // Deletions are auto-applied, not shown in dialog
+        deletions: [],
         updates: changes.updates.filter((u) =>
           selectedUpdates.has(u.existing.id)
         ),

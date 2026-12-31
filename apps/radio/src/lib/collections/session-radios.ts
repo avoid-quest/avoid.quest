@@ -226,9 +226,7 @@ export function getSessionRadios(
 
 function readSessionRadioIds(key: string): Set<string> {
   try {
-    const parsed = JSON.parse(
-      sessionStorageApi.getItem(key) ?? "[]"
-    ) as unknown;
+    const parsed: unknown = JSON.parse(sessionStorageApi.getItem(key) ?? "[]");
     return new Set(
       Array.isArray(parsed)
         ? parsed.filter((id): id is string => typeof id === "string")

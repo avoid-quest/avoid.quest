@@ -1,10 +1,13 @@
 import { deepEquals } from "@tanstack/react-db";
 import type { z } from "zod";
 
+const isObject = (value: unknown): value is object =>
+  typeof value === "object" && value !== null;
+
 const valueAt = (value: unknown, path: readonly PropertyKey[]): unknown => {
   let found = value;
   for (const key of path) {
-    found = (found as Record<PropertyKey, unknown> | undefined)?.[key];
+    found = isObject(found) ? Reflect.get(found, key) : undefined;
   }
   return found;
 };
@@ -34,17 +37,17 @@ export function repairRow<TRow>(
       path = path.slice(0, -1);
     }
     const key = path.at(-1);
-    if (key === undefined) {
+    const holder = valueAt(row, path.slice(0, -1));
+    if (key === undefined || !isObject(holder)) {
       return fallback;
     }
-    const holder = valueAt(row, path.slice(0, -1));
     const good = valueAt(fallback, path);
     if (good === undefined && Array.isArray(holder)) {
       holder.splice(Number(key), 1);
     } else if (good === undefined) {
-      Reflect.deleteProperty(holder as object, key);
+      Reflect.deleteProperty(holder, key);
     } else {
-      Reflect.set(holder as object, key, structuredClone(good));
+      Reflect.set(holder, key, structuredClone(good));
     }
     result = schema.safeParse(row);
   }

@@ -17,13 +17,14 @@ import {
 import { z } from "zod";
 
 import { isStored } from "@/lib/audio/effects/old-names";
+import type { Stored } from "@/lib/audio/effects/old-names";
 import type { EffectConfig } from "@/lib/audio/effects/types";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getRetainedNodeGraphs, nodeStore } from "@/lib/node-graph/node-store";
 import type { NodeStoreState } from "@/lib/node-graph/node-store";
 import {
-  EFFECT_NODE_TYPES,
   getNodeGraphReadOnlyVersion,
+  isEffectNode,
   isRadioSourceNode,
 } from "@/lib/node-graph/schema";
 import type { NodeGraph } from "@/lib/node-graph/schema";
@@ -33,6 +34,7 @@ import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 import { forgetDesk } from "@/lib/player/desk-key";
 
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
+import type { LEGACY_MULTIPLE_SESSION_ID } from "./migrations/legacy-records";
 import {
   migrateMultipleSession,
   watchLegacyMultipleWrites,
@@ -149,7 +151,7 @@ function readStoredSessionRadioIds(): Set<string> {
 
 export function buildSingleSessionFromLegacyState(legacySingle?: {
   radio?: unknown;
-  volume?: number;
+  volume?: unknown;
 }): PlaybackSessionRecord {
   const defaultPrimary = createDefaultChannel(
     SINGLE_ACTIVE_CHANNEL_ID,
@@ -183,16 +185,9 @@ export function buildSingleSessionFromLegacyState(legacySingle?: {
   };
 }
 
-function readLegacySingleState():
-  | {
-      radio?: unknown;
-      volume?: number;
-    }
-  | undefined {
-  const legacySingleValues = readLegacyCollectionState(LEGACY_SINGLE_STATE_KEY);
-  return legacySingleValues[0] as
-    | { radio?: unknown; volume?: number }
-    | undefined;
+function readLegacySingleState(): Stored | undefined {
+  const [single] = readLegacyCollectionState(LEGACY_SINGLE_STATE_KEY);
+  return isStored(single) ? single : undefined;
 }
 
 export function buildDjSessionFromLegacyState(params?: {
@@ -290,7 +285,7 @@ function collectGraphSessionRadioIds(
   const nodes = Array.isArray(graph?.nodes) ? graph.nodes : [];
   return new Set(
     nodes.flatMap((node) => {
-      const radio = isRadioSourceNode(node) ? (node.data.radio as Radio) : null;
+      const radio = isRadioSourceNode(node) ? node.data.radio : null;
       return radio && isSessionOnlyRadio(radio) ? [String(radio.id)] : [];
     })
   );
@@ -317,7 +312,7 @@ function registerNodeSessionRadios(
   const sessionRadioIds = readStoredSessionRadioIds();
   const previousIds = previous ? collectGraphSessionRadioIds(previous) : null;
   for (const node of graph.nodes) {
-    const radio = isRadioSourceNode(node) ? (node.data.radio as Radio) : null;
+    const radio = isRadioSourceNode(node) ? node.data.radio : null;
     if (!(radio && isSessionOnlyRadio(radio))) {
       continue;
     }
@@ -364,7 +359,7 @@ export function persistPreparedNodeSession(
   } else {
     playbackSessionsCollection.insert(prepared);
   }
-  return prepared.graph as NodeGraph;
+  return prepared.graph ?? graph;
 }
 
 /** Registers the stored patch's session radios in this tab. */
@@ -420,7 +415,13 @@ const EMPTY_SESSIONS = new Map<string | number, PlaybackSessionRecord>([
   ["single", buildSingleSessionFromLegacyState()],
 ]);
 
-const getSessionKey = (session: PlaybackSessionRecord) => session.id;
+/** An id that a stored session can have, a retired one too. */
+export type StoredSessionId =
+  | PlaybackSessionId
+  | typeof LEGACY_MULTIPLE_SESSION_ID;
+
+const getSessionKey = (session: PlaybackSessionRecord): StoredSessionId =>
+  session.id;
 const playbackSessionsStorage = createMemoryFallbackStorage(getSessionKey, {
   // Also when a tab with an older release writes.
   read: convertStoredSessions,
@@ -460,8 +461,8 @@ function updatePlaybackSessionRecord(
   id: PlaybackSessionId,
   updater: PlaybackSessionUpdater
 ): void {
-  // TanStack DB types the draft as what the schema takes, so what has a default is optional there.
   playbackSessionsCollection.update(id, (draft) => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- TanStack DB types the draft as what the schema takes, so what has a default is optional there
     updater(draft as PlaybackSessionRecord);
   });
 }
@@ -478,10 +479,7 @@ function collectGraphEffects(
   }
   return (
     graph?.nodes.flatMap((node) =>
-      EFFECT_NODE_TYPES.some((type) => type === node.type) &&
-      "effect" in node.data
-        ? [node.data.effect as EffectConfig]
-        : []
+      isEffectNode(node) && "effect" in node.data ? [node.data.effect] : []
     ) ?? []
   );
 }
@@ -642,12 +640,11 @@ async function externalizeChannelNamModels(
       updatedEffects = updateEffectInTree(
         updatedEffects,
         result.model.id,
-        (effect) =>
-          ({
-            ...effect,
-            modelData: null,
-            modelId: result.modelId,
-          }) as EffectConfig
+        (effect) => ({
+          ...effect,
+          modelData: null,
+          modelId: result.modelId,
+        })
       );
     }
   }
@@ -858,9 +855,9 @@ export function updatePlaybackSession(
   }
 }
 
-export function deletePlaybackSession(id: PlaybackSessionId): void {
+export function deletePlaybackSession(id: StoredSessionId): void {
   flushPlaybackSessionWrites();
-  const existing = getPlaybackSession(id);
+  const existing = playbackSessionsCollection.state.get(id);
   if (!existing) {
     return;
   }

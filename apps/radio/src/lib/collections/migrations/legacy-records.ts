@@ -18,14 +18,9 @@ import { isStored } from "@/lib/audio/effects/old-names";
 import type { Radio } from "@/lib/audio/playback/types";
 
 import { normalizeRadio } from "../playback-session-schema";
-import type { PlaybackSessionId } from "../playback-session-schema";
 
-/**
- * The retired session id. It is typed as a session id only so a stored
- * record can be read and deleted by it; nothing inserts under it.
- */
-export const LEGACY_MULTIPLE_SESSION_ID =
-  "multiple" as unknown as PlaybackSessionId;
+/** The retired session id, to read and delete a stored record by; nothing inserts under it. */
+export const LEGACY_MULTIPLE_SESSION_ID = "multiple";
 
 /** localStorage key holding the pre-migration Multiple record, written once. */
 export const MULTIPLE_BACKUP_STORAGE_KEY = "radio-app-multiple-backup";
@@ -104,6 +99,7 @@ export function writeLegacyRecord(
     type: original === undefined ? "insert" : "update",
   };
   return collection.utils.acceptMutations({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- acceptMutations reads only these fields, and only a transaction makes a whole PendingMutation
     mutations: [mutation as unknown as PendingMutation],
   });
 }

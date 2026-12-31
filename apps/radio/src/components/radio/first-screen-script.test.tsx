@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { resolve } from "node:path";
 
 import { JSDOM } from "jsdom";
@@ -123,7 +123,7 @@ const APP_PAGE = `
 import { JSDOM } from "jsdom";
 const { window } = new JSDOM("", { pretendToBeVisual: true, url: "https://radio.test" });
 Object.assign(globalThis, { document: window.document, IS_REACT_ACT_ENVIRONMENT: true, localStorage: window.localStorage, sessionStorage: window.sessionStorage, window });
-const wait = () => new Promise((done) => setTimeout(done, 20));
+const wait = () => Promise.resolve();
 const row = (id, name, order, more) => ({ data: { enabled: true, id, isSystem: false, name, order, streamUrl: "https://radio.test/" + id, ...more }, versionKey: "v" });
 window.localStorage.setItem("radio-app-radios", JSON.stringify({
   "s:zz": row("zz", "Tied, saved first", 4), "s:Mm": row("Mm", "Tied, saved second", 4), "s:10": row("10", "Tied, saved third", 4),
@@ -188,6 +188,13 @@ test("shows damaged and saved stations as the app itself lists them", async () =
   }
 }, 30_000);
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe("the first screen's script", () => {
   test("shows the default stations on a first visit", () => {
     const { document, names } = open();
@@ -218,13 +225,13 @@ describe("the first screen's script", () => {
       ].map((link) => link.getAttribute("href"));
     // The first paint doesn't wait for them.
     expect(links()).toEqual([]);
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
     expect(links()).toEqual(files);
   });
 
   test("leaves the files to the app where a browser can't ask for them ahead", async () => {
     const { document } = open({}, false);
-    await Bun.sleep(5);
+    await jest.advanceTimersByTimeAsync(5);
     expect(document.querySelector("link")).toBeNull();
   });
 
@@ -366,12 +373,11 @@ describe("what is on, before the app is there", () => {
   });
   const rows = async (onAir: object | string, ids: string[]) => {
     const page = open({ local: stored(ids.map(station)), onAir });
-    const wait = () => new Promise((done) => setTimeout(done, 20));
-    await wait();
+    await jest.advanceTimersByTimeAsync(20);
     // The app's files come first.
     expect(page.document.querySelector("[data-stations] img")).toBeNull();
     page.load();
-    await wait();
+    await jest.advanceTimersByTimeAsync(20);
     return page.buttons().map((button) => ({
       line: button.querySelectorAll("p")[1]?.textContent,
       pictures: [...button.querySelectorAll("img")].map(({ src }) =>
@@ -401,9 +407,9 @@ describe("what is on, before the app is there", () => {
     const page = open({
       local: stored([{ ...station("a"), logoUrl: own?.logoUrl }]),
     });
-    await new Promise((done) => setTimeout(done, 20));
+    await jest.advanceTimersByTimeAsync(20);
     page.load();
-    await new Promise((done) => setTimeout(done, 20));
+    await jest.advanceTimersByTimeAsync(20);
     const image = page.document.querySelector<HTMLImageElement>(
       "[data-stations] img"
     );

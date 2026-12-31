@@ -1,6 +1,7 @@
 import {
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   jest,
@@ -73,7 +74,14 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 
-afterEach(cleanup);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 // Radix Select measures and scrolls, which JSDOM does not do.
 for (const [key, value] of Object.entries({
@@ -220,7 +228,7 @@ describe("EffectNodeBody", () => {
     fireEvent.click(
       view.getByRole("combobox", { name: endsWith("Over Sampling") })
     );
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => jest.advanceTimersByTimeAsync(20));
     const option = view.getByRole("option", { name: "8x" });
     fireEvent.pointerDown(option);
     fireEvent.click(option);
@@ -301,71 +309,56 @@ describe("EffectNodeBody", () => {
   };
 
   test("a wheel turn on a knob takes one undo step once the wheel settles", () => {
-    jest.useFakeTimers();
-    try {
-      const onChange = mock((_patch: Partial<EffectConfig>) => undefined);
-      const onRelease = mock(() => undefined);
-      const view = renderBody(offEffect("Compressor", "c1", 0), {
-        onChange,
-        onRelease,
-      });
+    const onChange = mock((_patch: Partial<EffectConfig>) => undefined);
+    const onRelease = mock(() => undefined);
+    const view = renderBody(offEffect("Compressor", "c1", 0), {
+      onChange,
+      onRelease,
+    });
 
-      const knob = view.getByRole("slider", { name: "Compressor threshold" });
-      // A trackpad's ticks, closer together than the settle time.
-      for (let tick = 0; tick < 20; tick += 1) {
-        wheel(knob);
-        jest.advanceTimersByTime(16);
-      }
-
-      expect(onChange).toHaveBeenCalled();
-      expect(onRelease).not.toHaveBeenCalled();
-      jest.advanceTimersByTime(moduleFrame.WHEEL_SETTLE_MS);
-      expect(onRelease).toHaveBeenCalledTimes(1);
-    } finally {
-      jest.useRealTimers();
+    const knob = view.getByRole("slider", { name: "Compressor threshold" });
+    // A trackpad's ticks, closer together than the settle time.
+    for (let tick = 0; tick < 20; tick += 1) {
+      wheel(knob);
+      jest.advanceTimersByTime(16);
     }
+
+    expect(onChange).toHaveBeenCalled();
+    expect(onRelease).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(moduleFrame.WHEEL_SETTLE_MS);
+    expect(onRelease).toHaveBeenCalledTimes(1);
   });
 
   test("a wheel moved to another knob takes the first knob's step there and then", () => {
-    jest.useFakeTimers();
-    try {
-      const onRelease = mock(() => undefined);
-      const view = renderBody(offEffect("Compressor", "c1", 0), { onRelease });
+    const onRelease = mock(() => undefined);
+    const view = renderBody(offEffect("Compressor", "c1", 0), { onRelease });
 
-      wheel(view.getByRole("slider", { name: "Compressor threshold" }));
-      jest.advanceTimersByTime(10);
-      expect(onRelease).not.toHaveBeenCalled();
-      wheel(view.getByRole("slider", { name: "Compressor ratio" }));
-      expect(onRelease).toHaveBeenCalledTimes(1);
-      jest.advanceTimersByTime(moduleFrame.WHEEL_SETTLE_MS);
-      expect(onRelease).toHaveBeenCalledTimes(2);
-    } finally {
-      jest.useRealTimers();
-    }
+    wheel(view.getByRole("slider", { name: "Compressor threshold" }));
+    jest.advanceTimersByTime(10);
+    expect(onRelease).not.toHaveBeenCalled();
+    wheel(view.getByRole("slider", { name: "Compressor ratio" }));
+    expect(onRelease).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(moduleFrame.WHEEL_SETTLE_MS);
+    expect(onRelease).toHaveBeenCalledTimes(2);
   });
 
   test("a gesture started before the last release lands takes that step first", () => {
-    jest.useFakeTimers();
-    try {
-      const onRelease = mock(() => undefined);
-      const view = renderBody(offEffect("Compressor", "c1", 0), { onRelease });
+    const onRelease = mock(() => undefined);
+    const view = renderBody(offEffect("Compressor", "c1", 0), { onRelease });
 
-      fireEvent.pointerUp(
-        view.getByRole("slider", { name: "Compressor threshold" })
-      );
-      jest.advanceTimersByTime(moduleFrame.RELEASE_DELAY_MS / 2);
-      expect(onRelease).not.toHaveBeenCalled();
-      const ratio = view.getByRole("slider", { name: "Compressor ratio" });
-      // JSDOM has no pointer capture.
-      ratio.setPointerCapture = noop;
-      fireEvent.pointerDown(ratio);
-      expect(onRelease).toHaveBeenCalledTimes(1);
-      // The first release's timer is spent; nothing lands mid-gesture.
-      jest.advanceTimersByTime(moduleFrame.WHEEL_SETTLE_MS);
-      expect(onRelease).toHaveBeenCalledTimes(1);
-    } finally {
-      jest.useRealTimers();
-    }
+    fireEvent.pointerUp(
+      view.getByRole("slider", { name: "Compressor threshold" })
+    );
+    jest.advanceTimersByTime(moduleFrame.RELEASE_DELAY_MS / 2);
+    expect(onRelease).not.toHaveBeenCalled();
+    const ratio = view.getByRole("slider", { name: "Compressor ratio" });
+    // JSDOM has no pointer capture.
+    ratio.setPointerCapture = noop;
+    fireEvent.pointerDown(ratio);
+    expect(onRelease).toHaveBeenCalledTimes(1);
+    // The first release's timer is spent; nothing lands mid-gesture.
+    jest.advanceTimersByTime(moduleFrame.WHEEL_SETTLE_MS);
+    expect(onRelease).toHaveBeenCalledTimes(1);
   });
 });
 

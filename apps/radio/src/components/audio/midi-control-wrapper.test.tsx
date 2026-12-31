@@ -3,6 +3,7 @@ import {
   beforeAll,
   beforeEach,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -32,11 +33,14 @@ beforeAll(async () => {
 let clock: ReturnType<typeof installAnimationTestEnvironment>;
 beforeEach(() => {
   clock = installAnimationTestEnvironment();
+  jest.useFakeTimers();
 });
 afterEach(async () => {
   cleanup();
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await act(() => jest.advanceTimersByTimeAsync(0));
   getMidiControl().cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   clock.restore();
 });
 

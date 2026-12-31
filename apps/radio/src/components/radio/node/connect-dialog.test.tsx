@@ -1,5 +1,13 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from "bun:test";
 
 import { JSDOM } from "jsdom";
 
@@ -66,7 +74,14 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { act, cleanup, fireEvent, render, within } =
   await import("@testing-library/react");
 
-afterEach(cleanup);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 // Radix Select measures and scrolls, which JSDOM does not do.
 for (const [key, value] of Object.entries({
@@ -188,7 +203,7 @@ describe("selected cable rewiring", () => {
     });
     fireEvent.mouseDown(trigger, { button: 0 });
     fireEvent.click(trigger);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => jest.advanceTimersByTimeAsync(20));
     const invalid = view
       .getAllByRole("option")
       .find((option) => option.textContent?.startsWith("Split input"));
@@ -281,7 +296,7 @@ function seededStore() {
 /** Opens a Base UI Select, then lets its positioning frames settle. */
 async function openSelect(trigger: HTMLElement) {
   fireEvent.click(trigger);
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  await act(() => jest.advanceTimersByTimeAsync(20));
 }
 
 describe("ConnectDialog", () => {

@@ -1,5 +1,14 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  test,
+} from "bun:test";
 
 import { JSDOM } from "jsdom";
 import { LayoutTemplateIcon } from "lucide-react";
@@ -73,7 +82,14 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 
-afterEach(cleanup);
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
 
 let NodePalette: (typeof import("./node-palette"))["NodePalette"];
 let usePaletteShortcut: (typeof import("./node-palette"))["usePaletteShortcut"];
@@ -424,9 +440,7 @@ describe("NodePalette devices", () => {
     );
     const view = render(<PaletteHarness initial={{}} store={store} />);
     // The device list loads after the palette opens.
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await act(() => jest.advanceTimersByTimeAsync(0));
     return { store, view };
   }
 

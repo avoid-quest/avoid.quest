@@ -1,5 +1,14 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-import { afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
@@ -125,8 +134,13 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 
+beforeEach(() => {
+  jest.useFakeTimers();
+});
 afterEach(() => {
   cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   elementUnderPointer = null;
 });
 
@@ -416,9 +430,7 @@ describe("NodeCanvas", () => {
         fireEvent.keyDown(node, { key: "ArrowRight" });
       });
     }
-    await act(
-      () => new Promise((resolve) => setTimeout(resolve, NUDGE_SETTLE_MS + 50))
-    );
+    await act(() => jest.advanceTimersByTimeAsync(NUDGE_SETTLE_MS + 50));
 
     const { graph, history } = nodeStoreModule.nodeStore.state;
     const moved = graph?.nodes.find((entry) => entry.id === "speakers");
@@ -487,9 +499,7 @@ describe("NodeCanvas", () => {
     act(() => {
       turnKnob(-30);
     });
-    await act(
-      () => new Promise((resolve) => setTimeout(resolve, NUDGE_SETTLE_MS + 50))
-    );
+    await act(() => jest.advanceTimersByTimeAsync(NUDGE_SETTLE_MS + 50));
     act(() => {
       turnKnob(-40);
       nodeStoreModule.snapshotNodeGraph();
@@ -693,7 +703,7 @@ describe("NodeCanvas: the view", () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+    await act(() => jest.advanceTimersByTimeAsync(250));
   };
 
   test("a fit request is fitted once, then handed back", async () => {
@@ -764,7 +774,7 @@ describe("NodeCanvas: the view", () => {
     drag("mousemove", 40);
     expect(isLayer()).toBe(true);
     drag("mouseup", 40);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => jest.advanceTimersByTimeAsync(20));
     expect(isLayer()).toBe(false);
     expect(saved()).toEqual({ x: 0, y: 0, zoom: 1 });
 
@@ -783,7 +793,7 @@ describe("NodeCanvas: the view", () => {
       { deltaY: -100 }
     );
     // The zoom has ended, and isn't saved yet.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 170)));
+    await act(() => jest.advanceTimersByTimeAsync(170));
     const untouched = { x: 0, y: 0, zoom: 1 };
     act(() => {
       nodeStoreModule.commitNodeGraph(
@@ -877,7 +887,7 @@ describe("NodeCanvas: the view", () => {
     await waitFor(() =>
       expect(viewportTransform(view.container)).not.toContain("-5000px")
     );
-    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    await act(() => jest.advanceTimersByTimeAsync(300));
     const pane = view.container.querySelector(".react-flow__pane") as Element;
     fireEvent.wheel(pane, { clientX: 10, clientY: 10, deltaY: 100 });
     const own = viewportTransform(view.container);
@@ -895,7 +905,7 @@ describe("NodeCanvas: the view", () => {
         ],
       }));
     });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    await act(() => jest.advanceTimersByTimeAsync(300));
     expect(viewportTransform(view.container)).toBe(own);
   });
 

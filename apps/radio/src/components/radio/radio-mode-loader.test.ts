@@ -1,4 +1,4 @@
-import { expect, mock, spyOn, test } from "bun:test";
+import { expect, jest, mock, spyOn, test } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
@@ -56,6 +56,7 @@ if (scenario) {
   };
 
   test(scenario, async () => {
+    jest.useFakeTimers();
     await settings.initializeSettings();
     settings.setRestoreStateOnLoad(
       scenario === "restore" ||
@@ -159,7 +160,7 @@ if (scenario) {
             storageArea: localStorage,
           })
         );
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await jest.advanceTimersByTimeAsync(0);
         expect(
           sessions.playbackSessionsCollection.state.has(
             LEGACY_MULTIPLE_SESSION_ID
@@ -204,7 +205,7 @@ if (scenario) {
           resolved = true;
         });
         expect(preparePlaybackSessions()).toBe(preparePlaybackSessions());
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await jest.advanceTimersByTimeAsync(0);
         expect(resolved).toBe(false);
         expect(read).toHaveBeenCalledTimes(1);
         release();

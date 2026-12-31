@@ -6,6 +6,7 @@ import {
   beforeEach,
   describe,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -100,6 +101,7 @@ let loadPlatformItem: ReturnType<
   typeof spyOn<typeof platformItemLoader, "loadPlatformItem">
 >;
 beforeEach(() => {
+  jest.useFakeTimers();
   loadPlatformItem = spyOn(
     platformItemLoader,
     "loadPlatformItem"
@@ -123,6 +125,8 @@ const { act, cleanup, fireEvent, render, waitFor } =
 
 afterEach(() => {
   cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   loadPlatformItem.mockRestore();
   platformLoads.length = 0;
   platformResult = null;
@@ -441,7 +445,7 @@ describe("FileNodeContent", () => {
       const loaded = async (probe: ProbeAudio | undefined) => {
         await act(async () => {
           probe?.listeners.get("loadedmetadata")?.();
-          await new Promise((resolve) => setTimeout(resolve, 0));
+          await jest.advanceTimersByTimeAsync(0);
         });
       };
 

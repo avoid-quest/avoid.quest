@@ -3,6 +3,7 @@ import {
   beforeAll,
   beforeEach,
   expect,
+  jest,
   spyOn,
   test,
 } from "bun:test";
@@ -150,13 +151,16 @@ beforeEach(async () => {
   getControl = spyOn(midi, "getMidiControl").mockReturnValue(loadMidi());
   decks = pretendDecks();
   decks.open();
+  jest.useFakeTimers();
 });
 afterEach(async () => {
   cleanup();
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await act(() => jest.advanceTimersByTimeAsync(0));
   decks.stop();
   notify.mockRestore();
   getControl.mockRestore();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   clock.restore();
 });
 

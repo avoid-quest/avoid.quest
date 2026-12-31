@@ -1,4 +1,4 @@
-import { expect, mock, spyOn, test } from "bun:test";
+import { expect, jest, mock, spyOn, test } from "bun:test";
 
 // biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
@@ -66,8 +66,7 @@ if (mode) {
   };
   const label = labels[mode];
   // Lets any import React would start on its own reach the loader.
-  const settle = () =>
-    act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
 
   test(`${mode} draws at once what is there already`, () => {
     loadedModes[mode] = () => <div>Mode there</div>;
@@ -82,6 +81,7 @@ if (mode) {
   });
 
   test(`${mode} waits for Retry after its chunk fails to load`, async () => {
+    jest.useFakeTimers();
     const errors = spyOn(console, "error").mockImplementation(() => undefined);
     const captureError = spyOn(errorSdk, "captureError").mockImplementation(
       () => undefined
@@ -117,6 +117,7 @@ if (mode) {
       cleanup();
       captureError.mockRestore();
       errors.mockRestore();
+      jest.useRealTimers();
     }
   });
 } else {

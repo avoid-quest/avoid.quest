@@ -5,9 +5,10 @@ import {
   beforeEach,
   describe,
   expect,
+  jest,
+  mock,
   spyOn,
   test,
-  mock,
 } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -104,9 +105,7 @@ for (const [key, value] of Object.entries({
   });
 }
 
-afterAll(async () => {
-  // Let React finish queued passive work before restoring the browser globals.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+afterAll(() => {
   for (const [key, descriptor] of previousGlobals) {
     if (descriptor) {
       Object.defineProperty(globalThis, key, descriptor);
@@ -244,10 +243,15 @@ describe("DeckPanel source picker", () => {
     );
     setDeckRadio(DECK_A_CHANNEL_ID, STATION);
     decks = pretendDecks();
+    jest.useFakeTimers();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
+    // Let React finish queued passive work before restoring the browser globals.
+    await act(() => jest.advanceTimersByTimeAsync(0));
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
     getMidiControl().cleanup();
     restoreSessionHook();
     resetPlaybackChannelRuntime(DECK_A_CHANNEL_ID);
@@ -607,7 +611,7 @@ describe("DeckPanel source picker", () => {
       await waitFor(() => expect(load).toHaveBeenCalledTimes(1), {
         timeout: 4000,
       });
-      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+      await act(() => jest.advanceTimersByTimeAsync(5));
     } finally {
       load.mockRestore();
       find.mockRestore();

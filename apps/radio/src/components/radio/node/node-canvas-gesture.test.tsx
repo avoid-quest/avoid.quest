@@ -239,6 +239,21 @@ function release(node: HTMLElement, point: ReturnType<typeof touch>) {
   fireEvent.touchEnd(node, { changedTouches: [point], touches: [] });
 }
 
+const shift = (view: HTMLElement) =>
+  present(view.querySelector<HTMLElement>(".react-flow__viewport")).style
+    .transform;
+
+const slide = (from: HTMLElement) => {
+  dragOverCable(from);
+  release(from, touch(from, 1, 340));
+};
+
+const place = () =>
+  nodeStore.state.graph?.nodes.find(({ id }) => id === "Delay")?.position;
+
+const places = (nodes = nodeStore.state.graph?.nodes) =>
+  nodes?.map(({ position }) => position);
+
 describe("a finger on the canvas", () => {
   beforeAll(() => {
     Object.defineProperty(dom.window, "matchMedia", {
@@ -254,18 +269,8 @@ describe("a finger on the canvas", () => {
     Reflect.deleteProperty(dom.window, "matchMedia");
   });
 
-  const shift = (view: HTMLElement) =>
-    present(view.querySelector<HTMLElement>(".react-flow__viewport")).style
-      .transform;
-  const slide = (from: HTMLElement) => {
-    dragOverCable(from);
-    release(from, touch(from, 1, 340));
-  };
-
   test("pans from a node, and moves the one that was tapped first", async () => {
     const { graph, node, view } = await renderCanvas();
-    const place = () =>
-      nodeStore.state.graph?.nodes.find(({ id }) => id === "Delay")?.position;
     const before = shift(view.container);
     slide(node);
     expect(shift(view.container)).not.toBe(before);
@@ -282,8 +287,6 @@ describe("a finger on the canvas", () => {
   test("pans from a node whose control it used, or that it came close to", async () => {
     const { graph, node, view } = await renderCanvas();
     const control = present(node.querySelector("button"));
-    const places = (nodes = nodeStore.state.graph?.nodes) =>
-      nodes?.map(({ position }) => position);
     const pansOnly = () => {
       const before = shift(view.container);
       slide(node);

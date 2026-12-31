@@ -161,6 +161,19 @@ const CONTROL_ROLES = {
   switch: "switch",
 } as const;
 
+/** Turns `knob` by one wheel tick. */
+const wheel = (knob: HTMLElement) => {
+  act(() => {
+    knob.dispatchEvent(
+      new dom.window.WheelEvent("wheel", {
+        bubbles: true,
+        cancelable: true,
+        deltaY: -120,
+      })
+    );
+  });
+};
+
 describe("EffectNodeBody", () => {
   test("renders every shipped FX type with its first few controls", () => {
     const shipped = EFFECT_TYPES.filter((type) => type !== "Werkstatt");
@@ -296,19 +309,6 @@ describe("EffectNodeBody", () => {
     expect(outside).not.toHaveBeenCalled();
   });
 
-  /** Turns `knob` by one wheel tick. */
-  const wheel = (knob: HTMLElement) => {
-    act(() => {
-      knob.dispatchEvent(
-        new dom.window.WheelEvent("wheel", {
-          bubbles: true,
-          cancelable: true,
-          deltaY: -120,
-        })
-      );
-    });
-  };
-
   test("a wheel turn on a knob takes one undo step once the wheel settles", () => {
     const onChange = mock((_patch: Partial<EffectConfig>) => undefined);
     const onRelease = mock(() => undefined);
@@ -363,91 +363,89 @@ describe("EffectNodeBody", () => {
   });
 });
 
-describe("EffectNode on the canvas", () => {
-  const compressorEffect = () => ({
-    ...offEffect("Compressor", "comp", 0),
-    enabled: true,
+const compressorEffect = () => ({
+  ...offEffect("Compressor", "comp", 0),
+  enabled: true,
+});
+
+/** A selected Compressor on a real React Flow, and its position moves. */
+function mountCompressor(effect: EffectConfig) {
+  nodeStoreModule.loadNodeGraph(
+    nodeGraphSchema.parse({
+      edges: [],
+      nodes: [
+        {
+          data: { effect },
+          id: "comp",
+          position: { x: 0, y: 0 },
+          type: "Compressor",
+        },
+        { id: "speakers", position: { x: 400, y: 0 }, type: "speakers" },
+      ],
+      version: 3,
+    })
+  );
+  const onNodesChange = mock((_changes: Iterable<unknown>) => undefined);
+  const actions = standIn<Parameters<typeof NodeActionsProvider>[0]["value"]>({
+    fillSource: noop,
+    fillStation: noop,
+    fillStationFromUrl: () => Promise.resolve(null),
+    handleDeleteRadio: noop,
+    handleEditRadio: noop,
+    handleSaveSessionRadio: noop,
+    handleToggleRadio: noop,
+    radios: [],
+    removeNode: noop,
+    saveDiscoveredStation: noop,
+    selectDiscoveredForStation: noop,
+    swapEffect: noop,
   });
 
-  /** A selected Compressor on a real React Flow, and its position moves. */
-  function mountCompressor(effect: EffectConfig) {
-    nodeStoreModule.loadNodeGraph(
-      nodeGraphSchema.parse({
-        edges: [],
-        nodes: [
-          {
-            data: { effect },
-            id: "comp",
-            position: { x: 0, y: 0 },
-            type: "Compressor",
-          },
-          { id: "speakers", position: { x: 400, y: 0 }, type: "speakers" },
-        ],
-        version: 3,
-      })
+  function Canvas() {
+    const graph = nodeStoreModule.useNodeGraph();
+    const node = graph?.nodes[0];
+    return (
+      <div style={{ height: 600, width: 800 }}>
+        <flow.ReactFlow
+          nodes={
+            node
+              ? [
+                  {
+                    data: node.data,
+                    id: node.id,
+                    position: node.position,
+                    selected: true,
+                    type: node.type,
+                  },
+                ]
+              : []
+          }
+          nodeTypes={{ Compressor: EffectNode }}
+          onNodesChange={onNodesChange}
+        />
+      </div>
     );
-    const onNodesChange = mock((_changes: Iterable<unknown>) => undefined);
-    const actions = standIn<Parameters<typeof NodeActionsProvider>[0]["value"]>(
-      {
-        fillSource: noop,
-        fillStation: noop,
-        fillStationFromUrl: () => Promise.resolve(null),
-        handleDeleteRadio: noop,
-        handleEditRadio: noop,
-        handleSaveSessionRadio: noop,
-        handleToggleRadio: noop,
-        radios: [],
-        removeNode: noop,
-        saveDiscoveredStation: noop,
-        selectDiscoveredForStation: noop,
-        swapEffect: noop,
-      }
-    );
-
-    function Canvas() {
-      const graph = nodeStoreModule.useNodeGraph();
-      const node = graph?.nodes[0];
-      return (
-        <div style={{ height: 600, width: 800 }}>
-          <flow.ReactFlow
-            nodes={
-              node
-                ? [
-                    {
-                      data: node.data,
-                      id: node.id,
-                      position: node.position,
-                      selected: true,
-                      type: node.type,
-                    },
-                  ]
-                : []
-            }
-            nodeTypes={{ Compressor: EffectNode }}
-            onNodesChange={onNodesChange}
-          />
-        </div>
-      );
-    }
-
-    const view = render(
-      <NodeActionsProvider value={actions}>
-        <flow.ReactFlowProvider>
-          <Canvas />
-        </flow.ReactFlowProvider>
-      </NodeActionsProvider>
-    );
-    const moves = () =>
-      onNodesChange.mock.calls
-        .flatMap(([changes]) => [...(changes as Iterable<{ type: string }>)])
-        .filter((change) => change.type === "position");
-    // React Flow keeps a node hidden until it is measured, which JSDOM
-    // never is, and a hidden element has no accessible name.
-    const byLabel = (selector: string) =>
-      present(view.container.querySelector<HTMLElement>(selector));
-    return { byLabel, moves, onNodesChange, view };
   }
 
+  const view = render(
+    <NodeActionsProvider value={actions}>
+      <flow.ReactFlowProvider>
+        <Canvas />
+      </flow.ReactFlowProvider>
+    </NodeActionsProvider>
+  );
+  const moves = () =>
+    onNodesChange.mock.calls
+      .flatMap(([changes]) => [...(changes as Iterable<{ type: string }>)])
+      .filter((change) => change.type === "position");
+  // React Flow keeps a node hidden until it is measured, which JSDOM
+  // never is, and a hidden element has no accessible name.
+  const byLabel = (selector: string) =>
+    present(view.container.querySelector<HTMLElement>(selector));
+  return { byLabel, moves, onNodesChange, view };
+}
+
+describe("EffectNode on the canvas", () => {
   afterEach(() => {
     nodeStoreModule.loadNodeGraph(null);
   });
@@ -668,6 +666,13 @@ describe("NativeNodeBody", () => {
   });
 });
 
+const gainNode = (gainDb: number) => ({
+  data: { gainDb },
+  id: "g",
+  position: { x: 0, y: 0 },
+  type: "gain" as const,
+});
+
 describe("ModuleKnob", () => {
   test("a stored value outside its range widens it, and a turn moves from that value", () => {
     const onChange = mock((_patch: unknown) => undefined);
@@ -694,19 +699,13 @@ describe("ModuleKnob", () => {
     });
     cleanup();
 
-    const node = (gainDb: number) => ({
-      data: { gainDb },
-      id: "g",
-      position: { x: 0, y: 0 },
-      type: "gain" as const,
-    });
     const props = {
       onChange,
       onRelease: noop,
       onRemove: noop,
       onStep: noop,
     };
-    const gain = render(<NativeNodeBody node={node(-60)} {...props} />);
+    const gain = render(<NativeNodeBody node={gainNode(-60)} {...props} />);
     const knob = () => gain.getByRole("slider", { name: "Gain" });
     expect(knob().getAttribute("aria-valuemin")).toBe("-60");
     fireEvent.keyDown(knob(), { key: "ArrowUp" });
@@ -714,52 +713,65 @@ describe("ModuleKnob", () => {
 
     // Turned back into range, the knob keeps its reach, so it never shifts
     // under a turn.
-    gain.rerender(<NativeNodeBody node={node(-30)} {...props} />);
+    gain.rerender(<NativeNodeBody node={gainNode(-30)} {...props} />);
     expect(knob().getAttribute("aria-valuemin")).toBe("-60");
     expect(knob().getAttribute("aria-valuemax")).toBe("24");
   });
 });
 
-describe("NodePort", () => {
-  /**
-   * A patch on a real canvas whose nodes draw only their ports, so each
-   * port counts its cables with React Flow's `useNodeConnections`.
-   */
-  function renderPorts(
-    nodes: import("./flow-adapter").FlowNode[],
-    edges: import("./flow-adapter").FlowEdge[]
-  ) {
-    const PortsOnly = ({
-      type,
-    }: {
-      type: "merge" | "Compressor" | "station";
-    }) => <moduleFrame.ModulePorts title={type} type={type} />;
-    const view = render(
-      <flow.ReactFlowProvider>
-        <nodePort.FlowPortsRoot>
-          <div style={{ height: 600, width: 800 }}>
-            <flow.ReactFlow
-              edges={edges}
-              nodes={nodes}
-              nodeTypes={{
-                Compressor: () => <PortsOnly type="Compressor" />,
-                merge: () => <PortsOnly type="merge" />,
-                station: () => <PortsOnly type="station" />,
-              }}
-            />
-          </div>
-        </nodePort.FlowPortsRoot>
-      </flow.ReactFlowProvider>
-    );
-    const port = (node: string, handle: string) =>
-      present(
-        view.container.querySelector<HTMLElement>(
-          `.react-flow__handle[data-nodeid="${node}"][data-handleid="${handle}"]`
-        )
-      );
-    return { port, view };
-  }
+const PortsOnly = ({ type }: { type: "merge" | "Compressor" | "station" }) => (
+  <moduleFrame.ModulePorts title={type} type={type} />
+);
 
+/**
+ * A patch on a real canvas whose nodes draw only their ports, so each
+ * port counts its cables with React Flow's `useNodeConnections`.
+ */
+function renderPorts(
+  nodes: import("./flow-adapter").FlowNode[],
+  edges: import("./flow-adapter").FlowEdge[]
+) {
+  const view = render(
+    <flow.ReactFlowProvider>
+      <nodePort.FlowPortsRoot>
+        <div style={{ height: 600, width: 800 }}>
+          <flow.ReactFlow
+            edges={edges}
+            nodes={nodes}
+            nodeTypes={{
+              Compressor: () => <PortsOnly type="Compressor" />,
+              merge: () => <PortsOnly type="merge" />,
+              station: () => <PortsOnly type="station" />,
+            }}
+          />
+        </div>
+      </nodePort.FlowPortsRoot>
+    </flow.ReactFlowProvider>
+  );
+  const port = (node: string, handle: string) =>
+    present(
+      view.container.querySelector<HTMLElement>(
+        `.react-flow__handle[data-nodeid="${node}"][data-handleid="${handle}"]`
+      )
+    );
+  return { port, view };
+}
+
+const cablesInto = (target: string, handle: string, count: number, first = 0) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `s${first + index}->${target}`,
+    source: `s${first + index}`,
+    sourceHandle: "out:audio:main",
+    target,
+    targetHandle: handle,
+  }));
+
+const takes = (element: HTMLElement) => ({
+  end: element.classList.contains("connectableend"),
+  start: element.classList.contains("connectablestart"),
+});
+
+describe("NodePort", () => {
   const at = { x: 0, y: 0 };
   const stations = (count: number) =>
     Array.from({ length: count }, (_, index) => ({
@@ -768,23 +780,6 @@ describe("NodePort", () => {
       position: at,
       type: "station",
     }));
-  const cablesInto = (
-    target: string,
-    handle: string,
-    count: number,
-    first = 0
-  ) =>
-    Array.from({ length: count }, (_, index) => ({
-      id: `s${first + index}->${target}`,
-      source: `s${first + index}`,
-      sourceHandle: "out:audio:main",
-      target,
-      targetHandle: handle,
-    }));
-  const takes = (element: HTMLElement) => ({
-    end: element.classList.contains("connectableend"),
-    start: element.classList.contains("connectablestart"),
-  });
 
   test("a Merge input accepts more than eight cables", () => {
     const merge = { data: {}, id: "mix", position: at, type: "merge" };

@@ -389,6 +389,23 @@ describe("NodePalette", () => {
   });
 });
 
+function sectionNames(view: ReturnType<typeof render>, name: string): string[] {
+  const section = view.getByRole("rowgroup", { name });
+  return [...section.querySelectorAll("[role=gridcell] h3")].map(
+    (heading) => heading.textContent ?? ""
+  );
+}
+
+async function openPalette() {
+  const store = createNodeStore(
+    buildNodeGraphFromTemplate("starter", { saved: [] })
+  );
+  const view = render(<PaletteHarness initial={{}} store={store} />);
+  // The device list loads after the palette opens.
+  await act(() => jest.advanceTimersByTimeAsync(0));
+  return { store, view };
+}
+
 describe("NodePalette devices", () => {
   const devices = [
     { deviceId: "default", kind: "audioinput", label: "Default - Desk mic" },
@@ -423,26 +440,6 @@ describe("NodePalette devices", () => {
     Reflect.deleteProperty(globalThis, "AudioContext");
     Reflect.deleteProperty(globalThis, "HTMLMediaElement");
   });
-
-  function sectionNames(
-    view: ReturnType<typeof render>,
-    name: string
-  ): string[] {
-    const section = view.getByRole("rowgroup", { name });
-    return [...section.querySelectorAll("[role=gridcell] h3")].map(
-      (heading) => heading.textContent ?? ""
-    );
-  }
-
-  async function openPalette() {
-    const store = createNodeStore(
-      buildNodeGraphFromTemplate("starter", { saved: [] })
-    );
-    const view = render(<PaletteHarness initial={{}} store={store} />);
-    // The device list loads after the palette opens.
-    await act(() => jest.advanceTimersByTimeAsync(0));
-    return { store, view };
-  }
 
   test("Sources list Audio input and each input the browser lists", async () => {
     const { store, view } = await openPalette();
@@ -615,43 +612,43 @@ describe("isCanvasKey", () => {
   });
 });
 
-describe("palette arrows", () => {
-  function openPalette(isPhone = false) {
-    // jsdom has no matchMedia, so the cards stand in two columns without this.
-    if (isPhone) {
-      Object.defineProperty(dom.window, "matchMedia", {
-        configurable: true,
-        value: () => ({
-          addEventListener: () => undefined,
-          matches: true,
-          removeEventListener: () => undefined,
-        }),
-      });
-    }
-    const store = seededStore();
-    const view = render(<PaletteHarness initial={{}} store={store} />);
-    const search = view.getByRole("combobox", {
-      name: "Search nodes and stations",
+function openSeeded(isPhone = false) {
+  // jsdom has no matchMedia, so the cards stand in two columns without this.
+  if (isPhone) {
+    Object.defineProperty(dom.window, "matchMedia", {
+      configurable: true,
+      value: () => ({
+        addEventListener: () => undefined,
+        matches: true,
+        removeEventListener: () => undefined,
+      }),
     });
-    const names = () =>
-      view.getAllByRole("gridcell").map((card) => card.querySelector("h3"));
-    const press = (key: string) => {
-      fireEvent.keyDown(search, { key });
-      const active = search.getAttribute("aria-activedescendant");
-      return document.getElementById(active ?? "")?.querySelector("h3")
-        ?.textContent;
-    };
-    const type = (value: string) =>
-      fireEvent.input(search, { inputType: "insertText", target: { value } });
-    return { names, press, search, store, type, view };
   }
+  const store = seededStore();
+  const view = render(<PaletteHarness initial={{}} store={store} />);
+  const search = view.getByRole("combobox", {
+    name: "Search nodes and stations",
+  });
+  const names = () =>
+    view.getAllByRole("gridcell").map((card) => card.querySelector("h3"));
+  const press = (key: string) => {
+    fireEvent.keyDown(search, { key });
+    const active = search.getAttribute("aria-activedescendant");
+    return document.getElementById(active ?? "")?.querySelector("h3")
+      ?.textContent;
+  };
+  const type = (value: string) =>
+    fireEvent.input(search, { inputType: "insertText", target: { value } });
+  return { names, press, search, store, type, view };
+}
 
+describe("palette arrows", () => {
   afterEach(() => {
     Reflect.deleteProperty(dom.window, "matchMedia");
   });
 
   test("go where they point in two columns, across sections too", () => {
-    const { names, press } = openPalette();
+    const { names, press } = openSeeded();
     expect(
       names()
         .slice(0, 4)
@@ -668,14 +665,14 @@ describe("palette arrows", () => {
   });
 
   test("go one by one in a phone's single column", () => {
-    const { press } = openPalette(true);
+    const { press } = openSeeded(true);
     expect(press("ArrowDown")).toBe("Track");
     expect(press("ArrowDown")).toBe("YouTube");
     expect(press("ArrowUp")).toBe("Track");
   });
 
   test("start at the first match again after typing, and Enter picks what they are on", () => {
-    const { press, store, type, view } = openPalette();
+    const { press, store, type, view } = openSeeded();
     press("ArrowDown");
     type("nts");
     const [first] = view.getAllByRole("gridcell");
@@ -691,7 +688,7 @@ describe("palette arrows", () => {
   });
 
   test("have nothing to go to when nothing matches", () => {
-    const { press, type, view } = openPalette();
+    const { press, type, view } = openSeeded();
     type("nothing like this");
     expect(
       view.getByText("No nodes found. Try a different search term.")
@@ -724,15 +721,17 @@ test("effect picker chooses the second match from the search field", async () =>
   expect(onSelect).toHaveBeenCalledWith(expected?.type);
 });
 
+type Item = import("@/components/audio/effect-picker").PickerItem;
+
+const item = (id: string, name: string): Item => ({
+  icon: LayoutTemplateIcon,
+  id,
+  name,
+});
+
 test("the active result stays on its item when entries arrive before it", async () => {
   const { PickerList } = await import("@/components/audio/effect-picker");
-  type Item = import("@/components/audio/effect-picker").PickerItem;
   const onSelect = mock((_item: Item) => undefined);
-  const item = (id: string, name: string): Item => ({
-    icon: LayoutTemplateIcon,
-    id,
-    name,
-  });
   const blank = item("blank", "Blank");
   const sections = (sources: Item[]) => [
     { items: sources, title: "Sources" },

@@ -229,6 +229,14 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
     { preconnect: originalFetch.preconnect }
   );
 
+  /** To the tab, which asks for what is old a moment later. */
+  const comeBack = () =>
+    act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
   try {
     jest.setSystemTime(servedAt);
     const view = renderHook(({ poll }) => useRadioMetadata({ poll, radio }), {
@@ -237,28 +245,22 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
       ),
     });
-    await waitFor(() => expect(requests).toHaveLength(1));
-    await waitFor(() => expect(view.result.current.metadata).toBeTruthy());
+    // The answer comes at once: `waitFor` would move the clock.
+    await act(() => jest.advanceTimersByTimeAsync(0));
+    await act(() => jest.advanceTimersByTimeAsync(0));
+    expect(requests).toHaveLength(1);
+    expect(view.result.current.metadata).toBeTruthy();
     view.rerender({ poll: true });
-    act(() => {
-      focusManager.setFocused(false);
-      focusManager.setFocused(true);
-    });
+    await comeBack();
     expect(requests).toHaveLength(1);
 
     jest.setSystemTime(servedAt + 59_999);
-    act(() => {
-      focusManager.setFocused(false);
-      focusManager.setFocused(true);
-    });
+    await comeBack();
     expect(requests).toHaveLength(1);
 
     jest.setSystemTime(servedAt + 60_001);
-    act(() => {
-      focusManager.setFocused(false);
-      focusManager.setFocused(true);
-    });
-    await waitFor(() => expect(requests).toHaveLength(2));
+    await comeBack();
+    expect(requests).toHaveLength(2);
   } finally {
     act(() => focusManager.setFocused(undefined));
     globalThis.fetch = originalFetch;

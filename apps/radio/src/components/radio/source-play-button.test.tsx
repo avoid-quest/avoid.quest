@@ -37,7 +37,8 @@ test("a quick start doesn't flicker, a slow one shows and can be stopped", async
   expect(name()).toBe("Play deck A");
   view.rerender(button(true, true, press));
   expect(name()).toBe("Pause deck A");
-  await wait(150);
+  await wait(299);
+  expect(name()).toBe("Pause deck A");
   view.rerender(button(false, true, press));
   await wait(200);
   expect(name()).toBe("Pause deck A");

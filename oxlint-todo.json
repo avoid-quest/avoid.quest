@@ -1063,7 +1063,6 @@
   "typescript/no-unsafe-assignment": [
     "apps/discord-bot/src/voice/guild-player.test.ts",
     "apps/radio/opening-files.test.ts",
-    "apps/radio/scripts/check-node-chunk.ts",
     "apps/radio/src/components/audio/control-reset.test.tsx",
     "apps/radio/src/components/audio/control-wheel.test.tsx",
     "apps/radio/src/components/audio/effect-params/effect-params.test.tsx",
@@ -1149,11 +1148,9 @@
     "apps/radio/src/lib/stations/external-station-workflow.test.ts",
     "apps/radio/src/lib/xmltv.test.ts",
     "packages/error/src/in-page.test.ts",
-    "packages/error/src/index.test.ts",
-    "scripts/prepare-legal.ts"
+    "packages/error/src/index.test.ts"
   ],
   "typescript/no-unsafe-call": [
-    "apps/radio/scripts/check-node-chunk.ts",
     "apps/radio/src/components/audio/control-reset.test.tsx",
     "apps/radio/src/components/audio/control-wheel.test.tsx",
     "apps/radio/src/components/audio/effect-params/effect-params.test.tsx",
@@ -1227,7 +1224,6 @@
   ],
   "typescript/no-unsafe-member-access": [
     "apps/radio/opening-files.test.ts",
-    "apps/radio/scripts/check-node-chunk.ts",
     "apps/radio/src/components/audio/control-reset.test.tsx",
     "apps/radio/src/components/audio/control-wheel.test.tsx",
     "apps/radio/src/components/audio/effect-params/effect-params.test.tsx",

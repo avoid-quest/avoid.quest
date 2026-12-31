@@ -25,7 +25,12 @@ import type { EnginePlan } from "./compile";
 import { modulationParameters } from "./modulation-parameters";
 import { bindParam } from "./param-binding";
 import { clampPan, defaultChainGain, effectOf } from "./regions";
-import { isRadioSourceNode, MAX_EDGE_GAIN, migrateNodeGraph } from "./schema";
+import {
+  isRadioSourceNode,
+  MAX_EDGE_GAIN,
+  migrateNodeGraph,
+  withNodeData,
+} from "./schema";
 import type {
   GraphEdge,
   GraphNode,
@@ -37,7 +42,7 @@ import type {
 function withSource(node: GraphNode): GraphNode {
   if (isRadioSourceNode(node)) {
     const radio = { name: node.id, streamUrl: "https://radio.invalid" };
-    return { ...node, data: { ...node.data, radio } } as GraphNode;
+    return withNodeData(node, { radio });
   }
   return node.type === "deviceIn"
     ? { ...node, data: { ...node.data, deviceId: node.id } }

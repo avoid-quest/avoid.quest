@@ -49,19 +49,24 @@ import {
   modulationParameters,
 } from "./modulation-parameters";
 import {
+  isEffectNode,
   isNativeNode,
   isRadioSourceNode,
   isStripSource,
   MAX_EDGE_GAIN,
   stripForType,
+  withEffect,
+  withNodeData,
 } from "./schema";
 import type {
+  EffectNode,
   EffectNodeType,
   GraphEdge,
   GraphNode,
   InputStrip,
   MediaStrip,
   NodeGraph,
+  StripSourceNode,
   TrackSearchPlatform,
 } from "./schema";
 import { isLocalFileGone, sourceTypeForRadio } from "./sources";
@@ -98,7 +103,7 @@ export type NativeParams = Partial<
 /** Shallow: true when every key in `patch` already has that value. */
 function holds(data: object, patch: object): boolean {
   return Object.entries(patch).every(
-    ([key, value]) => (data as Record<string, unknown>)[key] === value
+    ([key, value]) => Reflect.get(data, key) === value
   );
 }
 
@@ -479,6 +484,13 @@ export function setSourceRadio(
       };
     }
     const type = sourceTypeForRadio(radio);
+    if (type === "station") {
+      return {
+        ...node,
+        data: { muted, radio, strip: stripForType(type, strip), volume },
+        type,
+      };
+    }
     const kept = stripForType(type, strip);
     // A cue point belongs to the track it was set on.
     const sameStream = node.data.radio?.streamUrl === radio.streamUrl;
@@ -487,11 +499,11 @@ export function setSourceRadio(
       data: {
         muted,
         radio,
-        strip: "cue" in kept && !sameStream ? { ...kept, cue: null } : kept,
+        strip: sameStream ? kept : { ...kept, cue: null },
         volume,
       },
       type,
-    } as GraphNode;
+    };
   });
   return changed ? { ...graph, nodes } : graph;
 }
@@ -751,20 +763,15 @@ export function setEffectParams(
 ): NodeGraph {
   let changed = false;
   const nodes = graph.nodes.map((node) => {
-    if (node.id !== nodeId || !isEffectNodeType(node.type)) {
-      return node;
-    }
-    const { effect } = node.data as { effect: EffectConfig };
-    if (holds(effect, patch)) {
+    if (
+      node.id !== nodeId ||
+      !isEffectNode(node) ||
+      holds(node.data.effect, patch)
+    ) {
       return node;
     }
     changed = true;
-    return {
-      ...node,
-      data: {
-        effect: { ...effect, ...patch, id: nodeId, type: effect.type },
-      },
-    } as GraphNode;
+    return withEffect(node, patch);
   });
   return changed ? { ...graph, nodes } : graph;
 }
@@ -790,7 +797,7 @@ export function setNativeParams(
       return node;
     }
     changed = true;
-    return { ...node, data: { ...node.data, ...own } } as GraphNode;
+    return withNodeData(node, own);
   });
   return changed ? { ...graph, nodes } : graph;
 }
@@ -827,13 +834,21 @@ export function setDeviceParams(
       return node;
     }
     changed = true;
-    return { ...node, data: { ...node.data, ...own } } as GraphNode;
+    return withNodeData(node, own);
   });
   return changed ? { ...graph, nodes } : graph;
 }
 
 /** What a source's channel strip can change; the rest of its kind ignores. */
 export type StripParams = Partial<MediaStrip & InputStrip>;
+
+function withStrip<TNode extends StripSourceNode>(
+  node: TNode,
+  changes: StripParams
+): TNode {
+  const strip = { ...node.data.strip, ...changes };
+  return { ...node, data: { ...node.data, strip } };
+}
 
 /**
  * Merges `patch` into a source's channel strip. Fields its kind has no
@@ -858,10 +873,7 @@ export function setSourceStrip(
       return node;
     }
     changed = true;
-    return {
-      ...node,
-      data: { ...node.data, strip: { ...strip, ...own } },
-    } as GraphNode;
+    return withStrip(node, own);
   });
   return changed ? { ...graph, nodes } : graph;
 }
@@ -1232,15 +1244,11 @@ function withEveryStationLive(graph: NodeGraph): NodeGraph {
       };
       // A local file not picked in this page stays dormant whatever its
       // record says; a blank stream stands in for it.
-      return {
-        ...node,
-        data: {
-          ...node.data,
-          radio: isLocalFileGone(radio)
-            ? { enabled: true, name: radio.name, streamUrl: "" }
-            : radio,
-        },
-      } as GraphNode;
+      return withNodeData(node, {
+        radio: isLocalFileGone(radio)
+          ? { enabled: true, name: radio.name, streamUrl: "" }
+          : radio,
+      });
     }),
   };
 }
@@ -1308,6 +1316,15 @@ export function isSwappableType(
   return isEffectNodeType(type) && !isContainerType(type);
 }
 
+function newEffectNode(
+  type: EffectNodeType,
+  place: Pick<GraphNode, "id" | "pinned" | "position">
+): EffectNode {
+  const data = { effect: createNodeEffectConfig(type, place.id) };
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- the effect is made of the type that the node gets
+  return { ...place, data, type } as EffectNode;
+}
+
 /**
  * Swaps an FX node to another effect in place. The node keeps its id and
  * position, so MIDI mappings on a param the new effect also has (the
@@ -1322,15 +1339,13 @@ export function swapEffect(
   type: EffectNodeType
 ): NodeGraph {
   const node = graph.nodes.find((entry) => entry.id === nodeId);
-  if (!(node && isSwappableType(node.type) && isSwappableType(type))) {
+  if (!(isEffectNode(node) && isSwappableType(node.type))) {
     return graph;
   }
-  if (node.type === type) {
+  if (!isSwappableType(type) || node.type === type) {
     return graph;
   }
-  const previous: Record<string, unknown> = {
-    ...(node.data as { effect: EffectConfig }).effect,
-  };
+  const previous: Record<string, unknown> = { ...node.data.effect };
   const carried = Object.fromEntries(
     ["enabled", ...WRAPPER_PARAMETERS.map(({ key }) => key)].flatMap((key) =>
       previous[key] === undefined ? [] : [[key, previous[key]]]
@@ -1344,16 +1359,10 @@ export function swapEffect(
         (edge.source === nodeId && !handles.has(edge.sourceHandle))
       )
   );
-  const effect = {
-    ...createNodeEffectConfig(type, nodeId),
-    ...carried,
-    id: nodeId,
-    type,
-  } as EffectConfig;
+  const { data: _, type: __, ...place } = node;
+  const swapped = withEffect(newEffectNode(type, place), carried);
   const nodes = graph.nodes.map((entry) =>
-    entry.id === nodeId
-      ? ({ ...entry, data: { effect }, type } as GraphNode)
-      : entry
+    entry.id === nodeId ? swapped : entry
   );
   return {
     ...graph,
@@ -1373,9 +1382,7 @@ export function toggleBypass(
 ): NodeGraph {
   const ids = new Set(nodeIds);
   const effects = graph.nodes.flatMap((node) =>
-    ids.has(node.id) && isEffectNodeType(node.type)
-      ? [(node.data as { effect: EffectConfig }).effect]
-      : []
+    ids.has(node.id) && isEffectNode(node) ? [node.data.effect] : []
   );
   const enabled = effects.every((effect) => !effect.enabled);
   let next = graph;
@@ -1398,7 +1405,7 @@ function effectCopy(effect: EffectConfig, from: string, to: string) {
     id.startsWith(`${from}:`) ? `${to}${id.slice(from.length)}` : id;
   const visit = (current: EffectConfig, id: string): EffectConfig =>
     isEffectContainer(current)
-      ? ({
+      ? {
           ...current,
           chains: current.chains.map((chain) => ({
             ...chain,
@@ -1408,8 +1415,8 @@ function effectCopy(effect: EffectConfig, from: string, to: string) {
             id: scoped(chain.id),
           })),
           id,
-        } as EffectConfig)
-      : ({ ...current, id } as EffectConfig);
+        }
+      : { ...current, id };
   return visit(effect, to);
 }
 
@@ -1476,7 +1483,7 @@ export function duplicateNodes(
   const copies = originals.map((node): GraphNode => {
     let id: string;
     if (isRadioSourceNode(node) && node.data.radio) {
-      id = stationNodeId(node.data.radio as Radio, taken);
+      id = stationNodeId(node.data.radio, taken);
     } else if (node.type === "station") {
       id = uniqueId("src-slot", taken);
     } else {
@@ -1489,19 +1496,11 @@ export function duplicateNodes(
       x: node.position.x + DUPLICATE_OFFSET_PX,
       y: node.position.y + DUPLICATE_OFFSET_PX,
     };
-    return isEffectNodeType(node.type)
-      ? ({
-          ...node,
-          data: {
-            effect: effectCopy(
-              (node.data as { effect: EffectConfig }).effect,
-              node.id,
-              id
-            ),
-          },
-          id,
-          position,
-        } as GraphNode)
+    return isEffectNode(node)
+      ? withEffect(
+          { ...node, id, position },
+          effectCopy(node.data.effect, node.id, id)
+        )
       : { ...node, id, position };
   });
   const cableIds = cableIdsOf(graph);

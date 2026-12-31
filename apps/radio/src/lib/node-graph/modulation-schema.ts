@@ -159,7 +159,7 @@ export type ModulationData = {
 };
 
 export function isModulationType(type: string): type is ModulationNodeType {
-  return (MODULATION_NODE_TYPES as readonly string[]).includes(type);
+  return MODULATION_NODE_TYPES.some((modulation) => modulation === type);
 }
 
 export type ModulationSpec = {

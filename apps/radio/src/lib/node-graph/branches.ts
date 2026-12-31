@@ -19,9 +19,10 @@ import type {
 
 import { findPort, getNodeDefinition } from "./catalogue";
 import type { NodePort } from "./catalogue";
-import { defaultChainGain, MAX_BANDS } from "./compile";
+import { defaultChainGain } from "./compile";
+import { withNodeData } from "./schema";
 import type {
-  EffectNodeType,
+  EffectNode,
   GraphEdge,
   GraphNode,
   NodeGraph,
@@ -30,9 +31,7 @@ import type {
 import { parseHandleId } from "./validate";
 
 export type SplitType = ContainerType;
-export type SplitNode = Extract<GraphNode, { type: EffectNodeType }> & {
-  type: SplitType;
-};
+export type SplitNode = Extract<EffectNode, { type: SplitType }>;
 export type BandCount = 2 | 3 | 4;
 
 export const BAND_COUNTS: readonly BandCount[] = [2, 3, 4];
@@ -63,12 +62,12 @@ export function isSplitNode(node: GraphNode | undefined): node is SplitNode {
 }
 
 function effectOf(node: SplitNode): EffectConfig {
-  return (node.data as { effect: EffectConfig }).effect;
+  return node.data.effect;
 }
 
 export function bandCountOf(effect: FrequencySplitConfig): BandCount {
   const count = effect.crossoverFrequencies.length + 1;
-  return Math.min(MAX_BANDS, Math.max(2, count)) as BandCount;
+  return BAND_COUNTS.find((bands) => bands >= count) ?? 4;
 }
 
 /** The port index a split's out handle names: `branch-2` → 2, `right` → 2, `side` → 2. */
@@ -143,7 +142,7 @@ export function nodePorts(
   edges: readonly GraphEdge[]
 ): readonly NodePort[] {
   return node.type === "AudioEffectComposite"
-    ? portsWithOutputs(node.type, splitPortIds(node as SplitNode, edges))
+    ? portsWithOutputs(node.type, splitPortIds(node, edges))
     : getNodeDefinition(node.type).ports;
 }
 
@@ -242,7 +241,7 @@ export function setBranchParams(
     if (
       edge.id !== edgeId ||
       Object.entries(patch).every(
-        ([key, value]) => edge[key as keyof BranchParams] === value
+        ([key, value]) => Reflect.get(edge, key) === value
       )
     ) {
       return edge;
@@ -287,13 +286,12 @@ function withBandEffect(
     if (node.id !== nodeId || node.type !== "FrequencySplit") {
       return node;
     }
-    const effect = node.data.effect as FrequencySplitConfig;
-    const next = update(effect);
+    const next = update(node.data.effect);
     if (!next) {
       return node;
     }
     changed = true;
-    return { ...node, data: { effect: next } } as GraphNode;
+    return withNodeData(node, { effect: next });
   });
   return changed ? { ...graph, nodes } : graph;
 }

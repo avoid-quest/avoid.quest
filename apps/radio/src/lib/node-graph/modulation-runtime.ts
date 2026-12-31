@@ -38,12 +38,20 @@ function isNativeModulation(
   return NATIVE_TYPES.has(spec.type);
 }
 
-const idle = () => ({
-  backends: {} as Record<string, "openDAW" | "DSP" | "unavailable">,
-  error: null as string | null,
-  nativeWarning: null as string | null,
-  status: "idle" as "idle" | "starting" | "running" | "suspended" | "error",
-  values: {} as Record<string, number>,
+type ModulationReadouts = {
+  backends: Record<string, "openDAW" | "DSP" | "unavailable">;
+  error: string | null;
+  nativeWarning: string | null;
+  status: "idle" | "starting" | "running" | "suspended" | "error";
+  values: Record<string, number>;
+};
+
+const idle = (): ModulationReadouts => ({
+  backends: {},
+  error: null,
+  nativeWarning: null,
+  status: "idle",
+  values: {},
 });
 export const modulationReadouts = new Store(idle());
 /** Why a cable's target isn't moved; `partly` while others it binds are. */

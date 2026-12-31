@@ -452,10 +452,7 @@ function nodeTypesOnOffer(
   );
   return SECTION_ORDER.flatMap((section) =>
     offered
-      .filter(
-        (definition) =>
-          SECTION_OF[definition.category as keyof typeof SECTION_OF] === section
-      )
+      .filter((definition) => SECTION_OF[definition.category] === section)
       .toSorted(byStripThenName)
       .map((definition) => definition.type)
   );
@@ -629,7 +626,7 @@ export function paletteEntries(
   });
   for (const type of nodeTypesOnOffer(graph, options.release)) {
     const definition = getNodeDefinition(type);
-    const section = SECTION_OF[definition.category as keyof typeof SECTION_OF];
+    const section = SECTION_OF[definition.category];
     if (
       (type === "deviceOut" && !sinkSelection) ||
       !fits(
@@ -841,11 +838,11 @@ function isFxColumnType(type: NodeType): boolean {
 }
 
 function isOutputType(type: NodeType): boolean {
-  return (OUTPUT_NODE_TYPES as readonly string[]).includes(type);
+  return OUTPUT_NODE_TYPES.some((output) => output === type);
 }
 
 function isRadioSourceType(type: NodeType): boolean {
-  return (RADIO_SOURCE_NODE_TYPES as readonly string[]).includes(type);
+  return RADIO_SOURCE_NODE_TYPES.some((source) => source === type);
 }
 
 function nodeIdFor(graph: NodeGraph, type: NodeType): string {

@@ -52,8 +52,9 @@ import type {
 import type { SplitEffect } from "@/lib/audio/routing/split-stage";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
 
-import { getNodeDefinition, isEffectNodeType } from "./catalogue";
+import { getNodeDefinition } from "./catalogue";
 import { crossfadeOf } from "./crossfade";
+import { isEffectNode } from "./schema";
 import type { GraphEdge, GraphNode } from "./schema";
 import { liveAudioNodes } from "./validate";
 import type { IssueCode, WiredEdge } from "./validate";
@@ -117,9 +118,7 @@ export function dbToGain(db: number): number {
 }
 
 export function effectOf(node: GraphNode | undefined): EffectConfig | null {
-  return node && isEffectNodeType(node.type)
-    ? (node.data as { effect: EffectConfig }).effect
-    : null;
+  return isEffectNode(node) ? node.data.effect : null;
 }
 
 /**
@@ -197,7 +196,7 @@ function placeTrim(
     effects[previousIndex] = {
       ...previous,
       outputGain: previous.outputGain * level,
-    } as EffectConfig;
+    };
     return { effect, trim: pending };
   }
   if (trim.sources?.length) {
@@ -217,7 +216,7 @@ function placeTrim(
       ...effect,
       outputGain: level === 0 && effect.dryWet < 1 ? 0 : effect.outputGain,
       signalGain: level,
-    } as EffectConfig,
+    },
     trim: pending,
   };
 }
@@ -797,7 +796,7 @@ export class RegionLowerer {
         ports.set(position, { chain, exits });
       }
     }
-    return { effect: base as SplitEffect, ports };
+    return { effect: base, ports };
   }
 
   /** A point after the node: its output is a real signal. */
@@ -1191,7 +1190,7 @@ class SegmentLowerer {
     const { sidechain: _, ...effect } = config;
     const placed = placeTrim(
       effects,
-      { ...effect, id, order: effects.length } as EffectConfig,
+      { ...effect, id, order: effects.length },
       trim,
       this.regions.trims,
       this.owner
@@ -1316,7 +1315,7 @@ class SegmentLowerer {
       chains,
       id: split,
       order,
-    } as EffectConfig;
+    };
   }
 
   private checkDepth(nodeId: string, level: number): void {

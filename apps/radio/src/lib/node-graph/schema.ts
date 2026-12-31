@@ -18,6 +18,7 @@ import {
   findEffectInTree,
   isEffectContainer,
 } from "@avoid.quest/media/opendaw";
+import type { OpenDawEffectOfType } from "@avoid.quest/media/opendaw";
 import { z } from "zod";
 
 import { nodeEffectConfigSchema } from "@/lib/audio/effects/effect-config-schema";
@@ -146,11 +147,8 @@ const TYPED_NODE_TYPES = [
 
 const LOOSE_NODE_TYPES = NODE_TYPES.filter(
   (type): type is Exclude<NodeType, (typeof TYPED_NODE_TYPES)[number]> =>
-    !(TYPED_NODE_TYPES as readonly string[]).includes(type)
-) as [
-  Exclude<NodeType, (typeof TYPED_NODE_TYPES)[number]>,
-  ...Exclude<NodeType, (typeof TYPED_NODE_TYPES)[number]>[],
-];
+    !TYPED_NODE_TYPES.some((typed) => typed === type)
+);
 
 const unitSchema = z.number().min(0).max(1);
 
@@ -391,6 +389,17 @@ const crossfadeNodeSchema = z.object({
   type: z.literal("crossfade"),
 });
 
+/** Its type is its effect's, so to know the one is to know the other. */
+export type EffectNode = {
+  [TType in EffectNodeType]: {
+    data: { effect: OpenDawEffectOfType<TType> };
+    id: string;
+    pinned?: boolean | undefined;
+    position: z.infer<typeof positionSchema>;
+    type: TType;
+  };
+}[EffectNodeType];
+
 const effectNodeSchema = z
   .object({
     ...nodeBase,
@@ -414,11 +423,12 @@ const effectNodeSchema = z
       path: ["data", "effect", "chains"],
     }
   )
-  .transform((node) => ({
-    ...node,
+  .transform((node): EffectNode => {
     // The node id is the EffectConfig id, so openDAW can update in place.
-    data: { effect: { ...node.data.effect, id: node.id } as EffectConfig },
-  }));
+    const data = { effect: { ...node.data.effect, id: node.id } };
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- the first check above ties the effect's type to the node's
+    return { ...node, data } as EffectNode;
+  });
 
 const mergeNodeSchema = z.object({
   ...nodeBase,
@@ -595,7 +605,6 @@ export type RadioSourceNode = Extract<GraphNode, { type: RadioSourceNodeType }>;
 export type NativeNodeType = (typeof NATIVE_NODE_TYPES)[number];
 export type NativeNode = Extract<GraphNode, { type: NativeNodeType }>;
 export type ModulationNode = Extract<GraphNode, { type: ModulationNodeType }>;
-export type EffectNode = Extract<GraphNode, { type: EffectNodeType }>;
 
 export function isModulationNode(
   node: GraphNode | undefined
@@ -604,7 +613,7 @@ export function isModulationNode(
 }
 
 export function isNativeNodeType(type: NodeType): type is NativeNodeType {
-  return (NATIVE_NODE_TYPES as readonly NodeType[]).includes(type);
+  return NATIVE_NODE_TYPES.some((native) => native === type);
 }
 
 export function isNativeNode(node: GraphNode): node is NativeNode {
@@ -623,13 +632,22 @@ export function withNodeData<TNode extends GraphNode>(
   return { ...node, data: { ...node.data, ...changes } };
 }
 
+/** `node` with `changes` in its effect, whose id and type stay the node's. */
+export function withEffect<TNode extends EffectNode>(
+  node: TNode,
+  changes: Partial<EffectConfig>
+): TNode {
+  const effect = { ...node.data.effect, ...changes };
+  return {
+    ...node,
+    data: { effect: { ...effect, id: node.id, type: node.type } },
+  };
+}
+
 export function isRadioSourceNode(
   node: GraphNode | undefined
 ): node is RadioSourceNode {
-  return (
-    node !== undefined &&
-    (RADIO_SOURCE_NODE_TYPES as readonly string[]).includes(node.type)
-  );
+  return RADIO_SOURCE_NODE_TYPES.some((type) => type === node?.type);
 }
 
 /** A node with a channel strip: a Station, Track, File or Audio input. */
@@ -685,7 +703,7 @@ export function stripForType(
   if (type === "deviceIn") {
     return { ...DEFAULT_INPUT_STRIP, ...common };
   }
-  const media = "speed" in from ? (from as Partial<MediaStrip>) : {};
+  const media = "speed" in from ? from : {};
   return { ...DEFAULT_MEDIA_STRIP, ...media, ...common };
 }
 
@@ -714,10 +732,7 @@ export function getNodeGraphReadOnlyVersion(raw: unknown): number | null {
   return version !== null && version > NODE_GRAPH_VERSION ? version : null;
 }
 
-const STRIP_SOURCE_TYPES: ReadonlySet<string> = new Set([
-  ...RADIO_SOURCE_NODE_TYPES,
-  "deviceIn",
-]);
+const STRIP_SOURCE_TYPES = [...RADIO_SOURCE_NODE_TYPES, "deviceIn"] as const;
 
 /**
  * v1 → v2: every source gets its default channel strip. Read leniently,
@@ -726,29 +741,26 @@ const STRIP_SOURCE_TYPES: ReadonlySet<string> = new Set([
  * schema to fill or refuse.
  */
 function upgradeV1(raw: object): object {
-  const { nodes } = raw as { nodes?: unknown };
+  const nodes: unknown = Reflect.get(raw, "nodes");
   return {
     ...raw,
     nodes: Array.isArray(nodes)
       ? nodes.map((node: unknown) => {
+          if (typeof node !== "object" || node === null) {
+            return node;
+          }
+          const stored: unknown = Reflect.get(node, "type");
+          const type = STRIP_SOURCE_TYPES.find((source) => source === stored);
+          const data: unknown = Reflect.get(node, "data");
           if (
-            typeof node !== "object" ||
-            node === null ||
-            !STRIP_SOURCE_TYPES.has(String((node as { type?: unknown }).type))
+            !type ||
+            typeof data !== "object" ||
+            data === null ||
+            "strip" in data
           ) {
             return node;
           }
-          const { data, type } = node as { data?: unknown; type: string };
-          if (typeof data !== "object" || data === null || "strip" in data) {
-            return node;
-          }
-          return {
-            ...node,
-            data: {
-              ...data,
-              strip: stripForType(type as RadioSourceNodeType | "deviceIn"),
-            },
-          };
+          return { ...node, data: { ...data, strip: stripForType(type) } };
         })
       : nodes,
     version: 2,
@@ -763,12 +775,17 @@ const UPGRADES: Record<number, (raw: object) => object> = {
 /** Upgrades a stored graph to the current version and parses it. */
 export function migrateNodeGraph(raw: unknown): NodeGraphMigration {
   const version = readVersion(raw);
-  if (version === null || version < 1) {
+  if (
+    typeof raw !== "object" ||
+    raw === null ||
+    version === null ||
+    version < 1
+  ) {
     return { error: "Patch has no valid version", status: "invalid" };
   }
   if (version > NODE_GRAPH_VERSION) {
     const view = nodeGraphSchema.safeParse({
-      ...(raw as object),
+      ...raw,
       version: NODE_GRAPH_VERSION,
     });
     return {
@@ -777,7 +794,7 @@ export function migrateNodeGraph(raw: unknown): NodeGraphMigration {
       version,
     };
   }
-  let upgraded = raw as object;
+  let upgraded = raw;
   for (let step = version; step < NODE_GRAPH_VERSION; step += 1) {
     upgraded = UPGRADES[step]?.(upgraded) ?? upgraded;
   }

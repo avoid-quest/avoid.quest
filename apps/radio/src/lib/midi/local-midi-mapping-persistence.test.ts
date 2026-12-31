@@ -36,6 +36,13 @@ function withLocalStorage(
   }
 }
 
+const visit = () =>
+  createMidiControl({
+    browser: unsupportedBrowser,
+    persistence: createLocalMidiMappingPersistence(),
+    staticActions: [],
+  }).getSnapshot();
+
 describe("createLocalMidiMappingPersistence", () => {
   test("returns no mappings when browser storage cannot be read", () => {
     withLocalStorage(
@@ -90,6 +97,36 @@ describe("createLocalMidiMappingPersistence", () => {
         createLocalMidiMappingPersistence().read()?.state.mappings
       ).toEqual(mappings);
     });
+  });
+
+  test("keeps the old mappings that can be read when one of them is damaged", () => {
+    let stored = JSON.stringify({
+      state: {
+        activePresetId: null,
+        enabled: true,
+        mappings: [
+          { actionId: "crossfader", channel: 0, control: 1, type: "cc" },
+          { actionId: "master-volume", channel: 0, control: 2, type: "wheel" },
+        ],
+      },
+      version: 1,
+    });
+    withLocalStorage(
+      {
+        getItem: () => stored,
+        setItem: (_key, value) => {
+          stored = value;
+        },
+      },
+      () => {
+        const kept = [
+          { channel: 0, control: 1, targetId: "mixer:crossfader", type: "cc" },
+        ];
+        expect(visit().mappings).toMatchObject(kept);
+        expect(visit().mappings).toMatchObject(kept);
+        expect(visit().enabled).toBe(true);
+      }
+    );
   });
 
   test("reloads partial transform updates written through MidiControl", () => {

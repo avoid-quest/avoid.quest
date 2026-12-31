@@ -12,6 +12,7 @@ import type {
 } from "@avoid.quest/media/midi";
 import { Effect } from "effect";
 
+import { isRecord, readMidiMapping } from "./midi-mapping";
 import { publishModulationMidi, resetModulationMidi } from "./modulation-input";
 import { getMidiPresetById } from "./presets";
 import { DEFAULT_TRANSFORM } from "./types";
@@ -33,8 +34,15 @@ export type PersistedMidiControl = {
   version: number;
 };
 
+/** As it was saved: before version 2 its mappings have another shape. */
+export type StoredMidiControl = {
+  state: Omit<PersistedMidiControlState, "mappings"> & { mappings: unknown };
+  version: number;
+};
+
 export type MidiMappingPersistence = {
-  read: () => PersistedMidiControl | null;
+  /** From version 2 on, with its mappings checked. */
+  read: () => PersistedMidiControl | StoredMidiControl | null;
   write: (value: PersistedMidiControl) => void;
 };
 
@@ -166,37 +174,39 @@ const toMapping = ({
   ...(transform ? { transform: { ...DEFAULT_TRANSFORM, ...transform } } : {}),
 });
 
+const isCurrent = (
+  stored: PersistedMidiControl | StoredMidiControl
+): stored is PersistedMidiControl => stored.version >= 2;
+
 function migratePersistedControl(
-  stored: PersistedMidiControl
+  stored: PersistedMidiControl | StoredMidiControl
 ): PersistedMidiControl {
-  if (stored.version >= 2) {
+  if (isCurrent(stored)) {
     return stored;
   }
-  const mappings = (
-    Array.isArray(stored.state.mappings)
-      ? (stored.state.mappings as unknown as Record<string, unknown>[])
-      : []
-  )
-    .map((mapping) => {
-      const legacyId = mapping.actionId ?? mapping.targetId;
-      const targetId =
-        typeof legacyId === "string"
-          ? (LEGACY_TARGET_IDS[legacyId] ?? legacyId)
-          : "";
-      if (!targetId) {
-        return null;
-      }
-      return {
-        channel: mapping.channel,
-        control: mapping.control,
+  const old: readonly unknown[] = Array.isArray(stored.state.mappings)
+    ? stored.state.mappings
+    : [];
+  const mappings = old.filter(isRecord).flatMap((mapping) => {
+    const legacyId = mapping.actionId ?? mapping.targetId;
+    const targetId =
+      typeof legacyId === "string"
+        ? (LEGACY_TARGET_IDS[legacyId] ?? legacyId)
+        : "";
+    if (!targetId) {
+      return [];
+    }
+    const { channel, control, transform, type } = mapping;
+    return (
+      readMidiMapping({
+        channel,
+        control,
         targetId,
-        type: mapping.type,
-        ...(mapping.transform
-          ? { transform: { ...DEFAULT_TRANSFORM, ...mapping.transform } }
-          : {}),
-      } as MidiMapping;
-    })
-    .filter((mapping): mapping is MidiMapping => mapping !== null);
+        type,
+        ...(transform ? { transform } : {}),
+      }) ?? []
+    );
+  });
   return {
     state: { ...stored.state, mappings },
     version: 2,

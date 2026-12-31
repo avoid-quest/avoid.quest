@@ -271,6 +271,7 @@ export function readGitChangelog(
     try {
       git(root, ["fetch", "--quiet", `--deepen=${DEEPEN_COUNT}`]);
     } catch {
+      // oxlint-disable-next-line no-console -- the log of a build is where this is looked for
       console.warn("[changelog] Shallow clone; older changes are missing");
     }
   }
@@ -285,6 +286,7 @@ export function readGitChangelog(
     ]);
     return parseGitChangelog(root, log, options);
   } catch {
+    // oxlint-disable-next-line no-console -- the log of a build is where this is looked for
     console.warn("[changelog] No git history; the changelog is empty");
     return [];
   }

@@ -47,6 +47,7 @@ if (
   !Reflect.has(globalThis, SENTRY_WARNING_SHOWN)
 ) {
   Reflect.set(globalThis, SENTRY_WARNING_SHOWN, true);
+  // oxlint-disable-next-line no-console -- the log of a build is where this is looked for
   console.warn(
     `[radio] Sentry sourcemap upload disabled: missing ${missingSentryBuildEnv.join(", ")}`
   );

@@ -156,4 +156,5 @@ if (app === "radio") {
 }
 writeFileSync(path.join(out, "build.json"), JSON.stringify({ sourceRevision }));
 
+// oxlint-disable-next-line no-console -- a script answers where it was started
 console.log(`Prepared ${app} licenses for ${visited.size} packages`);

@@ -195,6 +195,13 @@ function deviceSource(
   };
 }
 
+const bandcampTrack = (id: string, streamUrl: string): Radio => ({
+  id,
+  name: id,
+  platformMetadata: { itemType: "track", platform: "bandcamp", url: "" },
+  streamUrl,
+});
+
 function renderDeckA() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
@@ -625,6 +632,21 @@ describe("DeckPanel source picker", () => {
     });
 
     expect(isPickerOpen(view)).toBeFalse();
+  });
+
+  test("a form to change the source stays for its next track, and closes for another source", () => {
+    const isFormOpen = () =>
+      view.queryByRole("button", { name: CHANGE_SOURCE }) === null;
+    landSource(bandcampTrack("album", "https://track.test/1"));
+    const view = renderDeckA();
+    fireEvent.click(view.getByRole("button", { name: CHANGE_SOURCE }));
+    expect(isFormOpen()).toBeTrue();
+
+    act(() => landSource(bandcampTrack("album", "https://track.test/2")));
+    expect(isFormOpen()).toBeTrue();
+
+    act(() => landSource(bandcampTrack("single", "https://track.test/3")));
+    expect(isFormOpen()).toBeFalse();
   });
 
   test("a link with the name of a file changes its source once it is a station", () => {

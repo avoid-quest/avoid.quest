@@ -128,6 +128,7 @@ export function TracklistView({
               isPending={
                 !!pendingTrackUrl && getTrackPlayUrl(track) === pendingTrackUrl
               }
+              // oxlint-disable-next-line react/no-array-index-key -- A playlist can hold the same track twice.
               key={`${index}:${getTrackKey(track)}`}
               onPlay={playTrack}
               track={track}

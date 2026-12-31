@@ -105,8 +105,7 @@ export function BandControls({
             defaultValue={DEFAULT_CROSSOVERS[bandCountOf(effect)][index]}
             description="Where one band hands over to the next"
             format={paramFormatters.frequency}
-            // Bands are positional, so a crossover's knob is too.
-            // biome-ignore lint/suspicious/noArrayIndexKey: one knob per crossover slot
+            // oxlint-disable-next-line react/no-array-index-key -- Bands are positional, so a crossover's knob is too.
             key={index}
             label={label}
             max={MAX_CROSSOVER_HZ}

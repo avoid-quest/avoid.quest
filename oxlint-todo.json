@@ -493,10 +493,6 @@
     "apps/radio/src/components/radio/node/node-inspector.test.tsx",
     "apps/radio/src/lib/hooks/use-deck-state.test.tsx"
   ],
-  "react/no-array-index-key": [
-    "apps/radio/src/components/radio/dj/deck/deck-tracklist.tsx",
-    "apps/radio/src/components/radio/node/split-nodes.tsx"
-  ],
   "react/set-state-in-effect": [
     "apps/radio/src/components/client-only.tsx",
     "apps/radio/src/components/radio/radio-now-playing.tsx",

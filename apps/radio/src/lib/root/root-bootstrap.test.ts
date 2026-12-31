@@ -1,4 +1,4 @@
-import { describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, jest, mock, spyOn, test } from "bun:test";
 
 import type { SyncChanges } from "@/lib/collections";
 import {
@@ -56,6 +56,10 @@ describe("loadRootSyncChanges", () => {
 });
 
 describe("initializeRootCollections", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   test("waits for the mode's screen at home, and nowhere else", async () => {
     let arrive = () => undefined as void;
     const loadScreen = mock(
@@ -69,15 +73,18 @@ describe("initializeRootCollections", () => {
     await initializeRootCollections(false, loadScreen, start);
     expect(loadScreen).toHaveBeenCalledTimes(1);
 
+    jest.useFakeTimers();
     let isDone = false;
     const home = initializeRootCollections(true, loadScreen, start).then(() => {
       isDone = true;
     });
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await jest.advanceTimersByTimeAsync(20);
     expect(loadScreen).toHaveBeenCalledTimes(2);
     expect(isDone).toBe(false);
     arrive();
+    await jest.advanceTimersByTimeAsync(0);
     await home;
+    expect(isDone).toBe(true);
   });
 
   test("DJ starts before it is drawn, once its screen is there, and Single only after", async () => {

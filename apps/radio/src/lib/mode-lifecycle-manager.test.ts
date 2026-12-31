@@ -588,8 +588,10 @@ describe("mode lifecycle manager", () => {
 
   test("coalesces duplicate startup synchronization for the same mode", async () => {
     insertPlaybackSession("node");
+    const activating = Promise.withResolvers<void>();
     const releaseActivation = Promise.withResolvers<void>();
     const activateNode = mock(async () => {
+      activating.resolve();
       await releaseActivation.promise;
     });
     const manager = createModeManager({
@@ -614,7 +616,7 @@ describe("mode lifecycle manager", () => {
     const requests = createModeLifecycleRequests({ manager });
 
     const firstSynchronization = requests.synchronizeMode("node");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await activating.promise;
     expect(manager.getSnapshot()).toMatchObject({
       currentMode: null,
       phase: "activating",

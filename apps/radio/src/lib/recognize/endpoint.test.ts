@@ -378,11 +378,13 @@ describe("handleRecognizeRequest", () => {
   });
 
   test("returns 499 and cancels a stalled body when the client aborts", async () => {
-    const { body, cancel } = stalledBody();
+    const { body, cancel, stalled } = stalledBody();
     const controller = new AbortController();
     const request = makeRequest({ body, signal: controller.signal });
-    setTimeout(() => controller.abort(), 20);
-    const response = await call(request);
+    const answer = call(request);
+    await stalled;
+    controller.abort();
+    const response = await answer;
 
     await expectProblem(response, 499, "RECOGNIZE_ABORTED");
     expect(cancel).toHaveBeenCalledTimes(1);
@@ -415,11 +417,14 @@ describe("handleRecognizeRequest", () => {
 /** A body that sends a partial chunk, then never ends. */
 function stalledBody(chunk = '{"sampleMs":') {
   const cancel = mock((_reason?: unknown) => undefined);
+  const { promise: stalled, resolve: stall } = Promise.withResolvers<void>();
   const body = new ReadableStream<Uint8Array>({
     cancel,
+    // The first chunk has been read, and the next one is waited for.
+    pull: () => stall(),
     start(controller) {
       controller.enqueue(new TextEncoder().encode(chunk));
     },
   });
-  return { body, cancel };
+  return { body, cancel, stalled };
 }

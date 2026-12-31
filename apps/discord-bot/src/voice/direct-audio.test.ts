@@ -1,4 +1,12 @@
-import { describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  mock,
+  test,
+} from "bun:test";
 
 import {
   DirectAudioFetchError,
@@ -14,9 +22,12 @@ async function readStream(stream: NodeJS.ReadableStream): Promise<string> {
   return output;
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe("fetchDirectAudioStream", () => {
   test("rejects direct private, localhost, link-local, and metadata URLs before fetching", async () => {
@@ -148,13 +159,15 @@ describe("fetchDirectAudioStream", () => {
         })
     );
 
-    await expect(
+    const answer = expect(
       fetchDirectAudioStream(initialUrl, {
         fetchImpl,
         headerFetchTimeoutMs: 1,
         resolveHostname: async () => ["93.184.216.34"],
       })
     ).rejects.toBeInstanceOf(DirectAudioHeaderTimeoutError);
+    await jest.advanceTimersByTimeAsync(1);
+    await answer;
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
@@ -175,16 +188,16 @@ describe("fetchDirectAudioStream", () => {
       }
     );
 
-    await delay(5);
+    await jest.advanceTimersByTimeAsync(5);
     expect(headerSignal?.aborted).toBe(false);
     await expect(readStream(result.stream)).resolves.toBe("audio-bytes");
   });
 
   test("returns a byte-mode stream and cancels the response body if destroyed before reading", async () => {
-    let cancelled = false;
+    const cancelled = Promise.withResolvers<void>();
     const body = new ReadableStream<Uint8Array>({
       cancel() {
-        cancelled = true;
+        cancelled.resolve();
       },
       start() {
         // Keep stream open until destroyed.
@@ -202,7 +215,6 @@ describe("fetchDirectAudioStream", () => {
 
     expect(result.stream.readableObjectMode).toBe(false);
     result.stream.destroy();
-    await delay(5);
-    expect(cancelled).toBe(true);
+    await expect(cancelled.promise).resolves.toBeUndefined();
   });
 });

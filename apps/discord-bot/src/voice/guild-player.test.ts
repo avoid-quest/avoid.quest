@@ -1,9 +1,11 @@
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
   expect,
+  jest,
   mock,
   spyOn,
   test,
@@ -72,7 +74,7 @@ function createDeferred<T>(): Deferred<T> {
 }
 
 function flushPromises(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
+  return jest.advanceTimersByTimeAsync(0);
 }
 
 function createVoiceChannel(guildId: string) {
@@ -207,12 +209,18 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  jest.useFakeTimers();
   emitAudioPlayerIdle = undefined;
   audioPlayerPlayMock.mockClear();
   audioPlayerStopMock.mockClear();
   createAudioResourceMock.mockClear();
   fetchDirectAudioStreamMock.mockClear();
   joinVoiceChannelMock.mockClear();
+});
+
+afterEach(() => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
 });
 
 afterAll(() => {

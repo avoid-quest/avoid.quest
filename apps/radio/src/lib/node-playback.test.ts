@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { AudioPlaybackError } from "@avoid.quest/media";
 import { current } from "@avoid.quest/media/queue";
@@ -267,13 +275,13 @@ async function writeFromOtherTab(
       })
     )
   );
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await jest.advanceTimersByTimeAsync(0);
   const written = getPlaybackSession("node");
   for (const listener of harness.otherTabListeners) {
     listener();
   }
   beforeTakenIn?.();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await jest.advanceTimersByTimeAsync(0);
   await harness.playback.whenSettled();
   return written;
 }
@@ -316,6 +324,7 @@ beforeEach(async () => {
   await resetCollections();
   resetAllPlaybackRuntime();
   insertSettings();
+  jest.useFakeTimers();
 });
 
 afterEach(async () => {
@@ -324,6 +333,8 @@ afterEach(async () => {
     await playback.deactivate();
   }
   harnessPlaybacks.clear();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   modes.player = undefined;
   modes.createNodeEngine = undefined;
   leaveBrowser();
@@ -385,7 +396,7 @@ describe("Node Playback", () => {
     const session = buildNodeSessionFromGraph(patch([station("a")]));
     const graph = { ...session.graph, futureField: "keep me", version: NEWER };
     await writeLegacyRecord(playbackSessionsCollection, { ...session, graph });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
     const harness = createHarness();
     const { playback, store } = harness;
     await playback.activate();

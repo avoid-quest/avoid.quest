@@ -186,7 +186,7 @@ test("shows damaged and saved stations as the app itself lists them", async () =
         .mode
     ).toBe(app.mode);
   }
-}, 30_000);
+});
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -366,8 +366,12 @@ describe("what is on, before the app is there", () => {
     placeTitle: "Torino",
     streamUrl: `https://radio.test/${id}`,
   });
+  const now = Date.parse("2026-10-23T22:00:00Z");
+  beforeEach(() => {
+    jest.setSystemTime(now);
+  });
   const show = (id: string, endsIn: number) => ({
-    endsAt: Date.now() + endsIn,
+    endsAt: now + endsIn,
     line: "Night · Jack",
     picture: `https://radio.test/${id}-show.jpg`,
   });

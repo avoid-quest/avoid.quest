@@ -329,7 +329,7 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
       env: { ...process.env, AVOID_QUEST_PERSISTENCE_SCENARIO: "1" },
       stderr: "pipe",
       stdout: "pipe",
-      timeout: 30_000,
+      timeout: 5000,
     });
     const [stderr, exitCode] = await Promise.all([
       new Response(child.stderr).text(),
@@ -339,5 +339,5 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
       errors: "",
       exitCode: 0,
     });
-  }, 35_000);
+  });
 }

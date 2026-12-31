@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, expect, jest, test } from "bun:test";
 
 if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
   const { useLiveQuery } = await import("@tanstack/react-db");
@@ -45,7 +45,13 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
   });
 
   beforeAll(initializeSettings);
-  afterEach(cleanup);
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    cleanup();
+    jest.useRealTimers();
+  });
 
   test("mode-only consumers ignore delays while audio and delay consumers update", () => {
     act(() => {
@@ -182,7 +188,7 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
       };
       // Before they are stored, and after.
       check();
-      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      await act(() => jest.advanceTimersByTimeAsync(0));
       check();
     }
   });
@@ -262,7 +268,7 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
       env: { ...process.env, AVOID_QUEST_SUBSCRIPTION_REGRESSIONS: "1" },
       stderr: "pipe",
       stdout: "pipe",
-      timeout: 15_000,
+      timeout: 5000,
     });
     const [stderr, exitCode] = await Promise.all([
       new Response(child.stderr).text(),
@@ -272,5 +278,5 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
       errors: "",
       exitCode: 0,
     });
-  }, 20_000);
+  });
 }

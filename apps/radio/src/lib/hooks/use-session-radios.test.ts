@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  test,
+} from "bun:test";
 
 import { wasSessionRadioEvicted } from "@/lib/collections/session-radios";
 
@@ -56,6 +64,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  setSystemTime();
   await resetSessionRadios();
 });
 
@@ -293,6 +302,8 @@ describe("session radios", () => {
   });
 
   test("adds new session radios ahead of restored records", async () => {
+    const now = Date.parse("2026-10-23T12:00:00Z");
+    setSystemTime(now);
     await sessionRadiosCollection.stateWhenReady();
 
     sessionStorage.setItem(
@@ -300,7 +311,7 @@ describe("session radios", () => {
       JSON.stringify({
         "s:rg_restored": {
           data: {
-            addedAt: Date.now() + 60_000,
+            addedAt: now + 60_000,
             id: "rg_restored",
             name: "Restored",
             streamUrl: "https://radio.example/restored.mp3",

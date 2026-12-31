@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 
@@ -39,9 +39,12 @@ beforeEach(async () => {
   playbackSessionsCollection.insert(
     buildSingleSessionFromLegacyState({ radio: station("theirs"), volume: 0.2 })
   );
+  jest.useFakeTimers();
 });
 afterEach(() => {
   cleanup();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   modes.single = singleOfThePage;
   resetAllPlaybackRuntime();
   page.restore();
@@ -57,7 +60,7 @@ test("tells the player of the station only after the screen has been drawn", asy
   gone.unmount();
   renderHook(useSingleSession);
   expect(rebindStation).not.toHaveBeenCalled();
-  await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+  await act(() => jest.advanceTimersByTimeAsync(5));
   expect(rebindStation).toHaveBeenCalledTimes(1);
 });
 

@@ -184,7 +184,7 @@ test("a query cancels a found song that still opens, and it can be loaded again"
   spyOn(loaders, "loadSearchSource").mockResolvedValue({ radio: station });
   await foundSongsCollection.stateWhenReady();
   foundSongsCollection.insert({
-    foundAt: Date.now(),
+    foundAt: 1,
     id: "xtal",
     station: "NTS 1",
     title: "Xtal",

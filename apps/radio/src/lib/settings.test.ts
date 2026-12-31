@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 
 import {
   createDefaultChannel,
@@ -57,8 +57,13 @@ function insertStaleSession(id: PlaybackSessionId) {
   });
 }
 
-beforeEach(clearCollections);
+beforeEach(async () => {
+  await clearCollections();
+  jest.useFakeTimers();
+});
 afterEach(async () => {
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
   stopLegacyMultipleListeners();
   await clearCollections();
 });
@@ -79,7 +84,7 @@ describe("resetAllSettings", () => {
       id: "multiple",
       masterVolume: 0.2,
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await jest.advanceTimersByTimeAsync(0);
     expect(
       playbackSessionsCollection.state.has(LEGACY_MULTIPLE_SESSION_ID)
     ).toBe(true);

@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  setSystemTime,
+  test,
+} from "bun:test";
 
 import { JSDOM } from "jsdom";
 
@@ -22,6 +30,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   setSystemTime();
 });
 
@@ -65,6 +74,7 @@ test("public guide tolerates partial failures and caches without sessions", asyn
 });
 
 test("slow providers have a hard deadline and at most three concurrent fetches", async () => {
+  jest.useFakeTimers();
   let active = 0;
   let maximum = 0;
   let aborted = 0;
@@ -89,10 +99,15 @@ test("slow providers have a hard deadline and at most three concurrent fetches",
     providerTimeoutMs: 30,
     timeoutMs: 45,
   });
-  const started = performance.now();
-  const response = await guide.handle();
+  const answered = mock();
+  const answer = guide.handle();
+  void answer.then(answered);
+  await jest.advanceTimersByTimeAsync(44);
+  expect(answered).not.toHaveBeenCalled();
+  await jest.advanceTimersByTimeAsync(1);
+  expect(answered).toHaveBeenCalledTimes(1);
+  const response = await answer;
   const xml = await response.text();
-  expect(performance.now() - started).toBeLessThan(500);
   expect(maximum).toBe(3);
   expect(active).toBe(0);
   expect(aborted).toBeGreaterThanOrEqual(3);

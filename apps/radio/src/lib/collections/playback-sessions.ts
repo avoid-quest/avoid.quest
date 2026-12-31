@@ -859,21 +859,22 @@ async function externalizeChannelNamModels(
       }
     })
   );
-  return externalized.reduce<EffectConfig[]>((updatedEffects, result) => {
-    if (!result) {
-      return updatedEffects;
+  let updatedEffects = effects;
+  for (const result of externalized) {
+    if (result) {
+      updatedEffects = updateEffectInTree(
+        updatedEffects,
+        result.model.id,
+        (effect) =>
+          ({
+            ...effect,
+            modelData: null,
+            modelId: result.modelId,
+          }) as EffectConfig
+      );
     }
-    return updateEffectInTree(
-      updatedEffects,
-      result.model.id,
-      (effect) =>
-        ({
-          ...effect,
-          modelData: null,
-          modelId: result.modelId,
-        }) as EffectConfig
-    );
-  }, effects);
+  }
+  return updatedEffects;
 }
 
 /**

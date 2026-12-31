@@ -117,7 +117,7 @@ export function buildMultipleSessionFromNodeSession(
   );
   const channelIds = new Set<string>();
   const channels = [...node.channels]
-    .sort((a, b) => a.order - b.order)
+    .toSorted((a, b) => a.order - b.order)
     .flatMap((lane): MultipleChannelRecord[] => {
       if (!(lane.radio && stationLaneIds.has(lane.id))) {
         return [];

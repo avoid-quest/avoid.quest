@@ -142,11 +142,13 @@ describe("a stored Distortion", () => {
         stored("distortion", { amount, oversample: "2x" }),
         input
       );
-      const furthest = now.reduce(
-        (most, value, index) =>
-          Math.max(most, Math.abs(value - driven(amount, input[index] ?? 0))),
-        0
-      );
+      let furthest = 0;
+      for (const [index, value] of now.entries()) {
+        furthest = Math.max(
+          furthest,
+          Math.abs(value - driven(amount, input[index] ?? 0))
+        );
+      }
       expect(furthest).toBeLessThan(1e-5);
     }
   );

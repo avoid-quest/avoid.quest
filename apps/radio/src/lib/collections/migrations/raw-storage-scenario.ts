@@ -367,11 +367,11 @@ async function runScenario({
     mode: collections.getSettings()?.player.mode,
     nodeStations,
     refusedSessionWrites: localStorage.refused.get(SESSIONS_KEY) ?? 0,
-    sessionIds: [...playbackSessionsCollection.state.keys()].sort(),
+    sessionIds: [...playbackSessionsCollection.state.keys()].toSorted(),
     storedMode: storedSettings["s:app-settings"]?.data?.player?.mode,
     storedSessionIds: Object.values(storedSessions)
       .map((entry) => (entry as { data?: { id?: string } }).data?.id ?? "")
-      .sort(),
+      .toSorted(),
   };
 }
 

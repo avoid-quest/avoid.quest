@@ -9,8 +9,13 @@ import { changeEffectTree } from "./channel-effects";
 import type { ChannelEffectsChange } from "./channel-effects";
 
 type Change = Parameters<typeof changeEffectTree>[1];
-const changed = (...changes: readonly Change[]): EffectConfig[] =>
-  changes.reduce<EffectConfig[]>(changeEffectTree, []);
+const changed = (...changes: readonly Change[]): EffectConfig[] => {
+  let tree: EffectConfig[] = [];
+  for (const change of changes) {
+    tree = changeEffectTree(tree, change);
+  }
+  return tree;
+};
 const add = (
   type: "Delay" | "Maximizer",
   chainId?: string

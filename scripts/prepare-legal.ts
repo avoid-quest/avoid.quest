@@ -56,7 +56,7 @@ function collect(directory: string) {
         ...new Bun.Glob(pattern).scanSync({ cwd: resolved, onlyFiles: true }),
       ])
       .filter((file) => licensePattern.test(path.basename(file)))
-      .sort()
+      .toSorted()
       .map(
         (file) => `${file}\n${readFileSync(path.join(resolved, file), "utf-8")}`
       );
@@ -88,7 +88,7 @@ function collect(directory: string) {
   for (const name of Object.keys({
     ...manifest.dependencies,
     ...manifest.peerDependencies,
-  }).sort()) {
+  }).toSorted()) {
     const dependency = findDependency(resolved, name);
     if (dependency) {
       collect(dependency);
@@ -100,7 +100,7 @@ function collect(directory: string) {
 collect(appRoot);
 writeFileSync(
   path.join(out, "dependencies.txt"),
-  notices.sort().join("\n\n========\n\n")
+  notices.toSorted().join("\n\n========\n\n")
 );
 for (const file of [
   "LICENSE",

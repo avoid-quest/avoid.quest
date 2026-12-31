@@ -1519,12 +1519,14 @@ describe("session persistence and init", () => {
       });
     }
     expect(sessionRadiosCollection.state.has("rg_oldest")).toBe(false);
-    const listed = [...sessionRadiosCollection.state.keys()].sort();
+    const listed = [...sessionRadiosCollection.state.keys()].toSorted();
 
     writeNodeSessionGraph(graph);
     writeNodeSessionGraph({ ...graph, viewport: { x: 5, y: 5, zoom: 1 } });
 
-    expect([...sessionRadiosCollection.state.keys()].sort()).toEqual(listed);
+    expect([...sessionRadiosCollection.state.keys()].toSorted()).toEqual(
+      listed
+    );
   });
 
   test("initializePlaybackSessions keeps a Station whose session radio is still stored", async () => {

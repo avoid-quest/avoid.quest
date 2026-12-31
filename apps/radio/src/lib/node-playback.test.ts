@@ -725,7 +725,7 @@ describe("Node Playback across tabs", () => {
     await commit(harness, withStation("a", { volume: 0.2 }));
 
     const stored = getPlaybackSession("node")?.graph;
-    expect(stored?.nodes.map((node) => node.id).sort()).toEqual([
+    expect(stored?.nodes.map((node) => node.id).toSorted()).toEqual([
       "a",
       "b",
       "speakers",

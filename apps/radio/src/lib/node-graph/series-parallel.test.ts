@@ -74,7 +74,7 @@ function wiring(graph: NodeGraph): string[] {
       (edge) =>
         `${named(edge.source)}.${edge.sourceHandle.split(":")[2]} → ${named(edge.target)}`
     )
-    .sort();
+    .toSorted();
 }
 
 function splitId(graph: NodeGraph): string {
@@ -84,7 +84,7 @@ function splitId(graph: NodeGraph): string {
 }
 
 function byId(edges: readonly GraphEdge[]): GraphEdge[] {
-  return [...edges].sort((left, right) => left.id.localeCompare(right.id));
+  return edges.toSorted((left, right) => left.id.localeCompare(right.id));
 }
 
 function parallel(): NodeGraph {

@@ -1,11 +1,13 @@
 import { deepEquals } from "@tanstack/react-db";
 import type { z } from "zod";
 
-const valueAt = (value: unknown, path: readonly PropertyKey[]): unknown =>
-  path.reduce<unknown>(
-    (whole, key) => (whole as Record<PropertyKey, unknown> | undefined)?.[key],
-    value
-  );
+const valueAt = (value: unknown, path: readonly PropertyKey[]): unknown => {
+  let found = value;
+  for (const key of path) {
+    found = (found as Record<PropertyKey, unknown> | undefined)?.[key];
+  }
+  return found;
+};
 
 /**
  * A saved row with everything that `schema` takes, or undefined if it takes it

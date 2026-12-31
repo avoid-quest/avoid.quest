@@ -134,7 +134,7 @@ export function buildNodeGraphFromMultipleRecord(
         seed.radio !== null && isKept(seed.radio)
     )
     // A stable sort keeps stored order for equal `order` values.
-    .sort((a, b) => a.order - b.order)
+    .toSorted((a, b) => a.order - b.order)
     .map(({ muted, radio, volume }): StationSeed => ({ muted, radio, volume }));
   return buildStationPatch(seeds);
 }

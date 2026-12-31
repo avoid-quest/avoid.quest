@@ -20,8 +20,8 @@ const definitions = Object.values(NODE_DEFINITIONS);
 
 describe("NODE_DEFINITIONS", () => {
   test("defines every node type under its own key", () => {
-    expect(Object.keys(NODE_DEFINITIONS).sort()).toEqual(
-      [...NODE_TYPES].sort()
+    expect(Object.keys(NODE_DEFINITIONS).toSorted()).toEqual(
+      NODE_TYPES.toSorted()
     );
     for (const [type, definition] of Object.entries(NODE_DEFINITIONS)) {
       expect(definition.type).toBe(type as NodeType);
@@ -71,7 +71,7 @@ describe("NODE_DEFINITIONS", () => {
         (definition) => definition.ship === "v1" && !definition.effectType
       )
       .map((definition) => definition.type)
-      .sort();
+      .toSorted();
     expect(v1).toEqual(
       [
         ...MODULATION_NODE_TYPES,
@@ -86,7 +86,7 @@ describe("NODE_DEFINITIONS", () => {
         "platform",
         "speakers",
         "station",
-      ].sort() as NodeType[]
+      ].toSorted() as NodeType[]
     );
   });
 
@@ -96,7 +96,7 @@ describe("NODE_DEFINITIONS", () => {
         definition.ports.some((port) => port.kind === "sidechain")
       )
       .map((definition) => definition.type)
-      .sort();
+      .toSorted();
     expect(keyed).toEqual(["Compressor", "Gate", "Vocoder"]);
   });
 

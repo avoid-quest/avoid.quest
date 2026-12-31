@@ -282,7 +282,7 @@ function liveChannelKey(
 ): string {
   return Object.keys(channels)
     .filter((channelId) => channels[channelId]?.isPlaying)
-    .sort()
+    .toSorted()
     .join(" ");
 }
 

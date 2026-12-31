@@ -557,7 +557,7 @@ function heardFrom(
     gain,
     muted,
     balance,
-    [...sources].sort(),
+    sources.toSorted(),
   ]);
 }
 
@@ -566,7 +566,7 @@ function byHeard(
   cables: readonly CablePlan[],
   heard: (cable: CablePlan) => string
 ): CablePlan[] {
-  return [...cables].sort((left, right) =>
+  return cables.toSorted((left, right) =>
     heard(left).localeCompare(heard(right))
   );
 }

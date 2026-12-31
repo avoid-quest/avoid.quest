@@ -53,7 +53,7 @@ export async function loadLocalAudioPlaylist(
 ): Promise<Radio> {
   const ordered = files
     .filter(isAudioFile)
-    .sort((a, b) =>
+    .toSorted((a, b) =>
       (a.webkitRelativePath || a.name).localeCompare(
         b.webkitRelativePath || b.name,
         undefined,

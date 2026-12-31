@@ -358,9 +358,9 @@ function updateSource(
               enumName(spec.data.direction) as keyof typeof StepsDirection
             ]
           );
-          steps.steps.fields().forEach((field, index) => {
+          for (const [index, field] of steps.steps.fields().entries()) {
             field.setValue(spec.data.values[index] ?? 0);
-          });
+          }
         },
       });
       break;

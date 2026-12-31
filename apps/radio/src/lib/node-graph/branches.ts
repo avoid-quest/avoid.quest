@@ -118,7 +118,7 @@ export function splitPortIds(
     used.add(spare + 1);
   }
   return [...used]
-    .sort((left, right) => left - right)
+    .toSorted((left, right) => left - right)
     .map((index) => `branch-${index}`);
 }
 
@@ -181,7 +181,7 @@ function branchChain(
   if (!isEffectContainer(effect)) {
     return;
   }
-  const chains = [...effect.chains].sort(
+  const chains = effect.chains.toSorted(
     (left, right) => left.order - right.order
   );
   return chains[branchIndex(handle) - 1];
@@ -225,7 +225,7 @@ export function branchCables(
         parseHandleId(edge.sourceHandle)?.kind === "audio" &&
         parseHandleId(edge.targetHandle)?.kind === "audio"
     )
-    .sort(
+    .toSorted(
       (left, right) =>
         branchIndex(left.sourceHandle) - branchIndex(right.sourceHandle)
     );
@@ -306,7 +306,7 @@ export function withBandCount(
   effect: FrequencySplitConfig,
   count: BandCount
 ): FrequencySplitConfig {
-  const chains = [...effect.chains].sort(
+  const chains = effect.chains.toSorted(
     (left, right) => left.order - right.order
   );
   return {

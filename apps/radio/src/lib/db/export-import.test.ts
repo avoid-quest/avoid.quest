@@ -489,7 +489,7 @@ describe("failed imports", () => {
       )
     );
     expect(
-      [...radiosCollection.state.values()].map((radio) => radio.name).sort()
+      [...radiosCollection.state.values()].map((radio) => radio.name).toSorted()
     ).toEqual(["NUMERIC", "No ID"]);
     expect(radiosCollection.state.get("42")?.enabled).toBe(true);
     expect(getSettings()?.player).toEqual({
@@ -1064,9 +1064,9 @@ describe("Node patch backups", () => {
     const radios = Array.from({ length: 26 }, (_, index) =>
       stationRadio(`station-${index}`)
     );
-    radios.forEach((radio, index) => {
+    for (const [index, radio] of radios.entries()) {
       saveRadio(radio, index);
-    });
+    }
     const graph = buildNodeGraphFromTemplate("start-from-multiple", {
       saved: [...radiosCollection.state.values()] as Radio[],
     });

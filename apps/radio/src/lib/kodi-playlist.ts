@@ -128,7 +128,7 @@ export function getPublicKodiStations(
   return radios
     .map((radio) => toKodiStation(radio, groupTitle))
     .filter((station): station is KodiStation => station !== null)
-    .sort(
+    .toSorted(
       (left, right) =>
         left.order - right.order || left.name.localeCompare(right.name)
     )

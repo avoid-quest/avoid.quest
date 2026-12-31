@@ -142,14 +142,14 @@ export function startFirstScreen(
     return row;
   };
   const session = read("sessionStorage", "radio-session-radios")
-    .sort(byNumber("addedAt"))
-    .reverse();
+    .toSorted(byNumber("addedAt"))
+    .toReversed();
   const sessionIds = new Set(session.map(({ id }) => id));
   const saved = read("localStorage", "radio-app-radios");
   // Nobody scrolls past a hundred stations before the app is there.
   const own = saved
     .filter(({ enabled, id }) => enabled === true && !sessionIds.has(id))
-    .sort(byNumber("order"))
+    .toSorted(byNumber("order"))
     .slice(0, 100);
   list.replaceChildren(
     ...session.map(drawRow),

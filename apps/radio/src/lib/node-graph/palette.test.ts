@@ -70,8 +70,8 @@ describe("paletteEntries", () => {
       paletteEntries(patch)
         .filter((entry) => entry.section === "modulators")
         .map((entry) => entry.id)
-        .sort()
-    ).toEqual([...MODULATION_NODE_TYPES].sort());
+        .toSorted()
+    ).toEqual(MODULATION_NODE_TYPES.toSorted());
   });
   test("offers Stations, saved stations and templates, not a second Speakers", () => {
     const entries = paletteEntries(patch, {
@@ -1238,13 +1238,13 @@ test("station search filters do not add duplicate station shortcuts to the palet
     entries
       .filter((entry) => entry.id.startsWith("station:"))
       .map((entry) => entry.id)
-      .sort()
+      .toSorted()
   ).toEqual(["station:saved-one", "station:saved-two"]);
   expect(
     entries
       .filter((entry) => entry.id.startsWith("platform:"))
       .map((entry) => entry.id)
-      .sort()
+      .toSorted()
   ).toEqual([
     "platform:bandcamp",
     "platform:mixcloud",

@@ -699,7 +699,7 @@ describe("reconnectEdge", () => {
         summed.graph.edges
           .filter((edge) => edge.target === gain)
           .map((edge) => edge.source)
-          .sort()
+          .toSorted()
       ).toEqual(["src-a", "src-b"]);
     }
   });
@@ -822,7 +822,7 @@ describe("syncStationSnapshots", () => {
     expect(findStationNode(synced, renamed)?.data.radio?.name).toBe("Renamed");
 
     const reordered = Object.fromEntries(
-      Object.entries(renamed).reverse()
+      Object.entries(renamed).toReversed()
     ) as Radio;
     expect(syncStationSnapshots(synced, () => reordered)).toBe(synced);
 

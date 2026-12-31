@@ -33,7 +33,7 @@ const TEST_FILE = /\.test\.tsx?$/u;
 const nodeDir = import.meta.dir;
 const files = [...new Bun.Glob("**/*.{ts,tsx}").scanSync(nodeDir)]
   .filter((file) => !TEST_FILE.test(file))
-  .sort();
+  .toSorted();
 
 /** Each function in `file` the compiler gave up on, with its reason. */
 function compileErrors(file: string): string[] {

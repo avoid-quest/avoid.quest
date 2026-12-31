@@ -85,7 +85,7 @@ export function resizeFrequencyChains(
   bandCount: 2 | 3 | 4,
   createBandId: () => string = () => createId("band")
 ): EffectChainConfig[] {
-  const existing = [...chains].sort((a, b) => a.order - b.order);
+  const existing = chains.toSorted((a, b) => a.order - b.order);
   const createBand = (): EffectChainConfig => ({
     effects: [],
     gain: 1,
@@ -449,7 +449,7 @@ function ChainEditor({
 
       <div className="space-y-2">
         {[...chain.effects]
-          .sort((a, b) => a.order - b.order)
+          .toSorted((a, b) => a.order - b.order)
           .map((child) => (
             <NestedEffectRow
               chain={chain}
@@ -565,7 +565,7 @@ export function ContainerParams({
         ))}
 
       {[...effect.chains]
-        .sort((a, b) => a.order - b.order)
+        .toSorted((a, b) => a.order - b.order)
         .map((chain) => (
           <ChainEditor
             chain={chain}

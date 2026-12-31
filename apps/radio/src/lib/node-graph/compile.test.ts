@@ -149,7 +149,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) =>
     entry && typeof entry === "object" && !Array.isArray(entry)
       ? Object.fromEntries(
-          Object.entries(entry).sort(([left], [right]) =>
+          Object.entries(entry).toSorted(([left], [right]) =>
             left < right ? -1 : Number(left > right)
           )
         )
@@ -239,7 +239,7 @@ function lane(plan: EnginePlan, id: string): LanePlan {
 function routes(plan: EnginePlan): string[] {
   return [...plan.cables.values()]
     .map(({ from, to }) => `${from.kind}:${from.id}>${to.kind}:${to.id}`)
-    .sort();
+    .toSorted();
 }
 
 function codes(plan: EnginePlan): string[] {
@@ -268,21 +268,23 @@ function effectIds(effects: readonly EffectConfig[]): string[] {
  * mix around it. Recorded there on 25 December 2026, the tests that ask this were within 0.001 dB.
  */
 function render(effects: readonly EffectConfig[], level = 0.2): number {
-  return effects.reduce((input, effect) => {
+  let input = level;
+  for (const effect of effects) {
     const { dryWet, inputGain, outputGain, signalGain = 1 } = effect;
     const trimmed = input * signalGain;
     const driven = trimmed * inputGain;
     let wet = driven;
     if (isEffectContainer(effect)) {
-      wet = effect.chains.reduce(
-        (sum, chain) => sum + chain.gain * render(chain.effects, driven),
-        0
-      );
+      wet = 0;
+      for (const chain of effect.chains) {
+        wet += chain.gain * render(chain.effects, driven);
+      }
     } else if (effect.type === "StereoTool") {
       wet = driven * 10 ** (numberOf(effect, "volume") / 20);
     }
-    return outputGain * ((1 - dryWet) * trimmed + dryWet * wet);
-  }, level);
+    input = outputGain * ((1 - dryWet) * trimmed + dryWet * wet);
+  }
+  return input;
 }
 
 describe("compile: the migrated Multiple layout", () => {
@@ -1031,7 +1033,7 @@ describe("Filter and Pan: connection and compile agree", () => {
       expect(plan.issues).toEqual([]);
       expect(plan.modules.get(`${type}:native`)?.kind).toBe(type);
       expect(routes(plan)).toEqual(
-        [`lane:a>${type}:native`, `${type}:native>sink:speakers`].sort()
+        [`lane:a>${type}:native`, `${type}:native>sink:speakers`].toSorted()
       );
     }
   );
@@ -1138,7 +1140,7 @@ describe("Filter and Pan: connection and compile agree", () => {
           "lane:a>sum:merge",
           `${type}:native>sum:merge`,
           "sum:merge>sink:speakers",
-        ].sort()
+        ].toSorted()
       );
     }
   );
@@ -2097,11 +2099,11 @@ describe("compile: series-parallel regions", () => {
     );
     expect(plan.issues).toEqual([]);
     expect(lane(plan, "a").effects).toEqual([]);
-    expect([...plan.units.keys()].sort()).toEqual(["x", "y"]);
+    expect([...plan.units.keys()].toSorted()).toEqual(["x", "y"]);
     expect(
       [...plan.modules.values()]
         .map((module) => `${module.kind}:${module.id}`)
-        .sort()
+        .toSorted()
     ).toEqual(["sum:m1", "sum:m2", "sum:m3"]);
     expect(routes(plan)).toEqual([
       "lane:a>unit:x",
@@ -2328,8 +2330,8 @@ describe("compile: series-parallel regions", () => {
       ]
     );
     expect(plan.issues).toEqual([]);
-    expect(effectIds(lane(plan, "a").effects).sort()).toEqual(
-      ["comp", "crush", "lr", "split", "verb"].sort()
+    expect(effectIds(lane(plan, "a").effects).toSorted()).toEqual(
+      ["comp", "crush", "lr", "split", "verb"].toSorted()
     );
   });
 });
@@ -2514,7 +2516,7 @@ describe("compile: key cables", () => {
         "filter:node-key:comp>sink:speakers",
         "lane:music>filter:node-key:comp",
         "lane:talk>key:node-key:comp",
-      ].sort()
+      ].toSorted()
     );
     // Every point a cable reaches is one the routing graph makes.
     const points = new Set(
@@ -2954,7 +2956,7 @@ describe("compile: key cables", () => {
         "lane:music>sink:speakers",
         "lane:news>key:node-key:a",
         "lane:talk>key:node-key:b",
-      ].sort()
+      ].toSorted()
     );
     expect(lane(plan, "talk").effects[0]).toMatchObject({
       id: "a",

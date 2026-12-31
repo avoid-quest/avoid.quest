@@ -31,7 +31,7 @@ const storage = new JSDOM("", { url: "https://modulation.test" }).window
   .localStorage;
 const cleanups: (() => void)[] = [];
 afterEach(() => {
-  for (const cleanup of cleanups.splice(0).reverse()) {
+  for (const cleanup of cleanups.splice(0).toReversed()) {
     cleanup();
   }
   globalThis.AudioWorkletNode = originalWorklet;

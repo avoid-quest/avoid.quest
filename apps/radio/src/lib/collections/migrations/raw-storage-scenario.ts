@@ -11,49 +11,72 @@
 
 import { dirname, resolve } from "node:path";
 
-export type RawStorageScenarioOptions = {
-  restoreStateOnLoad: boolean;
+import { z } from "zod";
+
+const optionsSchema = z.object({
   /** After init, sync a "multiple" record in the way another tab would. */
-  crossTab: boolean;
-  /**
-   * Seed settings that are stale elsewhere too, so any update of them fails
-   * validation. Init must still finish.
-   */
-  staleSettings?: boolean;
-  /**
-   * Once the older release's records are seeded, localStorage holds only
-   * this many more characters, as a store near its quota does.
-   */
-  quotaHeadroom?: number;
+  crossTab: z.boolean(),
   /**
    * Store the saved stations beside an entry TanStack DB cannot read, so
    * they load only once radio init recovers them, and boot as the page
    * does: playback preparation starts as soon as settings are ready.
    */
-  damagedRadios?: boolean;
-};
+  damagedRadios: z.boolean().default(false),
+  /**
+   * Once the older release's records are seeded, localStorage holds only
+   * this many more characters, as a store near its quota does.
+   */
+  quotaHeadroom: z.number().optional(),
+  restoreStateOnLoad: z.boolean(),
+  /**
+   * Seed settings that are stale elsewhere too, so any update of them fails
+   * validation. Init must still finish.
+   */
+  staleSettings: z.boolean().default(false),
+});
 
-export type RawStorageScenarioResult = {
-  /** Errors thrown by init or the later updates, as `name: message`. */
-  errors: string[];
-  mode: string | undefined;
-  sessionIds: string[];
-  nodeStations: string[];
-  masterVolume: number | undefined;
-  laneVolumes: number[];
-  backup: { mode: string | null; session: unknown } | null;
-  crossTabNodeUnchanged: boolean | null;
+export type RawStorageScenarioOptions = z.input<typeof optionsSchema>;
+
+const backupSchema = z.object({
+  mode: z.string().nullable(),
+  session: z.unknown(),
+});
+
+const resultSchema = z.object({
+  backup: backupSchema.nullable(),
   /** Whether the synced "multiple" record reached the collection at all. */
-  crossTabMultipleSynced: boolean | null;
-  /** Session ids and mode as written to localStorage, not as held in memory. */
-  storedSessionIds: string[];
-  storedMode: unknown;
+  crossTabMultipleSynced: z.boolean().nullable(),
+  crossTabNodeUnchanged: z.boolean().nullable(),
+  /** Errors thrown by init or the later updates, as `name: message`. */
+  errors: z.array(z.string()),
+  laneVolumes: z.array(z.number()),
+  masterVolume: z.number().optional(),
+  mode: z.string().optional(),
+  nodeStations: z.array(z.string()),
   /** Writes of the playback sessions that localStorage refused. */
-  refusedSessionWrites: number;
-};
+  refusedSessionWrites: z.number(),
+  sessionIds: z.array(z.string()),
+  /** Session ids and mode as written to localStorage, not as held in memory. */
+  storedMode: z.unknown(),
+  storedSessionIds: z.array(z.string()),
+});
 
+export type RawStorageScenarioResult = z.infer<typeof resultSchema>;
+
+/** Rows as TanStack DB's local storage keeps them, by key. */
+const storedRowsSchema = z.record(
+  z.string(),
+  z.object({
+    data: z.looseObject({
+      id: z.string(),
+      player: z.looseObject({ mode: z.unknown() }).optional(),
+    }),
+    versionKey: z.string(),
+  })
+);
 const RESULT_PREFIX = "RAW_STORAGE_SCENARIO:";
 const SESSIONS_KEY = "radio-app-playback-sessions";
+const SETTINGS_KEY = "radio-app-settings";
 const BACKUP_KEY = "radio-app-multiple-backup";
 
 /** A scenario that runs longer has hung, as a page that never yields. */
@@ -83,7 +106,7 @@ export async function runRawStorageScenario(
   if (exitCode !== 0 || !line) {
     throw new Error(`Scenario exited ${exitCode}:\n${stdout}\n${stderr}`);
   }
-  return JSON.parse(line.slice(RESULT_PREFIX.length));
+  return resultSchema.parse(JSON.parse(line.slice(RESULT_PREFIX.length)));
 }
 
 type MemoryStorage = Storage & {
@@ -135,17 +158,15 @@ function createMemoryStorage(): MemoryStorage {
   };
 }
 
-/** A stored collection value, keyed the way TanStack DB's local storage is. */
+/** A collection's records, keyed the way TanStack DB's local storage is. */
 function storedRecords(
   records: readonly ({ id: string } & Record<string, unknown>)[]
-): string {
-  return JSON.stringify(
-    Object.fromEntries(
-      records.map((data, index) => [
-        `s:${data.id}`,
-        { data, versionKey: `legacy-${index}` },
-      ])
-    )
+) {
+  return Object.fromEntries(
+    records.map((data, index) => [
+      `s:${data.id}`,
+      { data, versionKey: `legacy-${index}` },
+    ])
   );
 }
 
@@ -204,12 +225,14 @@ async function settle(): Promise<void> {
 
 async function runScenario({
   crossTab,
-  damagedRadios = false,
+  damagedRadios,
   quotaHeadroom,
   restoreStateOnLoad,
-  staleSettings = false,
-}: RawStorageScenarioOptions): Promise<RawStorageScenarioResult> {
+  staleSettings,
+}: z.infer<typeof optionsSchema>): Promise<RawStorageScenarioResult> {
   const localStorage = createMemoryStorage();
+  const readRows = (key: string) =>
+    storedRowsSchema.parse(JSON.parse(localStorage.getItem(key) ?? "{}"));
   const sessionStorage = createMemoryStorage();
   const window = Object.assign(new EventTarget(), {
     localStorage,
@@ -224,30 +247,29 @@ async function runScenario({
   }
 
   localStorage.setItem(
-    "radio-app-settings",
-    storedRecords([
-      {
-        id: "app-settings",
-        player: { mode: "multiple", restoreStateOnLoad },
-        ...(staleSettings ? { audio: { delay: { mainDelayMs: 9000 } } } : {}),
-      },
-    ])
+    SETTINGS_KEY,
+    JSON.stringify(
+      storedRecords([
+        {
+          id: "app-settings",
+          player: { mode: "multiple", restoreStateOnLoad },
+          ...(staleSettings ? { audio: { delay: { mainDelayMs: 9000 } } } : {}),
+        },
+      ])
+    )
   );
-  const savedRadios = storedRecords([
-    { ...station("kexp"), enabled: true, isSystem: false, order: 0 },
-  ]);
   localStorage.setItem(
     "radio-app-radios",
-    damagedRadios
-      ? JSON.stringify({
-          ...JSON.parse(savedRadios),
-          "s:broken": { invalid: true },
-        })
-      : savedRadios
+    JSON.stringify({
+      ...storedRecords([
+        { ...station("kexp"), enabled: true, isSystem: false, order: 0 },
+      ]),
+      ...(damagedRadios ? { "s:broken": { invalid: true } } : {}),
+    })
   );
   localStorage.setItem(
     SESSIONS_KEY,
-    storedRecords([legacyMultipleRecord(0.3)])
+    JSON.stringify(storedRecords([legacyMultipleRecord(0.3)]))
   );
   if (quotaHeadroom !== undefined) {
     localStorage.limitTo(quotaHeadroom);
@@ -321,22 +343,25 @@ async function runScenario({
   let crossTabMultipleSynced: boolean | null = null;
   if (crossTab) {
     crossTabMultipleSynced = false;
+    const { LEGACY_MULTIPLE_SESSION_ID } = await import("./legacy-records");
     const subscription = playbackSessionsCollection.subscribeChanges(
       (changes) => {
         crossTabMultipleSynced ||= changes.some(
-          // Legacy "multiple" rows arrive from other tabs outside the declared key type.
           (change) =>
-            (change.key as string) === "multiple" && change.type === "insert"
+            change.key === LEGACY_MULTIPLE_SESSION_ID &&
+            change.type === "insert"
         );
       }
     );
     const before = JSON.stringify(getPlaybackSession("node"));
-    const stored = JSON.parse(localStorage.getItem(SESSIONS_KEY) ?? "{}");
-    stored["s:multiple"] = {
+    const multiple = {
       data: legacyMultipleRecord(0.1),
       versionKey: "other-tab",
     };
-    localStorage.setItem(SESSIONS_KEY, JSON.stringify(stored));
+    localStorage.setItem(
+      SESSIONS_KEY,
+      JSON.stringify({ ...readRows(SESSIONS_KEY), "s:multiple": multiple })
+    );
     window.dispatchEvent(
       Object.assign(new Event("storage"), {
         key: SESSIONS_KEY,
@@ -351,12 +376,8 @@ async function runScenario({
   await settle();
 
   const backup = localStorage.getItem(BACKUP_KEY);
-  const storedSessions = JSON.parse(localStorage.getItem(SESSIONS_KEY) ?? "{}");
-  const storedSettings = JSON.parse(
-    localStorage.getItem("radio-app-settings") ?? "{}"
-  );
   return {
-    backup: backup ? JSON.parse(backup) : null,
+    backup: backup ? backupSchema.parse(JSON.parse(backup)) : null,
     crossTabMultipleSynced,
     crossTabNodeUnchanged,
     errors,
@@ -368,15 +389,15 @@ async function runScenario({
     nodeStations,
     refusedSessionWrites: localStorage.refused.get(SESSIONS_KEY) ?? 0,
     sessionIds: [...playbackSessionsCollection.state.keys()].toSorted(),
-    storedMode: storedSettings["s:app-settings"]?.data?.player?.mode,
-    storedSessionIds: Object.values(storedSessions)
-      .map((entry) => (entry as { data?: { id?: string } }).data?.id ?? "")
+    storedMode: readRows(SETTINGS_KEY)["s:app-settings"]?.data.player?.mode,
+    storedSessionIds: Object.values(readRows(SESSIONS_KEY))
+      .map(({ data }) => data.id)
       .toSorted(),
   };
 }
 
 if (import.meta.main) {
-  const options = JSON.parse(process.argv[2] ?? "{}");
+  const options = optionsSchema.parse(JSON.parse(process.argv[2] ?? "{}"));
   const result = await runScenario(options);
   console.log(`${RESULT_PREFIX}${JSON.stringify(result)}`);
   process.exit(0);

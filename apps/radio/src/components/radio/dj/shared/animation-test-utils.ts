@@ -56,7 +56,7 @@ export function installAnimationTestEnvironment() {
   let nextFrame = 0;
   const frames = new Map<number, FrameRequestCallback>();
   const originalGlobals = new Map<string, PropertyDescriptor | undefined>();
-  for (const [key, value] of Object.entries({
+  for (const [key, value] of Object.entries<unknown>({
     AbortController: dom.window.AbortController,
     AbortSignal: dom.window.AbortSignal,
     CSS: { escape: (identifier: string) => identifier.replaceAll(":", "\\:") },

@@ -16,6 +16,7 @@ import { JSDOM } from "jsdom";
 import { Profiler } from "react";
 
 import type { NodeStore } from "@/lib/node-graph/node-store";
+import { instanceOf, present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -449,12 +450,12 @@ describe("modulation pattern editors", () => {
     const count = view.getByRole("spinbutton", { name: "Step count" });
     fireEvent.change(count, { target: { value: "16" } });
     fireEvent.keyDown(count, { key: "Escape" });
-    expect((count as HTMLInputElement).value).toBe("4");
+    expect(instanceOf(HTMLInputElement, count).value).toBe("4");
     fireEvent.blur(count);
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(count, { target: { value: "16" } });
     view.rerender(<StepsEditor onChange={onChange} values={[0.9, 0.1]} />);
-    expect((count as HTMLInputElement).value).toBe("2");
+    expect(instanceOf(HTMLInputElement, count).value).toBe("2");
     fireEvent.blur(count);
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -906,7 +907,7 @@ describe("NodeInspector", () => {
       .find((slider) => slider.getAttribute("aria-label") === "Threshold");
     expect(knob).toBeTruthy();
     act(() => {
-      fireEvent.keyDown(knob as HTMLElement, { key: "ArrowUp" });
+      fireEvent.keyDown(present(knob), { key: "ArrowUp" });
     });
     const threshold = (graph: typeof before) => {
       const comp = graph?.nodes.find((node) => node.id === "comp");
@@ -920,7 +921,7 @@ describe("NodeInspector", () => {
     expect(store.state.history.present).toBe(before);
 
     act(() => {
-      fireEvent.keyUp(knob as HTMLElement, { key: "ArrowUp" });
+      fireEvent.keyUp(present(knob), { key: "ArrowUp" });
     });
     await act(() => jest.advanceTimersByTimeAsync(80));
     expect(store.state.history.present).toBe(store.state.graph);

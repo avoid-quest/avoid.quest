@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 import { useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -218,7 +219,7 @@ describe("cable surgery shortcuts", () => {
 
     press("Delete");
 
-    const healed = store.state.graph as NodeGraph;
+    const healed = present(store.state.graph);
     expect(healed.nodes.some((node) => node.type === "merge")).toBe(false);
     expect(healed.edges.some((edge) => edge.id === "src-nts->speakers")).toBe(
       false

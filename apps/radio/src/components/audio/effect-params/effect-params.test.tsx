@@ -20,6 +20,7 @@ import { useState } from "react";
 import type { EffectConfig } from "@/lib/audio";
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
+import { present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -466,9 +467,11 @@ describe("shared root and nested controls", () => {
       <EffectParams effect={composite("root", [])} onUpdate={onUpdate} />
     );
     fireEvent.click(
-      view.getAllByRole("button", {
-        name: "Add nested effect",
-      })[0] as HTMLElement
+      present(
+        view.getAllByRole("button", {
+          name: "Add nested effect",
+        })[0]
+      )
     );
     fireEvent.click(
       view.getByRole("gridcell", {
@@ -499,7 +502,7 @@ describe("shared root and nested controls", () => {
       name: "Add nested effect",
     });
     // The inner container is at depth 7: leaves remain allowed, containers do not.
-    fireEvent.click(addButtons[0] as HTMLElement);
+    fireEvent.click(present(addButtons[0]));
     expect(view.getByRole("dialog")).toBeTruthy();
     expect(
       view.queryByRole("gridcell", {

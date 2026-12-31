@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
+import { instanceOf } from "@/lib/test-values";
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
@@ -367,7 +369,7 @@ describe("split ports", () => {
           />
         </NodeActionsProvider>
       );
-      const frame = view.container.firstElementChild as HTMLElement;
+      const frame = instanceOf(HTMLElement, view.container.firstElementChild);
       const shortHeight = Number.parseFloat(frame.style.minHeight);
       expect(shortHeight).toBeGreaterThan(0);
 

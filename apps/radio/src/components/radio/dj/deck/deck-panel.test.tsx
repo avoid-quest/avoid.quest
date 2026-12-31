@@ -39,6 +39,7 @@ import {
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
 import { undoSong } from "@/lib/stores/song-deck-store";
+import { present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -233,7 +234,7 @@ describe("DeckPanel source picker", () => {
     resetPlaybackChannelRuntime(DECK_A_CHANNEL_ID);
     setDeckRadio(DECK_A_CHANNEL_ID, null);
     decks.stop();
-    removeSessionRadio(SESSION_STATION.id as string);
+    removeSessionRadio(present(SESSION_STATION.id));
     for (const [channelId, volume] of volumesBefore) {
       updatePlaybackChannel("dj", channelId, (draft) => {
         draft.volume = volume;

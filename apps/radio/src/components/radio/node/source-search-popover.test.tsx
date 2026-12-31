@@ -18,6 +18,7 @@ import {
   createStationIntake,
   stationIntake,
 } from "@/lib/stations/external-station-workflow";
+import { present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -123,7 +124,7 @@ function searchStub() {
 function submit(view: ReturnType<typeof render>, query: string) {
   const input = view.getByRole("searchbox");
   fireEvent.change(input, { target: { value: query } });
-  fireEvent.submit(input.closest("form") as HTMLFormElement);
+  fireEvent.submit(present(input.closest("form")));
 }
 function openSearch(
   onLoad = mock((_radio: Radio): Promise<void> => Promise.resolve())

@@ -7,6 +7,7 @@ import {
   moduleWidth,
 } from "@/components/radio/node/module-frame";
 import type { Radio } from "@/lib/audio/playback/types";
+import { present } from "@/lib/test-values";
 
 import { isSplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
@@ -848,7 +849,7 @@ describe("setEffectParams", () => {
     section: "fx",
     type: "Compressor",
   });
-  const compId = nodeId as string;
+  const compId = present(nodeId);
 
   test("merges a param into the effect and keeps its id", () => {
     const graph = setEffectParams(withComp, compId, {
@@ -921,7 +922,7 @@ describe("setNativeParams", () => {
     section: "fx",
     type: "pan",
   });
-  const panId = nodeId as string;
+  const panId = present(nodeId);
 
   test("sets only the fields the node has", () => {
     const graph = setNativeParams(withPan, panId, { frequency: 400, pan: -1 });

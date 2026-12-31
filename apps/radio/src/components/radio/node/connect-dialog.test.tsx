@@ -12,6 +12,7 @@ import {
 import { JSDOM } from "jsdom";
 
 import type { Radio } from "@/lib/audio";
+import { present } from "@/lib/test-values";
 
 const OCCUPIED_SOURCE = /NTS 1 audio/u;
 
@@ -258,7 +259,7 @@ describe("selected cable rewiring", () => {
     fireEvent.click(replacement);
     const submit = view.getByRole("button", { name: "Rewire" });
     submit.focus();
-    fireEvent.submit(submit.closest("form") as HTMLFormElement);
+    fireEvent.submit(present(submit.closest("form")));
     expect(
       store.state.graph?.edges.find((entry) => entry.id === edge.id)
     ).toEqual({

@@ -152,10 +152,10 @@ test("keeps platform and filter selects out of the search form and provides an e
   expect(form.querySelectorAll("input")).toHaveLength(1);
   const submitButton = view.getByRole("button", { name: "Search" });
   expect(submitButton.getAttribute("type")).toBe("submit");
-  expect((submitButton as HTMLButtonElement).disabled).toBe(true);
+  expect(submitButton.hasAttribute("disabled")).toBe(true);
 
   fireEvent.change(input, { target: { value: "daft punk" } });
-  expect((submitButton as HTMLButtonElement).disabled).toBe(false);
+  expect(submitButton.hasAttribute("disabled")).toBe(false);
   fireEvent.submit(form);
   expect(search).toHaveBeenCalledTimes(1);
 });

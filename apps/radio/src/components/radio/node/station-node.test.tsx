@@ -15,6 +15,7 @@ import { JSDOM } from "jsdom";
 import { useState } from "react";
 
 import type { Radio } from "@/lib/audio";
+import { present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -229,9 +230,9 @@ describe("StationNodeBody", () => {
       const [slider] = view.getAllByRole("slider");
       // A Backspace here must not delete the selected Station, and an
       // arrow must not move it.
-      fireEvent.keyDown(slider as HTMLElement, { key: "Backspace" });
-      fireEvent.keyDown(slider as HTMLElement, { key: "ArrowLeft" });
-      fireEvent.keyDown(slider as HTMLElement, { ctrlKey: true, key: "z" });
+      fireEvent.keyDown(present(slider), { key: "Backspace" });
+      fireEvent.keyDown(present(slider), { key: "ArrowLeft" });
+      fireEvent.keyDown(present(slider), { ctrlKey: true, key: "z" });
     } finally {
       window.removeEventListener("keydown", listener);
     }

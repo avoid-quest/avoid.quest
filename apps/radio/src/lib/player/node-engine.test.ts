@@ -672,7 +672,7 @@ describe("a patch on the player", () => {
 
   test("finds the engine for openDAW's modulators, or says that there is none", async () => {
     const host = {} as NonNullable<ReturnType<Places["of"]>>["host"];
-    let heed = () => undefined as void;
+    let heed: () => void = () => undefined;
     let isThere = false;
     const { engine, say } = openNode({
       follow: (listener) => {

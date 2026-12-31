@@ -16,6 +16,7 @@ import { JSDOM } from "jsdom";
 
 import { createNodeStore } from "@/lib/node-graph/node-store";
 import { DEFAULT_MEDIA_STRIP, nodeGraphSchema } from "@/lib/node-graph/schema";
+import { present } from "@/lib/test-values";
 
 import type { NodeActions } from "./node-actions";
 
@@ -198,7 +199,7 @@ function pasteStreamLink(view: HTMLElement) {
   }
   fireEvent.focusIn(field);
   fireEvent.change(field, { target: { value: LINK } });
-  fireEvent.submit(field.closest("form") as HTMLFormElement);
+  fireEvent.submit(present(field.closest("form")));
 }
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -283,17 +284,17 @@ test("a platform link pending in one view cannot report a stale failure after th
   );
   try {
     const { patch, inspector } = renderBothViews();
-    const input = patch.querySelector(
-      'input[type="search"]'
-    ) as HTMLInputElement;
-    const other = inspector.querySelector(
-      'input[type="search"]'
-    ) as HTMLInputElement;
+    const input = present(
+      patch.querySelector<HTMLInputElement>('input[type="search"]')
+    );
+    const other = present(
+      inspector.querySelector<HTMLInputElement>('input[type="search"]')
+    );
     fireEvent.change(input, {
       target: { value: "https://youtube.com/watch?v=dQw4w9WgXcQ" },
     });
     await act(async () => {
-      fireEvent.submit(input.closest("form") as HTMLFormElement);
+      fireEvent.submit(present(input.closest("form")));
       await Promise.resolve();
     });
     expect(load).toHaveBeenCalledTimes(1);

@@ -21,6 +21,7 @@ import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+import { present } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 
@@ -117,7 +118,7 @@ const settle = (ms = 5) => act(() => jest.advanceTimersByTimeAsync(ms));
 const type = async (view: View, text: string) => {
   const input = view.getByRole("searchbox");
   fireEvent.change(input, { target: { value: text } });
-  fireEvent.submit(input.closest("form") as HTMLFormElement);
+  fireEvent.submit(present(input.closest("form")));
   await settle();
 };
 const deck = (view: View) => view.getByTestId("deck").textContent;

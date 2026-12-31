@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
+import { present } from "@/lib/test-values";
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
@@ -182,7 +184,7 @@ describe("NodeToolbar templates", () => {
         openTemplates(view);
       }
       act(() => {
-        fireEvent.click(view.getAllByRole("menuitem")[index] as HTMLElement);
+        fireEvent.click(present(view.getAllByRole("menuitem")[index]));
       });
 
       expect(onLoadTemplate).toHaveBeenLastCalledWith(template);

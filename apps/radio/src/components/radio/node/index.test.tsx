@@ -9,6 +9,8 @@ import {
 
 import { JSDOM } from "jsdom";
 
+import { present } from "@/lib/test-values";
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
@@ -158,14 +160,14 @@ test("Space on the canvas background plays and pauses all sources", async () => 
   const view = await renderShortcut();
   const background = view.container.querySelector(".react-flow__pane");
   expect(background).toBeTruthy();
-  fireEvent.keyDown(background as Element, { code: "Space", key: " " });
+  fireEvent.keyDown(present(background), { code: "Space", key: " " });
   expect(view.playAll).toHaveBeenCalledTimes(1);
 
   act(() => {
     setPlaybackChannelRuntime("n:src-station", () => ({ isPlaying: true }));
   });
   await waitFor(() => {
-    fireEvent.keyDown(background as Element, { code: "Space", key: " " });
+    fireEvent.keyDown(present(background), { code: "Space", key: " " });
     expect(view.pauseAll).toHaveBeenCalledTimes(1);
   });
 });

@@ -35,7 +35,7 @@ test("the rest comes one after another, and what fails comes once the network is
   inPage(async (page, idle) => {
     let isOffline = true;
     const asked: string[] = [];
-    let finish = () => undefined as void;
+    let finish: () => void = () => undefined;
     const all = loadTheRest([
       () => {
         asked.push("one");

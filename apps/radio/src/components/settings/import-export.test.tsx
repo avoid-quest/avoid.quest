@@ -5,6 +5,7 @@ import LZString from "lz-string";
 import { radiosCollection } from "@/lib/collections/radios";
 import { settingsCollection } from "@/lib/collections/settings";
 import * as backups from "@/lib/db/export-import";
+import { instanceOf, present } from "@/lib/test-values";
 
 import { installSettingsTestDom } from "./settings-test-dom";
 
@@ -82,9 +83,7 @@ const changeUrl = (view: ReturnType<typeof render>, backup: string) => {
 };
 const previewUrl = (view: ReturnType<typeof render>) => {
   fireEvent.submit(
-    view
-      .getByRole("button", { name: "Preview" })
-      .closest("form") as HTMLFormElement
+    present(view.getByRole("button", { name: "Preview" }).closest("form"))
   );
 };
 const selectFile = (view: ReturnType<typeof render>, backup: string) => {
@@ -207,7 +206,7 @@ test.each(EACH_WAY)(
       selectFile(view, "backup-b");
       expect(view.queryByRole("button", { name: "Apply import" })).toBeNull();
       expect(
-        (view.getByLabelText("Share link") as HTMLInputElement).value
+        instanceOf(HTMLInputElement, view.getByLabelText("Share link")).value
       ).toBe("");
     }
     await apply(view, mode, "backup-b");

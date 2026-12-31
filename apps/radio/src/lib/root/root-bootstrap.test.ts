@@ -60,7 +60,7 @@ describe("initializeRootCollections", () => {
   });
 
   test("waits for the mode's screen at home, and nowhere else", async () => {
-    let arrive = () => undefined as void;
+    let arrive: () => void = () => undefined;
     const loadScreen = mock(
       () =>
         new Promise<void>((resolve) => {

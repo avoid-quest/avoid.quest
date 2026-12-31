@@ -350,7 +350,7 @@ test("effects on another engine get a copy of their modulator, which starts with
   const engines = { one: one.engine, two: two.engine };
   /** Which engine runs each effect. */
   const runs: Record<string, keyof typeof engines> = { a: "one" };
-  let moved = () => undefined as void;
+  let moved: () => void = () => undefined;
   const places: Places = {
     follow: (listener) => {
       moved = listener;

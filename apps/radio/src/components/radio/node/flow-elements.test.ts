@@ -8,6 +8,7 @@ import {
   buildNodeGraphFromTemplate,
   DUCK_NODE_ID,
 } from "@/lib/node-graph/templates";
+import { standIn } from "@/lib/test-values";
 
 import {
   cableAt,
@@ -88,40 +89,38 @@ describe("flow elements", () => {
     const doc = {
       elementFromPoint: (x: number, y: number) => {
         seen.push([x, y]);
-        return pane as unknown as Element;
+        return standIn<Element>(pane);
       },
     };
-    const touchEnd = {
+    const touchEnd = standIn<TouchEvent>({
       changedTouches: [{ clientX: 120, clientY: 340 }],
       target: port,
-    } as unknown as TouchEvent;
+    });
 
-    expect(dropTargetOf(touchEnd, undefined, doc)).toBe(
-      pane as unknown as Element
-    );
+    expect(dropTargetOf(touchEnd, undefined, doc)).toBe(standIn<Element>(pane));
     expect(seen).toEqual([[120, 340]]);
   });
 
   test("a drop falls back to the event target when nothing is hit", () => {
     const port = { closest: () => null };
-    const mouseUp = {
+    const mouseUp = standIn<MouseEvent>({
       clientX: 4,
       clientY: 8,
       target: port,
-    } as unknown as MouseEvent;
+    });
 
     expect(
       dropTargetOf(mouseUp, undefined, { elementFromPoint: () => null })
-    ).toBe(port as unknown as Element);
+    ).toBe(standIn<Element>(port));
   });
 
   test("only a port facing the cable counts as the port let go on", () => {
     const port = (side: "source" | "target") =>
-      ({
+      standIn<Element>({
         classList: { contains: (name: string) => name === side },
         getAttribute: (name: string) =>
           name === "data-nodeid" ? "verb" : `${side}-handle`,
-      }) as unknown as Element;
+      });
 
     expect(facingPort(port("target"), { type: "source" })).toEqual({
       handle: "target-handle",
@@ -151,14 +150,13 @@ describe("flow elements", () => {
         wire("a->speakers", 0, 20),
         wire("b->speakers", 10, 30),
       ],
-    } as unknown as ParentNode;
+    };
 
-    expect([5, 15, 25, 35].map((x) => cableAt(canvas, { x, y: 0 }))).toEqual([
-      "a->speakers",
-      "b->speakers",
-      "b->speakers",
-      null,
-    ]);
+    expect(
+      [5, 15, 25, 35].map((x) =>
+        cableAt(standIn<ParentNode>(canvas), { x, y: 0 })
+      )
+    ).toEqual(["a->speakers", "b->speakers", "b->speakers", null]);
     expect(cableAt(null, { x: 5, y: 0 })).toBeNull();
   });
 

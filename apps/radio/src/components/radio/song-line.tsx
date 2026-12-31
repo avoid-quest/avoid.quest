@@ -27,13 +27,13 @@ type SongLineProps = {
   /** What else a listener can do with the answer, before "Close". */
   action?: ReactNode;
   className?: string;
-  /** The kept songs, where one can do more than be copied. */
-  list?: (close: () => void) => ReactNode;
   /** Said beside the artist, instead of where the song is kept. */
   note?: string | null;
   /** Where it plays, e.g. a deck: each place has one question. */
   place: string;
   radio: Radio;
+  /** The kept songs, where one can do more than be copied. */
+  renderList?: (close: () => void) => ReactNode;
   /** Why the action didn't work, for a moment in the artist's place too. */
   trouble?: string | null;
 };
@@ -114,11 +114,13 @@ export function SongRow({
 }
 
 function Answer({
-  list,
   note,
+  renderList,
   song,
   trouble,
-}: Pick<SongLineProps, "list" | "note" | "trouble"> & { song: FoundSong }) {
+}: Pick<SongLineProps, "note" | "renderList" | "trouble"> & {
+  song: FoundSong;
+}) {
   const answer = useRef<HTMLButtonElement>(null);
   const [isListOpen, setIsListOpen] = useState(false);
   const [isListLoading, startOpening] = useTransition();
@@ -151,7 +153,7 @@ function Answer({
         onOpenChange={setIsListOpen}
         open={isListOpen}
       >
-        {list?.(() => setIsListOpen(false))}
+        {renderList?.(() => setIsListOpen(false))}
       </FoundSongsPanel>
     </>
   );
@@ -180,10 +182,10 @@ function Waiting({ question }: { question: SongQuestion }) {
 export function SongLine({
   action,
   className,
-  list,
   note,
   place,
   radio,
+  renderList,
   trouble,
 }: SongLineProps) {
   const station = stationKey(radio);
@@ -197,8 +199,8 @@ export function SongLine({
       {question?.phase === "found" ? (
         <>
           <Answer
-            list={list}
             note={note}
+            renderList={renderList}
             song={question.song}
             trouble={trouble}
           />

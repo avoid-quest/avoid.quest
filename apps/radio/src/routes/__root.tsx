@@ -148,7 +148,7 @@ function RootContent() {
       {syncChanges ? (
         <LazyBoundary
           className="min-h-0"
-          frame={(failed) =>
+          renderFrame={(failed) =>
             showSyncDialog ? (
               // The dialog chunk is what failed, so the notice stays inline.
               <div className="bg-popover text-popover-foreground fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border pb-3 shadow-lg">

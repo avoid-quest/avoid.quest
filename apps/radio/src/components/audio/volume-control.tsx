@@ -19,11 +19,11 @@ export type VolumeControlProps = {
   className?: string;
 };
 
-function getVolumeIcon(volume: number, isMuted: boolean) {
+function VolumeIcon({ volume, isMuted }: { volume: number; isMuted: boolean }) {
   if (isMuted || volume === 0) {
-    return VolumeXIcon;
+    return <VolumeXIcon />;
   }
-  return volume < QUIET_VOLUME ? Volume1Icon : Volume2Icon;
+  return volume < QUIET_VOLUME ? <Volume1Icon /> : <Volume2Icon />;
 }
 
 /** The one mute button + volume slider pair outside the DJ mixer. */
@@ -37,7 +37,6 @@ export function VolumeControl({
   deviceVolume = false,
   className,
 }: VolumeControlProps) {
-  const VolumeIcon = getVolumeIcon(volume, isMuted);
   const suffix = target ? ` ${target}` : "";
   const handleValueChange = ([value]: number[]) => onVolumeChange(value ?? 0);
 
@@ -50,7 +49,7 @@ export function VolumeControl({
         size="icon-sm"
         variant="ghost"
       >
-        <VolumeIcon />
+        <VolumeIcon isMuted={isMuted} volume={volume} />
       </Button>
       {deviceVolume ? (
         <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">

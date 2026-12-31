@@ -371,6 +371,7 @@ function InspectorTitle({
           on ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
         )}
       >
+        {/* oxlint-disable-next-line react/static-components -- It's one of the imported icons, picked and not made here. */}
         <Icon aria-hidden="true" className="size-3.5" />
       </span>
       <h2

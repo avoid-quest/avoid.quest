@@ -168,7 +168,7 @@ export function SettingsButton({
       {hasOpened ? (
         <LazyBoundary
           className="min-h-0"
-          frame={(failed) =>
+          renderFrame={(failed) =>
             isOpen ? (
               // The drawer chunk is what failed, so the notice stays inline.
               <div

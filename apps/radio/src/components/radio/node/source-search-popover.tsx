@@ -102,7 +102,7 @@ export function SourceSearchPopover({
                 Found songs
               </h3>
               <FoundSongs
-                versions={(song) => (
+                renderVersions={(song) => (
                   <SongVersions
                     onLoad={async ({ url }, signal) => {
                       const isCurrent = invalidate();

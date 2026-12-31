@@ -116,6 +116,7 @@ export function EffectItem({
                 : "bg-muted text-muted-foreground"
             )}
           >
+            {/* oxlint-disable-next-line react/static-components -- It's one of the imported icons, picked and not made here. */}
             <Icon className="size-3.5" />
           </div>
 

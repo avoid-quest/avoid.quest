@@ -51,6 +51,7 @@ function PlatformIcon({ radio }: { radio: Radio }) {
   const Icon = platformSourceIcon(
     getPlatformSourceDefinition(radio)?.icon ?? "youtube"
   );
+  // oxlint-disable-next-line react/static-components -- It's one of the imported icons, picked and not made here.
   return <Icon className="size-5" style={{ color }} />;
 }
 

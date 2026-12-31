@@ -98,7 +98,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 });
 
 // React DOM checks for input events when it loads, so it loads after the DOM.
-const { act, cleanup, fireEvent, render, within } =
+const { act, cleanup, fireEvent, render, renderHook, within } =
   await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } =
   await import("@tanstack/react-query");
@@ -990,21 +990,18 @@ describe("NodeInspector", () => {
   test("a closing Drawer keeps its node while it slides away", () => {
     setViewportWidth(390);
     const store = createStore();
-    let latest: ReturnType<InspectorModule["useNodeInspector"]> | undefined;
-    function Probe() {
-      latest = useNodeInspector({ isPhone: true, store });
-      return null;
-    }
-    render(<Probe />);
+    const { result } = renderHook(() =>
+      useNodeInspector({ isPhone: true, store })
+    );
 
-    act(() => latest?.inspect("comp"));
-    expect(latest).toMatchObject({ nodeId: "comp", open: true });
+    act(() => result.current.inspect("comp"));
+    expect(result.current).toMatchObject({ nodeId: "comp", open: true });
 
-    act(() => latest?.close());
-    expect(latest).toMatchObject({ nodeId: "comp", open: false });
+    act(() => result.current.close());
+    expect(result.current).toMatchObject({ nodeId: "comp", open: false });
 
-    act(() => latest?.inspect("lp"));
-    expect(latest).toMatchObject({ nodeId: "lp", open: true });
+    act(() => result.current.inspect("lp"));
+    expect(result.current).toMatchObject({ nodeId: "lp", open: true });
   });
 
   test("on a 390 px viewport it opens as a Drawer", () => {

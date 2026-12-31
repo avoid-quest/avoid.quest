@@ -489,38 +489,10 @@
     "apps/radio/src/utils/platform.functions.ts",
     "packages/error/src/in-page.ts"
   ],
-  "react/globals": [
-    "apps/radio/src/components/radio/node/node-inspector.test.tsx",
-    "apps/radio/src/lib/hooks/use-deck-state.test.tsx"
-  ],
-  "react/incompatible-library": [
-    "apps/radio/src/components/settings/radio-form.tsx"
-  ],
-  "react/no-array-index-key": [
-    "apps/radio/src/components/radio/dj/deck/deck-tracklist.tsx",
-    "apps/radio/src/components/radio/node/split-nodes.tsx"
-  ],
-  "react/no-unstable-nested-components": [
-    "apps/radio/src/components/feedback/app-feedback.tsx",
-    "apps/radio/src/components/radio/dj/deck-found-songs.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.tsx",
-    "apps/radio/src/components/radio/node/source-search-popover.tsx",
-    "apps/radio/src/components/settings/settings-button.tsx",
-    "apps/radio/src/routes/__root.tsx"
-  ],
-  "react/refs": [
-    "apps/radio/src/components/radio/dj/external-search/search-input.tsx"
-  ],
   "react/set-state-in-effect": [
     "apps/radio/src/components/client-only.tsx",
     "apps/radio/src/components/radio/radio-now-playing.tsx",
     "apps/radio/src/lib/audio/hooks/use-audio-devices.ts"
-  ],
-  "react/static-components": [
-    "apps/radio/src/components/audio/effect-item.tsx",
-    "apps/radio/src/components/audio/volume-control.tsx",
-    "apps/radio/src/components/radio/dj/dj-radio-list.tsx",
-    "apps/radio/src/components/radio/node/node-inspector.tsx"
   ],
   "react/todo": [
     "apps/radio/src/components/changelog/whats-new.tsx",

@@ -215,7 +215,7 @@ function incomingHeadersToHeaders(
 function incomingMessageToWebStream(
   res: IncomingMessage
 ): ReadableStream<Uint8Array> {
-  const iterator = res[Symbol.asyncIterator]();
+  const iterator: AsyncIterator<unknown, unknown> = res[Symbol.asyncIterator]();
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       const { done, value } = await iterator.next();

@@ -27,13 +27,16 @@ async function readEventBody(request: Request): Promise<ArrayBuffer | null> {
     return new ArrayBuffer(0);
   }
 
-  const reader = request.body.getReader();
+  const reader: ReadableStreamDefaultReader<unknown> = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
   try {
     let chunk = await reader.read();
     while (!chunk.done) {
       const { value } = chunk;
+      if (!(value instanceof Uint8Array)) {
+        throw new TypeError("An event's body has to be bytes");
+      }
       length += value.byteLength;
       if (length > MAX_UMAMI_EVENT_BYTES) {
         // biome-ignore lint/performance/noAwaitInLoops: stop this sequential stream before returning.

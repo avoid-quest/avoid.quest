@@ -208,7 +208,7 @@ export function OutputDeviceNodeBody({
         className={cn(
           embedded
             ? "flex flex-col gap-2"
-            : "border-border-subtle bg-muted/30 flex flex-col gap-2 rounded-b-[inherit] border-t px-2 py-2",
+            : "border-border-subtle bg-muted/30 flex flex-col gap-2 rounded-b-md border-t px-2 py-2",
           INTERACTIVE
         )}
         onKeyDown={keepControlKeys}
@@ -268,16 +268,17 @@ export function OutputDeviceNodeBody({
         ) : null}
       </div>
       {embedded ? (
-        <Button
-          className={cn("text-destructive mt-2", INTERACTIVE)}
-          onClick={onRemove}
-          onKeyDown={keepControlKeys}
-          size="sm"
-          variant="ghost"
-        >
-          <Trash2Icon />
-          Remove output device
-        </Button>
+        <div className="text-destructive mt-2">
+          <Button
+            onClick={onRemove}
+            onKeyDown={keepControlKeys}
+            size="sm"
+            variant="ghost"
+          >
+            <Trash2Icon />
+            Remove output device
+          </Button>
+        </div>
       ) : null}
     </div>
   );

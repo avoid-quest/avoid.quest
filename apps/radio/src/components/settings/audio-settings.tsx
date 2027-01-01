@@ -67,7 +67,7 @@ function AudioSettingRow({
   );
   return (
     <Field
-      className="py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)] sm:items-center"
+      className="py-3 sm:grid sm:grid-cols-(--setting-columns) sm:items-center"
       orientation="horizontal"
     >
       {controlId ? (

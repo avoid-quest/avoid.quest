@@ -1,4 +1,4 @@
-import { EDGE_CHIP } from "./edge-chip";
+import { EdgeTag } from "./edge-chip";
 import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
 import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { KeyEdgeData } from "./flow-elements";
@@ -55,9 +55,9 @@ export function KeyEdge({
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
             }}
           >
-            <span aria-hidden className={EDGE_CHIP} title={idle}>
+            <EdgeTag aria-hidden title={idle}>
               idle
-            </span>
+            </EdgeTag>
           </div>
         </EdgeLabelRenderer>
       ) : null}

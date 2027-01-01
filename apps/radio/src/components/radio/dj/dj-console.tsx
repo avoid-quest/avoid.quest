@@ -35,7 +35,7 @@ export function DjConsole({
   return (
     <div className="border-border-subtle bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border">
       {/* Deck A | VU A | Mixer | VU B | Deck B */}
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_21rem_1fr]">
+      <div className="grid-cols-desk grid min-h-0 flex-1">
         {/* Deck A */}
         <DeckPanel
           className="min-h-0 overflow-hidden"

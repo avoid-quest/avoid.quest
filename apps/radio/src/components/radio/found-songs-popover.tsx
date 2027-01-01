@@ -23,7 +23,7 @@ export function FoundSongsPopover({
       <PopoverContent
         align="end"
         anchor={anchor}
-        className="flex max-h-[min(60vh,22rem)] w-96 max-w-[calc(100vw-24px)] flex-col overflow-hidden p-1.5"
+        className="flex max-h-(--found-songs-height) w-96 max-w-(--popover-width) flex-col overflow-hidden p-1.5"
         collisionPadding={12}
         finalFocus={anchor}
       >

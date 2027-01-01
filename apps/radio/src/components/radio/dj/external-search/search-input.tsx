@@ -186,7 +186,7 @@ export function SearchInput({
   };
 
   const platformControl = locked ? (
-    <div className="border-input dark:bg-input/30 flex h-8 w-[120px] shrink-0 items-center gap-1.5 rounded-md border px-3 text-xs">
+    <div className="border-input dark:bg-input/30 flex h-8 w-30 shrink-0 items-center gap-1.5 rounded-md border px-3 text-xs">
       <PlatformDot platform={platform} />
       <span className="truncate">{PLATFORM_LABELS[platform]}</span>
     </div>
@@ -254,7 +254,7 @@ export function SearchInput({
           >
             <SelectTrigger
               aria-label="Result type"
-              className="w-[90px]"
+              className="w-22.5"
               size="xs"
             >
               <SelectValue />
@@ -277,7 +277,7 @@ export function SearchInput({
           >
             <SelectTrigger
               aria-label="Result type"
-              className="w-[90px]"
+              className="w-22.5"
               size="xs"
             >
               <SelectValue />

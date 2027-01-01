@@ -152,7 +152,7 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
       ) : null}
 
       {results.length > 0 && (
-        <ScrollArea className="max-h-[50vh]">
+        <ScrollArea className="max-h-found-stations">
           <div className="space-y-1 pr-3">
             {results.map((result) => (
               <div key={result.channelId}>

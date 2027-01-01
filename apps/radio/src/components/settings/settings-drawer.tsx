@@ -57,7 +57,7 @@ export function SettingsDrawer({
       showSwipeHandle
     >
       <DrawerContent
-        className="h-[75dvh] [@media(height<30rem)]:h-dvh [@media(height<30rem)]:max-h-[calc(100dvh-1rem)]"
+        className="h-(--settings-height) [@media(height<30rem)]:h-dvh [@media(height<30rem)]:max-h-(--settings-height-lying)"
         finalFocus={triggerRef}
         id={id}
         initialFocus

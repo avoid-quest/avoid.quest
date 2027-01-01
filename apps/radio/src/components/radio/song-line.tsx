@@ -64,7 +64,7 @@ export function SongNames({
           {artist && !trouble ? (
             // Where it gets narrow, news makes the artist shorter, and the artist the rest.
             <span
-              className={cn("min-w-0 truncate", note && "shrink-[99]")}
+              className={cn("min-w-0 truncate", note && "shrink-99")}
               dir="auto"
               title={artist}
             >
@@ -75,7 +75,7 @@ export function SongNames({
             className={cn(
               "text-2xs min-w-0 truncate",
               !trouble && "font-mono",
-              trouble || note ? "text-foreground" : "shrink-[99]"
+              trouble || note ? "text-foreground" : "shrink-99"
             )}
           >
             {trouble ?? note ?? "Kept in Found songs"}

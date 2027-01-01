@@ -177,22 +177,24 @@ export function StepsEditor({
             key={`step-${index + 1}`}
           >
             {index + 1}
-            <Slider
-              aria-label={`Step ${index + 1} value`}
-              className="nopan mx-auto data-[orientation=vertical]:h-12 data-[orientation=vertical]:min-h-0"
-              max={1}
-              min={0}
-              onValueChange={([next = 0]) =>
-                pattern.change(
-                  values.map((entry, position) =>
-                    position === index ? next : entry
+            <div className="nopan contents">
+              <Slider
+                aria-label={`Step ${index + 1} value`}
+                className="mx-auto data-[orientation=vertical]:h-12 data-[orientation=vertical]:min-h-0"
+                max={1}
+                min={0}
+                onValueChange={([next = 0]) =>
+                  pattern.change(
+                    values.map((entry, position) =>
+                      position === index ? next : entry
+                    )
                   )
-                )
-              }
-              orientation="vertical"
-              step={0.01}
-              value={[value]}
-            />
+                }
+                orientation="vertical"
+                step={0.01}
+                value={[value]}
+              />
+            </div>
             {value.toFixed(2)}
           </div>
         ))}

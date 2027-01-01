@@ -135,7 +135,7 @@ export function RewireDialog({
               >
                 <SelectValue placeholder="Choose a port" />
               </SelectTrigger>
-              <SelectContent className="max-w-[calc(100vw-2rem)]">
+              <SelectContent className="max-w-(--port-list-width)">
                 {targets.map((entry) => (
                   <SelectItem
                     disabled={entry.reason !== null}

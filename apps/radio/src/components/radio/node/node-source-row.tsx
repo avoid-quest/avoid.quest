@@ -129,7 +129,7 @@ function InputSourceRow({
       )}
       data-node-id={nodeId}
     >
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex">
+      <div className="grid-cols-source grid min-w-0 items-center gap-x-2 gap-y-1 sm:flex">
         <InputLiveButton
           compact
           disabled={!isPlaying && (denied || unplugged)}
@@ -225,7 +225,7 @@ function StationSourceRow({
       ref={elementRef}
     >
       <div>
-        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex">
+        <div className="grid-cols-source grid min-w-0 items-center gap-x-2 gap-y-1 sm:flex">
           <SourcePlayButton
             className="size-7 shrink-0"
             iconClassName="size-3.5"

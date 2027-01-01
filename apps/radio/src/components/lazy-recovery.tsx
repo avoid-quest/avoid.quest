@@ -112,7 +112,6 @@ function LoadFailed({
         </span>
         <Button
           aria-label={`${message} Show options`}
-          className={className}
           popoverTarget={popoverId}
           size="icon-sm"
           type="button"

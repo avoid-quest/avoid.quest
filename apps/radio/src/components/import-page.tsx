@@ -94,7 +94,7 @@ export function ImportPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
+      <div className="flex min-h-100 items-center justify-center">
         <div className="space-y-4 text-center">
           <Spinner className="mx-auto" />
           <p className="text-muted-foreground">Loading configuration…</p>
@@ -105,7 +105,7 @@ export function ImportPage() {
 
   if (!(importData && importPreview)) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
+      <div className="flex min-h-100 items-center justify-center">
         <div className="text-center">
           <h1 className="mb-2 text-lg font-semibold">Nothing to import</h1>
           <p className="text-muted-foreground mb-6 text-sm">

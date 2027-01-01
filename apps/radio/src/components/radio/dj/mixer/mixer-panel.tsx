@@ -52,7 +52,7 @@ export function MixerPanel({
       />
 
       {/* A | master | B, rows aligned: label, knobs, fader+meter, cue */}
-      <div className="border-border-subtle grid min-h-0 flex-1 grid-cols-[1fr_auto_1fr] grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-t pt-3">
+      <div className="border-border-subtle grid-cols-mixer grid-rows-mixer grid min-h-0 flex-1 gap-x-3 gap-y-2 border-t pt-3">
         <MixerChannel
           cueEnabled={deckACueEnabled}
           deckId="deck-a"

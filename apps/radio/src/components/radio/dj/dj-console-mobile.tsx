@@ -137,7 +137,7 @@ export function DjConsoleMobile({
 
   return (
     // A phone on its side has no room for a deck under the mixer, so it stands beside it.
-    <div className="sideways:grid sideways:grid-cols-2 sideways:grid-rows-[auto_auto_auto_1fr] flex h-full min-h-0 flex-col gap-1.5 sm:gap-2">
+    <div className="sideways:grid sideways:grid-cols-2 sideways:grid-rows-desk flex h-full min-h-0 flex-col gap-1.5 sm:gap-2">
       {/* Mini Mixer Bar */}
       <div className="border-border-subtle bg-card/50 flex shrink-0 flex-col gap-2 rounded-lg border p-2">
         {/* Meters line up over the crossfader track, A left, B right */}

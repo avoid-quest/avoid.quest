@@ -61,16 +61,21 @@ export function EmptySourceFrame({
           {title}
         </span>
         {onRemove ? (
-          <Button
-            aria-label={removeLabel}
-            className={cn("text-muted-foreground", INTERACTIVE)}
-            onClick={onRemove}
+          <div
+            className={cn("flex", INTERACTIVE)}
             onKeyDown={keepControlKeys}
-            size="icon-sm"
-            variant="ghost"
+            role="presentation"
           >
-            <XIcon className="size-3.5" />
-          </Button>
+            <Button
+              aria-label={removeLabel}
+              className="text-muted-foreground"
+              onClick={onRemove}
+              size="icon-sm"
+              variant="ghost"
+            >
+              <XIcon className="size-3.5" />
+            </Button>
+          </div>
         ) : null}
       </div>
       <div

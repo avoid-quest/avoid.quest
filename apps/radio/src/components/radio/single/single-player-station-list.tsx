@@ -69,7 +69,7 @@ function StationRow({
     <div
       className={cn(
         stationRowClassName,
-        "[contain-intrinsic-size:auto_40px] [content-visibility:auto] focus-within:[content-visibility:visible]",
+        "idle-out-of-sight",
         isCurrent && "bg-muted/40",
         isSession && "border-l-session/40 border-l-2"
       )}

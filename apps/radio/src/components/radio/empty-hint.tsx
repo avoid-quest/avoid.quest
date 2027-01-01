@@ -16,7 +16,7 @@ export function EmptyHint({
           <span className="text-muted-foreground/40">{icon}</span>
         </EmptyMedia>
       ) : null}
-      <EmptyDescription className="text-xs">{children}</EmptyDescription>
+      <EmptyDescription size="sm">{children}</EmptyDescription>
     </Empty>
   );
 }

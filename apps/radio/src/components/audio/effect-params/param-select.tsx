@@ -9,6 +9,8 @@ import {
   SelectValue,
 } from "@avoid.quest/ui";
 
+import { ControlCaption } from "../control-caption";
+
 type SelectOption = {
   value: string;
   label: string;
@@ -39,8 +41,8 @@ export function ParamSelect({
 
   return (
     <div className={cn("w-40 space-y-1", className)}>
-      <Label className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
-        {label}
+      <Label>
+        <ControlCaption>{label}</ControlCaption>
       </Label>
       <Select
         disabled={disabled}

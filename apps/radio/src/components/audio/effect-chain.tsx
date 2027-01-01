@@ -31,6 +31,7 @@ import type { Dispatch, FocusEvent, SetStateAction } from "react";
 
 import type { EffectConfig, EffectType } from "@/lib/audio";
 
+import { ControlCaption } from "./control-caption";
 import { EffectItem } from "./effect-item";
 import { EffectPicker } from "./effect-picker";
 
@@ -95,13 +96,11 @@ function EffectTempoControl({
 
   return (
     <div className="flex items-center justify-end gap-2">
-      <Label
-        className="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
-        htmlFor={`${deckId}-effects-tempo`}
-      >
-        Sync tempo
+      <Label htmlFor={`${deckId}-effects-tempo`}>
+        <ControlCaption>Sync tempo</ControlCaption>
       </Label>
       <Input
+        // oxlint-disable-next-line shadcn/no-restyle -- kit: a small Input has figures of 12.8 px; those in Radio's effects are 12 px. `text-xs` at this height would replace this.
         className="h-7 w-20 md:w-16 md:text-xs"
         defaultValue={tempo}
         id={`${deckId}-effects-tempo`}
@@ -112,9 +111,7 @@ function EffectTempoControl({
         step={0.1}
         type="number"
       />
-      <span className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
-        bpm
-      </span>
+      <ControlCaption>bpm</ControlCaption>
     </div>
   );
 }

@@ -2,9 +2,6 @@
 "use client";
 
 import {
-  Alert,
-  AlertAction,
-  AlertDescription,
   Button,
   Collapsible,
   CollapsibleContent,
@@ -22,7 +19,6 @@ import {
   ClockIcon,
   CopyIcon,
   HeadphonesIcon,
-  InfoIcon,
   RefreshCwIcon,
   Volume2Icon,
 } from "lucide-react";
@@ -43,6 +39,7 @@ import {
 } from "@/lib/dj-actions";
 import { playerStore } from "@/lib/player/current";
 
+import { SettingNotice } from "./setting-notice";
 import { SettingRow } from "./setting-row";
 
 /**
@@ -200,13 +197,8 @@ export function AudioSettings() {
     <div className="space-y-4">
       {/* Permission request */}
       {sinkIdSupported && permissionState !== "granted" && (
-        <Alert className="py-2.5">
-          <InfoIcon />
-          <AlertDescription className="text-xs">
-            Grant microphone permission to see device names and select audio
-            devices.
-          </AlertDescription>
-          <AlertAction>
+        <SettingNotice
+          action={
             <Button
               disabled={isLoading}
               onClick={requestPermission}
@@ -215,8 +207,11 @@ export function AudioSettings() {
             >
               {isLoading ? "Requesting…" : "Grant permission"}
             </Button>
-          </AlertAction>
-        </Alert>
+          }
+        >
+          Grant microphone permission to see device names and select audio
+          devices.
+        </SettingNotice>
       )}
 
       <div className="divide-y">

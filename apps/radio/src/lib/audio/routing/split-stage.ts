@@ -1,23 +1,8 @@
 /**
- * Split Stage
- *
- * A Split, Stereo Split or Band Split whose branches go to different
- * places, in Web Audio: one output per cabled port, the signal its branch
- * starts from. The ports partition the signal:
- *
- * - Stereo Split: port k carries channel k only, on its own side.
- * - Band Split: port k carries band k, in openDAW's crossover layout: each
- *   band is the Linkwitz-Riley lowpass of what the bands below it left,
- *   which is then subtracted, so the bands sum back to the input. The
- *   coefficients are @opendaw/lib-dsp's (BiquadCoeff), run by
- *   IIRFilterNodes; a crossover at or past Nyquist passes everything, as
- *   BiquadCoeff gives it.
- * - Split: every port takes the whole signal.
- *
- * The signal trim precedes every port while the Split is enabled.
- * What openDAW's container does to a branch after this, its input trim,
- * FX, gain, balance, mute and solo, its dry/wet mix and output trim, is in
- * the cables the compiler plans from each port.
+ * A split whose branches go to different places, in Web Audio: one output per
+ * cabled port. What openDAW's container does to a branch after this, its input
+ * trim, FX, gain, balance, mute and solo, its dry/wet mix and output trim, is
+ * in the cables the compiler plans from each port.
  *
  * Its input and its ports' outputs stay the same nodes across updates, so
  * what connects to them stays connected; a new crossover or port set
@@ -95,7 +80,10 @@ function trimOf(effect: SplitEffect): number {
   return effect.enabled ? (effect.signalGain ?? 1) : 1;
 }
 
-/** The lowpass at `frequency` as an IIRFilterNode, lib-dsp's coefficients. */
+/**
+ * The lowpass at `frequency` as an IIRFilterNode, with the coefficients of
+ * lib-dsp's BiquadCoeff: at or past Nyquist it passes everything.
+ */
 function lowpass(context: BaseAudioContext, frequency: number): IIRFilterNode {
   const coefficients = new BiquadCoeff().setLowpassParams(
     frequency / context.sampleRate,
@@ -175,6 +163,11 @@ export function createSplitStage(
     }
   };
 
+  /**
+   * openDAW's crossover layout: each band is the Linkwitz-Riley lowpass of
+   * what the bands below it left, which is then subtracted, so the bands sum
+   * back to the input.
+   */
   const wireBands = (
     entry: AudioNode,
     between: AudioNode[],

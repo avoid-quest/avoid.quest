@@ -238,10 +238,6 @@ export function updatePlayerSettings(
   }
 }
 
-// ============================================
-// Audio Settings
-// ============================================
-
 /**
  * Get audio settings with defaults
  */

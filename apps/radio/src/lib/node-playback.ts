@@ -1,23 +1,12 @@
 /**
- * Node Playback
+ * Every graph commit in the node store is compiled, stored and applied to the
+ * activation's engine as one batch in a microtask. `session.channels` is the
+ * derived cache, written with it: the saved session is never read for a lane.
  *
- * Every graph commit in the node store is compiled, stored and applied to
- * the activation's engine (player/node-engine) as one batch in a
- * microtask; the saved session is never read for a lane.
- *
- * `session.channels` is written as the derived cache (`n:<nodeId>`, role
- * "node") in the same update as the graph, and master volume is the Speakers
- * gain.
- *
- * An Audio input's lane is a live capture. Restore never opens a mic: a
- * loaded patch has every Monitor off.
- *
- * Every tab writes its whole patch, so another tab's edit is taken in as
- * it arrives through storage, or this tab's next edit would write over it.
- * A changed patch loads like an activation's: no undo step, a fresh
- * history, each tab's own Monitors kept, and nothing written back. An edit
- * this tab writes while that patch loads wins instead, and a toast says the
- * other tab's change was replaced.
+ * An Audio input's lane is a live capture. Restore never opens a mic: a loaded
+ * patch has every Monitor off. Every tab writes its whole patch, so another
+ * tab's edit is taken in as it arrives through storage, or this tab's next edit
+ * would write over it.
  */
 
 import { deepEquals } from "@tanstack/react-db";

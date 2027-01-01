@@ -1,16 +1,8 @@
 /**
- * Node Sources
- *
- * Which Source node holds a radio, and whether a local file still plays.
- * A Station holds live radio, a Track ("platform") a YouTube, SoundCloud,
- * Bandcamp, Mixcloud or Spotify item or a station's past show, and a File a
- * local file or a static audio URL. Filling any
- * of them with another kind of radio turns it into the right one in place.
- *
- * A local file plays from a `blob:` object URL that dies with the page, so
- * the URLs picked in this page are kept here. A File whose URL is not one of
- * them was restored from storage: it keeps its name but has no lane until
- * the file is picked again.
+ * Which Source node holds a radio, and whether a local file still plays. Its
+ * `blob:` object URL dies with the page, so the URLs picked in this page are
+ * kept here. A File whose URL is not one of them was restored from storage: it
+ * keeps its name but has no lane until the file is picked again.
  */
 
 import type { Radio } from "@/lib/audio";

@@ -1,17 +1,12 @@
 /**
- * Node Graph Schema
+ * The versioned document Node mode persists. `migrateNodeGraph` is the only way
+ * in from storage, backups or share links, so an unknown future version is
+ * surfaced read-only instead of overwritten.
  *
- * The versioned document Node mode persists: nodes, cables and the viewport.
- * `migrateNodeGraph` is the only way in from storage, backups or share links,
- * so an unknown future version is surfaced read-only instead of overwritten.
- *
- * v2 gave every source a channel strip (`data.strip`): trim, pan and solo,
- * plus speed, key lock, loop and cue on a Track or File, and Monitor on an
- * Audio input. v1 documents upgrade to it with default strips.
- *
- * v3 calls openDAW's effects by openDAW's names. A patch is saved as v2 while
- * that can say all of it (`withOldEffects`); a release from before v3 shows any
- * other and doesn't write over it.
+ * v2 gave every source a channel strip; v1 documents get default ones. v3 calls
+ * openDAW's effects by openDAW's names. A patch is saved as v2 while that can
+ * say all of it (`withOldEffects`); a release from before v3 shows any other
+ * and doesn't write over it.
  */
 
 import {

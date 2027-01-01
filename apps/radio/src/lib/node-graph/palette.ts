@@ -1,17 +1,7 @@
 /**
- * Node Palette
- *
  * What the add-node palette offers and what picking an entry does, as pure
- * functions over the graph. Sources, FX, Routing and Outputs are the shipped
- * node types (a Station can come pre-filled with a station, a Track locked
- * to a platform chip, an Audio input or an Output device with a device the
- * browser lists; an effect comes on),
- * Templates replace the patch. A cable dropped on empty space narrows the list to nodes with a
- * port that takes it and wires the new node in; a cable dropped on a node
- * connects when exactly one of its ports fits. Every check is the same
- * `connectionVerdict` React Flow runs while dragging. `I` on a cable
- * narrows it to nodes that can go into that cable, and "Swap effect…" to
- * the effects an FX can become.
+ * functions over the graph. Every check is the same `connectionVerdict` React
+ * Flow runs while dragging.
  */
 
 import type { EffectConfig } from "@/lib/audio/effects/types";

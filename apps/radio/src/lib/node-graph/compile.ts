@@ -1,26 +1,8 @@
 /**
- * Node Graph Compiler
- *
- * Lowers a validated patch onto what the engine runs. Each live source
- * (a Station's stream, a Track's or File's audio, or an Audio input's
- * capture) is one lane: one managed sound with a leading Filter and Pan
- * on its native strip and the FX only it feeds as its insert, one
- * series-parallel EffectConfig tree before its fader. Past the first point
- * (regions.ts) the patch is a routing graph after the faders: graph units
- * (FX chains several sources share, or that a branch takes on its own),
- * modules (sums, and Filters and Pans off the strip), outputs, and one
- * cable per connection between them. A key cable taps any point: it is a
- * cable into the key it feeds, a sum the keyed effect's sidechain binds to.
- * Nothing here touches audio: `player/node-mix.ts` says what a plan sounds like.
- *
- * Each source's channel strip folds in here too: its trim multiplies into
- * every cable leaving its lane (as an in-lane Gain would), its pan adds to
- * the lane's Pan, any solo mutes the cables of every unsoloed lane, and a
- * Track's or File's speed, key lock, loop and cue listen become the lane's
- * transport. The fader and mute stay the source's own.
- *
- * Control and modulation land with the layers that ship them. Until then a
- * node this compiler can't lower is refused with an issue, never dropped.
+ * Lowers a validated patch onto what the engine runs, as "Graph and engine" in
+ * NODE_MODE_PROPOSAL.md says. A node this compiler can't lower is refused with
+ * an issue, never dropped. Nothing here touches audio: `player/node-mix.ts`
+ * says what a plan sounds like.
  */
 
 import {

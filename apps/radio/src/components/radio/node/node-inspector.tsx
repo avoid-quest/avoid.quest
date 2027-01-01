@@ -68,17 +68,9 @@ import { StationNodeContent } from "./station-content";
 import { TrackNodeContent } from "./track-content";
 
 /**
- * Node Inspector
- *
- * Every param of one FX or native strip node: the full EffectParams layout
- * (with its curve) where a node body shows only the first row. A split
- * shows its mix, its bands and each branch cable's controls. A source
- * (Station, Track, File or Audio input) shows its channel strip, and a
- * Track or File holding an album or playlist its tracklist below, DJ's,
- * where a pick plays that track on its lane. It follows
- * the canvas selection in the desktop side panel and opens as a bottom
- * Drawer on a phone. Knobs are throttled like every param knob, and a
- * release is an undo step. Each knob learns MIDI as `node:<nodeId>:…`.
+ * Every param of one node, where its body shows only the first row. It follows
+ * the canvas selection in the desktop side panel and opens as a bottom Drawer
+ * on a phone. Each knob learns MIDI as `node:<nodeId>:…`.
  */
 
 /** The tracks of a Track or File holding an album or playlist, if any. */

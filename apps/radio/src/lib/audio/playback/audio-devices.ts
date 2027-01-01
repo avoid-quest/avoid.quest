@@ -11,9 +11,6 @@ export type AudioDeviceInfo = {
   groupId: string;
 };
 
-/**
- * Device permission state
- */
 type DevicePermissionState = "prompt" | "granted" | "denied" | "error";
 
 /**

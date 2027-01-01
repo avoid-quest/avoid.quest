@@ -84,8 +84,8 @@ function readChangelogLines(commit: Commit) {
 
 /**
  * Whether a squash merge's list of commits holds one of `types` that is not
- * hidden by its own `Changelog:` line. A squash under a plain PR title, such
- * as "Cache shared radio metadata (#308)", is then listed by that title.
+ * hidden by its own `Changelog:` line. A squash under a plain PR title (one
+ * ending in `(#123)`) is then listed by that title.
  */
 function squashesListedType({ body }: Commit, types: string[]) {
   const listStart = body.search(SQUASHED_COMMITS);
@@ -195,17 +195,12 @@ function findCoveredCommits(
 }
 
 /**
- * Newest first. `feat` commits are listed by their subject, and a squash
- * merge under a plain title that squashed one by that title. A `Changelog:`
- * line in a commit message rewords it (and lists any type), several list it
- * as several entries in the order written, and `Changelog: skip` hides it.
- * Reverted commits are dropped.
+ * Newest first. A `Changelog:` line in a commit message rewords its entry and
+ * lists any type, several give several entries, and `Changelog: skip` hides it.
  *
  * A release note carries `Changelog-Since: <sha>`: its entries replace those
- * of its ancestors after the boundary commit, so those commits list nothing.
- * The boundary is resolved even when it changed none of the selected paths.
- * Work landed as squash merges or with its own commits on `main` is covered
- * either way; merge commits above the note list nothing.
+ * of its ancestors after that commit, whether they landed as squash merges or
+ * with their own commits on `main`; merge commits above the note list nothing.
  * Hidden notes and invalid, unresolved, or unrelated boundaries cover nothing.
  */
 function parseGitChangelog(

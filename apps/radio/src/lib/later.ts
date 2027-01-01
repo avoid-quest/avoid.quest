@@ -4,14 +4,12 @@ import { getBrowserStorage } from "@/lib/browser-storage";
 import { MIDI_STORAGE_KEY } from "@/lib/midi/storage-key";
 
 /**
- * What loads when. The rule:
- *
- * - What the page shows and plays with, it imports, and names in its first lines: see
- *   `opening-files.ts` beside `vite.config.ts`, which stops a build where that grows.
- * - What it needs only afterwards is here. It comes by itself once the app is there, so that it
- *   works without a network, too, and at once for whoever needs it sooner.
- * - What only some need, such as a controller, loads for those who have one.
- * - What somebody opens, such as Settings, loads at the touch, beside what opens it.
+ * What the page shows and plays with, it imports, and names in its first lines: see
+ * `opening-files.ts` beside `vite.config.ts`, which stops a build where that grows. What it needs
+ * only afterwards is here. It comes by itself once the app is there, so that it works without a
+ * network, too, and at once for whoever needs it sooner. What only some need, such as a controller,
+ * loads for those who have one. What somebody opens, such as Settings, loads at the touch, beside
+ * what opens it.
  *
  * A failed load is not kept: the next one asks again. And `import()` stands outside of components, as
  * React's compiler skips one that has it, which then draws all of its parts anew at every change.

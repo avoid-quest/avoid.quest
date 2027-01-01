@@ -1,36 +1,11 @@
 /**
- * Node Graph Regions
+ * Cuts the live audio graph at its points, the places where the signal must
+ * exist in Web Audio (`isCutBefore`, `isCutAfter`), and lowers each segment
+ * between them into one series-parallel EffectConfig tree.
  *
- * Cuts the live audio graph into the pieces the engine runs, and lowers
- * each piece into one series-parallel EffectConfig tree.
- *
- * A **point** is a place the signal must exist in Web Audio:
- *
- * - before a node whose input sums more than one cable, unless it is the
- *   node closing a split region, and before a Crossfade with one cable, too,
- *   so that a second one changes nothing behind it;
- * - before and after a Filter or Pan that is not one of its source's
- *   leading strip natives (a filter or pan module), unless it is a Filter
- *   in series between FX: there it runs as Revamp's pass filter, which
- *   does the same, inside their chain, so the signal never leaves openDAW
- *   and comes back a quantum late. A Pan has no exact openDAW equal (Web
- *   Audio's panner moves one side into the other), so it stays a module;
- * - after a node whose output goes to several places that don't meet
- *   again (an open fan-out), or that a key cable taps, so the key hears
- *   exactly what the node's cables carry;
- * - before and after an explicit Split whose branches don't meet again (a
- *   split module, its stage giving each port its own output);
- * - before every output (sink).
- *
- * A **segment** is the series between points, its split regions included:
- * every region inside one closes at its meeting node, the nearest node
- * past the split that every branch reaches and that joins cables (a Merge,
- * or any node or output that sums). A segment that starts at a source is
- * that source's lane insert; any other segment with FX is a graph unit.
- * Each effect node lowers into exactly one segment, so nothing is copied.
- *
- * A patch that only uses in-lane regions has no point before its outputs,
- * so its lane trees are those lane lowering has always made.
+ * A split region inside a segment closes at its meeting node. A segment that
+ * starts at a source is that source's lane insert; any other with FX is a graph
+ * unit. Each effect node lowers into exactly one segment, so nothing is copied.
  */
 
 import {
@@ -1041,7 +1016,11 @@ export class RegionLowerer {
     return fade ? { fade, trim: addFade(next, fade) } : { trim: next };
   }
 
-  /** Whether cables join at the node, if they are not from one Split. */
+  /**
+   * Whether cables join at the node, if they are not from one Split. At a
+   * Crossfade one cable does, too, so that a second one changes nothing behind
+   * it.
+   */
   private joins(id: string): boolean {
     return this.node(id).type === "crossfade" || this.insOf(id).length > 1;
   }
@@ -1089,8 +1068,10 @@ export class RegionLowerer {
   }
 
   /**
-   * A Filter or Pan off the strip, but for a Filter between FX: its own Web
-   * Audio node.
+   * A Filter or Pan off the strip: its own Web Audio node. A Filter between FX
+   * isn't, so the signal never leaves openDAW and comes back a quantum late; a
+   * Pan is, as Web Audio's panner moves one side into the other, which no
+   * openDAW device does.
    */
   isModule(id: string): boolean {
     return this.isNative(id) && !this.leading.has(id) && !this.absorbed.has(id);
@@ -1184,7 +1165,10 @@ export class RegionLowerer {
     return { effect: base, ports };
   }
 
-  /** A point after the node: its output is a real signal. */
+  /**
+   * A point after the node: its output is a real signal. A key's tap is one,
+   * so the key hears exactly what the node's cables carry.
+   */
   isCutAfter(id: string): boolean {
     return (
       this.isModule(id) ||

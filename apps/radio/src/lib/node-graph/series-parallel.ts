@@ -1,16 +1,8 @@
 /**
- * Series ⇄ Parallel
- *
- * The two keyboard edits behind `P` and `S`. `P` takes two selected FX in
- * series (A → B) and puts them side by side: Split → A, B → Merge, with the
- * cable into A now feeding the Split and B's cables now leaving the Merge.
- * `S` undoes that shape: a Split whose two branches are one FX each, meeting
- * in one Merge, goes back to A → B. Cables keep their ids, gains and mutes
- * where they survive (the A → B cable rides B's branch and comes back).
- * `S` puts A where the Split is and B where the Merge is, so `P` then `S`
- * puts them back where `P` found them unless `P` had to move the Merge right
- * to make room for the branches; undo restores the exact layout. Both are
- * pure; the canvas commits each as one undo step.
+ * The edits behind `P` (A → B becomes Split → A, B → Merge) and `S`, its way
+ * back. Cables keep their ids, gains and mutes where they survive. `P` then `S`
+ * puts the nodes back where `P` found them unless `P` had to move the Merge
+ * right to make room for the branches; undo restores the exact layout.
  */
 
 import { isContainerType } from "@avoid.quest/media/opendaw";

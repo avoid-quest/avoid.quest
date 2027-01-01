@@ -59,7 +59,6 @@ export function AudioSettings() {
 
   const isModeOn = useSelector(playerStore, (player) => player !== undefined);
 
-  // Get current settings
   const audioSettings = getAudioSettings();
   const delaySettings = getDelaySettings();
   const [mainOutputId, setMainOutputId] = useState(

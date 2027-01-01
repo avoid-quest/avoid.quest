@@ -1,15 +1,8 @@
 /**
- * Cable Surgery Shortcuts
- *
- * Pure Data style keyboard surgery on the patch, each edit one undo step:
- * - Delete or Backspace removes the selection, healing the paths through it;
- * - B bypasses the selected FX, or turns them back on;
- * - I inserts into the selected cable: the one loose node selected with it,
- *   or else a node picked from the palette;
- * - Cmd+D (Ctrl+D elsewhere) duplicates the selected nodes.
- * Keys act from the canvas or with nothing focused, never from a field, a
- * dialog, the Stage or the Rack. Lives outside the canvas chunk's React
- * Flow imports, so it is testable without them.
+ * Pure Data style keyboard surgery on the patch, each edit one undo step. Keys
+ * act from the canvas or with nothing focused, never from a field, a dialog,
+ * the Stage or the Rack. Lives outside the canvas chunk's React Flow imports,
+ * so it is testable without them.
  */
 
 import { useEffect } from "react";

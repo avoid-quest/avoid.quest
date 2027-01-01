@@ -176,8 +176,10 @@ if (isPlayerMode(mode)) {
       await waitFor(() => expect(running()).toEqual(isOn("node")));
       await waitFor(() =>
         expect(
-          view.getByRole("button", { name: "Single" }).hasAttribute("disabled")
-        ).toBe(false)
+          view
+            .getByRole("button", { name: "Node" })
+            .getAttribute("aria-pressed")
+        ).toBe("true")
       );
       press("Single");
       await waitFor(() => expect(running()).toEqual(isOn("single")));

@@ -353,16 +353,16 @@ describe("compile: the migrated Multiple layout", () => {
   });
 });
 
-describe("compile: audio inputs and output devices", () => {
-  const mic = (deviceId: string | null = "usb-mic") =>
-    node("mic", "deviceIn", {
-      channelSelection: { left: 1, right: 1 },
-      deviceId,
-      deviceLabel: "Desk mic",
-      echoCancellation: true,
-      volume: 0.6,
-    });
+const mic = (deviceId: string | null = "usb-mic") =>
+  node("mic", "deviceIn", {
+    channelSelection: { left: 1, right: 1 },
+    deviceId,
+    deviceLabel: "Desk mic",
+    echoCancellation: true,
+    volume: 0.6,
+  });
 
+describe("compile: audio inputs and output devices", () => {
   test("an Audio input is a lane of its own, with its device as the source", () => {
     const plan = build(
       [mic(), node("pan", "pan", { pan: -0.5 }), speakers],
@@ -452,6 +452,14 @@ describe("compile: audio inputs and output devices", () => {
   });
 });
 
+function sourceNode(
+  id: string,
+  type: "platform" | "file",
+  radio: Record<string, unknown> | null
+): NodeInput {
+  return { data: { radio }, id, position, type } as NodeInput;
+}
+
 describe("compile: Track and File sources", () => {
   const youtube = {
     id: "yt-1",
@@ -471,21 +479,13 @@ describe("compile: Track and File sources", () => {
     streamUrl: "blob:https://radio.example/demo",
   };
 
-  function source(
-    id: string,
-    type: "platform" | "file",
-    radio: Record<string, unknown> | null
-  ): NodeInput {
-    return { data: { radio }, id, position, type } as NodeInput;
-  }
-
   test("a filled Track and a picked File each get their own radio lane", () => {
     keepLocalFileUrl(picked.streamUrl);
     try {
       const plan = build(
         [
-          source("track", "platform", youtube),
-          source("file", "file", picked),
+          sourceNode("track", "platform", youtube),
+          sourceNode("file", "file", picked),
           speakers,
         ],
         [audio("track", "speakers"), audio("file", "speakers")]
@@ -506,8 +506,8 @@ describe("compile: Track and File sources", () => {
   test("an empty Track and a File from an earlier page have no lane, and a key from them says why", () => {
     const nodes = [
       station("music"),
-      source("track", "platform", null),
-      source("file", "file", picked),
+      sourceNode("track", "platform", null),
+      sourceNode("file", "file", picked),
       fx("comp", "Compressor", { enabled: true }),
       fx("gate", "Gate", { enabled: true }),
       speakers,
@@ -534,14 +534,16 @@ describe("compile: Track and File sources", () => {
   });
 });
 
-describe("compile: channel strips", () => {
-  function withStrip(input: NodeInput, strip: Record<string, unknown>) {
-    return {
-      ...input,
-      data: { ...(input.data as object), strip },
-    } as NodeInput;
-  }
+function withStrip(input: NodeInput, strip: Record<string, unknown>) {
+  return {
+    ...input,
+    data: { ...(input.data as object), strip },
+  } as NodeInput;
+}
 
+const soloActive = (nodes: NodeInput[]) => isSoloActive(graph(nodes, []).nodes);
+
+describe("compile: channel strips", () => {
   test("a Station's trim multiplies into its exits and leaves the fader alone", () => {
     const plan = build(
       [
@@ -668,8 +670,6 @@ describe("compile: channel strips", () => {
   });
 
   test("isSoloActive counts only soloed sources with a lane, as compile does", () => {
-    const soloActive = (nodes: NodeInput[]) =>
-      isSoloActive(graph(nodes, []).nodes);
     expect(
       soloActive([withStrip(station("gone", false), { solo: true }), speakers])
     ).toBe(false);
@@ -1331,6 +1331,28 @@ describe("Filter and Pan between FX", () => {
   });
 });
 
+const meetings = (split: Partial<EffectConfig>) =>
+  build(
+    [
+      station("a"),
+      fx("split", "AudioEffectComposite", {
+        dryWet: 1,
+        enabled: true,
+        ...split,
+      }),
+      fx("verb", "Reverb", { enabled: true }),
+      node("merge", "merge"),
+      speakers,
+    ],
+    [
+      audio("a", "split"),
+      audio("split", "verb", { from: "branch-1" }),
+      audio("split", "merge", { from: "branch-2" }),
+      audio("verb", "merge"),
+      audio("merge", "speakers"),
+    ]
+  ).dry.meetings;
+
 describe("compile: Splits whose branches go different places", () => {
   test("each cabled port routes on its own, a branch with FX as its own unit", () => {
     const base = createNodeEffectConfig("AudioEffectComposite", "split");
@@ -1435,27 +1457,6 @@ describe("compile: Splits whose branches go different places", () => {
   });
 
   test("a closed Split's dry signal plays past its branches to where they meet", () => {
-    const meetings = (split: Partial<EffectConfig>) =>
-      build(
-        [
-          station("a"),
-          fx("split", "AudioEffectComposite", {
-            dryWet: 1,
-            enabled: true,
-            ...split,
-          }),
-          fx("verb", "Reverb", { enabled: true }),
-          node("merge", "merge"),
-          speakers,
-        ],
-        [
-          audio("a", "split"),
-          audio("split", "verb", { from: "branch-1" }),
-          audio("split", "merge", { from: "branch-2" }),
-          audio("verb", "merge"),
-          audio("merge", "speakers"),
-        ]
-      ).dry.meetings;
     expect(meetings({})).toEqual(new Map());
     expect(meetings({ dryWet: 0.5 })).toEqual(new Map([["split", "merge"]]));
     expect(meetings({ enabled: false })).toEqual(new Map([["split", "merge"]]));
@@ -1587,6 +1588,36 @@ describe("compile: Splits whose branches go different places", () => {
     }
   );
 });
+
+/** `levels` splits inside each other, explicit or implicit fan-outs. */
+function nested(levels: number, explicit = false) {
+  const nodes: NodeInput[] = [station("a"), speakers];
+  const edges: EdgeInput[] = [audio("a", "f1")];
+  for (let level = 1; level <= levels + 1; level += 1) {
+    nodes.push(
+      fx(
+        `f${level}`,
+        explicit && level <= levels ? "AudioEffectComposite" : "Crusher"
+      )
+    );
+  }
+  for (let level = 1; level <= levels; level += 1) {
+    nodes.push(node(`m${level}`, "merge"));
+    edges.push(
+      audio(`f${level}`, `f${level + 1}`, {
+        from: explicit ? "branch-1" : "main",
+      }),
+      audio(`f${level}`, `m${level}`, {
+        from: explicit ? "branch-2" : "main",
+      }),
+      level === levels
+        ? audio(`f${level + 1}`, `m${level}`)
+        : audio(`m${level + 1}`, `m${level}`)
+    );
+  }
+  edges.push(audio("m1", "speakers"));
+  return build(nodes, edges);
+}
 
 describe("compile: series-parallel regions", () => {
   test("a Split closed by a Merge lowers to fxComposite", () => {
@@ -2119,36 +2150,6 @@ describe("compile: series-parallel regions", () => {
     ]);
   });
 
-  /** `levels` splits inside each other, explicit or implicit fan-outs. */
-  function nested(levels: number, explicit = false) {
-    const nodes: NodeInput[] = [station("a"), speakers];
-    const edges: EdgeInput[] = [audio("a", "f1")];
-    for (let level = 1; level <= levels + 1; level += 1) {
-      nodes.push(
-        fx(
-          `f${level}`,
-          explicit && level <= levels ? "AudioEffectComposite" : "Crusher"
-        )
-      );
-    }
-    for (let level = 1; level <= levels; level += 1) {
-      nodes.push(node(`m${level}`, "merge"));
-      edges.push(
-        audio(`f${level}`, `f${level + 1}`, {
-          from: explicit ? "branch-1" : "main",
-        }),
-        audio(`f${level}`, `m${level}`, {
-          from: explicit ? "branch-2" : "main",
-        }),
-        level === levels
-          ? audio(`f${level + 1}`, `m${level}`)
-          : audio(`m${level + 1}`, `m${level}`)
-      );
-    }
-    edges.push(audio("m1", "speakers"));
-    return build(nodes, edges);
-  }
-
   test.each([false, true])(
     "depth 8 splits remain storable (explicit: %s)",
     (explicit) => {
@@ -2337,35 +2338,72 @@ describe("compile: series-parallel regions", () => {
   });
 });
 
+function vocoderPatch(modulatorSource: "self" | "noise-pink" | "external") {
+  return graph(
+    [
+      station("music"),
+      station("talk"),
+      station("news"),
+      fx("voc", "Vocoder", {
+        enabled: true,
+        modulatorSource,
+      }),
+      speakers,
+    ],
+    [
+      audio("music", "voc"),
+      audio("voc", "speakers"),
+      audio("talk", "speakers"),
+      audio("news", "speakers"),
+    ]
+  );
+}
+
+function vocoderOf(patch: NodeGraph | null) {
+  if (!patch) {
+    throw new Error("No patch loaded");
+  }
+  return lane(compile(patch), "music").effects[0];
+}
+
+// The runtime binds no key under an off Split or a silent branch.
+const patchWith = (
+  split: Partial<EffectConfig>,
+  branch: { gain?: number; muted?: boolean }
+) =>
+  graph(
+    [
+      station("music"),
+      station("talk"),
+      fx("split", "AudioEffectComposite", { enabled: true, ...split }),
+      fx("comp", "Compressor", { enabled: true }),
+      node("merge", "merge"),
+      speakers,
+    ],
+    [
+      audio("music", "split"),
+      audio("split", "comp", { from: "branch-1", ...branch }),
+      audio("split", "merge", { from: "branch-2" }),
+      audio("comp", "merge"),
+      audio("merge", "speakers"),
+      key("talk", "comp"),
+    ]
+  );
+
+const idle = (patch: NodeGraph) =>
+  idleKeys(patch, compile(patch)).get("talk~>comp");
+
+const vocoderKeys = (muted: boolean) =>
+  nodeGraphSchema.parse({
+    ...vocoderPatch("noise-pink"),
+    edges: [
+      ...vocoderPatch("noise-pink").edges,
+      { ...key("talk", "voc"), muted },
+      { ...key("news", "voc"), muted: true },
+    ],
+  });
+
 describe("compile: key cables", () => {
-  function vocoderPatch(modulatorSource: "self" | "noise-pink" | "external") {
-    return graph(
-      [
-        station("music"),
-        station("talk"),
-        station("news"),
-        fx("voc", "Vocoder", {
-          enabled: true,
-          modulatorSource,
-        }),
-        speakers,
-      ],
-      [
-        audio("music", "voc"),
-        audio("voc", "speakers"),
-        audio("talk", "speakers"),
-        audio("news", "speakers"),
-      ]
-    );
-  }
-
-  function vocoderOf(patch: NodeGraph | null) {
-    if (!patch) {
-      throw new Error("No patch loaded");
-    }
-    return lane(compile(patch), "music").effects[0];
-  }
-
   test.each(["self", "noise-pink", "external"] as const)(
     "a key leaves the authored %s modulator, and goes with its cable",
     (modulatorSource) => {
@@ -2968,15 +3006,6 @@ describe("compile: key cables", () => {
   });
 
   test("muting every key takes the key from a Vocoder", () => {
-    const vocoderKeys = (muted: boolean) =>
-      nodeGraphSchema.parse({
-        ...vocoderPatch("noise-pink"),
-        edges: [
-          ...vocoderPatch("noise-pink").edges,
-          { ...key("talk", "voc"), muted },
-          { ...key("news", "voc"), muted: true },
-        ],
-      });
     expect(vocoderOf(vocoderKeys(false))).toMatchObject({
       sidechain: { channelId: "node-key:voc" },
     });
@@ -3104,31 +3133,6 @@ describe("compile: key cables", () => {
   });
 
   test("idleKeys flags a key on an FX in a branch the runtime skips", () => {
-    // The runtime binds no key under an off Split or a silent branch.
-    const patchWith = (
-      split: Partial<EffectConfig>,
-      branch: { gain?: number; muted?: boolean }
-    ) =>
-      graph(
-        [
-          station("music"),
-          station("talk"),
-          fx("split", "AudioEffectComposite", { enabled: true, ...split }),
-          fx("comp", "Compressor", { enabled: true }),
-          node("merge", "merge"),
-          speakers,
-        ],
-        [
-          audio("music", "split"),
-          audio("split", "comp", { from: "branch-1", ...branch }),
-          audio("split", "merge", { from: "branch-2" }),
-          audio("comp", "merge"),
-          audio("merge", "speakers"),
-          key("talk", "comp"),
-        ]
-      );
-    const idle = (patch: NodeGraph) =>
-      idleKeys(patch, compile(patch)).get("talk~>comp");
     expect(idle(patchWith({}, {}))).toBeUndefined();
     for (const patch of [
       patchWith({ enabled: false }, {}),

@@ -91,6 +91,27 @@ function migratedLayout(version: number = NODE_GRAPH_VERSION) {
   };
 }
 
+const filtered = (data: Record<string, unknown>) => {
+  const result = migrateNodeGraph({
+    edges: [],
+    nodes: [
+      { data, id: "filter", position, type: "filter" },
+      { id: "speakers", position, type: "speakers" },
+    ],
+    version: NODE_GRAPH_VERSION,
+  });
+  const [filter] = result.status === "ok" ? result.graph.nodes : [];
+  return filter?.type === "filter" ? filter.data : null;
+};
+
+const audio = (source: string, target: string) => ({
+  id: `${source}->${target}`,
+  source,
+  sourceHandle: "out:audio:main",
+  target,
+  targetHandle: "in:audio:main",
+});
+
 describe("migrateNodeGraph", () => {
   test.each([...MODULATION_NODE_TYPES])(
     "fills an omitted %s data object in an existing v2 patch",
@@ -262,19 +283,6 @@ describe("migrateNodeGraph", () => {
   });
 
   test("pulls a stored Filter's cutoff and Q into a safe range", () => {
-    const filtered = (data: Record<string, unknown>) => {
-      const result = migrateNodeGraph({
-        edges: [],
-        nodes: [
-          { data, id: "filter", position, type: "filter" },
-          { id: "speakers", position, type: "speakers" },
-        ],
-        version: NODE_GRAPH_VERSION,
-      });
-      const [filter] = result.status === "ok" ? result.graph.nodes : [];
-      return filter?.type === "filter" ? filter.data : null;
-    };
-
     // A +300 dB resonance would scream; the old Filter went up to Q 30.
     expect(filtered({ frequency: 1e6, Q: 300 })).toEqual({
       frequency: 20_000,
@@ -518,13 +526,6 @@ describe("migrateNodeGraph", () => {
       id,
       position,
       type,
-    });
-    const audio = (source: string, target: string) => ({
-      id: `${source}->${target}`,
-      source,
-      sourceHandle: "out:audio:main",
-      target,
-      targetHandle: "in:audio:main",
     });
     const result = migrateNodeGraph({
       edges: [

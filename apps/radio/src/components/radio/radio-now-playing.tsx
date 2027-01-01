@@ -229,8 +229,8 @@ function NowPlayingDetailsContent({
           render={
             <Button
               aria-label="Close"
-              className="text-muted-foreground"
               size="icon-sm"
+              tone="muted"
               variant="ghost"
             />
           }

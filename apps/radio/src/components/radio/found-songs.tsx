@@ -154,9 +154,10 @@ export function FoundSongs({
                     )}
                     <Button
                       aria-label={`Remove ${song.title}`}
-                      className="text-muted-foreground shrink-0"
+                      className="shrink-0"
                       onClick={() => handleRemove(song)}
                       size="icon-sm"
+                      tone="muted"
                       variant="ghost"
                     >
                       <Trash2Icon aria-hidden="true" className="size-3.5" />

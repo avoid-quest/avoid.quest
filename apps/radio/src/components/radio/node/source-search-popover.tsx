@@ -77,8 +77,9 @@ export function SourceSearchPopover({
       <PopoverTrigger
         render={
           <Button
-            className="text-muted-foreground max-w-md min-w-0 flex-1 justify-start"
+            className="max-w-md min-w-0 flex-1 justify-start"
             size="sm"
+            tone="muted"
             variant="outline"
           />
         }

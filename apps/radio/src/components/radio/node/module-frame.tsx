@@ -259,8 +259,8 @@ export function ModuleHeader({
             render={
               <Button
                 aria-label={`Options for ${title}`}
-                className="text-muted-foreground"
                 size="icon-xs"
+                tone="muted"
                 variant="ghost"
               />
             }
@@ -527,6 +527,7 @@ export function ModuleSelect({
       >
         <SelectTrigger
           aria-label={name}
+          // oxlint-disable-next-line shadcn/no-restyle -- kit: the smallest SelectTrigger has words of 12 px; a column of a node is 64 px wide. A smaller size would replace this.
           className="data-[size=xs]:text-2xs w-full data-[size=xs]:px-1.5 data-[size=xs]:[&_svg:not([class*='size-'])]:size-3"
           size="xs"
           title={selected?.label}

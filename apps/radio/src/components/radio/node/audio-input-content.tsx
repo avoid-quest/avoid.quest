@@ -264,8 +264,8 @@ export function AudioInputNodeBody({
               render={
                 <Button
                   aria-label={`Options for ${title}`}
-                  className="text-muted-foreground"
                   size="icon-xs"
+                  tone="muted"
                   variant="ghost"
                 />
               }

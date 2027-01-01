@@ -462,10 +462,10 @@ function InspectorPanel({
         <InspectorTitle headingId={headingId} node={node} store={store} />
         <Button
           aria-label="Close settings"
-          className="text-muted-foreground"
           onClick={close}
           size="icon-xs"
           title="Back to the Rack"
+          tone="muted"
           variant="ghost"
         >
           <XIcon />

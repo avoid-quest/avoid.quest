@@ -13,6 +13,7 @@ import {
 } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import type { OutputRoutingSettings } from "@/lib/output-routing";
+import { recordOf } from "@/lib/test-values";
 
 import { effectsOf, mixOf, radioOn, savedOf, withOutputs } from "./mix";
 import type { DjMix } from "./mix";
@@ -226,7 +227,7 @@ describe("a saved DJ session as a mix", () => {
     "is one that kit takes, and gives the session back: %s",
     (_, session) => {
       const mix = mixOf(session, { ...SPEAKERS, cueOutputId: "phones" });
-      expect(() => readMix(JSON.parse(JSON.stringify(mix)))).not.toThrow();
+      expect(() => readMix(recordOf(JSON.stringify(mix)))).not.toThrow();
       const { decks, mixer } = savedOf(mix);
       expect(mixer).toEqual({
         crossfadePosition: session.crossfadePosition,

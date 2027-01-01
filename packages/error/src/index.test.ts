@@ -21,6 +21,7 @@ import {
 
 const PRIVATE_DATA = /private|session=|secret/u;
 const EVENT_ID = "1234567890abcdef1234567890abcdef";
+const anAppError: unknown = expect.any(AppError);
 let captureException: ReturnType<
   typeof spyOn<typeof Sentry, "captureException">
 >;
@@ -174,7 +175,7 @@ describe("reporting policy", () => {
     expect(reported).not.toBeInstanceOf(AppError);
     expect((reported as Error).message).toBe(rejection);
     expect((reported as Error).cause).toBe(rejection);
-    expect(hint).toEqual({ data: { appError: expect.any(AppError) } });
+    expect(hint).toEqual({ data: { appError: anAppError } });
     expect(capturedScope?.tags).toMatchObject({
       error_code: "UNEXPECTED_ERROR",
       mode: "node",
@@ -338,7 +339,7 @@ describe("handled playback and transport policy", () => {
       })
     ).toBe(EVENT_ID);
     expect(captureException).toHaveBeenCalledWith(cause, {
-      data: { appError: expect.any(AppError) },
+      data: { appError: anAppError },
     });
     expect(capturedScope?.tags.error_code).toBe(errorCode);
   });
@@ -357,7 +358,7 @@ describe("handled playback and transport policy", () => {
       })
     ).toBe(EVENT_ID);
     expect(captureException).toHaveBeenCalledWith(aggregate, {
-      data: { appError: expect.any(AppError) },
+      data: { appError: anAppError },
     });
     expect(capturedScope?.tags).toMatchObject({
       error_code: "YOUTUBE_CLIENT_RESOLUTION_FAILED",
@@ -416,9 +417,7 @@ describe("handled playback and transport policy", () => {
     if (result.ok) {
       throw new Error("Expected failure result");
     }
-    const transported = fromProblemError(
-      JSON.parse(JSON.stringify(result.error))
-    );
+    const transported = fromProblemError(structuredClone(result.error));
     expect(transported).toMatchObject({
       category: "dependency",
       code: "PROVIDER_DOWN",

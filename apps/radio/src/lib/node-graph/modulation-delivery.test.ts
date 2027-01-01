@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
+import { recordOf } from "@/lib/test-values";
 
 import { compile } from "./compile";
 import { connectNodes } from "./graph-edits";
@@ -410,7 +411,7 @@ describe("resolved modulation delivery", () => {
   );
   test("all twelve defaults round-trip, ship and leave one audio lane", () => {
     const graph = patch();
-    expect(nodeGraphSchema.parse(JSON.parse(JSON.stringify(graph)))).toEqual(
+    expect(nodeGraphSchema.parse(recordOf(JSON.stringify(graph)))).toEqual(
       graph
     );
     expect(validate(graph)).toEqual([]);

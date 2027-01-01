@@ -3,12 +3,13 @@ import {
   beforeEach,
   describe,
   expect,
-  mock,
   setSystemTime,
+  spyOn,
   test,
 } from "bun:test";
 
 import { wasSessionRadioEvicted } from "@/lib/collections/session-radios";
+import { recordOf, moduleOf } from "@/lib/test-values";
 
 import {
   addSessionRadio,
@@ -127,15 +128,16 @@ describe("session radios", () => {
 
   test("still adds a radio when the eviction tombstones can't be stored", async () => {
     await sessionRadiosCollection.stateWhenReady();
-    const { setItem } = sessionStorage;
-    const originalWarn = console.warn;
-    console.warn = mock(() => undefined);
-    sessionStorage.setItem = (key, value) => {
-      if (key === "radio-session-radios-evicted") {
-        throw new Error("QuotaExceededError");
+    const setItem = sessionStorage.setItem.bind(sessionStorage);
+    const warn = spyOn(console, "warn").mockImplementation(() => undefined);
+    const write = spyOn(sessionStorage, "setItem").mockImplementation(
+      (key, value) => {
+        if (key === "radio-session-radios-evicted") {
+          throw new Error("QuotaExceededError");
+        }
+        setItem(key, value);
       }
-      setItem.call(sessionStorage, key, value);
-    };
+    );
 
     try {
       for (let index = 0; index < 21; index += 1) {
@@ -146,8 +148,8 @@ describe("session radios", () => {
         });
       }
     } finally {
-      sessionStorage.setItem = setItem;
-      console.warn = originalWarn;
+      write.mockRestore();
+      warn.mockRestore();
     }
 
     expect(getSessionRadios()[0]?.id).toBe("rg_20");
@@ -172,8 +174,10 @@ describe("session radios", () => {
     try {
       // A fresh module: the failed read keeps this one in memory.
       const freshModule = "../collections/session-radios.ts?reads-blocked";
-      const fresh: typeof import("../collections/session-radios") =
-        await import(freshModule);
+      const fresh = moduleOf<typeof import("../collections/session-radios")>(
+        await import(freshModule),
+        "addSessionRadio"
+      );
       await fresh.sessionRadiosCollection.stateWhenReady();
       fresh.addSessionRadio({
         id: "rg_blocked",
@@ -243,13 +247,13 @@ describe("session radios", () => {
       streamUrl: "https://radio.example/restore.mp3",
     });
 
-    const stored: Record<
-      string,
-      { data?: { name?: string; streamFormat?: string } }
-    > = JSON.parse(sessionStorage.getItem("radio-session-radios") ?? "{}");
+    const stored = recordOf(sessionStorage.getItem("radio-session-radios"));
 
-    expect(stored["s:rg_restore"].data?.name).toBe("Restore");
-    expect(stored["s:rg_restore"].data?.streamFormat).toBe("hls");
+    expect(stored).toHaveProperty(["s:rg_restore", "data", "name"], "Restore");
+    expect(stored).toHaveProperty(
+      ["s:rg_restore", "data", "streamFormat"],
+      "hls"
+    );
   });
 
   test("restores legacy session radios from the previous session storage shape", async () => {

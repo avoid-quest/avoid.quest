@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import { asFetch } from "@/lib/metadata/test-network";
+import { moduleOf } from "@/lib/test-values";
 
 import {
   getProjectIdFromDsn,
@@ -37,8 +38,11 @@ async function buildTunnelModule(config: {
     throw new Error("Missing built tunnel module");
   }
 
-  return import(
-    `data:text/javascript;base64,${Buffer.from(await output.text()).toString("base64")}`
+  return moduleOf<typeof import("./tunnel")>(
+    await import(
+      `data:text/javascript;base64,${Buffer.from(await output.text()).toString("base64")}`
+    ),
+    "readClientSentryDsn"
   );
 }
 

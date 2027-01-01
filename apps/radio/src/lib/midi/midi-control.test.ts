@@ -26,38 +26,6 @@ const mapping: MidiMapping = {
   type: "cc",
 };
 
-test("MIDI learn publishes a held note's release to Node modulation", async () => {
-  const browser = new FakeBrowser();
-  const control = createMidiControl({
-    browser,
-    persistence: new MemoryPersistence({
-      state: { activePresetId: null, enabled: true, mappings: [] },
-      version: 2,
-    }),
-    staticActions: [],
-  });
-  const received: number[][] = [];
-  const unsubscribe = subscribeModulationMidi((bytes) =>
-    received.push([...bytes])
-  );
-  try {
-    control.activateNode();
-    await control.connect();
-    browser.emit([0x90, 60, 100]);
-    control.change({ targetId: "deck-a:volume", type: "start-learn" });
-    browser.emit([0x80, 60, 0]);
-    expect(received).toEqual([[255], [0x90, 60, 100], [0x80, 60, 0]]);
-    expect(control.getSnapshot().learningTarget).toBeNull();
-    expect(control.getSnapshot().mappings[0]).toMatchObject({
-      control: 60,
-      type: "note",
-    });
-  } finally {
-    unsubscribe();
-    control.cleanup();
-  }
-});
-
 /** The actions of two decks and a mixer that keep what they are set to. */
 function createDecks(start: { volume?: number }): MidiAction[] {
   const deck = Object.assign(start, {
@@ -334,6 +302,38 @@ class DeferredBrowser implements MidiBrowserAdapter {
     return () => undefined;
   }
 }
+
+test("MIDI learn publishes a held note's release to Node modulation", async () => {
+  const browser = new FakeBrowser();
+  const control = createMidiControl({
+    browser,
+    persistence: new MemoryPersistence({
+      state: { activePresetId: null, enabled: true, mappings: [] },
+      version: 2,
+    }),
+    staticActions: [],
+  });
+  const received: number[][] = [];
+  const unsubscribe = subscribeModulationMidi((bytes) =>
+    received.push([...bytes])
+  );
+  try {
+    control.activateNode();
+    await control.connect();
+    browser.emit([0x90, 60, 100]);
+    control.change({ targetId: "deck-a:volume", type: "start-learn" });
+    browser.emit([0x80, 60, 0]);
+    expect(received).toEqual([[255], [0x90, 60, 100], [0x80, 60, 0]]);
+    expect(control.getSnapshot().learningTarget).toBeNull();
+    expect(control.getSnapshot().mappings[0]).toMatchObject({
+      control: 60,
+      type: "note",
+    });
+  } finally {
+    unsubscribe();
+    control.cleanup();
+  }
+});
 
 describe("MidiControl", () => {
   test("synchronizes mapping transforms with target lookup and persistence", () => {

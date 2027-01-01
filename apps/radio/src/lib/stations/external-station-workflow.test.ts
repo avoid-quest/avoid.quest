@@ -1065,9 +1065,9 @@ describe("a browser whose storage is full", () => {
 
   test("a station that can't be saved isn't called added", async () => {
     await radiosCollection.stateWhenReady();
-    const { save } = createBrowserStationIntake();
+    const intake = createBrowserStationIntake();
     spyOn(radiosCollection.config, "onInsert").mockImplementation(full);
-    expect(await save({ fields, origin: "manual" })).toMatchObject({
+    expect(await intake.save({ fields, origin: "manual" })).toMatchObject({
       error: { message: "This browser's storage is full" },
       ok: false,
     });
@@ -1076,14 +1076,14 @@ describe("a browser whose storage is full", () => {
 
   test("an edit that can't be saved is refused, and undone", async () => {
     await radiosCollection.stateWhenReady();
-    const { save } = createBrowserStationIntake();
-    const saved = await save({ fields, origin: "manual" });
+    const intake = createBrowserStationIntake();
+    const saved = await intake.save({ fields, origin: "manual" });
     const id = saved.ok ? String(saved.data.radio.id) : "";
     await updateRadio(id, { enabled: false });
     spyOn(radiosCollection.config, "onUpdate").mockImplementation(full);
     await expect(updateRadio(id, { name: "New" })).rejects.toThrow("quota");
     // Saved again, a hidden station is shown again.
-    expect(await save({ fields, origin: "manual" })).toMatchObject({
+    expect(await intake.save({ fields, origin: "manual" })).toMatchObject({
       error: { message: "This browser's storage is full" },
       ok: false,
     });

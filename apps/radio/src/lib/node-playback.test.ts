@@ -48,6 +48,7 @@ import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+import { recordOf } from "@/lib/test-values";
 
 import { createNodePlayback } from "./node-playback";
 import type { NodePlayback } from "./node-playback";
@@ -265,16 +266,15 @@ async function writeFromOtherTab(
   if (!session) {
     throw new Error("No node session");
   }
-  await writeLegacyRecord(
-    playbackSessionsCollection,
-    JSON.parse(
-      JSON.stringify({
-        ...session,
-        channels: deriveNodeChannels(compile(graph), session.channels),
-        graph,
-      })
-    )
-  );
+  const stored = JSON.stringify({
+    ...session,
+    channels: deriveNodeChannels(compile(graph), session.channels),
+    graph,
+  });
+  await writeLegacyRecord(playbackSessionsCollection, {
+    ...recordOf(stored),
+    id: session.id,
+  });
   await jest.advanceTimersByTimeAsync(0);
   const written = getPlaybackSession("node");
   for (const listener of harness.otherTabListeners) {

@@ -144,10 +144,10 @@ test("the real SDK sends an early error as it sends one that it hears itself", a
     throwInPage(new Error("Early failure"));
     await sentry.loadSentry();
     await Sentry.flush(2000);
-    const [event] = sent
+    const event = sent
       .flatMap((envelope) => envelope.split("\n"))
-      .map((line) => JSON.parse(line))
-      .filter((item) => item.exception);
+      .map((line): unknown => JSON.parse(line))
+      .find((item) => item instanceof Object && "exception" in item);
     expect(event).toMatchObject({
       exception: {
         values: [

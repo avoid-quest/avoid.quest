@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
+import { recordOf } from "@/lib/test-values";
+
 import { branchBaseGain, isSplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
 import { openNodeGraph } from "./moved-fx";
@@ -493,7 +495,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
         )
       );
       expect(opened.edges[1]?.pan).toBe(-1);
-      expect(open(JSON.parse(JSON.stringify(opened)))).toEqual(opened);
+      expect(open(recordOf(JSON.stringify(opened)))).toEqual(opened);
     });
 
     test("turns a branch down once beside a cable that leads nowhere", () => {
@@ -533,7 +535,7 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       }
       openDawRuns(true);
       const loudest = open(old(0.3, 4));
-      expect(open(JSON.parse(JSON.stringify(loudest)))).toEqual(loudest);
+      expect(open(recordOf(JSON.stringify(loudest)))).toEqual(loudest);
     });
 
     test("leaves a Split that is off alone in Chromium, and not in Safari", () => {

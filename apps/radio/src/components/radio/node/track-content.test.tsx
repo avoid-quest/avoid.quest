@@ -16,7 +16,7 @@ import { JSDOM } from "jsdom";
 
 import { createNodeStore } from "@/lib/node-graph/node-store";
 import { DEFAULT_MEDIA_STRIP, nodeGraphSchema } from "@/lib/node-graph/schema";
-import { present } from "@/lib/test-values";
+import { present, recordOf } from "@/lib/test-values";
 
 import type { NodeActions } from "./node-actions";
 
@@ -332,7 +332,7 @@ test.each(["radio-browser", "radiogarden", "local"])(
     selectPlatform(patch, provider);
     expect(selectedPlatformLabel(inspector)).toBe(expectedLabel);
     const saved = nodeGraphSchema.parse(
-      JSON.parse(JSON.stringify(store.state.graph))
+      recordOf(JSON.stringify(store.state.graph))
     );
     const [track] = saved.nodes;
     if (track?.type !== "platform") {

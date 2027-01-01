@@ -213,11 +213,11 @@ if (scenario) {
       Object.defineProperty(globalThis, "window", {
         configurable: true,
         value: new Proxy(dom.window, {
-          get(target, key) {
+          get(target, key): unknown {
             if (key === "location") {
               return { reload };
             }
-            const value = Reflect.get(target, key, target);
+            const value: unknown = Reflect.get(target, key, target);
             return typeof value === "function" ? value.bind(target) : value;
           },
         }),

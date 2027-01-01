@@ -85,18 +85,10 @@
     "apps/radio/src/components/radio/radio-mode-loader.test.ts"
   ],
   "no-console": [
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",
-    "apps/radio/src/lib/collections/migrations/node-graph-v2.test.ts",
-    "apps/radio/src/lib/hooks/use-session-radios.test.ts"
+    "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts"
   ],
   "no-use-before-define": [
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
-    "apps/radio/src/components/radio/node/connect-dialog.test.tsx",
-    "apps/radio/src/components/radio/node/node-canvas.test.tsx",
-    "apps/radio/src/lib/midi/midi-control.test.ts",
-    "apps/radio/src/lib/node-graph/graph-edits.test.ts",
-    "apps/radio/src/lib/player/midi.test.ts",
-    "apps/radio/src/lib/recognize/endpoint.test.ts"
+    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx"
   ],
   "promise/avoid-new": [
     "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
@@ -265,7 +257,6 @@
     "apps/radio/src/lib/collections/migrations/node-graph-v2.test.ts",
     "apps/radio/src/lib/collections/migrations/node-to-multiple.test.ts",
     "apps/radio/src/lib/collections/playback-sessions.test.ts",
-    "apps/radio/src/lib/collections/radios.test.ts",
     "apps/radio/src/lib/collections/schemas.test.ts",
     "apps/radio/src/lib/collections/stored-retired-effects.test.ts",
     "apps/radio/src/lib/db/export-import-session-radios.test.ts",
@@ -310,62 +301,11 @@
     "packages/error/src/index.test.ts",
     "packages/error/src/sdk-reporting.test.ts"
   ],
-  "typescript/no-implied-eval": [
-    "apps/radio/src/components/radio/first-screen-script.test.tsx"
-  ],
   "typescript/no-unsafe-argument": [
-    "apps/radio/src/lib/metadata/last-on-air.test.ts",
-    "apps/radio/src/lib/mode-lifecycle-manager.test.ts",
-    "apps/radio/src/lib/node-playback.test.ts",
-    "packages/error/src/index.test.ts"
+    "apps/radio/src/lib/metadata/last-on-air.test.ts"
   ],
   "typescript/no-unsafe-assignment": [
-    "apps/discord-bot/src/voice/guild-player.test.ts",
-    "apps/radio/src/components/radio/node/node-inspector.test.tsx",
-    "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/lib/collections/found-songs.test.ts",
-    "apps/radio/src/lib/collections/radios.test.ts",
-    "apps/radio/src/lib/collections/settings.test.ts",
-    "apps/radio/src/lib/collections/stored-sources.test.ts",
-    "apps/radio/src/lib/hooks/use-session-radios.test.ts",
-    "apps/radio/src/lib/proxy/request-policy.test.ts",
-    "packages/error/src/in-page.test.ts",
-    "packages/error/src/index.test.ts"
-  ],
-  "typescript/no-unsafe-call": [
-    "apps/radio/src/components/radio/first-screen-script.test.tsx",
-    "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/worker-routes.test.ts"
-  ],
-  "typescript/no-unsafe-class-instance-assignment": [
-    "apps/radio/src/lib/node-graph/modulation-native.test.ts"
-  ],
-  "typescript/no-unsafe-enum-assignment": [
-    "apps/radio/src/lib/node-graph/modulation-native.test.ts"
-  ],
-  "typescript/no-unsafe-enum-comparison": [
-    "apps/discord-bot/src/voice/guild-player.test.ts"
-  ],
-  "typescript/no-unsafe-member-access": [
-    "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/lib/collections/stored-sources.test.ts",
-    "apps/radio/src/lib/proxy/request-policy.test.ts",
-    "apps/radio/src/worker-routes.test.ts",
     "packages/error/src/in-page.test.ts"
-  ],
-  "typescript/no-unsafe-return": [
-    "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/lib/audio/effects/effect-config-schema.test.ts",
-    "apps/radio/src/lib/collections/stored-sources.test.ts",
-    "apps/radio/src/lib/sentry/tunnel.test.ts",
-    "apps/radio/src/worker-routes.test.ts",
-    "packages/error/src/in-page.test.ts"
-  ],
-  "typescript/unbound-method": [
-    "apps/radio/src/components/audio/effect-chain-order.test.tsx",
-    "apps/radio/src/components/radio/node/react-compiler.test.ts",
-    "apps/radio/src/lib/hooks/use-session-radios.test.ts",
-    "apps/radio/src/lib/stations/external-station-workflow.test.ts"
   ],
   "unicorn/consistent-function-scoping": [
     "apps/radio/old-names.test.ts",
@@ -458,15 +398,6 @@
     "packages/error/src/sdk-reporting.test.ts"
   ],
   "unicorn/prefer-structured-clone": [
-    "apps/radio/src/components/radio/node/track-content.test.tsx",
-    "apps/radio/src/lib/audio/effects/effect-tree-routing-coverage.test.ts",
-    "apps/radio/src/lib/collections/playback-session-effect-migration.test.ts",
-    "apps/radio/src/lib/collections/playback-sessions.test.ts",
-    "apps/radio/src/lib/node-graph/crossfade.test.ts",
-    "apps/radio/src/lib/node-graph/modulation-delivery.test.ts",
-    "apps/radio/src/lib/node-graph/moved-fx.test.ts",
-    "apps/radio/src/lib/node-playback.test.ts",
-    "apps/radio/src/lib/player/mix.test.ts",
-    "packages/error/src/index.test.ts"
+    "apps/radio/src/lib/collections/playback-sessions.test.ts"
   ]
 }

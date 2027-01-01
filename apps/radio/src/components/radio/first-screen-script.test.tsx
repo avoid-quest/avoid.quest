@@ -81,7 +81,7 @@ function open(
   save(window.sessionStorage, "radio-first-screen", kept);
   const document: Document = window.document;
   const currentScript = document.querySelector("script");
-  // Not in this module's scope, as in the page.
+  // oxlint-disable-next-line typescript/no-implied-eval, typescript/no-unsafe-call -- The page's own script, run as the page does: not in this module's scope.
   new Function("document", "window", "Element", currentScript?.text ?? "")(
     { currentScript },
     window,

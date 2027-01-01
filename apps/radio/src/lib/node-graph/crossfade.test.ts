@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import { nodeMixOf } from "@/lib/player/node-mix";
 import type { NodeMix, Overlay } from "@/lib/player/node-mix";
+import { recordOf } from "@/lib/test-values";
 
 import { createNodeEffectConfig } from "./catalogue";
 import { compile } from "./compile";
@@ -581,7 +582,7 @@ describe("a patch with a Crossfade", () => {
 
   test("keeps where the fader is", () => {
     const graph = setNativeParams(two(0.5), "x", { position: 0.2 });
-    const back = migrateNodeGraph(JSON.parse(JSON.stringify(graph)));
+    const back = migrateNodeGraph(recordOf(JSON.stringify(graph)));
     expect(back).toEqual({ graph, status: "ok" });
     expect(readData({ position: 0.2 })).toEqual({ position: 0.2 });
   });

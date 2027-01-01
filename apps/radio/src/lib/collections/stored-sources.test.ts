@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { PlatformMetadata } from "@/lib/platform-types";
 import { keepDesk, keptDesk } from "@/lib/player/kept-desk";
+import { recordOf } from "@/lib/test-values";
 
 import {
   buildDjSessionFromLegacyState,
@@ -68,6 +69,20 @@ const olderSchema = z.discriminatedUnion("platform", [
     .loose(),
 ]);
 
+const deckRow = z.looseObject({
+  channels: z.tuple([
+    z.looseObject({
+      radio: z.looseObject({ platformMetadata: z.looseObject({}) }),
+    }),
+  ]),
+});
+
+const patchRow = z.object({
+  graph: z.object({
+    nodes: z.tuple([z.object({ data: z.record(z.string(), z.unknown()) })]),
+  }),
+});
+
 /** Saves a row; what is in the browser then, and what a page reads of it. */
 function saveRow(data: { id: string } & Record<string, unknown>) {
   const texts = new Map<string, string>();
@@ -83,7 +98,7 @@ function saveRow(data: { id: string } & Record<string, unknown>) {
   const name = `s:${data.id}`;
   open().setItem(KEY, JSON.stringify({ [name]: { data, versionKey: "1" } }));
   const dataIn = (text: string | null | undefined) =>
-    JSON.parse(text ?? "")[name].data;
+    z.object({ data: z.unknown() }).parse(recordOf(text)[name]).data;
   return {
     read: () => dataIn(open().getItem(KEY)),
     save: (next: unknown) =>
@@ -95,6 +110,9 @@ function saveRow(data: { id: string } & Record<string, unknown>) {
   };
 }
 
+const sourceIn = (row: unknown) =>
+  deckRow.parse(row).channels[0].radio.platformMetadata;
+
 function saveDeck(platformMetadata: PlatformMetadata) {
   const radio = {
     name: "A deck",
@@ -103,12 +121,10 @@ function saveDeck(platformMetadata: PlatformMetadata) {
   };
   const deck = { channels: [{ id: "deck-a", radio }], id: "dj" };
   const { read, save, saved } = saveRow(deck);
-  const sourceIn = (row: ReturnType<typeof read>) =>
-    row.channels[0].radio.platformMetadata;
   return {
     read: () => sourceIn(read()),
     saveAsOlder: () => {
-      const row = saved();
+      const row = deckRow.parse(saved());
       row.channels[0].radio.platformMetadata = olderSchema.parse(sourceIn(row));
       save(row);
     },
@@ -149,8 +165,10 @@ test("a Track that searches past shows is saved as one without that filter", () 
     id: "node",
   });
   // Older releases drop a whole patch for a filter they don't know.
-  expect(saved().graph.nodes[0].data.searchPlatform).toBeUndefined();
-  expect(read().graph.nodes[0].data).toEqual({
+  expect(
+    patchRow.parse(saved()).graph.nodes[0].data.searchPlatform
+  ).toBeUndefined();
+  expect(patchRow.parse(read()).graph.nodes[0].data).toEqual({
     searchPlatform: "radio-shows",
     volume: 1,
   });

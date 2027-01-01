@@ -64,7 +64,7 @@ Object.defineProperty(dom.window.HTMLCanvasElement.prototype, "getContext", {
 });
 
 for (const [key, value] of Object.entries({
-  AudioContext: dom.window.AudioContext,
+  AudioContext: undefined,
   CustomEvent: dom.window.CustomEvent,
   cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   DocumentFragment: dom.window.DocumentFragment,

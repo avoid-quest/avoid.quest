@@ -6,6 +6,8 @@ import path from "node:path";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
 import type { LoggerEvent } from "babel-plugin-react-compiler";
 
+import { present } from "@/lib/test-values";
+
 /**
  * The React Compiler skips a function it cannot lower and leaves it
  * unmemoized without failing the build. The canvas relies on compiled
@@ -24,9 +26,11 @@ const babel = createRequire(import.meta.resolve("@rolldown/plugin-babel"))(
 // process on first use. It forwards to Bun's default, which throws for objects
 // that are not real Errors, such as the DOMExceptions jsdom creates in later
 // test files.
-const prepareStackTrace = Error.prepareStackTrace;
+const before = present(
+  Object.getOwnPropertyDescriptor(Error, "prepareStackTrace")
+);
 afterAll(() => {
-  Error.prepareStackTrace = prepareStackTrace;
+  Object.defineProperty(Error, "prepareStackTrace", before);
 });
 
 const TEST_FILE = /\.test\.tsx?$/u;

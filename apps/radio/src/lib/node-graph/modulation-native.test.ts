@@ -15,6 +15,7 @@ import { JSDOM } from "jsdom";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import type { Places } from "@/lib/player/modulated-effects";
 import { createSessionsOn } from "@/lib/player/modulation";
+import { present } from "@/lib/test-values";
 
 import { modulationFrequency } from "./modulation-frequency";
 import { createNativeModulationSession } from "./modulation-native";
@@ -212,16 +213,16 @@ test("Steps and Random write their native pattern, repetition and timing fields"
     smooth: 0.4,
   });
   h.native.sync([steps, random]);
-  const stepBox = h.project.boxGraph
-    .boxes()
-    .find(
-      (box) => box instanceof h.boxes.StepsModulatorBox
-    ) as import("@opendaw/studio-boxes").StepsModulatorBox;
-  const randomBox = h.project.boxGraph
-    .boxes()
-    .find(
-      (box) => box instanceof h.boxes.RandomModulatorBox
-    ) as import("@opendaw/studio-boxes").RandomModulatorBox;
+  const stepBox = present(
+    h.project.boxGraph
+      .boxes()
+      .find((box) => box instanceof h.boxes.StepsModulatorBox)
+  );
+  const randomBox = present(
+    h.project.boxGraph
+      .boxes()
+      .find((box) => box instanceof h.boxes.RandomModulatorBox)
+  );
   expect("seed" in steps.data).toBe(false);
   expect(
     stepBox.steps
@@ -262,11 +263,11 @@ test("delay/fade LFO amount is written only by worklet packets, including edits 
     tempo: 300,
   });
   h.native.sync([lfo], [h.destination("lfo")]);
-  const box = h.project.boxGraph
-    .boxes()
-    .find(
-      (candidate) => candidate instanceof h.boxes.LfoModulatorBox
-    ) as import("@opendaw/studio-boxes").LfoModulatorBox;
+  const box = present(
+    h.project.boxGraph
+      .boxes()
+      .find((candidate) => candidate instanceof h.boxes.LfoModulatorBox)
+  );
   expect(modulationFrequency({ rate: 10, sync: "1/32", tempo: 300 })).toBe(50);
   expect(box.rateAbsolute.getValue()).toBe(50);
   expect(box.enabled.getValue()).toBe(false);
@@ -279,8 +280,10 @@ test("delay/fade LFO amount is written only by worklet packets, including edits 
   h.native.reset("lfo");
   expect(box.isAttached()).toBe(false);
   expect(assignment?.isAttached()).toBe(true);
-  const replacement = assignment?.source.targetVertex.unwrap()
-    .box as import("@opendaw/studio-boxes").LfoModulatorBox;
+  const replacement = assignment?.source.targetVertex.unwrap().box;
+  if (!(replacement instanceof h.boxes.LfoModulatorBox)) {
+    throw new Error("Expected the LFO's new box");
+  }
   h.native.frame({}, { lfo: 0 });
   expect(replacement.amount.getValue()).toBe(0);
   h.native.sync([spec("lfo", { amount: 0.7 })]);
@@ -323,11 +326,11 @@ test.each([false, true])(
 test("bridge frames preserve final emitted values, leave undo empty and release owned boxes", async () => {
   const h = await harness();
   h.native.sync([spec("macro", { bipolar: true })], [h.destination("macro")]);
-  const macro = h.project.boxGraph
-    .boxes()
-    .find(
-      (box) => box instanceof h.boxes.MacroModulatorBox
-    ) as import("@opendaw/studio-boxes").MacroModulatorBox;
+  const macro = present(
+    h.project.boxGraph
+      .boxes()
+      .find((box) => box instanceof h.boxes.MacroModulatorBox)
+  );
   (
     h.project.editing as typeof h.project.editing & { clear: () => void }
   ).clear();

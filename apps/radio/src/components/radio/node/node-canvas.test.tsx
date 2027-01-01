@@ -214,10 +214,6 @@ function Patch(props: CanvasProps) {
   );
 }
 
-function mountStarter() {
-  return mountGraph(templates.buildNodeGraphFromTemplate("starter"));
-}
-
 function mountGraph(
   graph: import("@/lib/node-graph/schema").NodeGraph,
   props: CanvasProps = {}
@@ -248,6 +244,10 @@ function mountGraph(
       </QueryClientProvider>
     ),
   });
+}
+
+function mountStarter() {
+  return mountGraph(templates.buildNodeGraphFromTemplate("starter"));
 }
 
 describe("NodeCanvas", () => {

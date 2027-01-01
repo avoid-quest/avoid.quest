@@ -118,6 +118,11 @@ const todays = (tree: readonly EffectConfig[]) => {
   };
 };
 
+/** Both ways count in floating point, in another order. */
+function roundNumbers(_key: string, value: unknown): unknown {
+  return typeof value === "number" ? Number(value.toPrecision(10)) : value;
+}
+
 describe("MIDI mappings", () => {
   test("a mapping saved while a knob had another name finds it on a deck, in a branch too", () => {
     const formerly = (actions: readonly MidiAction[]) =>
@@ -232,8 +237,3 @@ describe("MIDI mappings", () => {
     expect(desk.deckA.cue).toBe(true);
   });
 });
-
-/** Both ways count in floating point, in another order. */
-function roundNumbers(_key: string, value: unknown): unknown {
-  return typeof value === "number" ? Number(value.toPrecision(10)) : value;
-}

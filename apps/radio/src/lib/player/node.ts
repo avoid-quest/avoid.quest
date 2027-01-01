@@ -5,3 +5,5 @@ import { lendPlayer, places } from "./player";
 
 modes.nodeEffects = nodeEffects;
 modes.createNodeEngine = createNodeEngineOn(lendPlayer, places);
+
+export { getNodePlayback } from "@/lib/node-playback";

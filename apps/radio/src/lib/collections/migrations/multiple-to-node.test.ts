@@ -831,17 +831,15 @@ describe("initializePlaybackSessions", () => {
 });
 
 describe("watchLegacyMultipleWrites", () => {
-  test("rewrites a synced multiple mode and moves this tab to Node", async () => {
+  test("rewrites a synced multiple mode as Node", async () => {
     settingsCollection.insert({
       id: SETTINGS_ID,
       player: { mode: "single", restoreStateOnLoad: true },
     });
-    const requestMode = mock((_mode: string) => Promise.resolve());
     const otherTab = createOtherTabWrites();
     const stop = watchLegacyMultipleWrites({
       ...collections,
       otherTabWrites: otherTab.subscribe,
-      requestMode,
     });
 
     await insertMultipleSettings();
@@ -849,8 +847,6 @@ describe("watchLegacyMultipleWrites", () => {
     stop();
 
     expect(getSettings()?.player.mode).toBe("node");
-    expect(requestMode).toHaveBeenCalledTimes(1);
-    expect(requestMode).toHaveBeenCalledWith("node");
   });
 
   test("ignores the modes it offers", () => {
@@ -858,12 +854,10 @@ describe("watchLegacyMultipleWrites", () => {
       id: SETTINGS_ID,
       player: { mode: "single", restoreStateOnLoad: true },
     });
-    const requestMode = mock((_mode: string) => Promise.resolve());
     const otherTab = createOtherTabWrites();
     const stop = watchLegacyMultipleWrites({
       ...collections,
       otherTabWrites: otherTab.subscribe,
-      requestMode,
     });
 
     settingsCollection.update(SETTINGS_ID, (draft) => {
@@ -872,7 +866,7 @@ describe("watchLegacyMultipleWrites", () => {
     otherTab.write(SETTINGS_STORAGE_KEY);
     stop();
 
-    expect(requestMode).not.toHaveBeenCalled();
+    expect(getSettings()?.player.mode).toBe("dj");
   });
 
   test("leaves a multiple mode this tab's own write brings back", async () => {
@@ -880,19 +874,18 @@ describe("watchLegacyMultipleWrites", () => {
       id: SETTINGS_ID,
       player: { mode: "single", restoreStateOnLoad: true },
     });
-    const requestMode = mock((_mode: string) => Promise.resolve());
     const otherTab = createOtherTabWrites();
     const stop = watchLegacyMultipleWrites({
       ...collections,
       otherTabWrites: otherTab.subscribe,
-      requestMode,
     });
 
     await insertMultipleSettings();
     await Promise.resolve();
     stop();
 
-    expect(requestMode).not.toHaveBeenCalled();
+    const mode: unknown = getSettings()?.player.mode;
+    expect(mode).toBe("multiple");
   });
 });
 
@@ -950,9 +943,7 @@ describe("from raw localStorage", () => {
       restoreStateOnLoad: true,
     });
 
-    expect(result.errors).toContain(
-      "QuotaExceededError: The quota has been exceeded."
-    );
+    expect(result.errors).toContain("AppError: This browser's storage is full");
     expect(result.refusedSessionWrites).toBeLessThan(20);
     expect(result.storedSessionIds).toEqual(["multiple"]);
     expect(result.backup).toBeNull();

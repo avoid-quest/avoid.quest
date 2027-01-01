@@ -1,4 +1,3 @@
-import { captureError } from "@avoid.quest/error";
 import { Button, cn } from "@avoid.quest/ui";
 import { TriangleAlertIcon } from "lucide-react";
 import { Component, lazy, useId } from "react";
@@ -10,6 +9,8 @@ import type {
   ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+
+import { reportLoadFailure } from "@/lib/report-failure";
 
 /** A lazy chunk that could not load: offline, or replaced by a deploy. */
 // @effect-diagnostics-next-line extendsNativeError:off -- React lazy-import Error subclass caught by React ErrorBoundary
@@ -81,6 +82,7 @@ type LoadFailedProps = {
   retried?: boolean;
   variant?: LoadFailedVariant;
   className?: string;
+  hint?: string;
 };
 
 // oxlint-disable-next-line shadcn/no-restyle -- kit: a small Button keeps 10 px at its ends; these two stand in one line with a sentence. Tighter ends would replace this.
@@ -89,20 +91,23 @@ const TIGHT = "px-2";
 // A reload stops playback, so it is only ever the listener's choice.
 const reload = () => window.location.reload();
 
-function LoadFailed({
+export function LoadFailed({
   label,
   onRetry,
   retried = false,
   variant = "panel",
   className,
+  hint: givenHint,
 }: LoadFailedProps) {
   const popoverId = useId();
   const message = retried
     ? `Couldn't load ${label}, even after retrying.`
     : `Couldn't load ${label}.`;
-  const hint = retried
-    ? "Reload to try again. Reloading stops playback."
-    : "Check your connection, then retry. Reloading stops playback.";
+  const hint =
+    givenHint ??
+    (retried
+      ? "Reload to try again. Reloading stops playback."
+      : "Check your connection, then retry. Reloading stops playback.");
 
   if (variant === "icon") {
     // A native popover opens centred in the top layer with no positioning
@@ -229,13 +234,7 @@ export class LazyBoundary extends Component<
   override componentDidCatch(error: unknown, _info: ErrorInfo) {
     if (error instanceof LazyLoadError && !error.reported) {
       error.reported = true;
-      captureError(error, {
-        // Only what a browser says of a file of Radio's own that it can't load.
-        keepsWords: true,
-        operation: "lazy-load",
-        surface: "ui",
-        tags: { feature: this.props.label },
-      });
+      reportLoadFailure(error, this.props.label);
     }
   }
 

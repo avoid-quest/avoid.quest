@@ -6,19 +6,16 @@ import {
   describe,
   expect,
   mock,
-  spyOn,
   test,
 } from "bun:test";
 
 import { JSDOM } from "jsdom";
-import { toast } from "sonner";
 
 import {
   createDefaultChannel,
   DECK_A_CHANNEL_ID,
   DECK_B_CHANNEL_ID,
   playbackSessionsCollection,
-  SINGLE_ACTIVE_CHANNEL_ID,
 } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 import { settingsCollection } from "@/lib/collections/settings";
@@ -26,18 +23,16 @@ import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import {
   getPlaybackChannelRuntime,
   resetAllPlaybackRuntime,
-  setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
 import { standIn } from "@/lib/test-values";
 
 import {
   createModeLifecycleRegistry,
   createModeManager,
-  resetPlaybackLifecycleState,
 } from "./mode-lifecycle-manager";
 import type { ModeLifecycle } from "./mode-lifecycle-manager";
 import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
-import { modes } from "./player/current";
+import { modes, pausePlayer } from "./player/current";
 
 async function resetPlaybackSessions() {
   await playbackSessionsCollection.stateWhenReady();
@@ -65,8 +60,6 @@ function insertPlaybackSession(id: PlaybackSessionId) {
     masterVolume: 1,
   });
 }
-
-/** A node session with one Station wired to Speakers. */
 function insertNodeSession() {
   playbackSessionsCollection.insert({
     activeChannelId: null,
@@ -125,10 +118,7 @@ const STATION = {
   name: "Station 1",
   streamUrl: "https://radio.example/station.mp3",
 };
-/** What the player is to play now, by channel. */
 const onChannels = () => Object.keys(modes.player?.mix.channels ?? {});
-
-// The player makes an element for each channel. None of them ever plays here.
 const { window: page } = new JSDOM("", { url: "https://radio.test" });
 const globals = [
   "document",
@@ -158,13 +148,6 @@ afterAll(() => {
   }
 });
 
-/** The modes of a test that opens the real ones. */
-let opened: ReturnType<typeof createModeLifecycleRegistry> | undefined;
-const realModes = () => {
-  opened = createModeLifecycleRegistry();
-  return opened;
-};
-
 beforeEach(async () => {
   await resetPlaybackSessions();
   await resetSettings();
@@ -172,15 +155,20 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  // A mode left active would play the next file's sessions.
-  const { dj, node, single } = createModeLifecycleRegistry();
-  await Promise.all([dj, node, single].map((mode) => mode.deactivate()));
-  await opened?.dj.deactivate();
+  await Promise.all(
+    Object.values(opened ?? {}).map((mode) => mode.deactivate())
+  );
   opened = undefined;
   await resetPlaybackSessions();
   await resetSettings();
   resetAllPlaybackRuntime();
 });
+
+let opened: ReturnType<typeof createModeLifecycleRegistry> | undefined;
+const realModes = () => {
+  opened = createModeLifecycleRegistry();
+  return opened;
+};
 
 const lifecycle = (): ModeLifecycle => ({
   activate: mock(() => Promise.resolve()),
@@ -189,137 +177,53 @@ const lifecycle = (): ModeLifecycle => ({
 });
 
 describe("mode lifecycle manager", () => {
-  test("Single and Node transitions and pagehide reset never load the DJ workflow", async () => {
-    insertPlaybackSession("single");
-    insertNodeSession();
-    const createDjModeLifecycleWorkflow = mock(() => ({
-      activate: mock(() => Promise.resolve()),
-      deactivate: mock(() => Promise.resolve()),
-    }));
-    const loadDjWorkflow = mock(() =>
-      Promise.resolve({
-        createDjModeLifecycleWorkflow,
-      })
-    );
-    const manager = createModeManager({
-      commitMode: mock(() => undefined),
-      lifecycles: createModeLifecycleRegistry({ loadDjWorkflow }),
-    });
-
-    expect(loadDjWorkflow).not.toHaveBeenCalled();
-    await manager.activateInitialMode("single");
-    await manager.switchTo("node");
-    await manager.switchTo("single");
-    createModeLifecycleRequests({ manager }).resetPageLifecycleState();
-
-    expect(loadDjWorkflow).not.toHaveBeenCalled();
-    expect(createDjModeLifecycleWorkflow).not.toHaveBeenCalled();
-    expect(manager.getSnapshot()).toMatchObject({
-      currentMode: "single",
-      phase: "active",
-    });
-  });
-
-  test("shares DJ preparation and one workflow per registry without loading on deactivation", async () => {
-    const module = Promise.withResolvers<typeof import("./player/dj")>();
-    const workflow = {
-      activate: mock(() => Promise.resolve()),
-      deactivate: mock(() => Promise.resolve()),
-    };
-    const createDjModeLifecycleWorkflow = mock(() => workflow);
-    const loadDjWorkflow = mock(() => module.promise);
-    const registry = createModeLifecycleRegistry({
-      loadDjWorkflow,
-    });
-    await registry.dj.deactivate();
-    expect(loadDjWorkflow).not.toHaveBeenCalled();
-    const first = registry.dj.prepare?.();
-    const second = registry.dj.prepare?.();
-
-    expect(loadDjWorkflow).toHaveBeenCalledTimes(1);
-    expect(createDjModeLifecycleWorkflow).not.toHaveBeenCalled();
-    expect(registry.dj.getPhase()).toBe("inactive");
-    module.resolve({ createDjModeLifecycleWorkflow });
-    await Promise.all([first, second]);
-    await registry.dj.activate();
-    await registry.dj.deactivate();
-
-    expect(createDjModeLifecycleWorkflow).toHaveBeenCalledTimes(1);
-    expect(workflow.activate).toHaveBeenCalledTimes(1);
-    expect(workflow.deactivate).toHaveBeenCalledTimes(1);
-    expect(registry.dj.getPhase()).toBe("inactive");
-
-    await createModeLifecycleRegistry({ loadDjWorkflow }).dj.activate();
-    expect(createDjModeLifecycleWorkflow).toHaveBeenCalledTimes(2);
-  });
-
-  test("serializes transitions during the DJ load and rolls back a failed activation in order", async () => {
-    insertPlaybackSession("single");
-    const module = Promise.withResolvers<typeof import("./player/dj")>();
-    const loading = Promise.withResolvers<void>();
+  test("serializes transitions while a mode starts and rolls back a failed activation in order", async () => {
     const order: string[] = [];
-    const workflow = {
-      activate: mock(() => {
-        order.push("dj:activate");
-        return Promise.reject(new Error("DJ activation interrupted"));
-      }),
-      deactivate: mock(() => {
-        order.push("dj:deactivate");
+    const starting = Promise.withResolvers<void>();
+    const named = (
+      mode: PlaybackSessionId,
+      activate: () => Promise<void> = () => Promise.resolve()
+    ): ModeLifecycle => ({
+      activate: () => {
+        order.push(`${mode}:activate`);
+        return activate();
+      },
+      deactivate: () => {
+        order.push(`${mode}:deactivate`);
         return Promise.resolve();
-      }),
-    };
-    const createDjModeLifecycleWorkflow = mock(() => {
-      order.push("dj:construct");
-      return workflow;
-    });
-    const loadDjWorkflow = mock(() => {
-      loading.resolve();
-      return module.promise;
-    });
-    const lifecycles = createModeLifecycleRegistry({
-      loadDjWorkflow,
-    });
-    const { single } = lifecycles;
-    lifecycles.single = {
-      ...single,
-      activate: async () => {
-        order.push("single:activate");
-        await single.activate();
       },
-      deactivate: async () => {
-        order.push("single:deactivate");
-        await single.deactivate();
-      },
-    };
+      getPhase: () => "inactive",
+    });
     const commitMode = mock(() => undefined);
     const manager = createModeManager({
       commitMode,
       initialMode: "single",
-      lifecycles,
+      lifecycles: {
+        dj: named("dj", () => starting.promise),
+        node: named("node"),
+        single: named("single"),
+      },
     });
     const transition = manager.switchTo("dj");
-    await loading.promise;
+    await Promise.resolve();
+    await Promise.resolve();
 
     expect(manager.getSnapshot()).toMatchObject({
       phase: "activating",
       requestedMode: "dj",
     });
-    expect(createDjModeLifecycleWorkflow).not.toHaveBeenCalled();
     await expect(manager.switchTo("node")).rejects.toThrow(
       "Mode transition in progress"
     );
-    module.resolve({ createDjModeLifecycleWorkflow });
+    starting.reject(new Error("DJ activation interrupted"));
     await expect(transition).rejects.toThrow("DJ activation interrupted");
 
     expect(order).toEqual([
       "single:deactivate",
-      "dj:construct",
       "dj:activate",
       "dj:deactivate",
       "single:activate",
     ]);
-    expect(loadDjWorkflow).toHaveBeenCalledTimes(1);
-    expect(createDjModeLifecycleWorkflow).toHaveBeenCalledTimes(1);
     expect(commitMode).not.toHaveBeenCalled();
     expect(manager.getSnapshot()).toMatchObject({
       currentMode: "single",
@@ -327,142 +231,6 @@ describe("mode lifecycle manager", () => {
       phase: "active",
       requestedMode: null,
     });
-  });
-
-  test("a cached DJ import failure leaves playing Single untouched and surfaces recovery once", async () => {
-    insertPlaybackSession("single");
-    const failure = new Error("DJ chunk unavailable");
-    // The same URL keeps rejecting, as in browsers that cache failed imports.
-    const loadDjWorkflow = mock(() => Promise.reject(failure));
-    const lifecycles = createModeLifecycleRegistry({
-      loadDjWorkflow,
-    });
-    const deactivateSingle = spyOn(lifecycles.single, "deactivate");
-    const activateSingle = spyOn(lifecycles.single, "activate");
-    const commitMode = mock(() => undefined);
-    const manager = createModeManager({
-      commitMode,
-      initialMode: "single",
-      lifecycles,
-    });
-    const requests = createModeLifecycleRequests({ manager });
-    const notice = spyOn(toast, "error").mockReturnValue("dj-mode-load");
-    setPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID, () => ({
-      isPlaying: true,
-      soundId: "playing-single",
-    }));
-    const playing = getPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID);
-    try {
-      await expect(requests.requestMode("dj")).rejects.toThrow();
-      await lifecycles.dj.deactivate();
-      await expect(requests.requestMode("dj")).rejects.toThrow();
-
-      expect(loadDjWorkflow).toHaveBeenCalledTimes(1);
-      expect(deactivateSingle).not.toHaveBeenCalled();
-      expect(activateSingle).not.toHaveBeenCalled();
-      expect(getPlaybackChannelRuntime(SINGLE_ACTIVE_CHANNEL_ID)).toEqual(
-        playing
-      );
-      expect(lifecycles.dj.getPhase()).toBe("inactive");
-      expect(commitMode).not.toHaveBeenCalled();
-      expect(manager.getSnapshot()).toMatchObject({
-        currentMode: "single",
-        error: expect.stringContaining("DJ"),
-        phase: "active",
-        requestedMode: null,
-      });
-      expect(notice).toHaveBeenCalledTimes(1);
-      expect(notice).toHaveBeenCalledWith(
-        "Couldn't load DJ mode",
-        expect.objectContaining({
-          action: expect.objectContaining({
-            label: "Reload",
-            onClick: expect.any(Function),
-          }),
-          description: expect.stringContaining("Reloading stops playback"),
-          duration: Number.POSITIVE_INFINITY,
-        })
-      );
-      await requests.requestMode("single");
-      expect(manager.getSnapshot().currentMode).toBe("single");
-    } finally {
-      notice.mockRestore();
-      deactivateSingle.mockRestore();
-      activateSingle.mockRestore();
-    }
-  });
-
-  test("a pending then failed DJ preparation leaves the previous Node mode active", async () => {
-    insertPlaybackSession("single");
-    const module = Promise.withResolvers<typeof import("./player/dj")>();
-    const lifecycles = createModeLifecycleRegistry({
-      loadDjWorkflow: () => module.promise,
-    });
-    const activate = mock(() => Promise.resolve());
-    const deactivate = mock(() => Promise.resolve());
-    lifecycles.node = { activate, deactivate, getPhase: () => "active" };
-    const manager = createModeManager({ initialMode: "node", lifecycles });
-    const transition = manager.switchTo("dj");
-    expect(deactivate).not.toHaveBeenCalled();
-    await expect(manager.switchTo("single")).rejects.toThrow(
-      "Mode transition in progress"
-    );
-    await lifecycles.dj.deactivate();
-    module.reject(new TypeError("Failed to fetch dynamically imported module"));
-    await expect(transition).rejects.toThrow("DJ mode could not load");
-    expect(deactivate).not.toHaveBeenCalled();
-    expect(activate).not.toHaveBeenCalled();
-    expect(lifecycles.dj.getPhase()).toBe("inactive");
-    expect(manager.getSnapshot()).toMatchObject({
-      currentMode: "node",
-      phase: "active",
-      requestedMode: null,
-    });
-    await manager.switchTo("single");
-    expect(deactivate).toHaveBeenCalledTimes(1);
-    expect(manager.getSnapshot().currentMode).toBe("single");
-  });
-
-  test("startup DJ import failures stay inactive and are reported only once across request paths", async () => {
-    insertPlaybackSession("dj");
-    const loadDjWorkflow = mock(() =>
-      Promise.reject(new Error("Missing deployment chunk"))
-    );
-    const lifecycles = createModeLifecycleRegistry({
-      loadDjWorkflow,
-    });
-    const manager = createModeManager({ lifecycles });
-    const requests = createModeLifecycleRequests({ manager });
-    const notice = spyOn(toast, "error").mockReturnValue("dj-mode-load");
-    try {
-      await expect(requests.synchronizeMode("dj")).rejects.toThrow(
-        "DJ mode could not load"
-      );
-      await lifecycles.dj.deactivate();
-      await expect(requests.requestMode("dj")).rejects.toThrow(
-        "DJ mode could not load"
-      );
-      expect(manager.getSnapshot()).toMatchObject({
-        currentMode: null,
-        phase: "inactive",
-        requestedMode: null,
-      });
-      expect(lifecycles.dj.getPhase()).toBe("inactive");
-      expect(loadDjWorkflow).toHaveBeenCalledTimes(1);
-      expect(notice).toHaveBeenCalledTimes(1);
-    } finally {
-      notice.mockRestore();
-    }
-  });
-
-  test("deactivating DJ before any activation never imports its workflow", async () => {
-    const loadDjWorkflow = mock(() => Promise.reject(new Error("Not loaded")));
-    const registry = createModeLifecycleRegistry({
-      loadDjWorkflow,
-    });
-    await registry.dj.deactivate();
-    expect(loadDjWorkflow).not.toHaveBeenCalled();
-    expect(registry.dj.getPhase()).toBe("inactive");
   });
 
   test("routes startup mode activation through the lifecycle boundary", async () => {
@@ -489,7 +257,7 @@ describe("mode lifecycle manager", () => {
   });
 
   test.each(["startup", "switch"] as const)(
-    "DJ mode brings decks and mixer to the player, by its lazy workflow, on %s",
+    "DJ mode brings decks and mixer to the player, on %s",
     async (entry) => {
       playbackSessionsCollection.insert({
         activeChannelId: null,
@@ -568,7 +336,7 @@ describe("mode lifecycle manager", () => {
     const pause = mock(() => undefined);
     modes.player = standIn<NonNullable<typeof modes.player>>({ pause });
     try {
-      resetPlaybackLifecycleState();
+      pausePlayer();
       expect(pause).toHaveBeenCalledTimes(1);
     } finally {
       modes.player = undefined;
@@ -581,7 +349,7 @@ describe("mode lifecycle manager", () => {
     const manager = createModeManager({
       commitMode,
       initialMode: "single",
-      lifecycles: createModeLifecycleRegistry(),
+      lifecycles: realModes(),
     });
 
     await expect(manager.switchTo("node")).rejects.toThrow(

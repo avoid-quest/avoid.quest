@@ -10,12 +10,11 @@ import { Header } from "@/components/theme/header";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { useIsFirstScreenUp } from "@/lib/first-screen";
 import { loadTheRest } from "@/lib/later";
-import { loadModeRequests } from "@/lib/mode-lifecycle-boot";
+import { pausePlayer } from "@/lib/player/current";
 import { createRootQueryClient } from "@/lib/root/root-query-client";
 
 import { Messages } from "./messages";
 
-/** What starts once the app has taken over from the first screen. */
 function AfterOpening() {
   const isOpening = useIsFirstScreenUp();
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the code that loads once the app has the page to itself
@@ -33,16 +32,10 @@ export function RootShell({ children }: { children: React.ReactNode }) {
 
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- somebody leaving the page, which pauses what plays, as the browser can bring it back
   useEffect(() => {
-    const handlePageHide = () => {
-      void loadModeRequests().then((modeLifecycleRequests) =>
-        modeLifecycleRequests.resetPageLifecycleState()
-      );
-    };
-
-    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("pagehide", pausePlayer);
 
     return () => {
-      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("pagehide", pausePlayer);
     };
   }, []);
 

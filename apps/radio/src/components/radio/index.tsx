@@ -1,70 +1,52 @@
-import { Suspense, useEffect, useState } from "react";
+import { useSelector } from "@tanstack/react-store";
+import { useEffect } from "react";
 
-import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import type { Radio } from "@/lib/audio";
+import { LoadFailed } from "@/components/lazy-recovery";
 import { useEnabledRadios } from "@/lib/hooks/use-radios";
 import { usePlayerModeState } from "@/lib/hooks/use-settings";
-import { startMode } from "@/lib/mode-lifecycle-boot";
-import type { PlayerMode } from "@/lib/normalize-player-mode";
+import {
+  followSavedMode,
+  modeLabels,
+  modeWishStore,
+  retryMode,
+} from "@/lib/mode-lifecycle-boot";
 import { useModeTransitionSnapshot } from "@/lib/use-mode-transition-snapshot";
 
 import { RadioLoadingSkeleton } from "./radio-loading-skeleton";
-import {
-  loadDjPlayer,
-  loadedModes,
-  loadNodeRadios,
-  loadSingleRadio,
-} from "./radio-mode-loader";
-
-// A failed mode stays failed until Retry. Swapping in a fresh lazy type on
-// rejection would import again on React's re-render after the error, in a loop.
-const radioModeComponents = {
-  dj: lazyWithRetry(loadDjPlayer),
-  node: lazyWithRetry(loadNodeRadios),
-  single: lazyWithRetry(loadSingleRadio),
-};
-
-const radioModeLabels: Record<PlayerMode, string> = {
-  dj: "DJ mode",
-  node: "Node mode",
-  single: "Single mode",
-};
-
-function RadioMode({ mode, radios }: { mode: PlayerMode; radios: Radio[] }) {
-  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
-  const [Component] = useState(
-    () => loadedModes[mode] ?? radioModeComponents[mode]
-  );
-  return <Component radios={radios} />;
-}
+import { modeScreensStore } from "./radio-mode-loader";
 
 export function Radios() {
   const radiosQuery = useEnabledRadios();
   const { mode, isReady, hasSettings } = usePlayerModeState();
   const transition = useModeTransitionSnapshot();
-  // Another tab can change settings before this tab can load that mode. With
-  // no lifecycle active, e.g. after DJ failed to start, render the mode being
-  // started rather than the stored one.
-  const runningMode =
-    transition.currentMode ?? transition.requestedMode ?? mode;
+  const wish = useSelector(modeWishStore);
+  const shownMode =
+    transition.currentMode ?? transition.requestedMode ?? wish.mode ?? mode;
+  const screens = useSelector(modeScreensStore);
+  const Screen = screens[shownMode];
 
-  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player, which starts the mode that is set
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player, which starts the mode that is saved, after its screen is drawn
   useEffect(() => {
     if (!hasSettings) {
       return;
     }
-    // A legacy mode ("multiple", or one another tab wrote) runs as its
-    // replacement. Committing that could fail on the same stale record
-    // the settings step could not rewrite and roll the mode back.
-    // In a turn of its own, as the screen that is drawn now would come only after it.
-    const turn = setTimeout(() => {
-      void startMode(mode);
-    }, 0);
+    const turn = setTimeout(() => void followSavedMode(mode), 0);
     return () => clearTimeout(turn);
   }, [mode, hasSettings]);
 
   if (!(radiosQuery.isReady && isReady)) {
     return <RadioLoadingSkeleton mode={mode} phase="database" />;
+  }
+
+  if (wish.failure && !wish.isPending) {
+    return (
+      <LoadFailed
+        hint={wish.failure.hint}
+        label={modeLabels[shownMode]}
+        onRetry={() => void retryMode()}
+        retried={wish.failure.tries > 1}
+      />
+    );
   }
 
   if (transition.error && transition.currentMode === null) {
@@ -75,16 +57,9 @@ export function Radios() {
     );
   }
 
-  const enabledRadios = radiosQuery.data ?? [];
-
-  // Keyed so that choosing another mode leaves a failed one behind.
-  return (
-    <LazyBoundary key={runningMode} label={radioModeLabels[runningMode]}>
-      <Suspense
-        fallback={<RadioLoadingSkeleton mode={runningMode} phase="mode" />}
-      >
-        <RadioMode mode={runningMode} radios={enabledRadios} />
-      </Suspense>
-    </LazyBoundary>
+  return Screen ? (
+    <Screen radios={radiosQuery.data ?? []} />
+  ) : (
+    <RadioLoadingSkeleton mode={shownMode} phase="mode" />
   );
 }

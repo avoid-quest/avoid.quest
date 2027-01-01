@@ -11,6 +11,15 @@ export const reportFailureOf =
     captureError(error, { operation, surface: "ui", tags });
   };
 
+export const reportLoadFailure = (error: unknown, feature: string): void => {
+  captureError(error, {
+    keepsWords: true,
+    operation: "lazy-load",
+    surface: "ui",
+    tags: { feature },
+  });
+};
+
 const release =
   typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "unreleased";
 

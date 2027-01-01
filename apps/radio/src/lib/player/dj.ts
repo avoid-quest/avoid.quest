@@ -17,7 +17,6 @@ import type { DeckTrack } from "./track";
 const djDecks = createDecks({ openPlayer: lendPlayer });
 modes.decks = djDecks.decks;
 
-/** Lets a controller move the decks and their effects, those that come later too, until you call what it gives. */
 const bindMidi = (player: Player<DeckTrack>): (() => void) => {
   const bound = getMidiControl().bindActions();
   let last: readonly unknown[] | undefined;
@@ -41,7 +40,6 @@ type DjModeLifecycleWorkflow = {
   deactivate: () => Promise<void>;
 };
 
-/** DJ mode on and off, as the mode manager asks for it. */
 export function createDjModeLifecycleWorkflow(): DjModeLifecycleWorkflow {
   let stopFollowing: (() => void) | undefined;
   return {
@@ -69,3 +67,5 @@ export function createDjModeLifecycleWorkflow(): DjModeLifecycleWorkflow {
     },
   };
 }
+
+export const djPlayback = createDjModeLifecycleWorkflow();

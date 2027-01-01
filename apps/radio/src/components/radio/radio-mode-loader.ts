@@ -1,72 +1,66 @@
+import { Store } from "@tanstack/react-store";
+
 import type { Radio } from "@/lib/audio";
 import { preparePlaybackSessions } from "@/lib/collections/initialize";
 import { loadOnce } from "@/lib/load-once";
+import type { ModeLifecycleRequests } from "@/lib/mode-lifecycle-requests";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 import type { PlayerMode } from "@/lib/normalize-player-mode";
 
-type ModeComponentProps = { radios?: Radio[] };
-type ModeScreen = { default: React.ComponentType<ModeComponentProps> };
+type ModeScreen = React.ComponentType<{ radios?: Radio[] }>;
 
-/**
- * The screens that are there. React draws them in one go, but what it has to wait for in small
- * pieces: between those a slow phone does as much again, and all that changes meanwhile makes it
- * begin anew.
- */
-export const loadedModes: Partial<
-  Record<PlayerMode, React.ComponentType<ModeComponentProps>>
-> = {};
+export const modeScreensStore = new Store<
+  Partial<Record<PlayerMode, ModeScreen>>
+>({});
 
-export const loadSingleRadio = loadOnce(async (): Promise<ModeScreen> => {
-  const [component] = await Promise.all([
-    import("./single"),
-    preparePlaybackSessions(),
-    // The screen asks for it as it first shows.
-    import("@/lib/player/single"),
-  ]);
-  loadedModes.single = component.SingleRadio;
-  return { default: component.SingleRadio };
-});
+const loadMode = (
+  mode: PlayerMode,
+  importScreen: () => Promise<ModeScreen>,
+  importPlayer: () => Promise<unknown>
+) =>
+  loadOnce(async (): Promise<ModeLifecycleRequests> => {
+    const [screen, { modeLifecycleRequests }] = await Promise.all([
+      importScreen(),
+      import("@/lib/mode-lifecycle-requests"),
+      importPlayer(),
+      preparePlaybackSessions(),
+    ]);
+    modeScreensStore.setState((screens) => ({ ...screens, [mode]: screen }));
+    return modeLifecycleRequests;
+  });
 
-const loadNode = loadOnce(async (): Promise<ModeScreen> => {
-  const [component] = await Promise.all([
-    import("./node"),
-    preparePlaybackSessions(),
-  ]);
-  loadedModes.node = component.NodeRadios;
-  return { default: component.NodeRadios };
-});
-
-export function loadNodeRadios() {
-  // Match useIsMobile's 768px breakpoint. Keep the same dynamic boundary as
-  // Node's shell, including its SSR guard; phones keep their existing discovery.
+const preloadCanvasUnlessOnPhone = () => {
   if (
     !import.meta.env.SSR &&
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     !window.matchMedia("(max-width: 767px)").matches
   ) {
-    // The shell asks for it again as it shows it, and tells if that fails.
     import("./node/node-canvas").catch(() => undefined);
   }
-  return loadNode();
-}
+};
 
-export const loadDjPlayer = loadOnce(async (): Promise<ModeScreen> => {
-  const [component] = await Promise.all([
-    import("./dj/dj-player"),
-    preparePlaybackSessions(),
-    // The screen asks for its decks as it first shows.
-    import("@/lib/player/dj"),
-  ]);
-  loadedModes.dj = component.DjPlayer;
-  return { default: component.DjPlayer };
-});
+const loaders: Record<PlayerMode, () => Promise<ModeLifecycleRequests>> = {
+  dj: loadMode(
+    "dj",
+    () => import("./dj/dj-player").then((module) => module.DjPlayer),
+    () => import("@/lib/player/dj")
+  ),
+  node: loadMode(
+    "node",
+    () => {
+      preloadCanvasUnlessOnPhone();
+      return import("./node").then((module) => module.NodeRadios);
+    },
+    () => import("@/lib/player/node")
+  ),
+  single: loadMode(
+    "single",
+    () => import("./single").then((module) => module.SingleRadio),
+    () => import("@/lib/player/single")
+  ),
+};
 
-/** Preloads a mode's chunk; a legacy or unknown mode is normalised first. */
-export function preloadRadioMode(mode: unknown) {
-  return {
-    dj: loadDjPlayer,
-    node: loadNodeRadios,
-    single: loadSingleRadio,
-  }[normalizePlayerMode(mode)]();
-}
+export const preloadRadioMode = (
+  mode: unknown
+): Promise<ModeLifecycleRequests> => loaders[normalizePlayerMode(mode)]();

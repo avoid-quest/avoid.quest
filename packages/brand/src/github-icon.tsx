@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-// GitHub's Octicons mark (MIT); see LICENSES/octicons-MIT.txt.
+/*! GitHub's Octicons mark (MIT); see LICENSES/octicons-MIT.txt. */
 export default function GitHubIcon(props: ComponentProps<"svg">) {
   return (
     <svg aria-hidden="true" fill="currentColor" viewBox="0 0 16 16" {...props}>

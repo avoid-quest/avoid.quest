@@ -24,6 +24,8 @@ export async function runModeLifecycleSynchronization(
     ({ synchronizeMode } = await loadRequests());
   } catch (error) {
     captureError(error, {
+      // Only what a browser says of a file of Radio's own that it can't load.
+      keepsWords: true,
       operation: "loadModeLifecycle",
       surface: "ui",
       tags: { mode },
@@ -39,7 +41,6 @@ export async function runModeLifecycleSynchronization(
  */
 export const startMode = (mode: PlaybackSessionId): Promise<void> =>
   runModeLifecycleSynchronization(mode, loadModeRequests).catch(
-    (error: unknown) => {
-      console.error("[radio] Failed to synchronize playback mode:", error);
-    }
+    // Both of its steps have told Sentry already.
+    () => undefined
   );

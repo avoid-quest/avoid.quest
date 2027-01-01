@@ -120,6 +120,12 @@ export class AppError extends Error {
   }
 }
 
+/** An error whose words name something of the visitor's, for the screen. Sentry never hears them. */
+// @effect-diagnostics-next-line extendsNativeError:off -- framework-agnostic error package without an Effect dependency
+export class PrivateError extends Error {
+  override readonly name = "PrivateError";
+}
+
 export function ok<T>(data: T): AppResult<T> {
   return { data, ok: true };
 }
@@ -263,6 +269,19 @@ export function shouldDropKnownBrowserApiNoise(
   );
 }
 
+/** Says only which operation failed, in place of the error's own words and those of its causes. */
+function withoutWords<TEvent extends Sentry.Event>(
+  event: TEvent,
+  operation: string
+): TEvent {
+  for (const exception of event.exception?.values ?? []) {
+    exception.value = `${operation} failed`;
+  }
+  delete event.message;
+  delete event.logentry;
+  return event;
+}
+
 export function filterSentryEvent(
   event: Sentry.ErrorEvent,
   hint: Sentry.EventHint
@@ -397,9 +416,15 @@ export function captureError(
     requestId?: string;
     fingerprint?: string[];
     tags?: Record<string, string | number | boolean>;
+    /**
+     * In a page an error's own words can quote what the visitor typed, saved or named, so only the
+     * operation is told. Set this where they can't, and are needed.
+     */
+    keepsWords?: boolean;
   }
 ): string | undefined {
   const appError = resolveCaptureError(error);
+  const { keepsWords = meta.surface !== "ui" } = meta;
 
   if (
     appError.reportingHandled ||
@@ -419,6 +444,10 @@ export function captureError(
     scope.setTag("error_category", appError.category);
     scope.setTag("error_severity", appError.severity);
     scope.setTag("error_expected", String(appError.expected));
+
+    if (!keepsWords || appError.cause instanceof PrivateError) {
+      scope.addEventProcessor((event) => withoutWords(event, meta.operation));
+    }
 
     if (meta.requestId) {
       scope.setTag("request_id", meta.requestId);
@@ -628,6 +657,7 @@ export function capturePlaybackError(
   });
   return captureError(appError, {
     fingerprint: ["radio-playback", payload.mode, appError.code],
+    keepsWords: true,
     operation: "playback",
     surface: "ui",
     tags: {

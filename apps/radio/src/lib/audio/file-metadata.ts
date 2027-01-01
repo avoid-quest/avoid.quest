@@ -5,6 +5,8 @@
  * using a temporary HTMLAudioElement and object URLs.
  */
 
+import { PrivateError } from "@avoid.quest/error";
+
 export type FileAudioMetadata = {
   fileName: string;
   displayName: string;
@@ -72,6 +74,7 @@ function getDisplayName(fileName: string): string {
  * Create an object URL and probe duration via a temporary <audio> element.
  */
 export function extractFileMetadata(file: File): Promise<FileAudioMetadata> {
+  // oxlint-disable-next-line promise/avoid-new -- an audio element tells by events
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const audio = new Audio();
@@ -98,7 +101,7 @@ export function extractFileMetadata(file: File): Promise<FileAudioMetadata> {
     const onError = () => {
       cleanup();
       URL.revokeObjectURL(objectUrl);
-      reject(new Error(`Failed to load audio file: ${file.name}`));
+      reject(new PrivateError(`Failed to load audio file: ${file.name}`));
     };
 
     audio.addEventListener("loadedmetadata", onLoaded);

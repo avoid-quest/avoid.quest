@@ -32,6 +32,7 @@ import { nodeSessionRecord } from "@/lib/node-graph/session-record";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 import { forgetDesk } from "@/lib/player/desk-key";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 import type { LEGACY_MULTIPLE_SESSION_ID } from "./migrations/legacy-records";
@@ -568,11 +569,7 @@ function scheduleNamModelCleanup(candidates: Iterable<string>): void {
       return;
     }
     deleteUnreferencedNamModels(pending, collectReferencedNamModelIds()).catch(
-      (error: unknown) =>
-        console.warn(
-          "[playback-sessions] Could not garbage-collect local NAM models",
-          error
-        )
+      reportFirstFailureOf("deleteUnusedNamModels")
     );
   });
 }
@@ -626,10 +623,7 @@ async function externalizeChannelNamModels(
         await saveNamModel(modelId, modelData);
         return { model, modelId };
       } catch (error) {
-        console.warn(
-          `[playback-sessions] Could not externalize NAM model ${model.modelName ?? model.id}`,
-          error
-        );
+        reportFirstFailureOf("saveNamModel")(error);
         return null;
       }
     })
@@ -807,7 +801,7 @@ export async function initializePlaybackSessions(): Promise<void> {
         });
       } catch (error) {
         // A patch the v2 step kept unread, for want of a backup, fails it.
-        console.warn("[playback-sessions] Could not touch the session", error);
+        reportFirstFailureOf("touchSession")(error);
       }
     }
   });

@@ -20,7 +20,6 @@
  * other tab's change was replaced.
  */
 
-import { captureError } from "@avoid.quest/error";
 import { deepEquals } from "@tanstack/react-db";
 import { toast } from "sonner";
 
@@ -63,6 +62,7 @@ import {
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { deriveNodeChannels } from "@/lib/node-graph/session-channels";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 import {
   getPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
@@ -128,15 +128,8 @@ type NodePlaybackOptions = Partial<
 /** A source's own level: a Station's, Track's, File's or Audio input's. */
 type SourceData = { volume: number; muted: boolean };
 
-const reportNodeFailure =
-  (message: string) =>
-  (error: unknown): void => {
-    captureError(error, {
-      operation: "nodePlayback",
-      surface: "ui",
-      tags: { action: message, mode: "node" },
-    });
-  };
+const reportNodeFailure = (action: string) =>
+  reportFirstFailureOf("nodePlayback", { action, mode: "node" });
 
 /** `value` as storage gives it back. */
 const asStored = (value: unknown): unknown =>
@@ -176,9 +169,6 @@ function withMonitorsFrom(graph: NodeGraph, local: NodeGraph): NodeGraph {
 }
 
 function reportPatchConflict(): void {
-  console.warn(
-    "[NodePlayback] The patch changed in another tab during an edit here; this tab's edit was kept"
-  );
   toast.warning(
     "This patch also changed in another tab. The edit made here replaced that change.",
     { id: "node-patch-conflict" }
@@ -349,12 +339,9 @@ export function createNodePlayback({
       }
       return;
     }
-    batch = new Promise<void>((resolve) => {
-      queueMicrotask(() => {
-        batch = null;
-        applyPendingCommit();
-        resolve();
-      });
+    batch = Promise.resolve().then(() => {
+      batch = null;
+      applyPendingCommit();
     });
   };
 

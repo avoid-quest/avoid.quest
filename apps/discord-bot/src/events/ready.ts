@@ -4,6 +4,7 @@ import type { Client } from "discord.js";
 
 import { commands } from "../commands/index.js";
 import { config } from "../config.js";
+import { logError, logInfo } from "../log.js";
 
 async function deployCommands(clientId: string): Promise<void> {
   const rest = new REST().setToken(config.discordToken());
@@ -14,21 +15,21 @@ async function deployCommands(clientId: string): Promise<void> {
     await rest.put(Routes.applicationGuildCommands(clientId, guildId), {
       body,
     });
-    console.log(`Registered ${body.length} commands to guild ${guildId}`);
+    logInfo(`Registered ${body.length} commands to guild ${guildId}`);
   } else {
     await rest.put(Routes.applicationCommands(clientId), { body });
-    console.log(`Registered ${body.length} global commands`);
+    logInfo(`Registered ${body.length} global commands`);
   }
 }
 
 export async function handleReady(client: Client<true>): Promise<void> {
-  console.log(`Logged in as ${client.user.tag}`);
-  console.log(generateDependencyReport());
+  logInfo(`Logged in as ${client.user.tag}`);
+  logInfo(generateDependencyReport());
 
   try {
     await deployCommands(client.user.id);
   } catch (error) {
-    console.error("Failed to register commands:", error);
+    logError("Failed to register commands:", error);
   }
 
   client.user.setActivity("music", { type: ActivityType.Listening });

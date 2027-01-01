@@ -5,7 +5,10 @@
  * and listening for device hot-plug events.
  */
 
+import { captureError } from "@avoid.quest/error";
 import { useCallback, useEffect, useState } from "react";
+
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import {
   getAudioDevices,
@@ -39,7 +42,7 @@ async function listDevices(): Promise<AudioDeviceInfo[] | null> {
   try {
     return await getAudioDevices();
   } catch (error) {
-    console.warn("[useAudioDevices] Device enumeration failed:", error);
+    reportFirstFailureOf("listAudioDevices")(error);
     return null;
   }
 }
@@ -86,7 +89,7 @@ export function useAudioDevices(
         await loadDevices();
       }
     } catch (error) {
-      console.warn("[useAudioDevices] Permission request failed:", error);
+      captureError(error, { operation: "askForMicrophone", surface: "ui" });
       setPermissionState("error");
     }
     setIsLoading(false);

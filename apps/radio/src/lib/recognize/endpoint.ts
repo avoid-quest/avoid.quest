@@ -182,16 +182,16 @@ const readSignature = (request: Request, timeoutMs: number) =>
       ByteSize.bytes(RECOGNIZE_MAX_BODY_BYTES)
     ),
     Effect.timeout(timeoutMs),
-    Effect.mapError((error) => {
-      if (error._tag === "TimeoutError") {
+    Effect.mapError((failure) => {
+      if (failure._tag === "TimeoutError") {
         return reject(request, {
           code: "RECOGNIZE_BODY_TIMEOUT",
           safeMessage: "Request body took too long",
           status: 408,
         });
       }
-      return error.reason._tag === "RequestParseError" &&
-        error.reason.reason === "BodyTooLarge"
+      return failure.reason._tag === "RequestParseError" &&
+        failure.reason.reason === "BodyTooLarge"
         ? tooLarge(request)
         : badRequest(request);
     }),

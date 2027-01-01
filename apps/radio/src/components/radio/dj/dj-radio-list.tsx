@@ -25,6 +25,7 @@ import {
   isSessionRadio,
   useSessionRadios,
 } from "@/lib/hooks/use-session-radios";
+import { reportFailureOf } from "@/lib/report-failure";
 import { showArrivalOn } from "@/lib/stores/deck-arrival-store";
 
 import { EmptyHint } from "../empty-hint";
@@ -73,9 +74,7 @@ function loadIntoDeck(deckId: DeckId, radio: Radio): Promise<unknown> {
   return getDjDeckModule()
     .deck(deckId)
     .load({ radio, type: "library" })
-    .catch((error: unknown) => {
-      console.error("[dj] Failed to load source:", error);
-    });
+    .catch(reportFailureOf("loadDeckSource"));
 }
 
 function SourceRow({ radio, deckId }: { radio: Radio; deckId: DeckId }) {

@@ -331,16 +331,20 @@ for (const [importer, source] of chunks) {
 }
 
 if (failures.length > 0) {
-  console.error(`[check-node-chunk] ${failures.length} problem(s):`);
-  for (const failure of failures) {
-    console.error(`  - ${failure}`);
-  }
+  // oxlint-disable-next-line no-console -- a script answers where it was started
+  console.error(
+    [
+      `[check-node-chunk] ${failures.length} problem(s):`,
+      ...failures.map((failure) => `  - ${failure}`),
+    ].join("\n")
+  );
   process.exit(1);
 }
 
+// oxlint-disable-next-line no-console -- a script answers where it was started
 console.log(
   `[check-node-chunk] React Flow is only in lazy client chunks: ${flowChunks
     .map(([name]) => name)
-    .join(", ")}`
+    .join(", ")}
+[check-node-chunk] DJ lifecycle workflow stays lazy on Single`
 );
-console.log("[check-node-chunk] DJ lifecycle workflow stays lazy on Single");

@@ -1,10 +1,10 @@
-import { captureError } from "@avoid.quest/error";
 import { createPacedMutations } from "@tanstack/react-db";
 import type { Transaction } from "@tanstack/react-db";
 import { Throttler } from "@tanstack/react-pacer";
 import { toast } from "sonner";
 
 import { whyNotSaved } from "@/lib/browser-storage";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import {
   playbackSessionsCollection,
@@ -16,9 +16,10 @@ import { installFlushListeners, PACE, writers } from "./session-writes";
 /** Keep live edits optimistic; write at most every 250 ms and flush on release. */
 export function createPlaybackSessionPersistence(
   sessionId: PlaybackSessionId,
-  onError: (error: unknown) => void = (error) => {
-    captureError(error, { operation: "persistPlaybackSession", surface: "ui" });
-  }
+  onError: (error: unknown) => void = reportFirstFailureOf(
+    "persistPlaybackSession",
+    { mode: sessionId }
+  )
 ) {
   const throttler = new Throttler((commit: () => unknown) => commit(), PACE);
   type Edit = {
@@ -57,28 +58,24 @@ export function createPlaybackSessionPersistence(
       }
       if (pending !== transaction) {
         pending = transaction;
-        transaction.when("settled").then(
-          () => {
-            recoveries.delete(transaction);
-            if (pending === transaction) {
-              writers.delete(writer);
-            }
-          },
-          (error: unknown) => {
-            // The transaction has rolled back before this promise rejects.
-            for (const recover of recoveries.get(transaction) ?? []) {
-              recover();
-            }
-            recoveries.delete(transaction);
-            if (pending === transaction) {
-              writers.delete(writer);
-            }
-            onError(error);
-            toast.error(
-              whyNotSaved(error, "Your mix settings could not be saved.")
-            );
+        const forget = () => {
+          recoveries.delete(transaction);
+          if (pending === transaction) {
+            writers.delete(writer);
           }
-        );
+        };
+        const recoverFrom = (error: unknown) => {
+          // The transaction has rolled back before this promise rejects.
+          for (const recover of recoveries.get(transaction) ?? []) {
+            recover();
+          }
+          forget();
+          onError(error);
+          toast.error(
+            whyNotSaved(error, "Your mix settings could not be saved.")
+          );
+        };
+        transaction.when("settled").then(forget, recoverFrom);
       }
     },
     /** Waits for writes made while waiting too, e.g. a commit's. */

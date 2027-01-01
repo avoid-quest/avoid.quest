@@ -16,6 +16,7 @@
 
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { migrateNodeGraph, NODE_GRAPH_VERSION } from "@/lib/node-graph/schema";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import type { playbackSessionsCollection } from "../playback-sessions";
 
@@ -77,10 +78,7 @@ function backupUnreadableGraph(
       (entry) => JSON.stringify(entry) === serialized
     );
   } catch (backupError) {
-    console.warn(
-      "[node-graph-v2] Could not back up the unreadable patch",
-      backupError
-    );
+    reportFirstFailureOf("backUpPatch")(backupError);
     return false;
   }
 }
@@ -121,6 +119,6 @@ export function migrateNodeGraphSession(
       }
     });
   } catch (error) {
-    console.warn("[node-graph-v2] Could not upgrade the node session", error);
+    reportFirstFailureOf("upgradePatch")(error);
   }
 }

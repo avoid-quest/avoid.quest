@@ -24,6 +24,7 @@ import {
   isFileMetadata,
   isStaticAudioMetadata,
 } from "@/lib/platform-types";
+import { reportFailureOf } from "@/lib/report-failure";
 import { showArrivalOn, useArrival } from "@/lib/stores/deck-arrival-store";
 import { setDjError, useDjError } from "@/lib/stores/dj-runtime-store";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
@@ -254,9 +255,7 @@ function DeckPanelInner({
             setDjError(describeFileLoadFailure(result.message), deckId);
           }
         })
-        .catch((error: unknown) => {
-          console.error("[dj] Failed to load file source:", error);
-        });
+        .catch(reportFailureOf("loadDeckSource"));
     },
     [deckId, loadSource]
   );
@@ -306,9 +305,7 @@ function DeckPanelInner({
 
   const handleClear = () => {
     loadSource({ autoPlay: false, radio: null, type: "track" }).catch(
-      (error: unknown) => {
-        console.error("[dj] Failed to clear deck source:", error);
-      }
+      reportFailureOf("clearDeckSource")
     );
   };
 

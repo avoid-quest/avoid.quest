@@ -91,14 +91,14 @@ export const identifySound = (
 ): Promise<RecognizedSong | null> =>
   runtime.runPromise(
     listenTo(soundId, onHeard).pipe(
-      Effect.mapError((error) => {
-        if (error instanceof AppError) {
-          return error;
+      Effect.mapError((failure) => {
+        if (failure instanceof AppError) {
+          return failure;
         }
-        if (error._tag === "AudioUnsupportedError") {
+        if (failure._tag === "AudioUnsupportedError") {
           return failWith("RECOGNIZE_UNSUPPORTED");
         }
-        return error._tag === "AudioRecognizeError"
+        return failure._tag === "AudioRecognizeError"
           ? failWith("RECOGNIZE_NO_AUDIO")
           : failWith("RECOGNIZE_FAILED");
       })

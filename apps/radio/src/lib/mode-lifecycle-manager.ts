@@ -6,6 +6,7 @@ import {
 } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 import { updatePlayerSettings } from "@/lib/collections/settings";
+import { untilThere } from "@/lib/collections/until-there";
 
 import { DjWorkflowLoadError } from "./dj-workflow-load-error";
 import { isPlaybackActionError } from "./playback-action-errors";
@@ -86,19 +87,10 @@ export async function waitForPlaybackSession(
   mode: PlaybackSessionId
 ): Promise<void> {
   await playbackSessionsCollection.stateWhenReady();
-  if (getPlaybackSession(mode)) {
-    return;
-  }
-
-  await new Promise<void>((resolve) => {
-    const subscription = playbackSessionsCollection.subscribeChanges(() => {
-      if (!getPlaybackSession(mode)) {
-        return;
-      }
-      subscription.unsubscribe();
-      resolve();
-    });
-  });
+  await untilThere(
+    playbackSessionsCollection,
+    () => getPlaybackSession(mode) !== undefined
+  );
 }
 
 function createLifecycle(
@@ -142,13 +134,18 @@ export function createModeLifecycleRegistry({
 > {
   let djWorkflow: ReturnType<typeof createDjModeLifecycleWorkflow> | undefined;
   let djModule: ReturnType<typeof loadDjWorkflow> | undefined;
+  const startDj = async () => {
+    try {
+      return await loadDjWorkflow();
+    } catch (error) {
+      throw new DjWorkflowLoadError(error);
+    }
+  };
   const loadDj = () => {
     // Retain failures too: retrying a fixed URL cannot reliably recover the
     // module graph across browsers or deployments. Only an explicit reload
     // starts over. Vite's preload helper rethrows into this catch.
-    djModule ??= loadDjWorkflow().catch((error: unknown) => {
-      throw new DjWorkflowLoadError(error);
-    });
+    djModule ??= startDj();
     return djModule;
   };
   const loadSingle = async () => {

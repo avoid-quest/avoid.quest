@@ -44,6 +44,7 @@ async function openSilently(
   }
   const audio = new Audio();
   try {
+    // oxlint-disable-next-line promise/avoid-new -- an audio element tells by events
     return await new Promise<number>((resolve, reject) => {
       signal.addEventListener("abort", () => reject(abortReason(signal)));
       audio.addEventListener("loadedmetadata", () => resolve(audio.duration));

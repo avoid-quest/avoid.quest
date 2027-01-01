@@ -132,8 +132,13 @@ test("outer classification controls cause capture while retaining cause stacks a
         code: "CRITICAL_OUTER",
         safeMessage: "Infrastructure failed",
       });
-    captureError(critical(), { operation: "critical.wrapper", surface: "ui" });
-    captureError(critical(), { operation: "critical.wrapper", surface: "ui" });
+    for (const error of [critical(), critical()]) {
+      captureError(error, {
+        keepsWords: true,
+        operation: "critical.wrapper",
+        surface: "ui",
+      });
+    }
     captureError(
       new AppError({
         category: "infrastructure",

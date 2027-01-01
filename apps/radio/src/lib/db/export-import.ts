@@ -51,6 +51,7 @@ import {
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { validate } from "@/lib/node-graph/validate";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
+import { reportFailureOf } from "@/lib/report-failure";
 
 import { generateId } from "../types";
 import type { DatabaseExport, ImportPreview } from "../types";
@@ -200,9 +201,7 @@ function applyImportedMasterVolume(): Promise<void> {
         getNodePlayback().masterVolumeChanged();
       }
     })
-    .catch((error: unknown) => {
-      console.warn("[import] Could not apply the Speakers level", error);
-    });
+    .catch(reportFailureOf("applyImportedVolume"));
 }
 
 /**
@@ -275,15 +274,7 @@ async function applyImportedChanges(
     transaction.rollback();
     throw error;
   }
-  try {
-    await transaction.when("settled");
-  } catch (error) {
-    captureError(error, {
-      operation: "persistImportedSettings",
-      surface: "ui",
-    });
-    throw error;
-  }
+  await transaction.when("settled");
   const importedGraph = written;
   if (importedGraph) {
     if (nodeStore.state.readOnlyVersion === null) {
@@ -415,13 +406,6 @@ export const createDatabaseExport = async (): Promise<DatabaseExport> => {
   const graph = playbackSessionsCollection.state.get("node")?.graph ?? null;
   const sessions = exportSessions();
   const namModels = await exportNamModels(graph);
-  if (namModels.missing) {
-    console.warn(
-      "[export] Backing up without missing local NAM models",
-      namModels.missing
-    );
-  }
-
   const foundSongs = getFoundSongs();
   const backup: Omit<DatabaseExport, "version"> = {
     exportDate: new Date().toISOString(),
@@ -523,7 +507,6 @@ export const generateShareUrl = (): string => {
 
     return importUrl.toString();
   } catch (error) {
-    console.error("Share URL generation failed:", error);
     throw new Error("Failed to generate share URL", { cause: error });
   }
 };
@@ -544,7 +527,7 @@ export const copyShareUrlToClipboard = async (): Promise<void> => {
     await navigator.clipboard.writeText(shareUrl);
     toast.success("Share link copied");
   } catch (error) {
-    console.error("Copy to clipboard failed:", error);
+    captureError(error, { operation: "copyShareLink", surface: "ui" });
     toast.error("Couldn't copy share link");
   }
 };
@@ -689,7 +672,6 @@ export const importFromUrl = (url: string): DatabaseExport => {
 
     return parseImportData(jsonString, "share-link");
   } catch (error) {
-    console.error("URL import failed:", error);
     throw new Error("Failed to import from URL", { cause: error });
   }
 };
@@ -813,7 +795,7 @@ const applyReplacement = async (importData: DatabaseExport): Promise<void> => {
 
     toast.success(`Imported ${importData.radios.length} stations`);
   } catch (error) {
-    console.error("Replace import failed:", error);
+    captureError(error, { operation: "replaceWithBackup", surface: "ui" });
     toast.error(whyNotSaved(error, "Couldn't import"));
     throw error;
   }
@@ -962,7 +944,7 @@ const applyMerge = async (importData: DatabaseExport): Promise<void> => {
       `Imported ${newRadiosCount} new (hidden), ${updatedRadiosCount} updated`
     );
   } catch (error) {
-    console.error("Merge import failed:", error);
+    captureError(error, { operation: "mergeBackup", surface: "ui" });
     toast.error(whyNotSaved(error, "Couldn't import"));
     throw error;
   }
@@ -994,7 +976,7 @@ async function importWithNamModels(
   try {
     validated = validateImportData(importData);
   } catch (error) {
-    console.error("Import validation failed:", error);
+    captureError(error, { operation: "validateBackup", surface: "ui" });
     toast.error("Couldn't import");
     throw error;
   }
@@ -1011,7 +993,7 @@ async function importWithNamModels(
       validated.missingNamModels
     );
   } catch (error) {
-    console.error("NAM model import failed:", error);
+    captureError(error, { operation: "importNamModels", surface: "ui" });
     toast.error(
       error instanceof Error ? error.message : "Couldn't import NAM models"
     );
@@ -1074,8 +1056,7 @@ export const autoImportFromUrl = (): DatabaseExport | null => {
     window.history.replaceState({}, "", url.toString());
 
     return importedData;
-  } catch (error) {
-    console.error("Auto-import from URL failed:", error);
+  } catch {
     toast.error("Couldn't read share link");
     return null;
   }

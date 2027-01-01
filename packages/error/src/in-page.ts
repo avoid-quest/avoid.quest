@@ -60,30 +60,33 @@ function handOver(to: Sdk, what: ErrorEvent | PromiseRejectionEvent): void {
   });
 }
 
+async function startReporting(load: () => Promise<Sdk>): Promise<void> {
+  try {
+    const loaded = await load();
+    sdk = loaded;
+    window.removeEventListener("error", keep);
+    window.removeEventListener("unhandledrejection", keep);
+    const before = kept;
+    kept = [];
+    for (const what of before) {
+      if (typeof what === "function") {
+        loaded.withScope(what);
+      } else {
+        handOver(loaded, what);
+      }
+    }
+  } catch (error) {
+    loading = undefined;
+    throw error;
+  }
+}
+
 /** Loads Sentry and hands over what went wrong before. */
 export function loadSentry(): Promise<void> {
   if (!begin) {
     return Promise.resolve();
   }
-  loading ??= begin()
-    .then((loaded) => {
-      sdk = loaded;
-      window.removeEventListener("error", keep);
-      window.removeEventListener("unhandledrejection", keep);
-      const before = kept;
-      kept = [];
-      for (const what of before) {
-        if (typeof what === "function") {
-          loaded.withScope(what);
-        } else {
-          handOver(loaded, what);
-        }
-      }
-    })
-    .catch((error: unknown) => {
-      loading = undefined;
-      throw error;
-    });
+  loading ??= startReporting(begin);
   return loading;
 }
 

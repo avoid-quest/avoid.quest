@@ -134,11 +134,8 @@ export function createModulationRuntime(options: Options) {
       try {
         engine.clearTransient(entry.target);
       } catch (error) {
-        console.warn(
-          "[NodePlayback] Could not clear modulation target",
-          key,
-          error
-        );
+        // oxlint-disable-next-line no-console -- it can fail at every step of a modulator, and Sentry would get each
+        console.warn("[NodePlayback] Could not clear a target", key, error);
       } finally {
         overlays.delete(key);
       }
@@ -204,6 +201,7 @@ export function createModulationRuntime(options: Options) {
           overlays.set(key, { target, value });
         }
       } catch (error) {
+        // oxlint-disable-next-line no-console -- it can fail at every step of a modulator, and Sentry would get each
         console.warn("[NodePlayback] Could not modulate target", key, error);
       }
     };
@@ -570,16 +568,17 @@ export function createModulationRuntime(options: Options) {
     ) {
       return;
     }
+    const fallBack = (error: unknown) => {
+      releaseNative();
+      if (!node) {
+        releaseWorklet();
+      }
+      if (!disposed) {
+        report(error, Boolean(node));
+      }
+    };
     pending = start()
-      .catch((error: unknown) => {
-        releaseNative();
-        if (!node) {
-          releaseWorklet();
-        }
-        if (!disposed) {
-          report(error, Boolean(node));
-        }
-      })
+      .catch(fallBack)
       .finally(() => {
         pending = null;
       });

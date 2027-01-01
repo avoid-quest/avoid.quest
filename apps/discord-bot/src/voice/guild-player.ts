@@ -14,6 +14,7 @@ import type {
 } from "@discordjs/voice";
 import type { VoiceBasedChannel } from "discord.js";
 
+import { logError } from "../log.js";
 import { fetchDirectAudioStream } from "./direct-audio.js";
 import type { DirectAudioStream } from "./direct-audio.js";
 import type { QueueTrack } from "./queue.js";
@@ -203,7 +204,7 @@ class GuildPlayer {
     });
 
     this.player.on("error", (error) => {
-      console.error(`[GuildPlayer ${guildId}] Audio error:`, error.message);
+      logError(`[GuildPlayer ${guildId}] Audio error:`, error.message);
       void this.playNext();
     });
   }
@@ -255,7 +256,7 @@ class GuildPlayer {
     this.connection = connection;
 
     connection.on("error", (error) => {
-      console.error(
+      logError(
         `[GuildPlayer ${this.guildId}] Voice connection error:`,
         error.message
       );
@@ -393,18 +394,16 @@ class GuildPlayer {
 
   private async playNext(): Promise<boolean> {
     const next = this.queue.next();
-    if (!next) {
-      return false;
-    }
+    return next ? await this.playOrNext(next) : false;
+  }
 
+  /** Plays `track`, or else the next one that plays. */
+  private async playOrNext(track: QueueTrack): Promise<boolean> {
     try {
-      await this.play(next);
+      await this.play(track);
       return true;
     } catch (error) {
-      console.error(
-        `[GuildPlayer ${this.guildId}] Failed to play next:`,
-        error
-      );
+      logError(`[GuildPlayer ${this.guildId}] Failed to play:`, error);
       return this.playNext();
     }
   }
@@ -425,10 +424,7 @@ class GuildPlayer {
       this.ignoredIdleResources.delete(skippedResource);
     }
     if (next) {
-      this.play(next).catch((err: unknown) => {
-        console.error("[GuildPlayer] Skip play failed:", err);
-        void this.playNext();
-      });
+      void this.playOrNext(next);
     } else {
       this.updateVoiceStatus("");
     }

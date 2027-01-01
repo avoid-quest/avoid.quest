@@ -94,6 +94,8 @@ Umami uses IPs transiently for location metrics and anonymous session hashes; [i
 
 Sentry's shared configuration follows its documented [`dataCollection` controls](https://docs.sentry.io/platforms/javascript/guides/tanstackstart-react/data-management/data-collected/): `userInfo: false`, cookies and bodies disabled, and IP-bearing headers/query parameters excluded. The app does not explicitly set a Sentry user/IP. Sentry's **Prevent Storing of IP Addresses** setting under **Security & Privacy** is an additional server-side safeguard. Provider access logs and historical data are managed outside this repository and are not verified by these SDK settings.
 
+Error messages can quote what a visitor typed, saved or named. From a page, [`captureError`](../../packages/error/src/index.ts) therefore sends the kind of an error, where it happened and which operation failed, but not its words. Playback, a file of Radio's own that doesn't load and a screen that breaks send them (`keepsWords`), unless it is a `PrivateError`. What runs into the same failure at each start or with each change is told once per browser and release ([`report-failure.ts`](src/lib/report-failure.ts)).
+
 ## Architecture
 
 When changing Node Mode graph rules, playback, persistence or editing, read the [current v1 contract and source map](src/components/radio/NODE_MODE_PROPOSAL.md). It links to historical design and future roadmap material only when those are needed.

@@ -75,8 +75,8 @@ type ResolvedPlatformItem = {
 
 /** Maps a kit failure to the platform's AppError; AppErrors pass through. */
 function failAsAppError(platform: ServerPlatform) {
-  return Effect.mapError((error: SourceError | AppError) =>
-    toPlatformError(platform, error)
+  return Effect.mapError((failure: SourceError | AppError) =>
+    toPlatformError(platform, failure)
   );
 }
 

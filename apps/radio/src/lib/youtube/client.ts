@@ -16,7 +16,7 @@ import type { YouTubeInstance } from "@avoid.quest/sources/youtube";
 import { Effect, Result } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { abortReason } from "@/lib/abort";
+import { runUntilAbort } from "@/lib/abort";
 import { coverOf, thumbnailOf } from "@/lib/cover";
 import type {
   SourceListPage,
@@ -412,31 +412,6 @@ function selectWebAudioCandidateFormats(
   );
 }
 
-async function readFirstChunk(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  signal: AbortSignal
-): ReturnType<ReadableStreamDefaultReader<Uint8Array>["read"]> {
-  signal.throwIfAborted();
-  let onAbort: (() => void) | undefined;
-  const abortPromise = new Promise<never>((_resolve, reject) => {
-    onAbort = () => {
-      reject(abortReason(signal));
-    };
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-  try {
-    const readPromise = reader.read();
-    // Avoid unhandled rejection if abortPromise settles first and cancelling
-    // the reader later rejects readPromise.
-    readPromise.catch(() => undefined);
-    return await Promise.race([readPromise, abortPromise]);
-  } finally {
-    if (onAbort) {
-      signal.removeEventListener("abort", onAbort);
-    }
-  }
-}
-
 /** Null when the server refuses the media, undefined when it couldn't be asked. */
 async function verifyMediaStreamUrl(
   provider: CuratedYouTubeProvider,
@@ -487,7 +462,8 @@ async function verifyMediaStreamUrl(
       return null;
     }
     reader = response.body.getReader();
-    const { done, value } = await readFirstChunk(reader, signal);
+    const opened = reader;
+    const { done, value } = await runUntilAbort(() => opened.read(), signal);
     if (done || !value?.byteLength) {
       return null;
     }

@@ -1,9 +1,11 @@
 import type { Radio } from "@/lib/audio";
 import { preparePlaybackSessions } from "@/lib/collections/initialize";
+import { loadOnce } from "@/lib/load-once";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 import type { PlayerMode } from "@/lib/normalize-player-mode";
 
 type ModeComponentProps = { radios?: Radio[] };
+type ModeScreen = { default: React.ComponentType<ModeComponentProps> };
 
 /**
  * The screens that are there. React draws them in one go, but what it has to wait for in small
@@ -14,37 +16,25 @@ export const loadedModes: Partial<
   Record<PlayerMode, React.ComponentType<ModeComponentProps>>
 > = {};
 
-let singlePromise:
-  | Promise<{
-      default: React.ComponentType<ModeComponentProps>;
-    }>
-  | undefined;
-let nodePromise:
-  | Promise<{
-      default: React.ComponentType<ModeComponentProps>;
-    }>
-  | undefined;
-let djPromise:
-  | Promise<{ default: React.ComponentType<ModeComponentProps> }>
-  | undefined;
-
-export function loadSingleRadio() {
-  singlePromise ??= Promise.all([
+export const loadSingleRadio = loadOnce(async (): Promise<ModeScreen> => {
+  const [component] = await Promise.all([
     import("./single"),
     preparePlaybackSessions(),
     // The screen asks for it as it first shows.
     import("@/lib/player/single"),
-  ])
-    .then(([component]) => {
-      loadedModes.single = component.SingleRadio;
-      return { default: component.SingleRadio };
-    })
-    .catch((error: unknown) => {
-      singlePromise = undefined;
-      throw error;
-    });
-  return singlePromise;
-}
+  ]);
+  loadedModes.single = component.SingleRadio;
+  return { default: component.SingleRadio };
+});
+
+const loadNode = loadOnce(async (): Promise<ModeScreen> => {
+  const [component] = await Promise.all([
+    import("./node"),
+    preparePlaybackSessions(),
+  ]);
+  loadedModes.node = component.NodeRadios;
+  return { default: component.NodeRadios };
+});
 
 export function loadNodeRadios() {
   // Match useIsMobile's 768px breakpoint. Keep the same dynamic boundary as
@@ -55,39 +45,22 @@ export function loadNodeRadios() {
     typeof window.matchMedia === "function" &&
     !window.matchMedia("(max-width: 767px)").matches
   ) {
-    import("./node/node-canvas").catch((error: unknown) => {
-      console.error("[radio] Failed to preload Node canvas:", error);
-    });
+    // The shell asks for it again as it shows it, and tells if that fails.
+    import("./node/node-canvas").catch(() => undefined);
   }
-  nodePromise ??= Promise.all([import("./node"), preparePlaybackSessions()])
-    .then(([component]) => {
-      loadedModes.node = component.NodeRadios;
-      return { default: component.NodeRadios };
-    })
-    .catch((error: unknown) => {
-      nodePromise = undefined;
-      throw error;
-    });
-  return nodePromise;
+  return loadNode();
 }
 
-export function loadDjPlayer() {
-  djPromise ??= Promise.all([
+export const loadDjPlayer = loadOnce(async (): Promise<ModeScreen> => {
+  const [component] = await Promise.all([
     import("./dj/dj-player"),
     preparePlaybackSessions(),
     // The screen asks for its decks as it first shows.
     import("@/lib/player/dj"),
-  ])
-    .then(([component]) => {
-      loadedModes.dj = component.DjPlayer;
-      return { default: component.DjPlayer };
-    })
-    .catch((error: unknown) => {
-      djPromise = undefined;
-      throw error;
-    });
-  return djPromise;
-}
+  ]);
+  loadedModes.dj = component.DjPlayer;
+  return { default: component.DjPlayer };
+});
 
 /** Preloads a mode's chunk; a legacy or unknown mode is normalised first. */
 export function preloadRadioMode(mode: unknown) {

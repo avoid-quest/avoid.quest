@@ -1,4 +1,3 @@
-import { captureError } from "@avoid.quest/error";
 import {
   createCollection,
   localStorageCollectionOptions,
@@ -8,6 +7,7 @@ import { z } from "zod";
 import type { Radio } from "@/lib/audio";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { radioMetadataConfigSchema } from "@/lib/metadata/schema";
+import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import { platformMetadataSchema } from "./schemas";
 import { createRowStorage } from "./stored-rows";
@@ -249,7 +249,7 @@ function writeSessionRadioIds(key: string, ids: Set<string>): void {
     );
   } catch (error) {
     // A full or blocked storage loses the tombstones, not the radio change.
-    captureError(error, { operation: "persistRemovedRadios", surface: "ui" });
+    reportFirstFailureOf("persistRemovedRadios")(error);
   }
 }
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, mock, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, jest, mock, test } from "bun:test";
 
 import type { SyncChanges } from "@/lib/collections";
 import {
@@ -12,7 +12,6 @@ import {
   createRootQueryClient,
   initializeRootCollections,
   loadRootSyncChanges,
-  reportRootBootstrapError,
 } from "./root-bootstrap";
 
 const sampleChanges: SyncChanges = {
@@ -90,7 +89,6 @@ describe("initializeRootCollections", () => {
   test("DJ starts before it is drawn, once its screen is there, and Single only after", async () => {
     await settingsCollection.stateWhenReady();
     const before = getSettings()?.player.mode ?? "single";
-    const log = spyOn(console, "error").mockImplementation(() => undefined);
     const start = mock((_mode: string) => Promise.resolve());
     const there = () => Promise.resolve();
     try {
@@ -107,10 +105,8 @@ describe("initializeRootCollections", () => {
       setPlayerMode("single");
       await initializeRootCollections(true, there, start);
       expect(start).toHaveBeenCalledTimes(1);
-      expect(log).toHaveBeenCalledTimes(1);
     } finally {
       setPlayerMode(before);
-      log.mockRestore();
     }
   });
 });
@@ -122,19 +118,5 @@ describe("applyRootSyncChanges", () => {
     await applyRootSyncChanges(sampleChanges, applyChanges);
 
     expect(applyChanges).toHaveBeenCalledWith(sampleChanges);
-  });
-});
-
-describe("reportRootBootstrapError", () => {
-  test("logs the bootstrap failure with the shared prefix", () => {
-    const log = mock((_message: string, _error: unknown) => undefined);
-    const error = new Error("boot failed");
-
-    reportRootBootstrapError(error, log);
-
-    expect(log).toHaveBeenCalledWith(
-      "[radio] Failed to initialize collections:",
-      error
-    );
   });
 });

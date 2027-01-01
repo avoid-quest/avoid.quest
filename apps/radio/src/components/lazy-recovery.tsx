@@ -43,26 +43,24 @@ export function lazyWithRetry<T extends Exclude<ElementType, string>>(
 ) {
   let failures = 0;
   const create = (): LazyExoticComponent<T> => {
-    const instance = lazy(() =>
-      load().then(
-        (module) => {
-          failures = 0;
-          return module;
-        },
-        (error: unknown) => {
-          failures += 1;
-          throw new LazyLoadError(
-            error,
-            () => {
-              if (current === instance) {
-                current = create();
-              }
-            },
-            failures > 1
-          );
-        }
-      )
-    );
+    const instance: LazyExoticComponent<T> = lazy(async () => {
+      try {
+        const module = await load();
+        failures = 0;
+        return module;
+      } catch (error) {
+        failures += 1;
+        throw new LazyLoadError(
+          error,
+          () => {
+            if (current === instance) {
+              current = create();
+            }
+          },
+          failures > 1
+        );
+      }
+    });
     return instance;
   };
   let current = create();
@@ -230,6 +228,8 @@ export class LazyBoundary extends Component<
     if (error instanceof LazyLoadError && !error.reported) {
       error.reported = true;
       captureError(error, {
+        // Only what a browser says of a file of Radio's own that it can't load.
+        keepsWords: true,
         operation: "lazy-load",
         surface: "ui",
         tags: { feature: this.props.label },

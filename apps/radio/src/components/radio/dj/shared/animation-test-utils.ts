@@ -78,10 +78,10 @@ export function installAnimationTestEnvironment() {
     NodeFilter: dom.window.NodeFilter,
     navigator: dom.window.navigator,
     ResizeObserver: ObserverStub,
-    requestAnimationFrame: (callback: FrameRequestCallback) => {
+    requestAnimationFrame: (draw: FrameRequestCallback) => {
       nextFrame += 1;
       const id = nextFrame;
-      frames.set(id, callback);
+      frames.set(id, draw);
       return id;
     },
     SVGElement: dom.window.SVGElement,
@@ -98,10 +98,10 @@ export function installAnimationTestEnvironment() {
   return {
     advance(ms: number) {
       now += ms;
-      const callbacks = [...frames.values()];
+      const due = [...frames.values()];
       frames.clear();
-      for (const callback of callbacks) {
-        callback(now);
+      for (const draw of due) {
+        draw(now);
       }
     },
     frames,

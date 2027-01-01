@@ -8,6 +8,8 @@ import {
   test,
 } from "bun:test";
 
+import * as errorSdk from "@avoid.quest/error";
+import { openSentry } from "@avoid.quest/error/sent-events";
 import {
   createLocalNamModelId,
   deleteNamModel,
@@ -541,6 +543,7 @@ describe("failed imports", () => {
         );
         const success = spyOn(toast, "success");
         const refused = spyOn(toast, "error");
+        const told = spyOn(errorSdk, "captureError");
         try {
           await expect(
             apply(
@@ -566,7 +569,9 @@ describe("failed imports", () => {
           expect(refused).toHaveBeenCalledWith(
             "This browser's storage is full"
           );
+          expect(told).toHaveBeenCalledTimes(1);
         } finally {
+          told.mockRestore();
           accept.mockRestore();
           errors.mockRestore();
           success.mockRestore();
@@ -1772,7 +1777,9 @@ describe("local NAM file backups", () => {
     }
   );
 
-  test("a legacy backup without available model bytes reports the missing model", async () => {
+  test("a legacy backup without available model bytes reports the missing model, and Sentry doesn't hear its name", async () => {
+    const sentry = openSentry();
+    let told: Awaited<ReturnType<typeof sentry.finish>>;
     const local = seedLocalPatch();
     loadNodeGraph(local);
     const missingId = createLocalNamModelId();
@@ -1794,7 +1801,14 @@ describe("local NAM file backups", () => {
     } finally {
       errorToast.mockRestore();
       errors.mockRestore();
+      jest.useRealTimers();
+      told = await sentry.finish();
+      jest.useFakeTimers();
     }
+    expect(told.events.map(({ tags }) => tags?.operation)).toEqual([
+      "importNamModels",
+    ]);
+    expect(told.text).not.toContain("amp.nam");
   });
 });
 

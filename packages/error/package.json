@@ -14,7 +14,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./client": "./src/client.ts"
+    "./client": "./src/client.ts",
+    "./sent-events": "./src/sent-events.ts"
   },
   "scripts": {
     "test": "bun test",

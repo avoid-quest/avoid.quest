@@ -13,6 +13,8 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
 
+import { present } from "@/lib/test-values";
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
@@ -418,9 +420,11 @@ describe("NodeCanvas", () => {
     const { state } = nodeStoreModule.nodeStore;
     const start = state.graph?.nodes.find((entry) => entry.id === "speakers");
     const pastBefore = state.history.past.length;
-    const node = view.container.querySelector(
-      '.react-flow__node[data-id="speakers"]'
-    ) as HTMLElement;
+    const node = present(
+      view.container.querySelector<HTMLElement>(
+        '.react-flow__node[data-id="speakers"]'
+      )
+    );
     act(() => {
       node.focus();
       fireEvent.keyDown(node, { key: "Enter" });
@@ -484,9 +488,11 @@ describe("NodeCanvas", () => {
       nodeStoreModule.commitNodeGraph((graph) =>
         graphEdits.setEffectParams(graph, "comp", { threshold })
       );
-    const node = view.container.querySelector(
-      '.react-flow__node[data-id="comp"]'
-    ) as HTMLElement;
+    const node = present(
+      view.container.querySelector<HTMLElement>(
+        '.react-flow__node[data-id="comp"]'
+      )
+    );
     act(() => {
       node.focus();
       fireEvent.keyDown(node, { key: "Enter" });
@@ -694,8 +700,8 @@ describe("NodeCanvas", () => {
 describe("NodeCanvas: the view", () => {
   /** The canvas's pan and zoom, from React Flow's viewport transform. */
   const viewportTransform = (container: HTMLElement) =>
-    (container.querySelector(".react-flow__viewport") as HTMLElement | null)
-      ?.style.transform;
+    container.querySelector<HTMLElement>(".react-flow__viewport")?.style
+      .transform;
 
   /** Lets React Flow measure, and the view rest until it would be saved. */
   const settle = async () => {
@@ -755,7 +761,7 @@ describe("NodeCanvas: the view", () => {
   test("a pan shifts one layer, and the patch keeps the view once it rests or the canvas goes", async () => {
     const view = mountGraph(templates.buildNodeGraphFromTemplate("starter"));
     await settle();
-    const pane = view.container.querySelector(".react-flow__pane") as Element;
+    const pane = present(view.container.querySelector(".react-flow__pane"));
     const drag = (type: string, x: number) =>
       act(() => {
         const { defaultView } = dom.window.document;
@@ -789,7 +795,7 @@ describe("NodeCanvas: the view", () => {
     });
     await settle();
     fireEvent.wheel(
-      view.container.querySelector(".react-flow__pane") as Element,
+      present(view.container.querySelector(".react-flow__pane")),
       { deltaY: -100 }
     );
     // The zoom has ended, and isn't saved yet.
@@ -821,7 +827,7 @@ describe("NodeCanvas: the view", () => {
       );
 
     fireEvent.doubleClick(
-      speakers.querySelector("button[aria-label='Mute all']") as Element
+      present(speakers.querySelector("button[aria-label='Mute all']"))
     );
     await settle();
     await zoomed(0.5);
@@ -888,7 +894,7 @@ describe("NodeCanvas: the view", () => {
       expect(viewportTransform(view.container)).not.toContain("-5000px")
     );
     await act(() => jest.advanceTimersByTimeAsync(300));
-    const pane = view.container.querySelector(".react-flow__pane") as Element;
+    const pane = present(view.container.querySelector(".react-flow__pane"));
     fireEvent.wheel(pane, { clientX: 10, clientY: 10, deltaY: 100 });
     const own = viewportTransform(view.container);
     act(() => {
@@ -1229,13 +1235,13 @@ describe("NodeCanvas: dragging a cable", () => {
       await Promise.resolve();
     });
     const port = (node: string, handle: string) => {
-      const element = view.container.querySelector(
+      const element = view.container.querySelector<HTMLElement>(
         `.react-flow__handle[data-nodeid="${node}"][data-handleid="${handle}"]`
       );
       if (!element) {
         throw new Error(`No port ${node} ${handle}`);
       }
-      return element as HTMLElement;
+      return element;
     };
     return { port, view };
   }
@@ -1442,9 +1448,11 @@ describe("NodeCanvas: dragging a cable", () => {
 
     const toast = spyOn(sonner, "toast");
     try {
-      const out = view.container.querySelector(
-        '.react-flow__handle[data-nodeid="kexp"][data-handleid="out:audio:main"]'
-      ) as HTMLElement;
+      const out = present(
+        view.container.querySelector<HTMLElement>(
+          '.react-flow__handle[data-nodeid="kexp"][data-handleid="out:audio:main"]'
+        )
+      );
       fireEvent.mouseDown(out, { button: 0, clientX: 0, clientY: 0 });
       const mic = view.container.querySelector(
         '.react-flow__node[data-id="mic"]'

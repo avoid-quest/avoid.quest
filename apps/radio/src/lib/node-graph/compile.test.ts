@@ -13,6 +13,7 @@ import type {
 } from "@/lib/audio/effects/types";
 import { numberOf } from "@/lib/audio/effects/values";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
+import { present } from "@/lib/test-values";
 
 import { setBandCount, setCrossover } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
@@ -842,7 +843,7 @@ describe("compile: lanes in series", () => {
     for (const plan of plans) {
       expect(plan.cables.get("verb->speakers")?.muted).toBe(true);
     }
-    expect(lane(plans[1] as EnginePlan, "a").effects[0]?.signalGain).toBe(0);
+    expect(lane(present(plans[1]), "a").effects[0]?.signalGain).toBe(0);
   });
 
   test("a lane whose trims push a Post-FX trim past its slider still saves", () => {

@@ -18,6 +18,7 @@ import {
 import type { Radio } from "@/lib/audio";
 import type { PlatformMetadata } from "@/lib/platform-types";
 import { pretendPlays } from "@/lib/player/fake-player";
+import { present } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "./dj/shared/animation-test-utils";
 
@@ -183,9 +184,11 @@ const line = (
   </div>
 );
 const menu = (view: View) =>
-  view.getAllByRole("button", {
-    name: /^Options for/u,
-  })[0] as HTMLButtonElement;
+  present(
+    view.getAllByRole("button", {
+      name: /^Options for/u,
+    })[0]
+  );
 const settle = (ms = 0) => act(() => Bun.sleep(ms));
 /** Opens the menu and tells what it offers for the song, if anything. */
 const offer = async (view: View) => {
@@ -437,7 +440,7 @@ test("both layouts show one answer, each deck has its own, and it is read out on
   const heard: (string | null | undefined)[] = [];
   const voice = view.container.querySelector('[aria-live="polite"]');
   const listener = new MutationObserver(() => heard.push(voice?.textContent));
-  listener.observe(voice as Node, {
+  listener.observe(present(voice), {
     characterData: true,
     childList: true,
     subtree: true,

@@ -11,6 +11,7 @@ import {
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph } from "@/lib/node-graph/schema";
+import { present } from "@/lib/test-values";
 
 import {
   exportNamModels,
@@ -59,7 +60,7 @@ function graphModelId(graph: NodeGraph): string {
   if (node?.type !== "NeuralAmp" || node.data.effect.type !== "NeuralAmp") {
     throw new Error("Expected NAM effect");
   }
-  return node.data.effect.modelId as string;
+  return present(node.data.effect.modelId);
 }
 
 describe("NAM file-backup assets", () => {

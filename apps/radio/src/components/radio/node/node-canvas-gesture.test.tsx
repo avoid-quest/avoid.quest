@@ -20,6 +20,7 @@ import {
 } from "@/lib/node-graph/node-store";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE } from "@/lib/node-graph/templates";
+import { present } from "@/lib/test-values";
 
 import type { NodeActions } from "./node-actions";
 
@@ -201,7 +202,9 @@ async function renderCanvas() {
   await waitFor(() =>
     expect(view.container.querySelector(".react-flow__edge")).toBeTruthy()
   );
-  const edge = view.container.querySelector(".react-flow__edge") as HTMLElement;
+  const edge = present(
+    view.container.querySelector<HTMLElement>(".react-flow__edge")
+  );
   const node = view.getByTestId("rf__node-Delay");
   // The cable runs everywhere: JSDOM draws nothing.
   Object.defineProperty(dom.window.SVGElement.prototype, "isPointInStroke", {
@@ -252,7 +255,7 @@ describe("a finger on the canvas", () => {
   });
 
   const shift = (view: HTMLElement) =>
-    (view.querySelector(".react-flow__viewport") as HTMLElement).style
+    present(view.querySelector<HTMLElement>(".react-flow__viewport")).style
       .transform;
   const slide = (from: HTMLElement) => {
     dragOverCable(from);
@@ -278,7 +281,7 @@ describe("a finger on the canvas", () => {
 
   test("pans from a node whose control it used, or that it came close to", async () => {
     const { graph, node, view } = await renderCanvas();
-    const control = node.querySelector("button") as HTMLElement;
+    const control = present(node.querySelector("button"));
     const places = (nodes = nodeStore.state.graph?.nodes) =>
       nodes?.map(({ position }) => position);
     const pansOnly = () => {
@@ -296,7 +299,7 @@ describe("a finger on the canvas", () => {
     expect(node.classList.contains("draggable")).toBe(true);
     // Its menu opens elsewhere on the page, and React still calls that a click on the node.
     fireEvent.click(
-      node.querySelector("button[aria-haspopup='menu']") as HTMLElement
+      present(node.querySelector<HTMLElement>("button[aria-haspopup='menu']"))
     );
     fireEvent.click(await view.findByRole("menu"));
     expect(node.classList.contains("draggable")).toBe(false);
@@ -310,7 +313,7 @@ describe("a finger on the canvas", () => {
   test("takes the cable that it taps, through which it would pan", async () => {
     const { view } = await renderCanvas();
     const pane = view.container.querySelector(".react-flow__pane");
-    fireEvent.click(pane as Element);
+    fireEvent.click(present(pane));
     expect(nodeStore.state.selection.edges).toEqual(["station->speakers"]);
   });
 
@@ -337,9 +340,11 @@ describe("a finger on the canvas", () => {
     expect(nodeStore.state.graph?.nodes).toEqual(graph.nodes);
 
     slip(
-      view.container.querySelector(
-        '[data-nodeid="station"].source'
-      ) as HTMLElement
+      present(
+        view.container.querySelector<HTMLElement>(
+          '[data-nodeid="station"].source'
+        )
+      )
     );
     expect(lit()).toBeGreaterThan(0);
   });
@@ -351,9 +356,11 @@ describe("a finger on the canvas", () => {
       configurable: true,
       value: () => pane,
     });
-    const port = view.container.querySelector(
-      '[data-nodeid="station"].source'
-    ) as HTMLElement;
+    const port = present(
+      view.container.querySelector<HTMLElement>(
+        '[data-nodeid="station"].source'
+      )
+    );
     slide(port);
     expect(onOpenPalette).not.toHaveBeenCalled();
 

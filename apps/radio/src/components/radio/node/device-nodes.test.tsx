@@ -288,7 +288,7 @@ describe("Audio input node", () => {
       view.getByText("Microphone blocked. Allow it in your browser settings.")
     ).toBeTruthy();
     const goLive = view.getByRole("button", { name: "Go live Desk mic" });
-    expect((goLive as HTMLButtonElement).disabled).toBe(true);
+    expect(goLive.hasAttribute("disabled")).toBe(true);
     expect(
       view.queryByRole("combobox", { name: "Audio input device" })
     ).toBeNull();
@@ -339,7 +339,7 @@ describe("Audio input node", () => {
     await flush();
 
     const goLive = view.getByRole("button", { name: "Go live Desk mic" });
-    expect((goLive as HTMLButtonElement).disabled).toBe(false);
+    expect(goLive.hasAttribute("disabled")).toBe(false);
     expect(media.getUserMedia).not.toHaveBeenCalled();
     expect(onToggleLive).not.toHaveBeenCalled();
     fireEvent.click(goLive);
@@ -356,7 +356,7 @@ describe("Audio input node", () => {
     await flush();
 
     const goLive = view.getByRole("button", { name: "Go live Desk mic" });
-    expect((goLive as HTMLButtonElement).disabled).toBe(true);
+    expect(goLive.hasAttribute("disabled")).toBe(true);
     fireEvent.click(goLive);
     expect(media.getUserMedia).not.toHaveBeenCalled();
     expect(onToggleLive).not.toHaveBeenCalled();

@@ -15,6 +15,7 @@ import { addPaletteNode } from "@/lib/node-graph/palette";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
+import { present } from "@/lib/test-values";
 
 import { createMidiControl } from "./midi-control.fixture";
 import type {
@@ -167,7 +168,7 @@ describe("createNodeMidiActions", () => {
   test("groups each node's params under its title", () => {
     const store = createNodeStore(buildGraph());
     const actions = createNodeMidiActions(
-      store.state.graph as NodeGraph,
+      present(store.state.graph),
       storeCommit(store)
     );
     const groups = new Map<string, string[]>();
@@ -249,7 +250,7 @@ describe("createNodeMidiActions", () => {
   test("a dispatch commits the param, and the enable button toggles", () => {
     const store = createNodeStore(buildGraph());
     const actions = createNodeMidiActions(
-      store.state.graph as NodeGraph,
+      present(store.state.graph),
       storeCommit(store)
     );
     const byTarget = new Map(actions.map((a) => [a.targetId, a]));
@@ -294,7 +295,7 @@ describe("createNodeMidiActions", () => {
       })
     );
     const actions = createNodeMidiActions(
-      store.state.graph as NodeGraph,
+      present(store.state.graph),
       storeCommit(store),
       () => store.state.graph
     );
@@ -329,7 +330,7 @@ describe("createNodeMidiActions", () => {
       ],
     });
     const actions = createNodeMidiActions(
-      store.state.graph as NodeGraph,
+      present(store.state.graph),
       storeCommit(store)
     );
     const byTarget = new Map(actions.map((a) => [a.targetId, a]));
@@ -347,7 +348,7 @@ describe("createNodeMidiActions", () => {
   test("a value past 0..1 from a mapping's transform stays in the param's range", () => {
     const store = createNodeStore(buildGraph());
     const actions = createNodeMidiActions(
-      store.state.graph as NodeGraph,
+      present(store.state.graph),
       storeCommit(store)
     );
     const byTarget = new Map(actions.map((a) => [a.targetId, a]));
@@ -372,7 +373,7 @@ describe("createNodeMidiActions", () => {
   test("Filter resonance spans the logarithmic 0.1–30 range", () => {
     const store = createNodeStore(buildGraph());
     const actions = createNodeMidiActions(
-      store.state.graph as NodeGraph,
+      present(store.state.graph),
       storeCommit(store)
     );
     const resonance = actions.find((action) => action.targetId === "node:lp:Q");
@@ -441,16 +442,13 @@ describe("node MIDI through the MIDI control", () => {
       type: "Compressor",
     } as const;
     const original = addPaletteNode(buildNodeGraphFromTemplate("blank"), entry);
-    const originalId = original.nodeId as string;
+    const originalId = present(original.nodeId);
     const store = createNodeStore(original.graph);
     const { browser, control } = await connectedControl();
     const binding = control.bindActions();
     const updateActions = () =>
       binding.update(
-        createNodeMidiActions(
-          store.state.graph as NodeGraph,
-          storeCommit(store)
-        )
+        createNodeMidiActions(present(store.state.graph), storeCommit(store))
       );
     updateActions();
     control.activateNode();
@@ -468,7 +466,7 @@ describe("node MIDI through the MIDI control", () => {
     commitNodeGraph(
       (graph) => {
         const added = addPaletteNode(graph, entry);
-        addedId = added.nodeId as string;
+        addedId = present(added.nodeId);
         return added.graph;
       },
       store,
@@ -497,7 +495,7 @@ describe("node MIDI through the MIDI control", () => {
     const { control } = await connectedControl();
     const binding = control.bindActions();
     binding.update(
-      createNodeMidiActions(store.state.graph as NodeGraph, storeCommit(store))
+      createNodeMidiActions(present(store.state.graph), storeCommit(store))
     );
 
     const listed = control
@@ -520,7 +518,7 @@ describe("node MIDI through the MIDI control", () => {
     const { browser, control } = await connectedControl();
     const binding = control.bindActions();
     binding.update(
-      createNodeMidiActions(store.state.graph as NodeGraph, storeCommit(store))
+      createNodeMidiActions(present(store.state.graph), storeCommit(store))
     );
 
     control.change({ targetId: "node:comp:threshold", type: "start-learn" });
@@ -584,7 +582,7 @@ describe("node MIDI through the MIDI control", () => {
     ]);
     const binding = control.bindActions();
     binding.update(
-      createNodeMidiActions(store.state.graph as NodeGraph, storeCommit(store))
+      createNodeMidiActions(present(store.state.graph), storeCommit(store))
     );
     control.change({ targetId: "deck-a:volume", type: "start-learn" });
     browser.emit([0xb0, 7, 30]);

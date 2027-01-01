@@ -23,6 +23,7 @@ import {
   forgetLocalFileUrls,
   keepLocalFileUrl,
 } from "@/lib/node-graph/sources";
+import { present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -282,7 +283,7 @@ describe("TrackNodeBody", () => {
       "Search or paste a link",
       "https://stream.example/live"
     );
-    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    fireEvent.submit(present(field.closest("form")));
 
     expect(onStreamLink).toHaveBeenCalledWith("https://stream.example/live");
     expect(platformLoads).toEqual([]);
@@ -298,7 +299,7 @@ describe("TrackNodeBody", () => {
       "Search or paste a link",
       "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     );
-    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    fireEvent.submit(present(field.closest("form")));
 
     await waitFor(() => expect(onFill).toHaveBeenCalledWith(video));
     expect(platformLoads).toEqual([
@@ -350,9 +351,9 @@ describe("FileNodeBody", () => {
 
     expect(view.getByRole("tab", { name: "Local file" })).toBeTruthy();
     expect(view.getByRole("tab", { name: "Remote URL" })).toBeTruthy();
-    const input = view.container.querySelector(
-      "input[type=file]"
-    ) as HTMLInputElement;
+    const input = present(
+      view.container.querySelector<HTMLInputElement>("input[type=file]")
+    );
     const file = new File(["x"], "demo.mp3", { type: "audio/mpeg" });
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -439,9 +440,11 @@ describe("FileNodeContent", () => {
         </NodeActionsProvider>
       );
       const pick = (region: string, name: string) => {
-        const input = view
-          .getByRole("region", { name: region })
-          .querySelector("input[type=file]") as HTMLInputElement;
+        const input = present(
+          view
+            .getByRole("region", { name: region })
+            .querySelector<HTMLInputElement>("input[type=file]")
+        );
         fireEvent.change(input, {
           target: { files: [new File(["x"], name, { type: "audio/mpeg" })] },
         });

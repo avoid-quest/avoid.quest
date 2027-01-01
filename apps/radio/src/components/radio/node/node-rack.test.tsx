@@ -20,6 +20,7 @@ import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+import { present } from "@/lib/test-values";
 
 import type { NodeActions } from "./node-actions";
 
@@ -320,14 +321,16 @@ describe("NodeRack", () => {
 
     for (const lane of plan.lanes.values()) {
       const { name } = lane.radio;
-      const row = view
-        .getAllByRole("listitem")
-        .find(
-          (item) =>
-            item
-              .querySelector("[data-node-id]")
-              ?.getAttribute("data-node-id") === lane.id
-        ) as HTMLElement;
+      const row = present(
+        view
+          .getAllByRole("listitem")
+          .find(
+            (item) =>
+              item
+                .querySelector("[data-node-id]")
+                ?.getAttribute("data-node-id") === lane.id
+          )
+      );
       expect(row.querySelector('[data-slot="strip-meter"]')).toBeTruthy();
       expect(within(row).getByRole("button", { name: `Solo ${name}` }));
       expect(within(row).getByRole("slider", { name: `Pan ${name}` }));

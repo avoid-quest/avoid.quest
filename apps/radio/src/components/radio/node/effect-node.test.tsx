@@ -15,6 +15,7 @@ import type { EffectConfig } from "@/lib/audio";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { numberOf } from "@/lib/audio/effects/values";
 import type { NodeBypasses } from "@/lib/node-playback";
+import { present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -441,7 +442,7 @@ describe("EffectNode on the canvas", () => {
     // React Flow keeps a node hidden until it is measured, which JSDOM
     // never is, and a hidden element has no accessible name.
     const byLabel = (selector: string) =>
-      view.container.querySelector(selector) as HTMLElement;
+      present(view.container.querySelector<HTMLElement>(selector));
     return { byLabel, moves, onNodesChange, view };
   }
 
@@ -452,14 +453,13 @@ describe("EffectNode on the canvas", () => {
   test("arrow keys on a focused knob change its value and do not move the node", () => {
     const effect = compressorEffect();
     const { byLabel, moves, onNodesChange, view } = mountCompressor(effect);
-    const wrapper = view.container.querySelector(
-      ".react-flow__node"
-    ) as HTMLElement | null;
+    const wrapper =
+      view.container.querySelector<HTMLElement>(".react-flow__node");
     expect(wrapper).toBeTruthy();
 
     // The harness moves a selected node: an arrow on the node itself does.
     act(() => {
-      fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowRight" });
+      fireEvent.keyDown(present(wrapper), { key: "ArrowRight" });
     });
     expect(moves().length).toBeGreaterThan(0);
     onNodesChange.mockClear();
@@ -497,10 +497,10 @@ describe("EffectNode on the canvas", () => {
     act(() => {
       fireEvent.click(trigger);
     });
-    const menu = document.querySelector('[role="menu"]') as HTMLElement | null;
+    const menu = document.querySelector<HTMLElement>('[role="menu"]');
     expect(menu).toBeTruthy();
     act(() => {
-      fireEvent.keyDown(menu as HTMLElement, { key: "ArrowDown" });
+      fireEvent.keyDown(present(menu), { key: "ArrowDown" });
     });
     expect(moves()).toEqual([]);
   });
@@ -750,9 +750,11 @@ describe("NodePort", () => {
       </flow.ReactFlowProvider>
     );
     const port = (node: string, handle: string) =>
-      view.container.querySelector(
-        `.react-flow__handle[data-nodeid="${node}"][data-handleid="${handle}"]`
-      ) as HTMLElement;
+      present(
+        view.container.querySelector<HTMLElement>(
+          `.react-flow__handle[data-nodeid="${node}"][data-handleid="${handle}"]`
+        )
+      );
     return { port, view };
   }
 

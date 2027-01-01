@@ -193,9 +193,7 @@ describe("SearchResults", () => {
       await waitFor(() => {
         expect(view.getByText(message)).toBeTruthy();
       });
-      expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(
-        false
-      );
+      expect(view.getByRole("button").hasAttribute("disabled")).toBe(false);
       expect(captureExceptionMock).toHaveBeenCalledTimes(1);
       expect(capturedMode).toBe("node");
     }
@@ -263,9 +261,7 @@ describe("SearchResults", () => {
         fireEvent.click(view.getByRole("button"));
         await Promise.resolve();
       });
-      expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(
-        true
-      );
+      expect(view.getByRole("button").hasAttribute("disabled")).toBe(true);
 
       view.rerender(
         <SearchResults
@@ -281,9 +277,7 @@ describe("SearchResults", () => {
           results={context.nextResults}
         />
       );
-      expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(
-        false
-      );
+      expect(view.getByRole("button").hasAttribute("disabled")).toBe(false);
 
       await act(async () => {
         fireEvent.click(view.getByRole("button"));
@@ -301,9 +295,7 @@ describe("SearchResults", () => {
         );
       });
       expect(onLoad).not.toHaveBeenCalled();
-      expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(
-        true
-      );
+      expect(view.getByRole("button").hasAttribute("disabled")).toBe(true);
 
       await act(async () => {
         next.resolve({ radio: NEXT_RADIO, success: true });
@@ -313,9 +305,7 @@ describe("SearchResults", () => {
         expect(onLoad).toHaveBeenCalledTimes(1);
         expect(onLoad).toHaveBeenCalledWith(NEXT_RADIO);
       });
-      expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(
-        false
-      );
+      expect(view.getByRole("button").hasAttribute("disabled")).toBe(false);
     }
   );
 });
@@ -427,14 +417,12 @@ test.each([false, true])(
       await Promise.resolve();
     });
     await waitFor(() => expect(onLoad).toHaveBeenCalledTimes(1));
-    expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
+    expect(view.getByRole("button").hasAttribute("disabled")).toBe(true);
     await act(async () => {
       preparation.resolve();
       await preparation.promise;
     });
-    expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(
-      false
-    );
+    expect(view.getByRole("button").hasAttribute("disabled")).toBe(false);
   }
 );
 
@@ -464,12 +452,12 @@ test("an unmounted result's preparation cannot unlock the newer pick", async () 
     first.resolve();
     await first.promise;
   });
-  expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
+  expect(view.getByRole("button").hasAttribute("disabled")).toBe(true);
   await act(async () => {
     second.resolve();
     await second.promise;
   });
-  expect((view.getByRole("button") as HTMLButtonElement).disabled).toBe(false);
+  expect(view.getByRole("button").hasAttribute("disabled")).toBe(false);
 });
 
 test("only what opens says what it is", () => {

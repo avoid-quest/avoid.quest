@@ -17,7 +17,7 @@ const echo = (id: string): MixEffect => ({ enabled: true, id, type: "Delay" });
 /** openDAW as far as it is asked here: the test says where each channel runs. */
 const setUp = async () => {
   const scope = Scope.makeUnsafe();
-  const around = { onChange: () => undefined as void };
+  const around = { onChange: (): void => undefined };
   const given = mock((_effects: readonly MixEffect[]) => undefined);
   const node = {} as AudioNode;
   const openDaw: OpenDawHost = {

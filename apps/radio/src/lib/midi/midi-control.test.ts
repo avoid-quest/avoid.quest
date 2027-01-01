@@ -3,6 +3,7 @@ import { describe, expect, mock, spyOn, test } from "bun:test";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import type { DjDeckChange } from "@/lib/dj-deck";
 import type { DeckRecord, MixerRecord } from "@/lib/hooks/use-dj-state";
+import { standIn } from "@/lib/test-values";
 
 import { createEffectMidiActions } from "./effect-actions.fixture";
 import { createMidiControl } from "./midi-control.fixture";
@@ -96,8 +97,8 @@ function createDecks(start: { volume?: number }): MidiAction[] {
   };
   return createStaticMidiActions({
     decks: { deck: () => ({ change, load: mock(), transport: mock() }) },
-    getDeck: () => deck as DeckRecord,
-    getMixer: () => mixer as MixerRecord,
+    getDeck: () => standIn<DeckRecord>(deck),
+    getMixer: () => standIn<MixerRecord>(mixer),
     setCrossfadePosition: (value) => {
       mixer.crossfadePosition = value;
     },

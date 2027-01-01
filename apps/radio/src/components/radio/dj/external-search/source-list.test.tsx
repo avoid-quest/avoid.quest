@@ -16,6 +16,7 @@ import * as server from "@/lib/platform-client";
 import * as items from "@/lib/platform-item-loader";
 import type { LoadPlatformItemResult } from "@/lib/platform-item-loader";
 import type { OpenedList, UnifiedSearchResult } from "@/lib/platform-types";
+import { present } from "@/lib/test-values";
 
 import {
   AllVisible,
@@ -102,7 +103,7 @@ const paste = async (link: string) => {
   );
   const input = view.getByRole("searchbox");
   fireEvent.change(input, { target: { value: link } });
-  fireEvent.submit(input.closest("form") as HTMLFormElement);
+  fireEvent.submit(present(input.closest("form")));
   await settle();
   const press = async (name: RegExp | string) => {
     fireEvent.click(view.getByRole("button", { name }));

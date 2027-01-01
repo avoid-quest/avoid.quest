@@ -20,6 +20,7 @@ import type {
   StationDirectoryAdapter,
   StationDiscoveryCandidate,
 } from "@/lib/stations/station-discovery";
+import { instanceOf } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -167,9 +168,10 @@ function renderSearch({
       />
     </QueryClientProvider>
   );
-  const search = view.getByRole("combobox", {
-    name: "Search stations",
-  }) as HTMLInputElement;
+  const search = instanceOf(
+    HTMLInputElement,
+    view.getByRole("combobox", { name: "Search stations" })
+  );
   // React DOM may have loaded before any DOM in a full run, in which case
   // it watches focus and key events for input instead of change events.
   const type = (value: string) => {

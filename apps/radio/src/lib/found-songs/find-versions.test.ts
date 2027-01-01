@@ -26,7 +26,7 @@ let typed = "";
 
 /** The streams that are being opened right now. */
 const opening = new Set<unknown>();
-let onOpening = () => undefined as void;
+let onOpening: () => void = () => undefined;
 const open = (stream: unknown) => {
   opening.add(stream);
   onOpening();

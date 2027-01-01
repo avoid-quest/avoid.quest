@@ -2,6 +2,7 @@
 import { AudioKnob, LevelMeter, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
 
+import { ControlCaption } from "@/components/audio/control-caption";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import { deskLevelReader } from "@/lib/player/level";
 
@@ -83,9 +84,7 @@ export function MixerMaster({
                 value={[masterVolume * 100]}
                 variant="fader"
               />
-              <span className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
-                out
-              </span>
+              <ControlCaption>out</ControlCaption>
             </div>
             <div className="flex w-4 py-5">
               <LevelMeter className="h-full" label="Master level" read={read} />

@@ -23,15 +23,19 @@ export function StationPicture({
   return (
     <MediaArtwork
       alt=""
-      className="border-border/70 size-10 rounded-sm border"
+      className="size-10"
+      corners="sm"
       fallback={
         <RadioLogo
-          className="size-full rounded-none border-0"
+          corners="none"
           decorative
           logoUrl={radio.logoUrl}
           name={radio.name}
+          outline={false}
+          size="full"
         />
       }
+      outline
       src={picture}
       title={radio.name}
     />

@@ -15,7 +15,12 @@ import {
   useIsMobile,
   usePictured,
 } from "@avoid.quest/ui";
-import { ArrowUpRightIcon, ChevronDownIcon, XIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  ChevronDownIcon,
+  RadioIcon,
+  XIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ComponentProps } from "react";
 
@@ -61,22 +66,28 @@ const pictureOf = (
 /** The show's picture, or the station's logo. */
 function Artwork({
   className,
+  corners,
   metadata,
   place,
   radio,
-}: Pick<RadioNowPlayingProps, "className" | "metadata" | "radio"> & {
-  place: keyof typeof PICTURE_WIDTHS;
-}) {
+}: Pick<RadioNowPlayingProps, "className" | "metadata" | "radio"> &
+  Pick<ComponentProps<typeof MediaArtwork>, "corners"> & {
+    place: keyof typeof PICTURE_WIDTHS;
+  }) {
   return (
     <MediaArtwork
       alt={`${metadata?.title || radio.name} artwork`}
       className={className}
+      corners={corners}
       fallback={
         <RadioLogo
-          className="size-full rounded-[inherit] [&_svg]:size-1/3"
+          corners="inherit"
+          fallbackIcon={
+            <RadioIcon className="text-muted-foreground size-1/3" />
+          }
           logoUrl={radio.logoUrl}
           name={radio.name}
-          size="lg"
+          size="full"
         />
       }
       priority={place !== "card"}
@@ -241,7 +252,8 @@ function NowPlayingDetailsContent({
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-8 sm:p-8">
         <div className="md:grid-cols-details grid min-w-0 items-center gap-6 md:gap-8">
           <Artwork
-            className="mx-auto size-56 max-w-full rounded-xl md:size-60"
+            className="mx-auto size-56 max-w-full md:size-60"
+            corners="xl"
             metadata={metadata}
             place="details"
             radio={radio}
@@ -563,10 +575,9 @@ function StationNowPlaying({
             >
               <Artwork
                 className={
-                  featured
-                    ? "lg:size-artwork size-24 rounded-xl sm:size-28 lg:rounded-2xl"
-                    : "size-16 rounded-lg"
+                  featured ? "lg:size-artwork size-24 sm:size-28" : "size-16"
                 }
+                corners={featured ? "inherit" : undefined}
                 metadata={metadata}
                 place={place}
                 radio={radio}

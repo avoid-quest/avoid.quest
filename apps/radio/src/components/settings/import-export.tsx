@@ -178,12 +178,7 @@ export function ImportExport({
           {shareUrl.trim() !== "" && (
             <div className="space-y-1.5">
               <Label htmlFor="share-url">Share link</Label>
-              <Input
-                className="font-mono md:text-xs"
-                id="share-url"
-                readOnly
-                value={shareUrl}
-              />
+              <Input id="share-url" mono readOnly value={shareUrl} />
               <p className="text-muted-foreground text-xs">
                 Share this link to import your stations elsewhere.
               </p>
@@ -299,13 +294,13 @@ export function ImportExport({
                   >
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem id="merge" value="merge" />
-                      <Label className="text-xs" htmlFor="merge">
+                      <Label htmlFor="merge" size="sm">
                         Merge: update matching stations, add new ones hidden
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem id="replace" value="replace" />
-                      <Label className="text-xs" htmlFor="replace">
+                      <Label htmlFor="replace" size="sm">
                         Replace: overwrite the station list
                       </Label>
                     </div>

@@ -6,9 +6,6 @@
  */
 
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
   Button,
   cn,
   Select,
@@ -18,13 +15,7 @@ import {
   SelectValue,
   Switch,
 } from "@avoid.quest/ui";
-import {
-  CircleIcon,
-  InfoIcon,
-  RefreshCwIcon,
-  Trash2Icon,
-  XIcon,
-} from "lucide-react";
+import { CircleIcon, RefreshCwIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useMidiControlSnapshot } from "@/lib/hooks/use-midi";
@@ -32,6 +23,7 @@ import { usePlayerMode } from "@/lib/hooks/use-settings";
 import { getMidiControl, MIDI_PRESETS } from "@/lib/midi";
 import type { MidiActionDescriptor, MidiMapping } from "@/lib/midi";
 
+import { SettingNotice } from "./setting-notice";
 import { SettingRow } from "./setting-row";
 
 function formatMapping(mapping: MidiMapping | undefined): string {
@@ -298,14 +290,10 @@ export function MidiSettings() {
 
   if (!isSupported) {
     return (
-      <Alert className="py-2.5">
-        <InfoIcon />
-        <AlertTitle>Web MIDI not supported</AlertTitle>
-        <AlertDescription className="text-xs">
-          This browser can&apos;t use MIDI controllers. Chrome, Edge, Opera and
-          Firefox can.
-        </AlertDescription>
-      </Alert>
+      <SettingNotice title="Web MIDI not supported">
+        This browser can&apos;t use MIDI controllers. Chrome, Edge, Opera and
+        Firefox can.
+      </SettingNotice>
     );
   }
 
@@ -314,12 +302,9 @@ export function MidiSettings() {
   return (
     <div className="space-y-5">
       {playerMode === "single" && (
-        <Alert className="py-2.5">
-          <InfoIcon />
-          <AlertDescription className="text-xs">
-            MIDI mappings are applied in DJ and Node modes.
-          </AlertDescription>
-        </Alert>
+        <SettingNotice>
+          MIDI mappings are applied in DJ and Node modes.
+        </SettingNotice>
       )}
 
       {!permissionGranted && (

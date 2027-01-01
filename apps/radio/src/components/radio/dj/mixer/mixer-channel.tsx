@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioSlider as Slider } from "@avoid.quest/ui";
 
+import { ControlCaption } from "@/components/audio/control-caption";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import { useDeckAState, useDeckBState } from "@/lib/hooks/use-deck-state";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
@@ -128,9 +129,7 @@ function ChannelBody({
                 value={[deck.volume]}
                 variant="fader"
               />
-              <span className="text-muted-foreground text-2xs font-mono tracking-wider uppercase">
-                vol
-              </span>
+              <ControlCaption>vol</ControlCaption>
             </div>
           )}
         </MidiControlWrapper>

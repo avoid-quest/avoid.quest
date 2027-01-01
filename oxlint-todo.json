@@ -80,25 +80,5 @@
     "apps/radio/src/lib/platform-types.ts",
     "apps/radio/src/lib/player/node-engine.ts",
     "apps/radio/src/lib/rate-limit.ts"
-  ],
-  "shadcn/no-arbitrary-values": [
-    "apps/radio/src/components/radio/radio-now-playing.tsx"
-  ],
-  "shadcn/no-restyle": [
-    "apps/radio/src/components/audio/effect-chain.tsx",
-    "apps/radio/src/components/audio/effect-params/param-select.tsx",
-    "apps/radio/src/components/audio/effect-params/werkstatt-params.tsx",
-    "apps/radio/src/components/radio/empty-hint.tsx",
-    "apps/radio/src/components/radio/node/connect-dialog.tsx",
-    "apps/radio/src/components/radio/radio-loading-skeleton.tsx",
-    "apps/radio/src/components/radio/radio-logo.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.tsx",
-    "apps/radio/src/components/radio/station-picture.tsx",
-    "apps/radio/src/components/settings/audio-settings.tsx",
-    "apps/radio/src/components/settings/import-export.tsx",
-    "apps/radio/src/components/settings/midi-settings.tsx"
-  ],
-  "shadcn/require-static-classes": [
-    "apps/radio/src/components/radio/radio-logo.tsx"
   ]
 }

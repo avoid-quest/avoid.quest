@@ -100,7 +100,7 @@ export function ConnectDialog({
         {port ? (
           <form className="space-y-4" onSubmit={handleConnect}>
             <div className="grid gap-2">
-              <Label className="text-xs" htmlFor="node-connect-port">
+              <Label htmlFor="node-connect-port" size="sm">
                 Port
               </Label>
               <Select onValueChange={handlePortChange} value={port.handle}>
@@ -122,7 +122,7 @@ export function ConnectDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label className="text-xs" htmlFor="node-connect-target">
+              <Label htmlFor="node-connect-target" size="sm">
                 Connect to
               </Label>
               <Select onValueChange={setTargetKey} value={target?.key ?? null}>

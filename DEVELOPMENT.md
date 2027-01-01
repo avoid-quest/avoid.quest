@@ -4,7 +4,6 @@
 
 - **web** (`apps/web`): Astro landing page and links hub.
 - **radio** (`apps/radio`): TanStack Start PWA internet radio player with multi-mode playback, platform resolvers, audio effects, MIDI support, and Cloudflare Worker deployment.
-- **discord-bot** (`apps/discord-bot`): Discord bot for avoid.quest radio/platform interactions.
 
 ## Packages
 
@@ -14,12 +13,10 @@
 ## Tech stack
 
 - **Package manager and workspace scripts**: Bun
-- **Bot runtime**: Node.js 24 (see [bot setup](apps/discord-bot/SETUP.md))
 - **Monorepo**: Turborepo
 - **Lint/format**: Oxlint and Oxfmt (`@avoid.quest/config`)
 - **Web**: Astro, React islands, Tailwind CSS v4
 - **Radio**: TanStack Start, TanStack Router, React 19, TypeScript, Web Audio API
-- **Bot**: Discord.js, TypeScript, tsup
 - **Deploy**: Cloudflare Workers for deployable web apps
 
 ## Development
@@ -33,15 +30,14 @@ bun run check        # Lint/format check via Oxlint and Oxfmt
 bun run fix          # Auto-fix lint/format issues
 ```
 
-Radio runs without credentials using `bun run --filter @avoid.quest/radio dev`. Builds and tests also run without private credentials. The web and bot development scripts use Doppler; for a credential-free marketing preview, build web then run `bun run --filter @avoid.quest/web preview`.
+Radio runs without credentials using `bun run --filter @avoid.quest/radio dev`. Builds and tests also run without private credentials. The web development script uses Doppler; for a credential-free marketing preview, build web then run `bun run --filter @avoid.quest/web preview`.
 
 For maintainer integrations, local development secrets are managed through Doppler. Install the Doppler CLI, run `doppler login` once for your machine, then run `bun run secrets:setup` from the repository root. The committed `doppler.yaml` preselects the `avoid-quest` project and `dev_personal` config, matching Doppler's recommended repo-root setup flow for monorepos.
 
-For web or bot development, after Doppler setup:
+For web development, after Doppler setup:
 
 ```bash
 bun run --filter @avoid.quest/web dev
-bun run --filter @avoid.quest/discord-bot dev
 ```
 
 `bun run dev` starts workspace dev tasks; web and radio both default to port 3000, so use the scoped commands above when working on one app.
@@ -52,9 +48,9 @@ Use `bun run secrets:status` to inspect which Doppler project/config is active f
 
 [PR validation](.github/workflows/pr-validation.yml) runs on pull requests, including stacked PRs targeting another feature branch. It uses the Bun version in `package.json`, a frozen lockfile, and the existing root commands: `bun run check`, `bun run typecheck`, `bun run test`, and `bun run build`.
 
-Code/config changes validate every workspace. This deliberately small setup covers shared UI/platform/error/config changes, the lockfile, and shared build inputs without maintaining a second dependency graph. The web test already builds its app; the build step also checks both frontend apps and the bot. Markdown-only changes skip installation and app checks; reviewers still verify documented paths/commands. `LICENSE`, `LICENSES/**`, `LICENSING.md`, and `THIRD_PARTY_NOTICES.md` remain build inputs and receive full validation.
+Code/config changes validate every workspace. This deliberately small setup covers shared UI/platform/error/config changes, the lockfile, and shared build inputs without maintaining a second dependency graph. The web test already builds its app; the build step also checks both frontend apps. Markdown-only changes skip installation and app checks; reviewers still verify documented paths/commands. `LICENSE`, `LICENSES/**`, `LICENSING.md`, and `THIRD_PARTY_NOTICES.md` remain build inputs and receive full validation.
 
-Platforms, Discord, and error run separate test TypeScript projects through their own `typecheck` scripts; production compiler settings stay separate from Bun test globals. Radio already includes its tests in its TypeScript project.
+The error package runs a separate test TypeScript project through its own `typecheck` script; production compiler settings stay separate from Bun test globals. Radio already includes its tests in its TypeScript project.
 
 No private secrets or deployment commands are used. Radio already omits Sentry sourcemap upload when any of `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, or `SENTRY_PROJECT` is missing. That affects upload only: lint, compiler, test, and build errors still fail the job. No `continue-on-error` or upload error handler suppresses failures.
 

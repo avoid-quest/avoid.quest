@@ -20,9 +20,13 @@ function preloadSettingsDrawer() {
   return import("./settings-drawer");
 }
 
-const SettingsDrawer = lazyWithRetry(() =>
-  preloadSettingsDrawer().then((module) => ({ default: module.SettingsDrawer }))
-);
+/** `load` is an argument for tests, as a chunk can fail or take its time. */
+export const lazySettingsDrawer = (load = preloadSettingsDrawer) =>
+  lazyWithRetry(() =>
+    load().then((module) => ({ default: module.SettingsDrawer }))
+  );
+
+const SettingsDrawer = lazySettingsDrawer();
 
 function prefetchSettingsDrawerOnIntent() {
   preloadSettingsDrawer().catch(() => undefined);
@@ -33,6 +37,7 @@ type SettingsButtonProps = {
   className?: string;
   /** Custom trigger instead of the gear icon. */
   trigger?: ReactElement;
+  Drawer?: typeof SettingsDrawer;
 };
 
 function CustomSettingsTrigger({
@@ -81,6 +86,7 @@ export function SettingsButton({
   defaultTab,
   className,
   trigger,
+  Drawer = SettingsDrawer,
 }: SettingsButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
@@ -207,7 +213,7 @@ export function SettingsButton({
               ) : null
             }
           >
-            <SettingsDrawer
+            <Drawer
               defaultTab={defaultTab}
               id={drawerId}
               onOpenChange={setIsOpen}

@@ -24,25 +24,15 @@ const { act, cleanup, render, renderHook } =
   await import("@testing-library/react");
 const { hydrateRoot } = await import("react-dom/client");
 const { renderToString } = await import("react-dom/server");
-type State = typeof import("@/lib/first-screen");
-
-let opened = 0;
-let state: State;
-let FirstScreen: (typeof import("./first-screen"))["FirstScreen"];
-let RadioLoadingSkeleton: (typeof import("./radio-loading-skeleton"))["RadioLoadingSkeleton"];
-let useFirstScreenTakeover: (typeof import("./single/use-first-screen-takeover"))["useFirstScreenTakeover"];
+const { raiseFirstScreen, useIsFirstScreenUp } =
+  await import("@/lib/first-screen");
+const { FirstScreen } = await import("./first-screen");
+const { RadioLoadingSkeleton } = await import("./radio-loading-skeleton");
+const { useFirstScreenTakeover } =
+  await import("./single/use-first-screen-takeover");
 
 // The first screen goes for good, so each test opens the page anew.
-beforeEach(async () => {
-  opened += 1;
-  const fresh: State = await import(`../../lib/first-screen.ts?page=${opened}`);
-  state = { ...fresh };
-  void mock.module("@/lib/first-screen", () => state);
-  ({ FirstScreen } = await import("./first-screen"));
-  ({ RadioLoadingSkeleton } = await import("./radio-loading-skeleton"));
-  ({ useFirstScreenTakeover } =
-    await import("./single/use-first-screen-takeover"));
-});
+beforeEach(raiseFirstScreen);
 afterEach(() => {
   cleanup();
   document.body.replaceChildren();
@@ -164,7 +154,7 @@ describe("taking over from the first screen", () => {
         stations: [...stations],
       })
     );
-    const up = renderHook(() => state.useIsFirstScreenUp());
+    const up = renderHook(() => useIsFirstScreenUp());
     return { rerender, result, selected, steps, up: up.result };
   }
 

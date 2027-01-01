@@ -37,7 +37,8 @@ beforeEach(() => {
 });
 afterEach(async () => {
   cleanup();
-  await act(() => jest.advanceTimersByTimeAsync(0));
+  // A closed dialog takes its step out of the history, which the next page would still wait for.
+  await act(() => jest.advanceTimersByTimeAsync(40));
   getMidiControl().cleanup();
   jest.runOnlyPendingTimers();
   jest.useRealTimers();

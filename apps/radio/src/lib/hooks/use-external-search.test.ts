@@ -40,6 +40,7 @@ const pendingRequest = mock(
   }
 );
 
+// oxlint-disable-next-line avoid/no-mock-soup-in-tests -- The real one is the server's and needs `cloudflare:workers`; the build gives a browser its own.
 void mock.module("@/utils/search.functions", () => ({
   bandcampSearch: pendingRequest,
   mixcloudSearch: pendingRequest,

@@ -48,24 +48,23 @@ function SyncUpdateRow({
   return (
     <div className="flex items-start gap-3 rounded-lg border p-3">
       <Checkbox checked={checked} id={id} onCheckedChange={handleToggle} />
-      <Label
-        className="min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1"
-        htmlFor={id}
-      >
-        <div className="truncate font-medium">{existing.name}</div>
-        <div className="text-muted-foreground text-xs">
-          {existing.streamUrl === incoming.streamUrl ? null : (
-            <div>Stream URL changed</div>
-          )}
-          {existing.description === incoming.description ? null : (
-            <div>Description updated</div>
-          )}
-          {existing.logoUrl === incoming.logoUrl ? null : (
-            <div>Logo updated</div>
-          )}
-          {existing.websiteUrl === incoming.websiteUrl ? null : (
-            <div>Website URL changed</div>
-          )}
+      <Label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="truncate font-medium">{existing.name}</div>
+          <div className="text-muted-foreground text-xs">
+            {existing.streamUrl === incoming.streamUrl ? null : (
+              <div>Stream URL changed</div>
+            )}
+            {existing.description === incoming.description ? null : (
+              <div>Description updated</div>
+            )}
+            {existing.logoUrl === incoming.logoUrl ? null : (
+              <div>Logo updated</div>
+            )}
+            {existing.websiteUrl === incoming.websiteUrl ? null : (
+              <div>Website URL changed</div>
+            )}
+          </div>
         </div>
       </Label>
     </div>
@@ -93,22 +92,21 @@ function SyncAdditionRow({
   return (
     <div className="flex items-start gap-3 rounded-lg border p-3">
       <Checkbox checked={checked} id={id} onCheckedChange={handleToggle} />
-      <Label
-        className="min-w-0 flex-1 cursor-pointer flex-col items-stretch gap-1"
-        htmlFor={id}
-      >
-        <div className="truncate font-medium">{radio.name}</div>
-        {radio.description ? (
-          <div className="text-muted-foreground line-clamp-2 text-xs">
-            {radio.description}
-          </div>
-        ) : null}
-        {requires.length > 0 ? (
-          <div className="text-muted-foreground text-xs">
-            Needs the {requires.map(({ existing }) => existing.name).join(", ")}{" "}
-            update
-          </div>
-        ) : null}
+      <Label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="truncate font-medium">{radio.name}</div>
+          {radio.description ? (
+            <div className="text-muted-foreground line-clamp-2 text-xs">
+              {radio.description}
+            </div>
+          ) : null}
+          {requires.length > 0 ? (
+            <div className="text-muted-foreground text-xs">
+              Needs the{" "}
+              {requires.map(({ existing }) => existing.name).join(", ")} update
+            </div>
+          ) : null}
+        </div>
       </Label>
     </div>
   );
@@ -253,12 +251,12 @@ export function SyncDialog({
       open={open}
     >
       <DialogContent className="flex flex-col overflow-hidden" size="md">
-        <DialogHeader className="shrink-0 pr-8 sm:pr-0">
+        <DialogHeader className="mr-8 shrink-0 sm:mr-0">
           <DialogTitle>Station updates</DialogTitle>
           <DialogDescription>{getDescription(changes)}</DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="min-h-0 flex-1 pr-4">
+        <ScrollArea className="min-h-0 flex-1" viewportClassName="mr-4 w-auto">
           <div className="space-y-4 pb-1">
             {changes.updates.length > 0 && (
               <div className="space-y-2">

@@ -160,14 +160,15 @@ export function NodeToolbar({
             <DropdownMenuLabel>Replace this patch with</DropdownMenuLabel>
             {PALETTE_TEMPLATES.map((template) => (
               <DropdownMenuItem
-                className="flex-col items-start gap-0.5"
                 key={template.id}
                 onClick={() => onLoadTemplate(template.template)}
               >
-                <span className="text-sm">{template.name}</span>
-                <span className="text-muted-foreground text-xs">
-                  {template.description}
-                </span>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-sm">{template.name}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {template.description}
+                  </span>
+                </div>
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>

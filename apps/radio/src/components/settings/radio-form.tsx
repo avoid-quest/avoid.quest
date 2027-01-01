@@ -1,7 +1,6 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
-  DialogFooter,
   Field,
   FieldError,
   FieldGroup,
@@ -216,14 +215,14 @@ export function RadioForm({
         </div>
       ) : null}
 
-      <DialogFooter className="mx-0 mb-0 rounded-none bg-transparent px-0 pt-4 pb-0">
+      <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
         <Button onClick={onCancel} size="sm" type="button" variant="outline">
           Cancel
         </Button>
         <Button disabled={form.formState.isSubmitting} size="sm" type="submit">
           {submitLabel}
         </Button>
-      </DialogFooter>
+      </div>
     </form>
   );
 }

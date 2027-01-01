@@ -1,14 +1,6 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { describeEffect } from "@avoid.quest/media/opendaw";
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  cn,
-  Switch,
-} from "@avoid.quest/ui";
+import { Button, cn, Switch } from "@avoid.quest/ui";
 import type {
   DraggableAttributes,
   DraggableSyntheticListeners,
@@ -76,15 +68,14 @@ export function EffectItem({
   }
 
   return (
-    <Card
+    <div
       className={cn(
-        "w-full gap-0 rounded-md py-0 transition-all duration-200",
+        "bg-card text-card-foreground flex w-full flex-col overflow-hidden rounded-md border text-sm transition-all duration-200",
         isDragging && "scale-98 opacity-50 shadow-lg",
         effect.enabled && "bg-primary/5 border-primary/25"
       )}
-      size="sm"
     >
-      <CardHeader className="flex flex-row items-center justify-between gap-2 py-2">
+      <div className="flex items-center justify-between gap-2 px-3 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {/* Drag Handle */}
           <button
@@ -121,7 +112,7 @@ export function EffectItem({
           </div>
 
           {/* Title */}
-          <CardTitle
+          <div
             className={cn(
               "min-w-0 flex-1 text-sm font-medium",
               !effect.enabled && "text-muted-foreground"
@@ -135,7 +126,7 @@ export function EffectItem({
             >
               {effectName}
             </button>
-          </CardTitle>
+          </div>
         </div>
 
         <div
@@ -170,10 +161,10 @@ export function EffectItem({
             <XIcon className="size-3.5" />
           </Button>
         </div>
-      </CardHeader>
+      </div>
 
       {isExpanded ? (
-        <CardContent className="border-border-subtle bg-muted/30 space-y-4 border-t pt-4 pb-4">
+        <div className="border-border-subtle bg-muted/30 space-y-4 border-t px-3 py-4">
           <EffectVisualization effect={effect} />
           <EffectParams
             deckId={deckId}
@@ -181,8 +172,8 @@ export function EffectItem({
             effectId={effect.id}
             onUpdate={onUpdate}
           />
-        </CardContent>
+        </div>
       ) : null}
-    </Card>
+    </div>
   );
 }

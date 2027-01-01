@@ -88,12 +88,15 @@ export function BranchEdge({
             </PopoverTrigger>
             <PopoverContent
               align="center"
-              className="w-auto p-2"
+              className="w-auto"
+              flush
               onKeyDown={keepControlKeys}
               side="top"
             >
-              <p className="mb-1.5 text-xs font-medium">{data.name}</p>
-              <BranchControls data={data} edgeId={id} />
+              <div className="flex flex-col gap-2.5 p-2">
+                <p className="mb-1.5 text-xs font-medium">{data.name}</p>
+                <BranchControls data={data} edgeId={id} />
+              </div>
             </PopoverContent>
           </Popover>
         </div>

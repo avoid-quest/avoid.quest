@@ -3,8 +3,6 @@
 import { captureError } from "@avoid.quest/error";
 import {
   Button,
-  Field,
-  FieldLabel,
   Input,
   Select,
   SelectContent,
@@ -24,6 +22,7 @@ import { stationPage } from "@/utils/station-page.functions";
 
 import { InlineError } from "../radio/inline-error";
 import { RadioFieldPreview } from "./radio-field-preview";
+import { StationField } from "./station-field";
 
 type RadioFromUrlTabProps = {
   onSuccess: () => void;
@@ -56,6 +55,16 @@ type ScrapedStationEditorProps = {
   streamUrl: string;
 };
 
+/** The page said so itself, in one or more ways. */
+function Found({ options = 1 }: { options?: number }) {
+  return (
+    <span className="text-primary flex items-center gap-1 text-xs">
+      <CheckCircleIcon className="size-3" />
+      Found {options > 1 ? `(${options} options)` : ""}
+    </span>
+  );
+}
+
 function ScrapedStationEditor({
   data,
   description,
@@ -76,34 +85,32 @@ function ScrapedStationEditor({
   return (
     <div className="space-y-4 rounded-md border p-4">
       <div className="space-y-3">
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor="url-name">
-            Name
-            {data.name ? (
-              <span className="text-primary flex items-center gap-1 text-xs">
-                <CheckCircleIcon className="size-3" />
-                Found
-              </span>
-            ) : null}
-          </FieldLabel>
+        <StationField
+          controlId="url-name"
+          label={
+            <>
+              Name
+              {data.name ? <Found /> : null}
+            </>
+          }
+        >
           <Input
             id="url-name"
             onChange={onNameChange}
             placeholder="Radio station name"
             value={name}
           />
-        </Field>
+        </StationField>
 
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor="url-stream">
-            Stream URL
-            {streams.length > 0 ? (
-              <span className="text-primary flex items-center gap-1 text-xs">
-                <CheckCircleIcon className="size-3" />
-                Found {streams.length > 1 ? `(${streams.length} options)` : ""}
-              </span>
-            ) : null}
-          </FieldLabel>
+        <StationField
+          controlId="url-stream"
+          label={
+            <>
+              Stream URL
+              {streams.length > 0 ? <Found options={streams.length} /> : null}
+            </>
+          }
+        >
           {streams.length > 1 ? (
             <Select
               onValueChange={(value) => {
@@ -132,27 +139,25 @@ function ScrapedStationEditor({
               value={streamUrl}
             />
           )}
-        </Field>
+        </StationField>
 
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor="url-logo">Logo URL</FieldLabel>
+        <StationField controlId="url-logo" label="Logo URL">
           <Input
             id="url-logo"
             onChange={onLogoUrlChange}
             placeholder="https://example.com/logo.png"
             value={logoUrl}
           />
-        </Field>
+        </StationField>
 
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor="url-description">Description</FieldLabel>
+        <StationField controlId="url-description" label="Description">
           <Input
             id="url-description"
             onChange={onDescriptionChange}
             placeholder="Radio station description"
             value={description}
           />
-        </Field>
+        </StationField>
       </div>
 
       <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
@@ -321,6 +326,7 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
         <div className="relative flex-1">
           <LinkIcon className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
+            // oxlint-disable-next-line shadcn/no-restyle -- kit: an Input has no place for a sign, and in an InputGroup both would fade twice while it loads. An InputGroup that fades once would replace this.
             className="pl-9"
             disabled={isLoading}
             onChange={handleUrlChange}

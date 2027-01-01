@@ -154,7 +154,7 @@ export function DjConsoleMobile({
           <span className="w-4 shrink-0 font-mono text-xs font-bold">A</span>
           <Slider
             aria-label="Crossfader"
-            className="py-4"
+            className="h-11"
             defaultMarkerValue={50}
             defaultValue={[50]}
             max={100}
@@ -187,7 +187,7 @@ export function DjConsoleMobile({
             <Volume2Icon className="text-muted-foreground size-3.5 shrink-0" />
             <Slider
               aria-label="Master volume"
-              className="py-2.5"
+              className="h-7"
               defaultMarkerValue={100}
               defaultValue={[100]}
               max={100}

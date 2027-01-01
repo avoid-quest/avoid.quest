@@ -3,7 +3,6 @@ import {
   Button,
   Popover,
   PopoverContent,
-  PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
   Skeleton,
@@ -130,9 +129,9 @@ export function WhatsNew() {
         </TooltipContent>
       </Tooltip>
       <PopoverContent align="end" className="w-80" flush>
-        <PopoverHeader className="px-3 pt-2.5 pb-1">
-          <PopoverTitle className="text-xs">What&apos;s new</PopoverTitle>
-        </PopoverHeader>
+        <div className="px-3 pt-2.5 pb-1 text-xs">
+          <PopoverTitle>What&apos;s new</PopoverTitle>
+        </div>
         {entries === null ? (
           <output className="text-muted-foreground block min-h-24 px-3 pb-2.5 text-sm">
             {loadError

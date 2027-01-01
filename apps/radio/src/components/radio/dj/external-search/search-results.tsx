@@ -230,7 +230,9 @@ function ResultItem({
       </StationRowText>
 
       {showLoading ? (
-        <Spinner className="text-muted-foreground size-3.5 shrink-0" />
+        <span className="text-muted-foreground shrink-0">
+          <Spinner className="size-3.5" />
+        </span>
       ) : null}
       {opens ? (
         <ChevronRightIcon className="text-muted-foreground size-3.5 shrink-0" />
@@ -328,37 +330,39 @@ export function SearchResults({
   }
 
   return (
-    <ScrollArea
-      aria-label={label}
-      className="nowheel min-h-0 flex-1"
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- The scroll area says that it's only presentation, unless it gets a role.
-      role="region"
-    >
-      <div className="space-y-2">
-        {!!loadError?.trim() && <InlineError>{loadError}</InlineError>}
+    <div className="nowheel contents">
+      <ScrollArea
+        aria-label={label}
+        className="min-h-0 flex-1"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- The scroll area says that it's only presentation, unless it gets a role.
+        role="region"
+      >
+        <div className="space-y-2">
+          {!!loadError?.trim() && <InlineError>{loadError}</InlineError>}
 
-        <div className="flex w-0 min-w-full flex-col gap-1">
-          {results.map((result) =>
-            result.isPending ? (
-              <StationRowSkeleton key={result.id} />
-            ) : (
-              <ManagedResultItem
-                isCurrentPick={isCurrentPick}
-                key={result.id}
-                loadingId={loadingId}
-                mode={mode}
-                onError={setLoadError}
-                onLoad={onLoad}
-                onLoadingIdChange={handleLoadingIdChange}
-                onOpen={onOpen}
-                onPick={onPick}
-                result={result}
-              />
-            )
-          )}
+          <div className="flex w-0 min-w-full flex-col gap-1">
+            {results.map((result) =>
+              result.isPending ? (
+                <StationRowSkeleton key={result.id} />
+              ) : (
+                <ManagedResultItem
+                  isCurrentPick={isCurrentPick}
+                  key={result.id}
+                  loadingId={loadingId}
+                  mode={mode}
+                  onError={setLoadError}
+                  onLoad={onLoad}
+                  onLoadingIdChange={handleLoadingIdChange}
+                  onOpen={onOpen}
+                  onPick={onPick}
+                  result={result}
+                />
+              )
+            )}
+          </div>
+          {footer}
         </div>
-        {footer}
-      </div>
-    </ScrollArea>
+      </ScrollArea>
+    </div>
   );
 }

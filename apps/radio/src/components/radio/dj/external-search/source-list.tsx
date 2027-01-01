@@ -56,7 +56,9 @@ function MoreRows({
           Load more
         </Button>
       ) : (
-        <Spinner className="text-muted-foreground size-3.5" />
+        <span className="text-muted-foreground">
+          <Spinner className="size-3.5" />
+        </span>
       )}
     </div>
   );

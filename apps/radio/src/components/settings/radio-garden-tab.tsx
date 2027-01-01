@@ -1,14 +1,7 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 
 import { captureError } from "@avoid.quest/error";
-import {
-  Button,
-  Field,
-  FieldLabel,
-  Input,
-  ScrollArea,
-  Spinner,
-} from "@avoid.quest/ui";
+import { Button, Input, ScrollArea, Spinner } from "@avoid.quest/ui";
 import {
   ExternalLinkIcon,
   MapPinIcon,
@@ -27,6 +20,7 @@ import { notifyStationSave } from "@/lib/stations/station-save-notification";
 import { EmptyHint } from "../radio/empty-hint";
 import { InlineError } from "../radio/inline-error";
 import { SearchField } from "../radio/search-field";
+import { StationField } from "./station-field";
 
 type RadioGardenTabProps = {
   onSuccess: () => void;
@@ -179,14 +173,13 @@ export function RadioGardenTab({ onSuccess }: RadioGardenTabProps) {
 
                 {selectedId === result.channelId && selected ? (
                   <div className="bg-muted/30 mx-2 mb-2 space-y-3 rounded-md border p-3">
-                    <Field className="gap-1.5">
-                      <FieldLabel htmlFor="rg-station-name">Name</FieldLabel>
+                    <StationField controlId="rg-station-name" label="Name">
                       <Input
                         id="rg-station-name"
                         onChange={handleEditedNameChange}
                         value={editedName}
                       />
-                    </Field>
+                    </StationField>
                     {result.website ? (
                       <a
                         className="text-primary focus-visible:ring-ring/50 flex items-center gap-1 rounded-sm text-xs outline-none hover:underline focus-visible:ring-3"

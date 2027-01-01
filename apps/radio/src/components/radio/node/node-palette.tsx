@@ -412,7 +412,7 @@ export function NodePalette({
     return (
       <Drawer onOpenChange={handleOpenChange} open={open} showSwipeHandle>
         <DrawerContent>
-          <DrawerHeader className="pb-2">
+          <DrawerHeader className="mb-2">
             <DrawerTitle>{title}</DrawerTitle>
             <DrawerDescription className="sr-only">
               {description}

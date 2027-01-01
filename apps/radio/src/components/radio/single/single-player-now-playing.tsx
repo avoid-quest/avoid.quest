@@ -79,11 +79,7 @@ function PlayerPanel({
   soundId,
 }: SharedPanelProps) {
   if (!radio) {
-    return (
-      <EmptyHint className="py-24" icon={<Music2Icon />}>
-        Nothing playing
-      </EmptyHint>
-    );
+    return <EmptyHint icon={<Music2Icon />}>Nothing playing</EmptyHint>;
   }
 
   const transportTitle =

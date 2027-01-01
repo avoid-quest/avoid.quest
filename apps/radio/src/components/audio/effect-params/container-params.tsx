@@ -342,10 +342,10 @@ function ChainEditor({
 
   return (
     <div className="space-y-3 rounded-lg border p-3">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 font-medium">
         <Input
           aria-label="Chain name"
-          className="h-8 font-medium"
+          className="h-8"
           disabled={effect.type !== "AudioEffectComposite"}
           onChange={updateName}
           value={chain.name}

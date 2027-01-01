@@ -10,10 +10,10 @@ export function EmptyHint({
   className?: string;
 }) {
   return (
-    <Empty className={cn("flex-none gap-3 p-6 md:p-6", className)}>
+    <Empty className={cn("flex-none", className)}>
       {icon ? (
-        <EmptyMedia className="text-muted-foreground/40 mb-0 [&_svg:not([class*='size-'])]:size-8">
-          {icon}
+        <EmptyMedia className="-mb-1 [&_svg:not([class*='size-'])]:size-8">
+          <span className="text-muted-foreground/40">{icon}</span>
         </EmptyMedia>
       ) : null}
       <EmptyDescription className="text-xs">{children}</EmptyDescription>

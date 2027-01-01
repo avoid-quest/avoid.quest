@@ -23,11 +23,14 @@ export function FoundSongsPopover({
       <PopoverContent
         align="end"
         anchor={anchor}
-        className="flex max-h-(--found-songs-height) w-96 max-w-(--popover-width) flex-col overflow-hidden p-1.5"
+        className="max-h-(--found-songs-height) w-96 max-w-(--popover-width) overflow-hidden"
         collisionPadding={12}
         finalFocus={anchor}
+        flush
       >
-        {children === undefined ? <FoundSongs /> : children}
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-1.5">
+          {children === undefined ? <FoundSongs /> : children}
+        </div>
       </PopoverContent>
     </Popover>
   );

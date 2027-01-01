@@ -13,7 +13,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
 
-import { present, standIn } from "@/lib/test-values";
+import { partOf, present, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -265,8 +265,8 @@ const compressor = () => {
   if (!found) {
     throw new Error("The Compressor is gone");
   }
-  const { effect } = found.data as { effect: { threshold: number } };
-  return { position: found.position, threshold: effect.threshold };
+  const threshold = partOf(found, "data", "effect", "threshold");
+  return { position: found.position, threshold };
 };
 
 const turnKnob = (threshold: number) =>

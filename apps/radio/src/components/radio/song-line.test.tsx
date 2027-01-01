@@ -18,7 +18,7 @@ import {
 import type { Radio } from "@/lib/audio";
 import type { PlatformMetadata } from "@/lib/platform-types";
 import { pretendPlays } from "@/lib/player/fake-player";
-import { present, standIn } from "@/lib/test-values";
+import { present, recordOf, standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "./dj/shared/animation-test-utils";
 
@@ -42,10 +42,7 @@ const server = Bun.serve({
     const { pathname, search } = new URL(request.url);
     asked.push(`${request.method} ${pathname}${decodeURIComponent(search)}`);
     if (pathname === "/api/recognize") {
-      const { sampleMs, uri } = (await request.json()) as {
-        sampleMs: number;
-        uri: string;
-      };
+      const { sampleMs, uri } = recordOf(await request.text());
       expect(sampleMs).toBeGreaterThan(5000);
       expect(uri).toStartWith("data:audio/vnd.shazam.sig;base64,");
       return Response.json(answer.body ?? {}, { status: answer.status ?? 200 });

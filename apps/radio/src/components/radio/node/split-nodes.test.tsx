@@ -91,6 +91,7 @@ let BranchControls: (typeof import("./branch-controls"))["BranchControls"];
 let nodeStoreModule: typeof import("@/lib/node-graph/node-store");
 let nodeGraphSchema: (typeof import("@/lib/node-graph/schema"))["nodeGraphSchema"];
 let createNodeEffectConfig: (typeof import("@/lib/node-graph/catalogue"))["createNodeEffectConfig"];
+let isSplitNode: (typeof import("@/lib/node-graph/branches"))["isSplitNode"];
 let setBandCount: (typeof import("@/lib/node-graph/branches"))["setBandCount"];
 let moduleFrame: typeof import("./module-frame");
 
@@ -102,7 +103,7 @@ beforeAll(async () => {
   nodeStoreModule = await import("@/lib/node-graph/node-store");
   ({ nodeGraphSchema } = await import("@/lib/node-graph/schema"));
   ({ createNodeEffectConfig } = await import("@/lib/node-graph/catalogue"));
-  ({ setBandCount } = await import("@/lib/node-graph/branches"));
+  ({ isSplitNode, setBandCount } = await import("@/lib/node-graph/branches"));
   moduleFrame = await import("./module-frame");
 });
 
@@ -172,10 +173,10 @@ function createStore() {
 
 function splitNode(store: ReturnType<typeof createStore>) {
   const node = store.state.graph?.nodes.find((entry) => entry.id === "bands");
-  if (node?.type !== "FrequencySplit") {
+  if (node?.type !== "FrequencySplit" || !isSplitNode(node)) {
     throw new Error("Expected the Band Split");
   }
-  return node as Parameters<typeof SplitInspectorParams>[0]["node"];
+  return node;
 }
 
 describe("Merge node", () => {

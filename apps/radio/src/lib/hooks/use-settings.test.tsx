@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, beforeEach, expect, jest, test } from "bun:test";
 
+import { partOf } from "@/lib/test-values";
+
 const listen = (to: Set<() => void>, listener: () => void) => {
   to.add(listener);
   return () => to.delete(listener);
@@ -230,9 +232,7 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     tell();
     expect(seen).toHaveLength(2);
     expect(seen[1]).toEqual({ effects: [{ type: "delay" }], volume: 0.5 });
-    expect((seen[1] as { effects: unknown }).effects).toBe(
-      (seen[0] as { effects: unknown }).effects
-    );
+    expect(partOf(seen[1], "effects")).toBe(partOf(seen[0], "effects"));
     view.unmount();
   });
 

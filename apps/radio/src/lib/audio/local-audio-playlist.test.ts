@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
+import type { PlatformMetadata } from "@/lib/platform-types";
 import { queueOf } from "@/lib/player/track";
 import { mimeTypeOf } from "@/lib/source-strip";
+import { standIn } from "@/lib/test-values";
 
 import { loadLocalAudioPlaylist, localAudioUrls } from "./local-audio-playlist";
 import type { Radio } from "./playback/types";
@@ -38,12 +40,12 @@ const probe = (picked: File) => {
 const stored = (tracks: unknown) =>
   localAudioUrls({
     name: "Mix",
-    platformMetadata: {
+    platformMetadata: standIn<PlatformMetadata>({
       isLocal: true,
       platform: "static-audio",
       streamUrl: "blob:mix/1.mp3",
       tracks,
-    } as never,
+    }),
     streamUrl: "blob:mix/1.mp3",
   });
 

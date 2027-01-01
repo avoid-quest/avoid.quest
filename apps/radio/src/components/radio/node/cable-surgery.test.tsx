@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { useRef } from "react";
 
 import type { Radio } from "@/lib/audio";
-import { present } from "@/lib/test-values";
+import { partOf, present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -159,10 +159,9 @@ function undo() {
   press("z", { metaKey: true });
 }
 
-function isEnabled(graph: NodeGraph | null, id: string): boolean | undefined {
+function isEnabled(graph: NodeGraph | null, id: string) {
   const node = graph?.nodes.find((entry) => entry.id === id);
-  return (node?.data as { effect?: { enabled: boolean } } | undefined)?.effect
-    ?.enabled;
+  return partOf(node, "data", "effect", "enabled");
 }
 
 function cables(graph: NodeGraph | null) {

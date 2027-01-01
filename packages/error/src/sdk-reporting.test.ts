@@ -10,6 +10,9 @@ import {
   makeSentryOptions,
 } from "./index";
 
+const isEvent = (item: unknown): item is Sentry.Event =>
+  typeof item === "object" && item !== null && "event_id" in item;
+
 test("the real SDK reports terminal failures and framework exceptions, with native dedupe and expected-outcome filtering", async () => {
   const events: Sentry.Event[] = [];
   const envelopeTypes: string[] = [];
@@ -24,8 +27,8 @@ test("the real SDK reports terminal failures and framework exceptions, with nati
       send: (envelope) => {
         for (const [header, event] of envelope[1]) {
           envelopeTypes.push(header.type);
-          if (header.type === "event") {
-            events.push(event as Sentry.Event);
+          if (header.type === "event" && isEvent(event)) {
+            events.push(event);
           }
         }
         return Promise.resolve({ statusCode: 200 });
@@ -111,8 +114,8 @@ test("outer classification controls cause capture while retaining cause stacks a
       flush: () => Promise.resolve(true),
       send: (envelope) => {
         for (const [header, event] of envelope[1]) {
-          if (header.type === "event") {
-            events.push(event as Sentry.Event);
+          if (header.type === "event" && isEvent(event)) {
+            events.push(event);
           }
         }
         return Promise.resolve({ statusCode: 200 });

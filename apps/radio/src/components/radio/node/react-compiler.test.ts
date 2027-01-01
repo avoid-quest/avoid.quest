@@ -6,7 +6,7 @@ import path from "node:path";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
 import type { LoggerEvent } from "babel-plugin-react-compiler";
 
-import { present } from "@/lib/test-values";
+import { moduleOf, present } from "@/lib/test-values";
 
 /**
  * The React Compiler skips a function it cannot lower and leaves it
@@ -16,11 +16,12 @@ import { present } from "@/lib/test-values";
  * frame. This runs the preset vite.config.ts hands to
  * @rolldown/plugin-babel, through that plugin's own @babel/core.
  */
-const babel = createRequire(import.meta.resolve("@rolldown/plugin-babel"))(
-  "@babel/core"
-) as {
+const babel = moduleOf<{
   transformSync: (code: string, options: Record<string, unknown>) => unknown;
-};
+}>(
+  createRequire(import.meta.resolve("@rolldown/plugin-babel"))("@babel/core"),
+  "transformSync"
+);
 
 // @babel/core installs its own Error.prepareStackTrace for the rest of the
 // process on first use. It forwards to Bun's default, which throws for objects

@@ -10,6 +10,7 @@ import {
   mock,
   test,
 } from "bun:test";
+import type { Mock } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
@@ -79,8 +80,14 @@ afterEach(() => {
 type Device = { deviceId: string; kind: string; label: string };
 
 /** The browser's media devices, with a hot-plug and a permission to set. */
-const media = {
-  devices: [] as Device[],
+const media: {
+  devices: Device[];
+  getUserMedia: Mock<() => Promise<object>>;
+  handlers: Set<() => void>;
+  permission: "prompt" | "granted" | "denied";
+  permissionHandlers: Set<() => void>;
+} = {
+  devices: [],
   getUserMedia: mock(() => {
     if (media.permission === "denied") {
       return Promise.reject(new DOMException("Blocked", "NotAllowedError"));
@@ -88,9 +95,9 @@ const media = {
     media.permission = "granted";
     return Promise.resolve({ getTracks: () => [] });
   }),
-  handlers: new Set<() => void>(),
-  permission: "prompt" as "prompt" | "granted" | "denied",
-  permissionHandlers: new Set<() => void>(),
+  handlers: new Set(),
+  permission: "prompt",
+  permissionHandlers: new Set(),
 };
 
 function plug(devices: Device[]) {
@@ -442,7 +449,7 @@ describe("Audio input node", () => {
         feedback={{ echoCancellation: false }}
         muted={false}
         nodeId="mic"
-        radio={radio as never}
+        radio={radio}
         volume={1}
       />
     );

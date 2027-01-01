@@ -9,7 +9,7 @@ import {
 } from "bun:test";
 
 import { wasSessionRadioEvicted } from "@/lib/collections/session-radios";
-import { recordOf, moduleOf } from "@/lib/test-values";
+import { instanceOf, moduleOf, partOf, recordOf } from "@/lib/test-values";
 
 import {
   addSessionRadio,
@@ -68,6 +68,12 @@ afterEach(async () => {
   setSystemTime();
   await resetSessionRadios();
 });
+
+/** The collection looks at the storage, as it does when another tab writes. */
+function readStorageAgain() {
+  const { sync } = sessionRadiosCollection.config;
+  Reflect.apply(instanceOf(Function, partOf(sync, "manualTrigger")), sync, []);
+}
 
 describe("session radios", () => {
   test("recognizes Radio Garden and Radio Browser temporary station IDs", () => {
@@ -274,10 +280,7 @@ describe("session radios", () => {
         version: 0,
       })
     );
-    const sync = sessionRadiosCollection.config.sync as {
-      manualTrigger?: () => void;
-    };
-    sync.manualTrigger?.();
+    readStorageAgain();
 
     expect(getSessionRadios().map((radio) => radio.id)).toEqual(["rg_legacy"]);
   });
@@ -297,10 +300,7 @@ describe("session radios", () => {
     });
     sessionStorage.setItem("radio-session-radios", saved);
 
-    const sync = sessionRadiosCollection.config.sync as {
-      manualTrigger?: () => void;
-    };
-    sync.manualTrigger?.();
+    readStorageAgain();
 
     expect(getSessionRadios().map((radio) => radio.id)).toEqual(["rb_good"]);
     expect(sessionStorage.getItem("radio-session-radios")).toBe(saved);
@@ -325,10 +325,7 @@ describe("session radios", () => {
         },
       })
     );
-    const sync = sessionRadiosCollection.config.sync as {
-      manualTrigger?: () => void;
-    };
-    sync.manualTrigger?.();
+    readStorageAgain();
 
     addSessionRadio({
       id: "rg_new",

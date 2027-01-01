@@ -88,7 +88,7 @@ class OuterBoundary extends Component<
   { children: ReactNode },
   { error: Error | null }
 > {
-  override state = { error: null as Error | null };
+  override state: { error: Error | null } = { error: null };
 
   static getDerivedStateFromError(error: Error) {
     return { error };

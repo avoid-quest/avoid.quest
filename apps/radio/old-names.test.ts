@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
+import { standIn } from "@/lib/test-values";
+
 import { oldNamesPlugin } from "./old-names";
 
 const CI = process.env.CI;
@@ -38,11 +40,15 @@ async function build() {
   const files = new Map<string, string>();
   const warnings: string[] = [];
   const { generateBundle } = oldNamesPlugin(site.url.origin);
-  await (generateBundle as (this: object) => Promise<void>).call({
+  if (typeof generateBundle !== "function") {
+    throw new TypeError("The plugin no longer adds to the build");
+  }
+  const context = standIn<ThisParameterType<typeof generateBundle>>({
     emitFile: (file: { fileName: string; source: Uint8Array }) =>
       files.set(file.fileName, new TextDecoder().decode(file.source)),
     warn: (text: string) => warnings.push(text),
   });
+  await generateBundle.call(context, standIn({}), {}, true);
   return { files, warnings };
 }
 

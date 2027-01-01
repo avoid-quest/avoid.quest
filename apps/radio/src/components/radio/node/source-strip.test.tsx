@@ -205,11 +205,11 @@ describe("SourceStrip", () => {
       const view = renderStrip(kind);
       // The seek bar appears once the first position poll lands.
       await act(() => jest.advanceTimersByTimeAsync(50));
-      const controls = new Set(STRIP_CONTROLS[kind]);
+      const controls = new Set<string>(STRIP_CONTROLS[kind]);
       const expected = Object.fromEntries(
         Object.keys(shown(view)).map((control) => [
           control,
-          controls.has(control as never),
+          controls.has(control),
         ])
       );
       expect<Record<string, boolean>>(shown(view)).toEqual(expected);

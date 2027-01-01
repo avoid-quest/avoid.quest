@@ -24,14 +24,19 @@ function split(
   overrides: Partial<SplitEffect> = {}
 ): SplitEffect {
   const base: SplitEffect = offEffect(type, "split", 0);
-  return {
-    ...base,
-    ...(base.type === "FrequencySplit"
+  const two =
+    base.type === "FrequencySplit"
       ? { chains: base.chains.slice(0, 2), crossoverFrequencies: [1000] }
-      : {}),
-    enabled: true,
-    ...overrides,
-  } as SplitEffect;
+      : {};
+  return Object.assign(base, two, { enabled: true }, overrides);
+}
+
+function bandSplit(overrides?: Partial<SplitEffect>) {
+  const effect = split("FrequencySplit", overrides);
+  if (effect.type !== "FrequencySplit") {
+    throw new Error("Expected a Band Split");
+  }
+  return effect;
 }
 
 /** Renders `effect` with `cabled` ports, each port and their sum. */
@@ -137,12 +142,12 @@ describe("createSplitStage", () => {
 
   test("Band Split ports keep their bands, on or off, and sum to the input", () => {
     for (const overrides of [{ enabled: false }, { enabled: true }]) {
-      const bands = split("FrequencySplit", overrides);
+      const bands = bandSplit(overrides);
       const effect = {
         ...bands,
         chains: bands.chains.slice(0, 3),
         crossoverFrequencies: [300, 2000],
-      } as SplitEffect;
+      };
       const { input, port, sum } = render(effect, [0, 1, 2]);
       expect(residualDb(sum(), input, TAIL)).toBeLessThan(-60);
       // The low band holds the 110 Hz tone, not the 7 kHz one.
@@ -155,10 +160,7 @@ describe("createSplitStage", () => {
   });
 
   test("its input and cabled ports stay the same nodes across a crossover move", () => {
-    const effect = split("FrequencySplit") as Extract<
-      SplitEffect,
-      { type: "FrequencySplit" }
-    >;
+    const effect = bandSplit();
     const { input, stage, sum } = render(effect, [0, 1]);
     const entry = stage.input;
     const low = stage.port(0);
@@ -177,10 +179,7 @@ describe("createSplitStage", () => {
   });
 
   test("a crossover move fades the new bands in over the old, then lets the old go", async () => {
-    const effect = split("FrequencySplit") as Extract<
-      SplitEffect,
-      { type: "FrequencySplit" }
-    >;
+    const effect = bandSplit();
     const moved = { ...effect, crossoverFrequencies: [300] };
     const { graph, port, stage } = render(effect, [0, 1]);
     const before = render(effect, [0, 1]);

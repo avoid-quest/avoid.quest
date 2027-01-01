@@ -20,6 +20,7 @@ import {
   RADIO_DOCUMENT_TITLE_SUFFIX,
 } from "@/lib/metadata/display";
 import { getRadioMetadataConfig } from "@/lib/metadata/radio-config";
+import { asFetch } from "@/lib/metadata/test-network";
 import { leadStore, modes } from "@/lib/player/current";
 import * as recognize from "@/lib/recognize/identify-sound";
 import { askSong } from "@/lib/stores/song-question-store";
@@ -181,7 +182,7 @@ describe("what is on", () => {
     const tellOnAir = mock((_radio: Radio, _now: OnAir | null) => undefined);
     modes.tellOnAir = tellOnAir;
     const { fetch } = globalThis;
-    globalThis.fetch = mock(() => Promise.reject(new Error("down"))) as never;
+    globalThis.fetch = asFetch(mock(() => Promise.reject(new Error("down"))));
     const put = (now: object) =>
       client.setQueryData(
         radioMetadataKeys.stream(

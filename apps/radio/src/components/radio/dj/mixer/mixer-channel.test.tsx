@@ -5,6 +5,7 @@ import {
   describe,
   expect,
   jest,
+  mock,
   spyOn,
   test,
 } from "bun:test";
@@ -158,6 +159,35 @@ describe("MixerChannel", () => {
       }
     }
   );
+
+  test("the fader sets the volume that it was moved to", () => {
+    const change = spyOn(decks.decks.deck("deck-a"), "change");
+    jest.useFakeTimers();
+    try {
+      const view = renderDeckAChannel();
+      fireEvent.keyDown(view.getByRole("slider", { name: "Deck A volume" }), {
+        key: "ArrowDown",
+      });
+      expect(change.mock.calls).toEqual([[{ type: "volume", volume: 0.99 }]]);
+    } finally {
+      jest.useRealTimers();
+      change.mockRestore();
+    }
+  });
+
+  test.each([false, true])("a press turns cue from %p to the other", (isOn) => {
+    const onCueChange = mock((_isOn: boolean) => undefined);
+    const view = render(
+      <MixerChannel
+        cueEnabled={isOn}
+        deckId="deck-a"
+        isCueActive
+        onCueChange={onCueChange}
+      />
+    );
+    fireEvent.click(view.getByRole("button", { name: "cue" }));
+    expect(onCueChange.mock.calls).toEqual([[!isOn]]);
+  });
 
   test.each([
     "Deck A volume",

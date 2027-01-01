@@ -7,7 +7,6 @@ import {
   radiosCollection,
   settingsCollection,
 } from "./collections";
-import type { PlaybackSessionId } from "./collections";
 import { LEGACY_MULTIPLE_SESSION_ID } from "./collections/migrations/legacy-records";
 import { removeCorruptData } from "./collections/stored-rows";
 
@@ -28,12 +27,12 @@ export const resetAllSettings = async (): Promise<void> => {
 
   // "multiple" goes too, so a record left by the pre-Node mode cannot survive
   // a reset.
-  const sessionIds: PlaybackSessionId[] = [
+  const sessionIds = [
     "single",
     "node",
     "dj",
     LEGACY_MULTIPLE_SESSION_ID,
-  ];
+  ] as const;
   for (const sessionId of sessionIds) {
     deletePlaybackSession(sessionId);
   }

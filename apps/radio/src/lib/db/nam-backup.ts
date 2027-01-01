@@ -43,14 +43,13 @@ function graphNamModels(graph: NodeGraph | null): NeuralAmpConfig[] {
       continue;
     }
     try {
-      visitEffectTree(
-        [node.data.effect as unknown as EffectConfig],
-        (effect) => {
-          if (effect.type === "NeuralAmp") {
-            models.push(effect);
-          }
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- the patch can be a newer release's, so no schema here knows it, and what the walk trips over is caught
+      const effect = node.data.effect as unknown as EffectConfig;
+      visitEffectTree([effect], (each) => {
+        if (each.type === "NeuralAmp") {
+          models.push(each);
         }
-      );
+      });
     } catch (error) {
       if (!readOnly) {
         throw error;
@@ -60,9 +59,11 @@ function graphNamModels(graph: NodeGraph | null): NeuralAmpConfig[] {
   return models;
 }
 
-function localModels(graph: NodeGraph | null): NeuralAmpConfig[] {
+type LocalModel = NeuralAmpConfig & { modelId: string };
+
+function localModels(graph: NodeGraph | null): LocalModel[] {
   return graphNamModels(graph).filter(
-    (model) =>
+    (model): model is LocalModel =>
       typeof model.modelId === "string" &&
       model.modelId.startsWith("local-nam:")
   );
@@ -78,8 +79,8 @@ export type NamModelExport = {
  * A local model's bytes, or null when this browser has none. A storage
  * error rejects rather than reading as missing.
  */
-async function readLocalModel(model: NeuralAmpConfig): Promise<string | null> {
-  const id = model.modelId as string;
+async function readLocalModel(model: LocalModel): Promise<string | null> {
+  const id = model.modelId;
   const data = model.modelData ?? (await getNamModel(id));
   if (!data) {
     return null;
@@ -102,8 +103,7 @@ export async function exportNamModels(
 ): Promise<NamModelExport> {
   const entries = await Promise.all(
     localModels(graph).map(
-      async (model) =>
-        [model.modelId as string, await readLocalModel(model)] as const
+      async (model) => [model.modelId, await readLocalModel(model)] as const
     )
   );
   const models: NamModelBackup = {};
@@ -135,11 +135,13 @@ export function validateMissingNamModels(
   const referenced = new Set(localModels(graph).map((model) => model.modelId));
   if (!(
     Array.isArray(raw) &&
-    raw.every((id) => typeof id === "string" && referenced.has(id))
+    raw.every(
+      (id): id is string => typeof id === "string" && referenced.has(id)
+    )
   )) {
     throw new Error("Invalid missing NAM model list");
   }
-  return raw.length > 0 ? [...new Set(raw as string[])] : undefined;
+  return raw.length > 0 ? [...new Set(raw)] : undefined;
 }
 
 /**
@@ -175,7 +177,7 @@ export function validateNamModelBackup(
   }
   const absent = new Set(missing);
   for (const model of localModels(graph)) {
-    const id = model.modelId as string;
+    const id = model.modelId;
     if (!(model.modelData || models[id] || absent.has(id))) {
       throw new Error(`Missing local NAM model: ${model.modelName ?? id}`);
     }
@@ -201,7 +203,7 @@ export async function prepareImportedNamModels(
   const absent = new Set(missing);
   const entries = await Promise.all(
     localModels(graph).map(async (model) => {
-      const id = model.modelId as string;
+      const id = model.modelId;
       const bytes = backup?.[id] ?? model.modelData ?? (await getNamModel(id));
       if (!bytes) {
         if (absent.has(id)) {
@@ -233,8 +235,9 @@ export async function prepareImportedNamModels(
       throw failed.reason;
     }
     const prepared = structuredClone(graph);
-    for (const model of localModels(prepared)) {
-      const replacement = replacements.get(model.modelId as string);
+    for (const local of localModels(prepared)) {
+      const model: NeuralAmpConfig = local;
+      const replacement = replacements.get(local.modelId);
       if (!replacement) {
         // Missing from the backup: the FX stays, without a model.
         model.modelName = null;

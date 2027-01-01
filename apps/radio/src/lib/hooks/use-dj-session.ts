@@ -2,13 +2,14 @@ import { playbackSessionsCollection } from "@/lib/collections/playback-sessions"
 import type {
   PlaybackSessionId,
   PlaybackSessionRecord,
+  StoredSessionId,
 } from "@/lib/collections/playback-sessions";
 import { asPlayedHere, djDesk } from "@/lib/stores/dj-desk-store";
 
 import { createCollectionSelector } from "./collection-selector";
 
 const useSessions = createCollectionSelector<
-  PlaybackSessionId,
+  StoredSessionId,
   PlaybackSessionRecord
 >({
   get state() {

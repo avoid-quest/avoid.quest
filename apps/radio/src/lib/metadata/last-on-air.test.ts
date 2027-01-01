@@ -82,6 +82,20 @@ test("keeps nothing that doesn't say when it ends, and drops what is over", asyn
   expect(Object.keys(JSON.parse(rows.get(LAST_ON_AIR_KEY) ?? ""))).toEqual([B]);
 });
 
+test("a damaged show is left out, and the others stay", async () => {
+  const first = await open();
+  first.keepOnAir(A, show({ endsAt: 2000 }));
+  first.keepOnAir(B, show({ endsAt: 2000 }));
+  const stored = rows.get("radio-last-on-air") ?? "";
+  rows.set(
+    "radio-last-on-air",
+    stored.replace('"title":"Night"', '"title":{}')
+  );
+  const next = await open();
+  expect(next.lastOnAir(A)).toBeUndefined();
+  expect(next.lastOnAir(B)?.title).toBe("Night");
+});
+
 test.each(["{", "null", "[]"])("begins anew after %s", async (text) => {
   rows.set("radio-last-on-air", text);
   const { keepOnAir, lastOnAir } = await open();

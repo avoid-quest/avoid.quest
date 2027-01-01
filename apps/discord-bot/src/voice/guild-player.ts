@@ -498,10 +498,10 @@ class GuildPlayer {
 
   setPlaybackVolume(percent: number): SetVolumeResult {
     this.volume = Math.max(0, Math.min(1, percent / 100));
-    const { resource } = this.player.state as {
-      resource?: { volume?: { setVolume: (v: number) => void } };
-    };
-    resource?.volume?.setVolume(this.volume);
+    const { state } = this.player;
+    if ("resource" in state) {
+      state.resource.volume?.setVolume(this.volume);
+    }
     return { percent, status: "volume-set" };
   }
 

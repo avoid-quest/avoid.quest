@@ -13,7 +13,6 @@ const RADIO_METADATA_ERROR_CODES = new Set([
   "RADIO_METADATA_INVALID_URL",
   "RADIO_METADATA_INTERNAL_ADDRESS",
   "RADIO_METADATA_HOSTNAME_RESOLUTION_FAILED",
-  "RADIO_METADATA_UNSUPPORTED",
   "RADIO_METADATA_TIMEOUT",
   "RADIO_METADATA_UPSTREAM_ERROR",
 ]);
@@ -53,17 +52,23 @@ export function decodeRadioMetadataResponse(
   if (isRecord(data) && data.ok === true && isRecord(data.data)) {
     return {
       kind: "metadata",
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- Radio's own endpoint made it of this type; the checks only tell it from an error page
       response: data as Extract<RadioMetadataResponse, { ok: true }>,
     };
   }
 
   if (isRecord(data) && data.ok === false && isRecord(data.error)) {
     const { code, message } = data.error;
+    if (code === "RADIO_METADATA_UNSUPPORTED") {
+      return {
+        kind: "unsupported",
+        response: {
+          error: { code, message: isNonEmptyString(message) ? message : "" },
+          ok: false,
+        },
+      };
+    }
     if (typeof code === "string" && RADIO_METADATA_ERROR_CODES.has(code)) {
-      const decoded = data as Extract<RadioMetadataResponse, { ok: false }>;
-      if (code === "RADIO_METADATA_UNSUPPORTED") {
-        return { kind: "unsupported", response: decoded };
-      }
       return {
         kind: "failure",
         message: isNonEmptyString(message)

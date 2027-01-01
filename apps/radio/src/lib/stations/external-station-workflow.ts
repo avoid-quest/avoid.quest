@@ -174,6 +174,7 @@ function normalizePlatformMetadata(
   if (!metadata) {
     return;
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- it only trims texts and leaves out empty ones, so what is filled keeps its type
   return normalizeMetadataValue(metadata) as PlatformMetadata;
 }
 

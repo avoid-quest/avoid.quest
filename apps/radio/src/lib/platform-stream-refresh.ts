@@ -23,7 +23,10 @@ import type {
 import { findTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { loadPlatforms } from "@/lib/later";
 import { isSpotifyMetadata, isYouTubeMetadata } from "@/lib/platform-types";
-import type { PlatformMetadata, SpotifyMetadata } from "@/lib/platform-types";
+import type {
+  PlatformStreamFormat,
+  SpotifyMetadata,
+} from "@/lib/platform-types";
 import {
   detectPlayablePlatformFromUrl,
   isPagePlatform,
@@ -253,6 +256,21 @@ export function renewalOf(
   );
 }
 
+type TrackStream = { format?: PlatformStreamFormat; streamUrl: string };
+
+function withTrackAt<TMetadata extends { tracks?: readonly TrackStream[] }>(
+  metadata: TMetadata,
+  index: number,
+  stream: TrackStream
+): TMetadata {
+  return {
+    ...metadata,
+    tracks: metadata.tracks?.map((track, at) =>
+      at === index ? { ...track, ...stream } : track
+    ),
+  };
+}
+
 /**
  * `radio` with the address of the track that was at `streamUrl` kept on that
  * track, so that it is still known as that one, and the next after it found.
@@ -269,18 +287,10 @@ export function withTrackStream(
   }
   return {
     ...radio,
-    platformMetadata: {
-      ...metadata,
-      tracks: metadata.tracks.map((track, at) =>
-        at === index
-          ? {
-              ...track,
-              format: resolved.streamFormat,
-              streamUrl: resolved.streamUrl,
-            }
-          : track
-      ),
-    } as PlatformMetadata,
+    platformMetadata: withTrackAt(metadata, index, {
+      format: resolved.streamFormat,
+      streamUrl: resolved.streamUrl,
+    }),
   };
 }
 

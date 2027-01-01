@@ -77,19 +77,31 @@ const isFree = (deckId: DeckId) => {
   );
 };
 
+type MetadataNames = { artist?: string; artwork?: string; name?: string };
+
+/** Not every platform has these three, and none has another use for one of them. */
+const withNames = <TMetadata extends MetadataNames & { platform: string }>(
+  metadata: TMetadata,
+  names: MetadataNames
+): TMetadata => ({ ...metadata, ...names });
+
 /** Shows a version under the names and the cover that were found, so that nothing changes when it is there. */
 function withSong(radio: Radio, song: SongNames): Radio {
   const artwork = song.artworkUrl ?? radio.logoUrl;
+  const { platformMetadata } = radio.platformMetadata
+    ? radio
+    : arrivingRadio({ artwork, title: song.title });
   return {
     ...radio,
     logoUrl: artwork,
     name: song.title,
-    platformMetadata: {
-      ...radio.platformMetadata,
-      ...(song.artist ? { artist: song.artist } : {}),
-      artwork,
-      name: song.title,
-    } as Radio["platformMetadata"],
+    platformMetadata:
+      platformMetadata &&
+      withNames(platformMetadata, {
+        ...(song.artist ? { artist: song.artist } : {}),
+        artwork,
+        name: song.title,
+      }),
   };
 }
 

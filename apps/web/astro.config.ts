@@ -14,6 +14,6 @@ export default defineConfig({
     build: {
       assetsInlineLimit: 0,
     },
-    plugins: [tailwindcss() as unknown as never],
+    plugins: [tailwindcss()],
   },
 });

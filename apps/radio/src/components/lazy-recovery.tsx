@@ -220,7 +220,7 @@ export class LazyBoundary extends Component<
   LazyBoundaryProps,
   { error: unknown }
 > {
-  override state = { error: null as unknown };
+  override state: { error: unknown } = { error: null };
 
   static getDerivedStateFromError(error: unknown) {
     return { error };

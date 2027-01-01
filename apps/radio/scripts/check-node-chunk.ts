@@ -65,6 +65,7 @@ const loadedWithSchema = z.object({ preloads: z.array(z.string()) });
 const startManifestSchema = z.object({
   routes: z.object({ "/": loadedWithSchema, __root__: loadedWithSchema }),
 });
+const releaseFilesSchema = z.object({ files: z.array(z.string()) });
 const HOME_FEATURE_CHUNK =
   /^(?:immutable-)?(?:single-|dj-player-|root-bootstrap-|mode-lifecycle-requests-|settings-button-)/u;
 const SINGLE_FEATURE_CHUNK =
@@ -127,9 +128,11 @@ for (const file of serverScripts) {
 }
 
 // Files of earlier releases are there too, for tabs that are still open.
-const { files } = JSON.parse(
-  readFileSync(path.join(DIST, "client", "release-files.json"), "utf-8")
-) as { files: string[] };
+const { files } = releaseFilesSchema.parse(
+  JSON.parse(
+    readFileSync(path.join(DIST, "client", "release-files.json"), "utf-8")
+  )
+);
 const chunks = new Map(
   files
     .filter((file) => file.startsWith("assets/") && file.endsWith(".js"))

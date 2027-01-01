@@ -157,12 +157,11 @@ const BANDS = [
 
 /** Every band was on, and did nothing until it was turned. */
 const readBands = (old: Stored): Stored =>
-  Object.assign(
-    {},
-    ...BANDS.map(([band, starts]) => {
+  Object.fromEntries(
+    BANDS.flatMap(([band, starts]) => {
       const isShelf = band.endsWith("Shelf");
       const isPass = band.endsWith("Pass");
-      return {
+      return Object.entries<unknown>({
         [`${band}.enabled`]: isOn(old[`${band}Enabled`] ?? true),
         ...Object.fromEntries(
           Object.entries(starts).map(([field, start]) => [
@@ -180,9 +179,9 @@ const readBands = (old: Stored): Stored =>
               ),
             }
           : {}),
-      };
+      });
     })
-  ) as Stored;
+  );
 
 /** Its own fields as openDAW has them, from what was saved. A field that is missing starts as it did then. */
 type Read = (old: Stored) => Stored;

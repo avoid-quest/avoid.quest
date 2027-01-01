@@ -12,6 +12,7 @@ async function cacheUrl(key: string): Promise<string> {
 }
 
 function edgeCache(): Cache {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- the browser's type of `caches` doesn't know the one that Cloudflare adds
   return (caches as CacheStorage & { default: Cache }).default;
 }
 

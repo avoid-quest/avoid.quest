@@ -39,16 +39,14 @@ const missingSentryBuildEnv = [
   .filter(([, value]) => !value)
   .map(([name]) => name);
 
-const globalSentryWarningState = globalThis as typeof globalThis & {
-  __avoidQuestRadioSentryBuildWarningEmitted?: boolean;
-};
+const SENTRY_WARNING_SHOWN = "__avoidQuestRadioSentryBuildWarningEmitted";
 
 if (
   process.env.NODE_ENV === "production" &&
   !sentryBuildEnabled &&
-  !globalSentryWarningState.__avoidQuestRadioSentryBuildWarningEmitted
+  !Reflect.has(globalThis, SENTRY_WARNING_SHOWN)
 ) {
-  globalSentryWarningState.__avoidQuestRadioSentryBuildWarningEmitted = true;
+  Reflect.set(globalThis, SENTRY_WARNING_SHOWN, true);
   console.warn(
     `[radio] Sentry sourcemap upload disabled: missing ${missingSentryBuildEnv.join(", ")}`
   );

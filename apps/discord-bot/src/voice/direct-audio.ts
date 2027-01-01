@@ -331,6 +331,7 @@ export async function fetchDirectAudioStream(
   return {
     resolvedUrl: redirectResult.resolvedUrl,
     stream: Readable.fromWeb(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- the same stream: `fetch` has the browser's type for it, and Node its own
       redirectResult.response.body as unknown as NodeReadableStream<Uint8Array>
     ),
   };

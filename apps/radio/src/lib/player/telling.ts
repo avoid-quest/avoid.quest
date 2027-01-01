@@ -29,12 +29,15 @@ import type { DeckTrack } from "./track";
 type State = ChannelState<DeckTrack>;
 
 /** The fields of `now` that are new, so that the others stay as another tab left them. */
-export const newIn = <T extends object>(now: T, before: T): Partial<T> =>
-  Object.fromEntries(
-    Object.entries(now).filter(
-      ([name, value]) => !Equal.equals(value, Reflect.get(before, name))
-    )
-  ) as Partial<T>;
+export const newIn = <T extends object>(now: T, before: T): Partial<T> => {
+  const changed: Partial<T> = {};
+  for (const name in now) {
+    if (Object.hasOwn(now, name) && !Equal.equals(now[name], before[name])) {
+      changed[name] = now[name];
+    }
+  }
+  return changed;
+};
 
 /** What a channel does, in the words of Radio's screens. */
 export const playStateOf = ({

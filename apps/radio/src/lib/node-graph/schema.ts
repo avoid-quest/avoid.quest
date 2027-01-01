@@ -595,6 +595,7 @@ export type RadioSourceNode = Extract<GraphNode, { type: RadioSourceNodeType }>;
 export type NativeNodeType = (typeof NATIVE_NODE_TYPES)[number];
 export type NativeNode = Extract<GraphNode, { type: NativeNodeType }>;
 export type ModulationNode = Extract<GraphNode, { type: ModulationNodeType }>;
+export type EffectNode = Extract<GraphNode, { type: EffectNodeType }>;
 
 export function isModulationNode(
   node: GraphNode | undefined
@@ -608,6 +609,18 @@ export function isNativeNodeType(type: NodeType): type is NativeNodeType {
 
 export function isNativeNode(node: GraphNode): node is NativeNode {
   return isNativeNodeType(node.type);
+}
+
+export function isEffectNode(node: GraphNode | undefined): node is EffectNode {
+  return EFFECT_NODE_TYPES.some((type) => type === node?.type);
+}
+
+/** `node` with `changes` in its data. */
+export function withNodeData<TNode extends GraphNode>(
+  node: TNode,
+  changes: Partial<TNode["data"]>
+): TNode {
+  return { ...node, data: { ...node.data, ...changes } };
 }
 
 export function isRadioSourceNode(

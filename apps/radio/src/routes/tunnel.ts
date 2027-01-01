@@ -6,14 +6,8 @@ import { env } from "cloudflare:workers";
 import { readClientSentryDsn } from "@/lib/sentry/tunnel";
 import { handleSentryTunnelRequest } from "@/lib/sentry/tunnel-service";
 
-type RadioSentryEnv = {
-  RADIO_SENTRY_DSN?: string;
-  SENTRY_DSN?: string;
-};
-
 function readRuntimeSentryDsn(): string | undefined {
-  const sentryEnv = env as RadioSentryEnv;
-  return sentryEnv.RADIO_SENTRY_DSN || sentryEnv.SENTRY_DSN || undefined;
+  return env.RADIO_SENTRY_DSN || env.SENTRY_DSN || undefined;
 }
 
 export const Route = createFileRoute("/tunnel")({

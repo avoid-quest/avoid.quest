@@ -33,7 +33,6 @@ import {
   readLegacyRadio,
   writeLegacyRecord,
 } from "./legacy-records";
-import type { MultipleBackup } from "./legacy-records";
 
 const SETTINGS_ID = "app-settings";
 
@@ -117,8 +116,7 @@ export function buildMultipleSessionFromNodeSession(
       if (!(lane.radio && stationLaneIds.has(lane.id))) {
         return [];
       }
-      const radio = lane.radio as Radio;
-      const id = getMultipleChannelId(radio);
+      const id = getMultipleChannelId(lane.radio);
       if (channelIds.has(id)) {
         return [];
       }
@@ -153,7 +151,10 @@ export function readMultipleBackup(
     if (!raw) {
       return null;
     }
-    const backup = JSON.parse(raw) as Partial<MultipleBackup>;
+    const backup: unknown = JSON.parse(raw);
+    if (!isStored(backup)) {
+      return null;
+    }
     return {
       mode: typeof backup.mode === "string" ? backup.mode : null,
       session: parseMultipleSessionRecord(backup.session),

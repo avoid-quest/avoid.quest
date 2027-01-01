@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
 
+import { z } from "zod";
+
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import { withOldEffects } from "./stored-retired-effects";
@@ -158,7 +160,9 @@ test("a damaged session opens with all that is good in it, and saves again", asy
   if (!line) {
     throw new Error(`${output}\n${errors}`);
   }
-  const [good, ...damaged] = JSON.parse(line.slice("RESULT".length));
+  const [good, ...damaged] = z
+    .array(z.looseObject({}))
+    .parse(JSON.parse(line.slice("RESULT".length)));
   // Nothing is damaged, so nothing is changed or copied.
   expect(good).toMatchObject({ hasBackup: false, opened: session() });
   for (const [index, [what, , opened]] of CASES.entries()) {

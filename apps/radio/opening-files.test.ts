@@ -4,8 +4,18 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { createBuilder } from "vite";
+import { z } from "zod";
 
 import { openingFilesPlugin } from "./opening-files.ts";
+
+/** What the built server knows. */
+const serverSchema = z.object({
+  openingFiles: z.object({
+    dj: z.array(z.string()),
+    node: z.array(z.string()),
+    single: z.array(z.string()),
+  }),
+});
 
 const root = await mkdtemp(path.join(tmpdir(), "opening-files-"));
 afterAll(() => rm(root, { force: true, recursive: true }));
@@ -79,8 +89,10 @@ async function build(parts: Record<string, string>) {
       await builder.build(each);
     }
   }
-  const { openingFiles } = await import(
-    `${path.join(root, "server/server.js")}?${crypto.randomUUID()}`
+  const { openingFiles } = serverSchema.parse(
+    await import(
+      `${path.join(root, "server/server.js")}?${crypto.randomUUID()}`
+    )
   );
   const texts = async (names: string[]) => {
     const codes = await Promise.all(

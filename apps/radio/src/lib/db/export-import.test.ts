@@ -58,6 +58,7 @@ import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { modes } from "@/lib/player/current";
 import { openFake } from "@/lib/player/fake-player";
+import { instanceOf, present, recordOf } from "@/lib/test-values";
 import type { DatabaseExport } from "@/lib/types";
 
 import {
@@ -1498,7 +1499,7 @@ describe("Node patch backups", () => {
 
 describe("local NAM file backups", () => {
   const dataSnapshot = (value: unknown) =>
-    JSON.stringify(value, (key, current) =>
+    JSON.stringify(value, (key, current: unknown) =>
       key.startsWith("$") ? undefined : current
     );
   const bytes = '{"version":"0.5.2","weights":[1,2,3]}';
@@ -1558,7 +1559,7 @@ describe("local NAM file backups", () => {
     } as const;
     saveRadio({ ...stationRadio("kexp"), platformMetadata });
     const text = backupText(await createDatabaseExport());
-    expect(JSON.parse(text).radios).toMatchObject([
+    expect(recordOf(text).radios).toMatchObject([
       { platformMetadata: { itemType: "track", platform: "static-audio" } },
     ]);
     expect(parseImportData(text).radios).toMatchObject([{ platformMetadata }]);
@@ -1641,10 +1642,11 @@ describe("local NAM file backups", () => {
         [Math.SQRT1_2, 1, Math.SQRT1_2].map((gain) => expect.closeTo(gain, 10))
       );
       const model = saved?.nodes.find(({ id }) => id === "amp");
-      if (model?.type !== "NeuralAmp") {
+      const amp = model?.type === "NeuralAmp" ? model.data.effect : undefined;
+      if (amp?.type !== "NeuralAmp") {
         throw new Error("Expected the imported amp");
       }
-      await deleteNamModel(Reflect.get(model.data.effect, "modelId"));
+      await deleteNamModel(present(amp.modelId));
     }
   );
 
@@ -1831,7 +1833,7 @@ describe("found songs in a backup", () => {
   test("come back, for a release that knows them and without harm for one that doesn't", async () => {
     const backup = await backupOf([song("a", 1), song("b", 2)]);
     // Older releases take version 2 and read the parts they know.
-    expect(JSON.parse(backup).version).toBe(2);
+    expect(recordOf(backup).version).toBe(2);
     foundSongsCollection.insert(song("c", 3));
     const data = parseImportData(backup);
     expect(previewImportChanges(data).newSongs).toBe(2);
@@ -1848,7 +1850,7 @@ describe("found songs in a backup", () => {
 
   test("a backup without them leaves the kept ones alone", async () => {
     const backup = await backupOf([]);
-    expect(JSON.parse(backup).foundSongs).toBeUndefined();
+    expect(recordOf(backup).foundSongs).toBeUndefined();
     foundSongsCollection.insert(song("a"));
     await replaceImportedData(parseImportData(backup));
     await mergeImportedData(parseImportData(backup));
@@ -1856,8 +1858,8 @@ describe("found songs in a backup", () => {
   });
 
   test("what doesn't read as a song is left out, and a share link brings none", async () => {
-    const data = JSON.parse(await backupOf([song("a")]));
-    data.foundSongs.push({ id: "broken" }, null, "text");
+    const data = recordOf(await backupOf([song("a")]));
+    instanceOf(Array, data.foundSongs).push({ id: "broken" }, null, "text");
     const raw = JSON.stringify(data);
     expect(parseImportData(raw).foundSongs).toEqual([song("a")]);
     expect(parseImportData(raw, "share-link").foundSongs).toBeUndefined();

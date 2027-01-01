@@ -7,8 +7,10 @@ import {
   OPENDAW_EFFECTS,
 } from "@avoid.quest/media/opendaw";
 import type { EffectParameter } from "@avoid.quest/media/opendaw";
+import { z } from "zod";
 
 import { readNewerSource } from "@/lib/collections/stored-sources";
+import { recordOf } from "@/lib/test-values";
 
 import {
   effectConfigSchema,
@@ -37,7 +39,7 @@ const shared = {
 };
 const rounded = (value: unknown): unknown =>
   JSON.parse(
-    JSON.stringify(value, (_, each) =>
+    JSON.stringify(value, (_, each: unknown) =>
       typeof each === "number" ? Number(each.toPrecision(6)) : each
     )
   );
@@ -154,7 +156,7 @@ describe("a knob that had another name", () => {
 
 describe("an effect saved for releases before openDAW's names", () => {
   const written = (config: object) =>
-    JSON.parse(JSON.stringify(withOldNames({ ...config })));
+    recordOf(JSON.stringify(withOldNames({ ...config })));
 
   test("is what they saved themselves", () => {
     for (const { before } of saved) {
@@ -206,7 +208,7 @@ describe("an effect saved for releases before openDAW's names", () => {
   test("keeps what a trim or a volume beyond their sliders holds", () => {
     const loud = { ...effect("Crusher", "c"), boost: 24, outputGain: 5 };
     expect(written(loud)).toMatchObject({ autoGain: false, boost: 24 });
-    expect(written(loud).outputGain).toBeLessThan(4);
+    expect(z.number().parse(written(loud).outputGain)).toBeLessThan(4);
     expect(rounded(withNewNames(written(loud)))).toEqual(rounded(loud));
     const quiet = { ...effect("Fold", "f"), drive: 30, volume: -50 };
     expect(written(quiet)).toMatchObject({ autoGain: true, volume: -35 });

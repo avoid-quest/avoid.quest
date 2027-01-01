@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import { toast } from "sonner";
+import { z } from "zod";
 
 import type { Radio } from "@/lib/audio";
 import {
@@ -13,6 +14,7 @@ import {
 import { loadNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
 import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
+import { recordOf } from "@/lib/test-values";
 import type { DatabaseExport } from "@/lib/types";
 
 import { mergeImportedData, replaceImportedData } from "./export-import";
@@ -60,10 +62,12 @@ function sessionRows() {
     .toSorted((a, b) => String(a?.id).localeCompare(String(b?.id)));
 }
 
+const rowSchema = z.object({ data: z.record(z.string(), z.unknown()) });
+
 function storedSessionRows() {
-  const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}");
+  const stored = recordOf(sessionStorage.getItem(STORAGE_KEY) ?? "{}");
   return Object.values(stored)
-    .map((entry) => recordData((entry as { data: object }).data))
+    .map((entry) => recordData(rowSchema.parse(entry).data))
     .toSorted((a, b) => String(a?.id).localeCompare(String(b?.id)));
 }
 

@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
+import { z } from "zod";
+
+import { recordOf } from "@/lib/test-values";
+
 import { radios as defaultRadios } from "../const";
 import type { RadioRecord } from "./radios";
 
@@ -87,14 +91,16 @@ afterEach(async () => {
   }
 });
 
+/** A station as TanStack DB saves it. */
+const rowSchema = z.looseObject({ data: z.looseObject({ name: z.string() }) });
+
 describe("saved radio sync", () => {
   test("public catalog IDs do not migrate or duplicate existing library rows", async () => {
     seedSavedRadios();
-    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}");
-    for (const row of Object.values(saved) as {
-      data: { publicId?: string };
-    }[]) {
-      row.data.publicId = undefined;
+    const saved = recordOf(storage.getItem(STORAGE_KEY));
+    for (const [key, row] of Object.entries(saved)) {
+      const { data, ...rest } = rowSchema.parse(row);
+      saved[key] = { ...rest, data: { ...data, publicId: undefined } };
     }
     storage.setItem(STORAGE_KEY, JSON.stringify(saved));
     const before = storage.getItem(STORAGE_KEY);
@@ -203,9 +209,9 @@ describe("saved radio sync", () => {
         radio.streamUrl = added.streamUrl;
       }
     });
-    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}");
+    const saved = recordOf(storage.getItem(STORAGE_KEY));
     for (const [key, entry] of Object.entries(saved)) {
-      if ((entry as { data: RadioRecord }).data.name === added.name) {
+      if (rowSchema.parse(entry).data.name === added.name) {
         delete saved[key];
       }
     }
@@ -232,9 +238,9 @@ describe("saved radio sync", () => {
         radio.streamUrl = added.streamUrl;
       }
     });
-    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}");
+    const saved = recordOf(storage.getItem(STORAGE_KEY));
     for (const [key, entry] of Object.entries(saved)) {
-      const { name } = (entry as { data: RadioRecord }).data;
+      const { name } = rowSchema.parse(entry).data;
       if (name === added.name || name === other.name) {
         delete saved[key];
       }
@@ -290,7 +296,7 @@ describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
       streamUrl: "",
     };
     seedSavedRadios();
-    const stored = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}");
+    const stored = recordOf(storage.getItem(STORAGE_KEY));
     stored[`s:${shared.id}`] = { data: shared, versionKey: "version-shared" };
     storage.setItem(STORAGE_KEY, JSON.stringify(stored));
 
@@ -398,7 +404,7 @@ describe("bulk library persistence", () => {
 
   test("auto-deletes retired stations with one storage write", async () => {
     seedSavedRadios();
-    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}");
+    const saved = recordOf(storage.getItem(STORAGE_KEY));
     for (let index = 0; index < 200; index += 1) {
       const radio = {
         enabled: true,
@@ -525,7 +531,7 @@ describe("damaged local storage", () => {
 
   test("offers defaults a damaged envelope lost beside the recovered ones", async () => {
     seedSavedRadios();
-    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}");
+    const saved = recordOf(storage.getItem(STORAGE_KEY));
     const [lostKey] = Object.keys(saved);
     const [lost] = defaultRadios;
     saved[lostKey] = { invalid: true };
@@ -649,7 +655,7 @@ describe("storage that refuses writes at startup", () => {
 
   test("opens with retired stations it could not remove", async () => {
     seedSavedRadios();
-    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? "{}");
+    const saved = recordOf(storage.getItem(STORAGE_KEY));
     const retired = {
       enabled: true,
       id: "retired",

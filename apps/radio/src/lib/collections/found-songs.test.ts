@@ -7,6 +7,8 @@ import {
   test,
 } from "bun:test";
 
+import { recordOf } from "@/lib/test-values";
+
 const STORAGE_KEY = "radio-found-songs";
 const HOUR = 60 * 60 * 1000;
 const START = Date.UTC(2026, 11, 23, 21);
@@ -113,7 +115,7 @@ test("the oldest go when there are too many", async () => {
 test("what isn't a song is left out and doesn't stop the rest", async () => {
   songs.keepSong(XTAL, "NTS 1");
   await jest.advanceTimersByTimeAsync(0);
-  const stored = JSON.parse(data.get(STORAGE_KEY) ?? "{}");
+  const stored = recordOf(data.get(STORAGE_KEY));
   stored["s:broken"] = { data: { id: "broken" }, versionKey: "1" };
   data.set(STORAGE_KEY, JSON.stringify(stored));
   await open();

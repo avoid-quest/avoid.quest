@@ -255,6 +255,25 @@ const isOnNode = ({ currentTarget, target }: React.MouseEvent): boolean =>
   currentTarget.contains(target) &&
   !target.closest("a, button, .nodrag");
 
+/**
+ * The port that a cable was let go on, or the one that React Flow snapped to within reach. On the
+ * body of a node there is no port yet.
+ */
+function landingOf(
+  { toHandle, toNode }: FlowConnectionEnd,
+  from: PaletteFrom,
+  dropTarget: Element | null
+): { handle: string | null; node: string } | null {
+  if (toHandle?.id && toNode && toHandle.type !== from.type) {
+    return { handle: toHandle.id, node: toNode.id };
+  }
+  const port = facingPort(dropTarget?.closest(".react-flow__handle"), from);
+  const node =
+    port.node ??
+    dropTarget?.closest(".react-flow__node")?.getAttribute("data-id");
+  return node ? { handle: port.handle, node } : null;
+}
+
 /** No React Flow attribution in the canvas corner. */
 const PRO_OPTIONS = { hideAttribution: true };
 
@@ -915,7 +934,7 @@ function Canvas({
     connection: FlowConnectionEnd
   ) => {
     clearConnectionHints();
-    const { fromHandle, fromNode, toHandle, toNode } = connection;
+    const { fromHandle, fromNode } = connection;
     if (connection.isValid || !(fromHandle?.id && fromNode)) {
       return;
     }
@@ -926,7 +945,6 @@ function Canvas({
     };
     const pointer = pointerOf(event);
     const dropTarget = dropTargetOf(event, pointer);
-    // The port let go on, or the one React Flow snapped to within reach.
     const portElement = dropTarget?.closest(".react-flow__handle");
     if (
       portElement?.getAttribute("data-nodeid") === from.node &&
@@ -935,15 +953,9 @@ function Canvas({
       // Let go where it started: nothing to explain.
       return;
     }
-    const port =
-      toHandle?.id && toNode && toHandle.type !== from.type
-        ? { handle: toHandle.id, node: toNode.id }
-        : facingPort(portElement, from);
-    const onNode =
-      port.node ??
-      dropTarget?.closest(".react-flow__node")?.getAttribute("data-id");
-    if (onNode) {
-      dropOnto(from, onNode, port.handle);
+    const landed = landingOf(connection, from, dropTarget);
+    if (landed) {
+      dropOnto(from, landed.node, landed.handle);
       return;
     }
     if (rewiring()) {

@@ -92,11 +92,7 @@
     "apps/radio/src/lib/hooks/use-external-search.test.ts"
   ],
   "complexity": [
-    "apps/radio/src/components/radio/node/node-canvas.tsx",
-    "apps/radio/src/components/radio/node/node-source-row.tsx",
-    "apps/radio/src/components/radio/radio-mode-loader.test.ts",
-    "apps/radio/src/components/radio/radio-now-playing.tsx",
-    "apps/radio/src/components/radio/radio-search-bar.tsx"
+    "apps/radio/src/components/radio/radio-mode-loader.test.ts"
   ],
   "no-console": [
     "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",

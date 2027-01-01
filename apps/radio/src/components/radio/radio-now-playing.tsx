@@ -85,6 +85,8 @@ function Artwork({
   );
 }
 
+type Identity = ReturnType<typeof getIdentity>;
+
 function getIdentity(radio: Radio, metadata: LiveStatus | null | undefined) {
   const title = metadata?.title || metadata?.artist || radio.name;
   const hasNowPlaying = Boolean(metadata?.title || metadata?.artist);
@@ -221,6 +223,82 @@ export function RadioNowPlaying(props: RadioNowPlayingProps) {
   return <StationNowPlaying key={stationKey(props.radio)} {...props} />;
 }
 
+/**
+ * What is on, and where. It has room for all that a show can have, so that the next one moves
+ * nothing around it. Its own lines are new ones each time.
+ */
+function NowPlayingNames({
+  identity: { hasNowPlaying, subtitle, title },
+  isFeatured,
+  note,
+  radioName,
+}: {
+  identity: Identity;
+  isFeatured: boolean;
+  note: SourceNote;
+  radioName: string;
+}) {
+  const Heading = isFeatured ? "h2" : "h3";
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-1 flex-col justify-center",
+        isFeatured
+          ? "h-24 sm:h-28 lg:h-34 lg:w-full lg:flex-none lg:text-center"
+          : "h-16"
+      )}
+    >
+      <div className="relative min-w-0" key={title}>
+        {hasNowPlaying ? (
+          <NotedLine
+            className={cn("mb-0.5", isFeatured && "mb-1.5")}
+            isCentered={isFeatured}
+            note={note}
+          >
+            {radioName}
+          </NotedLine>
+        ) : null}
+        <Heading
+          className={cn(
+            "min-w-0 text-sm leading-snug font-semibold",
+            isFeatured &&
+              "text-lg leading-tight tracking-tight sm:text-xl lg:text-3xl"
+          )}
+        >
+          <span
+            className={
+              isFeatured
+                ? "line-clamp-2 [overflow-wrap:anywhere]"
+                : "block truncate"
+            }
+            dir="auto"
+            title={title}
+          >
+            {title}
+          </span>
+        </Heading>
+        {subtitle || !hasNowPlaying ? (
+          <NotedLine
+            className={cn(
+              "mt-0.5",
+              isFeatured && "mt-2 text-sm lg:text-base",
+              // Without a line of its own, the note hangs below the name. Two lines of trouble would
+              // hang out of a deck's card, and beside its cover there is room for them.
+              !subtitle &&
+                (isFeatured || !note.isTrouble) &&
+                "absolute inset-x-0 top-full mt-1 text-xs lg:text-xs"
+            )}
+            isCentered={isFeatured}
+            note={hasNowPlaying ? null : note}
+          >
+            {subtitle ?? null}
+          </NotedLine>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function StationNowPlaying({
   radio,
   metadata: newest = null,
@@ -238,8 +316,6 @@ function StationNowPlaying({
   const place = featured ? player : "card";
   const metadata = usePictured(newest, pictureOf(newest, place));
   const identity = getIdentity(radio, metadata);
-  const { hasNowPlaying, subtitle, title } = identity;
-  const Heading = featured ? "h2" : "h3";
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -261,12 +337,12 @@ function StationNowPlaying({
             <DialogTrigger
               render={
                 <button
-                  aria-label={`Details for ${title}`}
+                  aria-label={`Details for ${identity.title}`}
                   className={cn(
                     "focus-visible:ring-ring/50 block shrink-0 rounded-md transition-opacity outline-none hover:opacity-90 focus-visible:ring-3",
                     featured && "rounded-xl lg:rounded-2xl"
                   )}
-                  title={`View details for ${title}`}
+                  title={`View details for ${identity.title}`}
                   type="button"
                 />
               }
@@ -283,64 +359,12 @@ function StationNowPlaying({
               />
             </DialogTrigger>
           </div>
-          <div
-            // Room for all that a show can have, so that the next one moves nothing around it. Its own
-            // lines are new ones each time.
-            className={cn(
-              "flex min-w-0 flex-1 flex-col justify-center",
-              featured
-                ? "h-24 sm:h-28 lg:h-34 lg:w-full lg:flex-none lg:text-center"
-                : "h-16"
-            )}
-          >
-            <div className="relative min-w-0" key={title}>
-              {hasNowPlaying ? (
-                <NotedLine
-                  className={cn("mb-0.5", featured && "mb-1.5")}
-                  isCentered={featured}
-                  note={note}
-                >
-                  {radio.name}
-                </NotedLine>
-              ) : null}
-              <Heading
-                className={cn(
-                  "min-w-0 text-sm leading-snug font-semibold",
-                  featured &&
-                    "text-lg leading-tight tracking-tight sm:text-xl lg:text-3xl"
-                )}
-              >
-                <span
-                  className={
-                    featured
-                      ? "line-clamp-2 [overflow-wrap:anywhere]"
-                      : "block truncate"
-                  }
-                  dir="auto"
-                  title={title}
-                >
-                  {title}
-                </span>
-              </Heading>
-              {subtitle || !hasNowPlaying ? (
-                <NotedLine
-                  className={cn(
-                    "mt-0.5",
-                    featured && "mt-2 text-sm lg:text-base",
-                    // Without a line of its own, the note hangs below the name. Two lines of trouble would
-                    // hang out of a deck's card, and beside its cover there is room for them.
-                    !subtitle &&
-                      (featured || !note.isTrouble) &&
-                      "absolute inset-x-0 top-full mt-1 text-xs lg:text-xs"
-                  )}
-                  isCentered={featured}
-                  note={hasNowPlaying ? null : note}
-                >
-                  {subtitle ?? null}
-                </NotedLine>
-              ) : null}
-            </div>
-          </div>
+          <NowPlayingNames
+            identity={identity}
+            isFeatured={featured}
+            note={note}
+            radioName={radio.name}
+          />
         </div>
       </section>
       <NowPlayingDetails
@@ -421,18 +445,10 @@ function NowPlayingDetails(props: NowPlayingDetailsProps) {
   );
 }
 
-function NowPlayingDetailsContent({
-  radio,
+function StreamInformation({
   metadata,
-  identity: { title, subtitle, hasNowPlaying, location },
-}: NowPlayingDetailsProps) {
-  const description = metadata?.description?.trim();
-  const stationDescription = radio.description?.trim();
-  const hasSeparateDescription = Boolean(
-    description && description !== stationDescription
-  );
-  const stationLabel = isLiveRadioSource(radio) ? "Station details" : "Details";
-  const aboutLabel = hasNowPlaying ? "Show & station" : stationLabel;
+  radio,
+}: Pick<NowPlayingDetailsProps, "metadata" | "radio">) {
   const streamInfo = [
     ["Stream", radio.streamUrl],
     ["Format", radio.streamFormat?.toUpperCase()],
@@ -445,7 +461,44 @@ function NowPlayingDetailsContent({
       metadata ? new Date(metadata.sampledAt).toLocaleString() : null,
     ],
   ].filter(([, value]) => value);
+  return (
+    <details className="group border-border-subtle border-t pt-5">
+      <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-xs outline-none focus-visible:ring-3 [&::-webkit-details-marker]:hidden">
+        Stream information
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="size-4 transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <dl className="mt-4 space-y-3 text-xs">
+        {streamInfo.map(([label, value]) => (
+          <div
+            className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4"
+            key={label}
+          >
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 leading-relaxed [overflow-wrap:anywhere] break-words">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
 
+function NowPlayingDetailsContent({
+  radio,
+  metadata,
+  identity: { title, subtitle, hasNowPlaying, location },
+}: NowPlayingDetailsProps) {
+  const description = metadata?.description?.trim();
+  const stationDescription = radio.description?.trim();
+  const hasSeparateDescription = Boolean(
+    description && description !== stationDescription
+  );
+  const stationLabel = isLiveRadioSource(radio) ? "Station details" : "Details";
+  const aboutLabel = hasNowPlaying ? "Show & station" : stationLabel;
   return (
     <>
       <div className="border-border-subtle flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
@@ -534,28 +587,7 @@ function NowPlayingDetailsContent({
           location={location}
           radio={radio}
         />
-        <details className="group border-border-subtle border-t pt-5">
-          <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-xs outline-none focus-visible:ring-3 [&::-webkit-details-marker]:hidden">
-            Stream information
-            <ChevronDownIcon
-              aria-hidden="true"
-              className="size-4 transition-transform group-open:rotate-180"
-            />
-          </summary>
-          <dl className="mt-4 space-y-3 text-xs">
-            {streamInfo.map(([label, value]) => (
-              <div
-                className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4"
-                key={label}
-              >
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 leading-relaxed [overflow-wrap:anywhere] break-words">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </details>
+        <StreamInformation metadata={metadata} radio={radio} />
       </div>
     </>
   );

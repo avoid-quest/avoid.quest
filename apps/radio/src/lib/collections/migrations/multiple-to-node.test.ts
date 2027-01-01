@@ -9,7 +9,6 @@ import {
   test,
 } from "bun:test";
 
-import * as errorSdk from "@avoid.quest/error";
 import { DEFAULT_EFFECT_TEMPO } from "@avoid.quest/media/opendaw";
 
 import type { Radio } from "@/lib/audio/playback/types";
@@ -18,6 +17,7 @@ import {
   buildNodeSessionFromGraph,
   buildNodeSessionFromTemplate,
 } from "@/lib/node-graph/template-sessions";
+import * as reports from "@/lib/report-failure";
 import { empty, recordOf, standIn } from "@/lib/test-values";
 
 import {
@@ -558,7 +558,9 @@ describe("migrateMultipleSession", () => {
   });
 
   test("still deletes multiple when the node insert fails", () => {
-    const told = spyOn(errorSdk, "captureError").mockReturnValue(undefined);
+    // A browser tells only the first failure, which may have been another test's.
+    const report = mock((_error: unknown) => undefined);
+    const told = spyOn(reports, "reportFirstFailureOf").mockReturnValue(report);
     const deleted: string[] = [];
     const sessions = standIn<typeof playbackSessionsCollection>({
       delete: (id: string) => deleted.push(id),
@@ -573,7 +575,8 @@ describe("migrateMultipleSession", () => {
       expect(() =>
         migrateMultipleSession({ ...collections, sessions }, storage)
       ).not.toThrow();
-      expect(told).toHaveBeenCalledTimes(1);
+      expect(told.mock.calls).toEqual([["migrateMultiple"]]);
+      expect(report).toHaveBeenCalledTimes(1);
     } finally {
       told.mockRestore();
     }

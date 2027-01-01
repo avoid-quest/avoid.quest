@@ -224,6 +224,15 @@ describe("paletteEntries", () => {
   });
 });
 
+function names(
+  entries: ReturnType<typeof paletteEntries>,
+  section: string
+): string[] {
+  return entries
+    .filter((entry) => entry.section === section)
+    .map((entry) => entry.name);
+}
+
 describe("paletteEntries: audio inputs and output devices", () => {
   const devices = {
     inputs: [
@@ -236,15 +245,6 @@ describe("paletteEntries: audio inputs and output devices", () => {
       { deviceId: "hdmi", label: "Monitor" },
     ],
   };
-
-  function names(
-    entries: ReturnType<typeof paletteEntries>,
-    section: string
-  ): string[] {
-    return entries
-      .filter((entry) => entry.section === section)
-      .map((entry) => entry.name);
-  }
 
   test("Sources list Audio input and one entry per input, set to it", () => {
     const entries = paletteEntries(patch, { devices, displayCapture: true });
@@ -438,6 +438,19 @@ describe("templates", () => {
   });
 });
 
+const delay = (id: string) =>
+  createPaletteNode("Delay", id, { x: 0, y: 0 }, null, null);
+
+const cable = (source: string, target: string) => ({
+  gain: 1,
+  id: `${source}->${target}`,
+  muted: false,
+  source,
+  sourceHandle: AUDIO_OUT_HANDLE,
+  target,
+  targetHandle: AUDIO_IN_HANDLE,
+});
+
 describe("addPaletteNode", () => {
   test("a Station picked without a cable is wired to Speakers", () => {
     const { graph, nodeId } = addPaletteNode(patch, {
@@ -478,17 +491,6 @@ describe("addPaletteNode", () => {
 
   test("a dropped source connects to branches that meet at an output", () => {
     const blank = buildNodeGraphFromTemplate("blank", {});
-    const delay = (id: string) =>
-      createPaletteNode("Delay", id, { x: 0, y: 0 }, null, null);
-    const cable = (source: string, target: string) => ({
-      gain: 1,
-      id: `${source}->${target}`,
-      muted: false,
-      source,
-      sourceHandle: AUDIO_OUT_HANDLE,
-      target,
-      targetHandle: AUDIO_IN_HANDLE,
-    });
     // Branches with no source yet: nothing to join until one comes in.
     const fanOut = {
       ...blank,
@@ -1156,16 +1158,16 @@ describe("rewireTargets", () => {
   });
 });
 
-describe("cable surgery entries", () => {
-  const fxEntry = (type: "Compressor" | "filter" | "Delay") =>
-    ({
-      id: type,
-      kind: "node",
-      name: type,
-      section: "fx",
-      type,
-    }) satisfies PaletteNodeEntry;
+const fxEntry = (type: "Compressor" | "filter" | "Delay") =>
+  ({
+    id: type,
+    kind: "node",
+    name: type,
+    section: "fx",
+    type,
+  }) satisfies PaletteNodeEntry;
 
+describe("cable surgery entries", () => {
   test("I on a cable offers only what goes into it, then inserts it", () => {
     const entries = paletteEntries(patch, { into: "src-a->speakers" });
     const sections = new Set(entries.map((entry) => entry.section));

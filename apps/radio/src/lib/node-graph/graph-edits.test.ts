@@ -204,6 +204,9 @@ describe("freshNodeId", () => {
   });
 });
 
+const positionOf = (graph: NodeGraph, nodeId: string | null) =>
+  graph.nodes.find((node) => node.id === nodeId)?.position;
+
 describe("where a new node lands", () => {
   const audioInput = {
     device: { deviceId: "mic", label: "Desk mic" },
@@ -220,8 +223,6 @@ describe("where a new node lands", () => {
     section: "sources",
     type: "station",
   } as const;
-  const positionOf = (graph: NodeGraph, nodeId: string | null) =>
-    graph.nodes.find((node) => node.id === nodeId)?.position;
 
   test("an Audio input stacks below the others, and a Station below it", () => {
     const start = patch(radio("a"));
@@ -388,6 +389,19 @@ describe("where a new node lands", () => {
     });
   });
 });
+
+const branchSettings = (graph: NodeGraph) => {
+  const [effect] = compile(graph).lanes.get("src-a")?.effects ?? [];
+  if (effect?.type !== "AudioEffectComposite") {
+    throw new Error("Expected a Split");
+  }
+  return effect.chains.map(({ gain, id, pan, solo }) => ({
+    gain,
+    id,
+    pan,
+    solo,
+  }));
+};
 
 describe("reconnectEdge", () => {
   test.each([
@@ -623,18 +637,6 @@ describe("reconnectEdge", () => {
     const after = compile(edit.graph);
     expect(before.issues).toEqual([]);
     expect(after.issues).toEqual([]);
-    const branchSettings = (graph: NodeGraph) => {
-      const [effect] = compile(graph).lanes.get("src-a")?.effects ?? [];
-      if (effect?.type !== "AudioEffectComposite") {
-        throw new Error("Expected a Split");
-      }
-      return effect.chains.map(({ gain, id, pan, solo }) => ({
-        gain,
-        id,
-        pan,
-        solo,
-      }));
-    };
     expect(branchSettings(edit.graph)).toEqual(branchSettings(leveled));
     expect(branchSettings(edit.graph)[0]).toMatchObject({
       pan: -0.75,
@@ -894,16 +896,17 @@ describe("setEffectParams", () => {
   });
 });
 
+const keyFrom = (target: string) => ({
+  source: "src-b",
+  sourceHandle: "out:audio:main",
+  target,
+  targetHandle: "in:sidechain:key",
+});
+
 describe("connectNodes: key cables", () => {
   const start = patch(radio("a"), radio("b"));
   const withFx = (type: "Vocoder" | "Compressor") =>
     withLoose(start, type).graph;
-  const keyFrom = (target: string) => ({
-    source: "src-b",
-    sourceHandle: "out:audio:main",
-    target,
-    targetHandle: "in:sidechain:key",
-  });
   const effectOf = (graph: ReturnType<typeof withFx>, id: string) =>
     graph.nodes.find((node) => node.id === id)?.data as {
       effect: Record<string, unknown>;
@@ -1119,6 +1122,34 @@ describe("insertNodeOnEdge", () => {
     ).toBe(true);
   });
 });
+
+const effectNode = (id: string, type: EffectNodeType) => ({
+  data: { effect: createNodeEffectConfig(type, id) },
+  id,
+  position: { x: 0, y: 0 },
+  type,
+});
+
+const audioCable = (
+  source: string,
+  target: string,
+  from = "main",
+  extra: Partial<NodeGraph["edges"][number]> = {}
+) => ({
+  id: `${source}->${target}:${from}`,
+  source,
+  sourceHandle: `out:audio:${from}`,
+  target,
+  targetHandle: "in:audio:main",
+  ...extra,
+});
+
+const chainGains = (graph: NodeGraph) => {
+  const [effect] = compile(graph).lanes.get("src-a")?.effects ?? [];
+  return effect && isEffectContainer(effect)
+    ? effect.chains.map(({ gain, muted }) => ({ gain, muted }))
+    : null;
+};
 
 describe("removeNodesHealed", () => {
   test("deleting A -> X -> B heals into A -> B with the cable in's id", () => {
@@ -1433,44 +1464,25 @@ describe("removeNodesHealed", () => {
   });
 
   test("deleting a nested split hands its pan to the outer split's cables", () => {
-    const effect = (id: string, type: EffectNodeType) => ({
-      data: { effect: createNodeEffectConfig(type, id) },
-      id,
-      position: { x: 0, y: 0 },
-      type,
-    });
-    const cable = (
-      source: string,
-      target: string,
-      from = "main",
-      extra: Partial<NodeGraph["edges"][number]> = {}
-    ) => ({
-      id: `${source}->${target}:${from}`,
-      source,
-      sourceHandle: `out:audio:${from}`,
-      target,
-      targetHandle: "in:audio:main",
-      ...extra,
-    });
     const start = patch(radio("a"));
     const nested = nodeGraphSchema.parse({
       ...start,
       edges: [
-        cable("src-a", "outer"),
-        cable("outer", "inner", "branch-1", { pan: -0.5, solo: true }),
-        cable("outer", "merge-outer", "branch-2"),
-        cable("inner", "Delay", "branch-1", { pan: 0.25 }),
-        cable("inner", "crush", "branch-2", { solo: true }),
-        cable("Delay", "merge-outer"),
-        cable("crush", "merge-outer"),
-        cable("merge-outer", SPEAKERS_NODE_ID),
+        audioCable("src-a", "outer"),
+        audioCable("outer", "inner", "branch-1", { pan: -0.5, solo: true }),
+        audioCable("outer", "merge-outer", "branch-2"),
+        audioCable("inner", "Delay", "branch-1", { pan: 0.25 }),
+        audioCable("inner", "crush", "branch-2", { solo: true }),
+        audioCable("Delay", "merge-outer"),
+        audioCable("crush", "merge-outer"),
+        audioCable("merge-outer", SPEAKERS_NODE_ID),
       ],
       nodes: [
         ...start.nodes,
-        effect("outer", "AudioEffectComposite"),
-        effect("inner", "AudioEffectComposite"),
-        effect("Delay", "Delay"),
-        effect("crush", "Crusher"),
+        effectNode("outer", "AudioEffectComposite"),
+        effectNode("inner", "AudioEffectComposite"),
+        effectNode("Delay", "Delay"),
+        effectNode("crush", "Crusher"),
         {
           data: {},
           id: "merge-outer",
@@ -1515,12 +1527,6 @@ describe("removeNodesHealed", () => {
     const splitNode = split.graph.nodes.find(
       (node) => node.type === "AudioEffectComposite"
     );
-    const chainGains = (graph: NodeGraph) => {
-      const [effect] = compile(graph).lanes.get("src-a")?.effects ?? [];
-      return effect && isEffectContainer(effect)
-        ? effect.chains.map(({ gain, muted }) => ({ gain, muted }))
-        : null;
-    };
     expect(chainGains(split.graph)).toEqual([
       { gain: NEW_BRANCH, muted: false },
       { gain: NEW_BRANCH, muted: false },
@@ -1672,6 +1678,11 @@ describe("swapEffect", () => {
   });
 });
 
+const trims = (graph: NodeGraph) =>
+  compile(graph)
+    .lanes.get("src-a")
+    ?.effects.map(({ enabled, signalGain }) => ({ enabled, signalGain }));
+
 describe("toggleBypass", () => {
   const start = inserted(
     patch(radio("a")),
@@ -1680,10 +1691,6 @@ describe("toggleBypass", () => {
   ).graph;
 
   test("B toggles the first FX, which carries the lane's trim only while it is on", () => {
-    const trims = (graph: NodeGraph) =>
-      compile(graph)
-        .lanes.get("src-a")
-        ?.effects.map(({ enabled, signalGain }) => ({ enabled, signalGain }));
     expect(trims(start)).toEqual([{ enabled: true, signalGain: 1 }]);
     const bypassed = toggleBypass(start, ["Compressor", "src-a"]);
     expect(effectIn(bypassed, "Compressor").enabled).toBe(false);
@@ -1706,11 +1713,10 @@ describe("toggleBypass", () => {
   });
 });
 
-describe("setDeviceParams", () => {
-  const withDevices = () =>
-    withLoose(withLoose(patch(radio("a")), "deviceIn").graph, "deviceOut")
-      .graph;
+const withDevices = () =>
+  withLoose(withLoose(patch(radio("a")), "deviceIn").graph, "deviceOut").graph;
 
+describe("setDeviceParams", () => {
   test("sets an Audio input's device and channels, and an Output device's device", () => {
     let graph = setDeviceParams(withDevices(), "deviceIn", {
       channelSelection: { left: 1, right: 1 },
@@ -1762,6 +1768,9 @@ describe("setDeviceParams", () => {
     expect(validate(mutedCopy)).toEqual([]);
   });
 });
+
+const chains = (effect: Record<string, unknown>) =>
+  (effect.chains as { id: string }[]).map((chain) => chain.id);
 
 describe("duplicateNodes", () => {
   test("copies get new ids, offsets, and the cables between them", () => {
@@ -1941,8 +1950,6 @@ describe("duplicateNodes", () => {
     ]);
 
     const [copyId] = nodeIds;
-    const chains = (effect: Record<string, unknown>) =>
-      (effect.chains as { id: string }[]).map((chain) => chain.id);
     const originalChains = chains(effectIn(graph, original?.id ?? ""));
     expect(
       originalChains.every((id) => id.startsWith(`${original?.id}:`))

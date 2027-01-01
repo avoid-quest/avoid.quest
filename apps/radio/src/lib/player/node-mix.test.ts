@@ -101,6 +101,20 @@ const sendsOf = ({ channels }: NodeMix, id: string) =>
     ])
   );
 
+const loud = (gainDb: number) =>
+  mixOf(
+    graphOf(
+      [station("a"), node("g", "gain", { gainDb })],
+      [cable("a", "g", { gain: 4 }), cable("g", "speakers")]
+    )
+  );
+
+const graphAt = (volume: number) =>
+  graphOf(
+    [station("a", { volume }), station("b"), fx("e", "Delay")],
+    [cable("a", "e"), cable("b", "e"), cable("e", "speakers")]
+  );
+
 describe("a patch as a mix", () => {
   test("the Duck template: the talk pushes the music down", () => {
     const { channels, outputs } = mixOf(
@@ -169,36 +183,30 @@ describe("a patch as a mix", () => {
   };
 
   test("a cable louder than the player's sends goes through more of them", () => {
-    const loud = (gainDb: number) =>
-      mixOf(
-        graphOf(
-          [station("a"), node("g", "gain", { gainDb })],
-          [cable("a", "g", { gain: 4 }), cable("g", "speakers")]
-        )
-      );
     expect(loudness(loud(20), "n:a")).toBeCloseTo(40);
     expect(loudness(loud(24), "n:a")).toBeCloseTo(63.4, 1);
     expect(sendsOf(loud(0), "n:a")).toEqual({ main: 4 });
   });
 
+  const heard = (gain: number) => {
+    const mix = mixOf(
+      graphOf(
+        [
+          station("a"),
+          fx("st", "StereoComposite", { dryWet: 0.5, outputGain: 2 }),
+          node("out", "deviceOut", { deviceId: "kitchen" }),
+        ],
+        [
+          cable("a", "st"),
+          cable("st", "speakers", { ...from("left"), gain, id: "l" }),
+          cable("st", "out", { ...from("right"), id: "r" }),
+        ]
+      )
+    );
+    return loudness(mix, "port:0:st");
+  };
+
   test("what goes through a Split and what goes past it count as one, however loud they are", () => {
-    const heard = (gain: number) => {
-      const mix = mixOf(
-        graphOf(
-          [
-            station("a"),
-            fx("st", "StereoComposite", { dryWet: 0.5, outputGain: 2 }),
-            node("out", "deviceOut", { deviceId: "kitchen" }),
-          ],
-          [
-            cable("a", "st"),
-            cable("st", "speakers", { ...from("left"), gain, id: "l" }),
-            cable("st", "out", { ...from("right"), id: "r" }),
-          ]
-        )
-      );
-      return loudness(mix, "port:0:st");
-    };
     expect(heard(1)).toBeCloseTo(2);
     // A cable leaves the dry way alone, as in openDAW.
     expect(heard(4)).toBeCloseTo(5);
@@ -355,14 +363,9 @@ describe("a patch as a mix", () => {
   });
 
   test("what doesn't change stays the same object, which the player skips", () => {
-    const graph = (volume: number) =>
-      graphOf(
-        [station("a", { volume }), station("b"), fx("e", "Delay")],
-        [cable("a", "e"), cable("b", "e"), cable("e", "speakers")]
-      );
     const queues = new Map(["a", "b"].map((id) => [id, queueOf(radio(id))]));
-    const before = mixOf(graph(1), { queues });
-    const after = mixOf(graph(0.5), { queues }, before);
+    const before = mixOf(graphAt(1), { queues });
+    const after = mixOf(graphAt(0.5), { queues }, before);
     expect(after.channels["n:a"]).not.toBe(before.channels["n:a"]);
     expect(after.channels["n:b"]).toBe(before.channels["n:b"]);
     expect(after.channels["unit:e"]).toBe(before.channels["unit:e"]);

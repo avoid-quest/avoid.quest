@@ -169,6 +169,13 @@ describe("validate: the migrated Multiple layout", () => {
   });
 });
 
+const band = (index: number) => ({
+  source: "bands",
+  sourceHandle: `out:audio:band-${index}`,
+  target: "speakers",
+  targetHandle: "in:audio:main",
+});
+
 describe("validate: port kinds", () => {
   test("parameter cable identity uses the effective parameter, not the cable id", () => {
     const patch = graph(
@@ -435,12 +442,6 @@ describe("validate: port kinds", () => {
       [station("a"), threeBands, speakers],
       [audio("a", "bands")]
     );
-    const band = (index: number) => ({
-      source: "bands",
-      sourceHandle: `out:audio:band-${index}`,
-      target: "speakers",
-      targetHandle: "in:audio:main",
-    });
 
     expect(connectionVerdict(patch, band(3))).toEqual({ ok: true });
     expect(codes(validateConnection(patch, band(4)))).toEqual([
@@ -993,6 +994,13 @@ describe("validate: feedback", () => {
   });
 });
 
+const keyInto = (source: string, target: string) => ({
+  source,
+  sourceHandle: "out:audio:main",
+  target,
+  targetHandle: "in:sidechain:key",
+});
+
 describe("validateConnection", () => {
   const base = graph(
     [station("a"), node("mix", "merge"), fx("echo", "Delay"), speakers],
@@ -1102,12 +1110,6 @@ describe("validateConnection", () => {
         key("talk", "comp"),
       ]
     );
-    const keyInto = (source: string, target: string) => ({
-      source,
-      sourceHandle: "out:audio:main",
-      target,
-      targetHandle: "in:sidechain:key",
-    });
 
     test("a first key from a station lane connects", () => {
       const unkeyed = {

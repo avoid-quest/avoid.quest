@@ -70,6 +70,13 @@ function turnedDown(nodes: object[], edges: object[]) {
 
 const DOWN = Number(EQUAL_POWER.toFixed(4));
 
+/** Distortion beside the dry sound, the way to run an effect in parallel. */
+const parallel = (radio: object | null = KEXP) => ({
+  edges: [cable("src", "dist"), cable("src", "out"), cable("dist", "out")],
+  nodes: [station("src", radio), fx("distortion", "dist"), speakers],
+  version: 2,
+});
+
 describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", () => {
   const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
@@ -85,13 +92,6 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
   afterEach(() => {
     delete page.crossOriginIsolated;
     Object.assign(globalThis, { AudioWorkletNode });
-  });
-
-  /** Distortion beside the dry sound, the way to run an effect in parallel. */
-  const parallel = (radio: object | null = KEXP) => ({
-    edges: [cable("src", "dist"), cable("src", "out"), cable("dist", "out")],
-    nodes: [station("src", radio), fx("distortion", "dist"), speakers],
-    version: 2,
   });
 
   test("plays a fan-out without a Split as loud as before", () => {

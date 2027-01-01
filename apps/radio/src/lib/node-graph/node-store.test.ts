@@ -147,6 +147,14 @@ function volumeOf(store: NodeStore, id: string): number | undefined {
   return node?.type === "station" ? node.data.volume : undefined;
 }
 
+const moveTo = (x: number) => (current: NodeGraph) =>
+  moveNodes(current, new Map([["src-a", { x, y: 0 }]]));
+
+const hidden = (entry: NodeGraph | null) => {
+  const node = entry?.nodes.find((candidate) => candidate.id === "src-a");
+  return node?.type === "station" ? node.data.radio?.enabled : undefined;
+};
+
 describe("node store undo", () => {
   test("retained documents include current edits, snapshots and redo, without duplicates", () => {
     const store = createNodeStore(graph);
@@ -289,8 +297,6 @@ describe("node store undo", () => {
 
   test("an amend after an uncommitted edit or an undo is a step of its own", () => {
     const store = createNodeStore(graph);
-    const moveTo = (x: number) => (current: NodeGraph) =>
-      moveNodes(current, new Map([["src-a", { x, y: 0 }]]));
     commitNodeGraph(moveTo(5), store, "snapshot");
     const nudged = store.state.graph;
     commitNodeGraph(
@@ -345,10 +351,6 @@ describe("node store undo", () => {
       "rebase"
     );
 
-    const hidden = (entry: NodeGraph | null) => {
-      const node = entry?.nodes.find((candidate) => candidate.id === "src-a");
-      return node?.type === "station" ? node.data.radio?.enabled : undefined;
-    };
     expect(hidden(store.state.graph)).toBe(false);
     expect(store.state.history.present).toBe(store.state.graph);
     expect(store.state.history.past).toEqual([]);

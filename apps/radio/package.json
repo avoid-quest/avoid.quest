@@ -14,7 +14,7 @@
     "check:node-chunk": "bun scripts/check-node-chunk.ts",
     "dev": "vite dev --port 3000",
     "preview": "vite preview",
-    "test": "bun test",
+    "test": "bun test --parallel=4",
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {

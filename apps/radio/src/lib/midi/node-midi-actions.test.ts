@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import { knobsOf } from "@avoid.quest/media/opendaw";
+import { z } from "zod";
 
 import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { removeNodes, setEffectParams } from "@/lib/node-graph/graph-edits";
@@ -15,7 +16,7 @@ import { addPaletteNode } from "@/lib/node-graph/palette";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
-import { present } from "@/lib/test-values";
+import { partOf, present } from "@/lib/test-values";
 
 import { createMidiControl } from "./midi-control.fixture";
 import type {
@@ -72,8 +73,9 @@ function storeCommit(store: NodeStore): NodeMidiCommit {
 
 function effectOf(store: NodeStore, nodeId: string): Record<string, unknown> {
   const node = store.state.graph?.nodes.find((entry) => entry.id === nodeId);
-  const data = node?.data as { effect: Record<string, unknown> } | undefined;
-  return data?.effect ?? {};
+  return z
+    .record(z.string(), z.unknown())
+    .parse(partOf(node, "data", "effect"));
 }
 
 class MemoryPersistence implements MidiMappingPersistence {
@@ -267,8 +269,10 @@ describe("createNodeMidiActions", () => {
 
     byTarget.get("node:lp:frequency")?.dispatch(0.5);
     const filter = store.state.graph?.nodes.find((node) => node.id === "lp");
-    const data = filter?.data as { frequency: number } | undefined;
-    expect(data?.frequency).toBeCloseTo(Math.sqrt(20 * 20_000), 6);
+    expect(partOf(filter, "data", "frequency")).toBeCloseTo(
+      Math.sqrt(20 * 20_000),
+      6
+    );
 
     const { enabled } = effectOf(store, "comp");
     byTarget.get("node:comp:enabled")?.dispatch(1);
@@ -362,9 +366,7 @@ describe("createNodeMidiActions", () => {
     expect(effectOf(store, "comp").outputGain).toBe(0);
     byTarget.get("node:lp:frequency")?.dispatch(2);
     const filter = store.state.graph?.nodes.find((node) => node.id === "lp");
-    expect((filter?.data as { frequency: number } | undefined)?.frequency).toBe(
-      20_000
-    );
+    expect(partOf(filter, "data", "frequency")).toBe(20_000);
 
     // The patch stays one the strict FX schema reads.
     expect(nodeGraphSchema.safeParse(store.state.graph).success).toBe(true);

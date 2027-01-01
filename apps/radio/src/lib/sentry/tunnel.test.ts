@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 
-import { asFetch } from "@/lib/metadata/test-network";
+import { asFetch, urlOf } from "@/lib/metadata/test-network";
 import { moduleOf } from "@/lib/test-values";
 
 import {
@@ -261,17 +261,19 @@ describe("getProjectIdFromDsn", () => {
 
 describe("handleSentryTunnelRequest", () => {
   test("forwards an allowed envelope through the tunnel service", async () => {
-    const fetchImpl = (async (url: string | URL, init?: RequestInit) => {
-      await Promise.resolve();
-      expect(String(url)).toBe(
-        "https://o123.ingest.us.sentry.io/api/9876543210/envelope/"
-      );
-      expect(init?.method).toBe("POST");
-      expect(init?.headers).toEqual({
-        "Content-Type": "application/x-sentry-envelope",
-      });
-      return new Response(null, { status: 202 });
-    }) as unknown as typeof fetch;
+    const fetchImpl = asFetch(
+      async (url: RequestInfo | URL, init?: RequestInit) => {
+        await Promise.resolve();
+        expect(urlOf(url)).toBe(
+          "https://o123.ingest.us.sentry.io/api/9876543210/envelope/"
+        );
+        expect(init?.method).toBe("POST");
+        expect(init?.headers).toEqual({
+          "Content-Type": "application/x-sentry-envelope",
+        });
+        return new Response(null, { status: 202 });
+      }
+    );
     const envelope = new TextEncoder().encode(
       `{"dsn":"${TEST_SENTRY_DSN}"}\n{"type":"event"}\n{}`
     );

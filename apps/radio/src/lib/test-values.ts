@@ -29,6 +29,16 @@ export function partOf(whole: unknown, ...path: (number | string)[]): unknown {
   return part;
 }
 
+/** Takes every row out of a collection. */
+export function empty<Key>(collection: {
+  delete: (key: Key) => unknown;
+  state: ReadonlyMap<Key, unknown>;
+}) {
+  for (const key of [...collection.state.keys()]) {
+    collection.delete(key);
+  }
+}
+
 /** An object that was saved as JSON. What is in it is still to be looked at. */
 export const recordOf = (
   json: string | null | undefined

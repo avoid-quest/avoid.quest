@@ -119,9 +119,9 @@ describe("a show and its picture", () => {
   /** The picture that is asked for, and what the lock screen is told. */
   const wait = (now: OnAir | null) => {
     const picture = window.document.createElement("img");
-    globalThis.Image = function image() {
+    Reflect.set(globalThis, "Image", function image() {
       return picture;
-    } as never;
+    });
     const tell = mock((_now: OnAir | null) => undefined);
     return { picture, stop: whenPictured(station, now, tell), tell };
   };

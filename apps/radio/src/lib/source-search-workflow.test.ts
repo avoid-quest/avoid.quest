@@ -1,8 +1,10 @@
 import { afterEach, expect, jest, mock, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio";
+import type { UnifiedSearchResult } from "@/lib/platform-types";
 import { createStationDiscovery } from "@/lib/stations/station-discovery";
 import type { StationDiscoveryCandidate } from "@/lib/stations/station-discovery";
+import { standIn } from "@/lib/test-values";
 
 import { createSourceSearchWorkflow } from "./source-search-workflow";
 import type { SourceSearchResult } from "./source-search-workflow";
@@ -28,14 +30,14 @@ const candidate = (
 function setup() {
   const searchPlatform = mock(({ platform }: { platform: string }) =>
     Promise.resolve([
-      {
+      standIn<UnifiedSearchResult>({
         artist: platform,
         id: platform,
-        platform: platform as "bandcamp",
+        platform,
         title: "Ambient track",
-        type: "track" as const,
+        type: "track",
         url: `https://example.com/${platform}`,
-      },
+      }),
     ])
   );
   const radioBrowser = {

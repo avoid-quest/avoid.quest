@@ -159,26 +159,23 @@ describe("handleRecognizeRequest", () => {
     expect(response.status).toBe(200);
   });
 
-  test.each([
+  test.each<[string, Record<string, string>]>([
     ["a foreign Origin", { origin: "https://evil.test" }],
     ["a missing Origin", { origin: "" }],
     ["Sec-Fetch-Site: same-site", { "sec-fetch-site": "same-site" }],
     ["Sec-Fetch-Site: cross-site", { "sec-fetch-site": "cross-site" }],
     ["Sec-Fetch-Site: none", { "sec-fetch-site": "none" }],
-  ] as [string, Record<string, string>][])(
-    "rejects %s with 403",
-    async (_label, headers) => {
-      const request = makeRequest({ headers });
-      if (headers.origin === "") {
-        request.headers.delete("origin");
-      }
-      const response = await call(request);
-
-      await expectProblem(response, 403, "RECOGNIZE_CROSS_ORIGIN");
-      expect(limitMock).not.toHaveBeenCalled();
-      expect(lookupMock).not.toHaveBeenCalled();
+  ])("rejects %s with 403", async (_label, headers) => {
+    const request = makeRequest({ headers });
+    if (headers.origin === "") {
+      request.headers.delete("origin");
     }
-  );
+    const response = await call(request);
+
+    await expectProblem(response, 403, "RECOGNIZE_CROSS_ORIGIN");
+    expect(limitMock).not.toHaveBeenCalled();
+    expect(lookupMock).not.toHaveBeenCalled();
+  });
 
   test.each([
     ["absent", {}],

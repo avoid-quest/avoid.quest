@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 
+import { standIn } from "@/lib/test-values";
+
 import { createRadioMetadataWorkflow } from "./metadata-workflow";
 import { testNetwork, testStore } from "./test-network";
 import type { RadioMetadataResponse } from "./types";
@@ -140,11 +142,11 @@ describe("radio metadata API", () => {
 
     setSystemTime(start + 899_000);
     const other = worker({ fetchImpl, store });
-    const repeated = await other(request);
+    const repeated: { body: object } = await other(request);
     expect(repeated.body).toEqual({
       ...first.body,
       refreshAfterMs: 1000,
-    } as RadioMetadataResponse);
+    });
     const elsewhere = await other(airtime("https://other.example/live-info"));
     expect(codeOf(elsewhere.body)).toBe("Track 2");
 
@@ -334,7 +336,7 @@ describe("radio metadata API and private addresses", () => {
   test("refuses bad requests before it asks anybody", async () => {
     const { calls, fetchImpl } = testNetwork(() => status(200));
     const read = worker({ fetchImpl });
-    for (const [params, expected] of [
+    const refused: [Params, string][] = [
       [{ kind: "icy" }, "400 RADIO_METADATA_URL_REQUIRED"],
       [
         { kind: "icy", url: "ftp://a.example" },
@@ -358,7 +360,8 @@ describe("radio metadata API and private addresses", () => {
       [{ kind: "none", url: STREAM }, "200 RADIO_METADATA_UNSUPPORTED"],
       [{ stationId: "not-exported" }, "404 RADIO_METADATA_UNSUPPORTED"],
       [{ stationId: "" }, "404 RADIO_METADATA_UNSUPPORTED"],
-    ] as [Params, string][]) {
+    ];
+    for (const [params, expected] of refused) {
       const { body, status: code } = await read(params);
       expect(`${code} ${codeOf(body)}`).toBe(expected);
     }
@@ -375,7 +378,7 @@ test("reports what it didn't expect, without telling the listener", async () => 
     },
     fetchImpl,
     // Not a store at all: kit passes over one that fails, not over this.
-    store: {} as never,
+    store: standIn({}),
   })({ kind: "icy", url: STREAM });
   expect([code, codeOf(body)]).toEqual([502, "RADIO_METADATA_UPSTREAM_ERROR"]);
   expect(reported).toHaveLength(1);

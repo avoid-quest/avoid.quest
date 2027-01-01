@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 // biome-ignore lint/performance/noNamespaceImport: observe the production SDK capture boundary
 import * as Sentry from "@sentry/core";
 
-import { recordOf } from "@/lib/test-values";
+import { instanceOf, recordOf } from "@/lib/test-values";
 
 /** Captures the Worker logger's JSON lines for the duration of `run`. */
 async function captureLogs<A>(
@@ -92,7 +92,7 @@ describe("validateAuthAndRateLimit", () => {
     );
 
     expect(result).toBeInstanceOf(Response);
-    expect((result as Response).status).toBe(429);
+    expect(instanceOf(Response, result).status).toBe(429);
     expect(limitMock).not.toHaveBeenCalled();
   });
 
@@ -116,7 +116,7 @@ describe("validateAuthAndRateLimit", () => {
     );
 
     expect(result).toBeInstanceOf(Response);
-    expect((result as Response).status).toBe(429);
+    expect(instanceOf(Response, result).status).toBe(429);
     expect(limitMock).not.toHaveBeenCalled();
   });
 
@@ -136,7 +136,7 @@ describe("validateAuthAndRateLimit", () => {
     );
 
     expect(result).toBeInstanceOf(Response);
-    expect((result as Response).status).toBe(429);
+    expect(instanceOf(Response, result).status).toBe(429);
     expect(limitMock).not.toHaveBeenCalled();
   });
 
@@ -164,9 +164,9 @@ describe("validateAuthAndRateLimit", () => {
       await validateAuthAndRateLimit(request, env, "feedback"),
     ]);
 
-    expect(result.map((response) => (response as Response).status)).toEqual([
-      401, 429,
-    ]);
+    expect(
+      result.map((response) => instanceOf(Response, response).status)
+    ).toEqual([401, 429]);
     expect(lines).toMatchObject([
       {
         annotations: {

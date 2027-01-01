@@ -5,7 +5,7 @@ import { effect as makeEffect } from "@avoid.quest/media/opendaw";
 import { z } from "zod";
 
 import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
-import { recordOf } from "@/lib/test-values";
+import { instanceOf, partOf, recordOf } from "@/lib/test-values";
 
 import {
   convertStoredSessions,
@@ -159,11 +159,52 @@ test("a patch from a newer release stays as it is", () => {
 
 const open = (data: unknown) => {
   const rows = convertStoredSessions({ "s:dj": { data, versionKey: "k" } });
-  return (rows as Record<string, { data: unknown }>)["s:dj"]?.data;
+  return partOf(rows, "s:dj", "data");
 };
 
 const asSaved = (data: unknown) =>
   recordOf(JSON.stringify(data, withBalanceMark));
+
+type Composite = {
+  chains: { effects: Composite[]; gain: number; pan: number }[];
+};
+
+const isComposite = (effect: unknown): effect is Composite =>
+  Array.isArray(partOf(effect, "chains"));
+
+/** The first channel's effects, once a session has been read. */
+const effectsOf = (read: unknown) =>
+  z
+    .array(z.custom<Composite>(isComposite))
+    .parse(partOf(read, "channels", 0, "effects"));
+
+const composite = (id: string, pans: number[], effects: Composite[] = []) => ({
+  chains: pans.map((pan, order) => ({
+    effects,
+    gain: Math.SQRT1_2,
+    id: `${id}${order}`,
+    order,
+    pan,
+  })),
+  enabled: true,
+  id,
+  type: "fxComposite",
+});
+
+/** What each branch leaves of the left and the right side. */
+const ears = ({ chains }: Composite) =>
+  chains.map(({ gain, pan }) => [
+    gain * (1 - Math.max(0, pan)),
+    gain * (1 + Math.min(0, pan)),
+  ]);
+
+/** The same, as that engine played it until now. */
+const earsBefore = ({ chains }: Composite) =>
+  chains.map(({ gain, pan }) =>
+    [Math.cos, Math.sin].map((side) =>
+      expect.closeTo(gain * side(((pan + 1) * Math.PI) / 4), 10)
+    )
+  );
 
 describe("a session from before Radio's own engine balanced its branches", () => {
   const page: { crossOriginIsolated?: boolean } = globalThis;
@@ -181,25 +222,6 @@ describe("a session from before Radio's own engine balanced its branches", () =>
     Object.assign(globalThis, { AudioWorkletNode });
   });
 
-  type Composite = {
-    chains: { effects: Composite[]; gain: number; pan: number }[];
-  };
-  const composite = (
-    id: string,
-    pans: number[],
-    effects: Composite[] = []
-  ) => ({
-    chains: pans.map((pan, order) => ({
-      effects,
-      gain: Math.SQRT1_2,
-      id: `${id}${order}`,
-      order,
-      pan,
-    })),
-    enabled: true,
-    id,
-    type: "fxComposite",
-  });
   const session = {
     channels: [
       { effects: [composite("out", [0, 0.5, -1], [composite("in", [0])])] },
@@ -207,26 +229,12 @@ describe("a session from before Radio's own engine balanced its branches", () =>
     crossfadePosition: 0.5,
   };
   const patch = { edges: [], nodes: [], version: NODE_GRAPH_VERSION };
-  type Session = { channels: { effects: Composite[] }[] };
-  /** What each branch leaves of the left and the right side. */
-  const ears = ({ chains }: Composite) =>
-    chains.map(({ gain, pan }) => [
-      gain * (1 - Math.max(0, pan)),
-      gain * (1 + Math.min(0, pan)),
-    ]);
-  /** The same, as that engine played it until now. */
-  const earsBefore = ({ chains }: Composite) =>
-    chains.map(({ gain, pan }) =>
-      [Math.cos, Math.sin].map((side) =>
-        expect.closeTo(gain * side(((pan + 1) * Math.PI) / 4), 10)
-      )
-    );
 
   test("sounds the same in Safari, also in a container, and is converted once", () => {
     openDawRuns(false);
-    const read = open(session) as Session;
+    const read = open(session);
     const [before] = session.channels[0]?.effects ?? [];
-    const [after] = read.channels[0]?.effects ?? [];
+    const [after] = effectsOf(read);
     if (!(before && after)) {
       throw new Error("The composite is gone");
     }
@@ -248,9 +256,9 @@ describe("a session from before Radio's own engine balanced its branches", () =>
     const older = { ...patch, version: 2 };
     expect(asSaved(read)).toEqual({ graph: older });
     // In the schema's order: a start that changes nothing saves nothing.
-    const { graph: flagged } = read as { graph: object };
-    expect(Object.keys(flagged)).toEqual(
-      Object.keys(nodeGraphSchema.shape).filter((key) => key in flagged)
+    const flagged = Object.keys(instanceOf(Object, partOf(read, "graph")));
+    expect(flagged).toEqual(
+      Object.keys(nodeGraphSchema.shape).filter((key) => flagged.includes(key))
     );
 
     const settled = asSaved({ graph: patch });
@@ -266,8 +274,7 @@ describe("a session from before Radio's own engine balanced its branches", () =>
 
   test("keeps its levels where openDAW played it, and leaves the patch to Node", () => {
     openDawRuns(true);
-    const [channel] = (readStoredSession(session) as typeof session).channels;
-    expect(channel?.effects.map(ears)).toEqual(
+    expect(effectsOf(readStoredSession(session)).map(ears)).toEqual(
       session.channels[0]?.effects.map(ears)
     );
     expect(readStoredSession({ graph: patch })).toEqual({

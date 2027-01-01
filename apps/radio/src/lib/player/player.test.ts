@@ -109,9 +109,13 @@ const installSpeakers = (...ids: string[]) => {
     configurable: true,
     value: media,
   });
-  globalThis.Audio = class {
-    setSinkId = () => Promise.resolve();
-  } as never;
+  Reflect.set(
+    globalThis,
+    "Audio",
+    class {
+      setSinkId = () => Promise.resolve();
+    }
+  );
   return () => {
     globalThis.Audio = Audio;
     if (devices) {
@@ -217,11 +221,11 @@ test("another station shows at once, and its next show once the picture is there
   const { Image } = globalThis;
   const { window } = new JSDOM("");
   const pictures: HTMLImageElement[] = [];
-  globalThis.Image = function image() {
+  Reflect.set(globalThis, "Image", function image() {
     const picture = window.document.createElement("img");
     pictures.push(picture);
     return picture;
-  } as never;
+  });
   const { release, value } = borrow("single");
   /** Whether the lock screen is asked for again. */
   const asks = (act: () => void) => {

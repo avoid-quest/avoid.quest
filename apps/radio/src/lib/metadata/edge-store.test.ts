@@ -19,7 +19,7 @@ afterEach(() => {
 test("keeps an entry in the edge cache under a short address, for a minute at least", async () => {
   const { edgeStore } = await import("./edge-store");
   const kept = new Map<string, Response>();
-  globalThis.caches = {
+  Reflect.set(globalThis, "caches", {
     default: {
       match: (url: string) => Promise.resolve(kept.get(url)?.clone()),
       put: (url: string, response: Response) => {
@@ -27,7 +27,7 @@ test("keeps an entry in the edge cache under a short address, for a minute at le
         return Promise.resolve();
       },
     },
-  } as never;
+  });
   const key = `radio/live-status ${"https://radio.example/".repeat(200)}`;
 
   expect(await Effect.runPromise(edgeStore.get(key))).toBeUndefined();

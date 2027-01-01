@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { PLATFORM_ITEM_IS_LIST } from "@/lib/platform-types";
 import type { SpotifyMetadata } from "@/lib/platform-types";
+import { instanceOf } from "@/lib/test-values";
 import {
   YouTubeProviderAggregateError,
   YouTubeProviderError,
@@ -162,7 +163,7 @@ describe("browser platform item loader", () => {
     }
     expect(result.cause).toBe(aggregate);
     expect(
-      (result.cause as YouTubeProviderAggregateError).errors.map(
+      instanceOf(YouTubeProviderAggregateError, result.cause).errors.map(
         (entry) => entry.providerId
       )
     ).toEqual(["piped-wireway", "invidious-omada"]);

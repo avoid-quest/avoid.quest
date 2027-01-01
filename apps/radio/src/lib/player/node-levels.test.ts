@@ -56,7 +56,7 @@ function nodes(splitNode: NodeInput): NodeInput[] {
     splitNode,
     { data: {}, id: "follower", position, type: "follower" },
     { data: {}, id: "merge", position, type: "merge" },
-    {
+    standIn<NodeInput>({
       data: {
         effect: {
           ...createNodeEffectConfig("Compressor", "fx"),
@@ -66,15 +66,15 @@ function nodes(splitNode: NodeInput): NodeInput[] {
       id: "fx",
       position,
       type: "Compressor",
-    } as NodeInput,
-    {
+    }),
+    standIn<NodeInput>({
       data: {
         effect: { ...createNodeEffectConfig("Gate", "gate"), enabled: true },
       },
       id: "gate",
       position,
       type: "Gate",
-    } as NodeInput,
+    }),
     { data: { deviceId: "usb" }, id: "desk", position, type: "deviceOut" },
     { data: {}, id: "speakers", position, type: "speakers" },
   ];

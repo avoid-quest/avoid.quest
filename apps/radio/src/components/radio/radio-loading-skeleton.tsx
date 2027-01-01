@@ -106,7 +106,7 @@ export function SingleRadioLoadingSkeleton({
         </section>
         <section className="hidden min-h-0 flex-1 items-center justify-center p-6 lg:flex">
           <div className="flex w-full max-w-lg flex-col items-center gap-5">
-            <Skeleton className="size-[clamp(15rem,36vh,22rem)] rounded-2xl" />
+            <Skeleton className="size-artwork rounded-2xl" />
             <div className="flex w-full flex-col items-center gap-2">
               <Skeleton className="h-3 w-24" />
               <Skeleton className="h-7 w-56" />
@@ -198,7 +198,7 @@ function DjRadioLoadingSkeleton() {
       <div className="border-border-subtle bg-card/50 h-24 shrink-0 rounded-lg border p-2 lg:hidden">
         <Skeleton className="h-full w-full" />
       </div>
-      <div className="border-border-subtle bg-card/50 grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-lg border lg:grid-cols-[1fr_21rem_1fr]">
+      <div className="border-border-subtle bg-card/50 lg:grid-cols-desk grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-lg border">
         <DeckSkeleton />
         <section className="border-border-subtle hidden flex-col gap-3 border-x p-3 lg:flex">
           <Skeleton className="h-6 w-full" />

@@ -208,7 +208,7 @@ function ResultItem({
       <div className="border-border/70 bg-muted relative size-10 shrink-0 overflow-hidden rounded-sm border">
         <RowCover key={result.thumbnail} url={result.thumbnail} />
         <div
-          className="text-2xs absolute bottom-0 left-0 px-1 font-mono font-bold text-white"
+          className="text-2xs text-on-media absolute bottom-0 left-0 px-1 font-mono font-bold"
           style={{ backgroundColor: platformColor }}
         >
           {platformLabel}

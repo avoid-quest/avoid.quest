@@ -58,7 +58,7 @@ export function MergeNodeBody({
         onRemove={onRemove}
         title={title}
       />
-      <p className="border-border-subtle bg-muted/30 text-muted-foreground text-2xs rounded-b-[inherit] border-t px-2 py-1.5 tabular-nums">
+      <p className="border-border-subtle bg-muted/30 text-muted-foreground text-2xs rounded-b-md border-t px-2 py-1.5 tabular-nums">
         {data.inputs === 0
           ? "Cable a split's branches here"
           : `${data.inputs} ${data.inputs === 1 ? "input" : "inputs"}`}

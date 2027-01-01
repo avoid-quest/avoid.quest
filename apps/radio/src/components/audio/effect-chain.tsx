@@ -373,7 +373,7 @@ export function EffectChain({
           </div>
           <DragOverlay>
             {activeEffect ? (
-              <div className="ring-primary/50 scale-[1.02] rounded-lg shadow-lg ring-2">
+              <div className="ring-primary/50 scale-102 rounded-lg shadow-lg ring-2">
                 <EffectItem
                   effect={activeEffect}
                   isExpanded={false}

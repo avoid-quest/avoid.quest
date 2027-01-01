@@ -37,7 +37,7 @@ import type { MidiActionDescriptor, MidiMapping } from "@/lib/midi";
 
 /** Same row layout as the Playback tab's AudioSettingRow. */
 const SETTING_ROW_CLASS =
-  "py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)] sm:items-center";
+  "py-3 sm:grid sm:grid-cols-(--setting-columns) sm:items-center";
 
 function formatMapping(mapping: MidiMapping | undefined): string {
   if (!mapping) {

@@ -179,14 +179,9 @@ function StreamInformation({
       </summary>
       <dl className="mt-4 space-y-3 text-xs">
         {streamInfo.map(([label, value]) => (
-          <div
-            className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4"
-            key={label}
-          >
+          <div className="sm:grid-cols-facts grid gap-1 sm:gap-4" key={label}>
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 leading-relaxed [overflow-wrap:anywhere] break-words">
-              {value}
-            </dd>
+            <dd className="min-w-0 leading-relaxed break-words">{value}</dd>
           </div>
         ))}
       </dl>
@@ -226,7 +221,7 @@ function NowPlayingDetailsContent({
         </DialogClose>
       </div>
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-8 sm:p-8">
-        <div className="grid min-w-0 items-center gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
+        <div className="md:grid-cols-details grid min-w-0 items-center gap-6 md:gap-8">
           <Artwork
             className="mx-auto size-56 max-w-full rounded-xl md:size-60"
             metadata={metadata}
@@ -400,9 +395,9 @@ function NotedLine({
         <p
           className={cn(
             "min-w-0 truncate",
-            note?.text && "shrink-[99]",
+            note?.text && "shrink-99",
             // Room for the note on both sides, so that the name stays in the middle.
-            note?.text && isCentered && "lg:max-w-[calc(100%-13rem)]"
+            note?.text && isCentered && "lg:max-w-beside-note"
           )}
           dir="auto"
           title={children}
@@ -474,9 +469,7 @@ function NowPlayingNames({
         >
           <span
             className={
-              isFeatured
-                ? "line-clamp-2 [overflow-wrap:anywhere]"
-                : "block truncate"
+              isFeatured ? "line-clamp-2 wrap-anywhere" : "block truncate"
             }
             dir="auto"
             title={title}
@@ -557,7 +550,7 @@ function StationNowPlaying({
               <Artwork
                 className={
                   featured
-                    ? "size-24 rounded-xl sm:size-28 lg:size-[clamp(15rem,36vh,22rem)] lg:rounded-2xl"
+                    ? "lg:size-artwork size-24 rounded-xl sm:size-28 lg:rounded-2xl"
                     : "size-16 rounded-lg"
                 }
                 metadata={metadata}

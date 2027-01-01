@@ -434,7 +434,7 @@ describe("RadioNowPlaying", () => {
     await act(() => jest.advanceTimersByTimeAsync(320));
     // The note hangs out of the line there, so the name must end before the panel does.
     expect(view.getByRole("status").className).toContain("lg:w-0");
-    expect(name().className).toContain("lg:max-w-[calc(100%-13rem)]");
+    expect(name().className).toContain("lg:max-w-beside-note");
   });
 
   test.each([

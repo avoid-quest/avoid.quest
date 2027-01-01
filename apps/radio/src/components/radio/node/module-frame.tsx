@@ -190,9 +190,7 @@ export function ModuleFrame({
       style={{ minHeight, width }}
     >
       {/* The tint sits on an opaque card so cables never show through. */}
-      <div className={cn("rounded-[inherit]", on && "bg-primary/5")}>
-        {children}
-      </div>
+      <div className={cn("rounded-md", on && "bg-primary/5")}>{children}</div>
     </div>
   );
 }
@@ -318,7 +316,7 @@ export function ModuleControls({
   return (
     <div
       className={cn(
-        "border-border-subtle bg-muted/30 flex items-start gap-x-2 rounded-b-[inherit] border-t px-2 py-2",
+        "border-border-subtle bg-muted/30 flex items-start gap-x-2 rounded-b-md border-t px-2 py-2",
         INTERACTIVE
       )}
       onKeyDown={keepControlKeys}
@@ -415,25 +413,26 @@ export function ModuleKnob({
     setStray({ high, low });
   }
   const knob = (ghostValue?: number) => (
-    <AudioKnob
-      ariaLabel={name}
-      bipolar={bipolar ?? (defaultValue !== undefined && min < 0 && max > 0)}
-      className={isDimmed ? "nopan opacity-50" : "nopan"}
-      defaultValue={defaultValue}
-      format={format}
-      ghostValue={ghostValue}
-      // It ends where openDAW's range does.
-      mapping={low < min || high > max ? undefined : mapping}
-      max={Math.max(max, high)}
-      min={Math.min(min, low)}
-      onChange={throttle ? throttledOnChange : onChange}
-      scale={scale}
-      size={36}
-      step={step}
-      title={description ? `${label}: ${description}` : label}
-      value={value}
-      wheelStep={wheelStep}
-    />
+    <div className={cn("nopan", isDimmed && "opacity-50")}>
+      <AudioKnob
+        ariaLabel={name}
+        bipolar={bipolar ?? (defaultValue !== undefined && min < 0 && max > 0)}
+        defaultValue={defaultValue}
+        format={format}
+        ghostValue={ghostValue}
+        // It ends where openDAW's range does.
+        mapping={low < min || high > max ? undefined : mapping}
+        max={Math.max(max, high)}
+        min={Math.min(min, low)}
+        onChange={throttle ? throttledOnChange : onChange}
+        scale={scale}
+        size={36}
+        step={step}
+        title={description ? `${label}: ${description}` : label}
+        value={value}
+        wheelStep={wheelStep}
+      />
+    </div>
   );
   return (
     <ControlColumn label={label}>
@@ -473,22 +472,26 @@ export function ModuleFader({
         {(ghostValue) => (
           <div className="flex items-center gap-1.5 text-xs font-medium">
             <span aria-hidden="true">{start}</span>
-            <Slider
-              aria-label={name}
-              aria-valuetext={format(value)}
-              className="nopan flex-1 touch-none"
-              defaultMarkerValue={defaultValue}
-              defaultValue={[defaultValue]}
-              ghostValue={ghostValue}
-              max={1}
-              min={0}
-              onValueChange={([next = defaultValue]) => throttledOnChange(next)}
-              size="lg"
-              snapToDefault
-              step={0.01}
-              value={[value]}
-              variant="fader"
-            />
+            <div className="nopan contents">
+              <Slider
+                aria-label={name}
+                aria-valuetext={format(value)}
+                className="flex-1 touch-none"
+                defaultMarkerValue={defaultValue}
+                defaultValue={[defaultValue]}
+                ghostValue={ghostValue}
+                max={1}
+                min={0}
+                onValueChange={([next = defaultValue]) =>
+                  throttledOnChange(next)
+                }
+                size="lg"
+                snapToDefault
+                step={0.01}
+                value={[value]}
+                variant="fader"
+              />
+            </div>
             <span aria-hidden="true">{end}</span>
           </div>
         )}

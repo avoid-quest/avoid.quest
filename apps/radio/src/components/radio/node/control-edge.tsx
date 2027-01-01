@@ -1,7 +1,7 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
-import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
-import { EDGE_CHIP } from "./edge-chip";
+import { EdgeButton } from "./edge-chip";
 import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
 import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import { unappliedTag } from "./flow-elements";
@@ -44,15 +44,10 @@ export function ControlEdge(props: FlowEdgeProps<ControlFlowEdge>) {
           <Popover>
             <PopoverTrigger
               render={
-                <button
+                <EdgeButton
                   aria-label={`Edit ${label} modulation${unapplied ? `, ${unappliedTag(unapplied)}: ${unapplied.why}` : ""}`}
-                  className={cn(
-                    EDGE_CHIP,
-                    "hover:text-foreground",
-                    !unapplied && "border-primary/30 text-primary"
-                  )}
+                  light={unapplied ? null : "modulation"}
                   title={unapplied?.why}
-                  type="button"
                 />
               }
             >

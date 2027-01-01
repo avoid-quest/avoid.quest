@@ -2,7 +2,7 @@
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
 import { BranchControls, branchSummary } from "./branch-controls";
-import { EDGE_CHIP } from "./edge-chip";
+import { EdgeButton } from "./edge-chip";
 import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
 import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { BranchEdgeData } from "./flow-elements";
@@ -69,16 +69,11 @@ export function BranchEdge({
           <Popover>
             <PopoverTrigger
               render={
-                <button
+                <EdgeButton
                   aria-label={`${described}: branch settings`}
-                  className={cn(
-                    EDGE_CHIP,
-                    "hover:text-foreground",
-                    data.muted && "opacity-60",
-                    data.solo && "border-primary/40 text-primary"
-                  )}
+                  isMuted={data.muted}
+                  light={data.solo ? "solo" : null}
                   title={`${described}. Level is base + cable trim. Click for cable trim, pan, mute and solo`}
-                  type="button"
                 />
               }
             >

@@ -82,33 +82,7 @@
     "apps/radio/src/lib/rate-limit.ts"
   ],
   "shadcn/no-arbitrary-values": [
-    "apps/radio/src/components/audio/effect-chain.tsx",
-    "apps/radio/src/components/audio/effect-item.tsx",
-    "apps/radio/src/components/import-page.tsx",
-    "apps/radio/src/components/radio/dj/dj-console-mobile.tsx",
-    "apps/radio/src/components/radio/dj/dj-console.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-input.tsx",
-    "apps/radio/src/components/radio/dj/mixer/mixer-panel.tsx",
-    "apps/radio/src/components/radio/first-screen.tsx",
-    "apps/radio/src/components/radio/found-songs-popover.tsx",
-    "apps/radio/src/components/radio/node/audio-input-content.tsx",
-    "apps/radio/src/components/radio/node/merge-node.tsx",
-    "apps/radio/src/components/radio/node/module-frame.tsx",
-    "apps/radio/src/components/radio/node/node-source-row.tsx",
-    "apps/radio/src/components/radio/node/output-device-content.tsx",
-    "apps/radio/src/components/radio/node/rewire-dialog.tsx",
-    "apps/radio/src/components/radio/node/source-search-popover.tsx",
-    "apps/radio/src/components/radio/radio-loading-skeleton.tsx",
-    "apps/radio/src/components/radio/radio-now-playing.tsx",
-    "apps/radio/src/components/radio/single/single-player-station-list.tsx",
-    "apps/radio/src/components/radio/song-line.tsx",
-    "apps/radio/src/components/settings/audio-settings.tsx",
-    "apps/radio/src/components/settings/midi-settings.tsx",
-    "apps/radio/src/components/settings/radio-garden-tab.tsx",
-    "apps/radio/src/components/settings/settings-drawer.tsx"
-  ],
-  "shadcn/no-raw-colors": [
-    "apps/radio/src/components/radio/dj/external-search/search-results.tsx"
+    "apps/radio/src/components/radio/radio-now-playing.tsx"
   ],
   "shadcn/no-restyle": [
     "apps/radio/src/components/audio/effect-chain.tsx",
@@ -183,29 +157,7 @@
     "apps/radio/src/components/settings/settings-form.tsx",
     "apps/radio/src/components/settings/sync-dialog.tsx"
   ],
-  "shadcn/no-unknown-classes": [
-    "apps/radio/src/components/audio/volume-control.tsx",
-    "apps/radio/src/components/radio/dj/external-search/search-results.tsx",
-    "apps/radio/src/components/radio/node/branch-controls.tsx",
-    "apps/radio/src/components/radio/node/branch-edge.tsx",
-    "apps/radio/src/components/radio/node/control-edge.tsx",
-    "apps/radio/src/components/radio/node/key-edge.tsx",
-    "apps/radio/src/components/radio/node/modulation-editors.tsx",
-    "apps/radio/src/components/radio/node/module-frame.tsx",
-    "apps/radio/src/components/radio/node/node-port.tsx",
-    "apps/radio/src/components/radio/node/source-node-frame.tsx",
-    "apps/radio/src/components/radio/node/source-out-port.tsx",
-    "apps/radio/src/components/radio/node/source-strip.test.tsx",
-    "apps/radio/src/components/radio/node/source-strip.tsx",
-    "apps/radio/src/components/radio/node/speakers-node.tsx"
-  ],
   "shadcn/require-static-classes": [
-    "apps/radio/src/components/lazy-recovery.tsx",
-    "apps/radio/src/components/radio/node/audio-input-content.tsx",
-    "apps/radio/src/components/radio/node/branch-edge.tsx",
-    "apps/radio/src/components/radio/node/control-edge.tsx",
-    "apps/radio/src/components/radio/node/output-device-content.tsx",
-    "apps/radio/src/components/radio/node/source-node-frame.tsx",
     "apps/radio/src/components/radio/radio-logo.tsx"
   ]
 }

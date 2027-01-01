@@ -36,7 +36,7 @@ export function FirstScreenMarkup() {
           search={<SearchField autoComplete="off" />}
           stations={
             <div
-              className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-1 overflow-y-auto px-1.5 pb-1.5"
+              className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1.5 pb-1.5"
               data-stations
             >
               {defaultRadios.map((radio) => (

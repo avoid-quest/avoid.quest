@@ -291,7 +291,7 @@ export function AudioInputNodeBody({
       />
       <div
         className={cn(
-          "border-border-subtle flex flex-col gap-1 rounded-b-[inherit] border-t px-2 py-1.5",
+          "border-border-subtle flex flex-col gap-1 rounded-b-md border-t px-2 py-1.5",
           INTERACTIVE
         )}
         onKeyDown={keepControlKeys}
@@ -318,16 +318,17 @@ export function AudioInputNodeBody({
         {strip}
       </div>
       {embedded ? (
-        <Button
-          className={cn("text-destructive mt-2", INTERACTIVE)}
-          onClick={onRemove}
-          onKeyDown={keepControlKeys}
-          size="sm"
-          variant="ghost"
-        >
-          <Trash2Icon />
-          Remove audio input
-        </Button>
+        <div className="text-destructive mt-2">
+          <Button
+            onClick={onRemove}
+            onKeyDown={keepControlKeys}
+            size="sm"
+            variant="ghost"
+          >
+            <Trash2Icon />
+            Remove audio input
+          </Button>
+        </div>
       ) : null}
       {error?.trim() && !denied && !unplugged ? (
         <InlineError className="mx-2 mb-2">{error}</InlineError>

@@ -79,7 +79,7 @@ export function EffectItem({
     <Card
       className={cn(
         "w-full gap-0 rounded-md py-0 transition-all duration-200",
-        isDragging && "scale-[0.98] opacity-50 shadow-lg",
+        isDragging && "scale-98 opacity-50 shadow-lg",
         effect.enabled && "bg-primary/5 border-primary/25"
       )}
       size="sm"

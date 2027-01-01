@@ -56,19 +56,21 @@ export function VolumeControl({
           Use device volume
         </span>
       ) : (
-        <Slider
-          aria-label={`Volume${suffix}`}
-          aria-valuetext={`${Math.round((isMuted ? 0 : volume) * 100)}%`}
-          // On Node's canvas, React Flow leaves it to the finger.
-          className="nopan min-w-0 flex-1"
-          defaultValue={[1]}
-          max={1}
-          min={0}
-          onValueChange={handleValueChange}
-          onValueCommit={onVolumeCommit}
-          step={0.01}
-          value={[isMuted ? 0 : volume]}
-        />
+        // On Node's canvas, React Flow leaves it to the finger.
+        <div className="nopan contents">
+          <Slider
+            aria-label={`Volume${suffix}`}
+            aria-valuetext={`${Math.round((isMuted ? 0 : volume) * 100)}%`}
+            className="min-w-0 flex-1"
+            defaultValue={[1]}
+            max={1}
+            min={0}
+            onValueChange={handleValueChange}
+            onValueCommit={onVolumeCommit}
+            step={0.01}
+            value={[isMuted ? 0 : volume]}
+          />
+        </div>
       )}
     </div>
   );

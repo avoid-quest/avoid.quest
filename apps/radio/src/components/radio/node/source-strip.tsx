@@ -296,20 +296,22 @@ export function CompactSourceStrip({
         soloedOut={soloedOut}
         target={target}
       />
-      <AudioKnob
-        ariaLabel={`Pan ${target}`}
-        bipolar
-        className="nopan w-auto flex-row gap-1 [&>span:last-child]:w-7 [&>span:last-child]:text-left"
-        defaultValue={0}
-        format={formatPan}
-        max={1}
-        min={-1}
-        onChange={throttledPan}
-        size={20}
-        step={0.01}
-        title={`Pan: ${formatPan(pan)}`}
-        value={pan}
-      />
+      <div className="nopan">
+        <AudioKnob
+          ariaLabel={`Pan ${target}`}
+          bipolar
+          className="w-auto flex-row [&>span:last-child]:ml-0.5 [&>span:last-child]:w-7 [&>span:last-child]:text-left"
+          defaultValue={0}
+          format={formatPan}
+          max={1}
+          min={-1}
+          onChange={throttledPan}
+          size={20}
+          step={0.01}
+          title={`Pan: ${formatPan(pan)}`}
+          value={pan}
+        />
+      </div>
     </div>
   );
 }

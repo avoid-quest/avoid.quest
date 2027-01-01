@@ -17,7 +17,7 @@ import {
 async function readStream(stream: NodeJS.ReadableStream): Promise<string> {
   let output = "";
   for await (const chunk of stream) {
-    output += Buffer.from(chunk as Uint8Array).toString("utf-8");
+    output += Buffer.from(chunk).toString("utf-8");
   }
   return output;
 }

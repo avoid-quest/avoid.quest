@@ -20,7 +20,7 @@ import { useState } from "react";
 import type { EffectConfig } from "@/lib/audio";
 /** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
-import { present } from "@/lib/test-values";
+import { partOf, present } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -267,6 +267,8 @@ describe("EffectParams selects", () => {
 });
 
 type Composite = ContainerEffectConfig;
+const isComposite = (value: unknown): value is Composite =>
+  Array.isArray(partOf(value, "chains"));
 
 function composite(id: string, effects: EffectConfig[]): Composite {
   const effect: Composite = offEffect("AudioEffectComposite", id, 0);
@@ -293,7 +295,10 @@ function StatefulEditor({
       effect={effect}
       onUpdate={(patch) => {
         onUpdate(patch);
-        setEffect((current) => ({ ...current, ...patch }) as EffectConfig);
+        setEffect((current) => {
+          const next = { ...current };
+          return Object.assign(next, patch);
+        });
       }}
     />
   );
@@ -417,9 +422,13 @@ describe("shared root and nested controls", () => {
       key: "ArrowUp",
     });
     const lastInner = () => {
-      const patch = onUpdate.mock.calls.at(-1)?.[0] as Partial<Composite>;
-      expect(patch.chains?.[1]).toEqual(root.chains[1]);
-      return patch.chains?.[0]?.effects[0] as Composite;
+      const patch = present(onUpdate.mock.calls.at(-1)?.[0]);
+      expect(partOf(patch, "chains", 1)).toEqual(root.chains[1]);
+      const container = partOf(patch, "chains", 0, "effects", 0);
+      if (!isComposite(container)) {
+        throw new Error("The inner split is gone");
+      }
+      return container;
     };
     let updated = lastInner();
     expect(updated.chains[0]?.effects[0]).toMatchObject({

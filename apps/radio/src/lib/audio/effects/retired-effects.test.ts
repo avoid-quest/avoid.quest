@@ -6,6 +6,9 @@ import {
   openDawFallback,
 } from "@avoid.quest/media/opendaw";
 import { dbToGain, Waveshaper } from "@opendaw/lib-dsp";
+import { z } from "zod";
+
+import { partOf } from "@/lib/test-values";
 
 import { effectConfigSchema } from "./effect-config-schema";
 import { offEffect } from "./effects.fixture";
@@ -399,9 +402,14 @@ const branch = (id: string, pan: number, effects: object[] = []) => ({
 });
 
 const gains = (effects: object[]) =>
-  (convertRetiredChain(effects) as { chains?: { gain: number }[] }[])
-    .find(({ chains }) => chains)
-    ?.chains?.map(({ gain }) => gain);
+  z
+    .array(z.object({ gain: z.number() }))
+    .parse(
+      convertRetiredChain(effects)
+        .map((effect) => partOf(effect, "chains"))
+        .find(Boolean)
+    )
+    .map(({ gain }) => gain);
 
 describe("FX Composite beside a retired effect", () => {
   const page: { crossOriginIsolated?: boolean } = globalThis;

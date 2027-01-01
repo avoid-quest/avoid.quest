@@ -14,6 +14,7 @@ import { Readable } from "node:stream";
 
 // biome-ignore lint/performance/noNamespaceImport: spies need the real module namespace to restore its exports
 import * as voice from "@discordjs/voice";
+import type { VoiceBasedChannel } from "discord.js";
 
 // biome-ignore lint/performance/noNamespaceImport: spies need the real module namespace to restore its exports
 import * as directAudio from "./direct-audio.js";
@@ -64,8 +65,14 @@ function flushPromises(): Promise<void> {
   return jest.advanceTimersByTimeAsync(0);
 }
 
+/** Discord's own objects are large. A part that isn't given isn't there: code that comes to need it fails the test. */
+function standIn<Whole>(parts: { [Part in keyof Whole]?: unknown }): Whole {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- A stand-in has only what the test is about, and that is the point of it.
+  return parts as Whole;
+}
+
 function createVoiceChannel(guildId: string) {
-  return {
+  return standIn<VoiceBasedChannel>({
     client: {
       rest: {
         put: mock(() => Promise.resolve()),
@@ -78,7 +85,7 @@ function createVoiceChannel(guildId: string) {
     },
     id: `voice-${guildId}`,
     members: new Map([["bot-user", {}]]),
-  };
+  });
 }
 
 function createTrack(
@@ -131,7 +138,7 @@ async function play(guildId: string, title: string): Promise<void> {
   await startGuildPlayback({
     guildId,
     tracks: [createTrack(title)],
-    voiceChannel: createVoiceChannel(guildId) as never,
+    voiceChannel: createVoiceChannel(guildId),
   });
 }
 
@@ -139,6 +146,9 @@ beforeAll(async () => {
   // Bun's mock.restore() restores spies, but not mock.module() overrides.
   // Keep every dependency real again for test files that run after this one.
   spyOn(voice, "createAudioPlayer").mockImplementation(() => {
+    const state: { resource?: unknown; status: voice.AudioPlayerStatus } = {
+      status: AudioPlayerStatus.Idle,
+    };
     const player = {
       on: mock(
         (
@@ -162,10 +172,7 @@ beforeAll(async () => {
         };
         audioPlayerPlayMock(resource);
       }),
-      state: { status: AudioPlayerStatus.Idle } as {
-        resource?: unknown;
-        status: (typeof AudioPlayerStatus)[keyof typeof AudioPlayerStatus];
-      },
+      state,
       stop: mock((force?: boolean) => {
         player.state = { status: AudioPlayerStatus.Idle };
         audioPlayerStopMock(force);
@@ -176,15 +183,17 @@ beforeAll(async () => {
         return true;
       }),
     };
-    return player as never;
+    return standIn<voice.AudioPlayer>(player);
   });
   spyOn(voice, "createAudioResource").mockImplementation(
     (input: unknown, options: unknown) =>
-      createAudioResourceMock(input, options) as never
+      standIn<voice.AudioResource<never>>(
+        createAudioResourceMock(input, options)
+      )
   );
-  spyOn(voice, "entersState").mockResolvedValue(undefined as never);
-  spyOn(voice, "joinVoiceChannel").mockImplementation(
-    (options) => joinVoiceChannelMock(options) as never
+  spyOn(voice, "entersState").mockResolvedValue(standIn<voice.AudioPlayer>({}));
+  spyOn(voice, "joinVoiceChannel").mockImplementation((options) =>
+    standIn<voice.VoiceConnection>(joinVoiceChannelMock(options))
   );
 
   spyOn(directAudio, "fetchDirectAudioStream").mockImplementation(
@@ -237,7 +246,7 @@ describe("GuildPlayer direct audio invalidation", () => {
     const startPromise = startGuildPlayback({
       guildId,
       tracks: [createTrack("first")],
-      voiceChannel: createVoiceChannel(guildId) as never,
+      voiceChannel: createVoiceChannel(guildId),
     });
     await flushPromises();
 
@@ -274,14 +283,14 @@ describe("GuildPlayer direct audio invalidation", () => {
     const firstStart = startGuildPlayback({
       guildId,
       tracks: [createTrack("first")],
-      voiceChannel: createVoiceChannel(guildId) as never,
+      voiceChannel: createVoiceChannel(guildId),
     });
     await flushPromises();
 
     const secondStart = startGuildPlayback({
       guildId,
       tracks: [createTrack("second")],
-      voiceChannel: createVoiceChannel(guildId) as never,
+      voiceChannel: createVoiceChannel(guildId),
     });
     await flushPromises();
 
@@ -330,7 +339,7 @@ describe("GuildPlayer direct audio invalidation", () => {
     const startPromise = startGuildPlayback({
       guildId,
       tracks: [createTrack("first"), createTrack("second")],
-      voiceChannel: createVoiceChannel(guildId) as never,
+      voiceChannel: createVoiceChannel(guildId),
     });
     await flushPromises();
 
@@ -382,7 +391,7 @@ describe("GuildPlayer direct audio invalidation", () => {
         createTrack("second"),
         createTrack("third"),
       ],
-      voiceChannel: createVoiceChannel(guildId) as never,
+      voiceChannel: createVoiceChannel(guildId),
     });
     expect(skipGuildPlayback(guildId)).toMatchObject({
       status: "playing-next",
@@ -416,7 +425,7 @@ describe("GuildPlayer direct audio invalidation", () => {
     const startPromise = startGuildPlayback({
       guildId,
       tracks: [createTrack("first")],
-      voiceChannel: createVoiceChannel(guildId) as never,
+      voiceChannel: createVoiceChannel(guildId),
     });
     await flushPromises();
 

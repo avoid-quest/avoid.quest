@@ -22,14 +22,14 @@ const config = {
 const page = new EventTarget();
 const heard: unknown[] = [];
 let isThere = true;
+const captureException: typeof Sentry.captureException = (error, hint) => {
+  heard.push([error, hint && "mechanism" in hint && hint.mechanism?.type]);
+  return "id";
+};
 const startSentry = mock(() => ({
-  captureException: ((error, hint) => {
-    heard.push([error, hint && "mechanism" in hint && hint.mechanism?.type]);
-    return "id";
-  }) as typeof Sentry.captureException,
+  captureException,
   isEnabled: () => true,
-  withScope: ((report: (scope: unknown) => void) =>
-    report("scope")) as typeof Sentry.withScope,
+  withScope: Sentry.withScope,
 }));
 const load = () => {
   if (!isThere) {
@@ -42,6 +42,8 @@ const load = () => {
 
 const known = Reflect.getOwnPropertyDescriptor(globalThis, "window");
 let sentry: typeof InPage;
+const isInPage = (opened: unknown): opened is typeof InPage =>
+  typeof opened === "object" && opened !== null && "keepErrors" in opened;
 
 beforeEach(async () => {
   jest.useFakeTimers();
@@ -53,7 +55,11 @@ beforeEach(async () => {
   isThere = true;
   startSentry.mockClear();
   // A page of its own.
-  sentry = await import(`./in-page?${crypto.randomUUID()}`);
+  const opened: unknown = await import(`./in-page?${crypto.randomUUID()}`);
+  if (!isInPage(opened)) {
+    throw new TypeError("It isn't that module");
+  }
+  sentry = opened;
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -132,13 +138,15 @@ test("the real SDK sends an early error as it sends one that it hears itself", a
   // The SDK sends by timers of its own, and says when it is done.
   jest.useRealTimers();
   const sent: string[] = [];
-  const fetched = spyOn(globalThis, "fetch").mockImplementation(((
-    _url: unknown,
-    { body }: { body: string }
-  ) => {
-    sent.push(body);
+  const answer = (_url: unknown, init?: RequestInit) => {
+    if (typeof init?.body === "string") {
+      sent.push(init.body);
+    }
     return Promise.resolve(new Response(null, { status: 200 }));
-  }) as unknown as typeof fetch);
+  };
+  const fetched = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(answer, { preconnect: () => undefined })
+  );
   try {
     sentry.keepErrors(config);
     throwInPage(new Error("Early failure"));

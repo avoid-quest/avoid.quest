@@ -2,19 +2,18 @@ import { expect, test } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
+import { present, standIn } from "@/lib/test-values";
+
 /** Which storage areas throw on access, as when the browser blocks site data. */
-const scenarios = {
+const scenarios: Record<string, string[]> = {
   "all-storage-blocked": ["localStorage", "sessionStorage"],
   "local-storage-blocked": ["localStorage"],
-} as const;
-type Scenario = keyof typeof scenarios;
-const scenario = process.env.AVOID_QUEST_BLOCKED_STORAGE_SCENARIO as
-  | Scenario
-  | undefined;
+};
+const scenario = process.env.AVOID_QUEST_BLOCKED_STORAGE_SCENARIO;
 
 if (scenario) {
   const dom = new JSDOM("", { url: "https://radio.test" });
-  const blocked: readonly string[] = scenarios[scenario];
+  const blocked = present(scenarios[scenario]);
   for (const area of ["localStorage", "sessionStorage"] as const) {
     const descriptor: PropertyDescriptor = blocked.includes(area)
       ? {
@@ -105,9 +104,8 @@ if (scenario) {
     expect(getLastExportDate()).toBeNull();
     const midi = createLocalMidiMappingPersistence();
     expect(midi.read()).toBeNull();
-    midi.write({ mappings: [], version: 1 } as unknown as Parameters<
-      typeof midi.write
-    >[0]);
+    const old = { mappings: [], version: 1 };
+    midi.write(standIn<Parameters<typeof midi.write>[0]>(old));
 
     await resetAllSettings();
     expect(settings.getSettings()?.player.mode).toBe("single");

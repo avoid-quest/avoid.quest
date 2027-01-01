@@ -47,12 +47,16 @@ test("paused progress schedules no frames and refreshes on seek", () => {
 test("identical samples do not commit and hidden/source-less transports stop polling", () => {
   playing("playing");
   const renders = mock(() => undefined);
+  const initialProps: { soundId: string | null; visible: boolean } = {
+    soundId: "playing",
+    visible: true,
+  };
   const view = renderHook(
-    ({ visible, soundId }) => {
+    ({ visible, soundId }: typeof initialProps) => {
       renders();
       return useTrackProgress(soundId, true, visible);
     },
-    { initialProps: { soundId: "playing" as string | null, visible: true } }
+    { initialProps }
   );
   const baseline = renders.mock.calls.length;
   const waitQuarter = () => clock.advance(250);

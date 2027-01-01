@@ -21,7 +21,7 @@ import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
-import { present, standIn } from "@/lib/test-values";
+import { partOf, present, standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 
@@ -97,14 +97,10 @@ afterEach(async () => {
 /** What Deck B shows of a pick on its way. */
 function DeckB() {
   const arrival = useArrival("deck-b");
-  const metadata = arrival?.radio.platformMetadata as
-    | { duration?: number }
-    | undefined;
+  const duration = partOf(arrival, "radio", "platformMetadata", "duration");
   return (
     <button data-testid="deck" onClick={arrival?.stop} type="button">
-      {arrival
-        ? [arrival.radio.name, metadata?.duration].filter(Boolean).join(" ")
-        : ""}
+      {arrival ? [arrival.radio.name, duration].filter(Boolean).join(" ") : ""}
     </button>
   );
 }

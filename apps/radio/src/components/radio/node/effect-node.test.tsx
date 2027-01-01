@@ -15,7 +15,7 @@ import type { EffectConfig } from "@/lib/audio";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { numberOf } from "@/lib/audio/effects/values";
 import type { NodeBypasses } from "@/lib/node-playback";
-import { present, standIn } from "@/lib/test-values";
+import { partOf, present, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -303,7 +303,7 @@ describe("EffectNodeBody", () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const [patch] = onChange.mock.calls[0] ?? [];
-    expect((patch as { threshold: number }).threshold).toBeGreaterThan(
+    expect(partOf(patch, "threshold")).toBeGreaterThan(
       numberOf(effect, "threshold")
     );
     expect(outside).not.toHaveBeenCalled();
@@ -436,8 +436,8 @@ function mountCompressor(effect: EffectConfig) {
   );
   const moves = () =>
     onNodesChange.mock.calls
-      .flatMap(([changes]) => [...(changes as Iterable<{ type: string }>)])
-      .filter((change) => change.type === "position");
+      .flatMap(([changes]) => [...changes])
+      .filter((change) => partOf(change, "type") === "position");
   // React Flow keeps a node hidden until it is measured, which JSDOM
   // never is, and a hidden element has no accessible name.
   const byLabel = (selector: string) =>
@@ -470,15 +470,10 @@ describe("EffectNode on the canvas", () => {
       fireEvent.keyDown(knob, { key: "ArrowUp" });
     });
 
-    const stored = nodeStoreModule.nodeStore.state.graph?.nodes[0]?.data as
-      | { effect: { threshold: number } }
-      | undefined;
-    expect(stored?.effect.threshold).toBeGreaterThan(
-      numberOf(effect, "threshold")
-    );
-    expect(knob.getAttribute("aria-valuenow")).toBe(
-      String(stored?.effect.threshold)
-    );
+    const [stored] = nodeStoreModule.nodeStore.state.graph?.nodes ?? [];
+    const threshold = partOf(stored, "data", "effect", "threshold");
+    expect(threshold).toBeGreaterThan(numberOf(effect, "threshold"));
+    expect(knob.getAttribute("aria-valuenow")).toBe(String(threshold));
     expect(moves()).toEqual([]);
   });
 

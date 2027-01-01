@@ -14,9 +14,10 @@ import {
 import { useSelector } from "@tanstack/react-store";
 import { JSDOM } from "jsdom";
 import { Profiler } from "react";
+import { z } from "zod";
 
 import type { NodeStore } from "@/lib/node-graph/node-store";
-import { instanceOf, present, standIn } from "@/lib/test-values";
+import { instanceOf, partOf, present, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -912,12 +913,9 @@ describe("NodeInspector", () => {
     });
     const threshold = (graph: typeof before) => {
       const comp = graph?.nodes.find((node) => node.id === "comp");
-      return (comp?.data as { effect: { threshold: number } } | undefined)
-        ?.effect.threshold;
+      return z.number().parse(partOf(comp, "data", "effect", "threshold"));
     };
-    expect(threshold(store.state.graph) ?? 0).toBeGreaterThan(
-      threshold(before) ?? 0
-    );
+    expect(threshold(store.state.graph)).toBeGreaterThan(threshold(before));
     // Mid-turn, nothing is an undo step yet.
     expect(store.state.history.present).toBe(before);
 

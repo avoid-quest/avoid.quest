@@ -19,6 +19,16 @@ export function instanceOf<Kind>(
   return value;
 }
 
+/** What a value of many shapes has at `path`, and nothing where the path ends before. */
+export function partOf(whole: unknown, ...path: (number | string)[]): unknown {
+  let part = whole;
+  for (const name of path) {
+    part =
+      typeof part === "object" && part ? Reflect.get(part, name) : undefined;
+  }
+  return part;
+}
+
 /** An object that was saved as JSON. What is in it is still to be looked at. */
 export const recordOf = (
   json: string | null | undefined

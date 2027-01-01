@@ -138,12 +138,15 @@ const keyClass = (solo: boolean, via: "lane" | "split") => {
     ],
     nodes: [
       ...patch.nodes.map((node) =>
-        node.id === "src-kexp"
+        node.id === "src-kexp" && node.type === "station"
           ? {
               ...node,
               data: {
                 ...node.data,
-                strip: { ...(node.data as { strip: object }).strip, solo },
+                strip: {
+                  ...node.data.strip,
+                  solo,
+                },
               },
             }
           : node
@@ -580,13 +583,13 @@ describe("flow elements", () => {
     const graph: NodeGraph = nodeGraphSchema.parse({
       ...patch,
       nodes: patch.nodes.map((node) =>
-        node.id === "src-nts"
+        node.id === "src-nts" && node.type === "station"
           ? {
               ...node,
               data: {
                 ...node.data,
                 strip: {
-                  ...(node.data as { strip: object }).strip,
+                  ...node.data.strip,
                   solo: true,
                 },
               },
@@ -646,13 +649,13 @@ describe("flow elements", () => {
       ],
       nodes: [
         ...patch.nodes.map((node) =>
-          node.id === "src-kexp"
+          node.id === "src-kexp" && node.type === "station"
             ? {
                 ...node,
                 data: {
                   ...node.data,
                   strip: {
-                    ...(node.data as { strip: object }).strip,
+                    ...node.data.strip,
                     solo: true,
                   },
                 },

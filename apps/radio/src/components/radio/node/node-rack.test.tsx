@@ -570,7 +570,7 @@ describe("NodeRack", () => {
       standIn<typeof graph>({
         ...graph,
         nodes: graph.nodes.map((node) => {
-          const { effect } = node.data as { effect?: { enabled: boolean } };
+          const effect = "effect" in node.data && node.data.effect;
           return effect
             ? { ...node, data: { effect: { ...effect, enabled: false } } }
             : node;

@@ -1,6 +1,8 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
 import { expect, jest, mock, test } from "bun:test";
 
+import { present } from "@/lib/test-values";
+
 import { installSettingsTestDom } from "../settings/settings-test-dom";
 
 const scenario = process.env.AVOID_QUEST_TOAST_LAYER_TEST;
@@ -65,9 +67,10 @@ if (scenario) {
     jest.useFakeTimers();
     const onOpenChange = mock((_open: boolean) => undefined);
     const undo = mock(() => undefined);
+    const layer = Object.entries(layers).find(([name]) => name === scenario);
     const view = render(
       <>
-        {layers[scenario as keyof typeof layers](onOpenChange)}
+        {present(layer)[1](onOpenChange)}
         <Messages />
       </>
     );

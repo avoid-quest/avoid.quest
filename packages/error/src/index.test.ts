@@ -22,6 +22,14 @@ import {
 const PRIVATE_DATA = /private|session=|secret/u;
 const EVENT_ID = "1234567890abcdef1234567890abcdef";
 const anAppError: unknown = expect.any(AppError);
+
+function errorOf(reported: unknown): Error {
+  if (!(reported instanceof Error)) {
+    throw new TypeError("Something else was reported");
+  }
+  return reported;
+}
+
 let captureException: ReturnType<
   typeof spyOn<typeof Sentry, "captureException">
 >;
@@ -173,15 +181,16 @@ describe("reporting policy", () => {
     const [reported, hint] = captureException.mock.calls[0] ?? [];
     expect(reported).toBeInstanceOf(Error);
     expect(reported).not.toBeInstanceOf(AppError);
-    expect((reported as Error).message).toBe(rejection);
-    expect((reported as Error).cause).toBe(rejection);
+    const { cause, message } = errorOf(reported);
+    expect(message).toBe(rejection);
+    expect(cause).toBe(rejection);
     expect(hint).toEqual({ data: { appError: anAppError } });
     expect(capturedScope?.tags).toMatchObject({
       error_code: "UNEXPECTED_ERROR",
       mode: "node",
       operation: "loadModeLifecycle",
     });
-    expect(PRIVATE_DATA.test((reported as Error).message)).toBe(false);
+    expect(PRIVATE_DATA.test(message)).toBe(false);
   });
 
   test("does not put object rejection bodies into the reportable Error message", () => {
@@ -192,9 +201,10 @@ describe("reporting policy", () => {
     captureError(rejection, { operation: "loadModeLifecycle", surface: "ui" });
     const [reported] = captureException.mock.calls[0] ?? [];
     expect(reported).toBeInstanceOf(Error);
-    expect((reported as Error).message).toBe("Object");
-    expect((reported as Error).cause).toBe(rejection);
-    expect(PRIVATE_DATA.test((reported as Error).message)).toBe(false);
+    const { cause, message } = errorOf(reported);
+    expect(message).toBe("Object");
+    expect(cause).toBe(rejection);
+    expect(PRIVATE_DATA.test(message)).toBe(false);
   });
 
   test.each(["validation", "auth", "rate_limit", "dependency"] as const)(
@@ -306,18 +316,14 @@ describe("api route wrapper", () => {
     expect(response.status).toBe(502);
     expect(response.headers.get("x-test-header")).toBe("1");
 
-    const payload = (await response.json()) as {
-      code: string;
-      message: string;
-      requestId: string;
-      status: number;
-    };
+    const payload: unknown = await response.json();
+    const requestId = response.headers.get("x-request-id") ?? "";
 
-    expect(payload.code).toBe("API_TEST_FAILED");
-    expect(payload.message).toBe("Operation failed");
-    expect(payload.status).toBe(502);
-    expect(payload.requestId.length).toBeGreaterThan(0);
-    expect(response.headers.get("x-request-id")).toBe(payload.requestId);
+    expect(payload).toHaveProperty("code", "API_TEST_FAILED");
+    expect(payload).toHaveProperty("message", "Operation failed");
+    expect(payload).toHaveProperty("status", 502);
+    expect(requestId.length).toBeGreaterThan(0);
+    expect(payload).toHaveProperty("requestId", requestId);
   });
 });
 

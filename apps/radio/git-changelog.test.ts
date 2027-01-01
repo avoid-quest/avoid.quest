@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { partOf, standIn } from "@/lib/test-values";
+
 import { gitChangelogPlugin, readGitChangelog } from "./git-changelog";
 
 /** Runs the enclosing `describe` against a fresh repository built by `setup`. */
@@ -118,16 +120,19 @@ describe("readGitChangelog", () => {
     );
   });
 
-  test("the plugin defines the newest entry's date for first visits", () => {
-    const plugin = gitChangelogPlugin({ paths: ["app"] });
-    const config = (
-      plugin.config as (config: { root: string }) => {
-        define: Record<string, string>;
-      }
-    )({ root: root() });
+  test("the plugin defines the newest entry's date for first visits", async () => {
+    const { config } = gitChangelogPlugin({ paths: ["app"] });
+    if (typeof config !== "function") {
+      throw new TypeError("The plugin no longer configures the build");
+    }
+    const added = await config.call(
+      standIn<ThisParameterType<typeof config>>({}),
+      { root: root() },
+      { command: "build", mode: "production" }
+    );
     const newest = readGitChangelog(root(), { paths: ["app"] })[0]?.date;
 
-    expect(config.define.__CHANGELOG_NEWEST_DATE__).toBe(
+    expect(partOf(added, "define", "__CHANGELOG_NEWEST_DATE__")).toBe(
       JSON.stringify(newest)
     );
   });

@@ -33,7 +33,6 @@
     "apps/radio/src/lib/audio/visualization/eq-curve.ts",
     "apps/radio/src/lib/collections/migrations/legacy-records.ts",
     "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.ts",
     "apps/radio/src/lib/collections/migrations/node-graph-v2.ts",
     "apps/radio/src/lib/collections/migrations/node-to-multiple.ts",
     "apps/radio/src/lib/collections/migrations/raw-storage-scenario.ts",

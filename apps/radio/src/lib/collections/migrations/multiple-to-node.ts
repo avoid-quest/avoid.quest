@@ -257,35 +257,11 @@ export function migrateMultipleSession(
 }
 
 type LegacyWriteListeners = MultipleToNodeCollections & {
-  /** Moves the running mode; defaults to the mode lifecycle's requestMode. */
-  requestMode?: (mode: string) => Promise<void>;
-  /**
-   * Calls a listener after another tab writes a storage key; defaults to
-   * storage events.
-   */
   otherTabWrites?: (storageKey: string, listener: () => void) => () => void;
 };
 
-async function requestModeFromLifecycle(mode: string): Promise<void> {
-  const { modeLifecycleRequests } =
-    await import("@/lib/mode-lifecycle-requests");
-  await modeLifecycleRequests.requestMode(mode);
-}
-
-/**
- * Cross-tab listeners. A tab still running Multiple can write a `"multiple"`
- * session or mode back through storage events; the session listener re-runs
- * the session step, and the settings listener rewrites the mode and moves
- * this tab to it. Returns the unsubscribe.
- *
- * Only another tab's writes count. This tab's own write that fails to
- * persist (a full localStorage) rolls back and brings the legacy record
- * back; re-running the step on that would fail and roll back again, without
- * end.
- */
 export function watchLegacyMultipleWrites({
   otherTabWrites = subscribeToOtherTabStorageWrites,
-  requestMode = requestModeFromLifecycle,
   ...collections
 }: LegacyWriteListeners): () => void {
   const stopSessions = otherTabWrites(PLAYBACK_SESSIONS_STORAGE_KEY, () =>
@@ -293,13 +269,9 @@ export function watchLegacyMultipleWrites({
   );
   const stopSettings = otherTabWrites(SETTINGS_STORAGE_KEY, () => {
     const mode: unknown = getSettings()?.player.mode;
-    if (mode === undefined || normalizePlayerMode(mode) === mode) {
-      return;
+    if (mode !== undefined && normalizePlayerMode(mode) !== mode) {
+      migrateLegacyPlayerMode();
     }
-    migrateLegacyPlayerMode();
-    requestMode(normalizePlayerMode(mode)).catch(
-      reportFirstFailureOf("followOtherTabMode")
-    );
   });
   return () => {
     stopSessions();

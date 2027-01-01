@@ -9,9 +9,7 @@ import {
   test,
 } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: observe production reporting without replacing the error module
 import * as Sentry from "@sentry/core";
-import { toast } from "sonner";
 
 import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
@@ -19,10 +17,7 @@ import { settingsCollection } from "@/lib/collections/settings";
 import type { SettingsRecord } from "@/lib/collections/settings";
 import { standIn } from "@/lib/test-values";
 
-import {
-  createModeLifecycleRegistry,
-  createModeManager,
-} from "./mode-lifecycle-manager";
+import { createModeManager } from "./mode-lifecycle-manager";
 import type { ModeLifecycle } from "./mode-lifecycle-manager";
 import { createModeLifecycleRequests } from "./mode-lifecycle-requests";
 import {
@@ -66,15 +61,11 @@ function insertSettings(mode: PlaybackSessionId) {
     },
   });
 }
-
-// Another tab writing the mode, as the settings listener then sees it.
 function storeMode(mode: PlaybackSessionId) {
   settingsCollection.update("app-settings", (draft) => {
     draft.player.mode = mode;
   });
 }
-
-// Let synchronization reach the manager while its transition is in flight.
 function flushTasks() {
   return jest.advanceTimersByTimeAsync(0);
 }
@@ -91,14 +82,14 @@ function createCrossTabHarness() {
   for (const mode of ["dj", "node", "single"] as const) {
     insertPlaybackSession(mode);
   }
-  const preparation = Promise.withResolvers<void>();
-  const preparing = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  const starting = Promise.withResolvers<void>();
   const lifecycles = {
     dj: {
       ...fakeLifecycle(),
-      prepare: mock(() => {
-        preparing.resolve();
-        return preparation.promise;
+      activate: mock(() => {
+        starting.resolve();
+        return started.promise;
       }),
     },
     node: fakeLifecycle(),
@@ -116,9 +107,9 @@ function createCrossTabHarness() {
     commitMode,
     lifecycles,
     manager,
-    preparation,
-    preparing: preparing.promise,
     requests,
+    started,
+    starting: starting.promise,
     switchTo,
   };
 }
@@ -216,7 +207,6 @@ describe("mode lifecycle requests", () => {
 
     await requests.requestMode("");
     await requests.requestMode("unknown");
-    // Retired with Multiple; callers normalise it to "node" first.
     await requests.requestMode("multiple");
 
     expect(switchTo).not.toHaveBeenCalled();
@@ -307,7 +297,6 @@ describe("mode lifecycle requests", () => {
         Promise.resolve()
     );
     const requests = createModeLifecycleRequests({
-      // Another tab wrote "multiple" while this one plays Single.
       getCurrentSettings: () =>
         standIn<SettingsRecord>({
           id: "app-settings",
@@ -341,7 +330,6 @@ describe("mode lifecycle requests", () => {
     );
     const switchTo = mock((_mode: PlaybackSessionId) => Promise.resolve());
     const requests = createModeLifecycleRequests({
-      // A "multiple" the settings step could not rewrite.
       getCurrentSettings: () =>
         standIn<SettingsRecord>({
           id: "app-settings",
@@ -369,23 +357,17 @@ describe("mode lifecycle requests", () => {
 });
 
 describe("settings synchronization during a transition", () => {
-  test("follows a mode another tab picks while DJ is still loading", async () => {
+  test("follows a mode another tab picks while DJ still starts", async () => {
     insertSettings("dj");
-    const {
-      commitMode,
-      lifecycles,
-      manager,
-      preparation,
-      preparing,
-      requests,
-    } = createCrossTabHarness();
+    const { commitMode, lifecycles, manager, requests, started, starting } =
+      createCrossTabHarness();
 
     const toDj = requests.synchronizeMode("dj");
-    await preparing;
+    await starting;
     storeMode("node");
     const toNode = requests.synchronizeMode("node");
     await flushTasks();
-    preparation.resolve();
+    started.resolve();
     await toDj;
     await toNode;
 
@@ -403,18 +385,17 @@ describe("settings synchronization during a transition", () => {
 
   test("replays only the newest of several changes made during one transition", async () => {
     insertSettings("dj");
-    const { lifecycles, manager, preparation, preparing, requests, switchTo } =
+    const { lifecycles, manager, requests, started, starting, switchTo } =
       createCrossTabHarness();
 
     const toDj = requests.synchronizeMode("dj");
-    await preparing;
+    await starting;
     storeMode("node");
     const toNode = requests.synchronizeMode("node");
-    // Back to the mode that was playing when DJ was requested.
     storeMode("single");
     const toSingle = requests.synchronizeMode("single");
     await flushTasks();
-    preparation.resolve();
+    started.resolve();
     await Promise.all([toDj, toNode, toSingle]);
 
     expect(lifecycles.node.activate).not.toHaveBeenCalled();
@@ -430,25 +411,23 @@ describe("settings synchronization during a transition", () => {
 
   test("a change back to the mode being started drops the queued change", async () => {
     insertSettings("dj");
-    const { lifecycles, manager, preparation, preparing, requests, switchTo } =
+    const { lifecycles, manager, requests, started, starting, switchTo } =
       createCrossTabHarness();
 
     const toDj = requests.synchronizeMode("dj");
-    await preparing;
-    // The same mode again is already on its way.
+    await starting;
     await requests.synchronizeMode("dj");
     storeMode("node");
     const toNode = requests.synchronizeMode("node");
     await flushTasks();
     storeMode("dj");
     await requests.synchronizeMode("dj");
-    preparation.resolve();
+    started.resolve();
     await Promise.all([toDj, toNode]);
-    // And the mode that is playing.
     await requests.synchronizeMode("dj");
 
     expect(switchTo).toHaveBeenCalledTimes(1);
-    expect(lifecycles.dj.prepare).toHaveBeenCalledTimes(1);
+    expect(lifecycles.dj.activate).toHaveBeenCalledTimes(1);
     expect(lifecycles.node.activate).not.toHaveBeenCalled();
     expect(manager.getSnapshot()).toMatchObject({
       currentMode: "dj",
@@ -458,18 +437,18 @@ describe("settings synchronization during a transition", () => {
 
   test("a queued change stays dropped when the settings are cleared", async () => {
     insertSettings("dj");
-    const { lifecycles, manager, preparation, preparing, requests } =
+    const { lifecycles, manager, requests, started, starting } =
       createCrossTabHarness();
 
     const toDj = requests.synchronizeMode("dj");
-    await preparing;
+    await starting;
     storeMode("node");
     const toNode = requests.synchronizeMode("node");
     await flushTasks();
     storeMode("dj");
     await requests.synchronizeMode("dj");
     await resetSettings();
-    preparation.resolve();
+    started.resolve();
     await Promise.all([toDj, toNode]);
 
     expect(lifecycles.node.activate).not.toHaveBeenCalled();
@@ -506,113 +485,29 @@ describe("settings synchronization during a transition", () => {
     });
   });
 
-  test("replays a change made while a requested DJ load fails", async () => {
-    for (const mode of ["dj", "node", "single"] as const) {
-      insertPlaybackSession(mode);
-    }
+  test("replays a change made while a requested mode fails to start", async () => {
     insertSettings("single");
-    const module = Promise.withResolvers<typeof import("./player/dj")>();
-    const loading = Promise.withResolvers<void>();
-    const loadDjWorkflow = mock(() => {
-      loading.resolve();
-      return module.promise;
-    });
-    const lifecycles = createModeLifecycleRegistry({ loadDjWorkflow });
-    lifecycles.node = fakeLifecycle();
-    lifecycles.single = fakeLifecycle();
-    const commitMode = mock((_mode: PlaybackSessionId) => undefined);
-    const manager = createModeManager({
-      commitMode,
-      initialMode: "single",
-      lifecycles,
-    });
-    const requests = createModeLifecycleRequests({ manager });
-    const notice = spyOn(toast, "error").mockReturnValue("dj-mode-load");
-    try {
-      const toDj = requests.requestMode("dj");
-      await loading.promise;
-      // A user switch still waits its turn rather than queueing.
-      await expect(requests.requestMode("node")).rejects.toThrow(
-        "Mode transition in progress"
-      );
-      storeMode("node");
-      const toNode = requests.synchronizeMode("node");
-      await flushTasks();
-      module.reject(
-        new TypeError("Failed to fetch dynamically imported module")
-      );
-      await expect(toDj).rejects.toThrow("DJ mode could not load");
-      await toNode;
-
-      expect(lifecycles.single.deactivate).toHaveBeenCalledTimes(1);
-      expect(lifecycles.node.activate).toHaveBeenCalledTimes(1);
-      expect(commitMode).not.toHaveBeenCalled();
-      expect(notice).toHaveBeenCalledTimes(1);
-      expect(manager.getSnapshot()).toMatchObject({
-        currentMode: "node",
-        error: null,
-        phase: "active",
-      });
-    } finally {
-      notice.mockRestore();
-    }
-  });
-
-  test("a replayed DJ change after a failed DJ load fails once without another notice", async () => {
-    for (const mode of ["dj", "node", "single"] as const) {
-      insertPlaybackSession(mode);
-    }
-    insertSettings("single");
-    const loadDjWorkflow = mock(() =>
-      Promise.reject(new Error("Missing deployment chunk"))
+    const { commitMode, lifecycles, manager, requests, starting, started } =
+      createCrossTabHarness();
+    const toDj = requests.requestMode("dj");
+    await starting;
+    await expect(requests.requestMode("node")).rejects.toThrow(
+      "Mode transition in progress"
     );
-    const lifecycles = createModeLifecycleRegistry({ loadDjWorkflow });
-    const nodeStarting = Promise.withResolvers<void>();
-    const releaseNode = Promise.withResolvers<void>();
-    lifecycles.node = {
-      ...fakeLifecycle(),
-      activate: mock(() => {
-        nodeStarting.resolve();
-        return releaseNode.promise;
-      }),
-    };
-    lifecycles.single = fakeLifecycle();
-    const manager = createModeManager({
-      commitMode: () => undefined,
-      initialMode: "single",
-      lifecycles,
-    });
-    const switchTo = spyOn(manager, "switchTo");
-    const requests = createModeLifecycleRequests({ manager });
-    const notice = spyOn(toast, "error").mockReturnValue("dj-mode-load");
-    try {
-      await expect(requests.requestMode("dj")).rejects.toThrow(
-        "DJ mode could not load"
-      );
-      storeMode("node");
-      const toNode = requests.synchronizeMode("node");
-      await nodeStarting.promise;
-      storeMode("dj");
-      const toDj = requests.synchronizeMode("dj");
-      await flushTasks();
-      releaseNode.resolve();
-      await toNode;
-      await expect(toDj).rejects.toThrow("DJ mode could not load");
+    storeMode("node");
+    const toNode = requests.synchronizeMode("node");
+    await flushTasks();
+    started.reject(new Error("The audio engine could not start"));
+    await expect(toDj).rejects.toThrow("The audio engine could not start");
+    await toNode;
 
-      expect(loadDjWorkflow).toHaveBeenCalledTimes(1);
-      expect(notice).toHaveBeenCalledTimes(1);
-      expect(switchTo.mock.calls).toEqual([
-        ["dj"],
-        ["node", { commit: false }],
-        ["dj", { commit: false }],
-      ]);
-      expect(manager.getSnapshot()).toMatchObject({
-        currentMode: "node",
-        phase: "active",
-        requestedMode: null,
-      });
-    } finally {
-      notice.mockRestore();
-    }
+    expect(lifecycles.single.activate).toHaveBeenCalledTimes(1);
+    expect(lifecycles.node.activate).toHaveBeenCalledTimes(1);
+    expect(commitMode).not.toHaveBeenCalled();
+    expect(manager.getSnapshot()).toMatchObject({
+      currentMode: "node",
+      error: null,
+      phase: "active",
+    });
   });
 });

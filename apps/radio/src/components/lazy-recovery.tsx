@@ -1,4 +1,3 @@
-import { captureError } from "@avoid.quest/error";
 import { Button, cn } from "@avoid.quest/ui";
 import { TriangleAlertIcon } from "lucide-react";
 import { Component, lazy, useId } from "react";
@@ -10,6 +9,8 @@ import type {
   ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+
+import { reportLoadFailure } from "@/lib/report-failure";
 
 /** A lazy chunk that could not load: offline, or replaced by a deploy. */
 // @effect-diagnostics-next-line extendsNativeError:off -- React lazy-import Error subclass caught by React ErrorBoundary
@@ -229,13 +230,7 @@ export class LazyBoundary extends Component<
   override componentDidCatch(error: unknown, _info: ErrorInfo) {
     if (error instanceof LazyLoadError && !error.reported) {
       error.reported = true;
-      captureError(error, {
-        // Only what a browser says of a file of Radio's own that it can't load.
-        keepsWords: true,
-        operation: "lazy-load",
-        surface: "ui",
-        tags: { feature: this.props.label },
-      });
+      reportLoadFailure(error, this.props.label);
     }
   }
 

@@ -1,40 +1,17 @@
 import { startTransition, useEffect, useState } from "react";
 
-import { loadModeRequests } from "./mode-lifecycle-boot";
 import type { ModeTransitionSnapshot } from "./mode-lifecycle-manager";
-
-const INITIAL_SNAPSHOT: ModeTransitionSnapshot = {
-  currentMode: null,
-  error: null,
-  phase: "inactive",
-  requestedMode: null,
-};
+import { modeTransitionStore } from "./player/current";
 
 export function useModeTransitionSnapshot(): ModeTransitionSnapshot {
-  const [snapshot, setSnapshot] = useState(INITIAL_SNAPSHOT);
+  const [snapshot, setSnapshot] = useState(() => modeTransitionStore.state);
 
-  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- which mode runs, as told by code that loads later
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- which mode runs, drawn as a transition, so that the next one's screen doesn't block the page
   useEffect(() => {
-    let cancelled = false;
-    let unsubscribe: (() => void) | undefined;
-    // `startMode` needs the same code, and reports it when that doesn't load.
-    void loadModeRequests().then((modeLifecycleRequests) => {
-      if (cancelled) {
-        return;
-      }
-      // As a transition, a mode whose code is there shows at once. Otherwise React first draws the
-      // loading screen, and then keeps that for 300 ms.
-      const update = () =>
-        startTransition(() =>
-          setSnapshot(modeLifecycleRequests.getTransitionSnapshot())
-        );
-      update();
-      unsubscribe = modeLifecycleRequests.subscribeTransitionSnapshot(update);
-    });
-    return () => {
-      cancelled = true;
-      unsubscribe?.();
-    };
+    const update = () =>
+      startTransition(() => setSnapshot(modeTransitionStore.state));
+    update();
+    return modeTransitionStore.subscribe(update).unsubscribe;
   }, []);
 
   return snapshot;

@@ -8,16 +8,12 @@ import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 import { updatePlayerSettings } from "@/lib/collections/settings";
 import { untilThere } from "@/lib/collections/until-there";
 
-import { DjWorkflowLoadError } from "./dj-workflow-load-error";
 import { isPlaybackActionError } from "./playback-action-errors";
-import { modes } from "./player/current.js";
-import type { createDjModeLifecycleWorkflow } from "./player/dj.js";
+import { modeTransitionStore } from "./player/current.js";
 
 type ModePhase = "inactive" | "activating" | "active" | "deactivating";
 
 export type ModeLifecycle = {
-  /** Load code before stopping the current mode; must not change playback. */
-  prepare?: () => Promise<void>;
   activate: () => Promise<void>;
   deactivate: () => Promise<void>;
   getPhase: () => ModePhase;
@@ -30,10 +26,6 @@ export type ModeTransitionSnapshot = {
   error: string | null;
 };
 
-type CreateModeLifecycleRegistryOptions = {
-  loadDjWorkflow?: () => Promise<typeof import("./player/dj.js")>;
-};
-
 type CreateModeManagerOptions = {
   initialMode?: PlaybackSessionId | null;
   lifecycles?: Record<PlaybackSessionId, ModeLifecycle>;
@@ -41,11 +33,6 @@ type CreateModeManagerOptions = {
 };
 
 type SwitchModeOptions = {
-  /**
-   * Whether to write the mode to settings once it is active (the default).
-   * False follows a mode the settings already name: a legacy record the
-   * settings step could not rewrite would fail the write and roll back.
-   */
   commit?: boolean;
 };
 
@@ -57,7 +44,6 @@ export type ModeManager = {
     nextMode: PlaybackSessionId,
     options?: SwitchModeOptions
   ) => Promise<void>;
-  /** Resolves, never rejects, once the transition in flight has finished. */
   whenSettled: () => Promise<void>;
 };
 
@@ -94,8 +80,7 @@ export async function waitForPlaybackSession(
 }
 
 function createLifecycle(
-  activateMode: () => Promise<void>,
-  deactivateMode: () => Promise<void>
+  load: () => Promise<Pick<ModeLifecycle, "activate" | "deactivate">>
 ): ModeLifecycle {
   let phase: ModePhase = "inactive";
 
@@ -103,7 +88,8 @@ function createLifecycle(
     async activate() {
       phase = "activating";
       try {
-        await activateMode();
+        const playback = await load();
+        await playback.activate();
         phase = "active";
       } catch (error) {
         phase = "inactive";
@@ -113,7 +99,8 @@ function createLifecycle(
     async deactivate() {
       phase = "deactivating";
       try {
-        await deactivateMode();
+        const playback = await load();
+        await playback.deactivate();
         phase = "inactive";
       } catch (error) {
         phase = "active";
@@ -126,83 +113,23 @@ function createLifecycle(
   };
 }
 
-const loadSingle = async () => {
-  const { singlePlayback } = await import("./player/single.js");
-  return singlePlayback;
-};
-
-const loadNode = async () => {
-  await import("./player/node.js");
-  const { getNodePlayback } = await import("./node-playback.js");
-  return getNodePlayback();
-};
-
-export function createModeLifecycleRegistry({
-  loadDjWorkflow = () => import("./player/dj.js"),
-}: CreateModeLifecycleRegistryOptions = {}): Record<
+export const createModeLifecycleRegistry = (): Record<
   PlaybackSessionId,
   ModeLifecycle
-> {
-  let djWorkflow: ReturnType<typeof createDjModeLifecycleWorkflow> | undefined;
-  let djModule: ReturnType<typeof loadDjWorkflow> | undefined;
-  const startDj = async () => {
-    try {
-      return await loadDjWorkflow();
-    } catch (error) {
-      throw new DjWorkflowLoadError(error);
-    }
-  };
-  const loadDj = () => {
-    // Retain failures too: retrying a fixed URL cannot reliably recover the
-    // module graph across browsers or deployments. Only an explicit reload
-    // starts over. Vite's preload helper rethrows into this catch.
-    djModule ??= startDj();
-    return djModule;
-  };
-  return {
-    dj: {
-      ...createLifecycle(
-        async () => {
-          const { createDjModeLifecycleWorkflow } = await loadDj();
-          djWorkflow ??= createDjModeLifecycleWorkflow();
-          await djWorkflow.activate();
-        },
-        async () => {
-          // Rollback must never fetch code for a workflow that never existed.
-          await djWorkflow?.deactivate();
-        }
-      ),
-      async prepare() {
-        await loadDj();
-      },
-    },
-    node: createLifecycle(
-      async () => {
-        const node = await loadNode();
-        return node.activate();
-      },
-      async () => {
-        const node = await loadNode();
-        return node.deactivate();
-      }
-    ),
-    single: {
-      ...createLifecycle(
-        async () => {
-          const single = await loadSingle();
-          return single.activate();
-        },
-        async () => {
-          const single = await loadSingle();
-          return single.deactivate();
-        }
-      ),
-      async prepare() {
-        await loadSingle();
-      },
-    },
-  };
-}
+> => ({
+  dj: createLifecycle(async () => {
+    const { djPlayback } = await import("./player/dj.js");
+    return djPlayback;
+  }),
+  node: createLifecycle(async () => {
+    const { getNodePlayback } = await import("./player/node.js");
+    return getNodePlayback();
+  }),
+  single: createLifecycle(async () => {
+    const { singlePlayback } = await import("./player/single.js");
+    return singlePlayback;
+  }),
+});
 
 function defaultCommitMode(mode: PlaybackSessionId): void {
   updatePlayerSettings(() => ({ mode }));
@@ -294,13 +221,9 @@ export function createModeManager({
     const previousMode = snapshot.currentMode;
     let activatedNextMode = false;
     let nextModeActivationStarted = false;
-    let preparationCompleted = false;
-    emit({ error: null, phase: "activating", requestedMode: nextMode });
+    emit({ error: null, phase: "deactivating", requestedMode: nextMode });
 
     try {
-      await lifecycles[nextMode].prepare?.();
-      preparationCompleted = true;
-      emit({ phase: "deactivating" });
       if (previousMode) {
         await lifecycles[previousMode].deactivate();
       }
@@ -321,14 +244,6 @@ export function createModeManager({
       });
     } catch (error) {
       const message = getUserFacingErrorMessage(error);
-      if (!preparationCompleted) {
-        emit({
-          error: message,
-          phase: previousMode ? "active" : "inactive",
-          requestedMode: null,
-        });
-        throw error;
-      }
       await rollbackModeSwitch(
         previousMode,
         activatedNextMode || nextModeActivationStarted ? nextMode : null
@@ -398,8 +313,6 @@ export function createModeManager({
 }
 
 export const modeManager = createModeManager();
-
-export function resetPlaybackLifecycleState(): void {
-  // It goes on from there when the page comes back from the browser's cache.
-  modes.player?.pause();
-}
+modeManager.subscribe(() =>
+  modeTransitionStore.setState(modeManager.getSnapshot)
+);

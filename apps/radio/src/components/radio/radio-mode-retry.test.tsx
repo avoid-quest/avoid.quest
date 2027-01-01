@@ -1,6 +1,5 @@
 import { expect, jest, mock, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
 import { JSDOM } from "jsdom";
 
@@ -27,23 +26,22 @@ if (process.env.AVOID_QUEST_RENDER_RETRY_MODE) {
   }
 
   let canLoad = false;
-  const load = mock(() =>
+  const { modeLifecycleRequests } =
+    await import("@/lib/mode-lifecycle-requests");
+  const load = mock((_mode: unknown) =>
     canLoad
-      ? Promise.resolve({ default: () => <div>Mode ready</div> })
+      ? Promise.resolve({
+          default: () => <div>Mode ready</div>,
+          requests: modeLifecycleRequests,
+        })
       : Promise.reject(new Error("Temporary preparation failure"))
   );
   const loader = await import("./radio-mode-loader");
-  for (const name of [
-    "loadDjPlayer",
-    "loadNodeRadios",
-    "loadSingleRadio",
-  ] as const) {
-    spyOn(loader, name).mockImplementation(load);
-  }
-  const { modeLifecycleRequests } =
-    await import("@/lib/mode-lifecycle-requests");
-  // The player of the mode has tests of its own.
-  spyOn(modeLifecycleRequests, "synchronizeMode").mockResolvedValue();
+  spyOn(loader, "preloadRadioMode").mockImplementation(load);
+  const start = spyOn(
+    modeLifecycleRequests,
+    "synchronizeMode"
+  ).mockResolvedValue();
   const { initializeSettings, setPlayerMode } =
     await import("@/lib/collections/settings");
   await initializeSettings();
@@ -58,7 +56,6 @@ if (process.env.AVOID_QUEST_RENDER_RETRY_MODE) {
     single: "Single mode",
   };
   const label = labels[mode];
-  // Lets any import React would start on its own reach the loader.
   const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
 
   test(`${mode} draws at once what is there already`, () => {
@@ -89,8 +86,6 @@ if (process.env.AVOID_QUEST_RENDER_RETRY_MODE) {
       await settle();
       expect(load).toHaveBeenCalledTimes(1);
       expect(captureError).toHaveBeenCalledTimes(1);
-
-      // Each press imports once, even while the chunk keeps failing.
       fireEvent.click(retry);
       await waitFor(() =>
         expect(view.getByRole("alert").textContent).toBe(
@@ -100,12 +95,15 @@ if (process.env.AVOID_QUEST_RENDER_RETRY_MODE) {
       await settle();
       expect(load).toHaveBeenCalledTimes(2);
       expect(captureError).toHaveBeenCalledTimes(2);
+      expect(start).not.toHaveBeenCalled();
 
       canLoad = true;
       fireEvent.click(view.getByRole("button", { name: "Retry" }));
       expect(await view.findByText("Mode ready")).toBeDefined();
       expect(view.queryByRole("alert")).toBeNull();
-      expect(load).toHaveBeenCalledTimes(3);
+      await settle();
+      expect(start.mock.calls).toEqual([[mode]]);
+      expect(captureError).toHaveBeenCalledTimes(2);
     } finally {
       cleanup();
       captureError.mockRestore();

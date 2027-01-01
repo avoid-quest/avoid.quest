@@ -3,8 +3,6 @@ import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 
 import { present, standIn } from "@/lib/test-values";
-
-/** Which storage areas throw on access, as when the browser blocks site data. */
 const scenarios: Record<string, string[]> = {
   "all-storage-blocked": ["localStorage", "sessionStorage"],
   "local-storage-blocked": ["localStorage"],
@@ -48,22 +46,14 @@ if (scenario) {
     const { getLastExportDate } = await import("@/lib/db/export-import");
     const { createLocalMidiMappingPersistence } =
       await import("@/lib/midi/local-midi-mapping-persistence");
-    const { loadDjPlayer, loadNodeRadios, loadSingleRadio } =
-      await import("./radio-mode-loader");
+    const { preloadRadioMode } = await import("./radio-mode-loader");
 
     await loadRootSyncChanges();
     expect(radios.getAllRadios().length).toBeGreaterThan(0);
     expect(settings.getSettings()?.player.mode).toBe("single");
-
-    // Every mode prepares its sessions in memory for this visit.
-    for (const [mode, load] of [
-      ["node", loadNodeRadios],
-      ["dj", loadDjPlayer],
-      ["single", loadSingleRadio],
-    ] as const) {
+    for (const mode of ["node", "dj", "single"] as const) {
       settings.setPlayerMode(mode);
-      // biome-ignore lint/performance/noAwaitInLoops: modes switch one after another.
-      await load();
+      await preloadRadioMode(mode);
       expect(settings.getSettings()?.player.mode).toBe(mode);
       expect(sessions.getPlaybackSession(mode)).toBeDefined();
     }
@@ -71,8 +61,6 @@ if (scenario) {
       draft.masterVolume = 0.5;
     });
     expect(sessions.getPlaybackSession("single")?.masterVolume).toBe(0.5);
-
-    // Cross-tab listeners stay quiet rather than throwing on a storage event.
     let otherTabWrites = 0;
     const stop = sessions.subscribeToOtherTabSessionWrites(() => {
       otherTabWrites += 1;
@@ -114,7 +102,6 @@ if (scenario) {
   });
 } else {
   test.each(Object.keys(scenarios))("boot with %s", async (pageScenario) => {
-    // Each process is a fresh page: module caches and collection storage start together.
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
       env: {
         ...process.env,

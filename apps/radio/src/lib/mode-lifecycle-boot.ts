@@ -1,46 +1,49 @@
-import { captureError } from "@avoid.quest/error";
+import { toast } from "sonner";
 
-import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
+import { preloadRadioMode } from "@/components/radio/radio-mode-loader";
 
 import type { ModeLifecycleRequests } from "./mode-lifecycle-requests";
+import type { PlayerMode } from "./normalize-player-mode";
+import { modeTransitionStore } from "./player/current";
+import { reportLoadFailure } from "./report-failure";
 
-/** The code that starts and changes modes. */
-export const loadModeRequests = async (): Promise<ModeLifecycleRequests> => {
-  const { modeLifecycleRequests } = await import("./mode-lifecycle-requests");
-  return modeLifecycleRequests;
+export const modeLabels: Record<PlayerMode, string> = {
+  dj: "DJ mode",
+  node: "Node mode",
+  single: "Single mode",
 };
 
-/**
- * Loads mode-lifecycle requests (usually via dynamic import) then synchronizes.
- * Import failures are reported as `loadModeLifecycle`; synchronizeMode owns its
- * own failure reporting.
- */
-export async function runModeLifecycleSynchronization(
-  mode: PlaybackSessionId,
-  loadRequests: () => Promise<Pick<ModeLifecycleRequests, "synchronizeMode">>
-): Promise<void> {
-  let synchronizeMode: ModeLifecycleRequests["synchronizeMode"];
+export async function loadModeOrTell(
+  mode: PlayerMode,
+  tryAgain: () => void
+): Promise<ModeLifecycleRequests | undefined> {
   try {
-    ({ synchronizeMode } = await loadRequests());
+    const { requests } = await preloadRadioMode(mode);
+    return requests;
   } catch (error) {
-    captureError(error, {
-      // Only what a browser says of a file of Radio's own that it can't load.
-      keepsWords: true,
-      operation: "loadModeLifecycle",
-      surface: "ui",
-      tags: { mode },
+    reportLoadFailure(error, modeLabels[mode]);
+    toast.error(`Couldn't load ${modeLabels[mode]}`, {
+      action: { label: "Try again", onClick: tryAgain },
+      description:
+        "Check your connection. If it still won't load, reload the page.",
+      duration: 10_000,
     });
-    throw error;
+    return undefined;
   }
-  await synchronizeMode(mode);
 }
 
-/**
- * Starts the mode that the settings name now, unless it is on or on its way already. It tells when
- * that is done, also when it failed.
- */
-export const startMode = (mode: PlaybackSessionId): Promise<void> =>
-  runModeLifecycleSynchronization(mode, loadModeRequests).catch(
-    // Both of its steps have told Sentry already.
-    () => undefined
-  );
+export async function startMode(mode: PlayerMode): Promise<void> {
+  const requests = await loadModeOrTell(mode, () => void startMode(mode));
+  await requests?.synchronizeMode(mode).catch(() => undefined);
+}
+
+const hasAModeStarted = () => {
+  const { error, phase } = modeTransitionStore.state;
+  return phase !== "inactive" || error !== null;
+};
+
+export async function followSavedMode(mode: PlayerMode): Promise<void> {
+  if (hasAModeStarted()) {
+    await startMode(mode);
+  }
+}

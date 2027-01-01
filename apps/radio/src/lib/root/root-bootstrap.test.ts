@@ -53,8 +53,6 @@ describe("loadRootSyncChanges", () => {
     await expect(loadRootSyncChanges(initialize)).resolves.toBeNull();
   });
 });
-
-// Another test may have left a mode in the settings whose session is gone.
 const startNothing = () => Promise.resolve();
 
 const there = () => Promise.resolve();
@@ -97,7 +95,6 @@ describe("initializeRootCollections", () => {
       setPlayerMode("dj");
       await initializeRootCollections(true, there, start);
       expect(start.mock.calls).toEqual([["dj"]]);
-      // Without the screen its session may be missing, too, and it would wait for that forever.
       await initializeRootCollections(
         true,
         () => Promise.reject(new Error("offline")),

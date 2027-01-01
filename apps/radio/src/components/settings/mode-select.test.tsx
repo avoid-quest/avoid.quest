@@ -9,8 +9,10 @@ import {
   test,
 } from "bun:test";
 
+import * as errorSdk from "@avoid.quest/error";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
+import { toast } from "sonner";
 
 import { writeLegacyRecord } from "@/lib/collections/migrations/legacy-records";
 import {
@@ -47,14 +49,11 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   value: true,
   writable: true,
 });
-
-/** What an earlier visit has left in the settings, if there was one. */
 const storeMode = async (mode: string | null) => {
   if (getSettings()) {
     settingsCollection.delete(SETTINGS_ID);
   }
   if (mode) {
-    // As stored, since the settings no longer take every mode that a release had.
     await writeLegacyRecord(settingsCollection, {
       id: SETTINGS_ID,
       player: { mode, restoreStateOnLoad: true },
@@ -63,8 +62,10 @@ const storeMode = async (mode: string | null) => {
 };
 
 const loader = await import("@/components/radio/radio-mode-loader");
+const { modeLifecycleRequests } = await import("@/lib/mode-lifecycle-requests");
+const { modeTransitionStore } = await import("@/lib/player/current");
 const preload = spyOn(loader, "preloadRadioMode");
-const screen = { default: () => null };
+const screen = { default: () => null, requests: modeLifecycleRequests };
 let ModeSelect: (typeof import("./mode-select"))["ModeSelect"];
 
 beforeAll(async () => {
@@ -115,8 +116,6 @@ test("shows a legacy multiple mode as Node", async () => {
 });
 
 test("a mode chosen before a first visit has settings starts once it has", async () => {
-  const { modeLifecycleRequests } =
-    await import("@/lib/mode-lifecycle-requests");
   const requestMode = spyOn(
     modeLifecycleRequests,
     "requestMode"
@@ -134,25 +133,23 @@ test("a mode chosen before a first visit has settings starts once it has", async
 });
 
 test("another mode can be chosen while the page's first one starts", async () => {
-  const { modeLifecycleRequests } =
-    await import("@/lib/mode-lifecycle-requests");
   const requestMode = spyOn(
     modeLifecycleRequests,
     "requestMode"
   ).mockResolvedValue();
-  const snapshot = spyOn(modeLifecycleRequests, "getTransitionSnapshot");
+  const before = modeTransitionStore.state;
   await storeMode("single");
 
   for (const [currentMode, isTaken] of [
     [null, true],
     ["single", false],
   ] as const) {
-    snapshot.mockReturnValue({
+    modeTransitionStore.setState(() => ({
       currentMode,
       error: null,
       phase: "activating",
       requestedMode: "node",
-    });
+    }));
     const view = render(<ModeSelect />);
     await settle();
     fireEvent.click(view.getByRole("button", { name: "DJ" }));
@@ -161,17 +158,17 @@ test("another mode can be chosen while the page's first one starts", async () =>
     requestMode.mockClear();
     view.unmount();
   }
-  snapshot.mockRestore();
+  modeTransitionStore.setState(() => before);
   requestMode.mockRestore();
 });
 
-test("a mode loads from the touch on, and the one before stays until it is there", async () => {
-  const { modeLifecycleRequests } =
-    await import("@/lib/mode-lifecycle-requests");
+test("a mode loads from the touch on, and isn't asked for before all of it is there", async () => {
   const requestMode = spyOn(
     modeLifecycleRequests,
     "requestMode"
   ).mockResolvedValue();
+  const report = spyOn(errorSdk, "captureError").mockReturnValue(undefined);
+  const tell = spyOn(toast, "error").mockReturnValue("");
   await storeMode("single");
   const loading = Promise.withResolvers<typeof screen>();
   preload.mockReturnValue(loading.promise);
@@ -184,9 +181,19 @@ test("a mode loads from the touch on, and the one before stays until it is there
   await settle();
   expect(requestMode).not.toHaveBeenCalled();
   expect(dj.getAttribute("aria-busy")).toBe("true");
-  // Whoever draws the screen says that it can't load, so the switch goes on.
   loading.reject(new TypeError("Failed to fetch"));
   await settle();
+  expect(requestMode).not.toHaveBeenCalled();
+  expect(dj.hasAttribute("disabled")).toBe(false);
+  expect(report).toHaveBeenCalledTimes(1);
+  expect(tell).toHaveBeenCalledTimes(1);
+
+  preload.mockResolvedValue(screen);
+  fireEvent.click(dj);
+  await settle();
   expect(requestMode.mock.calls).toEqual([["dj"]]);
+  expect(tell).toHaveBeenCalledTimes(1);
   requestMode.mockRestore();
+  report.mockRestore();
+  tell.mockRestore();
 });

@@ -39,8 +39,10 @@ if (scenario) {
     await import("@avoid.quest/media/opendaw");
   const { buildNodeSessionFromTemplate } =
     await import("@/lib/node-graph/template-sessions");
-  const { loadSingleRadio, loadNodeRadios, loadDjPlayer } =
-    await import("./radio-mode-loader");
+  const { preloadRadioMode } = await import("./radio-mode-loader");
+  const loadSingleRadio = () => preloadRadioMode("single");
+  const loadNodeRadios = () => preloadRadioMode("node");
+  const loadDjPlayer = () => preloadRadioMode("dj");
   const station = {
     id: "selected",
     name: "In-session station",
@@ -97,7 +99,6 @@ if (scenario) {
           isRestored ? [effect] : []
         );
       }
-      // Authored Node patches survive either page-load preference.
       expect(sessions.getPlaybackSession("node")?.graph).toEqual(
         seedNode.graph
       );
@@ -122,8 +123,6 @@ if (scenario) {
       await initializeCollections();
       expect(snapshot()).toEqual(edited);
       expect(getCachedNamModel(modelId)).not.toBeNull();
-
-      // The once-per-page guard must not suppress an explicit Settings Reset.
       await resetAllSettings();
       expect(
         sessions.getPlaybackSession("single")?.channels[0].radio
@@ -322,7 +321,6 @@ if (scenario) {
   });
 } else {
   test.each(scenarios)("mode boot: %s", async (pageScenario) => {
-    // Each process is a fresh page: module caches and collection storage start together.
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
       env: { ...process.env, AVOID_QUEST_MODE_BOOT_SCENARIO: pageScenario },
       stderr: "pipe",

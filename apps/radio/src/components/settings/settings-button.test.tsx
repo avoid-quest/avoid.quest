@@ -50,8 +50,10 @@ beforeEach(async () => {
   await initializeSettings();
   jest.useFakeTimers();
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // What was open leaves the history a moment later. The next test starts after that.
+  await act(() => jest.advanceTimersByTimeAsync(40));
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
 });

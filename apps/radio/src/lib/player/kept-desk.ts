@@ -11,22 +11,15 @@ import { DESK_KEY } from "./desk-key";
 
 const storage = () => getBrowserStorage("sessionStorage");
 
-/**
- * Keeps the decks of this tab for when DJ mode comes back, also after a reload: in the saved session
- * another tab may have put its own there since.
- */
 export const keepDesk = (desk: PlaybackSessionRecord): void => {
   try {
     storage()?.setItem(
       DESK_KEY,
       JSON.stringify(withOldEffects(desk), forOlderReleases)
     );
-  } catch {
-    // It is full, so what is saved has to do.
-  }
+  } catch {}
 };
 
-/** The saved session as this tab had it, unless somebody has reset it since. */
 export const keptDesk = (
   saved: PlaybackSessionRecord
 ): PlaybackSessionRecord => {
@@ -38,7 +31,6 @@ export const keptDesk = (
     const desk = parsePlaybackSessionRecord(JSON.parse(kept, readNewerSource));
     return desk.startedAt === saved.startedAt ? desk : saved;
   } catch {
-    // An older release wrote it.
     return saved;
   }
 };

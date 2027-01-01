@@ -67,7 +67,6 @@ function collect(directory: string) {
         (file) => `${file}\n${readFileSync(path.join(resolved, file), "utf-8")}`
       );
     if (texts.length === 0) {
-      // Some packages place the license text in their README instead.
       const readme = [
         ...new Bun.Glob("[Rr][Ee][Aa][Dd][Mm][Ee]*").scanSync({
           cwd: resolved,
@@ -129,8 +128,6 @@ if (app === "radio") {
   if (!/^[a-f0-9]{40}$/u.test(revision)) {
     throw new Error("SOURCE_REVISION must be a full git commit hash");
   }
-  // Archives contain tracked source only, never local credentials or dependencies.
-  // An extracted source archive can be rebuilt without a Git checkout.
   const files = process.env.SOURCE_REVISION
     ? readFileSync(path.join(root, "SOURCE_FILES.txt"), "utf-8")
     : execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf-8" });

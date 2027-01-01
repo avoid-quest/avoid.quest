@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -30,17 +29,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -73,7 +66,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { cleanup, fireEvent, render, within } =
   await import("@testing-library/react");
 
@@ -132,10 +124,6 @@ function keyCable(source: string, target: string) {
   };
 }
 
-/**
- * KEXP straight to Speakers, NTS through a Delay, FIP with no cable out and
- * a hidden station still wired in.
- */
 function buildGraph(): NodeGraph {
   return nodeGraphSchema.parse({
     edges: [
@@ -165,7 +153,6 @@ function buildGraph(): NodeGraph {
 const inspectNode = mock((_nodeId: string) => undefined);
 const revealNode = mock((_nodeId: string) => undefined);
 
-/** A saved station's menu button, "Options for KEXP". */
 const STATION_MENU = /^Options for/u;
 const REPICK_ROW = /Pick the file again/u;
 
@@ -229,9 +216,7 @@ describe("NodeRack", () => {
     expect(within(direct).getByText("KEXP")).toBeTruthy();
     expect(within(direct).getByText("NTS 1")).toBeTruthy();
     expect(within(unwired).getByText("FIP")).toBeTruthy();
-    // The Delay lowered into NTS's lane shows as a chip on its row.
     expect(within(direct).getByText("Delay")).toBeTruthy();
-    // A hidden station has no lane: it is listed apart, with no controls.
     const hidden = view.getByRole("list", { name: "Hidden" });
     expect(within(hidden).getByText("Hidden FM")).toBeTruthy();
     fireEvent.click(
@@ -280,7 +265,6 @@ describe("NodeRack", () => {
       { key: "ArrowLeft" }
     );
     expect(controls.setVolume).toHaveBeenLastCalledWith("mic", 0.99);
-    // An input is no saved station: no station menu on its row.
     expect(
       within(both).queryByRole("button", { name: STATION_MENU })
     ).toBeNull();
@@ -412,7 +396,6 @@ describe("NodeRack", () => {
         edges: [
           cable("kexp", "comp"),
           cable("comp", SPEAKERS_NODE_ID),
-          // Two stations into one Filter make it a point of its own.
           cable("r4", "tone"),
           cable("ws", "tone"),
           cable("tone", SPEAKERS_NODE_ID),
@@ -460,7 +443,6 @@ describe("NodeRack", () => {
           cable("r4", "tone"),
           cable("ws", "tone"),
           cable("tone", SPEAKERS_NODE_ID),
-          // Tone feeds itself back through the Loop, and keys the Compressor.
           cable("tone", "echo"),
           cable("echo", "tone"),
           keyCable("tone", "comp"),
@@ -544,8 +526,6 @@ describe("NodeRack", () => {
         name: "Compressor settings, keyed by Shared station",
       })
     ).toBeTruthy();
-    // Count reads instead of asserting wall-clock time: the old traversal reads
-    // the same leaf once for each of 2^18 paths through this valid graph.
     expect(name.mock.calls.length).toBeLessThan(1000);
   });
 

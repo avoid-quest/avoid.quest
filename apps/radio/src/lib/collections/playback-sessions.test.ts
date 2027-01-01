@@ -258,7 +258,6 @@ describe("local NAM model garbage collection", () => {
       const { modelData, modelId } = await loadNamPatch();
       const blank = buildNodeGraphFromTemplate("blank");
       if (replacement === "import") {
-        // Imports persist their patch before committing it to the editor.
         updatePlaybackSession("node", (draft) => {
           draft.graph = blank;
         });
@@ -301,7 +300,6 @@ describe("local NAM model garbage collection", () => {
     await Promise.resolve();
     expect(await getNamModel(modelId)).toBe(modelData);
 
-    // No session write accompanies this history-only release.
     commitNodeGraph(
       (current) => ({ ...current, viewport: { ...current.viewport, x: 1000 } }),
       nodeStore,
@@ -674,7 +672,6 @@ const TALK_RADIO = {
   streamUrl: "https://radio.example/talk.mp3",
 };
 
-/** KEXP through a Compressor keyed by Talk FM, both into Speakers. */
 function createDuckGraph(): NodeGraphInput {
   return {
     edges: [
@@ -733,7 +730,6 @@ function createDuckGraph(): NodeGraphInput {
   };
 }
 
-/** The derived channel cache: one `n:*` lane per station node. */
 function createDuckChannels() {
   const compressor = createNodeEffectConfig("Compressor", "comp");
   compressor.sidechain = { channelId: getNodeChannelId("src-talk") };
@@ -789,7 +785,6 @@ describe("node session persistence", () => {
       channelId: "n:src-talk",
     });
 
-    // Every update re-validates the merged record, graph included.
     expect(() =>
       updatePlaybackSession("node", (draft) => {
         const [lane] = draft.channels;
@@ -841,10 +836,8 @@ describe("node session persistence", () => {
       id: "node",
       masterVolume: 1,
     });
-    // This tab's editor holds the patch, as Node mode's does.
     loadNodeGraph(getPlaybackSession("node")?.graph ?? null);
 
-    // The amp reaches no lane, so only the graph references its model.
     updatePlaybackChannel("node", "n:src-kexp", (draft) => {
       draft.effects = [];
     });
@@ -880,7 +873,6 @@ describe("node session persistence", () => {
     const own = getPlaybackSession("node");
     loadNodeGraph(own?.graph ?? null);
 
-    // Another tab adds an amp; its write reaches this tab through storage.
     const otherModelId = createLocalNamModelId();
     await saveNamModel(otherModelId, '{"otherTab":true}');
     const amp = createNodeEffectConfig("NeuralAmp", "amp");
@@ -902,7 +894,6 @@ describe("node session persistence", () => {
       getPlaybackSession("node")?.graph?.nodes.some((node) => node.id === "amp")
     ).toBe(true);
 
-    // This tab, which never saw the amp, writes its own patch over it.
     updatePlaybackSession("node", (draft) => {
       draft.graph = nodeStore.state.graph ?? undefined;
     });
@@ -934,7 +925,6 @@ describe("node session persistence", () => {
       masterVolume: 1,
     });
     loadNodeGraph(getPlaybackSession("node")?.graph ?? null);
-    // Deleted here, the amp is still one Undo away.
     commitNodeGraph(
       (graph) => ({
         ...graph,
@@ -951,7 +941,6 @@ describe("node session persistence", () => {
     await Promise.resolve();
     expect(await getNamModel(modelId)).toBe('{"undoOnly":true}');
 
-    // Another tab's patch, which never held the amp, replaces it.
     const other = nodeGraphSchema.parse(createDuckGraph());
     other.viewport = { x: 40, y: 0, zoom: 1 };
     takeOtherTabNodeGraph(other, previous, () => adoptNodeGraph(other));
@@ -1022,7 +1011,6 @@ describe("node session persistence", () => {
       storageEvent(PLAYBACK_SESSIONS_STORAGE_KEY, storage);
       await Promise.resolve();
 
-      // The sessions key and a cleared storage, and none once stopped.
       expect(heard).toEqual(["write", "write"]);
     } finally {
       if (descriptor) {
@@ -1206,7 +1194,6 @@ describe("session persistence and init", () => {
 
     try {
       await initializePlaybackSessions();
-      // The amp is unwired, so only the graph names its model.
       expect(load).toHaveBeenCalledWith(modelId);
     } finally {
       load.mockRestore();
@@ -1244,7 +1231,6 @@ describe("session persistence and init", () => {
       id: SETTINGS_ID,
       player: { mode: "node", restoreStateOnLoad: true },
     });
-    // A node session as a v1 release stored it: no strips, version 1.
     await writeLegacyRecord(playbackSessionsCollection, {
       activeChannelId: null,
       channels: createDuckChannels(),
@@ -1269,7 +1255,6 @@ describe("session persistence and init", () => {
       strip: { pan: 0, solo: false, trimDb: 0 },
       volume: 0.8,
     });
-    // Once upgraded, the record takes updates again.
     expect(() =>
       updatePlaybackSession("node", (draft) => {
         draft.masterVolume = 0.5;
@@ -1407,8 +1392,6 @@ describe("session persistence and init", () => {
       },
     });
 
-    // A station picked from search in another tab and never saved: the
-    // patch holds it, this tab's session radios don't.
     const picked = {
       id: "rg_picked",
       name: "Picked Session Radio",
@@ -1436,7 +1419,6 @@ describe("session persistence and init", () => {
       (node) => node.id === "src-rg_picked"
     );
     expect(station?.data).toMatchObject({ radio: picked, volume: 0.5 });
-    // Its lane stays, so Play all and the Stage have it.
     expect(nodeSession?.channels.map((channel) => channel.id)).toEqual([
       "n:src-kexp",
       "n:src-rg_picked",
@@ -1473,7 +1455,6 @@ describe("session persistence and init", () => {
     playbackSessionsCollection.insert(
       buildNodeSessionFromTemplate("start-from-multiple", { session: [picked] })
     );
-    // Removed from the list, e.g. in Single mode; the patch still holds it.
     removeSessionRadio(picked.id);
 
     const graph = present(getPlaybackSession("node")?.graph);
@@ -1481,7 +1462,6 @@ describe("session persistence and init", () => {
     await initializePlaybackSessions();
     expect(sessionRadiosCollection.state.has("rg_picked")).toBe(false);
 
-    // Added again on purpose, it is registered back once it goes missing.
     addSessionRadio(picked);
     sessionRadiosCollection.delete("rg_picked");
     writeNodeSessionGraph(graph);
@@ -1501,7 +1481,6 @@ describe("session persistence and init", () => {
     );
     const withStation = present(getPlaybackSession("node")?.graph);
 
-    // Node's delete removes the radio and its Stations.
     removeSessionRadio(picked.id);
     updatePlaybackSession("node", (draft) => {
       draft.graph = {
@@ -1512,7 +1491,6 @@ describe("session persistence and init", () => {
     });
     expect(sessionRadiosCollection.state.has("rg_undo")).toBe(false);
 
-    // Undo brings the Station back, and its radio with it.
     updatePlaybackSession("node", (draft) => {
       draft.graph = withStation;
     });
@@ -1530,7 +1508,6 @@ describe("session persistence and init", () => {
     playbackSessionsCollection.insert(
       buildNodeSessionFromTemplate("start-from-multiple", { session: [picked] })
     );
-    // Removed in Single mode; the patch still holds it.
     removeSessionRadio(picked.id);
 
     updatePlaybackSession("node", (draft) => {
@@ -1624,7 +1601,6 @@ describe("session persistence and init", () => {
       streamUrl: "https://radio.example/saved.mp3",
     });
 
-    // Settings and a Multiple record as a release before Node left them.
     await writeLegacyRecord(settingsCollection, {
       id: SETTINGS_ID,
       player: {
@@ -1715,7 +1691,6 @@ describe("session persistence and init", () => {
       startedAt: 5,
     });
     sessionStorage.setItem(DESK_KEY, "{}");
-    // Unvalidated writes land once the inserts above persist.
     await jest.advanceTimersByTimeAsync(0);
     expect(
       playbackSessionsCollection.state.has(LEGACY_MULTIPLE_SESSION_ID)
@@ -1728,7 +1703,6 @@ describe("session persistence and init", () => {
     expect(singleSession?.channels[0]?.radio).toBeNull();
     expect(singleSession?.channels[0]?.volume).toBe(1);
 
-    // The Multiple record migrated, then Node rebuilt from the Starter.
     expect(
       playbackSessionsCollection.state.has(LEGACY_MULTIPLE_SESSION_ID)
     ).toBe(false);
@@ -1747,7 +1721,6 @@ describe("session persistence and init", () => {
     expect(djSession?.masterVolume).toBe(1);
     expect(djSession?.crossfadePosition).toBe(0.5);
     expect(djSession?.headphoneVolume).toBe(1);
-    // What this tab kept of its decks goes. The other tabs still know theirs by this.
     expect(sessionStorage.getItem(DESK_KEY)).toBeNull();
     expect(djSession?.startedAt).toBe(5);
     expect(deckA?.radio).toBeNull();

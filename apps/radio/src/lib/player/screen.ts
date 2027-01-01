@@ -44,7 +44,6 @@ const troublesOf = (addresses: ReturnType<typeof createAddresses>) =>
     createTroubles(addresses, { channelId, mode: "dj" }, "Try another one.")
   );
 
-/** Something that both decks have, and the screen follows. */
 export const createShown = <T>(rest: T) => {
   let now: Readonly<Record<DeckId, T>> = forBothDecks(() => rest);
   const listeners = new Set<() => void>();
@@ -65,7 +64,6 @@ export const createShown = <T>(rest: T) => {
   };
 };
 
-/** Writes what is new in `now` into Radio's own record, and leaves the rest as another tab left it. */
 function save(now: SavedMix, before: SavedMix): void {
   const mixer = newIn(now.mixer, before.mixer);
   const decks = DECKS.map((id) => ({
@@ -75,14 +73,12 @@ function save(now: SavedMix, before: SavedMix): void {
   if ([mixer, ...decks.map(({ fields }) => fields)].every(isEmpty)) {
     return;
   }
-  // Should the page crash, what is saved here is newer.
   forgetDesk();
   getPlaybackSessionPersistence("dj").update((session) => {
     Object.assign(session, mixer);
     for (const { fields, id } of decks) {
       const deck = session.channels.find((channel) => channel.id === id);
       if (deck) {
-        // The place is one in this tab's song, and another tab may have put its own there since.
         const isTheirs =
           !("radio" in fields) &&
           deck.radio !== null &&
@@ -112,22 +108,15 @@ const tellEffects = (
   }
 };
 
-/**
- * What Radio's screens and its saved session get to know of the player: both are the ones that DJ
- * mode always had.
- */
 export function createScreen(
   addresses: ReturnType<typeof createAddresses>,
   releaseFileUrl: (url: string) => void
 ) {
-  /** The address of the track that each deck waits for. */
   const tracks = createShown<string | null>(null);
-  /** Files somebody picked, until no deck plays them. */
   const files = new Set<string>();
   let troubles = troublesOf(addresses);
   let failures: Partial<Record<DeckId, PlaybackActionError>> = {};
   let speakers: Outputs = {};
-  /** What Radio's own record has of the desk. */
   let saved: SavedMix | undefined;
   const saving = createPacedWrite(() => {
     const now = djDesk.state;
@@ -151,7 +140,6 @@ export function createScreen(
     const { error, playsOn } = trouble;
     setDjError(error.userMessage, deckId);
     if (playsOn) {
-      // Nothing is wrong with what plays, so it doesn't stay there.
       setTimeout(() => {
         if (
           failures[deckId] === error &&
@@ -190,7 +178,6 @@ export function createScreen(
     }
     clearDjOutputError();
     for (const output of Object.values(outputs)) {
-      // The next tap opens one that waits for it.
       if (
         output.state === "failed" &&
         output.error.code !== "USER_GESTURE_REQUIRED"
@@ -213,7 +200,6 @@ export function createScreen(
 
   const follow = (player: Player<DeckTrack>): void => {
     const { mix, state } = player;
-    // With where each song is: whatever happens to a deck, that is kept too.
     const now = savedOf(player.save(), addresses.playing);
     djDesk.setState(() => now);
     saved ??= now;
@@ -235,7 +221,6 @@ export function createScreen(
     );
   };
   return {
-    /** DJ mode was left. The files on its decks are there again when it comes back. */
     close: (): void => {
       saving.flush();
       saved = undefined;
@@ -253,12 +238,9 @@ export function createScreen(
       }
       clearDjErrorSurface();
     },
-    /** Saves what isn't yet. */
     flush: saving.flush,
     follow,
-    /** Whether this page picked that file, and still has it. */
     has: (url: string): boolean => files.has(url),
-    /** Keeps the addresses of picked files until no deck plays them. */
     hold: (urls: readonly string[]): void => {
       for (const url of urls) {
         files.add(url);

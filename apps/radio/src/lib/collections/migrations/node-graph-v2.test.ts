@@ -11,7 +11,6 @@ import {
   NODE_GRAPH_BACKUP_STORAGE_KEY,
 } from "./node-graph-v2";
 
-/** A v1 patch this release cannot read: its node list is not a list. */
 const unreadable = { edges: [], nodes: "garbage", version: 1 };
 
 function createSessions(graph: unknown) {

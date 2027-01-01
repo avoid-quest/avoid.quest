@@ -18,7 +18,6 @@ type MidiRuntime = {
 };
 let runtime: MidiRuntime | undefined;
 
-/** Permission/device observation must not import the DJ/audio runtime. */
 export const preloadMidiRuntime = loadOnce(async (): Promise<MidiRuntime> => {
   const [actions, decks, state] = await Promise.all([
     import("@/lib/dj-actions"),
@@ -69,7 +68,6 @@ export function getMidiControl(): MidiControl {
             .then(() => {
               const snapshot = defaultMidiControl?.getSnapshot();
               if (
-                // A knob has yet to meet what the decks are set to.
                 action.type === "button" &&
                 snapshot?.djActive &&
                 snapshot.enabled &&
@@ -82,7 +80,6 @@ export function getMidiControl(): MidiControl {
         },
       })),
     });
-    // One MIDI control lives as long as the page, so nothing releases it.
     const { value: control } = acquireScopedSync(midiControl);
     defaultMidiControl = {
       ...control,

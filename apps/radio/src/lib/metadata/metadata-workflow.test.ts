@@ -12,7 +12,6 @@ const NTS_LIVE = "https://www.nts.live/api/v2/live";
 type Params = Record<string, string | string[]>;
 type Dependencies = Parameters<typeof createRadioMetadataWorkflow>[0];
 
-/** A Worker that answers now-playing requests; each one starts knowing nothing. */
 function worker(dependencies: Dependencies) {
   const workflow = createRadioMetadataWorkflow({
     captureError: () => {
@@ -48,7 +47,6 @@ const airtime = (...urls: string[]) => ({
   url: STREAM,
 });
 
-/** A stream that names this song between its sound. */
 function icyResponse(song: string): Response {
   const text = new TextEncoder().encode(`StreamTitle='${song}';`);
   const blocks = Math.ceil(text.byteLength / 16);
@@ -377,7 +375,6 @@ test("reports what it didn't expect, without telling the listener", async () => 
       reported.push(error);
     },
     fetchImpl,
-    // Not a store at all: kit passes over one that fails, not over this.
     store: standIn({}),
   })({ kind: "icy", url: STREAM });
   expect([code, codeOf(body)]).toEqual([502, "RADIO_METADATA_UPSTREAM_ERROR"]);

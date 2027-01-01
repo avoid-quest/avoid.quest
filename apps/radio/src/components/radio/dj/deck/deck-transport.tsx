@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { cn, Toggle } from "@avoid.quest/ui";
 import { ListMusicIcon, Music2Icon, Repeat1Icon } from "lucide-react";
 import { useState } from "react";
@@ -31,7 +30,6 @@ function TransportArtwork({
     <div className="border-border/70 bg-muted relative size-11 shrink-0 overflow-hidden rounded-sm border">
       <Music2Icon className="text-muted-foreground/40 absolute inset-0 m-auto size-4" />
       {artworkUrl && artworkUrl !== failedUrl ? (
-        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError leaves the note in its place
         <img
           alt=""
           className="relative h-full w-full object-cover"
@@ -134,7 +132,6 @@ function TransportToggles({
   );
 }
 
-/** How long the current track is, as its platform says before it is opened. */
 function knownSeconds(
   metadata: PlatformMetadata | undefined,
   track: { duration?: number } | undefined
@@ -145,7 +142,6 @@ function knownSeconds(
   return (metadata && "duration" in metadata && metadata.duration) || 0;
 }
 
-/** What to call the deck's track: its platform knows more than the station's row. */
 function trackNames(radio: Radio, metadata: PlatformMetadata | undefined) {
   return {
     artist:
@@ -172,7 +168,6 @@ const isRadioSource = (
 
 type TrackProgress = { duration: number; position: number };
 
-/** The bar has its place before the track is opened, so Play moves nothing. */
 function progressWith(sampled: TrackProgress, knownDuration: number) {
   const isMeasured = Number.isFinite(sampled.duration) && sampled.duration > 0;
   return {
@@ -184,7 +179,6 @@ function progressWith(sampled: TrackProgress, knownDuration: number) {
   };
 }
 
-/** Play, and the time of what is live. That sits in the card, so starting doesn't shift the deck. */
 function PlayAndTime({
   isLive,
   liveTime,
@@ -204,7 +198,6 @@ function PlayAndTime({
   return (
     <div className="flex shrink-0 flex-col-reverse items-center gap-1 lg:flex-row lg:gap-2.5">
       {isLive ? (
-        // It has its place before it runs, so that Play stays under the thumb.
         <span
           className={cn(
             "text-muted-foreground text-2xs font-mono tabular-nums",
@@ -260,7 +253,6 @@ function TransportProgress({
   );
 }
 
-/** A track's names above its bar. */
 function TrackLines({
   artist,
   knownDuration,
@@ -286,7 +278,6 @@ function TrackLines({
         ) : null}
       </span>
       <div className="relative">
-        {/* The bar keeps its room under what the track says of itself. */}
         <div className={cn(trouble && "invisible")}>
           {isArriving ? (
             <SeekableProgress disabled duration={knownDuration} position={0} />
@@ -382,7 +373,6 @@ export function DeckTransport({
 
           <PlayAndTime isLive={isLive} liveTime={liveTime} />
 
-          {/* Repeat / Autoplay toggles */}
           <TransportToggles
             autoplay={autoplay}
             disabled={isArriving}
@@ -393,7 +383,6 @@ export function DeckTransport({
             setRepeat={setRepeat}
           />
 
-          {/* Title + progress */}
           {isLive ? null : (
             <TrackLines
               artist={artist}

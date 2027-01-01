@@ -523,7 +523,6 @@ describe("resolved modulation delivery", () => {
           })
         )
       ).toBe(0.5);
-      // Ordinary native fields never receive a scalar overlay; Mix does.
       expect(
         runtime.values.has(
           paramKey({
@@ -567,7 +566,6 @@ describe("resolved modulation delivery", () => {
     });
     runtime.emit({ lfo: 1 });
     expect(runtime.values.size).toBe(0);
-    // A muted cable moves nothing anyway: it isn't flagged.
     runtime.delivery.sync(muted, compile(muted));
     expect(unappliedModulation.state).toEqual({});
   });
@@ -637,13 +635,11 @@ describe("resolved modulation delivery", () => {
         nodes: [...graph.nodes, { ...graph.nodes[0], id: "t" }],
       });
       for (const patched of [
-        // Two sources: the player's own levels.
         {
           ...loose,
           edges: wire([into("s", "a"), into("t", "b"), audio("x", "out")])
             .edges,
         },
-        // One source on both sides: branches of one chain.
         wire([
           into("s", "a"),
           audio("s", "fx"),
@@ -701,7 +697,6 @@ describe("resolved modulation delivery", () => {
       partly: true,
       why,
     });
-    // Once neither target moves, the cable isn't applied at all.
     reached = 0;
     runtime.delivery.refresh();
     expect(unappliedModulation.state["lfo:g:gainDb"]).toEqual({
@@ -795,7 +790,6 @@ test.each(["Delay", "Werkstatt"] as const)(
         : edge
     );
     const h = await harness(graph, noControl);
-    // Delivery and the cable's "not applied" read the same reason.
     expect(unappliedModulation.state["lfo:cut:frequency"]).toEqual({
       partly: false,
       why:

@@ -16,7 +16,6 @@ import {
   effectConfigSchema,
   nodeEffectConfigSchema,
 } from "./effect-config-schema";
-// Each as Radio of December 2026 saved it: with nothing of its own, and with every knob turned.
 import saved from "./old-effects.fixture.json";
 import {
   AUTOTUNE_SCALES,
@@ -54,7 +53,6 @@ describe("an effect under the name that kit had for it", () => {
       const read = effectConfigSchema.parse(stored);
       expect(rounded(read)).toEqual(rounded({ ...shared, ...after }));
       expect(nodeEffectConfigSchema.parse(stored)).toEqual(read);
-      // It is saved under its new one, and read as it is from then on.
       expect(withNewNames({ ...read })).toEqual({ ...read });
       expect(effectConfigSchema.parse(read)).toEqual(read);
     }
@@ -113,7 +111,6 @@ describe("what was saved damaged, or by one of two releases", () => {
         sidechain: { channelId: "deck-b" },
       }
     );
-    // Here it is always heard, and there only so.
     expect(
       withOldNames({ ...effect("Vocoder", "v"), sidechain: keyed.sidechain })
     ).toMatchObject({ ...keyed, modulatorSource: "external" });
@@ -126,7 +123,6 @@ describe("what was saved damaged, or by one of two releases", () => {
     });
     expect(old.pitchFactor).toBeCloseTo(1.2126, 4);
     expect(withNewNames(old).semitones).toBe(3.337);
-    // Until 24 December, Radio only knew the factor.
     expect(withNewNames({ ...old, pitchFactor: 2 }).semitones).toBe(12);
   });
 });
@@ -174,14 +170,12 @@ describe("an effect saved for releases before openDAW's names", () => {
       const stored: Record<string, unknown> = { ...shared, ...before };
       const old = written(effectConfigSchema.parse(stored));
       expect(old.type).toBe(before.type);
-      // "Auto Gain" is said the other way at times, and sounds the same.
       const others = Object.keys(stored).filter(
         (key) =>
           key in old && !["autoGain", "outputGain", "volume"].includes(key)
       );
       expect(others.length).toBeGreaterThan(Object.keys(shared).length - 1);
       for (const key of others) {
-        // A number that was saved as text is the same one.
         expect(
           `${before.type} ${key} ${JSON.stringify(rounded(old[key]))}`
         ).toBe(
@@ -226,7 +220,6 @@ describe("an effect saved for releases before openDAW's names", () => {
     expect(withNewNames(written(quiet))).toEqual({ ...quiet });
     const low = { ...quiet, drive: -30 };
     expect(withNewNames(written(low))).toEqual(low);
-    // Its drive was turned back since, and their slider ends at -40.
     expect(olderReleasesTake(quiet)).toBe(true);
     expect(olderReleasesTake(low)).toBe(false);
   });
@@ -242,7 +235,6 @@ describe("an effect saved for releases before openDAW's names", () => {
       type: "waveshaper",
     });
     expect(withNewNames(old)).toEqual(corrode);
-    // The last release unpacks what it reads with this, and mustn't meet a name that it lacks.
     expect(JSON.parse(JSON.stringify(old), readNewerSource)).toEqual(old);
   });
 

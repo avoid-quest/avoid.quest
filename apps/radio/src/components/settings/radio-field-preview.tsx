@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { ImageIcon, Volume2Icon } from "lucide-react";
 import { useState } from "react";

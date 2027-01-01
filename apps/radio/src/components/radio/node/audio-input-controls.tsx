@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Badge,
   Button,
@@ -29,19 +28,8 @@ import type { ChannelSelection } from "@/lib/audio";
 
 import type { NodeDevice } from "./use-node-devices";
 
-/**
- * Audio Input Controls
- *
- * The pieces an Audio input shows on the canvas and in the Stage and Rack,
- * in DJ's words: Go live and Pause input, Paused and Live, the device and its
- * channels. None of them import React Flow, so the Stage and Rack can load
- * them without the canvas chunk.
- */
-
-/** Browsers deliver at most two input channels a device. */
 const INPUT_CHANNELS = 2;
 
-/** A one-line note in a device body: a warning in the Key amber, or a hint. */
 export function DeviceNote({
   tone = "hint",
   className,
@@ -67,7 +55,6 @@ export function DeviceNote({
   );
 }
 
-/** Playback status, separate from microphone permission. */
 export function InputLiveBadge({
   isLive,
   isLoading = false,
@@ -84,7 +71,6 @@ export function InputLiveBadge({
   );
 }
 
-/** Start or pause input audio, separately from volume mute. */
 export function InputLiveButton({
   target,
   isPlaying,
@@ -93,18 +79,15 @@ export function InputLiveButton({
   compact = false,
   onToggle,
 }: {
-  /** Names the input for screen readers: "Go live Desk mic". */
   target: string;
   isPlaying: boolean;
   isLoading: boolean;
   disabled?: boolean;
-  /** An icon-only button, for a row. */
   compact?: boolean;
   onToggle: () => void;
 }) {
   const label = isPlaying ? "Pause input" : "Go live";
   const Icon = isPlaying ? PauseIcon : MicIcon;
-  // Pausing changes playback state; volume mute leaves playback running.
   const name = isPlaying ? `Pause input ${target}` : `Go live ${target}`;
   return (
     <Button
@@ -122,7 +105,6 @@ export function InputLiveButton({
   );
 }
 
-/** The device picker with DJ's Refresh beside it. */
 export function DeviceSelect({
   label,
   placeholder,
@@ -132,7 +114,6 @@ export function DeviceSelect({
   onChange,
   onRefresh,
 }: {
-  /** The select's accessible name, e.g. "Audio input device". */
   label: string;
   placeholder: string;
   devices: readonly NodeDevice[];
@@ -181,7 +162,6 @@ export function DeviceSelect({
   );
 }
 
-/** Which of the device's two channels feed left and right. */
 export function InputChannelSelect({
   value,
   onChange,
@@ -228,10 +208,6 @@ export function InputChannelSelect({
   );
 }
 
-/**
- * The feedback guard, while the input reaches an output: headphones, or
- * the browser's echo cancellation, which colours music.
- */
 export function FeedbackGuard({
   echoCancellation,
   onEchoCancellationChange,
@@ -266,10 +242,6 @@ export function FeedbackGuard({
   );
 }
 
-/**
- * An input whose device went away stops: `pause` runs when the device list
- * loses it while it plays.
- */
 export function useUnpluggedPause(
   unplugged: boolean,
   isPlaying: boolean,

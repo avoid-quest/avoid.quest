@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { parseHttpUrl, pickImage } from "@avoid.quest/sources";
 import {
   Button,
@@ -40,22 +38,12 @@ type RadioNowPlayingProps = {
   metadata?: LiveStatus | null;
   isLoading?: boolean;
   isBuffering?: boolean;
-  /** Why it doesn't play, in a few words. */
   error?: string | null;
-  /**
-   * Adds a polite live region for this player. Off by default: Node and DJ
-   * mount several players at once, so only a single deliberate region
-   * (Single mode's `RadioNowPlayingAnnouncement`) should speak.
-   */
   announce?: boolean;
   variant?: "featured" | "compact";
   className?: string;
 };
 
-/**
- * The pixels a picture needs in its place: 352 px wide on a desktop, 112 on phones and tablets, 64 in
- * a deck or a card, and 240 in Details.
- */
 const PICTURE_WIDTHS = { card: 192, desktop: 704, details: 704, phone: 336 };
 
 const pictureOf = (
@@ -63,7 +51,6 @@ const pictureOf = (
   place: keyof typeof PICTURE_WIDTHS
 ) => pickImage(metadata?.images, { width: PICTURE_WIDTHS[place] })?.url;
 
-/** The show's picture, or the station's logo. */
 function Artwork({
   className,
   corners,
@@ -97,7 +84,6 @@ function Artwork({
   );
 }
 
-/** The picture as what opens Details, for the `render` of a `DialogTrigger`. */
 function ArtworkButton({
   isFeatured,
   ...props
@@ -122,7 +108,6 @@ function getIdentity(radio: Radio, metadata: LiveStatus | null | undefined) {
       ? metadata.artist
       : null;
   const location = formatLocation(radio.placeTitle, radio.countryTitle);
-  // Of a past show, which no station says anything of, its own line.
   const about = isLiveRadioSource(radio) ? null : radio.description;
   const subtitle = artist || (hasNowPlaying ? null : location || about || null);
   return { hasNowPlaying, location, subtitle, title };
@@ -324,7 +309,6 @@ function NowPlayingDetailsContent({
   );
 }
 
-/** Every row has one, so what is in it is made only once somebody opens it. */
 function NowPlayingDetails(props: NowPlayingDetailsProps) {
   return (
     <DialogContent
@@ -338,7 +322,6 @@ function NowPlayingDetails(props: NowPlayingDetailsProps) {
   );
 }
 
-/** All that is known of what is on, for a row's menu. */
 export function RadioDetails({
   metadata,
   radio,
@@ -382,7 +365,6 @@ export function RadioNowPlayingAnnouncement({
 
 type SourceNote = { readonly isTrouble: boolean; readonly text: string };
 
-/** What a source says of itself: that it connects, or why it doesn't play. */
 function useSourceNote({
   error,
   isBuffering,
@@ -401,7 +383,6 @@ function useSourceNote({
   return { isTrouble: false, text: isLoading ? connecting : buffering };
 }
 
-/** A small line that stands there anyway, with the note at its end, so that the note moves nothing. */
 function NotedLine({
   children,
   className,
@@ -426,7 +407,6 @@ function NotedLine({
           className={cn(
             "min-w-0 truncate",
             note?.text && "shrink-99",
-            // Room for the note on both sides, so that the name stays in the middle.
             note?.text && isCentered && "lg:max-w-beside-note"
           )}
           dir="auto"
@@ -439,9 +419,7 @@ function NotedLine({
         <output
           className={cn(
             "text-foreground min-w-0",
-            // Why it doesn't play has to be read to its end.
             note.isTrouble ? "line-clamp-2" : "truncate",
-            // Beside a name in the middle, which stays in the middle.
             isCentered &&
               !note.isTrouble &&
               "lg:w-0 lg:overflow-visible lg:whitespace-nowrap"
@@ -455,10 +433,6 @@ function NotedLine({
   );
 }
 
-/**
- * What is on, and where. It has room for all that a show can have, so that the next one moves
- * nothing around it. Its own lines are new ones each time.
- */
 function NowPlayingNames({
   identity: { hasNowPlaying, subtitle, title },
   isFeatured,
@@ -512,8 +486,6 @@ function NowPlayingNames({
             className={cn(
               "mt-0.5",
               isFeatured && "mt-2 text-sm lg:text-base",
-              // Without a line of its own, the note hangs below the name. Two lines of trouble would
-              // hang out of a deck's card, and beside its cover there is room for them.
               !subtitle &&
                 (isFeatured || !note.isTrouble) &&
                 "absolute inset-x-0 top-full mt-1 text-xs lg:text-xs"
@@ -601,7 +573,6 @@ function StationNowPlaying({
   );
 }
 
-/** Another station shows at once. On the same one, the next show waits for its picture. */
 export function RadioNowPlaying(props: RadioNowPlayingProps) {
   return <StationNowPlaying key={stationKey(props.radio)} {...props} />;
 }

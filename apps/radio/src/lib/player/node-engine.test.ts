@@ -132,7 +132,6 @@ const openNode = (places = nowhere) => {
     channel: (id = "n:a") => fake.player.mix.channels[id],
     commitTrack,
     engine,
-    /** What a source plays. */
     playing: () => {
       const queue = fake.player.mix.channels["n:a"]?.queue;
       return queue && current(queue);
@@ -155,7 +154,6 @@ afterEach(() => {
   resetAllPlaybackRuntime();
 });
 
-/** A source on a cable to Speakers. */
 const only = (type: string, data: object) =>
   planOf([node("a", type, data)], [cable("a", "speakers")]);
 
@@ -271,7 +269,6 @@ describe("a patch on the player", () => {
     whenPlayed(() => Effect.fail(stopped));
     expect(await engine.play("a")).toBe("cancelled");
     expect(reported).not.toHaveBeenCalled();
-    // They closed the picker themselves.
     const error = new AudioCaptureError({
       cancelled: true,
       code: "ABORTED",
@@ -352,7 +349,6 @@ describe("a patch on the player", () => {
       error: null,
       isPlaying: true,
     });
-    // By now the button says Pause, and Space means it for all of them.
     engine.pause("a");
     wait();
     tap();
@@ -360,7 +356,6 @@ describe("a patch on the player", () => {
     expect(paused).not.toHaveBeenCalled();
     engine.pause("a");
     expect(paused).toHaveBeenLastCalledWith("n:a");
-    // One that played before stops, and the press starts no other one.
     wait();
     tap();
     engine.apply(
@@ -392,7 +387,6 @@ describe("a patch on the player", () => {
     const { error } = getPlaybackChannelRuntime("n:a");
     const again = { ...past, effects: "failed", muted: true } as const;
     say("n:a", again);
-    // The same words don't draw the station anew.
     expect(getPlaybackChannelRuntime("n:a").error).toBe(error);
     say("n:a", {
       ...past,
@@ -403,7 +397,6 @@ describe("a patch on the player", () => {
     expect(words()).toContain("Try another one.");
     say("n:a", { ...past, effects: "starting" });
     expect(words()).toBeUndefined();
-    // One that two stations share, and that only the other one gets to.
     engine.apply(
       planOf(
         [source("a"), source("b"), echo],
@@ -431,7 +424,6 @@ describe("a patch on the player", () => {
     ]);
     const time = spyOn(player, "time").mockReturnValue(0);
     say("n:a", { item: playing(), status: "loading" });
-    // A cue set now would write 0:00 over the one that the patch has.
     expect(engine.position("a")).toBeUndefined();
     say("n:a", { duration: 60, item: playing(), status: "playing" });
     expect(engine.position("a")).toBe(0);
@@ -522,7 +514,6 @@ describe("a patch on the player", () => {
     expect(badges.state).toEqual({
       e: "The effects couldn't load. Reload the page.",
     });
-    // Another one by the same name waits as well.
     engine.apply(planOf(sources, [cable("a", "speakers")]));
     say("unit:e", { effects: "starting" });
     engine.apply(plan);
@@ -579,7 +570,6 @@ describe("a patch on the player", () => {
       out: { message: "It can't", state: "failed" },
     });
     await tick();
-    // Retry lets go of the device, and asks for it again.
     const asked: unknown[] = [];
     const { change } = player;
     const changes = spyOn(player, "change").mockImplementation((wish) => {
@@ -593,7 +583,6 @@ describe("a patch on the player", () => {
     expect(asked).toHaveLength(2);
     changes.mockRestore();
     await tick();
-    // One without a device yet, which changes nothing that sounds.
     const empty = node("later", "deviceOut");
     engine.apply(planOf([source, out, empty], [cable("a", "out")]));
     expect(sinks.state).toMatchObject({ later: { state: "empty" } });
@@ -626,7 +615,6 @@ describe("a patch on the player", () => {
     await tick();
     expect(channel()?.pan).toBe(0);
     expect(channel("n:b")?.to).toEqual({ "sum:m": 0.5 });
-    // A cable that comes back has the level of the patch.
     engine.apply(planOf(nodes, wires));
     engine.apply(plan);
     expect(channel("n:b")?.to).toEqual({ "sum:m": 1 });
@@ -665,7 +653,6 @@ describe("a patch on the player", () => {
     expect(why("feedback")).toBe("Nothing plays through it yet");
     isThere = true;
     expect(why("feedback")).toBeNull();
-    // Of openDAW's own values it can move those with a field, and Radio moves the mix itself.
     expect(why("dryWet")).toBeNull();
     expect(why("cross")).toBe("openDAW has no control for this here");
     expect(why("feedback", "gone")).toBe("Nothing plays through it yet");

@@ -25,11 +25,8 @@ export const DECKS = ["deck-a", "deck-b"] as const;
 export type DeckChannel = Channel<DeckTrack>;
 export type DjMix = Mix<DeckTrack>;
 
-/** Where both decks meet. As a group it asks for Web Audio from the start, which the meters need. */
 const ROOM = "room";
-/** The main speaker without the main delay: a voice that comes back later is hard to talk over. */
 export const DIRECT = "direct";
-/** The exact filter of older sessions, as an effect before all others. */
 const STRIP_FILTER = "strip-filter";
 
 export const NO_FILTER: FilterConfig = {
@@ -40,7 +37,6 @@ export const NO_FILTER: FilterConfig = {
   type: "lowpass",
 };
 
-/** The two settings of a deck that aren't one value: what it goes through, and where to. */
 export const filterFields = (
   filter: FilterConfig,
   effects: DeckChannel["effects"] = []
@@ -68,7 +64,6 @@ const sendsOf = (
       : { [ROOM]: 1 },
 });
 
-/** What a deck plays. `null` empties it, and keeps how it is set. */
 export const sourceFields = (
   radio: Radio | null,
   mix: DjMix
@@ -82,7 +77,6 @@ export const radioOn = (mix: DjMix, deckId: DeckId): Radio | null => {
   return (queue && current(queue)?.radio) ?? null;
 };
 
-/** The speakers as they are set, for all modes. */
 export const speakersOf = (
   settings: OutputRoutingSettings,
   main?: Output,
@@ -119,7 +113,6 @@ export function withOutputs(
             ? {
                 ...channel,
                 ...sendsOf(radioOn(mix, deckId), mainDelayMs),
-                // Without headphones none is on CUE, or it would be in the next ones at once.
                 cue: outputs.cue.deviceId !== null && channel.cue,
               }
             : channel,
@@ -135,12 +128,10 @@ const channelOf = (
   side: "a" | "b",
   hasFile: (url: string) => boolean
 ): DeckChannel => {
-  // The addresses of a picked file or folder die with the page.
   const isGone = !localAudioUrls(saved.radio).every(hasFile);
   return {
     ...filterFields(saved.filter, saved.effects),
     cue: saved.cueEnabled,
-    // It had the one filter for itself.
     filter: saved.filter.enabled ? 0 : saved.channelFilter,
     loop: saved.repeat,
     muted: saved.muted,
@@ -155,7 +146,6 @@ const channelOf = (
   };
 };
 
-/** The saved DJ session, as what should sound. */
 export function mixOf(
   session: PlaybackSessionRecord,
   settings: OutputRoutingSettings,
@@ -204,7 +194,6 @@ const filterOf = (effects: DeckChannel["effects"] = []): FilterConfig => {
   };
 };
 
-/** The effects that the deck shows and saves. */
 export const effectsOf = ({ effects = [] }: DeckChannel): EffectConfig[] =>
   // oxlint-disable-next-line typescript/consistent-type-assertions -- only `mixOf` and Radio's own effect changes put any here
   effects.filter(({ id }) => id !== STRIP_FILTER) as EffectConfig[];
@@ -215,7 +204,6 @@ type SavedMixer = Pick<
   "crossfadePosition" | "headphoneVolume" | "masterVolume" | "tempo"
 >;
 
-/** A mix as Radio saves it, with each deck's radio at the address it plays from. */
 export interface SavedMix {
   readonly decks: Readonly<Record<DeckId, SavedDeck>>;
   readonly mixer: SavedMixer;

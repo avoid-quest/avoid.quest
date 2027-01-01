@@ -6,15 +6,8 @@ import { createProxyRequestPolicy } from "@/lib/proxy/request-policy";
 import type { RateLimitEnv } from "@/lib/rate-limit";
 import { runtime } from "@/lib/worker-runtime";
 
-/** The hosts say "audio/mpeg", "audio/x-m4a", or that they don't know. */
 const SOUND = "audio/*, video/mp4, application/ogg, application/octet-stream";
 
-/**
- * `GET /api/episode?url=<page>`: the recording of an episode of one of kit's
- * stations, for those whose servers let no other site read it. Not a proxy:
- * it takes a page that kit knows, and finds the recording itself. So the
- * address never expires.
- */
 export const relayEpisode = Effect.fn("radio.relayEpisode")(
   function* (page: string, range: string | null) {
     const { primary } = yield* Radio.getMedia(page);
@@ -59,7 +52,6 @@ export function handleEpisodeRequest(
     operation: "episode.GET",
     request,
     run: () => {
-      // Another site's listeners aren't Radio's to serve. Not every player says who asks.
       if (request.headers.get("sec-fetch-site") === "cross-site") {
         return Promise.resolve(new Response("Only for Radio", { status: 403 }));
       }

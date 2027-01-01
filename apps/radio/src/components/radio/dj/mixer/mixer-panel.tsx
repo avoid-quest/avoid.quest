@@ -51,7 +51,6 @@ export function MixerPanel({
         onCrossfadeChange={onCrossfadeChange}
       />
 
-      {/* A | master | B, rows aligned: label, knobs, fader+meter, cue */}
       <div className="border-border-subtle grid-cols-mixer grid-rows-mixer grid min-h-0 flex-1 gap-x-3 gap-y-2 border-t pt-3">
         <MixerChannel
           cueEnabled={deckACueEnabled}

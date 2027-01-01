@@ -77,7 +77,6 @@ describe("resetAllSettings", () => {
     for (const id of ["single", "node", "dj"] as const) {
       insertStaleSession(id);
     }
-    // A Multiple record as the release before Node left it.
     await writeLegacyRecord(playbackSessionsCollection, {
       activeChannelId: null,
       channels: [],
@@ -91,15 +90,12 @@ describe("resetAllSettings", () => {
 
     await resetAllSettings();
 
-    // Multiple is not rebuilt: Node replaced it.
     expect(
       playbackSessionsCollection.state.has(LEGACY_MULTIPLE_SESSION_ID)
     ).toBe(false);
-    // The rest are rebuilt from defaults, not kept.
     for (const id of ["single", "node", "dj"] as const) {
       const session = getPlaybackSession(id);
       expect(session?.masterVolume).toBe(1);
-      // By this a tab knows that what it kept of the last one is void.
       expect(session?.startedAt).toBeNumber();
       expect(
         session?.channels.some((channel) => channel.id === `${id}:stale`)
@@ -114,7 +110,6 @@ describe("resetAllSettings", () => {
         "radio-app-radios:corrupt",
         "radio-app-radios:corrupt:2",
         "radio-app-settings:corrupt",
-        // Found songs aren't reset.
         "radio-found-songs:corrupt",
       ].map((key) => [key, "{damaged"])
     );

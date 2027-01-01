@@ -13,7 +13,6 @@ const storage = {
 };
 const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 let visits = 0;
-/** A page that opens now, with what the last one left. */
 const open = (): Promise<typeof import("./last-on-air")> => {
   visits += 1;
   return import(`./last-on-air.ts?visit=${visits}`);

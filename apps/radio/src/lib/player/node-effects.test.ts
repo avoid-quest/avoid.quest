@@ -18,7 +18,6 @@ import { nodeEffects } from "./node-effects";
 import type { CableEffect, SplitEffectPart } from "./node-effects";
 
 const FRAMES = 9600;
-/** Checked over the last 100 ms, once the filters have settled. */
 const TAIL = 4800;
 
 const open = async (effect: MixEffect) => {
@@ -77,7 +76,6 @@ test("a cable has a gain for each side, which can move", async () => {
   expect(
     residualDb(render(), [scaled(left, 0.25), scaled(right, 0)], TAIL)
   ).toBeLessThan(-90);
-  // It is there at once, as nobody should hear the plain sound first.
   expect(status()).toBe("running");
   expect(onChange).toHaveBeenCalledTimes(1);
   set(cable(0.5, 10));

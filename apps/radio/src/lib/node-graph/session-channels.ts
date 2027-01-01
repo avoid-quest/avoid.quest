@@ -1,23 +1,8 @@
-/**
- * Node Session Channels
- *
- * In the node session, `channels` is a cache derived from the compiled plan:
- * one channel per lane, id `n:<nodeId>`, role "node", carrying the lane's
- * radio, volume, mute, pan, filter, lowered FX tree and, from its strip,
- * speed, repeat (loop) and cue listen. It is written with
- * the graph in the same update, so restore, channel effects and NAM
- * externalisation keep working on it unchanged.
- */
-
 import { createDefaultChannel } from "@/lib/collections/playback-sessions";
 import type { PlaybackChannelRecord } from "@/lib/collections/playback-sessions";
 
 import type { EnginePlan } from "./compile";
 
-/**
- * Channels for every lane in `plan`, in lane order. Fields the graph does
- * not own (dry/wet, autoplay…) carry over from `previous`.
- */
 export function deriveNodeChannels(
   plan: Pick<EnginePlan, "lanes">,
   previous: readonly PlaybackChannelRecord[] = []

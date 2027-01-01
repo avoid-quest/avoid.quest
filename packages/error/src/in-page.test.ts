@@ -8,7 +8,6 @@ import {
   test,
 } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: exercise the installed SDK
 import * as Sentry from "@sentry/react";
 
 import type * as InPage from "./in-page";
@@ -54,7 +53,6 @@ beforeEach(async () => {
   heard.length = 0;
   isThere = true;
   startSentry.mockClear();
-  // A page of its own.
   const opened: unknown = await import(`./in-page?${crypto.randomUUID()}`);
   if (!isInPage(opened)) {
     throw new TypeError("It isn't that module");
@@ -93,7 +91,6 @@ test("what goes wrong before Sentry is there brings it, and is handed over once,
     ["three", "auto.browser.global_handlers.onunhandledrejection"],
   ];
   expect(heard).toEqual(before);
-  // Sentry hears the next one by itself, and gets what the app reports at once.
   throwInPage("four");
   sentry.withScope(() => sentry.captureException("five"));
   await sentry.loadSentry();
@@ -135,7 +132,6 @@ test("without an address nothing is kept, nor Sentry loaded", async () => {
 });
 
 test("the real SDK sends an early error as it sends one that it hears itself", async () => {
-  // The SDK sends by timers of its own, and says when it is done.
   jest.useRealTimers();
   const sent: string[] = [];
   const answer = (_url: unknown, init?: RequestInit) => {

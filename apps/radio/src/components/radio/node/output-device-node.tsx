@@ -16,7 +16,6 @@ export {
 export type OutputDeviceFlowNode = FlowNode<OutputDeviceNodeData, "deviceOut">;
 const AUDIO_IN = findPort("deviceOut", "in", "audio", "main");
 
-/** The canvas adds the output's audio port to its shared controls. */
 export function OutputDeviceNode(props: FlowNodeProps<OutputDeviceFlowNode>) {
   const title =
     (props.data.deviceId && props.data.deviceLabel) || OUTPUT_DEVICE_NAME;

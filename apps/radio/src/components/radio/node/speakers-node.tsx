@@ -14,9 +14,6 @@ const AUDIO_IN = findPort("speakers", "in", "audio", "main");
 type SpeakersData = Extract<GraphNode, { type: "speakers" }>["data"];
 export type SpeakersFlowNode = FlowNode<SpeakersData, "speakers">;
 
-/**
- * The main bus: master volume and mute, and a meter while anything plays.
- */
 export function SpeakersNode({ selected }: FlowNodeProps<SpeakersFlowNode>) {
   return (
     <>

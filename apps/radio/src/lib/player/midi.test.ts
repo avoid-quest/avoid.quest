@@ -38,7 +38,6 @@ const TREE: EffectConfig[] = [
   },
   offEffect("Waveshaper", "shaper", 2),
   offEffect("PitchShifter", "pitch", 3),
-  // It has a volume of its own, in dB.
   offEffect("StereoTool", "stereo", 4),
 ];
 
@@ -88,7 +87,6 @@ function openDesk(cue: string | null = "phones") {
   };
 }
 
-/** What DJ mode offers a controller on these effects, and what each move does. */
 const todays = (tree: readonly EffectConfig[]) => {
   const changes: ChannelEffectsChange[] = [];
   const actions = createEffectMidiActions({
@@ -103,7 +101,6 @@ const todays = (tree: readonly EffectConfig[]) => {
   });
   return {
     actions,
-    /** The effects after a move. */
     after: (targetId: string, value: number): EffectConfig[] => {
       changes.length = 0;
       actions.find((action) => action.targetId === targetId)?.dispatch(value);
@@ -118,7 +115,6 @@ const todays = (tree: readonly EffectConfig[]) => {
   };
 };
 
-/** Both ways count in floating point, in another order. */
 function roundNumbers(_key: string, value: unknown): unknown {
   return typeof value === "number" ? Number(value.toPrecision(10)) : value;
 }

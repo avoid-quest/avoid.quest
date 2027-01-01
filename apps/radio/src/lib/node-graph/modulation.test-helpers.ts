@@ -39,7 +39,6 @@ export class TestModulationWorklet extends FakeGainNode {
 }
 const originalWorklet = globalThis.AudioWorkletNode;
 const runtimes: ReturnType<typeof createModulationRuntime>[] = [];
-/** What a patch plays in, for `getContext`. */
 export function installModulationAudio(): () => Promise<AudioContext> {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- a stand-in with only what a patch's modulation calls
   const context = new Context() as unknown as AudioContext;

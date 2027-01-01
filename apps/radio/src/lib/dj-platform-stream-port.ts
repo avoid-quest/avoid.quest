@@ -24,7 +24,6 @@ type YouTubeStreamResolutionInput = {
   radio: Radio;
 };
 
-/** A Spotify track of `radio`, matched to a YouTube upload. */
 type SpotifyStreamResolutionInput = {
   platform: "spotify";
   signal?: AbortSignal;
@@ -47,15 +46,9 @@ type PlatformStreamResolutionInput =
 type PlatformStreamResolution = {
   streamFormat: StreamFormat;
   streamUrl: string;
-  /** The upload a Spotify track was matched to, to renew it by. */
   youtubeVideoId?: string;
 };
 
-/**
- * The page that gives `radio`'s track an address. An album or a set saved
- * before December 2026 knows none of its songs' pages, only their addresses,
- * which expire: there it is the page of the song by that name or place.
- */
 async function trackPage(
   { canonicalUrl, radio, signal }: CanonicalPlatformStreamResolutionInput,
   readList: typeof readWholeList
@@ -71,7 +64,6 @@ async function trackPage(
   const isNamed = (other?: PlatformTrack) =>
     other !== undefined && "name" in other && other.name === name;
   const there = tracks[index];
-  // Two songs may have one name, so the place counts first.
   const track = isNamed(there) ? there : (tracks.find(isNamed) ?? there);
   return track ? parsePageTrack(track.streamUrl) : null;
 }
@@ -109,10 +101,6 @@ async function resolveSpotifyStream(
   }
 }
 
-/**
- * Whether no server answered `error`'s request. A failed `fetch` is a `TypeError`, and Radio's
- * server says "network" when it couldn't reach the platform itself.
- */
 const isUnreachable = (error: unknown): boolean => {
   if (error instanceof YouTubeProviderAggregateError) {
     return error.isUnreachable;

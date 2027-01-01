@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Controlled test harness records changes and updates React state */
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import { AudioKnob as Knob } from "@avoid.quest/ui";
@@ -168,7 +167,6 @@ describe("Knob snapping", () => {
     pointer(slider, "pointermove", 1, 199);
     expect(slider.getAttribute("aria-valuenow")).toBe("20");
 
-    // Five pixels up is a few hertz, not a snap back to 20 Hz.
     pointer(slider, "pointermove", 1, 195);
     const value = Number(slider.getAttribute("aria-valuenow"));
     expect(value).toBeGreaterThan(20);

@@ -39,7 +39,6 @@ export function typeOf(item: SourceItem): SearchResultType {
   }
 }
 
-/** What kit found, as a row to pick from. None for what Radio doesn't play. */
 export function toSearchResult(item: SourceItem): UnifiedSearchResult[] {
   const platform = PLATFORMS[item.source];
   if (!platform) {
@@ -47,7 +46,6 @@ export function toSearchResult(item: SourceItem): UnifiedSearchResult[] {
   }
   return [
     {
-      // An episode's own line says its station, its show and its day.
       artist:
         (platform === "radio-shows" ? item.subtitle : item.creator?.name) ?? "",
       ...(item.durationSec === undefined ? {} : { duration: item.durationSec }),
@@ -65,7 +63,6 @@ export function toSearchResult(item: SourceItem): UnifiedSearchResult[] {
   ];
 }
 
-/** The same in a list, which says already whose it all is. */
 export function toListEntry(item: SourceItem): UnifiedSearchResult[] {
   return toSearchResult(item).map((entry) => ({
     ...entry,

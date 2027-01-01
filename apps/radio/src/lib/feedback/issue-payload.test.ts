@@ -3,15 +3,12 @@ import path from "node:path";
 
 import { z } from "zod";
 
-/** What the page of its own prints. */
 const resultSchema = z.object({
   payloads: z.array(z.looseObject({ body: z.string() })),
   status: z.number(),
 });
 
 test("the real feedback endpoint sends no legacy contact email to GitHub or logs", async () => {
-  // A fresh process keeps the endpoint unit suite's module mocks out of this
-  // check. Exercise the actual git-feedback formatter and GitHub adapter.
   const child = Bun.spawn(
     [
       process.execPath,

@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { namesItsSong } from "@avoid.quest/sources";
 import { DropdownMenuItem } from "@avoid.quest/ui";
 import { Music2Icon } from "lucide-react";
@@ -14,7 +13,6 @@ import {
   useSongQuestion,
 } from "@/lib/stores/song-question-store";
 
-/** Only a release says which song it is. Its length is the one of the track that plays, not of its album. */
 function saysItsSong({ platformMetadata }: Radio, soundId: string): boolean {
   const artist =
     platformMetadata && "artist" in platformMetadata
@@ -28,20 +26,16 @@ function saysItsSong({ platformMetadata }: Radio, soundId: string): boolean {
 }
 
 export type SongPlace = {
-  /** Where the answer is shown, e.g. a deck. Each place has one question. */
   place: string;
-  /** The sound that plays, or `null` while none does. By default the one of the channel `place`. */
   soundId?: string | null;
 };
 
-/** The entry of a "…" menu that asks which song plays. Only for what plays now, and doesn't say it. */
 export function IdentifySongItem({
   opener,
   place,
   radio,
   soundId: givenSoundId,
 }: SongPlace & {
-  /** The menu's button, where the keyboard goes back to once the answer is closed. */
   opener: RefObject<HTMLElement | null>;
   radio: Radio;
 }) {

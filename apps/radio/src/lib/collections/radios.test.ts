@@ -43,7 +43,6 @@ function seedSavedRadios(edit?: (radio: RadioRecord) => void) {
       order: index + 20,
     };
     if (radio.metadataConfig?.kind === "nts-live-api") {
-      // Preserve the property order used by older releases, even after formatting.
       const { channel, kind } = radio.metadataConfig;
       saved.metadataConfig = Object.assign({ kind }, { channel });
     }
@@ -92,7 +91,6 @@ afterEach(async () => {
   }
 });
 
-/** A station as TanStack DB saves it. */
 const rowSchema = z.looseObject({ data: z.looseObject({ name: z.string() }) });
 
 describe("saved radio sync", () => {
@@ -117,7 +115,6 @@ describe("saved radio sync", () => {
     const originalData = storage.getItem(STORAGE_KEY);
 
     for (let cycle = 0; cycle < 3; cycle += 1) {
-      // biome-ignore lint/performance/noAwaitInLoops: Each reload must hydrate the previous saved state.
       const { initializeRadios } = await reloadRadios();
       expect(await initializeRadios()).toBeNull();
     }
@@ -173,7 +170,6 @@ describe("saved radio sync", () => {
     const [edited] = defaultRadios;
     seedSavedRadios((radio) => {
       if (radio.name === edited.name) {
-        // Editing a station saves it as custom, as the station form does.
         radio.name = "My station";
         radio.isSystem = false;
       }
@@ -262,7 +258,6 @@ describe("saved radio sync", () => {
       new Map([[added.name, changes.updates]])
     );
 
-    // The dialog sends this when the moved station's update is deferred.
     await applySyncChanges({ additions: [other], deletions: [], updates: [] });
     const next = getSyncChanges();
     expect(next.updates.map(({ incoming }) => incoming)).toEqual([moved]);
@@ -275,7 +270,6 @@ describe("saved radio sync", () => {
 
 describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
   test("reloads as Browser tab audio under its name, unchanged", async () => {
-    // As an earlier release saved a pasted Spotify link it shared as a tab.
     const sourceUrl = "https://open.spotify.com/track/2Foc5Q5nqNiosCNqttzHof";
     const shared: RadioRecord = {
       enabled: true,
@@ -307,7 +301,6 @@ describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
     expect(getAllRadios().find(({ id }) => id === shared.id)).toMatchObject(
       shared
     );
-    // An edit validates the whole record against the current schema.
     radiosCollection.update(shared.id, (draft) => {
       draft.enabled = false;
     });
@@ -678,7 +671,6 @@ describe("storage that refuses writes at startup", () => {
   });
 
   test("follows another tab's stations while they can be saved", async () => {
-    // Call the listeners directly: other files may leave a DOM Event behind.
     type StorageListener = (event: Partial<StorageEvent>) => void;
     const listeners = new Set<StorageListener>();
     Object.defineProperty(globalThis, "window", {

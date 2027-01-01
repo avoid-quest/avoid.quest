@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
   LateSpinner,
@@ -15,12 +14,10 @@ import type { MouseEvent, ReactElement } from "react";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 
 function preloadSettingsDrawer() {
-  // What the drawer shows, which would come only after it. The drawer says when that fails.
   import("./settings-form").catch(() => undefined);
   return import("./settings-drawer");
 }
 
-/** `load` is an argument for tests, as a chunk can fail or take its time. */
 export const lazySettingsDrawer = (load = preloadSettingsDrawer) =>
   lazyWithRetry(() =>
     load().then((module) => ({ default: module.SettingsDrawer }))
@@ -35,7 +32,6 @@ function prefetchSettingsDrawerOnIntent() {
 type SettingsButtonProps = {
   defaultTab?: string;
   className?: string;
-  /** Custom trigger instead of the gear icon. */
   trigger?: ReactElement;
   Drawer?: typeof SettingsDrawer;
 };
@@ -57,16 +53,11 @@ function CustomSettingsTrigger({
   });
 }
 
-/**
- * Lets Back take the request back while the drawer loads, and when it can't.
- * Then the drawer takes this place, and closes on Back by itself.
- */
 function BackCancels({ onBack }: { onBack: () => void }) {
   useCloseOnBack(true, onBack);
   return null;
 }
 
-/** Stands in for the drawer while it loads, which only React's `fallback` knows, and tells the button. */
 function DrawerLoading({
   onBack,
   onLoadingChange,
@@ -101,8 +92,6 @@ export function SettingsButton({
       return;
     }
     const cancelPendingOpen = (event: KeyboardEvent) => {
-      // A mounted drawer prevents the default when it handles Escape itself,
-      // including while a keyboard reorder keeps it open.
       if (event.key === "Escape" && !event.defaultPrevented) {
         const focusInFailure =
           failureRef.current?.contains(document.activeElement) ?? false;
@@ -128,7 +117,6 @@ export function SettingsButton({
         return;
       }
       setHasOpened(true);
-      // A second activation before the drawer arrives cancels the request.
       setIsOpen((open) => !open);
     },
     onFocus: prefetchSettingsDrawerOnIntent,
@@ -169,14 +157,11 @@ export function SettingsButton({
           </TooltipContent>
         </Tooltip>
       )}
-      {/* Keep the trigger stable while loading, and the container mounted after
-          first use. The open request survives a click before the chunk arrives. */}
       {hasOpened ? (
         <LazyBoundary
           className="min-h-0"
           renderFrame={(failed) =>
             isOpen ? (
-              // The drawer chunk is what failed, so the notice stays inline.
               <div
                 className="bg-popover text-popover-foreground fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border pb-3 shadow-lg"
                 ref={failureRef}
@@ -187,8 +172,6 @@ export function SettingsButton({
                   <Button
                     onClick={() => {
                       setIsOpen(false);
-                      // The drawer never mounted, so its close handler can't
-                      // return focus to the trigger.
                       triggerRef.current?.focus();
                     }}
                     size="sm"

@@ -43,7 +43,6 @@ test("a quick start doesn't flicker, a slow one shows and can be stopped", async
   await wait(200);
   expect(name()).toBe("Pause deck A");
 
-  // A source that isn't said to play yet answers the press all the same.
   view.rerender(button(true, false, press));
   expect(name()).toBe("Pause deck A");
   await wait(320);
@@ -53,7 +52,6 @@ test("a quick start doesn't flicker, a slow one shows and can be stopped", async
   expect(press).toHaveBeenCalledTimes(1);
   view.rerender(button(false, false, press));
   expect(name()).toBe("Play deck A");
-  // The next wait starts anew.
   view.rerender(button(true, true, press));
   expect(name()).toBe("Pause deck A");
 });

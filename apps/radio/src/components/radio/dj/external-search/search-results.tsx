@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { cn, ScrollArea, Spinner } from "@avoid.quest/ui";
 import { ChevronRightIcon, MusicIcon, PlayIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -27,18 +25,13 @@ import {
 type SearchResultsProps = {
   mode?: "dj" | "node";
   error: string | null;
-  /** What an empty list says; a search has its own words. */
   emptyLabel?: string;
-  /** Below the rows: more of a long list. */
   footer?: React.ReactNode;
   label?: string;
   onLoad: (radio: Radio) => void | Promise<void>;
   isSearching?: boolean;
-  /** Called with an album, a show or another list, which opens. */
   onOpen?: (result: UnifiedSearchResult) => void;
-  /** Called when a result is picked, before it resolves. */
   onPick?: (result: UnifiedSearchResult) => void;
-  /** Called once a pick is loaded, or isn't. */
   onSettled?: () => void;
   isCurrentPick?: () => boolean;
   results: UnifiedSearchResult[];
@@ -64,17 +57,11 @@ const DAY = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
-/** "24 Sept 2026"; null for what isn't a date. */
 function dayOf(isoDate: string | undefined): string | null {
   const time = isoDate ? Date.parse(isoDate) : Number.NaN;
   return Number.isNaN(time) ? null : DAY.format(time);
 }
 
-/**
- * Its cover, while the row is on the screen. One that nobody waits for any
- * more is dropped: thirty of them from a station's own server kept the sound
- * of the episode that was picked waiting for ten seconds.
- */
 function RowCover({ url }: { url: string | undefined }) {
   const { elementRef, hasEnteredViewport } =
     useHasEnteredViewport<HTMLDivElement>();
@@ -147,7 +134,6 @@ function ResultItem({
     try {
       onError("");
       if (mode === "node") {
-        // Node owns source preparation and allows a newer pick to supersede it.
         void onLoad(radio);
       } else {
         await onLoad(radio);
@@ -221,7 +207,6 @@ function ResultItem({
             result.artist,
             dayOf(result.publishedAt),
             result.duration ? formatPlatformDuration(result.duration) : null,
-            // What plays at once needs no name: Mixcloud calls a recording a show, too.
             result.isList || result.type === "station" ? result.type : null,
           ]
             .filter(Boolean)
@@ -309,7 +294,6 @@ export function SearchResults({
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Row callbacks stop on unmount, so release their parent loading lock here.
   if (
     loadingId !== null &&
     (error || !results.some((result) => result.id === loadingId))

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterAll,
   afterEach,
@@ -30,17 +29,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 dom.window.Element.prototype.getAnimations = () => [];
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -72,7 +65,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// The real discovery over offline directories: only saved stations match.
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const server = await import("@/lib/platform-client");
@@ -100,7 +92,6 @@ const discovery = spyOn(
 );
 afterAll(() => discovery.mockRestore());
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 
@@ -114,7 +105,6 @@ let RadioSearchBar: (typeof import("./radio-search-bar"))["RadioSearchBar"];
 
 beforeAll(async () => {
   ({ RadioSearchBar } = await import("./radio-search-bar"));
-  // It loads with the first shows, and the test clock doesn't wait for a real import.
   await import("./single/show-rows");
 });
 
@@ -165,8 +155,6 @@ function renderSearch({
     HTMLInputElement,
     view.getByRole("combobox", { name: "Search stations" })
   );
-  // React DOM may have loaded before any DOM in a full run, in which case
-  // it watches focus and key events for input instead of change events.
   const type = (value: string) => {
     fireEvent.focusIn(search);
     fireEvent.change(search, { target: { value } });
@@ -314,7 +302,6 @@ describe("RadioSearchBar pasted links", () => {
       await load.promise;
     });
 
-    // The stale failure is not shown, and the new query stays.
     expect(view.queryByRole("alert")).toBeNull();
     expect(search.value).toBe("KEX");
   });
@@ -372,8 +359,6 @@ describe("RadioSearchBar pasted links", () => {
       onSubmitUrl: () => Promise.resolve(null),
     });
 
-    // Signed HLS and share links run past 200 characters; the browser would
-    // silently cut the paste at maxLength.
     expect(search.maxLength).toBeGreaterThanOrEqual(2048);
   });
 

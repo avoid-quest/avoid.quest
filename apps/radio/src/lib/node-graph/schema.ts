@@ -1,14 +1,3 @@
-/**
- * The versioned document Node mode persists. `migrateNodeGraph` is the only way
- * in from storage, backups or share links, so an unknown future version is
- * surfaced read-only instead of overwritten.
- *
- * v2 gave every source a channel strip; v1 documents get default ones. v3 calls
- * openDAW's effects by openDAW's names. A patch is saved as v2 while that can
- * say all of it (`withOldEffects`); a release from before v3 shows any other
- * and doesn't write over it.
- */
-
 import {
   findEffectInTree,
   isEffectContainer,
@@ -31,10 +20,6 @@ import type { ModulationNodeType } from "./modulation-schema";
 
 export const NODE_GRAPH_VERSION = 3;
 
-/**
- * The loudest a cable may be, matching the Branch gain slider in container
- * params, so an imported or shared patch cannot blast the speakers.
- */
 export const MAX_EDGE_GAIN = 4;
 
 export const FILTER_PARAM_BOUNDS = {
@@ -50,16 +35,10 @@ export const SOURCE_NODE_TYPES = [
   "static",
 ] as const;
 
-/**
- * The Source family that plays a `Radio`: a live Station, a platform Track
- * ("platform") and a File. They share their data, their frame and their
- * lane; the radio's kind decides which one holds it (`sources.ts`).
- */
 export const RADIO_SOURCE_NODE_TYPES = ["station", "platform", "file"] as const;
 
 export type RadioSourceNodeType = (typeof RADIO_SOURCE_NODE_TYPES)[number];
 
-/** Media-platform shortcuts offered in the node palette. */
 export const TRACK_SEARCH_PLATFORMS = [
   "youtube",
   "soundcloud",
@@ -68,7 +47,6 @@ export const TRACK_SEARCH_PLATFORMS = [
   "radio-shows",
 ] as const;
 
-/** Every provider an empty Track can retain as its search filter. */
 export const TRACK_SEARCH_PROVIDERS = [
   ...TRACK_SEARCH_PLATFORMS,
   "radio-browser",
@@ -78,7 +56,6 @@ export const TRACK_SEARCH_PROVIDERS = [
 
 export type TrackSearchPlatform = (typeof TRACK_SEARCH_PROVIDERS)[number];
 
-/** Modules without an effects engine: a few plain values each. */
 export const NATIVE_NODE_TYPES = [
   "filter",
   "pan",
@@ -86,7 +63,6 @@ export const NATIVE_NODE_TYPES = [
   "crossfade",
 ] as const;
 
-/** FX nodes reuse the effect type ids, containers (Split…) included. */
 export const EFFECT_NODE_TYPES = EFFECT_TYPES;
 
 export const ROUTING_NODE_TYPES = [
@@ -125,7 +101,6 @@ export const NODE_TYPES = [
 export type NodeType = (typeof NODE_TYPES)[number];
 export type EffectNodeType = (typeof EFFECT_NODE_TYPES)[number];
 
-/** Node types whose data is typed today; the rest stay loose until they ship. */
 const TYPED_NODE_TYPES = [
   ...RADIO_SOURCE_NODE_TYPES,
   "deviceIn",
@@ -146,10 +121,6 @@ const LOOSE_NODE_TYPES = NODE_TYPES.filter(
 
 const unitSchema = z.number().min(0).max(1);
 
-/**
- * A radio snapshot, so a patch still opens when the saved station is gone.
- * Extra radio fields (logo, metadata config…) pass through untouched.
- */
 const stationRadioSchema = z.looseObject({
   id: z.union([z.string(), z.number()]).optional(),
   name: z.string(),
@@ -164,48 +135,29 @@ const nodeBase = {
   position: positionSchema,
 };
 
-/** A strip's trim, in dB, before the lane's cables. */
 export const STRIP_TRIM_DB = { max: 12, min: -24 } as const;
 
-/** Playback rate that a source can have. */
 export const STRIP_SPEED = { max: 2, min: 0.5 } as const;
 
-/**
- * What every source's channel strip holds. The fader and mute stay the
- * source's own `volume` and `muted`; trim, pan and solo act on the lane.
- */
 const stripCommon = {
-  /** Added to a Pan node's pan on the lane, clamped. */
   pan: z.number().min(-1).max(1).default(0),
-  /** Any soloed source silences the lanes of every unsoloed one. */
   solo: z.boolean().default(false),
   trimDb: z.number().min(STRIP_TRIM_DB.min).max(STRIP_TRIM_DB.max).default(0),
 };
 
-/** A Station's strip: live radio has no transport to set. */
 const stationStripSchema = z.object(stripCommon);
 
-/** A Track's or File's strip: seekable media adds its transport. */
 const mediaStripSchema = z.object({
   ...stripCommon,
-  /** Seconds into the track Cue jumps to, once set. */
   cue: z.number().min(0).nullable().default(null),
-  /** Plays the lane pre-fader on the headphone cue output. */
   cueListen: z.boolean().default(false),
-  /** Keeps the pitch while the speed changes (`preservesPitch`). */
   keyLock: z.boolean().default(true),
-  /** Repeats the whole track at its end instead of moving on. */
   loop: z.boolean().default(false),
   speed: z.number().min(STRIP_SPEED.min).max(STRIP_SPEED.max).default(1),
 });
 
-/** An Audio input's strip. */
 const inputStripSchema = z.object({
   ...stripCommon,
-  /**
-   * Go live, as last set. Never restored: a mic opens only from a gesture,
-   * so a loaded patch starts with it off.
-   */
   monitor: z.boolean().default(false),
 });
 
@@ -234,10 +186,8 @@ export const DEFAULT_INPUT_STRIP: InputStrip = {
   monitor: false,
 };
 
-/** What every radio source holds: its radio snapshot, fader and mute. */
 const radioSourceData = {
   muted: z.boolean().default(false),
-  /** `null` is the empty slot, whose body is its search or file form. */
   radio: stationRadioSchema.nullable().default(null),
   volume: unitSchema.default(1),
 };
@@ -260,7 +210,6 @@ const platformNodeSchema = z.object({
   data: z
     .object({
       ...radioSourceData,
-      /** The saved search provider; unset searches all sources. */
       searchPlatform: z.enum(TRACK_SEARCH_PROVIDERS).optional(),
       strip: mediaStrip,
     })
@@ -284,7 +233,6 @@ const fileNodeSchema = z.object({
   type: z.literal("file"),
 });
 
-/** A device's 0-based input channels feeding left and right. */
 const channelSelectionSchema = z.object({
   left: z.number().int().min(0),
   right: z.number().int().min(0),
@@ -296,11 +244,8 @@ const deviceInNodeSchema = z.object({
     .object({
       capture: z.literal("display").optional(),
       channelSelection: channelSelectionSchema.default({ left: 0, right: 1 }),
-      /** `null` until a device is picked; an empty input has no lane. */
       deviceId: z.string().nullable().default(null),
-      /** The label when picked, so the node still reads when unplugged. */
       deviceLabel: z.string().default(""),
-      /** Off by default, like DJ's inputs; on is the feedback guard. */
       echoCancellation: z.boolean().default(false),
       muted: z.boolean().default(false),
       sourceUrl: z.string().optional(),
@@ -323,7 +268,6 @@ const deviceOutNodeSchema = z.object({
   ...nodeBase,
   data: z
     .object({
-      /** `null` until a device is picked; its cables stay silent till then. */
       deviceId: z.string().nullable().default(null),
       deviceLabel: z.string().default(""),
       muted: z.boolean().default(false),
@@ -334,26 +278,18 @@ const deviceOutNodeSchema = z.object({
 
 const speakersNodeSchema = z.object({
   ...nodeBase,
-  // Master volume stays the session's masterVolume.
   data: z.object({ muted: z.boolean().default(false) }).default({
     muted: false,
   }),
   type: z.literal("speakers"),
 });
 
-/**
- * A number pulled into `[min, max]` rather than refused. `z.number()`
- * still refuses NaN and the infinities, which have no place to clamp to.
- */
 function clampedNumber({ min, max }: { min: number; max: number }) {
   return z.number().transform((value) => Math.min(max, Math.max(min, value)));
 }
 
 const filterNodeSchema = z.object({
   ...nodeBase,
-  // An imported or shared patch can't scream: Q is resonance in dB here.
-  // Clamped to what the old Filter allowed (Q up to 30), so a migrated
-  // patch still opens rather than going invalid.
   data: z.object({
     frequency: clampedNumber(FILTER_PARAM_BOUNDS.frequency).default(1000),
     Q: clampedNumber(FILTER_PARAM_BOUNDS.Q).default(1),
@@ -376,14 +312,12 @@ const gainNodeSchema = z.object({
 
 const crossfadeNodeSchema = z.object({
   ...nodeBase,
-  /** 0 is all A, 1 all B. */
   data: z
     .object({ position: clampedNumber({ max: 1, min: 0 }).default(0.5) })
     .default({ position: 0.5 }),
   type: z.literal("crossfade"),
 });
 
-/** Its type is its effect's, so to know the one is to know the other. */
 export type EffectNode = {
   [TType in EffectNodeType]: {
     data: { effect: OpenDawEffectOfType<TType> };
@@ -404,8 +338,6 @@ const effectNodeSchema = z
     error: "Effect type must match the node type",
     path: ["data", "effect", "type"],
   })
-  // The effect takes the node's id below, after its own check for ids used
-  // twice, so an effect inside it must not have that id already.
   .refine(
     ({ data: { effect }, id }) =>
       !(
@@ -418,7 +350,6 @@ const effectNodeSchema = z
     }
   )
   .transform((node): EffectNode => {
-    // The node id is the EffectConfig id, so openDAW can update in place.
     const data = { effect: { ...node.data.effect, id: node.id } };
     // oxlint-disable-next-line typescript/consistent-type-assertions -- the first check above ties the effect's type to the node's
     return { ...node, data } as EffectNode;
@@ -426,7 +357,6 @@ const effectNodeSchema = z
 
 const mergeNodeSchema = z.object({
   ...nodeBase,
-  // Per-input gain and mute ride on the cables.
   data: z.object({}).default({}),
   type: z.literal("merge"),
 });
@@ -435,10 +365,6 @@ const loopNodeSchema = z.object({
   ...nodeBase,
   data: z.object({
     feedback: z.number().min(0).max(0.95).default(0.5),
-    /**
-     * Seconds. Web Audio stretches a delay inside a cycle to one 128-frame
-     * render quantum, so the compiler clamps to 128 / sampleRate as well.
-     */
     time: z.number().min(0.003).max(2).default(0.25),
     tone: unitSchema.default(0.5),
   }),
@@ -449,7 +375,6 @@ const tapeWarpNodeSchema = z.object({
   ...nodeBase,
   data: z.object({
     feedback: unitSchema.default(0.5),
-    /** Seconds. */
     time: z.number().min(0).max(30).default(4),
   }),
   type: z.literal("tapeWarp"),
@@ -510,26 +435,18 @@ export const midiTransformSchema = z.object({
 }) satisfies z.ZodType<MidiTransform>;
 
 export const graphEdgeSchema = z.object({
-  /** User cable colour override. */
   color: z.string().optional(),
-  /** Modulation depth on control cables. */
-  // Older v2 patches allowed any finite depth; keep them readable at a safe level.
   depth: clampedNumber({ max: 1, min: -1 }).optional(),
-  /** Linear, capped like a container branch gain (+12 dB). */
   gain: z.number().min(0).max(MAX_EDGE_GAIN).default(1),
   id: z.string().min(1),
   muted: z.boolean().default(false),
-  /** A branch cable's pan, added to its chain's (Split, Stereo or Band Split). */
   pan: z.number().min(-1).max(1).optional(),
-  /** Numeric parameter selected on a modulation cable. */
   parameter: z.string().max(80).optional(),
-  /** A branch cable's solo: its chain plays and unsoloed siblings go quiet. */
   solo: z.boolean().optional(),
   source: z.string().min(1),
   sourceHandle: z.string().min(1),
   target: z.string().min(1),
   targetHandle: z.string().min(1),
-  /** Macro and MIDI cables. */
   transform: midiTransformSchema.partial().optional(),
 });
 
@@ -542,9 +459,7 @@ export const viewportSchema = z.object({
 export const nodeGraphSchema = z
   .object({
     edges: z.array(graphEdgeSchema),
-    /** From before Radio's own engine balanced branches, until `openNodeGraph` settles them. */
     equalPower: z.literal(true).optional(),
-    /** FX converted from Radio's own engine, until `openNodeGraph` settles them. */
     moved: z.array(z.string()).optional(),
     nodes: z.array(graphNodeSchema),
     version: z.literal(NODE_GRAPH_VERSION),
@@ -618,7 +533,6 @@ export function isEffectNode(node: GraphNode | undefined): node is EffectNode {
   return EFFECT_NODE_TYPES.some((type) => type === node?.type);
 }
 
-/** `node` with `changes` in its data. */
 export function withNodeData<TNode extends GraphNode>(
   node: TNode,
   changes: Partial<TNode["data"]>
@@ -626,7 +540,6 @@ export function withNodeData<TNode extends GraphNode>(
   return { ...node, data: { ...node.data, ...changes } };
 }
 
-/** `node` with `changes` in its effect, whose id and type stay the node's. */
 export function withEffect<TNode extends EffectNode>(
   node: TNode,
   changes: Partial<TNode["data"]["effect"]>
@@ -644,7 +557,6 @@ export function isRadioSourceNode(
   return RADIO_SOURCE_NODE_TYPES.some((type) => type === node?.type);
 }
 
-/** A node with a channel strip: a Station, Track, File or Audio input. */
 export type StripSourceNode =
   | RadioSourceNode
   | Extract<GraphNode, { type: "deviceIn" }>;
@@ -655,17 +567,10 @@ export function isStripSource(
   return isRadioSourceNode(node) || node?.type === "deviceIn";
 }
 
-/** Whether a source type plays seekable media: a Track or a File. */
 export function isMediaSourceType(type: NodeType): type is "platform" | "file" {
   return type === "platform" || type === "file";
 }
 
-/**
- * The strip a source of `type` holds, from any strip: what they share
- * (trim, pan, solo) carries over, a Track's or File's transport only
- * between those two, and the rest takes its default. A Track turned into
- * a Station keeps its level and place in the mix.
- */
 export function stripForType(
   type: "station",
   from?: Partial<SourceStrip>
@@ -703,10 +608,6 @@ export function stripForType(
 
 export type NodeGraphMigration =
   | { status: "ok"; graph: NodeGraph }
-  /**
-   * Written by a newer app. `graph` is a best-effort view for display when
-   * the document still reads as the current shape; never write it back.
-   */
   | { status: "read-only"; version: number; graph: NodeGraph | null }
   | { status: "invalid"; error: string };
 
@@ -720,7 +621,6 @@ function readVersion(raw: unknown): number | null {
     : null;
 }
 
-/** A newer document must remain untouched, even if its shape is unknown. */
 export function getNodeGraphReadOnlyVersion(raw: unknown): number | null {
   const version = readVersion(raw);
   return version !== null && version > NODE_GRAPH_VERSION ? version : null;
@@ -728,12 +628,6 @@ export function getNodeGraphReadOnlyVersion(raw: unknown): number | null {
 
 const STRIP_SOURCE_TYPES = [...RADIO_SOURCE_NODE_TYPES, "deviceIn"] as const;
 
-/**
- * v1 → v2: every source gets its default channel strip. Read leniently,
- * since a v1 document is only parsed after the upgrade: anything that is
- * not a source node, or has no data object yet, passes through for the
- * schema to fill or refuse.
- */
 function upgradeV1(raw: object): object {
   const nodes: unknown = Reflect.get(raw, "nodes");
   return {
@@ -761,12 +655,10 @@ function upgradeV1(raw: object): object {
   };
 }
 
-/** Upgrade steps by the version they start from. From 2 on, it is `convertRetiredNodes`. */
 const UPGRADES: Record<number, (raw: object) => object> = {
   1: upgradeV1,
 };
 
-/** Upgrades a stored graph to the current version and parses it. */
 export function migrateNodeGraph(raw: unknown): NodeGraphMigration {
   const version = readVersion(raw);
   if (

@@ -5,7 +5,6 @@ import {
   MAX_EFFECT_TREE_DEPTH,
 } from "@avoid.quest/media/opendaw";
 import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, Input, Switch, Toggle } from "@avoid.quest/ui";
 import {
   ChevronDownIcon,
@@ -31,13 +30,8 @@ type EffectParamsProps = {
   effect: EffectConfig;
   onUpdate: (config: Partial<EffectConfig>) => void;
   deckId?: "deck-a" | "deck-b";
-  /** Current position in the effect tree; nested containers keep this depth. */
   depth?: number;
   effectId?: string;
-  /**
-   * Where MIDI learn targets start, e.g. `node:<nodeId>` in Node mode. DJ
-   * decks leave it unset and get `<deckId>:effect:<effectId>`.
-   */
   midiTargetPrefix?: string;
 };
 
@@ -546,7 +540,6 @@ function ContainerParams({
   );
 }
 
-/** Every setting of an effect, with those of the effects in it. */
 export function EffectParams({ effect, ...props }: EffectParamsProps) {
   return isEffectContainer(effect) ? (
     <ContainerParams effect={effect} {...props} />

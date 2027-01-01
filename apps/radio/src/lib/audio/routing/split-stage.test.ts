@@ -15,10 +15,8 @@ import { createSplitStage } from "./split-stage";
 import type { SplitEffect } from "./split-stage";
 
 const FRAMES = 9600;
-/** Checked over the last 100 ms, once the filters have settled. */
 const TAIL = 4800;
 
-/** A split as the registry makes it, a Band Split at two bands. */
 function split(
   type: SplitEffect["type"],
   overrides: Partial<SplitEffect> = {}
@@ -39,7 +37,6 @@ function bandSplit(overrides?: Partial<SplitEffect>) {
   return effect;
 }
 
-/** Renders `effect` with `cabled` ports, each port and their sum. */
 function render(effect: SplitEffect, cabled: number[], sampleRate?: number) {
   const graph = new OfflineGraph(sampleRate);
   const [left, right] = testProgram(FRAMES);
@@ -106,7 +103,6 @@ describe("createSplitStage", () => {
   });
 
   test("a crossover at or past Nyquist passes everything into the band below", () => {
-    // 20 kHz is past a 32 kHz context's 16 kHz Nyquist.
     const effect = split("FrequencySplit", { crossoverFrequencies: [20_000] });
     const { input, port } = render(effect, [0, 1], 32_000);
     const silence = [new Float32Array(FRAMES), new Float32Array(FRAMES)];
@@ -150,7 +146,6 @@ describe("createSplitStage", () => {
       };
       const { input, port, sum } = render(effect, [0, 1, 2]);
       expect(residualDb(sum(), input, TAIL)).toBeLessThan(-60);
-      // The low band holds the 110 Hz tone, not the 7 kHz one.
       const low = port(0);
       const high = port(2);
       expect(residualDb(low, [new Float32Array(FRAMES)], TAIL)).toBeGreaterThan(
@@ -173,7 +168,6 @@ describe("createSplitStage", () => {
     expect(stage.input).toBe(entry);
     expect(stage.port(0)).toBe(low);
     expect(residualDb(sum(), input, TAIL)).toBeLessThan(-60);
-    // An uncabled port has no output.
     stage.update({ cabled: [0], effect });
     expect(stage.port(1)).toBeNull();
   });
@@ -186,7 +180,6 @@ describe("createSplitStage", () => {
     const after = render(moved, [0, 1]);
 
     stage.update({ cabled: [0, 1], effect: moved });
-    // Half way through the fade, each band is half the old, half the new.
     graph.progress = 0.5;
     for (const position of [0, 1]) {
       expect(
@@ -200,7 +193,6 @@ describe("createSplitStage", () => {
     graph.progress = 1;
     expect(residualDb(port(0), after.port(0), TAIL)).toBeLessThan(-90);
 
-    // Once it faded out, the old wiring no longer reaches the ports.
     await delay(LANE_DUCK_MS);
     graph.progress = 0.5;
     expect(residualDb(port(0), blend([after.port(0)]), TAIL)).toBeLessThan(-90);

@@ -21,7 +21,6 @@ describe("links to stations' own pages", () => {
     "https://lyl.live/episode/ghettology-2",
     "https://radio.syg.ma/shows/hypersigil",
     "https://www.cashmereradio.com/shows/",
-    // One station keeps its shows on Mixcloud.
     "https://www.mixcloud.com/RadioAlhara/ambient-bethlehem/",
   ])("%s has past shows", (url) =>
     expect(detectPlayablePlatformFromUrl(url)).toBe("radio-shows")

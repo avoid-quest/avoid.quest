@@ -39,7 +39,6 @@ export function providerError(
   });
 }
 
-/** A platform's failure in the listener's words. The failure itself goes along as the cause. */
 export function toPlatformError(
   platform: ServerPlatform,
   cause: unknown
@@ -84,9 +83,7 @@ export function toPlatformError(
       });
     }
     default: {
-      // A platform that has enough of Radio's server ("RateLimited") says nothing of this listener.
       return providerError(platform, noAnswer, {
-        // A track that plays asks again for as long as its platform can't be reached.
         category: cause._tag === "NetworkError" ? "network" : "dependency",
         cause,
         status,

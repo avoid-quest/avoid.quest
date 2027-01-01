@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-
 import {
   afterAll,
   afterEach,
@@ -32,17 +30,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 dom.window.Element.prototype.getAnimations = () => [];
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -63,7 +55,6 @@ for (const [key, value] of Object.entries({
   NodeFilter: dom.window.NodeFilter,
   navigator: dom.window.navigator,
   ResizeObserver: ObserverStub,
-  // Radix Tabs (DJ's file form) schedules on animation frames.
   requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   window: dom.window,
 })) {
@@ -80,7 +71,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// The real discovery over offline directories: only saved stations match.
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const adapters = await import("@/lib/stations/station-discovery-adapters");
@@ -97,8 +87,6 @@ const discovery = spyOn(
 );
 afterAll(() => discovery.mockRestore());
 
-// Spy on the loader while exercising the real TanStack mutation hook.
-// A module mock here leaks into later DJ SearchResults tests in Bun.
 const platformLoads: string[] = [];
 let platformResult: Radio | null = null;
 let platformItemLoader: typeof import("@/lib/platform-item-loader");
@@ -124,7 +112,6 @@ beforeEach(() => {
   });
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 
@@ -186,7 +173,6 @@ function withClient(children: React.ReactNode) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-/** A Track that fills itself, as the canvas does through the store. */
 function TrackHarness({ onFill }: { onFill: (radio: Radio) => void }) {
   const [radio, setRadio] = useState<Radio | null>(null);
   return withClient(
@@ -378,7 +364,6 @@ describe("FileNodeBody", () => {
 });
 
 describe("FileNodeContent", () => {
-  /** An <audio> probe whose metadata arrives when the test says. */
   class ProbeAudio {
     static made: ProbeAudio[] = [];
     duration = 10;

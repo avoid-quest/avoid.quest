@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: test handlers
 import { afterEach, expect, mock, test } from "bun:test";
 
 import { act, cleanup, fireEvent, render } from "@testing-library/react";

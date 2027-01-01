@@ -7,7 +7,6 @@ import type { NodeBypassStore } from "@/lib/node-playback";
 
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 
-/** A lowercase sans tag, `bypassed`, titled with why; a finger opens no title, so a tap says it too. */
 export function BypassedLabel({
   why,
   className,
@@ -18,7 +17,6 @@ export function BypassedLabel({
   return (
     <button
       className={cn(
-        // Taller for a finger than it looks.
         "text-2xs relative inline-flex shrink-0 rounded px-1 py-0.5 leading-none font-medium after:absolute after:-inset-x-1 after:-inset-y-2",
         INTERACTIVE,
         "bg-destructive/10 text-destructive",
@@ -34,7 +32,6 @@ export function BypassedLabel({
   );
 }
 
-/** Says that a node or a lane plays without its effects. Nothing while they run. */
 export function BypassedBadge({
   nodeId,
   className,

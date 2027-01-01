@@ -15,7 +15,6 @@ const node = (type: string, id: string, data: object = {}) => ({
   position,
   type,
 });
-/** An effect as a patch had it before Radio took openDAW's names. */
 const fx = (type: string, id: string, params: object = {}) =>
   node(type, id, {
     effect: {
@@ -58,7 +57,6 @@ function open(raw: unknown) {
   return opened.graph;
 }
 
-/** The gain of every cable that isn't at 1, by id. */
 function turnedDown(nodes: object[], edges: object[]) {
   const { edges: opened } = open({ edges, nodes, version: 2 });
   return Object.fromEntries(
@@ -70,7 +68,6 @@ function turnedDown(nodes: object[], edges: object[]) {
 
 const DOWN = Number(EQUAL_POWER.toFixed(4));
 
-/** Distortion beside the dry sound, the way to run an effect in parallel. */
 const parallel = (radio: object | null = KEXP) => ({
   edges: [cable("src", "dist"), cable("src", "out"), cable("dist", "out")],
   nodes: [station("src", radio), fx("distortion", "dist"), speakers],
@@ -81,7 +78,6 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
   const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
 
-  /** Whether openDAW runs here, as in Chromium, or not, as in Safari. */
   function openDawRuns(runs: boolean) {
     page.crossOriginIsolated = runs;
     Object.assign(globalThis, {
@@ -174,7 +170,6 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       cable("one", "mix"),
       cable("two", "mix"),
     ];
-    // A Pan parts the chain: the Split behind it always played in openDAW.
     expect(
       turnedDown(
         [
@@ -323,7 +318,6 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
   });
 
   describe("from before Radio's own engine balanced its branches", () => {
-    /** A delay beside the dry sound, and an LFO that never moved it in Safari. */
     const echo = {
       edges: [
         cable("src", "echo"),
@@ -397,7 +391,6 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
             cable(`src${id}`, "out"),
             cable(`duck${id}`, "out"),
           ]),
-          // Six sounds and the talk that two of them listen to leave one input; the last needs two.
           keyed("duck0", "talk"),
           keyed("duck1", "talk"),
           cable("last", "duck"),
@@ -438,7 +431,6 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
         nodes: [
           station("one", { ...KEXP, id: "one" }),
           station("two", { ...KEXP, id: "two" }),
-          // The last one was made first.
           ...ids
             .toReversed()
             .flatMap((id) => [
@@ -454,7 +446,6 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
       ).toEqual(["mix0", "mix0", "mix1", "mix1"]);
     });
 
-    /** A Split into two FX and back, its first branch at 0.707 as every old one. */
     const splitPatch = (
       effect: object,
       first: object,
@@ -515,7 +506,6 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
           {},
           [branch(3, "loose", { gain: third }), cable("loose", "mix")]
         );
-      /** What the third branch lets through: no chain is saved for it. */
       const third = (raw: unknown) => {
         const { edges, nodes } = open(raw);
         const split = nodes.find(({ id }) => id === "split");

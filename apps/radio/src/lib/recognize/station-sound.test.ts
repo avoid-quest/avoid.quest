@@ -10,7 +10,6 @@ const ORIGIN = "https://radio.test";
 const STATION = "http://station.example/live.mp3";
 const MAX_BYTES = 1_000_000;
 
-/** The real rules for public addresses, on a network that answers what the test says. */
 const lookUp = (url: URL) =>
   Response.json({
     Answer:

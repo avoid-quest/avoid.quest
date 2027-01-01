@@ -4,9 +4,7 @@ import type { ReactNode, RefObject } from "react";
 import { FoundSongs } from "./found-songs";
 
 export type FoundSongsPopoverProps = {
-  /** What it opens at. */
   anchor: RefObject<HTMLElement | null>;
-  /** The list, where a song can do more than be copied. */
   children?: ReactNode;
   onOpenChange: (open: boolean) => void;
   open: boolean;

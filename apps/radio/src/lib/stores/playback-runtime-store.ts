@@ -8,12 +8,9 @@ export type ChannelRuntimeState = {
   isPlaying: boolean;
   isLoading: boolean;
   isBuffering: boolean;
-  /** It played to its end, and nothing of its own follows. */
   hasEnded: boolean;
-  /** Its server says that it is a station, whatever its address looks like. */
   isStation?: boolean;
   error: AudioError | null;
-  /** What Single has on this page: what is saved may be another tab's by now. */
   here?: Pick<PlaybackChannelRecord, "muted" | "radio" | "volume">;
 };
 
@@ -42,7 +39,6 @@ export function usePlaybackChannelRuntimeView(channelId: string) {
   );
 }
 
-/** The sound a channel plays, or `null` while none does. */
 export function usePlayingSound(channelId: string): string | null {
   const { isLoading, isPlaying, soundId } =
     usePlaybackChannelRuntimeView(channelId);

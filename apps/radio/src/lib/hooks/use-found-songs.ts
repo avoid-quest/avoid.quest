@@ -8,5 +8,4 @@ import { createCollectionSelector } from "./collection-selector";
 
 const useSongRows = createCollectionSelector(foundSongsCollection);
 
-/** The kept songs, newest first. */
 export const useFoundSongs = (): FoundSong[] => useSongRows(getFoundSongs);

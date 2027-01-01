@@ -8,10 +8,6 @@ type SourcePlayButtonProps = Omit<
   "allowCancelWhileLoading" | "variant"
 >;
 
-/**
- * Play for any source. It answers the press at once and turns only when the start takes a while,
- * and another press stops it, however long it takes.
- */
 export function SourcePlayButton({
   isLoading,
   isPlaying,

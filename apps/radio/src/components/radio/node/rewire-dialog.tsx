@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   Dialog,
@@ -27,7 +26,6 @@ import type { NodeStore } from "@/lib/node-graph/node-store";
 import { rewireTargets } from "@/lib/node-graph/palette";
 import type { ValidateOptions } from "@/lib/node-graph/validate";
 
-/** A cable can be rewired with taps or a keyboard, without dragging its ends. */
 export function RewireDialog({
   edgeId,
   onClose,

@@ -63,12 +63,10 @@ const startupSettings = (): SettingsRecord => ({
   },
 });
 
-/** As saved: `migrateLegacyPlayerMode` looks after a mode of another release. */
 const storedSettingsSchema = settingsSchema.extend({
   player: playerSettingsSchema.extend({ mode: z.string() }),
 });
 
-/** The stored mode the settings migration replaced, if it replaced one. */
 let replacedPlayerMode: string | undefined;
 
 const getSettingsKey = (settings: SettingsRecord) => settings.id;
@@ -80,8 +78,6 @@ const settingsStorage = createMemoryFallbackStorage(getSettingsKey, {
 });
 
 const settingsCollectionOptions = localStorageCollectionOptions({
-  // Keep rows resident: the app reads `.state` outside live queries, and
-  // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
   getKey: getSettingsKey,
   id: "settings",
@@ -91,8 +87,6 @@ const settingsCollectionOptions = localStorageCollectionOptions({
   storageEventApi: settingsStorage.storageEventApi,
   storageKey: SETTINGS_STORAGE_KEY,
 });
-// TanStack's metadata callback reads window.localStorage again on every write.
-// This collection always uses our custom adapter, even when storage is blocked.
 settingsCollectionOptions.sync.getSyncMetadata = () => ({
   storageKey: SETTINGS_STORAGE_KEY,
   storageType: "custom",
@@ -100,14 +94,12 @@ settingsCollectionOptions.sync.getSyncMetadata = () => ({
 
 export const settingsCollection = createCollection(settingsCollectionOptions);
 
-/** The newest What's new entry's date, set by the build; none in tests. */
 function getNewestChangelogDate(): string | undefined {
   return typeof __CHANGELOG_NEWEST_DATE__ === "string"
     ? __CHANGELOG_NEWEST_DATE__
     : undefined;
 }
 
-/** Insert the settings the app starts with, in memory if they cannot be saved. */
 function insertStartupSettings(rows: SettingsRecord[]): Promise<void> {
   return settingsStorage.persistOrKeepInMemory(
     () => settingsCollection.insert(rows).when("settled"),
@@ -115,22 +107,10 @@ function insertStartupSettings(rows: SettingsRecord[]): Promise<void> {
   );
 }
 
-/**
- * Get current settings (singleton)
- */
 export function getSettings(): SettingsRecord | undefined {
   return settingsCollection.state.get(SETTINGS_ID);
 }
 
-/**
- * Settings step of the Multiple → Node migration. A stored "multiple" becomes
- * "node", and an unknown mode becomes "single". Settings load unvalidated, so
- * this runs right after they load, before anything else updates the record.
- * It also runs when another tab writes a legacy mode back. Idempotent.
- *
- * It lives here rather than beside the session step, so the critical settings
- * chunk does not pull in the graph compiler.
- */
 export function migrateLegacyPlayerMode(): void {
   const mode: unknown = getSettings()?.player.mode;
   if (mode === undefined) {
@@ -147,24 +127,14 @@ export function migrateLegacyPlayerMode(): void {
     replacedPlayerMode ??=
       typeof mode === "string" ? mode : JSON.stringify(mode);
   } catch (error) {
-    // A record stale elsewhere fails validation on update. Readers normalise
-    // the mode, so startup goes on rather than failing here.
     reportFirstFailureOf("migratePlayerMode")(error);
   }
 }
 
-/**
- * Initialize settings with defaults if empty
- */
 export async function initializeSettings(): Promise<void> {
-  // Wait for collection to load from localStorage first
   const existing = await settingsCollection.stateWhenReady();
 
   if (!existing.has(SETTINGS_ID)) {
-    // A first visit has nothing new to catch up on. Marked before the insert
-    // so anything waiting for settings already sees the mark. A reset keeps
-    // the mark it finds, so unread changes stay unread. The mark is the
-    // newest entry's date, not this browser's clock, which can be off.
     if (getChangelogSeenAt(CHANGELOG_STORAGE_KEY) === null) {
       markChangelogSeen(CHANGELOG_STORAGE_KEY, getNewestChangelogDate());
     }
@@ -174,18 +144,13 @@ export async function initializeSettings(): Promise<void> {
   migrateLegacyPlayerMode();
 }
 
-/** The mode `migrateLegacyPlayerMode` first replaced, for the backup. */
 export function getReplacedPlayerMode(): string | undefined {
   return replacedPlayerMode;
 }
 
-/** On a first visit the settings arrive a moment after the page. */
 export const waitForSettings = (): Promise<void> =>
   untilThere(settingsCollection, () => getSettings() !== undefined);
 
-/**
- * Update player mode
- */
 export function setPlayerMode(mode: z.infer<typeof playerModeSchema>): void {
   const existing = getSettings();
   if (existing) {
@@ -203,9 +168,6 @@ export function setPlayerMode(mode: z.infer<typeof playerModeSchema>): void {
   }
 }
 
-/**
- * Update restore state on load setting
- */
 export function setRestoreStateOnLoad(restore: boolean): void {
   const existing = getSettings();
   if (existing) {
@@ -215,9 +177,6 @@ export function setRestoreStateOnLoad(restore: boolean): void {
   }
 }
 
-/**
- * Update full player settings
- */
 export function updatePlayerSettings(
   updater: (player: SettingsRecord["player"]) => Partial<{
     mode: "single" | "node" | "dj";
@@ -238,9 +197,6 @@ export function updatePlayerSettings(
   }
 }
 
-/**
- * Get audio settings with defaults
- */
 export function getAudioSettings(): NonNullable<SettingsRecord["audio"]> {
   const settings = getSettings();
   return (
@@ -255,9 +211,6 @@ export function getAudioSettings(): NonNullable<SettingsRecord["audio"]> {
   );
 }
 
-/**
- * Get delay settings with defaults
- */
 export function getDelaySettings(): {
   mainDelayMs: number;
   cueDelayMs: number;
@@ -270,15 +223,11 @@ export function shouldUseNativeSinglePlayback(
   audio = getAudioSettings()
 ): boolean {
   const mainDelayMs = audio.delay?.mainDelayMs ?? 0;
-  // Safari can't delay a station, and one without its delay is better than none.
   return (
     audio.mainOutputId === "default" && (mainDelayMs === 0 || isWebKitBrowser())
   );
 }
 
-/**
- * Set main output delay (0-500ms)
- */
 export function setMainDelayMs(delayMs: number): void {
   const existing = getSettings();
   if (existing) {

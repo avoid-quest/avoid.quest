@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { EffectParameter } from "@avoid.quest/media/opendaw";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
@@ -9,13 +8,11 @@ import { ParamSlider } from "./param-slider";
 import { ParamSwitch } from "./param-switch";
 import { isTwoSided } from "./parameter-rows";
 
-/** The option that a select's text stands for: some are numbers. */
 export const optionValue = (
   parameter: Extract<EffectParameter, { kind: "choice" }>,
   text: string
 ) => parameter.options.find(({ value }) => String(value) === text)?.value;
 
-/** What takes the travel of a knob; whole numbers go step by step instead. */
 export const knobTravel = ({
   mapping,
 }: Extract<EffectParameter, { kind: "number" }>) =>
@@ -26,12 +23,10 @@ type ParameterControlProps = {
   label: string;
   effect: EffectConfig;
   onUpdate: (config: Partial<EffectConfig>) => void;
-  /** Where MIDI learn targets of the effect start. */
   targetPrefix?: string;
   selectClassName?: string;
 };
 
-/** A knob, a list or a switch for one of an effect's settings, as openDAW describes it. */
 export function ParameterControl({
   parameter,
   label,
@@ -41,12 +36,10 @@ export function ParameterControl({
   selectClassName,
 }: ParameterControlProps) {
   const { description, key } = parameter;
-  // An effect saved before openDAW had this one plays it where it starts.
   const value: unknown = Reflect.get(effect, key) ?? parameter.rest;
   const update = (next: unknown) => onUpdate({ [key]: next });
 
   if (parameter.kind === "choice") {
-    // A Vocoder's key takes the place of its modulator: picking another lets go of it.
     const isKeyed = key === "modulatorSource" && effect.sidechain !== undefined;
     return (
       <ParamSelect

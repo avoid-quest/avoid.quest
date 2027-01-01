@@ -1,7 +1,3 @@
-/**
- * What plays a Node patch, as the rest of Radio sees it. `player/node-engine.ts` is it.
- */
-
 import { isEffectContainer } from "@avoid.quest/media/opendaw";
 import { Store } from "@tanstack/react-store";
 
@@ -17,25 +13,18 @@ import type { EngineParamTarget } from "./param-target.js";
 export type StartResult = "playing" | "failed" | "cancelled";
 
 export type DeviceSinkStatus =
-  /** No device picked yet: its cables stay silent. */
   | { state: "empty" }
-  /** Ready to play, or playing. */
   | { state: "ok" }
-  /** The browser can't choose an output: its cables play through Speakers. */
   | { state: "unsupported" }
-  /** The device went away: its cables play through Speakers till it's back. */
   | { state: "unplugged" }
-  /** setSinkId or play() rejected: its cables play through Speakers. */
   | { state: "failed"; message: string };
 
-/** Why effects don't run, by node id: each lane's, and each enabled FX node's in it. */
 export type NodeBypasses = Readonly<Record<string, string>>;
 
 export type NodeBypassStore = Store<NodeBypasses>;
 
 export const nodeBypasses: NodeBypassStore = new Store<NodeBypasses>({});
 
-/** Each Output device node's sink status, by node id, for its body. */
 export type NodeSinkStatuses = Readonly<Record<string, DeviceSinkStatus>>;
 
 export type NodeSinkStatusStore = Store<NodeSinkStatuses>;
@@ -43,7 +32,6 @@ export type NodeSinkStatusStore = Store<NodeSinkStatuses>;
 export const nodeSinkStatuses: NodeSinkStatusStore =
   new Store<NodeSinkStatuses>({});
 
-/** Enabled effect ids in a lane's tree, containers' chains included. */
 export function enabledEffectIds(effects: readonly EffectConfig[]): string[] {
   return effects.flatMap((effect) => {
     if (!effect.enabled) {
@@ -60,21 +48,15 @@ export function enabledEffectIds(effects: readonly EffectConfig[]): string[] {
 
 export type NodeEngineOptions = {
   reportError: PlaybackActionErrorReporter;
-  /** Where the canvas and the Rack read why effects don't run. */
   bypasses: NodeBypassStore;
-  /** Where Output device sink statuses are published for their bodies. */
   sinkStatuses: NodeSinkStatusStore;
-  /** Node's master volume, applied at every Output node. */
   masterVolume: () => number;
-  /** Renews an expired platform stream, or resolves a `yt:` track. */
   resolveStream: ResolvePlatformStream;
-  /** Commits `radio` into a lane's source, while it still holds `from`. */
   commitTrack: (laneId: string, from: Radio, radio: Radio) => boolean;
 };
 
 export type NodeEngine = {
   readonly plan: EnginePlan;
-  /** Where the modulators of a patch run. */
   readonly modulation: Pick<
     Parameters<typeof createModulationRuntime>[0],
     "getContext" | "getNativeHost" | "loadSession"
@@ -86,7 +68,6 @@ export type NodeEngine = {
   onParamsChanged: (listener: () => void) => () => void;
   onTapsChanged: (listener: () => void) => () => void;
   paramSoundId: (target: EngineParamTarget) => string | null;
-  /** Why a parameter can't be moved now, or null while it can. */
   paramUnavailable: (target: EngineParamTarget) => string | null;
   pause: (laneId: string) => void;
   pauseAll: () => void;

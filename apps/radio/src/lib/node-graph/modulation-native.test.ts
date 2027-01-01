@@ -76,7 +76,6 @@ async function harness() {
     import("@opendaw/studio-core"),
     import("@opendaw/lib-std"),
   ]);
-  // openDAW's effects are plugins, whose fields the served catalogue describes.
   adapters.PluginCatalogue.install(catalogue);
   const project = core.Project.fromSkeleton(
     standIn<Parameters<typeof core.Project.fromSkeleton>[0]>({
@@ -354,7 +353,6 @@ test("bridge frames preserve final emitted values, leave undo empty and release 
 test("effects on another engine get a copy of their modulator, which starts with the first", async () => {
   const [one, two] = [await harness(), await harness()];
   const engines = { one: one.engine, two: two.engine };
-  /** Which engine runs each effect. */
   const runs: Record<string, keyof typeof engines> = { a: "one" };
   let moved: () => void = noop;
   const places: Places = {
@@ -385,7 +383,6 @@ test("effects on another engine get a copy of their modulator, which starts with
   ]);
   expect(lfoIn(two)).toEqual([]);
 
-  // Effect b runs now, on the other engine: both begin anew, so they are in step.
   runs.b = "two";
   moved();
   const [again] = lfoIn(one);
@@ -397,12 +394,10 @@ test("effects on another engine get a copy of their modulator, which starts with
   sessions.sync([spec("lfo", { rate: 3 }), spec("macro")], [to("a"), to("b")]);
   expect(lfoIn(one)[0]).toBe(again);
   expect(lfoIn(two)[0]).toBe(copy);
-  // Only what is needed there, by the name that this engine has for the effect.
   const isMacro = (box: object) => box instanceof two.boxes.MacroModulatorBox;
   expect(two.project.boxGraph.boxes().some(isMacro)).toBe(false);
   expect(two.asked.at(-1)).toBe("seat of b");
 
-  // It moves to the first one, where nothing has to start anew.
   runs.b = "one";
   moved();
   expect(lfoIn(two)).toEqual([]);

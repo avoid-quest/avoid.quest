@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterEach,
   beforeAll,
@@ -21,24 +20,13 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
-/**
- * Reports every observed element at once, so React Flow measures its nodes
- * and their ports as it would in a browser. JSDOM lays nothing out, so the
- * sizes below are made up.
- */
 class MeasuringObserver {
   private static readonly live = new Set<MeasuringObserver>();
   private readonly tell: (entries: ResizeEntry[]) => void;
@@ -48,7 +36,6 @@ class MeasuringObserver {
     this.tell = tell;
   }
 
-  /** Reports everything again, as after a change of the screen. */
   static report() {
     for (const { targets, tell } of [...MeasuringObserver.live]) {
       tell([...targets].map(entryOf));
@@ -87,12 +74,10 @@ for (const key of ["offsetWidth", "offsetHeight"]) {
   });
 }
 
-/** React Flow reads the viewport zoom from its CSS transform. */
 class MatrixStub {
   m22 = 1;
 }
 
-/** What the pointer is over; JSDOM has no hit testing. */
 let elementUnderPointer: Element | null = null;
 dom.window.document.elementFromPoint = () => elementUnderPointer;
 dom.window.DOMMatrixReadOnly = MatrixStub;
@@ -132,7 +117,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 
@@ -197,7 +181,6 @@ const kexp = {
 
 type CanvasProps = Partial<import("react").ComponentProps<typeof NodeCanvas>>;
 
-/** The canvas and its hint, as the mode mounts them. */
 function Patch(props: CanvasProps) {
   const graph = nodeStoreModule.useNodeGraph();
   return (
@@ -333,9 +316,7 @@ describe("NodeCanvas", () => {
       "The effects couldn't load.",
       false,
     ],
-    // No badge: the runtime's reason alone still shows.
     ["unresolved", "openDAW has no control for this here", null, false],
-    // Another target the parameter binds still moves.
     ["partly applied", "Nothing plays through it yet", null, true],
     ["applied", null, null, false],
   ] as const)(
@@ -404,7 +385,6 @@ describe("NodeCanvas", () => {
         expect(cable?.getAttribute("aria-label") ?? "").toContain(
           why ? `${applied}: ${why}` : "LFO"
         );
-        // The FX's badge says the same cause.
         expect(view.queryByText("bypassed") !== null).toBe(badge !== null);
       } finally {
         act(() => {
@@ -504,7 +484,6 @@ describe("NodeCanvas", () => {
       fireEvent.keyDown(node, { key: "ArrowRight" });
     });
     const nudged = compressor().position;
-    // The knob drag starts before the nudge settles and outlasts it.
     act(() => {
       turnKnob(-30);
     });
@@ -555,7 +534,6 @@ describe("NodeCanvas", () => {
     await act(async () => {
       await Promise.resolve();
     });
-    // Every FX node body asks for the node actions once per render.
     const renders = spyOn(nodeActionsModule, "useNodeActions");
     try {
       act(() => {
@@ -700,12 +678,10 @@ describe("NodeCanvas", () => {
   });
 });
 
-/** The canvas's pan and zoom, from React Flow's viewport transform. */
 const viewportTransform = (container: HTMLElement) =>
   container.querySelector<HTMLElement>(".react-flow__viewport")?.style
     .transform;
 
-/** Lets React Flow measure, and the view rest until it would be saved. */
 const settle = async () => {
   await act(async () => {
     await Promise.resolve();
@@ -714,7 +690,6 @@ const settle = async () => {
   await act(() => jest.advanceTimersByTimeAsync(250));
 };
 
-// It glides there first.
 const saved = () => nodeStoreModule.nodeStore.state.graph?.viewport;
 
 describe("NodeCanvas: the view", () => {
@@ -755,7 +730,6 @@ describe("NodeCanvas: the view", () => {
     if (!pane) {
       throw new Error("no canvas");
     }
-    // Fitted to JSDOM's made-up sizes, it can only come closer.
     fireEvent.wheel(pane, { deltaY: -100 });
 
     await waitFor(() => expect(saved()?.zoom).not.toBe(1), { timeout: 5000 });
@@ -800,7 +774,6 @@ describe("NodeCanvas: the view", () => {
       present(view.container.querySelector(".react-flow__pane")),
       { deltaY: -100 }
     );
-    // The zoom has ended, and isn't saved yet.
     await act(() => jest.advanceTimersByTimeAsync(170));
     const untouched = { x: 0, y: 0, zoom: 1 };
     act(() => {
@@ -834,7 +807,6 @@ describe("NodeCanvas: the view", () => {
     await settle();
     await zoomed(0.5);
     fireEvent.doubleClick(speakers);
-    // Close, in JSDOM's made-up sizes.
     await zoomed(0.84);
     fireEvent.doubleClick(speakers);
     await waitFor(() =>
@@ -842,7 +814,6 @@ describe("NodeCanvas: the view", () => {
         "translate(10px, 20px) scale(0.5)"
       )
     );
-    // Close, a patch that comes with a view of its own leaves the way back behind.
     fireEvent.doubleClick(speakers);
     await zoomed(0.84);
     act(() => {
@@ -864,7 +835,6 @@ describe("NodeCanvas: the view", () => {
     const graph = templates.buildNodeGraphFromTemplate("starter");
     const view = mountGraph({
       ...graph,
-      // In one place, so that all of it is as close as one node is.
       nodes: graph.nodes.map((node) => ({ ...node, position: { x: 0, y: 0 } })),
       viewport: { x: 10, y: 20, zoom: 0.5 },
     });
@@ -918,7 +888,6 @@ describe("NodeCanvas: the view", () => {
   });
 
   test("a node picked for a cable let go in space moves its port level with the drop", async () => {
-    // A port 40 px down a node, as a module's sits under its header.
     const rect = spyOn(
       dom.window.HTMLElement.prototype,
       "getBoundingClientRect"
@@ -984,10 +953,8 @@ describe("NodeCanvas: the view", () => {
     const { graph, history } = nodeStoreModule.nodeStore.state;
     expect(graph?.nodes.find((node) => node.id === "verb")?.position).toEqual({
       x: 300,
-      // React Flow sizes a port by offsetHeight, 100 px in this harness.
       y: 500 - (40 + 100 / 2),
     });
-    // Still the one step that added the node, not one of its own.
     expect(history.past).toHaveLength(0);
     expect(history.present).toBe(graph);
   });
@@ -1060,7 +1027,6 @@ describe("NodeCanvas: the view", () => {
       await settle();
 
       expect(viewportTransform(view.container)).not.toContain("400px");
-      // It is this screen's view only, so upright the saved one is back.
       expect(nodeStoreModule.nodeStore.state.graph?.viewport.y).toBe(400);
     } finally {
       frame.mockRestore();
@@ -1095,7 +1061,6 @@ describe("NodeCanvas: the view", () => {
 
       await turn(140);
       expect(viewportTransform(view.container)).not.toContain("400px");
-      // A canvas that opens anew, as on a wider phone, reads the saved view.
       expect(nodeStoreModule.nodeStore.state.graph?.viewport).toEqual({
         x: 10,
         y: 400,
@@ -1118,7 +1083,6 @@ describe("NodeCanvas: the view", () => {
       const view = mountGraph(
         {
           ...templates.buildNodeGraphFromTemplate("starter"),
-          // Only Speakers is in it.
           viewport: { x: -450, y: 20, zoom: 1 },
         },
         { isPhone: true }
@@ -1143,21 +1107,17 @@ describe("phoneFitViewport", () => {
     );
 
     expect(viewport.zoom).toBe(0.6);
-    // Its top edge sits 16 px below the canvas top, not above it.
     expect(viewport.y + -40 * viewport.zoom).toBeCloseTo(16);
-    // 520 × 0.6 fits the phone's width, so it stays centred.
     expect(viewport.x + 260 * viewport.zoom).toBeCloseTo(195);
   });
 
   test("a column of stations opens whole, with Speakers in it, down to a small phone", () => {
-    // Three stations, and Speakers 240 px beside them.
     const box = { height: 552, width: 680, x: 0, y: 0 };
     for (const phone of [360, 390, 430]) {
       const { x, zoom } = phoneFitViewport(box, phone, 600);
       expect(x).toBeGreaterThanOrEqual(15.9);
       expect(x + box.width * zoom).toBeLessThanOrEqual(phone - 15.9);
     }
-    // Two columns would be too small to read.
     const two = phoneFitViewport({ ...box, width: 960 }, 390, 600);
     expect(two).toMatchObject({ x: 16, zoom: 0.6 });
   });
@@ -1220,7 +1180,6 @@ const locked = (element: HTMLElement) =>
   element.classList.contains("node-port-locked") &&
   !element.classList.contains("connectableend");
 
-/** Grabs the end of cable `edgeId` at its input, as a rewire starts. */
 const grabCableEnd = (
   container: HTMLElement,
   edgeId: string,
@@ -1261,8 +1220,6 @@ describe("NodeCanvas: dragging a cable", () => {
     type,
   });
 
-  // KEXP is loose. FIP feeds a Compressor keyed by NTS, so both of its
-  // inputs are full; a Reverb waits unwired.
   function patch() {
     return schema.nodeGraphSchema.parse({
       edges: [
@@ -1285,7 +1242,6 @@ describe("NodeCanvas: dragging a cable", () => {
 
   async function mountPatch() {
     const view = mountGraph(patch());
-    // Let React Flow measure the nodes and their ports.
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -1307,7 +1263,6 @@ describe("NodeCanvas: dragging a cable", () => {
     const out = port("kexp", "out:audio:main");
     fireEvent.mouseDown(out, { button: 0, clientX: 0, clientY: 0 });
     move(-5000);
-    // Strict: an output never ends on another output.
     expect(
       port("fip", "out:audio:main").classList.contains("connectableend")
     ).toBe(false);
@@ -1320,7 +1275,6 @@ describe("NodeCanvas: dragging a cable", () => {
     fireEvent.mouseDown(out, { button: 0, clientX: 0, clientY: 0 });
     move(-5000);
 
-    // Every input sums, its key included.
     for (const [node, handle] of [
       ["speakers", "in:audio:main"],
       ["verb", "in:audio:main"],
@@ -1362,7 +1316,6 @@ describe("NodeCanvas: dragging a cable", () => {
         clientY: 0,
       });
       move(-5000);
-      // Audio inputs plus each source/FX parameter input, once at drag start.
       expect(spy).toHaveBeenCalledTimes(9);
 
       const speakersIn = port("speakers", "in:audio:main");
@@ -1644,7 +1597,6 @@ describe("NodeCanvas: dragging a cable", () => {
     try {
       grabCableEnd(view.container, "fip->comp");
       move(-5000);
-      // The Compressor input the cable leaves takes it back, or another.
       expect(
         port("comp", "in:audio:main").classList.contains("node-port-accept")
       ).toBe(true);

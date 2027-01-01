@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { captureError } from "@avoid.quest/error";
 import { Button } from "@avoid.quest/ui";
 import { createRootRoute, Outlet } from "@tanstack/react-router";
@@ -58,7 +56,6 @@ function RootContent() {
           className="min-h-0"
           renderFrame={(failed) =>
             showSyncDialog ? (
-              // The dialog chunk is what failed, so the notice stays inline.
               <div className="bg-popover text-popover-foreground fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border pb-3 shadow-lg">
                 {failed}
                 <div className="flex justify-center">
@@ -162,7 +159,6 @@ export const Route = createRootRoute({
   }),
   headers: () => ({
     "Cross-Origin-Embedder-Policy": "credentialless",
-    // Required for SharedArrayBuffer support in AudioWorklet
     "Cross-Origin-Opener-Policy": "same-origin",
   }),
   loader: async ({ location }) => {
@@ -179,6 +175,5 @@ export const Route = createRootRoute({
 
   shellComponent: RootShell,
   ssr: false,
-  // Read once: a Back that closes a dialog is no reason to read the stations again.
   staleTime: Number.POSITIVE_INFINITY,
 });

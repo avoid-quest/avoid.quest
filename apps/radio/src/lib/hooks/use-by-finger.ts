@@ -8,7 +8,6 @@ function subscribe(tell: () => void) {
   return () => media?.removeEventListener("change", tell);
 }
 
-/** Whether the screen is mostly touched: a phone, also on its side, or a tablet. */
 export const useByFinger = (): boolean =>
   useSyncExternalStore(
     subscribe,

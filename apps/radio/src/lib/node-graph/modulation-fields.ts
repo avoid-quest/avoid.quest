@@ -118,7 +118,6 @@ const MODULATION_COMMON_FIELDS: ModulationField[] = [
   { key: "bipolar", kind: "toggle", label: "Bipolar" },
 ];
 
-/** Controls and MIDI share the ranges of the current envelope. */
 export function modulationFields(node: ModulationSpec): ModulationField[] {
   return [
     ...MODULATION_FIELDS_BY_TYPE[node.type],

@@ -222,7 +222,6 @@ describe("migrateNodeGraph", () => {
     });
     expect(empty?.type === "station" && empty.data.radio).toBeNull();
     expect(speakers?.data).toEqual({ muted: false });
-    // The node id is the EffectConfig id, whatever the stored id said.
     expect(comp?.type === "Compressor" && comp.data.effect.id).toBe("comp");
   });
 
@@ -283,7 +282,6 @@ describe("migrateNodeGraph", () => {
   });
 
   test("pulls a stored Filter's cutoff and Q into a safe range", () => {
-    // A +300 dB resonance would scream; the old Filter went up to Q 30.
     expect(filtered({ frequency: 1e6, Q: 300 })).toEqual({
       frequency: 20_000,
       Q: 30,
@@ -299,7 +297,6 @@ describe("migrateNodeGraph", () => {
       Q: 25,
       type: "lowpass",
     });
-    // Zero and below are clamped too rather than failing the whole patch.
     for (const value of [0, -5]) {
       expect(filtered({ frequency: value, Q: value })).toEqual({
         frequency: 20,
@@ -307,7 +304,6 @@ describe("migrateNodeGraph", () => {
         type: "lowpass",
       });
     }
-    // Not a number at all: there is nothing to clamp.
     expect(filtered({ frequency: Number.NaN })).toBeNull();
     expect(filtered({ Q: Number.POSITIVE_INFINITY })).toBeNull();
   });
@@ -500,7 +496,6 @@ describe("migrateNodeGraph", () => {
       return;
     }
     expect(result.version).toBe(NODE_GRAPH_VERSION + 1);
-    // Still readable as today's shape, so it can be shown but never saved.
     expect(result.graph?.nodes.map((node) => node.id)).toEqual([
       "src-kexp",
       "src-empty",

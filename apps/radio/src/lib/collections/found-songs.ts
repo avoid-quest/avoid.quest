@@ -10,9 +10,7 @@ import { generateId } from "../types";
 import { createMemoryFallbackStorage } from "./memory-fallback-storage";
 
 const FOUND_SONGS_STORAGE_KEY = "radio-found-songs";
-/** The oldest make room for new ones. */
 const MAX_FOUND_SONGS = 300;
-/** Asked again within this time on the same station, it is the same play of the song. */
 const ONE_SHOW_MS = 3 * 60 * 60 * 1000;
 
 const foundSongSchema = z.object({
@@ -20,9 +18,7 @@ const foundSongSchema = z.object({
   artworkUrl: z.string().optional(),
   foundAt: z.number(),
   id: z.string(),
-  /** The title in its own script, where `title` is a translation. Uploads carry this one. */
   originalTitle: z.string().optional(),
-  /** Where it played, by name. */
   station: z.string(),
   title: z.string(),
 });
@@ -33,8 +29,6 @@ const getSongKey = (song: FoundSong) => song.id;
 const foundSongsStorage = createMemoryFallbackStorage(getSongKey);
 
 const foundSongsCollectionOptions = localStorageCollectionOptions({
-  // Keep rows resident: the app reads `.state` outside live queries, and
-  // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
   getKey: getSongKey,
   id: "found-songs",
@@ -44,8 +38,6 @@ const foundSongsCollectionOptions = localStorageCollectionOptions({
   storageEventApi: foundSongsStorage.storageEventApi,
   storageKey: FOUND_SONGS_STORAGE_KEY,
 });
-// TanStack's metadata callback reads window.localStorage again on every write.
-// This collection always uses our custom adapter, even when storage is blocked.
 foundSongsCollectionOptions.sync.getSyncMetadata = () => ({
   storageKey: FOUND_SONGS_STORAGE_KEY,
   storageType: "custom",
@@ -55,7 +47,6 @@ export const foundSongsCollection = createCollection(
   foundSongsCollectionOptions
 );
 
-/** Newest first, without what no longer reads as a song. */
 export function getFoundSongs(
   songs: ReadonlyMap<string, FoundSong> = foundSongsCollection.state
 ): FoundSong[] {
@@ -64,7 +55,6 @@ export function getFoundSongs(
     .toSorted((a, b) => b.foundAt - a.foundAt);
 }
 
-/** Keeps a song that was found on `station`, once per show. */
 export function keepSong(
   {
     artist,
@@ -118,7 +108,6 @@ export function removeSong(id: string): void {
   }
 }
 
-/** Undoes `removeSong`: the song is back in its place. */
 export function putSongBack(song: FoundSong): void {
   if (!foundSongsCollection.state.has(song.id)) {
     foundSongsStorage
@@ -130,22 +119,16 @@ export function putSongBack(song: FoundSong): void {
   }
 }
 
-/** The songs in a backup, without what doesn't read as one. */
 export const readFoundSongs = (raw: unknown): FoundSong[] =>
   Array.isArray(raw)
     ? raw.flatMap((song) => foundSongSchema.safeParse(song).data ?? [])
     : [];
 
-/** Which of a backup's songs aren't kept here. */
 export function newSongsIn(imported: readonly FoundSong[]): FoundSong[] {
   const ids = new Set(getFoundSongs().map(({ id }) => id));
   return imported.filter(({ id }) => !ids.has(id) && ids.add(id));
 }
 
-/**
- * Adds a backup's songs, or takes them instead of the ones kept here. For use inside a transaction,
- * so that an import happens whole or not at all.
- */
 export function importFoundSongs(
   imported: readonly FoundSong[],
   mode: "merge" | "replace"

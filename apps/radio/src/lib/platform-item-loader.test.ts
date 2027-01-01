@@ -119,7 +119,6 @@ describe("browser platform item loader", () => {
     });
   });
 
-  // RADIO-25: DJ pick keeps aggregate provider diagnostics for reporting/UI.
   test("keeps YouTube provider aggregate diagnostics on resolution failure", async () => {
     const aggregate = new YouTubeProviderAggregateError([
       new YouTubeProviderError("YouTube provider returned HTTP 500", {
@@ -426,7 +425,6 @@ describe("browser platform item loader", () => {
       url,
     };
     const controller = new AbortController();
-    // The user cancels while the first track is being searched.
     const search = mock(() => {
       controller.abort();
       return Promise.resolve([]);

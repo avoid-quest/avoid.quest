@@ -54,7 +54,6 @@ const openSingle = () => {
   const single = createSinglePlayback({ openPlayer: fake.open });
   return {
     ...fake,
-    /** What the mix has of Single. */
     channel: () => fake.player.mix.channels.single,
     say: (state: Parameters<typeof fake.say>[1]) => fake.say("single", state),
     single,
@@ -100,7 +99,6 @@ beforeEach(async () => {
   });
 });
 afterEach(() => {
-  // Other tests share this page.
   modes.single = undefined;
 });
 
@@ -218,7 +216,6 @@ describe("what was saved", () => {
     for (const each of row?.channels ?? []) {
       Object.assign(each, { volume: "loud" });
     }
-    // Stored rows load as they are, but nothing lets a test write one.
     Object.defineProperty(playbackSessionsCollection, "state", {
       configurable: true,
       value: new Map([["single", row]]),
@@ -293,7 +290,6 @@ describe("choosing a station", () => {
     expect(played).toHaveBeenCalledTimes(1);
     say({ status: "playing" });
     await single.selectStation(station("four"), { play: true });
-    // The player goes on by itself.
     expect(played).toHaveBeenCalledTimes(1);
     expect(runtime()).toMatchObject({ isLoading: true, isPlaying: true });
   });
@@ -340,7 +336,6 @@ describe("choosing a station", () => {
     const first = channel()?.source;
     say({ status: "playing" });
     await single.selectStation(station("two"), { onSwitchFailed });
-    // As the player does by itself.
     player.change((mix) => ({
       ...mix,
       channels: { single: { ...mix.channels.single, source: first } },
@@ -406,7 +401,6 @@ describe("the station's record", () => {
     const { channel, resolve, single } = openSingle();
     await single.activate();
     const before = channel()?.source;
-    // Saved under another id.
     const copy = station("copy", { streamUrl: station("one").streamUrl });
     await single.rebindStation(copy);
     expect(channel()?.source).toMatchObject({ id: before?.id, radio: copy });
@@ -440,7 +434,6 @@ describe("the station's record", () => {
     await single.releaseStation(station("one"));
     expect(channel()?.source).toBeUndefined();
     expect(saved()?.radio?.id).toBe("other tab");
-    // What is chosen here counts again.
     await single.selectStation(station("two"));
     expect(saved()?.radio?.id).toBe("two");
   });

@@ -34,14 +34,12 @@ export type PersistedMidiControl = {
   version: number;
 };
 
-/** As it was saved: before version 2 its mappings have another shape. */
 export type StoredMidiControl = {
   state: Omit<PersistedMidiControlState, "mappings"> & { mappings: unknown };
   version: number;
 };
 
 export type MidiMappingPersistence = {
-  /** From version 2 on, with its mappings checked. */
   read: () => PersistedMidiControl | StoredMidiControl | null;
   write: (value: PersistedMidiControl) => void;
 };
@@ -80,7 +78,6 @@ export type MidiControlSnapshot = {
 export type MidiTargetSnapshot = {
   mapping: MidiMapping | undefined;
   isLearning: boolean;
-  /** The value where its knob stands, while that hasn't met the one there is. */
   ghostValue: number | undefined;
 };
 
@@ -119,10 +116,8 @@ type CreateMidiControlOptions = {
   staticActions: readonly MidiAction[];
 };
 
-/** Actions another module owns and replaces wholesale, e.g. a deck's effects or node params. */
 type ActionSource = { actions: readonly MidiAction[] };
 
-/** Node mode's targets: `node:<nodeId>:<paramKey>`. */
 export const NODE_TARGET_PREFIX = "node:";
 
 const LEGACY_TARGET_IDS: Record<string, string> = {
@@ -141,7 +136,6 @@ const LEGACY_TARGET_IDS: Record<string, string> = {
 
 type MidiScope = "dj" | "node";
 
-/** Node targets move node params in Node mode; the rest are DJ controls. */
 function mappingScope(targetId: MidiTargetId): MidiScope {
   return targetId.startsWith(NODE_TARGET_PREFIX) ? "node" : "dj";
 }
@@ -149,7 +143,6 @@ function mappingScope(targetId: MidiTargetId): MidiScope {
 const messageTypeOf = ({ type }: MidiMapping) =>
   type === "cc" ? "cc" : "note-on";
 
-/** A control drives one target per mode, so a knob can have both a DJ and a Node mapping. */
 const controlKey = (mapping: MidiMapping) =>
   formatMidiBindingKey(
     mappingScope(mapping.targetId),
@@ -354,15 +347,12 @@ const makeMidiControl = function* ({
   };
   rebuildSnapshot();
 
-  /** What releases before openDAW's names call a knob, by its name now. */
   const formerNames = new Map<MidiTargetId, MidiTargetId>();
-  /** Under those names, until February 2027: a tab with an older release has the same mappings. */
   const persist = () => {
     const saved = mappings.map((mapping) => ({
       ...mapping,
       targetId: formerNames.get(mapping.targetId) ?? mapping.targetId,
     }));
-    // The later one of two for a knob, which was learned again under its new name.
     persisted.mappings = [
       ...new Map(saved.map((each) => [each.targetId, each])).values(),
     ];
@@ -376,7 +366,6 @@ const makeMidiControl = function* ({
     syncBindings();
   };
 
-  /** Moves the mappings of a knob to the name that it has now. */
   const followKnobs = () => {
     for (const { formerly, targetId } of actions.values()) {
       if (formerly !== undefined) {
@@ -417,7 +406,6 @@ const makeMidiControl = function* ({
     );
     if (JSON.stringify(nextDescriptors) !== JSON.stringify(actionDescriptors)) {
       actionDescriptors = nextDescriptors;
-      // An action says whether its control is a button or a knob.
       syncBindings();
       notify();
     }
@@ -464,10 +452,6 @@ const makeMidiControl = function* ({
         notify();
       };
     },
-    /**
-     * Node mode is up: `node:` mappings move node params until the returned
-     * cleanup runs.
-     */
     activateNode(): () => void {
       nodeActive = true;
       syncScopes();
@@ -479,11 +463,6 @@ const makeMidiControl = function* ({
         notify();
       };
     },
-    /**
-     * Registers actions that `update` replaces as a whole, e.g. every node
-     * param in the patch. Mappings stay when an action goes, so an undo that
-     * brings a node back brings its MIDI control back too.
-     */
     bindActions() {
       const source: ActionSource = { actions: [] };
       actionSources.add(source);
@@ -536,7 +515,6 @@ const makeMidiControl = function* ({
           if (!preset) {
             return;
           }
-          // A preset is DJ controls only: learned node params stay.
           mappings = [
             ...mappings.filter(
               (mapping) => mappingScope(mapping.targetId) === "node"
@@ -616,7 +594,6 @@ const makeMidiControl = function* ({
       connectRevision += 1;
       const revision = connectRevision;
       status = "connecting";
-      // Firefox hears a controller that was plugged in again only through a new access.
       midi.disconnectAccess();
       access = null;
       notify();
@@ -657,7 +634,6 @@ const makeMidiControl = function* ({
           status = permission;
         }
         notify();
-        // Allowed on an earlier visit, so the browser doesn't ask again.
         if (
           permission === "granted" &&
           persisted.enabled &&

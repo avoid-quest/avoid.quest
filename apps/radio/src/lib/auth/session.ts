@@ -7,12 +7,6 @@ function isValidSessionId(
   return typeof sessionId === "string" && SESSION_ID_PATTERN.test(sessionId);
 }
 
-/**
- * Get session ID from cookies (for API routes).
- * Returns null if no session exists.
- * @param cookieHeader - The Cookie header value from the request
- * @returns The session ID or null
- */
 export function getSessionId(cookieHeader: string | null): string | null {
   if (!cookieHeader) {
     return null;

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterEach,
   beforeAll,
@@ -22,17 +21,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -71,7 +64,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, within } =
   await import("@testing-library/react");
 
@@ -84,7 +76,6 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-// Radix Select measures and scrolls, which JSDOM does not do.
 for (const [key, value] of Object.entries({
   hasPointerCapture: (): boolean => false,
   releasePointerCapture: (): void => undefined,
@@ -124,7 +115,6 @@ function radio(id: string, name: string): Radio {
   };
 }
 
-/** KEXP and NTS 1 wired to Speakers, and BBC 4 not wired yet. */
 function seededStore() {
   const graph = buildNodeGraphFromTemplate("start-from-multiple", {
     saved: [
@@ -139,7 +129,6 @@ function seededStore() {
   });
 }
 
-/** Opens a Base UI Select, then lets its positioning frames settle. */
 async function openSelect(trigger: HTMLElement) {
   fireEvent.click(trigger);
   await act(() => jest.advanceTimersByTimeAsync(20));

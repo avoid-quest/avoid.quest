@@ -44,8 +44,6 @@ export function validatePlaybackStreamUrl(
     return { normalizedUrl: `${YOUTUBE_LAZY_PREFIX}${videoId}`, ok: true };
   }
 
-  // A Spotify track is matched to YouTube only when it plays, and a page's
-  // address asked for.
   if (
     parsePageTrack(normalizedUrl) ??
     parseSpotifyTrackPlaceholder(normalizedUrl)
@@ -53,7 +51,6 @@ export function validatePlaybackStreamUrl(
     return { normalizedUrl, ok: true };
   }
 
-  // Relative paths support same-origin audio assets.
   if (normalizedUrl.startsWith("/")) {
     if (!isSameOriginPlaybackPath(normalizedUrl)) {
       return { ok: false, reason: "scheme-relative URL is not allowed" };

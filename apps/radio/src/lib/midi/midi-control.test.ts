@@ -26,7 +26,6 @@ const mapping: MidiMapping = {
   type: "cc",
 };
 
-/** The actions of two decks and a mixer that keep what they are set to. */
 function createDecks(start: { volume?: number }): MidiAction[] {
   const deck = Object.assign(start, {
     channelFilter: 0,
@@ -159,13 +158,11 @@ class FakeBrowser implements MidiBrowserAdapter {
     frame?.();
   }
 
-  /** The first move goes out at once; the second waits for its turn. */
   moveTwice(): void {
     this.emit([0xb0, 7, 64]);
     this.emit([0xb0, 7, 127]);
   }
 
-  /** Lets a move that waits have its turn. */
   passTurn(): void {
     this.time += 100;
     this.flushFrame();
@@ -268,9 +265,7 @@ class DeferredBrowser implements MidiBrowserAdapter {
   private readonly accessResolvers: ((access: MidiBrowserAccess) => void)[] =
     [];
 
-  cancelFrame(): void {
-    // The deferred adapter never schedules animation frames.
-  }
+  cancelFrame(): void {}
 
   isSupported(): boolean {
     return true;
@@ -694,7 +689,6 @@ describe("MidiControl", () => {
     });
     control.activateDj();
     await control.connect();
-    // This preset has the same knob on the same target, so its move still counts.
     browser.moveTwice();
     control.change({ presetId: "generic-2-deck", type: "load-preset" });
     browser.passTurn();
@@ -1010,7 +1004,6 @@ describe("MidiControl", () => {
           savedOn(1, "deck-a:effect:eq:midBellFrequency"),
           savedOn(2, "deck-a:effect:eq:dryWet"),
           savedOn(3, "deck-b:effect:eq:midBellFrequency"),
-          // Learned again under the new name: that one counts.
           savedOn(4, "deck-a:effect:eq:lowPassQ"),
           savedOn(5, "deck-a:effect:eq:lowPass.q"),
         ],
@@ -1038,7 +1031,6 @@ describe("MidiControl", () => {
     const followed = ["deck-a:effect:eq:midBell.frequency", ...saved.slice(1)];
     expect(targets()).toEqual(followed);
 
-    // It is saved as it was, for a tab with an older release and a step back to one.
     control.change({ enabled: false, type: "set-enabled" });
     expect(persistence.value?.state.mappings).toEqual([
       savedOn(1, "deck-a:effect:eq:midBellFrequency"),

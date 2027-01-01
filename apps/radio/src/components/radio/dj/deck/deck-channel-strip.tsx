@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { AudioSlider as Slider } from "@avoid.quest/ui";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
@@ -11,11 +9,6 @@ import { useDeckContext } from "./deck-context";
 
 const MAX_VOLUME = 1.585;
 
-/**
- * Channel controls inside a deck (used on phones and device-input decks,
- * where there is no mixer column). Volume is a fader; the rest are knobs.
- * Pan and speed are the shared source strip's knobs, as a Node source's.
- */
 export function DeckChannelStrip({ className }: { className?: string }) {
   const {
     volume,

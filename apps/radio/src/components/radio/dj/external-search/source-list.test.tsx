@@ -24,7 +24,6 @@ import {
 } from "../shared/animation-test-utils";
 
 const importing = installAnimationTestEnvironment();
-// Input change detection must initialize after the DOM is available.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 const { ExternalSearch } = await import("./index");

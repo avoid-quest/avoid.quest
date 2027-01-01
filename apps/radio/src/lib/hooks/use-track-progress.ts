@@ -8,7 +8,6 @@ import {
 } from "./track-progress-state";
 import type { TrackProgress, TrackProgressState } from "./track-progress-state";
 
-/** Samples only the visible, running transport; paused seeks refresh explicitly. */
 export function useTrackProgress(
   soundId: string | null,
   isPlaying = true,

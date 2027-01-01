@@ -1,8 +1,3 @@
-/**
- * Pure builders for the patches a node session can start from. Session
- * compilation lives in template-sessions.ts, loaded only with Node.
- */
-
 import type { Radio } from "@/lib/audio/playback/types";
 
 import { createNodeEffectConfig } from "./catalogue";
@@ -20,13 +15,9 @@ export type NodeTemplateId = (typeof NODE_TEMPLATE_IDS)[number];
 export const SPEAKERS_NODE_ID = "speakers";
 
 const STATION_WIDTH = 240;
-/** Station node width plus a gutter. */
 const COLUMN_WIDTH = STATION_WIDTH + 40;
-/** A Station card with now-playing, genre chips and its strip, plus a gutter. */
 export const STATION_ROW_HEIGHT = 190;
-/** Past this many stations the template lays them out in two columns. */
 const SINGLE_COLUMN_MAX = 8;
-/** Gap between the last station column and Speakers. */
 const SPEAKERS_GAP = 200;
 
 export const AUDIO_OUT_HANDLE = "out:audio:main";
@@ -36,19 +27,14 @@ export const KEY_IN_HANDLE = "in:sidechain:key";
 export type NodeTemplateLevels = { volume: number; muted: boolean };
 
 export type NodeTemplateSources = {
-  /** Saved stations; only enabled ones are used, sorted by `order`. */
   saved?: readonly Radio[];
-  /** Session stations, after the saved ones; duplicates of saved are skipped. */
   session?: readonly Radio[];
-  /** A station's volume and mute; defaults to full and unmuted. */
   levels?: (radio: Radio) => NodeTemplateLevels | undefined;
-  /** The Speakers gain. */
   masterVolume?: number;
 };
 
 type StationNode = Extract<GraphNode, { type: "station" }>;
 
-/** Multiple's station order: enabled saved by `order`, then session. */
 function orderedStations({
   saved = [],
   session = [],
@@ -75,7 +61,6 @@ function slug(text: string): string {
   );
 }
 
-/** `base`, suffixed until no node has it, then marked taken. */
 function claimId(base: string, taken: Set<string>): string {
   let id = base;
   for (let suffix = 2; taken.has(id); suffix += 1) {
@@ -85,7 +70,6 @@ function claimId(base: string, taken: Set<string>): string {
   return id;
 }
 
-/** `src-<radio id or name slug>`, suffixed when two stations collide. */
 export function stationNodeId(radio: Radio, taken: Set<string>): string {
   return claimId(
     `src-${radio.id === undefined ? slug(radio.name) : String(radio.id)}`,
@@ -102,13 +86,8 @@ function speakersNode(position: { x: number; y: number }): GraphNode {
   };
 }
 
-/** The Starter template's search slot. Its ID stays stable for existing patches. */
 export const STARTER_STATION_ID = "src-station";
 
-/**
- * The smallest patch that plays: one empty search slot to search, wired to
- * Speakers, in Duck's columns.
- */
 function starter(): NodeGraph {
   return {
     edges: [
@@ -134,7 +113,6 @@ function starter(): NodeGraph {
         position: { x: 0, y: 0 },
         type: "platform",
       },
-      // A cable's length right of the slot, as in Duck.
       speakersNode({ x: 336 + 120, y: 0 }),
     ],
     version: NODE_GRAPH_VERSION,
@@ -142,14 +120,8 @@ function starter(): NodeGraph {
   };
 }
 
-/** A station to lay out, with its level. */
 export type StationSeed = { radio: Radio } & Partial<NodeTemplateLevels>;
 
-/**
- * Stations in order in one column, or two past eight, each wired to a
- * Speakers node centred on their right. Shared by "All my stations" and
- * the Multiple → Node migration.
- */
 export function buildStationPatch(seeds: readonly StationSeed[]): NodeGraph {
   const columns = seeds.length > SINGLE_COLUMN_MAX ? 2 : 1;
   const rows = Math.max(1, Math.ceil(seeds.length / columns));
@@ -197,20 +169,10 @@ function startFromMultiple(sources: NodeTemplateSources): NodeGraph {
   );
 }
 
-/** The Duck template's Compressor. */
 export const DUCK_NODE_ID = "duck";
 
-/**
- * Station names that read as talk rather than music. Names only: station
- * blurbs mention podcasts and talks far too often to go by.
- */
 const TALK_STATION = /\b(?:talk|news|speech|spoken|radio 4|world service)\b/iu;
 
-/**
- * A ducking Compressor: keyed, a talk station at speaking level pulls the
- * music down by about 12 dB, and lets it back up over 400 ms. Auto makeup
- * stays off, or it would undo the dip.
- */
 const DUCK_PARAMS = {
   attack: 5,
   autoMakeup: false,
@@ -221,9 +183,7 @@ const DUCK_PARAMS = {
   threshold: -30,
 };
 
-/** Where the Duck Compressor sits: a cable's length right of the stations. */
 const DUCK_FX_X = STATION_WIDTH + 120;
-/** The Compressor body, three knobs wide, plus a cable's length. */
 const DUCK_SPEAKERS_X = DUCK_FX_X + 224 + 120;
 
 const cable = (
@@ -240,13 +200,6 @@ const cable = (
   targetHandle,
 });
 
-/**
- * Two stations and a Compressor: the music plays through the Compressor,
- * the talk plays straight to Speakers and also keys the Compressor. The
- * voice is Radio BlackOut when available, then the first station that reads
- * as talk, else the second; music is the first of the rest. A missing one
- * is an empty slot to search.
- */
 function duck(sources: NodeTemplateSources): NodeGraph {
   const stations = orderedStations(sources);
   const talkRadio =

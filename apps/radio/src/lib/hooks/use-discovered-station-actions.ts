@@ -26,7 +26,6 @@ const saveDiscoveredStation = (radio: Radio) => {
 export function createDiscoveredStationActions(
   onSelected: (radio: Radio) => void | Promise<void>
 ) {
-  /** `onPicked` overrides `onSelected` for this pick, e.g. one Station slot. */
   const selectDiscoveredStation = (
     radio: Radio,
     onPicked: (radio: Radio) => void | Promise<void> = onSelected

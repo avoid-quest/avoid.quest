@@ -13,9 +13,7 @@ type ParamGroupProps = {
   title?: string;
   children: React.ReactNode;
   className?: string;
-  /** Make the group collapsible. Default: false */
   collapsible?: boolean;
-  /** Default open state when collapsible. Default: true */
   defaultOpen?: boolean;
 };
 

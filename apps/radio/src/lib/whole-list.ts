@@ -1,8 +1,3 @@
-/**
- * What is in a list, read by the page a step at a time: one request to Radio's
- * server may ask other sites for no more than 50 things.
- */
-
 import { AppError } from "@avoid.quest/error";
 import { parseYouTubeUrl } from "@avoid.quest/sources/youtube";
 
@@ -30,7 +25,6 @@ import { getYouTubeClient } from "@/lib/youtube";
 const isYouTube = (url: string) =>
   detectPlayablePlatformFromUrl(url) === "youtube";
 
-/** A list by its name, with the first page of what is in it. */
 export async function openList(
   url: string,
   signal?: AbortSignal
@@ -38,7 +32,6 @@ export async function openList(
   if (!isYouTube(url)) {
     return await openSourceList(url, signal);
   }
-  // YouTube is asked from here, as for all of its links.
   const {
     artist,
     artwork,
@@ -57,7 +50,6 @@ export async function openList(
   };
 }
 
-/** The page of a list after the one that gave `cursor`. */
 export const readListPage = (
   url: string,
   cursor: string,
@@ -102,7 +94,6 @@ const toYouTubeTrack = ({
     : [];
 };
 
-/** The list as a deck names it. Each track is asked for its address once it plays. */
 function toMetadata(
   { artist, artwork, thumbnail, title, type, url }: Omit<OpenedList, "page">,
   found: readonly UnifiedSearchResult[]
@@ -164,14 +155,9 @@ const PAGES = {
 };
 
 export type WholeList = PlatformItem & {
-  /** Something in it couldn't be read, so it is shorter than it should be. */
   isPartial: boolean;
 };
 
-/**
- * All of a list up to `MAX_LIST_TRACKS`, in its order, with the tracks of the
- * lists in it, such as a label's albums, in their places.
- */
 export async function readWholeList(
   url: string,
   signal?: AbortSignal,
@@ -186,7 +172,6 @@ export async function readWholeList(
   };
   const isFull = () => found.length >= MAX_LIST_TRACKS;
 
-  /** Takes a list's pages from `first` on. */
   const take = async (
     listUrl: string,
     first: SourceListPage,

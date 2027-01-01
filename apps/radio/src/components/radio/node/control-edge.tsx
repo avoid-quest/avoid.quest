@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
 import { Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
 import { EdgeButton } from "./edge-chip";
@@ -11,12 +10,6 @@ import { keepControlKeys } from "./module-frame";
 
 type ControlFlowEdge = FlowEdge<ControlEdgeData, "control">;
 
-/**
- * A modulation cable: a dashed wire in the primary colour, its target
- * parameter and depth on a tag that opens its controls. One the runtime
- * doesn't apply, such as into an effect that plays dry, fades
- * like a muted one and its tag says "not applied", titled with why.
- */
 export function ControlEdge(props: FlowEdgeProps<ControlFlowEdge>) {
   const [path, labelX, labelY] = getBezierPath(props);
   const { depth = 1, label = "Control", muted = false } = props.data ?? {};

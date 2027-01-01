@@ -1,9 +1,7 @@
-// biome-ignore lint/performance/noNamespaceImport: the installed SDK builds the events
 import * as Sentry from "@sentry/react";
 
 import { makeSentryOptions } from "./index";
 
-/** For tests: the real SDK with Radio's settings, which keeps what would leave instead of sending it. */
 export function openSentry() {
   const events: Sentry.Event[] = [];
   let text = "";
@@ -23,7 +21,6 @@ export function openSentry() {
   });
   Sentry.getClient()?.on("beforeSendEvent", (event) => events.push(event));
   return {
-    /** Ends it, and gives the events and all that would have left as text. It waits on the real clock. */
     async finish() {
       await Sentry.close();
       Sentry.getCurrentScope().clearBreadcrumbs();

@@ -25,24 +25,19 @@ import {
 import type { ChannelRuntimeState } from "./playback-runtime-store";
 import { announceSong, SONG_TROUBLE_MS } from "./song-question-store";
 
-/** What a song is called, whichever version of it plays. */
 type SongNames = Pick<RecognizedSong, "artist" | "artworkUrl" | "title">;
 
-/** What became of a song for a deck. */
 export type SongResult = "loaded" | "refused" | "stopped";
 
 type DeckSong = {
   readonly attempt: AbortController;
-  /** What the deck had and can have back, from when the song takes its place. */
   readonly before?: Radio | null;
   readonly isFound: boolean;
-  /** Only its names, until it is found. */
   readonly radio: Radio;
   readonly song: SongNames;
   readonly trouble?: string;
 };
 
-/** The last song that was sent to each deck: on its way, next, or there. */
 const deckSongs = new Store<Readonly<Partial<Record<DeckId, DeckSong>>>>({});
 
 const put = (deckId: DeckId, song: DeckSong | undefined) =>
@@ -62,12 +57,10 @@ const radioOn = (deckId: DeckId) => getDjDeck(deckId)?.radio ?? null;
 const isInUse = ({ isLoading, isPlaying }: ChannelRuntimeState) =>
   isPlaying || isLoading;
 
-/** A microphone and files from this device wouldn't come back with Undo. */
 const canComeBack = (radio: Radio | null) =>
   !isDeviceInputMetadata(radio?.platformMetadata) &&
   localAudioUrls(radio).length === 0;
 
-/** Nothing is heard there, and nothing would be lost. Without a sound, DJ isn't open. */
 const isFree = (deckId: DeckId) => {
   const radio = radioOn(deckId);
   const runtime = getPlaybackChannelRuntime(deckId);
@@ -80,13 +73,11 @@ const isFree = (deckId: DeckId) => {
 
 type MetadataNames = { artist?: string; artwork?: string; name?: string };
 
-/** Not every platform has these three, and none has another use for one of them. */
 const withNames = <TMetadata extends MetadataNames & { platform: string }>(
   metadata: TMetadata,
   names: MetadataNames
 ): TMetadata => ({ ...metadata, ...names });
 
-/** Shows a version under the names and the cover that were found, so that nothing changes when it is there. */
 function withSong(radio: Radio, song: SongNames): Radio {
   const artwork = song.artworkUrl ?? radio.logoUrl;
   const { platformMetadata } = radio.platformMetadata
@@ -122,7 +113,6 @@ function showTrouble(deckId: DeckId, song: DeckSong, trouble: string): void {
   }, SONG_TROUBLE_MS);
 }
 
-/** Puts the song that is next on its deck, paused. */
 export async function loadNextSong(deckId: DeckId): Promise<void> {
   const next = deckSongs.state[deckId];
   if (
@@ -145,20 +135,14 @@ export async function loadNextSong(deckId: DeckId): Promise<void> {
   if (isSameSource(radioOn(deckId), next.radio)) {
     announceSong(`${next.song.title} waits on ${deckName(deckId)}`);
   } else {
-    // The deck says why itself.
     put(deckId, undefined);
   }
 }
 
-/**
- * Sends a song to a deck, where it waits, paused. While something is heard there, it is next. The
- * newest one takes the place of the one before.
- */
 export async function sendSong(
   deckId: DeckId,
   song: SongNames,
   find: (signal: AbortSignal) => Promise<Radio | null>,
-  /** What the deck says when there is none. */
   nothing = "Not found here. It's in Found songs."
 ): Promise<SongResult> {
   takeOff(deckId);
@@ -182,7 +166,6 @@ export async function sendSong(
   signal.addEventListener("abort", end);
   put(deckId, sent);
   announceSong(wasFree ? "Looking for it" : `Next on ${deckName(deckId)}`);
-  // Whoever waits for it hears of a stop at once, however long the search takes to end.
   const found = await runUntilAbort(() => find(signal), signal).catch(
     () => undefined
   );
@@ -191,7 +174,6 @@ export async function sendSong(
   }
   if (found) {
     put(deckId, { ...sent, isFound: true, radio: withSong(found, song) });
-    // An empty deck takes it by itself, and one that was used since keeps what it has.
     if (
       before &&
       wasFree &&
@@ -216,7 +198,6 @@ type Search = {
   readonly radio: Promise<Radio | null>;
 };
 
-/** The best version of each answer. One that was found stays, so that a second press is quick, too. */
 const searches = new WeakMap<RecognizedSong, Search>();
 
 function searchFor(song: RecognizedSong): Search {
@@ -243,7 +224,6 @@ function searchFor(song: RecognizedSong): Search {
   return search;
 }
 
-/** Sends the answer on `from` to the deck beside it. */
 export function sendAnswer(from: DeckId, song: RecognizedSong): void {
   void sendSong(otherDeck(from), song, (signal) => {
     const { attempt, radio } = searchFor(song);
@@ -252,7 +232,6 @@ export function sendAnswer(from: DeckId, song: RecognizedSong): void {
   });
 }
 
-/** Takes the song off the deck again, which has what it had before. */
 export async function undoSong(deckId: DeckId): Promise<void> {
   const song = deckSongs.state[deckId];
   takeOff(deckId);
@@ -270,23 +249,17 @@ export async function undoSong(deckId: DeckId): Promise<void> {
 }
 
 type DeckSongView = {
-  /** What comes back with Undo, while the song waits there. */
   before?: Radio | null;
-  /** Whether the song that is next can go there now. */
   canLoad?: boolean;
-  /** The song, while the deck still has something else. */
   next?: Radio | undefined;
-  /** What was sent there, unless the deck was used since. */
   song?: SongNames;
   trouble?: string | undefined;
 };
 
-/** What a deck shows of the song that was sent to it. */
 export function useDeckSong(deckId: DeckId): DeckSongView {
   const sent = useSelector(deckSongs, (all) => all[deckId]);
   const { radio } = useDjMediaDeck(deckId);
   const runtime = usePlaybackChannelRuntimeView(deckId);
-  // A free deck shows it as if it were there.
   const isArriving = useArrival(deckId) !== null;
   if (!sent) {
     return {};
@@ -302,7 +275,6 @@ export function useDeckSong(deckId: DeckId): DeckSongView {
   return isSameSource(radio, before) ? { next, song } : {};
 }
 
-/** The same for the deck itself, which takes the song once it has nothing of its own left to play. */
 export function useNextSong(deckId: DeckId): DeckSongView {
   const sent = useDeckSong(deckId);
   const { radio } = useDjMediaDeck(deckId);
@@ -324,7 +296,6 @@ export function useNextSong(deckId: DeckId): DeckSongView {
   return sent;
 }
 
-/** Whether the answer on `from` is on the deck beside it, or on its way there. */
 export function useAnswerOnDeck(
   from: DeckId,
   song: RecognizedSong | null

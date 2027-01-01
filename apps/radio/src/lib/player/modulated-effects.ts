@@ -6,15 +6,11 @@ import type {
 import type { EffectsHost, Insert, MixEffect } from "@avoid.quest/media/player";
 import { Effect, Equal } from "effect";
 
-/** Where openDAW runs the effects of a mix, for Node's modulators. */
 export interface Places {
-  /** The engine of an effect; the newest while it moves from one to another. */
   readonly of: (effectId: string) => ChainModulation | undefined;
-  /** Tells whenever effects have another place, until you call what it gives. */
   readonly follow: (listener: () => void) => () => void;
 }
 
-/** The effects of one channel. */
 interface Chain {
   readonly insert: OpenDawChain;
   effectIds: ReadonlySet<string>;
@@ -27,7 +23,6 @@ const idsOf = (effects: readonly MixEffect[]): readonly string[] =>
     ...chains.flatMap((chain) => idsOf(chain.effects)),
   ]);
 
-/** The same effects, and where they run. */
 export const withPlaces = (
   openDaw: OpenDawHost
 ): { readonly host: EffectsHost; readonly places: Places } => {

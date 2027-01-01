@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { Badge, Button, cn } from "@avoid.quest/ui";
 import { useSelector } from "@tanstack/react-store";
 import { KeyRoundIcon, ListMusicIcon } from "lucide-react";
@@ -44,12 +42,6 @@ type RackGroup = { key: string; title: string; lanes: LanePlan[] };
 
 const UNWIRED_GROUP = "unwired";
 
-/**
- * Lanes grouped by where their audio goes, one row per lane: every lane
- * that reaches the same outputs shares a group, named for them (Speakers,
- * an Output device by its device), and a lane with no cable out is listed
- * as not connected (it plays silent).
- */
 function groupLanes(
   plan: EnginePlan,
   nodesById: ReadonlyMap<string, GraphNode>
@@ -72,7 +64,6 @@ function groupLanes(
     group.lanes.push(lane);
     groups.set(key, group);
   }
-  // Wired groups first; the unwired one last.
   return [...groups.values()].toSorted(
     (left, right) =>
       Number(left.key === UNWIRED_GROUP) - Number(right.key === UNWIRED_GROUP)
@@ -106,13 +97,6 @@ function RackSection({
   );
 }
 
-/**
- * The stations keying each FX, by FX node id, for the key cables the plan
- * keys with: the same verdict the canvas's idle key tags show, so a key
- * on a switched-off FX, or one the runtime won't bind, names no station.
- * A key from a Filter, a Pan or a shared unit names the stations feeding
- * it.
- */
 function keyingStations(
   graph: NodeGraph,
   plan: EnginePlan,
@@ -151,7 +135,6 @@ function keyingStations(
       if (lane) {
         stations.add(lane.radio.name);
       } else {
-        // Keep the existing depth-first source-name order.
         pending.push(...(into.get(key) ?? []).toReversed());
       }
     }
@@ -176,10 +159,6 @@ function keyingStations(
   );
 }
 
-/**
- * The FX lowered into a lane as chips that open the inspector, and its
- * badge: `bypassed`, or nothing while it runs.
- */
 function LaneChain({
   lane,
   nodesById,
@@ -187,7 +166,6 @@ function LaneChain({
 }: {
   lane: LanePlan;
   nodesById: Map<string, GraphNode>;
-  /** The stations keying each FX whose key cable keys, by FX node id. */
   keyedBy: ReadonlyMap<string, string>;
 }) {
   const actions = useNodeActions();
@@ -202,7 +180,6 @@ function LaneChain({
     <div className="flex flex-wrap items-center gap-1 pl-9">
       {fx.map((node) => {
         const { name } = getNodeDefinition(node.type);
-        // A Merge has nothing to set, so it stays a plain tag.
         if (!isInspectable(node)) {
           return (
             <Badge key={node.id} variant="outline">
@@ -246,7 +223,6 @@ function LaneChain({
   );
 }
 
-/** A Track's or File's tracklist opens in the inspector. */
 function TracksButton({ nodeId, name }: { nodeId: string; name: string }) {
   const actions = useNodeActions();
   return (
@@ -265,7 +241,6 @@ function TracksButton({ nodeId, name }: { nodeId: string; name: string }) {
   );
 }
 
-/** A hidden saved station keeps its node but has no lane; Show restores it. */
 function HiddenStationRow({ radio, nodeId }: { radio: Radio; nodeId: string }) {
   const actions = useNodeActions();
   return (
@@ -299,11 +274,6 @@ function HiddenStationRow({ radio, nodeId }: { radio: Radio; nodeId: string }) {
   );
 }
 
-/**
- * The compiled patch as a list: each lane with its station, play, volume,
- * compact channel strip and FX, grouped by where it goes. With no canvas at all this is the
- * complete path through the patch.
- */
 export function NodeRack({
   graph,
   controls = getNodePlayback(),
@@ -350,8 +320,6 @@ export function NodeRack({
         >
           {group.lanes.map((lane) => {
             const radio: Radio = lane.radio;
-            // An Audio input, Track or File is no saved station: it has no
-            // station menu. An album or playlist opens its tracklist.
             const isInput = isDeviceInputMetadata(radio.platformMetadata);
             const node = nodesById.get(lane.id);
             let actionsSlot: React.ReactNode = null;

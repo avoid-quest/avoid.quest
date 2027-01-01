@@ -78,7 +78,6 @@ export function useExternalSearch() {
       );
     },
   });
-  // Stable identity is required by SearchInput’s context reset effect.
   const reset = useCallback(() => {
     active.current?.abort();
     resetMutation();

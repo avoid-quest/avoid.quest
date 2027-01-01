@@ -1,14 +1,3 @@
-/**
- * Node Source Loaders
- *
- * What fills a Station, Track or File from outside the patch, through the
- * loaders DJ decks use: a picked or pasted platform item (a `yt:` or
- * `spotify:track:` track resolved first), a local file read into an object URL, a static audio
- * URL (MP3, M3U, PLS) resolved in the browser, and a pasted radio stream
- * made a session station. Each returns the radio to put in the node, or
- * why it can't.
- */
-
 import type { Radio } from "@/lib/audio";
 import { extractFileMetadata } from "@/lib/audio/file-metadata";
 import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
@@ -43,7 +32,6 @@ export type NodeSourceLoaderDependencies = {
 
 const TRACK_UNPLAYABLE = "Couldn't play this track";
 
-/** A picked or pasted item made playable: its lazy track resolved. */
 async function prepareSourceRadio(
   radio: Radio,
   {
@@ -61,7 +49,6 @@ async function prepareSourceRadio(
   }
 }
 
-/** Resolve a search pick and register previously unknown stations before use. */
 export async function loadSearchSource(
   radio: Radio,
   {
@@ -95,7 +82,6 @@ export async function loadSearchSource(
     : { error: result.error.message };
 }
 
-/** A platform link or static audio URL, resolved as a DJ deck loads one. */
 export async function loadSourceUrl(
   url: string,
   dependencies: NodeSourceLoaderDependencies = {}
@@ -106,10 +92,6 @@ export async function loadSourceUrl(
     : { error: result.error };
 }
 
-/**
- * A local file for File `nodeId`. Its object URL is kept as playable for
- * this page only; after a reload the File asks for the file again.
- */
 export async function loadLocalFile(
   nodeId: string,
   file: File,
@@ -135,10 +117,6 @@ function streamName(url: string): string {
   }
 }
 
-/**
- * A radio stream URL pasted into a Station, made a session station as a
- * URL added in Settings would be, under its host's name.
- */
 export async function loadStreamStation(
   url: string,
   {
@@ -157,7 +135,6 @@ export async function loadStreamStation(
     return { error: result.error.message };
   }
   const { radio } = result.data;
-  // The session record is keyed by name when the radio has no id.
   return { radio: { ...radio, id: radio.id ?? radio.name } };
 }
 

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn } from "@avoid.quest/ui";
 import { AudioLinesIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -45,7 +44,6 @@ import {
 import { useNodeActions } from "./node-actions";
 import { isUnplugged, useNodeDevices } from "./use-node-devices";
 
-/** What a Stage or Rack row drives on its lane. */
 export type NodeLaneControls = Pick<
   NodePlayback,
   "setPlaying" | "setVolume" | "toggleMute"
@@ -53,25 +51,16 @@ export type NodeLaneControls = Pick<
 
 type NodeSourceRowProps = {
   nodeId: string;
-  /** The lane's channel radio: a station, or an Audio input's device. */
   radio: Radio;
   volume: number;
   muted: boolean;
   controls: NodeLaneControls;
-  /**
-   * Set on an Audio input whose audio reaches an output: the feedback
-   * guard shows, with its echo cancellation.
-   */
   feedback?: { echoCancellation: boolean } | null;
-  /** Trailing controls, e.g. the station menu. */
   actions?: ReactNode;
-  /** The compact channel strip, under the row. */
   strip?: ReactNode;
-  /** Shown under the row, e.g. the lane's FX. */
   children?: ReactNode;
 };
 
-/** What a source's lane does now. */
 function useLaneState(nodeId: string) {
   const runtime = usePlaybackChannelRuntimeView(laneChannelId(nodeId));
   const isPlaying = runtime?.isPlaying ?? false;
@@ -84,7 +73,6 @@ function useLaneState(nodeId: string) {
   };
 }
 
-/** What an Audio input row says under its name. */
 function inputSubtitle(permission: string, unplugged: boolean): string {
   if (permission === "denied") {
     return "Microphone blocked. Allow it in your browser settings.";
@@ -95,7 +83,6 @@ function inputSubtitle(permission: string, unplugged: boolean): string {
   return "Audio input";
 }
 
-/** An Audio input lane: Go live or Pause input, its device, Paused / Live, volume. */
 function InputSourceRow({
   nodeId,
   radio,
@@ -187,10 +174,6 @@ function InputSourceRow({
   );
 }
 
-/**
- * A Station lane: play, name and now playing, volume. Metadata polls only
- * while the lane plays.
- */
 function StationSourceRow({
   nodeId,
   radio,
@@ -204,8 +187,6 @@ function StationSourceRow({
   const { error, isLive, isLoading, isPlaying } = useLaneState(nodeId);
   const { elementRef, hasEnteredViewport } =
     useHasEnteredViewport<HTMLDivElement>();
-  // A Track or File has no now playing to fetch; its subtitle says where
-  // it comes from.
   const isTrack = isTrackRadio(radio);
   const { metadata } = useRadioMetadata({
     enabled: !isTrack && (isPlaying || hasEnteredViewport),
@@ -285,14 +266,6 @@ function StationSourceRow({
   );
 }
 
-/**
- * One source lane as a station row, plus whatever the view adds (a menu,
- * its compact channel strip, FX chips): a Station with play, name, now
- * playing and volume (a Track or File with where it comes from instead of
- * now playing), or an Audio input with Go live, its device, Paused / Live and
- * volume. Live state comes from the runtime store by lane channel, as on
- * the canvas node.
- */
 export function NodeSourceRow(props: NodeSourceRowProps) {
   return isDeviceInputMetadata(props.radio.platformMetadata) ? (
     <InputSourceRow {...props} />
@@ -301,7 +274,6 @@ export function NodeSourceRow(props: NodeSourceRowProps) {
   );
 }
 
-/** Files from an earlier page whose picked file is gone until picked again. */
 export function repickFiles(
   graph: NodeGraph | null
 ): { id: string; radio: Radio }[] {
@@ -312,10 +284,6 @@ export function repickFiles(
   );
 }
 
-/**
- * A local file from an earlier page has no lane until it is picked again:
- * the row shows its File on the Patch, where the file form is.
- */
 export function RepickFileRow({
   nodeId,
   radio,

@@ -373,7 +373,6 @@ describe("damaged saved settings", () => {
   });
 
   test("follows another tab's settings while they can be saved", async () => {
-    // Call the listeners directly: other files may leave a DOM Event behind.
     type StorageListener = (event: Partial<StorageEvent>) => void;
     const listeners = new Set<StorageListener>();
     Object.defineProperty(globalThis, "window", {

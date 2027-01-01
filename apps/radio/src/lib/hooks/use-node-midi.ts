@@ -11,11 +11,6 @@ type ActionsBinding = ReturnType<
   ReturnType<typeof getMidiControl>["bindActions"]
 >;
 
-/**
- * While Node mode is mounted, its node params are MIDI actions and `node:`
- * mappings drive them. The actions follow the patch's shape; a knob turn
- * leaves them alone, since each dispatch reads the patch it edits.
- */
 export function useNodeMidi(graph: NodeGraph | null): void {
   const bindingRef = useRef<ActionsBinding | null>(null);
   const bindGraph = useEffectEvent(() => {

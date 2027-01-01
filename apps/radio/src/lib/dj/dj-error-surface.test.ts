@@ -41,7 +41,6 @@ describe("dj-error-surface", () => {
     clearDjErrorSurface("deck-a");
 
     expect(getDjError("deck-b")).toBe("Deck B failed");
-    // It belongs to that deck alone, and not to the mixer.
     expect(getDjError()).toBeNull();
 
     clearDjErrorSurface("deck-b");

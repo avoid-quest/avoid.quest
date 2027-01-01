@@ -28,7 +28,6 @@ import { installAnimationTestEnvironment } from "../shared/animation-test-utils"
 const noop = () => undefined;
 
 const importing = installAnimationTestEnvironment();
-// Input change detection must initialize after the DOM is available.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 const { ExternalSearch } = await import("./index");
@@ -94,7 +93,6 @@ afterEach(async () => {
   environment.restore();
 });
 
-/** What Deck B shows of a pick on its way. */
 function DeckB() {
   const arrival = useArrival("deck-b");
   const duration = partOf(arrival, "radio", "platformMetadata", "duration");
@@ -168,7 +166,6 @@ test("a pick can be stopped on the deck, and the next one works", async () => {
   fireEvent.click(view.getByTestId("deck"));
   await settle();
   expect(deck(view)).toBe("");
-  // What was stopped comes too late, whether or not something else is picked.
   loading.resolve({ radio: RADIO, success: true });
   await settle();
   expect(onLoad).not.toHaveBeenCalled();
@@ -220,7 +217,6 @@ test("a link that was stopped comes too late", async () => {
   fireEvent.click(view.getByTestId("deck"));
   await settle();
   expect(deck(view)).toBe("");
-  // Nothing says that it still loads, and nobody asks for it any more.
   expect(view.container.textContent).not.toContain("Loading link…");
   expect(options?.signal?.aborted).toBeTrue();
   loading.resolve({ radio: RADIO, success: true });
@@ -241,7 +237,6 @@ test("what goes to the deck later ends a pick, which doesn't land any more", asy
   const { onLoad, view } = open();
   await search(view, "a", "b");
   await pick(view, "a");
-  // The song that the other deck identified, for one.
   act(() => {
     showArrivalOn("deck-b")(
       {
@@ -328,7 +323,6 @@ test("a station that fails gives the deck back, also when others push it out", a
   act(() => found.progress(["a", "b"].map(station)));
   await pick(view, "a");
   expect(deck(view)).toBe("Song a");
-  // Only so many stations are shown, and better ones came in.
   act(() => found.progress(["b", "c"].map(station)));
   checking.resolve({ error: "It doesn't answer." });
   await settle();
@@ -392,6 +386,5 @@ test("the place kept for a show fills without moving a row, with a show or witho
   await type(view, "autechre");
   act(() => found.progress([waiting, result("a"), result("b"), result("c")]));
   act(() => found.progress([result("a"), result("b"), result("c")]));
-  // As before: a and b are the second and third row.
   expect(titles(view)).toEqual(["Song c", "Song a", "Song b"]);
 });

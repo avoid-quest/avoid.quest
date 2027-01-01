@@ -1,9 +1,3 @@
-/**
- * EQ Frequency Response Canvas
- *
- * Visualizes the 7-band EQ frequency response curve.
- */
-
 import { cn } from "@avoid.quest/ui";
 import { memo, useMemo } from "react";
 
@@ -21,11 +15,8 @@ import { useCanvasDraw } from "./use-canvas-draw";
 type EQCanvasProps = {
   config: EffectConfig;
   className?: string;
-  /** Sample rate for frequency response calculation */
   sampleRate?: number;
-  /** Min dB for Y axis */
   minDb?: number;
-  /** Max dB for Y axis */
   maxDb?: number;
 };
 
@@ -33,9 +24,7 @@ const MIN_FREQ = 20;
 const MAX_FREQ = 20_000;
 const NUM_POINTS = 512;
 
-// Grid line frequencies (in Hz)
 const FREQ_GRID_LINES = [100, 1000, 10_000];
-// Grid line gains (in dB)
 const DB_GRID_LINES = [-24, -12, 0, 12, 24];
 
 const BAND_COLORS = {
@@ -210,7 +199,6 @@ function EQCanvasInner({
 
     drawGrid(dc);
     drawBandCurves(dc, curveResult.bands);
-    // The canvas carries text-foreground, so the curve follows the theme.
     drawStrokeCurve(dc, curveResult.totalDb, getComputedStyle(canvas).color);
   });
 

@@ -115,7 +115,6 @@ function followerValue(
 ): number {
   const left = channels?.[0]?.[frame] ?? 0;
   const right = channels?.[1]?.[frame] ?? left;
-  // Stereo energy, without cancellation when the channels oppose each other.
   voice.rms.pushPop(left);
   const level = clampUnit(voice.rms.pushPop(right) * data.sensitivity);
   const smoother = level > voice.value ? voice.attack : voice.release;
@@ -167,7 +166,6 @@ function midiMappingChanged(
   );
 }
 
-/** Sample-clocked sources using openDAW's exported envelope, RMS, slew and Tidal DSP. */
 export class ModulationDsp {
   private voices = new Map<string, Voice>();
   private ordered: Voice[] = [];
@@ -215,7 +213,6 @@ export class ModulationDsp {
       }
     }
     this.voices = next;
-    // DFS makes a Slew or gated source observe its upstream value in the same sample.
     this.ordered = [];
     const seen = new Set<string>();
     const visit = (id: string) => {
@@ -309,7 +306,6 @@ export class ModulationDsp {
     return voice;
   }
 
-  /** A new time starts a new filter, so one that stayed the same goes on from where it is. */
   private configureSmoothing(
     voice: Voice,
     spec: ModulationSpec,

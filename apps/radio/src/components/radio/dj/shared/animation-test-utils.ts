@@ -4,7 +4,6 @@ import { JSDOM } from "jsdom";
 
 type TellVisible = (entries: { isIntersecting: boolean }[]) => void;
 
-/** An `IntersectionObserver` for which all that is rendered is on the screen. */
 export class AllVisible {
   private readonly tell: TellVisible;
 
@@ -21,7 +20,6 @@ export class AllVisible {
   }
 }
 
-/** Deterministic DOM and animation clock for transport and meter regressions. */
 export function installAnimationTestEnvironment() {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", {
     pretendToBeVisual: true,

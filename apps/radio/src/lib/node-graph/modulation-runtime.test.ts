@@ -33,9 +33,7 @@ class ModulationContext extends FakeAudioContext {
   readonly connectedTaps = new Set<unknown>();
   rejectInput: number | null = null;
   readonly addEventListener = mock(() => undefined);
-  removeEventListener() {
-    /* This harness keeps the audio context running. */
-  }
+  removeEventListener() {}
   close() {
     return Promise.resolve();
   }
@@ -74,7 +72,6 @@ class ModulationWorklet extends FakeGainNode {
     this.numberOfInputs = options.numberOfInputs ?? 1;
     ModulationWorklet.current = this;
   }
-  /** What the worklet measured, which a port keeps to itself until it is started. */
   emit(values: Record<string, number>) {
     if (this.isStarted) {
       this.port.dispatchEvent(
@@ -175,8 +172,6 @@ const scalar = <T>(initial: T) => {
   };
 };
 
-// Real BoxGraph assignments are covered by modulation-native.test.ts. This host permits
-// write/cleanup failures while exposing the surviving source values.
 function nativeHost() {
   const macro = (id: string) => {
     const value = scalar(0.5);
@@ -347,7 +342,6 @@ describe("modulation runtime startup", () => {
     const { values: known } = modulationReadouts.state;
     first.emit({ env: 0.1 });
     expect(modulationReadouts.state.values).toBe(known);
-    // Releasing channel 0's note leaves channel 1's same-pitch note held.
     publishModulationMidi(new Uint8Array([0x80, 60, 0]));
     publishModulationMidi(new Uint8Array([0xb0, 123, 0]));
     gateModulator("env", false);
@@ -624,7 +618,6 @@ describe("modulation runtime startup", () => {
     expect(native.sources.size).toBe(0);
     for (let run = 0; run < 5; run += 1) {
       runModulation();
-      // biome-ignore lint/performance/noAwaitInLoops: settle each Run before checking whether the next one retries.
       await h.runtime.whenSettled();
     }
     expect(getHost).toHaveBeenCalledTimes(1);
@@ -634,7 +627,6 @@ describe("modulation runtime startup", () => {
     const initial = configured();
     for (let cc = 0; cc < 20; cc += 1) {
       publishModulationMidi(new Uint8Array([0xb0, 1, cc]));
-      // biome-ignore lint/performance/noAwaitInLoops: verify each MIDI event after its startup continuations settle.
       await h.runtime.whenSettled();
     }
     expect(configured()).toBe(initial);

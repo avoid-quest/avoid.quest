@@ -38,7 +38,6 @@ function audio(source: string, target: string, gain = 1) {
   };
 }
 
-/** KEXP → Compressor → Delay → Speakers, laid out left to right. */
 const series: NodeGraph = nodeGraphSchema.parse({
   edges: [
     audio("kexp", "comp", 0.5),
@@ -63,7 +62,6 @@ const series: NodeGraph = nodeGraphSchema.parse({
 
 const both = { edges: [], nodes: ["comp", "echo"] };
 
-/** A generated Split's id is fresh each time; it reads as its type. */
 function named(id: string): string {
   return id.startsWith("AudioEffectComposite-") ? "AudioEffectComposite" : id;
 }
@@ -107,7 +105,6 @@ describe("seriesToParallel (P)", () => {
       "kexp.main → AudioEffectComposite",
       "merge.main → speakers",
     ]);
-    // The cable into the pair keeps its level; the one out keeps its id.
     expect(graph.edges.find((edge) => edge.id === "kexp->comp")).toMatchObject({
       gain: 0.5,
       target: splitId(graph),
@@ -153,7 +150,6 @@ describe("seriesToParallel (P)", () => {
   });
 });
 
-/** The series patch with filler stations cabled to Speakers and two outputs. */
 function withCables(total: number): NodeGraph {
   const targets = ["speakers", "out-1", "out-2"];
   const fillers = Array.from(

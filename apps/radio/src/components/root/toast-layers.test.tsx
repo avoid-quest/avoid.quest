@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
 import { expect, jest, mock, test } from "bun:test";
 
 import { present } from "@/lib/test-values";
@@ -20,7 +19,6 @@ if (scenario) {
     }),
   });
   window.scrollTo = () => undefined;
-  // Toasts capture the pointer to track swipes; JSDOM has no pointer capture.
   Element.prototype.setPointerCapture = () => undefined;
   const { act, cleanup, fireEvent, render, waitFor } =
     await import("@testing-library/react");
@@ -82,7 +80,6 @@ if (scenario) {
         });
       });
       const action = await view.findByRole("button", { name: "Undo" });
-      // Modal layers disable pointer events on <body>; the toaster opts back in.
       const toaster = action.closest<HTMLElement>("[data-sonner-toaster]");
       expect(toaster?.classList.contains("pointer-events-auto")).toBe(true);
       expect(toaster?.dataset.yPosition).toBe(

@@ -16,16 +16,10 @@ const SESSION_RADIOS_STORAGE_KEY = "radio-session-radios";
 const REMOVED_SESSION_RADIOS_STORAGE_KEY = "radio-session-radios-removed";
 const EVICTED_SESSION_RADIOS_STORAGE_KEY = "radio-session-radios-evicted";
 const MAX_SESSION_RADIOS = 20;
-/**
- * Removed or evicted ids kept per list, newest last; older ones are
- * forgotten. A tombstone only matters while a patch still holds the radio,
- * and a patch holds far fewer than this.
- */
 const MAX_SESSION_RADIO_TOMBSTONES = 100;
 let lastAddedAt = 0;
 
 const memorySessionStorage = new Map<string, string>();
-// Set once a read throws, as the localStorage collections do.
 let keepSessionInMemory = false;
 
 function getSessionStorage(): Storage | undefined {
@@ -97,7 +91,6 @@ function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** Older releases saved a list under `state`. */
 function convertSessionRadios(parsed: unknown): unknown {
   if (!(isObjectRecord(parsed) && "state" in parsed)) {
     return parsed;
@@ -138,8 +131,6 @@ function convertSessionRadios(parsed: unknown): unknown {
 const getSessionRadioKey = (radio: SessionRadioRecord) => String(radio.id);
 
 const sessionRadiosCollectionOptions = localStorageCollectionOptions({
-  // Keep rows resident: the app reads `.state` outside live queries, and
-  // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
   getKey: getSessionRadioKey,
   id: "session-radios",
@@ -151,8 +142,6 @@ const sessionRadiosCollectionOptions = localStorageCollectionOptions({
   storageEventApi: sessionStorageEventApi,
   storageKey: SESSION_RADIOS_STORAGE_KEY,
 });
-// TanStack's metadata callback reads window.localStorage on every write,
-// which throws when storage is blocked. This storage is always custom.
 sessionRadiosCollectionOptions.sync.getSyncMetadata = () => ({
   storageKey: SESSION_RADIOS_STORAGE_KEY,
   storageType: "custom",
@@ -201,7 +190,6 @@ function toSessionRadioRecord(radio: Radio): SessionRadioRecord {
 
 const convertedRadios = new WeakMap<SessionRadioRecord, Radio>();
 
-/** Undefined for a saved station that this release can't read. It stays saved. */
 export function toSessionRadio(record: SessionRadioRecord): Radio | undefined {
   const cached = convertedRadios.get(record);
   if (cached) {
@@ -248,7 +236,6 @@ function writeSessionRadioIds(key: string, ids: Set<string>): void {
       JSON.stringify([...ids].slice(-MAX_SESSION_RADIO_TOMBSTONES))
     );
   } catch (error) {
-    // A full or blocked storage loses the tombstones, not the radio change.
     reportFirstFailureOf("persistRemovedRadios")(error);
   }
 }
@@ -260,21 +247,12 @@ function forgetSessionRadioId(key: string, id: string): void {
   }
 }
 
-/**
- * Whether this tab removed the session radio `id` on purpose, so a patch
- * that still holds it doesn't register it back.
- */
 export function wasSessionRadioRemoved(id: string | number): boolean {
   return readSessionRadioIds(REMOVED_SESSION_RADIOS_STORAGE_KEY).has(
     String(id)
   );
 }
 
-/**
- * Whether the session radio `id` left this tab's list to make room for newer
- * ones, so a patch that still holds it doesn't register it back and push
- * out another.
- */
 export function wasSessionRadioEvicted(id: string | number): boolean {
   return readSessionRadioIds(EVICTED_SESSION_RADIOS_STORAGE_KEY).has(
     String(id)

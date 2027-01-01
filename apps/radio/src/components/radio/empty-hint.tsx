@@ -1,5 +1,4 @@
 import { cn, Empty, EmptyDescription, EmptyMedia } from "@avoid.quest/ui";
-/** The compact empty state: an optional faint icon over one line of direction. */
 export function EmptyHint({
   icon,
   children,

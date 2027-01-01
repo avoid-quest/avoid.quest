@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioKnob } from "@avoid.quest/ui";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
@@ -18,7 +17,6 @@ type ChannelSliderProps = {
   scale?: "linear" | "log";
 };
 
-/** One channel control: a knob with a MIDI-learnable target. */
 export function ChannelSlider({
   label,
   ariaLabel,

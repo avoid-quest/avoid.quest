@@ -105,7 +105,6 @@ const position = { x: 0, y: 0 };
 const INVALID_PATCH = /Invalid patch/u;
 const NEEDS_LOOP = /That would feed the sound back into itself/u;
 const NEWER_VERSION = /newer version/u;
-/** The version of a patch from a later release. */
 const NEWER = NODE_GRAPH_VERSION + 1;
 
 function stationRadio(id: string): Radio {
@@ -157,7 +156,6 @@ function cable(
   };
 }
 
-/** A backup as a file holds it, with fields the app types do not allow. */
 function rawBackup(fields: Record<string, unknown>): DatabaseExport {
   return {
     exportDate: "2026-09-30T00:00:00.000Z",
@@ -168,7 +166,6 @@ function rawBackup(fields: Record<string, unknown>): DatabaseExport {
   };
 }
 
-/** Reports `mode` as the one the mode lifecycle runs. */
 function playingMode(mode: PlaybackSessionId) {
   return spyOn(modeLifecycleRequests, "getTransitionSnapshot").mockReturnValue({
     currentMode: mode,
@@ -178,7 +175,6 @@ function playingMode(mode: PlaybackSessionId) {
   });
 }
 
-/** A saved station, Node mode, and a stored Start from Multiple patch. */
 function seedLocalPatch(): NodeGraph {
   saveRadio(stationRadio("kexp"));
   settingsCollection.insert({
@@ -315,8 +311,6 @@ describe("validateImportData", () => {
   });
 });
 
-// TanStack's $synced/$origin bookkeeping can settle during a rollback;
-// compare the saved document fields, which are the user's data.
 function recordData(record: object | undefined) {
   return record
     ? Object.fromEntries(
@@ -386,7 +380,6 @@ describe("failed imports", () => {
             settings: { player: { mode: "dj", restoreStateOnLoad: false } },
             ...fields,
           });
-          // Keep a valid station before the invalid one to catch partial merges.
           if (fields.radios) {
             backup.radios.unshift(stationRadio("new"));
           }
@@ -528,7 +521,6 @@ describe("failed imports", () => {
           collection.utils,
           "acceptMutations"
         ).mockImplementationOnce(async (pending) => {
-          // TanStack DB takes rows only through the collection's own function.
           accept.mockRestore();
           await originalAccept(pending);
           throw new DOMException("persistence failed", "QuotaExceededError");
@@ -650,7 +642,6 @@ describe("mergeImportedData", () => {
   test("keeps the stored mode, normalised, when the import omits it", async () => {
     await settingsCollection.stateWhenReady();
 
-    // A mode Node retired, as a release before Node stored it.
     await writeLegacyRecord(settingsCollection, {
       id: SETTINGS_ID,
       player: {
@@ -798,7 +789,6 @@ describe("stream format imports", () => {
   });
 });
 
-/** A channel as Multiple stored it, before Node retired its role. */
 const multipleChannel = (id: string, order: number) => ({
   ...createDefaultChannel(`multi:${id}`, "node", order),
   role: "multiple",
@@ -824,7 +814,6 @@ describe("Node patch backups", () => {
         radio: stationRadio("kexp"),
         volume: 0.8,
       },
-      // Neither in the backup nor saved here.
       {
         ...multipleChannel("gone", 2),
         radio: stationRadio("gone"),
@@ -883,7 +872,6 @@ describe("Node patch backups", () => {
       const stations = session?.graph?.nodes.flatMap((node) =>
         node.type === "station" ? [node] : []
       );
-      // Multiple's order, volumes and mutes, each Station wired to Speakers.
       expect(
         stations?.map((node) => [node.id, node.data.volume, node.data.muted])
       ).toEqual([
@@ -949,7 +937,6 @@ describe("Node patch backups", () => {
     const graph = getPlaybackSession("node")?.graph;
     const json = JSON.stringify(await createDatabaseExport());
 
-    // The patch moves on after the backup.
     playbackSessionsCollection.delete("node");
     playbackSessionsCollection.insert(
       buildNodeSessionFromGraph(buildNodeGraphFromTemplate("blank"))
@@ -1077,7 +1064,6 @@ describe("Node patch backups", () => {
   });
 
   test("a large Start from Multiple patch round-trips", async () => {
-    // Start from Multiple preserves every saved Station through export and import.
     const radios = Array.from({ length: 26 }, (_, index) =>
       stationRadio(`station-${index}`)
     );
@@ -1137,9 +1123,7 @@ describe("Node patch backups", () => {
   });
 
   test("a merge points imported Stations at the records it keeps", async () => {
-    // Renamed here since the backup, so the backup's KEXP merges as new.
     saveRadio({ ...stationRadio("kexp"), name: "KEXP at home" });
-    // Saved here under another id; the merge matches it by name.
     saveRadio({ ...stationRadio("nts-local"), name: "NTS" }, 1);
     const nts = { ...stationRadio("nts"), name: "NTS" };
     const graph = nodeGraphSchema.parse({
@@ -1222,7 +1206,6 @@ describe("Node patch backups", () => {
       });
       const snapshot = playingMode("node");
       const { getNodePlayback } = await import("@/lib/node-playback");
-      // Node applies its master at its outputs, which re-read the session.
       const outputs = spyOn(getNodePlayback(), "masterVolumeChanged");
 
       await apply(
@@ -1250,7 +1233,6 @@ describe("Node patch backups", () => {
     async (mode) => {
       const { getNodePlayback } = await import("../node-playback");
       seedLocalPatch();
-      // The setting may name Node at once; Single plays until Node activates.
       const snapshot = playingMode("single");
       const outputs = spyOn(getNodePlayback(), "masterVolumeChanged");
       const last = modes.player;
@@ -1359,7 +1341,6 @@ describe("Node patch backups", () => {
     expect(undoNodeGraph()).toBe(false);
   });
 
-  // A later release may change any shape, `nodes` included.
   test.each([
     ["`nodes` that is not a list", { nodes: { amp: { type: "NeuralAmp" } } }],
     [
@@ -1704,7 +1685,6 @@ describe("local NAM file backups", () => {
         settingsCollection.utils,
         "acceptMutations"
       ).mockImplementationOnce(async (pending) => {
-        // TanStack DB takes rows only through the collection's own function.
         accept.mockRestore();
         await originalAccept(pending);
         throw new Error("model import persistence failed");
@@ -1751,7 +1731,6 @@ describe("local NAM file backups", () => {
         () => undefined
       );
       try {
-        // The model's file is gone, yet stations and the patch back up.
         const exported = await createDatabaseExport();
         expect(exported.missingNamModels).toEqual([goneId]);
         expect(exported.namModels).toBeUndefined();
@@ -1828,7 +1807,6 @@ const backupOf = async (songs: ReturnType<typeof song>[]) => {
 describe("found songs in a backup", () => {
   test("come back, for a release that knows them and without harm for one that doesn't", async () => {
     const backup = await backupOf([song("a", 1), song("b", 2)]);
-    // Older releases take version 2 and read the parts they know.
     expect(recordOf(backup).version).toBe(2);
     foundSongsCollection.insert(song("c", 3));
     const data = parseImportData(backup);
@@ -1836,7 +1814,6 @@ describe("found songs in a backup", () => {
     await mergeImportedData(data);
     expect(ids()).toEqual(["c", "b", "a"]);
     expect(getFoundSongs()[2]).toEqual(song("a", 1));
-    // Again, nothing is there twice.
     expect(previewImportChanges(data).newSongs).toBeUndefined();
     await mergeImportedData(data);
     expect(ids()).toEqual(["c", "b", "a"]);

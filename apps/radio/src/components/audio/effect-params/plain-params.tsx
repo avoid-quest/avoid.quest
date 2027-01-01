@@ -17,14 +17,9 @@ type PlainParamsProps = {
   onUpdate: (config: Partial<EffectConfig>) => void;
   deckId?: "deck-a" | "deck-b";
   effectId?: string;
-  /**
-   * Where MIDI learn targets start, e.g. `node:<nodeId>` in Node mode. DJ
-   * decks leave it unset and get `<deckId>:effect:<effectId>`.
-   */
   midiTargetPrefix?: string;
 };
 
-/** Every setting of an effect without others in it, laid out from what openDAW says about it. */
 export function PlainParams({
   effect,
   onUpdate,

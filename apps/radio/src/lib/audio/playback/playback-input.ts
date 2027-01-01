@@ -27,7 +27,6 @@ const STREAM_URL_OVERRIDES: Readonly<Record<string, string>> = {
     "https://streams.radiomast.io/nts2",
 };
 
-/** Preserve the origin; query/hash and trailing slash must not bypass. */
 function streamOverrideIdentity(url: string): string | null {
   try {
     const parsed = new URL(url);
@@ -72,14 +71,12 @@ export function toPlaybackInput(
       ? "hls"
       : inferStreamFormat(src));
   const soundCloudValidation = validateSoundCloudCdnUrl(src);
-  // A station may keep its recordings on SoundCloud or Mixcloud.
   const platform = radio.platformMetadata?.platform;
   const isTrustedSoundCloudHls =
     (platform === "soundcloud" || platform === "radio-shows") &&
     soundCloudValidation.ok &&
     soundCloudValidation.parsed.protocol === "https:" &&
     isSoundCloudCorsAllowedCdnHostname(soundCloudValidation.parsed.hostname);
-  // Mixcloud's stream hosts send ACAO * (see mixcloud/RESEARCH.md).
   const isTrustedMixcloudHls =
     (platform === "mixcloud" || platform === "radio-shows") &&
     isMixcloudStreamUrl(src);

@@ -14,9 +14,7 @@ import type {
 export type SourceSearchPlatform = SearchPlatform | "radio-browser" | "local";
 export type SourceSearchResult = Omit<UnifiedSearchResult, "platform"> & {
   platform: UnifiedSearchResult["platform"] | "local" | "radio-browser";
-  /** It isn't known yet what will stand here. */
   isPending?: true;
-  /** Directory results have already passed station intake and audio probing. */
   radio?: Radio;
 };
 export type SourceSearchParams = Omit<
@@ -39,11 +37,6 @@ const TRACK_PROVIDERS = [
   "youtube",
 ] as const;
 
-/**
- * The first row of a search over all sources: what somebody typed may be the
- * name of a show. Stations answer last, and rows that show keep their places,
- * so this one stands there, empty, until they have.
- */
 const LEADING_SHOW: SourceSearchResult = {
   artist: "",
   id: "leading-show",
@@ -70,7 +63,6 @@ function stationResult(result: StationDiscoveryResult): SourceSearchResult {
   };
 }
 
-/** One search session owns platform fan-out and the existing verified station discovery. */
 export function createSourceSearchWorkflow({
   searchPlatform,
   createDiscovery,

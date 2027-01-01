@@ -18,7 +18,6 @@ type DeckEmptyProps = {
   className?: string;
 };
 
-/** Empty deck: search and pick a source right here. Drops still work. */
 export function DeckEmpty({
   deckId,
   radios,

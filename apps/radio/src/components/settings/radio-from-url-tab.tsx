@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { captureError } from "@avoid.quest/error";
 import {
   Button,
@@ -55,7 +53,6 @@ type ScrapedStationEditorProps = {
   streamUrl: string;
 };
 
-/** The page said so itself, in one or more ways. */
 function Found({ options = 1 }: { options?: number }) {
   return (
     <span className="text-primary flex items-center gap-1 text-xs">
@@ -214,7 +211,6 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
 
   const [fetchedSource, setFetchedSource] = useState<string | null>(null);
 
-  // Editable fields after scrape
   const [name, setName] = useState("");
   const [streamUrl, setStreamUrl] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
@@ -321,7 +317,6 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
 
   return (
     <div className="space-y-4">
-      {/* URL Input */}
       <form className="flex gap-2" onSubmit={handleSubmit}>
         <div className="relative flex-1">
           <LinkIcon className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
@@ -348,7 +343,6 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
 
       {error ? <InlineError>{error}</InlineError> : null}
 
-      {/* Scraped Results */}
       {scrapedData ? (
         <ScrapedStationEditor
           data={scrapedData}

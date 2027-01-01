@@ -25,7 +25,6 @@ import {
 } from "@/lib/collections/playback-sessions";
 import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import { getDjDeckModule } from "@/lib/dj-deck";
-// biome-ignore lint/performance/noNamespaceImport: swap the MIDI control while the deck binding reconciles for real.
 import * as midi from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
 import { createMidiControl } from "@/lib/midi/midi-control.fixture";
@@ -57,9 +56,7 @@ let mapped: Record<
   "after" | "crossfader" | "delay" | "nested" | "rack",
   MidiMapping
 >;
-/** As the screens have it. */
 const tree = () => getDjDeck("deck-a")?.effects ?? [];
-/** A fresh control reads persisted mappings as a page reload would. */
 const loadMidi = () =>
   createMidiControl({
     browser: {

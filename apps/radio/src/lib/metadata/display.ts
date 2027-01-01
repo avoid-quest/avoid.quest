@@ -23,7 +23,6 @@ export function formatNowPlaying(
   return metadata.title || metadata.artist || null;
 }
 
-/** Case-insensitive, so "DJ X" and "dj x" count as one name. */
 export function sameText(
   a: string | null | undefined,
   b: string | null | undefined
@@ -34,7 +33,6 @@ export function sameText(
   );
 }
 
-/** What a row says of a show: its title and who plays it, without saying one name twice. */
 export function showLine(
   metadata: Pick<LiveStatus, "artist" | "title"> | null | undefined
 ): string {
@@ -62,23 +60,14 @@ export function formatRadioDocumentTitle(input: {
   return `${truncateTitle(title)}${RADIO_DOCUMENT_TITLE_SUFFIX}`;
 }
 
-/** What is on somewhere, as far as the lock screen shows it: a station's show, or a song that somebody identified. */
 export type OnAir = Pick<LiveStatus, "artist" | "images" | "title">;
 
-/**
- * By address, the logos of Radio's own stations on a square, whole and with room around them: a phone
- * blows a small logo up and cuts off what isn't square, and some can't be seen on a light or a dark page.
- */
 export const squareLogos: Partial<Record<string, string>> = Object.fromEntries(
   radios.flatMap(({ logoUrl, publicId }) =>
     logoUrl ? [[logoUrl, `/station-logos/${publicId}.png`]] : []
   )
 );
 
-/**
- * Its picture for the lock screen: of the show or song, the album, the station. Only the best one,
- * as Safari goes on to the next in a list while one is under 512 pixels, and shows the largest.
- */
 export function getArtwork(
   { logoUrl, platformMetadata }: Radio,
   onAir?: OnAir | null
@@ -94,7 +83,6 @@ export function getArtwork(
   return src ? [{ src }] : [];
 }
 
-/** Its three lines: the show or song, who plays it, and where. Without somebody's name, the place moves up. */
 export function getMediaSessionText(input: {
   radio: Radio;
   metadata?: OnAir | null;

@@ -14,7 +14,6 @@ export function RootErrorView({ error, reset }: ErrorComponentProps) {
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- Sentry, which hears of each error once
   useEffect(() => {
     captureError(error, {
-      // It broke while drawing, and nobody else tells what.
       keepsWords: true,
       operation: "root-error-boundary",
       surface: "ui",

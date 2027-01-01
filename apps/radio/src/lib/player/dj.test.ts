@@ -17,10 +17,8 @@ import {
   playbackSessionsCollection,
   updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
-// biome-ignore lint/performance/noNamespaceImport: this test leaves the page by hand.
 import * as persistence from "@/lib/collections/session-writes";
 import { settingsCollection } from "@/lib/collections/settings";
-// biome-ignore lint/performance/noNamespaceImport: swap only what a controller moves.
 import * as midi from "@/lib/midi";
 import type { MidiAction } from "@/lib/midi/types";
 import { standIn } from "@/lib/test-values";
@@ -32,7 +30,6 @@ import { createDjModeLifecycleWorkflow } from "./dj";
 const { decks } = modes;
 
 beforeEach(async () => {
-  // What another test file still had to save would come over the rows below.
   persistence.flushPlaybackSessionWrites();
   forgetDesk();
   await playbackSessionsCollection.stateWhenReady();
@@ -75,7 +72,6 @@ beforeEach(async () => {
 afterEach(() => {
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
-  // Other tests share this page.
   modes.decks = undefined;
   modes.player = undefined;
 });
@@ -170,7 +166,6 @@ test("a song goes on where it was when the page was left", async () => {
   spyOn(player, "save").mockImplementation(() =>
     edit(player.mix, "deck-a", { startAt: second })
   );
-  // The later one is written at once, too: the page may be gone in a moment.
   for (second of [50, 51]) {
     leavePage?.();
     persistence.flushPlaybackSessionWrites();
@@ -182,7 +177,6 @@ test("a song goes on where it was when the page was left", async () => {
   }
   expect(getPlaybackChannel("dj", "deck-b")?.position).toBeUndefined();
 
-  // Another mode comes on.
   second = 52;
   await workflow.deactivate();
   expect(getPlaybackChannel("dj", "deck-a")?.position).toBe(52);

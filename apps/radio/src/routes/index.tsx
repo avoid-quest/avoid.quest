@@ -12,7 +12,5 @@ function Home() {
 
 export const Route = createFileRoute("/")({
   component: Home,
-  // Disable SSR - this route uses TanStack DB with localStorage
-  // which requires useSyncExternalStore that doesn't support SSR
   ssr: false,
 });

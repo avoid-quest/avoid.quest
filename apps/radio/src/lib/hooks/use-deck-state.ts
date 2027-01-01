@@ -99,7 +99,6 @@ function createDeckStateResult(
   actions: DeckStateActions,
   pendingPlatform: Platform | undefined
 ): DeckStateResult {
-  // Decks load as they were saved, so an old one can lack a field that came later.
   const deck: Partial<DeckState> = deckState ?? {};
   return {
     autoplay: deck.autoplay ?? true,
@@ -134,9 +133,6 @@ function usePendingPlatform(
   return pendingSources[deckId] ?? undefined;
 }
 
-/**
- * Hook for Deck A state only - subscribes only to Deck A
- */
 export function useDeckAState(): DeckStateResult {
   const deckState = useDeckA();
   const module = getDjDeckModule();
@@ -152,9 +148,6 @@ export function useDeckAState(): DeckStateResult {
   );
 }
 
-/**
- * Hook for Deck B state only - subscribes only to Deck B
- */
 export function useDeckBState(): DeckStateResult {
   const deckState = useDeckB();
   const module = getDjDeckModule();

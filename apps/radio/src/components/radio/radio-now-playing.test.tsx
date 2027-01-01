@@ -31,17 +31,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ResizeObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -132,7 +126,6 @@ test("asks again when the server says that the show can change, in the browser's
     expect(radioMetadataRefreshInterval(response, 1000, 30_000, { poll })).toBe(
       871_000
     );
-    // It ran out while this computer slept.
     expect(
       radioMetadataRefreshInterval(response, 1000, 901_000, { poll })
     ).toBe(30_000);
@@ -207,7 +200,6 @@ test("gates preview requests and refreshes metadata when polling starts", async 
   }
 });
 
-/** To the tab, which asks for what is old a moment later. */
 const comeBack = () =>
   act(async () => {
     focusManager.setFocused(false);
@@ -238,7 +230,6 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
       ),
     });
-    // The answer comes at once: `waitFor` would move the clock.
     await act(() => jest.advanceTimersByTimeAsync(0));
     await act(() => jest.advanceTimersByTimeAsync(0));
     expect(requests).toHaveLength(1);
@@ -261,7 +252,6 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
   }
 });
 
-// The query reports the answer in a timer of its own.
 const pass = (ms: number) =>
   act(async () => {
     await jest.advanceTimersByTimeAsync(ms);
@@ -289,7 +279,6 @@ test.each([
         })
       );
     });
-    // Query loaded before this file's window, and a server doesn't poll.
     environmentManager.setIsServer(() => false);
 
     try {
@@ -432,7 +421,6 @@ describe("RadioNowPlaying", () => {
     const name = () => view.getByTitle(long.name.trim(), { exact: false });
     expect(name().className).not.toContain("max-w");
     await act(() => jest.advanceTimersByTimeAsync(320));
-    // The note hangs out of the line there, so the name must end before the panel does.
     expect(view.getByRole("status").className).toContain("lg:w-0");
     expect(name().className).toContain("lg:max-w-beside-note");
   });
@@ -453,7 +441,6 @@ describe("RadioNowPlaying", () => {
           variant={variant}
         />
       );
-      // A quick start doesn't flicker.
       expect(view.queryByRole("status")).toBeNull();
       await act(() => jest.advanceTimersByTimeAsync(320));
       expect(view.getByRole("status").textContent).toBe("Connecting…");
@@ -491,7 +478,6 @@ describe("RadioNowPlaying", () => {
       expect(view.getByRole("status").textContent).toBe(words);
       expect(view.queryByText("Example Radio")).toBeNull();
       expect(view.getByRole("heading", { name: "Current Show" })).toBeTruthy();
-      // The next try takes it back.
       view.rerender(card(words, true));
       expect(view.queryByRole("status")).toBeNull();
       expect(view.getByText("Example Radio")).toBeTruthy();
@@ -690,7 +676,6 @@ describe("RadioNowPlaying", () => {
       view.rerender(<RadioNowPlaying metadata={next} radio={radio} />);
       expect(heading()).toBe("Current Show");
       expect(view.queryByRole("img", { name: "Next Show artwork" })).toBeNull();
-      // Another station doesn't wait.
       const other = { ...radio, name: "Other", publicId: "other" };
       view.rerender(<RadioNowPlaying metadata={next} radio={other} />);
       expect(heading()).toBe("Next Show");
@@ -1109,12 +1094,8 @@ test("viewport tracking keeps the entry latch while reporting current visibility
       constructor(tell: typeof notify) {
         notify = tell;
       }
-      observe() {
-        /* JSDOM has no layout. */
-      }
-      disconnect() {
-        /* Nothing to release in this stub. */
-      }
+      observe() {}
+      disconnect() {}
     },
     writable: true,
   });

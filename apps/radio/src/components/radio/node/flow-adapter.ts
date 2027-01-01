@@ -1,13 +1,3 @@
-/**
- * Flow Adapter
- *
- * The only module that imports React Flow. Node mode reaches `@xyflow/react`
- * through these names. It is reachable only
- * from the lazy client canvas chunk, never from the Worker bundle: modules
- * the Stage, Rack or inspector also load import only its types, and node
- * ports get their Handle from the canvas through `FlowPortsProvider`.
- */
-
 export type {
   AriaLabelConfig as FlowAriaLabelConfig,
   Connection as FlowConnection,

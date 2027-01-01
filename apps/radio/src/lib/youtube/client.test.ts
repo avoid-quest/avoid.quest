@@ -211,7 +211,6 @@ describe("curated YouTube client", () => {
     const answer = expect(client.resolveStream("abcdefghijk")).rejects.toThrow(
       "Every configured YouTube provider failed"
     );
-    // Ten for each of the five.
     await jest.advanceTimersByTimeAsync(50);
     await answer;
     expect(requests.filter((url) => url.includes("/streams/"))).toHaveLength(5);
@@ -303,7 +302,6 @@ describe("curated YouTube client", () => {
     ).toThrow("YouTube provider pool timeout is invalid");
   });
 
-  // RADIO-25: synthetic browser pool outage (HTTP 500 + Failed to fetch).
   test("aggregates curated resolveItem failures across HTTP 500 and fetch errors", async () => {
     const hosts = [
       "provider-1.example",
@@ -528,9 +526,7 @@ describe("curated YouTube client", () => {
       }
       if (url === "https://media.stalled.example/audio.webm") {
         const stalledBody = new ReadableStream<Uint8Array>({
-          start() {
-            // Intentionally never enqueues bytes.
-          },
+          start() {},
         });
         return Promise.resolve(
           new Response(stalledBody, {

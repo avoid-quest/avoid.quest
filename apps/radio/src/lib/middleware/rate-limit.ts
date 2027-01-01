@@ -12,11 +12,6 @@ import { runtime } from "@/lib/worker-runtime";
 
 import { getCorsHeaders } from "./cors";
 
-/**
- * Get client IP from request headers
- * @param request - The request object
- * @returns Client IP or undefined
- */
 export function getClientIP(request: Request): string | undefined {
   return readClientIP(request);
 }
@@ -25,15 +20,6 @@ export type AuthAndRateLimitResult =
   | { sessionId: string; ip: string | undefined; shouldSetCookie: boolean }
   | Response;
 
-/**
- * Validate authentication and rate limiting for API routes
- * @param request - The request object
- * @param env - The Cloudflare environment bindings
- * @param identifier - Unique identifier for this rate limit (e.g., 'radio-metadata')
- * @param options - Options for validation
- * @param options.createSessionIfMissing - Whether to create a session if one doesn't exist (default: true)
- * @returns Either session info or a Response error
- */
 export async function validateAuthAndRateLimit(
   request: Request,
   env: RateLimitEnv,
@@ -43,9 +29,7 @@ export async function validateAuthAndRateLimit(
   let origin = "*";
   try {
     ({ origin } = new URL(request.url));
-  } catch {
-    // Fallback if URL parsing fails
-  }
+  } catch {}
 
   const ip = getClientIP(request);
   const cookieHeader = request.headers.get("cookie");
@@ -57,13 +41,11 @@ export async function validateAuthAndRateLimit(
 
   try {
     if (createSessionIfMissing) {
-      // Get or create session (dynamic import to avoid bundling when not needed)
       const { getOrCreateSessionFromRequest } =
         await import("./session-creation");
       ({ sessionId, shouldSetCookie } =
         getOrCreateSessionFromRequest(cookieHeader));
     } else {
-      // Require existing session
       sessionId = getSessionId(cookieHeader);
       if (!sessionId) {
         await runtime.runPromise(logAuthFailure(identifier));
@@ -83,7 +65,6 @@ export async function validateAuthAndRateLimit(
       }
     }
 
-    // Check rate limit; refusals are logged by the check itself.
     const rateLimitSubject = resolveRateLimitSubject(request);
     const rateLimitResult = await checkRateLimit(
       env,
@@ -121,7 +102,6 @@ export async function validateAuthAndRateLimit(
       requestId,
       surface: "api-route",
     });
-    // Fail closed - return unauthorized on error
     return problemResponse(error, {
       headers: getCorsHeaders(origin),
       requestId,

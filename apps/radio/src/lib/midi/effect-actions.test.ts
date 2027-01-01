@@ -14,7 +14,6 @@ import type { EffectChangeFactory } from "./effect-actions.fixture";
 
 const eq = offEffect("Revamp", "eq", 0);
 
-/** The patch a CC value sends to one of the deck's effect knobs. */
 function patchFor(
   param: string,
   value: number,
@@ -70,7 +69,6 @@ describe("deck effect MIDI actions", () => {
         const read = () => knob?.mapping.x(knob.now() ?? Number.NaN) ?? -1;
         dispatch(0.3);
         const travel = read();
-        // A knob of whole numbers takes the nearest.
         const near = knobsOf(type).some(
           ({ key, mapping }) =>
             targetId.endsWith(`:${key}`) && !mapping.floating()
@@ -111,7 +109,6 @@ describe("deck effect MIDI actions", () => {
     expect(half["device.inputGain"]).toBeCloseTo(20 * Math.log10(13.25), 6);
     expect(half["device.outputGain"]).toBeCloseTo(-10 * Math.log10(13.25), 6);
     expect(patchFor("amount", 0, shaper).mix).toBe(0);
-    // A mapping's transform can reach past 0..1.
     expect(patchFor("amount", 1.5, shaper)).toEqual(full);
     expect(patchFor("amount", -0.5, shaper).mix).toBe(0);
   });

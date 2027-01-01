@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/** Pause visual telemetry outside the canvas or the page, keeping nodes mounted. */
 export function useNodeVisibility<T extends Element>() {
   const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState(true);
@@ -11,7 +10,6 @@ export function useNodeVisibility<T extends Element>() {
       return;
     }
     const observer = new IntersectionObserver(
-      // Out of sight and in again before the page got to ask comes as two entries: the last one is now.
       (entries) =>
         setVisible((before) => entries.at(-1)?.isIntersecting ?? before),
       { root: element.closest(".react-flow") }

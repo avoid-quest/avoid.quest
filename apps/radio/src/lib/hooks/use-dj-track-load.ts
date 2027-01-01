@@ -10,12 +10,6 @@ type UseDjTrackLoadOptions = {
   onSettled?: () => void;
 };
 
-/**
- * Resolve a search result or pasted link for a deck. Failures are only
- * recorded here; the search shows them inline, next to the pick. The options
- * in effect when `mutate` is called are the ones that run, and only while the
- * caller is still mounted.
- */
 export function useDjTrackLoad(options: UseDjTrackLoadOptions) {
   const { cancel, isPending, load } = usePlatformLoad();
   const mutate = (url: string) =>

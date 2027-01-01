@@ -2,12 +2,6 @@ import type { readRows as readRowsType } from "@/lib/collections/stored-rows";
 
 type Stored = Record<string, unknown> & { id: string | number };
 
-/**
- * Runs in the page before the app is there, as text (first-screen.tsx), so it
- * can use only its arguments. Shows the mode this browser left in and its own
- * stations with what is still on there, marks the one that is pressed, and gets
- * what the app opens with.
- */
 export function startFirstScreen(
   screen: HTMLElement,
   formatLocation: (place?: string, country?: string) => string,
@@ -21,7 +15,6 @@ export function startFirstScreen(
     return;
   }
 
-  // As the app reads them. Text it can't read at all counts as nothing.
   const read = (storage: "localStorage" | "sessionStorage", key: string) => {
     try {
       const { rows } = readRows<Stored>(
@@ -41,7 +34,6 @@ export function startFirstScreen(
     typeof value === "object" && value !== null
       ? Reflect.get(value, name)
       : undefined;
-  // Equal numbers go by id, as in the app's own list.
   // oxlint-disable-next-line unicorn/consistent-function-scoping -- as above
   const byNumber = (key: string) => (a: Stored, b: Stored) =>
     (Number(a[key]) || 0) - (Number(b[key]) || 0) ||
@@ -61,7 +53,6 @@ export function startFirstScreen(
   const { document } = window;
   const files =
     openingFiles[mode === "dj" || mode === "node" ? mode : "single"];
-  /** Only what can be seen: the app gets the others when somebody scrolls. */
   function drawPictures() {
     const { bottom } = list?.getBoundingClientRect() ?? { bottom: 0 };
     for (const picture of pictures) {
@@ -71,8 +62,6 @@ export function startFirstScreen(
     }
   }
 
-  // After the first paint, which so many links would hold up. Safari before 17 knows no such links, and
-  // the app would take the files for asked for: there it looks for them itself, as it always did.
   window.setTimeout(() => {
     let last: HTMLLinkElement | undefined;
     for (const href of files ?? []) {
@@ -86,7 +75,6 @@ export function startFirstScreen(
       link.rel = "modulepreload";
       document.head.appendChild(link);
     }
-    // A browser loads about ten things of this kind at a time, and the app's own files go first.
     if (last) {
       last.addEventListener("load", drawPictures);
       last.addEventListener("error", drawPictures);
@@ -100,11 +88,8 @@ export function startFirstScreen(
     onAir = JSON.parse(
       window.localStorage.getItem("radio-last-on-air") ?? "null"
     );
-  } catch {
-    // Then each row says where the station is.
-  }
+  } catch {}
   const pictures: { row: Element; src: string; style: string }[] = [];
-  /** In place of the sign that stands there, once all of it can be drawn. */
   const drawPicture = ({ row, src, style }: (typeof pictures)[number]) => {
     const place = row.querySelector("[data-slot=media-artwork]");
     const image = document.createElement("img");
@@ -129,7 +114,6 @@ export function startFirstScreen(
     const square = squareLogos[logo];
     const src = picture ?? square ?? logo;
     if (src) {
-      // As the app draws them (radio-logo.tsx): the place has some room around a logo of any shape.
       const full = "object-fit:cover;padding:0";
       const logoStyle = square ? `${full};scale:1.35` : "";
       pictures.push({ row, src, style: picture ? full : logoStyle });
@@ -155,14 +139,12 @@ export function startFirstScreen(
     .toReversed();
   const sessionIds = new Set(session.map(({ id }) => id));
   const saved = read("localStorage", "radio-app-radios");
-  // Nobody scrolls past a hundred stations before the app is there.
   const own = saved
     .filter(({ enabled, id }) => enabled === true && !sessionIds.has(id))
     .toSorted(byNumber("order"))
     .slice(0, 100);
   list.replaceChildren(
     ...session.map(drawRow),
-    // A first visit keeps the default stations the server drew.
     ...(saved.length > 0 ? own.map(drawRow) : list.children)
   );
   screen.classList.remove("invisible");
@@ -177,7 +159,6 @@ export function startFirstScreen(
     press(target instanceof Element && target.closest("button"))
   );
 
-  // In the middle of a deploy the page may load again before the app is there.
   const key = "radio-first-screen";
   const search = screen.querySelector("input");
   try {
@@ -194,9 +175,7 @@ export function startFirstScreen(
     if (search && query) {
       search.value = query;
     }
-  } catch {
-    // Then it starts as any other page.
-  }
+  } catch {}
   window.addEventListener("pagehide", ({ persisted }) => {
     if (screen.isConnected && !persisted) {
       const pressed = list.querySelector<HTMLElement>("[aria-current]");

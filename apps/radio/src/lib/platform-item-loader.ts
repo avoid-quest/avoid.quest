@@ -27,7 +27,6 @@ type PlatformItemPayloadResult =
   | { error: { code: string; message: string; cause?: unknown }; ok: false };
 
 type PlatformItemLoadOptions = {
-  /** Stops what it asks, which can be many YouTube requests. */
   signal?: AbortSignal;
 };
 
@@ -38,7 +37,6 @@ type PlatformItemLoaderDependencies = {
     url: string,
     signal?: AbortSignal
   ) => Promise<PlatformItem>;
-  /** Spotify metadata from the server, matched to YouTube in the browser. */
   resolveSpotifyItem: (
     url: string,
     options?: PlatformItemLoadOptions
@@ -90,7 +88,6 @@ async function resolveYouTube(
       error: {
         cause: error,
         code: "YOUTUBE_CLIENT_RESOLUTION_FAILED",
-        // It may be gone, or YouTube may be: the servers that are asked say the same of both.
         message: "YouTube doesn't give it out right now.",
       },
       ok: false,
@@ -130,7 +127,6 @@ async function resolveExternalPlatform(
       error: {
         cause: error,
         code: "PLATFORM_CLIENT_RESOLUTION_FAILED",
-        // The server's words are for the listener, a browser's aren't.
         message:
           error instanceof AppError
             ? error.message
@@ -158,11 +154,6 @@ function unsupportedPlatform(
   };
 }
 
-/**
- * Why a Spotify or Mixcloud page the radio doesn't play (an artist, a
- * chart) can't load, said before asking the server; null for the rest.
- * A share link is only known once the server follows it.
- */
 function unplayablePageMessage(platform: string | null, url: string) {
   if (
     platform === "spotify" &&
@@ -199,7 +190,6 @@ export function createPlatformItemLoader({
     try {
       return await resolveExternalItem(url, signal);
     } catch (error) {
-      // Only the server sees where a short link leads.
       if (error instanceof AppError && error.code === PLATFORM_ITEM_IS_LIST) {
         return await readList(url, signal);
       }

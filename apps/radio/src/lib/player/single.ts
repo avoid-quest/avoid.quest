@@ -41,7 +41,6 @@ import { createTroubles, newIn, playStateOf } from "./telling";
 import { trackOf } from "./track";
 import type { DeckTrack } from "./track";
 
-/** Its channel in the mix. */
 const SINGLE = "single";
 
 type SingleMix = Mix<DeckTrack>;
@@ -64,7 +63,6 @@ const savedChannel = () => {
   return session?.channels.find(({ id }) => id === activeId);
 };
 
-/** The saved session as what should sound: a plain element, unless a speaker or a delay is set. */
 const savedMix = (): SingleMix => {
   const session = getPlaybackSession("single");
   const saved = savedChannel();
@@ -73,8 +71,6 @@ const savedMix = (): SingleMix => {
       [SINGLE]: {
         muted: saved?.muted,
         source: saved?.radio ? trackOf(saved.radio) : undefined,
-        // Louder than it was recorded only Web Audio could play it, and that stops on a locked iPhone.
-        // And a stored row may hold anything.
         volume:
           typeof saved?.volume === "number" ? Math.min(1, saved.volume) : 1,
       },
@@ -84,7 +80,6 @@ const savedMix = (): SingleMix => {
   return withSpeaker(mix, speakerSettings());
 };
 
-/** The same one, also under another id. */
 const isOneStation = (
   one: Radio | null | undefined,
   other: Radio
@@ -96,10 +91,6 @@ const savedOf = (mix: SingleMix) => {
   return { muted, radio: source?.radio ?? null, volume };
 };
 
-/**
- * Single mode on `createPlayer` of `@avoid.quest/media`. The mix says what should sound; what Radio
- * saves, and what its screens read, follows from that and from what the player says of it.
- */
 export function createSinglePlayback({
   openPlayer,
 }: {
@@ -108,14 +99,11 @@ export function createSinglePlayback({
   const addresses = createAddresses(askPlatform);
   let open: ScopedValue<Player<DeckTrack>> | undefined;
   let stopFollowing: (() => void) | undefined;
-  /** Another mode is on: what still comes from the screen is too late. */
   let isLeft = false;
   let saved: ReturnType<typeof savedOf> | undefined;
   let troubleOf = createTroubles(addresses, { mode: "single" });
-  /** Why it doesn't play, as the screen shows it until somebody tries something. */
   let shown: AudioError | null = null;
   let whenSwitchFails: ((failure: SingleSelectionFailure) => void) | undefined;
-  /** What Unmute goes back to after the slider was dragged down to zero. */
   let audible = 1;
 
   const save = (mix: SingleMix): void => {
@@ -138,15 +126,10 @@ export function createSinglePlayback({
         }
       });
     } catch (error) {
-      // What was there is damaged, and it plays all the same.
       reportFirstFailureOf("persistPlaybackSession", { mode: "single" })(error);
     }
   };
 
-  /**
-   * Follows the list of stations, where one was edited or deleted. That happens in every tab: what
-   * another tab chose since stays saved.
-   */
   const replace = (now: Player<DeckTrack>, station: Radio | null): void => {
     const track = sourceIn(now.mix);
     if (saved && track && !isOneStation(savedChannel()?.radio, track.radio)) {
@@ -172,7 +155,6 @@ export function createSinglePlayback({
     }
     const trouble = troubleOf(now);
     if (trouble?.playsOn) {
-      // The last station goes on, so this isn't about what the screen shows.
       const { radio, userMessage } = trouble.error;
       if (radio) {
         whenSwitchFails?.({ message: userMessage, station: radio });
@@ -188,7 +170,6 @@ export function createSinglePlayback({
     }));
   };
 
-  /** The player, which the screen and the first press may ask for before the mode manager does. */
   const player = (): Player<DeckTrack> | undefined => {
     if (!(open || isLeft)) {
       open = acquireScopedSync(
@@ -205,7 +186,6 @@ export function createSinglePlayback({
     return open?.value;
   };
 
-  /** Says why when Single doesn't play this kind of thing. */
   const isRefused = (radio: Radio | undefined): boolean => {
     try {
       validateRadioForMode(radio ?? null, "single");
@@ -228,7 +208,6 @@ export function createSinglePlayback({
       return;
     }
     showError(null);
-    // Why it doesn't is in the state, which `follow` tells.
     await Effect.runPromise(Effect.ignore(now.play(SINGLE)));
   };
 
@@ -259,7 +238,6 @@ export function createSinglePlayback({
         isOneStation(radio, station) &&
         !Equal.equals(radio, station)
       ) {
-        // The same track plays on, and moves to another address if it has one now.
         replace(now, station);
       }
     },

@@ -12,12 +12,9 @@ import type { PlatformTrack } from "@/lib/platform-types";
 import { streamFormatOf } from "@/lib/source-strip";
 import { generateId } from "@/lib/types";
 
-/** What plays: a station, a song, an input, or one track of an album. */
 export interface DeckTrack {
-  /** Another one for every load, so that loading the same station again starts it anew. */
   readonly id: string;
   readonly radio: Radio;
-  /** For a microphone that hears its own speaker. */
   readonly echoCancellation?: boolean | undefined;
 }
 
@@ -26,17 +23,14 @@ export const trackOf = (radio: Radio): DeckTrack => ({
   radio,
 });
 
-/** The address a track is asked for by, "" when it has none. */
 const addressOf = (track: PlatformTrack): string => {
   const lazy = "videoId" in track && track.videoId ? `yt:${track.videoId}` : "";
   const known = validatePlaybackStreamUrl(track.streamUrl || lazy);
   return known.ok ? known.normalizedUrl : "";
 };
 
-/** A radio as what its deck plays through: an album from the track it is at, or itself alone. */
 export function queueOf(radio: Radio): Queue<DeckTrack> {
   const metadata = radio.platformMetadata;
-  // A restored or imported session is read loosely: a malformed list is none.
   const tracks: readonly PlatformTrack[] =
     metadata &&
     isCollection(metadata) &&

@@ -16,7 +16,6 @@ type Stores = Record<
   object | string | undefined
 >;
 
-// As the build fills it in.
 const FILES = {
   dj: ["/assets/dj.js"],
   node: ["/assets/node.js"],
@@ -31,13 +30,11 @@ const defaultNames = radios
   .toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0))
   .map(({ name }) => name);
 
-/** TanStack DB's stored shape. */
 const stored = (rows: Record<string, unknown>[]) =>
   Object.fromEntries(
     rows.map((data) => [`s:${String(data.id)}`, { data, versionKey: "v" }])
   );
 
-/** jsdom lays nothing out: here the list has room for seven rows, one under another. */
 function getBoundingClientRect(this: HTMLElement) {
   const index = [...(this.parentElement?.children ?? [])].indexOf(this);
   return this.matches("[data-stations]")
@@ -58,7 +55,6 @@ const save = (storage: Storage, key: string, value?: object | string) =>
     typeof value === "string" ? value : JSON.stringify(value)
   );
 
-/** Runs the page's script as a browser does: from its text, on its own. */
 function open(
   { kept, local, onAir, session, settings }: Partial<Stores> = {},
   knowsModulepreload = true
@@ -71,7 +67,6 @@ function open(
   );
   Object.assign(window.HTMLElement.prototype, { getBoundingClientRect });
   window.HTMLImageElement.prototype.decode = decode;
-  // jsdom knows none.
   window.DOMTokenList.prototype.supports = (token: string) =>
     token === "modulepreload" && knowsModulepreload;
   save(window.localStorage, "radio-app-radios", local);
@@ -93,14 +88,12 @@ function open(
   return {
     buttons,
     document,
-    /** Goes to another page, and says what the next one finds. */
     leave: (persisted = false): string | undefined => {
       window.dispatchEvent(
         new window.PageTransitionEvent("pagehide", { persisted })
       );
       return window.sessionStorage.getItem("radio-first-screen") ?? undefined;
     },
-    /** The last of the app's files is there. */
     load: () => {
       const links = document.querySelectorAll("link");
       links.item(links.length - 1).dispatchEvent(new window.Event("load"));
@@ -115,11 +108,6 @@ function open(
   };
 }
 
-/**
- * A page of its own, because other tests share the collections. The app lists
- * stations from damaged storage, then saves and lists more itself; each time the
- * script reads the same storage.
- */
 const APP_PAGE = `
 import { JSDOM } from "jsdom";
 const { window } = new JSDOM("", { pretendToBeVisual: true, url: "https://radio.test" });
@@ -160,7 +148,6 @@ console.log("RESULT" + JSON.stringify([first, await list(stores())]));
 process.exit(0);
 `;
 
-/** What the app lists, and what was stored then. */
 const visitsSchema = z.array(
   z.object({
     mode: z.string(),
@@ -233,7 +220,6 @@ describe("the first screen's script", () => {
           'link[rel="modulepreload"]'
         ),
       ].map((link) => link.getAttribute("href"));
-    // The first paint doesn't wait for them.
     expect(links()).toEqual([]);
     await jest.advanceTimersByTimeAsync(5);
     expect(links()).toEqual(files);
@@ -346,7 +332,6 @@ describe("the first screen's script", () => {
     const again = open({ kept: first.leave() });
     expect(again.pressed()).toEqual([defaultNames[1]]);
     expect(again.search()?.value).toBe("jazz");
-    // It read what was kept; its own first screen is what the next one gets.
     again.document.querySelector("[data-first-screen]")?.remove();
     expect(again.leave()).toBeUndefined();
   });
@@ -379,7 +364,6 @@ const station = (id: string) => ({
 const rowsOf = async (onAir: object | string, ids: string[]) => {
   const page = open({ local: stored(ids.map(station)), onAir });
   await jest.advanceTimersByTimeAsync(20);
-  // The app's files come first.
   expect(page.document.querySelector("[data-stations] img")).toBeNull();
   page.load();
   await jest.advanceTimersByTimeAsync(20);

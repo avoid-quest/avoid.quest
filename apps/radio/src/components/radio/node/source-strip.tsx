@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   AudioKnob,
   Button,
@@ -31,14 +30,6 @@ import { formatPan, formatSpeed, formatTime } from "../dj/shared/format-utils";
 import { SeekableProgress } from "../seekable-progress";
 import { InputChannelSelect, InputLiveButton } from "./audio-input-controls";
 import { useNodeVisibility } from "./use-node-visibility";
-
-/**
- * The channel strip every Node source has, built from props so the canvas
- * node, the Rack row, the inspector and DJ's deck strip share its pieces.
- *
- * The meter taps the sound after its fader, so it follows the fader, not
- * the trim or solo, which act later on the lane's cables.
- */
 
 export type StripKind = "station" | "platform" | "file" | "deviceIn";
 
@@ -74,10 +65,6 @@ const MEDIA_CONTROLS = [
   "cueListen",
 ] as const;
 
-/**
- * What each kind of source can set or show on its strip: live radio can't
- * seek, and an input has no speed.
- */
 export const STRIP_CONTROLS: Record<StripKind, readonly StripControl[]> = {
   deviceIn: [...COMMON_CONTROLS, "monitor", "channels", "echoCancellation"],
   file: MEDIA_CONTROLS,
@@ -94,7 +81,6 @@ export function hasStripControl(
 
 const METER_HINT = "Level after the fader";
 const SOLO_HINT = "Solo: only soloed sources play";
-/** The meter taps before solo, so it still moves while solo silences it. */
 const SOLOED_OUT_HINT = "Silenced: another source is soloed";
 
 function formatTrim(db: number): string {
@@ -102,7 +88,6 @@ function formatTrim(db: number): string {
   return `${rounded > 0 ? "+" : ""}${rounded} dB`;
 }
 
-/** The lane's stereo level, measured while shown. */
 export function StripMeter({
   target,
   soundId,
@@ -110,12 +95,10 @@ export function StripMeter({
   title = METER_HINT,
   soloedOut = false,
 }: {
-  /** What it measures, e.g. the station: its name for a screen reader. */
   target: string;
   soundId: string | null;
   className?: string;
   title?: string;
-  /** Another source is soloed, so this one is silent past its meter. */
   soloedOut?: boolean;
 }) {
   const { ref, visible } = useNodeVisibility<HTMLDivElement>();
@@ -146,7 +129,6 @@ const SOLO = "data-pressed:bg-warning/20";
 const SOLOED_OUT = "ring-warning/40 ring-1 ring-inset";
 /* oxlint-enable shadcn/no-restyle */
 
-/** M and S: the source's mute, and its solo on the lane. */
 export function StripMuteSolo({
   target,
   muted,
@@ -159,9 +141,7 @@ export function StripMuteSolo({
   target: string;
   muted: boolean;
   solo: boolean;
-  /** Another source is soloed: this S shows it's silenced, unpressed. */
   soloedOut?: boolean;
-  /** Hide when the adjacent volume control already exposes mute. */
   showMute?: boolean;
   onToggleMute: () => void;
   onToggleSolo: () => void;
@@ -200,14 +180,11 @@ export function StripMuteSolo({
 type KnobProps = {
   value: number;
   onChange: (value: number) => void;
-  /** Visible caption: DJ's "PAN", the inspector's "Pan". */
   label: string;
   ariaLabel: string;
-  /** A MIDI-learnable target, as DJ's deck knobs have. */
   targetId?: string;
 };
 
-/** Pan, -1 (left) to 1 (right), centred by a double-click. */
 export function StripPanKnob(props: KnobProps) {
   return (
     <ChannelSlider
@@ -222,7 +199,6 @@ export function StripPanKnob(props: KnobProps) {
   );
 }
 
-/** Speed on a log scale, 1x at the centre, as the engine clamps it. */
 export function StripSpeedKnob(props: KnobProps) {
   return (
     <ChannelSlider
@@ -239,15 +215,12 @@ export function StripSpeedKnob(props: KnobProps) {
 }
 
 export type CompactSourceStripProps = {
-  /** What the controls name, e.g. the station. */
   target: string;
   soundId: string | null;
   muted: boolean;
   solo: boolean;
-  /** Another source is soloed, so this one is silenced. */
   soloedOut?: boolean;
   pan: number;
-  /** Hide when the adjacent volume control already exposes mute. */
   showMute?: boolean;
   onToggleMute: () => void;
   onToggleSolo: () => void;
@@ -255,7 +228,6 @@ export type CompactSourceStripProps = {
   className?: string;
 };
 
-/** The strip under a source's play and volume: meter, M and S, pan. */
 export function CompactSourceStrip({
   target,
   soundId,
@@ -310,7 +282,6 @@ export function CompactSourceStrip({
   );
 }
 
-/** One label and value of a Station's stream details. */
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs">
@@ -324,9 +295,7 @@ export type StationDetails = {
   isPlaying: boolean;
   isBuffering: boolean;
   format: "hls" | "progressive";
-  /** kbps, from now playing, else from Radio Browser; null when unknown. */
   bitrate: number | null;
-  /** Radio Browser's codec, when it listed one. */
   codec: string | null;
 };
 
@@ -337,7 +306,6 @@ function bufferingState({ isBuffering, isPlaying }: StationDetails): string {
   return isBuffering ? "Buffering…" : "Steady";
 }
 
-/** A live Station's read-only stream details. */
 function StationDetailList({ details }: { details: StationDetails }) {
   return (
     <dl className="flex flex-col gap-1" data-slot="station-details">
@@ -357,14 +325,12 @@ function StationDetailList({ details }: { details: StationDetails }) {
 export type MediaTransportProps = {
   soundId: string | null;
   strip: MediaStrip;
-  /** A cue output is set and the browser can route to it. */
   canCueListen: boolean;
   onSeek: (position: number) => void;
   onSetCue: () => void;
   onJumpToCue: () => void;
 };
 
-/** A Track's or File's seek bar, loop, cue and cue listen. */
 function MediaTransport({
   target,
   soundId,
@@ -467,7 +433,6 @@ export type InputControls = {
   onEchoCancellationChange: (enabled: boolean) => void;
 };
 
-/** An Audio input's Monitor (Go live), channels and echo cancellation. */
 function InputStripControls({
   target,
   input,
@@ -521,21 +486,15 @@ export type SourceStripProps = {
   soundId: string | null;
   strip: SourceStripData;
   muted: boolean;
-  /** Another source is soloed, so this one is silenced. */
   soloedOut?: boolean;
-  /** Hide when the adjacent volume control already exposes mute. */
   showMute?: boolean;
   onToggleMute: () => void;
-  /** A knob turn or toggle; the inspector takes the undo step on release. */
   onStripChange: (patch: Partial<MediaStrip & InputStrip>) => void;
-  /** Set for a Track or File. */
   media?: MediaTransportProps;
   station?: StationDetails;
-  /** Set for an Audio input. */
   input?: InputControls;
 };
 
-/** The full strip in the inspector: every control the kind can use. */
 export function SourceStrip({
   kind,
   target,
@@ -558,7 +517,6 @@ export function SourceStrip({
       onStripChange(patch);
     }
   );
-  // One trailing commit keeps every changed control, not just the last one.
   const changeStrip = (patch: Partial<MediaStrip & InputStrip>) => {
     pendingChange.current = { ...pendingChange.current, ...patch };
     throttledChange(pendingChange.current);

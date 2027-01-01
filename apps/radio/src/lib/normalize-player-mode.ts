@@ -1,11 +1,3 @@
-/**
- * Player Mode Normalisation
- *
- * The modes the app offers are Single, Node and DJ. Node replaced Multiple,
- * so a stored or synced "multiple" maps to "node", and anything else unknown
- * falls back to "single".
- */
-
 const PLAYER_MODES = ["single", "node", "dj"] as const;
 export type PlayerMode = (typeof PLAYER_MODES)[number];
 

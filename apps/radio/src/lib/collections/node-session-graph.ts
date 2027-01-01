@@ -10,7 +10,6 @@ import {
 } from "./playback-sessions";
 import type { PlaybackSessionRecord } from "./playback-sessions";
 
-/** Prepares and validates the entire session without writing or collecting models. */
 export function prepareNodeSessionGraph(
   graph: NodeGraph,
   masterVolume?: number
@@ -39,7 +38,6 @@ export function prepareNodeSessionGraph(
   );
 }
 
-/** Validate and store a patch; a future patch requires an explicit replacement. */
 export function writeNodeSessionGraph(
   graph: NodeGraph,
   masterVolume?: number,

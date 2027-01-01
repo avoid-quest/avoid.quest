@@ -14,7 +14,6 @@ type UniversalParamsProps = {
   midiTargetPrefix?: string;
 };
 
-/** What every effect has: how much of it is heard, and how loud it goes in and comes out. */
 export function UniversalParams({
   effect,
   onUpdate,

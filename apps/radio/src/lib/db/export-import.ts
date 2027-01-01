@@ -63,13 +63,7 @@ import {
   validateNamModelBackup,
 } from "./nam-backup";
 
-/** A backup with only stations and settings an older release can apply. */
 const LIBRARY_EXPORT_VERSION = 2;
-/**
- * A backup with Node data: a patch, its models, or the "node" mode. Releases
- * before Node refuse it as newer instead of half-applying it. This is also
- * the newest version this release imports.
- */
 const EXPORT_VERSION = 3;
 const STORAGE_KEY_LAST_EXPORT = "radioproxy_last_export";
 const DATA_FRAGMENT_LENGTH = 6;
@@ -85,12 +79,10 @@ function normalizeImportedSettings(
   if (importedPlayer !== undefined && !isRecord(importedPlayer)) {
     throw new Error("Invalid player settings");
   }
-  // Backups from before Node say "multiple"; an unknown mode becomes Single.
   const importedMode = importedPlayer?.mode ?? undefined;
   const mode =
     importedMode === undefined ? undefined : normalizePlayerMode(importedMode);
   const restore = importedPlayer?.restoreStateOnLoad;
-  // Validate the imported fields without filling omitted merge preferences.
   const { player } = settingsCollection.validateData(
     { id: SETTINGS_ID, player: { mode, restoreStateOnLoad: restore } },
     "insert"
@@ -102,10 +94,6 @@ function normalizeImportedSettings(
   };
 }
 
-/**
- * Parses a Node patch through the same gate as a stored one: Zod, then
- * `openNodeGraph`, then `validate()`. Any problem throws.
- */
 function parseImportedNodeGraph(raw: unknown): NodeGraph {
   const migration = openNodeGraph(raw);
   if (migration.status === "read-only") {
@@ -121,13 +109,6 @@ function parseImportedNodeGraph(raw: unknown): NodeGraph {
   return migration.graph;
 }
 
-/**
- * The Node patch a backup carries, or null when it carries none. A Multiple
- * session converts the way the Multiple → Node migration converts a stored
- * one, keeping stations the backup or this library saved, and session
- * stations still in this tab. Throws on anything invalid, so an import fails
- * closed before it changes anything.
- */
 function readImportedNodePatch(importData: DatabaseExport): NodeGraph | null {
   const { sessions } = importData;
   if (sessions === undefined) {
@@ -144,8 +125,6 @@ function readImportedNodePatch(importData: DatabaseExport): NodeGraph | null {
   if (!(isRecord(multiple) && Array.isArray(multiple.channels))) {
     throw new Error("Invalid Multiple session");
   }
-  // Through the same gate, so a snapshot the session schema rejects fails
-  // here, before any change, and not halfway through the import.
   return parseImportedNodeGraph(
     buildNodeGraphFromMultipleRecord(
       multiple,
@@ -157,7 +136,6 @@ function readImportedNodePatch(importData: DatabaseExport): NodeGraph | null {
   );
 }
 
-/** Graph-only backups omit the Speakers level, so imports default to 1. */
 function readImportedMasterVolume(
   importData: DatabaseExport
 ): number | undefined {
@@ -182,13 +160,6 @@ function readImportedMasterVolume(
   return value;
 }
 
-/**
- * A patch import stores its Speakers level in the session; while Node is the
- * running mode, its outputs take it too, as a change of the control would.
- * Otherwise Node's activation applies it. The running mode is the
- * lifecycle's, read once loaded: the imported setting can name Node while
- * another mode still plays.
- */
 function applyImportedMasterVolume(): Promise<void> {
   return Promise.all([
     import("@/lib/mode-lifecycle-requests"),
@@ -204,10 +175,6 @@ function applyImportedMasterVolume(): Promise<void> {
     .catch(reportFailureOf("applyImportedVolume"));
 }
 
-/**
- * Applies prevalidated collection changes together, then commits the imported
- * open patch as an undo step only once all of it is saved.
- */
 async function applyImportedChanges(
   graph: NodeGraph | null,
   writeData: () => void,
@@ -230,8 +197,6 @@ async function applyImportedChanges(
           await collection.utils.acceptMutations(pending);
         }
       } catch (error) {
-        // Adapters can have persisted an earlier collection before one fails.
-        // Restore both their storage caches and synced rows before rollback.
         const restore = {
           mutations: pending.mutations.map((mutation) => ({
             ...mutation,
@@ -387,7 +352,6 @@ function getExportVersion(
   return hasNodeData ? EXPORT_VERSION : LIBRARY_EXPORT_VERSION;
 }
 
-/** The Node patch for a file backup, when the node session holds one. */
 function exportSessions(): DatabaseExport["sessions"] {
   const session = playbackSessionsCollection.state.get("node");
   return session?.graph
@@ -395,10 +359,6 @@ function exportSessions(): DatabaseExport["sessions"] {
     : undefined;
 }
 
-/**
- * The file backup: stations, settings and the Node patch. A share link
- * leaves the patch out.
- */
 export const createDatabaseExport = async (): Promise<DatabaseExport> => {
   flushPlaybackSessionWrites();
   const radios = Array.from(radiosCollection.state.values());
@@ -419,7 +379,6 @@ export const createDatabaseExport = async (): Promise<DatabaseExport> => {
   return { ...backup, version: getExportVersion(backup) };
 };
 
-/** What a backup file holds. Older releases read a pitch and a past show from it, too. */
 export const backupText = (backup: DatabaseExport): string =>
   JSON.stringify(
     backup,
@@ -427,11 +386,7 @@ export const backupText = (backup: DatabaseExport): string =>
     2
   );
 
-/**
- * Export the entire database to a JSON file
- */
 export const exportDatabase = async (): Promise<void> => {
-  // Check if we're in browser environment
   if (typeof window === "undefined") {
     throw new Error("Export can only be used in browser environment");
   }
@@ -450,7 +405,6 @@ export const exportDatabase = async (): Promise<void> => {
     link.remove();
     URL.revokeObjectURL(url);
 
-    // Store export timestamp
     getBrowserStorage("localStorage")?.setItem(
       STORAGE_KEY_LAST_EXPORT,
       new Date().toISOString()
@@ -471,11 +425,7 @@ export const exportDatabase = async (): Promise<void> => {
   }
 };
 
-/**
- * Generate a shareable URL with compressed data in the fragment
- */
 export const generateShareUrl = (): string => {
-  // Check if we're in browser environment
   if (typeof window === "undefined") {
     throw new Error(
       "Share URL generation can only be used in browser environment"
@@ -497,10 +447,8 @@ export const generateShareUrl = (): string => {
     };
 
     const jsonString = JSON.stringify(exportData);
-    // Use compressToBase64 directly - it handles both compression and base64 encoding
     const base64 = LZString.compressToBase64(jsonString);
 
-    // Generate URL pointing to the import page
     const baseUrl = window.location.origin;
     const importUrl = new URL("/import", baseUrl);
     importUrl.hash = `#data=${encodeURIComponent(base64)}`;
@@ -512,7 +460,6 @@ export const generateShareUrl = (): string => {
 };
 
 export const copyShareUrlToClipboard = async (): Promise<void> => {
-  // Check if we're in browser environment
   if (typeof window === "undefined") {
     throw new Error(
       "Clipboard operations can only be used in browser environment"
@@ -529,14 +476,8 @@ export const copyShareUrlToClipboard = async (): Promise<void> => {
   }
 };
 
-/** Where import data comes from: a file backup, or a share link. */
 type ImportSource = "backup" | "share-link";
 
-/**
- * Parse import data from JSON string. A share link never carries a Node
- * patch (share-by-URL patches are later work, with their own stripping), so
- * one in a link is dropped unread rather than replacing the local patch.
- */
 export const parseImportData = (
   dataString: string,
   source: ImportSource = "backup"
@@ -559,7 +500,6 @@ export const parseImportData = (
   }
 };
 
-/** Throws for a station that the library doesn't take. Its id can be a number in an old backup. */
 function checkImportedRadio(radio: unknown): asserts radio is Radio {
   if (!isRecord(radio)) {
     throw new Error("Invalid radio data");
@@ -571,7 +511,6 @@ function checkImportedRadio(radio: unknown): asserts radio is Radio {
   );
 }
 
-/** What is in them stays untrusted: `readImportedNodePatch` parses it. */
 function readImportedSessions(sessions: unknown): DatabaseExport["sessions"] {
   if (sessions === undefined) {
     return undefined;
@@ -586,9 +525,6 @@ function readImportedSessions(sessions: unknown): DatabaseExport["sessions"] {
   return { multiple, node };
 }
 
-/**
- * Validate import data structure
- */
 export const validateImportData = (data: unknown): DatabaseExport => {
   if (!isRecord(data)) {
     throw new Error("Invalid data format");
@@ -629,10 +565,8 @@ export const validateImportData = (data: unknown): DatabaseExport => {
     version,
   };
   if (foundSongs !== undefined) {
-    // One that doesn't read as a song is no reason to refuse the stations.
     importData.foundSongs = readFoundSongs(foundSongs);
   }
-  // Refuse an invalid patch here, before any preview or change.
   const graph = readImportedNodePatch(importData);
   importData.missingNamModels = validateMissingNamModels(
     data.missingNamModels,
@@ -647,9 +581,6 @@ export const validateImportData = (data: unknown): DatabaseExport => {
   return importData;
 };
 
-/**
- * Extract and parse data from URL fragment
- */
 export const importFromUrl = (url: string): DatabaseExport => {
   try {
     const urlObj = new URL(url);
@@ -660,7 +591,6 @@ export const importFromUrl = (url: string): DatabaseExport => {
     }
 
     const base64Data = decodeURIComponent(fragment.slice(DATA_FRAGMENT_LENGTH));
-    // decompressFromBase64 returns the original string directly (not compressed data)
     const jsonString = LZString.decompressFromBase64(base64Data);
 
     if (!jsonString) {
@@ -673,9 +603,6 @@ export const importFromUrl = (url: string): DatabaseExport => {
   }
 };
 
-/**
- * Import data from file
- */
 export const importFromFile = async (file: File): Promise<DatabaseExport> => {
   let content: string;
   try {
@@ -686,9 +613,6 @@ export const importFromFile = async (file: File): Promise<DatabaseExport> => {
   return parseImportData(content);
 };
 
-/**
- * Preview what changes would be made during import
- */
 export const previewImportChanges = (
   importData: DatabaseExport
 ): ImportPreview => {
@@ -742,9 +666,6 @@ export const previewImportChanges = (
   };
 };
 
-/**
- * Replace all data with imported data
- */
 const applyReplacement = async (importData: DatabaseExport): Promise<void> => {
   try {
     const validated = validateImportData(importData);
@@ -798,12 +719,6 @@ const applyReplacement = async (importData: DatabaseExport): Promise<void> => {
   }
 };
 
-/**
- * The patch with each Station snapshot of a merged station renamed to the
- * id the merge keeps it under: the matching local record's, or the fresh id
- * of an inserted one. Snapshots sync to the library by id first, so a
- * backup id another local station holds would point the Station there.
- */
 function remapMergedStationIds(
   graph: NodeGraph,
   ids: ReadonlyMap<string, string>
@@ -822,11 +737,6 @@ function remapMergedStationIds(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/**
- * The local record with what a merged backup station changes. The full
- * record is validated, keeping preferences and the optional metadata older
- * backups omit.
- */
 function prepareMergedRadio(local: RadioRecord, imported: Radio): RadioRecord {
   return radiosCollection.validateData(
     {
@@ -846,9 +756,6 @@ function prepareMergedRadio(local: RadioRecord, imported: Radio): RadioRecord {
   );
 }
 
-/**
- * Merge imported data with existing data
- */
 const applyMerge = async (importData: DatabaseExport): Promise<void> => {
   try {
     const validated = validateImportData(importData);
@@ -859,10 +766,8 @@ const applyMerge = async (importData: DatabaseExport): Promise<void> => {
     const existingRadios = Array.from(radiosCollection.state.values());
     const inserts: RadioRecord[] = [];
     const updates = new Map<string, RadioRecord>();
-    // Backup station id -> the id the merge keeps that station under.
     const mergedIds = new Map<string, string>();
 
-    // Merge radios using similar logic to syncRadioData
     const existingRadiosMap = new Map(
       existingRadios.map((radio) => [radio.name, radio])
     );
@@ -879,7 +784,6 @@ const applyMerge = async (importData: DatabaseExport): Promise<void> => {
         if (backupId !== undefined) {
           mergedIds.set(backupId, existing.id);
         }
-        // Check if radio data has changed
         if (hasRadioImportChanges(existing, importedRadio)) {
           updates.set(
             existing.id,
@@ -891,7 +795,6 @@ const applyMerge = async (importData: DatabaseExport): Promise<void> => {
           updatedRadiosCount += 1;
         }
       } else {
-        // New radio - add with disabled state
         const maxOrder = Math.max(
           ...existingRadios.map((r) => r.order || 0),
           0
@@ -947,24 +850,16 @@ const applyMerge = async (importData: DatabaseExport): Promise<void> => {
   }
 };
 
-/**
- * Get the last export date from localStorage
- */
 export const getLastExportDate = (): string | null =>
   getBrowserStorage("localStorage")?.getItem(STORAGE_KEY_LAST_EXPORT) ?? null;
 
-/**
- * Check if URL contains import data
- */
 export const hasImportDataInUrl = (): boolean => {
-  // Check if we're in browser environment
   if (typeof window === "undefined") {
     return false;
   }
   return window.location.hash.startsWith("#data=");
 };
 
-/** Restore local model assets first, then apply the backup. */
 async function importWithNamModels(
   importData: DatabaseExport,
   apply: (data: DatabaseExport) => Promise<void>
@@ -1005,7 +900,6 @@ async function importWithNamModels(
         ...validated.sessions,
         node: {
           ...validated.sessions?.node,
-          // `graph` is settled, and is read once more.
           balanced: true,
           graph: prepared.graph,
         },
@@ -1022,20 +916,14 @@ async function importWithNamModels(
   }
 }
 
-/** Replace a backup after all required local NAM assets have been restored. */
 export const replaceImportedData = (
   importData: DatabaseExport
 ): Promise<void> => importWithNamModels(importData, applyReplacement);
 
-/** Merge the library and replace its patch after restoring local NAM assets. */
 export const mergeImportedData = (importData: DatabaseExport): Promise<void> =>
   importWithNamModels(importData, applyMerge);
 
-/**
- * Auto-import from URL on page load
- */
 export const autoImportFromUrl = (): DatabaseExport | null => {
-  // Check if we're in browser environment
   if (typeof window === "undefined") {
     return null;
   }
@@ -1047,7 +935,6 @@ export const autoImportFromUrl = (): DatabaseExport | null => {
   try {
     const importedData = importFromUrl(window.location.href);
 
-    // Clear the URL fragment after successful import
     const url = new URL(window.location.href);
     url.hash = "";
     window.history.replaceState({}, "", url.toString());

@@ -18,7 +18,6 @@ function resolveDeviceLabel(
   return device?.label || "On";
 }
 
-/** Where the audio goes, in one line. Click to change it in audio settings. */
 export function MixerRouting() {
   const audioSettings = useAudioSettings();
   const delaySettings = useDelaySettings();

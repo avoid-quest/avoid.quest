@@ -1,13 +1,3 @@
-/**
- * Node MIDI Actions
- *
- * Every node param in the patch as a MIDI action, addressed
- * `node:<nodeId>:<paramKey>` (and `node:<nodeId>:chain:<chainId>:<key>` for
- * a split's branches). Each node's actions form one group named after its
- * title, so they list in MIDI settings. A dispatch is a graph commit, the
- * same as a knob turn, so node playback applies it and undo covers it.
- */
-
 import {
   isEffectContainer,
   knobsOf,
@@ -40,13 +30,11 @@ import type { GraphNode, NativeNode, NodeGraph } from "@/lib/node-graph/schema";
 import { findChain, formerTarget, readNumber } from "./effect-params";
 import { NODE_TARGET_PREFIX } from "./midi-control";
 import type { MidiAction, MidiTargetId } from "./types";
-/** Applies an edit to the patch; the default commits to the node store. */
 export type NodeMidiCommit = (
   update: (graph: NodeGraph) => NodeGraph,
   history?: NodeCommitHistory
 ) => void;
 
-/** A node as it is when a knob moves. */
 type NodeNow = () => GraphNode | undefined;
 
 const effectIn = (node: GraphNode | undefined) =>
@@ -57,7 +45,6 @@ const CHAIN_PARAMS = [
   ["pan", "pan", -1, 1, 0.01],
 ] as const;
 
-/** `node:<nodeId>`, the prefix every target on the node starts with. */
 export function nodeMidiTargetPrefix(nodeId: string): MidiTargetId {
   return `${NODE_TARGET_PREFIX}${nodeId}`;
 }
@@ -88,7 +75,6 @@ function effectActions(
     },
   ];
   for (const param of knobsOf(effect.type)) {
-    // A mapping's transform can reach past 0..1: openDAW's keeps it in range.
     const { mapping } = param;
     actions.push({
       ...formerTarget(prefix, effect.type, param.key),
@@ -182,10 +168,6 @@ function nativeActions(
   });
 }
 
-/**
- * The MIDI group for each node with params: its title, numbered when the
- * patch has more than one ("Compressor", "Compressor 2").
- */
 function nodeMidiGroups(graph: NodeGraph): Map<string, string> {
   const groups = new Map<string, string>();
   const seen = new Map<string, number>();
@@ -205,11 +187,6 @@ function nodeMidiGroups(graph: NodeGraph): Map<string, string> {
   return groups;
 }
 
-/**
- * What the actions depend on: nodes with params, their groups and a split's
- * branches and envelope stage counts. Knob turns leave it alone, so MIDI
- * settings and every learn badge re-render only when the patch's shape changes.
- */
 export function nodeMidiSignature(graph: NodeGraph): string {
   const groups = nodeMidiGroups(graph);
   return graph.nodes
@@ -240,11 +217,6 @@ const commitToNodeStore: NodeMidiCommit = (update, history) => {
   commitNodeGraph(update, undefined, history);
 };
 
-/**
- * Every FX and native strip param in `graph` as a MIDI action. A continuous
- * move folds into the next undo step, like a knob turn; toggling an effect
- * is a step of its own.
- */
 export function createNodeMidiActions(
   graph: NodeGraph,
   commit: NodeMidiCommit = commitToNodeStore,

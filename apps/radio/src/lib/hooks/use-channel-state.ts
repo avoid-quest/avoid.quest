@@ -7,7 +7,6 @@ import type { ChannelRuntimeState } from "@/lib/stores/playback-runtime-store";
 
 import { usePlaybackSessionSelector } from "./use-dj-session";
 
-/** A channel as views render it. */
 type ChannelViewState = PlaybackChannelRecord & ChannelRuntimeState;
 
 export function useChannelState(

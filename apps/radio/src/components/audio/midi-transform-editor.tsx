@@ -1,8 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-/**
- * Editor for MIDI mapping transforms (invert, min/max, curve).
- */
-
 import {
   Button,
   Select,
@@ -60,7 +55,6 @@ export function MidiTransformEditor({
 
   return (
     <div className="space-y-3">
-      {/* Invert */}
       <label className="flex items-center gap-2 text-xs" htmlFor={invertId}>
         <Switch
           checked={transform.invert}
@@ -70,7 +64,6 @@ export function MidiTransformEditor({
         Invert
       </label>
 
-      {/* Min */}
       <div className="space-y-0.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs">Min</span>
@@ -89,7 +82,6 @@ export function MidiTransformEditor({
         />
       </div>
 
-      {/* Max */}
       <div className="space-y-0.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs">Max</span>
@@ -108,7 +100,6 @@ export function MidiTransformEditor({
         />
       </div>
 
-      {/* Curve */}
       <div className="space-y-0.5">
         <span className="text-muted-foreground text-xs">Curve</span>
         <Select onValueChange={updateCurve} value={transform.curve}>
@@ -123,7 +114,6 @@ export function MidiTransformEditor({
         </Select>
       </div>
 
-      {/* Reset */}
       <Button
         className="w-full"
         onClick={resetTransform}

@@ -12,7 +12,6 @@ export type TrackFlowNode = FlowNode<
   "platform"
 >;
 
-/** The canvas adds the source's audio port to its shared controls. */
 export function TrackNode(props: FlowNodeProps<TrackFlowNode>) {
   const lane = useSourceLane(props.id);
   return (

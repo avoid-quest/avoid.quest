@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: namespace required to spy on the Sentry integration
 import * as Sentry from "@sentry/core";
 
 import {
@@ -39,7 +38,6 @@ let isEnabled: ReturnType<typeof spyOn<typeof Sentry, "isEnabled">>;
 beforeEach(() => {
   capturedScope = undefined;
   isEnabled = spyOn(Sentry, "isEnabled").mockReturnValue(true);
-  // Keep real scope handling, but never initialize a client or send telemetry.
   captureException = spyOn(Sentry, "captureException").mockImplementation(
     () => {
       capturedScope = Sentry.getCurrentScope().getScopeData();
@@ -166,8 +164,6 @@ describe("reporting policy", () => {
     ]);
   });
 
-  // RADIO-26: non-Error rejections were wrapped as AppError and reported as the
-  // generic safe message only, so Sentry never showed the original cause.
   test("reports a non-Error rejection as a reportable Error that keeps the cause", () => {
     const rejection = "synthetic-mode-lifecycle-chunk-rejection";
     expect(
@@ -350,8 +346,6 @@ describe("handled playback and transport policy", () => {
     expect(capturedScope?.tags.error_code).toBe(errorCode);
   });
 
-  // RADIO-25: exhausted YouTube provider pools stay unexpected so ops can see
-  // curated relay outages; callers keep the aggregate error as the cause.
   test("reports YouTube provider pool exhaustion with diagnostics preserved", () => {
     const aggregate = new Error("Every configured YouTube provider failed");
     aggregate.name = "YouTubeProviderAggregateError";
@@ -497,7 +491,6 @@ describe("handled playback and transport policy", () => {
       mechanism: { type: "auto.browser.browserapierrors.setTimeout" },
       value: "Error invoking post: Method not found",
     };
-    // The second is what it looks like when the timer was set before Sentry was there.
     for (const type of [
       noise.mechanism.type,
       "auto.browser.global_handlers.onerror",

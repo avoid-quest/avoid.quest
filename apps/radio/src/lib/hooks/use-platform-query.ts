@@ -14,14 +14,6 @@ export type PlatformLoadCallbacks = {
   onError?: (error: string, code?: string, cause?: unknown) => void;
 };
 
-/**
- * Resolve a platform link into a Radio.
- *
- * Callbacks go with each `load` call, not the hook: TanStack Query drops them
- * once the caller unmounts or starts a newer load, so a pick the user
- * cancelled never reaches a deck. That load is aborted too, so a Spotify
- * match stops searching YouTube for nobody.
- */
 export function usePlatformLoad() {
   const queryClient = useQueryClient();
   const controllerRef = useRef<AbortController | null>(null);

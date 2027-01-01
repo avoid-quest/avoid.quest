@@ -1,7 +1,6 @@
 import { Button, cn } from "@avoid.quest/ui";
 import type { ComponentProps } from "react";
 
-/** Takes something away that can come back. It turns red only under the pointer. */
 export function RemoveButton({
   className,
   ...props

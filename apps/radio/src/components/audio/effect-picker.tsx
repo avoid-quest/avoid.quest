@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { isContainerType, OPENDAW_EFFECTS } from "@avoid.quest/media/opendaw";
 import type { EffectDescription } from "@avoid.quest/media/opendaw";
 import {
@@ -31,20 +29,16 @@ import type { EffectType } from "@/lib/audio";
 
 import { effectIcon } from "./effect-constants";
 
-/** One card in a picker: an effect here, a node in the Node palette. */
 export type PickerItem = {
   id: string;
   name: string;
   description?: string;
-  /** What else finds it, unseen. */
   keywords?: string;
   icon: LucideIcon;
-  /** Tints the icon tile, e.g. a platform's colour. */
   iconColor?: string;
 };
 
 export type PickerSection<TItem extends PickerItem> = {
-  /** Shown above the section's cards; omit for a single list. */
   title?: string;
   items: readonly TItem[];
 };
@@ -89,7 +83,6 @@ const matches = (
   query: string
 ): boolean => [name, description, keywords].some((text) => holds(text, query));
 
-/** Those whose name has it come first: a description can name another effect. */
 const byName = <TItem extends PickerItem>(
   items: readonly TItem[],
   query: string
@@ -105,10 +98,6 @@ function toRows<TItem>(items: readonly TItem[], columns: number): TItem[][] {
   );
 }
 
-/**
- * The picker body: a search field over sections of cards. Typing filters by
- * name, description and keywords; arrows choose the active match and Enter picks it.
- */
 export function PickerList<TItem extends PickerItem>({
   sections,
   onSelect,
@@ -122,7 +111,6 @@ export function PickerList<TItem extends PickerItem>({
   emptyText: string;
   className?: string;
 }) {
-  // Tailwind's `sm`, where the cards stand side by side.
   const columns = useIsMobile(640) ? 1 : 2;
   const [query, setQuery] = useState("");
 
@@ -148,7 +136,6 @@ export function PickerList<TItem extends PickerItem>({
           </InputGroupAddon>
           <AutocompleteInput
             aria-label={placeholder.replace("…", "")}
-            // The group draws its focus ring for this slot.
             data-slot="input-group-control"
             maxLength={200}
             placeholder={placeholder}
@@ -203,7 +190,6 @@ export function PickerList<TItem extends PickerItem>({
   );
 }
 
-/** openDAW's word for what an effect is, "Graphical EQ" for Revamp, and its tags. */
 export const effectKeywords = ({ brief, tags }: EffectDescription): string =>
   `${brief} ${tags.join(" ")}`;
 

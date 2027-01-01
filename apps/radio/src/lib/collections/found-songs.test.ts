@@ -20,7 +20,6 @@ let isFull = false;
 let loads = 0;
 let songs: typeof import("./found-songs");
 
-/** Opens the page again: a new module over the same storage. */
 async function open() {
   await songs?.foundSongsCollection.cleanup();
   loads += 1;
@@ -106,7 +105,6 @@ test("the oldest go when there are too many", async () => {
   for (let index = 0; index < 303; index += 1) {
     setSystemTime(START + index);
     songs.keepSong({ title: `Song ${index}` }, "FIP");
-    // biome-ignore lint/performance/noAwaitInLoops: one after the other, as a listener asks
     await jest.advanceTimersByTimeAsync(0);
   }
   expect(kept()).toHaveLength(300);

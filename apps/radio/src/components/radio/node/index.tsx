@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import {
   ResizableHandle,
   ResizablePanel,
@@ -50,23 +48,17 @@ import {
   useNodeRadioManagement,
 } from "./use-node-radio-management";
 
-/**
- * React Flow stays in this lazy client chunk. The Worker build folds the
- * branch away, so no `@xyflow` code reaches the SSR bundle.
- */
 const NodeCanvas = lazyWithRetry(() =>
   import.meta.env.SSR
     ? Promise.resolve({ default: () => null })
     : import("./node-canvas")
 );
 
-// The panes read it while they draw, which throws where site data is blocked.
 const paneStorage = getBrowserStorage("localStorage") ?? {
   getItem: () => null,
   setItem: () => undefined,
 };
 
-/** Space toggles playback unless the key already activates something else. */
 const SPACE_SHORTCUT_IGNORED_TARGETS =
   "input, textarea, select, button, a, summary, [role=slider], [role=menuitem], [role=option], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=combobox], [role=dialog], [role=menu], .react-flow__node, .react-flow__edge";
 
@@ -98,8 +90,6 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
     savedRadios: savedRadios.isReady ? savedRadios.data : undefined,
   });
 
-  // Before the patch loads there is nothing to add to, and a request kept
-  // until then would pop the palette open on its own.
   const openPalette = (request: PaletteRequest = {}) => {
     if (nodeStore.state.graph) {
       setPalette(request);
@@ -111,7 +101,6 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- sources that still load, which aren't added once Node is gone
   useEffect(() => () => invalidateSourceRequests(), []);
 
-  /** Replaces the patch with a template, as one undo step, then fits it. */
   const loadTemplate = (template: NodeTemplateId) => {
     const saved = savedRadios.isReady ? savedRadios.data : [];
     invalidateSourceRequests();
@@ -193,8 +182,6 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
     swapEffect: (nodeId) => openPalette({ swap: nodeId }),
   };
   const handleCancelDelete = () => management.setDeleteConfirm(null);
-  // A node placed where the user pointed is in view already; one placed in
-  // a free spot may not be.
   const handlePaletteAdded = (nodeId: string, request: PaletteRequest) => {
     if (request.drop && request.from) {
       setPortDrop({ from: request.from, nodeId, y: request.drop.y });
@@ -282,7 +269,6 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
                 panelRef={inspectorPanel}
               >
                 <ScrollArea className="h-full">
-                  {/* The selected FX's settings take the Rack's place. */}
                   {inspector.nodeId ? (
                     <div className="w-0 min-w-full px-1.5 py-3">
                       <NodeInspector

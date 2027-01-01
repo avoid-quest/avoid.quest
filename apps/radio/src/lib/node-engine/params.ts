@@ -20,7 +20,6 @@ const PARAM_BOUNDS = {
   ...FILTER_PARAM_BOUNDS,
 };
 
-/** Why a target whose owner isn't running can't be moved. */
 export const NOT_RUNNING = "Nothing plays through it yet";
 
 function effectParamOwner(config: EffectConfig, target: EffectTarget) {
@@ -32,7 +31,6 @@ function effectParamOwner(config: EffectConfig, target: EffectTarget) {
     : undefined;
 }
 
-/** Where a parameter has its value: a lane's plan, or a graph unit's, which has no strip. */
 type AuthoredPlan = Pick<LanePlan, "effects"> &
   Partial<Pick<LanePlan, "pan" | "filter">>;
 
@@ -67,7 +65,6 @@ function effectParam(plan: AuthoredPlan | null, target: EffectTarget) {
     : undefined;
 }
 
-/** What the patch says of a parameter, and how far it goes. */
 export function authoredParam(
   plan: AuthoredPlan | null,
   target: LaneParamTarget

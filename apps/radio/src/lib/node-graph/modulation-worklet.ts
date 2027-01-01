@@ -43,7 +43,6 @@ class NodeModulationProcessor extends AudioWorkletProcessor {
         }
       }
     );
-    // Only `onmessage` would start it by itself.
     this.port.start();
   }
 

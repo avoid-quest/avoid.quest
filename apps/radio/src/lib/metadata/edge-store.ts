@@ -2,7 +2,6 @@ import type { Session } from "@avoid.quest/sources";
 import { waitUntil } from "cloudflare:workers";
 import { Effect } from "effect";
 
-/** Cache API keys are URLs; a digest keeps any station address short in one. */
 async function cacheUrl(key: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
@@ -16,10 +15,6 @@ function edgeCache(): Cache {
   return (caches as CacheStorage & { default: Cache }).default;
 }
 
-/**
- * What kit remembers, shared by a data center's Workers. Entries can be
- * evicted any time, and unlike KV they don't count against a write quota.
- */
 export const edgeStore: Session.StoreShape = {
   get: (key) =>
     Effect.promise(async () => {
@@ -36,7 +31,6 @@ export const edgeStore: Session.StoreShape = {
           },
         })
       );
-      // The write goes on after the response has left.
       waitUntil(write);
       await write;
     }),

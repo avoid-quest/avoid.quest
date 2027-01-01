@@ -58,7 +58,6 @@ const deckContextMock: DeckContextValue = {
   volume: 1,
 };
 
-// A module mock would replace useDeckContext for other tests in this process.
 function renderTransport(nowPlaying?: LiveStatus): string {
   return renderToStaticMarkup(
     <DeckProvider value={deckContextMock}>
@@ -102,7 +101,6 @@ describe("DeckTransport", () => {
     };
     const html = renderTransport();
 
-    // It shrinks for a long title, and cuts off nothing of the seek bar.
     expect(html).toContain(
       '"flex min-w-0 flex-1 flex-col justify-center gap-0.5"'
     );
@@ -130,7 +128,6 @@ describe("DeckTransport", () => {
     expect(waiting).toContain(">4:54<");
     expect(waiting).toContain('title="Xtal · Aphex Twin"');
     expect(waiting).toContain('aria-label="Repeat"');
-    // Of an album, it is the length of the track that is on.
     deckContextMock.hasTracklist = true;
     deckContextMock.tracks = [
       { duration: 61, name: "Xtal", streamUrl: STREAM_URL },
@@ -180,7 +177,6 @@ describe("DeckTransport", () => {
     deckContextMock.isLoading = true;
     const connecting = renderTransport();
     expect(connecting.includes("border-foreground/40")).toBeFalse();
-    // Said once it takes a while, and stopped with the same button.
     expect(connecting.includes('aria-label="Pause deck A"')).toBeTrue();
 
     deckContextMock.isPlaying = false;

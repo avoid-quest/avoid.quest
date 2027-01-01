@@ -1,5 +1,4 @@
 import { useSelector } from "@tanstack/react-store";
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { ReactNode } from "react";
 
 import {
@@ -44,10 +43,8 @@ import { nodeIcon } from "./node-icons";
 type EffectNodeData = { effect: EffectConfig };
 export type EffectFlowNode = FlowNode<EffectNodeData, EffectNodeType>;
 
-/** The header needs room for the title, a badge, the switch and the menu. */
 const MIN_EFFECT_COLUMNS = 3;
 
-/** How wide an effect's node body draws. */
 export function effectNodeWidth(type: EffectType): number {
   return moduleWidth(
     bodyControls(type, MAX_CONTROL_COLUMNS).length,
@@ -100,7 +97,6 @@ function BodyControlView({
   if (typeof value !== "number") {
     return null;
   }
-  // A node shows the gains of bands, and has no room for their switches: turning a gain switches its band on.
   const band = `${parameter.part}.enabled`;
   const isBandOff = Reflect.get(effect, band) === false;
   return (
@@ -129,31 +125,16 @@ export type EffectNodeBodyProps = {
   effect: EffectConfig;
   minHeight?: number;
   selected?: boolean;
-  /** Why it plays dry, while it does. */
   bypassed?: string | undefined;
-  /** A knob turn: folds into the next undo step. */
   onChange: (patch: Partial<EffectConfig>) => void;
-  /** A switch or a pick: an undo step of its own. */
   onStep: (patch: Partial<EffectConfig>) => void;
-  /** A knob released: the turn becomes an undo step. */
   onRelease: () => void;
   onRemove: () => void;
-  /** Opens every param in the inspector. */
   onInspect?: () => void;
-  /** "Swap effect…": another effect in its place, cables kept. */
   onSwap?: () => void;
-  /**
-   * Replaces these controls, `columns` wide: a Band Split shows its
-   * bands and crossovers instead.
-   */
   controls?: { columns: number; node: ReactNode };
 };
 
-/**
- * An effect as a node: icon tile, title, `bypassed` badge, enable switch and
- * menu, over its first few controls. The rest of its params wait for
- * the inspector.
- */
 export function EffectNodeBody({
   effect,
   minHeight,
@@ -187,7 +168,6 @@ export function EffectNodeBody({
         onEnabledChange={(enabled) => onStep({ enabled })}
         onInspect={onInspect}
         onRemove={onRemove}
-        // A reset keeps the effect on or off; only its params go back.
         onReset={() => onStep(resetEffect(effect))}
         onSwap={onSwap}
         title={title}
@@ -209,7 +189,6 @@ export function EffectNodeBody({
   );
 }
 
-/** An FX node on the canvas: its body plus its ports. */
 export function EffectNode({
   id,
   data,

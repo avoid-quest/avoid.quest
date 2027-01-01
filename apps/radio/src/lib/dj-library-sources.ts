@@ -14,8 +14,6 @@ const BANDCAMP_PLATFORM_ID = -8;
 const SOUNDCLOUD_PLATFORM_ID = -9;
 const YOUTUBE_PLATFORM_ID = -10;
 const BROWSER_AUDIO_PLATFORM_ID = -11;
-// -12, -13 and -14 were the retired Spotify, Mixcloud and radio show
-// tab-sharing tiles; they are not reused.
 const MIXCLOUD_PLATFORM_ID = -15;
 const RADIO_SHOWS_PLATFORM_ID = -16;
 
@@ -254,10 +252,6 @@ export const PLATFORM_SOURCE_DEFINITIONS = [
   },
 ] as const satisfies readonly PlatformSourceDefinition[];
 
-/**
- * Spotify plays pasted links only, so no library tile searches it; its
- * Tracks wear this colour.
- */
 export const SPOTIFY_SOURCE_STYLE = {
   color: "#1db954",
   icon: "spotify",
@@ -267,7 +261,6 @@ export const PLATFORM_ITEMS: Radio[] = PLATFORM_SOURCE_DEFINITIONS.map(
   ({ radio }) => radio
 );
 
-/** The sources this browser can play from. */
 export function availablePlatformItems(): Radio[] {
   return canShareTabAudio()
     ? PLATFORM_ITEMS
@@ -308,7 +301,6 @@ export function getDeckLibrarySourceIntent(
 ): DeckLibrarySourceIntent {
   const definition = getPlatformSourceDefinition(radio);
   if (!definition) {
-    // The first of a long list is asked for its address before it is there.
     const isLazy = lazyTrackRequest(radio.streamUrl) !== null;
     return {
       source: { radio, type: isLazy ? "track" : "radio" },

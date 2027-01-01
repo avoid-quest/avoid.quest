@@ -31,7 +31,6 @@ describe("OfflineGraph", () => {
         "Channel index out of range"
       );
     }
-    // A fraction truncates.
     expect(() => splitter.connect(merger, 1.5, 1.5)).not.toThrow();
   });
 });

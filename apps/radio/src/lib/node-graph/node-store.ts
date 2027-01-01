@@ -1,13 +1,3 @@
-/**
- * Node Store
- *
- * The patch being edited: the graph document, the canvas selection and the
- * undo stack, in a TanStack Store like the playback runtime store. React
- * Flow is controlled from it, and node playback compiles each graph commit
- * onto the engine, so an undo is just another diff. Meter-rate levels never
- * pass through here.
- */
-
 import { Store, useSelector } from "@tanstack/react-store";
 
 import { getNodeGraphReadOnlyVersion } from "./schema";
@@ -18,10 +8,6 @@ export type NodeSelection = {
   edges: readonly string[];
 };
 
-/**
- * Snapshots of the document. `present` is the graph as of the last
- * snapshot; commits since then (a fader mid-drag) fold into the next step.
- */
 export type NodeHistory = {
   past: readonly NodeGraph[];
   present: NodeGraph | null;
@@ -29,9 +15,7 @@ export type NodeHistory = {
 };
 
 export type NodeStoreState = {
-  /** null until a node session is loaded. */
   graph: NodeGraph | null;
-  /** A newer stored patch is preserved, with no editable or playable graph. */
   readOnlyVersion: number | null;
   selection: NodeSelection;
   history: NodeHistory;
@@ -39,19 +23,8 @@ export type NodeStoreState = {
 
 export type NodeStore = Store<NodeStoreState>;
 
-/**
- * How a commit meets the undo stack:
- * - "snapshot": an undo step of its own (connect, delete, add, template);
- * - "amend": joins the newest step when nothing was committed or undone
- *   since it was taken, else a step of its own like "snapshot"; the caller
- *   checks that step is its own (the next arrow-key nudge of a run);
- * - "rebase": applied to every snapshot too, for edits that follow live
- *   records (a rename, a hide), so no undo brings a stale record back;
- * - default: folds into the next snapshot (a fader mid-drag).
- */
 export type NodeCommitHistory = "snapshot" | "amend" | "rebase";
 
-/** Snapshots kept for undo. */
 export const NODE_HISTORY_LIMIT = 100;
 
 const EMPTY_SELECTION: NodeSelection = { edges: [], nodes: [] };
@@ -73,7 +46,6 @@ export function createNodeStore(graph: NodeGraph | null = null): NodeStore {
 
 export const nodeStore = createNodeStore();
 
-/** Documents whose local resources can still return through Undo or Redo. */
 export function getRetainedNodeGraphs(
   state: NodeStoreState = nodeStore.state
 ): ReadonlySet<NodeGraph> {
@@ -87,7 +59,6 @@ export function getRetainedNodeGraphs(
   );
 }
 
-/** Keeps only selected ids that still exist in `graph`. */
 function pruneSelection(
   selection: NodeSelection,
   graph: NodeGraph
@@ -102,7 +73,6 @@ function pruneSelection(
     : { edges, nodes };
 }
 
-/** Makes the current graph an undo step if it moved since the last one. */
 function checkpoint(state: NodeStoreState): NodeHistory {
   const { history, graph } = state;
   if (graph === history.present) {
@@ -116,7 +86,6 @@ function checkpoint(state: NodeStoreState): NodeHistory {
   };
 }
 
-/** Replaces the document, e.g. when the node session activates. */
 export function loadNodeGraph(
   graph: NodeGraph | null,
   store: NodeStore = nodeStore,
@@ -131,12 +100,6 @@ export function loadNodeGraph(
   }));
 }
 
-/**
- * Takes in another tab's newer patch. Like a load it is no undo step and
- * starts a fresh history, since a step recorded against the older patch
- * would bring back what the other tab changed. The selection keeps what
- * still exists.
- */
 export function adoptNodeGraph(
   graph: NodeGraph,
   store: NodeStore = nodeStore
@@ -149,7 +112,6 @@ export function adoptNodeGraph(
   }));
 }
 
-/** Carries the storage migration's read-only result through to the editor. */
 export function loadNodeGraphMigration(
   migration: NodeGraphMigration,
   store: NodeStore = nodeStore
@@ -161,16 +123,10 @@ export function loadNodeGraphMigration(
   );
 }
 
-/** The graph is the newest step, with nothing committed or undone since. */
 function joinsNewestStep({ graph, history }: NodeStoreState): boolean {
   return graph === history.present && history.future.length === 0;
 }
 
-/**
- * Applies `update` to every snapshot. The current graph maps to the
- * committed one, so a rebased edit alone never looks like an undo step.
- * Returns the same history when no snapshot changed.
- */
 function rebaseHistory(
   history: NodeHistory,
   update: (graph: NodeGraph) => NodeGraph,
@@ -191,10 +147,6 @@ function rebaseHistory(
   return changed ? rebased : history;
 }
 
-/**
- * Commits an edit to the document. Returns false when no patch is loaded;
- * returning the same graph from `update` commits nothing.
- */
 export function commitNodeGraph(
   update: (graph: NodeGraph) => NodeGraph,
   store: NodeStore = nodeStore,
@@ -206,8 +158,6 @@ export function commitNodeGraph(
   }
   const graph = update(current);
   if (graph === current) {
-    // A rebased edit can still reach snapshots, e.g. a hide for a Station
-    // that was deleted and could come back on undo.
     if (history === "rebase") {
       const rebased = rebaseHistory(
         store.state.history,
@@ -226,7 +176,6 @@ export function commitNodeGraph(
     if (history === "amend" && joinsNewestStep(state)) {
       next.history = { ...state.history, present: graph };
     } else if (history === "snapshot" || history === "amend") {
-      // Anything uncommitted before the edit is its own step first.
       const before = checkpoint(state);
       next.history = checkpoint({ ...state, graph, history: before });
     } else if (history === "rebase") {
@@ -237,7 +186,6 @@ export function commitNodeGraph(
   return true;
 }
 
-/** Makes the edits since the last snapshot one undo step (a knob release). */
 export function snapshotNodeGraph(store: NodeStore = nodeStore): void {
   if (store.state.graph === store.state.history.present) {
     return;
@@ -245,7 +193,6 @@ export function snapshotNodeGraph(store: NodeStore = nodeStore): void {
   store.setState((state) => ({ ...state, history: checkpoint(state) }));
 }
 
-/** Steps back one snapshot. Returns false when there is nothing to undo. */
 export function undoNodeGraph(store: NodeStore = nodeStore): boolean {
   if (store.state.readOnlyVersion !== null) {
     return false;
@@ -269,7 +216,6 @@ export function undoNodeGraph(store: NodeStore = nodeStore): boolean {
   return true;
 }
 
-/** Steps forward one undone snapshot, unless the patch changed since. */
 export function redoNodeGraph(store: NodeStore = nodeStore): boolean {
   if (store.state.readOnlyVersion !== null) {
     return false;
@@ -313,7 +259,6 @@ export function useNodeSelection(store: NodeStore = nodeStore): NodeSelection {
   return useSelector(store, (state) => state.selection);
 }
 
-/** Whether Undo and Redo have anything to do, for their buttons. */
 export function useNodeHistory(store: NodeStore = nodeStore): {
   canUndo: boolean;
   canRedo: boolean;

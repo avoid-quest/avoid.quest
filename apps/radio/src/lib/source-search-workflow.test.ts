@@ -215,7 +215,6 @@ test("the first row is kept for a show, which stations tell last", async () => {
   jest.useFakeTimers();
   const fixture = setup();
   const original = fixture.searchPlatform.getMockImplementation();
-  /** `answer` is what the shows say once the stations are asked, too. */
   const search = async (answer: () => void) => {
     const asked = Promise.withResolvers<void>();
     const steps: string[][] = [];

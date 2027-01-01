@@ -16,7 +16,6 @@ import { getMidiControl } from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
 
 const importing = installAnimationTestEnvironment();
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 const { MidiControlWrapper } = await import("./midi-control-wrapper");
@@ -35,7 +34,6 @@ beforeEach(() => {
 });
 afterEach(async () => {
   cleanup();
-  // A closed dialog takes its step out of the history, which the next page would still wait for.
   await act(() => jest.advanceTimersByTimeAsync(40));
   getMidiControl().cleanup();
   jest.runOnlyPendingTimers();
@@ -114,7 +112,6 @@ test("a fader and a knob show where a MIDI knob stands that hasn't met their val
   };
   try {
     expect(marksAt()).toEqual([]);
-    // A volume of 1 is all the way up, a speed of 1 in the middle.
     expect(marksAt(1)).toEqual([
       "left: 100%;",
       "rotate(135 18 18)",
@@ -136,7 +133,6 @@ test("keyboard menu selection opens a labelled transform dialog and restores con
   );
   const origin = view.getByRole("button", { name: "Deck volume" });
   act(() => origin.focus());
-  // Browsers dispatch contextmenu for the keyboard context-menu command.
   fireEvent.contextMenu(origin);
   const edit = await view.findByRole("menuitem", { name: "Edit transform" });
   act(() => edit.focus());
@@ -152,7 +148,6 @@ test("keyboard menu selection opens a labelled transform dialog and restores con
   });
   act(() => invert.focus());
   fireEvent.keyDown(invert, { key: " " });
-  // Space on a native button dispatches click; jsdom does not run browser default actions.
   fireEvent.click(invert);
   expect(
     control.getTargetSnapshot("deck-a:volume").mapping?.transform?.invert

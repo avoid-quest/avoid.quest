@@ -16,7 +16,6 @@ import { withPlaces } from "./modulated-effects";
 const engine = (): ModulationHost => standIn<ModulationHost>({});
 const echo = (id: string): MixEffect => ({ enabled: true, id, type: "Delay" });
 
-/** openDAW as far as it is asked here: the test says where each channel runs. */
 const setUp = async () => {
   const scope = Scope.makeUnsafe();
   const around = { onChange: (): void => undefined };
@@ -54,7 +53,6 @@ const setUp = async () => {
       .pipe(Scope.provide(scope))
   );
   return {
-    /** A channel with these effects. */
     add: async (...ids: string[]) => {
       const own = Scope.makeUnsafe();
       const place: { now?: ChainModulation } = {};
@@ -67,7 +65,6 @@ const setUp = async () => {
       return {
         close: () => Effect.runPromise(Scope.close(own, Exit.void)),
         make,
-        /** It runs there from now on. */
         run: (now: ChainModulation | undefined) => {
           place.now = now;
           around.onChange();
@@ -94,7 +91,6 @@ test("finds the engine of an effect, also when it moves, until its channel goes"
   expect([places.of("echo"), places.of("hall")]).toEqual([first, first]);
   expect(places.of("ech")).toBeUndefined();
   expect(heard).toHaveBeenCalledTimes(1);
-  // Something else about it is new, which the player hears of and nobody else.
   deck.run({ ...first });
   expect([heard, told].map(({ mock: { calls } }) => calls.length)).toEqual([
     1, 2,

@@ -7,7 +7,6 @@ import type {
 
 import type { NodeGraph } from "./schema";
 
-/** A stored Node session; channel derivation belongs to its graph builder. */
 export function nodeSessionRecord(
   graph: NodeGraph,
   channels: PlaybackChannelRecord[] = [],

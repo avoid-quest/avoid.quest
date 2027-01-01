@@ -9,7 +9,6 @@ import {
   subscribeWerkstattRuntimeStatus,
 } from "@avoid.quest/media/opendaw";
 import { Button, Label, Textarea } from "@avoid.quest/ui";
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ChangeEvent } from "react";
 

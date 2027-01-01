@@ -17,17 +17,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -62,7 +56,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
 
@@ -233,14 +226,11 @@ describe("NodeStage", () => {
       { key: "ArrowLeft" }
     );
     expect(controls.setVolume).toHaveBeenLastCalledWith("mic", 0.99);
-    // Cabled to Speakers, the phone says what the canvas says.
     expect(
       within(sources).getByText("Use headphones: a mic into speakers can howl")
     ).toBeTruthy();
   });
 
-  // A Spotify tab saved before Spotify became a platform: Browser tab audio
-  // under its old name.
   test("shared audio uses Go live without microphone feedback controls", async () => {
     const session = buildNodeSessionFromTemplate("starter");
     const graph = nodeGraphSchema.parse({

@@ -14,7 +14,6 @@ const { cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 const { ImportExport } = await import("./import-export");
 
-// They import for real. The spies only say which of them did.
 const merge = spyOn(backups, "mergeImportedData");
 const replace = spyOn(backups, "replaceImportedData");
 const failingPreview = spyOn(backups, "previewImportChanges");
@@ -39,7 +38,6 @@ const clearRadios = async () => {
     radiosCollection.delete(id);
   }
 };
-/** An import takes the settings of its backup, too. */
 const clearSettings = async () => {
   await settingsCollection.stateWhenReady();
   for (const id of settingsCollection.state.keys()) {
@@ -57,7 +55,6 @@ afterEach(async () => {
   await Promise.all([clearRadios(), clearSettings()]);
 });
 
-/** A backup with one station, by the name of the backup. */
 const textOf = (backup: string) =>
   backup === "invalid"
     ? "{"
@@ -108,7 +105,6 @@ const apply = async (
   backup: string
 ) => {
   fireEvent.click(await view.findByRole("button", { name: "Apply import" }));
-  // Merging keeps the station that was there already.
   await waitFor(() =>
     expect(
       [...radiosCollection.state.values()].map(({ name }) => name).toSorted()
@@ -168,7 +164,6 @@ test.each(EACH_WAY)(
     expect(view.getByText("New:").parentElement?.textContent).toBe("New:1");
     selectMode(view, mode);
     await apply(view, mode, "backup-a");
-    // What is merged in comes hidden, as its description says.
     expect(
       [...radiosCollection.state.values()].find(
         ({ name }) => name === "backup-a"
@@ -272,7 +267,6 @@ test.each(
     );
     expect(merge).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
-    // A subsequent good preview still applies the selected mode and data.
     preview("backup-a");
     await apply(view, mode, "backup-a");
   }

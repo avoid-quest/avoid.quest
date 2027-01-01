@@ -1,7 +1,6 @@
 import { Field, FieldLabel } from "@avoid.quest/ui";
 import type { ReactNode } from "react";
 
-/** A field of a station that was found, in the box below what it was found with. */
 export function StationField({
   children,
   controlId,

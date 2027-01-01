@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import {
   Button,
   Select,
@@ -37,12 +35,7 @@ type SearchInputProps = {
   onYoutubeFilterChange: (filter: "songs" | "videos") => void;
   searchContextKey: string;
   locked?: boolean;
-  /**
-   * Whether the platform select (or the locked platform's badge) shows.
-   * Off where the caller picks the platform itself, e.g. Node's chips.
-   */
   showPlatform?: boolean;
-  /** Return true when the query was handled as a direct link. */
   onDirectLink?: (url: string) => boolean;
 };
 
@@ -245,7 +238,6 @@ export function SearchInput({
         </Button>
       </form>
 
-      {/* Platform-specific filters */}
       {platform === "bandcamp" && (
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground text-xs">Type</span>

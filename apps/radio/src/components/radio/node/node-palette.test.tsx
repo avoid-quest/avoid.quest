@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterEach,
   beforeAll,
@@ -22,17 +21,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -61,7 +54,6 @@ for (const [key, value] of Object.entries({
   });
 }
 
-// Shared tab audio is offered where the browser can share it.
 Object.defineProperty(dom.window.navigator, "mediaDevices", {
   configurable: true,
   value: {
@@ -78,7 +70,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 
@@ -133,7 +124,6 @@ function seededStore(): Store {
   );
 }
 
-/** The palette as the mode mounts it: `/` opens it, a pick closes it. */
 function PaletteHarness({
   store,
   initial = null,
@@ -274,7 +264,6 @@ describe("NodePalette", () => {
       "KEXP",
       "NTS 1",
     ]);
-    // An effect can feed Speakers too, so the FX section is on offer.
     expect(view.getByRole("rowgroup", { name: "FX" })).toBeTruthy();
 
     fireEvent.keyDown(
@@ -401,7 +390,6 @@ async function openPalette() {
     buildNodeGraphFromTemplate("starter", { saved: [] })
   );
   const view = render(<PaletteHarness initial={{}} store={store} />);
-  // The device list loads after the palette opens.
   await act(() => jest.advanceTimersByTimeAsync(0));
   return { store, view };
 }
@@ -416,7 +404,6 @@ describe("NodePalette devices", () => {
   ];
   const enumerateDevices = mock(() => Promise.resolve(devices));
 
-  // An Output device plays through an <audio> element's setSinkId.
   class FakeMediaElement {
     setSinkId() {
       return Promise.resolve();
@@ -512,7 +499,6 @@ describe("NodePalette devices", () => {
       value: class {},
       writable: true,
     });
-    // AudioContext.setSinkId alone can't point an <audio> at a device.
     Object.defineProperty(globalThis, "AudioContext", {
       configurable: true,
       value: class {
@@ -613,7 +599,6 @@ describe("isCanvasKey", () => {
 });
 
 function openSeeded(isPhone = false) {
-  // jsdom has no matchMedia, so the cards stand in two columns without this.
   if (isPhone) {
     Object.defineProperty(dom.window, "matchMedia", {
       configurable: true,
@@ -659,7 +644,6 @@ describe("palette arrows", () => {
     expect(press("ArrowDown")).toBe("SoundCloud");
     expect(press("ArrowLeft")).toBe("YouTube");
     expect(press("ArrowUp")).toBe("Station");
-    // Up from the first row is the last one, under another heading.
     press("ArrowUp");
     expect(press("ArrowDown")).toBe("Station");
   });

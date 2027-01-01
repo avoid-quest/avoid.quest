@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, Checkbox } from "@avoid.quest/ui";
 import type {
   Announcements,
@@ -41,7 +40,6 @@ import { SearchField } from "../radio/search-field";
 import { stationFallbackSubtitle } from "../radio/station-row";
 import { RadioDialog } from "./radio-dialog";
 
-/** Text, as the list compares it with. A station that was saved long ago may have a number. */
 const idOf = (radio: Radio): string => radio.id?.toString() ?? "";
 
 type SortableRadioItemProps = {
@@ -116,7 +114,6 @@ function SortableRadioItem({
           {stationFallbackSubtitle(radio)}
         </p>
       </div>
-      {/* The checkbox takes a finger 12 px beside it, too. */}
       <div className="flex items-center gap-3">
         <RadioItemActions
           disabled={disabled}
@@ -153,7 +150,6 @@ export function LoadingFallback() {
 
 export function RadioManagement() {
   const { data: radios } = useAllRadios();
-  // Screen readers hear station names, not record ids, while reordering.
   const reorderAnnouncements: Announcements = {
     onDragCancel: ({ active }) =>
       `Moving ${stationName(radios, active.id)} was cancelled.`,
@@ -216,7 +212,6 @@ export function RadioManagement() {
   const handleReorder = (reorderedRadios: Radio[]) => {
     setIsUpdating(true);
     try {
-      // Get IDs in new order
       const orderedIds = reorderedRadios
         .map((radio) => (radio.id ? String(radio.id) : undefined))
         .filter((id): id is string => id !== undefined);

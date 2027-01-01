@@ -111,7 +111,6 @@ describe("NODE_DEFINITIONS", () => {
         }
       }
     }
-    // An audio input sums every cable into it.
     expect(NODE_DEFINITIONS.merge.ports[0]?.max).toBe(Number.POSITIVE_INFINITY);
     expect(NODE_DEFINITIONS.Compressor.ports[0]?.max).toBe(
       Number.POSITIVE_INFINITY
@@ -199,8 +198,6 @@ describe("non-v1 node types", () => {
 });
 
 describe("catalogue invariants", () => {
-  // The connection rules lean on these: a source makes its own sound, the
-  // sound ends at an output, and every port takes at least one cable.
   test("a source takes no audio or key input", () => {
     const sources = definitions.filter((definition) => definition.source);
     expect(sources.length).toBeGreaterThan(0);

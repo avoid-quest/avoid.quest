@@ -1,16 +1,3 @@
-/**
- * Platform Stream Refresh
- *
- * YouTube, SoundCloud, Bandcamp, Mixcloud and Spotify (a YouTube mirror)
- * stream URLs expire, and so do those of a station's episodes. The player then
- * asks the platform for a fresh one, and goes on where it was.
- *
- * A YouTube track in a playlist is stored as `yt:<videoId>`, a Spotify album
- * or playlist track as `spotify:track:<id>`, and one of a long list, such as a
- * show, as `page:<url>`, until it plays, so the next track, or a first pick,
- * resolves through the same port.
- */
-
 import { Effect, Schema } from "effect";
 
 import type { Radio } from "@/lib/audio";
@@ -36,7 +23,6 @@ import {
 import type { PagePlatform } from "@/lib/platform-url-policy";
 
 export type StreamRefreshRequest = {
-  /** What the listener reads when that fails. */
   failureMessage: string;
   resolution: PlatformStreamResolutionInput;
 };
@@ -45,7 +31,6 @@ export type ResolvePlatformStream = (
   input: PlatformStreamResolutionInput
 ) => Promise<PlatformStreamResolution | null>;
 
-/** Update only the unresolved occurrence being loaded, preserving its position. */
 function withSpotifyTrackStream(
   metadata: SpotifyMetadata,
   spotifyId: string,
@@ -77,10 +62,6 @@ function withSpotifyTrackStream(
   };
 }
 
-/**
- * A Spotify radio's playing track renews from the YouTube upload it was
- * matched to, without matching again; one not matched yet is matched.
- */
 function getSpotifyRefreshRequest(
   radio: Radio,
   metadata: SpotifyMetadata
@@ -121,7 +102,6 @@ const PAGE_PLATFORM_NAMES = {
   soundcloud: "SoundCloud",
 } as const satisfies Record<PagePlatform, string>;
 
-/** The platform request that renews `radio`'s stream, if it has one. */
 export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
   const metadata = radio.platformMetadata;
   if (isSpotifyMetadata(metadata)) {
@@ -146,7 +126,6 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
   if (!(metadata && isPagePlatform(platform))) {
     return null;
   }
-  // A track with a page of its own is asked for by that one.
   const track =
     "tracks" in metadata
       ? metadata.tracks?.[findTrackIndex(metadata, radio.streamUrl)]
@@ -162,13 +141,11 @@ export function getRefreshRequest(radio: Radio): StreamRefreshRequest | null {
   };
 }
 
-/** What resolves a lazy track, short of the radio. */
 export type LazyTrackRequest =
   | { canonicalUrl: string; platform: PagePlatform }
   | { platform: "spotify"; spotifyId: string }
   | { platform: "youtube"; videoId: string };
 
-/** What the listener reads when a lazy track doesn't get an address. */
 export function lazyTrackFailure({ platform }: LazyTrackRequest): string {
   if (platform === "spotify") {
     return "Couldn't get it from YouTube.";
@@ -178,7 +155,6 @@ export function lazyTrackFailure({ platform }: LazyTrackRequest): string {
   return `${name} doesn't give it out right now.`;
 }
 
-/** The request for a lazy `yt:`, `spotify:track:` or `page:` URL; null for any other. */
 export function lazyTrackRequest(streamUrl: string): LazyTrackRequest | null {
   const page = parsePageTrack(streamUrl);
   if (page) {
@@ -194,13 +170,11 @@ export function lazyTrackRequest(streamUrl: string): LazyTrackRequest | null {
     : null;
 }
 
-/** No server of the platform could be reached, which may only be the listener's connection. */
 export class PlatformUnreachableError extends Schema.TaggedError<PlatformUnreachableError>()(
   "PlatformUnreachableError",
   { cause: Schema.Unknown }
 ) {}
 
-/** Loaded once a stream expires, or a song of a platform plays: it brings every platform's client. */
 export const askPlatform = async (
   input: PlatformStreamResolutionInput,
   load: typeof loadPlatforms = loadPlatforms
@@ -215,12 +189,10 @@ export const askPlatform = async (
 
 export const isUnreachable = Schema.is(PlatformUnreachableError);
 
-/** The platform gave no address that plays, worded for the listener. */
 export class StreamRefreshError extends Schema.TaggedError<StreamRefreshError>()(
   "StreamRefreshError",
   {
     cause: Schema.optional(Schema.Unknown),
-    /** It couldn't be asked, so it may still have one. Otherwise the track is lost. */
     isUnanswered: Schema.Boolean,
     message: Schema.String,
   }
@@ -241,10 +213,6 @@ function withTrackAt<TMetadata extends { tracks?: readonly TrackStream[] }>(
   };
 }
 
-/**
- * `radio` with the address of the track that was at `streamUrl` kept on that
- * track, so that it is still known as that one, and the next after it found.
- */
 export function withTrackStream(
   radio: Radio,
   streamUrl: string,
@@ -278,10 +246,6 @@ function withStream(
     : null;
 }
 
-/**
- * Gives `radio` at a fresh address of its platform. Undefined for a live
- * stream or a file, which have only the one they came with.
- */
 export function renewalOf(
   radio: Radio,
   resolveStream: ResolvePlatformStream = askPlatform
@@ -309,13 +273,6 @@ export function renewalOf(
   );
 }
 
-/**
- * `radio` set to play `streamUrl`, one of its tracks: a `yt:`,
- * `spotify:track:` or `page:` track is resolved first and its URL (and a
- * Spotify track's match) kept on the track, so the next track after it is
- * found and an expired stream renews. Null when it can't be resolved or
- * played.
- */
 export async function radioOnTrack(
   radio: Radio,
   streamUrl: string,

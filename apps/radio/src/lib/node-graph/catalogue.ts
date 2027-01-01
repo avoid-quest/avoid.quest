@@ -1,11 +1,3 @@
-/**
- * Node Catalogue
- *
- * One definition per node type: its ports, its category and when it ships.
- * FX nodes link to the effect definitions, so names and defaults come from
- * the same place as the effect racks in Single and DJ.
- */
-
 import { describeEffect } from "@avoid.quest/media/opendaw";
 import type { OpenDawEffectOfType } from "@avoid.quest/media/opendaw";
 
@@ -18,22 +10,17 @@ import type { EffectNodeType, NodeType } from "./schema";
 export type PortKind = "audio" | "sidechain" | "control" | "midi";
 export type PortDirection = "in" | "out";
 
-/** v1 ships first; v2 and later node types are refused until they land. */
 export const SHIP_LEVELS = ["v1", "v2", "later"] as const;
 export type ShipLevel = (typeof SHIP_LEVELS)[number];
 
 export type NodeCategory = "source" | "fx" | "routing" | "control" | "output";
 
 export type NodePort = {
-  /** The `<name>` part of the handle id `"<dir>:<kind>:<name>"`. */
   id: string;
   kind: PortKind;
   direction: PortDirection;
-  /** Most cables this port takes. */
   max: number;
-  /** Sentence-case label shown on hover and focus. */
   label: string;
-  /** Set when the port lands later than its node. */
   ship?: ShipLevel;
 };
 
@@ -43,11 +30,8 @@ export type NodeDefinition = {
   category: NodeCategory;
   ports: readonly NodePort[];
   ship: ShipLevel;
-  /** Set on FX nodes; the node lowers to this EffectConfig type. */
   effectType?: EffectType;
-  /** Set on the lane strip nodes that map onto native Web Audio nodes. */
   native?: "filter" | "pan" | "gain";
-  /** Starts a lane: one managed sound. */
   source?: true;
 };
 
@@ -138,7 +122,6 @@ function effectDefinition(type: EffectNodeType): NodeDefinition {
       controlIn("parameter", "Parameter"),
       ...containerOuts(type),
     ],
-    // Werkstatt needs the official openDAW backend; it waits for PR 8.
     ship: type === "Werkstatt" ? "later" : "v1",
     type,
   };
@@ -173,7 +156,6 @@ const OTHER_DEFINITIONS: Record<
     ports: [controlIn("gate", "Trigger"), controlOut()],
     ship: "v1",
   },
-  // DJ's word for a mic or line-in; its lane is a live capture, not a stream.
   deviceIn: {
     category: "source",
     name: "Audio input",
@@ -181,7 +163,6 @@ const OTHER_DEFINITIONS: Record<
     ship: "v1",
     source: true,
   },
-  // One more place a lane can play, beside Speakers, through setSinkId.
   deviceOut: {
     category: "output",
     name: "Output device",
@@ -200,7 +181,6 @@ const OTHER_DEFINITIONS: Record<
     ports: [controlIn("gate", "Gate"), controlOut()],
     ship: "v1",
   },
-  // A local file or a static audio URL (MP3, M3U, PLS), on its own lane.
   file: {
     category: "source",
     name: "File",
@@ -322,8 +302,6 @@ const OTHER_DEFINITIONS: Record<
     ],
     ship: "v1",
   },
-  // A YouTube, SoundCloud, Bandcamp or Spotify track, album or playlist, or
-  // a Mixcloud show.
   platform: {
     category: "source",
     name: "Track",
@@ -460,7 +438,6 @@ export function isShipped(ship: ShipLevel, release: ShipLevel): boolean {
   return SHIP_LEVELS.indexOf(ship) <= SHIP_LEVELS.indexOf(release);
 }
 
-/** The React Flow handle id for a port: `"<dir>:<kind>:<name>"`. */
 export function portHandleId(port: NodePort): string {
   return `${port.direction}:${port.kind}:${port.id}`;
 }
@@ -490,7 +467,6 @@ export function isEffectNodeType(type: NodeType): type is EffectNodeType {
   return NODE_DEFINITIONS[type].effectType !== undefined;
 }
 
-/** The default EffectConfig an FX node starts with; its id is the node id. */
 export function createNodeEffectConfig<TType extends EffectNodeType>(
   type: TType,
   nodeId: string

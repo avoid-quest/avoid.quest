@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
-/** biome-ignore-all lint/suspicious/noArrayIndexKey: points and steps are fixed indexed slots, without child state */
 import { Button, Input, AudioSlider as Slider } from "@avoid.quest/ui";
 import { useThrottler } from "@tanstack/react-pacer";
 import { useEffect, useId, useRef, useState } from "react";
@@ -10,7 +8,6 @@ import type { ModulationPoint } from "@/lib/node-graph/modulation-schema";
 
 import { ModuleKnob, ModuleSelect } from "./module-frame";
 
-/** Local pattern feedback; expensive patch writes share the knob's 32 ms cadence. */
 function usePattern<T>(value: T, onChange: (next: T) => void) {
   const [draft, setDraft] = useState({ source: value, value });
   if (draft.source !== value) {
@@ -31,7 +28,6 @@ function usePattern<T>(value: T, onChange: (next: T) => void) {
   );
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the write that the throttle holds back, which is stale once Undo, reset or another editor replaces the pattern
   useEffect(() => {
-    // Schema validation clones arrays, so our own write comes back as another one.
     if (JSON.stringify(value) !== JSON.stringify(written.current)) {
       throttler.cancel();
       written.current = value;
@@ -47,7 +43,6 @@ function usePattern<T>(value: T, onChange: (next: T) => void) {
       throttler.maybeExecute(next);
     }
   };
-  // Bubble before ModuleControls schedules its history snapshot.
   const flush = () => throttler.flush();
   return {
     change,
@@ -87,7 +82,6 @@ export function StepsEditor({
     values: number[];
     text: string;
   } | null>(null);
-  // Undo, reset or another editor's change replaces the pattern being edited.
   if (draftCount && draftCount.values !== values) {
     setDraftCount(null);
   }
@@ -204,7 +198,6 @@ export function StepsEditor({
   );
 }
 
-/** Drag points; time and bend remain reachable from keyboard controls. */
 export function CurveEditor({
   points: authoredPoints,
   onChange,

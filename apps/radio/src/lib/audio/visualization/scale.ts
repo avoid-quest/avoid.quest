@@ -1,9 +1,3 @@
-/**
- * Scale Utilities for Audio Visualization
- *
- * Linear and logarithmic scales for frequency/gain mapping.
- */
-
 export class LinearScale {
   readonly min: number;
   readonly max: number;
@@ -17,13 +11,11 @@ export class LinearScale {
     this.rangeMax = rangeMax;
   }
 
-  /** Map a value to the output range */
   scale(value: number): number {
     const t = (value - this.min) / (this.max - this.min);
     return this.rangeMin + t * (this.rangeMax - this.rangeMin);
   }
 
-  /** Inverse: map from output range back to value */
   invert(pixel: number): number {
     const t = (pixel - this.rangeMin) / (this.rangeMax - this.rangeMin);
     return this.min + t * (this.max - this.min);
@@ -47,14 +39,12 @@ export class LogScale {
     this.logMax = Math.log10(max);
   }
 
-  /** Map a value to the output range using log scale */
   scale(value: number): number {
     const logValue = Math.log10(Math.max(value, 1));
     const t = (logValue - this.logMin) / (this.logMax - this.logMin);
     return this.rangeMin + t * (this.rangeMax - this.rangeMin);
   }
 
-  /** Inverse: map from output range back to value */
   invert(pixel: number): number {
     const t = (pixel - this.rangeMin) / (this.rangeMax - this.rangeMin);
     const logValue = this.logMin + t * (this.logMax - this.logMin);
@@ -62,10 +52,6 @@ export class LogScale {
   }
 }
 
-/**
- * Generate logarithmically spaced frequency points for EQ curves.
- * Creates frequencies from min to max Hz with numPoints samples.
- */
 export function generateLogFrequencies(
   minHz: number,
   maxHz: number,

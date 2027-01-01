@@ -32,7 +32,6 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "https://radio.test",
 });
 
-/** The player looks after the lock screen, so this stays as it is. */
 const mediaSession = { metadata: null, playbackState: "none" };
 Object.defineProperty(dom.window.navigator, "mediaSession", {
   configurable: true,
@@ -58,7 +57,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, renderHook, waitFor } =
   await import("@testing-library/react");
 
@@ -144,13 +142,11 @@ describe("what is on", () => {
     const view = render(() =>
       useMediaSession({ isPlaying: true, metadata: now, mode: "single", radio })
     );
-    // Nothing is heard yet.
     expect(tellOnAir).not.toHaveBeenCalled();
     act(() => leadStore.setState(() => ({ isPlaying: true, radio })));
     expect(tellOnAir.mock.calls).toEqual([[radio, now]]);
     view.rerender();
     expect(tellOnAir).toHaveBeenCalledTimes(1);
-    // A song that somebody identifies says more than the show it is in.
     const spies = [
       spyOn(recognize, "identifySound").mockResolvedValue({
         provider: "shazam",
@@ -173,7 +169,6 @@ describe("what is on", () => {
   test("a show that is over goes when nobody says what came next", async () => {
     const noon = Date.parse("2026-10-23T12:00:00Z");
     setSystemTime(noon);
-    // On another station nobody has identified a song.
     const other: Radio = {
       ...radio,
       id: "nts",

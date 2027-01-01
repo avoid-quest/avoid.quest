@@ -30,24 +30,17 @@ export function installFlushListeners(): void {
       leavePage();
     }
   });
-  // Wheel and MIDI have no release signal and use the trailing write.
   window.addEventListener("pointerup", flushPlaybackSessionWrites);
   window.addEventListener("pointercancel", flushPlaybackSessionWrites);
   window.addEventListener("keyup", flushPlaybackSessionWrites);
 }
 
-/** Calls `listener` when the page is hidden or closed, in time to save, until you call what it gives. */
 export function onPageLeave(listener: () => void): () => void {
   leaveListeners.add(listener);
   installFlushListeners();
   return () => leaveListeners.delete(listener);
 }
 
-/**
- * For a screen that doesn't wait for the saved session to show an edit: `write` runs at most every
- * 250 ms, and on release. Each edit of the session copies and checks all of it, too much for every
- * step of a knob.
- */
 export function createPacedWrite(write: () => void) {
   const throttler = new Throttler(write, PACE);
   const writer = { flush: () => throttler.flush() };

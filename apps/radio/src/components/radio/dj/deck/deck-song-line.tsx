@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button } from "@avoid.quest/ui";
 
 import { SongLine } from "@/components/radio/song-line";
@@ -15,7 +14,6 @@ import { stationKey, useSongQuestion } from "@/lib/stores/song-question-store";
 
 import { DeckFoundSongs } from "../deck-found-songs";
 
-/** Which song a deck plays. The answer can go to the other deck, where it waits, paused. */
 export function DeckSongLine({
   deckId,
   radio,

@@ -1,18 +1,12 @@
 import { useAudioDevices } from "@/lib/audio";
 import type { AudioDeviceInfo } from "@/lib/audio";
 
-/** A device as Node mode lists it: a real name, or "Input 1" until allowed. */
 export type NodeDevice = { deviceId: string; label: string };
 
-/** DeviceSource names a device it may not name yet "Input …" or "Output …". */
 function isPlaceholder(label: string, prefix: string): boolean {
   return !label || label.startsWith(`${prefix} `);
 }
 
-/**
- * The devices with an id, named. Labels stay placeholders until the mic
- * is allowed, so those read "Input 1", "Output 2" by their place.
- */
 export function nodeDevices(
   devices: readonly AudioDeviceInfo[],
   prefix: "Input" | "Output"
@@ -27,14 +21,6 @@ export function nodeDevices(
     }));
 }
 
-/**
- * The browser's audio inputs and outputs for Node mode's device nodes and
- * palette, following hot-plug and where the mic permission stands.
- * `inputsListed` and `outputsListed` are true once a list holds real
- * device ids, so a device missing from it is truly unplugged. Outputs
- * listed with the mic allowed vouch for the inputs too: an empty input
- * list then means the last input was unplugged.
- */
 export function useNodeDevices({ enabled = true }: { enabled?: boolean } = {}) {
   const {
     inputDevices,
@@ -61,7 +47,6 @@ export function useNodeDevices({ enabled = true }: { enabled?: boolean } = {}) {
 
 export type NodeDevices = ReturnType<typeof useNodeDevices>;
 
-/** Whether `deviceId` is gone from a list that would show it. */
 export function isUnplugged(
   deviceId: string | null,
   devices: readonly NodeDevice[],

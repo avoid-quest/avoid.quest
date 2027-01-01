@@ -37,7 +37,6 @@ test("default public identities survive display and internal ID changes", () => 
   expect(findPublicRadio(renamed, ids[0] ?? "")?.streamUrl).toBe(
     defaultRadios[0]?.streamUrl
   );
-  // Short aliases still resolve via getCuratedStation.
   expect(findPublicRadio(defaultRadios, "avoid-radio-blackout")?.publicId).toBe(
     "avoid-radio-radio-blackout"
   );

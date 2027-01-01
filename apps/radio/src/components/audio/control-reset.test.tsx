@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Controlled gesture harness updates state and records callbacks */
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import { AudioKnob as Knob, AudioSlider as Slider } from "@avoid.quest/ui";
@@ -11,15 +10,9 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  observe() {
-    // Layout measurements are unnecessary for thumb gesture tests.
-  }
-  unobserve() {
-    // No measurements to release.
-  }
-  disconnect() {
-    // No measurements to release.
-  }
+  observe() {}
+  unobserve() {}
+  disconnect() {}
 }
 
 for (const [key, value] of Object.entries({

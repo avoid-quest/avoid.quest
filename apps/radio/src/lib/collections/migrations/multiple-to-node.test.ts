@@ -96,7 +96,6 @@ type MultipleStation = {
   order?: number;
 };
 
-/** A `"multiple"` record holding `stations` at the given levels, in order. */
 function multipleRecord(stations: MultipleStation[], masterVolume = 1) {
   return {
     activeChannelId: null,
@@ -119,20 +118,16 @@ function multipleRecord(stations: MultipleStation[], masterVolume = 1) {
   };
 }
 
-/** Lets unvalidated writes land; they wait for pending mutations to persist. */
 const settle = () => jest.advanceTimersByTimeAsync(0);
 
-/** Stores a Multiple record the way an older release left it. */
 async function insertMultiple(stations: MultipleStation[], masterVolume = 1) {
   const record = multipleRecord(stations, masterVolume);
-  // A delete still persisting would clash with the write.
   await settle();
   await writeLegacyRecord(playbackSessionsCollection, record);
   await settle();
   return record;
 }
 
-/** Stores settings whose mode is still "multiple". */
 async function insertMultipleSettings() {
   await writeLegacyRecord(settingsCollection, {
     id: SETTINGS_ID,
@@ -141,7 +136,6 @@ async function insertMultipleSettings() {
   await settle();
 }
 
-/** Stands in for storage events: `write` is another tab writing `key`. */
 function createOtherTabWrites() {
   const listeners = new Map<string, Set<() => void>>();
   return {
@@ -159,11 +153,6 @@ function createOtherTabWrites() {
   };
 }
 
-/**
- * A window whose storage events reach this tab's listeners, until
- * `restore`. Its localStorage is also the global one the migration backs
- * up to; the collections keep their in-memory storage.
- */
 function installOtherTabWindow() {
   type StorageListener = (
     event: Pick<StorageEvent, "key" | "storageArea">
@@ -197,7 +186,6 @@ function installOtherTabWindow() {
         }
       }
     },
-    /** Another tab writes `key`, or clears localStorage when it is null. */
     write: (key: string | null) => {
       for (const listener of listeners) {
         listener({ key, storageArea: localStorage });
@@ -234,10 +222,6 @@ afterEach(async () => {
   await reset();
 });
 
-/**
- * The session collection, except that a Node insert lands in memory and
- * its write to storage settles with `persisted`.
- */
 function sessionsPersistingOn(persisted: Promise<void>) {
   return standIn<typeof playbackSessionsCollection>({
     delete: (id: never) => playbackSessionsCollection.delete(id),
@@ -261,7 +245,6 @@ describe("migrateMultipleSession", () => {
       { radio: radio("kexp") },
       { radio: radio("rg_gone") },
       { radio: radio("rg_live") },
-      // Saved once, deleted since.
       { radio: radio("deleted") },
     ]);
 
@@ -281,7 +264,6 @@ describe("migrateMultipleSession", () => {
   });
 
   test("keeps a saved station whose id has a discovery prefix", async () => {
-    // An imported library keeps its ids, discovery prefixes included.
     saveRadio(radio("rg_saved"));
     await insertMultiple([{ radio: radio("rg_saved") }]);
 
@@ -328,7 +310,6 @@ describe("migrateMultipleSession", () => {
       { muted: true, volume: 0.4 },
       { muted: false, volume: 0.7 },
     ]);
-    // Every Station is cabled to Speakers at x 480, centred on the column.
     expect(node?.graph?.edges.map((edge) => edge.id)).toEqual([
       "src-kexp->speakers",
       "src-nts->speakers",
@@ -340,7 +321,6 @@ describe("migrateMultipleSession", () => {
     for (const [order, id] of ["a", "b", "c"].entries()) {
       saveRadio(radio(id), order);
     }
-    // Stored order wins over array order.
     await insertMultiple([
       { order: 2, radio: radio("a") },
       { order: 0, radio: radio("b") },
@@ -372,7 +352,6 @@ describe("migrateMultipleSession", () => {
     );
 
     migrateMultipleSession(collections, storage);
-    // A later Multiple record, even after Node is gone, keeps the first backup.
     await insertMultiple([{ radio: radio("kexp") }]);
     migrateMultipleSession(collections, storage);
     playbackSessionsCollection.delete("node");
@@ -382,7 +361,6 @@ describe("migrateMultipleSession", () => {
     expect(storage.setItem).toHaveBeenCalledTimes(1);
     const backup = recordOf(storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY));
     expect(backup.mode).toBe("multiple");
-    // The record as stored, without the collection's virtual `$` fields.
     expect(backup.session).toEqual(raw);
     expect(backup.session).not.toHaveProperty("$synced");
     expect(typeof backup.createdAt).toBe("number");
@@ -406,7 +384,6 @@ describe("migrateMultipleSession", () => {
         y: (index % 5) * 190,
       }))
     );
-    // Speakers clears the second column and stays vertically centred.
     expect(nodes.at(-1)).toMatchObject({
       position: { x: 760, y: 380 },
       type: "speakers",
@@ -449,7 +426,6 @@ describe("migrateMultipleSession", () => {
 
     expect(getPlaybackSession("node")).toMatchObject(existing);
     expect(hasMultiple()).toBe(false);
-    // The backup written first stays.
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 
@@ -515,7 +491,6 @@ describe("migrateMultipleSession", () => {
       () => true
     );
 
-    // The record the migration inserts passes the session schema.
     expect(() => parsePlaybackSessionRecord(session)).not.toThrow();
     expect(session.channels.map((channel) => channel.radio)).toEqual([
       radio("kexp"),
@@ -558,7 +533,6 @@ describe("migrateMultipleSession", () => {
   });
 
   test("still deletes multiple when the node insert fails", () => {
-    // A browser tells only the first failure, which may have been another test's.
     const report = mock((_error: unknown) => undefined);
     const told = spyOn(reports, "reportFirstFailureOf").mockReturnValue(report);
     const deleted: string[] = [];
@@ -651,7 +625,6 @@ describe("migrateMultipleSession", () => {
   test("keeps multiple beside node when its backup cannot be read back", async () => {
     playbackSessionsCollection.insert(buildNodeSessionFromTemplate("blank"));
     await settle();
-    // A record the rollback parser rejects: its channels are not channels.
     await writeLegacyRecord(playbackSessionsCollection, {
       channels: ["garbage"],
       id: "multiple",
@@ -664,7 +637,6 @@ describe("migrateMultipleSession", () => {
   });
 
   test("a kept record migrates once the backup can be written", async () => {
-    // Node came from the Starter patch after a failed run.
     playbackSessionsCollection.insert(buildNodeSessionFromTemplate("starter"));
     await insertMultiple([{ radio: radio("kexp") }]);
 
@@ -682,7 +654,6 @@ describe("migrateMultipleSession", () => {
     expect(storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY)).not.toBeNull();
   });
 
-  /** A storage too full for the backup. */
   const fullStorage = {
     getItem: () => null,
     setItem: () => {
@@ -716,8 +687,6 @@ describe("migrateMultipleSession", () => {
     const sessions = sessionsPersistingOn(persisted.promise);
 
     migrateMultipleSession({ ...collections, sessions }, fullStorage);
-    // A tab still on Multiple stores a newer session before Node is
-    // stored. Node was built from the older one, and no backup holds it.
     const newer = await insertMultiple([{ radio: radio("nts") }], 0.4);
     persisted.resolve();
     await settle();
@@ -764,7 +733,6 @@ describe("initializePlaybackSessions", () => {
       await settle();
       const node = getPlaybackSession("node");
 
-      // The other tab's record, as the collection's own sync takes it in.
       const record = await insertMultiple([{ radio: radio("kexp") }], 0.2);
       expect(hasMultiple()).toBe(true);
       otherTab.write(PLAYBACK_SESSIONS_STORAGE_KEY);
@@ -772,7 +740,6 @@ describe("initializePlaybackSessions", () => {
 
       expect(hasMultiple()).toBe(false);
       expect(getPlaybackSession("node")).toEqual(node);
-      // Backed up to localStorage before it went.
       const backup = otherTab.localStorage.getItem(MULTIPLE_BACKUP_STORAGE_KEY);
       expect(recordOf(backup).session).toEqual(record);
     } finally {
@@ -782,13 +749,10 @@ describe("initializePlaybackSessions", () => {
   });
 
   test("leaves a kept multiple record when another tab clears storage", async () => {
-    // A clear is no write of a Multiple record, and the collection's sync
-    // ignores it, so the step would run on records this tab still holds.
     const otherTab = installOtherTabWindow();
     try {
       await initializePlaybackSessions();
       await settle();
-      // A record an earlier run kept, for want of room for its backup.
       await insertMultiple([{ radio: radio("kexp") }], 0.2);
 
       otherTab.write(null);
@@ -805,11 +769,6 @@ describe("initializePlaybackSessions", () => {
   });
 
   test("leaves a multiple record this tab's own write brings back", async () => {
-    // Storage events reach only the other tabs, so no write of this tab's
-    // re-runs the step: re-running it on a write that failed to persist
-    // and rolled back would only fail again. Here the write persists;
-    // "a store too full for Node keeps Multiple and settles" below has
-    // localStorage refuse it.
     const otherTab = installOtherTabWindow();
     try {
       await initializePlaybackSessions();
@@ -819,7 +778,6 @@ describe("initializePlaybackSessions", () => {
       await Promise.resolve();
 
       expect(hasMultiple()).toBe(true);
-      // The step never ran: it would have backed the record up.
       expect(
         otherTab.localStorage.getItem(MULTIPLE_BACKUP_STORAGE_KEY)
       ).toBeNull();
@@ -901,17 +859,12 @@ describe("from raw localStorage", () => {
       expect(result.errors).toEqual([]);
       expect(result.mode).toBe("node");
       expect(result.sessionIds).toEqual(["dj", "node", "single"]);
-      // What reaches storage holds no "multiple" either, which the schemas
-      // no longer accept, so a later load cannot fail on it.
       expect(result.storedMode).toBe("node");
       expect(result.storedSessionIds).toEqual(["dj", "node", "single"]);
       expect(result.backup?.mode).toBe("multiple");
-      // A rollback can read it back, retired metadata kind and all.
       expect(() =>
         parseMultipleSessionRecord(result.backup?.session)
       ).not.toThrow();
-      // Restore keeps the kept stations and the old master; without it,
-      // Node is rebuilt from the Starter patch, one empty slot.
       expect(result.nodeStations).toEqual(
         restoreStateOnLoad ? ["src-kexp", "src-rg_live"] : []
       );
@@ -935,8 +888,6 @@ describe("from raw localStorage", () => {
   });
 
   test("a store too full for Node rejects preparation and keeps Multiple", async () => {
-    // The Node record is larger than Multiple's, so it cannot be written,
-    // and the rolled-back delete must not run the step again and again.
     const result = await runRawStorageScenario({
       crossTab: false,
       quotaHeadroom: 50,
@@ -967,7 +918,6 @@ describe("from raw localStorage", () => {
       staleSettings: true,
     });
 
-    // The mode could not be rewritten, but the sessions still migrated.
     expect(result.storedSessionIds).toEqual(["dj", "node", "single"]);
     expect(result.nodeStations).toEqual(["src-kexp", "src-rg_live"]);
     expect(result.backup?.mode).toBe("multiple");

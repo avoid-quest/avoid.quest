@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   cn,
@@ -24,23 +23,17 @@ import { FoundSongsPanel } from "./found-songs-opener";
 import { SongCover } from "./song-cover";
 
 type SongLineProps = {
-  /** What else a listener can do with the answer, before "Close". */
   action?: ReactNode;
   className?: string;
-  /** Said beside the artist, instead of where the song is kept. */
   note?: string | null;
-  /** Where it plays, e.g. a deck: each place has one question. */
   place: string;
   radio: Radio;
-  /** The kept songs, where one can do more than be copied. */
   renderList?: (close: () => void) => ReactNode;
-  /** Why the action didn't work, for a moment in the artist's place too. */
   trouble?: string | null;
 };
 
 type FoundSong = Extract<SongQuestion, { phase: "found" }>["song"];
 
-/** A song's cover and names, and one more thing to say of it. */
 export function SongNames({
   artist,
   artworkUrl,
@@ -62,7 +55,6 @@ export function SongNames({
         </p>
         <p className="text-muted-foreground flex min-w-0 items-baseline gap-2 text-xs">
           {artist && !trouble ? (
-            // Where it gets narrow, news makes the artist shorter, and the artist the rest.
             <span
               className={cn("min-w-0 truncate", note && "shrink-99")}
               dir="auto"
@@ -86,7 +78,6 @@ export function SongNames({
   );
 }
 
-/** Room for one song, which is only there while it is `open`. */
 export function SongRow({
   children,
   className,
@@ -124,7 +115,6 @@ function Answer({
   const answer = useRef<HTMLButtonElement>(null);
   const [isListOpen, setIsListOpen] = useState(false);
   const [isListLoading, startOpening] = useTransition();
-  // The list closes on the way down, so a click alone would open it again.
   const wasOpen = useRef(false);
   const handlePointerDown = () => {
     wasOpen.current = isListOpen;
@@ -175,10 +165,6 @@ function Waiting({ question }: { question: SongQuestion }) {
   );
 }
 
-/**
- * Which song plays there, from the moment somebody asks in the menu until they close it or another
- * station plays. Until then it takes no room.
- */
 export function SongLine({
   action,
   className,
@@ -226,7 +212,6 @@ export function SongLine({
   );
 }
 
-/** Reads the answer out, once. */
 export function SongAnnouncement() {
   return (
     <span aria-live="polite" className="sr-only">

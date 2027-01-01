@@ -1,10 +1,3 @@
-/**
- * Runs after `vite build`. React Flow is browser-only and about 60 kB gzip, so
- * Node mode keeps it in a lazy client chunk. This fails the build when it gets
- * into the Worker or loads with the page; the messages below say what else
- * does.
- */
-
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -14,22 +7,16 @@ const DIST = path.resolve(import.meta.dirname, "..", "dist");
 const SERVER_DIR = path.join(DIST, "server");
 const CLIENT_ASSETS = path.join(DIST, "client", "assets");
 
-/** Strings only React Flow's runtime carries. */
 const XYFLOW_MARKERS = ["react-flow__renderer", "@xyflow/"];
-/** Strings that must never enter browser or Worker bundles. */
 const NODE_SOURCES_MARKERS = [
   "@avoid.quest/sources/node",
   "createNodePinnedFetch",
   "NodePinnedHttpLayer",
   "node:dns",
 ];
-/** Strings only these vendors carry; each must stay out of eager chunks. */
 const LAZY_VENDORS = [
-  // Node mode's resizable shell.
   { markers: ["data-separator"], name: "react-resizable-panels" },
-  // Node mode's branch edges and the What's new popover.
   { markers: ["popover-content"], name: "Base UI Popover" },
-  // Audio effects load the Studio runtime on demand.
   { markers: ["WasmEngine.ensureReady must succeed"], name: "openDAW Studio" },
 ];
 const SETTINGS_DRAWER_MARKER =
@@ -80,7 +67,6 @@ function matches(source: string, pattern: RegExp): string[] {
   return [...source.matchAll(pattern)].map((match) => match.groups?.file ?? "");
 }
 
-/** The chunks that load with `source`, through any number of static imports. */
 function reachedChunks(source: string): Set<string> {
   const reached = new Set<string>();
   const queue = matches(source, STATIC_IMPORT);
@@ -100,7 +86,6 @@ const failures: string[] = [];
 const serverScripts = listFiles(SERVER_DIR).filter(isScript);
 for (const file of serverScripts) {
   const source = readFileSync(file, "utf-8");
-  // The manifest holds the page's stylesheet, which names React Flow's classes.
   const isManifest = path.basename(file).startsWith("_tanstack-start-manifest");
   if (!isManifest && hasXyflow(source)) {
     failures.push(
@@ -114,7 +99,6 @@ for (const file of serverScripts) {
   }
 }
 
-// Files of earlier releases are there too, for tabs that are still open.
 const { files } = releaseFilesSchema.parse(
   JSON.parse(
     readFileSync(path.join(DIST, "client", "release-files.json"), "utf-8")
@@ -129,7 +113,6 @@ const chunks = new Map(
       readFileSync(path.join(CLIENT_ASSETS, name), "utf-8"),
     ])
 );
-// Browsers keep them for a year (public/_headers).
 if (!files.some((file) => HASHED_OPENDAW_FILE.test(file))) {
   failures.push("openDAW's files have no hash: kit's media or ui is too old");
 }
@@ -138,7 +121,6 @@ for (const [name, source] of chunks) {
     failures.push(`Node-only sources reached client chunk ${name}`);
   }
 }
-// See `opening-files.ts`.
 const page = readFileSync(path.join(DIST, "client", "index.html"), "utf-8");
 for (const mode of ["dj", "node", "single"]) {
   if (!page.includes(`"${mode}":["/assets/`)) {
@@ -175,7 +157,6 @@ const manifest = listFiles(SERVER_DIR).find((file) =>
   path.basename(file).startsWith("_tanstack-start-manifest")
 );
 if (manifest) {
-  // Everything the manifest names loads with the page; follow static imports.
   const eager = new Set<string>();
   const queue = matches(readFileSync(manifest, "utf-8"), MANIFEST_ASSET);
   while (queue.length > 0) {
@@ -187,7 +168,6 @@ if (manifest) {
     queue.push(...matches(chunks.get(name) ?? "", STATIC_IMPORT));
   }
   for (const name of eager) {
-    // One of the two would run before the other is there, and the app would not start.
     if (reachedChunks(chunks.get(name) ?? "").has(name)) {
       failures.push(`${name}, which the page starts with, imports itself`);
     }
@@ -206,7 +186,6 @@ if (manifest) {
     }
   }
 
-  // Import/export can compile a patch; opening Single or DJ must not load the Node engine.
   const { tsrStartManifest } = startModuleSchema.parse(await import(manifest));
   const { routes } = startManifestSchema.parse(tsrStartManifest());
   const homeQueue = [
@@ -225,16 +204,12 @@ if (manifest) {
     if (NODE_ENGINE_MARKERS.some((marker) => source.includes(marker))) {
       failures.push(`Node graph engine in ${name} loads with Single/DJ`);
     }
-    // The header mounts its lazy settings trigger immediately. Only intent or
-    // an open request should load SettingsDrawer, including through Single/DJ imports.
     if (source.includes(SETTINGS_DRAWER_MARKER)) {
       failures.push(`Settings drawer in ${name} loads with Single/DJ`);
     }
     homeQueue.push(...matches(source, STATIC_IMPORT));
   }
 
-  // A cold Single load must not fetch the DJ lifecycle, including via the
-  // mode manager and the preload helper's static dependencies.
   const singleQueue = [
     ...routes.__root__.preloads,
     ...routes["/"].preloads,
@@ -257,8 +232,6 @@ if (manifest) {
   failures.push("TanStack Start manifest not found in dist/server");
 }
 
-// Vite loads a lazy chunk's own imports through a dependency map next to the
-// dynamic import, so a lazy chunk shows up in either form.
 const lazyTargets = new Set(
   [...chunks.values()].flatMap((source) => [
     ...matches(source, DYNAMIC_IMPORT),
@@ -288,15 +261,11 @@ for (const [name, source] of flowChunks) {
   if (!(loadedLazily && source.length > 0)) {
     failures.push(`React Flow chunk ${name} is not loaded lazily`);
   }
-  // It would run before the chunk it needs, and Node mode would not open.
   if (reachedChunks(source).has(name)) {
     failures.push(`React Flow chunk ${name} and another import each other`);
   }
 }
 
-// The canvas is Node mode's only door to React Flow: the chunk that lazily
-// loads it also draws the Stage, Rack and inspector, which a phone opens
-// first, so it must not reach React Flow through static imports.
 const canvasChunks = [...chunks.keys()].filter(
   (name) =>
     name.startsWith("node-canvas-") || name.startsWith("immutable-node-canvas-")

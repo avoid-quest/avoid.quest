@@ -69,15 +69,12 @@ afterEach(async () => {
   await reset();
 });
 
-/** Lets unvalidated writes land; they wait for pending mutations to persist. */
 const settle = () => jest.advanceTimersByTimeAsync(0);
 
-/** The stored `"multiple"` record, which the session schema now rejects. */
 function getMultiple(): unknown {
   return playbackSessionsCollection.state.get(LEGACY_MULTIPLE_SESSION_ID);
 }
 
-/** A mode the settings schema no longer lists, as another release wrote it. */
 function storedMode(): unknown {
   return getSettings()?.player.mode;
 }
@@ -102,7 +99,6 @@ describe("buildMultipleSessionFromNodeSession", () => {
       masterVolume: 0.5,
       session: [radio("rg_a"), radio("rg_b")],
     });
-    // A second Station on the same radio.
     const [duplicate] = node.channels;
     const [station] = node.graph?.nodes ?? [];
     if (!(duplicate && station)) {
@@ -110,7 +106,6 @@ describe("buildMultipleSessionFromNodeSession", () => {
     }
     node.graph?.nodes.push({ ...station, id: "src-rg_a-2" });
     node.channels.push({ ...duplicate, id: "n:src-rg_a-2", order: 2 });
-    // A lane whose node is not a Station has no Multiple channel.
     node.channels.push({ ...duplicate, id: "n:file-1", order: 3 });
 
     const multiple = parseMultipleSessionRecord(
@@ -154,11 +149,9 @@ describe("migrateNodeToMultiple", () => {
     ]);
     expect(multiple.masterVolume).toBe(0.6);
     expect(storedMode()).toBe("multiple");
-    // The patch stays for a later roll-forward.
     expect(getPlaybackSession("node")).toBeDefined();
   });
 
-  /** The fields of a node session draft a test strips. */
   type PatchDraft = {
     channels: { volume: number }[];
     graph?: { edges: unknown[]; nodes: { type: string }[] };
@@ -167,7 +160,6 @@ describe("migrateNodeToMultiple", () => {
     "has no lanes": (draft: PatchDraft) => {
       draft.channels = [];
     },
-    // A lane left, but no Station's: a File, say, at its own level.
     "has no Station lanes": (draft: PatchDraft) => {
       for (const lane of draft.channels) {
         lane.volume = 0.9;
@@ -223,7 +215,6 @@ describe("migrateNodeToMultiple", () => {
       await writeLegacyRecord(playbackSessionsCollection, stored);
       await settle();
       const storage = createMemoryStorage();
-      // Forward, then empty the patch, then back.
       migrateMultipleSession(
         {
           radios: radiosCollection,
@@ -236,7 +227,6 @@ describe("migrateNodeToMultiple", () => {
         draft.player.mode = "node";
       });
       playbackSessionsCollection.update("node", strip);
-      // The migration's delete of "multiple" must persist before the write.
       await settle();
 
       await migrateNodeToMultiple({

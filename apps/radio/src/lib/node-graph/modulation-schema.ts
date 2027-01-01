@@ -145,7 +145,6 @@ export const MODULATION_DATA_SCHEMAS = {
       .enum(["forward", "backward", "pingPong", "alternate", "random"])
       .default("forward"),
     smooth: unit.default(0),
-    // openDAW StepsModulatorBox stores exactly 64 native step fields.
     values: z
       .array(unit)
       .min(1)
@@ -166,7 +165,6 @@ export type ModulationSpec = {
   [T in ModulationNodeType]: { id: string; type: T; data: ModulationData[T] };
 }[ModulationNodeType];
 
-/** Old control nodes accepted arbitrary data; storage normalizes before strict edits. */
 export function normalizeModulationData(
   type: ModulationNodeType,
   data: unknown
@@ -195,7 +193,6 @@ export function normalizeModulationData(
       return [key, parsed.success ? parsed.data : schema.parse(undefined)];
     })
   );
-  // Only a multiEnvelope has both.
   const { points: envelope, sustainPoint } = normalized;
   if (typeof sustainPoint === "number" && Array.isArray(envelope)) {
     normalized.sustainPoint = Math.min(sustainPoint, envelope.length - 2);

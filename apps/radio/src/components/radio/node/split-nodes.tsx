@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { useSelector } from "@tanstack/react-store";
 
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
@@ -43,13 +42,6 @@ import {
 } from "./module-frame";
 import { useNodeActions } from "./node-actions";
 
-/**
- * Split, Stereo Split and Band Split: one input, and a port per branch, whose
- * cable carries its gain, pan, mute and solo. The compiler lowers a split
- * whose branches meet again into one container; when they go different places,
- * it runs as a split stage whose ports route on their own.
- */
-
 type BandSplitNode = Extract<SplitGraphNode, { type: "FrequencySplit" }>;
 
 const BAND_OPTIONS = BAND_COUNTS.map((count) => ({
@@ -58,7 +50,6 @@ const BAND_OPTIONS = BAND_COUNTS.map((count) => ({
   value: String(count),
 }));
 
-/** A Band Split's controls: how many bands, and a knob per crossover. */
 export function BandControls({
   node,
   store = nodeStore,
@@ -115,7 +106,6 @@ export function BandControls({
   );
 }
 
-/** The out ports this split shows, as a string so the node re-renders only when they change. */
 function usePortIds(node: SplitGraphNode): string[] {
   const key = useSelector(nodeStore, (state) =>
     splitPortIds(node, state.graph?.edges ?? []).join(" ")
@@ -123,7 +113,6 @@ function usePortIds(node: SplitGraphNode): string[] {
   return key.split(" ");
 }
 
-/** A split on the canvas: an effect body with its branch ports. */
 export function SplitNode({
   id,
   type,
@@ -174,11 +163,6 @@ export function SplitNode({
   );
 }
 
-/**
- * Every setting of a split, for the inspector: its mix row, its bands, and
- * each branch cable's gain, pan, mute and solo. Branches live on cables, so
- * there is no nested effect to add here; patch one onto a branch instead.
- */
 export function SplitInspectorParams({
   node,
   store = nodeStore,

@@ -9,7 +9,6 @@ import {
   runServerFn,
 } from "@avoid.quest/error";
 import { CloudflareClient } from "@sentry/cloudflare";
-// biome-ignore lint/performance/noNamespaceImport: exercise the installed SDK with a local transport
 import * as Sentry from "@sentry/core";
 import { nodeStackLineParser } from "@sentry/core/server";
 

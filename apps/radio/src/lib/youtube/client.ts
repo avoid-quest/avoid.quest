@@ -66,7 +66,6 @@ export type YouTubeClient = {
     signal?: AbortSignal
   ) => Promise<YouTubeItemResult>;
   resolveStream: (videoId: string, signal?: AbortSignal) => Promise<string>;
-  /** What is in a playlist or a channel; the first page says whose it is. */
   readPlaylist: (
     url: string,
     cursor?: string,
@@ -117,10 +116,8 @@ function fromYouTubeInstance(
   };
 }
 
-/** Fails a search only after 8 s, longer than a provider's whole deadline. */
 const SLOWEST_SERVER_URL = "https://api.piped.private.coffee";
 
-// See YOUTUBE_PROVIDER_RESEARCH.md.
 export const CURATED_YOUTUBE_PROVIDERS: readonly CuratedYouTubeProvider[] = [
   ...YouTube.DEFAULT_SERVERS.filter(({ url }) => url !== SLOWEST_SERVER_URL),
   ...YouTube.DEFAULT_SERVERS.filter(({ url }) => url === SLOWEST_SERVER_URL),
@@ -172,17 +169,12 @@ export class YouTubeProviderAggregateError extends Error {
     this.errors = errors;
   }
 
-  /**
-   * None could be reached, so asking again soon may help. One that didn't
-   * answer in time has made the listener wait long enough.
-   */
   get isUnreachable(): boolean {
     return this.errors.every(({ code }) => code === "network-or-cors");
   }
 }
 
 const DEFAULT_PROVIDER_TIMEOUT_MS = 5000;
-// Every provider gets its full attempt, plus time for pool overhead.
 const POOL_OVERHEAD_MS = 5000;
 const YOUTUBE_PREFIX = "youtube:";
 
@@ -369,7 +361,6 @@ async function runProviderEffect<A>(
         FetchHttpClient.Fetch,
         createProviderApiFetch(options.fetchImpl)
       ),
-      // Each call gets its own Session: no response or token carries over.
       Effect.provide(Session.layer),
       Effect.result
     ),
@@ -404,7 +395,6 @@ function selectWebAudioCandidateFormats(
   for (const format of delivery.audio ?? []) {
     add(format);
   }
-  // What this browser can mix comes first: Safari gets only silence from WebM.
   return candidates.toSorted(
     (one, other) =>
       Number(canRouteThroughWebAudio(other)) -
@@ -412,7 +402,6 @@ function selectWebAudioCandidateFormats(
   );
 }
 
-/** Also when the server doesn't say what it is. */
 function mayBeMedia({ headers }: Response): boolean {
   const type = headers.get("content-type")?.toLowerCase();
   return (
@@ -424,7 +413,6 @@ function mayBeMedia({ headers }: Response): boolean {
   );
 }
 
-/** Null when the server refuses the media, undefined when it couldn't be asked. */
 async function verifyMediaStreamUrl(
   provider: CuratedYouTubeProvider,
   url: string,
@@ -713,7 +701,6 @@ export function createCuratedYouTubeClient(
                     const { count: total, items, nextCursor } = list;
                     return { about: list, page: { items, nextCursor, total } };
                   }
-                  // A channel's own page has none of its videos.
                   return { about: list, page: yield* YouTube.list(url) };
                 }),
                 callOptions

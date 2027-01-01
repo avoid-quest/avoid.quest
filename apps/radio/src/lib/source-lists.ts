@@ -1,8 +1,3 @@
-/**
- * What Radio's server reads of lists: a show of a station, an album, a user,
- * a fan's collection. kit knows the sites; this says it in Radio's words.
- */
-
 import { listAny, resolveAny } from "@avoid.quest/sources";
 import type {
   MediaDelivery,
@@ -26,10 +21,8 @@ import type {
 import { isWebAudioCapableFormat } from "@/lib/platform-url-policy";
 import { toListEntry, toSearchResult, typeOf } from "@/lib/source-result";
 
-/** Every source whose lists the server reads. YouTube's are read in the browser. */
 const LISTS = [Radio, Bandcamp, SoundCloud, Mixcloud, Spotify];
 
-/** Past episodes and shows of kit's stations, in kit's order. */
 export const searchShows = Effect.fn("radio.searchShows")(function* (
   query: string
 ) {
@@ -37,7 +30,6 @@ export const searchShows = Effect.fn("radio.searchShows")(function* (
   return page.items.flatMap(toSearchResult);
 });
 
-/** A page of a list, for people to choose from. */
 export const readList = Effect.fn("radio.readList")(function* (
   url: string,
   cursor?: string
@@ -53,14 +45,11 @@ export const readList = Effect.fn("radio.readList")(function* (
 const firstOf = (list: SourceItem) =>
   list.type === "collection" ? list.items?.[0] : undefined;
 
-/** A list that somebody opens. */
 export const openList = Effect.fn("radio.openList")(function* (url: string) {
-  // One after the other: what the first one reads answers most of the second.
   const about = yield* resolveAny(url, LISTS);
   const page = yield* readList(url);
   return {
     ...(about.creator?.name ? { artist: about.creator.name } : {}),
-    // Without a picture of its own it has its first track's.
     ...coverOf(about.images ? about : firstOf(about)),
     page,
     title: about.title,
@@ -71,11 +60,6 @@ export const openList = Effect.fn("radio.openList")(function* (url: string) {
 
 type ChosenStream = { format: PlatformStreamFormat; url: string };
 
-/**
- * The address that a page can read an episode from. Recordings on a station's
- * own server that no other site may read come through Radio's. HLS goes
- * first: Mixcloud's has three times the bit rate of its files.
- */
 export function streamOf(
   { audio = [], primary }: MediaDelivery,
   page: string
@@ -95,7 +79,6 @@ export function streamOf(
       };
 }
 
-/** An episode, and where it plays from. */
 export const readEpisode = Effect.fn("radio.readEpisode")(function* (
   url: string
 ) {

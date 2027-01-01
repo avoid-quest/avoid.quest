@@ -31,7 +31,6 @@ const withSound = (slug: string, address: string) =>
 const json = (body: unknown, headers: Record<string, string> = {}) =>
   Response.json(body, { headers });
 
-/** Radio BlackOut's and NTS's own services, as far as a test needs them. */
 function sites(answers: Record<string, (url: URL, init: Request) => Response>) {
   const asked: string[] = [];
   const answer = (input: string | URL | Request, init?: RequestInit) => {
@@ -68,7 +67,6 @@ const blackout = (episodes: readonly object[]) => ({
   "/shows?slug": () => json([{ title: { rendered: "ARSIDER" } }]),
 });
 
-/** NTS gives twelve at a time. */
 const nts = (total: number) => ({
   "/shows/flo/episodes": (url: URL) => {
     const offset = Number(url.searchParams.get("offset"));

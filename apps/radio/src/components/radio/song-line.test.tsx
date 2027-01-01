@@ -26,7 +26,6 @@ let SongLine: (typeof import("./song-line"))["SongLine"];
 let RadioItemActions: (typeof import("./radio-item-actions"))["RadioItemActions"];
 let SongAnnouncement: (typeof import("./song-line"))["SongAnnouncement"];
 
-/** 5.5 seconds of MP3 frames, or a station that sends one second and waits with the others. */
 const frame = new Uint8Array(417).fill(0x55);
 frame.set([0xff, 0xfb, 0x90, 0x00]);
 const seconds = (length: number) =>
@@ -67,7 +66,6 @@ const server = Bun.serve({
 });
 const origin = server.url.origin;
 
-/** jsdom has no Web Audio. What it decodes is as long as its frames, and never silent. */
 class FakeOfflineAudioContext {
   decodeAudioData(buffer: ArrayBuffer) {
     const length = Math.round(
@@ -90,7 +88,6 @@ let environment: ReturnType<typeof installAnimationTestEnvironment>;
 let station = "/live.mp3";
 let duration = Number.POSITIVE_INFINITY;
 const restore: (() => void)[] = [];
-/** Ends the wait after which a short answer goes away. */
 let passTime = () => {};
 
 beforeAll(async () => {
@@ -101,9 +98,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   environment = installAnimationTestEnvironment();
-  // jsdom has none, and the scroll area asks for them.
   Element.prototype.getAnimations = () => [];
-  // The page's own controllers are jsdom's, which a real `fetch` refuses.
   Reflect.deleteProperty(globalThis, "AbortController");
   Reflect.deleteProperty(globalThis, "AbortSignal");
   for (const [key, value] of Object.entries({
@@ -169,7 +164,6 @@ const radioOf = (name: string): Radio => ({
 });
 
 type View = ReturnType<typeof render>;
-/** What plays, with its menu and the line below it. */
 const line = (
   name = "One",
   soundId: string | null = "sound",
@@ -187,7 +181,6 @@ const menu = (view: View) =>
     })[0]
   );
 const settle = (ms = 0) => act(() => Bun.sleep(ms));
-/** Opens the menu and tells what it offers for the song, if anything. */
 const offer = async (view: View) => {
   menu(view).focus();
   fireEvent.click(menu(view));
@@ -203,14 +196,12 @@ const choose = async (view: View, name: string) => {
   await settle();
 };
 const ask = (view: View) => choose(view, "Identify song");
-/** What the line says, or `null` while it isn't there. */
 const said = (view: View) =>
   view.container.querySelector('[data-slot="song-line"]')?.textContent ?? null;
 const reads = (view: View, text: string) =>
   waitFor(() => expect(said(view)).toBe(text), { timeout: 4000 });
 const gone = (view: View) => waitFor(() => expect(said(view)).toBeNull());
 const FOUND = "SongBandKept in Found songs";
-/** Waits until the slow station was asked this often, and nothing else was. */
 const requests = (count: number) =>
   waitFor(
     () =>
@@ -218,7 +209,6 @@ const requests = (count: number) =>
     { timeout: 4000 }
   );
 
-// The tests share the modules' stores, so each leaves its place empty.
 afterEach(async () => {
   const { closeSongQuestion } =
     await import("@/lib/stores/song-question-store");
@@ -250,14 +240,12 @@ test("asks from the menu, answers below what plays, and leads nowhere else", asy
   expect(view.container.innerHTML.toLowerCase()).not.toContain("shazam");
   expect(view.container.querySelector("a")).toBeNull();
 
-  // Closed, it takes no room, and the keyboard is back at the menu.
   const close = view.getByRole("button", { name: "Close" });
   close.focus();
   fireEvent.click(close);
   await gone(view);
   expect(document.activeElement).toBe(menu(view));
 
-  // The next answer is the same song, which is kept already.
   await ask(view);
   await reads(view, FOUND);
   const { getFoundSongs } = await import("@/lib/collections/found-songs");
@@ -282,7 +270,6 @@ test("the answer leads to the kept songs", async () => {
   fireEvent.click(kept);
   const list = await view.findByRole("group", { name: "Found songs" });
   expect(list.textContent).toContain("Band · One");
-  // A second press closes them.
   fireEvent.pointerDown(kept);
   fireEvent.click(kept);
   expect(kept.getAttribute("aria-expanded")).toBe("false");
@@ -298,7 +285,6 @@ test("an answer stays while the station pauses, and goes with the station", asyn
   expect(said(view)).toBe(FOUND);
   view.rerender(line("Two"));
   await gone(view);
-  // Back at the first station, its song is long over.
   view.rerender(line("One"));
   await settle(5);
   expect(said(view)).toBeNull();
@@ -363,7 +349,6 @@ test("listens through Radio's server where the page may not", async () => {
   const view = render(line());
   await ask(view);
   await reads(view, FOUND);
-  // The stand-in server is the station too, and its relay plays.
   expect(asked).toEqual([
     "GET /shut",
     `GET /api/station-sound?url=${origin}/shut`,
@@ -397,7 +382,6 @@ test("nobody asks for a song that nobody waits for", async () => {
   const view = render(line());
   await ask(view);
   await requests(1);
-  // A pause doesn't take the way to stop away.
   view.rerender(line("One", null));
   await choose(view, "Stop listening");
   view.rerender(line());

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { describeEffect } from "@avoid.quest/media/opendaw";
 import { Button, cn, Switch } from "@avoid.quest/ui";
 import type {
@@ -78,7 +77,6 @@ export function EffectItem({
     >
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          {/* Drag Handle */}
           <button
             aria-label={`Reorder ${effectName}`}
             className={cn(
@@ -99,7 +97,6 @@ export function EffectItem({
             <GripVerticalIcon className="size-3.5" />
           </button>
 
-          {/* Icon */}
           <div
             className={cn(
               "flex size-6 shrink-0 items-center justify-center rounded-md transition-colors",
@@ -112,7 +109,6 @@ export function EffectItem({
             <Icon className="size-3.5" />
           </div>
 
-          {/* Title */}
           <div
             className={cn(
               "min-w-0 flex-1 text-sm font-medium",

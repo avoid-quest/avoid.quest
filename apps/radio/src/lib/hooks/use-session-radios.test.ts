@@ -69,7 +69,6 @@ afterEach(async () => {
   await resetSessionRadios();
 });
 
-/** The collection looks at the storage, as it does when another tab writes. */
 function readStorageAgain() {
   const { sync } = sessionRadiosCollection.config;
   Reflect.apply(instanceOf(Function, partOf(sync, "manualTrigger")), sync, []);
@@ -125,7 +124,6 @@ describe("session radios", () => {
       });
     }
 
-    // 120 were evicted; the oldest 20 tombstones are forgotten.
     expect(wasSessionRadioEvicted("rg_19")).toBe(false);
     expect(wasSessionRadioEvicted("rg_20")).toBe(true);
     expect(wasSessionRadioEvicted("rg_119")).toBe(true);
@@ -163,7 +161,6 @@ describe("session radios", () => {
   });
 
   test("keeps Session stations in memory when sessionStorage reads throw", async () => {
-    // A whole object: assigning getItem on a DOM Storage stores an item.
     const blocked = createMemoryStorage();
     blocked.getItem = () => {
       throw new DOMException("Storage blocked", "SecurityError");
@@ -178,7 +175,6 @@ describe("session radios", () => {
     });
 
     try {
-      // A fresh module: the failed read keeps this one in memory.
       const freshModule = "../collections/session-radios.ts?reads-blocked";
       const fresh = moduleOf<typeof import("../collections/session-radios")>(
         await import(freshModule),

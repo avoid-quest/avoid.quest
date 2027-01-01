@@ -12,7 +12,6 @@ const useSettingsProjection = <T>(
   select: (record: SettingsRecord | undefined) => T
 ): T => useSettingsRows((rows) => select(rows.get(SETTINGS_ID)));
 
-/** All settings; the parts of the app that need only some have a hook for them below. */
 export function useSettings() {
   return useSettingsProjection((record) => ({
     data: record,
@@ -54,7 +53,6 @@ export function useDelaySettings(): {
   );
 }
 
-// Re-export mutation functions
 export {
   setMainDelayMs,
   setPlayerMode,

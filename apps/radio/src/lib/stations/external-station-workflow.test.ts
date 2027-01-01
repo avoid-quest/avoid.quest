@@ -788,7 +788,6 @@ describe("createStationIntake", () => {
       expect(result.data.radio).toMatchObject({
         id: "rb_station-1",
         name: "Browser Radio",
-        // Kept for the channel strip's stream details.
         platformMetadata: { bitrate: 192, codec: "MP3" },
         streamUrl: "https://cdn.radio.example/live.mp3",
         websiteUrl: "https://radio.example",
@@ -1083,7 +1082,6 @@ describe("a browser whose storage is full", () => {
     await updateRadio(id, { enabled: false });
     spyOn(radiosCollection.config, "onUpdate").mockImplementation(full);
     await expect(updateRadio(id, { name: "New" })).rejects.toThrow("quota");
-    // Saved again, a hidden station is shown again.
     expect(await intake.save({ fields, origin: "manual" })).toMatchObject({
       error: { message: "This browser's storage is full" },
       ok: false,

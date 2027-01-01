@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { Button, cn } from "@avoid.quest/ui";
 import { useEffect, useRef, useState } from "react";
 
@@ -29,18 +27,9 @@ type ExternalSearchProps = {
   onPlatformChange?: (platform: SearchPlatform) => void;
   onSearchChange?: () => () => boolean;
   onCancel?: () => void;
-  /** Shows a pick where it goes while it loads. */
   onArriving?: ShowArrival;
   initialPlatform?: SearchPlatform;
-  /**
-   * Whether the search shows its own platform select. Off where the caller
-   * picks the platform with its own control, e.g. Node's Track chips.
-   */
   showPlatform?: boolean;
-  /**
-   * Optional handoff for direct station links. Otherwise station intake
-   * validates and loads the link through the shared search surface.
-   */
   onOtherLink?: (url: string) => void;
 };
 
@@ -51,7 +40,6 @@ type ExternalSearchContentProps = Omit<
   presetPlatform?: SearchPlatform;
 };
 
-/** The results that are shown keep their places, and the ones that come late go below them. */
 function inPlace(
   shown: readonly UnifiedSearchResult[],
   next: readonly UnifiedSearchResult[],
@@ -67,13 +55,10 @@ function inPlace(
   if (!isFreed) {
     return [...kept, ...late];
   }
-  // No show has that name. Another result stands there instead, so that the
-  // rows below stay where they are.
   const filling = late.shift() ?? kept.pop();
   return [...(filling ? [filling] : []), ...kept, ...late];
 }
 
-/** "aphextwin.bandcamp.com/album/syro": all that is known of a link before it loads. */
 const shortLink = (link: string) =>
   link.replace(/^https?:\/\/(?:www\.)?/iu, "").replace(/[?#].*$/u, "");
 
@@ -120,7 +105,6 @@ function ExternalSearchContent({
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<UnifiedSearchResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
-  // The list that is open, and those that it was opened from.
   const [lists, setLists] = useState<readonly OpenedList[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [bandcampFilter, setBandcampFilter] = useState<"" | "t" | "a">("t");
@@ -128,16 +112,12 @@ function ExternalSearchContent({
     "songs"
   );
   const platform = selectedPlatform;
-  // Links and results resolve independently; only the latest pick may load,
-  // and a new search or filter drops a pending one.
   const latestPick = useRef<"link" | "result" | "stream" | null>(null);
   const streamGeneration = useRef(0);
   const sourceRequest = useRef<(() => boolean) | undefined>(undefined);
   const isCurrentPick = () => sourceRequest.current?.() ?? true;
-  // Counts the picks that were stopped; the rows of a stopped one start anew.
   const [stops, setStops] = useState(0);
   const endArrival = useRef<(() => void) | null>(null);
-  // A row loads its own pick, so it stays until that is done.
   const pickedId = useRef<string | null>(null);
   const settle = () => {
     pickedId.current = null;
@@ -217,7 +197,6 @@ function ExternalSearchContent({
       if (latestPick.current === "link" && isCurrentPick()) {
         const mine = endArrival.current;
         const end = () => {
-          // A pick made meanwhile has its own.
           if (endArrival.current === mine) {
             settle();
           }
@@ -232,7 +211,6 @@ function ExternalSearchContent({
       }
     },
   });
-  /** Nobody waits for the last pick any more. */
   const dropPick = () => {
     latestPick.current = null;
     streamGeneration.current += 1;
@@ -240,7 +218,6 @@ function ExternalSearchContent({
     cancelLink();
     settle();
   };
-  /** A link that plays by itself, or all of a list. */
   const loadItemLink = (url: string, title = shortLink(url)) => {
     latestPick.current = "link";
     showArriving(arrivingRadio({ title }));
@@ -341,8 +318,6 @@ function ExternalSearchContent({
     if (!isCurrent()) {
       return;
     }
-    // Node callers own their source-slot request. DJ picks must enter the
-    // session library before the deck loads them, just like pasted streams.
     if (mode === "node") {
       await onLoad(radio);
       return;
@@ -366,7 +341,6 @@ function ExternalSearchContent({
         );
       }
     }
-    // Not left to its row, which a new search may have taken away.
     if (isCurrent()) {
       settle();
     }

@@ -1,5 +1,3 @@
-/** The curve of an effect whose settings have one: only Radio draws these. */
-
 import type { EffectConfig } from "@/lib/audio";
 
 import { CompressorCanvas } from "./compressor-canvas";

@@ -2,7 +2,6 @@ import { gzipSync } from "node:zlib";
 
 import type { Plugin, Rolldown } from "vite";
 
-/** What the page asks for with `import()` as it opens, in any mode and in each: sources of the files. */
 const IN_ANY_MODE = [
   "/src/routes/index.tsx?tsr-split=component",
   "/src/lib/root/root-bootstrap.ts",
@@ -20,16 +19,9 @@ const IN_MODE = {
   ],
 };
 const LIST = "/src/lib/opening-files.ts";
-/**
- * The most that Single may open with, in kB zipped: 567 in December 2026, and 15 more as Cloudflare
- * builds it, with Sentry's mark in each file. Each of these came in unseen once, by one import: Sentry,
- * openDAW's DSP, TanStack DB's query engine, YouTube's client. What opening doesn't need belongs in
- * `src/lib/later.ts`.
- */
 const MOST_KB = 595;
 const PACKAGE = /^.*\/node_modules\/(?<name>(?:@[^/]+\/)?[^/]+)\/.*$/u;
 
-/** What takes most of these files, before it is made small. */
 function largest(files: Rolldown.OutputChunk[]): string {
   const sizes = new Map<string, number>();
   for (const [id, { renderedLength }] of files.flatMap(({ modules }) =>
@@ -47,10 +39,6 @@ function largest(files: Rolldown.OutputChunk[]): string {
     .join(", ");
 }
 
-/**
- * Fills `src/lib/opening-files.ts`, so that the page itself names all it opens with. Otherwise a
- * browser hears of each part only when the part before it runs, one trip to the server after another.
- */
 export function openingFilesPlugin(): Plugin {
   const files: Record<string, string[]> = {};
   return {
@@ -81,7 +69,6 @@ export function openingFilesPlugin(): Plugin {
         }
         return known;
       };
-      // TanStack names these.
       const start = withImports(
         chunks.flatMap((chunk) => (chunk.isEntry ? chunk.fileName : []))
       );

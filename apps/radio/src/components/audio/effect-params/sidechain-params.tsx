@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { EffectConfig } from "@/lib/audio";
 
 import { ParamSelect } from "./param-select";
@@ -9,7 +8,6 @@ type SidechainParamsProps = {
   onUpdate: (config: Partial<EffectConfig>) => void;
 };
 
-/** Radix Select items cannot use an empty value, so the internal input gets a name. */
 const INTERNAL_INPUT = "internal";
 
 export function SidechainParams({

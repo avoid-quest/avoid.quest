@@ -16,7 +16,6 @@ import {
 import type { ResolvePlatformStream } from "./platform-stream-refresh";
 import { queueOf } from "./player/track";
 
-/** What the player goes on with by itself. */
 const nextOf = (radio: Radio | null): Radio | null => {
   const { currentIndex, entries } = radio
     ? queueOf(radio)
@@ -190,7 +189,6 @@ describe("renewalOf", () => {
       isUnanswered: false,
       message,
     });
-    // RADIO-25: what every provider said stays with it for the report.
     const cause = new Error("Every configured YouTube provider failed");
     await expect(renew(() => Promise.reject(cause))).rejects.toMatchObject({
       cause,
@@ -358,7 +356,6 @@ test("a later Spotify occurrence picked first goes on from there", async () => {
 
 const page = (slug: string) => `https://radioblackout.org/podcast/${slug}/`;
 
-/** Another address each time, as signed ones are. */
 const station = () => {
   let count = 0;
   return mock<ResolvePlatformStream>((input) => {
@@ -437,7 +434,6 @@ describe("a long list, whose tracks are known by their pages", () => {
       if (!renewal) {
         throw new Error("It should renew");
       }
-      // biome-ignore lint/performance/noAwaitInLoops: an hour later, and another
       radio = await Effect.runPromise(renewal);
       expect(radio.streamUrl).toBe(`${page("two")}${time}.m3u8`);
       expect(

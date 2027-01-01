@@ -6,7 +6,6 @@ import {
   visitEffectTree,
 } from "@avoid.quest/media/opendaw";
 import { Button, Input, Label, cn } from "@avoid.quest/ui";
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import {
   closestCenter,
@@ -53,10 +52,6 @@ type EffectChainProps = {
 
 const NOTE_LENGTH = /^\d+\/\d+$/u;
 
-/**
- * Only effects with a time in notes follow the synced tempo. Containers forward tempo
- * to their nested chains, so search the whole tree, not just the top level.
- */
 export function effectsUseTempo(effects: readonly EffectConfig[]): boolean {
   let usesTempo = false;
   visitEffectTree(effects, (effect) => {
@@ -245,7 +240,6 @@ export function EffectChain({
   onTempoChange,
 }: EffectChainProps) {
   const [expandedEffectId, setExpandedEffectId] = useState<string | null>(null);
-  // Hide the tempo field unless something in the tree follows it.
   const usesTempo = effectsUseTempo(effects);
   const [showPicker, setShowPicker] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -274,14 +268,10 @@ export function EffectChain({
     setShowPicker(false);
   }
 
-  // Local optimistic order — prevents snap-back when external store update
-  // hasn't propagated yet at the time dnd-kit clears transforms on drag end
   const [localOrder, setLocalOrder] = useState<string[]>(() =>
     effects.map((effect) => effect.id)
   );
 
-  // A changed incoming order acknowledges our drag or replaces it externally.
-  // Unchanged props keep the optimistic order until that acknowledgement.
   const [prevIdKey, setPrevIdKey] = useState(() =>
     effects.map((e) => e.id).join(",")
   );

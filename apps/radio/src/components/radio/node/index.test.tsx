@@ -18,17 +18,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 dom.window.Element.prototype.getAnimations = () => [];
 
 class ResizeObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 Object.defineProperty(dom.window, "ResizeObserver", {

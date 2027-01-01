@@ -1,10 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-/**
- * MIDI Settings UI
- *
- * Connected device list, preset selector, mapping table with learn mode.
- */
-
 import {
   Button,
   cn,
@@ -38,7 +31,6 @@ function formatMapping(mapping: MidiMapping | undefined): string {
   return `${typeLabel} ${mapping.control} ch.${mapping.channel + 1}${transformInfo}`;
 }
 
-/** The DJ groups listed under their own titles above any others. */
 const DJ_ACTION_GROUPS = new Set([
   "deck-a",
   "deck-b",
@@ -50,7 +42,6 @@ const DJ_ACTION_GROUPS = new Set([
 type MappingRowProps = {
   targetId: string;
   label: string;
-  /** The group, e.g. "Deck A", so buttons read "Learn Deck A Play/Pause". */
   group: string;
   mapping: MidiMapping | undefined;
   isLearning: boolean;
@@ -191,7 +182,6 @@ export function MidiSettings() {
   const ownedLearning = useRef<string | null>(null);
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- MIDI, which stops learning once nobody is here to see it
   useEffect(() => {
-    // Tells what the browser allows. Without a controller, nothing else has asked.
     control.start();
     const unsubscribe = control.subscribe(() => {
       if (control.getSnapshot().learningTarget !== ownedLearning.current) {
@@ -235,7 +225,6 @@ export function MidiSettings() {
   const deckBEffectTargets = actions
     .filter((a) => a.group === "deck-b-effects")
     .map((a) => a.targetId);
-  // Anything else is named by its owner, e.g. a node's title in Node mode.
   const otherGroups = [
     ...new Set(
       actions
@@ -390,7 +379,6 @@ export function MidiSettings() {
         </SettingRow>
       </div>
 
-      {/* Mapping table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-medium">Mappings</h4>

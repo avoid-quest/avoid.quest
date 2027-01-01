@@ -1,9 +1,3 @@
-/**
- * AudioWorklet environment type declarations
- *
- * These globals are available in the AudioWorklet scope.
- */
-
 declare const sampleRate: number;
 declare const currentTime: number;
 declare const currentFrame: number;

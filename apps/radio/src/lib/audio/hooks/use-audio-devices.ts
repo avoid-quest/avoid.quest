@@ -1,10 +1,3 @@
-/**
- * useAudioDevices hook
- *
- * Shared logic for enumerating audio devices, requesting permissions,
- * and listening for device hot-plug events.
- */
-
 import { captureError } from "@avoid.quest/error";
 import { useCallback, useEffect, useState } from "react";
 
@@ -19,12 +12,7 @@ import type { AudioDeviceInfo } from "../playback/audio-devices.js";
 type PermissionState = "prompt" | "granted" | "denied" | "error";
 
 type UseAudioDevicesOptions = {
-  /** Only load devices when this is true (e.g., when a dialog is open) */
   enabled?: boolean;
-  /**
-   * Also ask the Permissions API where the mic stands, so a blocked mic
-   * reads as denied before anything is requested, and follow its changes.
-   */
   queryPermission?: boolean;
 };
 
@@ -37,7 +25,6 @@ type UseAudioDevicesReturn = {
   refreshDevices: () => Promise<void>;
 };
 
-/** The browser's devices, or null when it fails to list them. */
 async function listDevices(): Promise<AudioDeviceInfo[] | null> {
   try {
     return await getAudioDevices();

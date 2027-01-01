@@ -14,7 +14,6 @@ import type { EffectConfig, EffectType } from "./types";
 
 const SCHEMAS = { node: nodeEffectConfigSchema, stored: effectConfigSchema };
 
-/** `levels` Splits inside each other, each holding the next in its chain. */
 function nestedSplits(levels: number): unknown {
   let inner: unknown = offEffect("Compressor", "leaf", 0);
   for (let level = levels; level > 0; level -= 1) {
@@ -70,7 +69,6 @@ describe.each(Object.entries(SCHEMAS))("%s effect config", (_, schema) => {
       );
     expect(loud("Compressor", "makeup")).toBe(40);
     expect(loud("Compressor", "makeup", -1e12)).toBe(-40);
-    // openDAW's own ends at 24 dB; the one that Radio had went to 40.
     expect(loud("Revamp", "midBell.gain", 40)).toBe(40);
     expect(loud("Revamp", "midBell.gain")).toBe(40);
     const inside = split();

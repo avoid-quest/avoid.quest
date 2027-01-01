@@ -1,8 +1,3 @@
-/**
- * Recording Web Audio fakes for tests: enough of AudioContext, GainNode,
- * DelayNode and AudioParam to follow connections and every scheduled change.
- */
-
 export type ParamEvent =
   | { type: "cancel"; time: number }
   | { type: "set"; time: number; value: number }
@@ -60,7 +55,6 @@ export class FakeGainNode extends EventTarget {
   }
 }
 
-/** A DelayNode: its delay time. */
 export class FakeDelayNode extends FakeGainNode {
   readonly delayTime = new FakeAudioParam(0);
 }

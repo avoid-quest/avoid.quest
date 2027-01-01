@@ -5,16 +5,13 @@ import { abortReason } from "@/lib/abort";
 
 type Answer = (url: string, init?: RequestInit) => Promise<Response> | Response;
 
-/** Where a request goes, in any of the forms that `fetch` takes. */
 export const urlOf = (input: RequestInfo | URL): string =>
   input instanceof Request ? input.url : String(input);
 
-/** `answer` as a `fetch`, which has one more part. */
 export const asFetch = <A extends (...input: never[]) => Promise<Response>>(
   answer: A
 ) => Object.assign(answer, { preconnect: () => undefined });
 
-/** A request that nobody answers. It ends once its signal stops it, as a real one does. */
 export function unanswered(signal?: AbortSignal | null): Promise<never> {
   const { promise, reject } = Promise.withResolvers<never>();
   const stop = () => signal && reject(abortReason(signal));
@@ -26,7 +23,6 @@ export function unanswered(signal?: AbortSignal | null): Promise<never> {
   return promise;
 }
 
-/** A network that answers what the test says, and every DNS question with a public address. */
 export function testNetwork(
   answer: Answer,
   {
@@ -55,7 +51,6 @@ export function testNetwork(
   return { calls, fetchImpl };
 }
 
-/** A store in memory, with how long each entry was to be kept. */
 export function testStore() {
   const entries = new Map<string, string>();
   const ttls: number[] = [];

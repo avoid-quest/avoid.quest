@@ -41,7 +41,6 @@ function toDefaultRadio(station: CuratedStation): Radio {
     isSystem: true,
     logoUrl: station.logoUrl,
     metadataConfig: toMetadataConfig(station),
-    // Keep shortName ("HKCR") for persisted station DB compatibility.
     name: station.shortName ?? station.name,
     order: station.order,
     publicId: station.publicId,
@@ -60,5 +59,4 @@ export const settings: Settings = {
   },
 };
 
-/** When this browser last opened the "What's new" list. */
 export const CHANGELOG_STORAGE_KEY = "radio-changelog-seen";

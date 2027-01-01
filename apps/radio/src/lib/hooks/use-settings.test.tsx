@@ -123,7 +123,6 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     const before = renders;
     act(() => addSessionRadio(radio));
     expect(renders).toBe(before + 1);
-    // Saved anew, as the newest it already was.
     act(() => addSessionRadio({ ...radio }));
     expect(renders).toBe(before + 1);
     const record = sessionRadiosCollection.state.get(radio.id);
@@ -170,7 +169,6 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
       const ids = [...radiosCollection.state.keys()];
       const rows = Array.from({ length: round % 13 }, (_, index) => ({
         enabled: Math.random() < 0.7,
-        // Some of them tied, and ids that sort another way as words than as numbers.
         id: `${Math.floor(Math.random() * 1000)}${"aZ-_é"[index % 5]}${index}`,
         isSystem: false,
         name: `Station ${index}`,
@@ -193,7 +191,6 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
         expect(all.data.map(({ id }) => id)).toEqual(listed);
         expect(enabled.data).toEqual(all.data.filter((radio) => radio.enabled));
       };
-      // Before they are stored, and after.
       check();
       await act(() => jest.advanceTimersByTimeAsync(0));
       check();
@@ -205,7 +202,6 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
     let volume = 1;
     const useRows = createCollectionSelector({
       on: () => () => undefined,
-      // Storage makes every row anew.
       get state() {
         return new Map([["deck", { effects: [{ type: "delay" }], volume }]]);
       },
@@ -264,7 +260,6 @@ if (process.env.AVOID_QUEST_SUBSCRIPTION_REGRESSIONS) {
   });
 } else {
   test("settings and session selectors isolate subscribers", async () => {
-    // Other component suites replace these hooks; exercise their real subscriptions in isolation.
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
       env: { ...process.env, AVOID_QUEST_SUBSCRIPTION_REGRESSIONS: "1" },
       stderr: "pipe",

@@ -73,7 +73,6 @@ export const playbackChannelSchema = z.object({
   muted: z.boolean(),
   order: z.number().default(0),
   pan: z.number(),
-  /** The second a song was at. */
   position: z.number().nonnegative().optional(),
   radio: radioSchema,
   repeat: z.boolean().default(false),
@@ -91,7 +90,6 @@ export const playbackSessionSchema = z
     headphoneVolume: z.number().default(1),
     id: z.enum(PLAYBACK_SESSION_IDS),
     masterVolume: z.number().default(1),
-    /** When it was made, as by a Reset: what a tab kept of the one before is void. */
     startedAt: z.number().optional(),
     tempo: z.number().positive().default(DEFAULT_EFFECT_TEMPO),
   })
@@ -145,7 +143,6 @@ export function createDefaultChannel(
   };
 }
 
-/** A channel radio as the session schema accepts it, or null. */
 export function normalizeRadio(value: unknown): Radio | null {
   const parsed = radioSchema.safeParse(value);
   return parsed.success ? parsed.data : null;

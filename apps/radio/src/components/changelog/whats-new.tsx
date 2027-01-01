@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   Popover,
@@ -23,7 +22,6 @@ import type { ChangelogEntry, ChangelogSeenAt } from "@/lib/changelog";
 import { CHANGELOG_STORAGE_KEY } from "@/lib/const";
 import { useSettings } from "@/lib/hooks/use-settings";
 
-// Unknown on the server, so nothing renders as new before hydration.
 const getServerSeenAt = (): ChangelogSeenAt => undefined;
 const importEntries = () => import("virtual:changelog");
 
@@ -37,10 +35,6 @@ function formatEntryDate(iso: string) {
   });
 }
 
-/**
- * Icon button with a dot while there are changes this browser hasn't seen;
- * opening the list marks them seen.
- */
 export function WhatsNew() {
   const { data: settings } = useSettings();
   const storageKey = CHANGELOG_STORAGE_KEY;
@@ -57,7 +51,6 @@ export function WhatsNew() {
   const [isOpen, setIsOpen] = useState(false);
   const [isHintOpen, setIsHintOpen] = useState(false);
   const [seenBeforeOpen, setSeenBeforeOpen] = useState<ChangelogSeenAt>();
-  // Only the newest date ships with the trigger. Full entry text loads on intent.
   const newestDate = __CHANGELOG_NEWEST_DATE__;
   const hasUnseen = Boolean(
     settings &&
@@ -74,7 +67,6 @@ export function WhatsNew() {
       .catch(() => setLoadError(true));
   };
 
-  // A hover while the list is open would otherwise linger until it closes.
   const handleHintOpenChange = (open: boolean) => {
     setIsHintOpen(open && !isOpen);
   };
@@ -101,7 +93,6 @@ export function WhatsNew() {
 
   return (
     <Popover onOpenChange={handleOpenChange} open={isOpen}>
-      {/* The hint stays out of the way of the open list. */}
       <Tooltip onOpenChange={handleHintOpenChange} open={isHintOpen && !isOpen}>
         <PopoverTrigger
           render={
@@ -142,7 +133,6 @@ export function WhatsNew() {
         {entries && entries.length > 0 ? (
           <ul className="max-h-80 shrink overflow-y-auto px-3 pb-2">
             {entries.map((entry) => {
-              // A browser that never caught up would flag every entry.
               const isNew =
                 seenBeforeOpen !== null &&
                 isChangelogEntryUnseen(entry, seenBeforeOpen);

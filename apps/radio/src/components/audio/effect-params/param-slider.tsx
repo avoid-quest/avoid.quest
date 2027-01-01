@@ -1,5 +1,4 @@
 import type { KnobMapping } from "@avoid.quest/media/opendaw";
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioKnob } from "@avoid.quest/ui";
 
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
@@ -13,22 +12,17 @@ type ParamSliderProps = {
   max: number;
   step?: number;
   wheelStep?: number;
-  /** A travel of its own, as openDAW's decibels have. */
   mapping?: KnobMapping;
   disabled?: boolean;
   onChange: (value: number) => void;
   formatter?: (value: number) => string;
   formatKey?: keyof typeof paramFormatters;
   defaultValue?: number;
-  /** Tooltip description shown on hover */
   description?: string;
-  /** Fill the knob's arc from the default outward (pan, filter, offsets). */
   bipolar?: boolean;
-  /** Where a MIDI knob stands that hasn't met `value`. */
   ghostValue?: number;
 };
 
-/** A numeric effect parameter, shown as a knob like every other DJ control. */
 export function ParamSlider({
   label,
   value,
@@ -46,11 +40,9 @@ export function ParamSlider({
   bipolar,
   ghostValue,
 }: ParamSliderProps) {
-  // Throttle onChange to ~30fps to prevent overwhelming the player
   const throttledOnChange = useThrottledParam(onChange);
   const fillFromDefault =
     bipolar ?? (defaultValue !== undefined && min < 0 && max > 0);
-  // Hearing goes by ratio.
   const scale = formatKey === "frequency" && min > 0 ? "log" : "linear";
 
   return (

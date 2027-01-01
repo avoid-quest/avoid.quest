@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-
 import {
   afterEach,
   beforeAll,
@@ -68,7 +66,6 @@ for (const [key, value] of Object.entries({
   });
 }
 
-// React DOM detects browser input support when it first loads.
 const { cleanup, render, waitFor } = await import("@testing-library/react");
 
 let useNodeRadioManagement: (typeof import("./use-node-radio-management"))["useNodeRadioManagement"];
@@ -282,7 +279,6 @@ describe("useNodeRadioManagement", () => {
     act(() => hook.current().handleSaveSessionRadio(discovered));
     await waitFor(() => expect(getSessionRadios()).toEqual([]));
 
-    // Saving removes the session copy and adds a saved one under a new id.
     const saved = [...radiosCollection.state.values()].find(
       ({ name }) => name === discovered.name
     );
@@ -314,7 +310,6 @@ describe("useNodeRadioManagement", () => {
     expect(edgeIds()).toContain(`src-kexp->${SPEAKERS_NODE_ID}`);
     expect([...compile(graph).lanes.keys()]).toEqual(["src-nts"]);
 
-    // The released lane stops playing.
     resetPlaybackChannelRuntime(laneChannelId("src-kexp"));
     await act(async () => {
       await hook.current().handleToggleRadio(kexp, true);
@@ -342,8 +337,6 @@ describe("useNodeRadioManagement", () => {
 
     await act(async () => {
       const added = hook.current().addStation(radio3);
-      // The edit is applied and the start made before any await, inside
-      // the click's gesture.
       expect(playback.flush).toHaveBeenCalledTimes(1);
       expect(playback.setPlaying).toHaveBeenCalledWith("src-radio3", true);
       await added;
@@ -401,7 +394,6 @@ describe("useNodeRadioManagement", () => {
     });
     expect(station("src-kexp")?.data.radio?.enabled).toBe(true);
     expect(station("src-kexp-2")?.data.radio?.enabled).toBe(true);
-    // Only the one that was playing comes back playing.
     expect(playback.setPlaying.mock.calls).toEqual([["src-kexp-2", true]]);
   });
 
@@ -538,7 +530,6 @@ describe("useNodeRadioManagement", () => {
       };
     });
 
-    // The patch's Track submits a link; the inspector's then picks a track.
     const streamRequest = beginSourceRequest(slotId, undefined, store);
     await act(async () => {
       const pasted = hook
@@ -582,7 +573,6 @@ describe("useNodeRadioManagement", () => {
   });
 });
 
-/** Starts a pasted stream link on the starter Station that loads `kexp` once `edit` ran. */
 async function loadAround(edit: () => void) {
   const hook = renderManagement();
   const deferred = Promise.withResolvers<void>();

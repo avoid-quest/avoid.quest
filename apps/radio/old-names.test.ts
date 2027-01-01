@@ -14,7 +14,6 @@ beforeEach(() => {
   answers = {};
   asked = [];
   process.env.CI = "1";
-  // Other tests take the network away for the whole process.
   globalThis.fetch = Bun.fetch;
   site = Bun.serve({
     fetch: (request) => {
@@ -35,7 +34,6 @@ afterEach(async () => {
   }
 });
 
-/** What a build puts into its output, by name, and what it warns of. */
 async function build() {
   const files = new Map<string, string>();
   const warnings: string[] = [];

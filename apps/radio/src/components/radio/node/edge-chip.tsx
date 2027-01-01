@@ -9,19 +9,16 @@ const LIGHTS = {
   solo: "border-primary/40 text-primary",
 };
 
-/** The tag on a cable that only says something. */
 export function EdgeTag(props: Omit<ComponentProps<"span">, "className">) {
   return <span {...props} className={CHIP} />;
 }
 
-/** The tag on a cable that opens its settings. */
 export function EdgeButton({
   isMuted = false,
   light,
   ...props
 }: Omit<ComponentProps<"button">, "className" | "type"> & {
   isMuted?: boolean;
-  /** What it does now, in the primary colour. */
   light?: keyof typeof LIGHTS | null;
 }) {
   return (

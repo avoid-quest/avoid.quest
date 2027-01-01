@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   AudioSlider as Slider,
   Tabs,
@@ -37,7 +36,6 @@ type DjConsoleMobileProps = {
   onDeckBCueChange: (enabled: boolean) => void;
 };
 
-/** That a song is next on a deck, while the deck itself is out of sight. */
 function DeckTabNext({ deckId }: { deckId: "deck-a" | "deck-b" }) {
   const { next } = useDeckSong(deckId);
   return next ? (
@@ -50,7 +48,6 @@ function DeckTabNext({ deckId }: { deckId: "deck-a" | "deck-b" }) {
   ) : null;
 }
 
-/** Whether a deck plays, or why it doesn't while its own words are out of sight. */
 function DeckTabState({
   deckId,
   isOpen,
@@ -63,7 +60,6 @@ function DeckTabState({
   if (isLoading) {
     return null;
   }
-  // The deck may still play the track before the one that failed.
   if (error && !isOpen) {
     return (
       <TriangleAlertIcon
@@ -107,17 +103,13 @@ export function DjConsoleMobile({
     setMobileTab(value === "right" ? "right" : "left");
 
   return (
-    // A phone on its side has no room for a deck under the mixer, so it stands beside it.
     <div className="sideways:grid sideways:grid-cols-2 sideways:grid-rows-desk flex h-full min-h-0 flex-col gap-1.5 sm:gap-2">
-      {/* Mini Mixer Bar */}
       <div className="border-border-subtle bg-card/50 flex shrink-0 flex-col gap-2 rounded-lg border p-2">
-        {/* Meters line up over the crossfader track, A left, B right */}
         <div className="flex items-center gap-2 px-7">
           <DeckMeter deckId="deck-a" orientation="horizontal" />
           <DeckMeter deckId="deck-b" orientation="horizontal" />
         </div>
 
-        {/* Crossfader: the big cap, full width */}
         <div
           className="flex items-center gap-2 px-1"
           style={{ touchAction: "none" }}
@@ -142,7 +134,6 @@ export function DjConsoleMobile({
           </span>
         </div>
 
-        {/* Cue A | master | cue B, like the desktop mixer */}
         <div className="flex items-center gap-2 px-1">
           {isCueActive ? (
             <CueButton
@@ -194,12 +185,10 @@ export function DjConsoleMobile({
         <InlineError className="shrink-0">{djError}</InlineError>
       ) : null}
 
-      {/* Beside the tabs: a screen reader doesn't say what changes inside one */}
       <output className="sr-only">
         {hiddenError ? `${deckName(hiddenDeck)}: ${hiddenError}` : null}
       </output>
 
-      {/* Deck tabs */}
       <Tabs onValueChange={handleDeckTabChange} value={mobileTab}>
         <TabsList
           className="data-horizontal:h-control grid w-full shrink-0 grid-cols-2"
@@ -228,7 +217,6 @@ export function DjConsoleMobile({
         </TabsList>
       </Tabs>
 
-      {/* Deck content */}
       <div className="sideways:col-start-2 sideways:row-span-4 sideways:row-start-1 min-h-0 min-w-0 flex-1 overflow-hidden">
         <div
           className="h-full min-w-0"

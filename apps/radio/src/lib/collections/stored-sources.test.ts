@@ -50,7 +50,6 @@ const SOURCES = {
   },
 } satisfies Record<string, PlatformMetadata>;
 
-/** What the release of 24 December 2026 takes of a file, and of a Mixcloud show. */
 const olderSchema = z.discriminatedUnion("platform", [
   z
     .object({
@@ -83,7 +82,6 @@ const patchRow = z.object({
   }),
 });
 
-/** Saves a row; what is in the browser then, and what a page reads of it. */
 function saveRow(data: { id: string } & Record<string, unknown>) {
   const texts = new Map<string, string>();
   const open = () =>
@@ -138,7 +136,6 @@ test.each(Object.entries(SOURCES))(
     const deck = saveDeck(source);
     expect(olderSchema.safeParse(source).success).toBe(false);
     expect(olderSchema.safeParse(deck.saved()).success).toBe(true);
-    // That release shows its tracks, too.
     expect(deck.saved().itemType).toBe(
       "tracks" in source ? "playlist" : "track"
     );
@@ -164,7 +161,6 @@ test("a Track that searches past shows is saved as one without that filter", () 
     graph: { nodes: [{ data: { searchPlatform: "radio-shows", volume: 1 } }] },
     id: "node",
   });
-  // Older releases drop a whole patch for a filter they don't know.
   expect(
     patchRow.parse(saved()).graph.nodes[0].data.searchPlatform
   ).toBeUndefined();

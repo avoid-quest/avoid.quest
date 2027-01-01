@@ -7,10 +7,8 @@ import type {
 } from "@/lib/collections/playback-sessions";
 import type { SavedMix } from "@/lib/player/mix";
 
-/** What this page plays in DJ mode: what is saved may be another tab's by now. */
 export const djDesk = new Store<SavedMix | undefined>(undefined);
 
-/** A saved session, with DJ mode's as this page plays it: for all that shows or changes it. */
 export function asPlayedHere(
   saved: PlaybackSessionRecord | undefined
 ): PlaybackSessionRecord | undefined {

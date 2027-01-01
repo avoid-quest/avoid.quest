@@ -11,7 +11,6 @@ const SPEAKERS = {
   mainOutputId: "default",
 };
 
-/** Radio's decks on a player that makes no sound, for a screen. Call `stop` at the end. */
 export function pretendDecks() {
   const fake = openFake();
   const { close, decks, open } = createDecks({ openPlayer: fake.open });
@@ -20,7 +19,6 @@ export function pretendDecks() {
   return {
     ...fake,
     decks,
-    /** DJ mode is on, with the saved session. */
     open: () => {
       const session = getPlaybackSession("dj");
       if (!session) {

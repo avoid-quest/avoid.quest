@@ -18,7 +18,6 @@ import { JSDOM } from "jsdom";
 import { useState } from "react";
 
 import type { EffectConfig } from "@/lib/audio";
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { partOf, present } from "@/lib/test-values";
 
@@ -28,17 +27,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -72,12 +65,9 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 
-// Radix Select measures and scrolls, and knobs capture the pointer, which
-// JSDOM does not do.
 for (const [key, value] of Object.entries({
   hasPointerCapture: (): boolean => false,
   releasePointerCapture: (): void => undefined,
@@ -114,7 +104,6 @@ afterEach(() => {
 
 const noop = () => undefined;
 
-/** Every MIDI learn target the rendered params expose. */
 function midiTargets(
   effect: EffectConfig,
   props: Partial<Parameters<typeof EffectParams>[0]> = {}
@@ -136,7 +125,6 @@ describe("EffectParams MIDI targets", () => {
 
     expect(targets).toContain("node:abc:threshold");
     expect(targets).toContain("node:abc:ratio");
-    // The shared mix row follows the same prefix.
     expect(targets).toContain("node:abc:dryWet");
     expect(targets.every((target) => target.startsWith("node:abc:"))).toBe(
       true
@@ -187,7 +175,6 @@ describe("EffectParams MIDI targets", () => {
       midiTargets(split, { deckId: "deck-b", effectId: "split" })
     ).toContain(`deck-b:effect:split:chain:${chain?.id}:gain`);
 
-    // Without a deck or a prefix, nothing is learnable.
     expect(midiTargets(compressor)).toEqual([]);
   });
 });
@@ -205,12 +192,10 @@ test("a band writes its values without a space, as its column has room for seven
   );
   expect(written).toContain("10000Hz");
   expect(written).toContain("-24.0dB");
-  // Around the bands there is room.
   expect(written).toContain("0.0 dB");
 });
 
 test("shows a knob for what a saved effect lacks, where openDAW starts it", () => {
-  // As every Crusher saved before Radio had openDAW's own Mix.
   const { mix: _, ...saved } = offEffect("Crusher", "fx");
   const view = render(<EffectParams effect={saved} onUpdate={noop} />);
   const [mix] = view.getAllByRole("slider", { name: "Mix" });
@@ -335,8 +320,6 @@ describe("shared root and nested controls", () => {
           expect(view.getAllByRole("slider", { name: "Freq" })).toHaveLength(7);
           expect(view.getByRole("switch", { name: "HP enabled" })).toBeTruthy();
         }
-        // Allow Werkstatt's declaration parser to finish before unmounting.
-        // biome-ignore lint/performance/noAwaitInLoops: each render must settle before cleanup.
         await act(() => Promise.resolve());
         cleanup();
       }
@@ -433,7 +416,6 @@ describe("shared root and nested controls", () => {
     let updated = lastInner();
     expect(updated.chains[0]?.effects[0]).toMatchObject({
       id: "comp",
-      // A hundredth of its travel.
       threshold: expect.closeTo(-9.4, 6),
     });
     expect(updated.chains[0]?.effects[1]).toEqual(gate);
@@ -506,7 +488,6 @@ describe("shared root and nested controls", () => {
     const addButtons = view.getAllByRole("button", {
       name: "Add nested effect",
     });
-    // The inner container is at depth 7: leaves remain allowed, containers do not.
     fireEvent.click(present(addButtons[0]));
     expect(view.getByRole("dialog")).toBeTruthy();
     expect(
@@ -528,7 +509,6 @@ describe("shared root and nested controls", () => {
       />
     );
     fireEvent.click(atLimit.getByRole("button", { name: "FX Composite" }));
-    // Only the two root chains can add effects; the inner chains are at depth 8.
     expect(
       atLimit.getAllByRole("button", { name: "Add nested effect" })
     ).toHaveLength(2);

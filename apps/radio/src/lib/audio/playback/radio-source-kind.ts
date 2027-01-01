@@ -1,6 +1,5 @@
 import type { Radio } from "./types.js";
 
-/** Source-node provenance; media nodes can hold imported files without metadata. */
 export type RadioSourceKind = "station" | "media";
 
 export function isLiveRadioSource(

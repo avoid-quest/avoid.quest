@@ -299,7 +299,6 @@ describe("DJ platform stream port", () => {
       );
       return { failure, resolution };
     };
-    // Also for the next song of a list, which would be skipped with a no.
     const away = ask(["network-or-cors", "network-or-cors"]);
     await expect(away.resolution).rejects.toBeInstanceOf(
       PlatformUnreachableError
@@ -373,7 +372,6 @@ describe("DJ platform stream port", () => {
     });
     const refresh = async (deck: Radio, names: string[]) => {
       const tracks = names.map((name, index) => {
-        // A second song of that name has a page of its own.
         const url = pageOf(names.indexOf(name) < index ? `${name}-2` : name);
         return { name, streamUrl: `page:${url}`, url };
       });

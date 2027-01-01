@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterEach,
   beforeAll,
@@ -25,20 +24,13 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
-/** A viewport `width` px wide, as useIsMobile reads it. */
 function setViewportWidth(width: number) {
   Object.defineProperty(dom.window, "innerWidth", {
     configurable: true,
@@ -58,7 +50,6 @@ Object.defineProperty(dom.window, "matchMedia", {
   }),
 });
 
-// JSDOM has no canvas; the Compressor's curve draws nothing.
 Object.defineProperty(dom.window.HTMLCanvasElement.prototype, "getContext", {
   configurable: true,
   value: () => null,
@@ -101,13 +92,11 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, renderHook, within } =
   await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } =
   await import("@tanstack/react-query");
 
-// Radix Select measures and scrolls, which JSDOM does not do.
 Object.defineProperty(dom.window.HTMLElement.prototype, "scrollIntoView", {
   configurable: true,
   value: () => undefined,
@@ -484,7 +473,6 @@ describe("modulation pattern editors", () => {
   });
 });
 
-/** KEXP through a Compressor and a Filter to Speakers. */
 function createStore(): NodeStore {
   const { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE, SPEAKERS_NODE_ID } = templates;
   const cable = (source: string, target: string) => ({
@@ -529,10 +517,6 @@ function createStore(): NodeStore {
   );
 }
 
-/**
- * Node mode's wiring in small: the Rack and the inspector share one
- * `useNodeInspector`, which picks its layout from the viewport.
- */
 function Harness({
   store,
   onInspect,
@@ -567,7 +551,6 @@ function Harness({
   };
   return (
     <NodeActionsProvider value={actions}>
-      {/* As in Node mode, the desktop inspector takes the Rack's place. */}
       {inspectorShown ? (
         <NodeInspector
           nodeId={inspector.nodeId}
@@ -602,14 +585,12 @@ function renderHarness(store: NodeStore, onInspect?: () => void) {
   );
 }
 
-/** The MIDI learn targets inside `root`. */
 function midiTargets(root: HTMLElement): string[] {
   return [...root.querySelectorAll("[data-midi-target]")].map(
     (element) => element.getAttribute("data-midi-target") ?? ""
   );
 }
 
-/** The Compressor's knobs past the first row, outside collapsed rows. */
 function compressorKnobsPastFirstRow(): string[] {
   return parameterRows("Compressor")
     .slice(1)
@@ -874,7 +855,6 @@ describe("NodeInspector", () => {
 
     const panel = view.getByRole("region", { name: "Compressor" });
     const targets = midiTargets(panel);
-    // Beyond the node body's first row, as MIDI-learnable node targets.
     const pastFirstRow = compressorKnobsPastFirstRow();
     expect(pastFirstRow.length).toBeGreaterThan(0);
     for (const key of ["threshold", ...pastFirstRow]) {
@@ -883,7 +863,6 @@ describe("NodeInspector", () => {
     expect(targets).toContain("node:comp:dryWet");
     expect(within(panel).getByRole("switch", { name: "Compressor on" }));
 
-    // A Station shows its channel strip; a multiple selection nothing.
     act(() => {
       nodeStoreModule.setNodeSelection({ edges: [], nodes: ["kexp"] }, store);
     });
@@ -916,7 +895,6 @@ describe("NodeInspector", () => {
       return z.number().parse(partOf(comp, "data", "effect", "threshold"));
     };
     expect(threshold(store.state.graph)).toBeGreaterThan(threshold(before));
-    // Mid-turn, nothing is an undo step yet.
     expect(store.state.history.present).toBe(before);
 
     act(() => {
@@ -948,7 +926,6 @@ describe("NodeInspector", () => {
     const panel = view.getByRole("region", { name: "Compressor" });
     expect(midiTargets(panel)).toContain("node:comp:threshold");
 
-    // A native strip chip opens its knobs.
     fireEvent.click(
       within(panel).getByRole("button", { name: "Close settings" })
     );
@@ -965,7 +942,6 @@ describe("NodeInspector", () => {
 
     fireEvent.click(chip);
 
-    // The chip left with the Rack; the panel holds focus, not the page.
     const panel = view.getByRole("region", { name: "Compressor" });
     expect(document.activeElement).toBe(panel);
 
@@ -1017,7 +993,6 @@ describe("NodeInspector", () => {
     const view = renderHarness(store);
     expect(view.queryByRole("dialog")).toBeNull();
 
-    // Selecting on the canvas does not pop a Drawer over the patch.
     act(() => {
       nodeStoreModule.setNodeSelection({ edges: [], nodes: ["comp"] }, store);
     });
@@ -1032,7 +1007,6 @@ describe("NodeInspector", () => {
     expect(midiTargets(drawer)).toContain("node:comp:threshold");
     expect(within(drawer).getByRole("switch", { name: "Compressor on" }));
 
-    // Removing the node closes its Drawer.
     act(() => {
       nodeStoreModule.commitNodeGraph(
         (graph) => ({
@@ -1435,7 +1409,6 @@ test("unrelated FX edits do not render modulation assignments or their controls"
     );
   });
   expect(rendered).toHaveBeenCalledTimes(count);
-  // A base value on the target does not change the parameter definitions either.
   act(() => {
     nodeStoreModule.commitNodeGraph(
       (current) => ({
@@ -1475,12 +1448,8 @@ test("offscreen modulation traces stop live updates without unmounting controls"
     constructor(tell: IntersectionObserverCallback) {
       callbacks.push(tell);
     }
-    observe() {
-      /* Layout is supplied by the test. */
-    }
-    disconnect() {
-      /* Nothing remains registered. */
-    }
+    observe() {}
+    disconnect() {}
   }
   const previous = globalThis.IntersectionObserver;
   const initial = runtime.modulationReadouts.state;

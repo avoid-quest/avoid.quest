@@ -38,7 +38,6 @@ const album = (name: string): UnifiedSearchResult => ({
 const songs = (prefix: string, count: number) =>
   Array.from({ length: count }, (_, at) => song(`${prefix}${at}`));
 
-/** A list and those in it, by link and cursor. One that isn't there can't be read. */
 function pagesOf(
   pages: Record<string, SourceListPage>,
   about: Partial<OpenedList> = {}

@@ -10,9 +10,7 @@ import { useDjError } from "@/lib/stores/dj-runtime-store";
 
 import { useDeckContext } from "./deck-context";
 
-/** Shows what a press opened below the edge. Fits it all, nothing moves. */
 function revealSection(event: React.AnimationEvent<HTMLElement>) {
-  // An animation inside the section says so here, too.
   if (event.target === event.currentTarget) {
     event.currentTarget.parentElement?.scrollIntoView({ block: "nearest" });
   }
@@ -26,11 +24,9 @@ export function AccordionSection({
 }: {
   value: string;
   title: string;
-  /** Stands beside the title, where it moves nothing. There is room for two lines. */
   note?: string | null;
   children: React.ReactNode;
 }) {
-  // On a computer the deck would jump away under the mouse.
   const isMobile = useIsMobile(1024);
   return (
     <AccordionItem
@@ -56,7 +52,6 @@ export function AccordionSection({
   );
 }
 
-/** A deck's effects, and why nobody hears them, unless the deck has something worse to say. */
 export function EffectsSection({ children }: { children: React.ReactNode }) {
   const { deckId, effects, isArriving } = useDeckContext();
   const trouble = useDjError(deckId);

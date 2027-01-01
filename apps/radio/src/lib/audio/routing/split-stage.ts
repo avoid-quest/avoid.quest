@@ -1,14 +1,3 @@
-/**
- * A split whose branches go to different places, in Web Audio: one output per
- * cabled port. What openDAW's container does to a branch after this, its input
- * trim, FX, gain, balance, mute and solo, its dry/wet mix and output trim, is
- * in the cables the compiler plans from each port.
- *
- * Its input and its ports' outputs stay the same nodes across updates, so
- * what connects to them stays connected; a new crossover or port set
- * rebuilds only what lies between them, crossfading from the old wiring.
- */
-
 import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 import { BiquadCoeff } from "@opendaw/lib-dsp";
 
@@ -22,30 +11,21 @@ export type SplitEffect = ContainerEffectConfig;
 
 export type SplitStageConfig = {
   effect: SplitEffect;
-  /** The cabled ports, by position in the split's chain order. */
   cabled: readonly number[];
 };
 
 export type SplitStage = {
   readonly input: AudioNode;
-  /** The output of the port at `position`, while it is cabled. */
   port: (position: number) => AudioNode | null;
-  /**
-   * Whether `effect` gives a port another part of the signal: another kind
-   * of split, or another number of bands.
-   */
   relayouts: (effect: SplitEffect) => boolean;
   update: (config: SplitStageConfig) => void;
   dispose: () => void;
 };
 
-/** What lies between the input and the ports: its entry and the rest. */
 type Wiring = { entry: GainNode; between: AudioNode[] };
 
-/** A Linkwitz-Riley lowpass: two Butterworth biquads in series. */
 const BUTTERWORTH_Q = Math.SQRT1_2;
 
-/** What a rebuild depends on. */
 function shapeOf({ effect, cabled }: SplitStageConfig): string {
   return JSON.stringify([
     effect.type,
@@ -54,7 +34,6 @@ function shapeOf({ effect, cabled }: SplitStageConfig): string {
   ]);
 }
 
-/** How many ports `effect` has: a Split grows one for each cable. */
 function portCapacity(effect: SplitEffect): number {
   switch (effect.type) {
     case "MidSideComposite":
@@ -70,20 +49,14 @@ function portCapacity(effect: SplitEffect): number {
   }
 }
 
-/** Which part of the signal each port carries. */
 function layoutOf(effect: SplitEffect): string {
   return `${effect.type}:${portCapacity(effect)}`;
 }
 
-/** The official wrapper's signal trim, before both dry and wet paths. */
 function trimOf(effect: SplitEffect): number {
   return effect.enabled ? (effect.signalGain ?? 1) : 1;
 }
 
-/**
- * The lowpass at `frequency` as an IIRFilterNode, with the coefficients of
- * lib-dsp's BiquadCoeff: at or past Nyquist it passes everything.
- */
 function lowpass(context: BaseAudioContext, frequency: number): IIRFilterNode {
   const coefficients = new BiquadCoeff().setLowpassParams(
     frequency / context.sampleRate,
@@ -100,10 +73,8 @@ export function createSplitStage(
   initial: SplitStageConfig
 ): SplitStage {
   const input = context.createGain();
-  // Its first trim holds from the start: later ones ramp.
   input.gain.value = trimOf(initial.effect);
   const ports = new Map<number, GainNode>();
-  /** Rebuilt with the shape. */
   let wiring: Wiring | null = null;
   let shape = "";
   let layout = "";
@@ -130,7 +101,6 @@ export function createSplitStage(
     entry.connect(splitter);
     between.push(splitter);
     for (const position of cabled) {
-      // Channel k stays on side k, so the ports sum back to the input.
       const side = context.createChannelMerger(2);
       splitter.connect(side, position, position);
       side.connect(portFor(position));
@@ -150,7 +120,6 @@ export function createSplitStage(
     splitter.connect(swapped, 1, 0);
     between.push(splitter, swapped);
     for (const position of cabled) {
-      // What both sides share, or what sets them apart: together, the input.
       const own = context.createGain();
       const other = context.createGain();
       own.gain.value = 0.5;
@@ -163,11 +132,6 @@ export function createSplitStage(
     }
   };
 
-  /**
-   * openDAW's crossover layout: each band is the Linkwitz-Riley lowpass of
-   * what the bands below it left, which is then subtracted, so the bands sum
-   * back to the input.
-   */
   const wireBands = (
     entry: AudioNode,
     between: AudioNode[],
@@ -230,9 +194,6 @@ export function createSplitStage(
     const old = wiring;
     wiring = { between, entry };
     if (old) {
-      // New filters start from silence and the old stop mid-signal, under
-      // the ports' live cables: the new wiring fades in as the old fades
-      // out, and the old goes once it is silent.
       entry.gain.value = 0;
       rampGain(entry, 1);
       rampGain(old.entry, 0);

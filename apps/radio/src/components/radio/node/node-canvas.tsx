@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import { useByFinger } from "@/lib/hooks/use-by-finger";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import { idleKeys, mergeRoles } from "@/lib/node-graph/compile";
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { compiledPlan } from "@/lib/node-graph/compiled-plan";
 import {
   connectNodes,
@@ -106,8 +105,6 @@ const nodeTypes = {
   ...Object.fromEntries(
     MODULATION_NODE_TYPES.map((type) => [type, ControlNode])
   ),
-  // Every drawn effect shares one node, and every split another; sources
-  // and outputs come last.
   ...Object.fromEntries(
     DRAWN_NODE_TYPES.filter(isEffectNodeType).map((type) => [
       type,
@@ -127,43 +124,29 @@ const nodeTypes = {
   station: StationNode,
 } satisfies FlowNodeTypes;
 
-/**
- * A cable out of a split draws as a branch, with its tag and controls; a
- * cable into a sidechain as a key, amber and long-dashed.
- */
 const edgeTypes = {
   branch: BranchEdge,
   control: ControlEdge,
   key: KeyEdge,
 } satisfies FlowEdgeTypes;
 
-/** P and S: series ⇄ parallel on the selected FX. */
 const SERIES_PARALLEL_EDITS = {
   p: seriesToParallel,
   s: parallelToSeries,
 } as const;
 
-/** How far a hand may slip, in px, and it is still a click or a tap. */
 const DRAG_THRESHOLD = 5;
 
 const FIT_VIEW_OPTIONS = { maxZoom: 1, padding: "8.3%" } as const;
-/** Smaller than this, a whole patch on a phone is only a drawing of itself. */
 const PHONE_FIT_VIEW_OPTIONS = {
   maxZoom: 1,
   minZoom: 0.48,
   padding: "16px",
 } as const;
-/** Of a patch too big for that, a phone shows a part that reads well. */
 const PHONE_PART = { margin: 16, zoom: 0.6 };
-/** The canvas hint's strip along the bottom, kept clear by a reveal. */
 const HINT_CLEARANCE = 32;
-/** Further out than this, a double click comes close to a node. */
 const NEAR_ZOOM = 0.9;
 
-/**
- * Where a phone's view opens: on the whole patch with Speakers in it, or, if
- * that is too big, on its top and left, where the first sources are.
- */
 export function phoneFitViewport(
   box: FlowRect,
   width: number,
@@ -193,7 +176,6 @@ type FitTools = Pick<
   | "setViewport"
 >;
 
-/** The part of the patch that shows in a canvas of a size. */
 const shownArea = (
   { width, height }: Size,
   { x, y, zoom }: FlowViewport
@@ -204,7 +186,6 @@ const shownArea = (
   y: -y / zoom,
 });
 
-/** Whether any node shows in `wrapper` at `viewport`; a canvas without a size can't tell, so it says yes. */
 function anyNodeInView(
   { getIntersectingNodes }: FitTools,
   wrapper: HTMLElement | null,
@@ -217,7 +198,6 @@ function anyNodeInView(
   );
 }
 
-/** Fits the patch in view, on a phone as far as one can still read it. */
 function fitPatch(
   { fitView, getNodes, getNodesBounds, setViewport }: FitTools,
   wrapper: HTMLElement | null,
@@ -236,29 +216,15 @@ function fitPatch(
   );
 }
 
-/**
- * Arrow-key nudges of a selected node less than this far apart are one undo
- * step: a held arrow repeats about 30 times a second, and a step per nudge
- * would push the whole undo history out.
- */
 export const NUDGE_SETTLE_MS = 300;
 
-/**
- * How long a view rests before the patch keeps it. A node or a cable held
- * near the edge pans the canvas at every frame.
- */
 const VIEW_SETTLE_MS = 200;
 
-/** Whether a click on a node is one on the node itself, not on a control or a menu of it. */
 const isOnNode = ({ currentTarget, target }: React.MouseEvent): boolean =>
   target instanceof Element &&
   currentTarget.contains(target) &&
   !target.closest("a, button, .nodrag");
 
-/**
- * The port that a cable was let go on, or the one that React Flow snapped to within reach. On the
- * body of a node there is no port yet.
- */
 function landingOf(
   { toHandle, toNode }: FlowConnectionEnd,
   from: PaletteFrom,
@@ -274,17 +240,10 @@ function landingOf(
   return node ? { handle: port.handle, node } : null;
 }
 
-/** No React Flow attribution in the canvas corner. */
 const PRO_OPTIONS = { hideAttribution: true };
 
-/** A loose node dragged over a cable it can go into. */
 type InsertTarget = { node: string; edge: string };
 
-/**
- * Whether two insert aims are the same. Plain checks rather than optional
- * chaining: the React Compiler bails out of the whole Canvas on an
- * optional-chained comparison inside a ternary test.
- */
 function sameInsertTarget(
   a: InsertTarget | null,
   b: InsertTarget | null
@@ -295,7 +254,6 @@ function sameInsertTarget(
   return a.edge === b.edge && a.node === b.node;
 }
 
-/** The playing channel ids, sorted and space-joined for a cheap compare. */
 function liveChannelKey(
   channels: Record<string, { isPlaying: boolean }>
 ): string {
@@ -305,15 +263,10 @@ function liveChannelKey(
     .join(" ");
 }
 
-/** A patch never panned or zoomed still has the template's viewport. */
 function isUntouchedViewport({ x, y, zoom }: FlowViewport): boolean {
   return x === 0 && y === 0 && zoom === 1;
 }
 
-/**
- * An untouched patch opens fitted, and so does one whose saved view shows
- * none of it, e.g. a view saved on a wider screen or a phone since turned.
- */
 function needsFit(
   tools: FitTools,
   wrapper: HTMLElement | null,
@@ -324,7 +277,6 @@ function needsFit(
   );
 }
 
-/** Shows `viewport`, or else the fitted patch; says whether it had to fit. */
 function showView(
   tools: FitTools,
   wrapper: HTMLElement | null,
@@ -344,18 +296,14 @@ function sameViewport(left: FlowViewport, right: FlowViewport): boolean {
   return left.x === right.x && left.y === right.y && left.zoom === right.zoom;
 }
 
-/** React Flow's node changes, folded into what the canvas keeps or commits. */
 type NodeChangeBatch = {
-  /** Positions mid-drag, shown but not yet committed. */
   dragging: Map<string, Point>;
-  /** Positions where a drag stopped, committed to the patch. */
   dropped: Map<string, Point>;
   removed: string[];
   selected: Set<string>;
   sizes: Map<string, Size>;
 };
 
-/** A refused React Flow removal keeps the controlled graph and selection. */
 function removeCanvasNodes(nodeIds: string[]): boolean {
   if (nodeIds.length === 0) {
     return true;
@@ -373,11 +321,6 @@ function removeCanvasNodes(nodeIds: string[]): boolean {
   return true;
 }
 
-/**
- * Takes the positions React Flow let go of without having dragged them out
- * of `batch.dropped` and returns them: arrow-key nudges, not drops.
- * `draggingIds` tracks the nodes mid-drag across batches.
- */
 function takeNudges(
   batch: NodeChangeBatch,
   draggingIds: Set<string>
@@ -395,14 +338,8 @@ function takeNudges(
   return nudged;
 }
 
-/** The last arrow-key nudge: the patch it left, and when. */
 type NudgeRun = { graph: NodeGraph; at: number };
 
-/**
- * Moves nudged nodes, if any. A nudge is an undo step at once, so no later
- * edit (a knob dragged right after) can fold into it. The next nudge of a
- * run joins that step while nothing else has been committed since.
- */
 function nudgeNodes(
   nudged: ReadonlyMap<string, Point>,
   run: RefObject<NudgeRun | null>
@@ -467,13 +404,8 @@ function sameIds(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((id) => right.includes(id));
 }
 
-/** A node picked for a cable let go in space, to move level with the drop. */
 export type PortDrop = { nodeId: string; from: PaletteFrom; y: number };
 
-/**
- * The port on `nodeId` that the cable from `from` plugs into, as React
- * Flow measured it: its handle, and which side's handles it is among.
- */
 function droppedPort(
   graph: NodeGraph | null,
   { from, nodeId }: PortDrop
@@ -497,46 +429,26 @@ function droppedPort(
 }
 
 export type NodeCanvasProps = {
-  /** A Station the search bar just added; the view pans to it if hidden. */
   reveal: { nodeId: string } | null;
-  /**
-   * Bumped to fit the patch in view, e.g. after a template loads. A
-   * request is fitted once, then handed back through `onFitHandled`, so a
-   * canvas mounted again (a phone back on Patch) keeps its pan and zoom.
-   */
   fitRequest: number;
   onFitHandled?: () => void;
-  /** A node picked for a cable let go in space; handed back once level. */
   portDrop?: PortDrop | null;
   onPortDropHandled?: () => void;
-  /** Opens the add-node palette: double-click, or a cable dropped in space. */
   onOpenPalette: (request: PaletteRequest) => void;
-  /** C on a focused node opens the keyboard Connect… dialog for it. */
   onOpenConnect: (nodeId: string) => void;
-  /** A phone fits the patch no smaller than a readable zoom. */
   isPhone?: boolean;
 };
 
-/**
- * The patch's cables, and what the compiler made of each Merge, for its
- * in-lane badge. A hook of its own, with the stores asked first: only so
- * does the React Compiler keep them while a node is dragged.
- */
 function useCables(
   graph: NodeGraph,
   selection: NodeSelection,
   insertTarget: string | null
 ) {
-  // Only which lanes play, as a string: a buffering flag or an error on one
-  // Station must not re-render every cable.
   const live = useSelector(playbackRuntimeStore, (state) =>
     liveChannelKey(state.channels)
   );
   const badges = useSelector(nodeBypasses);
-  // The runtime's, on each modulation cable, for its "not applied" tag.
   const unapplied = useSelector(unappliedModulation);
-  // The compiler's verdict, too, on each key cable, for its idle tag, and on
-  // what a solo silences, for the glow.
   const plan = compiledPlan(graph);
   return {
     edges: toFlowEdges(graph, {
@@ -608,28 +520,17 @@ function Canvas({
   const [measured, setMeasured] = useState<ReadonlyMap<string, Size>>(
     new Map()
   );
-  // Read once: React Flow takes its starting viewport only on mount.
   // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
   const [initialViewport] = useState(() => graph.viewport);
-  // The view the canvas opened on or last settled on. The patch's own
-  // viewport differing from it was set elsewhere, e.g. by an import.
   const viewRef = useRef<FlowViewport>(initialViewport);
-  // Whether the canvas shows a fit of its own, for this screen only. It isn't
-  // saved, so the listener's view is back when the phone is turned back.
   const passingRef = useRef(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  // The nodes React Flow is dragging. A node it lets go of without having
-  // dragged it was nudged with the arrow keys.
   const draggingRef = useRef<Set<string>>(new Set());
   const nudgeRunRef = useRef<NudgeRun | null>(null);
-  // The cable a dragged node would go into if let go now: state to
-  // highlight it, a ref for the drop, which reads it in the same event.
   const [insertTarget, setInsertTarget] = useState<InsertTarget | null>(null);
   const insertTargetRef = useRef<InsertTarget | null>(null);
   const probedRef = useRef<{ node: string; edge: string | null } | null>(null);
   const insertionCanceledRef = useRef<boolean>(false);
-  // A cable end being dragged to rewire it: the cable, and the patch
-  // without it, which that drag's verdicts and drop are taken on.
   const rewireRef = useRef<{ edge: string; graph: NodeGraph } | null>(null);
   const rewiring = (): { edge: string; graph: NodeGraph } | null =>
     rewireRef.current;
@@ -646,7 +547,6 @@ function Canvas({
   } = fitTools;
   const nodesInitialized = useNodesInitialized();
   const alignedRef = useRef(false);
-  // The view that a double click on a node left.
   const farViewRef = useRef<FlowViewport | null>(null);
   const revealedRef = useRef<NodeCanvasProps["reveal"]>(null);
   const { edges, roles } = useCables(
@@ -655,8 +555,6 @@ function Canvas({
     insertTarget?.edge ?? null
   );
   const byFinger = useByFinger();
-  // The node that a tap used, e.g. its Play, or came close to. A finger pans
-  // from it, as from any other, until it taps the node itself to move it.
   const [usedNode, setUsedNode] = useState<string | null>(null);
   const nodes = toFlowNodes(graph, {
     measured,
@@ -687,8 +585,6 @@ function Canvas({
     aimInsert(null);
   };
 
-  // React Flow aborts a multi-touch drag without calling onNodeDragStop,
-  // but still emits its final position changes. Cancel before those arrive.
   const handleTouchMoveCapture = (event: React.TouchEvent) => {
     if (event.touches.length > 1) {
       cancelInsertion();
@@ -704,16 +600,11 @@ function Canvas({
   };
 
   const handleLostPointerCapture = (event: React.PointerEvent) => {
-    // Touch implicitly releases capture after pointerup, before touchend.
-    // That normal release must still allow React Flow to commit the drop.
     if (event.buttons > 0) {
       cancelInsertion();
     }
   };
 
-  // React Flow can call onNodesChange and onEdgesChange back to back in one
-  // event (select a node, deselect a cable), so each handler reads the
-  // current selection and state instead of this render's copy.
   const handleNodesChange = (changes: FlowNodeChangeset) => {
     const current = nodeStore.state.selection;
     const batch: NodeChangeBatch = {
@@ -743,9 +634,6 @@ function Canvas({
     if (sizes.size > 0) {
       setMeasured((previous) => new Map([...previous, ...sizes]));
     }
-    // Positions persist on drag stop, not on every pointer move, and each
-    // drag is one undo step. Let go over a cable, the node goes into it in
-    // that same step.
     if (dropped.size > 0) {
       const aimed: InsertTarget | null = insertTargetRef.current;
       const insert =
@@ -782,8 +670,6 @@ function Canvas({
     }
   };
 
-  // The drag's verdicts, taken when it started; React Flow asks on every
-  // pointer move near a port.
   const isValidConnection = (connection: FlowConnection | FlowEdge) => {
     const currentDrag = rewiring();
     const old = graph.edges.find((edge) => edge.id === currentDrag?.edge);
@@ -799,8 +685,6 @@ function Canvas({
     );
   };
 
-  // Every port's verdict on the cable, once per drag: ports light up or
-  // lock by it until the drag ends.
   const handleConnectStart: FlowConnectStart = (
     _event,
     { handleId, handleType, nodeId }
@@ -818,7 +702,6 @@ function Canvas({
 
   const saveView = useDebouncedCallback(
     (viewport: FlowViewport) => {
-      // Another tab's patch, or an import, may have brought its own view since.
       if (sameViewport(viewport, viewRef.current)) {
         commitNodeGraph(
           (current) => setGraphViewport(current, viewport),
@@ -830,8 +713,6 @@ function Canvas({
     { onUnmount: (saving) => saving.flush(), wait: VIEW_SETTLE_MS }
   );
 
-  // While a hand moves it, the patch is a layer that the browser only shifts
-  // (node-mode.css). Not for a wheel: a layer stays blurred until it rests.
   const handleMoveStart = (event: MouseEvent | TouchEvent | null) => {
     wrapperRef.current?.toggleAttribute(
       "data-moving",
@@ -839,8 +720,6 @@ function Canvas({
     );
   };
 
-  // The viewport persists when a pan, zoom or fit settles; it is never an
-  // undo step of its own.
   const handleMoveEnd = (event: unknown, viewport: FlowViewport) => {
     wrapperRef.current?.removeAttribute("data-moving");
     viewRef.current = viewport;
@@ -852,15 +731,10 @@ function Canvas({
     }
   };
 
-  // Rewire: drag either end of a cable onto another port. The old cable
-  // goes and the new one comes in one undo step; a port that refuses says
-  // why, as a new cable's would.
   const handleReconnectStart = (_event: unknown, edge: FlowEdge) => {
     rewireRef.current = { edge: edge.id, graph: removeEdges(graph, [edge.id]) };
   };
 
-  // A refusal says why. On a phone it shows at the top, clear of the
-  // node being wired and the canvas hint.
   const refuse = (message: string) => {
     if (isPhone) {
       toast(message, { position: "top-center" });
@@ -889,7 +763,6 @@ function Canvas({
     rewire(edge.id, connection);
   };
 
-  // A cable end let go in space unplugs the cable, as in Pure Data.
   const unplugInSpace = (dropTarget: Element | null | undefined) => {
     const rewired = rewiring();
     if (rewired && dropTarget?.closest(".react-flow__pane")) {
@@ -905,9 +778,6 @@ function Canvas({
     rewireRef.current = null;
   };
 
-  // Let go on a port, that port decides; on the body, the one port that
-  // fits. A refusal says why in one toast, e.g. feedback or a locked
-  // port's own reason.
   const dropOnto = (
     from: PaletteFrom,
     onNode: string,
@@ -926,9 +796,6 @@ function Canvas({
     }
   };
 
-  // A cable dropped on a node connects when exactly one of its ports fits,
-  // and one refused by a port or a node says why; dropped on empty space,
-  // it opens the palette narrowed to what fits.
   const handleConnectEnd = (
     event: MouseEvent | TouchEvent,
     connection: FlowConnectionEnd
@@ -950,7 +817,6 @@ function Canvas({
       portElement?.getAttribute("data-nodeid") === from.node &&
       portElement?.getAttribute("data-handleid") === from.handle
     ) {
-      // Let go where it started: nothing to explain.
       return;
     }
     const landed = landingOf(connection, from, dropTarget);
@@ -963,7 +829,6 @@ function Canvas({
       return;
     }
     if ("changedTouches" in event) {
-      // A finger beside a port wanted to pan. It adds nodes with the +.
       return;
     }
     const entries =
@@ -973,9 +838,6 @@ function Canvas({
       return;
     }
     const drop = screenToFlowPosition(pointer);
-    // A node feeding an input sits left of the cursor, one fed by an output
-    // right of it, so its port lands where the cable was let go.
-    // It lands a little above, then moves level once measured.
     onOpenPalette({
       available: { entries, graph },
       drop,
@@ -985,9 +847,6 @@ function Canvas({
     });
   };
 
-  // Tap-then-tap: the first tap lights the ports as a drag does. React
-  // Flow connects a second tap the ports allow; one they refuse is let go
-  // on that port, so it says why or takes the node's one fitting port.
   const handleClickConnectEnd = (event: MouseEvent | TouchEvent) => {
     const hints = clearConnectionHints();
     const { target } = event;
@@ -1000,7 +859,6 @@ function Canvas({
     }
     const { from } = hints;
     if (onNode === from.node && onHandle === from.handle) {
-      // The first port tapped again: the tap is taken back.
       return;
     }
     const port = facingPort(portElement, from);
@@ -1019,14 +877,11 @@ function Canvas({
             targetHandle: from.handle,
           };
     if (port.handle && canConnect(graph, cable)) {
-      // React Flow has connected it already.
       return;
     }
     dropOnto(from, onNode, port.handle);
   };
 
-  // A lone loose node dragged over a cable it fits into lights that cable;
-  // each cable is checked once per hover, not on every pointer move.
   const handleNodeDrag = (
     event: MouseEvent | TouchEvent,
     node: { id: string },
@@ -1077,7 +932,6 @@ function Canvas({
     });
   };
 
-  // A finger goes through the cables, so its tap on one lands behind it.
   const handlePaneTap = (event: React.MouseEvent) => {
     const edge = cableAt(
       wrapperRef.current,
@@ -1091,7 +945,6 @@ function Canvas({
   const handleNodeClick = (event: React.MouseEvent, { id }: { id: string }) =>
     setUsedNode(isOnNode(event) ? null : id);
 
-  // Comes close to a node, and from there back to where one was.
   const handleNodeDoubleClick = (
     event: React.MouseEvent,
     { id }: { id: string }
@@ -1146,7 +999,6 @@ function Canvas({
       const key = event.key.toLowerCase();
       if (
         !(key === "p" || key === "s") ||
-        // A held key would flip the pair back or toast a refusal per repeat.
         event.repeat ||
         event.metaKey ||
         event.ctrlKey ||
@@ -1188,8 +1040,6 @@ function Canvas({
       return;
     }
     alignedRef.current = true;
-    // A pending reveal pans to its node instead, and a persisted viewport that
-    // shows the patch stays.
     if (!reveal && needsFit(fitTools, wrapperRef.current, initialViewport)) {
       passingRef.current = true;
       fitPatch(fitTools, wrapperRef.current, isPhone);
@@ -1204,7 +1054,6 @@ function Canvas({
     }
     const observer = new ResizeObserver(() => {
       const saved = nodeStore.state.graph?.viewport;
-      // Until the nodes are measured, the effect above has yet to open the patch.
       if (saved && alignedRef.current) {
         passingRef.current = showView(fitTools, wrapper, isPhone, saved);
       }
@@ -1220,7 +1069,6 @@ function Canvas({
     if (sameViewport(viewport, viewRef.current)) {
       return;
     }
-    // A frame for the new patch's nodes to be measured.
     const frame = requestAnimationFrame(() => {
       farViewRef.current = null;
       viewRef.current = viewport;
@@ -1271,9 +1119,6 @@ function Canvas({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [fitTools, isPhone]);
 
-  // Delete heals, B bypasses, I inserts into a cable and Cmd+D duplicates.
-  // React Flow's own delete key would listen on the whole document, so a
-  // Backspace in the Stage, the Rack or a dialog deleted the selection.
   useCableSurgeryShortcuts({
     canvasRef: wrapperRef,
     onInsertInto: onOpenPalette,
@@ -1399,7 +1244,6 @@ function Canvas({
   );
 }
 
-/** The patch canvas. Lives in its own client chunk with React Flow. */
 export default function NodeCanvas(props: NodeCanvasProps) {
   const graph = useNodeGraph();
   if (!graph) {

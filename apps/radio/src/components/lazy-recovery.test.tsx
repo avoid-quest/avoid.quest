@@ -9,7 +9,6 @@ import {
   test,
 } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: a restored spy keeps the shared reporting module real for other tests
 import * as errorSdk from "@avoid.quest/error";
 import { JSDOM } from "jsdom";
 import { Component, Suspense } from "react";
@@ -45,7 +44,6 @@ beforeEach(() => {
   captureError = spyOn(errorSdk, "captureError").mockImplementation(
     () => undefined
   );
-  // React logs every error a boundary catches.
   consoleError = spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => {
@@ -64,7 +62,6 @@ afterAll(() => {
   dom.window.close();
 });
 
-/** A chunk that fails until `recover()` is called, like a dropped network. */
 function flakyChunk() {
   let online = false;
   const load = mock(() =>
@@ -83,7 +80,6 @@ function flakyChunk() {
   };
 }
 
-// biome-ignore lint/style/useReactFunctionComponents: React error boundaries need class lifecycle methods.
 class OuterBoundary extends Component<
   { children: ReactNode },
   { error: Error | null }
@@ -147,11 +143,8 @@ describe("LazyBoundary", () => {
     expect(view.getByRole("alert").textContent).toBe(
       "Couldn't load the station form."
     );
-    // React renders again after the error; only Retry imports again.
     expect(load).toHaveBeenCalledTimes(1);
 
-    // React caches the rejection; a second failure stays contained too, and
-    // points to Reload since the browser may keep the failed fetch.
     fireEvent.click(retry);
     await waitFor(() =>
       expect(view.getByRole("alert").textContent).toBe(
@@ -186,7 +179,6 @@ describe("LazyBoundary", () => {
     await view.findByRole("alert");
     expect(captureError).toHaveBeenCalledTimes(1);
 
-    // Switching modes away and back remounts the boundary on the same failure.
     view.rerender(<p>DJ</p>);
     view.rerender(renderFeature("node-again"));
     await view.findByRole("alert");
@@ -220,7 +212,6 @@ describe("LazyBoundary", () => {
     expect(popover?.getAttribute("popover")).toBe("auto");
 
     recover();
-    // jsdom keeps a closed popover out of the accessibility tree.
     fireEvent.click(view.getByRole("button", { hidden: true, name: "Retry" }));
     expect(await view.findByText("Settings ready")).toBeDefined();
     expect(document.getElementById(popover?.id ?? "")).toBeNull();

@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
   cn,
@@ -38,10 +37,6 @@ const handleStopPropagation = (event: React.MouseEvent) => {
   event.stopPropagation();
 };
 
-/**
- * Desktop options sit in the header; the tabbed layout places them in the
- * deck's first card so they scroll with the deck.
- */
 export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
   const label = deckId === "deck-a" ? "A" : "B";
   const trigger = useRef<HTMLButtonElement>(null);
@@ -137,7 +132,6 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
   );
 }
 
-/** Desktop only: the deck letter and its options, above the deck. */
 export function DeckHeader({
   deckId,
   radio,

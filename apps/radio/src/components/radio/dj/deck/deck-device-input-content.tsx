@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import {
   Accordion,
   Badge,
@@ -171,7 +169,6 @@ export function DeviceInputContent({
     </>
   );
 
-  // Same effects section as a loaded deck.
   const effectsPanel = (
     <Accordion className="w-full min-w-0" defaultValue={["effects"]} multiple>
       <EffectsSection>
@@ -191,7 +188,6 @@ export function DeviceInputContent({
   );
 
   if (isMobile) {
-    // With no mixer column, the tabbed deck carries its channel strip.
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth">

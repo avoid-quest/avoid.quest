@@ -20,7 +20,6 @@ export type ModulationParameter = {
   max: number;
   step: number;
   scale?: ParamScale;
-  /** The travel that openDAW's own modulators go along. */
   mapping?: KnobMapping;
 };
 
@@ -28,7 +27,6 @@ export type NativeParamRange = ModulationParameter & {
   key: "frequency" | "Q" | "pan" | "gainDb" | "position";
 };
 
-/** Native knobs, MIDI and modulation use the same control mapping. */
 export const NATIVE_PARAM_RANGES: Record<
   NativeNodeType,
   readonly NativeParamRange[]
@@ -51,7 +49,6 @@ export const NATIVE_PARAM_RANGES: Record<
   pan: [{ key: "pan", label: "Pan", max: 1, min: -1, step: 0.01 }],
 };
 
-/** Only numeric, in-place controls: structural switches cannot be modulated. */
 export function modulationParameters(node: GraphNode): ModulationParameter[] {
   switch (node.type) {
     case "filter": {
@@ -65,7 +62,6 @@ export function modulationParameters(node: GraphNode): ModulationParameter[] {
       return [...NATIVE_PARAM_RANGES[node.type]];
     }
     case "gain": {
-      // Gain has no schema floor: include a quieter authored value in its travel.
       return NATIVE_PARAM_RANGES.gain.map((range) => ({
         ...range,
         min: Math.min(range.min, node.data.gainDb),
@@ -118,7 +114,6 @@ export function modulatedValue(
   );
 }
 
-/** Validate edits at the same boundary used by imports and palette defaults. */
 export function setModulatorParams(
   graph: NodeGraph,
   id: string,
@@ -150,7 +145,6 @@ export function setModulatorParams(
   };
 }
 
-/** Cable identity includes the effective parameter, even when omitted. */
 export function connectionKey(
   graph: Pick<NodeGraph, "nodes" | "edges">,
   connection: Connection

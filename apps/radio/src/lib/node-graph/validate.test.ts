@@ -22,7 +22,6 @@ type NodeInput = NodeGraphInput["nodes"][number];
 type EdgeInput = NodeGraphInput["edges"][number];
 
 const position = { x: 0, y: 0 };
-/** Words a refusal should never use: engine terms and unshipped nodes. */
 const JARGON = /patch \w+ into|sidechain/iu;
 
 function station(id: string): NodeInput {
@@ -91,7 +90,6 @@ function control(
 }
 
 function graph(nodes: NodeInput[], edges: EdgeInput[] = []): NodeGraph {
-  // Topology checks also cover incomplete subgraphs and duplicate outputs.
   return {
     edges: edges.map((edge) => graphEdgeSchema.parse(edge)),
     nodes: nodes.map((entry) => graphNodeSchema.parse(entry)),
@@ -100,7 +98,6 @@ function graph(nodes: NodeInput[], edges: EdgeInput[] = []): NodeGraph {
   };
 }
 
-/** The toast a refused cable shows; null when it connects. */
 function refusal(
   patch: Parameters<typeof connectionVerdict>[0],
   connection: Connection,
@@ -837,7 +834,6 @@ describe("validate: feedback", () => {
   });
 
   test("Station → Reverb → Delay → Reverb flags the closing cable as feedback", () => {
-    // Reverb's input is full too, but freeing it wouldn't help.
     const issues = validate(
       graph(
         [station("a"), fx("verb", "Reverb"), fx("echo", "Delay")],
@@ -877,8 +873,6 @@ describe("validate: feedback", () => {
   });
 
   test("a delay-free cycle beside a Loop cycle still needs a Loop", () => {
-    // mix, echo, loop and trim form one component, but mix → echo → trim →
-    // mix never passes the Loop, so Web Audio would silence it.
     expect(
       check(
         [
@@ -904,8 +898,6 @@ describe("validate: feedback", () => {
   });
 
   test("breaks every cycle in a component, not only the last", () => {
-    // Both cycles share mix, so they are one component; refusing only the
-    // last cable would leave mix → echo → mix standing.
     expect(
       check(
         [
@@ -928,7 +920,6 @@ describe("validate: feedback", () => {
   });
 
   test("a downstream key closes an audio feedback cycle", () => {
-    // The key carries what its point carries, so it feeds the FX back.
     expect(
       check(
         [
@@ -1081,7 +1072,6 @@ describe("validateConnection", () => {
 
     expect(validate(merged)).toEqual([]);
     expect(validateConnection(merged, second)).toEqual([]);
-    // The same Merge takes more of its own station's branches too.
     expect(
       refusal(merged, {
         ...second,
@@ -1214,7 +1204,6 @@ describe("connectionVerdict", () => {
   });
 
   test("a full input says how many cables it takes", () => {
-    // A knob takes one control cable; audio and key inputs sum.
     const controlled = graph(
       [
         station("a"),
@@ -1325,9 +1314,6 @@ describe("connectionVerdict", () => {
 });
 
 describe("validate: messages", () => {
-  // Every problem the validator raises, as the interface says it. The
-  // compiler's own codes are covered in
-  // compile.test.ts.
   type ValidatorCode = Exclude<
     IssueCode,
     "split-depth" | "split-branches" | "key-enclosed"

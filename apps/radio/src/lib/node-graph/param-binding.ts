@@ -14,7 +14,6 @@ import { modulationParameters } from "./modulation-parameters";
 import { isEffectNode, isStripSource } from "./schema";
 import type { GraphNode, NodeGraph } from "./schema";
 
-/** How much of a signal is let through at a control's value. */
 const SHARES: Partial<Record<ParamBinding["kind"], (value: number) => number>> =
   {
     a: (value) => crossfadeGain("a", value),
@@ -70,7 +69,6 @@ function effectBinding(
     return;
   }
   let base = stored;
-  // A zero linear base stores its multiplier so the control can open again.
   if (authored === 0 && kind === "value") {
     base =
       field === "outputGain"
@@ -92,7 +90,6 @@ function effectBinding(
   };
 }
 
-/** Compiler provenance resolves folded Gains and fan-out without probe compiles. */
 export function bindParam(
   graph: NodeGraph,
   nodeId: string,
@@ -163,7 +160,6 @@ export function bindParam(
   return [];
 }
 
-/** How much more, or less, of the signal a share lets through at `value` than as authored. */
 export function shareRatio(
   { authored, kind }: ParamBinding,
   value: number

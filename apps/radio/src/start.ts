@@ -10,7 +10,6 @@ import {
 
 import { appErrorSerialization } from "@/lib/app-error-serialization";
 
-// In a page they do nothing, but would bring all of Sentry before the first screen.
 const sentryMiddleware = createIsomorphicFn()
   .server(() => ({
     onFunction: [sentryGlobalFunctionMiddleware],

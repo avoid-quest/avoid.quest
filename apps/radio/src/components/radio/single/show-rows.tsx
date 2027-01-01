@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import type { Radio } from "@/lib/audio";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
 
@@ -7,7 +5,6 @@ import { SearchResults } from "../dj/external-search/search-results";
 import { SourceList } from "../dj/external-search/source-list";
 import type { OpenedList } from "../dj/external-search/source-list";
 
-/** Past shows below the stations that Single found, or what is in one of them. */
 export default function ShowRows({
   list,
   onList,

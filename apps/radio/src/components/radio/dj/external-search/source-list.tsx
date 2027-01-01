@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { Button, Spinner } from "@avoid.quest/ui";
 import { ArrowLeftIcon, ListMusicIcon } from "lucide-react";
 import { useEffect, useEffectEvent } from "react";
@@ -13,7 +11,6 @@ import type { SourceSearchResult } from "@/lib/source-search-workflow";
 import { StationRowSubtitle, StationRowText } from "../../station-row";
 import { SearchResults } from "./search-results";
 
-/** A list that somebody opened, and what was known of it by then. */
 export type OpenedList = Pick<SourceSearchResult, "title" | "url">;
 
 type SourceListProps = {
@@ -23,14 +20,12 @@ type SourceListProps = {
   mode?: "dj" | "node";
   onBack: () => void;
   onLoad: (radio: Radio) => void | Promise<void>;
-  /** Takes the whole list; without it, only one of it can be taken. */
   onLoadAll?: (list: OpenedList) => void;
   onOpen: (list: SourceSearchResult) => void;
   onPick?: (result: SourceSearchResult) => void;
   onSettled?: () => void;
 };
 
-/** The end of the rows: the next page loads once somebody gets there. */
 function MoreRows({
   hasFailed,
   isLoading,
@@ -64,7 +59,6 @@ function MoreRows({
   );
 }
 
-/** What is in a show, an album, a user or another list, to take one or all of it. */
 export function SourceList({
   isCurrentPick,
   isLoadingAll = false,

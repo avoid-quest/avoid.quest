@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
 import type { MergeRole } from "@/lib/node-graph/compile";
 
@@ -8,18 +7,8 @@ import { ModuleFrame, ModuleHeader, ModulePorts } from "./module-frame";
 import { useNodeActions } from "./node-actions";
 import { nodeIcon } from "./node-icons";
 
-/**
- * Merge Node
- *
- * Joins cables into one. The badge is the compiler's verdict: `closes`
- * when the Merge joins a split's branches back inside one chain, `sum` when
- * it mixes cables from different places, e.g. stations into shared FX.
- * Per-input levels ride on the cables.
- */
-
 export type MergeFlowNode = FlowNode<MergeNodeData, "merge">;
 
-/** Room for the title, the badge and the menu. */
 export const MERGE_WIDTH_PX = 176;
 
 const ROLE_HINTS: Record<MergeRole, string> = {
@@ -27,7 +16,6 @@ const ROLE_HINTS: Record<MergeRole, string> = {
   sum: "Mixes its inputs into one shared signal",
 };
 
-/** The compiler's badge, lowercase sans like the backend badges. */
 export function MergeRoleBadge({ role }: { role: MergeRole }) {
   return (
     <span
@@ -67,7 +55,6 @@ export function MergeNodeBody({
   );
 }
 
-/** A Merge on the canvas: its body plus its ports. */
 export function MergeNode({
   id,
   data,

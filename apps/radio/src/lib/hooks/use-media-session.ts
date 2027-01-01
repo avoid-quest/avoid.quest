@@ -41,7 +41,6 @@ function buildTitle(options: MediaSessionOptions): string {
     : IDLE_RADIO_DOCUMENT_TITLE;
 }
 
-/** Tells the player what is on at the one that is heard, also while nobody sees the page. */
 function useOnAir(): void {
   const { isPlaying, radio } = useSelector(leadStore);
   const { metadata } = useRadioMetadata({
@@ -59,7 +58,6 @@ function useOnAir(): void {
   }, [now, radio]);
 }
 
-/** The document's title, and what the player says on the lock screen. */
 export function useMediaSession(options: MediaSessionOptions): void {
   useOnAir();
   const documentTitle = buildTitle(options);

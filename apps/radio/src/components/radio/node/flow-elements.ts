@@ -1,12 +1,3 @@
-/**
- * Flow Elements
- *
- * The patch as React Flow's controlled nodes and edges, with the names a
- * screen reader hears: each node is an "audio module", each cable reads
- * like "KEXP audio to Speakers input". Types only from the adapter, so this
- * stays testable without the canvas chunk.
- */
-
 import {
   branchBaseGain,
   branchBaseMuted,
@@ -44,11 +35,6 @@ import type { FlowAriaLabelConfig, FlowEdge, FlowNode } from "./flow-adapter";
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
 
-/**
- * The node types the canvas draws today: Station, Track, File and Audio input,
- * Speakers and Output device, the native strip, every shipped effect (all
- * but Werkstatt) with the splits, and the Merge that closes them.
- */
 export const DRAWN_NODE_TYPES: readonly NodeType[] = [
   ...MODULATION_NODE_TYPES,
   "speakers",
@@ -68,7 +54,6 @@ function isDrawn(node: GraphNode): boolean {
   return DRAWN_NODE_TYPES.includes(node.type);
 }
 
-/** React Flow's announcements in the app's words. B only bypasses an effect. */
 export const NODE_ARIA_LABELS: Partial<FlowAriaLabelConfig> = {
   "edge.a11yDescription.default":
     "Press Enter or Space to select this cable, then I to insert a node into it or Delete to remove it.",
@@ -79,17 +64,11 @@ export const NODE_ARIA_LABELS: Partial<FlowAriaLabelConfig> = {
     "Press Enter or Space to select this module, then the arrow keys to move it. C connects it, B bypasses an effect, Delete removes it and Escape cancels.",
 };
 
-/** Where a mouse or touch gesture ended, in client pixels. */
 export function pointerOf(event: MouseEvent | TouchEvent): Point {
   const point = "changedTouches" in event ? event.changedTouches[0] : event;
   return { x: point?.clientX ?? 0, y: point?.clientY ?? 0 };
 }
 
-/**
- * The element under the point where a cable was let go. A touch event's
- * target is where the touch began (the port the cable left), so the drop
- * is found by position instead.
- */
 export function dropTargetOf(
   event: MouseEvent | TouchEvent,
   pointer: Point = pointerOf(event),
@@ -104,12 +83,6 @@ export function dropTargetOf(
   return target && "closest" in target ? (target as Element) : null;
 }
 
-/**
- * The port a cable from `from` was let go or tapped on, when it faces the
- * cable: an input for a cable leaving an output, and the reverse. A port on
- * the cable's own side counts as its node's body, so the drop still takes
- * the node's one fitting port.
- */
 export function facingPort(
   portElement: Element | null | undefined,
   from: { type: "source" | "target" }
@@ -123,10 +96,6 @@ export function facingPort(
     : { handle: null, node: null };
 }
 
-/**
- * The cable at a place on the canvas, also under a node being dragged. Its
- * own shape answers, as a finger goes through a cable to pan the canvas.
- */
 export function cableAt(
   canvas: Pick<ParentNode, "querySelectorAll"> | null,
   at: Point
@@ -142,10 +111,6 @@ export function cableAt(
   );
 }
 
-/**
- * Whether `nodeId`'s audio reaches an output (Speakers or an Output
- * device) along its audio cables: an Audio input that does can howl.
- */
 export function feedsOutput(
   graph: Pick<NodeGraph, "nodes" | "edges">,
   nodeId: string
@@ -176,10 +141,6 @@ export function feedsOutput(
   return false;
 }
 
-/**
- * An Audio input's feedback guard for a Stage or Rack row: set while its
- * audio reaches an output, null otherwise or for any other node.
- */
 export function inputFeedback(
   graph: Pick<NodeGraph, "nodes" | "edges"> | null,
   nodeId: string
@@ -190,25 +151,20 @@ export function inputFeedback(
     : null;
 }
 
-/** What an Audio input draws: its data, and whether it can howl. */
 export type AudioInputNodeData = Extract<
   GraphNode,
   { type: "deviceIn" }
 >["data"] & { feedsOutput: boolean };
 
-/** What an Output device draws: its own device and mute. */
 export type OutputDeviceNodeData = Extract<
   GraphNode,
   { type: "deviceOut" }
 >["data"];
 
-/** What a Merge node draws: its compiler badge and how many cables it joins. */
 export type MergeNodeData = { role: MergeRole | null; inputs: number };
 
-/** What a branch cable draws: its tag, and the chain params it carries. */
 export type BranchEdgeData = {
   baseGain: number;
-  /** The chain's own pan, which the cable's `pan` is added to. */
   basePan: number;
   tag: string;
   name: string;
@@ -218,13 +174,8 @@ export type BranchEdgeData = {
   solo: boolean;
 };
 
-/** What a key cable draws: why it keys nothing, or null while it keys. */
 export type KeyEdgeData = { idle: string | null };
 
-/**
- * What a modulation cable draws: why the runtime doesn't wholly apply it, or
- * null while it does.
- */
 export type ControlEdgeData = {
   depth: number;
   label: string;
@@ -232,16 +183,9 @@ export type ControlEdgeData = {
   unapplied: Unapplied | null;
 };
 
-/** A cable's tag past its depth: what of it the runtime applies. */
 export const unappliedTag = (unapplied: Unapplied) =>
   unapplied.partly ? "partly applied" : "not applied";
 
-/**
- * The flow element last drawn for each patch node and cable. React Flow
- * rebuilds and re-renders every node and cable handed to it as a new
- * object, so one that comes out the same as last time is handed back as
- * it was: a knob tick or a drag move then re-renders only what it changed.
- */
 const drawnNodes = new WeakMap<FlowNode, FlowNode>();
 const baseNodes = new WeakMap<GraphNode, FlowNode>();
 const drawnEdges = new WeakMap<GraphEdge, FlowEdge>();
@@ -254,7 +198,6 @@ function isPlain(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === Array.prototype;
 }
 
-/** Equal values: plain objects and arrays by their entries, else identity. */
 function sameDrawn(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) {
     return true;
@@ -269,7 +212,6 @@ function sameDrawn(a: unknown, b: unknown): boolean {
   );
 }
 
-/** `next`, or the element last drawn for `key` when it is the same. */
 function reuseDrawn<K extends object, V>(
   drawn: WeakMap<K, V>,
   key: K,
@@ -333,12 +275,9 @@ export function toFlowNodes(
     movable,
   }: {
     selection: NodeSelection;
-    /** Positions mid-drag, not yet committed. */
     positions: ReadonlyMap<string, Point>;
     measured: ReadonlyMap<string, Size>;
-    /** What the compiler made of each Merge. */
     mergeRoles?: ReadonlyMap<string, MergeRole>;
-    /** The nodes that a drag moves, by default all. From the others it pans. */
     movable?: readonly string[] | undefined;
   }
 ): FlowNode[] {
@@ -357,25 +296,14 @@ export function toFlowNodes(
   );
 }
 
-/**
- * What a solo silences, where a Split's dry signal plays, and the point
- * each key cable taps.
- */
 type Mix = Pick<EnginePlan, "cables" | "dry" | "soloedOut">;
 
-/** A patch with no plan yet: no solo, no dry signal, no keys. */
 const NO_MIX: Mix = {
   cables: new Map(),
   dry: { cables: new Set(), meetings: new Map() },
   soloedOut: { branches: new Set(), sources: new Set() },
 };
 
-/**
- * A cable that plays nothing: muted, or turned all the way down, itself
- * or, out of a split, the chain under it, as the compiler multiplies them;
- * or a branch the split's solo leaves out. An open Split's dry signal
- * plays beside its cable all the same.
- */
 function isSilent(
   edge: GraphEdge,
   source: GraphNode | undefined,
@@ -394,12 +322,6 @@ function isSilent(
   );
 }
 
-/**
- * Nodes carrying a playing source's audio on air: each live Station, Track,
- * File or Audio input no other source's solo mutes, and every node its
- * audible audio cables reach through FX, up to the outputs, or a closed
- * Split's dry signal reaches past its branches.
- */
 function liveNodeIds(
   graph: Pick<NodeGraph, "nodes" | "edges">,
   liveLanes: ReadonlySet<string>,
@@ -438,10 +360,6 @@ function liveNodeIds(
   return live;
 }
 
-/**
- * A cable leaving a split is a branch: drawn with its tag, and carrying the
- * chain's gain, pan, mute and solo. Other cables draw as plain wires.
- */
 function branchOf(
   source: GraphNode | undefined,
   edge: GraphEdge
@@ -465,14 +383,6 @@ function branchOf(
   return { data, type: "branch" };
 }
 
-/**
- * A key cable draws in the Key amber, long-dashed, and says when it keys
- * nothing and why. It carries its point's audio to a detector, not on
- * air, so it never glows Live; audio reaching it only thickens it. One
- * tapping a playing lane (`from`, the point the compiler taps), from its
- * source or an FX folded into it, does, soloed out or not, as the engine
- * taps the raw lane.
- */
 function keyOf(
   edge: GraphEdge,
   label: string,
@@ -503,11 +413,6 @@ function keyOf(
   };
 }
 
-/**
- * A modulation cable draws as a dashed control wire, faded with a "not
- * applied" tag when the runtime applies none of it, tagged "partly applied"
- * when only some, its accessible name saying why.
- */
 function controlOf(
   edge: GraphEdge,
   target: GraphNode | undefined,
@@ -551,15 +456,10 @@ export function toFlowEdges(
     insertTarget = null,
   }: {
     selection: NodeSelection;
-    /** Channel ids of the lanes playing now. */
     liveLanes: ReadonlySet<string>;
-    /** Key cables that key nothing, with why (`idleKeys` in compile). */
     idleKeys?: ReadonlyMap<string, string>;
-    /** Modulation cables not wholly applied, with why (`unappliedModulation`). */
     unappliedModulation?: Readonly<Record<string, Unapplied>>;
-    /** What a solo silences and where dry signal plays (the compiled plan). */
     mix?: Mix;
-    /** The cable a dragged node would go into if let go now. */
     insertTarget?: string | null;
   }
 ): FlowEdge[] {

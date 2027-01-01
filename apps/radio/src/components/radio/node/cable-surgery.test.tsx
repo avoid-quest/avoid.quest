@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
 import { JSDOM } from "jsdom";
@@ -13,17 +12,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -56,7 +49,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, render } = await import("@testing-library/react");
 
 afterEach(cleanup);
@@ -92,7 +84,6 @@ function withLoose(graph: NodeGraph, type: "Compressor" | "Delay") {
   return { ...graph, nodes: [...graph.nodes, node] };
 }
 
-/** KEXP → Compressor → Speakers, NTS → Speakers, and a loose Delay. */
 function patch(): NodeGraph {
   const stations = buildNodeGraphFromTemplate("start-from-multiple", {
     saved: [radio("kexp"), radio("nts")],

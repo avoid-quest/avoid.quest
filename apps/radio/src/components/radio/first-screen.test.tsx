@@ -31,7 +31,6 @@ const { RadioLoadingSkeleton } = await import("./radio-loading-skeleton");
 const { useFirstScreenTakeover } =
   await import("./single/use-first-screen-takeover");
 
-// The first screen goes for good, so each test opens the page anew.
 beforeEach(raiseFirstScreen);
 afterEach(() => {
   cleanup();
@@ -78,7 +77,6 @@ describe("FirstScreen", () => {
     );
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen()?.firstChild).toBe(row ?? null);
-    // Drawing the page again must not empty it.
     act(() =>
       root.render(
         <Page>
@@ -131,7 +129,6 @@ describe("taking over from the first screen", () => {
     { id: "2", name: "Two", streamUrl: "https://radio.test/2" },
   ];
 
-  /** The first screen as the listener left it, with the app under it. */
   function takeOver(pressed: string | null) {
     document.body.innerHTML = `<div data-first-screen><input value="ja"><div data-stations><button data-station="1"></button><button data-station="${pressed}" ${pressed ? 'aria-current="true"' : ""}></button></div></div><section><div data-slot="scroll-area-viewport"></div></section>`;
     const list = document.querySelector("[data-stations]");

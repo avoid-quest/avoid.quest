@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { cn, ScrollArea } from "@avoid.quest/ui";
 import { AudioLinesIcon } from "lucide-react";
 import { useState } from "react";
@@ -42,7 +40,6 @@ function StationRow({
   onDelete: (radio: Radio) => void;
   onSave: (radio: Radio) => void;
   onToggle: (radio: Radio, enabled: boolean) => void;
-  /** The current station's sound, or `null` while none plays. */
   soundId: string | null;
 }) {
   const isSession = isSessionRadio(radio);

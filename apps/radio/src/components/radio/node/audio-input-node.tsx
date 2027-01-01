@@ -9,7 +9,6 @@ import { SourceOutPort } from "./source-out-port";
 export { AUDIO_INPUT_NAME, AudioInputNodeBody } from "./audio-input-content";
 export type AudioInputFlowNode = FlowNode<AudioInputNodeData, "deviceIn">;
 
-/** The canvas adds the input's audio port to its shared controls. */
 export function AudioInputNode(props: FlowNodeProps<AudioInputFlowNode>) {
   const runtime = usePlaybackChannelRuntimeView(laneChannelId(props.id));
   const title =

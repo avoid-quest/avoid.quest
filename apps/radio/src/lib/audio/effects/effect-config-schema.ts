@@ -1,10 +1,3 @@
-/**
- * Effect Config Schema
- *
- * Zod schemas for a stored EffectConfig tree: what is old in it is converted,
- * then kit's openDAW schema decodes it.
- */
-
 import {
   describeEffect,
   effectConfigSchema as kitSchema,
@@ -20,15 +13,10 @@ import { convertRetiredEffect } from "./retired-effects.js";
 import type { EffectConfig } from "./types.js";
 import { numberOf } from "./values.js";
 
-/** The loudest a branch and a trim may be: where their sliders end. */
 export const MAX_CHAIN_GAIN = 4;
 
 const { "~standard": standard } = Schema.toStandardSchemaV1(kitSchema);
 
-/**
- * openDAW plays any number it is given, however loud, and an effect can come
- * from somebody else: one beyond where its knob ever went goes to that end.
- */
 function withinReach(effect: EffectConfig): EffectConfig {
   const numbers = describeEffect(effect.type).parameters.flatMap(
     (parameter): [string, number][] => {
@@ -53,7 +41,6 @@ function withinReach(effect: EffectConfig): EffectConfig {
   };
 }
 
-/** A stored effect, as a playback channel holds it: Single, DJ and the compiled lanes of Node. */
 export const effectConfigSchema: z.ZodType<EffectConfig> = z
   .unknown()
   .transform((value, context) => {
@@ -76,7 +63,6 @@ export const effectConfigSchema: z.ZodType<EffectConfig> = z
     return z.NEVER;
   });
 
-/** What makes a patch from somebody else too loud, or ambiguous to edit. */
 function nodeEffectIssues(root: EffectConfig): string[] {
   const issues = validateEffectTree([root], new Set()).filter((issue) =>
     issue.startsWith("Duplicate")
@@ -97,7 +83,6 @@ function nodeEffectIssues(root: EffectConfig): string[] {
   return issues;
 }
 
-/** An FX node's effect in a patch, which can come from anybody. */
 export const nodeEffectConfigSchema = effectConfigSchema.superRefine(
   (effect, context) => {
     for (const message of nodeEffectIssues(effect)) {

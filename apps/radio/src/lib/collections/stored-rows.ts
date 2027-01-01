@@ -5,10 +5,6 @@ import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import { forOlderReleases, readNewerSource } from "./stored-sources";
 
-/**
- * Keeps damaged text beside `key`, once, and throws if it can't be saved. It
- * takes the place of a backup only where `isSpare` says that nobody needs that.
- */
 export function preserveCorruptData(
   storage: StorageApi,
   key: string,
@@ -30,7 +26,6 @@ export function preserveCorruptData(
   }
 }
 
-/** Removes all that `preserveCorruptData` kept beside `key`. */
 export function removeCorruptData(
   storage: Pick<StorageApi, "getItem" | "removeItem">,
   key: string
@@ -42,22 +37,14 @@ export function removeCorruptData(
   }
 }
 
-/** How a collection's rows are saved, where that isn't how the app has them. */
 export type RowFormat = {
-  /** Turns what any release saved into this release's rows. */
   read?: (stored: unknown) => unknown;
-  /** A good row in place of a damaged one, or undefined for one that is good. */
   repair?: (row: unknown, key: string | number) => unknown;
-  /** A `JSON.stringify` replacer for what an older release reads differently. */
   write?: (key: string, value: unknown) => unknown;
 };
 
 type StoredRow<TRow> = { data: TRow; versionKey: string };
 
-/**
- * The good rows of a saved collection, each under its own key. The page carries
- * this function as text too (first-screen.tsx), so it uses only its arguments.
- */
 export function readRows<TRow>(
   stored: unknown,
   getKey: (row: TRow) => string | number
@@ -85,17 +72,6 @@ export function readRows<TRow>(
   return { isDamaged: Object.keys(rows).length < entries.length, rows };
 }
 
-/**
- * `storage` as a collection reads it, whichever release saved the rows.
- *
- * TanStack DB refuses a whole collection when one row is damaged or filed
- * under another key than its own, and then the app can't open. So a collection
- * gets the good rows, and nothing is written over damaged text before it has a
- * backup. A repaired row is saved as it was until this page changes it, as a
- * newer release in another tab may read what this one can't. Text that is gone
- * or can't be read at all leaves the rows from before, and the next save writes
- * them all again.
- */
 export function createRowStorage(
   storage: StorageApi,
   getKey: (row: never) => string | number,
@@ -106,7 +82,6 @@ export function createRowStorage(
   const damaged = new Map<string, StoredRow<never>>();
   let withoutBackup: string | null = null;
 
-  /** Only values in it were damaged: the collection still has all its rows. */
   const hasAllRows = (backup: string) => {
     try {
       return !readRows(JSON.parse(backup), getKey).isDamaged;
@@ -154,7 +129,6 @@ export function createRowStorage(
   return {
     getItem: (key) => {
       const text = storage.getItem(key);
-      // Every write reads first, and mostly finds this tab's own last write.
       if (text !== saved) {
         saved = text;
         if (text) {

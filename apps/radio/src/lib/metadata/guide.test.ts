@@ -58,7 +58,6 @@ test("public guide tolerates partial failures and caches without sessions", asyn
   expect(dom.window.document.querySelectorAll("channel")).toHaveLength(10);
   expect(dom.window.document.querySelectorAll("programme")).toHaveLength(2);
   const coldRequests = calls.length;
-  // 8 schedule-enabled stations + Cashmere /api/live-info fallback + HKCR speculative replay probe on 503.
   expect(coldRequests).toBeLessThanOrEqual(10);
   await guide.handle();
   expect(calls).toHaveLength(coldRequests);
@@ -134,7 +133,6 @@ test("oversized and stalled bodies are cancelled while other channels remain ava
       );
     }
     if (url.includes("x.resonance.fm")) {
-      // No Content-Length: the limit has to hold while the body streams.
       let sent = false;
       return Promise.resolve(
         new Response(
@@ -192,7 +190,6 @@ test("guide retrieval still blocks private redirects", async () => {
 });
 
 test("cold guide build fetches the shared NTS live feed once for both channels", async () => {
-  // It answers once another station is asked, so after both channels have asked.
   const others = Promise.withResolvers<void>();
   const { calls, fetchImpl } = testNetwork(async (url) => {
     if (url !== "https://www.nts.live/api/v2/live") {

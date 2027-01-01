@@ -6,10 +6,6 @@ import type {
 
 const CHROMATIC = 0;
 
-/**
- * An effect as somebody adds or resets it: off, and as openDAW starts it. Only an Autotune starts
- * chromatic, as openDAW's C major moves a song in another key to wrong notes.
- */
 export const newEffect = <TType extends OpenDawEffectType>(
   type: TType,
   id: string,

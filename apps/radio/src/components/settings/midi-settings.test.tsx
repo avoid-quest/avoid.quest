@@ -12,7 +12,6 @@ import {
 
 import { JSDOM } from "jsdom";
 
-// biome-ignore lint/performance/noNamespaceImport: restore the hook spy without replacing the shared module.
 import * as settingsHooks from "@/lib/hooks/use-settings";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -62,7 +61,6 @@ function installGlobals() {
 }
 installGlobals();
 
-// React DOM caches input-event support when it first loads.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 
@@ -80,8 +78,6 @@ beforeEach(() => {
   installGlobals();
   jest.useFakeTimers();
   playerMode = spyOn(settingsHooks, "usePlayerMode").mockReturnValue("single");
-  // Another browser suite may have created the singleton without Web MIDI.
-  // Recompute its status only after this test's navigator is installed.
   getMidiControl().cleanup();
 });
 
@@ -105,7 +101,6 @@ afterAll(() => {
       Reflect.deleteProperty(globalThis, key);
     }
   }
-  // Leave the shared snapshot consistent with the restored environment.
   getMidiControl().cleanup();
   dom.window.close();
 });
@@ -138,7 +133,6 @@ test("lists node params under the node's title", () => {
 
   expect(view.getByRole("heading", { name: "Compressor 2" })).toBeTruthy();
   expect(view.getByText("Threshold")).toBeTruthy();
-  // The DJ groups keep their own titles.
   expect(view.queryByRole("heading", { name: "deck-a" })).toBeNull();
 });
 

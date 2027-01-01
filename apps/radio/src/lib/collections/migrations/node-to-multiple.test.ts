@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio/playback/types";
 import { buildNodeSessionFromTemplate } from "@/lib/node-graph/template-sessions";
+import { empty } from "@/lib/test-values";
 
 import {
   getPlaybackSession,
@@ -53,15 +54,9 @@ async function reset() {
     settingsCollection.stateWhenReady(),
     sessionRadiosCollection.stateWhenReady(),
   ]);
-  for (const collection of [
-    playbackSessionsCollection,
-    radiosCollection,
-    settingsCollection,
-  ] as const) {
-    for (const key of [...collection.state.keys()]) {
-      collection.delete(key as never);
-    }
-  }
+  empty(playbackSessionsCollection);
+  empty(radiosCollection);
+  empty(settingsCollection);
 }
 
 beforeEach(async () => {

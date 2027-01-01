@@ -81,9 +81,6 @@
     "apps/radio/src/lib/player/node-engine.ts",
     "apps/radio/src/lib/rate-limit.ts"
   ],
-  "no-console": [
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts"
-  ],
   "shadcn/no-arbitrary-values": [
     "apps/radio/src/components/audio/effect-chain.tsx",
     "apps/radio/src/components/audio/effect-item.tsx",
@@ -210,17 +207,5 @@
     "apps/radio/src/components/radio/node/output-device-content.tsx",
     "apps/radio/src/components/radio/node/source-node-frame.tsx",
     "apps/radio/src/components/radio/radio-logo.tsx"
-  ],
-  "typescript/consistent-type-assertions": [
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",
-    "apps/radio/src/lib/collections/migrations/node-to-multiple.test.ts",
-    "apps/radio/src/lib/collections/playback-sessions.test.ts"
-  ],
-  "unicorn/consistent-function-scoping": [
-    "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",
-    "apps/radio/src/lib/collections/playback-sessions.test.ts"
-  ],
-  "unicorn/prefer-structured-clone": [
-    "apps/radio/src/lib/collections/playback-sessions.test.ts"
   ]
 }

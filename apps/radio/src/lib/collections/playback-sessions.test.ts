@@ -29,10 +29,11 @@ import {
   undoNodeGraph,
 } from "@/lib/node-graph/node-store";
 import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
-import type { NodeGraph, NodeGraphInput } from "@/lib/node-graph/schema";
+import type { NodeGraphInput } from "@/lib/node-graph/schema";
 import { buildNodeSessionFromTemplate } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { DESK_KEY } from "@/lib/player/desk-key";
+import { partOf, present, recordOf, standIn } from "@/lib/test-values";
 
 import {
   LEGACY_MULTIPLE_SESSION_ID,
@@ -188,34 +189,34 @@ describe("buildSingleSessionFromLegacyState", () => {
   });
 });
 
+async function loadNamPatch() {
+  const modelId = createLocalNamModelId();
+  const modelData = '{"weights":[1,2,3]}';
+  await saveNamModel(modelId, modelData);
+  const graph = buildNodeGraphFromTemplate("blank");
+  const effect = createNodeEffectConfig("NeuralAmp", "amp");
+  effect.modelId = modelId;
+  graph.nodes.push({
+    data: { effect },
+    id: "amp",
+    position: { x: 0, y: 0 },
+    type: "NeuralAmp",
+  });
+  playbackSessionsCollection.insert({
+    ...buildNodeSessionFromTemplate("blank"),
+    graph,
+  });
+  loadNodeGraph(graph);
+  return { graph, modelData, modelId };
+}
+
+function persistGraph() {
+  updatePlaybackSession("node", (draft) => {
+    draft.graph = nodeStore.state.graph ?? undefined;
+  });
+}
+
 describe("local NAM model garbage collection", () => {
-  async function loadNamPatch() {
-    const modelId = createLocalNamModelId();
-    const modelData = '{"weights":[1,2,3]}';
-    await saveNamModel(modelId, modelData);
-    const graph = buildNodeGraphFromTemplate("blank");
-    const effect = createNodeEffectConfig("NeuralAmp", "amp");
-    effect.modelId = modelId;
-    graph.nodes.push({
-      data: { effect },
-      id: "amp",
-      position: { x: 0, y: 0 },
-      type: "NeuralAmp",
-    });
-    playbackSessionsCollection.insert({
-      ...buildNodeSessionFromTemplate("blank"),
-      graph,
-    });
-    loadNodeGraph(graph);
-    return { graph, modelData, modelId };
-  }
-
-  function persistGraph() {
-    updatePlaybackSession("node", (draft) => {
-      draft.graph = nodeStore.state.graph ?? undefined;
-    });
-  }
-
   test("keeps deleted model bytes for Undo and Redo, then releases them on history reset", async () => {
     const { modelData, modelId } = await loadNamPatch();
     const subscription = nodeStore.subscribe(persistGraph);
@@ -583,7 +584,7 @@ describe("effect session migration", () => {
       tempo: 128,
     });
     const restored = parsePlaybackSessionRecord(
-      JSON.parse(JSON.stringify(original))
+      recordOf(JSON.stringify(original))
     );
 
     expect(restored).toEqual(original);
@@ -893,7 +894,7 @@ describe("node session persistence", () => {
     });
     await Promise.resolve();
     await writeLegacyRecord(playbackSessionsCollection, {
-      ...(own as NonNullable<typeof own>),
+      ...present(own),
       graph: otherGraph,
     });
     await jest.advanceTimersByTimeAsync(0);
@@ -970,10 +971,16 @@ describe("node session persistence", () => {
       streamUrl: "https://radio.example/other-tab.mp3",
     };
     const previous = nodeGraphSchema.parse(createDuckGraph());
-    const other = buildNodeSessionFromTemplate("start-from-multiple", {
-      saved: [{ ...KEXP_RADIO, enabled: true, order: 0 }],
-      session: [picked],
-    }).graph as NodeGraph;
+    const { graph: other } = buildNodeSessionFromTemplate(
+      "start-from-multiple",
+      {
+        saved: [{ ...KEXP_RADIO, enabled: true, order: 0 }],
+        session: [picked],
+      }
+    );
+    if (!other) {
+      throw new Error("The template has no patch");
+    }
 
     takeOtherTabNodeGraph(other, previous, () => adoptNodeGraph(other));
 
@@ -983,7 +990,7 @@ describe("node session persistence", () => {
   });
 
   test("hears only other tabs' writes of the playback sessions", async () => {
-    const storage = {} as Storage;
+    const storage = standIn<Storage>({});
     type StorageListener = (event: Partial<StorageEvent>) => void;
     const listeners = new Set<StorageListener>();
     const fakeWindow = {
@@ -993,9 +1000,9 @@ describe("node session persistence", () => {
       removeEventListener: (_type: string, listener: StorageListener) =>
         listeners.delete(listener),
     };
-    const storageEvent = (key: string | null, storageArea: unknown) => {
+    const storageEvent = (key: string | null, storageArea: Storage) => {
       for (const listener of listeners) {
-        listener({ key, storageArea: storageArea as Storage });
+        listener({ key, storageArea });
       }
     };
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -1009,7 +1016,7 @@ describe("node session persistence", () => {
 
       storageEvent(PLAYBACK_SESSIONS_STORAGE_KEY, storage);
       storageEvent(SETTINGS_STORAGE_KEY, storage);
-      storageEvent(PLAYBACK_SESSIONS_STORAGE_KEY, {});
+      storageEvent(PLAYBACK_SESSIONS_STORAGE_KEY, standIn({}));
       storageEvent(null, storage);
       stop();
       storageEvent(PLAYBACK_SESSIONS_STORAGE_KEY, storage);
@@ -1248,10 +1255,7 @@ describe("session persistence and init", () => {
       masterVolume: 0.6,
     });
     await jest.advanceTimersByTimeAsync(0);
-    expect(
-      (getPlaybackSession("node")?.graph as { version: number } | undefined)
-        ?.version
-    ).toBe(1);
+    expect(partOf(getPlaybackSession("node"), "graph", "version")).toBe(1);
 
     await initializePlaybackSessions();
 
@@ -1472,7 +1476,7 @@ describe("session persistence and init", () => {
     // Removed from the list, e.g. in Single mode; the patch still holds it.
     removeSessionRadio(picked.id);
 
-    const graph = getPlaybackSession("node")?.graph as NodeGraph;
+    const graph = present(getPlaybackSession("node")?.graph);
     writeNodeSessionGraph(graph);
     await initializePlaybackSessions();
     expect(sessionRadiosCollection.state.has("rg_picked")).toBe(false);
@@ -1495,7 +1499,7 @@ describe("session persistence and init", () => {
     playbackSessionsCollection.insert(
       buildNodeSessionFromTemplate("start-from-multiple", { session: [picked] })
     );
-    const withStation = getPlaybackSession("node")?.graph as NodeGraph;
+    const withStation = present(getPlaybackSession("node")?.graph);
 
     // Node's delete removes the radio and its Stations.
     removeSessionRadio(picked.id);
@@ -1551,7 +1555,7 @@ describe("session persistence and init", () => {
         session: [evicted],
       })
     );
-    const graph = getPlaybackSession("node")?.graph as NodeGraph;
+    const graph = present(getPlaybackSession("node")?.graph);
     for (let index = 0; index < 20; index += 1) {
       addSessionRadio({
         id: `rg_newer_${index}`,

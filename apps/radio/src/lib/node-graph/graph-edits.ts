@@ -1,10 +1,3 @@
-/**
- * Pure edits the canvas commits to the node store. Each returns the same graph
- * when nothing changes, so a no-op commits nothing. A copied cable that would
- * not compile is left out; an insert that would not compile, or a deletion that
- * would disconnect an existing audio path, is refused with the reason.
- */
-
 import {
   isEffectContainer,
   isContainerType,
@@ -80,7 +73,6 @@ type StationNode = Extract<GraphNode, { type: "station" }>;
 type Position = GraphNode["position"];
 type Viewport = NodeGraph["viewport"];
 
-/** The data a native node holds, any of its fields. */
 export type NativeParams = Partial<
   Extract<GraphNode, { type: "filter" }>["data"] &
     Extract<GraphNode, { type: "pan" }>["data"] &
@@ -88,7 +80,6 @@ export type NativeParams = Partial<
     Extract<GraphNode, { type: "crossfade" }>["data"]
 >;
 
-/** `fields` without those that `isWanted` refuses. */
 function onlyFields<TFields extends object>(
   fields: TFields,
   isWanted: (key: string) => boolean
@@ -102,21 +93,18 @@ function onlyFields<TFields extends object>(
   return wanted;
 }
 
-/** Shallow: true when every key in `patch` already has that value. */
 function holds(data: object, patch: object): boolean {
   return Object.entries(patch).every(
     ([key, value]) => Reflect.get(data, key) === value
   );
 }
 
-/** Where the first Station goes relative to Speakers: one column left. */
 const FIRST_STATION_OFFSET_X = 480;
 
 function isStation(node: GraphNode): node is StationNode {
   return node.type === "station";
 }
 
-/** `base`, suffixed until no id in `taken` has it. */
 export function uniqueId(base: string, taken: ReadonlySet<string>): string {
   let id = base;
   for (let suffix = 2; taken.has(id); suffix += 1) {
@@ -125,15 +113,10 @@ export function uniqueId(base: string, taken: ReadonlySet<string>): string {
   return id;
 }
 
-/**
- * A new node's id that no other node ever had: a deleted node keeps its
- * MIDI mappings for Undo, keyed by its id, so a new one must not take it.
- */
 export function freshNodeId(type: GraphNode["type"]): string {
   return `${type}-${generateId()}`;
 }
 
-/** Same saved or session id; without ids on both sides, the same stream. */
 function isSameRadio(snapshot: Radio, radio: Radio): boolean {
   if (snapshot.id !== undefined && radio.id !== undefined) {
     return String(snapshot.id) === String(radio.id);
@@ -141,7 +124,6 @@ function isSameRadio(snapshot: Radio, radio: Radio): boolean {
   return snapshot.streamUrl === radio.streamUrl;
 }
 
-/** JSON with sorted keys, so two records compare by content, not key order. */
 function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) =>
     entry && typeof entry === "object" && !Array.isArray(entry)
@@ -154,7 +136,6 @@ function stableJson(value: unknown): string {
   );
 }
 
-/** The Station nodes holding `radio`; a Doppelgänger patch can have two. */
 export function findStationNodes(
   graph: Pick<NodeGraph, "nodes">,
   radio: Radio
@@ -167,7 +148,6 @@ export function findStationNodes(
   );
 }
 
-/** The first Station node holding `radio`, if the patch has one. */
 export function findStationNode(
   graph: Pick<NodeGraph, "nodes">,
   radio: Radio
@@ -195,40 +175,16 @@ export function wireToSpeakers(graph: NodeGraph, source: string): GraphEdge[] {
   ];
 }
 
-/**
- * The rows an empty Track and File take: their bodies are a platform
- * search and a file form, taller than a Station card.
- */
 const EMPTY_SOURCE_ROW_HEIGHT = {
   file: 240,
   platform: 320,
   station: STATION_ROW_HEIGHT,
 } as const;
-/**
- * An Audio input grows to about 310 px once wired and live (the unplugged
- * and headphones notes, Echo cancellation, Mute and its strip), so its row
- * leaves room for that: a node added below it while it is new is not
- * covered once it is cabled.
- */
 const AUDIO_INPUT_ROW_HEIGHT = 340;
-/** A Station card's width, for what shares the source column. */
 const SOURCE_COLUMN_WIDTH = 240;
-/**
- * A new FX's gap from the source column, and from its column to Speakers:
- * a short cable, so a three-column patch stays as narrow as it can on a
- * phone, where the fit stops at a readable zoom.
- */
 const FX_GAP_X = 40;
-/**
- * The widest FX body plus that gap: four 64 px knob columns (a Cheap
- * Reverb), as the canvas's `moduleWidth` draws at most.
- */
 const FX_COLUMN_WIDTH = 296 + FX_GAP_X;
 
-/**
- * The height a node's row takes. A File whose picked file is gone after a
- * reload shows the file form again, so it counts as empty.
- */
 export function rowHeight(node: GraphNode): number {
   if (node.type === "deviceIn") {
     return AUDIO_INPUT_ROW_HEIGHT;
@@ -250,11 +206,6 @@ function speakersOf(graph: NodeGraph): GraphNode | undefined {
   return graph.nodes.find((node) => node.type === "speakers");
 }
 
-/**
- * Where a first source goes in a patch with none: one column left of
- * Speakers, or left of an FX column already standing there (Speakers moved
- * right for it), so the source and the FX column keep clear of each other.
- */
 function firstSourceX(graph: NodeGraph, speakers: GraphNode): number {
   const between = graph.nodes
     .filter(
@@ -266,10 +217,6 @@ function firstSourceX(graph: NodeGraph, speakers: GraphNode): number {
     : speakers.position.x - FIRST_STATION_OFFSET_X;
 }
 
-/**
- * Below the lowest Station, Track, File or Audio input (or anything else
- * placed in their column), or one column left of Speakers in a new patch.
- */
 export function nextStationPosition(graph: NodeGraph): Position {
   const [first] = graph.nodes.filter(isStripSource);
   if (first) {
@@ -286,11 +233,6 @@ export function nextStationPosition(graph: NodeGraph): Position {
     : { x: 0, y: 0 };
 }
 
-/**
- * The source columns' right edge: past the rightmost source left of
- * Speakers (a big patch lays its Stations out in two columns), else where
- * a first source would end.
- */
 function sourceColumnsRight(graph: NodeGraph, speakers: GraphNode): number {
   const lefts = graph.nodes
     .filter(
@@ -302,11 +244,6 @@ function sourceColumnsRight(graph: NodeGraph, speakers: GraphNode): number {
   return left + SOURCE_COLUMN_WIDTH;
 }
 
-/**
- * A column of its own between the sources and Speakers, below everything,
- * so the cables of an FX wired Input → FX → Speakers run forward and none
- * runs behind a source, in either source column. `null` without Speakers.
- */
 export function nextFxPosition(graph: NodeGraph): Position | null {
   const speakers = speakersOf(graph);
   if (!speakers) {
@@ -318,11 +255,6 @@ export function nextFxPosition(graph: NodeGraph): Position | null {
   };
 }
 
-/**
- * Makes room for the FX column: when Speakers sits too close to the
- * sources for an FX between them, Speakers and everything level with it or
- * right of it move right. The same graph when the column already fits.
- */
 export function withFxColumn(graph: NodeGraph): NodeGraph {
   const speakers = speakersOf(graph);
   const fx = nextFxPosition(graph);
@@ -347,11 +279,6 @@ export function withFxColumn(graph: NodeGraph): NodeGraph {
   };
 }
 
-/**
- * In the Speakers column, below the lowest node there, so a cable into a
- * new output runs beside Speakers' rather than through it. `null` without
- * Speakers.
- */
 export function nextOutputPosition(graph: NodeGraph): Position | null {
   const speakers = speakersOf(graph);
   if (!speakers) {
@@ -364,11 +291,6 @@ export function nextOutputPosition(graph: NodeGraph): Position | null {
   return { x: speakers.position.x, y: bottomOf(column) };
 }
 
-/**
- * The first empty Station slot whose only cables run straight into
- * Speakers, as a new Station from the search would be wired. A slot that
- * also feeds an effect or a key input keeps its role.
- */
 function emptySlotOnSpeakers(graph: NodeGraph): GraphNode | undefined {
   const speakers = new Set(
     graph.nodes.filter((node) => node.type === "speakers").map((n) => n.id)
@@ -391,12 +313,6 @@ function emptySlotOnSpeakers(graph: NodeGraph): GraphNode | undefined {
   });
 }
 
-/**
- * Puts `radio` into a Station, Track or File. A radio of another kind turns
- * the node into the one that plays it, in place: its id, cables, fader,
- * mute and what its strip shares stay, so a radio link pasted into a Track
- * becomes a Station.
- */
 export function setSourceRadio(
   graph: NodeGraph,
   nodeId: string,
@@ -436,7 +352,6 @@ export function setSourceRadio(
       };
     }
     const kept = stripForType(type, strip);
-    // A cue point belongs to the track it was set on.
     const sameStream = node.data.radio?.streamUrl === radio.streamUrl;
     return {
       ...node,
@@ -452,12 +367,6 @@ export function setSourceRadio(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/**
- * Adds a Station for `radio` wired to Speakers, as the search bar does.
- * A Station already holding `radio` is returned instead of a second one,
- * and an empty slot already wired to Speakers (the Starter's) is filled
- * rather than left beside a new Station.
- */
 export function addStationNode(
   graph: NodeGraph,
   radio: Radio
@@ -493,7 +402,6 @@ export function addStationNode(
   };
 }
 
-/** Puts `radio` into a Station, e.g. an empty slot picked from its search. */
 export function setStationRadio(
   graph: NodeGraph,
   nodeId: string,
@@ -510,7 +418,6 @@ export function setStationRadio(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/** Locks an empty Track's search to a platform chip, or unlocks it. */
 export function setTrackSearchPlatform(
   graph: NodeGraph,
   nodeId: string,
@@ -531,10 +438,6 @@ export function setTrackSearchPlatform(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/**
- * Shows or hides the radio in these Stations, as its saved record does.
- * Only `enabled` changes, so it applies to older snapshots of the patch too.
- */
 export function setStationsEnabled(
   graph: NodeGraph,
   nodeIds: Iterable<string>,
@@ -558,7 +461,6 @@ export function setStationsEnabled(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/** Removes nodes and every cable touching them. */
 export function removeNodes(
   graph: NodeGraph,
   nodeIds: Iterable<string>
@@ -589,11 +491,6 @@ function issueKey(issue: Issue): string {
   return `${issue.code}\u0000${issue.target}\u0000${issue.id}`;
 }
 
-/**
- * The first problem `after` has that `before` hadn't, as the compiler sees
- * it: the validator's rules plus its own (a Filter only right after the
- * station, branches joined in a Merge).
- */
 export function newIssue(
   before: NodeGraph,
   after: NodeGraph,
@@ -608,7 +505,6 @@ export function newIssue(
   );
 }
 
-/** Adds `cable` if it passes validation and the patch still compiles clean. */
 function withCleanCable(
   graph: NodeGraph,
   cable: GraphEdge,
@@ -625,7 +521,6 @@ function cableIdsOf(graph: NodeGraph): Set<string> {
   return new Set(graph.edges.map((edge) => edge.id));
 }
 
-/** A cable without branch pan and solo, which only a split's cables show. */
 function withoutBranchParams(edge: GraphEdge): GraphEdge {
   const { pan: _pan, solo: _solo, ...kept } = edge;
   return kept;
@@ -636,7 +531,6 @@ function withoutControlParams(edge: GraphEdge): GraphEdge {
   return kept;
 }
 
-/** Signed gains compose when a control processor is removed from the path. */
 function healedControlParams(upstream: GraphEdge, downstream: GraphEdge) {
   if (parseHandleId(upstream.targetHandle)?.kind !== "control") {
     return {};
@@ -647,12 +541,6 @@ function healedControlParams(upstream: GraphEdge, downstream: GraphEdge) {
   };
 }
 
-/**
- * A split's branch: the cable's pan and solo, with the chain config under
- * them (a Split's own by default, or a MIDI-learned gain, mute, pan or
- * solo) that the compiler applies too. Any other node adds nothing, and
- * pan or solo on its cables is not drawn, so it doesn't count.
- */
 function healBranch(
   node: GraphNode | undefined,
   downstream: GraphEdge
@@ -672,13 +560,6 @@ function healBranch(
   };
 }
 
-/**
- * A healed cable's branch pan: the cable in's (an outer split's branch)
- * plus the deleted split's. Only a cable out of a split shows pan and
- * solo, so one out of anything else gets neither (a panned branch is
- * refused before it gets here); the cable in keeps its own solo, and a
- * deleted split's solo becomes mutes instead.
- */
 function healedBranch(
   upstream: GraphEdge,
   branch: HealBranch,
@@ -697,15 +578,6 @@ function healedBranch(
   };
 }
 
-/**
- * Removes one node and heals the path through it, so A → X → B becomes A → B,
- * but a key into X never turns into audio. The healed cable keeps the incoming
- * one's id, and the mix its level: a deleted split's branch folds in too, its
- * solo as a mute on each branch it silenced. A heal that would not validate or
- * compile is left out; so is one louder than a cable can be, which `loud`
- * reports, and a panned branch whose cable in can't pan, which `panned`
- * reports, unless an end of it goes too.
- */
 function removeNodeHealed(
   graph: NodeGraph,
   nodeId: string,
@@ -772,11 +644,6 @@ function removeNodeHealed(
   return { graph: next, loud, panned };
 }
 
-/**
- * The patch with every source playing: an empty, hidden or re-pick
- * Station, Track or File, or an Audio input with no device, has no lane,
- * so its routes are compiled as though it did.
- */
 function withEveryStationLive(graph: NodeGraph): NodeGraph {
   return {
     ...graph,
@@ -794,8 +661,6 @@ function withEveryStationLive(graph: NodeGraph): NodeGraph {
         ...(node.data.radio ?? { name: "", streamUrl: "" }),
         enabled: true,
       };
-      // A local file not picked in this page stays dormant whatever its
-      // record says; a blank stream stands in for it.
       return withNodeData(node, {
         radio: isLocalFileGone(radio)
           ? { enabled: true, name: radio.name, streamUrl: "" }
@@ -805,16 +670,6 @@ function withEveryStationLive(graph: NodeGraph): NodeGraph {
   };
 }
 
-/**
- * Removes nodes together, each healing the path through it. Refuses the
- * whole edit if an existing source-to-output route is lost while both ends
- * remain, an empty or hidden Station's or a device-less Audio input's
- * included, so it still plays once filled, shown or set, or if a heal
- * would need a cable louder than one can be, which would change the level,
- * or would drop a Split branch's pan onto a cable that can't pan. Explicit
- * cable deletions and removal of a source or output are still allowed; a
- * failed heal must not silently disconnect another lane.
- */
 export function removeNodesHealed(
   graph: NodeGraph,
   nodeIds: Iterable<string>,
@@ -861,13 +716,6 @@ export function removeNodesHealed(
   return { graph: next, ok: true };
 }
 
-/**
- * What the delete key removes: the selected cables, then the selected nodes
- * with every cable touching them, each healing the path it sat on. A cable
- * deleted on purpose is gone first, so no heal runs through it. Speakers
- * stays, as it can't be deleted. A refused node deletion also keeps the
- * selected cables, so the whole edit is atomic.
- */
 export function removeSelection(
   graph: NodeGraph,
   selection: { nodes: readonly string[]; edges: readonly string[] },
@@ -879,7 +727,6 @@ export function removeSelection(
   return removeNodesHealed(removeEdges(graph, selection.edges), nodes, options);
 }
 
-/** Adds a cable at unity gain. Validation happens before, on drag. */
 export function connectNodes(
   graph: NodeGraph,
   connection: Connection
@@ -908,7 +755,6 @@ export function connectNodes(
   };
 }
 
-/** Keeps modulation settings only on the control destination they describe. */
 function normalizeControlCable(graph: NodeGraph, edge: GraphEdge): GraphEdge {
   if (
     parseHandleId(edge.sourceHandle)?.kind !== "control" ||
@@ -930,7 +776,6 @@ function normalizeControlCable(graph: NodeGraph, edge: GraphEdge): GraphEdge {
   return kept;
 }
 
-/** The same cable metadata for drag verdicts and the final reconnect edit. */
 export function reconnectCandidate(
   graph: NodeGraph,
   old: GraphEdge,
@@ -956,13 +801,6 @@ export function reconnectCandidate(
   });
 }
 
-/**
- * Rewires cable `edgeId` to `connection`, as dragging a cable end does: the
- * old cable goes and the new one comes in one edit, checked against the
- * patch without the old one, so an input it filled takes the new cable.
- * Its id, order and settings stay. Branch settings follow a split output;
- * a parameter follows a compatible target, and depth follows control cables.
- */
 export function reconnectEdge(
   graph: NodeGraph,
   edgeId: string,
@@ -1018,7 +856,6 @@ export function moveNodes(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/** Where the canvas was panned and zoomed to, restored when it remounts. */
 export function setViewport(graph: NodeGraph, viewport: Viewport): NodeGraph {
   const { x, y, zoom } = viewport;
   const current = graph.viewport;
@@ -1027,12 +864,6 @@ export function setViewport(graph: NodeGraph, viewport: Viewport): NodeGraph {
     : { ...graph, viewport: { x, y, zoom } };
 }
 
-/**
- * Refreshes each Station's radio snapshot from its live record: an edit, a
- * hide or show, or a session station saved under a new id. `resolve` finds
- * the live record; a Station whose record is gone keeps its snapshot, so the
- * patch still opens.
- */
 export function syncStationSnapshots(
   graph: NodeGraph,
   resolve: (radio: Radio) => Radio | undefined
@@ -1052,10 +883,6 @@ export function syncStationSnapshots(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/**
- * Merges `patch` into an FX node's effect, e.g. a knob turn or its enable
- * switch. The effect id stays the node id, so openDAW updates in place.
- */
 export function setEffectParams(
   graph: NodeGraph,
   nodeId: string,
@@ -1076,10 +903,6 @@ export function setEffectParams(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/**
- * Merges `patch` into a native node's data. Fields the node
- * doesn't have (a cutoff sent to a Pan) are ignored.
- */
 export function setNativeParams(
   graph: NodeGraph,
   nodeId: string,
@@ -1103,15 +926,10 @@ export function setNativeParams(
 type DeviceInData = Extract<GraphNode, { type: "deviceIn" }>["data"];
 type DeviceOutData = Extract<GraphNode, { type: "deviceOut" }>["data"];
 
-/** What an Audio input or Output device body can change. */
 export type DeviceParams = Partial<
   Omit<DeviceInData, "muted" | "volume"> & DeviceOutData
 >;
 
-/**
- * Merges `patch` into an Audio input's or Output device's data, e.g. the
- * device picked or its channels. Fields the node doesn't have are ignored.
- */
 export function setDeviceParams(
   graph: NodeGraph,
   nodeId: string,
@@ -1135,7 +953,6 @@ export function setDeviceParams(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/** What a source's channel strip can change; the rest of its kind ignores. */
 export type StripParams = Partial<MediaStrip & InputStrip>;
 
 function withStrip<TNode extends StripSourceNode>(
@@ -1146,11 +963,6 @@ function withStrip<TNode extends StripSourceNode>(
   return { ...node, data: { ...node.data, strip } };
 }
 
-/**
- * Merges `patch` into a source's channel strip. Fields its kind has no
- * control for (a Station's speed, say) are ignored, so a shared control
- * can never give a Station a transport.
- */
 export function setSourceStrip(
   graph: NodeGraph,
   nodeId: string,
@@ -1172,10 +984,6 @@ export function setSourceStrip(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/**
- * Every Audio input with Monitor off, as a patch loads: Go live is never
- * restored, since a mic opens only from a gesture.
- */
 export function withMonitorsOff(graph: NodeGraph): NodeGraph {
   let changed = false;
   const nodes = graph.nodes.map((node): GraphNode => {
@@ -1191,26 +999,16 @@ export function withMonitorsOff(graph: NodeGraph): NodeGraph {
   return changed ? { ...graph, nodes } : graph;
 }
 
-/** An edit that can be refused, with the reason a toast shows. */
 export type GraphEdit =
   | { ok: true; graph: NodeGraph }
   | { ok: false; message: string };
 
-/** True when no cable touches the node, so it can go into a cable. */
 export function isLoose(graph: NodeGraph, nodeId: string): boolean {
   return !graph.edges.some(
     (edge) => edge.source === nodeId || edge.target === nodeId
   );
 }
 
-/**
- * Puts a loose node into a cable, A → B becoming A → node → B: dropped on
- * it, or `I` with the cable selected. The cable into the node keeps the old
- * one's id, gain, mute and branch settings, so a branch stays a branch and
- * its level holds; the one out starts at unity. The node's first input and
- * output that fit are used, e.g. a Compressor's main input, not its key.
- * A control cable's parameter and depth stay at the original destination.
- */
 export function insertNodeOnEdge(
   graph: NodeGraph,
   nodeId: string,
@@ -1270,8 +1068,6 @@ export function insertNodeOnEdge(
       const edges = [...withUpstream.edges];
       edges.splice(index + 1, 0, downstream);
       const inserted = { ...graph, edges };
-      // The compiler's reason beats a port's: it is why the fitting pair
-      // failed, e.g. a Filter that must sit right after the station.
       const issue = newIssue(graph, inserted, options, prepared?.plan);
       if (issue) {
         refusal = issue.message;
@@ -1288,7 +1084,6 @@ export function insertNodeOnEdge(
   };
 }
 
-/** What a removed node adds to a path out through `downstream`. */
 type HealBranch = {
   gain: number;
   muted: boolean;
@@ -1298,10 +1093,8 @@ type HealBranch = {
 
 const NO_HEAL_BRANCH: HealBranch = { gain: 1, muted: false, solo: false };
 
-/** A device id for an empty Audio input, so its routes compile. */
 const PLACEHOLDER_DEVICE_ID = "placeholder";
 
-/** An FX a node can swap to or from: any effect but a split. */
 export function isSwappableType(
   type: GraphNode["type"]
 ): type is EffectNodeType {
@@ -1317,14 +1110,6 @@ function newEffectNode(
   return { ...place, data, type } as EffectNode;
 }
 
-/**
- * Swaps an FX node to another effect in place. The node keeps its id and
- * position, so MIDI mappings on a param the new effect also has (the
- * universal Mix, In and Out) keep driving it, and every cable stays with
- * its id and handles; only one into a port the new effect lacks (a key
- * into a Delay) goes. The universal wrapper params and the on switch carry
- * over; the rest start at the new effect's defaults.
- */
 export function swapEffect(
   graph: NodeGraph,
   nodeId: string,
@@ -1366,11 +1151,6 @@ export function swapEffect(
   };
 }
 
-/**
- * `B`: bypasses the FX among `nodeIds`, or turns them back on when every
- * one is already off. Only their on switch changes, so playback applies it
- * in place without a duck.
- */
 export function toggleBypass(
   graph: NodeGraph,
   nodeIds: Iterable<string>
@@ -1387,14 +1167,8 @@ export function toggleBypass(
   return next;
 }
 
-/** How far a copy lands from its original, down and right. */
 export const DUPLICATE_OFFSET_PX = 40;
 
-/**
- * An FX config under a copy's id. A split's chains (and anything nested in
- * them) are scoped by its id, as kit makes them, so
- * a copy in the same lane as its original never shares a chain id with it.
- */
 function effectCopy(effect: EffectConfig, from: string, to: string) {
   const scoped = (id: string) =>
     id.startsWith(`${from}:`) ? `${to}${id.slice(from.length)}` : id;
@@ -1415,11 +1189,6 @@ function effectCopy(effect: EffectConfig, from: string, to: string) {
   return visit(effect, to);
 }
 
-/**
- * The copies with sound to send on: each makes its own (no audio input,
- * like a Station), or a copied cable into its audio input comes from one
- * that has. A key alone feeds nothing.
- */
 function fedCopies(
   originals: readonly GraphNode[],
   inside: readonly GraphEdge[]
@@ -1449,15 +1218,6 @@ function fedCopies(
   return fed;
 }
 
-/**
- * `Cmd+D`: copies nodes. An FX or other module copy gets an id no node ever
- * had, so MIDI learned on a deleted copy stays dormant. Each cable out of a
- * copy that has sound to send comes along where it still fits: a copied
- * Station comes wired to Speakers like its original, but a copy can't take an
- * FX's only input. A lone FX copy comes loose, so it can be dropped into a
- * cable. Returns the copies' ids, or the same graph with the reason when the
- * copies or the cables between them would not compile.
- */
 export function duplicateNodes(
   graph: NodeGraph,
   nodeIds: Iterable<string>,
@@ -1479,7 +1239,6 @@ export function duplicateNodes(
     } else if (node.type === "station") {
       id = uniqueId("src-slot", taken);
     } else {
-      // Like a palette node: a deleted copy's MIDI mappings stay for Undo.
       id = freshNodeId(node.type);
     }
     taken.add(id);

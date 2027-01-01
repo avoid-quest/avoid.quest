@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   cn,
@@ -67,19 +66,11 @@ import { SplitInspectorParams } from "./split-nodes";
 import { StationNodeContent } from "./station-content";
 import { TrackNodeContent } from "./track-content";
 
-/**
- * Every param of one node, where its body shows only the first row. It follows
- * the canvas selection in the desktop side panel and opens as a bottom Drawer
- * on a phone. Each knob learns MIDI as `node:<nodeId>:…`.
- */
-
-/** The tracks of a Track or File holding an album or playlist, if any. */
 export function sourceTracklist(
   node: GraphNode | undefined
 ): { tracks: PlatformTrack[]; currentTrackIndex: number } | null {
   const radio: Radio | null = isRadioSourceNode(node) ? node.data.radio : null;
   const metadata = radio?.platformMetadata;
-  // A folder picked on an earlier page has no playable tracks until repicked.
   if (!(
     radio &&
     !isLocalFileGone(radio) &&
@@ -95,10 +86,6 @@ export function sourceTracklist(
   };
 }
 
-/**
- * FX and native strip nodes have params to inspect, and every source its
- * channel strip. Outputs expose their device or master controls; a Merge has no settings.
- */
 export function isInspectable(node: GraphNode | undefined): boolean {
   return Boolean(
     node &&
@@ -111,7 +98,6 @@ export function isInspectable(node: GraphNode | undefined): boolean {
   );
 }
 
-/** What the inspector is titled: a source by what it holds. */
 function inspectorTitle(node: GraphNode): string {
   return isStripSource(node)
     ? nodeLabel(node)
@@ -127,7 +113,6 @@ function findNode(
     : state.graph?.nodes.find((node) => node.id === nodeId);
 }
 
-/** The one selected node, when it is inspectable. */
 export function selectedInspectable(state: NodeStoreState): string | null {
   const [only, ...rest] = state.selection.nodes;
   if (!only || rest.length > 0) {
@@ -136,13 +121,6 @@ export function selectedInspectable(state: NodeStoreState): string | null {
   return isInspectable(findNode(state, only)) ? only : null;
 }
 
-/**
- * Which node the inspector shows, and how to open or close it. On desktop
- * it is the canvas selection, so opening one selects it. A phone keeps its
- * own: the Drawer opens only when asked (a Rack chip, a node's menu), not
- * on every tap that selects a node while patching. A closed Drawer keeps
- * its node, so its content stays put while it slides away.
- */
 export function useNodeInspector({
   isPhone,
   store = nodeStore,
@@ -150,7 +128,6 @@ export function useNodeInspector({
 }: {
   isPhone: boolean;
   store?: NodeStore;
-  /** Reveals the desktop panel before its content takes focus. */
   onInspect?: () => void;
 }) {
   const [phone, setPhone] = useState<{ id: string | null; open: boolean }>({
@@ -158,7 +135,6 @@ export function useNodeInspector({
     open: false,
   });
   const selected = useSelector(store, selectedInspectable);
-  // A node deleted while open closes its Drawer.
   const phoneExists = useSelector(store, (state) =>
     isInspectable(findNode(state, phone.id))
   );
@@ -185,14 +161,9 @@ export function useNodeInspector({
   };
 }
 
-/**
- * EffectParams captions and group titles are the DJ rack's mono caps; node
- * chrome is sans (§12 q7 option c), so here they read as sans labels.
- */
 const INSPECTOR_BODY =
   "space-y-4 [&_.uppercase]:font-sans [&_.uppercase]:text-2xs [&_.uppercase]:normal-case [&_.uppercase]:tracking-normal";
 
-/** Loaded sources show their settings; empty sources keep their picker. */
 function SourceInspectorParams({
   node,
   store,
@@ -268,8 +239,6 @@ function InspectorParams({
   store: NodeStore;
 }) {
   const title = getNodeDefinition(node.type).name;
-  // A release lands after the knob throttle's trailing call, then takes
-  // the turn as one undo step. Selects and switches release here too.
   const release = useReleaseStep(() => snapshotNodeGraph(store));
   let params: React.ReactNode;
   if (isStripSource(node)) {
@@ -288,7 +257,6 @@ function InspectorParams({
   } else if (node.type === "speakers") {
     params = <NodeMasterControls />;
   } else if (isSplitNode(node)) {
-    // Branches are cables here, so the rack's nested chains don't apply.
     params = <SplitInspectorParams node={node} store={store} />;
   } else if (isEffectNode(node)) {
     const { effect } = node.data;
@@ -338,7 +306,6 @@ function InspectorParams({
   );
 }
 
-/** Icon tile, title, `bypassed` badge and the effect's enable switch. */
 function InspectorTitle({
   node,
   store,
@@ -392,31 +359,19 @@ function InspectorTitle({
 }
 
 export type NodeInspectorProps = {
-  /** null while closed. */
   nodeId: string | null;
-  /**
-   * Whether the phone Drawer is open; it keeps `nodeId` while it closes.
-   * Open whenever `nodeId` is inspectable if unset.
-   */
   open?: boolean;
   onClose: () => void;
-  /** Phones get a bottom Drawer; desktop an inline panel. */
   isPhone?: boolean;
   store?: NodeStore;
 };
 
-/** The chip in the Rack that opens `nodeId`, if the Rack shows one. */
 function findRackChip(nodeId: string): HTMLElement | undefined {
   return [
     ...document.querySelectorAll<HTMLElement>("[data-inspect-node]"),
   ].find((chip) => chip.dataset.inspectNode === nodeId);
 }
 
-/**
- * The desktop panel. It takes the Rack's place, so the Rack chip that
- * opened it is gone: focus moves into the panel, and closing hands it back
- * to that chip. A canvas selection keeps focus on the canvas.
- */
 function InspectorPanel({
   node,
   onClose,
@@ -470,7 +425,6 @@ function InspectorPanel({
   );
 }
 
-/** The inspector for `nodeId`: inline on desktop, a Drawer on a phone. */
 export function NodeInspector({
   nodeId,
   open = true,

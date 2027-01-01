@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterAll,
   afterEach,
@@ -17,7 +16,6 @@ import type { Radio } from "@/lib/audio";
 import { installAnimationTestEnvironment } from "./radio/dj/shared/animation-test-utils";
 
 const environment = installAnimationTestEnvironment();
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 const { EffectPicker } = await import("./audio/effect-picker");
@@ -30,7 +28,6 @@ const { RadioDetails, RadioNowPlaying } =
   await import("./radio/radio-now-playing");
 const { RadioDialog } = await import("./settings/radio-dialog");
 const { SettingsButton } = await import("./settings/settings-button");
-// The test clock doesn't wait for a real import. One that ends after this file finds no page any more.
 await Promise.all([
   import("./settings/radio-form"),
   import("./settings/settings-drawer"),
@@ -58,10 +55,8 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={client}>{children}</QueryClientProvider>
 );
 
-/** The step in the history is taken, or left, a moment later. */
 const settled = () => act(() => jest.advanceTimersByTimeAsync(40));
 
-/** Once what is open has its step in the history, which kit marks there. */
 async function goBack() {
   await waitFor(() =>
     expect(window.history.state).toMatchObject({ "avoid-quest:open": 1 })

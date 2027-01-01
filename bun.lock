@@ -5,7 +5,7 @@
     "": {
       "name": "avoid.quest",
       "devDependencies": {
-        "@avoid.quest/config": "^0.1.0-beta.8",
+        "@avoid.quest/config": "^0.1.0-beta.9",
         "@effect/tsgo": "^0.79.0",
         "@types/bun": "^1.5.0",
         "@types/node": "^26.6.12",
@@ -224,7 +224,7 @@
 
     "@avoid.quest/brand": ["@avoid.quest/brand@workspace:packages/brand"],
 
-    "@avoid.quest/config": ["@avoid.quest/config@0.1.0-beta.8", "", { "dependencies": { "@oxlint/plugins": "^1.99.0", "@shadcn/lint": "^0.2.5" }, "peerDependencies": { "@effect/tsgo": ">=0.70.0", "oxfmt": ">=0.80.0", "oxlint": ">=1.97.0", "tsrs": ">=7.1.0-rc.1", "typescript": ">=7.0.0" }, "optionalPeers": ["@effect/tsgo", "oxfmt", "tsrs", "typescript"], "bin": { "oxlint-todo": "dist/oxlint/cli.js" } }, "sha512-oDJQcXA86Ffps1XZ3xGo//vFKnmImQ7NXOakB3TYRRpw3FC242fZb6mU1pmvKbT33b8cqzzg13HeunhoXeAGZw=="],
+    "@avoid.quest/config": ["@avoid.quest/config@0.1.0-beta.9", "", { "dependencies": { "@oxlint/plugins": "^1.99.0", "@shadcn/lint": "^0.2.5" }, "peerDependencies": { "@effect/tsgo": ">=0.70.0", "oxfmt": ">=0.80.0", "oxlint": ">=1.97.0", "tsrs": ">=7.1.0-rc.1", "typescript": ">=7.0.0" }, "optionalPeers": ["@effect/tsgo", "oxfmt", "tsrs", "typescript"], "bin": { "oxlint-todo": "dist/oxlint/cli.js" } }, "sha512-6zyJY1WDiwnS1TTCtDkMzfTNcRHhOrUqbooZbVtPjKS4dQccvjVIzY19XM+HgYy9raII6aSpDe9X/pc6Ghg1bg=="],
 
     "@avoid.quest/error": ["@avoid.quest/error@workspace:packages/error"],
 

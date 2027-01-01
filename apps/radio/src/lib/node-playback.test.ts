@@ -110,7 +110,6 @@ function cable(source: string, target: string) {
   };
 }
 
-/** Each station wired straight to Speakers. */
 function patch(stations: NodeInput[]): NodeGraph {
   return nodeGraphSchema.parse({
     edges: stations.map((node) => cable(node.id, "speakers")),
@@ -163,7 +162,6 @@ function insertNodeSession(
   });
 }
 
-/** A patch from its nodes and `source>target` cables. */
 function wired(nodes: NodeInput[], cables: string[]): NodeGraph {
   return nodeGraphSchema.parse({
     edges: cables.map((pair) => {
@@ -216,7 +214,6 @@ function trackNode(
   };
 }
 
-/** Node on the player, as far as the patch goes: the test says what sounds. */
 function createHarness() {
   const fake = openFake();
   const store = createNodeStore();
@@ -238,7 +235,6 @@ function createHarness() {
   harnessPlaybacks.add(playback);
   return {
     ...fake,
-    /** What a source is to play. */
     given: (nodeId: string) => {
       const { queue } = fake.player.mix.channels[channelOf(nodeId)] ?? {};
       return queue && current(queue)?.radio;
@@ -251,12 +247,6 @@ function createHarness() {
 type Harness = ReturnType<typeof createHarness>;
 const harnessPlaybacks = new Set<NodePlayback>();
 
-/**
- * Stores `graph`, with its channels, as another tab's write reaches this
- * one: the collection syncs the stored JSON, then the tab hears of it.
- * `beforeTakenIn` runs once the tab heard, before it takes the patch in.
- * Returns the stored session as the other tab wrote it.
- */
 async function writeFromOtherTab(
   harness: Harness,
   graph: NodeGraph,
@@ -286,7 +276,6 @@ async function writeFromOtherTab(
   return written;
 }
 
-/** Commits an edit and waits for its ops, fades included. */
 async function commit(
   { playback, store }: Harness,
   update: (graph: NodeGraph) => NodeGraph,
@@ -329,7 +318,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   for (const playback of harnessPlaybacks) {
-    // A patch left on would hear the next test's.
     await playback.deactivate();
   }
   harnessPlaybacks.clear();
@@ -343,7 +331,6 @@ afterEach(async () => {
   resetAllPlaybackRuntime();
 });
 
-/** The version of a patch from a later release. */
 const NEWER = NODE_GRAPH_VERSION + 1;
 
 describe("Node Playback", () => {
@@ -446,7 +433,6 @@ describe("Node Playback", () => {
     commitNodeGraph(() => patch([station("a"), station("b")]), harness.store);
     harness.playback.flush();
     const started = harness.playback.setPlaying("b", true);
-    // No await yet: the play call ran inside the caller's gesture.
     expect(harness.played).toHaveBeenCalledWith(channelOf("b"));
     await started;
   });
@@ -701,7 +687,6 @@ describe("Node Playback across tabs", () => {
     expect(getPlaybackSession("node")).toBe(written);
     expect(stationData(harness.store, "a")?.volume).toBe(0.3);
     expect(harness.given("b")?.id).toBe("b");
-    // Undo can't bring back the patch the other tab replaced.
     expect(harness.store.state.history.past).toEqual([]);
     expect(undoNodeGraph(harness.store)).toBe(false);
   });
@@ -857,7 +842,6 @@ const strip = (monitor: boolean) => ({ strip: { monitor } });
 
 describe("a microphone in the patch", () => {
   test("is off in a patch that was saved with it on, and Play all leaves it off", async () => {
-    // It was live when the page went away.
     setPlaybackChannelRuntime(channelOf("mic"), () => ({ isPlaying: true }));
     const { harness, isLive } = await openMic(true);
     expect(isLive()).toMatchObject(strip(false));
@@ -883,7 +867,6 @@ describe("a microphone in the patch", () => {
     expect(isLive()).toMatchObject(strip(true));
     await start;
     expect(isLive()).toMatchObject(strip(false));
-    // No undo step ever turned it on or off.
     expect(harness.store.state.history.past).toEqual([]);
   });
 
@@ -940,7 +923,6 @@ const openAlbum = async (songs: string) => {
   const id = channelOf("album");
   harness.say(id, { status: "playing" });
   const song = () => harness.given("album")?.streamUrl.at(-5) ?? "";
-  /** The player goes on by itself, and tells. */
   const next = async () => {
     harness.player.turn(`${id}:next`);
     harness.say(id, { status: "playing" });
@@ -958,7 +940,6 @@ describe("a track in the patch", () => {
     harness.say(channelOf("video"), { duration: 180, status: "playing" });
     harness.playback.seek("video", 90);
     expect(harness.sought).toHaveBeenLastCalledWith(channelOf("video"), 90);
-    // The fake player is at 12 s, always.
     harness.playback.setCue("video");
     await harness.playback.whenSettled();
     expect(dataOf(harness, "video")).toMatchObject({ strip: { cue: 12 } });
@@ -980,7 +961,6 @@ describe("a track in the patch", () => {
         heard += song();
       }
       expect(heard).toBe(songs);
-      // What is saved is where it is.
       expect(dataOf(harness, "album")).toMatchObject({
         radio: { platformMetadata: { currentTrackIndex: songs.length - 1 } },
       });
@@ -1025,7 +1005,6 @@ test("moving nodes and the view is saved and undone without compiling the patch"
       "snapshot"
     );
     await commit(harness, to(21), "snapshot");
-    // A key that is held down.
     await commit(harness, to(22), "amend");
     expect(getPlaybackSession("node")?.graph).toEqual(
       harness.store.state.graph ?? undefined

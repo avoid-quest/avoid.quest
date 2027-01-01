@@ -33,7 +33,6 @@ import type { DeckTrack } from "./track";
 type NodeChannel = Channel<DeckTrack>;
 export type NodeMix = Mix<DeckTrack>;
 
-/** What moves a value for now, and never gets into the patch. */
 export interface Overlay {
   readonly target: EngineParamTarget;
   readonly value: number;
@@ -43,23 +42,14 @@ export interface NodeMixInput {
   readonly plan: EnginePlan;
   readonly masterVolume: number;
   readonly speakers: OutputRoutingSettings;
-  /** What each source plays. */
   readonly queues: ReadonlyMap<string, Queue<DeckTrack>>;
-  /** Output devices that don't play now. */
   readonly down: ReadonlySet<string>;
-  /** Channels whose effects start beside a way that sounds already: without them they would only be louder. */
   readonly held: ReadonlySet<string>;
   readonly overlays: Iterable<Overlay>;
 }
 
-/**
- * -120 dB, for a cable that is muted. One at 0 isn't there for the player: what is behind it could
- * move to another engine, and an echo there would lose its tail.
- */
 const SILENT = 1e-6;
-/** The player's sends stop at +12 dB. What is louder goes through channels that each add as much. */
 const LOUDEST_SEND = 4;
-/** The channel that openDAW's modulators run on. Nobody hears it. */
 export const CLOCK = "clock";
 const CLOCK_CHANNEL: NodeChannel = {
   effects: [makeEffect("StereoTool", CLOCK)],
@@ -67,14 +57,12 @@ const CLOCK_CHANNEL: NodeChannel = {
 };
 const FILTER = "filter";
 
-/** The channel, or the output, of a point of the patch. */
 export const channelOf = (point: Endpoint): string => {
   const { id, kind, port } = point;
   if (kind === "lane") {
     return `n:${id}`;
   }
   if (kind === "key") {
-    // As the effect that listens to it names it.
     return id;
   }
   return port === undefined ? endpointKey(point) : `port:${port}:${id}`;
@@ -100,10 +88,6 @@ const isRealtime = ({ lanes, modules, units }: EnginePlan, from: Endpoint) =>
     ? lanes.get(from.id)?.source.kind === "device"
     : (units.get(from.id) ?? modules.get(endpointKey(from)))?.realtime === true;
 
-/**
- * Where a cable ends. A device that doesn't play gives its cables to the main speaker, and what
- * comes from a microphone goes past the delay of that one.
- */
 const endOf = (cable: CablePlan, input: NodeMixInput): string => {
   const { from, to } = cable;
   if (to.kind !== "sink") {
@@ -126,7 +110,6 @@ const balanceEffect = ([left, right]: NonNullable<
   type: "nodeCable",
 });
 
-/** `effect` with the values that move now. */
 const withOverlays = (
   effects: readonly EffectConfig[],
   overlays: readonly Overlay[]
@@ -152,7 +135,6 @@ const withOverlays = (
   return next;
 };
 
-/** The channels as they were, wherever nothing about them is new: the player skips those. */
 const keep = (
   next: Readonly<Record<string, NodeChannel>>,
   before: NodeMix["channels"] | undefined
@@ -212,13 +194,11 @@ const filterOf = (filter: NativeFilterPlan, moved: readonly Overlay[]) =>
 const panOf = (pan: number, moved: readonly Overlay[]): number =>
   valueOf(moved, ({ kind }) => kind === "pan", pan);
 
-/** The channels so far, and what goes from where to where, and how loud. */
 interface Drawn {
   readonly channels: Record<string, NodeChannel>;
   readonly sends: Map<string, Map<string, number>>;
 }
 
-/** All cables between the same two points are one. */
 const send = (
   { sends }: Drawn,
   from: string,
@@ -254,7 +234,6 @@ const laneChannel = (
   };
 };
 
-/** A filter, a pan or a sum that several ways share, or a split, which has a channel for each port too. */
 const addModule = (
   drawn: Drawn,
   module: ModulePlan,
@@ -309,7 +288,6 @@ const addCable = (
   send(drawn, from, to, level);
 };
 
-/** Takes what is louder than one send can be through channels that each add as much. */
 const addBoosters = (drawn: Drawn, before: NodeMix | undefined): void => {
   const { channels, sends } = drawn;
   for (const [first, all] of [...sends]) {
@@ -318,7 +296,6 @@ const addBoosters = (drawn: Drawn, before: NodeMix | undefined): void => {
       let rest = level;
       for (let step = 1; ; step += 1) {
         const helper = `cable:${first}>${to}+${step}`;
-        // One that was that loud keeps its channels, or an LFO would change the way all the time.
         if (!(rest > LOUDEST_SEND || before?.channels[helper])) {
           break;
         }
@@ -333,10 +310,6 @@ const addBoosters = (drawn: Drawn, before: NodeMix | undefined): void => {
   }
 };
 
-/**
- * A compiled patch as what should sound: each source, shared chain and sum is a channel, and each
- * cable says how much of one goes to another. `before` is the last one.
- */
 export function nodeMixOf(input: NodeMixInput, before?: NodeMix): NodeMix {
   const { held, plan, queues } = input;
   const overlays = [...input.overlays];
@@ -386,7 +359,6 @@ export function nodeMixOf(input: NodeMixInput, before?: NodeMix): NodeMix {
   };
 }
 
-/** The channels with effects that play beside another way from the same place: those would add up until they start. */
 export function besideOthers({ cables, units }: EnginePlan): readonly string[] {
   const audio = [...cables.values()].filter(({ kind }) => kind === "audio");
   return [...units.keys()].flatMap((id) => {

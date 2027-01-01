@@ -1,15 +1,3 @@
-/**
- * Node → Multiple Migration (rollback only)
- *
- * Rolling Node back is not a code revert: the forward migration rewrote the
- * stored mode to "node" and deleted the `"multiple"` record, which code from
- * before Node could not read back. This rebuilds a `"multiple"` record from
- * the node session's Station lanes, or from the backup the forward migration
- * wrote, and rewrites the mode. It is tested but not wired into init; a
- * rollback is a forward change that calls `migrateNodeToMultiple` there.
- * The node record stays, so the patch survives a later roll-forward.
- */
-
 import { DEFAULT_EFFECT_TEMPO } from "@avoid.quest/media/opendaw";
 
 import { isStored } from "@/lib/audio/effects/old-names";
@@ -38,12 +26,10 @@ const SETTINGS_ID = "app-settings";
 
 type BackupStorage = Pick<Storage, "getItem">;
 
-/** A channel as Multiple stored it. */
 type MultipleChannelRecord = Omit<PlaybackChannelRecord, "role"> & {
   role: "multiple";
 };
 
-/** A `"multiple"` session as the release before Node stored it. */
 export type MultipleSessionRecord = Omit<
   PlaybackSessionRecord,
   "channels" | "graph" | "id"
@@ -52,19 +38,10 @@ export type MultipleSessionRecord = Omit<
   id: "multiple";
 };
 
-/** Multiple's channel id for a station. */
 function getMultipleChannelId(radio: Pick<Radio, "id" | "name">): string {
   return `multi:${String(radio.id ?? radio.name)}`;
 }
 
-/**
- * Parses a `"multiple"` session with the schema the release before Node
- * used: the current one, whose ids and roles no longer list "multiple".
- * A station snapshot that schema now rejects keeps its id, name and stream,
- * as in the forward migration, so a backup of a record that migration read
- * can be read back.
- * Throws when `value` is not such a session.
- */
 export function parseMultipleSessionRecord(
   value: unknown
 ): MultipleSessionRecord {
@@ -95,12 +72,6 @@ export function parseMultipleSessionRecord(
   };
 }
 
-/**
- * A `"multiple"` record with one channel per Station lane, in lane order and
- * at the lane's volume and mute. A station on two lanes keeps its first.
- * Track, File and Audio input lanes have no Multiple channel; without a
- * graph no lane is known to be a Station's.
- */
 export function buildMultipleSessionFromNodeSession(
   node: Pick<PlaybackSessionRecord, "channels" | "graph" | "masterVolume">
 ): MultipleSessionRecord {
@@ -142,7 +113,6 @@ export function buildMultipleSessionFromNodeSession(
   };
 }
 
-/** The forward migration's backup, or null when absent or unreadable. */
 export function readMultipleBackup(
   storage: BackupStorage | null
 ): { mode: string | null; session: MultipleSessionRecord } | null {
@@ -170,17 +140,11 @@ type NodeToMultipleOptions = {
   storage?: BackupStorage | null;
 };
 
-/**
- * Inserts a `"multiple"` record, from the Station lanes when the node
- * session has any, else from the backup, and moves a "node" mode back to
- * "multiple". An existing `"multiple"` record is left alone. Idempotent.
- */
 export async function migrateNodeToMultiple({
   sessions,
   settings,
   storage = getBrowserStorage("localStorage") ?? null,
 }: NodeToMultipleOptions): Promise<void> {
-  // The current schemas reject both records, so they are written unvalidated.
   if (!sessions.state.has(LEGACY_MULTIPLE_SESSION_ID)) {
     const node = sessions.state.get("node");
     const fromLanes = buildMultipleSessionFromNodeSession({

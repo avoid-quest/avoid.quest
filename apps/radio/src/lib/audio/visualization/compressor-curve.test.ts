@@ -31,8 +31,6 @@ describe("compressor curve", () => {
     }
   });
 
-  // What openDAW's Compressor made of a steady level, recorded in Chromium, Firefox and WebKit on
-  // 25 December 2026.
   const driven = { ...config, inputgain: 9, makeup: 3, mix: 0.4 };
   test.each([
     ["the knee and the ratio", config, -36, -36],

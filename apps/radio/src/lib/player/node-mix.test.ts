@@ -92,7 +92,6 @@ const mixOf = (
     before
   );
 };
-/** Where a channel goes, with its levels rounded. */
 const sendsOf = ({ channels }: NodeMix, id: string) =>
   Object.fromEntries(
     Object.entries(channels[id]?.to ?? {}).map(([to, level]) => [
@@ -174,10 +173,8 @@ describe("a patch as a mix", () => {
     expect(main).toBeLessThan(0.0001);
   });
 
-  /** How loud the first thing that a channel goes to hears it, through all channels between. */
   const loudness = (mix: NodeMix, id: string): number => {
     const [[to, level] = ["", 0]] = Object.entries(mix.channels[id]?.to ?? {});
-    // The player takes no send above that.
     expect(level).toBeLessThanOrEqual(4);
     return to.startsWith("cable:") ? level * loudness(mix, to) : level;
   };
@@ -208,7 +205,6 @@ describe("a patch as a mix", () => {
 
   test("what goes through a Split and what goes past it count as one, however loud they are", () => {
     expect(heard(1)).toBeCloseTo(2);
-    // A cable leaves the dry way alone, as in openDAW.
     expect(heard(4)).toBeCloseTo(5);
   });
 
@@ -257,9 +253,7 @@ describe("a patch as a mix", () => {
     expect(mix.channels["port:0:st"]?.effects).toMatchObject([
       { port: 0, type: "nodeSplit" },
     ]);
-    // What goes through the branch and what goes past it are one cable here.
     expect(sendsOf(mix, "port:0:st")).toEqual({ "sink:out": 0.5 });
-    // A pan is a gain for each side, as in openDAW.
     expect(sendsOf(mix, "port:1:st")).toEqual({ "cable:r": 1, main: 0.125 });
     expect(sendsOf(mix, "cable:r")).toEqual({ main: 0.375 });
     expect(mix.channels["cable:r"]?.effects).toMatchObject([

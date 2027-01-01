@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 "use client";
 
 import {
@@ -42,10 +41,6 @@ import { playerStore } from "@/lib/player/current";
 import { SettingNotice } from "./setting-notice";
 import { SettingRow } from "./setting-row";
 
-/**
- * Audio settings panel for the main settings form.
- * Manages input/output device selection with persistence.
- */
 export function AudioSettings() {
   const sinkIdSupported = isSinkIdSupported();
 
@@ -72,10 +67,6 @@ export function AudioSettings() {
   const [diagnostic, setDiagnostic] = useState<string | null>(null);
   const [isCapturingDiagnostic, setIsCapturingDiagnostic] = useState(false);
 
-  /**
-   * The speakers to choose from. A chosen one stays in the list while it is unplugged, as it plays
-   * there again once it is back: a list without it would go back to another.
-   */
   const speakersFor = (chosen: string | null, taken: string) => [
     ...outputDevices
       .filter(({ deviceId }) => deviceId && deviceId !== taken)
@@ -194,7 +185,6 @@ export function AudioSettings() {
 
   return (
     <div className="space-y-4">
-      {/* Permission request */}
       {sinkIdSupported && permissionState !== "granted" && (
         <SettingNotice
           action={

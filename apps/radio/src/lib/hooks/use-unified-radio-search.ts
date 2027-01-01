@@ -37,7 +37,6 @@ export function useUnifiedRadioSearch(
   const [found, setFound] = useState({ query: "", snapshot: INITIAL_SNAPSHOT });
   const { snapshot } = found;
   const localRadiosSignature = JSON.stringify(localRadios);
-  // A new list of the same stations doesn't search again.
   const [known, setKnown] = useState({
     radios: localRadios,
     signature: localRadiosSignature,

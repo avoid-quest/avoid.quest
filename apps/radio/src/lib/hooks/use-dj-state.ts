@@ -68,7 +68,6 @@ export function useMixer(): MixerRecord | undefined {
   );
 }
 
-/** Media sessions observe source identity and playback status only. */
 export function useDjMediaDeck(channelId: string) {
   const radio = usePlaybackSessionSelector(
     "dj",

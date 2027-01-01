@@ -35,7 +35,6 @@ describe("asking for the microphone", () => {
   });
 
   test("works on an iPhone that plays", async () => {
-    // Safari refuses a page that says it only plays, as the player does.
     const session = { type: "playback" };
     const answer = await ask(
       () =>

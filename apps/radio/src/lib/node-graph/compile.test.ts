@@ -48,7 +48,6 @@ type NodeInput = NodeGraphInput["nodes"][number];
 type EdgeInput = NodeGraphInput["edges"][number];
 
 const position = { x: 0, y: 0 };
-/** How loud kit makes the branches of a new Split. */
 const NEW_BRANCH = defaultChainGain("AudioEffectComposite");
 
 function station(
@@ -142,7 +141,6 @@ function lastEdge(patch: NodeGraph): GraphEdge {
   return edge;
 }
 
-/** JSON with every object's keys sorted, so field order doesn't count. */
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) =>
     entry && typeof entry === "object" && !Array.isArray(entry)
@@ -155,7 +153,6 @@ function canonical(value: unknown): string {
   );
 }
 
-/** A polynomial hash mod 2^61 − 1 over canonical JSON: the fixture's. */
 function fingerprint(value: unknown): string {
   const text = canonical(value);
   const modulus = 2n ** 61n - 1n;
@@ -166,10 +163,6 @@ function fingerprint(value: unknown): string {
   return hash.toString(36);
 }
 
-/**
- * A plan's lane inserts and routes, as main's compiler wrote them. Main
- * named a key by its station's channel; a key cable is no route.
- */
 function lanePlans(
   plan: EnginePlan,
   patch: Pick<NodeGraph, "nodes" | "edges">
@@ -186,7 +179,6 @@ function lanePlans(
         ...(effect.sidechain
           ? { sidechain: { channelId: keyedBy.get(effect.id) } }
           : {}),
-        // Kit has a keyed Vocoder listen to its key; main's plan did.
         ...(effect.sidechain && effect.type === "Vocoder"
           ? { modulatorSource: "external" }
           : {}),
@@ -232,7 +224,6 @@ function lane(plan: EnginePlan, id: string): LanePlan {
   return found;
 }
 
-/** Every cable as `from>to`, sorted. */
 function routes(plan: EnginePlan): string[] {
   return [...plan.cables.values()]
     .map(({ from, to }) => `${from.kind}:${from.id}>${to.kind}:${to.id}`)
@@ -243,7 +234,6 @@ function codes(plan: EnginePlan): string[] {
   return plan.issues.map((issue) => `${issue.code}@${issue.id}`);
 }
 
-/** The tree as [type, id] pairs, with chains as nested arrays. */
 function shape(effects: readonly EffectConfig[]): unknown[] {
   return effects.map((effect) =>
     isEffectContainer(effect)
@@ -260,10 +250,6 @@ function effectIds(effects: readonly EffectConfig[]): string[] {
   return ids;
 }
 
-/**
- * What openDAW makes of a steady level: each device turns it up by its `volume`, in the gains and the
- * mix around it. Recorded there on 25 December 2026, the tests that ask this were within 0.001 dB.
- */
 function render(effects: readonly EffectConfig[], level = 0.2): number {
   let input = level;
   for (const effect of effects) {
@@ -380,7 +366,6 @@ describe("compile: audio inputs and output devices", () => {
       },
       volume: 0.6,
     });
-    // The channel carries DJ's device-input radio, so restore knows it.
     expect(lane(plan, "mic").radio).toMatchObject({
       name: "Desk mic",
       platformMetadata: {
@@ -619,7 +604,6 @@ describe("compile: channel strips", () => {
     );
     expect(plan.soloedOut.sources).toEqual(new Set(["b"]));
 
-    // A solo past the former source cap silences every unsoloed source.
     const ids = Array.from({ length: 25 }, (_, index) => `s${index + 1}`);
     const over = build(
       [
@@ -657,9 +641,7 @@ describe("compile: channel strips", () => {
       ).soloedOut.branches;
     const toDelay = audio("x", "Delay", { from: "branch-1" });
     expect(split(true, toDelay)).toEqual(new Set(["x->Fold"]));
-    // A switched-off split runs no chains, so its solo leaves nothing out.
     expect(split(false, toDelay)).toEqual(new Set());
-    // A soloed cable that reaches no output is skipped, and solos nothing.
     expect(split(true, audio("x", "dead", { from: "branch-1" }))).toEqual(
       new Set()
     );
@@ -829,7 +811,6 @@ describe("compile: lanes in series", () => {
   });
 
   test("switching on an FX behind a muted cable keeps its exits muted", () => {
-    // The send must not open before the async FX update silences the input.
     const plans = [false, true].map((enabled) =>
       build(
         [station("a"), fx("verb", "Reverb", { enabled }), speakers],
@@ -904,7 +885,6 @@ describe("compile: lanes in series", () => {
     const [crush, off, verb] = lane(plan, "a").effects;
     expect(crush?.outputGain).toBeCloseTo(0.25);
     expect(off?.outputGain).toBe(1);
-    // Below 100% mix the pre trim misses the dry path, so it stays at unity.
     expect(verb?.inputGain).toBe(1);
   });
 
@@ -1056,7 +1036,6 @@ describe("Filter and Pan: connection and compile agree", () => {
       )
     );
     expect(plan.issues).toEqual([]);
-    // The leading Filter stays on the strip, before the insert.
     expect(lane(plan, "a").filter).toMatchObject({ frequency: 120 });
     expect(shape(lane(plan, "a").effects)).toEqual([["Reverb", "verb"]]);
     expect(plan.modules.get("filter:high")).toMatchObject({
@@ -1258,7 +1237,6 @@ describe("Filter and Pan between FX", () => {
       )
     );
     expect(plan.issues).toEqual([]);
-    // One insert, one trip through openDAW: nothing comes back a quantum late.
     expect(plan.modules.size + plan.units.size).toBe(0);
     const { effects } = lane(plan, "a");
     expect(shape(effects)).toEqual([
@@ -1276,7 +1254,6 @@ describe("Filter and Pan between FX", () => {
       "lowShelf.enabled": false,
       "midBell.enabled": false,
     });
-    // Web Audio's Q is in dB for a high-pass; Revamp's is linear.
     expect(revamp).toHaveProperty(
       ["highPass.q"],
       expect.closeTo(10 ** (6 / 20), 6)
@@ -1302,8 +1279,6 @@ describe("Filter and Pan between FX", () => {
       )
     );
     expect(plan.issues).toEqual([]);
-    // Web Audio's panner moves the left side right at +1; no openDAW device
-    // does the same, so the Pan runs as the panner itself.
     expect(shape(lane(plan, "a").effects)).toEqual([["Reverb", "verb"]]);
     expect(plan.modules.get("pan:width")).toMatchObject({
       kind: "pan",
@@ -1387,8 +1362,6 @@ describe("compile: Splits whose branches go different places", () => {
       throw new Error("no split stage");
     }
     expect(split.split.cabled).toEqual([0, 1]);
-    // The chain's gain and pan follow the reverb, as openDAW's cell has
-    // them after its FX; the cable's pan adds to the chain's there.
     expect(plan.cables.get("split->verb")).toMatchObject({
       gain: 1,
       muted: false,
@@ -1399,7 +1372,6 @@ describe("compile: Splits whose branches go different places", () => {
       gain: 0.4,
       muted: false,
     });
-    // The cable's solo leaves the other branch out.
     expect(plan.cables.get("split->desk")?.muted).toBe(true);
     expect(shape(plan.units.get("verb")?.effects ?? [])).toEqual([
       ["Reverb", "verb"],
@@ -1439,14 +1411,12 @@ describe("compile: Splits whose branches go different places", () => {
       dry: new Set(),
       left: new Set(["split->desk"]),
     });
-    // Its dry signal still reaches every port, beside the wet it leaves out.
     const everyPort = new Set(["split->speakers", "split->desk"]);
     expect(mixOf({ dryWet: 0.5 }, ports)).toEqual({
       dry: everyPort,
       left: new Set(["split->desk"]),
     });
     expect(mixOf({ enabled: false }, ports).dry).toEqual(everyPort);
-    // A soloed cable leaves its port's other cables out.
     expect(
       mixOf({}, [soloed, audio("split", "cue", { from: "branch-1" })]).left
     ).toEqual(new Set(["split->cue"]));
@@ -1535,7 +1505,6 @@ describe("compile: Splits whose branches go different places", () => {
         "Band Split branches must meet again"
       );
       expect(plan.modules.has("split:bands")).toBe(false);
-      // Refusal cannot silently bypass the split and play unfiltered audio.
       expect(routes(plan).filter((route) => route.includes("sink:"))).toEqual(
         []
       );
@@ -1548,8 +1517,6 @@ describe("compile: Splits whose branches go different places", () => {
   ])(
     "FX nested in a Split's chain are refused when its branches %s",
     (_, second) => {
-      // An imported Split with a Compressor inside its first chain, which the
-      // canvas can't make: its branches are the nodes cabled from its ports.
       const base = createNodeEffectConfig("AudioEffectComposite", "split");
       const comp = createNodeEffectConfig("Compressor", "nested-comp");
       const chains = base.chains.map((chain, index) =>
@@ -1577,7 +1544,6 @@ describe("compile: Splits whose branches go different places", () => {
       expect(plan.issues[0]?.message).toBe(
         "FX inside a Split's branches don't play: cable them from its ports"
       );
-      // Nothing plays the branch dry.
       expect(routes(plan).filter((route) => route.includes("sink:"))).toEqual(
         []
       );
@@ -1585,7 +1551,6 @@ describe("compile: Splits whose branches go different places", () => {
   );
 });
 
-/** `levels` splits inside each other, explicit or implicit fan-outs. */
 function nested(levels: number, explicit = false) {
   const nodes: NodeInput[] = [station("a"), speakers];
   const edges: EdgeInput[] = [audio("a", "f1")];
@@ -1736,7 +1701,6 @@ describe("compile: series-parallel regions", () => {
 
     const plan = compile(three);
     expect(plan.issues).toEqual([]);
-    // The fourth band's cable went with its band.
     expect(three.edges.some((edge) => edge.id === "top")).toBe(false);
     const [split] = lane(plan, "a").effects;
     if (split?.type !== "FrequencySplit") {
@@ -1822,9 +1786,7 @@ describe("compile: series-parallel regions", () => {
     if (split?.type !== "AudioEffectComposite") {
       throw new Error("Expected a composite");
     }
-    // Branch 2 goes quiet behind the soloed Branch 1 ...
     expect(split.chains.map((chain) => chain.solo)).toEqual([true, false]);
-    // ... and inside Branch 1 only the soloed cable plays.
     const [fanOut] = split.chains[0]?.effects ?? [];
     if (fanOut?.type !== "AudioEffectComposite") {
       throw new Error("Expected a nested fan-out");
@@ -2047,7 +2009,6 @@ describe("compile: series-parallel regions", () => {
     expect(shape(lane(plan, "a").effects)).toEqual([
       ["AudioEffectComposite", "a:fan-out", [[["Reverb", "verb"]], []]],
     ]);
-    // One cable carries the closed region into Speakers.
     expect(plan.cables.get("a->verb+verb->speakers") ?? null).toBeNull();
     expect([...plan.cables.keys()]).toEqual(["a->speakers+verb->speakers"]);
     expect(plan.cables.get("a->speakers+verb->speakers")?.edges).toEqual([
@@ -2058,7 +2019,6 @@ describe("compile: series-parallel regions", () => {
   });
 
   test("a cable carrying a closed region never takes a patch cable's id", () => {
-    // The second station's cable has the id the region's cable would.
     const plan = build(
       [station("a"), station("b"), fx("verb", "Reverb"), speakers],
       [
@@ -2197,7 +2157,6 @@ describe("compile: series-parallel regions", () => {
         audio("merge", "speakers"),
       ]
     );
-    // A stored config the schema would refuse, as a hostile import might.
     const bands = patch.nodes.find((entry) => entry.id === "bands");
     if (bands?.type !== "FrequencySplit") {
       throw new Error("Expected a band split");
@@ -2365,7 +2324,6 @@ function vocoderOf(patch: NodeGraph | null) {
   return lane(compile(patch), "music").effects[0];
 }
 
-// The runtime binds no key under an off Split or a silent branch.
 const patchWith = (
   split: Partial<EffectConfig>,
   branch: { gain?: number; muted?: boolean }
@@ -2512,7 +2470,6 @@ describe("compile: key cables", () => {
       id: "node-key:comp",
       kind: "key",
     });
-    // Key cables are no route: another station's solo leaves them on.
     const soloed = build(
       [
         {
@@ -2556,7 +2513,6 @@ describe("compile: key cables", () => {
         "lane:talk>key:node-key:comp",
       ].toSorted()
     );
-    // Every point a cable reaches is one the routing graph makes.
     const points = new Set(
       [...plan.modules.values()].map((module) => endpointKey(module))
     );
@@ -2594,7 +2550,6 @@ describe("compile: key cables", () => {
     const [comp, gate] = lane(plan, "music").effects;
     expect(comp?.sidechain).toEqual({ channelId: "node-key:comp" });
     expect(gate?.sidechain).toEqual({ channelId: "node-key:gate" });
-    // Talk is tapped, so its Crusher runs after its fader, and keys from there.
     expect(lane(plan, "talk").effects).toEqual([]);
     expect(routes(plan)).toEqual([
       "lane:music>sink:speakers",
@@ -2632,7 +2587,6 @@ describe("compile: key cables", () => {
       ]
     );
     expect(plan.issues).toEqual([]);
-    // One key can't arrive with both.
     expect(routes(plan).filter((route) => route.includes("key"))).toEqual([
       "lane:talk>key:node-key:comp",
       "lane:talk>key:node-key:gate",
@@ -2706,7 +2660,6 @@ describe("compile: key cables", () => {
     expect(comp?.sidechain).toEqual({ channelId: "node-key:comp" });
     expect(gate?.sidechain).toEqual({ channelId: "node-key:comp" });
     expect([...plan.modules.keys()]).toEqual(["key:node-key:comp"]);
-    // Both cables key their FX through the one key: neither is idle.
     const playing = graph(
       [
         station("music"),
@@ -2727,7 +2680,6 @@ describe("compile: key cables", () => {
   });
 
   test("a key's id is never a sound's, whatever the node ids", () => {
-    // Under `<fx>:key`, this Compressor's key was the second station's sound.
     const plan = build(
       [
         station("music"),
@@ -2792,7 +2744,6 @@ describe("compile: key cables", () => {
       ]
     );
     expect(plan.issues).toEqual([]);
-    // The key taps Talk's fader: its Filter and Pan run after that point.
     expect(lane(plan, "talk")).toMatchObject({ filter: null, pan: 0 });
     expect(routes(plan)).toEqual([
       "filter:tone>pan:width",
@@ -3072,7 +3023,6 @@ describe("compile: key cables", () => {
         key("talk", "comp"),
         key("news", "gate"),
         key("empty", "idle"),
-        // The loose gate plays nowhere, so its key has nothing to key.
         key("music", "loose"),
       ]
     );
@@ -3155,7 +3105,6 @@ describe("compile: key cables", () => {
         audio("comp", "speakers"),
         audio("talk", "speakers"),
         key("talk", "comp"),
-        // Same ports again: the validator refuses this second cable.
         { ...key("talk", "comp"), id: "again" },
       ]
     );
@@ -3193,7 +3142,6 @@ describe("compile: key cables", () => {
     expect(lane(plan, "music").effects[0]?.sidechain).toEqual({
       channelId: "node-key:comp",
     });
-    // The tap ends Talk's insert at the Crusher: the key hears its output.
     expect(shape(lane(plan, "talk").effects)).toEqual([["Crusher", "crush"]]);
     expect(plan.cables.get("crush~>comp")?.from).toEqual({
       id: "talk",
@@ -3265,7 +3213,6 @@ describe("compile: validation first", () => {
     expect(plan.issues).toEqual([]);
     expect([...plan.lanes.keys()]).toEqual(["a", "b"]);
     expect(lane(plan, "a").effects).toEqual([]);
-    // One unit for both, keyed by the node it starts at.
     expect(plan.units.get("bus")).toMatchObject({
       nodes: ["bus", "verb"],
     });
@@ -3318,29 +3265,18 @@ describe("compile: validation first", () => {
 });
 
 describe("compile: patches main accepted", () => {
-  // compile-main-fixtures.json: every patch this file compiled that main's
-  // compiler (fedbdfb7) accepted, and main's plan: each lane's insert and
-  // strip, and its cables to the outputs. The patches are as they were saved
-  // then; the plans have openDAW's names for the effects.
   const fixtures = z
     .record(
       z.string(),
       z.object({
         graph: z.unknown(),
-        /** Local files picked in the page as main compiled it. */
         picked: z.array(z.string()).optional(),
         plan: z.string(),
       })
     )
     .parse(mainFixtures);
-  /**
-   * Patches whose plan changes on purpose: each turns its plan back into
-   * main's, undoing just that change.
-   */
   const exceptions = new Map<string, (plan: EnginePlan) => EnginePlan>([
     [
-      // A third branch, which has no chain, was at 0.707, kit's default then.
-      // `openNodeGraph` gives the rest to the cable of a patch from that time.
       "5elgxm0t9av9",
       (plan) => {
         const last = lane(plan, "a");
@@ -3361,8 +3297,6 @@ describe("compile: patches main accepted", () => {
       },
     ],
     [
-      // A key taps its station after the fader, so the keyed station's
-      // own FX run after its fader too, as a unit.
       "1sbwrnhleu4r",
       (plan) => {
         const unit = plan.units.get("talk-comp");
@@ -3414,7 +3348,6 @@ describe("compile: patches main accepted", () => {
     forgetLocalFileUrls();
     const plan = exceptions.get(name)?.(compiled) ?? compiled;
     const asMain = lanePlans(plan, opened);
-    // A key is its effect's sidechain, not a route.
     const routed = [...plan.modules.values()].filter(
       (module) => module.kind !== "key"
     );

@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { DropdownMenuItem } from "@avoid.quest/ui";
 import { ListMusicIcon } from "lucide-react";
 import { Suspense, useState } from "react";
@@ -14,10 +13,6 @@ const FoundSongsPopover = lazyWithRetry(() =>
   }))
 );
 
-/**
- * The kept songs in place, for those who don't mix. Loads the first time somebody opens it: open it in
- * a transition, which is pending until it is there, and show that where the press was.
- */
 export function FoundSongsPanel(props: FoundSongsPopoverProps) {
   const [isNeeded, setIsNeeded] = useState(false);
   if (props.open && !isNeeded) {
@@ -32,7 +27,6 @@ export function FoundSongsPanel(props: FoundSongsPopoverProps) {
   );
 }
 
-/** The entry of a "…" menu that opens them, once there is one. */
 export function FoundSongsItem({ onOpen }: { onOpen: () => void }) {
   const handleClick = (event: React.MouseEvent) => {
     event.stopPropagation();

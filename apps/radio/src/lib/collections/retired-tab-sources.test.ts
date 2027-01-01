@@ -1,11 +1,3 @@
-/**
- * Spotify, Mixcloud and stations' past shows were once tab-sharing sources;
- * they are platforms now. What an earlier release stored for them is a plain Browser tab audio
- * capture under their name, so it still loads as one. Saved radios are
- * covered in radios.test.ts; these are the session radios, the DJ decks and
- * the Node patch.
- */
-
 import { describe, expect, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio";
@@ -38,7 +30,6 @@ function sharedTab(label: string, sourceUrl: string) {
 
 describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
   test("a session radio still loads", () => {
-    // As a pasted Mixcloud profile link was kept for the session.
     const sourceUrl = "https://www.mixcloud.com/NTSRadio/";
     const radio: Radio = {
       enabled: true,
@@ -70,7 +61,6 @@ describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
   });
 
   test("a DJ deck still loads it", () => {
-    // As a deck saved Spotify's library tile, opened on Spotify's home page.
     const radio = {
       description: "Shared tab audio",
       enabled: true,
@@ -94,7 +84,6 @@ describe("a Spotify or Mixcloud tab saved before both became platforms", () => {
   });
 
   test("a Node Audio input still loads and plays as shared tab audio", () => {
-    // As Node's palette added Mixcloud's tab-sharing entry.
     const { edges, nodes, ...patch } = buildNodeGraphFromTemplate("blank");
     const speakers = nodes.find((node) => node.type === "speakers");
     if (!speakers) {

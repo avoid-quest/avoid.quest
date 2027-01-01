@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
   Field,
@@ -49,7 +48,6 @@ const handleFormSubmit = async (
       }
       notifyStationSave(result.data, `Added "${data.name}"`);
     } else if (mode === "edit" && radio?.id) {
-      // An edited default station is the user's now; sync must not revert it.
       await updateRadio(String(radio.id), { ...data, isSystem: false });
       toast.success(`Saved "${data.name}"`);
     }

@@ -1,9 +1,3 @@
-/**
- * What the add-node palette offers and what picking an entry does, as pure
- * functions over the graph. Every check is the same `connectionVerdict` React
- * Flow runs while dragging.
- */
-
 import type { EffectConfig } from "@/lib/audio/effects/types";
 import {
   BROWSER_AUDIO_NAME,
@@ -83,7 +77,6 @@ export type PaletteSection =
   | "outputs"
   | "templates";
 
-/** An audio device as the palette offers it. */
 export type PaletteDevice = {
   deviceId: string;
   label: string;
@@ -93,16 +86,12 @@ export type PaletteDevice = {
 
 export type PaletteNodeEntry = {
   kind: "node";
-  /** Stable React key; also what a test or a shortcut picks by. */
   id: string;
   section: "sources" | "fx" | "routing" | "outputs" | "modulators";
   type: NodeType;
   name: string;
-  /** Set on a Station that comes filled with this station. */
   radio?: Radio;
-  /** Set on a Track whose search comes locked to this platform chip. */
   searchPlatform?: TrackSearchPlatform;
-  /** Set on an Audio input or Output device that comes set to this device. */
   device?: PaletteDevice;
 };
 
@@ -117,15 +106,12 @@ export type PaletteTemplateEntry = {
 
 export type PaletteEntry = PaletteNodeEntry | PaletteTemplateEntry;
 
-/** The end of a cable dropped on empty space, as React Flow reports it. */
 export type PaletteFrom = {
   node: string;
   handle: string;
-  /** "source" when the cable left an output, "target" when an input. */
   type: "source" | "target";
 };
 
-/** Starter first: it is also the patch a new node session opens with. */
 export const PALETTE_TEMPLATES: readonly PaletteTemplateEntry[] = [
   {
     description: "One station slot wired to Speakers",
@@ -161,11 +147,6 @@ export const PALETTE_TEMPLATES: readonly PaletteTemplateEntry[] = [
   },
 ];
 
-/**
- * The patch `template` puts in place of `current`: the view stays, and a
- * station already in the patch keeps its level. Committed whole, it is one
- * undo step.
- */
 export function templatePatch(
   current: NodeGraph,
   template: NodeTemplateId,
@@ -193,10 +174,6 @@ const SECTION_OF = {
   source: "sources",
 } as const;
 
-/**
- * Section order: what makes sound, what shapes it, how it splits and
- * joins, where it goes.
- */
 const SECTION_ORDER = [
   "sources",
   "fx",
@@ -205,11 +182,6 @@ const SECTION_ORDER = [
   "outputs",
 ] as const;
 
-/**
- * Within a section: Station, Track and File before Audio input (saved
- * stations follow them all), splits before the Merge that closes them,
- * Speakers before Output devices.
- */
 const PLACE_ORDER: readonly NodeType[] = [
   "station",
   "platform",
@@ -224,19 +196,15 @@ const PLACE_ORDER: readonly NodeType[] = [
   "deviceOut",
 ];
 
-/** The main output's own id: Speakers already play there. */
 const DEFAULT_OUTPUT_ID = "default";
 
-/** A new Band Split starts at low, mid and high. */
 const NEW_BAND_COUNT = 3;
 
-/** The id a probe node takes while its ports are tried. */
 const PROBE_ID = "palette-probe";
 
 function createEffect(type: EffectNodeType, id: string): EffectConfig {
   const effect = createNodeEffectConfig(type, id);
   if (effect.type === "AudioEffectComposite") {
-    // Named as the canvas names its branches, so MIDI lists "Branch 1 gain".
     return {
       ...effect,
       chains: effect.chains.map((chain, index) => ({
@@ -245,13 +213,11 @@ function createEffect(type: EffectNodeType, id: string): EffectConfig {
       })),
     };
   }
-  // Band crossovers start from the defaults for three bands.
   return effect.type === "FrequencySplit"
     ? withBandCount({ ...effect, crossoverFrequencies: [] }, NEW_BAND_COUNT)
     : effect;
 }
 
-/** A node of `type` with its default data, or null if it can't be built yet. */
 export function createPaletteNode(
   type: NodeType,
   id: string,
@@ -290,7 +256,6 @@ export function createPaletteNode(
       type,
     };
   }
-  // An effect placed in a patch is meant to sound, so it starts on.
   let data: Record<string, unknown> = {};
   if (isEffectNodeType(type)) {
     data = { effect: { ...createEffect(type, id), enabled: true } };
@@ -306,10 +271,6 @@ export function createPaletteNode(
   return parsed.success ? parsed.data : null;
 }
 
-/**
- * What an effect node's Reset puts back: its params as the palette creates
- * them, still on or off. A Band Split keeps its band count, and so its cables.
- */
 export function resetEffect(effect: EffectConfig): EffectConfig {
   const fresh = createEffect(effect.type, effect.id);
   const reset =
@@ -326,7 +287,6 @@ function withNode(graph: NodeGraph, node: GraphNode): NodeGraph {
   return { ...graph, nodes: [...graph.nodes, node] };
 }
 
-/** The ports on `node` that could take the other end of `from`. */
 function facingPorts(
   graph: NodeGraph,
   node: GraphNode,
@@ -358,10 +318,6 @@ function cableBetween(
       };
 }
 
-/**
- * Every cable from `from` into `node` that would pass validation, against
- * the patch's `baseline` when the caller checks many nodes.
- */
 function validCables(
   graph: NodeGraph,
   node: GraphNode,
@@ -380,18 +336,10 @@ function validCables(
     .filter((cable) => connectionVerdict(graph, cable, options, baseline).ok);
 }
 
-/** The key a port's verdict goes under: `"<nodeId> <handleId>"`. */
 export function portKey(nodeId: string, handle: string): string {
   return `${nodeId} ${handle}`;
 }
 
-/**
- * What a cable dragged from `from` may end on: a verdict for every shipped
- * port in the patch, keyed by `portKey`. Taken once when a drag starts, so
- * lighting the ports costs one validation per port facing the drag, plus
- * one of the patch as it is, not one per port per pointer move. Ports on
- * the drag's own side are refused without one.
- */
 export function connectableHandles(
   graph: NodeGraph,
   from: PaletteFrom,
@@ -436,10 +384,6 @@ const place = (definition: NodeDefinition) =>
     ? PLACE_ORDER.indexOf(definition.type)
     : PLACE_ORDER.length;
 
-/**
- * The native strip (Filter, Pan, Gain) leads FX; effects go by name.
- * Other sections keep `PLACE_ORDER`.
- */
 function byStripThenName(left: NodeDefinition, right: NodeDefinition) {
   return (
     strip(left) - strip(right) ||
@@ -450,10 +394,6 @@ function byStripThenName(left: NodeDefinition, right: NodeDefinition) {
   );
 }
 
-/**
- * Shipped Sources, FX, Routing and Outputs, in section order; Speakers only
- * while the patch has none.
- */
 function nodeTypesOnOffer(
   graph: NodeGraph,
   release: ValidateOptions["release"] = "v1"
@@ -473,34 +413,19 @@ function nodeTypesOnOffer(
 }
 
 export type PaletteOptions = ValidateOptions & {
-  /** Already probed node types; device/station entries are still filled from live lists. */
   availableEntries?: readonly PaletteEntry[];
-  /** Stations a Station entry can come filled with; hidden ones are left out. */
   radios?: readonly Radio[];
-  /** Audio devices the browser lists; each gets an entry set to it. */
   devices?: {
     inputs: readonly PaletteDevice[];
     outputs: readonly PaletteDevice[];
   };
-  /**
-   * Whether the browser can choose an output (`setSinkId`). Without it,
-   * as on Safari, no Output device is offered.
-   */
   sinkSelection?: boolean;
-  /**
-   * Whether the browser can share another tab's audio
-   * (`getDisplayMedia`). Without it, as on iOS and Android, no shared-audio
-   * source is offered. Defaults to what this browser can do.
-   */
   displayCapture?: boolean;
   from?: PaletteFrom | null;
-  /** A cable to insert the pick into (`I`). */
   into?: string | null;
-  /** An FX node to swap to the pick ("Swap effect…"). */
   swap?: string | null;
 };
 
-/** Whether a new node of `type` could take the cable, or go into it. */
 function fits(
   graph: NodeGraph,
   type: NodeType,
@@ -545,8 +470,6 @@ function fits(
             { ...probed, edges: insertion.cut.graph.edges },
             probe
           ),
-          // Future modules can have their own standalone compiler refusals.
-          // Keep those in the baseline, as the unprepared insertion does.
           plan:
             options.release === "v2"
               ? compiledPlan(probed, options)
@@ -555,7 +478,6 @@ function fits(
       ).ok;
 }
 
-/** Shared insertion baselines; each candidate adds only its isolated probe. */
 function paletteAnalysis(graph: NodeGraph, options: PaletteOptions) {
   const { availableEntries, from, into } = options;
   return {
@@ -586,9 +508,7 @@ function paletteAnalysis(graph: NodeGraph, options: PaletteOptions) {
   };
 }
 
-/** A Station per saved station, filled with it; hidden ones left out. */
 function stationEntries(radios: readonly Radio[]): PaletteNodeEntry[] {
-  // A session station saved under the same id is listed once.
   const listed = new Set<string>();
   const entries: PaletteNodeEntry[] = [];
   for (const radio of radios) {
@@ -609,7 +529,6 @@ function stationEntries(radios: readonly Radio[]): PaletteNodeEntry[] {
   return entries;
 }
 
-/** Saved stations close Sources, so a long list can't bury the inputs. */
 function addStations(entries: PaletteEntry[], radios: readonly Radio[]): void {
   const station = entries.findIndex((entry) => entry.id === "station");
   if (station !== -1) {
@@ -618,10 +537,6 @@ function addStations(entries: PaletteEntry[], radios: readonly Radio[]): void {
   }
 }
 
-/**
- * The platform a Track chip locks its search to, with DJ's name, blurb,
- * colour and icon for it (dj-library-sources.ts).
- */
 export function trackChip(platform: TrackSearchPlatform) {
   const definition = PLATFORM_SOURCE_DEFINITIONS.find(
     (entry) => entry.pendingPlatform === platform
@@ -634,10 +549,6 @@ export function trackChip(platform: TrackSearchPlatform) {
   };
 }
 
-/**
- * A Track per platform chip, its search locked to it. The plain Track is
- * DJ's "Search all": the same search, unlocked.
- */
 function trackChipEntries(): PaletteNodeEntry[] {
   return TRACK_SEARCH_PLATFORMS.map((platform) => ({
     id: `platform:${platform}`,
@@ -649,7 +560,6 @@ function trackChipEntries(): PaletteNodeEntry[] {
   }));
 }
 
-/** An Audio input per input the browser lists, set to it. */
 function inputDeviceEntries(
   inputs: readonly PaletteDevice[]
 ): PaletteNodeEntry[] {
@@ -663,12 +573,6 @@ function inputDeviceEntries(
   }));
 }
 
-/**
- * One Output device per output the browser lists, set to it, leaving out
- * the main output Speakers already play on. A device another Output device
- * plays to is offered again: each node keeps its own cables and mute. With
- * none but the main output listed yet, one to set up in its body.
- */
 function outputDeviceEntries(
   outputs: readonly PaletteDevice[]
 ): PaletteNodeEntry[] {
@@ -697,7 +601,6 @@ function outputDeviceEntries(
   }));
 }
 
-/** The effects an FX node can swap to: every other shipped non-split FX. */
 function swapEntries(
   graph: NodeGraph,
   nodeId: string,
@@ -718,12 +621,6 @@ function swapEntries(
     }));
 }
 
-/**
- * The palette's entries, in section order. With `from`, only nodes that can
- * take the dropped cable; with `into`, only nodes that can go into that
- * cable; with `swap`, only the other effects that FX can become. None of
- * those lists templates.
- */
 export function paletteEntries(
   graph: NodeGraph,
   {
@@ -797,7 +694,6 @@ const BROWSER_TAB_ENTRY: PaletteNodeEntry = {
   type: "deviceIn",
 };
 
-/** Right of the rightmost node, for a node with nowhere better to go. */
 function besideEverything(graph: NodeGraph): Position {
   if (graph.nodes.length === 0) {
     return { x: 0, y: 0 };
@@ -816,12 +712,6 @@ function isRadioSourceType(type: NodeType): boolean {
   return RADIO_SOURCE_NODE_TYPES.some((source) => source === type);
 }
 
-/**
- * A source stacks in the source column, an output in the Speakers column,
- * and anything in between (an FX, a Gain, a Merge) in a column of its own
- * between them, so its cables run forward. With no Speakers, an output or
- * an FX goes beside everything.
- */
 function defaultPosition(graph: NodeGraph, type: NodeType): Position {
   if (isRadioSourceType(type) || type === "deviceIn") {
     return nextStationPosition(graph);
@@ -832,7 +722,6 @@ function defaultPosition(graph: NodeGraph, type: NodeType): Position {
   return nextFxPosition(graph) ?? besideEverything(graph);
 }
 
-/** Whether a node of `type` lands in the FX column. */
 function isFxColumnType(type: NodeType): boolean {
   return !(
     isRadioSourceType(type) ||
@@ -848,32 +737,16 @@ function nodeIdFor(graph: NodeGraph, type: NodeType): string {
 }
 
 export type AddPaletteNodeOptions = ValidateOptions & {
-  /** Where the node's top-left goes; a free spot when absent. */
   position?: Position;
-  /** A dropped cable the new node is wired into. */
   from?: PaletteFrom | null;
-  /** A cable the new node goes into. */
   into?: string | null;
 };
 
-/**
- * Adds the node an entry names. A dropped cable is wired into the node's
- * first port that takes it, and a cable picked with `I` gets the node
- * inserted into it; otherwise a new Station, Track or File is wired to
- * Speakers, as the search bar does. An Audio input is never wired on its own: a mic into
- * speakers can howl, so that cable is the user's to make. A cable that
- * would not compile is left out, so the node comes loose. Returns the
- * same graph when the node can't be built, or with the reason when the
- * node itself would not compile, e.g. a second Speakers module.
- */
 export function addPaletteNode(
   start: NodeGraph,
   entry: PaletteNodeEntry,
   { position, from = null, into = null, ...options }: AddPaletteNodeOptions = {}
 ): { graph: NodeGraph; nodeId: string | null; message?: string } {
-  // An FX in a free spot gets its column, Speakers moving right for it; the
-  // spot is found before the move, which can shift where a sourceless
-  // patch's column would be.
   const graph =
     position || !isFxColumnType(entry.type) ? start : withFxColumn(start);
   const nodeId = nodeIdFor(graph, entry.type);
@@ -898,8 +771,6 @@ export function addPaletteNode(
     return { graph: inserted.ok ? inserted.graph : added, nodeId };
   }
   if (from) {
-    // A source cabled into a sourceless chain can make it a lane the
-    // compiler refuses, e.g. one that branches without a Merge.
     const wired = validCables(added, node, from, options)
       .map((cable) => connectNodes(added, cable))
       .find((next) => !newIssue(added, next, options));
@@ -918,13 +789,6 @@ export function addPaletteNode(
   return { graph: added, nodeId };
 }
 
-/**
- * The cable to make when a drag from `from` ends on node `nodeId` rather
- * than on a port: set only when exactly one of its ports fits. Audio in
- * comes before a key, as a drop on the body means to play through it, and a
- * Crossfade's free side before the one that has a cable, but for the bands of
- * a Band Split, which can't part.
- */
 export function autoConnection(
   graph: NodeGraph,
   from: PaletteFrom,
@@ -964,10 +828,6 @@ export function autoConnection(
 
 type Refusal = Extract<Verdict, { ok: false }>;
 
-/**
- * A node with no port for the cable: said only when that is a rule of the
- * node, a source taking no audio in or an output giving none out.
- */
 function noPortRefusal(
   graph: NodeGraph,
   from: PaletteFrom,
@@ -977,7 +837,6 @@ function noPortRefusal(
   baseline?: ReadonlySet<string>
 ): string | null {
   const facing = from.type === "source" ? "in" : "out";
-  // A key cable leaves an audio output.
   const facingKind = facing === "out" && kind === "sidechain" ? "audio" : kind;
   const verdict = connectionVerdict(
     graph,
@@ -997,15 +856,6 @@ function noPortRefusal(
     : null;
 }
 
-/**
- * Why a cable dropped on `nodeId`'s body didn't connect, as a toast says
- * it: e.g. a second station into a Merge, or a second key into a lane.
- * Every port the cable's kind may patch into counts, so a key cable (audio
- * into a sidechain) is explained too. A port that is only full gives way to
- * a port with a truer reason. A node with no port of the cable's kind at
- * all says why when that is the rule, e.g. a Station takes no audio in.
- * Null when a port would take the cable (the drop was only ambiguous).
- */
 export function dropRefusal(
   graph: NodeGraph,
   from: PaletteFrom,
@@ -1047,17 +897,8 @@ export function dropRefusal(
   );
 }
 
-/** What a cable let go over a node does: connect, or say why it can't. */
 export type DropOutcome = { connect: Connection } | { refuse: string | null };
 
-/**
- * A cable let go on one of `nodeId`'s ports takes that port or is refused
- * with its reason, e.g. "Audio can't turn a knob". It never lands on
- * another port of the node, so a key dropped on a loose Compressor's key
- * input can't turn into an audio cable. Let go on the body, or on a port
- * that is only full, it takes the one port that fits, else says why none
- * did.
- */
 export function dropOnNode(
   graph: NodeGraph,
   from: PaletteFrom,
@@ -1097,24 +938,17 @@ export function dropOnNode(
 }
 
 export type ConnectTarget = {
-  /** Unique within its port, e.g. `speakers in:audio:main`. */
   key: string;
-  /** "Speakers input" or "KEXP audio". */
   label: string;
   connection: Connection;
 };
 
 export type ConnectPort = {
   handle: string;
-  /** "Audio out", "Key input". */
   label: string;
   targets: ConnectTarget[];
 };
 
-/**
- * What the keyboard Connect… dialog offers for `nodeId`: each of its ports
- * that can take a new cable, with every other port that cable could reach.
- */
 export function connectPorts(
   graph: NodeGraph,
   nodeId: string,
@@ -1171,7 +1005,6 @@ export function connectPorts(
   return ports;
 }
 
-/** Ports a selected cable end can move to, including each refusal reason. */
 export function rewireTargets(
   graph: NodeGraph,
   edgeId: string,
@@ -1187,8 +1020,6 @@ export function rewireTargets(
     edges: graph.edges.filter((entry) => entry.id !== edgeId),
   };
   const baseline = connectionBaseline(without, options);
-  // The end that stays put decides which ports fit: audio may move between
-  // a normal input and a key (sidechain) input, as a drag can.
   const fixed = parseHandleId(
     edge[end === "source" ? "targetHandle" : "sourceHandle"]
   )?.kind;

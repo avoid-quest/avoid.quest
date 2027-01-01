@@ -34,16 +34,13 @@ export function DjConsole({
 }: DjConsoleProps) {
   return (
     <div className="border-border-subtle bg-card/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border">
-      {/* Deck A | VU A | Mixer | VU B | Deck B */}
       <div className="grid-cols-desk grid min-h-0 flex-1">
-        {/* Deck A */}
         <DeckPanel
           className="min-h-0 overflow-hidden"
           deckId="deck-a"
           radios={radios}
         />
 
-        {/* Mixer */}
         <MixerPanel
           crossfadePosition={crossfadePosition}
           deckACueEnabled={deckACueEnabled}
@@ -58,7 +55,6 @@ export function DjConsole({
           onMasterVolumeChange={onMasterVolumeChange}
         />
 
-        {/* Deck B */}
         <DeckPanel
           className="min-h-0 overflow-hidden"
           deckId="deck-b"

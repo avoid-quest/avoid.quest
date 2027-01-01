@@ -7,11 +7,6 @@ import { offEffect } from "@/lib/audio/effects/effects.fixture";
 
 import { withOldEffects } from "./stored-retired-effects";
 
-/**
- * A page of its own, as the sessions collection picks its storage when its
- * module loads. Every damaged session comes as a write from another tab, and
- * then this tab saves a change to it.
- */
 const PAGE = `
 const state = new Map();
 const localStorage = {
@@ -75,7 +70,6 @@ const deckA = (more: object) =>
   session({ channels: [deck("deck-a", more), deck("deck-b")] });
 const EMPTY_DECK = { effects: [], radio: null, volume: 1 };
 
-/** What is damaged, the session as saved, and as it opens. */
 const CASES: [string, object, object][] = [
   [
     "an effect that Radio doesn't know",
@@ -163,7 +157,6 @@ test("a damaged session opens with all that is good in it, and saves again", asy
   const [good, ...damaged] = z
     .array(z.looseObject({}))
     .parse(JSON.parse(line.slice("RESULT".length)));
-  // Nothing is damaged, so nothing is changed or copied.
   expect(good).toMatchObject({ hasBackup: false, opened: session() });
   for (const [index, [what, , opened]] of CASES.entries()) {
     expect({ what, ...damaged[index] }).toMatchObject({

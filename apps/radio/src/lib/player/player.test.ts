@@ -92,7 +92,6 @@ test("a mode follows the speakers for as long as it wants", () => {
   expect(heed).not.toHaveBeenCalled();
 });
 
-/** Speakers that this page has, and what an `<audio>` says of any. */
 const installSpeakers = (...ids: string[]) => {
   const list = ids.map((deviceId) => ({
     deviceId,
@@ -133,7 +132,6 @@ test("a speaker that isn't there is refused before anything is saved or played",
     player: { mode: "single", restoreStateOnLoad: true },
   });
   const uninstall = installSpeakers("hall");
-  // As in a tab that opened in DJ mode or Node: Single was never there.
   const lent = borrow("deck-a");
   try {
     await applyMainOutputDevice("hall");
@@ -165,7 +163,6 @@ test("the mixer of DJ mode moves the player", () => {
       crossfader: 0.2,
       outputs: {
         cue: { volume: 0.4 },
-        // A microphone goes this way, and follows the same fader.
         direct: { volume: 0.7 },
         main: { volume: 0.7 },
       },
@@ -207,7 +204,6 @@ test("tells what is on only while a mode is on, and leaves the mix as it was", (
   expect(value.mix).not.toBe(mix);
   release();
   expect(modes.tellOnAir).toBeUndefined();
-  // Nothing plays, so there is nothing to follow.
   expect(leadStore.state).toEqual({ isPlaying: false, radio: null });
 });
 
@@ -227,7 +223,6 @@ test("another station shows at once, and its next show once the picture is there
     return picture;
   });
   const { release, value } = borrow("single");
-  /** Whether the lock screen is asked for again. */
   const asks = (act: () => void) => {
     const { mix } = value;
     act();

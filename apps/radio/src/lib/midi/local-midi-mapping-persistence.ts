@@ -54,7 +54,6 @@ export function createLocalMidiMappingPersistence(): MidiMappingPersistence {
         );
       } catch (error) {
         reportFirstFailureOf("persistMidiMappings")(error);
-        // Mapping updates remain usable when browser storage is unavailable.
       }
     },
   };

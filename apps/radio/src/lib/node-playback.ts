@@ -1,14 +1,3 @@
-/**
- * Every graph commit in the node store is compiled, stored and applied to the
- * activation's engine as one batch in a microtask. `session.channels` is the
- * derived cache, written with it: the saved session is never read for a lane.
- *
- * An Audio input's lane is a live capture. Restore never opens a mic: a loaded
- * patch has every Monitor off. Every tab writes its whole patch, so another
- * tab's edit is taken in as it arrives through storage, or this tab's next edit
- * would write over it.
- */
-
 import { deepEquals } from "@tanstack/react-db";
 import { toast } from "sonner";
 
@@ -73,69 +62,47 @@ export {
 export type NodePlayback = {
   activate: () => Promise<void>;
   deactivate: () => Promise<void>;
-  /**
-   * Applies a pending commit now instead of in its microtask, so a start
-   * right after an edit (a Station added from search) stays synchronous up
-   * to the play call, inside the user's gesture.
-   */
   flush: () => void;
   pauseAll: () => void;
-  /**
-   * Plays every Station, Track and File; an Audio input goes live only
-   * from its own Go live.
-   */
   playAll: () => Promise<void>;
   retryOutputDevice: (nodeId: string) => void;
   setMasterVolume: (volume: number) => void;
-  /** The session's master volume changed elsewhere, e.g. an import. */
   masterVolumeChanged: () => void;
-  /** Starts or stops a source's lane: a Station plays, an Audio input goes live. */
   setPlaying: (nodeId: string, playing: boolean) => Promise<void>;
   setVolume: (nodeId: string, volume: number) => void;
-  /** Moves a Track or File to one of its album's or playlist's tracks and plays it. */
   playTrack: (nodeId: string, trackIndex: number) => Promise<void>;
-  /** Seeks a Track or File, in seconds; live radio and inputs ignore it. */
   seek: (nodeId: string, position: number) => void;
-  /** Stores where a Track or File is now as its cue point. */
   setCue: (nodeId: string) => void;
-  /** Seeks a Track or File to its cue point, once one is set. */
   jumpToCue: (nodeId: string) => void;
   toggleMasterMute: () => void;
   toggleMute: (nodeId: string) => void;
-  /** Resolves once the pending commit batch and its write end. */
   whenSettled: () => Promise<void>;
 };
 
 type NodePlaybackOptions = Partial<
   Omit<NodeEngineOptions, "commitTrack" | "masterVolume">
 > & {
-  /** Calls back after another tab writes the sessions; returns a stop. */
   otherTabWrites?: (listener: () => void) => () => void;
   store?: NodeStore;
 };
 
-/** A source's own level: a Station's, Track's, File's or Audio input's. */
 type SourceData = { volume: number; muted: boolean };
 
 const reportNodeFailure = (action: string) =>
   reportFirstFailureOf("nodePlayback", { action, mode: "node" });
 
-/** `value` as storage gives it back. */
 const asStored = (value: unknown): unknown =>
   // oxlint-disable-next-line unicorn/prefer-structured-clone -- storage drops what is undefined, and structuredClone keeps it
   JSON.parse(JSON.stringify(value));
 
-/** Whether two values store as the same JSON, in any key order. */
 function isSameStored(a: unknown, b: unknown): boolean {
   return a === b || deepEquals(asStored(a), asStored(b));
 }
 
-/** Whether two stored patches match. Monitor is each tab's own Go live. */
 function isSamePatch(a: NodeGraph, b: NodeGraph): boolean {
   return a === b || isSameStored(withMonitorsOff(a), withMonitorsOff(b));
 }
 
-/** `graph` with each Audio input's Monitor as in `local`, else off. */
 function withMonitorsFrom(graph: NodeGraph, local: NodeGraph): NodeGraph {
   const monitors = new Map(
     local.nodes.flatMap((node) =>
@@ -164,10 +131,6 @@ function reportPatchConflict(): void {
   );
 }
 
-/**
- * A node whose data holds a source level: a Station, Track, File or Audio
- * input.
- */
 function findSource(graph: NodeGraph | null, nodeId: string) {
   const node = graph?.nodes.find((entry) => entry.id === nodeId);
   return isRadioSourceNode(node) || node?.type === "deviceIn"
@@ -192,7 +155,6 @@ export function createNodePlayback({
 }: NodePlaybackOptions = {}): NodePlayback {
   const unmutedVolumes = new Map<string, number>();
   let unmutedMasterVolume = 1;
-  /** This activation's engine; none while Node is inactive. */
   let engine: NodeEngine | null = null;
   let modulation: ReturnType<typeof createModulationRuntime> | null = null;
   let active = false;
@@ -201,9 +163,7 @@ export function createNodePlayback({
     getNodeSessionReadOnlyVersion() !== null;
   let observedGraph: NodeGraph | null = null;
   let subscription: { unsubscribe: () => void } | null = null;
-  /** The stored patch as this tab last wrote, loaded or took it in. */
   let seenStoredGraph: NodeGraph | null = null;
-  /** Another tab's patch, taken in: its reconcile writes nothing back. */
   let adoptedGraph: NodeGraph | null = null;
   let otherTabGeneration = 0;
   let stopOtherTabWrites: (() => void) | null = null;
@@ -211,10 +171,6 @@ export function createNodePlayback({
 
   const lanePlan = (nodeId: string) => engine?.plan.lanes.get(nodeId);
 
-  /**
-   * Moves a Track or File lane to another of its tracks, as one commit that
-   * folds into the next undo step, while its source still holds `from`.
-   */
   const commitTrack = (nodeId: string, from: Radio, radio: Radio) => {
     const source = findSource(store.state.graph, nodeId);
     if (!(
@@ -250,7 +206,6 @@ export function createNodePlayback({
     reportNodeFailure("Could not save a patch change")
   );
 
-  /** Writes `graph` with its derived channels in one session update. */
   const storePatch = (graph: NodeGraph, next: EnginePlan, cosmetic = false) => {
     const previousChannels = getPlaybackSession("node")?.channels ?? [];
     const channels = cosmetic
@@ -268,8 +223,6 @@ export function createNodePlayback({
         persistence.update(write);
       }
     } else if (isSameStored(channels, previousChannels)) {
-      // Another tab's patch is stored, with these channels: writing it back
-      // would only echo it to that tab.
       return;
     } else {
       persistence.flush();
@@ -280,10 +233,6 @@ export function createNodePlayback({
     seenStoredGraph = getPlaybackSession("node")?.graph ?? null;
   };
 
-  /**
-   * Compiles the current graph, writes it with its derived channels in one
-   * session update, then applies it to the engine.
-   */
   const reconcile = () => {
     const { graph } = store.state;
     observedGraph = graph;
@@ -296,7 +245,6 @@ export function createNodePlayback({
     if (cosmetic) {
       return;
     }
-    // Undo and template loads change volumes too; mute restores the latest.
     for (const [laneId, lane] of next.lanes) {
       if (lane.volume > 0) {
         unmutedVolumes.set(laneId, lane.volume);
@@ -306,7 +254,6 @@ export function createNodePlayback({
     modulation?.sync(graph, next);
   };
 
-  /** Reconciles a commit not yet applied; a no-op once it has been. */
   const applyPendingCommit = () => {
     if (!active || store.state.graph === observedGraph) {
       return;
@@ -334,7 +281,6 @@ export function createNodePlayback({
     });
   };
 
-  /** Lanes can commit again (a track change), so settle to empty, writes last. */
   const whenSettled = async (): Promise<void> => {
     await batch;
     await persistence.whenSettled();
@@ -343,12 +289,6 @@ export function createNodePlayback({
     }
   };
 
-  /**
-   * Takes another tab's newer patch in, unless this tab has an edit it
-   * hasn't written yet or wrote one since: that edit is kept, and stored
-   * over the other tab's, which a toast says. Each tab keeps its own
-   * Monitors, as Go live is per tab.
-   */
   const takeOtherTabPatch = (stored: NodeGraph, previous: NodeGraph | null) => {
     const local = store.state.graph;
     if (!local || isReadOnly()) {
@@ -368,11 +308,6 @@ export function createNodePlayback({
     takeOtherTabNodeGraph(graph, previous, () => adoptNodeGraph(graph, store));
   };
 
-  /**
-   * Another tab wrote the sessions. A Node patch that changed is taken in
-   * once the NAM models it holds are cached, so its amps load as they do
-   * after a reload; a newer write supersedes one still loading.
-   */
   const onOtherTabWrite = () => {
     const stored = getPlaybackSession("node")?.graph ?? null;
     if (!(active && stored) || stored === seenStoredGraph) {
@@ -466,10 +401,6 @@ export function createNodePlayback({
     );
   };
 
-  /**
-   * A Go live that didn't go live, e.g. a cancelled picker or a denied mic,
-   * turns its Monitor back off.
-   */
   const resetFailedMonitor = (nodeId: string) => {
     const runtime = getPlaybackChannelRuntime(laneChannelId(nodeId));
     const node = store.state.graph?.nodes.find((entry) => entry.id === nodeId);
@@ -490,7 +421,6 @@ export function createNodePlayback({
 
   const setPlaying = async (nodeId: string, playing: boolean) => {
     if (lanePlan(nodeId)?.source.kind === "device") {
-      // Monitor follows Go live, and no undo step toggles a mic.
       commitNodeGraph(
         (graph) => setSourceStrip(graph, nodeId, { monitor: playing }),
         store,
@@ -551,8 +481,6 @@ export function createNodePlayback({
       try {
         reconcile();
       } catch (error) {
-        // The manager reports this mode inactive: release the lanes made
-        // before the failing one.
         stopListening();
         disposeEngine();
         throw error;
@@ -572,8 +500,6 @@ export function createNodePlayback({
     // oxlint-disable-next-line typescript/require-await -- What it throws has to reach the caller's `catch`.
     async deactivate() {
       persistence.flush();
-      // A commit still queued in this tick's batch would be dropped once
-      // listening stops; persist it so the next activation loads it.
       const pendingGraph = store.state.graph;
       if (active && pendingGraph && pendingGraph !== observedGraph) {
         const previousChannels = getPlaybackSession("node")?.channels ?? [];

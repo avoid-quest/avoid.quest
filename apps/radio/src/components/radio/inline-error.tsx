@@ -1,6 +1,5 @@
 import { cn } from "@avoid.quest/ui";
 
-/** The one way an inline error looks anywhere in the app: a compact alert. */
 export function InlineError({
   children,
   className,

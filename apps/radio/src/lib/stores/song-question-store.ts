@@ -6,7 +6,6 @@ import type { Radio } from "@/lib/audio";
 import { keepSong } from "@/lib/collections/found-songs";
 import type { OnAir } from "@/lib/metadata/display";
 
-/** Long enough to read twice; then the question is back. */
 export const SONG_TROUBLE_MS = 6000;
 
 export type SongQuestion =
@@ -18,17 +17,14 @@ export type SongQuestion =
   | { readonly phase: "trouble"; readonly text: string };
 
 type Asked = {
-  /** The button that asked, if it has the keyboard back once the answer is closed. */
   readonly opener: HTMLElement | null;
   readonly question: SongQuestion;
   readonly station: string;
 };
 
-/** What was asked, by where it plays: Single, a deck, a Node source. */
 const songQuestions = new Store<Readonly<Record<string, Asked | undefined>>>(
   {}
 );
-/** What a screen reader says. One place says it, however many show it. */
 const songAnnouncement = new Store("");
 
 function spoken(question: SongQuestion): string {
@@ -56,11 +52,9 @@ export const useSongAnnouncement = (): string => useSelector(songAnnouncement);
 export const announceSong = (text: string) =>
   songAnnouncement.setState(() => text);
 
-/** What tells one station or mix from another. */
 export const stationKey = (radio: Radio): string =>
   radio.publicId ?? radio.streamUrl;
 
-/** The question about what plays there now, and nothing about what played before it. */
 export function useSongQuestion(
   place: string,
   station: string
@@ -71,11 +65,9 @@ export function useSongQuestion(
   });
 }
 
-/** Nobody says when an identified song ends, so it counts for about as long as songs are. */
 export const SONG_LASTS_MS = 4 * 60_000;
 const songsOnAir = new Store<Readonly<Record<string, OnAir | undefined>>>({});
 
-/** The song that somebody just identified there. */
 export const songOnAir = (radio: Radio | null): OnAir | undefined =>
   songsOnAir.state[radio ? stationKey(radio) : ""];
 export const useSongOnAir = (radio: Radio | null): OnAir | undefined =>
@@ -98,7 +90,6 @@ function putOnAir(
   }, SONG_LASTS_MS);
 }
 
-/** Stops listening there. An answer stays. */
 export function stopSongQuestion(place: string): void {
   const question = songQuestions.state[place]?.question;
   if (question && "attempt" in question) {
@@ -116,13 +107,8 @@ export function closeSongQuestion(place: string, byHand = false): void {
   }
 }
 
-/** How many lines show each place: Node's canvas has one, and so does the panel beside it. */
 const lines = new Map<string, number>();
 
-/**
- * Another station plays there: the last one's song is over. Returns what to do once this line is
- * gone: when it was the last one, nobody waits for a song any more.
- */
 export function followStation(place: string, station: string): () => void {
   const asked = songQuestions.state[place];
   if (asked && asked.station !== station) {
@@ -138,7 +124,6 @@ export function followStation(place: string, station: string): () => void {
   };
 }
 
-/** Listens to a sound, finds its song and keeps it. A new question takes the place of the last one there. */
 export async function askSong(
   place: string,
   radio: Radio,

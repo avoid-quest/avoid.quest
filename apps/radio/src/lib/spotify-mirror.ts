@@ -28,10 +28,6 @@ const ask = <A>(work: (signal: AbortSignal) => Promise<A>) =>
     try: work,
   });
 
-/**
- * YouTube's songs first, which few servers know, and any video beside them. As two sources, or songs
- * that don't play would use up the tries of the videos, too.
- */
 const youtubeSources = (youtube: SpotifyYouTubeSource) =>
   (["songs", "videos"] as const).map(
     (filter): SongSource<{ item?: undefined; streamUrl: string }> => ({
@@ -63,7 +59,6 @@ const youtubeSources = (youtube: SpotifyYouTubeSource) =>
     })
   );
 
-/** The YouTube upload a Spotify track plays from. Rejects when none is it, or none plays. */
 export const resolveSpotifyTrackStream = (
   {
     artist,
@@ -88,7 +83,6 @@ export const resolveSpotifyTrackStream = (
     { signal }
   );
 
-/** A Spotify link's stream: a track's own, or that of the first track that plays. */
 export async function resolveSpotifyItemStream(
   metadata: SpotifyMetadata,
   options: SpotifyStreamOptions

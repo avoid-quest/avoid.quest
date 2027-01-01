@@ -1,20 +1,15 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, AudioSlider as Slider } from "@avoid.quest/ui";
 import { Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
 
 const QUIET_VOLUME = 0.5;
 
 export type VolumeControlProps = {
-  /** 0–1 */
   volume: number;
   isMuted: boolean;
   onToggleMute: () => void;
   onVolumeChange: (volume: number) => void;
-  /** The drag or key press ended, e.g. to take an undo step. */
   onVolumeCommit?: () => void;
-  /** Names what the control affects, e.g. "all" reads "Mute all". */
   target?: string;
-  /** The browser ignores media volume, so the slider would do nothing. */
   deviceVolume?: boolean;
   className?: string;
 };
@@ -26,7 +21,6 @@ function VolumeIcon({ volume, isMuted }: { volume: number; isMuted: boolean }) {
   return volume < QUIET_VOLUME ? <Volume1Icon /> : <Volume2Icon />;
 }
 
-/** The one mute button + volume slider pair outside the DJ mixer. */
 export function VolumeControl({
   volume,
   isMuted,
@@ -56,7 +50,6 @@ export function VolumeControl({
           Use device volume
         </span>
       ) : (
-        // On Node's canvas, React Flow leaves it to the finger.
         <div className="nopan contents">
           <Slider
             aria-label={`Volume${suffix}`}

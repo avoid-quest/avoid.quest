@@ -1,28 +1,14 @@
-/**
- * Upgrades a stored Node patch. The session schema pins the graph version, and
- * stored records load unvalidated while any update of a stale one throws, so
- * this runs before anything updates the collection.
- *
- * A graph from a newer release stays as stored, read-only to this one. One that
- * can't be read is copied to localStorage and then dropped, so Node starts from
- * the Starter patch rather than every session update failing on it. When the
- * copy can't be stored the graph stays.
- */
-
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { migrateNodeGraph, NODE_GRAPH_VERSION } from "@/lib/node-graph/schema";
 import { reportFirstFailureOf } from "@/lib/report-failure";
 
 import type { playbackSessionsCollection } from "../playback-sessions";
 
-/** localStorage key holding every unreadable patch this step dropped. */
 export const NODE_GRAPH_BACKUP_STORAGE_KEY = "radio-app-node-graph-backup";
 
 export type NodeGraphBackup = {
   createdAt: number;
-  /** Why the graph could not be read. */
   error: string;
-  /** The graph exactly as it was stored. */
   graph: unknown;
 };
 
@@ -50,10 +36,6 @@ function readBackups(storage: BackupStorage): unknown[] {
   }
 }
 
-/**
- * Appends `graph` to the backups. Returns whether it is stored afterwards;
- * without storage nothing outlives this page, so there is nothing to keep.
- */
 function backupUnreadableGraph(
   graph: unknown,
   error: string,
@@ -105,7 +87,6 @@ export function migrateNodeGraphSession(
     return;
   }
   try {
-    // The update validates the merged record, upgraded graph included.
     sessions.update("node", (draft) => {
       if (migration.status === "ok") {
         draft.graph = migration.graph;

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Switch } from "@avoid.quest/ui";
 
 type ParamSwitchProps = {
@@ -10,7 +9,6 @@ type ParamSwitchProps = {
   disabled?: boolean;
 };
 
-/** An on/off effect parameter: a small switch with its label beside it. */
 export function ParamSwitch({
   id,
   label,

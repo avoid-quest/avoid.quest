@@ -27,6 +27,7 @@
   - `apps/*/src/routeTree.gen.ts`
   - `apps/*/cloudflare-env.d.ts`
 - TanStack Start route trees are generated from file-based routes. Change route source files, then regenerate `routeTree.gen.ts` through the normal tooling instead of editing it manually.
+- No comments in code: `avoid/no-comments` refuses them, and `bun run fix` deletes them.
 - React Compiler is enabled in the Vite/TanStack React apps. Do not add `useMemo`, `useCallback`, or `memo` by reflex; only do it for an existing local pattern or a measured hot path.
 - Security-sensitive server paths must fail closed. Preserve existing auth, session, rate-limit, origin/URL validation, secret checks, and admin gating behavior unless the task explicitly changes them. </repo_invariants>
 

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { Radio } from "@/lib/audio";
 import { laneChannelId } from "@/lib/node-graph/compile";
 import type { GraphNode } from "@/lib/node-graph/schema";
@@ -21,18 +20,8 @@ import type { SourceTransportProps } from "./source-node-frame";
 import { TrackCard } from "./track-content";
 import { beginSourceRequest } from "./use-node-radio-management";
 
-/**
- * File Node
- *
- * A local file or a static audio URL (MP3, M3U, PLS) as a source. Empty,
- * its body is DJ's file form. A local file plays from an object URL that
- * dies with the page, so after a reload the File keeps its name and asks
- * for the file again; it has no lane until then. A URL survives reloads.
- */
-
 type FileData = Extract<GraphNode, { type: "file" }>["data"];
 
-/** What a File's form loads: resolves to why it failed, or null. */
 type LoadSource<T> = (source: T) => Promise<string | null>;
 
 type FileNodeBodyProps = Omit<SourceTransportProps, "target"> & {
@@ -93,13 +82,6 @@ export function FileNodeBody({
   );
 }
 
-/**
- * Loads a pick or link into File `id` and returns its error, if any. The
- * request is taken as the load starts, so a newer pick or link, here or in
- * the other view of this File, supersedes it even if this one finishes
- * last. Kept out of FileNodeContent: the React Compiler cannot lower a
- * `try` without a `catch` and would skip the whole component.
- */
 async function fillFile(
   id: string,
   loading: Promise<{ radio: Radio } | { error: string }>,
@@ -121,7 +103,6 @@ async function fillFile(
   }
 }
 
-/** The File's controls, shared by the patch and inspector. */
 export function FileNodeContent({
   id,
   data,

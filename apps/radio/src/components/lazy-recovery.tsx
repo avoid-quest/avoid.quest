@@ -12,14 +12,10 @@ import { createPortal } from "react-dom";
 
 import { reportLoadFailure } from "@/lib/report-failure";
 
-/** A lazy chunk that could not load: offline, or replaced by a deploy. */
 // @effect-diagnostics-next-line extendsNativeError:off -- React lazy-import Error subclass caught by React ErrorBoundary
 class LazyLoadError extends Error {
-  /** Lets the next render import the chunk again. */
   readonly reset: () => void;
-  /** A retry failed too, so only a reload is likely to help. */
   readonly retried: boolean;
-  /** React rethrows a cached rejection on every mount; report it once. */
   reported = false;
 
   constructor(cause: unknown, reset: () => void, retried: boolean) {
@@ -30,15 +26,6 @@ class LazyLoadError extends Error {
   }
 }
 
-/**
- * `React.lazy` caches a rejected import, so a retry needs a fresh lazy type.
- * The fresh one is created only when `LazyBoundary` retries: React re-renders
- * once after an error, and swapping earlier would import again on its own.
- *
- * Some browsers keep a failed module fetch in their module map, so importing
- * the same URL again fails at once (HTML allowed refetching only in 2026, and
- * Safari still lags). After a failed retry, the fallback points to Reload.
- */
 export function lazyWithRetry<T extends Exclude<ElementType, string>>(
   load: () => Promise<{ default: T }>
 ) {
@@ -75,10 +62,8 @@ export function lazyWithRetry<T extends Exclude<ElementType, string>>(
 type LoadFailedVariant = "icon" | "inline" | "panel";
 
 type LoadFailedProps = {
-  /** What failed, in a sentence: "Couldn't load {label}." */
   label: string;
   onRetry: () => void;
-  /** A retry failed too; the message points to Reload instead. */
   retried?: boolean;
   variant?: LoadFailedVariant;
   className?: string;
@@ -88,7 +73,6 @@ type LoadFailedProps = {
 // oxlint-disable-next-line shadcn/no-restyle -- kit: a small Button keeps 10 px at its ends; these two stand in one line with a sentence. Tighter ends would replace this.
 const TIGHT = "px-2";
 
-// A reload stops playback, so it is only ever the listener's choice.
 const reload = () => window.location.reload();
 
 export function LoadFailed({
@@ -110,9 +94,6 @@ export function LoadFailed({
       : "Check your connection, then retry. Reloading stops playback.");
 
   if (variant === "icon") {
-    // A native popover opens centred in the top layer with no positioning
-    // library. The portal keeps icon-button styles from the header off its
-    // actions, and `m-auto` restores the centring that preflight resets.
     return (
       <>
         <span className="sr-only" role="alert">
@@ -213,14 +194,9 @@ type LazyBoundaryProps = {
   label: string;
   variant?: LoadFailedVariant;
   className?: string;
-  /** Places the failure where the content would have been, e.g. a dialog. */
   renderFrame?: (failed: ReactNode) => ReactNode;
 };
 
-/**
- * Contains a failed `lazyWithRetry` import to the feature that needed it.
- * Other errors keep propagating to the boundary they reached before.
- */
 export class LazyBoundary extends Component<
   LazyBoundaryProps,
   { error: unknown }

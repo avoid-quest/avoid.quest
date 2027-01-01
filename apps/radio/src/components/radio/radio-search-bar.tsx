@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn, ScrollArea } from "@avoid.quest/ui";
 import { BookmarkPlusIcon, CheckIcon, LinkIcon, PlayIcon } from "lucide-react";
 import {
@@ -40,32 +39,20 @@ type RadioSearchBarProps = {
   onSelectDiscovered: (radio: Radio) => void;
   onSelectLocal: (radio: Radio) => void;
   onSaveDiscovered?: (radio: Radio) => void;
-  /**
-   * A pasted http(s) link, offered as its own row instead of a search.
-   * Resolves to why it didn't load, or null once it did. `signal` aborts
-   * when the query changes or a result is picked before it resolves, so the
-   * loader must not commit afterwards.
-   */
   onSubmitUrl?: (url: string, signal: AbortSignal) => Promise<string | null>;
-  /** Also finds past shows of stations, and plays them as a station. */
   playsShows?: boolean;
   className?: string;
-  /** The results list; e.g. wider than a narrow field. */
   dropdownClassName?: string;
   placeholder?: string;
-  /** What was typed before this field was there, and whether to go on typing. */
   initialQuery?: string;
   isInitiallyFocused?: boolean;
 };
 
-/** With the code that loads songs, which a station needs none of. */
 const ShowRows = lazy(() => import("./single/show-rows"));
 
-/** Whether a link is to a show, which opens, and not to one episode. */
 const isShowList = (url: string): boolean =>
   isListLink(url) && detectPlayablePlatformFromUrl(url) === "radio-shows";
 
-/** The pasted link's row: Enter or a click loads it. */
 function LinkRow({
   id,
 
@@ -204,10 +191,6 @@ function SearchResultRow({
   );
 }
 
-/**
- * A pasted http(s) link in the search: loads through `onSubmitUrl` instead
- * of searching, and keeps why it failed next to it.
- */
 function usePastedLink(
   query: string,
   onSubmitUrl: RadioSearchBarProps["onSubmitUrl"],
@@ -215,7 +198,6 @@ function usePastedLink(
 ) {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  // The submission in flight; a later query or pick aborts it.
   const pending = useRef<AbortController | null>(null);
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the link that loads: a deleted Station's must not fill a new one that takes its id
   useEffect(() => () => pending.current?.abort(), []);
@@ -252,7 +234,6 @@ function usePastedLink(
         }
       });
   };
-  /** A newer query or pick wins over the link still loading. */
   const cancel = () => {
     pending.current?.abort();
     pending.current = null;
@@ -264,7 +245,6 @@ function usePastedLink(
 
 type PastedLink = ReturnType<typeof usePastedLink>;
 
-/** The pasted link's option, and why it failed if it did. */
 function PastedLinkList({
   link,
   listId,
@@ -299,7 +279,6 @@ function PastedLinkList({
   );
 }
 
-/** What the screen reader hears about the open results. */
 function searchStatus(
   showDropdown: boolean,
   link: PastedLink,
@@ -401,12 +380,10 @@ function SearchResults({
   );
 }
 
-/** The result that Enter plays. Arrow keys move it. */
 function useActiveResult(results: readonly UnifiedRadioSearchResult[]) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [first] = results;
   const chosen = results.find(({ key }) => key === activeKey);
-  // The first one for this text stays the active one when others arrive before it.
   if (!chosen && first && !first.isLeftOver) {
     setActiveKey(first.key);
   }
@@ -414,7 +391,6 @@ function useActiveResult(results: readonly UnifiedRadioSearchResult[]) {
   return { activeIndex: active ? results.indexOf(active) : 0, setActiveKey };
 }
 
-/** All that is under the field: a list that was opened, or what was found, and what failed. */
 function SearchDropdown({
   className,
   children: openedList,
@@ -435,7 +411,6 @@ function SearchDropdown({
   >;
   emptyLabel: string;
   link: PastedLink;
-  /** The past shows, which come after the stations. */
   shows: ReactNode;
   showsRef: RefObject<HTMLDivElement | null>;
 }) {
@@ -512,7 +487,6 @@ export function RadioSearchBar({
       inputRef.current?.setSelectionRange(end, end);
     }
   }, [initialQuery, isInitiallyFocused]);
-  // Focus stays in the input, so typing again reopens the results.
   const resetSearch = () => {
     setIsOpen(false);
     setQuery("");
@@ -599,15 +573,12 @@ export function RadioSearchBar({
       ?.scrollIntoView({ block: "nearest" });
   };
   const handleFocus = () => setIsOpen(true);
-  // Mouse clicks outside are handled above; this covers keyboard focus
-  // leaving (a null relatedTarget is a click, not a focus move).
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     const next = event.relatedTarget;
     if (next instanceof Node && !event.currentTarget.contains(next)) {
       setIsOpen(false);
     }
   };
-  /** Enter: the pasted link, or the active result. False when neither. */
   const pickActive = () => {
     if (openedList) {
       return true;
@@ -638,14 +609,12 @@ export function RadioSearchBar({
       }
       return;
     }
-    // Without visible results, arrows and Enter keep their usual meaning.
     if (!showDropdown) {
       return;
     }
     if (!pastedUrl && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       if (event.key === "ArrowDown" && activeIndex >= lastIndex) {
-        // The past shows come after the stations.
         showRows.current?.querySelector("button")?.focus();
         return;
       }
@@ -686,8 +655,6 @@ export function RadioSearchBar({
     : undefined;
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: focus bookkeeping that closes the results when focus leaves the search
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: focus bookkeeping that closes the results when focus leaves the search
     <div
       className={cn("relative", className)}
       onBlur={handleBlur}
@@ -704,7 +671,6 @@ export function RadioSearchBar({
         aria-haspopup="grid"
         aria-label="Search stations"
         isSearching={isBusy}
-        // Pasted links can be long (signed HLS, share links); text stays short.
         maxLength={onSubmitUrl ? 2048 : 200}
         onChange={handleQueryChange}
         onFocus={handleFocus}

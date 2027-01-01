@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import { validatePublicHttpUrl } from "@avoid.quest/sources";
 import { Button, buttonVariants, cn, Input, Spinner } from "@avoid.quest/ui";
 import { ExternalLinkIcon, MonitorIcon } from "lucide-react";
@@ -93,7 +91,6 @@ export function BrowserAudioForm({
           setLoading(true);
           onLoad(url, BROWSER_AUDIO_NAME)
             .catch((cause: unknown) => {
-              // Closing the picker keeps the form as it was.
               if (isDisplayAudioCancel(cause)) {
                 return;
               }
@@ -107,7 +104,6 @@ export function BrowserAudioForm({
         {loading ? <Spinner /> : <MonitorIcon />}Share tab audio
       </Button>
       {onCancel ? (
-        // A share already underway would still land after a Cancel.
         <Button disabled={loading} onClick={onCancel} size="sm" variant="ghost">
           Cancel
         </Button>

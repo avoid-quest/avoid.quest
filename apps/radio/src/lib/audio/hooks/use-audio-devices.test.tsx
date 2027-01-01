@@ -68,7 +68,6 @@ test.each(["unmount", "disable"])(
       });
       expect(add).not.toHaveBeenCalled();
       expect(remove).not.toHaveBeenCalled();
-      // Only the initial enumeration; the late permission cannot refresh it.
       expect(listed).toHaveBeenCalledTimes(1);
     } finally {
       listed.mockRestore();

@@ -1,10 +1,3 @@
-/**
- * Pure Data style keyboard surgery on the patch, each edit one undo step. Keys
- * act from the canvas or with nothing focused, never from a field, a dialog,
- * the Stage or the Rack. Lives outside the canvas chunk's React Flow imports,
- * so it is testable without them.
- */
-
 import { useEffect } from "react";
 import type { RefObject } from "react";
 import { toast } from "sonner";
@@ -30,7 +23,6 @@ import type { PaletteRequest } from "./node-palette";
 
 const DELETE_KEYS = new Set(["Backspace", "Delete"]);
 
-/** Halfway between a cable's two nodes, where a node picked for it lands. */
 function cableMidpoint(
   graph: NodeGraph,
   edgeId: string
@@ -47,14 +39,12 @@ function cableMidpoint(
   };
 }
 
-/** The node a key was pressed on, if it came from inside one. */
 function focusedNode(target: EventTarget | null): string | null {
   return target instanceof Element
     ? (target.closest(".react-flow__node")?.getAttribute("data-id") ?? null)
     : null;
 }
 
-/** The selected nodes; with none selected, the focused one. */
 function targetNodes(store: NodeStore, target: EventTarget | null): string[] {
   const { nodes } = store.state.selection;
   if (nodes.length > 0) {
@@ -65,9 +55,7 @@ function targetNodes(store: NodeStore, target: EventTarget | null): string[] {
 }
 
 export type CableSurgeryOptions = {
-  /** The canvas; keys count from inside it, or with nothing focused. */
   canvasRef: RefObject<HTMLElement | null>;
-  /** I with a cable alone selected: pick what goes into it. */
   onInsertInto: (request: PaletteRequest) => void;
   validateOptions?: ValidateOptions;
   store?: NodeStore;
@@ -133,7 +121,6 @@ const duplicate: SurgeryKey = (event, { store, validateOptions }) => {
   if (ids.length === 0) {
     return;
   }
-  // Also keeps the browser's bookmark dialog away.
   event.preventDefault();
   let copies: string[] = [];
   let refused: string | undefined;
@@ -155,7 +142,6 @@ const duplicate: SurgeryKey = (event, { store, validateOptions }) => {
   }
 };
 
-/** The edit a key stands for; a held B or I repeats nothing. */
 function surgeryFor(event: KeyboardEvent): SurgeryKey | null {
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {

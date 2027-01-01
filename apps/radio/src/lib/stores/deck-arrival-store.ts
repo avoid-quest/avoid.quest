@@ -8,31 +8,25 @@ import { getDjDeck } from "./dj-desk-store";
 import { setDjError } from "./dj-runtime-store";
 import { usePlaybackChannelRuntimeView } from "./playback-runtime-store";
 
-/** Every load gets its own id, while a stream's address can change under it. */
 const idOf = (radio: Radio | null) =>
   radio ? String(radio.id ?? radio.name) : null;
 export const isSameSource = (one: Radio | null, other: Radio | null) =>
   idOf(one) === idOf(other);
 
 export type Arrival = {
-  /** What the deck has until then. */
   readonly before: Radio | null;
-  /** What is known of it already: its names, its cover, maybe its length. */
   readonly radio: Radio;
   readonly stop: () => void;
 };
 
-/** Shows what is on its way, until the function it returns is called. */
 export type ShowArrival = (radio: Radio, stop: () => void) => () => void;
 
 const arrivals = new Store<Readonly<Partial<Record<DeckId, Arrival>>>>({});
 
-/** What is on its way to a deck, which shows it as if it were there. */
 export function useArrival(deckId: DeckId): Arrival | null {
   const arrival = useSelector(arrivals, (all) => all[deckId]);
   const { radio } = useDjMediaDeck(deckId);
   const { isLoading, isPlaying } = usePlaybackChannelRuntimeView(deckId);
-  // Once the deck plays, or has something else, that is what it shows.
   return arrival &&
     !(isPlaying || isLoading) &&
     isSameSource(radio, arrival.before)
@@ -43,7 +37,6 @@ export function useArrival(deckId: DeckId): Arrival | null {
 export const showArrivalOn =
   (deckId: DeckId): ShowArrival =>
   (radio, stop) => {
-    // The deck shows the newest, so the one it takes the place of doesn't land any more.
     arrivals.state[deckId]?.stop();
     setDjError(null, deckId);
     const before = getDjDeck(deckId)?.radio ?? null;
@@ -55,7 +48,6 @@ export const showArrivalOn =
       );
   };
 
-/** Something a platform has, before Radio knows its stream. */
 export function arrivingRadio({
   artist,
   artwork,

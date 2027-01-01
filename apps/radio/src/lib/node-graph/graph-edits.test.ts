@@ -70,10 +70,8 @@ function patch(...radios: Radio[]) {
   return buildNodeGraphFromTemplate("start-from-multiple", { saved: radios });
 }
 
-/** How loud kit makes the branches of a new Split. */
 const NEW_BRANCH = defaultChainGain("AudioEffectComposite");
 
-/** The widest FX body the canvas draws: four knob columns. */
 const WIDEST_FX = moduleWidth(MAX_CONTROL_COLUMNS, 1);
 
 function accepted(edit: GraphEdit): NodeGraph {
@@ -109,7 +107,6 @@ function modulationPatch(): NodeGraph {
   });
 }
 
-/** An authored fixture with a stable id for cable-edit assertions. */
 function withLoose(graph: NodeGraph, type: NodeType) {
   const node = createPaletteNode(type, type, { x: 240, y: 0 });
   if (!node) {
@@ -165,7 +162,6 @@ describe("addStationNode", () => {
     expect(findStationNode(graph, radio("a"))?.id).toBe(STARTER_STATION_ID);
     expect([...compile(graph).lanes.keys()]).toEqual([STARTER_STATION_ID]);
 
-    // Once filled, the next search adds a second Station.
     const next = addStationNode(graph, radio("b"));
     expect(next.nodeId).toBe("src-b");
     expect(next.graph.nodes).toHaveLength(3);
@@ -194,7 +190,6 @@ describe("addStationNode", () => {
 describe("freshNodeId", () => {
   test("still mints ids where crypto.randomUUID is missing", () => {
     const original = globalThis.crypto;
-    // As in Safari before 15.4, or a page served over plain http.
     globalThis.crypto = standIn<Crypto>({});
     try {
       const first = freshNodeId("Delay");
@@ -288,7 +283,6 @@ describe("where a new node lands", () => {
 
     const position = positionOf(graph, nodeId);
     expect(position).toEqual(nextFxPosition(start) ?? undefined);
-    // Clear of the 240-wide source column, a short cable right of it.
     expect(position?.x).toBe(240 + 40);
     expect(position?.x).toBeLessThan(speakers?.position.x ?? 0);
     expect(position?.y).toBe(2 * STATION_ROW_HEIGHT);
@@ -326,7 +320,6 @@ describe("where a new node lands", () => {
   });
 
   test("Speakers, and what is beside it, move right to make room for the FX column", () => {
-    // The Starter's Speakers sit a cable's length from the slot.
     const start = buildNodeGraphFromTemplate("starter");
     const withOutput = addPaletteNode(start, {
       device: { deviceId: "usb", label: "USB" },
@@ -342,9 +335,7 @@ describe("where a new node lands", () => {
     const speakersX = positionOf(fx.graph, "speakers")?.x ?? 0;
     expect(fxX).toBe(240 + 40);
     expect(speakersX).toBe(fxX + WIDEST_FX + 40);
-    // The Output device keeps to the Speakers column.
     expect(positionOf(fx.graph, withOutput.nodeId)?.x).toBe(speakersX);
-    // The source stays; a Station added next lands below it, not the FX.
     expect(positionOf(fx.graph, STARTER_STATION_ID)).toEqual({ x: 0, y: 0 });
     expect(nextStationPosition(fx.graph)).toEqual({
       x: 0,
@@ -704,7 +695,6 @@ describe("reconnectEdge", () => {
     });
     const intoGain = wired.edges.at(-1)?.id ?? "";
 
-    // Its own end, from Station A to Station B: the input it frees takes it.
     const moved = reconnectEdge(wired, intoGain, {
       source: "src-b",
       sourceHandle: "out:audio:main",
@@ -713,8 +703,6 @@ describe("reconnectEdge", () => {
     });
     expect(moved.ok).toBe(true);
 
-    // Station B's cable to Speakers onto the Gain's input Station A holds:
-    // the input sums both.
     const toSpeakers = wired.edges.find((edge) => edge.source === "src-b");
     const summed = reconnectEdge(wired, toSpeakers?.id ?? "", {
       source: "src-b",
@@ -1109,7 +1097,6 @@ describe("insertNodeOnEdge", () => {
       insertNodeOnEdge(slot.graph, slot.nodeId, "src-b->speakers").ok
     ).toBe(false);
 
-    // A Filter after an FX runs as its own module.
     const filter = withLoose(start, "filter");
     const late = insertNodeOnEdge(
       filter.graph,
@@ -1117,7 +1104,6 @@ describe("insertNodeOnEdge", () => {
       "Compressor->speakers"
     );
     expect(late.ok).toBe(true);
-    // The station's cable into the Compressor keeps its old id.
     expect(
       insertNodeOnEdge(filter.graph, filter.nodeId, "src-a->speakers").ok
     ).toBe(true);
@@ -1245,7 +1231,6 @@ describe("removeNodesHealed", () => {
     expect(before.cables.size).toBe(1);
     expect(before.issues).toEqual([]);
 
-    // Branches straight into Speakers meet again there, still one region.
     const healed = accepted(removeNodesHealed(split.graph, [merge?.id ?? ""]));
     const after = compile(healed);
     expect(after.issues).toEqual([]);
@@ -1266,7 +1251,6 @@ describe("removeNodesHealed", () => {
     expect(undoNodeGraph(store)).toBe(true);
     expect(store.state.graph).toEqual(split.graph);
 
-    // Explicitly deleting the branch's source makes the disconnection deliberate.
     const deleted = accepted(
       removeSelection(split.graph, {
         edges: [],
@@ -1333,7 +1317,6 @@ describe("removeNodesHealed", () => {
     const merge = empty.nodes.find((node) => node.type === "merge");
 
     const healed = accepted(removeNodesHealed(empty, [merge?.id ?? ""]));
-    // Once it has a device, the healed patch plays through the region.
     const live = setDeviceParams(healed, "src-a", { deviceId: "mic" });
     expect(compile(live).cables.size).toBe(1);
   });
@@ -1362,7 +1345,6 @@ describe("removeNodesHealed", () => {
 
     const healed = accepted(removeNodesHealed(soloed, [splitNode?.id ?? ""]));
 
-    // A Station's cables draw no branch controls, so they carry none.
     expect(
       healed.edges.filter(
         (edge) =>
@@ -1375,7 +1357,6 @@ describe("removeNodesHealed", () => {
         (edge) => edge.source === "src-a" && edge.target === target
       );
     expect(into("Compressor")?.muted).toBe(false);
-    // The solo's sound stays: the branch it silenced is muted instead.
     expect(into("Delay")?.muted).toBe(true);
     const plan = compile(healed);
     expect(plan.issues).toEqual([]);
@@ -1411,7 +1392,6 @@ describe("removeNodesHealed", () => {
           : edge
       ),
     });
-    // A pan learned onto the Split's own chain, as MIDI sets it.
     const withChainPan = (graph: NodeGraph, pan: number) => ({
       ...graph,
       nodes: graph.nodes.map((node) => {
@@ -1446,7 +1426,6 @@ describe("removeNodesHealed", () => {
     expect(
       removeNodesHealed(withChainPan(split.graph, 0.75), [splitId])
     ).toEqual(refusal);
-    // A centred branch, or pans that cancel out, heals as before.
     for (const centred of [
       withCablePan(0),
       withChainPan(withCablePan(0.5), -0.5),
@@ -1457,7 +1436,6 @@ describe("removeNodesHealed", () => {
       ).toBe(2);
       expect(healed.edges.some((edge) => edge.pan !== undefined)).toBe(false);
     }
-    // With the station going too, there is no path left to re-centre.
     expect(removeNodesHealed(withCablePan(-0.5), [splitId, "src-a"]).ok).toBe(
       true
     );
@@ -1497,8 +1475,6 @@ describe("removeNodesHealed", () => {
 
     const into = (target: string) =>
       healed.edges.find((edge) => edge.target === target);
-    // The outer branch's own pan and solo stay; the inner split's pan adds
-    // on, and its solo mutes the branch it silenced.
     expect(into("Delay")).toMatchObject({
       muted: true,
       pan: -0.25,
@@ -1538,7 +1514,6 @@ describe("removeNodesHealed", () => {
     expect(compile(healed).issues).toEqual([]);
     expect(chainGains(healed)).toEqual(chainGains(split.graph));
 
-    // A chain muted (or trimmed) in the Split's own config, as MIDI sets it.
     const configured = {
       ...split.graph,
       nodes: split.graph.nodes.map((node) => {
@@ -1598,7 +1573,6 @@ describe("removeNodesHealed", () => {
     expect(
       accepted(removeNodesHealed(gained(2, 2), ["Compressor"])).edges
     ).toEqual([expect.objectContaining({ gain: 4, target: SPEAKERS_NODE_ID })]);
-    // With no cable out there is nothing to heal, so nothing to refuse.
     const dangling = removeEdges(gained(4, 4), ["Compressor->speakers"]);
     expect(accepted(removeNodesHealed(dangling, ["Compressor"])).edges).toEqual(
       []
@@ -1725,7 +1699,6 @@ describe("setDeviceParams", () => {
       deviceLabel: "Desk mic",
     });
     graph = setDeviceParams(graph, "deviceOut", {
-      // An Output device has no channels: ignored.
       channelSelection: { left: 0, right: 0 },
       deviceId: "usb",
       deviceLabel: "USB interface",
@@ -1821,7 +1794,6 @@ describe("duplicateNodes", () => {
       "src-a-2->speakers: src-a-2 out:audio:main -> speakers in:audio:main"
     );
 
-    // The Compressor's input sums the copy with the original.
     const feeding = duplicateNodes(start, ["src-a"]);
     expect(feeding.graph.edges).toHaveLength(start.edges.length + 1);
     expect(feeding.nodeIds).toEqual(["src-a-2"]);

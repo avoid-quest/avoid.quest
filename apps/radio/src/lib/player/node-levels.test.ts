@@ -80,11 +80,6 @@ function nodes(splitNode: NodeInput): NodeInput[] {
   ];
 }
 
-/**
- * Plays station a through `split` into the patch, as the player is given it, and renders what each
- * output takes. The cables' own effects are the real ones. Any other is `fx` sample by sample, a
- * straight wire unless a test says, so what reaches an output is the split's port as the chain hears it.
- */
 function play(
   splitNode: NodeInput,
   edges: EdgeInput[],
@@ -142,7 +137,6 @@ function play(
     return instanceOf(OfflineNode, insert.output);
   };
   const strip = (id: string, channel: Channel<unknown>): void => {
-    // No test here has a pan, a cue or a filter of its own.
     expect(channel).not.toHaveProperty("filter");
     let node = inputOf(id);
     for (const effect of channel.effects ?? []) {
@@ -166,7 +160,6 @@ function play(
     speakers: "main",
   };
   return {
-    /** What the follower measures, or null while no cable leads to it. */
     follower: () => {
       const point = [...plan.modules.values()].find(
         ({ id }) => id === "follower"
@@ -174,7 +167,6 @@ function play(
       return point ? render(channelOf(point)) : null;
     },
     input: [left, right],
-    /** What an effect listens to. */
     key: (effectId: string) => {
       const [effect] = [...plan.units.values(), ...plan.lanes.values()]
         .flatMap(({ effects }) => effects)
@@ -219,7 +211,6 @@ function split(
   };
 }
 
-/** The input through one open branch: its gain and its balance. */
 function branch(input: Float32Array[], gain: number, pan: number) {
   const [toLeft, toRight] = StereoMatrix.panningToGains(pan, Mixing.Linear);
   return input.map((channel, side) =>
@@ -244,7 +235,6 @@ const shaped = (chain: EffectChainConfig, index: number) => ({
   pan: index === 0 ? -0.5 : 0.5,
 });
 
-// A level-dependent effect: it clips at 0.2.
 const clip = (sample: number) => Math.max(-0.2, Math.min(0.2, sample));
 
 const cablesFor = (solo: boolean) => [
@@ -267,7 +257,6 @@ describe("Splits whose branches go different places", () => {
       twoWays()
     );
 
-    // Branch 1 runs through the FX unit to Speakers; branch 2 is FX-free.
     expect(
       residualDb(
         played.output("speakers"),
@@ -320,7 +309,6 @@ describe("Splits whose branches go different places", () => {
       residualDb(muted.output("desk"), branch(muted.input, 1, 0.5), TAIL)
     ).toBeLessThan(-90);
 
-    // A cable's solo joins the configured ones: branch 2 alone plays.
     const soloed = play(
       split("AudioEffectComposite", { dryWet: 1 }, shaped),
       twoWays({ desk: { solo: true } })
@@ -344,7 +332,6 @@ describe("Splits whose branches go different places", () => {
         { ...cable("split", "speakers", { from: "branch-3" }), id: "third" },
       ]
     );
-    // Branch 1 through the FX, soloed in the Split; branch 2 by its cable.
     expect(
       residualDb(
         played.output("speakers"),
@@ -367,7 +354,6 @@ describe("Splits whose branches go different places", () => {
     expect(
       residualDb(played.output("speakers"), branch(into, 0.5, 0.25), TAIL)
     ).toBeLessThan(-90);
-    // Without FX too: a pan that cancels its chain's leaves it centred.
     expect(residualDb(played.output("desk"), played.input, TAIL)).toBeLessThan(
       -90
     );
@@ -435,7 +421,6 @@ describe("Splits whose branches go different places", () => {
       split("AudioEffectComposite", { dryWet: 1 }, shaped),
       cablesFor(false)
     );
-    // Each cable's pan adds to the chain's.
     const panned = (pan: number) =>
       branch(both.input, 0.5, Math.max(-1, pan - 0.5));
     expect(residualDb(both.output("speakers"), panned(-1), TAIL)).toBeLessThan(
@@ -443,7 +428,6 @@ describe("Splits whose branches go different places", () => {
     );
     expect(residualDb(both.output("desk"), panned(1), TAIL)).toBeLessThan(-90);
 
-    // The soloed cable leaves its sibling out.
     const soloed = play(
       split("AudioEffectComposite", { dryWet: 1 }, shaped),
       cablesFor(true)
@@ -666,7 +650,6 @@ describe("Splits whose branches go different places", () => {
         },
       ]
     );
-    // A steady signal isolates level and balance from key alignment delay.
     played.input[0]?.fill(0.4);
     played.input[1]?.fill(-0.2);
     const wet = branch(played.input, 0.5 * 0.5 * 0.25, -0.5);
@@ -719,7 +702,6 @@ describe("Splits whose branches go different places", () => {
     const gain =
       createNodeEffectConfig("AudioEffectComposite", "split").chains[0]?.gain ??
       1;
-    // The desk's branch takes half the dry signal, as the fx branch does.
     const desk = played.input.map((channel) =>
       channel.map((sample) => sample * (0.5 * 0.5 + 0.5 * gain))
     );

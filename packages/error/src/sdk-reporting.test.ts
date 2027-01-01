@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: exercise the installed SDK and native integrations
 import * as Sentry from "@sentry/react";
 
 import { AppError, captureError, capturePlaybackError } from "./index";

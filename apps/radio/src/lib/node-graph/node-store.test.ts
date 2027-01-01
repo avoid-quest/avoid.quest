@@ -367,7 +367,6 @@ describe("node store undo", () => {
     );
     const deleted = store.state.graph;
 
-    // The station is hidden while its Station is gone from the patch.
     commitNodeGraph(
       (current) => setStationsEnabled(current, ["src-a"], false),
       store,

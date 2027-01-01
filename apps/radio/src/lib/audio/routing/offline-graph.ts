@@ -1,14 +1,6 @@
-/**
- * A tiny offline Web Audio for tests, where Bun has none, sample exact. Params
- * hold their last scheduled value, so it renders the steady state a graph ramps
- * to, or, for gains, a point along their last ramp or approach, taken as linear
- * (`progress`). Channels mix by Web Audio's speaker rules where nodes meet.
- */
-
 type Signal = Float32Array[];
 
 class OfflineParam {
-  /** Where its last ramp or approach started; its value when it has none. */
   from: number;
   private target: number;
 
@@ -26,7 +18,6 @@ class OfflineParam {
     this.from = value;
   }
 
-  /** Its value `progress` of the way along its last ramp or approach. */
   at(progress: number): number {
     return this.from + (this.target - this.from) * progress;
   }
@@ -45,11 +36,11 @@ class OfflineParam {
   }
 
   cancelScheduledValues(): void {
-    // Steady state only: nothing scheduled to cancel.
+    return undefined;
   }
 
   cancelAndHoldAtTime(): void {
-    // Steady state only: nothing scheduled to hold.
+    return undefined;
   }
 }
 
@@ -77,8 +68,6 @@ export class OfflineNode {
   }
 
   connect(to: OfflineNode, output = 0, input = 0): OfflineNode {
-    // As Web Audio reads them, indices truncate to unsigned longs: a
-    // negative one, or one past the nodes' ones, throws.
     const link = { input: Math.trunc(input), output: Math.trunc(output), to };
     if (
       link.output < 0 ||
@@ -105,7 +94,6 @@ function zeros(frames: number): Float32Array {
   return new Float32Array(frames);
 }
 
-/** Sums signals into one, a mono one up-mixed to both sides of a stereo. */
 function sum(signals: Signal[], frames: number): Signal {
   const channels = Math.max(1, ...signals.map((signal) => signal.length));
   const out = Array.from({ length: channels }, () => zeros(frames));
@@ -139,7 +127,6 @@ export class OfflineGraph {
   readonly sampleRate: number;
   readonly currentTime = 0;
   readonly nodes: OfflineNode[] = [];
-  /** How far along their linear ramps gains render: 1 where they end. */
   progress = 1;
 
   constructor(sampleRate = 48_000) {
@@ -207,7 +194,6 @@ export class OfflineGraph {
       return [
         sum([input], this.frames).map((channel) => {
           const out = zeros(channel.length);
-          // A delay as long as the render leaves it silent.
           if (samples < channel.length) {
             out.set(channel.subarray(0, channel.length - samples), samples);
           }
@@ -217,14 +203,12 @@ export class OfflineGraph {
     });
   }
 
-  /** A stereo source playing `left` and `right`. */
   createSource(left: Float32Array, right: Float32Array): OfflineNode {
     return new OfflineNode(this, () => [[left, right]]);
   }
 
   private frames = 0;
 
-  /** Renders what reaches `node`'s output `output`, `frames` long. */
   render(node: OfflineNode, frames: number, output = 0): Signal {
     this.frames = frames;
     const done = new Map<OfflineNode, Signal[]>();
@@ -254,7 +238,6 @@ export class OfflineGraph {
   }
 }
 
-/** The RMS of `signal` minus `reference`, in dBFS, over the last `tail` frames. */
 export function residualDb(
   signal: Signal,
   reference: Signal,
@@ -286,7 +269,6 @@ function tone(frequency: number, amplitude: number, frames: number) {
   );
 }
 
-/** A broadband stereo test signal: tones across the bands, unlike per side. */
 export function testProgram(frames: number): [Float32Array, Float32Array] {
   const left = tone(110, 0.25, frames);
   const right = tone(330, 0.2, frames);

@@ -24,8 +24,6 @@ const FEEDBACK_CATEGORY_NAMES_BY_VALUE: Record<FeedbackCategory, string> = {
 };
 const FEEDBACK_MODE_NAMES_BY_VALUE: Readonly<Record<string, string>> = {
   dj: "DJ",
-  // Retired with Node, but kept: a report from a client still offering it
-  // shows triage that client is outdated.
   multiple: "Multiple",
   node: "Node",
   single: "Single",
@@ -77,8 +75,6 @@ function formatRadioFeedbackIssueBody(item: FeedbackItem): string {
     ? FEEDBACK_CATEGORY_NAMES_BY_VALUE[item.category]
     : item.category?.trim();
   const mode = readStringMetadata(item, "mode");
-  // The mode is untrusted client metadata, so only known modes, the retired
-  // Multiple included, are echoed; anything else reads as Unknown.
   let modeLabel: string | undefined;
   if (mode !== undefined) {
     modeLabel = Object.hasOwn(FEEDBACK_MODE_NAMES_BY_VALUE, mode)
@@ -110,7 +106,6 @@ function formatRadioFeedbackIssueBody(item: FeedbackItem): string {
 }
 
 function reportFeedbackFailure(code: string): void {
-  // Provider exceptions can embed the submitted text and credentials.
   captureError(
     new AppError({
       category: "infrastructure",
@@ -148,7 +143,6 @@ function createRadioFeedbackEndpoint(token: string) {
       }),
       titlePrefix: "[GF]",
     },
-    // The library logs provider errors with request payloads by default.
     logger: false,
     onCreateIssueError: () => {
       reportFeedbackFailure("FEEDBACK_CREATE_FAILED");
@@ -192,7 +186,6 @@ export async function handleFeedbackRequest(
 
     return response;
   } catch {
-    // Provider errors can embed the submitted request, including legacy metadata.
     reportFeedbackFailure("FEEDBACK_ENDPOINT_FAILED");
     return feedbackError("issue_create_failed", 502);
   }

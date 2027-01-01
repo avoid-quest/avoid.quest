@@ -32,7 +32,6 @@ const isTrack = (value: unknown): value is DeckTrack =>
   value !== null &&
   "id" in value &&
   "radio" in value;
-/** What kit takes for a mix, with every effect as openDAW knows it. */
 const readMix = Schema.decodeUnknownSync(
   mixSchema(Schema.declare(isTrack), effectConfigSchema)
 );

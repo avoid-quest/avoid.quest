@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterAll,
   afterEach,
@@ -26,17 +25,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -71,7 +64,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// The real discovery over offline directories: only saved stations match.
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const adapters = await import("@/lib/stations/station-discovery-adapters");
@@ -88,7 +80,6 @@ const discovery = spyOn(
 );
 afterAll(() => discovery.mockRestore());
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, within } =
   await import("@testing-library/react");
 
@@ -246,7 +237,6 @@ describe("TrackNodeContent", () => {
     const [stream] = streamCalls;
     expect(stream?.isCurrent()).toBe(true);
 
-    // Choosing a platform in the inspector supersedes the patch's request.
     selectPlatform(inspector, "soundcloud");
     expect(stream?.isCurrent()).toBe(false);
 

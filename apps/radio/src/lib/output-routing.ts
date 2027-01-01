@@ -56,7 +56,6 @@ const collectionOutputSettings = {
   },
 };
 
-/** Saves how the speakers are set, which the player follows. */
 export function saveOutputSettings(
   patch: Partial<OutputRoutingSettings>
 ): void {

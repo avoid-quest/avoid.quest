@@ -45,14 +45,11 @@ import { createTroubles, playStateOf, whyDry, whyPast } from "./telling";
 import { queueOf } from "./track";
 import type { DeckTrack } from "./track";
 
-/** A source of the patch, and what it plays. */
 interface Source {
   plan: LanePlan;
   queue: Queue<DeckTrack>;
-  /** The track that the patch has, or gets. */
   trackId: string | undefined;
   error: ReturnType<typeof toRuntimeAudioError> | null;
-  /** It plays, but past its effects. */
   past: ReturnType<typeof toRuntimeAudioError> | null;
   readonly troubleOf: ReturnType<typeof createTroubles>;
 }
@@ -61,13 +58,6 @@ const radioOf = ({ radio }: LanePlan): Radio => radio;
 const trackIndexOf = ({ radio }: DeckTrack): number =>
   getCurrentTrackIndex(radio.platformMetadata, radio.streamUrl);
 
-/**
- * The part of a lane that needs a new sound when it changes. Renaming a
- * saved station keeps playing; a new stream, or a new stream format or
- * platform that changes how it loads, starts over. An Audio input starts
- * over on a new device or echo cancellation, which are capture
- * constraints; its channels switch live.
- */
 function sourceKey(plan: LanePlan): string {
   const { source, transport } = plan;
   const radio = radioOf(plan);
@@ -78,7 +68,6 @@ function sourceKey(plan: LanePlan): string {
     transport !== null,
     radio.id ?? null,
     radio.streamUrl,
-    // The same song again, later in its list, starts over.
     getCurrentTrackIndex(radio.platformMetadata, radio.streamUrl),
     toPlaybackInput(radio),
   ]);
@@ -101,18 +90,13 @@ const queueFor = (plan: LanePlan): Queue<DeckTrack> => {
 const isSame = (one: unknown, other: unknown): boolean =>
   JSON.stringify(one) === JSON.stringify(other);
 
-/**
- * Plays a patch on `createPlayer` of `@avoid.quest/media`: the compiler's plan becomes a mix.
- */
 export const createNodeEngineOn =
   (openPlayer: OpenPlayer, places: Places) =>
   (options: NodeEngineOptions): NodeEngine => {
     const addresses = createAddresses(options.resolveStream);
     const sources = new Map<string, Source>();
     const overlays = new Map<string, Overlay>();
-    /** Output devices that don't play, so that the main speaker does. */
     const down = new Set<string>();
-    /** Channels that wait for their effects, and all that ever were. */
     const held = new Set<string>();
     const known = new Set<string>();
     const files = new Map<string, () => void>();
@@ -124,7 +108,6 @@ export const createNodeEngineOn =
     let speakers = speakerSettings();
     let open: ScopedValue<Player<DeckTrack>> | undefined;
     let effects = "";
-    /** What the screens have heard of. */
     let told: Player<DeckTrack>["state"] | undefined;
     let isWaiting = false;
 
@@ -144,7 +127,6 @@ export const createNodeEngineOn =
         before
       );
     const remix = (): void => open?.value.change(mixNow);
-    /** Modulators move many values at once, and one change is enough for them. */
     const remixSoon = (): void => {
       if (!isWaiting) {
         isWaiting = true;
@@ -154,8 +136,6 @@ export const createNodeEngineOn =
         });
       }
     };
-
-    // What Radio's screens hear of the player.
 
     const fail = (source: Source, userMessage: string): void => {
       const { channelId } = source.plan;
@@ -203,7 +183,6 @@ export const createNodeEngineOn =
         soundId: current(source.queue)?.id ?? null,
       }));
     };
-    /** An album or a playlist went on: the patch gets the track that plays now. */
     const tellTrack = (
       id: string,
       source: Source,
@@ -221,7 +200,6 @@ export const createNodeEngineOn =
       source.trackId = now.id;
       const from = radioOf(source.plan);
       const radio = addresses.playing(now);
-      // So that it is the same one when it comes back from the patch.
       source.plan = { ...source.plan, radio };
       queueMicrotask(() => options.commitTrack(id, from, radio));
     };
@@ -287,7 +265,6 @@ export const createNodeEngineOn =
       }
       return isMoved;
     };
-    /** Whose effects run, and lets those be heard that waited for them. */
     const tellEffects = ({ state }: Player<DeckTrack>): boolean => {
       const bypasses: Record<string, string> = {};
       const chains = [
@@ -336,7 +313,6 @@ export const createNodeEngineOn =
         listener();
       }
     };
-    /** What a follower listens to, once Web Audio is there: to ask for it opens that. */
     const followTaps = (player: Player<DeckTrack>): void => {
       const wanted = [...plan.modules.values()].filter(
         ({ kind }) => kind === "tap"
@@ -378,7 +354,6 @@ export const createNodeEngineOn =
         source.queue = queue ?? source.queue;
       }
       if (!isNews) {
-        // Only a value moved, as an LFO does 30 times a second.
         return;
       }
       for (const [id, source] of sources) {
@@ -396,8 +371,6 @@ export const createNodeEngineOn =
         remixSoon();
       }
     };
-
-    // What the patch says.
 
     const takeSource = (lane: LanePlan): void => {
       const source = sources.get(lane.id);
@@ -420,7 +393,6 @@ export const createNodeEngineOn =
         return;
       }
       if (sourceKey(lane) === sourceKey(before)) {
-        // Another name, or other channels of the same input.
         source.queue = update(source.queue, (track) =>
           track.id === source.trackId
             ? { ...track, radio: radioOf(lane) }
@@ -471,13 +443,11 @@ export const createNodeEngineOn =
         return "playing";
       }
       const { failure } = answer;
-      // Why it doesn't play is in the state, which `follow` tells.
       return "code" in failure && failure.code === "AbortError"
         ? "cancelled"
         : "failed";
     };
 
-    /** What the patch says of a value, and how far it goes. */
     const authoredOf = (
       target: Exclude<EngineParamTarget, { kind: "send" }>
     ) => {
@@ -598,7 +568,6 @@ export const createNodeEngineOn =
             ];
             look();
           }),
-        // openDAW's own code comes along, which few patches need.
         loadSession: async () => {
           const { createSessionsOn } = await import("./modulation");
           return createSessionsOn(places);
@@ -633,14 +602,12 @@ export const createNodeEngineOn =
         const lead = open?.value.state.lead;
         const isLead = ({ plan: { channelId } }: Source): number =>
           Number(channelId === lead);
-        // The one that the lock screen shows is the last, or another would take its place there.
         const on = [...sources.values()]
           .filter(isOn)
           .toSorted((a, b) => isLead(a) - isLead(b));
         for (const { plan: lane } of on) {
           engine.pause(lane.id);
         }
-        // This press may have let some of them play, but was meant for those that did before.
         if (!on.every(isOn)) {
           open?.value.pause();
         }

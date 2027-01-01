@@ -27,7 +27,6 @@ test.each([
     [{ level: 1, name: "x" }],
   ],
   ["a whole entry", { list: [null, two] }, [{ level: 1, name: "one" }, two]],
-  // The fallback has one entry, so there is nothing to put in the others' place.
   ["entries beyond", { list: [two, null, { level: 3 }, two] }, [two, two]],
   ["the list", { list: "none" }, fallback.list],
   ["what is missing", {}, fallback.list],

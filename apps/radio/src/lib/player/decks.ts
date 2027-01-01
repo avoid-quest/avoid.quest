@@ -133,10 +133,6 @@ const at = (other: Radio) => {
     : undefined;
 };
 
-/**
- * DJ mode on `createPlayer` of `@avoid.quest/media`. The mix says what should sound. What Radio
- * saves, and what its screens read, follows from that and from what the player says of it.
- */
 export function createDecks({
   loadFile = extractFileMetadata,
   loadItem = loadPlatformItem,
@@ -152,7 +148,6 @@ export function createDecks({
     "deck-b": new AbortController(),
   };
   let open: ScopedValue<Player<DeckTrack>> | undefined;
-  /** Of the saved session that the decks came from: a Reset makes another one. */
   let startedAt: number | undefined;
 
   const player = (): Player<DeckTrack> => {
@@ -174,9 +169,6 @@ export function createDecks({
       queue: queue && update(queue, (track) => withInput(track, fields)),
     }));
 
-  // What a deck is asked for.
-
-  /** The newest load of a deck. The one before it ends without a word. */
   const attempt = (deckId: DeckId): AbortSignal => {
     attempts[deckId].abort();
     attempts[deckId] = new AbortController();
@@ -185,10 +177,6 @@ export function createDecks({
   const isPaused = (deckId: DeckId): boolean =>
     player().state.channels[deckId]?.paused !== false;
 
-  /**
-   * Puts a radio on a deck. What plays there goes on until the new one does, unless the new one is
-   * to wait: then it is opened, so that Play starts at once.
-   */
   const put = (deckId: DeckId, radio: Radio | null, waits = false): void => {
     screen.hold(localAudioUrls(radio));
     const mix = player().mix;
@@ -202,11 +190,9 @@ export function createDecks({
     forms.set(deckId, null);
   };
   const play = (deckId: DeckId): void => {
-    // Why it doesn't is in the state, which `follow` tells.
     Effect.runFork(Effect.ignore(player().play(deckId)));
   };
 
-  /** An input plays at once. What was there before comes back when it can't. */
   const loadInput = async (deckId: DeckId, radio: Radio): Promise<void> => {
     const { mix, time } = player();
     const before = mix.channels[deckId] ?? {};
@@ -234,7 +220,6 @@ export function createDecks({
     const metadata = radio.platformMetadata;
     const isShare =
       isDeviceInputMetadata(metadata) && metadata.capture === "display";
-    // They closed the picker, or paused a microphone that wasn't open yet.
     const isOff = "code" in failure && failure.code === "AbortError";
     if (isOff && !isShare) {
       return;
@@ -244,7 +229,6 @@ export function createDecks({
       : addresses.reason(track, failure);
     editDeck(deckId, { queue: before.queue, startAt, to: before.to });
     if (isShare) {
-      // Its form says so.
       throw error;
     }
     const { userMessage } = createPlaybackActionError({
@@ -257,7 +241,6 @@ export function createDecks({
     setDjError(userMessage, deckId);
   };
 
-  /** One of the tracks that the deck has already, without starting its list anew. */
   const skipTrack = (deckId: DeckId, radio: Radio): boolean => {
     const queue = player().mix.channels[deckId]?.queue;
     const track = queue?.entries.find(
@@ -273,7 +256,6 @@ export function createDecks({
 
   const LOADED: DjDeckLoadResult = { type: "loaded" };
 
-  /** Loads files or an address, which takes a while, unless another load comes first. */
   const loadLater = async (
     deckId: DeckId,
     find: (signal: AbortSignal) => Promise<DjDeckLoadResult | Radio>,
@@ -330,7 +312,6 @@ export function createDecks({
         if (wanted.type === "load") {
           return await load(deckId, wanted.source);
         }
-        // Only a form opens: what the deck has goes on.
         attempt(deckId);
         forms.set(deckId, wanted.platform);
         return wanted;
@@ -472,7 +453,6 @@ export function createDecks({
         break;
       }
       case "cue": {
-        // A key does nothing while there are no headphones.
         if (input.enabled !== undefined || mix.outputs?.cue?.deviceId) {
           const isOn = mix.channels[deckId]?.cue ?? false;
           set(`${deckId}:cue`, input.enabled ?? !isOn);
@@ -521,7 +501,6 @@ export function createDecks({
     }
   };
 
-  // A knob's last move can come after DJ mode was left.
   const handleOf = (deckId: DeckId): DjDeckHandle => ({
     change: (input) => {
       if (open) {
@@ -567,11 +546,9 @@ export function createDecks({
   return {
     close,
     decks,
-    /** Saves the decks as they are now, with where each song is, and keeps them for this tab. */
     keep: (): void => {
       if (open) {
         screen.follow(open.value);
-        // Saving forgets the kept desk, so it comes first.
         screen.flush();
         const desk = getDjSession();
         if (desk) {
@@ -579,7 +556,6 @@ export function createDecks({
         }
       }
     },
-    /** Opens the saved session. Nothing in it starts by itself. */
     open: (
       saved: PlaybackSessionRecord,
       settings: OutputRoutingSettings
@@ -597,7 +573,6 @@ export function createDecks({
       for (const deckId of DECKS) {
         const file = session.channels.find(({ id }) => id === deckId)?.radio;
         if (file && !radioOn(open.value.mix, deckId)) {
-          // It is from before: its address is gone, so the deck is empty.
           put(deckId, null);
           updatePlaybackChannel("dj", deckId, (draft) => {
             if (isSameRadio(draft.radio, file)) {
@@ -609,7 +584,6 @@ export function createDecks({
       }
       return open.value;
     },
-    /** The speakers were set another way. */
     setOutputs: (settings: OutputRoutingSettings): void =>
       open?.value.change((mix) => withOutputs(mix, settings)),
   };

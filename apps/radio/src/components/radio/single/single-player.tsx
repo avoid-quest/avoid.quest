@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -45,10 +44,6 @@ const ConfirmDeleteDialog = lazyWithRetry(() =>
   }))
 );
 
-/**
- * A station's menu opens both dialogs, so they load as somebody reaches for one. The menus are drawn
- * by shared components, so the player listens for their keyboard and pointer triggers.
- */
 function prefetchStationDialogsOnIntent(event: React.SyntheticEvent) {
   if (
     event.target instanceof Element &&
@@ -65,12 +60,10 @@ type SinglePlayerProps = {
   radios?: Radio[];
 };
 
-async function handleToggleRadio(_radio: Radio, _enabled: boolean) {
-  // Handled by RadioItemActions. Hiding the current Station keeps it playing;
-  // the panel shows its live record, so its menu then offers Show.
+function handleToggleRadio(_radio: Radio, _enabled: boolean): Promise<void> {
+  return Promise.resolve();
 }
 
-/** Space toggles playback unless the key already activates something else. */
 const SPACE_SHORTCUT_IGNORED_TARGETS =
   "input, textarea, select, button, a, summary, [role=slider], [role=menuitem], [role=option], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=combobox], [role=dialog], [role=menu]";
 
@@ -94,12 +87,10 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
   } = useSingleSession();
   const playingSoundId = isPlaying && !isLoading ? soundId : null;
   const audioSettings = useAudioSettings();
-  // iOS ignores media volume, so native Single plays at device volume.
   const deviceVolume =
     shouldUseNativeSinglePlayback(audioSettings) && isMediaVolumeLocked();
 
   const { metadata } = useRadioMetadata({
-    // The tab's title and the lock screen show the song.
     background: true,
     poll: isPlaying && !isLoading,
     radio: currentRadio,
@@ -124,10 +115,8 @@ export function SinglePlayer({ radios }: SinglePlayerProps) {
       loadPlatforms().catch(() => undefined);
     }
   }, [hasPlatformStation]);
-  // A search pick means "listen to it", so it plays even when paused.
   const { saveDiscoveredStation, selectDiscoveredStation } =
     createDiscoveredStationActions(playRadio);
-  /** A pasted link: a past show, or the stream of a station. */
   const loadStation = async (url: string, signal: AbortSignal) => {
     const { loadSourceUrl, loadStreamStation } = await loadLinks();
     const isCurrent = () => !signal.aborted;

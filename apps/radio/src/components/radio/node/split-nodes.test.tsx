@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
 import { JSDOM } from "jsdom";
@@ -11,17 +10,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 Object.defineProperty(dom.window, "matchMedia", {
@@ -36,7 +29,6 @@ Object.defineProperty(dom.window, "matchMedia", {
   }),
 });
 
-// JSDOM has no canvas; effect curves draw nothing.
 Object.defineProperty(dom.window.HTMLCanvasElement.prototype, "getContext", {
   configurable: true,
   value: () => null,
@@ -78,7 +70,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, within } =
   await import("@testing-library/react");
 
@@ -120,7 +111,6 @@ const band = (port: number, target: string) => ({
   targetHandle: "in:audio:main",
 });
 
-/** KEXP → Band Split (3 bands) → Crusher on the lows, the rest straight on → Merge. */
 function createStore() {
   const graph = nodeGraphSchema.parse({
     edges: [
@@ -293,7 +283,6 @@ describe("branch tag", () => {
     expect(branchSummary(data)).toEqual(["R70"]);
     expect(branchSummary({ ...data, pan: 0.8 })).toEqual(["R100"]);
     expect(view.getByText("Pan base R50 · base + cable R70")).toBeTruthy();
-    // The knob still turns the cable's own pan.
     expect(
       view
         .getByRole("slider", { name: "Branch 1 pan" })
@@ -427,7 +416,6 @@ describe("split ports", () => {
       updateNodeInternals,
     });
 
-    // The Stage, Rack and inspector have no React Flow, so no ports.
     const bare = render(split(["branch-1", "branch-2"]));
     expect(bare.container.querySelector("[data-handle]")).toBeNull();
     bare.unmount();
@@ -447,7 +435,6 @@ describe("split ports", () => {
       "out:audio:branch-1",
       "out:audio:branch-2",
     ]);
-    // Only the outputs are named for their branches; the input is an input.
     expect(
       [...view.container.querySelectorAll("[data-handle]")].map((handle) =>
         handle.getAttribute("title")
@@ -463,7 +450,6 @@ describe("split ports", () => {
     expect(handles()).toContain("out:audio:branch-5");
     expect(updateNodeInternals.mock.calls.slice(measured)).toEqual([["split"]]);
 
-    // Nothing changed, so nothing to re-measure.
     view.rerender(
       <FlowPortsProvider value={ports}>
         {split(["branch-1", "branch-2", "branch-5"])}

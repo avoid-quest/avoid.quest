@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn, ScrollArea, Spinner } from "@avoid.quest/ui";
 import { ChevronLeftIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
@@ -27,7 +26,6 @@ export function getTrackPlayUrl(track: PlatformTrack): string {
   return validation.ok ? validation.normalizedUrl : "";
 }
 
-/** The nearest playable track before or after the current one, or -1. */
 export function findPlayableIndexInDirection(
   tracks: PlatformTrack[],
   currentTrackIndex: number,
@@ -150,17 +148,11 @@ function TrackRow({
 type TracklistViewProps = {
   tracks: PlatformTrack[];
   currentTrackIndex: number;
-  /** Plays the track at an index by its play URL; the caller surfaces errors. */
   onPlayTrack: (url: string, trackIndex: number) => Promise<unknown>;
   className?: string;
   pendingTrackUrl?: string | null;
 };
 
-/**
- * An album's or playlist's tracks with previous and next, the current one
- * marked. Presentational: a DJ deck and a Node Track each say what a pick
- * plays.
- */
 export function TracklistView({
   tracks,
   currentTrackIndex,
@@ -172,9 +164,7 @@ export function TracklistView({
     const track = tracks[trackIndex];
     const url = track && getTrackPlayUrl(track);
     if (url) {
-      onPlayTrack(url, trackIndex).catch(() => {
-        // Errors are surfaced by deck actions/telemetry.
-      });
+      onPlayTrack(url, trackIndex).catch(() => undefined);
     }
   };
 

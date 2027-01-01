@@ -7,7 +7,6 @@ import type { MidiAction } from "./types";
 
 type StaticMidiActionDependencies = {
   decks: Pick<DjDeckModule, "deck">;
-  /** What the decks and the mixer are set to, so that a knob waits for it. */
   getDeck?: (deckId: "deck-a" | "deck-b") => DeckRecord | undefined;
   getMixer?: () => MixerRecord | undefined;
   setCrossfadePosition: (position: number) => void;
@@ -15,7 +14,6 @@ type StaticMidiActionDependencies = {
   setMasterVolume: (volume: number) => void;
 };
 
-/** A knob from `min` to `max`. */
 const knobOf = (
   min: number,
   max: number,

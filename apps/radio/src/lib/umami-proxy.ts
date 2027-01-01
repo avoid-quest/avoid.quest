@@ -71,8 +71,6 @@ function addVisitorIp(body: ArrayBuffer, clientIp: string | null) {
     if (!(isRecord(event) && isRecord(event.payload))) {
       return null;
     }
-    // Umami's built-in payload.ip takes priority over rewritten CDN headers.
-    // Replace client-supplied IPs; without Cloudflare's header, use its fallback.
     return new TextEncoder().encode(
       JSON.stringify({
         ...event,
@@ -106,7 +104,6 @@ async function prepareEventBody(
   });
 }
 
-/** Only what the page needs of the answer: no cookie and no other header of Umami's comes along. */
 function responseHeadersOf(upstream: Response, isScript: boolean): Headers {
   const headers = new Headers({
     "Cache-Control":
@@ -164,7 +161,6 @@ export async function handleUmamiRequest(
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
       }
     );
-    // Workers support manual/follow only. Never follow or expose redirects.
     if (upstream.status >= 300 && upstream.status < 400) {
       await upstream.body?.cancel();
       throw new Error("Unexpected upstream redirect");

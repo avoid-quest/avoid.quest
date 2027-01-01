@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: intercept the DnD boundary while rendering the real context.
 import * as dnd from "@dnd-kit/core";
 import { act, cleanup, render } from "@testing-library/react";
 import { createElement } from "react";

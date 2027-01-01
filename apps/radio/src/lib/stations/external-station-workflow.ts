@@ -84,7 +84,6 @@ export type StationCandidate =
 export type StationIntakeDependencies = {
   adapters: ExternalStationResolutionAdapters;
   saved: {
-    /** Stores the record under a new id and returns that id once it is saved. */
     add: (radio: Omit<RadioRecord, "id">) => Promise<string>;
     getAll: () => Iterable<RadioRecord>;
     update: (
@@ -224,7 +223,6 @@ function normalizeStreamIdentity(streamUrl: string): string {
 function getProviderIdentity(radio: Radio): string | undefined {
   const metadata = radio.platformMetadata;
   if (metadata?.platform === "radio-shows") {
-    // Its address changes.
     return `radio-shows:${metadata.url}`;
   }
   if (metadata?.platform === "radio-browser") {
@@ -292,15 +290,10 @@ function findStationByIdentity<T extends Radio>(
   return findStationsByIdentity(stations, radio)[0];
 }
 
-/** Whether two records are the same Station: same provider station or stream. */
 export function isSameStation(a: Radio, b: Radio): boolean {
   return findStationsByIdentity([b], a).length > 0;
 }
 
-/**
- * Finds the current record of a Station: the same id first, otherwise another
- * record of the same Station (e.g. the Saved copy of a Session station).
- */
 export function findLiveStation<T extends Radio>(
   stations: Iterable<T>,
   radio: Radio
@@ -423,7 +416,6 @@ function createRadioBrowserRadio(station: RadioBrowserStation): Radio {
     name: normalizeRequiredString(station.name),
     placeTitle,
     platformMetadata: {
-      // Kept for the channel strip; a saved radio can't learn them later.
       ...(station.bitrate > 0 ? { bitrate: station.bitrate } : {}),
       ...(normalizeOptionalString(station.codec)
         ? { codec: normalizeOptionalString(station.codec) }
@@ -658,8 +650,6 @@ export function createStationIntake(dependencies: StationIntakeDependencies) {
       if (!prepared.ok) {
         return prepared;
       }
-      // Resolution may outlive the search that requested it. Check before
-      // either adding the station or cleaning up previous session records.
       if (isCurrent && !isCurrent()) {
         return {
           error: {
@@ -755,8 +745,6 @@ export function createStationIntake(dependencies: StationIntakeDependencies) {
       return {
         data: {
           order,
-          // The Saved record's id, not the Session copy's, so callers can
-          // find the station they just saved.
           radio: { ...radio, id },
           ...tryCleanupSessions(matchingSessions),
         },

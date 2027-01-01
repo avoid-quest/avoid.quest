@@ -24,7 +24,6 @@ const station = (id: string): Radio => ({
   streamUrl: `https://radio.example/${id}.mp3`,
 });
 const nothing = mock(() => Promise.resolve());
-/** Other tests share this page, and Single puts itself there only once. */
 const { single: singleOfThePage } = modes;
 let page: ReturnType<typeof installAnimationTestEnvironment>;
 
@@ -36,7 +35,6 @@ beforeEach(async () => {
   for (const id of playbackSessionsCollection.state.keys()) {
     playbackSessionsCollection.delete(id);
   }
-  // What another tab has saved.
   playbackSessionsCollection.insert(
     buildSingleSessionFromLegacyState({ radio: station("theirs"), volume: 0.2 })
   );

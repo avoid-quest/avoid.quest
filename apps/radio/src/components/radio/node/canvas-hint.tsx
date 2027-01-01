@@ -3,7 +3,6 @@ import type { NodeGraph } from "@/lib/node-graph/schema";
 
 import { EmptyHint } from "../empty-hint";
 
-/** Whether some source in the patch holds something to play. */
 export function hasFilledSource(graph: Pick<NodeGraph, "nodes">): boolean {
   return graph.nodes.some(
     (node) =>
@@ -12,9 +11,7 @@ export function hasFilledSource(graph: Pick<NodeGraph, "nodes">): boolean {
   );
 }
 
-/** What to do first in a patch with nothing to play. */
 function FirstStep({ graph }: { graph: NodeGraph }) {
-  // `/` needs a keyboard; a finger opens the same palette with the toolbar's +.
   const addNode = (
     <>
       <span className="[@media(pointer:coarse)]:hidden">press /</span>
@@ -38,11 +35,6 @@ function FirstStep({ graph }: { graph: NodeGraph }) {
   return <>Search tracks, shows or stations, or {addNode}</>;
 }
 
-/**
- * The canvas's one line of direction. Until a source holds something to
- * play, it says what to do first; after that it points at the cable gesture,
- * where there is a mouse for it.
- */
 export function NodeCanvasHint({ graph }: { graph: NodeGraph | null }) {
   if (!graph) {
     return null;

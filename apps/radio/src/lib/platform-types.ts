@@ -2,22 +2,12 @@ import type { ChannelSelection } from "@/lib/audio";
 
 export type PlatformStreamFormat = "hls" | "progressive";
 
-/** As many as a deck can hold without the saved session growing out of hand. */
 export const MAX_LIST_TRACKS = 500;
 
-/**
- * How many lists one request to Radio's server opens. Each takes it up to
- * about eight requests of its own, and Cloudflare allows 50 in all.
- */
 export const LISTS_AT_ONCE = 5;
 
-/** The error code for a link that leads to a list, which the page reads itself. */
 export const PLATFORM_ITEM_IS_LIST = "PLATFORM_ITEM_IS_LIST";
 
-/**
- * One of a long list, known by its page. `streamUrl` is `page:<url>` until it
- * plays: only then is its address asked for.
- */
 export type PageTrackInfo = {
   artist?: string;
   duration?: number;
@@ -50,7 +40,6 @@ export type BandcampMetadata = {
   name?: string;
   artist?: string;
   artwork?: string;
-  /** The same cover in a row's size, which a deck shows too. */
   thumbnail?: string;
   albumName?: string;
   trackNumber?: number;
@@ -92,13 +81,11 @@ export type MixcloudMetadata = {
 
 export type RadioShowsItemType = "episode" | "show";
 
-/** A past episode of one of kit's stations, or a whole show. */
 export type RadioShowsMetadata = {
   platform: "radio-shows";
   itemType: RadioShowsItemType;
   url: string;
   name?: string;
-  /** The show it is from, or whoever plays. */
   artist?: string;
   artwork?: string;
   thumbnail?: string;
@@ -190,7 +177,6 @@ export type SoundCloudSearchResult = {
   thumbnail?: string;
   url: string;
   duration: number;
-  /** `false` when it is encrypted: it is there, but doesn't play here. */
   streamable?: boolean;
 };
 
@@ -309,9 +295,7 @@ export type UnifiedSearchResult = {
     | "spotify"
     | "youtube";
   type: SearchResultType;
-  /** It holds others, so a pick opens it. */
   isList?: true;
-  /** An ISO date. */
   publishedAt?: string;
   title: string;
   artist: string;
@@ -333,15 +317,12 @@ export type ExternalPlatformSearchParams = {
   youtubeFilter?: YouTubeSearchFilter;
 };
 
-/** What is in a list, a page at a time. */
 export type SourceListPage = {
   items: UnifiedSearchResult[];
   nextCursor?: string;
-  /** How many there are in all, where the source says so. */
   total?: number;
 };
 
-/** A list by its name, with the first page of what is in it. */
 export type OpenedList = {
   artist?: string;
   artwork?: string;
@@ -362,7 +343,6 @@ export type DeviceInputMetadata = {
   deviceLabel: string;
   channelSelection: ChannelSelection;
   channelCount: number;
-  // deprecated, backward compat
   channelMode?: string;
 };
 
@@ -372,7 +352,6 @@ export function isDeviceInputMetadata(
   return metadata?.platform === "device-input";
 }
 
-// Static audio track (for playlists)
 export type StaticAudioTrack = {
   format?: "hls" | "progressive";
   title: string;
@@ -381,26 +360,20 @@ export type StaticAudioTrack = {
   mimeType?: string;
 };
 
-// Static audio metadata (local files and remote URLs)
 export type StaticAudioMetadata = {
   platform: "static-audio";
   itemType: "track" | "playlist";
-  // Original URL (empty for local files)
   url: string;
 
-  // Track info
   fileName: string;
   displayName: string;
   duration: number;
   fileSize: number;
   mimeType: string;
 
-  // Stream handling
-  // Blob URL (local) or HTTP URL (remote)
   streamUrl: string;
   isLocal: boolean;
 
-  // Playlist only
   tracks?: StaticAudioTrack[];
   currentTrackIndex?: number;
   playlistName?: string;
@@ -413,7 +386,6 @@ export function isStaticAudioMetadata(
   return metadata?.platform === "static-audio";
 }
 
-/** One picked file. A folder, or a file at an address, is `static-audio`. */
 export type FileMetadata = {
   platform: "local-file";
   itemType: "track";
@@ -438,9 +410,7 @@ export type RadioBrowserMetadata = {
   url: string;
   stationUuid: string;
   hls: boolean;
-  /** As Radio Browser listed it at discovery, e.g. "MP3"; the media element can't tell. */
   codec?: string;
-  /** kbps, as Radio Browser listed it at discovery. */
   bitrate?: number;
 };
 
@@ -462,7 +432,6 @@ export function isSpotifyMetadata(
   return metadata?.platform === "spotify";
 }
 
-// Unified platform types (app-level, includes device-input/static-audio/local-file)
 export type Platform =
   | "bandcamp"
   | "radio-browser"

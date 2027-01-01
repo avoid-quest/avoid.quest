@@ -50,17 +50,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 dom.window.Element.prototype.getAnimations = () => [];
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 const setSmallScreen = (matches: boolean) =>
@@ -119,7 +113,6 @@ afterAll(() => {
   dom.window.close();
 });
 
-// Input change detection must initialize after the DOM is available.
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 
@@ -145,10 +138,6 @@ function setDeckRadio(channelId: string, radio: Radio | null) {
 
 let soundsLanded = 0;
 
-/**
- * Puts `radio` on deck A as a load that commits does: the deck's old sound
- * goes and a new one plays the source.
- */
 function landSource(radio: Radio) {
   resetPlaybackChannelRuntime(DECK_A_CHANNEL_ID);
   setDeckRadio(DECK_A_CHANNEL_ID, radio);
@@ -158,7 +147,6 @@ function landSource(radio: Radio) {
   }));
 }
 
-/** A device or shared-tab source as deck A's device load builds it. */
 function deviceSource(
   device: { deviceId: string; deviceLabel: string } & (
     | { capture: "display"; sourceUrl: string }
@@ -232,7 +220,6 @@ const song = (title: string) => ({
 });
 
 describe("DeckPanel source picker", () => {
-  // The DJ session outlives each test, so what a test writes is put back.
   let volumesBefore = new Map<string, number>();
   let decks: ReturnType<typeof pretendDecks>;
 
@@ -251,7 +238,6 @@ describe("DeckPanel source picker", () => {
 
   afterEach(async () => {
     cleanup();
-    // Let React finish queued passive work before restoring the browser globals.
     await act(() => jest.advanceTimersByTimeAsync(0));
     jest.runOnlyPendingTimers();
     jest.useRealTimers();
@@ -286,7 +272,6 @@ describe("DeckPanel source picker", () => {
   test("the list of sources ends above Cancel, and doesn't lie on it", () => {
     const view = renderDeckA();
     openSourcePicker(view);
-    // The search only gives its rows the room there is inside a column.
     const search = view
       .getByRole("searchbox")
       .closest(".flex-1.overflow-hidden");
@@ -337,7 +322,6 @@ describe("DeckPanel source picker", () => {
     act(() => view.getByRole("button", { name: "Eject" }).focus());
     end();
     expect(document.activeElement).toBe(deck);
-    // Somebody went on elsewhere.
     act(() => deck.blur());
     arrive()();
     expect(document.activeElement).toBe(document.body);
@@ -395,9 +379,7 @@ describe("DeckPanel source picker", () => {
     act(() => setDjError(words, "deck-b"));
     expect(view.queryByText(words)).toBeNull();
     act(() => setDjError(words, "deck-a"));
-    // Beside its own Play, and in no box of its own.
     expect(view.getByText(words).closest('[role="alert"]')).toBeNull();
-    // Without anything on it, above its sources.
     act(() => setDeckRadio(DECK_A_CHANNEL_ID, null));
     expect(view.getByText(words).closest('[role="alert"]')).not.toBeNull();
     act(() => {
@@ -447,7 +429,6 @@ describe("DeckPanel source picker", () => {
       view.getByLabelText("Seek position").closest(".invisible") !== null;
     expect(isBarHidden()).toBeFalse();
     expect(view.getAllByText(words)).toHaveLength(1);
-    // It is about the deck's own track once that doesn't play.
     act(() => play(false));
     expect(isBarHidden()).toBeTrue();
     expect(view.getAllByText(words)).toHaveLength(1);
@@ -461,7 +442,6 @@ describe("DeckPanel source picker", () => {
     const [note] = view.getAllByRole("alert");
     expect(note?.textContent).toBe(words);
     expect(view.getAllByText(words)).toHaveLength(1);
-    // It lies beside the title and takes no room, so nothing moves.
     expect(note?.closest(".absolute")).not.toBeNull();
     act(() => setDjError("Couldn't reach it.", "deck-a"));
     expect(view.queryByText(words)).toBeNull();
@@ -478,7 +458,6 @@ describe("DeckPanel source picker", () => {
     ) {
       shown.push(this);
     };
-    // Without `AnimationEvent`, as in jsdom, React waits for WebKit's old name.
     const end = (element: Element) =>
       fireEvent(
         element,
@@ -540,7 +519,6 @@ describe("DeckPanel source picker", () => {
   test("closes for a found song that is next, and holds one back while somebody chooses", async () => {
     landSource(STATION);
     setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({ isPlaying: true }));
-    // Another test file's songs can still be there.
     for (const id of foundSongsCollection.state.keys()) {
       foundSongsCollection.delete(id);
     }
@@ -589,7 +567,6 @@ describe("DeckPanel source picker", () => {
       expect(isPickerOpen(view)).toBeTrue();
       expect(load).not.toHaveBeenCalled();
       fireEvent.click(view.getByRole("button", { name: "Cancel" }));
-      // After a second of silence.
       await waitFor(() => expect(load).toHaveBeenCalledTimes(1), {
         timeout: 4000,
       });

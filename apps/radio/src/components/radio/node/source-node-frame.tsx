@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn } from "@avoid.quest/ui";
 import { XIcon } from "lucide-react";
 
@@ -11,21 +10,9 @@ import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-sto
 import { SourcePlayButton } from "../source-play-button";
 import { INTERACTIVE, keepControlKeys } from "./module-frame";
 
-/**
- * Source Node Frame
- *
- * The frame a Station, Track and File share: one card width, a dashed
- * empty slot whose body is how it fills (search, platform search, file
- * form), the play and volume strip with the compact channel strip under
- * it, and the one audio out port. They take
- * the same place on the canvas, so swapping one for another (a radio link
- * pasted into a Track) keeps the patch's shape.
- */
-
 export const SOURCE_NODE_FRAME =
   "w-60 rounded-md border bg-card text-card-foreground";
 
-/** An empty slot: a dashed frame titled by its type, holding its body. */
 export function EmptySourceFrame({
   title,
   embedded = false,
@@ -39,7 +26,6 @@ export function EmptySourceFrame({
   embedded?: boolean;
   removeLabel: string;
   selected?: boolean;
-  /** A wider body (a platform search) sets its width here. */
   className?: string;
   onRemove?: () => void;
   children: React.ReactNode;
@@ -90,7 +76,6 @@ export function EmptySourceFrame({
 }
 
 export type SourceTransportProps = {
-  /** What the play button and fader name, e.g. the station. */
   target: string;
   isPlaying: boolean;
   isLoading: boolean;
@@ -98,17 +83,11 @@ export type SourceTransportProps = {
   muted: boolean;
   onTogglePlayPause: () => void;
   onVolumeChange: (volume: number) => void;
-  /** A fader release, where the patch takes an undo step. */
   onVolumeCommit?: () => void;
   onToggleMute: () => void;
-  /** The compact channel strip under play and the fader. */
   strip?: React.ReactNode;
 };
 
-/**
- * The strip under a filled source: play or pause, its fader, and its
- * compact channel strip.
- */
 export function SourceTransport({
   target,
   isPlaying,
@@ -155,10 +134,6 @@ export function SourceTransport({
   );
 }
 
-/**
- * A source node's lane as the canvas reads it (runtime state by channel)
- * and the transport handlers every source gives its strip.
- */
 export function useSourceLane(nodeId: string) {
   const playback = getNodePlayback();
   const runtime = usePlaybackChannelRuntimeView(laneChannelId(nodeId));

@@ -178,16 +178,10 @@ export function createPlatformRadio(
   };
 }
 
-/**
- * Check if a radio item has platform metadata (any external platform or device input)
- */
 function isPlatformRadio(radio: Radio | null): boolean {
   return radio?.platformMetadata !== undefined;
 }
 
-/**
- * Get human-friendly label for platform item type
- */
 export function getPlatformItemTypeLabel(metadata: PlatformMetadata): string {
   if (metadata.platform === "bandcamp") {
     const labels: Record<typeof metadata.itemType, string> = {
@@ -250,9 +244,6 @@ export function getPlatformItemTypeLabel(metadata: PlatformMetadata): string {
   return "Unknown";
 }
 
-/**
- * Format duration in seconds to MM:SS format
- */
 export function formatPlatformDuration(seconds?: number): string {
   if (!seconds) {
     return "";
@@ -262,9 +253,6 @@ export function formatPlatformDuration(seconds?: number): string {
   return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
-/**
- * Platform radio mode restriction error
- */
 // @effect-diagnostics-next-line extendsNativeError:off -- synchronous UI playback mode validation error outside Effect
 export class PlatformModeError extends Error {
   readonly platform: string;
@@ -280,13 +268,6 @@ export class PlatformModeError extends Error {
   }
 }
 
-/**
- * Validate that a radio can be played in the given mode
- * @param radio - The radio to validate
- * @param mode - Playback session the radio would play in
- * @throws {PlatformModeError} if the radio is a platform track and mode is
- * Single; DJ decks and Node mode's Track nodes play them
- */
 export function validateRadioForMode(
   radio: Radio | null,
   mode: PlaybackSessionId
@@ -295,7 +276,6 @@ export function validateRadioForMode(
     return;
   }
 
-  // Single plays radio: live stations and their past shows.
   const djOnlyPlatforms: Record<string, string> = {
     bandcamp: "Bandcamp",
     mixcloud: "Mixcloud",

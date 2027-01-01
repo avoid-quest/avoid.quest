@@ -17,7 +17,6 @@ const VALID_SESSION_ID =
 
 type Issue = { body: string; labels: string[]; title: string };
 
-/** What GitHub was asked for, and the issues that it got. */
 const asked: { authorization: string | null; url: string }[] = [];
 const issues: Issue[] = [];
 let isGitHubDown = false;
@@ -54,7 +53,6 @@ beforeEach(() => {
   limit.mockClear();
 });
 
-/** Sends the form as the page does. */
 function send(fields: Record<string, string> = {}, cookie?: string) {
   const form = new FormData();
   for (const [name, value] of Object.entries({
@@ -76,7 +74,6 @@ function send(fields: Record<string, string> = {}, cookie?: string) {
   );
 }
 
-/** What the issue says of the mode. */
 const modeRow = async (mode?: string) => {
   issues.length = 0;
   await send(
@@ -163,7 +160,6 @@ describe("handleFeedbackRequest", () => {
     expect(issue?.body).toContain("<summary>Details</summary>");
     expect(issue?.body).toContain("- App version: v");
 
-    // Nor does it end up in a log when GitHub refuses it.
     isGitHubDown = true;
     const logs = (["error", "info", "log", "warn"] as const).map((level) =>
       spyOn(console, level).mockImplementation(() => undefined)
@@ -184,7 +180,6 @@ describe("handleFeedbackRequest", () => {
   test("labels node and the retired multiple and treats garbage modes as Unknown", async () => {
     expect(await modeRow("node")).toBe("| Mode | Node |");
     expect(await modeRow("single")).toBe("| Mode | Single |");
-    // Retired, but named so triage can spot an outdated client.
     expect(await modeRow("multiple")).toBe("| Mode | Multiple |");
     expect(await modeRow("<script>|x")).toBe("| Mode | Unknown |");
     expect(await modeRow("toString")).toBe("| Mode | Unknown |");

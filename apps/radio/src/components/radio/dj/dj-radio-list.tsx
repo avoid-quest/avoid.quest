@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import {
   cn,
   ScrollArea,
@@ -103,7 +101,6 @@ function StationRow({
   radio: Radio;
   deckId: DeckId;
   showSessionMarker: boolean;
-  /** The row Enter in the search field loads. */
   isActive: boolean;
 }) {
   const { elementRef, hasEnteredViewport } =
@@ -144,7 +141,6 @@ function RowList({
   emptyLabel: string;
   items: Radio[];
   deckId: DeckId;
-  /** Search results are marked by the search itself, not the session rule. */
   isSearch?: boolean;
 }) {
   if (items.length === 0) {
@@ -183,7 +179,6 @@ export function DjRadioList({
 }: {
   radios: Radio[];
   deckId: DeckId;
-  /** A found song is on the deck, or next. */
   onSongLoaded?: () => void;
 }) {
   const [activeTab, setActiveTab] = useState("stations");

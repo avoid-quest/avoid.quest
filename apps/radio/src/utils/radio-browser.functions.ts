@@ -13,7 +13,6 @@ export const radioBrowserSearch = createServerFn({ method: "POST" })
   .validator(
     validateServerInput(
       z.object({
-        // Each asks DNS two questions, and one request here has 50 of its own.
         limit: z.number().int().min(1).max(15),
         query: z.string().trim().min(1).max(200),
       })

@@ -13,7 +13,6 @@ import {
 import type { PlaybackSessionId } from "./playback-sessions";
 import { installFlushListeners, PACE, writers } from "./session-writes";
 
-/** Keep live edits optimistic; write at most every 250 ms and flush on release. */
 export function createPlaybackSessionPersistence(
   sessionId: PlaybackSessionId,
   onError: (error: unknown) => void = reportFirstFailureOf(
@@ -32,7 +31,6 @@ export function createPlaybackSessionPersistence(
       playbackSessionsCollection.utils.acceptMutations(transaction),
     onMutate: ({ updater, apply }) => {
       updatePlaybackSession(sessionId, updater, true);
-      // Audio sees the optimistic value before even the leading storage write.
       apply?.();
     },
     strategy: {
@@ -65,7 +63,6 @@ export function createPlaybackSessionPersistence(
           }
         };
         const recoverFrom = (error: unknown) => {
-          // The transaction has rolled back before this promise rejects.
           for (const recover of recoveries.get(transaction) ?? []) {
             recover();
           }
@@ -78,7 +75,6 @@ export function createPlaybackSessionPersistence(
         transaction.when("settled").then(forget, recoverFrom);
       }
     },
-    /** Waits for writes made while waiting too, e.g. a commit's. */
     async whenSettled() {
       let settled: Transaction | undefined;
       while (settled !== pending) {

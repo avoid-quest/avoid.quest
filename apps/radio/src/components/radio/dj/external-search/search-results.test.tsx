@@ -10,7 +10,6 @@ import {
 } from "bun:test";
 
 import { AppError, fromProblemError } from "@avoid.quest/error";
-// biome-ignore lint/performance/noNamespaceImport: exercise the real reporting pipeline with a transport spy
 import * as Sentry from "@sentry/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
@@ -346,12 +345,8 @@ test("a cover loads once its row is on the screen, and is dropped with it", () =
     constructor(tell: typeof show) {
       show = tell;
     }
-    disconnect() {
-      /* Nothing is watched. */
-    }
-    observe() {
-      /* The test says what is on the screen. */
-    }
+    disconnect() {}
+    observe() {}
   }
   Object.defineProperty(globalThis, "IntersectionObserver", {
     configurable: true,
@@ -373,7 +368,6 @@ test("a cover loads once its row is on the screen, and is dropped with it", () =
     const cover = view.container.querySelector("img");
     expect(cover?.getAttribute("src")).toBe(thumbnail);
     view.unmount();
-    // The browser stops loading it, so that the station can send the sound.
     expect(cover?.getAttribute("src")).toBeNull();
   } finally {
     if (before) {

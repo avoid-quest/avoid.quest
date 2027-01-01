@@ -27,7 +27,6 @@ const defaultRadios = radios.toSorted(
   (a, b) => (a.order ?? 0) - (b.order ?? 0)
 );
 
-/** Drawn by the server only; its script runs before the browser paints it. */
 export function FirstScreenMarkup() {
   return (
     <>
@@ -62,7 +61,6 @@ export function FirstScreenMarkup() {
                       </StationRowSubtitle>
                     </StationRowText>
                   </button>
-                  {/* The app's row button goes here. */}
                   <div className="w-7 shrink-0" />
                 </div>
               ))}
@@ -86,7 +84,6 @@ export function FirstScreenMarkup() {
   );
 }
 
-/** The page's first screen over `children`, until they have something to show. */
 export function FirstScreen({ children }: { children: React.ReactNode }) {
   const isHome = useLocation({ select: ({ pathname }) => pathname === "/" });
   const isUp = useIsFirstScreenUp() && isHome;
@@ -95,7 +92,6 @@ export function FirstScreen({ children }: { children: React.ReactNode }) {
   return (
     <>
       {isUp && import.meta.env.SSR ? (
-        // Invisible until its script has put in this browser's mode and stations.
         <div className={cn(className, "invisible")} data-first-screen>
           <FirstScreenMarkup />
         </div>
@@ -103,15 +99,12 @@ export function FirstScreen({ children }: { children: React.ReactNode }) {
       {isUp && !import.meta.env.SSR ? (
         <div
           className={className}
-          // React leaves content given as HTML alone until that text changes, so
-          // the server's markup stays, with what the script changed in it.
           // oxlint-disable-next-line react/no-danger -- always empty
           dangerouslySetInnerHTML={{ __html: "" }}
           data-first-screen
           suppressHydrationWarning
         />
       ) : null}
-      {/* Laid out while covered, so the app can take over focus and scroll. */}
       <div className={cn("flex min-h-0 flex-1 flex-col", isUp && "opacity-0")}>
         {children}
       </div>

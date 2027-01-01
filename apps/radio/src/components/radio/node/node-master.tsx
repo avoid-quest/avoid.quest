@@ -1,11 +1,9 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn, LevelMeter } from "@avoid.quest/ui";
 
 import { VolumeControl } from "@/components/audio/volume-control";
 import { useNodeMaster } from "@/lib/hooks/use-node-session";
 import { MASTER, levelReader } from "@/lib/player/level";
 
-/** How loud everything is, after the master volume. */
 function MasterMeter() {
   const read = levelReader(MASTER);
   return (
@@ -15,11 +13,6 @@ function MasterMeter() {
   );
 }
 
-/**
- * The main bus controls shared by Speakers and the phone: master volume
- * and mute, and a meter while anything plays. Kept free of React Flow for
- * the phone controls.
- */
 export function NodeMasterControls({ className }: { className?: string }) {
   const {
     masterMuted,

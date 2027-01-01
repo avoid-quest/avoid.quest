@@ -35,7 +35,6 @@ test("a sound is found by its track, and a station has no end", () => {
   modes.player = playerOf(60);
   expect(getDeckProgress("sound")).toEqual({ duration: 60, position: 7 });
   expect(getDeckSound("sound")?.deckId).toBe("deck-a");
-  // One that a deck doesn't play yet, or no more.
   expect(getDeckProgress("other")).toBeNull();
 });
 

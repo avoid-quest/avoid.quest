@@ -1,5 +1,3 @@
-/** What a DJ deck and a Node source know of what they play: its speed, format and type. */
-
 import type { StreamFormat } from "@/lib/audio/playback/stream-format";
 import { inferStreamFormat } from "@/lib/audio/playback/stream-format";
 import type { Radio } from "@/lib/audio/playback/types";
@@ -10,7 +8,6 @@ import {
   isStaticAudioMetadata,
 } from "@/lib/platform-types";
 
-/** Keeps a speed inside what the engine plays (0.5–2x). */
 export function clampSpeed(speed: number): number {
   if (!Number.isFinite(speed)) {
     return 1;
@@ -18,10 +15,6 @@ export function clampSpeed(speed: number): number {
   return Math.min(STRIP_SPEED.max, Math.max(STRIP_SPEED.min, speed));
 }
 
-/**
- * How a stream plays, HLS or progressive, by DJ's rule: a track's own
- * format, then the radio's, then Radio Browser's HLS flag, then the URL.
- */
 export function streamFormatOf(radio: Radio, streamUrl: string): StreamFormat {
   const metadata = radio.platformMetadata;
   if (metadata && "tracks" in metadata && metadata.tracks) {
@@ -43,7 +36,6 @@ export function streamFormatOf(radio: Radio, streamUrl: string): StreamFormat {
   return inferStreamFormat(streamUrl);
 }
 
-/** What a file is, as the `blob:` address of a picked one doesn't tell. */
 export function mimeTypeOf(
   { platformMetadata: metadata }: Radio,
   streamUrl: string

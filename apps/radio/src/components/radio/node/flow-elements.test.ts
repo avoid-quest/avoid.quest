@@ -496,7 +496,6 @@ describe("flow elements", () => {
     ).toEqual({
       "comp->speakers": "node-edge-live",
       "kexp->comp": "node-edge-live",
-      // A key never glows Live; its playing station thickens it instead.
       "kexp->key": "node-edge-key node-edge-key-live",
       "nts->gate": undefined,
     });
@@ -686,7 +685,6 @@ describe("flow elements", () => {
       }).map((edge) => [edge.id, edge.className])
     );
 
-    // NTS is soloed off air, yet its playing lane still keys the Compressor.
     expect(idle).toEqual(new Map());
     expect(classes).toEqual({
       "comp->speakers": "node-edge-live",
@@ -700,11 +698,7 @@ describe("flow elements", () => {
     for (const via of ["lane", "split"] as const) {
       expect(keyClass(false, via)).toBe("node-edge-key node-edge-key-live");
     }
-    // The Reverb folds into NTS's lane, and KEXP's solo leaves the lane's
-    // key tap on: the Compressor still hears the Reverb.
     expect(keyClass(true, "lane")).toBe("node-edge-key node-edge-key-live");
-    // Past a Split the Reverb is a point of its own, and KEXP's solo mutes
-    // NTS into it, so the Reverb's key is quiet.
     expect(keyClass(true, "split")).toBe("node-edge-key");
   });
 
@@ -779,7 +773,6 @@ describe("flow elements", () => {
       "split->gate": undefined,
     };
 
-    // A soloed branch cable.
     expect(
       classesOf(
         graph([
@@ -788,7 +781,6 @@ describe("flow elements", () => {
         ])
       )
     ).toEqual(compOnly);
-    // A soloed chain on the split itself.
     expect(
       classesOf(
         graph(
@@ -800,7 +792,6 @@ describe("flow elements", () => {
         )
       )
     ).toEqual(compOnly);
-    // Two cables on one port: the soloed one plays.
     expect(
       classesOf(
         graph([
@@ -809,8 +800,6 @@ describe("flow elements", () => {
         ])
       )
     ).toEqual(compOnly);
-    // A soloed cable on one port and a soloed chain on another: both play,
-    // and only the branch with neither is left out.
     expect(
       classesOf(
         graph(
@@ -831,7 +820,6 @@ describe("flow elements", () => {
       "split->verb": undefined,
       "verb->merge": undefined,
     });
-    // No solo: every branch plays.
     expect(
       classesOf(
         graph([
@@ -872,7 +860,6 @@ describe("flow elements", () => {
               ]
             : []),
           wire("kexp->split", "src-kexp", "split"),
-          // The soloed branch is muted, so only the dry signal plays.
           wire("split->comp", "split", "comp", {
             muted: true,
             solo: true,
@@ -926,7 +913,6 @@ describe("flow elements", () => {
       );
     };
 
-    // Closed: the dry signal skips the branches and joins at the Merge.
     expect(classes(0.5, "merge")).toEqual({
       "comp->merge": undefined,
       "gate->merge": undefined,
@@ -936,7 +922,6 @@ describe("flow elements", () => {
       "split->gate": undefined,
     });
     expect(classes(1, "merge")["merge->speakers"]).toBeUndefined();
-    // Open: the dry signal rides beside each port's cables to their ends.
     expect(classes(0.5, "desk")).toEqual({
       "comp->merge": "node-edge-live",
       "gate->desk": "node-edge-live",
@@ -949,8 +934,6 @@ describe("flow elements", () => {
       "gate->desk": undefined,
       "merge->speakers": undefined,
     });
-    // The output trim turns the dry signal down with the wet, unless it
-    // moves; a switched-off Split passes everything, its trim and all.
     for (const into of ["merge", "desk"] as const) {
       expect(classes(0.5, into, { outputGain: 0 })).toMatchObject({
         "merge->speakers": undefined,
@@ -1045,8 +1028,6 @@ describe("flow elements", () => {
       return { dry: dry && { muted: dry.muted, to: dry.to.id }, glow };
     };
 
-    // Through an FX or straight to an output, the cable's own mute or gain
-    // stays on its wet signal; the dry cable beside it plays on.
     for (const trim of [{ muted: true }, { gain: 0 }]) {
       for (const through of ["gate", "desk"] as const) {
         expect(mixOf(0.5, trim, through)).toEqual({
@@ -1137,7 +1118,6 @@ describe("flow elements", () => {
     });
     const plan = compile(duck);
 
-    // The talk slot is empty, so the Compressor has nothing to listen to.
     expect(key(duck, idleKeys(duck, plan))).toEqual([
       {
         ariaLabel:
@@ -1220,7 +1200,6 @@ test("50-node drag frames reuse input feedback and Merge presentation until the 
       selected: true,
     });
   }
-  // Neither feedback traversal nor Merge edge filtering can run without reading edges.
   expect(reads).toBe(initialReads);
   expect(
     toFlowNodes(graph, options).find((node) => node.id === "input-0")?.position

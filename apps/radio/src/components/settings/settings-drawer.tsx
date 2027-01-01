@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Drawer,
   DrawerContent,
@@ -42,7 +41,6 @@ export function SettingsDrawer({
   return (
     <Drawer
       onOpenChange={(nextOpen, eventDetails) => {
-        // Escape during a keyboard reorder cancels the drag, not the drawer.
         if (
           !nextOpen &&
           eventDetails.reason === "escape-key" &&

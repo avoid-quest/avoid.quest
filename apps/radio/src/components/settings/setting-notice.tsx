@@ -7,7 +7,6 @@ import {
 import { InfoIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** What one has to know before the settings below it, and what to do about it. */
 export function SettingNotice({
   action,
   children,

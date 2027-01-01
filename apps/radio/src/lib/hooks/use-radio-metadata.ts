@@ -13,14 +13,8 @@ import type {
 
 const RETRY_INTERVAL_MS = 60_000;
 const PREVIEW_RETRY_INTERVAL_MS = 5 * 60_000;
-/** A service may name the last song for a while: at most 120 requests an hour. */
 const MIN_REFRESH_INTERVAL_MS = 30_000;
 
-/**
- * The server says when what it told can change: when the show or the song
- * ends. A station that said nothing is asked again later, and one that isn't
- * playing much later.
- */
 export function radioMetadataRefreshInterval(
   response: RadioMetadataResponse | undefined,
   dataUpdatedAt: number,
@@ -135,7 +129,6 @@ export function useRadioMetadata({
 }: {
   radio: Radio | null;
   poll: boolean;
-  /** Poll in a hidden tab too, for a song that shows outside of it. */
   background?: boolean;
   enabled?: boolean;
   visible?: boolean;
@@ -160,7 +153,6 @@ export function useRadioMetadata({
       }
       return fetchRadioMetadata(streamUrl, metadataConfig, signal);
     },
-    // Until the answer is there, what was on at the last visit and still is.
     placeholderData: (): RadioMetadataResponse | undefined => {
       const data = isEligible && streamUrl ? lastOnAir(streamUrl) : undefined;
       return data && { data, ok: true };
@@ -218,7 +210,6 @@ export function useRadioMetadata({
     error: unsupported ? null : error,
     isLoading: query.isLoading,
     isSupported,
-    // While nobody says what came next, a show still ends when it said it would.
     metadata: error && metadata && isOver(metadata) ? null : metadata,
   };
 }

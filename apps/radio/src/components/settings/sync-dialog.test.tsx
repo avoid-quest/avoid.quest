@@ -20,7 +20,6 @@ import { JSDOM } from "jsdom";
 import { toast } from "sonner";
 
 import type { SyncChanges } from "@/lib/collections/radios";
-// biome-ignore lint/performance/noNamespaceImport: spy on the dismissal write and restore it.
 import * as radios from "@/lib/collections/radios";
 import { applyRootSyncChanges } from "@/lib/root/root-bootstrap";
 
@@ -78,7 +77,6 @@ beforeEach(() => {
 });
 afterEach(async () => {
   cleanup();
-  // Flush Radix's deferred focus cleanup before restoring this DOM's globals.
   await act(() => jest.advanceTimersByTimeAsync(0));
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
@@ -287,7 +285,6 @@ test("deferring an update also defers the new station that needs its stream", as
     deletions: [],
     updates: [],
   });
-  // It is offered again with the update instead of being remembered as skipped.
   expect(dismiss).not.toHaveBeenCalled();
 });
 

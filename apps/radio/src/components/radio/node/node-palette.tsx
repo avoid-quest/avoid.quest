@@ -1,5 +1,4 @@
 import { describeEffect } from "@avoid.quest/media/opendaw";
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Dialog,
   DialogContent,
@@ -52,33 +51,16 @@ import { nativeNodeWidth } from "./native-strip-nodes";
 import { nodeIcon } from "./node-icons";
 import { useNodeDevices } from "./use-node-devices";
 
-/** Where the palette was opened from, and so where its pick lands. */
 export type PaletteRequest = {
-  /** Cable-drop probes for this immutable graph; enrich with live devices/stations. */
   available?: { graph: NodeGraph; entries: readonly PaletteEntry[] };
-  /** Flow position for the new node's top-left; a free spot when absent. */
   position?: { x: number; y: number };
-  /** A cable dropped on empty space: the palette narrows to what fits it. */
   from?: PaletteFrom | null;
-  /**
-   * Which edge of the new node `position.x` names. "right" lands a picked
-   * node's output port under a cable dragged back from an input, whatever
-   * its width.
-   */
   edge?: "left" | "right";
-  /**
-   * Where a cable was let go in space, in flow coordinates. The canvas
-   * moves the picked node, once measured, so the port the cable takes sits
-   * level with it.
-   */
   drop?: { x: number; y: number };
-  /** A cable selected with I: the pick goes into it. */
   into?: string | null;
-  /** An FX node's "Swap effect…": the pick replaces its effect. */
   swap?: string | null;
 };
 
-/** A Station's node frame (w-60), and the width of anything not drawn as a module. */
 const STATION_WIDTH = 240;
 
 function drawnWidth(type: NodeType): number {
@@ -97,7 +79,6 @@ function drawnWidth(type: NodeType): number {
   return STATION_WIDTH;
 }
 
-/** Keys that type into a field or act inside a menu or dialog. */
 const SHORTCUT_IGNORED_TARGETS =
   "input, textarea, select, [contenteditable=true], [role=menu], [role=listbox], [role=dialog], [role=alertdialog]";
 
@@ -109,14 +90,9 @@ export function isShortcutIgnored(target: EventTarget | null): boolean {
   );
 }
 
-/** Controls on a node that act on their own keys, Backspace and C included. */
 const CANVAS_KEY_IGNORED_CONTROLS =
   "button, a[href], [role=button], [role=slider], [role=menuitem], [role=switch], [role=checkbox]";
 
-/**
- * Canvas keys (C, Delete) act from the canvas, or with nothing focused;
- * not from a field, a dialog, a control on a node, the Stage or the Rack.
- */
 export function isCanvasKey(
   target: EventTarget | null,
   canvas: HTMLElement | null
@@ -132,7 +108,6 @@ export function isCanvasKey(
   );
 }
 
-/** `/` opens the palette, unless typing or inside a menu or dialog. */
 export function usePaletteShortcut(onOpen: () => void) {
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the / key, from anywhere on the page
   useEffect(() => {
@@ -168,7 +143,6 @@ const NODE_DESCRIPTIONS: Partial<Record<NodeType, string>> = {
   merge: "Joins a split's branches back into one",
   MidSideComposite: "The middle and the sides down their own branches",
   pan: "The station's own panner, right after it",
-  // Platform names stay out, so typing one finds its own Track first.
   platform: "Search every platform, or paste a link",
   speakers: "The main output",
   station: "An empty slot; pick its station from its search",
@@ -220,7 +194,6 @@ function toItem(entry: PaletteEntry): PaletteItem {
   }
   let description = NODE_DESCRIPTIONS[entry.type];
   if (entry.radio) {
-    // Where a station is keeps the cards one line; its blurb would not.
     description =
       formatLocation(entry.radio.placeTitle, entry.radio.countryTitle) ||
       "Station";
@@ -252,21 +225,16 @@ function toSections(
 }
 
 type NodePaletteProps = {
-  /** null while closed. */
   request: PaletteRequest | null;
   onClose: () => void;
-  /** Stations a Station entry can come filled with. */
   radios: readonly Radio[];
   onLoadTemplate: (template: NodeTemplateId) => void;
-  /** A node the palette added, e.g. to pan it into view. */
   onAdded?: (nodeId: string, request: PaletteRequest) => void;
-  /** Phones get a bottom drawer instead of a dialog. */
   isPhone?: boolean;
   validateOptions?: ValidateOptions;
   store?: NodeStore;
 };
 
-/** The palette's heading, hints and empty text for what it was opened for. */
 function paletteCopy(request: PaletteRequest | null) {
   if (request?.swap) {
     return {
@@ -300,15 +268,6 @@ function paletteCopy(request: PaletteRequest | null) {
   };
 }
 
-/**
- * The add-node palette: Sources, FX, Routing, Outputs and Templates in the effect
- * picker's search-and-cards body. Sources list each audio input and Outputs
- * each output device the browser lists, the latter only where it can
- * choose an output. Picking a node adds it as one undo step,
- * wired into a dropped cable if there was one, inserted into a cable picked
- * with I, else a Station to Speakers. Opened for "Swap effect…", it lists
- * the effects an FX can become and swaps it in place.
- */
 export function NodePalette({
   request,
   onClose,
@@ -321,7 +280,6 @@ export function NodePalette({
 }: NodePaletteProps) {
   const graph = useNodeGraph(store);
   const open = request !== null && graph !== null;
-  // Each input and output the browser lists gets its own entry.
   const devices = useNodeDevices({ enabled: open });
   const from = request?.from ?? null;
   const into = request?.into ?? null;

@@ -37,7 +37,6 @@ function isMidiMapping(value: unknown): value is StoredMidiMapping {
   );
 }
 
-/** A saved mapping with all of its transform, or undefined for what isn't one. */
 export function readMidiMapping(value: unknown): MidiMapping | undefined {
   if (!isMidiMapping(value)) {
     return undefined;

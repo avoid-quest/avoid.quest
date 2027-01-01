@@ -246,7 +246,6 @@ function validateMixcloudItem(item: PlatformItem): PlatformItem {
   return item;
 }
 
-/** Radio's own relay, or the host that has the recording. */
 function validateEpisode(item: PlatformItem): PlatformItem {
   const isPlayable =
     item.streamUrl.startsWith(`${EPISODE_RELAY_PATH}?`) ||
@@ -403,13 +402,6 @@ type SpotifyItemDependencies = {
   youtube: SpotifyYouTubeSource;
 };
 
-/**
- * A Spotify link, played through the matching YouTube upload. Spotify's
- * metadata comes from the app server (its pages send no CORS headers); the
- * match runs here, on `youtube`, as the radio's YouTube links do. An album
- * or playlist matches its first playable track; the rest keep their
- * `spotify:track:<id>` placeholders until they play.
- */
 export async function resolveSpotifyItem(
   url: string,
   {
@@ -541,7 +533,6 @@ export async function searchShows(
   return result.data.results;
 }
 
-/** A list by its name, with the first page of what is in it. */
 export async function openSourceList(
   url: string,
   signal?: AbortSignal
@@ -567,7 +558,6 @@ export async function readSourceList(
   return result.data;
 }
 
-/** The first page of each of these lists, or null for one that can't be read. */
 export async function readSourceLists(
   urls: string[],
   signal?: AbortSignal

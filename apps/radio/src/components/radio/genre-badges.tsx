@@ -28,14 +28,11 @@ function isPlaceholderMetadataValue(value: string): boolean {
 }
 
 const GENRE_SEPARATOR_PATTERN = /[,;|]/u;
-// "Rock/Pop" is two genres; a spaced "R&B / Soul" stays one label.
 const GENRE_SLASH_PATTERN = /(?<=\S)\/(?=\S)/u;
 
-/** Distinct genres, keeping the first spelling and dropping placeholders. */
 export function splitGenres(genre?: string | null): string[] {
   const genres = new Map<string, string>();
   const parts = (genre?.split(GENRE_SEPARATOR_PATTERN) ?? [])
-    // Drop "n/a" before "/" splits it into "n" and "a".
     .filter((part) => !isPlaceholderMetadataValue(part))
     .flatMap((part) => part.split(GENRE_SLASH_PATTERN));
   for (const part of parts) {
@@ -48,7 +45,6 @@ export function splitGenres(genre?: string | null): string[] {
   return [...genres.values()];
 }
 
-/** Genres as small outline pills, in Details. */
 export function GenreBadges({
   genre,
   className,

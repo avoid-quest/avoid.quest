@@ -26,11 +26,6 @@ import { effectIcon } from "@/components/audio/effect-constants";
 import { isEffectNodeType } from "@/lib/node-graph/catalogue";
 import type { NodeType } from "@/lib/node-graph/schema";
 
-/**
- * The icon tile a node type wears on the canvas and in the palette. Effects
- * keep the icons the effect rack gives them, but the splits and Merge read
- * as routing; category reads from the tile, never from a header colour.
- */
 const NODE_ICONS: Partial<Record<NodeType, LucideIcon>> = {
   AudioEffectComposite: SplitIcon,
   clock: ClockIcon,

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn, Popover, PopoverContent, PopoverTrigger } from "@avoid.quest/ui";
 
 import { BranchControls, branchSummary } from "./branch-controls";
@@ -8,19 +7,8 @@ import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { BranchEdgeData } from "./flow-elements";
 import { keepControlKeys } from "./module-frame";
 
-/**
- * Branch Edge
- *
- * A cable out of a Split, Stereo Split or Band Split is a branch, and it
- * carries that branch's gain, pan, mute and solo. It draws as a plain wire
- * with a small tag at its middle ("2", "L", "Mid", plus what is set), and
- * the tag opens the branch's controls. The inspector lists the same
- * controls for every branch, so a phone reaches them from the Rack.
- */
-
 export type BranchFlowEdge = FlowEdge<BranchEdgeData, "branch">;
 
-/** A branch cable on the canvas: the wire, and its tag with the controls. */
 export function BranchEdge({
   id,
   data,

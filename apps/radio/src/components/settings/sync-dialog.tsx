@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
   Checkbox,
@@ -124,10 +123,6 @@ function getDescription(changes: SyncChanges) {
   return hasUpdates ? updated : added;
 }
 
-/**
- * Remember skipped additions. The library change stands even if this write
- * fails, so the dialog still closes; the stations may just be offered again.
- */
 function dismissAdditions(names: string[]): void {
   if (names.length === 0) {
     return;
@@ -148,7 +143,6 @@ export function SyncDialog({
   onApply,
 }: SyncDialogProps) {
   const [isApplying, setIsApplying] = useState(false);
-  // Track which items are selected for sync
   const [selectedUpdates, setSelectedUpdates] = useState<Set<string>>(
     new Set(changes.updates.map((u) => u.existing.id))
   );
@@ -156,8 +150,6 @@ export function SyncDialog({
     new Set(changes.additions.map((a) => a.name))
   );
 
-  // A new station that takes over another station's old stream can only be
-  // added with that station's update, so their selections move together.
   const dependencies = getAdditionDependencies(changes);
   const isWaiting = (name: string, updates: Set<string>) =>
     dependencies.get(name)?.some(({ existing }) => !updates.has(existing.id)) ??
@@ -191,8 +183,6 @@ export function SyncDialog({
     setSelectedAdditions(next);
   };
 
-  // Skipped stations are remembered, except those waiting on a deferred
-  // update: they are offered again with it.
   const dismissSkipped = (selected: Set<string>, updates: Set<string>) => {
     dismissAdditions(
       changes.additions
@@ -212,7 +202,6 @@ export function SyncDialog({
         additions: changes.additions.filter((a) =>
           selectedAdditions.has(a.name)
         ),
-        // Deletions are auto-applied, not shown in dialog
         deletions: [],
         updates: changes.updates.filter((u) =>
           selectedUpdates.has(u.existing.id)
@@ -226,7 +215,6 @@ export function SyncDialog({
       );
     }
     setIsApplying(false);
-    // Only dismiss unselected additions after the library was saved.
     if (isSaved) {
       dismissSkipped(selectedAdditions, selectedUpdates);
       onOpenChange(false);
@@ -234,7 +222,6 @@ export function SyncDialog({
   };
 
   const handleSkip = () => {
-    // Updates come back on the next launch; additions are remembered as skipped.
     dismissSkipped(new Set(), new Set());
     onOpenChange(false);
   };

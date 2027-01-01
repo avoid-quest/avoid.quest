@@ -10,14 +10,11 @@ type RadioLogoProps = Pick<
 > & {
   logoUrl?: string;
   name: string;
-  /** `full` is as large as the place it stands in. */
   size?: "sm" | "md" | "full";
   fallbackIcon?: React.ReactNode;
-  /** In rows that already show the name beside the logo: empty alt text. */
   decorative?: boolean;
 };
 
-/** A station's logo, whole, whatever its shape. */
 export function RadioLogo({
   corners = "sm",
   logoUrl,
@@ -35,7 +32,6 @@ export function RadioLogo({
         size === "sm" && "size-8",
         size === "md" && "size-10",
         size === "full" && "size-full",
-        // The lock screen needs more room around a square one than a place this small.
         // oxlint-disable-next-line shadcn/no-restyle -- kit: a MediaArtwork's picture reaches its edges; a logo that isn't square keeps 2 px from them. Room around a whole picture would replace this.
         square ? "[&>img]:scale-135" : "[&>img]:p-0.5"
       )}

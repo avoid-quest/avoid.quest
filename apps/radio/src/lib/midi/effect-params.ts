@@ -21,7 +21,6 @@ export const findChain = (
     ? effect.chains.find(({ id }) => id === chainId)
     : undefined;
 
-/** Where the mappings of a knob were saved while kit had a name of its own for it. */
 export function formerTarget(
   prefix: string,
   type: string,

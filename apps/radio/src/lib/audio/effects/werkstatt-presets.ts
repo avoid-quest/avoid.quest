@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Derived from openDAW; see THIRD_PARTY_NOTICES.md for attribution and changes.
+/*! SPDX-License-Identifier: AGPL-3.0-or-later. Derived from openDAW; see THIRD_PARTY_NOTICES.md for attribution and changes. */
 import { DEFAULT_WERKSTATT_SOURCE } from "@avoid.quest/media/opendaw";
 
 export type WerkstattPreset = {
@@ -16,8 +15,6 @@ export type WerkstattPreset = {
   source: string;
 };
 
-// These six sources are the official examples from the openDAW source snapshot
-// pinned in OPENDAW_WERKSTATT_RESEARCH.md.
 const HARD_CLIPPER = `// @label Hard Clipper
 // @param threshold 0.5 0.1 1.0 linear
 // @param soft false

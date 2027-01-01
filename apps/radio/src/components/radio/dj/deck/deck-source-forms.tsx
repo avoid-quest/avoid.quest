@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button } from "@avoid.quest/ui";
 
 import type { Radio } from "@/lib/audio";
@@ -17,7 +16,6 @@ import type { DeckPanelContentKind } from "./deck-panel-helpers";
 
 type LoadSource = ReturnType<typeof useDeckAState>["loadSource"];
 
-/** What the forms put on a deck. A file tells why it failed, or null. */
 export function deckLoads(loadSource: LoadSource) {
   const loadFile = async (
     intent: Extract<
@@ -67,7 +65,6 @@ const SEARCHED = [
   "radiogarden",
 ] as const;
 
-/** The form for a kind of source that was picked for the deck, and has yet to say which. */
 export function PendingSourceForm({
   deckId,
   kind,
@@ -116,10 +113,8 @@ export function PendingSourceForm({
   }
 }
 
-/** The forms that change what is on a deck. */
 export type SourceForm = "device" | "file" | "picker" | "url";
 
-/** `form`, if it fits what is on the deck. */
 export function fittingForm(
   form: SourceForm | null,
   metadata: PlatformMetadata | undefined,
@@ -148,7 +143,6 @@ export function SourceChangeForm({
   onClose: () => void;
   radios: Radio[];
 }) {
-  // The form stays open until the new file loads, so a failure shows in it with what was typed.
   const closeOnLoad = async (
     loading: Promise<string | null>
   ): Promise<string | null> => {

@@ -21,10 +21,8 @@ const redactOutputSettings = ({
 
 type KitPlayer = NonNullable<typeof modes.player>;
 
-/** Node calls a channel or a speaker by its kind and what is in the patch, which may be a station's name. */
 const kindOf = (id: string): string => id.replace(/:.*$/su, "");
 
-/** What the player says of itself, without a station's name or address, or a device. */
 function describePlayer({
   latency,
   state,
@@ -63,7 +61,6 @@ const NOTHING: Pick<KitPlayer, "latency" | "state"> = {
   state: { channels: {}, lead: undefined, outputs: {} },
 };
 
-/** What "Capture audio diagnostic" in the settings gives, to be sent along with a complaint. */
 export async function captureAudioDiagnostic(durationMs = 5000) {
   const start = describePlayer(modes.player ?? NOTHING);
   await delay(durationMs);

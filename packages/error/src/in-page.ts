@@ -13,7 +13,6 @@ type LoadSdk = () => Promise<{
   startSentry: (config: PageSentryConfig) => Sdk;
 }>;
 
-/** So that an error in a loop doesn't fill the memory while nobody can report it. */
 const MOST_KEPT = 50;
 
 let begin: (() => Promise<Sdk>) | undefined;
@@ -21,7 +20,6 @@ let sdk: Sdk | undefined;
 let loading: Promise<void> | undefined;
 let kept: (Report | ErrorEvent | PromiseRejectionEvent)[] = [];
 
-/** Tells Sentry of what it would have heard by itself, marked as it does that. */
 function handOver(to: Sdk, what: ErrorEvent | PromiseRejectionEvent): void {
   const isRejection = "reason" in what;
   const error: unknown = isRejection
@@ -37,7 +35,6 @@ function keep(what: (typeof kept)[number]): void {
   if (kept.length < MOST_KEPT) {
     kept.push(what);
   }
-  // It asks again with the next error if nobody answers.
   // oxlint-disable-next-line no-use-before-define -- the two need each other: loading Sentry stops this one
   loadSentry().catch(() => undefined);
 }
@@ -63,7 +60,6 @@ async function startReporting(load: () => Promise<Sdk>): Promise<void> {
   }
 }
 
-/** Loads Sentry and hands over what went wrong before. */
 export function loadSentry(): Promise<void> {
   if (!begin) {
     return Promise.resolve();
@@ -72,10 +68,6 @@ export function loadSentry(): Promise<void> {
   return loading;
 }
 
-/**
- * Keeps what goes wrong on this page until Sentry has loaded, as Sentry's own
- * loader script does. An error brings it at once.
- */
 export function keepErrors(
   config: PageSentryConfig,
   load: LoadSdk = () => import("./sdk")
@@ -91,7 +83,6 @@ export function keepErrors(
   window.addEventListener("unhandledrejection", keep);
 }
 
-/** What `index.ts` uses of `@sentry/core`, in a page: see "imports" in package.json. */
 export const isEnabled: Sdk["isEnabled"] = () =>
   sdk ? sdk.isEnabled() : begin !== undefined;
 
@@ -103,6 +94,5 @@ export const withScope = (report: Report): void => {
   }
 };
 
-/** Only a report asks for it, and those wait for Sentry. */
 export const captureException: Sdk["captureException"] = (...error) =>
   sdk?.captureException(...error) ?? "";

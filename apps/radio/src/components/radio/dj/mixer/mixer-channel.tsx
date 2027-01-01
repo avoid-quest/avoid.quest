@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioSlider as Slider } from "@avoid.quest/ui";
 
 import { ControlCaption } from "@/components/audio/control-caption";
@@ -36,8 +35,6 @@ function ChannelBody({
 }) {
   const label = deckId === "deck-a" ? "A" : "B";
   const prefix = `${deckId}:`;
-  // Every write persists the whole DJ session, so a drag writes at ~30fps
-  // rather than at pointer rate.
   const setVolume = useThrottledParam(deck.setVolume);
   const setChannelFilter = useThrottledParam(deck.setChannelFilter);
   const setEffectsDryWet = useThrottledParam(deck.setEffectsDryWet);
@@ -164,10 +161,6 @@ function MixerChannelB(props: MixerChannelProps) {
   return <ChannelBody deck={deck} {...props} />;
 }
 
-/**
- * One mixer channel, laid out like a desk: knobs for the set-and-forget
- * controls on top, a long fader with its meter for the level you ride.
- */
 export function MixerChannel(props: MixerChannelProps) {
   return props.deckId === "deck-a" ? (
     <MixerChannelA {...props} />

@@ -1,16 +1,8 @@
-/**
- * EQ Frequency Response Calculator
- *
- * Computes combined frequency response for the 7-band Revamp EQ with
- * openDAW's lib-dsp biquads, configured the way the Revamp processor does.
- */
-
 import { BiquadCoeff, gainToDb } from "@opendaw/lib-dsp";
 
 import type { EffectConfig } from "../effects/types.js";
 import { numberOf } from "../effects/values.js";
 
-// Floor for silent bins, so the curve stays finite (-200 dB).
 const MIN_GAIN = 1e-10;
 
 type EQBandResponse = {
@@ -19,9 +11,7 @@ type EQBandResponse = {
 };
 
 export type EQCurveResult = {
-  /** Combined frequency response in dB */
   totalDb: Float32Array;
-  /** Individual band responses (for visualization) */
   bands: {
     highPass: EQBandResponse;
     lowShelf: EQBandResponse;
@@ -33,14 +23,6 @@ export type EQCurveResult = {
   };
 };
 
-/**
- * Compute frequency response for the 7-band Revamp EQ.
- *
- * @param config - A Revamp, with all band parameters
- * @param frequencies - Array of frequencies in Hz to compute response at
- * @param sampleRate - Audio sample rate (default 48000)
- * @returns Combined and individual band responses in dB
- */
 export function computeEQCurve(
   config: EffectConfig,
   frequencies: Float32Array,
@@ -50,7 +32,6 @@ export function computeEQCurve(
   const magnitude = new Float32Array(frequencies.length);
   const phase = new Float32Array(frequencies.length);
 
-  // Pass filters cascade `order` identical biquads, as BiquadStack does.
   const respond = (
     enabled: boolean,
     coeff: BiquadCoeff,
@@ -72,7 +53,6 @@ export function computeEQCurve(
       enabled: Reflect.get(config, `${band}.enabled`) === true,
       frequency: read("frequency") / sampleRate,
       gain: read("gain"),
-      // openDAW counts the filters after the first.
       order: read("order") + 1,
       q: read("q"),
     };

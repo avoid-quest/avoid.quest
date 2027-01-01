@@ -17,11 +17,6 @@ export type PlatformSourceIcon =
   | (typeof PLATFORM_SOURCE_DEFINITIONS)[number]["icon"]
   | (typeof SPOTIFY_SOURCE_STYLE)["icon"];
 
-/**
- * The icon a platform source wears in DJ's library and on Node's Track and
- * File, tinted with its colour by the caller. Streaming platforms share the
- * globe.
- */
 export function platformSourceIcon(icon: PlatformSourceIcon): LucideIcon {
   switch (icon) {
     case "audio-input": {

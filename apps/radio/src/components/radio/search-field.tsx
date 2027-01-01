@@ -5,7 +5,6 @@ type SearchFieldProps = Omit<SearchInputProps, "loading" | "type"> & {
   isSearching?: boolean;
 };
 
-/** The one search input: icon, compact height, spinner while a search runs. */
 export function SearchField({
   className,
   inputClassName,

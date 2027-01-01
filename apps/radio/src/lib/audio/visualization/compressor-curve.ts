@@ -1,26 +1,9 @@
-/**
- * Compressor Transfer Curve Calculator
- *
- * Computes the static input/output curve with openDAW's CTAG gain computer,
- * the same one the compressor runs. Auto makeup follows the programme's
- * average reduction over time rather than the input level, so it has no
- * place on a static curve.
- */
-
 import { dbToGain, gainToDb } from "@opendaw/lib-dsp";
 import { GainComputer } from "@opendaw/lib-dsp/ctagdrc";
 
 import type { EffectConfig } from "../effects/types.js";
 import { numberOf } from "../effects/values.js";
 
-/**
- * Compute the compressor's output level for each input level.
- *
- * @param config - A Compressor: input gain, threshold, ratio, knee and makeup (dB) and the
- *   device's dry/wet mix
- * @param inputDb - Input levels in dB
- * @returns Output levels in dB
- */
 export function computeCompressorCurve(
   config: EffectConfig,
   inputDb: Float32Array

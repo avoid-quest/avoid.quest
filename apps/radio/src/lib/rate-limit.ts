@@ -55,7 +55,6 @@ function formatRateLimitKey(
 const isDevelopment = (): boolean => process.env.NODE_ENV === "development";
 
 function reportRateLimitFailure(code: string): void {
-  // The binding's exception can contain its raw IP key. Report only the fault.
   captureError(
     new AppError({
       category: "infrastructure",
@@ -66,10 +65,6 @@ function reportRateLimitFailure(code: string): void {
   );
 }
 
-/**
- * The limiter could not decide: development lets the request through, any
- * other environment fails closed. `report` sends the fault to error tracking.
- */
 const undecided = (
   identifier: string,
   code: string,
@@ -88,14 +83,6 @@ const undecided = (
   );
 };
 
-/**
- * Checks a request against the Cloudflare Rate Limit binding and logs the
- * outcome when it is not a plain pass. Never fails: a missing subject, env or
- * binding, or a binding error, refuses the request outside development.
- * @param env - The Cloudflare environment bindings
- * @param identifier - Unique identifier for this rate limit (e.g., 'radio-metadata')
- * @param subject - Trusted subject to rate limit against
- */
 export const checkRateLimitEffect = (
   env: RateLimitEnv | undefined,
   identifier: string,
@@ -112,7 +99,6 @@ export const checkRateLimitEffect = (
     );
   }
   return Effect.try({
-    // A throwing binding getter can expose internal details: drop it.
     catch: () => "RATE_LIMIT_CHECK_FAILED" as const,
     try: () => env["proxy-rate-limit"],
   }).pipe(
@@ -125,7 +111,6 @@ export const checkRateLimitEffect = (
         );
       }
       return Effect.tryPromise({
-        // The binding's error can contain its raw IP key: drop it.
         catch: () => "RATE_LIMIT_CHECK_FAILED" as const,
         try: async (): Promise<RateLimitResult> => {
           const key = formatRateLimitKey(identifier, subject);
@@ -142,7 +127,6 @@ export const checkRateLimitEffect = (
   );
 };
 
-/** {@link checkRateLimitEffect} on the Worker runtime and its JSON logger. */
 export function checkRateLimit(
   env: RateLimitEnv | undefined,
   identifier: string,

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import type { KnobMapping } from "@avoid.quest/media/opendaw";
 import {
   AudioKnob,
@@ -50,29 +49,8 @@ import type { Verdict } from "@/lib/node-graph/validate";
 
 import type { Position, useUpdateNodeInternals } from "./flow-adapter";
 
-/**
- * Module Frame
- *
- * The chrome FX and native strip nodes share: a flat card of fixed width,
- * a header with an icon tile, the title, an optional enable switch and a
- * menu, and a body of 64 px control columns. Each control has a sans label
- * above an uncaptioned knob, so no mono caps reach node chrome.
- */
-
-/**
- * React Flow skips drag and wheel zoom on these, so controls work. What a
- * finger slides or scrolls itself has "nopan", too: from anywhere else it
- * moves the canvas.
- */
 export const INTERACTIVE = "nodrag nowheel";
 
-/**
- * Keeps a node control's keys on the node: an arrow turns a knob instead of
- * moving the node, and Enter, Escape or Delete don't select, deselect or
- * delete it. A menu or select portals out of the node but still bubbles
- * through React, so its keys stop here too. Chords like Cmd+Z go on to the
- * app's shortcuts, so undo works from a focused knob.
- */
 export function keepControlKeys(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.length === 1) {
     return;
@@ -80,22 +58,13 @@ export function keepControlKeys(event: KeyboardEvent) {
   event.stopPropagation();
 }
 
-/** One control column: the shared Knob's own width (w-16). */
 export const CONTROL_COLUMN_PX = 64;
-/** A body shows at most this many columns: the first layout row. */
 export const MAX_CONTROL_COLUMNS = 4;
 const COLUMN_GAP_PX = 8;
 const BODY_PADDING_PX = 16;
-/** A fader release lands after the 32 ms param throttle's trailing call. */
 export const RELEASE_DELAY_MS = 48;
-/**
- * A wheel turn is one undo step, taken once the wheel has been still this
- * long: a trackpad sends dozens of ticks a second, and a step per tick
- * would push the whole undo history out in a few seconds of scrolling.
- */
 export const WHEEL_SETTLE_MS = 300;
 
-/** The control a gesture is on: a knob or slider, else the element itself. */
 function gestureControl(event: SyntheticEvent): EventTarget | null {
   const { target } = event;
   return target instanceof Element
@@ -110,7 +79,6 @@ type PendingStep = {
   wheel: boolean;
 };
 
-/** Takes the pending step now, if there is one. */
 function takeStep(pending: RefObject<PendingStep | null>): void {
   const step = pending.current;
   if (!step) {
@@ -121,14 +89,6 @@ function takeStep(pending: RefObject<PendingStep | null>): void {
   step.release();
 }
 
-/**
- * Where a group of controls takes its undo steps. A pointer or key release
- * takes one once the knob throttle's trailing call has landed; a wheel turn
- * takes one once the wheel settles. A step still pending when the next
- * gesture starts, or when the wheel moves to another control, is taken
- * there and then, so each gesture is its own step. A wheel listener on a
- * control stops the event, so the wheel is heard in the capture phase.
- */
 export function useReleaseStep(onRelease: () => void) {
   const pending = useRef<PendingStep | null>(null);
   const flush = () => takeStep(pending);
@@ -158,7 +118,6 @@ export function useReleaseStep(onRelease: () => void) {
   };
 }
 
-/** The node width for `columns` controls, never narrower than `minColumns`. */
 export function moduleWidth(columns: number, minColumns: number): number {
   const count = Math.min(MAX_CONTROL_COLUMNS, Math.max(minColumns, columns, 1));
   return (
@@ -175,7 +134,6 @@ export function ModuleFrame({
 }: {
   width: number;
   minHeight?: number;
-  /** An enabled effect: the canon `border-primary/20 bg-primary/5`. */
   on: boolean;
   selected?: boolean;
   children: ReactNode;
@@ -189,7 +147,6 @@ export function ModuleFrame({
       )}
       style={{ minHeight, width }}
     >
-      {/* The tint sits on an opaque card so cables never show through. */}
       <div className={cn("rounded-md", on && "bg-primary/5")}>{children}</div>
     </div>
   );
@@ -211,14 +168,10 @@ export function ModuleHeader({
   title: string;
   on: boolean;
   badge?: ReactNode;
-  /** Set on effects: the header carries their enable switch. */
   enabled?: boolean;
   onEnabledChange?: (enabled: boolean) => void;
-  /** Opens every param in the inspector. */
   onInspect?: () => void;
-  /** Set when the node has params to put back; a Merge has none. */
   onReset?: () => void;
-  /** Set on an FX that can become another effect, keeping its cables. */
   onSwap?: () => void;
   onRemove: () => void;
 }) {
@@ -298,13 +251,6 @@ export function ModuleHeader({
   );
 }
 
-/**
- * The body's control row. Keys stay here (`keepControlKeys`): an arrow on a
- * focused knob turns it instead of moving the node, and Delete or C don't
- * reach the canvas.
- * A pointer or key release, or a wheel turn once it settles, is where the
- * patch takes an undo step (`useReleaseStep`).
- */
 export function ModuleControls({
   onRelease,
   children,
@@ -328,7 +274,6 @@ export function ModuleControls({
   );
 }
 
-/** A control column: its sans label above the control. */
 function ControlColumn({
   label,
   children,
@@ -350,10 +295,8 @@ function ControlColumn({
 }
 
 export type ModuleKnobProps = {
-  /** Pattern editors own the shared throttle and flush on release. */
   throttle?: boolean;
   label: string;
-  /** Accessible name, e.g. "Compressor threshold". */
   name: string;
   value: number;
   min: number;
@@ -363,25 +306,14 @@ export type ModuleKnobProps = {
   defaultValue?: number;
   bipolar?: boolean;
   scale?: "linear" | "log";
-  /** A travel of its own, as openDAW's decibels have. */
   mapping?: KnobMapping;
   format: (value: number) => string;
   description?: string;
-  /** Right-click learns MIDI for it: `node:<nodeId>:<paramKey>`. */
   midiTargetId?: string;
-  /** It does nothing until it is turned. */
   isDimmed?: boolean;
   onChange: (value: number) => void;
 };
 
-/**
- * The shared Knob without its caption, throttled like every param knob,
- * and MIDI-learnable when it has a target. A stored value the patch
- * accepts but the knob's range leaves out (a 5 Hz Filter, a -60 dB Gain
- * from an import) widens the knob to take it in, so it reads true and the
- * first turn moves from it rather than jumping to the range's end. The
- * widened range stays while the knob shows, so it never shifts mid-turn.
- */
 export function ModuleKnob({
   label,
   name,
@@ -402,7 +334,6 @@ export function ModuleKnob({
   throttle = true,
 }: ModuleKnobProps) {
   const throttledOnChange = useThrottledParam(onChange);
-  // The furthest values seen outside the range; none, while inside it.
   const [stray, setStray] = useState({
     high: Number.NEGATIVE_INFINITY,
     low: Number.POSITIVE_INFINITY,
@@ -420,7 +351,6 @@ export function ModuleKnob({
         defaultValue={defaultValue}
         format={format}
         ghostValue={ghostValue}
-        // It ends where openDAW's range does.
         mapping={low < min || high > max ? undefined : mapping}
         max={Math.max(max, high)}
         min={Math.min(min, low)}
@@ -445,7 +375,6 @@ export function ModuleKnob({
   );
 }
 
-/** One fader across the body, with a name at each end of it. */
 export function ModuleFader({
   defaultValue,
   ends: [start, end],
@@ -457,10 +386,8 @@ export function ModuleFader({
 }: {
   defaultValue: number;
   ends: readonly [string, string];
-  /** For screen readers. */
   format: (value: number) => string;
   name: string;
-  /** From 0 to 1. */
   value: number;
   midiTargetId: string;
   onChange: (value: number) => void;
@@ -510,7 +437,6 @@ export function ModuleSelect({
   label: string;
   name: string;
   value: string;
-  /** `short` is what the 64 px trigger shows, e.g. "Low" for "Low-pass". */
   options: readonly { value: string; label: string; short?: string }[];
   onChange: (value: string) => void;
 }) {
@@ -572,10 +498,6 @@ export function ModuleSwitch({
   );
 }
 
-/**
- * "Threshold" on a Compressor reads as "Compressor threshold"; a control
- * named like its node (Pan's pan) reads as the node.
- */
 export function controlName(title: string, label: string): string {
   if (label.toLowerCase() === title.toLowerCase()) {
     return title;
@@ -584,10 +506,8 @@ export function controlName(title: string, label: string): string {
 }
 
 export type NodePortProps = {
-  /** The node type the port belongs to, for when it ships. */
   type: NodeType;
   port: PortDefinition;
-  /** The native title: "Audio out", "Key input". */
   label: string;
   ariaLabel: string;
   position: Position;
@@ -595,13 +515,6 @@ export type NodePortProps = {
   className?: string;
 };
 
-/**
- * What a port's handle takes from its cables and the drag. It starts a
- * cable if it is an output, or an input with room left under its `max`.
- * While a cable is dragged (`hint` set), a port the cable may end on lights
- * up (`node-port-accept`) and every other port locks (`node-port-locked`),
- * its title saying why.
- */
 export function nodePortState({
   type,
   port,
@@ -626,17 +539,9 @@ export function nodePortState({
   };
 }
 
-/**
- * React Flow's Position, and the canvas's port, handed down by the canvas.
- * Node bodies and their controls also render in the Stage, Rack and
- * inspector, which load without React Flow, so this module only imports
- * its types; ports render on the canvas, inside `FlowPortsProvider`.
- */
 export type FlowPorts = {
   Position: typeof Position;
-  /** Re-measures a node's handles; React Flow does not see new ones itself. */
   updateNodeInternals: ReturnType<typeof useUpdateNodeInternals>;
-  /** `NodePort` on the canvas: a Handle with React Flow's port hooks. */
   Port: ComponentType<NodePortProps>;
 };
 
@@ -644,12 +549,6 @@ const FlowPortsContext = createContext<FlowPorts | null>(null);
 
 export const FlowPortsProvider = FlowPortsContext.Provider;
 
-/**
- * One port as a React Flow handle, typed by its handle id and `data-kind`,
- * with `nodePortState` deciding what it takes. Every node draws its ports
- * through this, Station and Speakers included. Off the canvas it draws
- * nothing.
- */
 export function NodePort(props: NodePortProps) {
   const flow = useContext(FlowPortsContext);
   if (!flow) {
@@ -659,14 +558,6 @@ export function NodePort(props: NodePortProps) {
   return <Port {...props} />;
 }
 
-/**
- * A node's shipped ports as React Flow handles: inputs down the left edge,
- * outputs down the right, spread evenly, each a `NodePort`. A key input
- * wears the amber ring (`data-kind="sidechain"`).
- * A split shows only the outputs it has in use (`outputIds`),
- * named for its branches (`outputLabel`), and re-measures its handles
- * whenever they change so cables land on the moved and new ports.
- */
 export function ModulePorts({
   type,
   title,
@@ -676,10 +567,8 @@ export function ModulePorts({
 }: {
   type: NodeType;
   title: string;
-  /** Set with `outputIds`: the node whose handles come and go. */
   nodeId?: string;
   outputIds?: readonly string[];
-  /** Names each output; inputs keep their catalogue names. */
   outputLabel?: (port: PortDefinition) => string;
 }) {
   const flow = useContext(FlowPortsContext);

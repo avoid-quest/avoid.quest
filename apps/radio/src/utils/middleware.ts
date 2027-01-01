@@ -56,7 +56,6 @@ export function rateLimitMiddleware(
       rateLimitSubject
     );
 
-    // Refusals are logged by the check itself.
     if (!rateLimitResult.allowed) {
       throw new AppError({
         category: "rate_limit",

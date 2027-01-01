@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 
 type CanvasSize = { width: number; height: number };
 
-/** Keep observers and the bitmap alive while coalescing changing draw inputs. */
 export function useCanvasDraw(
   draw: (ctx: CanvasRenderingContext2D, size: CanvasSize) => void
 ) {
@@ -56,7 +55,6 @@ export function useCanvasDraw(
     themeObserver.observe(document.documentElement, {
       attributeFilter: ["class"],
     });
-    // DPR can change without a CSS resize when moving between displays.
     let resolution: MediaQueryList;
     const watchResolution = () => {
       resolution?.removeEventListener("change", watchResolution);

@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes handlers */
 import { Button } from "@avoid.quest/ui";
 import { useSelector } from "@tanstack/react-store";
 import { useEffect, useRef } from "react";

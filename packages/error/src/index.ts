@@ -1,4 +1,3 @@
-// biome-ignore lint/performance/noNamespaceImport: namespace import required by Sentry SDK
 import * as Sentry from "#sentry";
 
 export type ErrorCategory =
@@ -120,7 +119,6 @@ export class AppError extends Error {
   }
 }
 
-/** An error whose words name something of the visitor's, for the screen. Sentry never hears them. */
 // @effect-diagnostics-next-line extendsNativeError:off -- framework-agnostic error package without an Effect dependency
 export class PrivateError extends Error {
   override readonly name = "PrivateError";
@@ -158,8 +156,6 @@ export function toAppError(
     return error;
   }
 
-  // The caller owns cancellation intent. An AbortError can also be a
-  // terminal playback or network failure, so retain its classification.
   return new AppError({
     ...fallback,
     cause: error,
@@ -179,7 +175,6 @@ export function shouldReportToSentry(error: AppError): boolean {
   return true;
 }
 
-/** Restore classification and only retain explicitly established reporting ownership. */
 export function fromProblemError(payload: ProblemErrorPayload): AppError {
   const category =
     payload.category ?? (payload.status >= 500 ? "dependency" : "validation");
@@ -200,10 +195,6 @@ function parseAppName(release: string): string {
   return name || "unknown";
 }
 
-// Sentry v11 replaced `sendDefaultPii` with `dataCollection`, which collects
-// everything when unset. These values reproduce v10's `sendDefaultPii: false`,
-// as listed in Sentry's v10-to-v11 migration guide. The type names every
-// category, so an update that adds one fails the type check here.
 const PII_HEADER_DENYLIST = {
   deny: ["forwarded", "-ip", "remote-", "via", "-user", "referer", "referrer"],
 };
@@ -230,18 +221,15 @@ export function shouldDropKnownBrowserApiNoise(
     return false;
   }
 
-  // A linked exception must not silence an unrelated primary failure.
   return (
     values.length === 1 &&
     values[0]?.value === "Error invoking post: Method not found" &&
-    // Which of the two depends on whether Sentry was there when the timer was set.
     (values[0]?.mechanism?.type ===
       "auto.browser.browserapierrors.setTimeout" ||
       values[0]?.mechanism?.type === "auto.browser.global_handlers.onerror")
   );
 }
 
-/** Says only which operation failed, in place of the error's own words and those of its causes. */
 function withoutWords<TEvent extends Sentry.Event>(
   event: TEvent,
   operation: string
@@ -254,7 +242,6 @@ function withoutWords<TEvent extends Sentry.Event>(
   return event;
 }
 
-/** Recognize raw SDK aborts; handled errors retain their caller's policy. */
 export function isAbortPlaybackError(
   error: unknown,
   _message?: string
@@ -286,8 +273,6 @@ export function filterSentryEvent(
   ) {
     return null;
   }
-  // Share links keep a local backup in the fragment. The SDK's query control
-  // deliberately leaves fragments intact, so remove this one URL component.
   if (event.request?.url) {
     event.request.url = event.request.url.split("#", 1)[0];
   }
@@ -302,7 +287,6 @@ export function makeSentryOptions(config: {
   currentApp = parseAppName(config.release);
 
   return {
-    // v11 attaches synthetic stack traces to messages by default; v10 did not.
     attachStacktrace: false,
     beforeBreadcrumb(breadcrumb: Sentry.Breadcrumb) {
       return breadcrumb.category === "console" || breadcrumb.type === "http"
@@ -352,7 +336,6 @@ function asStringTagValue(value: string | number | boolean): string {
 
 const MAX_UNKNOWN_REJECTION_MESSAGE = 200;
 
-/** Sentry-facing summary only. Never JSON-serialize arbitrary objects. */
 function describeUnknownRejection(value: unknown): string {
   if (typeof value === "string") {
     const trimmed = value.trim();
@@ -394,9 +377,6 @@ function toReportableException(appError: AppError): {
     return { exception: appError.cause, withAppErrorHint: true };
   }
   if (appError.cause !== undefined && appError.cause !== null) {
-    // Non-Error rejections used to report only the generic AppError safe
-    // message (RADIO-26). Promote a typed Error so the event value is useful
-    // while keeping the original value on `cause` for local debugging.
     const promoted = new Error(describeUnknownRejection(appError.cause), {
       cause: appError.cause,
     });
@@ -417,7 +397,6 @@ function resolveCaptureError(error: unknown): AppError {
   });
 }
 
-/** Reports what was thrown as it is, and says whether anybody took it. */
 export const reportException = (error: unknown): boolean =>
   Sentry.isEnabled() && Boolean(Sentry.captureException(error));
 
@@ -429,10 +408,6 @@ export function captureError(
     requestId?: string;
     fingerprint?: string[];
     tags?: Record<string, string | number | boolean>;
-    /**
-     * In a page an error's own words can quote what the visitor typed, saved or named, so only the
-     * operation is told. Set this where they can't, and are needed.
-     */
     keepsWords?: boolean;
   }
 ): string | undefined {
@@ -495,8 +470,6 @@ export function captureError(
       scope.setContext("request", { id: meta.requestId });
     }
 
-    // Keep native same-cause dedupe and LinkedErrors' original exception.
-    // The hint carries the authoritative wrapper policy only to beforeSend.
     const reportable = toReportableException(appError);
     eventId = reportable.withAppErrorHint
       ? Sentry.captureException(reportable.exception, {

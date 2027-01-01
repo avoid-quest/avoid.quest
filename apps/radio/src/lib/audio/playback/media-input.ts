@@ -7,10 +7,8 @@ import type {
 import { createValidatedHlsFetchSetup } from "./hls-request.js";
 import type { PlaybackInput } from "./playback-source.js";
 
-// Every HLS request goes to a public address, without cookies or a referrer.
 const HLS_CONFIG = { fetchSetup: createValidatedHlsFetchSetup() };
 
-// Radio's error copy, which playback-action-errors turns into user messages.
 const RADIO_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   MEDIA_ERR_ABORTED: "Audio playback was aborted",
   MEDIA_ERR_DECODE: "Audio stream could not be decoded",
@@ -22,12 +20,10 @@ const RADIO_ERROR_MESSAGES: Readonly<Record<string, string>> = {
 };
 
 export function toRadioError(error: AudioPlaybackError): Error {
-  // Callers know a browser that wants a tap by this name.
   return error.code === "NotAllowedError"
     ? new DOMException(error.message, error.code)
     : new Error(
         RADIO_ERROR_MESSAGES[error.code ?? ""] ??
-          // Every HLS error has a code of its own.
           (error.reason === "network"
             ? RADIO_ERROR_MESSAGES.MEDIA_ERR_NETWORK
             : error.message),
@@ -50,7 +46,6 @@ export const toSource = ({
 export const toOptions = ({
   allowNativeHls,
 }: PlaybackInput): Pick<MediaEngineLoadOptions, "hls" | "hlsConfig"> => ({
-  // The browser's own HLS skips `fetchSetup`, so only an address Radio trusts may use it.
   hls: allowNativeHls ? undefined : ["hls.js"],
   hlsConfig: HLS_CONFIG,
 });

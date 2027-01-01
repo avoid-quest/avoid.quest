@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
 import {
   afterEach,
   beforeEach,
@@ -22,26 +21,18 @@ Object.defineProperty(window, "matchMedia", {
     removeEventListener: () => undefined,
   }),
 });
-// Focus returns to the trigger, which opens its tooltip and measures it.
 Object.defineProperty(globalThis, "ResizeObserver", {
   configurable: true,
   value: class {
-    disconnect() {
-      // JSDOM does not perform layout.
-    }
-    observe() {
-      // JSDOM does not perform layout.
-    }
-    unobserve() {
-      // JSDOM does not perform layout.
-    }
+    disconnect() {}
+    observe() {}
+    unobserve() {}
   },
 });
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 const { lazySettingsDrawer, SettingsButton } =
   await import("./settings-button");
-// The test clock doesn't wait for a real import.
 await Promise.all([import("./settings-drawer"), import("./settings-form")]);
 
 const { initializeSettings } = await import("@/lib/collections/settings");
@@ -52,13 +43,11 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   cleanup();
-  // What was open leaves the history a moment later. The next test starts after that.
   await act(() => jest.advanceTimersByTimeAsync(40));
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
 });
 
-/** What is open has its step in the history, which kit marks there. */
 const stepTaken = () =>
   expect(window.history.state).toMatchObject({ "avoid-quest:open": 1 });
 
@@ -76,7 +65,6 @@ const renderOffline = () =>
 describe("a drawer that can't load", () => {
   let log: ReturnType<typeof spyOn<Console, "error">>;
   beforeEach(() => {
-    // React tells of every error that a boundary catches.
     log = spyOn(console, "error").mockImplementation(() => undefined);
   });
   afterEach(() => log.mockRestore());
@@ -86,7 +74,6 @@ describe("a drawer that can't load", () => {
     const trigger = view.getByRole("button", { name: "Open settings" });
     fireEvent.click(trigger, { detail: 0 });
     await view.findByRole("button", { name: "Close" });
-    // The notice takes over the step of the pending open, two timers later. Only these say when.
     await act(() => jest.advanceTimersByTimeAsync(2));
     await waitFor(stepTaken);
     window.history.back();
@@ -128,7 +115,6 @@ describe("a drawer that can't load", () => {
 
 describe("a drawer that takes its time", () => {
   let chunk: PromiseWithResolvers<typeof import("./settings-drawer")>;
-  /** Nothing else handles Escape or clicks until `chunk` arrives. */
   const renderPending = () => {
     chunk = Promise.withResolvers();
     return render(
@@ -198,7 +184,6 @@ describe("the settings themselves", () => {
     const view = renderButton(<SettingsButton />);
     const trigger = view.getByRole("button", { name: "Open settings" });
     expect(view.queryByRole("dialog")).toBeNull();
-    // Click without focus/hover prefetch, as with programmatic activation.
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     const drawer = await view.findByRole("dialog", { name: "Settings" });
@@ -213,8 +198,6 @@ describe("the settings themselves", () => {
     await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    // Native keyboard activation dispatches a click with detail 0. JSDOM does
-    // not synthesize this default action from keydown/keyup.
     fireEvent.click(trigger, { detail: 0 });
     const reopened = await view.findByRole("dialog", { name: "Settings" });
     await waitFor(() =>

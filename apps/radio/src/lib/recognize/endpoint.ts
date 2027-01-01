@@ -25,15 +25,12 @@ export const RECOGNIZE_MIN_SAMPLE_MS = 1000;
 export const RECOGNIZE_MAX_SAMPLE_MS = 15_000;
 export const RECOGNIZE_BODY_TIMEOUT_MS = 5000;
 const LOOKUP_TIMEOUT_MS = 12_000;
-/** Matches the `recognize-rate-limit` binding's 60 s period. */
 const RETRY_AFTER_SECONDS = "60";
 
 const SIGNATURE_URI_PREFIX = "data:audio/vnd.shazam.sig;base64,";
-// Non-empty base64 alphabet after the prefix; `isCanonicalBase64` does the rest.
 const SIGNATURE_URI_RE =
   /^data:audio\/vnd\.shazam\.sig;base64,[A-Za-z0-9+/]+={0,2}$/u;
 
-/** Rejects bad padding and nonzero trailing bits (e.g. `QUJDAZ==`). */
 function isCanonicalBase64(payload: string): boolean {
   try {
     return payload.length > 0 && btoa(atob(payload)) === payload;
@@ -61,7 +58,6 @@ const decodeRecognizeRequest = Schema.decodeUnknownSync(
   Schema.fromJsonString(RecognizeRequestSchema),
   { onExcessProperty: "error" }
 );
-// Refuses broken UTF-8, which `HttpServerRequest.json` would replace.
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
 export type RecognizeResponse = {
@@ -74,14 +70,12 @@ type Lookup = (
   options: ShazamLookupOptions
 ) => Effect.Effect<RecognizedSong | null, AudioRecognizeError>;
 
-/** Its own limiter: every question goes on to Shazam under the Worker's name. */
 export type RecognizeEnv = {
   readonly "recognize-rate-limit"?: RateLimitEnv["proxy-rate-limit"];
 };
 
 export type RecognizeDependencies = {
   readonly lookup: Lookup;
-  /** Deadline for reading the request body; defaults to 5 s. */
   readonly bodyTimeoutMs?: number;
 };
 
@@ -144,10 +138,6 @@ const aborted = (request: Request) =>
     status: 499,
   });
 
-/**
- * Browsers send `Origin` on every POST, so a missing or foreign one fails
- * closed; `Sec-Fetch-Site`, when sent, must also say same-origin.
- */
 function isSameOrigin(request: Request): boolean {
   let expected: string;
   try {
@@ -171,10 +161,6 @@ function isJsonContentType(request: Request): boolean {
   return mediaType === "application/json";
 }
 
-/**
- * The signature in the body: at most 32 KiB, read before `timeoutMs`. It fails
- * with the response that refuses the request.
- */
 const readSignature = (request: Request, timeoutMs: number) =>
   HttpServerRequest.fromWeb(request).arrayBuffer.pipe(
     Effect.provideService(
@@ -203,7 +189,6 @@ const readSignature = (request: Request, timeoutMs: number) =>
     )
   );
 
-/** Every response is per-request; 429s also say when to retry. */
 function finalizeResponse(response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");
@@ -248,8 +233,6 @@ function lookupFailure(
     }
     default: {
       if (!retryable) {
-        // A non-retryable provider failure means the upstream response no
-        // longer parses. Report only the fault, never the upstream payload.
         captureError(
           new AppError({
             category: "dependency",
@@ -305,7 +288,6 @@ async function recognize(
   if (request.signal.aborted) {
     return aborted(request);
   }
-  // A defect: let runApiRoute report it behind a generic 500.
   throw new AppError({
     category: "infrastructure",
     code: "RECOGNIZE_INTERNAL_ERROR",
@@ -370,10 +352,6 @@ async function handle(
   });
 }
 
-/**
- * `POST /api/recognize`: looks a client-made Shazam signature up. Raw audio
- * never reaches the Worker; only the signature data URI and its duration do.
- */
 export async function handleRecognizeRequest(
   request: Request,
   env: RecognizeEnv,

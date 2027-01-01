@@ -6,10 +6,8 @@ import { getArtwork, getMediaSessionText } from "@/lib/metadata/display";
 import type { OnAir } from "@/lib/metadata/display";
 import { isSameRadio } from "@/lib/same-radio";
 
-/** What the lock screen says of the one that is heard, in letters that no car radio fails at. */
 export const shownOf = (
   radio: Radio,
-  /** What is on, and where: of another station it says nothing. */
   known: { readonly now: OnAir | null; readonly radio: Radio } | undefined
 ): MediaSessionMetadataInput => {
   const onAir = known && isSameRadio(known.radio, radio) ? known.now : null;
@@ -18,7 +16,6 @@ export const shownOf = (
     radio,
   });
   const name = sanitizeForBluetooth(radio.name, "Radio");
-  // Android has two lines, so the station stands beside who plays on it.
   const second = [artist, album]
     .map((part) => sanitizeForBluetooth(part))
     .filter(Boolean);
@@ -29,13 +26,8 @@ export const shownOf = (
   };
 };
 
-/** A server that gives no picture in this time holds up nothing any longer. */
 const PATIENCE_MS = 5000;
 
-/**
- * Tells what is on once its picture is there, so that both change together, until you call what it
- * gives. Safari shows nothing in place of a picture that can't be had: that one goes, for the logo.
- */
 export const whenPictured = (
   radio: Radio,
   now: OnAir | null,

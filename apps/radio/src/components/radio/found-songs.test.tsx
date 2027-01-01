@@ -83,9 +83,7 @@ const empty = () => {
 
 beforeEach(async () => {
   environment = installAnimationTestEnvironment();
-  // jsdom has none, and the scroll area asks for them.
   Element.prototype.getAnimations = () => [];
-  // A deck that changes after the press, by a late save of the tests before, shows no arrival.
   flushPlaybackSessionWrites();
   await playbackSessionsCollection.stateWhenReady();
   for (const id of playbackSessionsCollection.state.keys()) {
@@ -183,7 +181,6 @@ test("a song that was removed comes back with Undo, in its place", async () => {
   }
   const undo = () => act(() => action.onClick(standIn({})));
   undo();
-  // Pressed twice, it is there once.
   undo();
   await settle();
   expect(rows(view)).toEqual(before);
@@ -235,7 +232,6 @@ test("one press opens a song to its versions, and one more loads one", async () 
     view.getByRole("button", { name: "Load: Xtal from SoundCloud, 4:53" })
   );
   await settle();
-  // It says so in its own row, and can't be pressed again.
   expect(
     view.getByText("Doesn't play here").closest("li")?.textContent
   ).toMatch(/^SoundCloud/u);
@@ -274,12 +270,10 @@ test("says when a song isn't there, or nobody answers", async () => {
   await openXtal(none);
   expect(none.container.textContent).toContain("Not found here.");
   none.unmount();
-  // Offline it is asked too, and says so at once.
   onlineManager.setOnline(false);
   const down = render(versionList(new Error("down")));
   await openXtal(down);
   expect(down.container.textContent).toContain("Couldn't look for it.");
-  // Online again it looks by itself.
   spyOn(finder, "findVersions").mockResolvedValue([version("1", "soundcloud")]);
   act(() => onlineManager.setOnline(true));
   await settle();
@@ -296,7 +290,6 @@ test("Single's menu opens the list, once there is a song in it", async () => {
   };
   fireEvent.click(present(await open()));
   await settle();
-  // It loads with the first press.
   const list = await view.findByRole("group", { name: "Found songs" });
   expect(list.textContent).toContain("Naima");
   expect(list.closest("[data-open]")).not.toBeNull();
@@ -316,7 +309,6 @@ const oneVersion = () => {
   return radio;
 };
 
-/** Deck A as it is, and what is loaded on it. */
 const deckA = (state: Partial<ChannelRuntimeState> = {}) => {
   const load = mock((_: unknown) => Promise.resolve({ type: "loaded" }));
   spies.push(
@@ -329,7 +321,6 @@ const deckA = (state: Partial<ChannelRuntimeState> = {}) => {
   setPlaybackChannelRuntime("deck-a", () => ({ soundId: "a", ...state }));
   return load;
 };
-/** Xtal, by the names it was found with. */
 const XTAL_PAUSED: [unknown] = [
   {
     autoPlay: false,
@@ -389,7 +380,6 @@ test("a deck's menu has the songs too, and while it plays one is next", async ()
   expect(button.textContent).toBe("Next");
   fireEvent.click(button);
   await settle();
-  // It is on the deck's own line, so the list has nothing more to do.
   expect(list.closest("[data-open]")).toBeNull();
   const line = view.container.querySelector('[data-slot="song-line"]');
   expect(line?.textContent).toBe("XtalAphex TwinNext");
@@ -400,7 +390,6 @@ test("a deck's menu has the songs too, and while it plays one is next", async ()
       isPlaying: false,
     }))
   );
-  // After a second of silence.
   await waitFor(() => expect(load.mock.calls).toEqual([XTAL_PAUSED]), {
     timeout: 4000,
   });
@@ -459,7 +448,6 @@ test("a version is on its deck from the press on, and can be stopped", async () 
   await shows("");
   await settle();
   expect(load().textContent).toBe("Load");
-  // A version that doesn't open gives the deck back.
   fireEvent.click(load());
   await shows("Xtal");
   opening.resolve(null);

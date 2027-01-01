@@ -1,6 +1,5 @@
 import type { Plugin } from "vite";
 
-/** Where Radio's sound files were until they got a hash, in December 2026. */
 const OLD_NAMES = [
   "dsp-processor-bundle.js",
   "opendaw/nam.wasm",
@@ -40,11 +39,6 @@ const OLD_NAMES = [
   "opendaw/wasm/stretch_wasm.wasm",
 ];
 
-/**
- * A tab from before the hashes asks for these names when its first effect goes on, and its code runs
- * only with the engine it came with. So each release hands on what the live site has there, never its
- * own. Delete this file in February 2027, when no such tab is open any more.
- */
 export function oldNamesPlugin(site: string): Plugin {
   return {
     applyToEnvironment: ({ name }) => name === "client",
@@ -67,7 +61,6 @@ export function oldNamesPlugin(site: string): Plugin {
             const source = await get().catch(get);
             this.emitFile({ fileName, source, type: "asset" });
           } catch (error) {
-            // The deploy goes on: only tabs from before the hashes miss it.
             this.warn(`Lost the old name ${fileName}: ${String(error)}`);
           }
         })

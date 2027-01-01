@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import { getNodeDefinition } from "@/lib/node-graph/catalogue";
@@ -30,18 +28,8 @@ import {
 import { useNodeActions } from "./node-actions";
 import { nodeIcon } from "./node-icons";
 
-/**
- * Native Strip Nodes
- *
- * Filter, Pan, Gain and Crossfade: no effects runtime, so no enable switch
- * and no backend badge. Filter and Pan land on the lane's own BiquadFilter and
- * StereoPanner right after the station; Gain is a level trim on the path, and
- * Crossfade one on the cables into it.
- */
-
 export type NativeFlowNode = FlowNode<NativeNode["data"], NativeNodeType>;
 
-/** A short header needs less room than an effect's switch and badge. */
 const MIN_NATIVE_COLUMNS = 2;
 
 const FILTER_TYPES = [
@@ -82,11 +70,6 @@ const DEFAULTS: Record<NativeParamRange["key"], number> = {
   Q: 1,
 };
 
-/**
- * A node's type select, if it has one, then a knob per native param, each
- * MIDI-learnable as `node:<nodeId>:<key>`. The node body and the inspector
- * share them.
- */
 export function NativeControls({ node, title, onChange, onStep }: Controls) {
   const name = (label: string) => controlName(title, label);
   const midiTargetId = (key: string) =>
@@ -156,7 +139,6 @@ export type NativeNodeBodyProps = {
   onStep: (patch: NativeParams) => void;
   onRelease: () => void;
   onRemove: () => void;
-  /** Opens the node in the inspector. */
   onInspect?: () => void;
 };
 
@@ -196,7 +178,6 @@ export function NativeNodeBody({
   );
 }
 
-/** A native node on the canvas: its body plus its ports. */
 export function NativeStripNode({
   id,
   type,
@@ -229,7 +210,6 @@ export function NativeStripNode({
   );
 }
 
-/** How wide a native node body draws. */
 export function nativeNodeWidth(type: NativeNodeType): number {
   return moduleWidth(COLUMNS[type], MIN_NATIVE_COLUMNS);
 }

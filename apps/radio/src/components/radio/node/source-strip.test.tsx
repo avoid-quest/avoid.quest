@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterAll,
   afterEach,
@@ -27,17 +26,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -75,7 +68,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 type StripModule = typeof import("./source-strip");
@@ -172,7 +164,6 @@ function renderStrip(
   );
 }
 
-/** What the DOM shows for each control a kind could have. */
 function shown(view: ReturnType<typeof renderStrip>) {
   const slider = (name: string) =>
     view.queryByRole("slider", { name }) !== null;
@@ -203,7 +194,6 @@ describe("SourceStrip", () => {
     "a %s shows exactly the controls its kind has",
     async (kind) => {
       const view = renderStrip(kind);
-      // The seek bar appears once the first position poll lands.
       await act(() => jest.advanceTimersByTimeAsync(50));
       const controls = new Set<string>(STRIP_CONTROLS[kind]);
       const expected = Object.fromEntries(
@@ -464,7 +454,6 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
         </Profiler>
       </div>
     );
-    // The meter also watches whether it is in view; pick the strip's.
     const observer = observers.find(
       (entry) => entry.target?.getAttribute("data-slot") === "strip-meter"
     );
@@ -496,7 +485,6 @@ test("offscreen meters unsubscribe, cancel queued frames and resume when visible
     );
     await act(() => jest.advanceTimersByTimeAsync(150));
     expect(lane.level).toHaveBeenCalled();
-    // Out and in again at once, as when a patch is fitted right after it opened.
     act(() =>
       observer.callback(
         [

@@ -53,7 +53,6 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
         expect(playbackSessionsCollection.state.get("node")?.masterVolume).toBe(
           0.1 + i / 10
         );
-        // biome-ignore lint/performance/noAwaitInLoops: each edit must reach the next reconciliation microtask
         await Promise.resolve();
       }
       expect(
@@ -79,7 +78,6 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
       single: "single-primary",
     } as const;
     for (const id of ["single", "node", "dj"] as const) {
-      // biome-ignore lint/performance/noAwaitInLoops: each session must be seeded before observing its writes.
       await playbackSessionsCollection
         .insert({
           ...buildNodeSessionFromTemplate("starter"),
@@ -166,7 +164,6 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
         });
       }
       expect(writes()).toBeLessThanOrEqual(1);
-      // The finger is off the knob.
       flushPlaybackSessionWrites();
       await getPlaybackSessionPersistence("dj").whenSettled();
       expect(writes()).toBeLessThanOrEqual(2);
@@ -220,7 +217,6 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
       dom.window.dispatchEvent(new dom.window.Event(boundary));
     }
     stopListening();
-    // A click or a key is no reason to look where each song is.
     expect(left).toHaveBeenCalledTimes(
       boundary === "hidden" || boundary === "pagehide" ? 1 : 0
     );
@@ -324,7 +320,6 @@ if (process.env.AVOID_QUEST_PERSISTENCE_SCENARIO === "1") {
   });
 } else {
   test("paced Node session persistence against real storage", async () => {
-    // Collection singletons choose storage on first import; keep this scenario isolated.
     const child = Bun.spawn([process.execPath, "test", import.meta.path], {
       env: { ...process.env, AVOID_QUEST_PERSISTENCE_SCENARIO: "1" },
       stderr: "pipe",

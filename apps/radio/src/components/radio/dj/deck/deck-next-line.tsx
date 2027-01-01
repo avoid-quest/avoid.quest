@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn } from "@avoid.quest/ui";
 import { XIcon } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
@@ -11,7 +10,6 @@ import {
   useNextSong,
 } from "@/lib/stores/song-deck-store";
 
-/** The song that is next on a deck. Once it is there: what it took the place of, one press away. */
 export function DeckNextLine({
   className,
   deckId,
@@ -32,7 +30,6 @@ export function DeckNextLine({
   useLayoutEffect(() => {
     const saysSomethingElse = state !== lastState.current;
     lastState.current = state;
-    // A button that goes away with the focus tells nobody, so it may be elsewhere by now.
     const { activeElement } = document;
     const isInLine = line.current?.contains(activeElement);
     const isLost = activeElement === document.body;

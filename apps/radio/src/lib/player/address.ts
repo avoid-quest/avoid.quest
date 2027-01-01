@@ -28,7 +28,6 @@ import { isDeviceInputMetadata } from "@/lib/platform-types";
 
 import type { DeckTrack } from "./track";
 
-/** Why there is no address: the platform said no, or couldn't be asked and is asked again. */
 const refused = (message: string, cause?: unknown): StreamRefreshError =>
   new StreamRefreshError({
     cause,
@@ -45,7 +44,6 @@ const mediaOf = (
     : Effect.fail(refused("That address can't be played."));
 };
 
-/** A `yt:`, `spotify:track:` or `page:` track at the address it plays from now. */
 const matchOf = (
   radio: Radio,
   request: LazyTrackRequest,
@@ -73,7 +71,6 @@ const matchOf = (
   );
 };
 
-/** Finds what decks play, and remembers the address each track plays from, and why one doesn't. */
 export function createAddresses(resolveStream: ResolvePlatformStream) {
   const found = new WeakMap<DeckTrack, Radio>();
   const failures = new WeakMap<DeckTrack, StreamRefreshError>();
@@ -120,7 +117,6 @@ export function createAddresses(resolveStream: ResolvePlatformStream) {
         failures.set(track, failure);
         return new AudioPlaybackError({
           message: failure.message,
-          // The player goes on trying, unless the platform has said no.
           recoverable: failure.isUnanswered,
         });
       })
@@ -128,9 +124,7 @@ export function createAddresses(resolveStream: ResolvePlatformStream) {
   };
 
   return {
-    /** The radio at the address its track plays from, as Radio saves it. */
     playing: (track: DeckTrack): Radio => found.get(track) ?? track.radio,
-    /** Why a track doesn't play. A platform says best why its own doesn't. */
     reason: (track: DeckTrack | undefined, error: AudioError): Error => {
       const said = track && failures.get(track);
       if (said) {

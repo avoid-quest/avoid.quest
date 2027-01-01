@@ -81,7 +81,6 @@ function failedReadResponse(error: SourceError): FailedResponse {
         ? invalidStreamResponse("internal-address")
         : nothingFoundResponse();
     }
-    // The address answered, but there is nothing to read there.
     case "NotFound":
     case "PlaybackUnavailable":
     case "SchemaDrift": {

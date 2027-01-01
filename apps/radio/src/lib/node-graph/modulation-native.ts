@@ -72,7 +72,6 @@ function updateSource(
   spec: NativeModulationSpec,
   amount?: number
 ): void {
-  // An extended LFO stays silent until the worklet supplies its effective amount.
   box.enabled.setValue(
     spec.data.enabled && (!hasAmountEnvelope(spec) || amount !== undefined)
   );
@@ -137,7 +136,6 @@ function updateSource(
   }
 }
 
-/** Sources belong to the patch; assignments belong to their live effect endpoints. */
 export function createNativeModulationSession(
   host: ModulationHost,
   onValue: (id: string, value: number, position: number) => void
@@ -189,7 +187,6 @@ export function createNativeModulationSession(
       return;
     }
     let assignment = assignments.get(destination.id);
-    // Deleting an endpoint can cascade-delete its assignment before a rebind.
     if (assignment && !assignment.box.isAttached()) {
       assignments.delete(destination.id);
       assignment = undefined;

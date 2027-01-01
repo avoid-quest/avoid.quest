@@ -5,10 +5,6 @@ import { showLine } from "./display";
 import type { LiveStatus, RadioNowPlaying } from "./types";
 
 export const LAST_ON_AIR_KEY = "radio-last-on-air";
-/**
- * The show's picture for a row, which is 40 px wide on screens with up to three pixels to one. One of
- * unknown size stays out of it: two stations give only originals, of up to a megabyte.
- */
 export const rowPictureOf = (
   metadata: Pick<LiveStatus, "images"> | null | undefined
 ): string | undefined =>
@@ -17,7 +13,6 @@ export const rowPictureOf = (
     { width: 120 }
   )?.url;
 
-/** `line` and `picture` are for the page's first screen, which has no code to make them. */
 type LastOnAir = Omit<RadioNowPlaying, "description"> & {
   line: string;
   picture?: string;
@@ -52,7 +47,6 @@ const readStored = (): Kept => {
       ])
     );
   } catch {
-    // Blocked or damaged: it is asked for anyway.
     return {};
   }
 };
@@ -60,13 +54,11 @@ const read = (): Kept => (kept ??= readStored());
 const isStillOn = (show: LastOnAir | undefined): show is LastOnAir =>
   (show?.endsAt ?? 0) > Date.now();
 
-/** What this browser saw there last, while that is still on. */
 export function lastOnAir(streamUrl: string): RadioNowPlaying | undefined {
   const show = read()[streamUrl];
   return isStillOn(show) ? show : undefined;
 }
 
-/** Only a show that says when it ends is kept, and only until then. */
 export function keepOnAir(
   streamUrl: string,
   { description: _, ...show }: RadioNowPlaying
@@ -83,7 +75,5 @@ export function keepOnAir(
   );
   try {
     localStorage.setItem(LAST_ON_AIR_KEY, JSON.stringify(kept));
-  } catch {
-    // Full or blocked: the next visit asks first.
-  }
+  } catch {}
 }

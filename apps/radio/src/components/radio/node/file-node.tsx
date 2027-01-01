@@ -12,7 +12,6 @@ export type FileFlowNode = FlowNode<
   "file"
 >;
 
-/** The canvas adds the source's audio port to its shared controls. */
 export function FileNode(props: FlowNodeProps<FileFlowNode>) {
   const lane = useSourceLane(props.id);
   return (

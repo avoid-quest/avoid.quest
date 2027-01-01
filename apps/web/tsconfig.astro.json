@@ -1,5 +1,4 @@
 {
-  // Apart from tsconfig.json, which Oxlint reads and can't run a mapper for.
   "extends": "./tsconfig.json",
   "contentMappers": [
     { "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] }

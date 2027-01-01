@@ -8,7 +8,6 @@ import { z } from "zod";
 
 import { openingFilesPlugin } from "./opening-files.ts";
 
-/** What the built server knows. */
 const serverSchema = z.object({
   openingFiles: z.object({
     dj: z.array(z.string()),
@@ -20,7 +19,6 @@ const serverSchema = z.object({
 const root = await mkdtemp(path.join(tmpdir(), "opening-files-"));
 afterAll(() => rm(root, { force: true, recursive: true }));
 
-/** Radio's parts, each with a text of its own; Single and DJ share one. */
 const PARTS = {
   "components/radio/dj/dj-player.tsx":
     'import "../shared.ts"; export default "dj";',
@@ -42,7 +40,6 @@ const PARTS = {
   "start.ts": 'console.log("there from the start");',
 };
 
-/** Builds the browser's part and then the server's, and gives what the server knows of the first. */
 async function build(parts: Record<string, string>) {
   await rm(root, { force: true, recursive: true });
   const lazy = Object.keys(parts).filter(
@@ -123,7 +120,6 @@ test("the page knows all that each mode opens with, and nothing of the others", 
   expect(single).not.toContain("dj plays");
   expect(await texts(openingFiles.dj)).toContain("dj plays");
   expect(await texts(openingFiles.node)).not.toContain("for both");
-  // What the page starts with is named already.
   expect(single).not.toContain("there from the start");
 });
 
@@ -135,7 +131,6 @@ test("Single may not get heavier than it is", async () => {
   const heavy = Array.from({ length: 1_000_000 / 64 }, () =>
     crypto.getRandomValues(new Uint8Array(48)).toBase64()
   ).join("");
-  // Its own weight counts, zipped, and no other mode's.
   await add("components/radio/single/index.tsx", text);
   await add("components/radio/dj/dj-player.tsx", heavy);
   await expect(add("components/radio/single/index.tsx", heavy)).rejects.toThrow(

@@ -12,12 +12,10 @@ export type StationFlowNode = FlowNode<
   "station"
 >;
 
-/** The canvas adds the source's audio port to its shared controls. */
 export function StationNode(props: FlowNodeProps<StationFlowNode>) {
   const lane = useSourceLane(props.id);
   return (
     <>
-      {/* Not all of `props`: where the node stands would draw it anew at every step of a drag. */}
       <StationNodeContent
         data={props.data}
         id={props.id}

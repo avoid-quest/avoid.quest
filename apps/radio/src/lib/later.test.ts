@@ -4,7 +4,6 @@ import { loadTheRest } from "./later";
 import { getMidiControl } from "./midi";
 import { MIDI_STORAGE_KEY } from "./midi/storage-key";
 
-/** A page that has nothing to do only when `idle` says so. */
 async function inPage(
   run: (page: EventTarget, idle: (() => void)[]) => Promise<void>
 ) {
@@ -79,7 +78,6 @@ test.each([
   ["who has no controller loads nothing for one", null, 0],
 ])("%s", (_, saved, starts) =>
   inPage(async (page) => {
-    // This one never has anything to do.
     Object.assign(page, { requestIdleCallback: (then: () => void) => then() });
     const start = spyOn(getMidiControl(), "start").mockReturnValue(undefined);
     const known = Reflect.getOwnPropertyDescriptor(globalThis, "localStorage");

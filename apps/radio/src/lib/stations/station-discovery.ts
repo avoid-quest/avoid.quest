@@ -35,7 +35,6 @@ export type StationDiscoveryResult = {
   logoUrl?: string;
   name: string;
   sources: StationDiscoverySource[];
-  /** Found for another text: on screen until there are some for this one. */
   isLeftOver?: true;
 };
 
@@ -95,7 +94,6 @@ function preferredAudioProbeConcurrency(): number {
 
 const pendingAudioProbes: (() => void)[] = [];
 let activeAudioProbeCount = 0;
-/** While playback is loading or buffering, probe one stream at a time. */
 let audioProbeThrottled = false;
 
 function drainAudioProbeQueue(): void {
@@ -109,7 +107,6 @@ function scheduleAudioProbe<T>(
   probe: () => Promise<T>,
   signal: AbortSignal
 ): Promise<T> {
-  // Also one that throws at once gives its place back.
   const running = async () => await probe();
 
   // oxlint-disable-next-line promise/avoid-new -- a probe waits in a queue, and starts when another one calls it
@@ -349,7 +346,6 @@ export function createStationDiscovery(
   let generation = 0;
   let activeController: AbortController | null = null;
   let debounce: ReturnType<typeof setTimeout> | undefined;
-  /** Directory results from the previous query, kept on screen while the next one loads. */
   let previousRemoteResults: StationDiscoveryResult[] = [];
 
   return {
@@ -447,7 +443,6 @@ export function createStationDiscovery(
                 controller.signal
               )
                 .then((prepared) => {
-                  // Show each playable station as soon as it is verified.
                   if (prepared && isCurrent()) {
                     providerResults[source].push(toRemoteResult(prepared));
                     publishCurrent();

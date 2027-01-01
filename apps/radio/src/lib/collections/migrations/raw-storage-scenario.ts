@@ -1,37 +1,12 @@
-/**
- * Raw-storage Migration Scenario (test support)
- *
- * The collections are module singletons that pick their storage when first
- * imported, and bun shares one module registry across test files. So a test
- * that must seed raw localStorage before the collections load runs this file
- * in a fresh bun process: `runRawStorageScenario` spawns it, and the script
- * half seeds the stored records an older release wrote, runs the app's init,
- * performs later settings and session updates, and prints what happened.
- */
-
 import { dirname, resolve } from "node:path";
 
 import { z } from "zod";
 
 const optionsSchema = z.object({
-  /** After init, sync a "multiple" record in the way another tab would. */
   crossTab: z.boolean(),
-  /**
-   * Store the saved stations beside an entry TanStack DB cannot read, so
-   * they load only once radio init recovers them, and boot as the page
-   * does: playback preparation starts as soon as settings are ready.
-   */
   damagedRadios: z.boolean().default(false),
-  /**
-   * Once the older release's records are seeded, localStorage holds only
-   * this many more characters, as a store near its quota does.
-   */
   quotaHeadroom: z.number().optional(),
   restoreStateOnLoad: z.boolean(),
-  /**
-   * Seed settings that are stale elsewhere too, so any update of them fails
-   * validation. Init must still finish.
-   */
   staleSettings: z.boolean().default(false),
 });
 
@@ -44,26 +19,21 @@ const backupSchema = z.object({
 
 const resultSchema = z.object({
   backup: backupSchema.nullable(),
-  /** Whether the synced "multiple" record reached the collection at all. */
   crossTabMultipleSynced: z.boolean().nullable(),
   crossTabNodeUnchanged: z.boolean().nullable(),
-  /** Errors thrown by init or the later updates, as `name: message`. */
   errors: z.array(z.string()),
   laneVolumes: z.array(z.number()),
   masterVolume: z.number().optional(),
   mode: z.string().optional(),
   nodeStations: z.array(z.string()),
-  /** Writes of the playback sessions that localStorage refused. */
   refusedSessionWrites: z.number(),
   sessionIds: z.array(z.string()),
-  /** Session ids and mode as written to localStorage, not as held in memory. */
   storedMode: z.unknown(),
   storedSessionIds: z.array(z.string()),
 });
 
 export type RawStorageScenarioResult = z.infer<typeof resultSchema>;
 
-/** Rows as TanStack DB's local storage keeps them, by key. */
 const storedRowsSchema = z.record(
   z.string(),
   z.object({
@@ -79,7 +49,6 @@ const SESSIONS_KEY = "radio-app-playback-sessions";
 const SETTINGS_KEY = "radio-app-settings";
 const BACKUP_KEY = "radio-app-multiple-backup";
 
-/** A scenario that runs longer has hung, as a page that never yields. */
 const SCENARIO_TIMEOUT_MS = 4000;
 
 export async function runRawStorageScenario(
@@ -110,9 +79,7 @@ export async function runRawStorageScenario(
 }
 
 type MemoryStorage = Storage & {
-  /** Refuses a write that would hold more than `headroom` more characters. */
   limitTo: (headroom: number) => void;
-  /** Writes refused per key. */
   refused: Map<string, number>;
 };
 
@@ -158,7 +125,6 @@ function createMemoryStorage(): MemoryStorage {
   };
 }
 
-/** A collection's records, keyed the way TanStack DB's local storage is. */
 function storedRecords(
   records: readonly ({ id: string } & Record<string, unknown>)[]
 ) {
@@ -176,10 +142,6 @@ const station = (id: string) => ({
   streamUrl: `https://radio.example/${id}.mp3`,
 });
 
-/**
- * A channel as an older release stored it: no `order`, `autoplay` or cue, and
- * KEXP's snapshot holds a metadata kind the current schema no longer knows.
- */
 function legacyChannel(id: string, volume: number) {
   return {
     channelFilter: 0,
@@ -205,7 +167,6 @@ function legacyChannel(id: string, volume: number) {
   };
 }
 
-/** The "multiple" record an older release left, before tempo existed. */
 const legacyMultipleRecord = (masterVolume: number) => ({
   activeChannelId: null,
   channels: [
@@ -296,7 +257,6 @@ async function runScenario({
   if (damagedRadios) {
     const { initializeCriticalCollections, preparePlaybackSessions } =
       await import("../initialize");
-    // Radio init is slower than settings, as on a large library.
     const { radiosCollection } = collections;
     const radiosReady = radiosCollection.stateWhenReady.bind(radiosCollection);
     radiosCollection.stateWhenReady = async () => {
@@ -321,7 +281,6 @@ async function runScenario({
       .map((entry) => entry.id) ?? [];
   const masterVolume = node?.masterVolume;
 
-  // Later updates validate the whole merged record.
   attempt(() => collections.setRestoreStateOnLoad(restoreStateOnLoad));
   attempt(() => collections.updatePlayerSettings(() => ({ mode: "node" })));
   attempt(() =>

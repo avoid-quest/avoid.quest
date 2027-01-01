@@ -25,17 +25,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -66,7 +60,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 const { MixerMaster } = await import("./mixer-master");
@@ -108,7 +101,6 @@ describe("MixerChannel", () => {
     "sixty samples move the meter %s without rendering the controls",
     async (name) => {
       const clock = installAnimationTestEnvironment();
-      // The frames and their time are moved by hand below.
       jest.useFakeTimers({
         doNotFake: [
           "cancelAnimationFrame",
@@ -137,17 +129,14 @@ describe("MixerChannel", () => {
           deck.heard.level = loud;
         };
         play(0.01);
-        // Silent, a meter looks only ten times a second.
         await jest.advanceTimersByTimeAsync(150);
         for (let tick = 1; tick <= 60; tick += 1) {
           play(tick / 100);
           clock.advance(1000 / 60);
         }
-        // It says its level once a second.
         for (let tick = 1; tick <= 65; tick += 1) {
           clock.advance(1000 / 60);
         }
-        // 0.6 of full scale is -4.4 dBFS.
         expect(meter.getAttribute("aria-valuenow")).toBe("-4");
         expect(formatPercent.mock.calls.length).toBe(baseline);
       } finally {
@@ -206,7 +195,6 @@ describe("MixerChannel", () => {
         fireEvent.keyDown(control, { key: "ArrowUp" });
       }
 
-      // Leading call now; the trailing one lands after the throttle window.
       expect(change).toHaveBeenCalledTimes(1);
       act(() => {
         jest.advanceTimersByTime(32);

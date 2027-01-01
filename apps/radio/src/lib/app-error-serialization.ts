@@ -7,9 +7,6 @@ import {
 } from "@avoid.quest/error";
 import { createSerializationAdapter } from "@tanstack/react-router";
 
-// TanStack also serializes failures it catches internally, outside Sentry's
-// middleware. Capture the original object so native dedupe keeps middleware
-// captures to one event, and leave reporting available when no transport exists.
 export const appErrorSerialization = createSerializationAdapter({
   fromSerializable: fromProblemError,
   key: "radio/AppError",

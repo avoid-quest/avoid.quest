@@ -1,10 +1,3 @@
-/**
- * Lowers a validated patch onto what the engine runs, as "Graph and engine" in
- * NODE_MODE_PROPOSAL.md says. A node this compiler can't lower is refused with
- * an issue, never dropped. Nothing here touches audio: `player/node-mix.ts`
- * says what a plan sounds like.
- */
-
 import {
   audibleEffects,
   findEffectInTree,
@@ -62,7 +55,6 @@ type DeviceInNode = Extract<GraphNode, { type: "deviceIn" }>;
 
 type ChannelSelectionPlan = DeviceInNode["data"]["channelSelection"];
 
-/** What a lane plays: a radio's stream, or a device's live capture. */
 export type LaneSource =
   | { kind: "radio"; radio: StationRadio }
   | {
@@ -73,10 +65,6 @@ export type LaneSource =
       echoCancellation: boolean;
     };
 
-/**
- * A Track's or File's transport, from its strip: seekable media only. Loop
- * repeats the whole track at its end.
- */
 type LaneTransport = {
   speed: number;
   keyLock: boolean;
@@ -84,111 +72,62 @@ type LaneTransport = {
 };
 
 export type LanePlan = {
-  /** The source node id. */
   id: string;
-  /** Playback channel id in the node session: `n:<id>`. */
   channelId: string;
-  /** Managed sound id: `node:n:<id>`. */
   soundId: string;
   source: LaneSource;
-  /**
-   * The channel's radio: the station, or for an Audio input the
-   * device-input radio DJ decks use, so the session channel cache holds it.
-   */
   radio: StationRadio;
-  /**
-   * The source's own fader and mute, owned by the lane's volume control.
-   * Cable levels never fold in here; they act downstream of the fader.
-   */
   volume: number;
   muted: boolean;
-  /** Nodes lowered into this lane, source first. */
   nodes: string[];
-  /** The lane's Pan node plus its strip pan, clamped. */
   pan: number;
   filter: NativeFilterPlan | null;
-  /** Its insert: the FX only this source feeds, before its fader. */
   effects: EffectConfig[];
-  /** A Track's or File's transport; null for live radio and inputs. */
   transport: LaneTransport | null;
-  /** Plays the lane pre-fader on the headphone cue output. */
   cueListen: boolean;
 };
 
-/** A lane, unit, module or output, by its kind and node id. */
 export type Endpoint = {
   kind: "lane" | "unit" | ModulePlan["kind"] | "sink";
   id: string;
-  /** A split's output: its port, by position. */
   port?: number;
 };
 
-/** A point as one string, its ports one point: it changes with its kind. */
 export function endpointKey({ kind, id }: Endpoint): string {
   return `${kind}:${id}`;
 }
 
-/** One connection between two endpoints: one GainNode in the engine. */
 export type CablePlan = {
-  /**
-   * Unique among the plan's cables: the id of the patch cable it carries,
-   * or a fresh one no patch cable has when it carries several.
-   */
   id: string;
-  /**
-   * The patch cables it carries: one, or several where a region's
-   * branches sum straight into a point.
-   */
   edges: string[];
   from: Endpoint;
   to: Endpoint;
-  /** Linear, with the strip trim, Gains and cable trims folded in. */
   gain: number;
-  /**
-   * Each side's gain, for a Split branch's cable: its pan added to its
-   * chain's, as openDAW's linear balance.
-   */
   balance?: [number, number];
-  /** Muted, by its own cables or by another source's solo. */
   muted: boolean;
-  /**
-   * A key cable feeds a key, not audio: another source's solo leaves it on,
-   * as a detector input is never on air.
-   */
   kind: "audio" | "key";
 };
 
-/** One FX chain in the routing graph, after the faders feeding it. */
 type UnitPlan = {
-  /** Its first node: stable across parameter edits. */
   id: string;
   nodes: string[];
   effects: EffectConfig[];
-  /** Every source reaching it is a live input: it skips the main delay. */
   realtime: boolean;
 };
 
-/**
- * A Web Audio point in the routing graph: a sum, a Filter or a Pan; a key,
- * the stereo sum of key cables keyed effects bind their sidechain to; or a
- * tap, the same sum handed to a follower (control, next layer).
- */
 export type ModulePlan = { id: string; realtime: boolean } & (
   | { kind: "sum" }
   | { kind: "filter"; filter: NativeFilterPlan }
   | { kind: "pan"; pan: number }
   | { kind: "key" }
   | { kind: "tap" }
-  /** An explicit Split whose branches go different ways: its stage. */
   | { kind: "split"; split: SplitStageConfig }
 );
 
 export type SinkPlan = {
   id: string;
   type: GraphNode["type"];
-  /** Output device nodes: the device picked, or null while none is. */
   deviceId?: string | null;
-  /** Output device nodes: their mute silences every cable into them. */
   muted?: boolean;
 };
 
@@ -204,34 +143,17 @@ export type EnginePlan = {
     program: ReturnType<typeof modulationProgram>;
     cables: GraphEdge[];
   };
-  /** Authored Gain/strip provenance; resolved during this compile, never by probes. */
   gains: GainPlacement[];
   lanes: Map<string, LanePlan>;
   units: Map<string, UnitPlan>;
-  /** By endpoint key: a generated key id never meets a node's own. */
   modules: Map<string, ModulePlan>;
   cables: Map<string, CablePlan>;
   sinks: Map<string, SinkPlan>;
-  /** Validation and compile issues; the plan leaves their nodes out. */
   issues: Issue[];
-  /**
-   * What a solo silences, for display: the sources another source's solo
-   * mutes, and the branch cables a split's solo leaves out.
-   */
   soloedOut: { sources: Set<string>; branches: Set<string> };
-  /**
-   * Where a Split's dry signal plays, for display: beside the audio cables
-   * out of an open Split's ports, and past a closed Split's branches to the
-   * node they meet at (`meetings`, by Split).
-   */
   dry: { cables: Set<string>; meetings: Map<string, string> };
 };
 
-/**
- * A Station, Track or File plays when it holds a radio whose saved station
- * is not hidden and, for a local file, whose file was picked in this page.
- * An empty, hidden or re-pick File keeps its cables but has no lane.
- */
 export function isRadioSourceLive(
   node: GraphNode | undefined
 ): node is RadioSourceNode & {
@@ -245,36 +167,22 @@ export function isRadioSourceLive(
   );
 }
 
-/** An Audio input plays once it has a device; an empty one has no lane. */
 export function isDeviceInLive(
   node: GraphNode
 ): node is DeviceInNode & { data: { deviceId: string } } {
   return node.type === "deviceIn" && node.data.deviceId !== null;
 }
 
-/**
- * A source that has a lane: a live Station, Track or File, or an Audio
- * input with a device.
- */
 export function isSourceLive(node: GraphNode): boolean {
   return isRadioSourceLive(node) || isDeviceInLive(node);
 }
 
-/**
- * Whether any source with a lane is soloed: then every unsoloed lane's
- * exits are muted. A soloed empty slot has no lane, so it silences nothing.
- */
 export function isSoloActive(nodes: readonly GraphNode[]): boolean {
   return nodes.some(
     (node) => isStripSource(node) && isSourceLive(node) && node.data.strip.solo
   );
 }
 
-/**
- * The radio an Audio input's channel carries: the device-input shape DJ
- * decks load (dj-library-sources.ts), so restore and the channel cache
- * know it for a live capture. Browsers give at most 2 channels a device.
- */
 export function deviceInputRadio(
   nodeId: string,
   data: Pick<
@@ -360,7 +268,6 @@ function laneSourceOf(node: GraphNode): LiveSource | null {
 
 export { laneChannelId, laneSoundId } from "./identifiers";
 
-/** Node types this compiler lowers; later layers add theirs. */
 const COMPILED_NODE_TYPES: ReadonlySet<NodeType> = new Set<NodeType>([
   "station",
   "platform",
@@ -386,15 +293,10 @@ function isCompiled(type: NodeType): boolean {
 
 type CompileGraph = Pick<NodeGraph, "nodes" | "edges">;
 
-/**
- * A keyed FX's own key id, apart from every sound id as a graph unit's
- * effects id is.
- */
 function keyIdOf(fxId: string): string {
   return `node-key:${fxId}`;
 }
 
-/** Writes the key each keyed FX binds, by its own key id, into the tree. */
 function keyEffects(
   effects: readonly EffectConfig[],
   keys: ReadonlyMap<string, string>
@@ -449,7 +351,6 @@ function isSink(node: GraphNode): boolean {
   return getNodeDefinition(node.type).category === "output";
 }
 
-/** Nodes this compiler cannot lower yet, each with the reason. */
 function refuse(graph: CompileGraph): Issue[] {
   return graph.nodes.flatMap((node): Issue[] =>
     isCompiled(node.type)
@@ -465,7 +366,6 @@ function refuse(graph: CompileGraph): Issue[] {
   );
 }
 
-/** Keys inside a Split whose branches meet again. */
 function refuseEnclosedKeys(regions: RegionLowerer): Issue[] {
   return regions.keysInsideRegions().map((id): Issue => ({
     code: "key-enclosed",
@@ -475,13 +375,6 @@ function refuseEnclosedKeys(regions: RegionLowerer): Issue[] {
   }));
 }
 
-/**
- * Drops what failed validation, then refuses what this compiler cannot lower
- * yet (other sources, control),
- * re-validating after every round until the patch is stable, so an issue a
- * drop uncovers is reported too. Each round drops at least one node or
- * cable, so this always settles.
- */
 function prepare(graph: CompileGraph, options?: ValidateOptions): Prepared {
   const excludedNodes = new Set<string>();
   const excludedEdges = new Set<string>();
@@ -494,8 +387,6 @@ function prepare(graph: CompileGraph, options?: ValidateOptions): Prepared {
     if (blocking.length === 0) {
       blocking = refuse(kept);
     }
-    // Lowered only once nothing is refused: with every Loop gone, the
-    // patch it sees has no cycle.
     const regions =
       blocking.length === 0
         ? new RegionLowerer({
@@ -527,7 +418,6 @@ function prepare(graph: CompileGraph, options?: ValidateOptions): Prepared {
   }
 }
 
-/** What a key cable hears: where it starts, a Split's port included. */
 function heardFrom(
   { balance, from, gain, muted }: CablePlan,
   sources: readonly string[] = []
@@ -542,7 +432,6 @@ function heardFrom(
   ]);
 }
 
-/** A key's cables in a fixed order: equal keys list equal cables alike. */
 function byHeard(
   cables: readonly CablePlan[],
   heard: (cable: CablePlan) => string
@@ -552,16 +441,13 @@ function byHeard(
   );
 }
 
-/** An open Split's port: its chain, and its cables out. */
 type SplitBranch = { chain: EffectChainConfig; exits: SegmentExit[] };
 
-/** The end of an open Split's branch: its balance, and its dry signal. */
 type BranchEnd = {
   balance?: [number, number];
   dry?: { from: Endpoint; trim: Trim };
 };
 
-/** A pan as openDAW's linear balance; none for the centre. */
 function balanceOf(pan: number): [number, number] | undefined {
   if (pan === 0) {
     return;
@@ -589,16 +475,10 @@ function trimBranchEnd(end: BranchEnd, trim: Trim): BranchEnd {
   };
 }
 
-/** Whether a trim lets signal through, now or once a modulator moves it. */
 function plays(trim: Trim): boolean {
   return !trim.muted && (trim.factor ?? trim.gain) !== 0;
 }
 
-/**
- * A Split's dry signal through its mix and output trim, as openDAW's
- * container runs it: null while the mix plays none, which it does with
- * the Split off, below a full mix, or with its mix moving.
- */
 function dryOf(
   effect: EffectConfig,
   scalar: (key: string, value: number) => Trim
@@ -613,10 +493,6 @@ function dryOf(
 const isBranchSoloed = ({ chain, exits }: SplitBranch) =>
   chain.solo || exits.some((exit) => exit.solo);
 
-/**
- * Builds the plan from the segments: each lane's, then each segment its
- * cables reach, once, as a cable first needs its far end.
- */
 class PlanBuilder {
   readonly gains: GainPlacement[] = [];
   readonly lanes = new Map<string, LanePlan>();
@@ -625,15 +501,10 @@ class PlanBuilder {
   readonly cables = new Map<string, CablePlan>();
   private readonly endpoints = new Map<string, Endpoint>();
   private readonly prepared: Prepared;
-  /**
-   * What a solo silences: the lanes another source's solo mutes, and the
-   * branch cables an open Split's solo leaves out.
-   */
   readonly soloedOut = {
     branches: new Set<string>(),
     sources: new Set<string>(),
   };
-  /** Audio cables out of an open Split's ports its dry signal rides beside. */
   readonly dryCables = new Set<string>();
   private readonly cableIds: FreshIds;
 
@@ -648,12 +519,10 @@ class PlanBuilder {
     return this.prepared.regions;
   }
 
-  /** A segment, or null when it can't lower: it then plays into nothing. */
   lower(head: string): Segment | null {
     return this.lowered(() => this.regions.lowerSegment(head));
   }
 
-  /** What `lowering` makes, or null with its issue when it can't. */
   private lowered<T>(lowering: () => T): T | null {
     try {
       return lowering();
@@ -671,7 +540,6 @@ class PlanBuilder {
     }
   }
 
-  /** The lane's own segment, and everything its cables reach. */
   addLane(node: GraphNode, source: LiveSource, soloMuted: boolean): void {
     const segment = this.lower(node.id);
     this.gains.push({
@@ -707,8 +575,6 @@ class PlanBuilder {
       transport: source.transport,
       volume: source.volume,
     });
-    // Trim and solo act on the cables, downstream of the fader, so the
-    // volume controller keeps the fader.
     if (soloMuted) {
       this.soloedOut.sources.add(node.id);
     }
@@ -723,11 +589,6 @@ class PlanBuilder {
     );
   }
 
-  /**
-   * Cables from `from` for each exit, through whatever has no FX. The end
-   * of an open Split's branch (`end`) gives the cables its balance, and
-   * its dry signal a cable of its own to each place they reach.
-   */
   private emit(
     exits: readonly SegmentExit[],
     from: Endpoint,
@@ -738,7 +599,6 @@ class PlanBuilder {
       const trim = multiply(carry, exit.trim);
       const next = end && trimBranchEnd(end, exit.trim);
       if (exit.key) {
-        // A key for each keyed FX; keys that hear the same cables merge.
         const key: Endpoint = { id: keyIdOf(exit.target), kind: "key" };
         this.land(exit.ids, from, key, trim, next, "key");
         continue;
@@ -755,12 +615,6 @@ class PlanBuilder {
     }
   }
 
-  /**
-   * Where a cable into `target` goes: a point, a unit for a segment with
-   * FX, or on past a segment without (no point); null when it can't lower.
-   * Past a fan-out, a branch with FX is a unit of its own; one without
-   * folds into the cables out of it.
-   */
   private reach(
     target: string
   ): { to: Endpoint | null; segment: Segment | null } | null {
@@ -777,7 +631,6 @@ class PlanBuilder {
     };
   }
 
-  /** A cable into `to`, and the dry cable beside it at a branch's end. */
   private land(
     ids: readonly string[],
     from: Endpoint,
@@ -848,15 +701,6 @@ class PlanBuilder {
     this.modules.set(endpointKey(module), module);
   }
 
-  /**
-   * An open Split: its stage, and each port's cables from there. As in
-   * openDAW's container, a branch's input trim comes before its FX, and
-   * its gain, balance, mute, solo, the mix and the output trim after them,
-   * where the dry signal joins it: each cable out of the branch carries
-   * them, and a dry cable runs beside it. A cable out of a port carries
-   * its own gain and solo where it is, before the FX, and its pan, added
-   * to its chain's as in a closed Split's chain, at the exit.
-   */
   private addSplit(id: string): Endpoint | null {
     const split = this.lowered(() => this.regions.openSplit(id));
     if (!split) {
@@ -876,8 +720,6 @@ class PlanBuilder {
     const scalar = this.splitScalar(id, effect);
     const output = scalar("outputGain", on ? effect.outputGain : 1);
     const splitDry = dryOf(effect, scalar);
-    // A Split's dry signal is shared out among the ports whose audio leaves
-    // it; a port that only keys carries its branch, as openDAW's entry does.
     const carries = ({ exits }: SplitBranch) =>
       exits.some(
         (exit) =>
@@ -916,10 +758,6 @@ class PlanBuilder {
     return endpoint;
   }
 
-  /**
-   * Notes the audio cables out of an open Split's port its dry signal
-   * rides beside.
-   */
   private rideDry({ exits }: SplitBranch): void {
     const cableSolo = exits.some((exit) => exit.solo);
     for (const exit of exits) {
@@ -934,7 +772,6 @@ class PlanBuilder {
     }
   }
 
-  /** The parameters of `id` an enabled modulator's cable moves. */
   private controlled(id: string): Set<string> {
     return new Set(
       parameterCables(this.prepared.graph, this.prepared)
@@ -952,10 +789,6 @@ class PlanBuilder {
     );
   }
 
-  /**
-   * A Split's control `key` at `value` as a trim, at unity in `factor`
-   * while a modulator moves it from zero; a switched-off Split's are fixed.
-   */
   private splitScalar(
     id: string,
     effect: EffectConfig
@@ -971,7 +804,6 @@ class PlanBuilder {
     });
   }
 
-  /** Each closed Split playing its dry signal, to the node it meets at. */
   dryMeetings(): Map<string, string> {
     return new Map(
       [...this.regions.meetings].filter(([split]) => {
@@ -982,11 +814,6 @@ class PlanBuilder {
     );
   }
 
-  /**
-   * Notes the audio cables out of an open Split's port its solo leaves
-   * out: all of them when the port is (`portOut`), else, as `emitBranch`
-   * mutes them, those a soloed cable on the port leaves out.
-   */
   private leaveOutSoloed({ exits }: SplitBranch, portOut: boolean): void {
     const cableSolo = exits.some((exit) => exit.solo);
     for (const exit of exits) {
@@ -998,12 +825,6 @@ class PlanBuilder {
     }
   }
 
-  /**
-   * An open Split's port's cables: each one's gain and solo before the
-   * branch's FX, with the input trim; the branch's `cell` controls and
-   * the cable's pan plus the chain's `pan` after them, where its dry
-   * signal joins.
-   */
   private emitBranch(
     from: Endpoint,
     { exits }: SplitBranch,
@@ -1014,14 +835,12 @@ class PlanBuilder {
       pan,
     }: Pick<BranchEnd, "dry"> & { cell: Trim; input: Trim; pan: number }
   ): void {
-    // A soloed cable leaves its port's other cables out.
     const cableSolo = exits.some((exit) => exit.solo);
     for (const exit of exits) {
       const before: Trim = {
         ...multiply(exit.trim, input),
         muted: exit.trim.muted || (!exit.key && cableSolo && !exit.solo),
       };
-      // Without FX, the port's cable is the whole branch.
       const wet = multiply(before, cell);
       const tail = { balance: balanceOf(clampPan(pan + (exit.pan ?? 0))), dry };
       if (exit.key) {
@@ -1037,10 +856,6 @@ class PlanBuilder {
         this.connect(exit.ids, from, to, before);
         this.emit(segment.exits, to, cell, tail);
       } else if (to) {
-        // A follower taps the mixed branch, like a sidechain key. Its own
-        // cable trim applies to the dry contribution as well as the wet.
-        // Audio branch controls still leave the container's dry bypass alone,
-        // but a Crossfade's fader moves all that goes into its side.
         const own =
           to.kind === "tap" ? { ...exit.trim, muted: before.muted } : exit.fade;
         const end = own ? trimBranchEnd(tail, own) : tail;
@@ -1062,10 +877,6 @@ class PlanBuilder {
     return { id, kind: "unit" };
   }
 
-  /**
-   * The point a cable into `id` ends at, built the first time; null for a
-   * Split that can't lower, which plays into nothing.
-   */
   private endpointOf(id: string): Endpoint | null {
     const known = this.endpoints.get(id);
     if (known) {
@@ -1106,7 +917,6 @@ class PlanBuilder {
       this.emit(this.regions.exitsOf(id), module, UNITY);
       return module;
     }
-    // A sum: its own segment, as a unit when that has FX.
     const segment = this.lower(id);
     const sum: Endpoint =
       segment && segment.effects.length > 0
@@ -1120,7 +930,6 @@ class PlanBuilder {
     return sum;
   }
 
-  /** The lane driver retains layouts needed by active universal controls. */
   keepWrappers(): void {
     for (const cable of parameterCables(this.prepared.graph, this.prepared)) {
       const source = this.prepared.byId.get(cable.source);
@@ -1147,12 +956,6 @@ class PlanBuilder {
     }
   }
 
-  /**
-   * Gives each keyed FX its key: a key module summing its key cables, bound
-   * only while one of them is audible, and shared by FX whose key cables
-   * come from the same places at the same levels. An FX left with no key
-   * detects on its own input, and a Vocoder takes its authored modulator.
-   */
   bindKeys(): void {
     const into = new Map<string, CablePlan[]>();
     for (const cable of this.cables.values()) {
@@ -1171,7 +974,6 @@ class PlanBuilder {
       heardFrom(cable, provenance.get(cable.id)?.sources);
     // oxlint-disable-next-line no-use-before-define -- the two know each other: the order is read from this builder
     const order = new SignalOrder(this);
-    /** Each shared key's cables, by what they hear. */
     const shared = new Map<string, CablePlan[][]>();
     const keyOf = new Map<string, string>();
     for (const [keyId, cables] of into) {
@@ -1183,8 +985,6 @@ class PlanBuilder {
       const mine = byHeard(cables, hear);
       const heard = mine.map(hear).join(",");
       const groups = shared.get(heard) ?? [];
-      // A key and its FX's audio arrive together, so FX one of which
-      // feeds the other can't share one.
       const kept = groups.find((group) =>
         order.canJoin(keyId, group[0]?.to.id ?? keyId)
       );
@@ -1205,10 +1005,6 @@ class PlanBuilder {
     }
   }
 
-  /**
-   * Drops a key's cables; the shared key's equal cables, if any, stand for
-   * them too, each carrying both cables' patch cables.
-   */
   private mergeKey(cables: readonly CablePlan[], into: readonly CablePlan[]) {
     for (const cable of cables) {
       this.cables.delete(cable.id);
@@ -1218,10 +1014,6 @@ class PlanBuilder {
     }
   }
 
-  /**
-   * A unit or module skips the main delay, as a live input's lane does,
-   * when every source reaching it is a live input.
-   */
   markRealtime(): void {
     const into = new Map<string, Endpoint[]>();
     for (const cable of this.cables.values()) {
@@ -1251,11 +1043,6 @@ class PlanBuilder {
   }
 }
 
-/**
- * The order signal flows in between a plan's points, where a keyed chain
- * and the keys its FX bind count as one, as they arrive together. It
- * stays a strict order: two keys join only when neither reaches the other.
- */
 class SignalOrder {
   private readonly cables: ReadonlyMap<string, CablePlan>;
   private readonly parent = new Map<string, string>();
@@ -1335,7 +1122,6 @@ class SignalOrder {
   }
 }
 
-/** Resolve provenance against the completed tree; later folds may share a field. */
 function finalizeGains(
   placements: GainPlacement[],
   builder: PlanBuilder
@@ -1376,7 +1162,6 @@ function finalizeGains(
   return [...gains.values()];
 }
 
-/** Compiles a patch into the plan that the node engine plays. */
 export function compile(
   graph: CompileGraph,
   options?: ValidateOptions
@@ -1392,9 +1177,6 @@ export function compile(
     }
   }
   const builder = new PlanBuilder(prepared);
-  // An empty Station is a search slot, a hidden one is disabled, and an
-  // Audio input with no device has nothing to capture: no lane, but their
-  // cables survive. Only a source with a lane can solo.
   const anySolo = isSoloActive(prepared.graph.nodes);
   for (const node of prepared.graph.nodes) {
     const source = laneSourceOf(node);
@@ -1432,7 +1214,6 @@ export function compile(
   };
 }
 
-/** The outputs each lane reaches, through any units and modules. */
 export function laneRoutes(plan: EnginePlan): Map<string, Set<string>> {
   const out = new Map<string, Endpoint[]>();
   for (const cable of plan.cables.values()) {
@@ -1460,11 +1241,6 @@ export function laneRoutes(plan: EnginePlan): Map<string, Set<string>> {
   return routes;
 }
 
-/**
- * What the compiler made of each Merge: `closes` when it joins a split's
- * branches inside one chain, `sum` when it mixes cables from different
- * places into one signal. A Merge fed by nothing has no role.
- */
 export type MergeRole = "closes" | "sum";
 
 export function mergeRoles(
@@ -1520,7 +1296,6 @@ const EMPTY_SOURCE_REASONS = {
   station: "The station slot is empty",
 } as const;
 
-/** Why a source has no lane to key from, or null when it has one. */
 function silentSource(node: GraphNode | undefined): string | null {
   if (node?.type === "deviceIn" && !isDeviceInLive(node)) {
     return "Pick the input's device first";
@@ -1536,7 +1311,6 @@ function silentSource(node: GraphNode | undefined): string | null {
     : "The station is hidden";
 }
 
-/** Every lane's and unit's effects by id, and the ones that hear audio. */
 function chainEffects(plan: EnginePlan) {
   const byId = new Map<string, EffectConfig>();
   const active = new Set<EffectConfig>();
@@ -1549,13 +1323,6 @@ function chainEffects(plan: EnginePlan) {
   return { active, byId };
 }
 
-/**
- * Why each key cable that keys nothing is idle, by cable id, as the canvas
- * says it: the issue that refused it, a mute, an empty or hidden source, an
- * effect switched off, or a chain that plays without its effects. A key that
- * reaches its effect's sidechain is left out. `bypasses` says why effects
- * don't run, by FX node id, as node playback publishes it.
- */
 export function idleKeys(
   graph: Pick<NodeGraph, "nodes" | "edges">,
   plan: EnginePlan,
@@ -1567,7 +1334,6 @@ export function idleKeys(
   );
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const idle = new Map<string, string>();
-  // A shared key's cable stands for every equal key cable it took over.
   const bound = new Set(
     [...plan.cables.values()].flatMap((cable) =>
       cable.kind === "key" ? cable.edges : []
@@ -1590,7 +1356,6 @@ export function idleKeys(
       return "Switch the effect on to use its key";
     }
     if (!active.has(effect)) {
-      // The runtime binds no key under an off Split or a silent branch.
       return "Its branch is off, so the key isn't used";
     }
     return bypasses[effect.id]

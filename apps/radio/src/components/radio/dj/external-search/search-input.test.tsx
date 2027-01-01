@@ -157,8 +157,6 @@ test("keeps platform and filter selects out of the search form and provides an e
     throw new Error("Expected search form");
   }
 
-  // Base UI Select renders hidden text inputs; keeping them outside the form
-  // plus providing an explicit submit button ensures Enter always submits.
   expect(form.querySelectorAll("input")).toHaveLength(1);
   const submitButton = view.getByRole("button", { name: "Search" });
   expect(submitButton.getAttribute("type")).toBe("submit");

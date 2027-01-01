@@ -23,7 +23,6 @@ describe("how loud", () => {
     expect(levelReader(MASTER)()).toEqual(loud(0.4));
     expect(levelReader("another")()).toBeUndefined();
     deck.level.mockClear();
-    // A meter that nobody sees asks for nothing, as the player measures what is asked for.
     expect(levelReader(null)()).toBeUndefined();
     expect(deck.level).not.toHaveBeenCalled();
   });

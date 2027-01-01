@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   cn,
@@ -41,18 +40,6 @@ import { NodeCompactStrip } from "./node-source-strip";
 import { isUnplugged, useNodeDevices } from "./use-node-devices";
 import type { NodeDevice, NodeDevices } from "./use-node-devices";
 
-/**
- * Audio Input Node
- *
- * A mic or line-in as a source, through the device path DJ decks use. Its
- * body walks the states a live input goes through: the mic to allow (a
- * gesture), a blocked mic, the device and its channels, an unplugged
- * device, and Go live / Pause input with a Paused / Live badge. While its audio
- * reaches an output, an amber note says to use headphones, beside the
- * browser's echo cancellation. Going live is never restored after a
- * reload; the mic opens only from Go live.
- */
-
 export const AUDIO_INPUT_NAME = "Audio input";
 
 type AudioInputBodyProps = {
@@ -71,11 +58,9 @@ type AudioInputBodyProps = {
   onVolumeCommit?: () => void;
   onToggleMute: () => void;
   onRemove: () => void;
-  /** The compact channel strip under Go live and the fader. */
   strip?: React.ReactNode;
 };
 
-/** What the body says about the mic permission and the device, if anything. */
 function InputState({
   devices,
   unplugged,
@@ -337,7 +322,6 @@ export function AudioInputNodeBody({
   );
 }
 
-/** The Audio input's controls, shared by the patch and inspector. */
 export function AudioInputNodeContent({
   id,
   data,

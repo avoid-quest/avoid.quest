@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-/** By openDAW's own tags, in the order that they count. */
 const ICONS: readonly (readonly [tag: string, icon: LucideIcon])[] = [
   ["delay", ClockIcon],
   ["reverb", WavesIcon],

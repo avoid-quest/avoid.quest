@@ -39,7 +39,6 @@ import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 type StationPlayback = Pick<NodePlayback, "flush" | "setPlaying">;
 
-/** A request and what its source held, as of the last edit it survived. */
 type SourceRequest = { source: string };
 type SourceRequests = {
   generation: number;
@@ -47,7 +46,6 @@ type SourceRequests = {
 };
 const sourceRequests = new WeakMap<NodeStore, SourceRequests>();
 
-/** What a source plays; a cosmetic edit (position, strip, fader) keeps it. */
 function sourceOf(node: GraphNode | undefined): string {
   if (!node) {
     return "";
@@ -63,11 +61,6 @@ function sourceOf(node: GraphNode | undefined): string {
   return node.type;
 }
 
-/**
- * A replacement has no editor-node lineage; ordinary edits share node data.
- * Undo and Redo bring back other instances of the same nodes, so a request
- * outlives one only if its own source still plays what it did.
- */
 function requestsFor(store: NodeStore): SourceRequests {
   const existing = sourceRequests.get(store);
   if (existing) {
@@ -95,7 +88,6 @@ function requestsFor(store: NodeStore): SourceRequests {
           if (!node || (restored && source !== request.source)) {
             state.requests.delete(id);
           } else {
-            // A forward edit is the request's own fill or follows a record.
             request.source = source;
           }
         }
@@ -109,14 +101,12 @@ function requestsFor(store: NodeStore): SourceRequests {
   return state;
 }
 
-/** Mode exit and explicit replacement invalidate requests from both views. */
 export function invalidateSourceRequests(store: NodeStore = nodeStore): void {
   const state = requestsFor(store);
   state.generation += 1;
   state.requests.clear();
 }
 
-/** Latest request for this source in this patch lifecycle, shared by both views. */
 export function beginSourceRequest(
   nodeId: string,
   signal?: AbortSignal,
@@ -137,24 +127,13 @@ export function beginSourceRequest(
 }
 
 type UseNodeRadioManagementOptions = {
-  /** Every saved station, hidden ones included, so snapshots follow hides. */
   savedRadios?: Radio[];
   store?: NodeStore;
   playback?: StationPlayback;
-  /** A Station the search bar added or found, e.g. to pan it into view. */
   onStationAdded?: (nodeId: string) => void;
-  /** The loaders behind a pasted link; DJ's by default. */
   loaders?: NodeSourceLoaderDependencies;
 };
 
-/**
- * Station management on the canvas: the search bar adding a Station wired to
- * Speakers and starting it, an empty slot filled from its search or a
- * pasted stream link, a Track or File filled from its own body, edit,
- * delete, save-discovered, and hide-restore. Hiding a saved station disables
- * its Station node (greyed, lane released) instead of removing it, because
- * membership in a patch is the user's choice.
- */
 export function useNodeRadioManagement({
   savedRadios,
   store = nodeStore,
@@ -168,20 +147,15 @@ export function useNodeRadioManagement({
   const [dialogMode, setDialogMode] = useState<"create" | "edit">("create");
   const [selectedRadio, setSelectedRadio] = useState<Radio | undefined>();
   const [deleteConfirm, setDeleteConfirm] = useState<Radio | null>(null);
-  // A hidden Station's lane is released; remember which ones were playing
-  // so the toast's Undo can bring them back playing.
   const hiddenWhilePlaying = useRef(new Set<string>());
 
   const hasGraph = useSelector(store, (state) => state.graph !== null);
-  // Not on every edit of the patch, so that a record that lags an edit here can't undo it.
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the patch, whose copies of stations follow an edit, a hide or a save of theirs elsewhere
   useEffect(() => {
     if (!(hasGraph && savedRadios)) {
       return;
     }
     const live = [...savedRadios, ...sessionRadios];
-    // Applied to every undo snapshot too, so an undo never brings a stale
-    // record back.
     commitNodeGraph(
       (current) =>
         syncStationSnapshots(current, (radio) => findLiveStation(live, radio)),
@@ -190,9 +164,6 @@ export function useNodeRadioManagement({
     );
   }, [hasGraph, savedRadios, sessionRadios, store]);
 
-  // Applies the edit first, then starts without an await in between, so the
-  // play call stays inside the click's gesture (mobile Safari) and does not
-  // queue behind other Stations still loading.
   const startStation = async (nodeId: string) => {
     playback.flush();
     if (!getPlaybackChannelRuntime(laneChannelId(nodeId)).isPlaying) {
@@ -200,7 +171,6 @@ export function useNodeRadioManagement({
     }
   };
 
-  /** Adds a Station for `radio` wired to Speakers, and starts it. */
   const addStation = async (
     radio: Radio,
     { isPaused = false }: { isPaused?: boolean } = {}
@@ -224,7 +194,6 @@ export function useNodeRadioManagement({
     return nodeId;
   };
 
-  /** Fills an empty Station slot, or swaps a Station's radio, and starts it. */
   const fillStation = async (
     nodeId: string,
     radio: Radio,
@@ -243,11 +212,6 @@ export function useNodeRadioManagement({
     }
   };
 
-  /**
-   * Fills a Station, Track or File with `radio`, turning it into the one
-   * that plays it (a radio link in a Track hands off to a Station), and
-   * starts it.
-   */
   const fillSource = async (
     nodeId: string,
     radio: Radio,
@@ -266,12 +230,6 @@ export function useNodeRadioManagement({
     }
   };
 
-  /**
-   * A link pasted into a Station's search: a platform link loads as a DJ
-   * deck would (a YouTube link makes it a Track), anything else is a radio
-   * stream, kept as a session station. Resolves to why it failed, or null,
-   * also when a newer request superseded it before it loaded.
-   */
   const fillStationFromUrl = async (
     nodeId: string,
     url: string,
@@ -337,9 +295,6 @@ export function useNodeRadioManagement({
   };
 
   const handleToggleRadio = async (radio: Radio, enabled: boolean) => {
-    // RadioItemActions persists the change; this disables or re-enables the
-    // Station without waiting for the snapshot sync.
-    // Every Station holding it, so a Doppelgänger patch hides as one.
     const nodes = store.state.graph
       ? findStationNodes(store.state.graph, radio)
       : [];
@@ -358,7 +313,6 @@ export function useNodeRadioManagement({
         resume.push(node.id);
       }
     }
-    // The saved record changed too, so every undo snapshot follows it.
     commitNodeGraph(
       (current) =>
         setStationsEnabled(

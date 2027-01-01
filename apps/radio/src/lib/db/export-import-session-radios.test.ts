@@ -225,7 +225,6 @@ describe("imported patch session radios", () => {
         collection.utils,
         "acceptMutations"
       ).mockImplementationOnce(async (pending) => {
-        // TanStack DB takes rows only through the collection's own function.
         accept.mockRestore();
         await originalAccept(pending);
         throw new Error("session-radio import persistence failed");

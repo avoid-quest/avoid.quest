@@ -23,15 +23,12 @@ for (const [key, value] of Object.entries({
   });
 }
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, render, waitFor } =
   await import("@testing-library/react");
 
 type ServerFnCall = { query: string; signal?: AbortSignal };
 const calls: ServerFnCall[] = [];
 
-// Stands in for the server-function RPC, which hands `signal` to fetch:
-// the request stays open until that signal aborts it.
 const pendingRequest = mock(
   ({ data, signal }: { data: { query: string }; signal?: AbortSignal }) => {
     calls.push({ query: data.query, signal });

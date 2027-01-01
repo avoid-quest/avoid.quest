@@ -13,10 +13,6 @@ import {
 } from "@/lib/audio/effects/retired-effects";
 import { getNodeGraphReadOnlyVersion } from "@/lib/node-graph/schema";
 
-/**
- * A stored playback session, converted: its channels' effects and its patch.
- * One from a newer release stays as it is: Node mode opens it read-only.
- */
 export function convertStoredSession(session: unknown): unknown {
   if (!isStored(session)) {
     return session;
@@ -44,7 +40,6 @@ const effectOf = (node: unknown): Stored | undefined =>
     ? node.data.effect
     : undefined;
 
-/** A patch as version 2 has it. With something in it that this can't say it stays version 3, which older releases show and don't write over. */
 function withOldPatch(graph: Stored): Stored {
   const { edges, nodes } = graph;
   if (
@@ -76,7 +71,6 @@ function withOldPatch(graph: Stored): Stored {
   };
 }
 
-/** A session with its effects as releases before openDAW's names read them: `convertStoredSession` the other way round. */
 export function withOldEffects(session: Stored): Stored {
   const { channels, graph } = session;
   return {
@@ -92,15 +86,8 @@ export function withOldEffects(session: Stored): Stored {
   };
 }
 
-/**
- * For `JSON.stringify`: `withOldEffects`, and a mark on each session that its
- * branches are balanced as openDAW does it, on Radio's own engine, too. A
- * patch that Node mode hasn't settled yet is saved as it was, without: a tab
- * with the last release can still save the same patch over it.
- */
 export function withBalanceMark(_key: string, value: unknown): unknown {
   const graph = isStored(value) && isStored(value.graph) && value.graph;
-  // By their values: a Werkstatt script can name a parameter `graph`.
   if (!(isStored(value) && (graph || Array.isArray(value.channels)))) {
     return value;
   }
@@ -111,11 +98,6 @@ export function withBalanceMark(_key: string, value: unknown): unknown {
   return { ...withOldEffects(value), balanced: true };
 }
 
-/**
- * A session as storage or a backup has it, converted. One without the mark is
- * from when Radio's own engine played branches by equal power, and sounds as
- * it did. `openNodeGraph` settles the patch, and Node makes its channels anew.
- */
 export function readStoredSession(stored: unknown): unknown {
   const session = convertStoredSession(stored);
   if (!isStored(session)) {
@@ -127,7 +109,6 @@ export function readStoredSession(stored: unknown): unknown {
     return rest;
   }
   if (isStored(graph)) {
-    // In the schema's order, or every start would save the session again.
     const { edges, ...others } = graph;
     return { ...rest, graph: { edges, equalPower: true, ...others } };
   }
@@ -148,7 +129,6 @@ export function readStoredSession(stored: unknown): unknown {
     : rest;
 }
 
-/** What the sessions' storage holds: rows of `{ data, versionKey }`. */
 export function convertStoredSessions(rows: unknown): unknown {
   return isStored(rows)
     ? Object.fromEntries(

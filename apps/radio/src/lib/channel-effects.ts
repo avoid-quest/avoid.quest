@@ -29,7 +29,6 @@ export const patchEffect = <TEffect extends EffectConfig>(
   patch: Partial<TEffect>
 ): TEffect => ({ ...effect, ...patch });
 
-/** The tree with `change` made to it. A change of an effect that isn't there leaves it as it is. */
 export function changeEffectTree(
   tree: EffectConfig[],
   change: Exclude<ChannelEffectsChange, { type: "set-dry-wet" }>

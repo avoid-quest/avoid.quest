@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import GitHubIcon from "@avoid.quest/brand/github-icon";
 import { isMidiPossible } from "@avoid.quest/media/midi";
 import {
@@ -137,7 +135,6 @@ const handleRestoreStateToggle = (checked: boolean) => {
 function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
   const { theme, setTheme } = useTheme();
   const handleThemeChange = (values: string[]) => {
-    // Pressing the selected item again would otherwise clear the choice.
     const [value] = values;
     if (value) {
       setTheme(value);
@@ -348,7 +345,6 @@ export function SettingsForm({
     }
     setIsResetting(false);
   };
-  // The section list is a column from md up: arrow keys follow its layout.
   const isMobile = useIsMobile();
   const sections = SETTINGS_SECTIONS.filter(
     ({ key }) => key !== "midi" || isMidiPossible()
@@ -374,7 +370,6 @@ export function SettingsForm({
       >
         <div className="flex shrink-0 flex-col md:w-40">
           <TabsList
-            // A line has no edge: what the list keeps free around its tabs would only push them in.
             className="data-horizontal:h-control grid w-full auto-cols-fr grid-flow-col md:-m-0.75 md:flex md:w-auto md:flex-col md:items-stretch"
             size="xs"
             variant={isMobile ? "default" : "line"}

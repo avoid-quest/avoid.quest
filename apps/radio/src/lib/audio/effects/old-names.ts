@@ -1,11 +1,3 @@
-/**
- * What Radio saved until December 2026: openDAW's effects under names of
- * kit's own, some with other values and starts. It is still saved that way:
- * a tab with an older release, or a step back to one, would empty every rack
- * whose names it doesn't know. From February 2027 on, `withOldNames` and what
- * only it needs can go. Nothing past here knows these names.
- */
-
 import { describeEffect } from "@avoid.quest/media/opendaw";
 import type { OpenDawEffectType } from "@avoid.quest/media/opendaw";
 
@@ -15,7 +7,6 @@ export function isStored(value: unknown): value is Stored {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** openDAW's own order: a time is saved as its place in it. */
 export const DELAY_FRACTIONS = [
   "Off",
   "1/128",
@@ -83,7 +74,6 @@ export const AUTOTUNE_SCALES = [
   "mixolydian",
 ] as const;
 
-/** Where `value` stands in `names`; `otherwise` for one that isn't there. */
 const placeIn = (
   names: readonly string[],
   value: unknown,
@@ -93,21 +83,17 @@ const placeIn = (
     typeof value === "string" && names.includes(value) ? value : otherwise
   );
 
-/** Some switches were saved as 0 and 1. */
 const isOn = (value: unknown): unknown =>
   typeof value === "number" ? value !== 0 : value;
 
-/** A choice among numbers was saved as text at times. */
 const number = (value: unknown, otherwise: number): number => {
   const read =
     typeof value === "string" && value !== "" ? Number(value) : value;
   return typeof read === "number" && Number.isFinite(read) ? read : otherwise;
 };
 
-/** A level no higher than its slider went, or a damaged one could come out at any loudness. */
 const level = (value: unknown): number => Math.min(40, number(value, 0));
 
-/** The first that was saved. */
 const either = (...values: unknown[]): unknown =>
   values.find((value) => value !== undefined);
 
@@ -116,7 +102,6 @@ const lengthOf = (fraction: string): number => {
   return 2 * (part / of);
 };
 
-/** At 120 beats a minute, whose length comes nearest to `hertz`. */
 function nearestFraction(hertz: number): string {
   const seconds = 1 / Math.max(0.001, hertz);
   const away = (fraction: string) => Math.abs(lengthOf(fraction) - seconds);
@@ -129,7 +114,6 @@ function nearestFraction(hertz: number): string {
   return best;
 }
 
-/** Before a delay had a length in notes and one in milliseconds, it had one or the other. */
 function delayLength(old: Stored): { millis: unknown; musical: unknown } {
   const isSynced = old.tempoSync === true;
   return {
@@ -156,7 +140,6 @@ const BANDS = [
   ["lowPass", { Frequency: 20_000 }],
 ] as const;
 
-/** Every band was on, and did nothing until it was turned. */
 const readBands = (old: Stored): Stored =>
   Object.fromEntries(
     BANDS.flatMap(([band, starts]) => {
@@ -171,7 +154,6 @@ const readBands = (old: Stored): Stored =>
           ])
         ),
         ...(isShelf ? {} : { [`${band}.q`]: old[`${band}Q`] ?? Math.SQRT1_2 }),
-        // It counted filters; openDAW counts from none beside the first.
         ...(isPass
           ? {
               [`${band}.order`]: Math.min(
@@ -184,7 +166,6 @@ const readBands = (old: Stored): Stored =>
     })
   );
 
-/** Its own fields as openDAW has them, from what was saved. A field that is missing starts as it did then. */
 type Read = (old: Stored) => Stored;
 
 const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
@@ -252,7 +233,6 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
         bits: bitDepth,
         boost,
         crush,
-        // openDAW takes half of the boost back. Without "Auto Gain" that was given back behind it.
         ...(isOn(autoGain) === false && {
           outputGain: number(outputGain, 1) * 10 ** (level(boost) / 40),
         }),
@@ -301,7 +281,6 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
       ({ amount = 0, autoGain, oversample, volume = 0 }) => ({
         drive: amount,
         overSampling: Math.max(0, [2, 4, 8].indexOf(number(oversample, 2))),
-        // "Auto Gain" was Radio's own: half of the drive, taken off the volume.
         volume:
           isOn(autoGain) === false
             ? level(volume)
@@ -364,7 +343,6 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
     ],
     pitchShifter: [
       "PitchShifter",
-      // Until 24 December 2026 its knob was the factor, and the rest was kept.
       ({ pitchFactor, semitones = 0 }) => {
         const turned = 12 * Math.log2(number(pitchFactor, 1));
         const isOlder =
@@ -402,7 +380,6 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
         excursionRate,
         inputDiffusion1,
         inputDiffusion2,
-        // It counted samples once, at 48 kHz.
         preDelay: either(preDelayMillis, number(preDelay, 0) / 48),
         wet,
       }),
@@ -481,7 +458,6 @@ const EFFECTS: Record<string, readonly [type: OpenDawEffectType, read: Read]> =
         modulatorSource,
         qEnd,
         qStart,
-        // It kept a key that it didn't listen to. openDAW's always does.
         sidechain: modulatorSource === "external" ? sidechain : undefined,
       }),
     ],
@@ -524,7 +500,6 @@ const SHARED = [
   "chains",
 ];
 
-/** What every effect has, by the same names then and now. */
 export const sharedOf = (stored: Stored): Stored =>
   Object.fromEntries(
     SHARED.filter((key) => stored[key] !== undefined).map((key) => [
@@ -533,7 +508,6 @@ export const sharedOf = (stored: Stored): Stored =>
     ])
   );
 
-/** One stored effect with openDAW's names. What is in its branches is the caller's. */
 export function withNewNames(stored: Stored): Stored {
   if (isStored(stored.openDaw)) {
     const { id, openDaw, order } = stored;
@@ -549,11 +523,9 @@ export function withNewNames(stored: Stored): Stored {
     )
   );
   return {
-    // A Free Reverb began at a third of its sound, any other at all of it.
     ...(type === "Reverb" ? { dryWet: 0.35 } : {}),
     ...sharedOf(stored),
     ...fields,
-    // Kit had no knob for these.
     ...Object.fromEntries(
       describeEffect(type)
         .parameters.filter(({ key }) => !(key in fields) && key in stored)
@@ -566,11 +538,9 @@ export function withNewNames(stored: Stored): Stored {
 const LEVEL = [-40, 40] as const;
 const DRY_WET = { dry: [-72, 12], wet: [-72, 12] } as const;
 
-/** How far knobs went that end elsewhere in openDAW. It plays any value as it is. */
 export const WENT_TO: Partial<
   Record<OpenDawEffectType, Record<string, readonly [number, number]>>
 > = {
-  // Without "Auto Gain", half of its boost is in the trim, which went to 4.
   Crusher: { boost: LEVEL, outputGain: [0, 40] },
   DattorroReverb: {
     ...DRY_WET,
@@ -580,7 +550,6 @@ export const WENT_TO: Partial<
     excursionRate: [0, 2],
   },
   Delay: DRY_WET,
-  // Half of the drive can be off its volume.
   Fold: { drive: LEVEL, volume: [-60, 40] },
   Reverb: DRY_WET,
   Revamp: Object.fromEntries(
@@ -594,7 +563,6 @@ export const WENT_TO: Partial<
   StereoTool: { volume: LEVEL },
 };
 
-/** What knobs were called, by effect and by openDAW's name for them. */
 const KNOBS: Record<string, Record<string, string>> = {
   Autotune: { retune: "retuneAmount" },
   Crusher: { bits: "bitDepth" },
@@ -615,27 +583,22 @@ const KNOBS: Record<string, Record<string, string>> = {
   },
 };
 
-/** What a knob was called, for the MIDI mappings saved on it; undefined when that hasn't changed. */
 export const oldKnob = (type: string, knob: string): string | undefined =>
   KNOBS[type]?.[knob];
 
-/** openDAW's name for a knob, for the cables saved on it. */
 export const newKnob = (type: unknown, knob: unknown): unknown =>
   Object.entries(KNOBS[String(type)] ?? {}).find(
     ([, old]) => old === knob
   )?.[0] ?? knob;
 
-/** Fold's volume with what "Auto Gain" took off for its drive. */
 const withAutoGain = ({ drive, volume }: Stored): number =>
   number(volume, 0) + Math.max(0, number(drive, 0)) / 2;
 
-/** The other way round from `EFFECTS`, where that is more than a name. A field that is undefined isn't saved. */
 const WRITES: Partial<Record<OpenDawEffectType, Read>> = {
   Autotune: ({ key, scale }) => ({
     key: AUTOTUNE_KEYS[Number(key)],
     scale: AUTOTUNE_SCALES[Number(scale)],
   }),
-  // Beyond the slider's 4 is what a boost without "Auto Gain" gave back.
   Crusher: ({ boost, outputGain }) =>
     number(outputGain, 1) > 4
       ? {
@@ -648,7 +611,6 @@ const WRITES: Partial<Record<OpenDawEffectType, Read>> = {
     preSyncTimeLeft: DELAY_FRACTIONS[Number(preSyncTimeLeft)],
     preSyncTimeRight: DELAY_FRACTIONS[Number(preSyncTimeRight)],
   }),
-  // Below the slider's -40 is what "Auto Gain" took off.
   Fold: ({ drive, overSampling, volume }) => ({
     overSampling: undefined,
     oversample: 2 ** (number(overSampling, 0) + 1),
@@ -690,7 +652,6 @@ const chainsOf = ({ chains }: Stored): unknown[] =>
 const oldType = (type: unknown): string | undefined =>
   Object.keys(EFFECTS).find((old) => EFFECTS[old]?.[0] === type);
 
-/** Whether releases before openDAW's names have this effect and all in it, and take its values in a patch. */
 export const olderReleasesTake = (now: Stored): boolean =>
   oldType(now.type) !== undefined &&
   Object.entries(WENT_TO)
@@ -703,12 +664,6 @@ export const olderReleasesTake = (now: Stored): boolean =>
   (now.type !== "Fold" || withAutoGain(now) >= -40) &&
   chainsOf(now).flatMap(effectsIn).every(olderReleasesTake);
 
-/**
- * An effect as releases before openDAW's names read and save it. One that they
- * don't have is an effect that is off, with all of it in `openDaw`: they keep
- * what they don't know, and `withNewNames` takes it out again. Not in `newer`:
- * the last release unpacks that itself, and drops an effect it doesn't know.
- */
 export function withOldNames(now: Stored): Stored {
   const type = oldType(now.type);
   if (type === undefined) {

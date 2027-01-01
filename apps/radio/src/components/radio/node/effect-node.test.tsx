@@ -23,17 +23,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -71,7 +65,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 
@@ -84,7 +77,6 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-// Radix Select measures and scrolls, which JSDOM does not do.
 for (const [key, value] of Object.entries({
   hasPointerCapture: (): boolean => false,
   releasePointerCapture: (): void => undefined,
@@ -133,7 +125,6 @@ beforeAll(async () => {
 const noop = () => undefined;
 const OPTIONS_BUTTON = /^Options for /u;
 
-/** The controls' names end in their label: "Compressor threshold", or are it: "Delay". */
 function endsWith(label: string): RegExp {
   return new RegExp(`(?:^| )${label}$`, "iu");
 }
@@ -154,14 +145,12 @@ function renderBody(
   );
 }
 
-/** The accessible role each kind of body control has. */
 const CONTROL_ROLES = {
   choice: "combobox",
   number: "slider",
   switch: "switch",
 } as const;
 
-/** Turns `knob` by one wheel tick. */
 const wheel = (knob: HTMLElement) => {
   act(() => {
     knob.dispatchEvent(
@@ -191,7 +180,6 @@ describe("EffectNodeBody", () => {
           name: endsWith(label),
         });
         expect(control).toBeTruthy();
-        // The label is a sans row beside the control, not a knob caption.
         expect(view.getAllByText(label).length).toBeGreaterThan(0);
       }
       expect(view.getByRole("button", { name: OPTIONS_BUTTON })).toBeTruthy();
@@ -318,7 +306,6 @@ describe("EffectNodeBody", () => {
     });
 
     const knob = view.getByRole("slider", { name: "Compressor threshold" });
-    // A trackpad's ticks, closer together than the settle time.
     for (let tick = 0; tick < 20; tick += 1) {
       wheel(knob);
       jest.advanceTimersByTime(16);
@@ -353,11 +340,9 @@ describe("EffectNodeBody", () => {
     jest.advanceTimersByTime(moduleFrame.RELEASE_DELAY_MS / 2);
     expect(onRelease).not.toHaveBeenCalled();
     const ratio = view.getByRole("slider", { name: "Compressor ratio" });
-    // JSDOM has no pointer capture.
     ratio.setPointerCapture = noop;
     fireEvent.pointerDown(ratio);
     expect(onRelease).toHaveBeenCalledTimes(1);
-    // The first release's timer is spent; nothing lands mid-gesture.
     jest.advanceTimersByTime(moduleFrame.WHEEL_SETTLE_MS);
     expect(onRelease).toHaveBeenCalledTimes(1);
   });
@@ -368,7 +353,6 @@ const compressorEffect = () => ({
   enabled: true,
 });
 
-/** A selected Compressor on a real React Flow, and its position moves. */
 function mountCompressor(effect: EffectConfig) {
   nodeStoreModule.loadNodeGraph(
     nodeGraphSchema.parse({
@@ -438,8 +422,6 @@ function mountCompressor(effect: EffectConfig) {
     onNodesChange.mock.calls
       .flatMap(([changes]) => [...changes])
       .filter((change) => partOf(change, "type") === "position");
-  // React Flow keeps a node hidden until it is measured, which JSDOM
-  // never is, and a hidden element has no accessible name.
   const byLabel = (selector: string) =>
     present(view.container.querySelector<HTMLElement>(selector));
   return { byLabel, moves, onNodesChange, view };
@@ -457,7 +439,6 @@ describe("EffectNode on the canvas", () => {
       view.container.querySelector<HTMLElement>(".react-flow__node");
     expect(wrapper).toBeTruthy();
 
-    // The harness moves a selected node: an arrow on the node itself does.
     act(() => {
       fireEvent.keyDown(present(wrapper), { key: "ArrowRight" });
     });
@@ -487,7 +468,6 @@ describe("EffectNode on the canvas", () => {
     });
     expect(moves()).toEqual([]);
 
-    // The menu portals out of the node, but its keys bubble through React.
     const trigger = byLabel('[aria-label="Options for Compressor"]');
     act(() => {
       fireEvent.click(trigger);
@@ -521,7 +501,6 @@ describe("EffectNode on the canvas", () => {
       window.removeEventListener("keydown", listener);
     }
 
-    // Undo goes on; Delete and the arrows stay on the knob.
     expect(seen).toEqual(["Meta+z"]);
   });
 });
@@ -639,7 +618,6 @@ describe("NativeNodeBody", () => {
     expect(onChange).toHaveBeenCalledWith({ pan: -0.01 });
     cleanup();
 
-    // A stored trim anywhere in the schema's range stays within the knob's.
     const gain = render(
       <NativeNodeBody
         node={{
@@ -706,8 +684,6 @@ describe("ModuleKnob", () => {
     fireEvent.keyDown(knob(), { key: "ArrowUp" });
     expect(onChange).toHaveBeenLastCalledWith({ gainDb: -59.9 });
 
-    // Turned back into range, the knob keeps its reach, so it never shifts
-    // under a turn.
     gain.rerender(<NativeNodeBody node={gainNode(-30)} {...props} />);
     expect(knob().getAttribute("aria-valuemin")).toBe("-60");
     expect(knob().getAttribute("aria-valuemax")).toBe("24");
@@ -718,10 +694,6 @@ const PortsOnly = ({ type }: { type: "merge" | "Compressor" | "station" }) => (
   <moduleFrame.ModulePorts title={type} type={type} />
 );
 
-/**
- * A patch on a real canvas whose nodes draw only their ports, so each
- * port counts its cables with React Flow's `useNodeConnections`.
- */
 function renderPorts(
   nodes: import("./flow-adapter").FlowNode[],
   edges: import("./flow-adapter").FlowEdge[]
@@ -796,7 +768,6 @@ describe("NodePort", () => {
       end: true,
       start: true,
     });
-    // An output takes any number.
     expect(takes(eight.port("mix", "out:audio:main")).start).toBe(true);
   });
 
@@ -831,8 +802,6 @@ describe("NodePort", () => {
     expect(
       moduleFrame.nodePortState({ ...props, cables: 0, hint: { ok: true } })
     ).toMatchObject({ className: "node-port-accept", isConnectableEnd: true });
-    // A verdict beats the count both ways: a drag may be refused by a
-    // free port, and the count is what it was when the drag started.
     expect(
       moduleFrame.nodePortState({
         ...props,

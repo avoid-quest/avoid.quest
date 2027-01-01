@@ -9,7 +9,6 @@ import { standIn } from "@/lib/test-values";
 import { loadLocalAudioPlaylist, localAudioUrls } from "./local-audio-playlist";
 import type { Radio } from "./playback/types";
 
-/** What the player goes on with by itself. */
 const nextOf = (radio: Radio | null): Radio | null => {
   const { currentIndex, entries } = radio
     ? queueOf(radio)
@@ -114,7 +113,6 @@ describe("local folder playlist", () => {
     );
 
     expect(probed).toEqual(["1.mp3", "2.mp3"]);
-    // The caller discards a superseded playlist and releases these URLs.
     expect(localAudioUrls(radio)).toEqual(["blob:Mix/1.mp3", "blob:Mix/2.mp3"]);
   });
 });

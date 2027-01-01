@@ -1,10 +1,3 @@
-/**
- * File Audio Metadata Utilities
- *
- * Validates audio files and extracts metadata (duration, display name)
- * using a temporary HTMLAudioElement and object URLs.
- */
-
 import { PrivateError } from "@avoid.quest/error";
 
 export type FileAudioMetadata = {
@@ -45,14 +38,10 @@ const ACCEPTED_AUDIO_EXTENSIONS = new Set([
   ".wma",
 ]);
 
-/**
- * Check if a file is a supported audio file by MIME type or extension fallback.
- */
 export function isAudioFile(file: File): boolean {
   if (ACCEPTED_AUDIO_TYPES.has(file.type)) {
     return true;
   }
-  // Fallback to extension check when MIME type is empty or generic
   const ext = `.${file.name.split(".").pop()?.toLowerCase()}`;
   return ACCEPTED_AUDIO_EXTENSIONS.has(ext);
 }
@@ -60,9 +49,6 @@ export function isAudioFile(file: File): boolean {
 const FILE_EXTENSION_RE = /\.[^.]+$/u;
 const SEPARATOR_RE = /[_-]+/gu;
 
-/**
- * Strip file extension and clean up the filename for display.
- */
 function getDisplayName(fileName: string): string {
   return fileName
     .replace(FILE_EXTENSION_RE, "")
@@ -70,9 +56,6 @@ function getDisplayName(fileName: string): string {
     .trim();
 }
 
-/**
- * Create an object URL and probe duration via a temporary <audio> element.
- */
 export function extractFileMetadata(file: File): Promise<FileAudioMetadata> {
   // oxlint-disable-next-line promise/avoid-new -- an audio element tells by events
   return new Promise((resolve, reject) => {
@@ -111,9 +94,6 @@ export function extractFileMetadata(file: File): Promise<FileAudioMetadata> {
   });
 }
 
-/**
- * Safely revoke an object URL (no-op if not a blob URL).
- */
 export function revokeFileObjectUrl(url: string): void {
   if (url.startsWith("blob:")) {
     URL.revokeObjectURL(url);

@@ -18,13 +18,11 @@ const said = (cause: unknown) => {
 
 test("a listener reads what is true of their link, and the report keeps the cause", () => {
   const noAnswer = "Radio Garden doesn't answer right now. Try again in a bit.";
-  // Somebody mistyped the link: trying again doesn't help, and it is no fault to report.
   expect(said(new NotFound({ message: "404 from radio.garden" }))).toEqual([
     "There's nothing at that link.",
     404,
     true,
   ]);
-  // The platform has enough of Radio's server, not of a listener who pasted one link.
   expect(said(new RateLimited({ message: "429" }))).toEqual([
     noAnswer,
     429,

@@ -1,5 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-
 import {
   Alert,
   AlertDescription,
@@ -33,10 +31,8 @@ export function DeviceForm({ onLoad, onCancel }: DeviceFormProps) {
     refreshDevices,
   } = useAudioDevices();
 
-  // Filter out devices with empty deviceId (browser placeholder entries)
   const validDevices = inputDevices.filter((d) => d.deviceId);
 
-  // The first device is chosen once there is one, and stays when another comes before it.
   const [firstDevice] = validDevices;
   if (firstDevice && selectedDeviceId === null) {
     setSelectedDeviceId(firstDevice.deviceId);

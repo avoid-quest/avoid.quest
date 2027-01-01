@@ -1,10 +1,3 @@
-/**
- * Audio Module
- *
- * What a station and an effect are, for the rest of Radio. What plays them is
- * `player/`, on `createPlayer` of `@avoid.quest/media`.
- */
-
 export type {
   EffectChainConfig,
   EffectConfig,

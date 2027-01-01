@@ -2,7 +2,6 @@ type Watched = {
   subscribeChanges: (onChange: () => void) => { unsubscribe: () => void };
 };
 
-/** Waits for the change of `collection` that makes `isThere` true. */
 export async function untilThere(
   collection: Watched,
   isThere: () => boolean

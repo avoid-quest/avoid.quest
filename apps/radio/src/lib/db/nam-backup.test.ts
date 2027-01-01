@@ -169,7 +169,6 @@ describe("NAM file-backup assets", () => {
     if (amp?.type !== "NeuralAmp" || amp.data.effect.type !== "NeuralAmp") {
       throw new Error("Expected NAM effect");
     }
-    // The FX stays, without a model.
     expect(amp.data.effect.modelId).toBeNull();
     expect(amp.data.effect.modelData).toBeNull();
     await imported.rollback();

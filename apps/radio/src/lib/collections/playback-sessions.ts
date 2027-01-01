@@ -93,7 +93,6 @@ const LEGACY_SINGLE_STATE_KEY = "radio-app-single-state";
 const LEGACY_DJ_DECKS_KEY = "radio-app-dj-decks";
 const LEGACY_DJ_MIXER_KEY = "radio-app-dj-mixer";
 
-/** The mixer as it was saved once. What can't be read of it starts anew. */
 const legacyMixerSchema = z.object({
   crossfadePosition: z.number().optional().catch(undefined),
   deckACueEnabled: z.boolean().optional().catch(undefined),
@@ -256,11 +255,6 @@ function buildDjSessionFromLegacy(): PlaybackSessionRecord {
   return buildDjSessionFromLegacyState(readLegacyDjState());
 }
 
-/**
- * The Starter patch, for a new node session: one empty Station slot wired to
- * Speakers. "All my stations" and the other templates stay in the Templates
- * menu.
- */
 function buildDefaultNodeSession(): PlaybackSessionRecord {
   return nodeSessionRecord(buildNodeGraphFromTemplate("starter"));
 }
@@ -271,7 +265,6 @@ export function getPlaybackSession(
   return playbackSessionsCollection.state.get(id);
 }
 
-/** Stored graphs load without schema validation, including future versions. */
 export function getNodeSessionReadOnlyVersion(): number | null {
   return getNodeGraphReadOnlyVersion(getPlaybackSession("node")?.graph);
 }
@@ -290,7 +283,6 @@ function upsertSession(session: PlaybackSessionRecord): void {
   playbackSessionsCollection.insert({ ...session, startedAt: Date.now() });
 }
 
-/** Ids of the session radios Stations in `graph` hold. */
 function collectGraphSessionRadioIds(
   graph: NodeGraph | null | undefined
 ): Set<string> {
@@ -303,16 +295,6 @@ function collectGraphSessionRadioIds(
   );
 }
 
-/**
- * Registers every session radio a Station in `graph` holds back into this
- * tab's session radios. Without this, a station picked from search and never
- * saved stays filled in a new tab, with no lane behind it.
- *
- * One this tab removed on purpose, or let go to make room for newer ones,
- * stays out, unless its Station comes back with this write (Undo after
- * deleting it in Node, say). `previous` is the patch that the write replaces;
- * `onlyReturning` registers only the Stations that come back.
- */
 function registerNodeSessionRadios(
   graph: NodeGraph,
   previous?: NodeGraph | null,
@@ -354,10 +336,6 @@ function updatePlaybackSessionRecord(
   });
 }
 
-/**
- * FX configs a Node graph holds. A bypassed or unwired FX node never reaches
- * a lane, so the derived channels alone would let its NAM model be deleted.
- */
 function collectGraphEffects(
   graph: NodeGraph | null | undefined
 ): EffectConfig[] {
@@ -374,7 +352,6 @@ function collectGraphEffects(
 function collectSessionNamModelIds(
   session: PlaybackSessionRecord | undefined
 ): Set<string> {
-  // A retired record kept for a later migration run loads unvalidated.
   const channels = Array.isArray(session?.channels) ? session.channels : [];
   return new Set([
     ...channels.flatMap((channel) =>
@@ -392,7 +369,6 @@ function holdNodeNamModels(modelIds: Iterable<string>): void {
   }
 }
 
-/** The models a write replacing `session` may release. */
 function collectReleasableNamModelIds(
   session: PlaybackSessionRecord | undefined
 ): Set<string> {
@@ -439,7 +415,6 @@ function scheduleNamModelCleanup(candidates: Iterable<string>): void {
     return;
   }
   queueMicrotask(() => {
-    // This release cannot determine all references in a future graph.
     if (getNodeSessionReadOnlyVersion() !== null) {
       return;
     }
@@ -449,7 +424,6 @@ function scheduleNamModelCleanup(candidates: Iterable<string>): void {
   });
 }
 
-/** Persist a prevalidated patch without importing the graph compiler at startup. */
 export function persistPreparedNodeSession(
   graph: NodeGraph,
   prepared: PlaybackSessionRecord
@@ -476,7 +450,6 @@ export function persistPreparedNodeSession(
   return prepared.graph ?? graph;
 }
 
-/** Registers the stored patch's session radios in this tab. */
 function restoreNodeSessionRadios(): void {
   if (getNodeSessionReadOnlyVersion() !== null) {
     return;
@@ -487,10 +460,6 @@ function restoreNodeSessionRadios(): void {
   }
 }
 
-/**
- * Calls `listener` after another tab writes the playback sessions or
- * clears localStorage.
- */
 export function subscribeToOtherTabSessionWrites(
   listener: () => void
 ): () => void {
@@ -500,13 +469,6 @@ export function subscribeToOtherTabSessionWrites(
   );
 }
 
-/**
- * Takes another tab's Node patch into this tab's editor, with `load`
- * replacing the editor document and its history. Its session-only
- * stations register here as an Undo's would (`previous` is the stored
- * patch the other tab replaced), and the history `load` drops releases no
- * NAM model: the other tab's own history may still bring one back.
- */
 export function takeOtherTabNodeGraph(
   graph: NodeGraph,
   previous: NodeGraph | null,
@@ -523,13 +485,11 @@ export function takeOtherTabNodeGraph(
   }
 }
 
-/** Node's patch isn't here: it has migrations and a backup of its own. */
 const EMPTY_SESSIONS = new Map<string | number, PlaybackSessionRecord>([
   ["dj", buildDjSessionFromLegacyState()],
   ["single", buildSingleSessionFromLegacyState()],
 ]);
 
-/** An id that a stored session can have, a retired one too. */
 export type StoredSessionId =
   | PlaybackSessionId
   | typeof LEGACY_MULTIPLE_SESSION_ID;
@@ -537,7 +497,6 @@ export type StoredSessionId =
 const getSessionKey = (session: PlaybackSessionRecord): StoredSessionId =>
   session.id;
 const playbackSessionsStorage = createMemoryFallbackStorage(getSessionKey, {
-  // Also when a tab with an older release writes.
   read: convertStoredSessions,
   repair: (session, key) => {
     const empty = EMPTY_SESSIONS.get(key);
@@ -547,8 +506,6 @@ const playbackSessionsStorage = createMemoryFallbackStorage(getSessionKey, {
 });
 
 const playbackSessionsCollectionOptions = localStorageCollectionOptions({
-  // Keep rows resident: the app reads `.state` outside live queries, and
-  // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
   getKey: getSessionKey,
   id: "playback-sessions",
@@ -558,8 +515,6 @@ const playbackSessionsCollectionOptions = localStorageCollectionOptions({
   storageEventApi: playbackSessionsStorage.storageEventApi,
   storageKey: PLAYBACK_SESSIONS_STORAGE_KEY,
 });
-// TanStack's metadata callback reads window.localStorage again on every write.
-// This collection always uses our custom adapter, even when storage is blocked.
 playbackSessionsCollectionOptions.sync.getSyncMetadata = () => ({
   storageKey: PLAYBACK_SESSIONS_STORAGE_KEY,
   storageType: "custom",
@@ -571,20 +526,11 @@ export const playbackSessionsCollection = createCollection(
 
 type PlaybackSessionUpdater = (draft: PlaybackSessionRecord) => void;
 
-/**
- * Local NAM models of the Node patch this tab holds: the ones it loaded at
- * startup, wrote, or kept in its editor and history. Another tab's patch
- * reaches this one only through storage, and this tab's next write can
- * replace that record, but the models it added are not this tab's to
- * delete: they may still be on that tab's canvas.
- */
 const heldNodeNamModelIds = new Set<string>();
 
 const graphNamModelIds = new WeakMap<NodeGraph, Set<string>>();
 
-// History eviction and reset can release models without changing a session.
 let observedNodeState = nodeStore.state;
-/** False while another tab's patch replaces the editor's history. */
 let releasingDroppedNodeHistory = true;
 holdNodeNamModels(collectRetainedNamModelIds(observedNodeState));
 nodeStore.subscribe((state) => {
@@ -653,7 +599,6 @@ async function externalizeChannelNamModels(
   return updatedEffects;
 }
 
-/** Loads the local NAM models `graphs` hold into the model cache. */
 export async function hydrateNodeGraphNamModels(
   graphs: readonly (NodeGraph | null | undefined)[]
 ): Promise<void> {
@@ -667,10 +612,6 @@ export async function hydrateNodeGraphNamModels(
   );
 }
 
-/**
- * Loads the models FX nodes that reach no lane hold, so wiring one later
- * finds its bytes: the audio adapter reads local models from the cache.
- */
 async function hydrateGraphNamModels(): Promise<void> {
   await hydrateNodeGraphNamModels(
     [...playbackSessionsCollection.state.values()].map(
@@ -682,7 +623,6 @@ async function hydrateGraphNamModels(): Promise<void> {
 function externalizeStoredNamModels() {
   const channels = [...playbackSessionsCollection.state.values()].flatMap(
     (session) =>
-      // A retired record left for a later migration run cannot be updated.
       PLAYBACK_SESSION_IDS.includes(session.id) &&
       getNodeGraphReadOnlyVersion(session.graph) === null
         ? session.channels.map((channel) => ({
@@ -750,7 +690,6 @@ function applyStoredNamModels(
   }
 }
 
-/** Persist each preparation step as one storage write, or roll all its rows back. */
 async function persistSessionPreparation(write: () => void): Promise<void> {
   const transaction = createTransaction({
     mutationFn: ({ transaction: pending }) =>
@@ -767,19 +706,11 @@ async function persistSessionPreparation(write: () => void): Promise<void> {
 
 let stopWatchingLegacyWrites: (() => void) | null = null;
 
-/**
- * Stops the cross-tab Multiple listeners that `initializePlaybackSessions`
- * starts, so a test can write Multiple records without them converting.
- */
 export function stopLegacyMultipleListeners(): void {
   stopWatchingLegacyWrites?.();
   stopWatchingLegacyWrites = null;
 }
 
-/**
- * Applies stored-session policy, including explicit Settings Reset. Page/view
- * callers use preparePlaybackSessions in initialize.ts to share this work once.
- */
 export async function initializePlaybackSessions(): Promise<void> {
   await Promise.all([
     playbackSessionsCollection.stateWhenReady(),
@@ -788,7 +719,6 @@ export async function initializePlaybackSessions(): Promise<void> {
     sessionRadiosCollection.stateWhenReady(),
   ]);
 
-  // Before any update: a stale "multiple" record would fail validation.
   const legacyCollections = {
     radios: radiosCollection,
     sessionRadios: sessionRadiosCollection,
@@ -803,19 +733,14 @@ export async function initializePlaybackSessions(): Promise<void> {
     ? []
     : [...collectReferencedNamModelIds()];
   stopWatchingLegacyWrites ??= watchLegacyMultipleWrites(legacyCollections);
-  // Move inline bytes to IndexedDB before a write that adds sessions or grows
-  // a migrated graph. Persist their removal with that write so quota can recover.
   const modelUpdates = shouldRestore ? await externalizeStoredNamModels() : [];
   await persistSessionPreparation(() => {
     migrateMultipleSession(legacyCollections);
-    // Upgrade stored v1 graphs before any validated session update.
     migrateNodeGraphSession(playbackSessionsCollection);
     applyStoredNamModels(modelUpdates);
     if (!shouldRestore) {
-      // Only this tab loads. The others keep what is on their decks.
       forgetDesk();
       upsertSession(buildSingleSessionFromLegacyState());
-      // Playback starts paused; disabling restoration must not erase a patch.
       if (!hasStoredNodeGraph) {
         upsertSession(buildDefaultNodeSession());
       }
@@ -844,13 +769,11 @@ export async function initializePlaybackSessions(): Promise<void> {
           draft.masterVolume ??= 1;
         });
       } catch (error) {
-        // A patch the v2 step kept unread, for want of a backup, fails it.
         reportFirstFailureOf("touchSession")(error);
       }
     }
   });
 
-  // Only committed preparation can release models or declare the page ready.
   holdNodeNamModels(collectSessionNamModelIds(getPlaybackSession("node")));
   scheduleNamModelCleanup(discardedModelIds);
   if (shouldRestore) {
@@ -893,10 +816,6 @@ export function removePlaybackChannel(
   });
 }
 
-/**
- * Channel id of the lane a Node-mode source node plays on. The managed sound
- * id is then `node:n:<nodeId>`, which the graph compiler also emits.
- */
 export function getNodeChannelId(nodeId: string): string {
   return `n:${nodeId}`;
 }

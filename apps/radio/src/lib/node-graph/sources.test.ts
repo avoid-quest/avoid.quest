@@ -219,7 +219,6 @@ describe("Source nodes in the patch", () => {
       data: { muted: true, radio: { id: "yt-1" }, volume: 0.4 },
       type: "platform",
     });
-    // A radio link pasted into a Track hands off to a Station in place.
     const asStation = setSourceRadio(graph, "track", station);
     expect(asStation.nodes[0]).toMatchObject({
       data: { radio: { id: "kexp" } },

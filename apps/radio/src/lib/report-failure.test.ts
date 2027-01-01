@@ -8,7 +8,6 @@ import { createFirstReports, reportFailureOf } from "./report-failure";
 let sentry: ReturnType<typeof openSentry>;
 const storages = ["localStorage", "sessionStorage"] as const;
 
-/** What a browser gives a page, which can be full. */
 function openStorage(isFull = false) {
   const saved = new Map<string, string>();
   return {

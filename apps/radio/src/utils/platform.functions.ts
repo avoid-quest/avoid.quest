@@ -73,7 +73,6 @@ type ResolvedPlatformItem = {
   streamUrl: string;
 };
 
-/** Maps a kit failure to the platform's AppError; AppErrors pass through. */
 function failAsAppError(platform: ServerPlatform) {
   return Effect.mapError((failure: SourceError | AppError) =>
     toPlatformError(platform, failure)
@@ -111,10 +110,6 @@ function getFetchInputUrl(input: string | URL | Request): string {
   return input.url;
 }
 
-/**
- * Bandcamp occasionally challenges Cloudflare Worker IPs; fall back to the
- * app's curated relay list when direct HTML fetches return 403/429.
- */
 async function bandcampFetchWithRelayFallback(
   input: string | URL | Request,
   init?: RequestInit
@@ -137,9 +132,7 @@ async function bandcampFetchWithRelayFallback(
       }
       // oxlint-disable-next-line no-await-in-loop -- Its connection is free before the next one opens.
       await relayed.body?.cancel().catch(() => undefined);
-    } catch {
-      // Try next relay
-    }
+    } catch {}
   }
   return direct;
 }
@@ -169,11 +162,6 @@ function buildBandcampTrackMetadata(
   };
 }
 
-/**
- * For a list, which the page reads step by step (`readWholeList`): a short link
- * may lead to one. A tab with an older release, which would have all of it from
- * here at once, shows the message.
- */
 const refuseList = Effect.failSync(
   () =>
     new AppError({
@@ -258,8 +246,6 @@ const resolveSoundCloudEffect = Effect.fn("radio.resolveSoundCloud")(function* (
   } satisfies ResolvedPlatformItem;
 });
 
-// HLS first: it has 192 kbit/s where the progressive file has 64, its URLs carry
-// no signature, and older files are served as audio/mpeg although they hold M4A.
 const resolveMixcloudEffect = Effect.fn("radio.resolveMixcloud")(function* (
   url: string
 ) {
@@ -314,7 +300,6 @@ async function resolveRadioGardenItem(
   }
 }
 
-/** Bandcamp's pages may have to come through a relay; the others never do. */
 const runFor = <A>(
   platform: ServerPlatform,
   effect: Effect.Effect<A, SourceError | AppError, SourceServices>
@@ -331,7 +316,6 @@ const runFor = <A>(
     )
   );
 
-/** Goes by the same rule as the page, which refuses an answer from another platform. */
 function resolvePlatformItem(link: string): Promise<ResolvedPlatformItem> {
   const url = link.trim();
   const platform = detectPlayablePlatformFromUrl(url);
@@ -432,7 +416,6 @@ const LIST_FALLBACK = {
   status: 500,
 } as const satisfies Omit<AppErrorInit, "cause">;
 
-/** A list by its name, with the first page of what is in it. */
 export const openSourceList = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("open-source-list")])
   .validator(validateServerInput(OpenListSchema))
@@ -444,7 +427,6 @@ export const openSourceList = createServerFn({ method: "POST" })
     })
   );
 
-/** The page of a list after the one that gave `cursor`. */
 export const readSourceList = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("read-source-list")])
   .validator(validateServerInput(ReadListSchema))
@@ -461,7 +443,6 @@ const ReadListsSchema = z.object({
   urls: z.array(LoadPlatformItemSchema.shape.url).min(1).max(LISTS_AT_ONCE),
 });
 
-/** The first page of each of these lists, or null for one that can't be read. */
 export const readSourceLists = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("read-source-lists")])
   .validator(validateServerInput(ReadListsSchema))
@@ -511,11 +492,6 @@ function splitArtistNames(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
-/**
- * A Spotify track, album or playlist's metadata, short links resolved. Its
- * pages send no CORS headers, so this runs here; the browser then plays it
- * through the matching YouTube upload with its own YouTube client.
- */
 function mapSpotifyTrackEntry(
   entry: Media,
   fallbackArtist: string | undefined
@@ -552,7 +528,6 @@ function mapSpotifyItemToMetadata(item: SourceItem): SpotifyMetadata {
     };
   }
 
-  // An artist's page has their popular tracks, which play like a playlist.
   if (!["album", "artist", "playlist"].includes(item.kind)) {
     throw new AppError({
       category: "validation",

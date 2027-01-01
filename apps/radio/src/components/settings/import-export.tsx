@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
   Input,
@@ -63,7 +62,6 @@ export function ImportExport({
     setExportKind("link");
     try {
       await copyShareUrlToClipboard();
-      // Generate the URL for display
       const url = generateShareUrl();
       setShareUrl(url);
     } catch {
@@ -126,13 +124,10 @@ export function ImportExport({
         await mergeImportedData(importData);
       }
 
-      // Clear state
       setDraft(null);
 
       setFileInputKey((key) => key + 1);
-    } catch {
-      // The import library already reports the failure.
-    }
+    } catch {}
     setIsImporting(false);
   };
 

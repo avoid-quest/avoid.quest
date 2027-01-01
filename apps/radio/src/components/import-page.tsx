@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   Card,
@@ -52,7 +51,6 @@ export function ImportPage() {
           const preview = previewImportChanges(data);
           setImportPreview(preview);
         } else {
-          // No import data found, redirect to home
           void navigate({ to: "/" });
         }
       } catch {
@@ -79,9 +77,7 @@ export function ImportPage() {
       }
 
       void navigate({ to: "/" });
-    } catch {
-      // The import library already reports the failure.
-    }
+    } catch {}
     setIsImporting(false);
   };
 

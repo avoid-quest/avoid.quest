@@ -32,10 +32,6 @@ export {
   updatePlayerSettings,
 } from "./settings";
 
-/**
- * Initialize all collections with default data
- * Returns sync changes if radio collection has pending updates/additions
- */
 export async function initializeCollections(): Promise<SyncChanges | null> {
   const syncChanges = await initializeCriticalCollections();
   await preparePlaybackSessions();

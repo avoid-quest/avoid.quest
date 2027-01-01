@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   Dialog,
@@ -29,18 +28,12 @@ import type { ValidateOptions } from "@/lib/node-graph/validate";
 import { EmptyHint } from "../empty-hint";
 
 type ConnectDialogProps = {
-  /** The focused node the dialog connects from; null while closed. */
   nodeId: string | null;
   onClose: () => void;
   validateOptions?: ValidateOptions;
   store?: NodeStore;
 };
 
-/**
- * Keyboard connecting, which React Flow lacks: pick one of this node's
- * ports, then a port elsewhere its cable can reach. Both lists hold only
- * what `validateConnection` accepts, so every choice connects.
- */
 export function ConnectDialog({
   nodeId,
 
@@ -54,7 +47,6 @@ export function ConnectDialog({
   const node = graph?.nodes.find((entry) => entry.id === nodeId);
   const ports =
     graph && node ? connectPorts(graph, node.id, validateOptions) : [];
-  // The first port is chosen until another is; a stale pick falls back too.
   const port =
     ports.find((entry) => entry.handle === portHandle) ?? ports[0] ?? null;
   const target =

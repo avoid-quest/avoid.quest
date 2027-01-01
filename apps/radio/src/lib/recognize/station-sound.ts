@@ -18,16 +18,10 @@ const refuse = (requestId: string, status: number, code: string) =>
     { requestId }
   );
 
-/** Its own limiter: each request is worth up to a megabyte. */
 export type StationSoundEnv = {
   readonly "station-sound-rate-limit"?: RateLimitEnv["proxy-rate-limit"];
 };
 
-/**
- * `GET /api/station-sound?url=`: a few seconds of a station or a recording for Radio's own page, which
- * finds the song in them. For servers that allow no other site or aren't https. Not a proxy to listen
- * through: public addresses and sound only, and one short piece at a time.
- */
 export function handleStationSoundRequest(
   request: Request,
   env: StationSoundEnv,
@@ -46,7 +40,6 @@ export function handleStationSoundRequest(
     operation: "station-sound.GET",
     request,
     run: async ({ requestId }) => {
-      // A page can't set or leave out this header.
       if (request.headers.get("sec-fetch-site") !== "same-origin") {
         return refuse(requestId, 403, "CROSS_ORIGIN");
       }

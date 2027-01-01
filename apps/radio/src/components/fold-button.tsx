@@ -1,7 +1,6 @@
 import { cn } from "@avoid.quest/ui";
 import type { ComponentProps } from "react";
 
-/** A line that folds what is below it, for the `render` of a `CollapsibleTrigger`. */
 export function FoldButton({ className, ...props }: ComponentProps<"button">) {
   return (
     <button

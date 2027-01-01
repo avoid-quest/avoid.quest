@@ -35,7 +35,6 @@ describe("resolveDeckPanelContentKind", () => {
     expect(resolveDeckPanelContentKind(false, "browser-audio")).toBe(
       "pending-browser"
     );
-    // Spotify plays pasted links only: it has no pending source to open.
     expect(resolveDeckPanelContentKind(false, "spotify")).toBe("empty");
   });
 

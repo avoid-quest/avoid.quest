@@ -14,7 +14,6 @@ const song: RecognizedSong = {
   provider: "shazam",
   title: "A Song of the Night",
 };
-// Other tests share the process, so all of it is taken back.
 let spies: { mockRestore: () => void }[] = [];
 beforeEach(() => {
   spies = [

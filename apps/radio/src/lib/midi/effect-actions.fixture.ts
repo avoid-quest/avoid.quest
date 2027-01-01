@@ -1,8 +1,3 @@
-/**
- * What a deck's effects offered to MIDI before the player had them: people have mappings saved on
- * these, and the player's have to move the same things to the same values.
- */
-
 import {
   describeEffect,
   findEffectInTree,
@@ -25,7 +20,6 @@ export type EffectChangeFactory = (
 
 type EffectActionOptions = {
   change: (factory: EffectChangeFactory, coalesceKey?: MidiTargetId) => void;
-  /** The effects as they are when a knob moves: `tree` with other values. */
   treeNow?: () => readonly EffectConfig[];
   deckId: DeckId;
   tree: readonly EffectConfig[];

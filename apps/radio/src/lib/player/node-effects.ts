@@ -5,14 +5,12 @@ import { settleGain } from "@/lib/audio/routing/ramps";
 import { createSplitStage } from "@/lib/audio/routing/split-stage";
 import type { SplitEffect, SplitStage } from "@/lib/audio/routing/split-stage";
 
-/** The part of the sound that one port of a Split carries. */
 export interface SplitEffectPart extends MixEffect {
   readonly type: "nodeSplit";
   readonly split: SplitEffect;
   readonly port: number;
 }
 
-/** A cable with a gain for each side, as openDAW balances the branches of a Split. */
 export interface CableEffect extends MixEffect {
   readonly type: "nodeCable";
   readonly left: number;
@@ -24,7 +22,6 @@ const isSplit = (effect: MixEffect): effect is SplitEffectPart =>
 const isCable = (effect: MixEffect): effect is CableEffect =>
   effect.type === "nodeCable";
 
-/** What the cables of a patch do that no other host does. A channel has one of these at most. */
 export const nodeEffects: EffectsHost = {
   controls: (effect) => (isSplit(effect) || isCable(effect) ? {} : undefined),
   open: ({ context, onChange }) =>

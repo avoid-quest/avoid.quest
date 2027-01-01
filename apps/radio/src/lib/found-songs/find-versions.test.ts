@@ -23,10 +23,8 @@ import {
 } from "./find-versions";
 
 const SONG = { artist: "Aphex Twin", title: "Xtal" };
-/** What the platforms are asked for. */
 let typed = "";
 
-/** The streams that are being opened right now. */
 const opening = new Set<unknown>();
 let onOpening: () => void = () => undefined;
 const open = (stream: unknown) => {
@@ -47,13 +45,11 @@ const untilOpening = (count: number) => {
   onOpening();
   return promise;
 };
-/** More than a stream gets to open. */
 const giveUp = async () => {
   await untilOpening(1);
   await jest.advanceTimersByTimeAsync(6000);
 };
 
-/** A playlist of three parts, or of a preview. */
 const server = Bun.serve({
   fetch: async ({ signal: gone, url }) => {
     if (url.endsWith("/never.m3u8")) {
@@ -71,7 +67,6 @@ const server = Bun.serve({
 });
 afterAll(() => server.stop(true));
 
-/** What a browser does with an address: its length, an error, or nothing at all. */
 class FakeAudio {
   duration = 0;
   muted = false;
@@ -109,9 +104,7 @@ type Upload = {
   streamable?: boolean;
   uploader?: string;
 };
-/** The lengths that the platforms tell with a stream. */
 let lengths: Record<string, number> = {};
-/** `videos`: what YouTube has there, when it isn't the same as among its songs. */
 let uploads: Partial<Record<Platform | "videos", Uploads>> = {};
 const originalAudio = Object.getOwnPropertyDescriptor(globalThis, "Audio");
 const restore: (() => void)[] = [];
@@ -239,7 +232,6 @@ test("Bandcamp's stream isn't opened just to hear how long it is", async () => {
   lengths = { "bandcamp-0": 294 };
   const version = await loadBestVersion(SONG, signal());
   expect(version?.name).toBe("bandcamp-0");
-  // What its platform says still has to be the length of another one.
   lengths = { "bandcamp-0": 212 };
   expect(await loadBestVersion(SONG, signal())).toBeNull();
 });
@@ -257,7 +249,6 @@ test("a preview or a recording of another length isn't the song", async () => {
       youtube: [{ seconds: 400, stream: "file#broken" }],
     })
   ).toBeNull();
-  // Where nobody says a length, the artist's own page is believed.
   expect(await best({ bandcamp: [{ stream: "file#212" }] })).toBe("bandcamp-0");
 });
 
@@ -317,7 +308,6 @@ test.each(["file#never", "never.m3u8"])(
   "%s isn't kept opening for nobody",
   async (stream) => {
     jest.useFakeTimers();
-    // Nobody wants it any more.
     uploads = { soundcloud: [{ seconds: 295, stream }] };
     const attempt = new AbortController();
     const loading = loadBestVersion(SONG, attempt.signal);
@@ -325,7 +315,6 @@ test.each(["file#never", "never.m3u8"])(
     attempt.abort();
     await expect(loading).rejects.toThrow();
     await untilOpening(0);
-    // Another one is there already.
     expect(
       await best({
         soundcloud: [{ seconds: 295, stream: "file#295" }],
@@ -333,7 +322,6 @@ test.each(["file#never", "never.m3u8"])(
       })
     ).toBe("soundcloud-0");
     await untilOpening(0);
-    // It took too long.
     const slow = `slow|${
       stream.startsWith("file") ? stream : `${server.url.origin}/${stream}`
     }`;

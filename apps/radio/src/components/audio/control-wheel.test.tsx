@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 
 import { AudioKnob as Knob, AudioSlider as Slider } from "@avoid.quest/ui";
@@ -16,15 +15,9 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ResizeObserverStub {
-  observe() {
-    // JSDOM does not perform layout.
-  }
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
+  unobserve() {}
+  disconnect() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -137,11 +130,9 @@ describe("fine control wheel changes", () => {
     );
     expect(wheel(knob, -120).defaultPrevented).toBe(true);
     wheel(knob, -120);
-    // A delayed acknowledgement of the first tick.
     view.rerender(control(expected[0] ?? 1));
     wheel(knob, -120);
     expect(changes).toEqual(expected);
-    // An external edit replaces pending wheel input.
     view.rerender(control(1.5));
     wheel(knob, 120);
     expect(changes.at(-1)).toBeLessThan(1.5);
@@ -425,7 +416,6 @@ describe("immediate control input with throttled audio updates", () => {
     expect(changes.at(-1)).toBe(1);
     pressKey(knob, "Home");
     expect(changes.at(-1)).toBe(-1);
-    // An unrelated MIDI/edit value replaces local intent.
     view.rerender(control(-0.5));
     pressKey(knob, "ArrowRight");
     expect(changes.at(-1)).toBe(-0.25);
@@ -495,12 +485,10 @@ describe("immediate control input with throttled audio updates", () => {
     const view = render(control(0.51));
     const knob = requireElement(view.container, '[role="slider"]');
     wheel(knob, -120);
-    // Back to 0.51, so the parent skips both renders.
     wheel(knob, 120);
     act(() => {
       jest.advanceTimersByTime(500);
     });
-    // An external MIDI edit, not an echo.
     view.rerender(control(0.52));
     expect(knob.getAttribute("aria-valuenow")).toBe("0.52");
     wheel(knob, -120);
@@ -527,7 +515,6 @@ describe("immediate control input with throttled audio updates", () => {
     expect(changes).toEqual([[0.6], [0.7], [0.8]]);
     wheel(thumb, -120);
     pressKey(thumb, "ArrowDown");
-    // Ordinary keys preserve the legal drag step.
     expect(changes.at(-1)).toEqual([0.7]);
     act(() => {
       thumb.dispatchEvent(

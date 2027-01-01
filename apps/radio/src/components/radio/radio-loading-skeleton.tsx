@@ -35,7 +35,6 @@ function LoadingFrame({
   );
 }
 
-/** A station row as drawn by station-row.tsx: logo, name, subtitle. */
 export function StationRowSkeleton() {
   return (
     <div className="flex items-center gap-3 px-2.5 py-2">
@@ -48,7 +47,6 @@ export function StationRowSkeleton() {
   );
 }
 
-/** Rows to come. */
 export function StationRowSkeletons() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-1 overflow-hidden">
@@ -123,7 +121,6 @@ export function SingleRadioLoadingSkeleton({
   );
 }
 
-/** The patch canvas: three Station nodes cabled to Speakers. */
 export function NodeCanvasSkeleton() {
   return (
     <div className="flex h-full min-h-0 w-full items-center justify-center gap-16 overflow-hidden p-6">
@@ -175,7 +172,6 @@ function NodeRadioLoadingSkeleton() {
   );
 }
 
-/** An empty deck: source tabs, search, station rows. */
 function DeckSkeleton({ className }: { className?: string }) {
   return (
     <section className={className}>

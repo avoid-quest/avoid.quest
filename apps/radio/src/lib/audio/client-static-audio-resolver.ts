@@ -396,8 +396,6 @@ function resolverError(
       { cancelled: parentAborted && !timedOut, cause: error }
     );
   }
-  // A browser's own words, such as "Failed to fetch", are only for the report. It doesn't say whether
-  // nobody answered, or a server that lets no other site read it.
   return new ClientStaticAudioResolverError(NOT_HERE, { cause: error });
 }
 

@@ -91,7 +91,6 @@ function openDecks(options: Partial<DecksOptions> = {}, speakers = SPEAKERS) {
 }
 
 type LoadedItem = Awaited<ReturnType<NonNullable<DecksOptions["loadItem"]>>>;
-/** What Radio's own record has once the finger is off the knob. */
 const savedSession = () => {
   flushPlaybackSessionWrites();
   return getPlaybackSession("dj");
@@ -102,7 +101,6 @@ const runtime = (deckId = "deck-a") => getPlaybackChannelRuntime(deckId);
 const gone = (message = "It failed") =>
   new AudioPlaybackError({ code: "MEDIA_ERR_NETWORK", message });
 
-/** What a browser, or one of its tabs, keeps from one page to the next, for one test. */
 function withStorage(
   setItem?: (key: string, value: string) => void,
   area: "localStorage" | "sessionStorage" = "localStorage"
@@ -132,7 +130,6 @@ function withStorage(
 let leaveBrowser = (): void => undefined;
 afterEach(() => {
   leaveBrowser();
-  // Other tests share this page, and no deck of theirs plays.
   djDesk.setState(() => undefined);
 });
 beforeEach(async () => {
@@ -178,7 +175,6 @@ describe("what a deck plays", () => {
     expect(paused).not.toHaveBeenCalled();
     expect(runtime()).toMatchObject({ isLoading: true, isPlaying: true });
     expect(saved()?.radio?.id).toBe("two");
-    // As the player does by itself.
     player.change((mix) =>
       edit(mix, "deck-a", ({ queue }) => ({
         queue: queue && item && { ...queue, entries: [item] },
@@ -190,7 +186,6 @@ describe("what a deck plays", () => {
     expect(saved()?.radio?.id).toBe("one");
     expect(getDjError("deck-a")).toBe("Couldn't reach it. Try another one.");
     expect(runtime()).toMatchObject({ isLoading: false, isPlaying: true });
-    // It goes by itself, as what plays is all right.
     const [goAway] = later.mock.calls.find(([, ms]) => ms === 6000) ?? [];
     if (typeof goAway === "function") {
       goAway();
@@ -272,7 +267,6 @@ describe("what a deck plays", () => {
     });
     const url = "https://radio.example/file.mp3";
     const first = a.load({ type: "static-audio-url", url });
-    // Opening another form is asking for something else.
     const [form] = PLATFORM_ITEMS;
     await a.load({ radio: form ?? null, type: "library" });
     expect(signals[0]?.aborted).toBe(true);
@@ -387,7 +381,6 @@ describe("an album", () => {
     });
     await a.load({ autoPlay: true, radio: playlist(), type: "track" });
     await resolve("deck-a");
-    // The address is known by now.
     expect(await resolve("deck-a")).toMatchObject({
       success: { url: "https://video.example/1" },
     });
@@ -416,7 +409,6 @@ describe("an album", () => {
     const { next } = player.state.channels["deck-a"] ?? {};
     say("deck-a", { error: gone(), item, refused: next, status: "playing" });
     expect(getDjError("deck-a")).toBe("YouTube doesn't give it out right now.");
-    // It does after all, and then the line fails.
     answer = "https://video.example/one";
     await resolve("deck-a");
     say("deck-a", { error: gone(), paused: true, status: "failed" });
@@ -509,7 +501,6 @@ describe("how a deck is set", () => {
         expect(getMixer()?.crossfadePosition).toBe(step / 100);
       }
       expect(saves.mock.calls.length).toBeLessThan(3);
-      // Leaving DJ mode doesn't wait for the next time.
       close();
       expect(getPlaybackSession("dj")?.crossfadePosition).toBe(0.4);
     } finally {
@@ -539,7 +530,6 @@ describe("how a deck is set", () => {
     a.change({ type: "volume", volume: 0.8 });
     expect(getDeckA()).toMatchObject({ pan: 0, volume: 0.8 });
     expect(getMixer()?.crossfadePosition).toBe(0.5);
-    // Nothing new to save, but it is to show.
     a.change({ type: "volume", volume: 0 });
     expect(getDeckA()?.volume).toBe(0);
     close();
@@ -551,7 +541,6 @@ describe("how a deck is set", () => {
     const { close, open, player } = openDecks();
     player.set("crossfader", 0.1);
     close();
-    // Another tab.
     updatePlaybackSession("dj", (draft) => {
       draft.crossfadePosition = 1;
     });
@@ -736,7 +725,6 @@ describe("a microphone or a shared tab", () => {
     const { a, decks, player, whenPlayed } = openDecks();
     await a.load({ radio: station("one"), type: "library" });
     const track = player.state.channels["deck-a"]?.item;
-    // As the player answers it.
     whenPlayed(() => Effect.fail(off));
     const sharing = a.load(tab);
     await expect(sharing).rejects.toMatchObject({ cancelled: true });
@@ -939,7 +927,6 @@ describe("files", () => {
   });
 });
 
-/** This tab loads a station, and leaves the page. Then the other one does something. */
 const leave = async (theirs: Partial<Radio> | null) => {
   const { a, close, keep, player } = openDecks();
   await a.load({ radio: station("mine"), type: "library" });
@@ -963,7 +950,6 @@ const loadMine = () => Promise.resolve(fileNamed("mine"));
 
 const reset = () =>
   updatePlaybackSession("dj", (draft) => {
-    // Another one than before, as it began at another time.
     draft.startedAt = (draft.startedAt ?? 0) + 1;
     for (const deck of draft.channels) {
       deck.radio = null;
@@ -985,7 +971,6 @@ describe("two tabs", () => {
         channels: { "deck-a": { pan: 0.5 } },
         crossfader: 0.1,
       });
-      // It is still what they saved last.
       expect(saved()).toMatchObject({
         pan: 0,
         radio: theirs && { id: "theirs" },
@@ -1022,7 +1007,6 @@ describe("two tabs", () => {
     reset();
     const again = openDecks();
     expect(onDeck(again)).toBeUndefined();
-    // Nor does it come back later on.
     again.keep();
     again.close();
     expect(onDeck(openDecks())).toBeUndefined();
@@ -1033,7 +1017,6 @@ describe("two tabs", () => {
     const { a, keep } = openDecks();
     await a.load({ radio: station("mine"), type: "library" });
     keep();
-    // As every page does when it goes.
     flushPlaybackSessionWrites();
     updatePlaybackChannel("dj", "deck-a", (draft) => {
       draft.radio = station("theirs");
@@ -1087,13 +1070,11 @@ describe("what the screen shows", () => {
     say("deck-a", { status: "playing" });
     expect(runtime()).toMatchObject({ isBuffering: false, isLoading: false });
     expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
-    // What was loaded still plays, and then it runs out.
     say("deck-a", { error: gone(), status: "playing" });
     expect(runtime()).toMatchObject({ isBuffering: false, isPlaying: true });
     expect(getDjError("deck-a")).toBeNull();
     say("deck-a", { buffering: true, error: gone(), status: "loading" });
     expect(runtime()).toMatchObject({ isBuffering: true, isPlaying: true });
-    // It is still trying.
     expect(getDjError("deck-a")).toBeNull();
   });
 
@@ -1114,7 +1095,6 @@ describe("what the screen shows", () => {
     paused.mockClear();
     say("deck-a", { status: "blocked" });
     say("deck-b", {
-      // The last one couldn't take over, and the next one still loads.
       error: gone(),
       next: { id: "next", radio: station("next") },
       refused: { id: "last", radio: station("last") },
@@ -1130,7 +1110,6 @@ describe("what the screen shows", () => {
     expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
     tap();
     expect(getDjError("deck-a")).toBeNull();
-    // The button says Pause by the time its click comes.
     expect(runtime().isPlaying).toBe(true);
     await a.transport({ type: "pause" });
     expect(played).toHaveBeenCalledTimes(1);
@@ -1173,7 +1152,6 @@ describe("what the screen shows", () => {
       say("deck-a", { effects: "failed", effectsProblem, status: "playing" });
       expect(getDjError("deck-a:effects")).toBe(why);
     }
-    // Of a deck that stands still nobody misses them.
     say("deck-a", { ...slow, paused: true, status: "paused" });
     expect(getDjError("deck-a:effects")).toBeNull();
     say("deck-a", { ...slow, status: "playing" });
@@ -1224,7 +1202,6 @@ describe("what the screen shows", () => {
     a.change({ type: "effects-dry-wet", value: 0 });
     expect(getDjError("deck-a:effects")).toBeNull();
     a.change({ type: "effects-dry-wet", value: 1 });
-    // As Safari has it while a finger still turns the first knob.
     latency.mockReturnValue(undefined);
     say("deck-a", past);
     expect(getDjError("deck-a:effects")).toBeNull();
@@ -1240,7 +1217,6 @@ describe("what the screen shows", () => {
     expect(getDjError("deck-a:effects")).toBe(
       "Effects don't reach this track here."
     );
-    // A CUE from before, without headphones now, asks for nothing.
     player.set("deck-a:cue", true);
     player.change((mix) => ({ ...mix, outputs: { cue: { deviceId: null } } }));
     a.change({ change: { effectId: "echo", type: "remove" }, type: "effect" });
@@ -1268,7 +1244,6 @@ describe("what the screen shows", () => {
       streamUrl: url,
     };
     await a.load({ radio: link, type: "track" });
-    // Nobody knows yet, so kit asks.
     expect(await resolve("deck-a")).toMatchObject({
       success: { live: undefined },
     });
@@ -1299,7 +1274,6 @@ describe("what the screen shows", () => {
     const safari = "(Macintosh) AppleWebKit/605 Version/27.0 Safari/605";
     const onPhone = "iPhones can't add effects here. Get a serious phone.";
     const onMac = "Safari can't add effects here. Use a serious browser.";
-    // A server that lets no page read it does so in every browser, to stations and files.
     const dry = "Effects don't reach this";
     expect(await why(station("one"), past, iPhone)).toBe(
       `${dry} station here.`
@@ -1341,7 +1315,6 @@ describe("what the screen shows", () => {
     expect(getDjError()).toContain("headphones were unplugged");
     sayOutputs({ cue: { state: "running" }, main: { state: "running" } });
     expect(getDjError()).toBeNull();
-    // The next tap opens it.
     sayOutputs({ main: failed("USER_GESTURE_REQUIRED") });
     expect(getDjError()).toBeNull();
     sayOutputs({ main: failed("DEVICE_FAILED") });
@@ -1372,7 +1345,6 @@ describe("what the screen shows", () => {
     expect(decks.pendingTrack.getSnapshot()["deck-a"]).toBeNull();
     expect(runtime()).toMatchObject({ isPlaying: false, soundId: null });
     expect(saved()?.radio?.id).toBe("one");
-    // A knob's last move comes a moment later.
     a.change({ type: "volume", volume: 0.1 });
     await a.transport({ type: "play" });
     expect(await a.load({ radio: null, type: "radio" })).toEqual({

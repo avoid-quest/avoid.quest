@@ -19,7 +19,6 @@ function BrowserThemeColor() {
         meta.name = "theme-color";
         document.head.appendChild(meta);
       }
-      // Resolve the token rather than the body's dark gradient.
       const probe = document.createElement("span");
       probe.style.backgroundColor = "var(--background)";
       probe.hidden = true;
@@ -27,7 +26,6 @@ function BrowserThemeColor() {
       meta.content = getComputedStyle(probe).backgroundColor;
       probe.remove();
     };
-    // next-themes applies the class in its parent effect, after this child effect.
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, {
       attributeFilter: ["class", "style", "data-theme"],

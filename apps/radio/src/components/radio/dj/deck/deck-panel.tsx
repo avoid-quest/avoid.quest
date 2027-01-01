@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { cn } from "@avoid.quest/ui";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -74,7 +73,6 @@ function effectActionsOf(deckId: DeckId) {
   };
 }
 
-/** What kind of source is on the deck, and where it is in its tracks. */
 function sourceOf(radio: Radio | null, isStation: boolean | undefined) {
   const metadata = radio?.platformMetadata;
   return {
@@ -90,15 +88,12 @@ function sourceOf(radio: Radio | null, isStation: boolean | undefined) {
   };
 }
 
-/** The form that changes the source, which closes when another one arrives. */
 function useSourceForm(source: {
   id: Radio["id"];
   soundId: string | null;
   streamUrl: string | undefined;
 }) {
   const [openForm, setOpenForm] = useState<SourceForm | null>(null);
-  // Every fader hands the deck a new `radio` object, so that isn't it. A device or shared tab
-  // keeps the deck's id and has no stream URL, but every load that commits plays on a new sound.
   const [lastSource, setLastSource] = useState(source);
   if (
     source.id !== lastSource.id ||
@@ -106,8 +101,6 @@ function useSourceForm(source: {
     source.soundId !== lastSource.soundId
   ) {
     setLastSource(source);
-    // The picker is done with any of them. The other forms stay while the
-    // deck moves to the next track of the same item.
     if (source.id !== lastSource.id || openForm === "picker") {
       setOpenForm(null);
     }
@@ -205,7 +198,6 @@ function DeckPanelInner({
   const arrival = useArrival(deckId);
   const effectsTempo = useDjTempo();
 
-  // Throttle channel strip setters
   const throttledSetPan = useThrottledParam(setPan);
   const throttledSetSpeed = useThrottledParam(setSpeed);
   const throttledSetChannelFilter = useThrottledParam(setChannelFilter);
@@ -228,7 +220,6 @@ function DeckPanelInner({
     loads
       .file(file)
       .then((failure) => {
-        // A dropped file has no form to report to, so the mixer does.
         if (failure !== null) {
           setDjError(describeFileLoadFailure(failure), deckId);
         }
@@ -262,8 +253,6 @@ function DeckPanelInner({
     }
   };
 
-  // Beside Play it says why the deck doesn't play. While it does, it is about something else, like
-  // the next track, and the seek bar stays.
   const isLive = isPlaying && !isLoading;
 
   const area = useRef<HTMLDivElement>(null);
@@ -277,7 +266,6 @@ function DeckPanelInner({
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- an arrival that starts or ends takes away what has the focus
   }, [isArriving]);
 
-  // Build the DeckContext value for child components
   const contextValue: DeckContextValue = {
     ...effectActions,
     autoplay,
@@ -321,7 +309,6 @@ function DeckPanelInner({
   const kind = resolveDeckPanelContentKind(!!radio, pendingPlatform);
   const form = fittingForm(openForm, metadata, isFileSource);
   let content: React.ReactNode;
-  // A loaded track or station says it beside its own Play.
   let isErrorInside = false;
   if (kind === "empty") {
     content = (
@@ -368,7 +355,6 @@ function DeckPanelInner({
       </DeckProvider>
     );
   } else {
-    // Normal deck (streaming/file)
     isErrorInside = true;
     content = (
       <DeckProvider value={contextValue}>
@@ -381,8 +367,6 @@ function DeckPanelInner({
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: DnD drop zone for native file drag
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: DnD drop zone for native file drag
     <div
       className={cn(
         "border-border-subtle relative flex h-full min-h-0 w-full flex-col transition-colors",
@@ -432,7 +416,6 @@ function DeckPanelInner({
             />
           </DeckProvider>
         ) : null}
-        {/* What it came from stays as it was, for when it doesn't get here. */}
         <div className={arrival ? "hidden" : "contents"}>
           {deckError && (isLive || !isErrorInside) ? (
             <InlineError className="mb-1.5 shrink-0">{deckError}</InlineError>

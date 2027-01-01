@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterAll,
   afterEach,
@@ -24,17 +23,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 dom.window.Element.prototype.getAnimations = () => [];
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -70,7 +63,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// The real discovery over offline directories: only saved stations match.
 const { createStationDiscovery } =
   await import("@/lib/stations/station-discovery");
 const adapters = await import("@/lib/stations/station-discovery-adapters");
@@ -87,7 +79,6 @@ const discovery = spyOn(
 );
 afterAll(() => discovery.mockRestore());
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 
@@ -136,7 +127,6 @@ function renderBody(props: Partial<BodyProps> = {}) {
   );
 }
 
-/** Fills itself from its own search, as the canvas does through the store. */
 function SlotHarness({ onFill }: { onFill: (radio: Radio) => void }) {
   const [radio, setRadio] = useState<Radio | null>(null);
   const client = new QueryClient();
@@ -178,8 +168,6 @@ describe("StationNodeBody", () => {
     const onFill = mock((_radio: Radio) => undefined);
     const view = render(<SlotHarness onFill={onFill} />);
 
-    // React DOM may have loaded before any DOM in a full run, in which case
-    // it watches focus and key events for input instead of change events.
     const search = view.getByRole("combobox", { name: "Search stations" });
     fireEvent.focusIn(search);
     fireEvent.change(search, { target: { value: "KEXP" } });
@@ -228,8 +216,6 @@ describe("StationNodeBody", () => {
     try {
       const view = renderBody({ radio: kexp });
       const [slider] = view.getAllByRole("slider");
-      // A Backspace here must not delete the selected Station, and an
-      // arrow must not move it.
       fireEvent.keyDown(present(slider), { key: "Backspace" });
       fireEvent.keyDown(present(slider), { key: "ArrowLeft" });
       fireEvent.keyDown(present(slider), { ctrlKey: true, key: "z" });

@@ -1,6 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: observe reporting without sending telemetry
 import * as Sentry from "@sentry/core";
 
 import {
@@ -16,8 +15,6 @@ test("media failures say what to do, and reach Sentry", () => {
     "The operation is not supported.",
     "NotSupportedError"
   );
-  // RADIO-22 symptom: MEDIA_ERR_SRC_NOT_SUPPORTED mapped by mediaElementError.
-  // Keep reporting unexpected stream failures; do not silence the diagnostic.
   const unsupportedStream = new Error("Audio stream format is not supported");
   try {
     expect(toRuntimeAudioError(failure).message).toBe(

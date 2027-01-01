@@ -4,7 +4,6 @@ import type { RefObject } from "react";
 import type { Radio } from "@/lib/audio";
 import { holdFirstScreen, readFirstScreen } from "@/lib/first-screen";
 
-/** Goes on where the first screen left off: search, scroll, focus and press. */
 export function useFirstScreenTakeover({
   play,
   player,
@@ -48,8 +47,6 @@ export function useFirstScreenTakeover({
       return;
     }
     isStartingPressed.current = true;
-    // The first screen stays until the station is selected, so no other row
-    // lights up. Selected before it plays, it stays if the browser refuses.
     const release = holdFirstScreen();
     void selectRadio(station).then(() => {
       isStartingPressed.current = false;

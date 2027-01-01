@@ -1,10 +1,3 @@
-/**
- * Compressor Transfer Curve Canvas
- *
- * Visualizes the compressor input/output transfer function.
- * Shows threshold, ratio, knee, and optional gain reduction meter.
- */
-
 import { cn } from "@avoid.quest/ui";
 import { memo } from "react";
 
@@ -17,11 +10,8 @@ import { useCanvasDraw } from "./use-canvas-draw";
 type CompressorCanvasProps = {
   config: EffectConfig;
   className?: string;
-  /** Current gain reduction in dB (for meter) */
   gainReduction?: number;
-  /** Min dB for axes */
   minDb?: number;
-  /** Max dB for axes */
   maxDb?: number;
 };
 
@@ -46,31 +36,24 @@ function CompressorCanvasInner({
       const h = cssHeight;
       const dbRange = maxDb - minDb;
 
-      // Helper to convert dB to X coordinate
       const dbToX = (db: number) => ((db - minDb) / dbRange) * w;
-      // Helper to convert dB to Y coordinate (inverted: 0dB at top)
       const dbToY = (db: number) => h - ((db - minDb) / dbRange) * h;
 
-      // Clear
       ctx.clearRect(0, 0, w, h);
 
-      // Draw grid
       ctx.strokeStyle = GRID_COLOR;
       ctx.lineWidth = 1;
 
-      // Vertical and horizontal grid at -48, -36, -24, -12, 0 dB
       const gridLines = [-48, -36, -24, -12, 0].filter(
         (db) => db >= minDb && db <= maxDb
       );
       for (const db of gridLines) {
-        // Vertical line (input)
         const x = dbToX(db);
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, h);
         ctx.stroke();
 
-        // Horizontal line (output)
         const y = dbToY(db);
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -78,7 +61,6 @@ function CompressorCanvasInner({
         ctx.stroke();
       }
 
-      // Draw unity line (input = output)
       ctx.strokeStyle = UNITY_LINE_COLOR;
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
@@ -88,7 +70,6 @@ function CompressorCanvasInner({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Draw threshold line
       const thresholdX = dbToX(thresholdDb);
       ctx.strokeStyle = THRESHOLD_COLOR;
       ctx.lineWidth = 1;
@@ -99,8 +80,6 @@ function CompressorCanvasInner({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Draw compressor transfer curve. The canvas carries text-foreground,
-      // so the curve follows the theme like the EQ curve.
       const foreground = getComputedStyle(canvas).color;
       ctx.strokeStyle = foreground;
       ctx.lineWidth = 2;
@@ -124,14 +103,12 @@ function CompressorCanvasInner({
       }
       ctx.stroke();
 
-      // Draw gain reduction meter (if any)
       if (gainReduction < -0.1) {
         const grWidth = 8;
         const grHeight = Math.min(h, (Math.abs(gainReduction) / 24) * h);
         ctx.fillStyle = GR_METER_COLOR;
         ctx.fillRect(w - grWidth - 4, 4, grWidth, grHeight);
 
-        // GR label, in the theme's foreground
         ctx.fillStyle = foreground;
         ctx.font = "10px monospace";
         ctx.textAlign = "right";

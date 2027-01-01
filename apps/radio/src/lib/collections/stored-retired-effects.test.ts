@@ -14,11 +14,6 @@ import {
 } from "./stored-retired-effects";
 import { readNewerSource } from "./stored-sources";
 
-/**
- * A page of its own, because the sessions collection reads storage once, as
- * its module loads: sessions an older release stored, one edit, and then a
- * write from a tab that still runs that release.
- */
 const PAGE = `
 const state = new Map();
 const localStorage = {
@@ -59,7 +54,6 @@ console.log("RESULT" + JSON.stringify({ nodeVolume, opened, saved, taken: deck()
 process.exit(0);
 `;
 
-/** What the page of its own prints. */
 const pageSchema = z.object({
   nodeVolume: z.unknown(),
   opened: z.object({
@@ -126,7 +120,6 @@ test("sessions stored with retired effects open, save and arrive from another ta
 
   expect(taken).toMatchObject({ threshold: -9, type: "Compressor" });
   expect(takenNode).toMatchObject({ id: "dist", type: "Waveshaper" });
-  // The other tab's patch had the last release's version, and still takes changes here.
   expect(nodeVolume).toBe(0.25);
 });
 
@@ -172,7 +165,6 @@ type Composite = {
 const isComposite = (effect: unknown): effect is Composite =>
   Array.isArray(partOf(effect, "chains"));
 
-/** The first channel's effects, once a session has been read. */
 const effectsOf = (read: unknown) =>
   z
     .array(z.custom<Composite>(isComposite))
@@ -191,14 +183,12 @@ const composite = (id: string, pans: number[], effects: Composite[] = []) => ({
   type: "fxComposite",
 });
 
-/** What each branch leaves of the left and the right side. */
 const ears = ({ chains }: Composite) =>
   chains.map(({ gain, pan }) => [
     gain * (1 - Math.max(0, pan)),
     gain * (1 + Math.min(0, pan)),
   ]);
 
-/** The same, as that engine played it until now. */
 const earsBefore = ({ chains }: Composite) =>
   chains.map(({ gain, pan }) =>
     [Math.cos, Math.sin].map((side) =>
@@ -210,7 +200,6 @@ describe("a session from before Radio's own engine balanced its branches", () =>
   const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
 
-  /** Whether openDAW runs here, as in Chromium, or not, as in Safari. */
   function openDawRuns(runs: boolean) {
     page.crossOriginIsolated = runs;
     Object.assign(globalThis, {
@@ -242,7 +231,6 @@ describe("a session from before Radio's own engine balanced its branches", () =>
     expect(after.chains[0]?.effects.map(ears)).toEqual([
       [[expect.closeTo(0.5, 10), expect.closeTo(0.5, 10)]],
     ]);
-    // As storage has them.
     expect(open(JSON.parse(JSON.stringify(read, withBalanceMark)))).toEqual(
       read
     );
@@ -252,10 +240,8 @@ describe("a session from before Radio's own engine balanced its branches", () =>
     openDawRuns(false);
     const read = readStoredSession({ graph: patch });
     expect(read).toEqual({ graph: { ...patch, equalPower: true } });
-    // Version 2, which that tab can still read.
     const older = { ...patch, version: 2 };
     expect(asSaved(read)).toEqual({ graph: older });
-    // In the schema's order: a start that changes nothing saves nothing.
     const flagged = Object.keys(instanceOf(Object, partOf(read, "graph")));
     expect(flagged).toEqual(
       Object.keys(nodeGraphSchema.shape).filter((key) => flagged.includes(key))

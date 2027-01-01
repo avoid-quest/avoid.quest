@@ -27,7 +27,6 @@ import { withPlaces } from "./modulated-effects";
 import { shownOf, whenPictured } from "./shown";
 import type { DeckTrack } from "./track";
 
-/** What a mode brings along: its mix, what it plays from, and who hears of a change. */
 export type ModeOptions = Pick<PlayerOptions<DeckTrack>, "mix" | "onChange"> &
   Required<Pick<PlayerOptions<DeckTrack>, "resolve">>;
 
@@ -38,13 +37,10 @@ export type OpenPlayer = (
 const SILENCE = { channels: {} };
 
 const openDawEffects = withPlaces(openDaw);
-/** Where the player runs openDAW's effects. */
 export const { places } = openDawEffects;
 
-/** What the cables of a patch do. Node mode brings it along, as openDAW's filters come with it. */
 const nodeEffects: EffectsHost = {
   controls: (effect) => modes.nodeEffects?.controls(effect),
-  // Only what knows an effect is opened.
   open: (around) => modes.nodeEffects?.open(around) ?? Effect.never,
 };
 
@@ -58,7 +54,6 @@ const leadOf = ({
 }: Player<DeckTrack>): ChannelState<DeckTrack> | undefined =>
   channels[lead ?? ""];
 
-/** The screens follow the lead, to ask what is on there. */
 const followLead = (now: Player<DeckTrack>): void => {
   const heard = leadOf(now);
   const lead = {
@@ -69,11 +64,9 @@ const followLead = (now: Player<DeckTrack>): void => {
     leadStore.setState(() => lead);
   }
 };
-/** Another station shows at once. On the same one, the next show waits for its picture. */
 const tellOnAir = (radio: Radio, now: OnAir | null): void => {
   const tell = (pictured: OnAir | null): void => {
     known = { now: pictured, radio };
-    // The lock screen is asked for again after a change, and this one changes nothing else.
     player?.change((mix) => ({ ...mix }));
   };
   stopWaiting();
@@ -83,7 +76,6 @@ const tellOnAir = (radio: Radio, now: OnAir | null): void => {
   stopWaiting = whenPictured(radio, now, tell);
 };
 
-/** There is one for the page, as openDAW leaves memory behind each time it is opened. */
 const thePlayer = (): Player<DeckTrack> => {
   player ??= Effect.runSync(
     createPlayer<DeckTrack>({
@@ -104,10 +96,6 @@ const thePlayer = (): Player<DeckTrack> => {
   return player;
 };
 
-/**
- * Saves how the speakers are set, and the mode that is on follows. A speaker that isn't there is
- * refused before that, whether anything plays or not.
- */
 export const setSpeakers = async (patch: Partial<OutputRoutingSettings>) => {
   for (const deviceId of [patch.mainOutputId, patch.cueOutputId]) {
     if (deviceId) {
@@ -118,7 +106,6 @@ export const setSpeakers = async (patch: Partial<OutputRoutingSettings>) => {
   return saveOutputSettings(patch);
 };
 
-/** The one player, for as long as a mode is on: what it played fades out when that is left. */
 export const lendPlayer: OpenPlayer = (options) =>
   Effect.acquireRelease(
     Effect.sync(() => {
@@ -142,13 +129,11 @@ export const lendPlayer: OpenPlayer = (options) =>
       })
   );
 
-/** How the speakers are set, for all modes. */
 export const speakerSettings = (): OutputRoutingSettings => {
   const { cueOutputId, mainOutputId } = getAudioSettings();
   return { ...getDelaySettings(), cueOutputId, mainOutputId };
 };
 
-/** Tells whenever somebody sets them another way, until you call what it gives. */
 export const followSpeakers = (
   heed: (settings: OutputRoutingSettings) => void
 ): (() => void) => {

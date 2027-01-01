@@ -46,7 +46,6 @@ export function resolveDeckPanelContentKind(
   return hasRadio ? "loaded" : "empty";
 }
 
-/** Metadata that can list tracks. */
 export function isStreamingMetadata(
   metadata?: PlatformMetadata
 ): metadata is
@@ -77,12 +76,6 @@ export function calculateHasTracklist(metadata?: PlatformMetadata): boolean {
   );
 }
 
-/**
- * The search "Change source" opens for a loaded item, or null when it should
- * open the Stations picker instead (stations, directory stations, devices).
- * Spotify has no search of its own: every platform's opens, where another
- * Spotify link can be pasted.
- */
 export function getChangeSourceSearchPlatform(
   metadata?: PlatformMetadata
 ):

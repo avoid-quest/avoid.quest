@@ -1,13 +1,3 @@
-/**
- * Node Graph Validation
- *
- * Checks a patch against the port-kind rules, per-port limits, the feedback
- * rule (key cables included). Every problem is an Issue keyed
- * by the node or cable it belongs to; invalid cables never reach the compiler.
- * The same check runs on drag, on load and on import, and every "can this
- * cable connect?" question goes through `connectionVerdict`.
- */
-
 import { findPort, getNodeDefinition, isShipped } from "./catalogue";
 import type {
   NodeDefinition,
@@ -39,7 +29,6 @@ export type IssueCode =
   | "one-speakers"
   | "feedback-needs-loop"
   | "control-cycle"
-  // Raised by the compiler, where the patch's shape is known.
   | "split-depth"
   | "split-branches"
   | "key-enclosed";
@@ -52,7 +41,6 @@ export type Issue = {
 };
 
 export type ValidateOptions = {
-  /** Node types and ports beyond this ship level are refused. */
   release?: ShipLevel;
 };
 
@@ -80,7 +68,6 @@ const PORT_KINDS: readonly PortKind[] = [
   "midi",
 ];
 
-/** Parses a handle id `"<dir>:<kind>:<name>"`, e.g. `in:sidechain:key`. */
 export function parseHandleId(
   handle: string | null | undefined
 ): ParsedHandle | null {
@@ -97,7 +84,6 @@ export function parseHandleId(
   return { direction, kind, name };
 }
 
-/** A cable that passed the port checks, with both ends resolved. */
 export type WiredEdge = {
   edge: GraphEdge;
   from: NodePort;
@@ -154,10 +140,6 @@ function checkNodes(context: Context): void {
   }
 }
 
-/**
- * A Band Split shows only its configured bands, so a port past them is as
- * missing as one it never had: the compiler would refuse the whole split.
- */
 function isInactiveBand(node: GraphNode, port: NodePort): boolean {
   if (node.type !== "FrequencySplit" || port.direction !== "out") {
     return false;
@@ -183,10 +165,6 @@ function resolvePort(
   return port && !isInactiveBand(node, port) ? port : "unknown-port";
 }
 
-/**
- * audio→audio, audio→sidechain, control→control and midi→midi only. Each
- * refusal says what the input takes, in the interface's words.
- */
 function kindIssue(
   from: PortKind,
   to: PortKind
@@ -209,16 +187,10 @@ function kindIssue(
   return { code: "kind-mismatch", message: message[to] };
 }
 
-/** Whether an output of kind `from` may feed an input of kind `to`. */
 export function kindsPatch(from: PortKind, to: PortKind): boolean {
   return kindIssue(from, to) === null;
 }
 
-/**
- * A cable's end that no port of its node could ever take, said plainly: a
- * source makes its own sound, and the sound ends at an output. Checked
- * before the port lookup, so these read better than "missing port".
- */
 function endIssue(
   source: GraphNode,
   target: GraphNode,
@@ -235,7 +207,6 @@ function endIssue(
   }
   const outOf = definitionOf(source);
   if (outOf.category === "output") {
-    // "at Speakers", but "at an Output device".
     const where = BARE_OUTPUT_NAMES.has(source.type)
       ? outOf.name
       : `${STARTS_WITH_VOWEL.test(outOf.name) ? "an" : "a"} ${outOf.name}`;
@@ -247,16 +218,13 @@ function endIssue(
   return null;
 }
 
-/** "An Audio input", but "A Station". */
 const STARTS_WITH_VOWEL = /^[AEIOU]/u;
 
-/** Outputs named like a place, with no article. */
 const BARE_OUTPUT_NAMES: ReadonlySet<GraphNode["type"]> = new Set([
   "speakers",
   "headphones",
 ]);
 
-/** "A module can't feed itself": the one exception is a Loop's own delay. */
 export const SELF_LOOP_MESSAGE = "A module can't feed itself";
 
 function wireEdge(context: Context, edge: GraphEdge): WiredEdge | null {
@@ -328,7 +296,6 @@ function fullMessage(port: NodePort): string {
     : `This ${side} is full (${port.max} cables)`;
 }
 
-/** Cables past the port checks, and the ones refused only for a full port. */
 type CheckedEdges = {
   wired: WiredEdge[];
   full: { wire: WiredEdge; port: NodePort }[];
@@ -357,8 +324,6 @@ function checkEdges(context: Context): CheckedEdges {
       ({ key, port }) => (portCounts.get(key) ?? 0) >= port.max
     );
     if (filled) {
-      // Flagged after the feedback check, which has the truer reason when
-      // the cable would also close a loop.
       full.push({ port: filled.port, wire: result });
       continue;
     }
@@ -373,7 +338,6 @@ function checkEdges(context: Context): CheckedEdges {
 
 type TarjanFrame = { id: string; next: number };
 
-/** Tarjan's SCC state; iterative so a hostile import cannot overflow the stack. */
 class TarjanSearch {
   private readonly index = new Map<string, number>();
   private readonly low = new Map<string, number>();
@@ -454,10 +418,6 @@ class TarjanSearch {
   }
 }
 
-/**
- * Tarjan's strongly connected components. Returns only the components that
- * form a cycle: more than one node, or one node cabled to itself.
- */
 export function findCycles(
   nodeIds: readonly string[],
   edges: readonly { source: string; target: string }[]
@@ -484,7 +444,6 @@ const FEEDBACK: Record<"audio" | "control", [IssueCode, string]> = {
   control: ["control-cycle", "That would feed the control back into itself"],
 };
 
-/** Whether `to` can already reach `from` along `edges`. */
 function reaches(
   edges: readonly WiredEdge[],
   from: string,
@@ -510,16 +469,6 @@ function reaches(
   return false;
 }
 
-/**
- * Refuses cables until no illegal cycle is left. An audio cycle is legal only
- * when every loop in it passes through a Loop node, whose delay makes it
- * audible (Loop ships later, so for now any feedback is refused); control
- * cycles are never legal. Each round flags the last cable of every remaining
- * cycle, which is the one a drag just added, and repeats in case one
- * strongly connected component held several independent cycles. A cable
- * into a full port that would also close a loop says so, since freeing the
- * port wouldn't help; the rest say the port is full.
- */
 function checkCycles(
   context: Context,
   { wired, full }: CheckedEdges
@@ -527,9 +476,6 @@ function checkCycles(
   const rejected = new Set<WiredEdge>();
   const nodeIds = context.graph.nodes.map((node) => node.id);
   const isLoop = (id: string) => context.nodes.get(id)?.type === "loop";
-  // A key cable feeds its effect's detector, so it closes a cycle as an
-  // audio cable does; taking the Loop nodes out leaves exactly the
-  // delay-free cycles.
   const inCycles = (kind: "audio" | "control") => (wire: WiredEdge) =>
     wire.from.kind === kind &&
     (wire.to.kind === kind ||
@@ -596,7 +542,6 @@ function audioInputs(wired: readonly WiredEdge[]): Map<string, string[]> {
   return inputs;
 }
 
-/** Nodes that reach an output; dangling paths remain available for editing. */
 export function liveAudioNodes(
   exits: readonly WiredEdge[],
   inner: readonly WiredEdge[]
@@ -616,13 +561,10 @@ export function liveAudioNodes(
 
 export type GraphAnalysis = {
   issues: Issue[];
-  /** Cables that passed the port and cycle checks. */
   wired: WiredEdge[];
-  /** Original port checks; lowered compiler analyses need only wired/issues. */
   checked?: CheckedEdges;
 };
 
-/** Validates a patch and keeps what the compiler builds on. */
 export function analyseGraph(
   graph: ValidatableGraph,
   { release = "v1" }: ValidateOptions = {}
@@ -639,7 +581,6 @@ export function analyseGraph(
   return { checked, issues: context.issues, wired };
 }
 
-/** Parameter cables are resolved only on authored commits. */
 export function parameterCables(
   graph: Pick<NodeGraph, "nodes" | "edges">,
   analysis = analyseGraph(graph)
@@ -662,7 +603,6 @@ export function parameterCables(
     .map(({ edge }) => edge);
 }
 
-/** Validates a whole patch. An empty list means the compiler may take it. */
 export function validate(
   graph: ValidatableGraph,
   options?: ValidateOptions
@@ -676,7 +616,6 @@ function issueKey(issue: Issue): string {
 
 export const CANDIDATE_EDGE_ID = "candidate";
 
-/** An id for the candidate cable that no cable in the patch already uses. */
 function candidateEdgeId(graph: ValidatableGraph): string {
   const taken = new Set(graph.edges.map((edge) => edge.id));
   let id = CANDIDATE_EDGE_ID;
@@ -686,11 +625,6 @@ function candidateEdgeId(graph: ValidatableGraph): string {
   return id;
 }
 
-/**
- * The problems `graph` already has, which `validateConnection` leaves out
- * as not a new cable's doing. Take it once to check many cables against the
- * same patch, e.g. every port a drag faces, rather than once per cable.
- */
 export type ConnectionAnalysis = {
   graph: ValidatableGraph;
   baseline: ReadonlySet<string>;
@@ -704,7 +638,6 @@ const connectionAnalyses = new WeakMap<
   Map<string, ConnectionAnalysis>
 >();
 
-/** One immutable patch's port/validation baseline, shared by all candidates. */
 export function prepareConnectionAnalysis(
   graph: ValidatableGraph,
   options?: ValidateOptions
@@ -740,7 +673,6 @@ export function prepareConnectionAnalysis(
   return prepared;
 }
 
-/** Extends a baseline with an isolated palette probe, without revalidating cables. */
 export function withConnectionProbe(
   analysis: ConnectionAnalysis,
   graph: ValidatableGraph,
@@ -758,7 +690,6 @@ export function connectionBaseline(
   return prepareConnectionAnalysis(graph, options).baseline;
 }
 
-/** Port refusals need no new whole-graph analysis. Full ports still prefer feedback. */
 function quickConnectionIssues(
   analysis: ConnectionAnalysis,
   candidate: GraphEdge,
@@ -808,8 +739,6 @@ function quickConnectionIssues(
   const feedbackKind = (["audio", "control"] as const).find((entry) =>
     inCycles(entry)(wire)
   );
-  // A full candidate never joins the cycle search. The baseline already
-  // contains its kept cables, so reachability preserves feedback priority.
   if (
     feedbackKind &&
     reaches(
@@ -826,11 +755,6 @@ function quickConnectionIssues(
   return context.issues;
 }
 
-/**
- * The problems a new cable would introduce; empty means it may connect.
- * Ask `connectionVerdict` instead, which picks the one to show. `baseline`
- * is `connectionBaseline(graph, options)` when the caller already has it.
- */
 export function validateConnection(
   graph: ValidatableGraph,
   connection: Connection,
@@ -880,22 +804,12 @@ export function validateConnection(
   );
 }
 
-/** Whether a cable may connect, and if not, why, as a toast says it. */
 export type Verdict =
   | { ok: true }
   | { ok: false; code: IssueCode; message: string };
 
-/** Why a cable dragged from an output can't end on another output. */
 export const SAME_SIDE_MESSAGE = "A cable runs from an output to an input";
 
-/**
- * The one answer to "may this cable connect?": the canvas, a drop on a
- * node, the Connect… dialog, the palette and cable surgery all ask here.
- * The cable's own problem comes first, then what it would break elsewhere,
- * e.g. a Merge that would sum two stations. Two outputs or two inputs are
- * refused before any validation, so a drag can ask about every port; it
- * passes the patch's `connectionBaseline` so that is validated only once.
- */
 export function connectionVerdict(
   graph: ValidatableGraph,
   connection: Connection,

@@ -36,7 +36,6 @@ function identified(value: unknown): value is { id: string }[] {
   return Array.isArray(value) && value.every(hasId);
 }
 
-/** Anchor to surviving neighbours, falling back to the former index. */
 function restoreIndex(
   ids: string[],
   position: Pick<Position, "index" | "siblings">
@@ -87,7 +86,6 @@ function undoArray(
   return result;
 }
 
-/** Reset may replace chain IDs; keep later edits in the corresponding original slot. */
 function undoChains(
   before: { id: string }[],
   after: { id: string }[],
@@ -112,7 +110,6 @@ function undoChains(
   return undoArray(before, align(after), align(current));
 }
 
-/** Revert only reset-owned values; later edits and additions keep their values. */
 function undoValue(before: unknown, after: unknown, current: unknown): unknown {
   if (equal(current, after)) {
     return structuredClone(before);
@@ -161,8 +158,6 @@ function recoverReset(
       after.chains.map(({ id }) => id),
       current.chains.map(({ id }) => id)
     );
-  // Band count, chains and crossovers are one layout. Restore conflicting
-  // layouts together so independent parameter edits cannot make it invalid.
   if (
     before.type === "FrequencySplit" &&
     restored.type === "FrequencySplit" &&
@@ -243,7 +238,6 @@ function restoreRemoved(
   );
 }
 
-/** DJ-only recovery; Node mode retains its own history. */
 export function changeDjEffectWithUndo(
   deckId: DeckId,
   change: EffectEdit,

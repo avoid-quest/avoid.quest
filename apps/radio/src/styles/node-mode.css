@@ -1,9 +1,3 @@
-/*
- * Node mode: React Flow's structural styles, above Tailwind's reset and below
- * the styles here and utilities, plus the five signal tokens. Signal kind reads from
- * the dash pattern first and colour second: idle audio is the achromatic
- * Wire, and emerald appears only on live cables.
- */
 @import "@xyflow/react/base.css" layer(components);
 
 :root {
@@ -39,12 +33,6 @@
 }
 
 @layer components {
-  /* Ports: a 10 px dot on the node edge with a 20 px hit target (more on
-     touch). The dot is border-box, so the target insets from its 6 px
-     padding box. Labels come from the native title on hover. React Flow
-     lets a port take the pointer only while it can start or end a cable;
-     every port takes it here, so a full or locked port still shows its
-     title, and a cable let go or tapped on it says why it was refused. */
   .react-flow__handle.node-port {
     width: 10px;
     height: 10px;
@@ -60,14 +48,10 @@
     border-radius: 9999px;
   }
 
-  /* WebKit finds a cable by its shape (`cableAt`) only where it has a stroke. */
   .react-flow__edge-interaction {
     stroke: transparent;
   }
 
-  /* Under a finger. A port reaches out beside its node, where nothing else
-     is. A cable lets it through, so that it pans, and takes a tap from
-     further off (`cableAt`). A slider is taken by its grip alone. */
   @media (pointer: coarse) {
     .react-flow__handle.node-port::before {
       inset: -11px -19px -11px -11px;
@@ -82,8 +66,6 @@
       pointer-events: none;
     }
 
-    /* Chrome moves a tap to the nearest thing with a style for it, such as
-       the switch beside a node's name. So the rest of a node has one, too. */
     .react-flow__node :not(.nodrag, .nodrag *):active {
       cursor: grabbing;
     }
@@ -107,7 +89,6 @@
     }
   }
 
-  /* A sidechain (key) input: the Key amber ring. */
   .react-flow__handle.node-port[data-kind="sidechain"] {
     border-color: var(--node-key);
   }
@@ -126,9 +107,6 @@
     border-color: var(--foreground);
   }
 
-  /* While a cable is dragged, every port it may end on grows a foreground
-     ring, a key keeping its amber, and every other port fades and locks.
-     The port the cable leaves stays as it is. */
   .react-flow__handle.node-port.node-port-accept {
     border-color: var(--foreground);
     box-shadow: 0 0 0 2px
@@ -152,7 +130,6 @@
     }
   }
 
-  /* Otherwise every step of a pan paints the whole patch again. */
   [data-moving] > .react-flow .react-flow__viewport {
     will-change: transform;
   }
@@ -165,21 +142,17 @@
     box-shadow: 0 0 0 2px var(--ring);
   }
 
-  /* The node that a finger moves now, after a tap on it. */
   @media (pointer: coarse) {
     .react-flow__node.draggable > :not(.react-flow__handle) {
       box-shadow: 0 0 0 2px var(--ring);
     }
   }
 
-  /* A cable carrying a playing Station. */
   .react-flow__edge.node-edge-live .react-flow__edge-path {
     stroke: var(--node-live);
     stroke-width: 2.5;
   }
 
-  /* A key (sidechain) cable: the Key amber in long dashes. A playing
-     station thickens it, and one that keys nothing fades. */
   .react-flow__edge.node-edge-key .react-flow__edge-path {
     stroke: var(--node-key);
     stroke-dasharray: 6 4;
@@ -198,7 +171,6 @@
     stroke: var(--foreground);
   }
 
-  /* The cable a dragged node goes into if let go now. */
   .react-flow__edge.node-edge-insert .react-flow__edge-path {
     opacity: 1;
     stroke: var(--foreground);

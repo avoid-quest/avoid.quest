@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   cn,
@@ -42,29 +41,15 @@ import {
 import type { SourceTransportProps } from "./source-node-frame";
 import { beginSourceRequest } from "./use-node-radio-management";
 
-/**
- * Track Node
- *
- * A YouTube, SoundCloud, Bandcamp or Spotify track, album or playlist, or a
- * Mixcloud show, as a source.
- * Empty, its body is the unified source search shared with DJ.
- * A pick or a pasted link loads through DJ's
- * track loader. A radio link hands off: the node becomes a Station. Filled,
- * it is a card like a Station's, with the album's place in its subtitle.
- */
-
 type TrackData = Extract<GraphNode, { type: "platform" }>["data"];
 
-/** "Search all": DJ's colour for searching every platform. */
 const [SEARCH_ALL] = PLATFORM_SOURCE_DEFINITIONS;
 
-/** The DJ colour and icon for what a Track or File plays. */
 export function sourceChipOf(radio: Radio): {
   color: string;
   Icon: ReturnType<typeof platformSourceIcon>;
 } {
   const platform = radio.platformMetadata?.platform;
-  // Spotify has no library tile; its Tracks wear Spotify's colour.
   const definition =
     (platform === "spotify" ? SPOTIFY_SOURCE_STYLE : undefined) ??
     PLATFORM_SOURCE_DEFINITIONS.find(
@@ -79,7 +64,6 @@ export function sourceChipOf(radio: Radio): {
   };
 }
 
-/** A filled Track or File: its tile, name and subtitle, menu, error, strip. */
 export function TrackCard({
   radio,
   typeName,
@@ -90,12 +74,10 @@ export function TrackCard({
   ...transport
 }: Omit<SourceTransportProps, "target"> & {
   radio: Radio;
-  /** "Track" or "File", for its menu. */
   typeName: string;
   selected?: boolean;
   error: string | null;
   onRemove?: () => void;
-  /** Where the songs of a long mix are asked for: its lane's channel. */
   songPlace?: string;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -181,9 +163,7 @@ type TrackNodeBodyProps = Omit<SourceTransportProps, "target"> & {
   radios?: readonly Radio[];
   error: string | null;
   selected?: boolean;
-  /** A search pick or pasted link, resolved by DJ's track loader. */
   onLoad: (radio: Radio) => void;
-  /** A pasted radio stream link, which makes the Track a Station. */
   onStreamLink?: (url: string) => void;
   onSearchPlatformChange: (platform: TrackSearchPlatform | undefined) => void;
   onSearchChange?: () => () => boolean;
@@ -253,7 +233,6 @@ export function TrackNodeBody({
   );
 }
 
-/** The Track's controls, shared by the patch and inspector. */
 export function TrackNodeContent({
   id,
   data,
@@ -271,9 +250,6 @@ export function TrackNodeContent({
   const lane = useSourceLane(id);
   const [loadError, setLoadError] = useState<string | null>(null);
   const radio: Radio | null = data.radio;
-  // The search stays open while a `yt:` pick resolves; a later pick, link
-  // or platform, here or in the other view of this Track, supersedes it,
-  // so only the latest request fills the Track or reports its error.
   const reportLoadFailure = (isCurrent: () => boolean) => (cause: unknown) => {
     if (isCurrent()) {
       setLoadError(cause instanceof Error ? cause.message : String(cause));
@@ -295,7 +271,6 @@ export function TrackNodeContent({
     }
     await actions.fillSource(id, loaded.radio, isCurrent);
   };
-  // A radio stream hands off: the Track becomes a Station playing it.
   const handleStreamLink = async (url: string, isCurrent: () => boolean) => {
     setLoadError(null);
     const failure = await actions.fillStationFromUrl(id, url, isCurrent);

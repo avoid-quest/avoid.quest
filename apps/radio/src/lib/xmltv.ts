@@ -5,7 +5,6 @@ import type { PublicStation } from "./kodi-playlist";
 const DAY_MS = 24 * 60 * 60_000;
 const MAX_PROGRAMMES_PER_CHANNEL = 48;
 const INVALID_XML_CHARACTER =
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 forbids these characters even when escaped.
   /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
 function xml(value: string): string {
@@ -24,7 +23,6 @@ function timestamp(value: number): string {
 
 type TimedProgramme = BroadcastProgramme & { end: number; start: number };
 
-/** Kit sorts and cleans a schedule; a player gets the shows of the coming day. */
 function comingDay(
   programmes: readonly BroadcastProgramme[],
   now: number
@@ -63,7 +61,6 @@ function appendProgrammeLines(
   lines.push("</programme>");
 }
 
-/** XMLTV element order follows xmltv.dtd; all instants are explicit UTC. */
 export function renderXmltv(
   stations: PublicStation[],
   schedules: ReadonlyMap<string, readonly BroadcastProgramme[]>,

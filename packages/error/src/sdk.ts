@@ -1,4 +1,3 @@
-// biome-ignore lint/performance/noNamespaceImport: namespace import required by Sentry SDK
 import * as Sentry from "@sentry/react";
 
 import type { PageSentryConfig } from "./in-page";
@@ -8,8 +7,6 @@ export function startSentry(config: PageSentryConfig) {
   if (!Sentry.getClient()) {
     Sentry.init({
       ...makeSentryOptions(config),
-      // Stream paths and console arguments can contain private URLs. Keep SDK
-      // event breadcrumbs; callers attach bounded application context separately.
       integrations: [
         Sentry.breadcrumbsIntegration({
           dom: false,
@@ -21,7 +18,6 @@ export function startSentry(config: PageSentryConfig) {
       tunnel: config.tunnel,
     });
   }
-  // Not all of Sentry: a bundler would keep every part of it.
   return {
     captureException: Sentry.captureException,
     isEnabled: Sentry.isEnabled,

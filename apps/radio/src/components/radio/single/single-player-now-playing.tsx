@@ -28,11 +28,9 @@ type SharedPanelProps = {
   onSeek: (position: number) => void;
   onVolumeChange: (volume: number) => void;
   onMuteToggle: () => void;
-  /** The sound that plays, or waits to. */
   soundId: string | null;
 };
 
-/** Where a past show is, to go elsewhere in it. A live station has no such place. */
 function ShowProgress({
   isLoading,
   isPlaying,

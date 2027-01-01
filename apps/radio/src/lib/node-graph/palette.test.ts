@@ -368,7 +368,6 @@ describe("paletteEntries: audio inputs and output devices", () => {
       },
       type: "deviceIn",
     });
-    // A mic into speakers can howl: the cable is the user's to make.
     expect(graph.edges).toEqual(patch.edges);
     expect(validate(graph)).toEqual([]);
   });
@@ -491,7 +490,6 @@ describe("addPaletteNode", () => {
 
   test("a dropped source connects to branches that meet at an output", () => {
     const blank = buildNodeGraphFromTemplate("blank", {});
-    // Branches with no source yet: nothing to join until one comes in.
     const fanOut = {
       ...blank,
       edges: [
@@ -614,7 +612,6 @@ describe("addPaletteNode FX", () => {
       position: { x: 240, y: 0 },
       type: "Compressor",
     });
-    // Unwired until it is cabled in.
     expect(graph.edges).toEqual(patch.edges);
   });
 
@@ -662,7 +659,6 @@ describe("autoConnection", () => {
         "src-b"
       )
     ).toBeNull();
-    // Already wired: a second cable would duplicate it.
     expect(
       autoConnection(
         patch,
@@ -716,8 +712,6 @@ describe("dropRefusal", () => {
   });
 
   describe("key cables", () => {
-    // KEXP → Compressor (keyed by Radio 4) → Gate → Speakers, plus a
-    // loose FIP and a Crusher in no lane.
     const duck = buildNodeGraphFromTemplate("duck", {
       saved: [
         radio("kexp", { name: "KEXP", order: 0 }),
@@ -810,7 +804,6 @@ describe("dropOnNode", () => {
         targetHandle: "in:sidechain:key",
       },
     });
-    // On the body, its audio input comes before its key.
     expect(dropOnNode(loose, fromB, "comp", null)).toEqual({
       connect: {
         source: "src-b",
@@ -1122,7 +1115,6 @@ describe("resetEffect", () => {
 });
 
 describe("rewireTargets", () => {
-  // KEXP → Compressor (keyed by Radio 4) → Speakers, Radio 4 → Speakers.
   const duck = buildNodeGraphFromTemplate("duck", {
     saved: [
       radio("kexp", { name: "KEXP", order: 0 }),
@@ -1175,8 +1167,6 @@ describe("cable surgery entries", () => {
     expect([...sections]).toEqual(["fx", "routing"]);
     const ids = entries.map((entry) => entry.id);
     expect(ids).toContain("filter");
-    // A Merge passes one cable through; a Split's one branch closes at
-    // the output.
     expect(ids).toContain("merge");
     expect(ids).toContain("AudioEffectComposite");
 
@@ -1276,7 +1266,6 @@ test("insertion probes on a 40-node patch compile the unchanged baseline once", 
     expect(
       entries.some((entry) => entry.kind === "node" && entry.type === "gain")
     ).toBe(true);
-    // No per-type compilation of the original patch plus an isolated probe.
     expect(
       compile.mock.calls.filter(
         ([candidate]) => candidate.edges.length === graph.edges.length

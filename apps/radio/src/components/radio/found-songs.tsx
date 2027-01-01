@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import { Button, cn, ScrollArea } from "@avoid.quest/ui";
 import { Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -20,10 +19,8 @@ import {
 } from "./station-row";
 
 const COPIED_MS = 2000;
-/** After this, the name of the day would be today's again. */
 const SIX_DAYS_MS = 6 * 24 * 60 * 60 * 1000;
 
-/** "22:41" today, "Tue 22:41" this week, "14 Dec" before that. */
 export function foundWhen(foundAt: number, now = new Date()): string {
   const date = new Date(foundAt);
   if (now.getTime() - foundAt > SIX_DAYS_MS) {
@@ -74,10 +71,6 @@ function CopyButton({ song }: { song: FoundSong }) {
   );
 }
 
-/**
- * The songs a listener asked about, newest first. With `renderVersions`, one press opens a song to them;
- * without, its name can be copied.
- */
 export function FoundSongs({
   renderVersions,
 }: {
@@ -92,7 +85,6 @@ export function FoundSongs({
     toast.success(`Removed "${song.title}"`, {
       action: { label: "Undo", onClick: () => putSongBack(song) },
     });
-    // Its button is gone, and the keyboard goes on from the list.
     list.current?.focus();
   };
 

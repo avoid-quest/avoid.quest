@@ -1,7 +1,3 @@
-/**
- * Lets the tests' fake browser stand in for Web MIDI and for time: the
- * controller's timers run on its frames and `now()`.
- */
 import type { MidiAccessLike, MidiInputLike } from "@avoid.quest/media/midi";
 import { Clock, Duration, Effect } from "effect";
 
@@ -101,7 +97,6 @@ function clockOf(browser: MidiBrowserAdapter): Clock.Clock {
         const first = browser.now();
         let frame = 0;
         const wait = () => {
-          // The first frame counts as time passing: a frame is never sooner than 1 ms.
           if (browser.now() >= due || (due - first <= 1 && frame !== 0)) {
             resume(Effect.void);
             return;

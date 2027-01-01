@@ -3,10 +3,8 @@ import { createRouter } from "@tanstack/react-router";
 
 import { CLIENT_SENTRY_TUNNEL, readClientSentryDsn } from "@/lib/sentry/tunnel";
 
-// Import the generated route tree
 import { routeTree } from "./routeTree.gen";
 
-// Create a new router instance
 export const getRouter = () => {
   const router = createRouter({
     routeTree,
@@ -14,7 +12,6 @@ export const getRouter = () => {
   });
   if (!router.isServer) {
     keepErrors({
-      // Errors go to a person's mailbox, so a browser that a program drives sends none.
       dsn: navigator.webdriver
         ? ""
         : readClientSentryDsn(window.location.hostname),

@@ -27,7 +27,6 @@ import {
   startConnectionHints,
 } from "./connection-hints";
 
-// The module itself, so a spy sees the calls made inside it.
 const validateModule = await import("@/lib/node-graph/validate");
 
 const at = { x: 0, y: 0 };
@@ -62,8 +61,6 @@ function cable(source: string, target: string, into = "in:audio:main") {
   };
 }
 
-// KEXP is loose. FIP feeds a Compressor keyed by NTS, so both of its inputs
-// are full. A Reverb feeds a Delay, with nothing into either yet.
 const graph = nodeGraphSchema.parse({
   edges: [
     cable("fip", "comp"),
@@ -97,7 +94,6 @@ afterEach(() => {
 });
 
 describe("one rule for every way to connect", () => {
-  // Each cable is dragged from its output, except where noted.
   const cases: [string, Connection, PaletteFrom["type"], string | null][] = [
     ["Station into Speakers", plug("kexp", "speakers"), "source", null],
     ["Station into a loose FX", plug("kexp", "verb"), "source", null],
@@ -161,10 +157,8 @@ describe("one rule for every way to connect", () => {
     const verdict = connectionVerdict(graph, connection);
     expect(verdict.ok ? null : verdict.message).toBe(message);
 
-    // The canvas, before a drag and during one.
     expect(canConnect(graph, connection)).toBe(ok);
     startConnectionHints(graph, from);
-    // A port the node lacks, like a Station's audio input, draws no hint.
     const drawn = NODE_DEFINITIONS[
       graph.nodes.find((entry) => entry.id === node)?.type ?? "speakers"
     ].ports.some((port) => portHandleId(port) === handle);
@@ -178,12 +172,10 @@ describe("one rule for every way to connect", () => {
     expect(canConnect(graph, connection)).toBe(ok);
     clearConnectionHints();
 
-    // A drop on the port.
     expect(dropOnNode(graph, from, node, handle)).toMatchObject(
       ok ? { connect: connection } : { refuse: message }
     );
 
-    // The keyboard Connect… dialog.
     const targets =
       connectPorts(graph, from.node).find((port) => port.handle === from.handle)
         ?.targets ?? [];
@@ -198,7 +190,6 @@ describe("an occupied key", () => {
     const connection = plug("kexp", "comp", { to: "in:sidechain:key" });
     expect(connectionVerdict(graph, connection)).toEqual({ ok: true });
     expect(canConnect(graph, connection)).toBe(true);
-    // The keyboard Connect… dialog offers it too.
     expect(
       connectPorts(graph, "kexp")
         .flatMap((port) => port.targets)
@@ -224,8 +215,6 @@ describe("connectableHandles", () => {
         node: "kexp",
         type: "source",
       });
-      // Inputs: Compressor in and key, Reverb in, Delay in, Speakers in.
-      // Every input sums a new cable with what it has.
       expect(spy).toHaveBeenCalledTimes(11);
       expect(
         [...verdicts].filter(([, verdict]) => verdict.ok).map(([key]) => key)
@@ -254,8 +243,6 @@ describe("connectableHandles", () => {
         node: "kexp",
         type: "source",
       });
-      // Only the five compatible ports need a whole candidate validation.
-      // The immutable baseline is shared with previous connection queries.
       expect(spy).toHaveBeenCalledTimes(5);
       expect(
         [...verdicts].filter(([, verdict]) => verdict.ok).map(([key]) => key)
@@ -284,7 +271,6 @@ describe("connectableHandles", () => {
         canConnect(graph, plug("kexp", "comp", { to: "in:sidechain:key" }));
       }
       expect(spy).not.toHaveBeenCalled();
-      // A cable that isn't the drag's is checked afresh.
       expect(canConnect(graph, plug("fip", "verb"))).toBe(true);
       expect(spy).toHaveBeenCalledTimes(1);
     } finally {
@@ -321,7 +307,6 @@ test("a 40-node gesture shares its baseline and skips incompatible-port graph va
       [...verdicts].filter(([, verdict]) => verdict.ok).map(([key]) => key)
     ).toEqual(["speakers in:audio:main"]);
     expect(validate).toHaveBeenCalledTimes(1);
-    // One unchanged graph and one compatible cable, regardless of control-port count.
     expect(analyse).toHaveBeenCalledTimes(2);
     const entries = paletteEntries(large, { from, sinkSelection: true });
     analyse.mockClear();

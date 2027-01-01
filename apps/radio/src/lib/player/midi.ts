@@ -17,7 +17,6 @@ import type { MidiAction } from "@/lib/midi/types";
 import { DECKS, effectsOf } from "./mix";
 import type { DeckTrack } from "./track";
 
-/** What a deck lets a controller move, and the names that saved mappings know it by. */
 const DECK_TARGETS: Readonly<Record<string, readonly [string, string]>> = {
   cue: ["cue", "CUE"],
   filter: ["filter", "Filter"],
@@ -28,7 +27,6 @@ const DECK_TARGETS: Readonly<Record<string, readonly [string, string]>> = {
   wet: ["effects-drywet", "FX Dry/Wet"],
 };
 const STEP = 0.01;
-/** Where the travel of a knob ends, when the value can go further. */
 const KNOBS: Readonly<Record<string, readonly [number, number]>> = {
   speed: [0.5, 2],
   volume: [0, 1],
@@ -71,7 +69,6 @@ const actionOf = (
   player: DjPlayer,
   control: Control,
   target: Pick<MidiAction, "group" | "label" | "targetId">,
-  /** An effect's knob, which turns along openDAW's own curve. */
   own?: NumberParameter
 ): MidiAction => {
   const { address } = control;
@@ -88,7 +85,6 @@ const actionOf = (
         own && isInEffect(address)
           ? player.set(address, mapping.y(travel))
           : player.turn(address, travel),
-      // A controller's knob waits until it meets the value.
       knob: {
         mapping,
         now: () => {
@@ -104,13 +100,11 @@ const actionOf = (
 };
 
 const press = (player: DjPlayer, address: Act | Address): void => {
-  // A key for the cue does nothing while there are no headphones.
   if (!address.endsWith(":cue") || player.mix.outputs?.cue?.deviceId) {
     player.turn(address);
   }
 };
 
-/** Knobs that are gone move what took their place, for the mappings saved on them. */
 const retiredOf = (
   player: DjPlayer,
   deckId: DeckId,
@@ -151,7 +145,6 @@ const retiredOf = (
   return actions;
 };
 
-/** `deck-a:effect:echo:` and so on, by the type of the effect that is there. */
 const effectPlaces = (
   player: DjPlayer,
   deckId: DeckId
@@ -173,7 +166,6 @@ const effectPlaces = (
   return places;
 };
 
-/** All that a controller can move on both decks, by its address. */
 export function midiActionsOf(
   player: DjPlayer,
   decks: Pick<DjDeckModule, "deck">

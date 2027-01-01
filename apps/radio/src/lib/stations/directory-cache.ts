@@ -19,7 +19,6 @@ import type {
 } from "@/lib/platform-types";
 import { runtime } from "@/lib/worker-runtime";
 
-/** Each asks DNS two questions, and a Worker waits for six answers at a time. */
 const ADDRESS_CHECK_CONCURRENCY = 3;
 const SEARCH_TTL_MS = 10 * 60_000;
 const STATION_TTL_MS = 24 * 60 * 60_000;
@@ -98,14 +97,12 @@ async function validatePublicHttpsStreamUrl(
           },
     signal,
   });
-  // An unavailable resolver must not turn a partial search into a cacheable one.
   if (resolutionError) {
     throw resolutionError;
   }
   return validation.ok ? validation.url : null;
 }
 
-/** Asks for each hostname once, also while its answer is still on the way. */
 function shareLookups(
   resolveHostname: PublicHostnameResolver
 ): PublicHostnameResolver {
@@ -117,7 +114,6 @@ function shareLookups(
   };
 }
 
-/** The found stations whose stream passes the address check. */
 const toSafeRadioBrowserStations = Effect.fnUntraced(function* (
   items: readonly RadioBrowserMedia[],
   resolveHostname: PublicHostnameResolver | false
@@ -127,7 +123,6 @@ const toSafeRadioBrowserStations = Effect.fnUntraced(function* (
   const urls = yield* Effect.forEach(
     items,
     ({ station }) =>
-      // Rejects with the DNS failure itself, which is what gets reported.
       Effect.promise(() =>
         validatePublicHttpsStreamUrl(station.streamUrl, sharedResolver)
       ),
@@ -175,8 +170,6 @@ export function searchCachedRadioBrowser(
       key: `radio-browser/search ${JSON.stringify([query, limit])}`,
       load: search,
       schema: RadioBrowserStations,
-      // Asking again sooner brings no fresher address, not even a signed one:
-      // the directory renews it when it checks the station, about once a day.
       until: (_stations, now) => now + SEARCH_TTL_MS,
     }).pipe(Effect.provideService(Session.Store, store))
   );
@@ -233,7 +226,6 @@ export async function getCachedRadioGardenItem(
       key: `radio-garden/channel ${channelId}`,
       load: Effect.map(
         RadioGarden.get(channelId),
-        // The place's id has never been saved with a station.
         ({ channel: { placeId: _, ...facts } }) => facts
       ),
       schema: RadioGardenChannel,

@@ -5,11 +5,9 @@ import { openList, readListPage } from "@/lib/whole-list";
 
 type ReadPage = {
   page: SourceListPage;
-  /** Its name, with the first page only. */
   title?: string;
 };
 
-/** What is in a list, which loads on with `fetchNextPage`. */
 export function useSourceList(url: string) {
   const { data, ...query } = useInfiniteQuery({
     getNextPageParam: ({ page }: ReadPage) => page.nextCursor,
@@ -29,7 +27,6 @@ export function useSourceList(url: string) {
   });
   const seen = new Set<string>();
   const items = (data?.pages ?? []).flatMap(({ page }) =>
-    // A list that grew meanwhile gives its last ones again.
     page.items.filter(({ id }) => !seen.has(id) && Boolean(seen.add(id)))
   );
   const [first] = data?.pages ?? [];

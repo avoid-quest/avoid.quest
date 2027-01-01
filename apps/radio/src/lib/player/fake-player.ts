@@ -37,7 +37,6 @@ const itemOf = ({ queue, source }: Channel<DeckTrack> = {}) =>
   queue ? current(queue) : source;
 
 export const CHROME = "(X11; Linux) AppleWebKit/537 Chrome/161 Safari/537";
-/** Runs what follows in this browser, whatever another test file left behind, until you call what it gives. */
 export const pretendBrowser = (userAgent: string): (() => void) => {
   const real = Object.getOwnPropertyDescriptor(navigator, "userAgent");
   Object.defineProperty(navigator, "userAgent", {
@@ -54,13 +53,10 @@ export const pretendBrowser = (userAgent: string): (() => void) => {
 
 interface Heard {
   duration?: number | undefined;
-  /** How loud it is on both sides, from 0 to 1. */
   level?: number | undefined;
   position?: number | undefined;
-  /** What it plays by itself, past Web Audio. */
   url?: string | undefined;
 }
-/** A deck that plays `soundId`, for a screen that only reads it: change `heard`, and call `stop` at the end. */
 export const pretendPlays = (soundId: string, deckId = "deck-a") => {
   const heard: Heard = {};
   const level = mock((id: string) => {
@@ -95,7 +91,6 @@ export const pretendPlays = (soundId: string, deckId = "deck-a") => {
 
 const playsAtOnce = () => Effect.void;
 
-/** Kit's player as far as a mode sees it: the mix is kit's own, and the test says what sounds. */
 export function openFake() {
   const states: Record<string, ChannelState<DeckTrack>> = {};
   let outputs: Player<DeckTrack>["state"]["outputs"] = {};
@@ -109,12 +104,10 @@ export function openFake() {
   let options: PlayerOptions<DeckTrack> = {};
   let mix: Player<DeckTrack>["mix"] = { channels: {} };
   const closed = mock(() => undefined);
-  /** Web Audio runs. */
   const latency = mock((): number | undefined => 0);
   const paused = mock((_id: string) => undefined);
   const played = mock((_id: string) => undefined);
   const sought = mock((_id: string, _seconds: number) => undefined);
-  /** Those that a tap has just let play. */
   const freed = new Set<string>();
   const tell = () => options.onChange?.(player);
   const stateOf = (id: string) => states[id] ?? IDLE;
@@ -124,10 +117,8 @@ export function openFake() {
       const item = itemOf(channel);
       const last = stateOf(id);
       if (item && item.id === last.item?.id) {
-        // Back to what plays, or something else about it is new.
         states[id] = { ...last, item, next: undefined };
       } else if (item?.id !== (last.next ?? last.item)?.id) {
-        // What plays goes on until the next one does.
         states[id] =
           last.status === "playing" && item
             ? { ...last, next: item }
@@ -164,7 +155,6 @@ export function openFake() {
     set: (address, value) => change((now) => set(now, address, value)),
     show: () => () => undefined,
     get state() {
-      // The same object while nothing is new, as kit's player gives.
       const lead = Object.keys(states).find((id) => !stateOf(id).paused);
       const now = { channels: { ...states }, lead, outputs };
       told = Equal.equals(now, told) ? told : now;
@@ -207,7 +197,6 @@ export function openFake() {
     paused,
     played,
     player,
-    /** What `resolve` finds for what a deck plays now. */
     resolve: (id: string, again = false) => {
       const track = itemOf(mix.channels[id]);
       if (!(track && options.resolve)) {
@@ -229,7 +218,6 @@ export function openFake() {
       tell();
     },
     sought,
-    /** A press anywhere on the page, before its click comes: what waited for one plays. */
     tap: () => {
       for (const [id, state] of Object.entries(states)) {
         if (state.status === "blocked") {

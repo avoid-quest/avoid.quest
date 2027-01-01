@@ -19,10 +19,6 @@ import { preserveCorruptData } from "./stored-rows";
 const RADIOS_STORAGE_KEY = "radio-app-radios";
 const DISMISSED_RADIOS_KEY = "radio-app-dismissed-radios";
 
-/**
- * Get the set of radio names that have been dismissed by the user. The list
- * shares the stations' storage, so it stays in memory when they do.
- */
 export function getDismissedRadios(): Set<string> {
   const { storage } = radiosStorage;
   const stored = storage?.getItem(DISMISSED_RADIOS_KEY);
@@ -42,9 +38,6 @@ export function getDismissedRadios(): Set<string> {
   }
 }
 
-/**
- * Add a radio name to the dismissed list.
- */
 export function addDismissedRadio(name: string): void {
   const dismissed = getDismissedRadios();
   dismissed.add(name);
@@ -54,9 +47,6 @@ export function addDismissedRadio(name: string): void {
   );
 }
 
-/**
- * Add multiple radio names to the dismissed list.
- */
 export function addDismissedRadios(names: string[]): void {
   const dismissed = getDismissedRadios();
   for (const name of names) {
@@ -68,9 +58,6 @@ export function addDismissedRadios(names: string[]): void {
   );
 }
 
-/**
- * Remove a radio name from the dismissed list.
- */
 export function removeDismissedRadio(name: string): void {
   const dismissed = getDismissedRadios();
   dismissed.delete(name);
@@ -103,8 +90,6 @@ const getRadioKey = (radio: RadioRecord) => radio.id;
 const radiosStorage = createMemoryFallbackStorage(getRadioKey);
 
 const radiosCollectionOptions = localStorageCollectionOptions({
-  // Keep rows resident: the app reads `.state` outside live queries, and
-  // TanStack DB reclaims unsubscribed collections after `gcTime` otherwise.
   gcTime: 0,
   getKey: getRadioKey,
   id: "radios",
@@ -114,8 +99,6 @@ const radiosCollectionOptions = localStorageCollectionOptions({
   storageEventApi: radiosStorage.storageEventApi,
   storageKey: RADIOS_STORAGE_KEY,
 });
-// TanStack's metadata callback reads window.localStorage again on every write.
-// This collection always uses our custom adapter, even when storage is blocked.
 radiosCollectionOptions.sync.getSyncMetadata = () => ({
   storageKey: RADIOS_STORAGE_KEY,
   storageType: "custom",
@@ -123,18 +106,12 @@ radiosCollectionOptions.sync.getSyncMetadata = () => ({
 
 export const radiosCollection = createCollection(radiosCollectionOptions);
 
-/**
- * Sync changes detected between current radios and defaults
- */
 export type SyncChanges = {
   updates: { existing: RadioRecord; incoming: Radio }[];
   additions: Radio[];
   deletions: RadioRecord[];
 };
 
-/**
- * Check if a radio has changed from the default
- */
 function hasRadioChanged(existing: RadioRecord, incoming: Radio): boolean {
   return (
     existing.streamUrl !== incoming.streamUrl ||
@@ -146,12 +123,6 @@ function hasRadioChanged(existing: RadioRecord, incoming: Radio): boolean {
   );
 }
 
-/**
- * Get pending sync changes between stored radios and defaults.
- * - Updates: system radios with changed metadata
- * - Additions: new radios in defaults not present in storage, by name or URL
- * - Deletions: system radios no longer in defaults (auto-deleted, no prompt)
- */
 export function getSyncChanges(): SyncChanges {
   const existing = [...radiosCollection.state.values()];
   const existingByName = new Map<string, RadioRecord>();
@@ -165,26 +136,19 @@ export function getSyncChanges(): SyncChanges {
   const updates: SyncChanges["updates"] = [];
   const additions: SyncChanges["additions"] = [];
 
-  // Check for deletions (system radios no longer in defaults)
   const deletions = existing.filter(
     (radio) => radio.isSystem && !defaultNames.has(radio.name)
   );
 
-  // Get dismissed radios to filter out
   const dismissed = getDismissedRadios();
 
-  // Check for updates
   for (const defaultRadio of defaultRadios) {
     const existingRadio = existingByName.get(defaultRadio.name);
-    // Only queue update if actually changed
     if (existingRadio && hasRadioChanged(existingRadio, defaultRadio)) {
       updates.push({ existing: existingRadio, incoming: defaultRadio });
     }
   }
 
-  // applySyncChanges skips additions whose stream URL the library keeps, so
-  // offering one would bring the prompt back on every launch. Rows with a
-  // queued update are matched by the URL they will have once it applies.
   const deleted = new Set(deletions);
   const updatedUrls = new Map(
     updates.map(({ existing: radio, incoming }) => [radio, incoming.streamUrl])
@@ -196,7 +160,6 @@ export function getSyncChanges(): SyncChanges {
     }
   }
 
-  // Check for additions: not in storage, not dismissed
   for (const defaultRadio of defaultRadios) {
     if (!(
       existingByName.has(defaultRadio.name) ||
@@ -211,10 +174,6 @@ export function getSyncChanges(): SyncChanges {
   return { additions, deletions, updates };
 }
 
-/**
- * Map each addition to the updates that free its stream URL, keyed by name.
- * applySyncChanges skips the addition unless those updates apply with it.
- */
 export function getAdditionDependencies(
   changes: SyncChanges
 ): Map<string, SyncChanges["updates"]> {
@@ -246,7 +205,6 @@ function createSystemRadio(radio: Radio): RadioRecord {
   };
 }
 
-/** Persist a library operation once, rolling all its rows back on failure. */
 async function persistRadioChanges(write: () => void): Promise<void> {
   const transaction = createTransaction({
     mutationFn: ({ transaction: pending }) =>
@@ -261,10 +219,6 @@ async function persistRadioChanges(write: () => void): Promise<void> {
   await transaction.when("settled");
 }
 
-/**
- * Apply selected sync changes.
- * @param changes - The changes to apply (filtered by user selection)
- */
 export async function applySyncChanges(changes: SyncChanges): Promise<void> {
   const current = radiosCollection.state;
   const deletions = new Set(
@@ -280,7 +234,6 @@ export async function applySyncChanges(changes: SyncChanges): Promise<void> {
       })
       .map(({ existing, incoming }) => [existing.id, incoming])
   );
-  // Names are the identity used by getSyncChanges; URLs also catch renamed rows.
   const names = new Set<string>();
   const urls = new Set<string>();
   for (const radio of current.values()) {
@@ -311,7 +264,6 @@ export async function applySyncChanges(changes: SyncChanges): Promise<void> {
             draft.description = incoming.description;
             draft.websiteUrl = incoming.websiteUrl;
             draft.metadataConfig = incoming.metadataConfig;
-            // Preserve order and enabled status.
           }
         }
       });
@@ -344,17 +296,11 @@ export function reorderRadios(orderedIds: string[]): Promise<void> {
   });
 }
 
-/**
- * Initialize the radios collection with default data if empty.
- * Returns sync changes if collection has data and changes are detected.
- */
 export async function initializeRadios(): Promise<SyncChanges | null> {
-  // Wait for collection to load from localStorage first
   const existing = await radiosCollection.stateWhenReady();
 
   if (existing.size === 0) {
     const radios = defaultRadios.map(createSystemRadio);
-    // The app still opens with these stations if the browser cannot save them.
     await radiosStorage.persistOrKeepInMemory(
       () => persistRadioChanges(() => radiosCollection.insert(radios)),
       "radios"
@@ -362,10 +308,8 @@ export async function initializeRadios(): Promise<SyncChanges | null> {
     return null;
   }
 
-  // Collection has data - check for sync changes
   const changes = getSyncChanges();
 
-  // Auto-apply deletions (system radios removed from defaults)
   if (changes.deletions.length > 0) {
     try {
       await applySyncChanges({
@@ -374,16 +318,12 @@ export async function initializeRadios(): Promise<SyncChanges | null> {
         updates: [],
       });
     } catch (error) {
-      // The saved library is intact, so the app still opens. Applying the
-      // rest would fail the same way; both are retried on the next launch.
       reportFirstFailureOf("removeRetiredRadios")(error);
       return null;
     }
-    // Clear deletions from return since they're auto-applied
     changes.deletions = [];
   }
 
-  // Return remaining changes for user confirmation
   if (changes.updates.length > 0 || changes.additions.length > 0) {
     return changes;
   }
@@ -391,9 +331,6 @@ export async function initializeRadios(): Promise<SyncChanges | null> {
   return null;
 }
 
-/**
- * Get all radios sorted by order
- */
 export function getAllRadios(): RadioRecord[] {
   const radios = [...radiosCollection.state.values()];
   return radios.toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0));

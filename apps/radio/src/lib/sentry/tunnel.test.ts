@@ -20,7 +20,6 @@ async function buildTunnelModule(config: {
   configuredDsn?: string;
   production: boolean;
 }): Promise<typeof import("./tunnel")> {
-  // Inline build-time values without loading the app or initializing Sentry.
   const build = await Bun.build({
     define: {
       "import.meta.env.PROD": JSON.stringify(config.production),

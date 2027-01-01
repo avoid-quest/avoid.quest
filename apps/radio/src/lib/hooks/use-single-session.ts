@@ -21,7 +21,6 @@ const useSessions = createCollectionSelector(playbackSessionsCollection);
 const useSingleSessionRecord = (): PlaybackSessionRecord | undefined =>
   useSessions((rows) => rows.get("single"));
 
-/** A switch that failed while the previous Station resumed is not shown inline. */
 function notifySwitchFailed(failure: SingleSelectionFailure) {
   toast.error(`Couldn't play "${failure.station.name}"`, {
     description: failure.message,
@@ -39,8 +38,6 @@ export function useSingleSession() {
     activeRuntime.here ??
     session?.channels.find((channel) => channel.id === activeChannelId);
 
-  // The session stores a copy of the Station. Show its current record so a
-  // rename, Hide or Save shows up, and notice when the Station is gone.
   const storedRadio = activeChannel?.radio ?? null;
   const liveRadio =
     storedRadio && savedRadios.isReady
@@ -59,14 +56,10 @@ export function useSingleSession() {
     if (!(storedRadio && savedRadios.isReady)) {
       return;
     }
-    // Saving a Session station stores it under a new id; an edit can
-    // change its stream.
-    // Deleted or removed: stop it so another Station can be selected.
     const tell = () =>
       liveRadio
         ? playback.rebindStation(liveRadio)
         : playback.releaseStation(storedRadio);
-    // That starts the player, so the screen that has just been drawn shows first.
     const turn = setTimeout(() => {
       tell().catch(reportFirstFailureOf("followStation"));
     }, 0);

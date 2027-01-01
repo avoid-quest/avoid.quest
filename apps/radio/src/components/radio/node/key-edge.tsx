@@ -3,17 +3,6 @@ import { BaseEdge, EdgeLabelRenderer, getBezierPath } from "./flow-adapter";
 import type { FlowEdge, FlowEdgeProps } from "./flow-adapter";
 import type { KeyEdgeData } from "./flow-elements";
 
-/**
- * Key Edge
- *
- * A key cable feeds a station into the sidechain of a Compressor, Gate or
- * Vocoder: the effect listens to it rather than playing it. It draws in the
- * Key amber with long 6/4 dashes (node-mode.css), so it reads apart from
- * the solid audio wires without relying on colour. A key that keys nothing,
- * such as a lane's second key, fades and wears a small "idle" tag whose
- * title says why; the cable's accessible name says the same.
- */
-
 export type KeyFlowEdge = FlowEdge<KeyEdgeData, "key">;
 
 export function KeyEdge({

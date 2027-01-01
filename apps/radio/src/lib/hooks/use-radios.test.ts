@@ -57,7 +57,6 @@ test("the reorder action persists all changed stations together", async () => {
     "acceptMutations"
   ).mockImplementation((pending) => {
     written.push(pending.mutations.length);
-    // TanStack DB takes rows only through the collection's own function.
     accept.mockRestore();
     return acceptMutations(pending);
   });

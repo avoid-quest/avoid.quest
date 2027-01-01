@@ -1,24 +1,19 @@
-# Dependencies
 node_modules
 
-# Build outputs
 dist
 build
 .astro
 .tanstack
 *.tsbuildinfo
 
-# Generated source and license distribution
 apps/*/public/legal/
 
-# Environment and secrets
 .env*
 !.env.example
 .dev.vars*
 *.local
 *.pem
 
-# IDEs and editors
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
@@ -30,17 +25,14 @@ apps/*/public/legal/
 *~
 .DS_Store
 
-# Logs
 logs
 *.log
 
-# Tool caches
 .turbo
 .wrangler
 .cache
 coverage
 
-# Misc
 *.tgz
 tmp
 temp

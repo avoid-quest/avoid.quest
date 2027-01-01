@@ -11,11 +11,6 @@ const COLLECTION_ITEM_TYPES: Readonly<Record<string, readonly string[]>> = {
   youtube: ["playlist"],
 };
 
-/**
- * Whether a platform item plays as a tracklist: albums, playlists, a station's
- * show, all that a user has. A Mixcloud show is one recording. The deck's
- * tracklist, its current track and autoplay-next all use this.
- */
 export function isCollectionItem(
   platform: string,
   itemType: string | undefined
@@ -26,23 +21,14 @@ export function isCollectionItem(
   );
 }
 
-/**
- * Check if a platform item is a collection (album/playlist)
- */
 export function isCollection(metadata: PlatformMetadata): boolean {
   return isCollectionItem(metadata.platform, metadata.itemType);
 }
 
-/**
- * Where `streamUrl` plays in a collection, or -1. A list can hold the same
- * song twice, so the kept position wins while its track is that song; without
- * one (a session from before it was kept), the first match is it.
- */
 export function findTrackIndex(
   metadata: PlatformMetadata | undefined,
   streamUrl: string
 ): number {
-  // A restored or imported patch is read loosely: a malformed list is none.
   if (!(
     metadata &&
     isCollection(metadata) &&
@@ -53,7 +39,6 @@ export function findTrackIndex(
   }
   const { currentTrackIndex = -1, tracks } = metadata;
   const hasUrl = (track: PlatformTrack) => track.streamUrl === streamUrl;
-  // A YouTube track is asked for as `yt:<videoId>` even once it holds a URL.
   const hasVideo = (track: PlatformTrack) =>
     "videoId" in track && streamUrl === `yt:${track.videoId}`;
   const kept = tracks[currentTrackIndex];
@@ -64,9 +49,6 @@ export function findTrackIndex(
   return index === -1 ? tracks.findIndex(hasVideo) : index;
 }
 
-/**
- * Get the current track index in a collection
- */
 export function getCurrentTrackIndex(
   metadata: PlatformMetadata | undefined,
   currentStreamUrl: string
@@ -74,7 +56,6 @@ export function getCurrentTrackIndex(
   return Math.max(0, findTrackIndex(metadata, currentStreamUrl));
 }
 
-/** What plays there by its own name: of an album or a folder the track that it is at. */
 export function playingName({
   name,
   platformMetadata,
@@ -87,7 +68,6 @@ export function playingName({
   return (track && ("title" in track ? track.title : track.name)) || name;
 }
 
-/** `radio` with `trackIndex` kept as the position it plays in its tracks. */
 export function atTrack(radio: Radio, trackIndex: number): Radio {
   const metadata = radio.platformMetadata;
   return metadata && "tracks" in metadata

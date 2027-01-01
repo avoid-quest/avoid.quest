@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import type { SongVersion } from "@avoid.quest/sources";
 import { Button, Skeleton, Spinner } from "@avoid.quest/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -14,7 +13,6 @@ import { findVersions, platformOf } from "@/lib/found-songs/find-versions";
 import { useIsSlow } from "@/lib/hooks/use-is-slow";
 import type { SongResult } from "@/lib/stores/song-deck-store";
 
-/** More only repeat the first ones. */
 const MAX_VERSIONS = 6;
 const FRESH_MS = 10 * 60 * 1000;
 
@@ -23,7 +21,6 @@ const platformName = (version: SongVersion) =>
     ({ pendingPlatform }) => pendingPlatform === platformOf(version)
   )?.radio.name ?? version.source;
 
-/** Where a found song is on the platforms, each with one press to load it, paused. */
 export function SongVersions({
   label = "Load",
   onLoad,
@@ -35,12 +32,10 @@ export function SongVersions({
 }) {
   const { artist, originalTitle, title } = song;
   const { data, isError, isFetching, refetch } = useQuery({
-    // Offline it says so at once, instead of waiting without a word.
     networkMode: "always",
     queryFn: ({ signal }) =>
       findVersions({ artist, originalTitle, title }, signal),
     queryKey: ["song-versions", artist, title, originalTitle],
-    // Online again it looks by itself, which "always" would turn off.
     refetchOnReconnect: true,
     refetchOnWindowFocus: false,
     retry: false,
@@ -49,9 +44,7 @@ export function SongVersions({
   const isLooking = isFetching && !data;
   const isSlow = useIsSlow(isLooking);
   const [loadingId, setLoadingId] = useState<string | null>(null);
-  /** Tried here, and they didn't open. */
   const [refused, setRefused] = useState<readonly string[]>([]);
-  // Only the latest press loads.
   const latest = useRef<AbortController | null>(null);
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the version that loads, which nobody waits for once the song is closed
   useEffect(() => () => latest.current?.abort(), []);

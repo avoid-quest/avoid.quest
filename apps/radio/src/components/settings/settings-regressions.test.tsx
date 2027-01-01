@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Test harnesses record component interactions. */
 import {
   afterEach,
   beforeEach,
@@ -62,14 +61,12 @@ void mock.module("@/utils/station-page.functions", () => ({
       ok: true,
     }),
 }));
-// React DOM checks for input events when it loads, and next-themes for a browser, so they load after the DOM.
 const { act, cleanup, fireEvent, render, waitFor } =
   await import("@testing-library/react");
 const { AudioKnob: Knob, Drawer } = await import("@avoid.quest/ui");
 const { RadioFromUrlTab } = await import("./radio-from-url-tab");
 const { SettingsForm } = await import("./settings-form");
 const { ModeSelect } = await import("./mode-select");
-// The tabs load when they are opened, and the test clock doesn't wait for a real import.
 await Promise.all([
   import("./audio-settings"),
   import("./import-export"),
@@ -86,7 +83,6 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   cleanup();
-  // What was open leaves the history a moment later. The next test starts after that.
   await act(() => jest.advanceTimersByTimeAsync(40));
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
@@ -157,7 +153,6 @@ test("every settings tab controls a labelled panel and Data retains its draft", 
   fireEvent.keyDown(view.getByRole("tab", { name: "Import" }), {
     key: "ArrowRight",
   });
-  // Panels remain addressable after a selection change as well.
   for (const tab of view.getAllByRole("tab")) {
     expect(
       document.getElementById(tab.getAttribute("aria-controls") ?? "")
@@ -214,7 +209,6 @@ test.each(["commit", "rollback"])(
       ).toBe("true");
       expect(view.queryByRole("status")).toBeNull();
       await view.findByRole("status", { name: "Loading" });
-      // The mode is asked for once its real screen has loaded, which takes as long as it takes.
       await act(() => asked.promise);
       await act(async () => {
         await Promise.resolve();
@@ -362,13 +356,11 @@ test("browser chrome follows resolved light/dark/system theme changes", async ()
       await Promise.resolve();
     });
   try {
-    // As the page has it. The system's own is light here.
     render(
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
         <Choice />
       </ThemeProvider>
     );
-    // The class comes in an effect of its own, after the first reading.
     await act(() => Promise.resolve());
     const meta = document.querySelector<HTMLMetaElement>(
       'meta[name="theme-color"]'

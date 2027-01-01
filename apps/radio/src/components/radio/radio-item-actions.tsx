@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   DropdownMenu,
@@ -32,10 +31,8 @@ import { FoundSongsItem, FoundSongsPanel } from "./found-songs-opener";
 import { IdentifySongItem } from "./identify-song-item";
 import type { SongPlace } from "./identify-song-item";
 
-/** Shared by every station menu so the copy action and its toast read the same. */
 export async function copyStreamUrl(radio: Radio) {
   try {
-    // An episode's own address expires.
     const isEpisode = radio.platformMetadata?.platform === "radio-shows";
     await navigator.clipboard.writeText(
       (isEpisode && radio.websiteUrl) || radio.streamUrl
@@ -57,14 +54,11 @@ type RadioItemActionsProps = {
   onEdit?: (radio: Radio) => void;
   onDelete?: (radio: Radio) => void;
   onToggle?: (radio: Radio, enabled: boolean) => void;
-  /** Opens all that is known of what is on, where nothing else does. */
   onDetails?: () => void;
   onSave?: (radio: Radio) => void;
   onRemoveNode?: () => void;
   disabled?: boolean;
-  /** Whether the kept songs open here, where no deck lists them. */
   hasSongList?: boolean;
-  /** Where the station plays, to ask which song it is. */
   song?: SongPlace;
 };
 

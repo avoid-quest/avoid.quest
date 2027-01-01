@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   DropdownMenu,
@@ -32,7 +31,6 @@ import type { NodeStore } from "@/lib/node-graph/node-store";
 import { PALETTE_TEMPLATES } from "@/lib/node-graph/palette";
 import type { NodeTemplateId } from "@/lib/node-graph/templates";
 
-/** Patch shortcuts also work on non-text controls in the phone inspector. */
 function ignoresUndo(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -49,10 +47,6 @@ function ignoresUndo(target: EventTarget | null): boolean {
   return dialog !== null && !dialog.hasAttribute("data-node-inspector");
 }
 
-/**
- * Cmd+Z undoes a patch edit and Shift+Cmd+Z redoes it (Ctrl elsewhere).
- * Fields keep their own text undo; a fader has none.
- */
 export function useUndoShortcuts(store: NodeStore = nodeStore) {
   // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the keys for Undo and Redo, from anywhere on the page
   useEffect(() => {
@@ -78,10 +72,6 @@ export function useUndoShortcuts(store: NodeStore = nodeStore) {
   }, [store]);
 }
 
-/**
- * Patch editing beside the search bar: + Add (the palette, also on `/`),
- * the Templates menu, and Undo / Redo.
- */
 export function NodeToolbar({
   onAdd,
   onLoadTemplate,

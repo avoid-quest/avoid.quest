@@ -1,13 +1,3 @@
-/**
- * Split Branches
- *
- * The edits and names behind Split, Stereo Split and Band Split on the
- * canvas. Each branch is a cable out of one of the split's ports, and that
- * cable carries the branch's gain, pan, mute and solo; the compiler turns
- * them into the container's chains. A Band Split's band count and
- * crossovers live on its effect, and dropping a band drops its cables.
- */
-
 import { isEffectContainer, isContainerType } from "@avoid.quest/media/opendaw";
 import type { ContainerType } from "@avoid.quest/media/opendaw";
 
@@ -36,14 +26,12 @@ export type BandCount = 2 | 3 | 4;
 
 export const BAND_COUNTS: readonly BandCount[] = [2, 3, 4];
 
-/** Band names by count, low to high, as the effect rack names them. */
 export const BAND_NAMES: Record<BandCount, readonly string[]> = {
   2: ["Low", "High"],
   3: ["Low", "Mid", "High"],
   4: ["Low", "Low mid", "High mid", "High"],
 };
 
-/** Crossovers stay this far apart, and inside the audible range. */
 export const MIN_CROSSOVER_HZ = 20;
 export const MAX_CROSSOVER_HZ = 20_000;
 const CROSSOVER_SPACING_HZ = 20;
@@ -70,7 +58,6 @@ export function bandCountOf(effect: FrequencySplitConfig): BandCount {
   return BAND_COUNTS.find((bands) => bands >= count) ?? 4;
 }
 
-/** The port index a split's out handle names: `branch-2` → 2, `right` → 2, `side` → 2. */
 export function branchIndex(handle: string): number {
   const name = parseHandleId(handle)?.name ?? "";
   if (name === "left" || name === "mid") {
@@ -83,7 +70,6 @@ export function branchIndex(handle: string): number {
   return Number.isSafeInteger(index) ? index : 0;
 }
 
-/** The out port ids a split shows: every band, both sides, or the branches in use plus one. */
 export function splitPortIds(
   node: SplitNode,
   edges: readonly Pick<GraphEdge, "source" | "sourceHandle">[]
@@ -101,7 +87,6 @@ export function splitPortIds(
       (_, index) => `band-${index + 1}`
     );
   }
-  // Keep cabled branches and one spare; the spare fills the lowest gap.
   const used = new Set(
     edges
       .filter((edge) => edge.source === node.id)
@@ -121,7 +106,6 @@ export function splitPortIds(
     .map((index) => `branch-${index}`);
 }
 
-/** Catalogue inputs with the requested audio outputs, in port order. */
 export function portsWithOutputs(
   type: NodeType,
   outputIds: readonly string[]
@@ -136,7 +120,6 @@ export function portsWithOutputs(
   ];
 }
 
-/** Catalogue ports with a Split's cabled branches and its spare output. */
 export function nodePorts(
   node: GraphNode,
   edges: readonly GraphEdge[]
@@ -146,7 +129,6 @@ export function nodePorts(
     : getNodeDefinition(node.type).ports;
 }
 
-/** A branch as the canvas and inspector name it: "Branch 2", "Left", "Mid". */
 export function branchName(node: SplitNode, handle: string): string {
   const effect = effectOf(node);
   const index = branchIndex(handle);
@@ -162,7 +144,6 @@ export function branchName(node: SplitNode, handle: string): string {
   return `Branch ${index}`;
 }
 
-/** The short tag on a branch cable: "2", "L", "Mid". */
 export function branchTag(node: SplitNode, handle: string): string {
   const name = branchName(node, handle);
   if (effectOf(node).type === "AudioEffectComposite") {
@@ -171,7 +152,6 @@ export function branchTag(node: SplitNode, handle: string): string {
   return effectOf(node).type === "FrequencySplit" ? name : name.charAt(0);
 }
 
-/** The configured chain behind a branch's port, in chain order. */
 function branchChain(
   node: SplitNode,
   handle: string
@@ -186,7 +166,6 @@ function branchChain(
   return chains[branchIndex(handle) - 1];
 }
 
-/** The configured chain gain underneath a branch cable's additional trim. */
 export function branchBaseGain(node: SplitNode, handle: string): number {
   if (!isEffectContainer(effectOf(node))) {
     return 1;
@@ -194,25 +173,18 @@ export function branchBaseGain(node: SplitNode, handle: string): number {
   return branchChain(node, handle)?.gain ?? defaultChainGain(node.type);
 }
 
-/** Whether the configured chain under a branch cable is muted. */
 export function branchBaseMuted(node: SplitNode, handle: string): boolean {
   return branchChain(node, handle)?.muted === true;
 }
 
-/**
- * The configured chain pan (a MIDI-learned one) that the compiler adds to
- * a branch cable's own pan.
- */
 export function branchBasePan(node: SplitNode, handle: string): number {
   return branchChain(node, handle)?.pan ?? 0;
 }
 
-/** Whether the configured chain under a branch cable is soloed. */
 export function branchBaseSolo(node: SplitNode, handle: string): boolean {
   return branchChain(node, handle)?.solo === true;
 }
 
-/** The audio cables leaving a split, in port order: its branches. */
 export function branchCables(
   graph: Pick<NodeGraph, "edges">,
   nodeId: string
@@ -230,7 +202,6 @@ export function branchCables(
     );
 }
 
-/** Merges a branch cable's gain, pan, mute or solo. */
 export function setBranchParams(
   graph: NodeGraph,
   edgeId: string,
@@ -252,10 +223,6 @@ export function setBranchParams(
   return changed ? { ...graph, edges } : graph;
 }
 
-/**
- * Crossovers for `count` bands: the lowest current ones kept, defaults
- * for new ones, each held above the last.
- */
 export function resizeCrossovers(
   current: readonly number[],
   count: BandCount
@@ -296,10 +263,6 @@ function withBandEffect(
   return changed ? { ...graph, nodes } : graph;
 }
 
-/**
- * A Band Split effect with `count` bands. Bands keep their ports low to
- * high, so growing adds a top band and shrinking drops the top one.
- */
 export function withBandCount(
   effect: FrequencySplitConfig,
   count: BandCount
@@ -325,7 +288,6 @@ export function withBandCount(
   };
 }
 
-/** Sets a Band Split's band count; a dropped band's cables go with it. */
 export function setBandCount(
   graph: NodeGraph,
   nodeId: string,
@@ -352,7 +314,6 @@ export function setBandCount(
   };
 }
 
-/** The range a crossover may take: above the one below, under the one above. */
 export function crossoverRange(
   crossovers: readonly number[],
   index: number
@@ -365,7 +326,6 @@ export function crossoverRange(
   };
 }
 
-/** Moves one crossover, held between its neighbours so bands stay ordered. */
 export function setCrossover(
   graph: NodeGraph,
   nodeId: string,

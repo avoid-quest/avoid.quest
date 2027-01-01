@@ -21,11 +21,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/**
- * A newer release's patch is kept as stored and never parsed, but its local
- * models still belong in a backup: that release reads them back. Its shape
- * is walked leniently, so one we don't know yields fewer models, not a throw.
- */
 function graphNamModels(graph: NodeGraph | null): NeuralAmpConfig[] {
   const models: NeuralAmpConfig[] = [];
   const readOnly = getNodeGraphReadOnlyVersion(graph) !== null;
@@ -71,14 +66,9 @@ function localModels(graph: NodeGraph | null): LocalModel[] {
 
 export type NamModelExport = {
   models: NamModelBackup | undefined;
-  /** Local models the patch names whose bytes this browser no longer has. */
   missing: string[] | undefined;
 };
 
-/**
- * A local model's bytes, or null when this browser has none. A storage
- * error rejects rather than reading as missing.
- */
 async function readLocalModel(model: LocalModel): Promise<string | null> {
   const id = model.modelId;
   const data = model.modelData ?? (await getNamModel(id));
@@ -92,12 +82,6 @@ async function readLocalModel(model: LocalModel): Promise<string | null> {
   }
 }
 
-/**
- * File backups carry every local model, including unwired and nested FX.
- * One whose bytes are gone is listed as missing rather than failing the
- * backup, so stations, settings and the rest of the patch still export.
- * One that can't be read fails it: the bytes may still be here.
- */
 export async function exportNamModels(
   graph: NodeGraph | null
 ): Promise<NamModelExport> {
@@ -124,7 +108,6 @@ export async function exportNamModels(
   };
 }
 
-/** Validate the list of models a backup says it could not carry. */
 export function validateMissingNamModels(
   raw: unknown,
   graph: NodeGraph | null
@@ -144,10 +127,6 @@ export function validateMissingNamModels(
   return raw.length > 0 ? [...new Set(raw)] : undefined;
 }
 
-/**
- * Validate bytes and reference coverage before previewing or applying a
- * backup. A model the backup lists as `missing` may come without bytes.
- */
 export function validateNamModelBackup(
   raw: unknown,
   graph: NodeGraph | null,
@@ -189,12 +168,6 @@ export function hasLocalNamModels(graph: NodeGraph | null): boolean {
   return localModels(graph).length > 0;
 }
 
-/**
- * Fresh IDs preserve local/Undo assets even when a backup reuses their IDs.
- * Only newly staged models are removed if the following import fails. A
- * model the backup lists as missing, with no bytes here either, loads as
- * an FX without a model.
- */
 export async function prepareImportedNamModels(
   graph: NodeGraph,
   backup: NamModelBackup | undefined,
@@ -239,7 +212,6 @@ export async function prepareImportedNamModels(
       const model: NeuralAmpConfig = local;
       const replacement = replacements.get(local.modelId);
       if (!replacement) {
-        // Missing from the backup: the FX stays, without a model.
         model.modelName = null;
       }
       model.modelId = replacement ?? null;

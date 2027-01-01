@@ -8,11 +8,8 @@ import { playbackRuntimeStore } from "@/lib/stores/playback-runtime-store";
 
 import { usePlaybackSessionSelector } from "./use-dj-session";
 
-/** A source lane as the Speakers, Stage and Rack views render it. */
 export type NodeSourceState = {
-  /** The Station, Track, File or Audio input node id. */
   id: string;
-  /** A stream (a Station, Track or File), or an Audio input's live capture. */
   kind: "station" | "input";
   channelId: string;
   radio: Radio;
@@ -29,9 +26,6 @@ function useNodeSessionRecord(): PlaybackSessionRecord | undefined {
   return usePlaybackSessionSelector("node", (session) => session);
 }
 
-/**
- * Source summaries and playback actions, without graph or master subscriptions.
- */
 export function useNodeSources() {
   const playback = getNodePlayback();
   const channels = usePlaybackSessionSelector("node", (session) =>
@@ -43,8 +37,6 @@ export function useNodeSources() {
     }))
   );
 
-  // Only rendered source fields participate in equality, so meter ticks and
-  // runtime updates outside this session leave the whole Node view alone.
   const sources: NodeSourceState[] = useSelector(
     playbackRuntimeStore,
     (state) =>

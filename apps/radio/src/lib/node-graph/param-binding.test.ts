@@ -293,7 +293,6 @@ test("a Follower on an unused Split port opens a tap without taking an audible d
   expect(
     speakers(after).reduce((sum, cable) => sum + cable.gain, 0)
   ).toBeCloseTo(0.5 + 0.5 * (split.chains[0]?.gain ?? 1));
-  // Mix modulation still reaches the dry and wet sends after opening.
   const bindings = bindParam(graph, "split", "dryWet", after);
   for (const cable of speakers(after)) {
     expect(

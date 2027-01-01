@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: handlers of the test
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,7 +23,6 @@ const DECK_B_TAB = /^B/u;
 const handleChange = () => undefined;
 
 const importing = installAnimationTestEnvironment();
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render, within } =
   await import("@testing-library/react");
 const { DjConsoleMobile } = await import("./dj-console-mobile");
@@ -34,7 +32,6 @@ let clock: ReturnType<typeof installAnimationTestEnvironment>;
 let decks: ReturnType<typeof pretendDecks>;
 beforeEach(async () => {
   clock = installAnimationTestEnvironment();
-  // jsdom has none, and the scroll area asks for them.
   Element.prototype.getAnimations = () => [];
   await initializePlaybackSessions();
   decks = pretendDecks();
@@ -69,7 +66,6 @@ function consoleView() {
   );
 }
 
-/** A deck's own part of the page, also while it is out of sight. */
 const deckOf = (view: ReturnType<typeof render>, name: "A" | "B") =>
   view.getByLabelText(`Deck ${name}`);
 
@@ -98,7 +94,6 @@ describe("DjConsoleMobile", () => {
           Boolean(deck.closest("[hidden][inert]"))
         );
       expect(hidden()).toEqual([false, true]);
-      // Nobody sees how far its song is, so it isn't asked.
       act(() => clock.advance(1000));
       expect(heard.time).not.toHaveBeenCalled();
       fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
@@ -120,13 +115,11 @@ describe("DjConsoleMobile", () => {
     );
     expect(view.getByRole("img", { name: words })).toBeTruthy();
     expect(view.getByRole("status").textContent).toBe(`Deck B: ${words}`);
-    // Also while the track before the one that failed still plays.
     act(() => setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: true })));
     expect(view.getByRole("img", { name: words })).toBeTruthy();
     act(() =>
       setPlaybackChannelRuntime("deck-b", () => ({ isPlaying: false }))
     );
-    // Opened, the deck says it itself.
     fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
     expect(view.queryByRole("img", { name: words })).toBeNull();
     expect(view.getByRole("status").textContent).toBe("");
@@ -153,7 +146,6 @@ describe("DjConsoleMobile", () => {
           .querySelectorAll("[aria-label]"),
       ].map((sign) => sign.getAttribute("aria-label"))
     ).toEqual(["Next: Xtal", "Playing"]);
-    // Opened, the deck shows it itself.
     fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));
     expect(view.queryByRole("img", { name: "Next: Xtal" })).toBeNull();
     resetPlaybackChannelRuntime("deck-b");
@@ -169,7 +161,6 @@ describe("DjConsoleMobile", () => {
       within(deck).getByRole("searchbox", { hidden: true });
     const query = search(a);
     fireEvent.change(query, { target: { value: "ambient" } });
-    // What the deck lists while nothing is searched for.
     const sources = within(a).getByRole("tab", { name: "Other sources" });
     fireEvent.click(sources);
     fireEvent.click(view.getByRole("tab", { name: DECK_B_TAB }));

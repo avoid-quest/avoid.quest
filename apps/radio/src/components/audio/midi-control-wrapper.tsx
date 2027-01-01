@@ -1,11 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-/**
- * Wraps any controllable UI element with MIDI learn context menu and badge.
- *
- * Right-click to learn/re-learn, edit transform, or clear mapping.
- * Shows a badge when a MIDI mapping exists.
- */
-
 import {
   ContextMenu,
   ContextMenuContent,
@@ -29,7 +21,6 @@ import { MidiTransformEditor } from "./midi-transform-editor";
 
 type MidiControlWrapperProps = {
   targetId: MidiTargetId;
-  /** A knob or fader shows `ghostValue`: where its MIDI knob stands that hasn't met the value. */
   children: React.ReactNode | ((ghostValue?: number) => React.ReactNode);
 };
 

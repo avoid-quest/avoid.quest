@@ -47,7 +47,6 @@ const fx = (
     effect: { ...createNodeEffectConfig(type, id), enabled: true, ...more },
   });
 const fader = (position: number) => node("x", "crossfade", { position });
-/** `out` and `into` name the ports, where they aren't the only ones. */
 const cable = (
   source: string,
   target: string,
@@ -96,7 +95,6 @@ const mixOf = (
     },
     before
   );
-/** How loud a channel is at the main speaker, over every way there. */
 const heard = (mix: NodeMix, from: string): number =>
   from === "main"
     ? 1
@@ -106,7 +104,6 @@ const heard = (mix: NodeMix, from: string): number =>
       );
 const dB = (level: number) => 20 * Math.log10(level);
 
-/** Two stations on one Crossfade. */
 const two = (position: number, a: object = {}, b: object = {}) =>
   graphOf(
     [station("one", a), station("two", b), fader(position)],
@@ -131,7 +128,6 @@ const patchAt = (position: number) =>
     ]
   );
 
-/** One station through a Band Split, and each band's way into the Crossfade. */
 const banded = (
   position: number,
   sides: readonly { into: string }[],
@@ -191,7 +187,6 @@ describe("Crossfade", () => {
     const mix = mixOf(two(position));
     expect(heard(mix, "n:one")).toBeCloseTo(a, 4);
     expect(heard(mix, "n:two")).toBeCloseTo(b, 4);
-    // A closed side stays connected, or an echo there would lose its tail.
     expect(Object.keys(mix.channels["n:one"]?.to ?? {})).toEqual(["sum:x"]);
     expect(Object.keys(mix.channels["n:two"]?.to ?? {})).toEqual(["sum:x"]);
   });
@@ -355,7 +350,6 @@ describe("Crossfade", () => {
     (_state, effect) => {
       for (const position of [0, 0.5, 1]) {
         const mix = mixOf(banded(position, [A, A, A], effect));
-        // Past the whole container, where there is no way beside the fader.
         expect(mix.channels["n:one"]?.to).toEqual({
           "sum:x": Math.max(1e-6, crossfadeGain("a", position)),
         });
@@ -433,7 +427,6 @@ describe("Crossfade", () => {
   });
 
   test("a Band Split inside a blend keeps to its side, and the rest to its own", () => {
-    // The station itself on B, its bands on A: all of it in one chain.
     const plan = planOf(
       banded(
         0.25,

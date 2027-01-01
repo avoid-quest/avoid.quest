@@ -6,15 +6,12 @@ import type { Plugin } from "vite";
 import type { ChangelogEntry } from "./src/lib/changelog.ts";
 
 const VIRTUAL_ID = "virtual:changelog";
-/** Build-time global: the newest entry's date, or null with no entries. */
 const NEWEST_DATE_GLOBAL = "__CHANGELOG_NEWEST_DATE__";
 const RESOLVED_VIRTUAL_ID = `\0${VIRTUAL_ID}`;
 const FIELD_SEPARATOR = "\u001F";
 const RECORD_SEPARATOR = "\u001E";
 const GIT_LOG_FORMAT = "%H%x1f%cI%x1f%s%x1f%b%x1e";
-// Commits read per build; far more than `limit` so filtering still fills it.
 const SCAN_COUNT = 400;
-// A shallow CI clone is deepened this far before reading history.
 const DEEPEN_COUNT = 500;
 
 const CONVENTIONAL_SUBJECT = /^(?<type>\w+)(?:\([^)]*\))?!?:\s*(?<text>.+)$/u;
@@ -24,12 +21,10 @@ const CHANGELOG_LINES = /^changelog:[ \t]*(?<text>.*)$/gimu;
 const CHANGELOG_SINCE =
   /^changelog-since:[ \t]*(?<hash>[0-9a-f]{4,40})[ \t]*$/imu;
 const REVERTED_COMMIT = /This reverts commit (?<hash>[0-9a-f]{40})/gu;
-// Where a squash merge starts listing the commits it squashed.
 const SQUASHED_COMMITS = /^\* /mu;
 const HIDDEN_VALUES = new Set(["-", "no", "none", "skip"]);
 
 type GitChangelogOptions = {
-  /** Conventional commit types listed without a `Changelog:` line. */
   types?: string[];
   limit?: number;
 };
@@ -40,11 +35,6 @@ function capitalize(text: string) {
 
 type Commit = { body: string; date: string; hash: string; subject: string };
 
-/**
- * Hashes of commits undone by a revert that is itself still in effect, so a
- * reverted revert restores what it had removed. `commits` is newest first,
- * and a revert is always newer than what it reverts.
- */
 function findRevertedCommits(commits: Commit[]) {
   const reverted = new Set<string>();
   for (const { body, hash } of commits) {
@@ -61,11 +51,6 @@ function findRevertedCommits(commits: Commit[]) {
   return reverted;
 }
 
-/**
- * The part of a commit message that is its own. In a squash merge (a subject
- * ending in `(#123)`), lines inside the list of squashed commits belong to
- * those commits, so only the lines above that list count.
- */
 function readOwnBody({ body, subject }: Commit) {
   return (
     (PULL_REQUEST_SUFFIX.test(subject)
@@ -74,7 +59,6 @@ function readOwnBody({ body, subject }: Commit) {
   );
 }
 
-/** The commit's `Changelog:` lines, in the order written. */
 function readChangelogLines(commit: Commit) {
   return Array.from(
     readOwnBody(commit).matchAll(CHANGELOG_LINES),
@@ -82,11 +66,6 @@ function readChangelogLines(commit: Commit) {
   ).filter(Boolean);
 }
 
-/**
- * Whether a squash merge's list of commits holds one of `types` that is not
- * hidden by its own `Changelog:` line. A squash under a plain PR title (one
- * ending in `(#123)`) is then listed by that title.
- */
 function squashesListedType({ body }: Commit, types: string[]) {
   const listStart = body.search(SQUASHED_COMMITS);
   if (listStart === -1) {
@@ -107,7 +86,6 @@ function squashesListedType({ body }: Commit, types: string[]) {
     });
 }
 
-/** The entry a commit's subject gives, when its type is listed. */
 function readSubjectText(commit: Commit, types: string[]) {
   const conventional = CONVENTIONAL_SUBJECT.exec(commit.subject);
   if (conventional) {
@@ -121,10 +99,6 @@ function readSubjectText(commit: Commit, types: string[]) {
     : undefined;
 }
 
-/**
- * The entries a commit gives, in the order written: its `Changelog:` lines,
- * else its subject when listed, and none when a line hides it.
- */
 function readEntryTexts(commit: Commit, types: string[]) {
   const lines = readChangelogLines(commit);
   if (lines.some((line) => HIDDEN_VALUES.has(line.toLowerCase()))) {
@@ -146,11 +120,6 @@ function git(cwd: string, args: string[]) {
   });
 }
 
-/**
- * Hashes of commits replaced by a newer `Changelog-Since:` note that is
- * itself listed. Resolve its boundary against unfiltered ancestry, since a
- * path-filtered log can omit that commit. `commits` is newest first.
- */
 function findCoveredCommits(
   root: string,
   commits: Commit[],
@@ -187,22 +156,11 @@ function findCoveredCommits(
           covered.add(hash);
         }
       }
-    } catch {
-      // An unresolved or unrelated boundary must not hide older entries.
-    }
+    } catch {}
   }
   return covered;
 }
 
-/**
- * Newest first. A `Changelog:` line in a commit message rewords its entry and
- * lists any type, several give several entries, and `Changelog: skip` hides it.
- *
- * A release note carries `Changelog-Since: <sha>`: its entries replace those
- * of its ancestors after that commit, whether they landed as squash merges or
- * with their own commits on `main`; merge commits above the note list nothing.
- * Hidden notes and invalid, unresolved, or unrelated boundaries cover nothing.
- */
 function parseGitChangelog(
   root: string,
   log: string,
@@ -236,7 +194,6 @@ function parseGitChangelog(
       texts.add(text.toLowerCase());
       entries.push({
         date: commit.date,
-        // Later lines get a suffix, so each entry's id is unique and stable.
         id: index === 0 ? commit.hash : `${commit.hash}:${index}`,
         text: capitalize(text),
       });
@@ -246,11 +203,9 @@ function parseGitChangelog(
 }
 
 type GitChangelogSource = GitChangelogOptions & {
-  /** Paths whose history counts, relative to the Vite root. */
   paths?: string[];
 };
 
-/** Reads entries from git, or none when there is no history to read. */
 export function readGitChangelog(
   root: string,
   { paths = ["."], ...options }: GitChangelogSource = {}
@@ -259,9 +214,7 @@ export function readGitChangelog(
   try {
     isShallow =
       git(root, ["rev-parse", "--is-shallow-repository"]).trim() === "true";
-  } catch {
-    // Not a repository: the log below reports it.
-  }
+  } catch {}
   if (isShallow) {
     try {
       git(root, ["fetch", "--quiet", `--deepen=${DEEPEN_COUNT}`]);
@@ -287,12 +240,6 @@ export function readGitChangelog(
   }
 }
 
-/**
- * Serves `virtual:changelog` from the git history at build time, so merged
- * work shows up without anyone writing release notes. It also defines
- * `__CHANGELOG_NEWEST_DATE__`, the newest entry's date, which a first visit
- * marks as seen so the browser's clock never decides what is unread.
- */
 export function gitChangelogPlugin(source: GitChangelogSource = {}): Plugin {
   let entries: ChangelogEntry[] = [];
 

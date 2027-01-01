@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import {
   Button,
   cn,
@@ -32,30 +31,16 @@ import { useNodeActions } from "./node-actions";
 import { isUnplugged, useNodeDevices } from "./use-node-devices";
 import type { NodeDevice, NodeDevices } from "./use-node-devices";
 
-/**
- * Output Device Node
- *
- * One more output beside Speakers: the cables into it play on the device
- * it names, through `setSinkId`. Speakers stay the app's main output; this
- * only adds another. Where it can't play (no `setSinkId`, a rejected
- * device, an unplugged one) its cables play through Speakers, and its body
- * says so.
- */
-
 export const OUTPUT_DEVICE_NAME = "Output device";
 
-/** The main output's own id, as the settings store it by default. */
 const DEFAULT_OUTPUT_ID = "default";
 
 type OutputDeviceBodyProps = {
   embedded?: boolean;
   data: OutputDeviceNodeData;
   devices: NodeDevices;
-  /** The sink's status from node playback, once it has one. */
   status: DeviceSinkStatus | undefined;
-  /** The device Speakers play on (the main output setting). */
   mainOutputId: string;
-  /** Whether the browser can choose an output at all. */
   supported: boolean;
   selected?: boolean;
   onPickDevice: (device: NodeDevice) => void;
@@ -64,7 +49,6 @@ type OutputDeviceBodyProps = {
   onRetry: () => void;
 };
 
-/** What the body says about where its cables play, if anything. */
 function OutputState({
   data,
   devices,
@@ -285,7 +269,6 @@ export function OutputDeviceNodeBody({
   );
 }
 
-/** The Output device's controls, shared by the patch and inspector. */
 export function OutputDeviceNodeContent({
   embedded,
   id,
@@ -301,7 +284,6 @@ export function OutputDeviceNodeContent({
 }) {
   const actions = useNodeActions();
   const devices = useNodeDevices();
-  // Follows Settings, where the main output (Speakers' device) is picked.
   const { mainOutputId } = useAudioSettings();
   const status = useSelector(nodeSinkStatuses, (state) => state[id]);
   const commit = (patch: Parameters<typeof setDeviceParams>[2]) => {

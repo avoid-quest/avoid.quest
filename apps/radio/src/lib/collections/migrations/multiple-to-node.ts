@@ -1,10 +1,3 @@
-/**
- * Turns a stored `"multiple"` session into a `"node"` patch. Stored records
- * load unvalidated, while any update of a stale one throws, so this runs before
- * anything updates the collection, and again when another tab writes one back.
- * The settings step is `migrateLegacyPlayerMode` in `collections/settings.ts`.
- */
-
 import { isStored } from "@/lib/audio/effects/old-names";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
@@ -60,12 +53,6 @@ function clampUnit(value: unknown, fallback: number): number {
     : fallback;
 }
 
-/**
- * The Multiple record as a node patch. The record is read leniently, because
- * it was stored by an older release and never validated on load. Channels
- * whose radio `isKept` rejects are dropped; the rest keep their order,
- * volume and mute.
- */
 export function buildNodeGraphFromMultipleRecord(
   record: unknown,
   isKept: (radio: Radio) => boolean
@@ -85,13 +72,11 @@ export function buildNodeGraphFromMultipleRecord(
       (seed): seed is typeof seed & { radio: Radio } =>
         seed.radio !== null && isKept(seed.radio)
     )
-    // A stable sort keeps stored order for equal `order` values.
     .toSorted((a, b) => a.order - b.order)
     .map(({ muted, radio, volume }): StationSeed => ({ muted, radio, volume }));
   return buildStationPatch(seeds);
 }
 
-/** The `"node"` session a stored Multiple record migrates to. */
 export function buildNodeSessionFromMultipleRecord(
   record: unknown,
   isKept: (radio: Radio) => boolean
@@ -103,7 +88,6 @@ export function buildNodeSessionFromMultipleRecord(
       ? Math.max(0, record.masterVolume)
       : 1;
   const graph = buildNodeGraphFromMultipleRecord(record, isKept);
-  // Multiple produces only direct Station lanes with default strips: no FX or branching to compile.
   const channels = graph.nodes
     .flatMap((node) =>
       isRadioSourceNode(node) &&
@@ -124,11 +108,6 @@ export function buildNodeSessionFromMultipleRecord(
   return nodeSessionRecord(graph, channels, masterVolume);
 }
 
-/**
- * Keeps a radio that is among `saved`, or a session radio still among
- * `session`, this tab's sessionStorage (the test Multiple's prune used).
- * Saved comes first: an imported library can keep a discovery-prefixed id.
- */
 export function createKeptRadioTest(
   saved: Iterable<Pick<Radio, "id">>,
   session: Iterable<Pick<Radio, "id">>
@@ -144,7 +123,6 @@ export function createKeptRadioTest(
   };
 }
 
-/** A collection value without the virtual `$synced`, `$key`… fields. */
 function withoutVirtualFields(record: unknown): unknown {
   return isStored(record)
     ? Object.fromEntries(
@@ -153,19 +131,10 @@ function withoutVirtualFields(record: unknown): unknown {
     : record;
 }
 
-/**
- * Whether `storage` holds a backup a rollback could read back: one whose
- * session the rollback's own parser accepts.
- */
 function hasReadableBackup(storage: BackupStorage): boolean {
   return readMultipleBackup(storage) !== null;
 }
 
-/**
- * Writes the backup unless a readable one exists; a corrupt one is replaced.
- * Returns whether a readable backup is stored afterwards. A failing storage
- * is not fatal, but the caller then keeps the record.
- */
 function backupMultipleRecord(
   session: unknown,
   mode: string | null,
@@ -191,12 +160,6 @@ function backupMultipleRecord(
   }
 }
 
-/**
- * The session step. Idempotent: with no `"multiple"` record it does nothing,
- * and with a `"node"` record already stored it only deletes `"multiple"`.
- * The record goes only once Node holds it or a readable backup does; until
- * then it stays, unvalidated and unused, and a later run retries.
- */
 export function migrateMultipleSession(
   collections: MultipleToNodeCollections,
   storage: BackupStorage | null = getBackupStorage()
@@ -208,16 +171,12 @@ export function migrateMultipleSession(
   }
   const mode = getReplacedPlayerMode() ?? getSettings()?.player.mode ?? null;
   if (sessions.state.has("node")) {
-    // Another tab's write, or a record kept by a failed run: a backup
-    // stored earlier still holds the first record. Without storage nothing
-    // outlives this page, so there is nothing to keep it for.
     if (storage && !backupMultipleRecord(multiple, mode, storage)) {
       return;
     }
   } else {
     const backedUp = backupMultipleRecord(multiple, mode, storage);
     try {
-      // The insert validates the new record.
       const insert = sessions.insert(
         buildNodeSessionFromMultipleRecord(
           multiple,
@@ -228,14 +187,7 @@ export function migrateMultipleSession(
         )
       );
       if (storage && !backedUp) {
-        // The backup did not fit, so nothing else holds it: it goes only
-        // once Node is stored. A full store refuses the insert and rolls it
-        // back, and it stays.
         insert.when("settled").then(() => {
-          // Only the record Node was built from: a newer one another tab
-          // wrote meanwhile is not in Node, and no backup holds it either.
-          // An unchanged row reads back as the same object, and any
-          // write replaces it.
           if (sessions.state.get(LEGACY_MULTIPLE_SESSION_ID) === multiple) {
             sessions.delete(LEGACY_MULTIPLE_SESSION_ID);
           }
@@ -243,16 +195,12 @@ export function migrateMultipleSession(
         return;
       }
     } catch (error) {
-      // Never block startup on an old record: init builds Node from the
-      // Starter patch when "node" is missing.
       reportFirstFailureOf("migrateMultiple")(error);
       if (!backedUp) {
-        // Nothing else holds it, so it stays for a later run.
         return;
       }
     }
   }
-  // Delete does not validate, so a stale record still goes.
   sessions.delete(LEGACY_MULTIPLE_SESSION_ID);
 }
 

@@ -10,10 +10,6 @@ import { loadPlatformItem } from "@/lib/platform-item-loader";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
 import { runtime } from "@/lib/runtime";
 
-/**
- * Where single songs are. Of equals, the one that plays most reliably goes first. YouTube's songs
- * are the releases, and its videos have what isn't among them.
- */
 const SEARCHES = [
   { id: "soundcloud", platform: "soundcloud" },
   { bandcampFilter: "t", id: "bandcamp", platform: "bandcamp" },
@@ -25,7 +21,6 @@ const OPEN_TIMEOUT_MS = 6000;
 export const platformOf = ({ source }: SongVersion) =>
   SEARCHES.find(({ id }) => id === source)?.platform;
 
-/** Opens a stream without a sound. Tells how long it is, and rejects when it doesn't play here. */
 async function openSilently(
   { streamFormat, streamUrl }: Radio,
   signal: AbortSignal
@@ -62,11 +57,9 @@ async function openSilently(
 
 type Opened = {
   readonly radio: Radio;
-  /** How long it is, or 0 where the browser doesn't say before Play is pressed. */
   readonly seconds: number;
 };
 
-/** Loads a version, or `null` when it doesn't play. Rejects once `signal` stops it. */
 export async function openVersion(
   url: string,
   signal: AbortSignal
@@ -82,7 +75,6 @@ export async function openVersion(
   const metadata = radio.platformMetadata;
   const known = metadata && "duration" in metadata ? metadata.duration : 0;
   if (metadata?.platform === "bandcamp" && known) {
-    // Its relay has sent the first bytes already.
     return { radio, seconds: known };
   }
   const late = new AbortController();
@@ -95,7 +87,6 @@ export async function openVersion(
     return { radio, seconds };
   } catch {
     signal.throwIfAborted();
-    // Some phones open nothing before Play is pressed.
     return late.signal.aborted ? { radio, seconds: 0 } : null;
   } finally {
     clearTimeout(timer);
@@ -128,7 +119,6 @@ const ask = <A>(work: (signal: AbortSignal) => Promise<A>) =>
     try: work,
   });
 
-/** Radio's own search and loader, which know its server and what plays in this browser. */
 const SOURCES = SEARCHES.map(
   ({ id, ...search }): SongSource<OpenedVersion> => ({
     getMedia: (url) =>
@@ -153,7 +143,6 @@ const SOURCES = SEARCHES.map(
   })
 );
 
-/** The versions of a song on the platforms Radio plays, the best first. Rejects when none answers. */
 export const findVersions = (
   { artist, originalTitle, title }: KnownSong,
   signal: AbortSignal
@@ -166,7 +155,6 @@ export const findVersions = (
     { signal }
   );
 
-/** The best version of a song that surely is it and plays, or `null`. */
 export const loadBestVersion = (
   { artist, originalTitle, title }: KnownSong,
   signal: AbortSignal

@@ -17,7 +17,6 @@ const MAX_RESPONSE_BYTES = 1024 * 1024;
 
 type GuideDependencies = {
   fetchImpl?: typeof fetch;
-  /** Shorter budgets let tests exercise cancellation without waiting seconds. */
   providerTimeoutMs?: number;
   store?: Session.StoreShape | null;
   timeoutMs?: number;
@@ -25,7 +24,6 @@ type GuideDependencies = {
 
 const Guide = Schema.Struct({ expiresAt: Schema.Number, xml: Schema.String });
 
-/** A fixed catalog export: request parameters cannot select a provider or URL. */
 export function createRadioGuide({
   fetchImpl,
   providerTimeoutMs = PROVIDER_TIMEOUT_MS,
@@ -34,7 +32,6 @@ export function createRadioGuide({
 }: GuideDependencies = {}) {
   const stations = getPublicKodiStations(radios);
   const runtime = fetchImpl ? makeMetadataRuntime(fetchImpl) : metadataRuntime;
-  // Both NTS channels are in one feed: read one after the other, it is asked once.
   const brands = Map.groupBy(
     stations.flatMap(({ id }) => {
       const curated = getCuratedStation(id);
@@ -49,7 +46,6 @@ export function createRadioGuide({
     const readSchedule = ({ id, publicId }: CuratedStation) =>
       Radio.getSchedule(id, { timeoutMs: providerTimeoutMs }).pipe(
         Effect.timeout(providerTimeoutMs),
-        // A source failure leaves its channel intact with no programmes.
         Effect.orElseSucceed((): readonly BroadcastProgramme[] => []),
         Effect.map((programmes) => schedules.set(publicId, programmes))
       );

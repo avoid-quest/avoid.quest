@@ -54,13 +54,7 @@ const idle = (): ModulationReadouts => ({
   values: {},
 });
 export const modulationReadouts = new Store(idle());
-/** Why a cable's target isn't moved; `partly` while others it binds are. */
 export type Unapplied = { why: string; partly: boolean };
-/**
- * Modulation cables that would move something but aren't wholly applied, by
- * cable id, from the same check delivery makes: the canvas and each cable's
- * controls say it.
- */
 export const unappliedModulation = new Store<
   Readonly<Record<string, Unapplied>>
 >({});
@@ -99,9 +93,7 @@ type Options = {
   >;
   getWorkletProcessorUrl: () => string;
   getNativeHost: () => Promise<ModulationHost | null>;
-  /** The context that the patch plays in. */
   getContext: () => Promise<AudioContext>;
-  /** Loads what runs openDAW's modulators; one session on that host by default. */
   loadSession?: () => Promise<typeof createNativeModulationSession>;
 };
 const loadNativeSession = async () => {
@@ -109,11 +101,6 @@ const loadNativeSession = async () => {
   return createNativeModulationSession;
 };
 
-/**
- * The parameter a live cable moves; null when it moves nothing anyway (off,
- * at zero depth or from a switched-off modulator), undefined when its target
- * has no such parameter.
- */
 function acceptedRange(
   cable: GraphEdge,
   nodes: ReadonlyMap<string, GraphNode>
@@ -132,10 +119,6 @@ function acceptedRange(
     (entry) => entry.key === (cable.parameter ?? ranges[0]?.key)
   );
 }
-/**
- * Each parameter live cables move, and why each live cable that binds none
- * doesn't: the issue that refused its cable or target, if any.
- */
 function logicalParameters(graph: NodeGraph, plan: EnginePlan) {
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const parameters = new Map<string, LogicalParameter>();
@@ -221,7 +204,6 @@ function offsetOf(
   }
   return sum;
 }
-/** Folded decibel/linear gains multiply; strip pans add before the physical clamp. */
 function effectiveValue(
   physical: PhysicalParameter,
   values: Readonly<Record<string, number>>
@@ -308,7 +290,6 @@ const safely = (release: () => void) => {
   }
 };
 
-/** One serial startup owns one worklet, native session and all input subscriptions. */
 export function createModulationRuntime(options: Options) {
   const {
     engine,
@@ -730,7 +711,6 @@ export function createModulationRuntime(options: Options) {
         ({ data }: MessageEvent<Packet>) => frame(data),
         { signal }
       );
-      // Only `onmessage` would start it by itself.
       node.port.start();
       audio.addEventListener("statechange", stateChanged);
     }
@@ -772,9 +752,6 @@ export function createModulationRuntime(options: Options) {
       }
     }
   };
-  // Retain held notes and the last CC even after delivery, so a replacement
-  // worklet can recover them. While loading, also retain short press/release
-  // pairs until replay; already-delivered releases must never retrigger.
   const queueMidi = (message: Extract<ModulationMessage, { type: "midi" }>) => {
     const [status = 0, key = 0, velocity = 0] = message.bytes;
     if (status === 255) {
@@ -803,7 +780,6 @@ export function createModulationRuntime(options: Options) {
     if (pressed) {
       queuedMidi.delete(`note:${channel}:${key}:off`);
     }
-    // Reinsert so the last pressed note remains last after replay.
     queuedMidi.delete(id);
     queuedMidi.set(id, message);
   };

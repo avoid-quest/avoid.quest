@@ -23,7 +23,6 @@ export function useHasEnteredViewport<T extends Element>() {
     return () => observer.disconnect();
   }, [element]);
 
-  // Where nobody can tell, all that is there counts as seen.
   const isUnwatched =
     element !== null && typeof IntersectionObserver === "undefined";
   return {

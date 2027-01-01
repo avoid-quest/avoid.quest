@@ -34,7 +34,6 @@ const stored = (type: string, params: object, id = "fx") => ({
   ...params,
 });
 
-/** Two seconds of beats, a bass and a chord, peaking near full scale. */
 function music(): Float32Array {
   let noise = 1;
   return Float32Array.from({ length: RATE * 2 }, (_, index) => {
@@ -52,7 +51,6 @@ function music(): Float32Array {
   });
 }
 
-/** What openDAW's Waveshaper plays of a stored Distortion, with the gains and the mix around it. */
 function playsNow(raw: object, input: Float32Array): Float32Array {
   const effect = effectConfigSchema.parse(raw);
   expect(effect).toMatchObject({ equation: "arctan", type: "Waveshaper" });
@@ -74,27 +72,16 @@ function levelDb(samples: Float32Array): number {
 }
 
 describe("a stored Limiter", () => {
-  // With these settings openDAW's Compressor played `music` this many dB quieter than Radio's own
-  // Limiter had, and never louder: recorded in Chromium, Firefox and WebKit on 25 December 2026.
   test.each([
-    // 0.0
     [0, 0.5, 0],
-    // 0.0
     [-3, 0.5, 0],
-    // 0.2
     [-6, 0.5, 0],
-    // 0.3
     [-10, 0.5, 0],
-    // 0.5
     [-14, 0.5, 0],
-    // 1.2
     [-20, 0.425, -0.3],
-    // 0.5
     [-30, 0.3, -0.6],
     [-34, 0.25, -0.6],
-    // 0.8
     [-45, 0.1125, -0.6],
-    // 1.2
     [-60, 0, -0.6],
   ])("at %d dB attacks in %d ms with %d dB makeup", (threshold, ...rest) => {
     const [attack, makeup] = rest;
@@ -415,7 +402,6 @@ describe("FX Composite beside a retired effect", () => {
   const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
 
-  /** Whether openDAW runs here, as in Chromium, or not, as in Safari. */
   function openDawRuns(runs: boolean) {
     page.crossOriginIsolated = runs;
     Object.assign(globalThis, {
@@ -442,7 +428,6 @@ describe("FX Composite beside a retired effect", () => {
       [split(), pitch],
     ]) {
       const [middle, side] = gains(effects) ?? [];
-      // Equal power: 3 dB down in the middle, nothing at a side.
       expect(middle).toBeCloseTo(0.5 * Math.SQRT1_2, 10);
       expect(side).toBeCloseTo(0.5, 10);
     }
@@ -453,10 +438,8 @@ describe("FX Composite beside a retired effect", () => {
     expect(gains([split(), { ...limiter, enabled: false }])).toEqual([
       0.5, 0.5,
     ]);
-    // Written by this release, for the last one too: it moved before.
     const moved = { pitchFactor: 2, semitones: 12 };
     expect(gains([split(), stored("pitchShifter", moved)])).toEqual([0.5, 0.5]);
-    // A Band Split's branches play the same on both engines.
     expect(gains([{ ...split(), type: "frequencySplit" }, limiter])).toEqual([
       0.5, 0.5,
     ]);

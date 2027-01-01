@@ -8,7 +8,6 @@ import { partOf, standIn } from "@/lib/test-values";
 
 import { gitChangelogPlugin, readGitChangelog } from "./git-changelog";
 
-/** Runs the enclosing `describe` against a fresh repository built by `setup`. */
 function withRepo(setup: () => void) {
   let repo = "";
   let commitCount = 0;
@@ -35,7 +34,6 @@ function withRepo(setup: () => void) {
     ).trim();
   }
 
-  /** One day apart from September 1st, so the order is the commit order. */
   function nextCommitDate() {
     commitCount += 1;
     return {
@@ -45,7 +43,6 @@ function withRepo(setup: () => void) {
     };
   }
 
-  /** Commits a change under `dir` and returns the commit hash. */
   function commit(message: string, dir = "app") {
     mkdirSync(path.join(repo, dir), { recursive: true });
     writeFileSync(path.join(repo, dir, "file.txt"), message);
@@ -108,7 +105,6 @@ describe("readGitChangelog", () => {
       "Preview metadata before playback",
     ]);
     expect(entries[0]?.id).toBe(git(["rev-parse", "HEAD"]));
-    // Git spells UTC as `Z` or `+00:00`, depending on its version.
     expect(Date.parse(entries[0]?.date ?? "")).toBe(
       Date.parse("2026-09-14T12:00:00Z")
     );

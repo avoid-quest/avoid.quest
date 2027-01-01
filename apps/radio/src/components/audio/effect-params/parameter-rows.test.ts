@@ -57,7 +57,6 @@ describe("what the panel of an effect shows", () => {
       title,
       ...parameters.map((parameter) => shortName(parameter, title)),
     ]);
-    // openDAW calls them Attack Time, Makeup Gain and Auto Attack.
     expect(names).toEqual([
       [undefined, "Threshold", "Ratio", "Knee"],
       ["Envelope", "Attack", "Release"],

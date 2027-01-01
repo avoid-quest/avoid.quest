@@ -178,7 +178,6 @@ const ShowSearchSchema = z.object({
   query: z.string().min(1, "Search query is required").max(200),
 });
 
-/** Past shows and episodes of kit's stations. */
 export const showSearch = createServerFn({ method: "POST" })
   .middleware([rateLimitMiddleware("show-search")])
   .validator(validateServerInput(ShowSearchSchema))

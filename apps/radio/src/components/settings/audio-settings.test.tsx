@@ -15,7 +15,6 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   const hall = speakerOf("hall", "Hall");
   let speakers = [hall];
   let isAllowed = true;
-  // Before it is allowed to, a browser gives no names.
   const mediaDevices = Object.assign(new window.EventTarget(), {
     enumerateDevices: () =>
       Promise.resolve(

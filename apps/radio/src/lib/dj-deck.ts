@@ -20,10 +20,6 @@ export type DjDeckLoadIntent =
   | DeckSourceLoadIntent
   | { type: "library"; radio: Radio };
 
-/**
- * `failed` is returned only for file and remote-file loads, whose form shows
- * `message` itself; every other failure is reported in the mixer.
- */
 export type DjDeckLoadResult =
   | DeckSourceLoadResult
   | { type: "failed"; message: string }
@@ -56,7 +52,6 @@ export type DjDeckHandle = {
   change: (change: DjDeckChange) => void;
 };
 
-/** The source form each Deck has open, if any. */
 export type DjDeckPendingSources = Readonly<Record<DeckId, Platform | null>>;
 
 export type DjDeckModule = {
@@ -72,7 +67,6 @@ export type DjDeckModule = {
   };
 };
 
-/** The decks, from before the DJ screen first shows. */
 export function getDjDeckModule(): DjDeckModule {
   if (!modes.decks) {
     throw new Error("DJ mode isn't loaded yet.");

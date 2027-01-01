@@ -4,7 +4,6 @@ const FIELD =
   /<(?:Control|Input|InputGroupInput|Textarea|input|textarea)\b[^>]*?className=(?:"(?<quoted>[^"]*)"|\{(?<braced>[^}]*)\})/gsu;
 const SMALL = /(?<![\w:-])text-(?:2xs|xs|sm|\[)/u;
 
-// Safari zooms into a field with smaller text when somebody taps it, and stays there.
 test("no field has less than 16 px on a phone", async () => {
   const small: string[] = [];
   for await (const file of new Bun.Glob("**/*.tsx").scan(import.meta.dir)) {

@@ -28,7 +28,6 @@ export type PlaybackActionErrorInput = {
   channelId?: string;
   radio?: Radio;
   fallbackMessage?: string;
-  /** What helps, where there is no Play left to press again. */
   nextStep?: string;
 };
 
@@ -70,11 +69,9 @@ function getFriendlyPlaybackErrorMessage({
   fallbackMessage = `Couldn't start it. ${nextStep}`,
   radio,
 }: PlaybackActionErrorInput): string {
-  // While a browser waits for a tap, what to do is all that people need.
   const refused = isDeviceInputMetadata(radio?.platformMetadata)
     ? "Microphone blocked. Allow it in your browser settings."
     : nextStep;
-  // These say themselves what to do: they are no station stream or mic.
   if (error instanceof DisplayAudioError || isStreamRefreshError(error)) {
     return error.message;
   }
@@ -96,10 +93,7 @@ function getFriendlyPlaybackErrorMessage({
   if (messageIncludesAny(rawMessage, ["not found"])) {
     return "It isn't there any more. Load it again.";
   }
-  // mediaElementError phrases: format/decode before reachability. Do not match
-  // bare "stream" — that mislabels format failures as URL problems.
   if (messageIncludesAny(rawMessage, ["format is not supported"])) {
-    // Browsers say the same of an address that doesn't answer.
     return `Couldn't play it. ${nextStep}`;
   }
   if (messageIncludesAny(rawMessage, ["could not be decoded"])) {
@@ -165,7 +159,6 @@ export function reportPlaybackActionError(
   return error;
 }
 
-/** Production reporter shared by Single, Node and DJ action owners. */
 export const capturePlaybackActionError: PlaybackActionErrorReporter = (
   error
 ) => {

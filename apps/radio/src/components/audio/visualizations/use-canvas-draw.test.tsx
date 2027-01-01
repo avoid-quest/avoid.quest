@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: Harness provides changing canvas draw inputs. */
 import { expect, mock, test } from "bun:test";
 
 import { installSettingsTestDom } from "../../settings/settings-test-dom";
@@ -64,7 +63,6 @@ if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {
       const ref = useCanvasDraw(() => draw(input));
       return <canvas ref={ref} />;
     }
-    // Install the context before the hook's mount effect runs.
     const transform = mock(() => undefined);
     const context = { setTransform: transform };
     Object.defineProperty(window.HTMLCanvasElement.prototype, "getContext", {

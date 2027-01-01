@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { AudioKnob, LevelMeter, AudioSlider as Slider } from "@avoid.quest/ui";
 import { HeadphonesIcon } from "lucide-react";
 
@@ -16,10 +15,6 @@ type MixerMasterProps = {
   onHeadphoneVolumeChange: (volume: number) => void;
 };
 
-/**
- * The master strip between the two channels: cue volume where the channel
- * knobs sit, then the master fader with its meter, in the same rows.
- */
 export function MixerMaster({
   masterVolume,
   headphoneVolume,

@@ -1,5 +1,3 @@
-/** openDAW's effects, as Radio stores and plays them. */
-
 import type {
   EffectChainConfig as KitEffectChainConfig,
   EffectConfig as KitEffectConfig,
@@ -11,7 +9,6 @@ export type {
   OpenDawEffectType as EffectType,
 } from "@avoid.quest/media/opendaw";
 
-/** All that openDAW has, in the order that the pickers list them. */
 export const EFFECT_TYPES = OPENDAW_EFFECTS.map(({ type }) => type);
 
 export type FilterType =

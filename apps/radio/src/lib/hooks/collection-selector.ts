@@ -10,18 +10,11 @@ type SavedCollection<TKey, TRow> = {
   ) => { unsubscribe: () => void };
 };
 
-/**
- * A hook that reads from a saved collection and draws again only when what it
- * selects is another: storage makes every row anew, untouched ones too. What
- * stays the same within it stays the same object, for the parts that show only
- * that. The server draws what no rows give.
- */
 export function createCollectionSelector<TKey, TRow>(
   collection: SavedCollection<TKey, TRow>
 ) {
   const noRows: ReadonlyMap<TKey, TRow> = new Map();
   const subscribe = (onChange: () => void) => {
-    // `false` stands for "I have them all": without it, nobody tells that one is taken out.
     const changes = collection.subscribeChanges(onChange, {
       includeInitialState: false,
     });

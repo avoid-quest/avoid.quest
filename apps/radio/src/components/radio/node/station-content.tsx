@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { cn } from "@avoid.quest/ui";
 
 import type { Radio } from "@/lib/audio";
@@ -35,33 +34,24 @@ type StationNodeBodyProps = {
   isLoading: boolean;
   error: string | null;
   selected?: boolean;
-  /** Saved stations an empty slot's search offers first. */
   radios: Radio[];
   onTogglePlayPause: () => void;
   onVolumeChange: (volume: number) => void;
-  /** A fader release, where the patch takes an undo step. */
   onVolumeCommit?: () => void;
   onToggleMute: () => void;
   onSelectLocal: (radio: Radio) => void;
   onSelectDiscovered: (radio: Radio) => void;
   onSaveDiscovered?: (radio: Radio) => void;
-  /** A pasted stream link; resolves to why it failed, or null. */
   onSubmitUrl?: (url: string, signal: AbortSignal) => Promise<string | null>;
   onRemove?: () => void;
   onEdit?: (radio: Radio) => void;
   onDelete?: (radio: Radio) => void;
   onToggle?: (radio: Radio, enabled: boolean) => void;
   onSave?: (radio: Radio) => void;
-  /** Where its songs are asked for: its lane's channel. */
   songPlace?: string;
-  /** The compact channel strip under play and the fader. */
   strip?: React.ReactNode;
 };
 
-/**
- * An empty Station slot: its body is the station search, where a pasted
- * radio stream link is played as a session station.
- */
 function EmptyStation({
   embedded,
   radios,
@@ -91,7 +81,6 @@ function EmptyStation({
       title="Station"
     >
       <RadioSearchBar
-        // Wider than the slot, so similar names read apart.
         dropdownClassName="right-auto w-80"
         onSaveDiscovered={onSaveDiscovered}
         onSelectDiscovered={onSelectDiscovered}
@@ -104,12 +93,6 @@ function EmptyStation({
   );
 }
 
-/**
- * A Station's card: now playing, its menu, any play error, play and volume.
- * Metadata polls only while the Station plays; a stopped one fetches once
- * when it first scrolls into view. A hidden saved station greys out and
- * keeps only its menu, where Show brings it back.
- */
 export function StationNodeBody({
   embedded,
   radio,
@@ -183,7 +166,6 @@ export function StationNodeBody({
           radio={radio}
         />
       </div>
-      {/* Menu after the header so Tab reaches the station first */}
       <div
         className={cn("absolute top-1.5 right-1.5", INTERACTIVE)}
         onKeyDown={keepControlKeys}
@@ -227,7 +209,6 @@ export function StationNodeBody({
           volume={volume}
         />
       )}
-      {/* Below the controls, which it would push away as it comes and goes. */}
       {error?.trim() && !disabled ? (
         <InlineError className="mx-3 mb-3">{error}</InlineError>
       ) : null}
@@ -235,7 +216,6 @@ export function StationNodeBody({
   );
 }
 
-/** The Station's controls, shared by the patch and inspector. */
 export function StationNodeContent({
   id,
   data,

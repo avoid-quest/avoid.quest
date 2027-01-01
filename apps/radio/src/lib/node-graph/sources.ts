@@ -1,10 +1,3 @@
-/**
- * Which Source node holds a radio, and whether a local file still plays. Its
- * `blob:` object URL dies with the page, so the URLs picked in this page are
- * kept here. A File whose URL is not one of them was restored from storage: it
- * keeps its name but has no lane until the file is picked again.
- */
-
 import type { Radio } from "@/lib/audio";
 import type { FileAudioMetadata } from "@/lib/audio/file-metadata";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
@@ -17,7 +10,6 @@ import { getRetainedNodeGraphs, nodeStore } from "./node-store";
 import { isRadioSourceNode } from "./schema";
 import type { RadioSourceNodeType } from "./schema";
 
-/** Platforms a Track plays; each stream URL expires and must be refreshed. */
 const TRACK_PLATFORMS: ReadonlySet<string> = new Set([
   "bandcamp",
   "mixcloud",
@@ -32,7 +24,6 @@ const FILE_PLATFORMS: ReadonlySet<string> = new Set([
   "static-audio",
 ]);
 
-/** A loose radio snapshot, as graph nodes hold it. */
 type RadioLike = { platformMetadata?: unknown; streamUrl: string };
 
 function platformOf(radio: RadioLike | null | undefined): string {
@@ -42,7 +33,6 @@ function platformOf(radio: RadioLike | null | undefined): string {
     : "";
 }
 
-/** The Source node type that plays `radio`. */
 export function sourceTypeForRadio(radio: RadioLike): RadioSourceNodeType {
   const platform = platformOf(radio);
   if (TRACK_PLATFORMS.has(platform)) {
@@ -62,10 +52,6 @@ const PLATFORM_LABELS: Readonly<Record<string, string>> = {
   youtube: "YouTube",
 };
 
-/**
- * Where a Track or File comes from and, in an album or playlist, which
- * track plays: "Bandcamp · Track 2 of 9".
- */
 export function trackSubtitle(radio: Radio): string {
   const metadata = radio.platformMetadata;
   const label = PLATFORM_LABELS[metadata?.platform ?? ""] ?? "Track";
@@ -80,7 +66,6 @@ export function trackSubtitle(radio: Radio): string {
   return `${label} · Track ${index + 1} of ${count}`;
 }
 
-/** A radio that ends: a platform track or a file, not a live stream. */
 export function isTrackRadio(radio: RadioLike | null | undefined): boolean {
   return radio ? sourceTypeForRadio(radio) !== "station" : false;
 }
@@ -93,7 +78,6 @@ const pickedFileUrls = new Set<string>();
 const soundFileReferences = new Map<string, number>();
 let cleanupQueued = false;
 
-/** Releases only this page's picked files once no graph or sound needs them. */
 export function releaseUnusedLocalFileUrls(): void {
   const retained = new Set(soundFileReferences.keys());
   for (const graph of getRetainedNodeGraphs()) {
@@ -133,7 +117,6 @@ nodeStore.subscribe((state) => {
   }
 });
 
-/** Keeps a sound's URL alive even while its graph is replaced and it fades. */
 export function retainLocalFileUrl(url: string): () => void {
   if (!pickedFileUrls.has(url)) {
     return () => undefined;
@@ -155,17 +138,12 @@ export function retainLocalFileUrl(url: string): () => void {
   };
 }
 
-/** Keeps a picked file's object URL as playable for this page. */
 export function keepLocalFileUrl(url: string): void {
   if (url.startsWith("blob:")) {
     pickedFileUrls.add(url);
   }
 }
 
-/**
- * Whether a local file's object URL died with an earlier page, so its File
- * must be picked again. Any other radio is never gone.
- */
 export function isLocalFileGone(radio: Radio | null | undefined): boolean {
   return (
     isLocalFileRadio(radio) &&
@@ -173,13 +151,11 @@ export function isLocalFileGone(radio: Radio | null | undefined): boolean {
   );
 }
 
-/** Forgets every picked file, as a reload does; for tests. */
 export function forgetLocalFileUrls(): void {
   pickedFileUrls.clear();
   soundFileReferences.clear();
 }
 
-/** The radio a File plays for a picked file, shaped like a DJ deck's. */
 export function localFileRadio(
   nodeId: string,
   metadata: FileAudioMetadata

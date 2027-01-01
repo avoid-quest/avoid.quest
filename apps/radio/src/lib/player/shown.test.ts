@@ -32,7 +32,6 @@ describe("the lock screen", () => {
       })
     ).toEqual({
       artist: "Cafe - Station one",
-      // One alone: Safari would take the logo if that is larger.
       artwork: [{ src: "https://radio.example/800.jpg" }],
       title: '"Ca va"',
     });
@@ -42,7 +41,6 @@ describe("the lock screen", () => {
     const lines = { artist: "Station one", title: "Night" };
     const artwork = [{ src: "https://radio.example/logo.png" }];
     expect(shown({ title: "Night" })).toEqual({ ...lines, artwork });
-    // Some stations say the same twice.
     expect(shown({ artist: "night", title: "Night" })).toEqual({
       ...lines,
       artwork,
@@ -116,7 +114,6 @@ describe("a show and its picture", () => {
     images: [{ url: "https://radio.example/night.jpg" }],
     title: "Night",
   };
-  /** The picture that is asked for, and what the lock screen is told. */
   const wait = (now: OnAir | null) => {
     const picture = window.document.createElement("img");
     Reflect.set(globalThis, "Image", function image() {

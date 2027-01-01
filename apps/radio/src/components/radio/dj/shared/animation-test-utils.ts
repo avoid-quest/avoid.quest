@@ -4,7 +4,6 @@ import { JSDOM } from "jsdom";
 
 type TellVisible = (entries: { isIntersecting: boolean }[]) => void;
 
-/** An `IntersectionObserver` for which all that is rendered is on the screen. */
 export class AllVisible {
   private readonly tell: TellVisible;
 
@@ -13,7 +12,7 @@ export class AllVisible {
   }
 
   disconnect() {
-    /* Nothing is watched. */
+    return undefined;
   }
 
   observe() {
@@ -21,7 +20,6 @@ export class AllVisible {
   }
 }
 
-/** Deterministic DOM and animation clock for transport and meter regressions. */
 export function installAnimationTestEnvironment() {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", {
     pretendToBeVisual: true,
@@ -33,13 +31,13 @@ export function installAnimationTestEnvironment() {
   });
   class ObserverStub {
     disconnect() {
-      /* jsdom does not perform layout. */
+      return undefined;
     }
     observe() {
-      /* jsdom does not perform layout. */
+      return undefined;
     }
     unobserve() {
-      /* jsdom does not perform layout. */
+      return undefined;
     }
   }
   Object.defineProperty(dom.window, "matchMedia", {

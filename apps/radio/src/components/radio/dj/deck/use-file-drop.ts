@@ -13,10 +13,8 @@ const onDragOver = (event: React.DragEvent) => {
   event.dataTransfer.dropEffect = "copy";
 };
 
-/** A place that takes an audio file from outside the page. `isOver` while one is held above it. */
 export function useFileDrop(onFile: (file: File) => void) {
   const [isOver, setIsOver] = useState(false);
-  // Moving from one element inside to another enters the one before it leaves the other.
   const depth = useRef(0);
 
   const onDragEnter = (event: React.DragEvent) => {

@@ -31,7 +31,6 @@ import type { MidiAction } from "./types";
 
 const position = { x: 0, y: 0 };
 
-/** Two Compressors, a Filter and a Station: only FX and strip have params. */
 function buildGraph(): NodeGraph {
   return nodeGraphSchema.parse({
     edges: [],
@@ -90,7 +89,6 @@ class MemoryPersistence implements MidiMappingPersistence {
   }
 }
 
-/** One input whose messages the test emits, and frames it flushes. */
 class FakeBrowser implements MidiBrowserAdapter {
   private frame: (() => void) | null = null;
   private readonly listeners = new Set<(data: Uint8Array) => void>();
@@ -133,7 +131,6 @@ class FakeBrowser implements MidiBrowserAdapter {
     return true;
   }
 
-  /** Advance it past the 33 ms CC throttle between dispatches. */
   time = 1000;
 
   now(): number {
@@ -181,7 +178,6 @@ describe("createNodeMidiActions", () => {
       ]);
     }
 
-    // The Station has no params; a second Compressor gets a number.
     expect([...groups.keys()]).toEqual([
       "Compressor",
       "Filter",
@@ -261,7 +257,6 @@ describe("createNodeMidiActions", () => {
     expect(effectOf(store, "comp").threshold).toBe(-30);
     expect(effectOf(store, "comp-2").threshold).not.toBe(-30);
 
-    // Cutoff spreads by ratio, like its knob: halfway is the geometric mean.
     byTarget.get("node:x:position")?.dispatch(0.75);
     expect(
       store.state.graph?.nodes.find((node) => node.id === "x")?.data
@@ -311,7 +306,6 @@ describe("createNodeMidiActions", () => {
         const read = () => knob?.mapping.x(knob.now() ?? Number.NaN);
         dispatch(0.3);
         const travel = read() ?? Number.NaN;
-        // An LFO's are rounded to their step.
         expect([targetId, travel.toFixed(1)]).toEqual([targetId, "0.3"]);
         dispatch(travel);
         expect(read()).toBeCloseTo(travel, 9);
@@ -344,7 +338,6 @@ describe("createNodeMidiActions", () => {
       Math.sqrt(20 * 20_000),
       6
     );
-    // Gain stays linear: three quarters of -24..24 dB.
     byTarget.get("node:eq:midBell.gain")?.dispatch(0.75);
     expect(effectOf(store, "eq")["midBell.gain"]).toBeCloseTo(12, 6);
   });
@@ -368,7 +361,6 @@ describe("createNodeMidiActions", () => {
     const filter = store.state.graph?.nodes.find((node) => node.id === "lp");
     expect(partOf(filter, "data", "frequency")).toBe(20_000);
 
-    // The patch stays one the strict FX schema reads.
     expect(nodeGraphSchema.safeParse(store.state.graph).success).toBe(true);
   });
 
@@ -529,7 +521,6 @@ describe("node MIDI through the MIDI control", () => {
       control.getSnapshot().mappingsByTarget.get("node:comp:threshold")
     ).toMatchObject({ channel: 0, control: 21, type: "cc" });
 
-    // Outside Node mode the mapping holds still.
     browser.emit([0xb0, 21, 127]);
     browser.flushFrame();
     expect(effectOf(store, "comp").threshold).not.toBe(0);
@@ -591,7 +582,6 @@ describe("node MIDI through the MIDI control", () => {
     control.change({ targetId: "node:comp:threshold", type: "start-learn" });
     browser.emit([0xb0, 7, 30]);
 
-    // Learning it for the node param left the DJ mapping in place.
     const deactivateDj = control.activateDj();
     browser.emit([0xb0, 7, 127]);
     browser.flushFrame();
@@ -621,7 +611,6 @@ describe("node MIDI through the MIDI control", () => {
       control: 7,
     });
 
-    // Removing the newer mapping leaves the knob unmapped.
     control.change({
       targetId: "node:comp-2:threshold",
       type: "remove-mapping",

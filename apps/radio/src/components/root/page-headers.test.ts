@@ -18,7 +18,6 @@ test("the prerendered pages get the same headers as the Worker's, 404.html at an
   if (!pageHeaders) {
     throw new Error("the pages send no headers");
   }
-  // They don't read their argument.
   const sent: unknown = await Reflect.apply(pageHeaders, undefined, []);
   expect(Object.fromEntries(headers)).toEqual(sent);
 });

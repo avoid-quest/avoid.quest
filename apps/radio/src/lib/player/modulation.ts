@@ -9,10 +9,6 @@ import type {
 
 import type { Places } from "./modulated-effects";
 
-/**
- * openDAW's modulators for effects that run on several of its engines. The first engine has them all,
- * and tells the screen where they are. Each other one has copies of those that it needs.
- */
 export const createSessionsOn =
   (engines: Places): typeof createNativeModulationSession =>
   (first, onValue) => {
@@ -20,7 +16,6 @@ export const createSessionsOn =
     const others = new Map<ModulationHost, NativeModulationSession>();
     let specs: readonly NativeModulationSpec[] = [];
     let destinations: readonly NativeDestination[] = [];
-    /** Which modulators each other engine has. */
     let copies = new Map<ModulationHost, ReadonlySet<string>>();
     const all = () => [main, ...others.values()];
 
@@ -71,7 +66,6 @@ export const createSessionsOn =
           }
         }
       }
-      // Each engine counts by itself, so a modulator starts on all of them at once.
       for (const id of isNew) {
         reset(id);
       }

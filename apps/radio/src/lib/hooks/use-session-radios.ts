@@ -16,5 +16,4 @@ export {
 
 const useSessionRows = createCollectionSelector(sessionRadiosCollection);
 
-/** The stations that aren't saved, newest first. */
 export const useSessionRadios = (): Radio[] => useSessionRows(getSessionRadios);

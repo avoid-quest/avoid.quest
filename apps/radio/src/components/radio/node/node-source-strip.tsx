@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
 import { Button, cn } from "@avoid.quest/ui";
 import { useSelector } from "@tanstack/react-store";
 import { SlidersHorizontalIcon } from "lucide-react";
@@ -31,20 +30,6 @@ import { CompactSourceStrip, SourceStrip } from "./source-strip";
 import type { StationDetails } from "./source-strip";
 import { isUnplugged, useNodeDevices } from "./use-node-devices";
 
-/**
- * Node Source Strip
- *
- * The source strip wired to Node mode: strip edits commit to the patch
- * (a release takes the undo step), mute and transport go to node playback,
- * and the meter, buffering and position follow the lane's sound by its
- * channel in the runtime store.
- */
-
-/**
- * Whether another source's solo silences this one, by the compiled plan the
- * canvas glows from: its meter taps before solo, so the strip says so
- * instead.
- */
 function useSoloedOut(nodeId: string, store: NodeStore): boolean {
   return useSelector(
     store,
@@ -53,7 +38,6 @@ function useSoloedOut(nodeId: string, store: NodeStore): boolean {
   );
 }
 
-/** The lane's runtime by source node id: its sound and play state. */
 function useLaneRuntime(nodeId: string) {
   return usePlaybackChannelRuntimeView(laneChannelId(nodeId));
 }
@@ -71,10 +55,6 @@ function commitStrip(
   );
 }
 
-/**
- * The compact strip on a source's node body and Rack row, with the
- * button that opens its full strip in the inspector.
- */
 export function NodeCompactStrip({
   nodeId,
   target,
@@ -90,14 +70,12 @@ export function NodeCompactStrip({
   strip: SourceStripData;
   muted: boolean;
   onInspect?: () => void;
-  /** The source's mute; node playback's unless the view drives its own. */
   onToggleMute?: () => void;
   className?: string;
   store?: NodeStore;
 }) {
   const runtime = useLaneRuntime(nodeId);
   const soloedOut = useSoloedOut(nodeId, store);
-  // Knob turns fold into one undo step, taken once the gesture ends.
   const release = useReleaseStep(() => snapshotNodeGraph(store));
   return (
     <div
@@ -109,8 +87,6 @@ export function NodeCompactStrip({
         muted={muted}
         onPanChange={(pan) => commitStrip(nodeId, { pan }, store, false)}
         onToggleMute={() => {
-          // Resolved here, not as a parameter default: the React Compiler
-          // skips a component whose default is a closure over another prop.
           if (onToggleMute) {
             onToggleMute();
           } else {
@@ -146,7 +122,6 @@ export function NodeCompactStrip({
   );
 }
 
-/** A live Station's stream details, from its runtime and metadata. */
 function useStationDetails(
   radio: Radio | null,
   nodeId: string
@@ -173,7 +148,6 @@ function useStationDetails(
   };
 }
 
-/** Every strip control the source's kind has, in the inspector. */
 export function NodeSourceStripPanel({
   node,
   target,
@@ -240,7 +214,6 @@ export function NodeSourceStripPanel({
       media={
         node.type === "platform" || node.type === "file"
           ? {
-              // A cue output needs a device picked and setSinkId to reach.
               canCueListen:
                 Boolean(audioSettings.cueOutputId) && isSinkIdSupported(),
               onJumpToCue: () => playback.jumpToCue(node.id),

@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
-
 import {
   afterEach,
   beforeAll,
@@ -22,17 +20,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -67,7 +59,6 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
-// React DOM checks for input events when it loads, so it loads after the DOM.
 const { act, cleanup, fireEvent, render } =
   await import("@testing-library/react");
 
@@ -79,7 +70,6 @@ afterEach(() => {
 
 type Device = { deviceId: string; kind: string; label: string };
 
-/** The browser's media devices, with a hot-plug and a permission to set. */
 const media: {
   devices: Device[];
   getUserMedia: Mock<() => Promise<object>>;
@@ -134,7 +124,6 @@ beforeAll(async () => {
         media.handlers.add(handler);
       },
       enumerateDevices: () =>
-        // Without permission a browser hides names.
         Promise.resolve(
           media.permission === "granted"
             ? media.devices
@@ -203,7 +192,6 @@ function inputData(overrides: Partial<InputData> = {}): InputData {
   };
 }
 
-/** The canvas body over the real device hook, as the node mounts it. */
 function InputHarness({
   data = inputData(),
   isPlaying = false,
@@ -473,7 +461,6 @@ describe("Audio input node", () => {
 
 type OutputData = Parameters<typeof OutputDeviceNodeBody>[0]["data"];
 
-/** The Output device body over the real device hook. */
 function OutputHarness({
   data,
   status,

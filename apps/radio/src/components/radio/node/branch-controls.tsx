@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-
 import { Toggle } from "@avoid.quest/ui";
 
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
@@ -16,20 +14,10 @@ import { MAX_EDGE_GAIN } from "@/lib/node-graph/schema";
 import type { BranchEdgeData } from "./flow-elements";
 import { keepControlKeys, ModuleKnob, useReleaseStep } from "./module-frame";
 
-/**
- * Branch Controls
- *
- * A branch's gain, pan, mute and solo, as its cable's tag on the canvas and
- * the inspector's branch list show them. Kept apart from the branch edge so
- * the inspector, which loads without React Flow, can use them.
- */
-
-/** The pan the branch plays at: its chain's, plus its cable's. */
 export function branchPan(data: Pick<BranchEdgeData, "basePan" | "pan">) {
   return Math.min(1, Math.max(-1, data.basePan + data.pan));
 }
 
-/** Base + cable trim, then what differs from a centred, unmuted branch. */
 export function branchSummary(data: BranchEdgeData): string[] {
   const parts: string[] = [];
   const gain = data.baseGain * data.gain;
@@ -49,10 +37,6 @@ export function branchSummary(data: BranchEdgeData): string[] {
   return parts;
 }
 
-/**
- * Gain and pan knobs, then Mute and Solo. A knob turn folds into the next
- * undo step and its release takes it; a toggle is a step of its own.
- */
 export function BranchControls({
   edgeId,
   data,

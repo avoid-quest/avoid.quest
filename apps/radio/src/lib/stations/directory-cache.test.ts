@@ -310,7 +310,6 @@ test("Radio Browser checks three addresses at a time and each hostname once, in 
       asked.push(hostname);
       open += 1;
       mostOpen = Math.max(mostOpen, open);
-      // The first host answers after all others.
       await (hostname === "a.example"
         ? lastAnswered.promise
         : Promise.resolve());

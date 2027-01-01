@@ -1,10 +1,3 @@
-/**
- * The edits behind `P` (A → B becomes Split → A, B → Merge) and `S`, its way
- * back. Cables keep their ids, gains and mutes where they survive. `P` then `S`
- * puts the nodes back where `P` found them unless `P` had to move the Merge
- * right to make room for the branches; undo restores the exact layout.
- */
-
 import { isContainerType } from "@avoid.quest/media/opendaw";
 
 import { branchIndex } from "./branches";
@@ -21,9 +14,7 @@ export type SeriesParallelEdit =
   | { ok: true; graph: NodeGraph; selection: NodeSelection }
   | { ok: false; message: string };
 
-/** Where the branches go right of the Split, and the Merge right of them. */
 const COLUMN_PX = 320;
-/** How far each branch sits above or below the old series line. */
 const BRANCH_OFFSET_PX = 90;
 
 const SPLIT_TYPE = "AudioEffectComposite";
@@ -36,10 +27,6 @@ function branchHandle(index: number): string {
   return `out:audio:branch-${index}`;
 }
 
-/**
- * An FX that can sit in a branch: any effect but a split, or a Gain trim.
- * Filter and Pan belong right after the station, so they stay in series.
- */
 function isSeriesFx(node: GraphNode | undefined): node is GraphNode {
   return Boolean(
     node &&
@@ -55,12 +42,10 @@ function isAudio(edge: GraphEdge): boolean {
   );
 }
 
-/** Audio cables into a node's audio input; keys stay where they are. */
 function audioIns(graph: NodeGraph, id: string): GraphEdge[] {
   return graph.edges.filter((edge) => edge.target === id && isAudio(edge));
 }
 
-/** Audio cables out of a node into another's audio input. */
 function audioOuts(graph: NodeGraph, id: string): GraphEdge[] {
   return graph.edges.filter((edge) => edge.source === id && isAudio(edge));
 }
@@ -88,7 +73,6 @@ function cable(
   };
 }
 
-/** The two selected FX as [first, second] when one feeds the other directly. */
 function seriesPair(
   graph: NodeGraph,
   selection: NodeSelection
@@ -119,10 +103,6 @@ function seriesPair(
   return null;
 }
 
-/**
- * P: two FX in series become Split → both → Merge. Refused when the result
- * would not compile.
- */
 export function seriesToParallel(
   graph: NodeGraph,
   selection: NodeSelection,
@@ -133,8 +113,6 @@ export function seriesToParallel(
     return { message: NEEDS_SERIES, ok: false };
   }
   const [first, second, link] = pair;
-  // A deleted Split keeps its MIDI mappings for Undo, so a new one never
-  // takes its id; a Merge has no MIDI targets.
   const splitId = freshNodeId(SPLIT_TYPE);
   const mergeId = uniqueId(
     "merge",
@@ -143,7 +121,6 @@ export function seriesToParallel(
   const { x, y } = first.position;
   const branchX = x + COLUMN_PX;
   const split = createPaletteNode(SPLIT_TYPE, splitId, { x, y });
-  // The Merge takes B's place unless the branches need the room.
   const merge = createPaletteNode("merge", mergeId, {
     x: Math.max(second.position.x, branchX + COLUMN_PX),
     y: second.position.y,
@@ -167,8 +144,6 @@ export function seriesToParallel(
     }
     return [edge];
   });
-  // The A → B cable fed B, so B's branch takes its id, level and mute, and
-  // S hands them back.
   const { pan: _pan, solo: _solo, ...linkKept } = link;
   edges.push(
     cable(edgeIds, splitId, branchHandle(1), first.id),
@@ -207,16 +182,12 @@ export function seriesToParallel(
 type ParallelRegion = {
   split: GraphNode;
   merge: GraphNode;
-  /** The branch FX in port order: the first runs first in series. */
   first: GraphNode;
   second: GraphNode;
-  /** The Split → B cable: it becomes the A → B cable again. */
   secondBranch: GraphEdge;
-  /** Every cable inside the region: two out of the Split, two into the Merge. */
   inner: Set<GraphEdge>;
 };
 
-/** The region `split` opens, when it is two single-FX branches into one Merge. */
 function regionOf(
   graph: NodeGraph,
   split: GraphNode | undefined
@@ -229,7 +200,6 @@ function regionOf(
       branchIndex(left.sourceHandle) - branchIndex(right.sourceHandle)
   );
   const [one, two, ...extra] = branches;
-  // Two cables off one port are a fan-out inside that branch, not two branches.
   if (
     !(one && two) ||
     extra.length > 0 ||
@@ -268,7 +238,6 @@ function regionOf(
   };
 }
 
-/** The region the selection points at: its Split, its Merge or a branch FX. */
 function selectedRegion(
   graph: NodeGraph,
   selection: NodeSelection
@@ -296,7 +265,6 @@ function selectedRegion(
   return regions.length === 1 ? (regions[0] ?? null) : null;
 }
 
-/** S: a Split → A, B → Merge region goes back to A → B. */
 export function parallelToSeries(
   graph: NodeGraph,
   selection: NodeSelection
@@ -316,7 +284,6 @@ export function parallelToSeries(
     if (edge.source === merge.id && isAudio(edge)) {
       return [{ ...edge, source: second.id, sourceHandle: AUDIO_OUT_HANDLE }];
     }
-    // Anything else on the Split or Merge (none today) goes with them.
     if (
       edge.source === split.id ||
       edge.target === split.id ||
@@ -327,7 +294,6 @@ export function parallelToSeries(
     }
     return [edge];
   });
-  // B's branch cable becomes A → B again, with its id, level and mute.
   const { pan: _pan, solo: _solo, ...kept } = secondBranch;
   edges.push({
     ...kept,

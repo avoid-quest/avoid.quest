@@ -1,4 +1,3 @@
-// biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
   Button,
   Input,
@@ -17,7 +16,6 @@ import { isStaticAudioUrl } from "@/lib/audio/remote-url";
 import { InlineError } from "../inline-error";
 import { describeFileLoadFailure } from "./file-load-failure";
 
-/** Resolves to why the load failed, or null once the source is on the deck. */
 type LoadFile<T> = (source: T) => Promise<string | null>;
 
 type FileFormProps = {
@@ -40,8 +38,6 @@ export function FileForm({
   const inputRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
 
-  // The form stays up while the deck loads; a failure lands here, next to
-  // what the user picked or typed.
   const load = (loading: Promise<string | null>) => {
     setError(null);
     setIsLoading(true);
@@ -64,14 +60,11 @@ export function FileForm({
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])];
     const [file] = files;
-    // Let the same file be picked again after a failed load.
     event.target.value = "";
     if (!file) {
       return;
     }
 
-    // A playlist load filters the selection itself, so an unsupported first
-    // file must not reject the playable ones after it.
     if (files.length > 1 && onLoadFiles) {
       load(onLoadFiles(files));
       return;
@@ -107,7 +100,6 @@ export function FileForm({
       return;
     }
 
-    // Validate it's an audio URL
     if (!isStaticAudioUrl(trimmed)) {
       setError(
         "Link to an audio file (.mp3, .wav…) or a playlist (.m3u, .pls)"

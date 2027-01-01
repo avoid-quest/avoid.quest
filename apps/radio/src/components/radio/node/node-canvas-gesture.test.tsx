@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noJsxPropsBind: test harnesses pass inline handlers */
 import {
   afterAll,
   afterEach,
@@ -48,13 +47,9 @@ class ResizeObserverStub {
     );
   }
 
-  disconnect() {
-    // Fixed dimensions replace JSDOM's missing layout.
-  }
+  disconnect() {}
 
-  unobserve() {
-    // Fixed dimensions replace JSDOM's missing layout.
-  }
+  unobserve() {}
 }
 
 class MatrixStub {
@@ -206,7 +201,6 @@ async function renderCanvas() {
     view.container.querySelector<HTMLElement>(".react-flow__edge")
   );
   const node = view.getByTestId("rf__node-Delay");
-  // The cable runs everywhere: JSDOM draws nothing.
   Object.defineProperty(dom.window.SVGElement.prototype, "isPointInStroke", {
     configurable: true,
     value: () => true,
@@ -294,13 +288,11 @@ describe("a finger on the canvas", () => {
       expect(places()).toEqual(places(graph.nodes));
     };
     fireEvent.click(control);
-    // The panel beside the canvas shows it all the same.
     expect(nodeStore.state.selection.nodes).toEqual(["Delay"]);
     pansOnly();
 
     fireEvent.click(node);
     expect(node.classList.contains("draggable")).toBe(true);
-    // Its menu opens elsewhere on the page, and React still calls that a click on the node.
     fireEvent.click(
       present(node.querySelector<HTMLElement>("button[aria-haspopup='menu']"))
     );
@@ -367,7 +359,6 @@ describe("a finger on the canvas", () => {
     slide(port);
     expect(onOpenPalette).not.toHaveBeenCalled();
 
-    // A mouse means it.
     fireEvent.mouseDown(port, { button: 0, clientX: 0, clientY: 0 });
     fireEvent.mouseMove(document, { clientX: 900, clientY: 500 });
     fireEvent.mouseUp(document, { clientX: 900, clientY: 500 });
@@ -399,7 +390,6 @@ describe("canvas drag insertion", () => {
       "station->speakers",
     ]);
 
-    // A fresh single-touch drag can still insert; no canceled target survives.
     const next = dragOverCable(node);
     expect(edge.classList.contains("node-edge-insert")).toBe(true);
     release(node, next);
@@ -441,8 +431,6 @@ describe("canvas drag insertion", () => {
   test("a genuine drop inserts and moves the loose node in one undo step", async () => {
     const { graph, node } = await renderCanvas();
     const point = dragOverCable(node);
-    // Browsers implicitly release touch capture after pointerup. This is a
-    // completed gesture, so the following touchend must still insert.
     fireEvent(
       node,
       new dom.window.MouseEvent("lostpointercapture", {
@@ -454,7 +442,6 @@ describe("canvas drag insertion", () => {
     expect(nodeStore.state.graph?.edges).toHaveLength(2);
     expect(nodeStore.state.history.past).toHaveLength(1);
     act(() => expect(undoNodeGraph()).toBe(true));
-    // The canvas's own fit persists its viewport outside undo.
     expect({ ...nodeStore.state.graph, viewport: graph.viewport }).toEqual(
       graph
     );

@@ -31,8 +31,6 @@ const curveDbAt = (config: EffectConfig, frequency: number): number =>
   computeEQCurve(config, Float32Array.of(frequency), SAMPLE_RATE).totalDb[0] ??
   Number.NaN;
 
-// What openDAW's 7-Band EQ did to a tone at 48 kHz, in dB, recorded in Chromium, Firefox and WebKit on
-// 25 December 2026.
 describe("EQ curve", () => {
   test("draws what openDAW does to a tone", () => {
     const config = revampConfig({

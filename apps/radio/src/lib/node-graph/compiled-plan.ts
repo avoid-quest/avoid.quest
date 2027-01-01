@@ -5,7 +5,6 @@ import type { NodeGraph } from "./schema";
 import { isLocalFileGone } from "./sources";
 import type { ValidateOptions } from "./validate";
 
-// Keep semantic reuse bounded; history still owns its identity-cached plans.
 const recentPlans = new Map<string, EnginePlan>();
 const dataIds = new WeakMap<object, number>();
 let nextDataId = 0;
@@ -19,12 +18,6 @@ function dataId(data: object): number {
   return id;
 }
 
-/**
- * Data is immutable. Its identity conservatively invalidates every authored
- * parameter (including radio identity, which async track ownership uses).
- * Position, pinning, viewport and cable colour are editor-only. Keep node
- * and cable order: the compiler uses them to lower routes deterministically.
- */
 function audioKey(graph: NodeGraph, optionsKey: string): string {
   return JSON.stringify([
     optionsKey,
@@ -36,14 +29,12 @@ function audioKey(graph: NodeGraph, optionsKey: string): string {
 
 const plans = new WeakMap<NodeGraph, Map<string, EnginePlan>>();
 
-/** Immutable editor snapshots share their plan across playback, canvas and Rack. */
 export function compiledPlan(
   graph: NodeGraph,
   options?: ValidateOptions
 ): EnginePlan {
   const key = JSON.stringify([
     options?.release,
-    // Local object URLs can become playable/unavailable without an authored edit.
     graph.nodes
       .filter(isRadioSourceNode)
       .map((node) => isLocalFileGone(node.data.radio)),

@@ -8,11 +8,9 @@ import { standIn } from "@/lib/test-values";
 
 import { identifySound } from "./identify-sound";
 
-/** Nobody answers there, and no request leaves this computer. */
 const NOWHERE = "http://127.0.0.1:1/";
 const realLocation = Object.getOwnPropertyDescriptor(globalThis, "location");
 
-/** A channel that plays from `url` by itself, or without one through Web Audio. */
 function play(url: string | undefined) {
   const tap = mock((_channel: string) =>
     Effect.fail(new AudioUnsupportedError({ feature: "", message: "" }))

@@ -1,6 +1,5 @@
 import { formatPan } from "@/components/radio/dj/shared/format-utils";
 
-/** How Radio writes what isn't an effect's own: openDAW writes those itself. */
 export const paramFormatters = {
   default: (value: number) => value.toFixed(2),
   frequency: (freq: number) => {

@@ -6,14 +6,11 @@ import type { PlatformMetadata, PlatformTrack } from "@/lib/platform-types";
 type DeckContextValue = {
   deckId: "deck-a" | "deck-b";
   deckSide: "left" | "right";
-  // Deck state
   radio: Radio | null;
   isPlaying: boolean;
   isLoading: boolean;
   isBuffering: boolean;
-  /** Why it doesn't play, in a few words. */
   error?: string | null;
-  /** The source is only on its way here, and `pause` stops it. */
   isArriving?: boolean;
   volume: number;
   pan: number;
@@ -25,7 +22,6 @@ type DeckContextValue = {
   repeat: boolean;
   autoplay: boolean;
   soundId: string | null;
-  // Actions
   play: () => Promise<void>;
   pause: () => void;
   setVolume: (v: number) => void;
@@ -38,17 +34,14 @@ type DeckContextValue = {
   seek: (position: number) => void;
   loadTrack: (streamUrl: string, trackIndex: number) => Promise<void>;
   reset: () => Promise<void>;
-  // Effect actions
   addEffect: (type: EffectType) => void;
   updateEffect: (id: string, config: Partial<EffectConfig>) => void;
   removeEffect: (id: string) => void;
   resetEffect: (id: string, config: Partial<EffectConfig>) => void;
   reorderEffects: (ids: string[]) => void;
   setEffectsTempo: (tempo: number) => void;
-  // Derived data
   metadata: PlatformMetadata | undefined;
   currentTrackIndex: number;
-  // Streaming helpers
   hasTracklist: boolean;
   tracks: PlatformTrack[] | undefined;
   isFileSource: boolean;

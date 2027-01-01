@@ -19,7 +19,6 @@ type Read = {
   station: string;
 };
 
-/** What a saved configuration asks of kit, in order. Kit knows its own stations' services by id. */
 function readsFor(streamUrl: string, config: NowPlayingConfig): Read[] {
   const icy: Read = { options: { protocol: "icy" }, station: streamUrl };
   switch (config.kind) {
@@ -81,7 +80,6 @@ function readsFor(streamUrl: string, config: NowPlayingConfig): Read[] {
   }
 }
 
-/** What a saved station plays now, from the first of its sources that says. */
 export const readNowPlaying = Effect.fnUntraced(
   function* (
     streamUrl: string,

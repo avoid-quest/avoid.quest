@@ -27,17 +27,11 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 dom.window.Element.prototype.getAnimations = () => [];
 
 class ObserverStub {
-  disconnect() {
-    // JSDOM does not perform layout.
-  }
+  disconnect() {}
 
-  observe() {
-    // JSDOM does not perform layout.
-  }
+  observe() {}
 
-  unobserve() {
-    // JSDOM does not perform layout.
-  }
+  unobserve() {}
 }
 
 for (const [key, value] of Object.entries({
@@ -388,7 +382,6 @@ test("station library search respects the supplied visible collection instead of
   if (!curated) {
     throw new Error("Missing curated fixture");
   }
-  /** Asks for the station's name; the search first waits until nobody types any more. */
   const search = (knownStations: Radio[]) =>
     act(async () => {
       const found = result.current.mutateAsync({

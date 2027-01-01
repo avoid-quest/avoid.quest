@@ -77,13 +77,11 @@ async function expectProblem(response: Response, status: number, code: string) {
   return body;
 }
 
-/** A body that sends a partial chunk, then never ends. */
 function stalledBody(chunk = '{"sampleMs":') {
   const cancel = mock((_reason?: unknown) => undefined);
   const { promise: stalled, resolve: stall } = Promise.withResolvers<void>();
   const body = new ReadableStream<Uint8Array>({
     cancel,
-    // The first chunk has been read, and the next one is waited for.
     pull: () => stall(),
     start(controller) {
       controller.enqueue(new TextEncoder().encode(chunk));

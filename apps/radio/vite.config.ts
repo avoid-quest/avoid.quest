@@ -72,8 +72,6 @@ const VENDOR_CHUNK_GROUPS: {
     match: (id) =>
       id.includes("/node_modules/@tanstack/db/") ||
       id.includes("/node_modules/@tanstack/react-db/"),
-    // React DB is client-only here. Keep it out of the TanStack Start chunk so
-    // attaching the Worker entry does not evaluate its browser-side modules.
     name: "vendor-tanstack-db",
   },
   {
@@ -85,23 +83,16 @@ const VENDOR_CHUNK_GROUPS: {
       id.includes("/node_modules/@xyflow/") ||
       id.includes("/node_modules/classcat/") ||
       id.includes("/node_modules/d3-") ||
-      // React Flow's own. In the canvas chunk the two would import each other.
       id.includes("/node_modules/react-compiler-runtime/") ||
       id.includes("/node_modules/zustand/"),
-    // Node mode's canvas only. Kept apart so it loads with the lazy canvas
-    // chunk instead of joining the eager shared vendor chunk.
     name: "vendor-xyflow",
   },
   {
     match: (id) => id.includes("/node_modules/react-resizable-panels/"),
-    // Node mode's shell only. Apart from vendor-xyflow, which the shell must
-    // not import statically, and out of the eager shared vendor chunk.
     name: "vendor-resizable",
   },
   {
     match: (id) => id.includes("/node_modules/@base-ui/react/popover/"),
-    // Node mode's branch edges and the What's new popover only, both lazy.
-    // Shared Base UI floating/dismiss utilities stay shared with menus and tooltips.
     name: "vendor-popover",
   },
   {
@@ -115,7 +106,6 @@ function manualVendorChunks(id: string): string | undefined {
     return;
   }
   const normalizedId = id.replaceAll(path.sep, "/");
-  // openDAW's studio/NAM packages (browser-only) and its pure lib-* packages.
   const openDawGroup = openDawManualChunks(normalizedId);
   if (openDawGroup) {
     return openDawGroup;
@@ -125,17 +115,12 @@ function manualVendorChunks(id: string): string | undefined {
       return group.name;
     }
   }
-  // Let importer boundaries split everything else. A catch-all here pulls
-  // parsers, archives and cloud integrations into the initial page graph.
   return undefined;
 }
 
 function manualClientVendorChunks(id: string): string | undefined {
   const group = manualVendorChunks(id);
   if (group === "vendor-audio") {
-    // Only std/dsp are shared with cold Single mode. Keep Studio's libraries
-    // together to avoid circular imports between automatic shared chunks.
-    // Keep Studio/NAM's browser-only group and the Worker's grouping intact.
     const normalizedId = id.replaceAll(path.sep, "/");
     return SHARED_AUDIO_MODULE.test(normalizedId)
       ? "vendor-audio-base"
@@ -151,7 +136,6 @@ function manualWorkerVendorChunks(id: string): string | undefined {
   );
 }
 
-/** Give content-hashed client output its own cache namespace. */
 function clientChunkBoundariesPlugin(): Plugin {
   return {
     configEnvironment(name) {
@@ -160,7 +144,6 @@ function clientChunkBoundariesPlugin(): Plugin {
         build: {
           rolldownOptions: {
             output: {
-              // SSR's CSS ?url imports must name the same client assets.
               assetFileNames: "assets/immutable-[name]-[hash][extname]",
               ...(client
                 ? {
@@ -170,15 +153,11 @@ function clientChunkBoundariesPlugin(): Plugin {
                 : {}),
               codeSplitting: {
                 groups: [
-                  // Capture the helper before a lazy vendor absorbs it.
                   {
                     name: "vite-preload-helper",
                     priority: 20,
                     test: PRELOAD_HELPER_MODULE,
                   },
-                  // What the page starts with comes as React and one file. Any other
-                  // library beside them would import from that file and it from the
-                  // library, and the app would never start.
                   ...(client
                     ? [
                         { name: "vendor-react", priority: 16, test: REACT },
@@ -191,10 +170,6 @@ function clientChunkBoundariesPlugin(): Plugin {
                     : []),
                   {
                     debugName: client ? "client-vendors" : "worker-vendors",
-                    // A client group must not absorb shared dependencies
-                    // (Zod/React), making eager consumers import lazy vendors.
-                    // The Worker's strict entry signatures require recursive
-                    // grouping; preserve its existing vendor/SSR boundaries.
                     includeDependenciesRecursively: !client,
                     name: client
                       ? manualClientVendorChunks
@@ -214,14 +189,8 @@ function clientChunkBoundariesPlugin(): Plugin {
 
 export default defineConfig({
   build: {
-    // One stylesheet, which the page carries. Split, every lazy chunk would
-    // fetch it again and wait for it.
     cssCodeSplit: false,
-    // Vite's own minifier: the Cloudflare plugin targets syntax esbuild lacks.
-    // Set explicitly so the Worker (SSR) bundle is minified as well.
     minify: true,
-    // "hidden" generates source maps for Sentry upload but omits
-    // sourceMappingURL from production bundles (unlike true/inline).
     sourcemap: "hidden",
   },
   define: {
@@ -236,18 +205,13 @@ export default defineConfig({
     openingFilesPlugin(),
     clientChunkBoundariesPlugin(),
     cloudflare({
-      // Any free port: the prerender step opens a preview server, and two
-      // builds side by side both took the default one.
       inspectorPort: 0,
       viteEnvironment: { name: "ssr" },
     }),
     tailwindcss(),
     tanstackStart({
-      // `/` is the same for everyone, so it is a file and the Worker draws
-      // nothing. public/_headers repeats the headers __root.tsx gives it.
       pages: [
         { path: "/" },
-        // Cloudflare gives it out for every address that doesn't exist.
         { path: "/404", prerender: { outputPath: "/404.html" } },
       ],
       prerender: {
@@ -255,7 +219,6 @@ export default defineConfig({
         crawlLinks: false,
         enabled: true,
       },
-      // The first screen waits for no second file.
       server: { build: { inlineCss: true } },
     }),
     react(),
@@ -264,8 +227,6 @@ export default defineConfig({
       ? sentryTanstackStart({
           authToken: sentryAuthToken,
           autoInstrument: { middleware: false },
-          // Tracing is off (`tracesSampleRate: 0`), so skip the server-side
-          // dependency instrumentation that Sentry v11 injects at build time.
           buildTimeInstrumentation: false,
           org: sentryOrg,
           project: sentryProject,
@@ -282,7 +243,6 @@ export default defineConfig({
   },
   worker: {
     rolldownOptions: {
-      // Node's modulators, with a hash like every other script.
       output: {
         assetFileNames: "assets/immutable-[name]-[hash][extname]",
         entryFileNames: "assets/immutable-[name]-[hash].js",

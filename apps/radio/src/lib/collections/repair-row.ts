@@ -12,11 +12,6 @@ const valueAt = (value: unknown, path: readonly PropertyKey[]): unknown => {
   return found;
 };
 
-/**
- * A saved row with everything that `schema` takes, or undefined if it takes it
- * all. What it refuses comes from `fallback`, or is left out if there is none:
- * one value at first, and what holds it only if that isn't enough.
- */
 export function repairRow<TRow>(
   schema: z.ZodType<TRow>,
   stored: unknown,
@@ -29,7 +24,6 @@ export function repairRow<TRow>(
   const row = structuredClone(stored);
   while (!result.success) {
     let path = result.error.issues[0]?.path ?? [];
-    // Tried already, or missing in both: it takes more.
     while (
       path.length > 0 &&
       deepEquals(valueAt(row, path), valueAt(fallback, path))

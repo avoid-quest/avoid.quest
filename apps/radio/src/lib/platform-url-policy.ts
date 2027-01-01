@@ -27,7 +27,6 @@ export type PlayablePlatform =
   | "static-audio"
   | "youtube";
 
-/** What Radio's server gives an address for, by the page it is on. */
 export type PagePlatform =
   | "bandcamp"
   | "mixcloud"
@@ -101,7 +100,6 @@ export function getSpotifyTrackPlaceholder(spotifyId: string): string {
   return `${SPOTIFY_TRACK_PLACEHOLDER_PREFIX}${spotifyId}`;
 }
 
-/** The page of a `page:` track, whose address is asked for when it plays. */
 export function parsePageTrack(value: string): string | null {
   const url = value.startsWith(PAGE_TRACK_PREFIX)
     ? value.slice(PAGE_TRACK_PREFIX.length)
@@ -147,7 +145,6 @@ export function detectPlayablePlatformFromUrl(
   if (!trimmed) {
     return null;
   }
-  // First, as one station keeps its shows on Mixcloud.
   const station = Radio.parseUrl(trimmed);
   if (station) {
     return station.shape === "station" ? null : "radio-shows";
@@ -176,7 +173,6 @@ export function detectPlayablePlatformFromUrl(
   return null;
 }
 
-/** Only what tells links apart, so that a page doesn't load the rest. */
 const LINKS = [
   { id: Radio.id, parseUrl: Radio.parseUrl },
   { id: Bandcamp.id, parseUrl: Bandcamp.parseUrl },
@@ -188,13 +184,8 @@ const LINKS = [
 const SCHEME = /^[a-z][a-z\d+.-]*:/iu;
 const HTTP_LINK = /^https?:\/\/\S+$/iu;
 
-/**
- * The link that somebody pasted, also as an address bar gives it, without
- * `https://`; null for words to search for.
- */
 export function pastedLink(text: string): string | null {
   const trimmed = text.trim();
-  // As the search opens. To look for one takes the names of all stations.
   if (!trimmed) {
     return null;
   }
@@ -207,7 +198,6 @@ export function pastedLink(text: string): string | null {
   return SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
-/** Whether a link leads to a list: a show, an album, a user, a playlist. */
 export function isListLink(url: string): boolean {
   return parseUrlAny(url, LINKS)?.shape === "collection";
 }
@@ -241,10 +231,6 @@ export function validateSoundCloudCdnUrl(url: string): ValidatedPlatformUrl {
   return allowed ? base : { ok: false, reason: "disallowed-host" };
 }
 
-/**
- * Use kit's `BrowserMediaFacts` (`StreamFormat.browser`) to check whether a
- * format can play through Web Audio without tainting or CORS failures.
- */
 export function isWebAudioCapableFormat(format: StreamFormat): boolean {
   return (
     format.browser?.playable !== "no" && format.browser?.webAudio === "yes"

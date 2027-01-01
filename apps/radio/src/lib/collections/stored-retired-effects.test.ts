@@ -157,6 +157,14 @@ test("a patch from a newer release stays as it is", () => {
   });
 });
 
+const open = (data: unknown) => {
+  const rows = convertStoredSessions({ "s:dj": { data, versionKey: "k" } });
+  return (rows as Record<string, { data: unknown }>)["s:dj"]?.data;
+};
+
+const asSaved = (data: unknown) =>
+  recordOf(JSON.stringify(data, withBalanceMark));
+
 describe("a session from before Radio's own engine balanced its branches", () => {
   const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
@@ -216,10 +224,6 @@ describe("a session from before Radio's own engine balanced its branches", () =>
 
   test("sounds the same in Safari, also in a container, and is converted once", () => {
     openDawRuns(false);
-    const open = (data: unknown) => {
-      const rows = convertStoredSessions({ "s:dj": { data, versionKey: "k" } });
-      return (rows as Record<string, { data: unknown }>)["s:dj"]?.data;
-    };
     const read = open(session) as Session;
     const [before] = session.channels[0]?.effects ?? [];
     const [after] = read.channels[0]?.effects ?? [];
@@ -238,20 +242,18 @@ describe("a session from before Radio's own engine balanced its branches", () =>
 
   test("marks a patch only once Node has settled it, as an old tab can save it until then", () => {
     openDawRuns(false);
-    const saved = (data: unknown) =>
-      recordOf(JSON.stringify(data, withBalanceMark));
     const read = readStoredSession({ graph: patch });
     expect(read).toEqual({ graph: { ...patch, equalPower: true } });
     // Version 2, which that tab can still read.
     const older = { ...patch, version: 2 };
-    expect(saved(read)).toEqual({ graph: older });
+    expect(asSaved(read)).toEqual({ graph: older });
     // In the schema's order: a start that changes nothing saves nothing.
     const { graph: flagged } = read as { graph: object };
     expect(Object.keys(flagged)).toEqual(
       Object.keys(nodeGraphSchema.shape).filter((key) => key in flagged)
     );
 
-    const settled = saved({ graph: patch });
+    const settled = asSaved({ graph: patch });
     expect(settled).toEqual({ balanced: true, graph: older });
     expect(readStoredSession(settled)).toEqual({ graph: patch });
   });
@@ -280,8 +282,6 @@ describe("a session from before Radio's own engine balanced its branches", () =>
 });
 
 describe("a session saved for releases before openDAW's names", () => {
-  const saved = (session: object) =>
-    recordOf(JSON.stringify(session, withBalanceMark));
   const position = { x: 0, y: 0 };
   const patch = (...effects: { id: string; type: string }[]) => ({
     edges: effects.map(({ id }) => ({
@@ -305,7 +305,7 @@ describe("a session saved for releases before openDAW's names", () => {
       makeEffect("Corrode", "rust"),
     ];
     const session = { channels: [{ effects, id: "deck-a" }], id: "dj" };
-    expect(saved(session).channels).toMatchObject([
+    expect(asSaved(session).channels).toMatchObject([
       {
         effects: [
           { id: "room", preDelayMillis: 40, type: "plateReverb" },
@@ -315,7 +315,7 @@ describe("a session saved for releases before openDAW's names", () => {
     ]);
     expect(
       readStoredSession(
-        JSON.parse(JSON.stringify(saved(session)), readNewerSource)
+        JSON.parse(JSON.stringify(asSaved(session)), readNewerSource)
       )
     ).toEqual(session);
   });
@@ -326,7 +326,7 @@ describe("a session saved for releases before openDAW's names", () => {
       makeEffect("Gate", "gate")
     );
     const session = { channels: [], graph, id: "node" };
-    expect(saved(session).graph).toMatchObject({
+    expect(asSaved(session).graph).toMatchObject({
       edges: [
         { parameter: "deviceInputGain", target: "shape" },
         { parameter: "device.inputGain", target: "gate" },
@@ -337,7 +337,7 @@ describe("a session saved for releases before openDAW's names", () => {
       ],
       version: 2,
     });
-    expect(readStoredSession(saved(session))).toEqual(session);
+    expect(readStoredSession(asSaved(session))).toEqual(session);
   });
 
   test.each([
@@ -346,7 +346,7 @@ describe("a session saved for releases before openDAW's names", () => {
   ])("keeps a patch with %s as it is, which they only show", (...[, each]) => {
     const graph = patch(makeEffect("Gate", "gate"), each);
     const session = { channels: [], graph, id: "node" };
-    expect(saved(session).graph).toEqual(graph);
-    expect(readStoredSession(saved(session))).toEqual(session);
+    expect(asSaved(session).graph).toEqual(graph);
+    expect(readStoredSession(asSaved(session))).toEqual(session);
   });
 });

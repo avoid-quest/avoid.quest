@@ -321,48 +321,48 @@ describe("validateImportData", () => {
   });
 });
 
-describe("failed imports", () => {
-  // TanStack's $synced/$origin bookkeeping can settle during a rollback;
-  // compare the saved document fields, which are the user's data.
-  function recordData(record: object | undefined) {
-    return record
-      ? Object.fromEntries(
-          Object.entries(record).filter(([key]) => !key.startsWith("$"))
-        )
-      : undefined;
-  }
+// TanStack's $synced/$origin bookkeeping can settle during a rollback;
+// compare the saved document fields, which are the user's data.
+function recordData(record: object | undefined) {
+  return record
+    ? Object.fromEntries(
+        Object.entries(record).filter(([key]) => !key.startsWith("$"))
+      )
+    : undefined;
+}
 
+async function seedAuthoredPatch() {
+  const local = seedLocalPatch();
+  const modelId = createLocalNamModelId();
+  await saveNamModel(modelId, '{"saved":true}');
+  const effect = createNodeEffectConfig("NeuralAmp", "amp");
+  effect.modelId = modelId;
+  local.nodes.push({
+    data: { effect },
+    id: "amp",
+    position,
+    type: "NeuralAmp",
+  });
+  playbackSessionsCollection.update("node", (draft) => {
+    draft.graph = local;
+    draft.masterVolume = 0.2;
+  });
+  loadNodeGraph(local);
+  commitNodeGraph(
+    (graph) => ({ ...graph, viewport: { x: 12, y: 24, zoom: 1 } }),
+    nodeStore,
+    "snapshot"
+  );
+  await Promise.resolve();
+  await Promise.resolve();
+  return modelId;
+}
+
+describe("failed imports", () => {
   const importers = [
     ["merge", mergeImportedData],
     ["replace", replaceImportedData],
   ] as const;
-
-  async function seedAuthoredPatch() {
-    const local = seedLocalPatch();
-    const modelId = createLocalNamModelId();
-    await saveNamModel(modelId, '{"saved":true}');
-    const effect = createNodeEffectConfig("NeuralAmp", "amp");
-    effect.modelId = modelId;
-    local.nodes.push({
-      data: { effect },
-      id: "amp",
-      position,
-      type: "NeuralAmp",
-    });
-    playbackSessionsCollection.update("node", (draft) => {
-      draft.graph = local;
-      draft.masterVolume = 0.2;
-    });
-    loadNodeGraph(local);
-    commitNodeGraph(
-      (graph) => ({ ...graph, viewport: { x: 12, y: 24, zoom: 1 } }),
-      nodeStore,
-      "snapshot"
-    );
-    await Promise.resolve();
-    await Promise.resolve();
-    return modelId;
-  }
 
   test.each(importers)(
     "%s rejects invalid stations and settings without changing state or collecting models",
@@ -804,12 +804,18 @@ describe("stream format imports", () => {
   });
 });
 
+/** A channel as Multiple stored it, before Node retired its role. */
+const multipleChannel = (id: string, order: number) => ({
+  ...createDefaultChannel(`multi:${id}`, "node", order),
+  role: "multiple",
+});
+
+const open = async (text: string) => {
+  await replaceImportedData(parseImportData(text));
+  return getPlaybackSession("node")?.graph?.edges.map(({ gain }) => gain);
+};
+
 describe("Node patch backups", () => {
-  /** A channel as Multiple stored it, before Node retired its role. */
-  const multipleChannel = (id: string, order: number) => ({
-    ...createDefaultChannel(`multi:${id}`, "node", order),
-    role: "multiple",
-  });
   const multipleSession = {
     activeChannelId: null,
     channels: [
@@ -1065,10 +1071,6 @@ describe("Node patch backups", () => {
         speakersInput,
       ],
       version: 3,
-    };
-    const open = async (text: string) => {
-      await replaceImportedData(parseImportData(text));
-      return getPlaybackSession("node")?.graph?.edges.map(({ gain }) => gain);
     };
     const settled = [Math.SQRT1_2, Math.SQRT1_2, 1].map((gain) =>
       expect.closeTo(gain, 10)
@@ -1497,41 +1499,42 @@ describe("Node patch backups", () => {
   });
 });
 
+const dataSnapshot = (value: unknown) =>
+  JSON.stringify(value, (key, current: unknown) =>
+    key.startsWith("$") ? undefined : current
+  );
+
+function patchWithModel(modelId: string): NodeGraph {
+  return nodeGraphSchema.parse({
+    edges: [cable("src-kexp", "amp"), cable("amp", "speakers")],
+    nodes: [
+      stationInput("kexp"),
+      {
+        data: {
+          effect: {
+            ...createNodeEffectConfig("NeuralAmp", "amp"),
+            modelData: null,
+            modelId,
+            modelName: "amp.nam",
+            modelUrl: null,
+          },
+        },
+        id: "amp",
+        position,
+        type: "NeuralAmp",
+      },
+      speakersInput,
+    ],
+    version: 3,
+  });
+}
+
 describe("local NAM file backups", () => {
-  const dataSnapshot = (value: unknown) =>
-    JSON.stringify(value, (key, current: unknown) =>
-      key.startsWith("$") ? undefined : current
-    );
   const bytes = '{"version":"0.5.2","weights":[1,2,3]}';
   const importers = [
     ["merge", mergeImportedData],
     ["replace", replaceImportedData],
   ] as const;
-
-  function patchWithModel(modelId: string): NodeGraph {
-    return nodeGraphSchema.parse({
-      edges: [cable("src-kexp", "amp"), cable("amp", "speakers")],
-      nodes: [
-        stationInput("kexp"),
-        {
-          data: {
-            effect: {
-              ...createNodeEffectConfig("NeuralAmp", "amp"),
-              modelData: null,
-              modelId,
-              modelName: "amp.nam",
-              modelUrl: null,
-            },
-          },
-          id: "amp",
-          position,
-          type: "NeuralAmp",
-        },
-        speakersInput,
-      ],
-      version: 3,
-    });
-  }
 
   test("a backup keeps the local models of a future patch", async () => {
     const session = buildNodeSessionFromGraph(
@@ -1814,22 +1817,24 @@ describe("local NAM file backups", () => {
   });
 });
 
-describe("found songs in a backup", () => {
-  const song = (id: string, foundAt = 1) => ({
-    artist: "Aphex Twin",
-    foundAt,
-    id,
-    station: "NTS 1",
-    title: `Song ${id}`,
-  });
-  const ids = () => getFoundSongs().map(({ id }) => id);
-  const backupOf = async (songs: ReturnType<typeof song>[]) => {
-    foundSongsCollection.insert(songs);
-    const backup = JSON.stringify(await createDatabaseExport());
-    await resetCollections();
-    return backup;
-  };
+const song = (id: string, foundAt = 1) => ({
+  artist: "Aphex Twin",
+  foundAt,
+  id,
+  station: "NTS 1",
+  title: `Song ${id}`,
+});
 
+const ids = () => getFoundSongs().map(({ id }) => id);
+
+const backupOf = async (songs: ReturnType<typeof song>[]) => {
+  foundSongsCollection.insert(songs);
+  const backup = JSON.stringify(await createDatabaseExport());
+  await resetCollections();
+  return backup;
+};
+
+describe("found songs in a backup", () => {
   test("come back, for a release that knows them and without harm for one that doesn't", async () => {
     const backup = await backupOf([song("a", 1), song("b", 2)]);
     // Older releases take version 2 and read the parts they know.

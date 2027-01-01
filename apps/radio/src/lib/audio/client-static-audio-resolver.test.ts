@@ -14,6 +14,8 @@ function playlistResponse(
   return new Response(body, { headers: { "Content-Type": contentType } });
 }
 
+const never = () => unanswered();
+
 describe("resolveClientStaticAudio", () => {
   test.each([
     ["mp3", "audio/mpeg"],
@@ -343,7 +345,6 @@ Length1=11`,
   });
 
   test("reports timeout and caller aborts", async () => {
-    const never = () => unanswered();
     await expect(
       resolveClientStaticAudio("https://audio.example/list.m3u", {
         fetchImpl: never,

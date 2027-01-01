@@ -35,6 +35,18 @@ const probe = (picked: File) => {
   });
 };
 
+const stored = (tracks: unknown) =>
+  localAudioUrls({
+    name: "Mix",
+    platformMetadata: {
+      isLocal: true,
+      platform: "static-audio",
+      streamUrl: "blob:mix/1.mp3",
+      tracks,
+    } as never,
+    streamUrl: "blob:mix/1.mp3",
+  });
+
 describe("local folder playlist", () => {
   test("imports nested files in natural order and skips non-audio and broken codecs", async () => {
     const radio = await loadLocalAudioPlaylist(
@@ -67,18 +79,6 @@ describe("local folder playlist", () => {
   });
 
   test("reads a malformed stored track list as no tracks", () => {
-    const stored = (tracks: unknown) =>
-      localAudioUrls({
-        name: "Mix",
-        platformMetadata: {
-          isLocal: true,
-          platform: "static-audio",
-          streamUrl: "blob:mix/1.mp3",
-          tracks,
-        } as never,
-        streamUrl: "blob:mix/1.mp3",
-      });
-
     expect(stored({ 0: "blob:mix/2.mp3" })).toEqual(["blob:mix/1.mp3"]);
     expect(stored("blob:mix/2.mp3")).toEqual(["blob:mix/1.mp3"]);
     expect(

@@ -17,6 +17,14 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+const candidate = (
+  source: StationDiscoveryCandidate["source"]
+): StationDiscoveryCandidate => ({
+  key: source,
+  radio: radio(`Ambient ${source}`),
+  source,
+});
+
 function setup() {
   const searchPlatform = mock(({ platform }: { platform: string }) =>
     Promise.resolve([
@@ -30,13 +38,6 @@ function setup() {
       },
     ])
   );
-  const candidate = (
-    source: StationDiscoveryCandidate["source"]
-  ): StationDiscoveryCandidate => ({
-    key: source,
-    radio: radio(`Ambient ${source}`),
-    source,
-  });
   const radioBrowser = {
     search: mock(() => Promise.resolve([candidate("radio-browser")])),
   };

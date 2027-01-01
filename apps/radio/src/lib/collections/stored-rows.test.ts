@@ -191,6 +191,9 @@ test("each damage has one backup, however often Radio opens", () => {
   ]);
 });
 
+const damagedName = (name: number) =>
+  JSON.stringify({ "s:a": { data: { id: "a", name }, versionKey: "v1" } });
+
 test("a backup makes room for the next one only if no row was lost", () => {
   const stored = new Map<string, string>();
   const open = (rows: string) => {
@@ -211,8 +214,6 @@ test("a backup makes room for the next one only if no row was lost", () => {
     ).getItem("rows");
   };
   const backups = () => [...stored.values()].slice(1);
-  const damagedName = (name: number) =>
-    JSON.stringify({ "s:a": { data: { id: "a", name }, versionKey: "v1" } });
   const lostRow = JSON.stringify({ "s:a": row("a"), "s:b": null });
 
   open(damagedName(1));

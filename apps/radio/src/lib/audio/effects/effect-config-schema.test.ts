@@ -112,10 +112,12 @@ describe("effectConfigSchema (stored)", () => {
   });
 });
 
-describe("nodeEffectConfigSchema", () => {
-  const refuses = (config: unknown) =>
-    expect(nodeEffectConfigSchema.safeParse(config).success).toBe(false);
+const refuses = (config: unknown) =>
+  expect(nodeEffectConfigSchema.safeParse(config).success).toBe(false);
 
+const compressor = (id: string): EffectConfig => offEffect("Compressor", id, 0);
+
+describe("nodeEffectConfigSchema", () => {
   test.each(EFFECT_TYPES.map((type) => [type]))(
     "reads a %s as its palette node and its controls' ends set it",
     (type) => {
@@ -159,15 +161,17 @@ describe("nodeEffectConfigSchema", () => {
     if (!(first && second)) {
       throw new Error("A Split starts with two chains");
     }
-    const gain = (id: string): EffectConfig => offEffect("Compressor", id, 0);
     refuses({ ...config, chains: [first, { ...second, id: first.id }] });
     refuses({
       ...config,
       chains: [
-        { ...first, effects: [gain("twin")] },
-        { ...second, effects: [gain("twin")] },
+        { ...first, effects: [compressor("twin")] },
+        { ...second, effects: [compressor("twin")] },
       ],
     });
-    refuses({ ...config, chains: [{ ...first, effects: [gain("split")] }] });
+    refuses({
+      ...config,
+      chains: [{ ...first, effects: [compressor("split")] }],
+    });
   });
 });

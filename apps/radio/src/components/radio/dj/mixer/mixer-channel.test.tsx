@@ -5,11 +5,11 @@ import {
   describe,
   expect,
   jest,
+  mock,
   spyOn,
   test,
 } from "bun:test";
 
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 
 import { initializePlaybackSessions } from "@/lib/collections/playback-sessions";
@@ -18,7 +18,6 @@ import { pretendPlays } from "@/lib/player/fake-player";
 import { resetPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
-import { MixerMaster } from "./mixer-master";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -67,6 +66,10 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   writable: true,
 });
 
+// React DOM checks for input events when it loads, so it loads after the DOM.
+const { act, cleanup, fireEvent, render } =
+  await import("@testing-library/react");
+const { MixerMaster } = await import("./mixer-master");
 let MixerChannel: (typeof import("./mixer-channel"))["MixerChannel"];
 let formatUtils: typeof import("../shared/format-utils");
 
@@ -156,6 +159,35 @@ describe("MixerChannel", () => {
       }
     }
   );
+
+  test("the fader sets the volume that it was moved to", () => {
+    const change = spyOn(decks.decks.deck("deck-a"), "change");
+    jest.useFakeTimers();
+    try {
+      const view = renderDeckAChannel();
+      fireEvent.keyDown(view.getByRole("slider", { name: "Deck A volume" }), {
+        key: "ArrowDown",
+      });
+      expect(change.mock.calls).toEqual([[{ type: "volume", volume: 0.99 }]]);
+    } finally {
+      jest.useRealTimers();
+      change.mockRestore();
+    }
+  });
+
+  test.each([false, true])("a press turns cue from %p to the other", (isOn) => {
+    const onCueChange = mock((_isOn: boolean) => undefined);
+    const view = render(
+      <MixerChannel
+        cueEnabled={isOn}
+        deckId="deck-a"
+        isCueActive
+        onCueChange={onCueChange}
+      />
+    );
+    fireEvent.click(view.getByRole("button", { name: "cue" }));
+    expect(onCueChange.mock.calls).toEqual([[!isOn]]);
+  });
 
   test.each([
     "Deck A volume",

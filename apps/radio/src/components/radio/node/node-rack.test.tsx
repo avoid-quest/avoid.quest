@@ -44,6 +44,7 @@ class ObserverStub {
 
 for (const [key, value] of Object.entries({
   CustomEvent: dom.window.CustomEvent,
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   document: dom.window.document,
   Element: dom.window.Element,
   fetch: () => Promise.reject(new Error("offline")),
@@ -55,6 +56,7 @@ for (const [key, value] of Object.entries({
   Node: dom.window.Node,
   navigator: dom.window.navigator,
   ResizeObserver: ObserverStub,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   window: dom.window,
 })) {
   Object.defineProperty(globalThis, key, {

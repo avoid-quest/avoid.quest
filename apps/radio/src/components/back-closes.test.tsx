@@ -30,6 +30,12 @@ const { RadioDetails, RadioNowPlaying } =
   await import("./radio/radio-now-playing");
 const { RadioDialog } = await import("./settings/radio-dialog");
 const { SettingsButton } = await import("./settings/settings-button");
+// The test clock doesn't wait for a real import. One that ends after this file finds no page any more.
+await Promise.all([
+  import("./settings/radio-form"),
+  import("./settings/settings-drawer"),
+  import("./settings/settings-form"),
+]);
 const { createNodeStore } = await import("@/lib/node-graph/node-store");
 const { buildNodeGraphFromTemplate } =
   await import("@/lib/node-graph/templates");

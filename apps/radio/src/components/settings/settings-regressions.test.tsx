@@ -54,9 +54,10 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   void mock.module("@/lib/use-mode-transition-snapshot", () => ({
     useModeTransitionSnapshot: () => ({ phase: "idle", requestedMode: null }),
   }));
-  const change: { fail: () => void; finish: () => void } = {
-    fail: () => undefined,
-    finish: () => undefined,
+  const change = {
+    asked: Promise.withResolvers<void>(),
+    fail: () => undefined as void,
+    finish: () => undefined as void,
   };
   void mock.module("@/lib/mode-lifecycle-requests", () => ({
     modeLifecycleRequests: {
@@ -64,6 +65,7 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
         new Promise<void>((resolve, reject) => {
           change.finish = resolve;
           change.fail = () => reject(new Error("Failed"));
+          change.asked.resolve();
         }),
     },
   }));
@@ -230,6 +232,7 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
   test.each(["commit", "rollback"])(
     "mode request is busy immediately, delays its spinner, and %ss selection",
     async (result) => {
+      change.asked = Promise.withResolvers();
       const view = render(<ModeSelect />);
       const dj = view.getByRole("button", { name: "DJ" });
       fireEvent.click(dj);
@@ -239,6 +242,8 @@ if (process.env.AVOID_QUEST_SETTINGS_REGRESSION) {
       ).toBe("true");
       expect(view.queryByRole("status")).toBeNull();
       await view.findByRole("status", { name: "Loading" });
+      // The mode is asked for once its real screen has loaded, which takes as long as it takes.
+      await act(() => change.asked.promise);
       await act(async () => {
         await Promise.resolve();
         if (result === "commit") {

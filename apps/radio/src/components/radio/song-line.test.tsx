@@ -18,7 +18,7 @@ import {
 import type { Radio } from "@/lib/audio";
 import type { PlatformMetadata } from "@/lib/platform-types";
 import { pretendPlays } from "@/lib/player/fake-player";
-import { present, recordOf, standIn } from "@/lib/test-values";
+import { empty, present, recordOf, standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "./dj/shared/animation-test-utils";
 
@@ -218,12 +218,15 @@ const requests = (count: number) =>
     { timeout: 4000 }
   );
 
-// The tests share the module's store, so each leaves its place empty.
+// The tests share the modules' stores, so each leaves its place empty.
 afterEach(async () => {
   const { closeSongQuestion } =
     await import("@/lib/stores/song-question-store");
   closeSongQuestion("single");
   closeSongQuestion("deck-a");
+  const { foundSongsCollection } =
+    await import("@/lib/collections/found-songs");
+  empty(foundSongsCollection);
 });
 
 test("asks from the menu, answers below what plays, and leads nowhere else", async () => {

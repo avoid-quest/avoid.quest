@@ -19,11 +19,11 @@ import { toast } from "sonner";
 
 import type { EffectConfig } from "@/lib/audio";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
-import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   initializePlaybackSessions,
   updatePlaybackChannel,
 } from "@/lib/collections/playback-sessions";
+import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import { getDjDeckModule } from "@/lib/dj-deck";
 // biome-ignore lint/performance/noNamespaceImport: swap the MIDI control while the deck binding reconciles for real.
 import * as midi from "@/lib/midi";

@@ -12,6 +12,7 @@
 
 import { DEFAULT_EFFECT_TEMPO } from "@avoid.quest/media/opendaw";
 
+import { isStored } from "@/lib/audio/effects/old-names";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { laneChannelId } from "@/lib/node-graph/identifiers";
@@ -19,22 +20,20 @@ import { laneChannelId } from "@/lib/node-graph/identifiers";
 import {
   createDefaultChannel,
   parsePlaybackSessionRecord,
-} from "../playback-sessions";
+} from "../playback-session-schema";
 import type {
   PlaybackChannelRecord,
   PlaybackSessionRecord,
-  playbackSessionsCollection,
-} from "../playback-sessions";
+} from "../playback-session-schema";
+import type { playbackSessionsCollection } from "../playback-sessions";
 import type { settingsCollection } from "../settings";
 import {
   LEGACY_MULTIPLE_SESSION_ID,
-  writeLegacyRecord,
-} from "./legacy-records";
-import {
   MULTIPLE_BACKUP_STORAGE_KEY,
   readLegacyRadio,
-} from "./multiple-to-node";
-import type { MultipleBackup } from "./multiple-to-node";
+  writeLegacyRecord,
+} from "./legacy-records";
+import type { MultipleBackup } from "./legacy-records";
 
 const SETTINGS_ID = "app-settings";
 
@@ -54,10 +53,6 @@ export type MultipleSessionRecord = Omit<
   id: "multiple";
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 /** Multiple's channel id for a station. */
 function getMultipleChannelId(radio: Pick<Radio, "id" | "name">): string {
   return `multi:${String(radio.id ?? radio.name)}`;
@@ -74,14 +69,14 @@ function getMultipleChannelId(radio: Pick<Radio, "id" | "name">): string {
 export function parseMultipleSessionRecord(
   value: unknown
 ): MultipleSessionRecord {
-  if (!(isRecord(value) && value.id === "multiple")) {
+  if (!(isStored(value) && value.id === "multiple")) {
     throw new Error("Expected a multiple session");
   }
   const channels = Array.isArray(value.channels) ? value.channels : [];
   const { graph: _graph, ...session } = parsePlaybackSessionRecord({
     ...value,
     channels: channels.map((channel: unknown) =>
-      isRecord(channel) && channel.role === "multiple"
+      isStored(channel) && channel.role === "multiple"
         ? {
             ...channel,
             radio: readLegacyRadio(channel.radio) ?? channel.radio,

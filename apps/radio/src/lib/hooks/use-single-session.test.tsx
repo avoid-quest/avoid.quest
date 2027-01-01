@@ -4,11 +4,11 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
 import type { Radio } from "@/lib/audio";
-import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   buildSingleSessionFromLegacyState,
   playbackSessionsCollection,
 } from "@/lib/collections/playback-sessions";
+import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import { modes } from "@/lib/player/current";
 import {
   resetAllPlaybackRuntime,

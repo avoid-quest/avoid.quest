@@ -9,10 +9,10 @@ import {
   useIsMobile,
 } from "@avoid.quest/ui";
 import type { ResizablePanelHandle } from "@avoid.quest/ui";
+import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { ClientOnly } from "@/components/client-only";
 import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
 import type { Radio } from "@/lib/audio";
 import { getBrowserStorage } from "@/lib/browser-storage";

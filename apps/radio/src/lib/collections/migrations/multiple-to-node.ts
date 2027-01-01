@@ -13,6 +13,7 @@
  * settings step is `migrateLegacyPlayerMode` in `collections/settings.ts`.
  */
 
+import { isStored } from "@/lib/audio/effects/old-names";
 import type { Radio } from "@/lib/audio/playback/types";
 import { getBrowserStorage } from "@/lib/browser-storage";
 import { isSessionRadio } from "@/lib/collections/session-radios";
@@ -25,16 +26,13 @@ import { buildStationPatch } from "@/lib/node-graph/templates";
 import type { StationSeed } from "@/lib/node-graph/templates";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 
+import { subscribeToOtherTabStorageWrites } from "../other-tab-writes";
 import {
   createDefaultChannel,
-  normalizeRadio,
   PLAYBACK_SESSIONS_STORAGE_KEY,
-  subscribeToOtherTabStorageWrites,
-} from "../playback-sessions";
-import type {
-  PlaybackSessionRecord,
-  playbackSessionsCollection,
-} from "../playback-sessions";
+} from "../playback-session-schema";
+import type { PlaybackSessionRecord } from "../playback-session-schema";
+import type { playbackSessionsCollection } from "../playback-sessions";
 import type { radiosCollection } from "../radios";
 import type { sessionRadiosCollection } from "../session-radios";
 import {
@@ -43,19 +41,13 @@ import {
   migrateLegacyPlayerMode,
   SETTINGS_STORAGE_KEY,
 } from "../settings";
-import { LEGACY_MULTIPLE_SESSION_ID } from "./legacy-records";
+import {
+  LEGACY_MULTIPLE_SESSION_ID,
+  MULTIPLE_BACKUP_STORAGE_KEY,
+  readLegacyRadio,
+} from "./legacy-records";
+import type { MultipleBackup } from "./legacy-records";
 import { readMultipleBackup } from "./node-to-multiple";
-
-/** localStorage key holding the pre-migration Multiple record, written once. */
-export const MULTIPLE_BACKUP_STORAGE_KEY = "radio-app-multiple-backup";
-
-export type MultipleBackup = {
-  /** The player mode stored before the migration rewrote it. */
-  mode: string | null;
-  /** The `"multiple"` session record exactly as it was stored. */
-  session: unknown;
-  createdAt: number;
-};
 
 type BackupStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -65,10 +57,6 @@ export type MultipleToNodeCollections = {
   sessionRadios: typeof sessionRadiosCollection;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 function getBackupStorage(): BackupStorage | null {
   return getBrowserStorage("localStorage") ?? null;
 }
@@ -77,35 +65,6 @@ function clampUnit(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(1, Math.max(0, value))
     : fallback;
-}
-
-/**
- * A channel radio as the session schema accepts it, or null when it is not a
- * playable station. A snapshot from an older release can hold a field the
- * schema now rejects (a retired metadata kind, say); the station then keeps
- * its id, name and stream, so the insert cannot fail on it.
- */
-export function readLegacyRadio(value: unknown): Radio | null {
-  if (!(
-    isRecord(value) &&
-    typeof value.name === "string" &&
-    typeof value.streamUrl === "string"
-  )) {
-    return null;
-  }
-  const radio = normalizeRadio(value);
-  if (radio) {
-    return radio;
-  }
-  const id =
-    typeof value.id === "string" || typeof value.id === "number"
-      ? value.id
-      : undefined;
-  return {
-    ...(id === undefined ? {} : { id }),
-    name: value.name,
-    streamUrl: value.streamUrl,
-  };
 }
 
 /**
@@ -119,8 +78,8 @@ export function buildNodeGraphFromMultipleRecord(
   isKept: (radio: Radio) => boolean
 ): NodeGraph {
   const channels =
-    isRecord(record) && Array.isArray(record.channels)
-      ? record.channels.filter(isRecord)
+    isStored(record) && Array.isArray(record.channels)
+      ? record.channels.filter(isStored)
       : [];
   const seeds = channels
     .map((channel, index) => ({
@@ -145,7 +104,7 @@ export function buildNodeSessionFromMultipleRecord(
   isKept: (radio: Radio) => boolean
 ): PlaybackSessionRecord {
   const masterVolume =
-    isRecord(record) &&
+    isStored(record) &&
     typeof record.masterVolume === "number" &&
     Number.isFinite(record.masterVolume)
       ? Math.max(0, record.masterVolume)
@@ -194,7 +153,7 @@ export function createKeptRadioTest(
 
 /** A collection value without the virtual `$synced`, `$key`… fields. */
 function withoutVirtualFields(record: unknown): unknown {
-  return isRecord(record)
+  return isStored(record)
     ? Object.fromEntries(
         Object.entries(record).filter(([key]) => !key.startsWith("$"))
       )

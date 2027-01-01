@@ -134,12 +134,14 @@ const reportNodeFailure =
     });
   };
 
+/** `value` as storage gives it back. */
+const asStored = (value: unknown): unknown =>
+  // oxlint-disable-next-line unicorn/prefer-structured-clone -- storage drops what is undefined, and structuredClone keeps it
+  JSON.parse(JSON.stringify(value));
+
 /** Whether two values store as the same JSON, in any key order. */
 function isSameStored(a: unknown, b: unknown): boolean {
-  return (
-    a === b ||
-    deepEquals(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)))
-  );
+  return a === b || deepEquals(asStored(a), asStored(b));
 }
 
 /** Whether two stored patches match. Monitor is each tab's own Go live. */

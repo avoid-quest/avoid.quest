@@ -11,8 +11,7 @@ import {
   updatePlaybackSession,
 } from "./playback-sessions";
 import type { PlaybackSessionId } from "./playback-sessions";
-
-const PACE = { leading: true, trailing: true, wait: 250 };
+import { installFlushListeners, PACE, writers } from "./session-writes";
 
 /** Keep live edits optimistic; write at most every 250 ms and flush on release. */
 export function createPlaybackSessionPersistence(
@@ -98,66 +97,7 @@ export function createPlaybackSessionPersistence(
 }
 
 type SessionWriter = ReturnType<typeof createPlaybackSessionPersistence>;
-const leaveListeners = new Set<() => void>();
-const writers = new Set<{ flush: () => unknown }>();
 const sessionWriters = new Map<PlaybackSessionId, SessionWriter>();
-let listeningWindow: Window | undefined;
-
-/**
- * For a screen that doesn't wait for the saved session to show an edit: `write` runs at most every
- * 250 ms, and on release. Each edit of the session copies and checks all of it, too much for every
- * step of a knob.
- */
-export function createPacedWrite(write: () => void) {
-  const throttler = new Throttler(write, PACE);
-  const writer = { flush: () => throttler.flush() };
-  return {
-    ask: (): void => {
-      writers.add(writer);
-      installFlushListeners();
-      throttler.maybeExecute();
-    },
-    flush: writer.flush,
-  };
-}
-
-export function flushPlaybackSessionWrites(): void {
-  for (const writer of writers) {
-    writer.flush();
-  }
-}
-
-/** Calls `listener` when the page is hidden or closed, in time to save, until you call what it gives. */
-export function onPageLeave(listener: () => void): () => void {
-  leaveListeners.add(listener);
-  installFlushListeners();
-  return () => leaveListeners.delete(listener);
-}
-
-function leavePage(): void {
-  for (const listener of leaveListeners) {
-    listener();
-  }
-  flushPlaybackSessionWrites();
-}
-
-function installFlushListeners(): void {
-  if (typeof window === "undefined" || listeningWindow === window) {
-    return;
-  }
-  listeningWindow = window;
-  window.addEventListener("pagehide", leavePage);
-  window.document.addEventListener("visibilitychange", () => {
-    if (window.document.visibilityState === "hidden") {
-      leavePage();
-    }
-  });
-  // Wheel and MIDI have no release signal and use the trailing write.
-  window.addEventListener("pointerup", flushPlaybackSessionWrites);
-  window.addEventListener("pointercancel", flushPlaybackSessionWrites);
-  window.addEventListener("keyup", flushPlaybackSessionWrites);
-}
-
 export function getPlaybackSessionPersistence(sessionId: PlaybackSessionId) {
   let writer = sessionWriters.get(sessionId);
   if (!writer) {

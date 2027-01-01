@@ -12,13 +12,13 @@ import { AudioPlaybackError } from "@avoid.quest/media";
 import { set } from "@avoid.quest/media/player";
 
 import type { Radio } from "@/lib/audio";
-import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import {
   createDefaultChannel,
   getPlaybackSession,
   playbackSessionsCollection,
   updatePlaybackSession,
 } from "@/lib/collections/playback-sessions";
+import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import { settingsCollection } from "@/lib/collections/settings";
 import { getSinglePlayback } from "@/lib/single-playback";
 import {

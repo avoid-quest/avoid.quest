@@ -132,7 +132,7 @@ export function RadioNowPlayingAnnouncement({
     .filter(Boolean)
     .join(" — ");
   const [announcement, setAnnouncement] = useState("");
-  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- screen readers, which read out what changes in a line that is there already
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync, react/set-state-in-effect -- screen readers, which read out what changes in a line that is there already
   useEffect(() => setAnnouncement(message), [message]);
   return (
     <span aria-atomic="true" aria-live="polite" className="sr-only">

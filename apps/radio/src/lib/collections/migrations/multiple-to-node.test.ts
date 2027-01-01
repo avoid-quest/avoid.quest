@@ -35,16 +35,16 @@ import {
 } from "../settings";
 import {
   LEGACY_MULTIPLE_SESSION_ID,
+  MULTIPLE_BACKUP_STORAGE_KEY,
   writeLegacyRecord,
 } from "./legacy-records";
+import type { MultipleBackup } from "./legacy-records";
 import {
   buildNodeGraphFromMultipleRecord,
   buildNodeSessionFromMultipleRecord,
-  MULTIPLE_BACKUP_STORAGE_KEY,
   migrateMultipleSession,
   watchLegacyMultipleWrites,
 } from "./multiple-to-node";
-import type { MultipleBackup } from "./multiple-to-node";
 import { parseMultipleSessionRecord } from "./node-to-multiple";
 import { runRawStorageScenario } from "./raw-storage-scenario";
 

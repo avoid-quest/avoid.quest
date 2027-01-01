@@ -3,10 +3,8 @@ import { current } from "@avoid.quest/media/queue";
 
 import type { Radio } from "@/lib/audio";
 import { localAudioUrls } from "@/lib/audio/local-audio-playlist";
-import {
-  createPacedWrite,
-  getPlaybackSessionPersistence,
-} from "@/lib/collections/node-session-persistence";
+import { getPlaybackSessionPersistence } from "@/lib/collections/node-session-persistence";
+import { createPacedWrite } from "@/lib/collections/session-writes";
 import type { DeckId } from "@/lib/dj-deck";
 import {
   clearDjErrorSurface,

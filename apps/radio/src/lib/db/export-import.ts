@@ -27,8 +27,8 @@ import {
   prepareNodeSessionGraph,
   writeNodeSessionGraph,
 } from "@/lib/collections/node-session-graph";
-import { flushPlaybackSessionWrites } from "@/lib/collections/node-session-persistence";
 import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
+import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import {
   readStoredSession,
   withBalanceMark,

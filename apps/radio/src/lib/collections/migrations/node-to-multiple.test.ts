@@ -12,11 +12,11 @@ import { sessionRadiosCollection } from "../session-radios";
 import { getSettings, settingsCollection } from "../settings";
 import {
   LEGACY_MULTIPLE_SESSION_ID,
+  MULTIPLE_BACKUP_STORAGE_KEY,
   writeLegacyRecord,
 } from "./legacy-records";
 import {
   buildNodeSessionFromMultipleRecord,
-  MULTIPLE_BACKUP_STORAGE_KEY,
   migrateMultipleSession,
 } from "./multiple-to-node";
 import {

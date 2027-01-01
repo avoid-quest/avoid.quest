@@ -34,6 +34,16 @@ type UseAudioDevicesReturn = {
   refreshDevices: () => Promise<void>;
 };
 
+/** The browser's devices, or null when it fails to list them. */
+async function listDevices(): Promise<AudioDeviceInfo[] | null> {
+  try {
+    return await getAudioDevices();
+  } catch (error) {
+    console.warn("[useAudioDevices] Device enumeration failed:", error);
+    return null;
+  }
+}
+
 export function useAudioDevices(
   options: UseAudioDevicesOptions = {}
 ): UseAudioDevicesReturn {
@@ -45,25 +55,27 @@ export function useAudioDevices(
     useState<PermissionState>("prompt");
   const [isLoading, setIsLoading] = useState(false);
 
-  const loadDevices = useCallback(async () => {
-    try {
-      const devices = await getAudioDevices();
-      setInputDevices(devices.filter(({ kind }) => kind === "audioinput"));
-      setOutputDevices(devices.filter(({ kind }) => kind === "audiooutput"));
+  const loadDevices = useCallback(
+    () =>
+      listDevices().then((devices) => {
+        if (!devices) {
+          return;
+        }
+        setInputDevices(devices.filter(({ kind }) => kind === "audioinput"));
+        setOutputDevices(devices.filter(({ kind }) => kind === "audiooutput"));
 
-      const hasRealLabels = devices.some(
-        (d) =>
-          d.label &&
-          !d.label.startsWith("Input ") &&
-          !d.label.startsWith("Output ")
-      );
-      if (hasRealLabels) {
-        setPermissionState("granted");
-      }
-    } catch (error) {
-      console.warn("[useAudioDevices] Device enumeration failed:", error);
-    }
-  }, []);
+        const hasRealLabels = devices.some(
+          (d) =>
+            d.label &&
+            !d.label.startsWith("Input ") &&
+            !d.label.startsWith("Output ")
+        );
+        if (hasRealLabels) {
+          setPermissionState("granted");
+        }
+      }),
+    []
+  );
 
   const requestPermission = useCallback(async () => {
     setIsLoading(true);

@@ -138,9 +138,7 @@ export function useAudioDevices(
         result.addEventListener("change", apply);
         apply();
       })
-      .catch(() => {
-        // Some browsers can't query the microphone permission.
-      });
+      .catch(() => undefined);
     return () => {
       cancelled = true;
       status?.removeEventListener("change", apply);

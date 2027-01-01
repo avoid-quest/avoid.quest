@@ -14,9 +14,7 @@ export function SWRegister() {
           scope: "/",
           updateViaCache: "none",
         })
-        .catch(() => {
-          // SW registration failure is non-critical.
-        });
+        .catch(() => undefined);
     };
     const schedule = () => {
       if ("requestIdleCallback" in window) {

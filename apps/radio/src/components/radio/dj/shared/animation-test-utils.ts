@@ -13,7 +13,7 @@ export class AllVisible {
   }
 
   disconnect() {
-    /* Nothing is watched. */
+    return undefined;
   }
 
   observe() {
@@ -33,13 +33,13 @@ export function installAnimationTestEnvironment() {
   });
   class ObserverStub {
     disconnect() {
-      /* jsdom does not perform layout. */
+      return undefined;
     }
     observe() {
-      /* jsdom does not perform layout. */
+      return undefined;
     }
     unobserve() {
-      /* jsdom does not perform layout. */
+      return undefined;
     }
   }
   Object.defineProperty(dom.window, "matchMedia", {

@@ -172,9 +172,7 @@ export function TracklistView({
     const track = tracks[trackIndex];
     const url = track && getTrackPlayUrl(track);
     if (url) {
-      onPlayTrack(url, trackIndex).catch(() => {
-        // Errors are surfaced by deck actions/telemetry.
-      });
+      onPlayTrack(url, trackIndex).catch(() => undefined);
     }
   };
 

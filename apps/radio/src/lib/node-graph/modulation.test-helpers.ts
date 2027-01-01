@@ -11,10 +11,10 @@ class Context extends FakeAudioContext {
   readonly destination = new FakeGainNode(this);
   readonly audioWorklet = { addModule: () => Promise.resolve() };
   addEventListener() {
-    /* This context stays running. */
+    return undefined;
   }
   removeEventListener() {
-    /* No context state events are dispatched. */
+    return undefined;
   }
   close() {
     return Promise.resolve();

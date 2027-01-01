@@ -34,19 +34,13 @@ const { title = "avoid.quest", description = "avoid.quest" } = Astro.props;
       (() => {
         const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
         try {
-          // Earlier versions saved the system theme under "theme" on every
-          // visit, so it cannot be told apart from a deliberate choice.
           localStorage.removeItem("theme");
-        } catch {
-          // Storage may be unavailable.
-        }
+        } catch {}
         function applyTheme() {
           let stored;
           try {
             stored = localStorage.getItem("theme-preference");
-          } catch {
-            // Follow the system when storage is unavailable.
-          }
+          } catch {}
           const dark =
             stored === "dark" || (stored !== "light" && systemTheme.matches);
           document.documentElement.classList.toggle("dark", dark);

@@ -1,14 +1,9 @@
-/**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
- */
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "radio",
   "compatibility_date": "2026-10-19",
   "main": "src/server.ts",
   "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
-  // Only these reach the Worker. Any other address that is no file gets 404.html, which costs nothing.
   "assets": {
     "not_found_handling": "404-page",
     "run_worker_first": [
@@ -42,7 +37,6 @@
     "ratelimits": [
       {
         "name": "proxy-rate-limit",
-        // Preserve the existing namespace and policy in Previews.
         "namespace_id": "1",
         "simple": {
           "limit": 100,
@@ -82,7 +76,6 @@
         "period": 10,
       },
     },
-    // Shazam is asked under the Worker's name: twice for a press when it knows nothing of the first seconds.
     {
       "name": "recognize-rate-limit",
       "namespace_id": "2",
@@ -91,7 +84,6 @@
         "period": 60,
       },
     },
-    // A megabyte at most each; one press on an HLS station needs up to ten.
     {
       "name": "station-sound-rate-limit",
       "namespace_id": "3",

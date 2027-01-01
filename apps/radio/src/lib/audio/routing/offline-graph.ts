@@ -45,11 +45,11 @@ class OfflineParam {
   }
 
   cancelScheduledValues(): void {
-    // Steady state only: nothing scheduled to cancel.
+    return undefined;
   }
 
   cancelAndHoldAtTime(): void {
-    // Steady state only: nothing scheduled to hold.
+    return undefined;
   }
 }
 

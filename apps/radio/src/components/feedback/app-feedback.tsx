@@ -61,9 +61,7 @@ const FeedbackModal = lazyWithRetry(() =>
 );
 
 function preloadFeedback() {
-  loadFeedback().catch(() => {
-    // Opening retries a failed intent preload.
-  });
+  loadFeedback().catch(() => undefined);
 }
 
 function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {

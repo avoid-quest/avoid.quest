@@ -65,9 +65,8 @@ type SinglePlayerProps = {
   radios?: Radio[];
 };
 
-async function handleToggleRadio(_radio: Radio, _enabled: boolean) {
-  // Handled by RadioItemActions. Hiding the current Station keeps it playing;
-  // the panel shows its live record, so its menu then offers Show.
+function handleToggleRadio(_radio: Radio, _enabled: boolean): Promise<void> {
+  return Promise.resolve();
 }
 
 /** Space toggles playback unless the key already activates something else. */

@@ -15,9 +15,6 @@ import { nodeStackLineParser } from "@sentry/core/server";
 
 import { appErrorSerialization } from "./app-error-serialization";
 
-const isEvent = (item: unknown): item is Sentry.Event =>
-  typeof item === "object" && item !== null && "event_id" in item;
-
 test("serialization retains actual reporting ownership and safely reports framework-caught failures", async () => {
   const events: Sentry.Event[] = [];
   const options = makeSentryOptions({
@@ -69,16 +66,10 @@ test("serialization retains actual reporting ownership and safely reports framew
       stackParser: Sentry.createStackParser(nodeStackLineParser()),
       transport: () => ({
         flush: () => Promise.resolve(true),
-        send: (envelope) => {
-          for (const [header, event] of envelope[1]) {
-            if (header.type === "event" && isEvent(event)) {
-              events.push(event);
-            }
-          }
-          return Promise.resolve({ statusCode: 200 });
-        },
+        send: () => Promise.resolve({ statusCode: 200 }),
       }),
     });
+    client.on("beforeSendEvent", (event) => events.push(event));
     Sentry.setCurrentClient(client);
     client.init();
     captureError(fromProblemError(disconnected.error), {

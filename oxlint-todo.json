@@ -83,9 +83,7 @@
   ],
   "avoid/no-mock-soup-in-tests": [
     "apps/radio/src/components/radio/dj/dj-console-mobile.test.tsx",
-    "apps/radio/src/components/settings/import-export.test.tsx",
-    "apps/radio/src/components/settings/mode-load-recovery.test.tsx",
-    "apps/radio/src/components/settings/settings-regressions.test.tsx"
+    "apps/radio/src/components/settings/mode-load-recovery.test.tsx"
   ],
   "complexity": [
     "apps/radio/src/components/radio/radio-mode-loader.test.ts"
@@ -116,7 +114,6 @@
     "apps/radio/src/components/radio/radio-mode-loader.test.ts",
     "apps/radio/src/components/radio/radio-now-playing.test.tsx",
     "apps/radio/src/components/radio/radio-search-bar.test.tsx",
-    "apps/radio/src/components/settings/settings-regressions.test.tsx",
     "apps/radio/src/lib/audio/client-static-audio-resolver.test.ts",
     "apps/radio/src/lib/audio/radio-blackout-stream.test.ts",
     "apps/radio/src/lib/found-songs/find-versions.test.ts",

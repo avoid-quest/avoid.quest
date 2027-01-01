@@ -64,6 +64,13 @@ test("a mode that lets go late leaves the next one alone", () => {
   expect(modes.player).toBeUndefined();
 });
 
+const choose = (deviceId: string) =>
+  settingsCollection.update("app-settings", (draft) => {
+    if (draft.audio) {
+      draft.audio.mainOutputId = deviceId;
+    }
+  });
+
 test("a mode follows the speakers for as long as it wants", () => {
   settingsCollection.insert({
     audio: { cueOutputId: null, mainOutputId: "default" },
@@ -71,12 +78,6 @@ test("a mode follows the speakers for as long as it wants", () => {
     player: { mode: "single", restoreStateOnLoad: true },
   });
   const heed = mock((_settings: object) => undefined);
-  const choose = (deviceId: string) =>
-    settingsCollection.update("app-settings", (draft) => {
-      if (draft.audio) {
-        draft.audio.mainOutputId = deviceId;
-      }
-    });
   const stop = followSpeakers(heed);
   choose("hall");
   expect(heed).toHaveBeenLastCalledWith({
@@ -206,6 +207,12 @@ test("tells what is on only while a mode is on, and leaves the mix as it was", (
   expect(leadStore.state).toEqual({ isPlaying: false, radio: null });
 });
 
+const tell = (name: string, title: string) =>
+  modes.tellOnAir?.(
+    { name, streamUrl: `https://radio.example/${name}` },
+    { images: [{ url: `https://radio.example/${title}.jpg` }], title }
+  );
+
 test("another station shows at once, and its next show once the picture is there", () => {
   const { Image } = globalThis;
   const { window } = new JSDOM("");
@@ -222,11 +229,6 @@ test("another station shows at once, and its next show once the picture is there
     act();
     return value.mix !== mix;
   };
-  const tell = (name: string, title: string) =>
-    modes.tellOnAir?.(
-      { name, streamUrl: `https://radio.example/${name}` },
-      { images: [{ url: `https://radio.example/${title}.jpg` }], title }
-    );
   const arrive = () => pictures.at(-1)?.dispatchEvent(new window.Event("load"));
   try {
     expect(asks(() => tell("two", "Night"))).toBe(true);

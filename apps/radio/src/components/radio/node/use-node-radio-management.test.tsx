@@ -582,6 +582,24 @@ describe("useNodeRadioManagement", () => {
   });
 });
 
+/** Starts a pasted stream link on the starter Station that loads `kexp` once `edit` ran. */
+async function loadAround(edit: () => void) {
+  const hook = renderManagement();
+  const deferred = Promise.withResolvers<void>();
+  loaders.createSession.mockImplementationOnce(async () => {
+    await deferred.promise;
+    return { data: { radio: kexp }, ok: true as const };
+  });
+  await act(async () => {
+    const pending = hook
+      .current()
+      .fillStationFromUrl(STARTER_STATION_ID, "https://stream.example/live");
+    edit();
+    deferred.resolve();
+    await pending;
+  });
+}
+
 describe("source request patch ownership", () => {
   test.each(["template", "import", "restore", "remove and undo", "mode exit"])(
     "a deferred load cannot fill or play a source after %s",
@@ -632,24 +650,6 @@ describe("source request patch ownership", () => {
       expect(playback.setPlaying).not.toHaveBeenCalled();
     }
   );
-
-  /** Starts a pasted stream link on the starter Station that loads `kexp` once `edit` ran. */
-  async function loadAround(edit: () => void) {
-    const hook = renderManagement();
-    const deferred = Promise.withResolvers<void>();
-    loaders.createSession.mockImplementationOnce(async () => {
-      await deferred.promise;
-      return { data: { radio: kexp }, ok: true as const };
-    });
-    await act(async () => {
-      const pending = hook
-        .current()
-        .fillStationFromUrl(STARTER_STATION_ID, "https://stream.example/live");
-      edit();
-      deferred.resolve();
-      await pending;
-    });
-  }
 
   test.each([
     ["empties it", []],

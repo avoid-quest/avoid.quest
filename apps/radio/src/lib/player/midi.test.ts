@@ -123,12 +123,13 @@ function roundNumbers(_key: string, value: unknown): unknown {
   return typeof value === "number" ? Number(value.toPrecision(10)) : value;
 }
 
+const formerly = (actions: readonly MidiAction[]) =>
+  actions.flatMap(({ formerly: old, targetId }) =>
+    old === undefined ? [] : [`${targetId} was ${old}`]
+  );
+
 describe("MIDI mappings", () => {
   test("a mapping saved while a knob had another name finds it on a deck, in a branch too", () => {
-    const formerly = (actions: readonly MidiAction[]) =>
-      actions.flatMap(({ formerly: old, targetId }) =>
-        old === undefined ? [] : [`${targetId} was ${old}`]
-      );
     const found = formerly(openDesk().actions());
     const chain = `deck-a:effect:split:chain:${split.chains[0]?.id}`;
     expect(found).toContain(

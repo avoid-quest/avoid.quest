@@ -41,6 +41,8 @@ import type { Places } from "./modulated-effects";
 import { createNodeEngineOn } from "./node-engine";
 import { CLOCK } from "./node-mix";
 
+const noop = () => undefined;
+
 const radio = (id: string, more: Partial<Radio> = {}): Radio => ({
   enabled: true,
   id,
@@ -152,6 +154,12 @@ afterEach(() => {
   resetAllPlaybackRuntime();
 });
 
+/** A source on a cable to Speakers. */
+const only = (type: string, data: object) =>
+  planOf([node("a", type, data)], [cable("a", "speakers")]);
+
+const words = () => getPlaybackChannelRuntime("n:a").error?.message;
+
 describe("a patch on the player", () => {
   test("plays a source, and says so on the screen", async () => {
     const { engine, played, playing, say } = openNode();
@@ -181,9 +189,6 @@ describe("a patch on the player", () => {
     expect(playing()?.radio.id).toBe("two");
   });
 
-  /** A source on a cable to Speakers. */
-  const only = (type: string, data: object) =>
-    planOf([node("a", type, data)], [cable("a", "speakers")]);
   const same = radio("one");
   const input = { deviceId: "usb", deviceLabel: "Mic" };
   test.each([
@@ -374,7 +379,6 @@ describe("a patch on the player", () => {
     const { badges, engine, say } = openNode();
     const source = (id: string) => node(id, "station", { radio: radio(id) });
     const past = { status: "playing", without: ["mixing"] } as const;
-    const words = () => getPlaybackChannelRuntime("n:a").error?.message;
     engine.apply(alone(radio("one")));
     say("n:a", past);
     expect(words()).toBeUndefined();
@@ -674,7 +678,7 @@ describe("a patch on the player", () => {
 
   test("finds the engine for openDAW's modulators, or says that there is none", async () => {
     const host = standIn<NonNullable<ReturnType<Places["of"]>>["host"]>({});
-    let heed: () => void = () => undefined;
+    let heed: () => void = noop;
     let isThere = false;
     const { engine, say } = openNode({
       follow: (listener) => {

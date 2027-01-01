@@ -84,8 +84,8 @@ function readChangelogLines(commit: Commit) {
 
 /**
  * Whether a squash merge's list of commits holds one of `types` that is not
- * hidden by its own `Changelog:` line. A squash under a plain PR title, such
- * as "Cache shared radio metadata", is then listed by that title.
+ * hidden by its own `Changelog:` line. A squash under a plain PR title (one
+ * ending in `(#123)`) is then listed by that title.
  */
 function squashesListedType({ body }: Commit, types: string[]) {
   const listStart = body.search(SQUASHED_COMMITS);

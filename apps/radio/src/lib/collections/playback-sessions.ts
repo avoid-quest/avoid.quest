@@ -310,8 +310,8 @@ function collectGraphSessionRadioIds(
  *
  * One this tab removed on purpose, or let go to make room for newer ones,
  * stays out, unless its Station comes back with this write (Undo after
- * deleting it in Node, say): `previous` is the patch the write replaces, and
- * `onlyReturning` limits registration to those.
+ * deleting it in Node, say). `previous` is the patch that the write replaces;
+ * `onlyReturning` registers only the Stations that come back.
  */
 function registerNodeSessionRadios(
   graph: NodeGraph,

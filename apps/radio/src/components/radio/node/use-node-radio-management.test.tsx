@@ -105,7 +105,7 @@ const discovered = {
 let store: NodeStore;
 const playback = {
   flush: mock(() => undefined),
-  setPlaying: mock(async (_nodeId: string, _playing: boolean) => undefined),
+  setPlaying: mock((_nodeId: string, _playing: boolean) => Promise.resolve()),
 };
 
 beforeEach(() => {
@@ -130,29 +130,33 @@ afterEach(() => {
 });
 
 const loaders = {
-  createSession: mock(async () => ({
-    data: {
+  createSession: mock(() =>
+    Promise.resolve({
+      data: {
+        radio: {
+          name: "stream.example",
+          streamUrl: "https://stream.example/live",
+        },
+      },
+      ok: true as const,
+    })
+  ),
+  loadItem: mock(() =>
+    Promise.resolve({
       radio: {
-        name: "stream.example",
-        streamUrl: "https://stream.example/live",
+        id: "yt-abc",
+        name: "A video",
+        platformMetadata: {
+          itemType: "video" as const,
+          platform: "youtube" as const,
+          url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          videoId: "abc",
+        },
+        streamUrl: "https://media.example/abc.m4a",
       },
-    },
-    ok: true as const,
-  })),
-  loadItem: mock(async () => ({
-    radio: {
-      id: "yt-abc",
-      name: "A video",
-      platformMetadata: {
-        itemType: "video" as const,
-        platform: "youtube" as const,
-        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        videoId: "abc",
-      },
-      streamUrl: "https://media.example/abc.m4a",
-    },
-    success: true as const,
-  })),
+      success: true as const,
+    })
+  ),
 };
 
 function TestHarness({

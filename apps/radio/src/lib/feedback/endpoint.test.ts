@@ -1,16 +1,18 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
-const feedbackHandlerMock = mock(async (_request: Request) =>
-  Response.json({ ok: true })
+const feedbackHandlerMock = mock((_request: Request) =>
+  Promise.resolve(Response.json({ ok: true }))
 );
 const createFeedbackEndpointMock = mock(
   (_options: unknown) => feedbackHandlerMock
 );
-const createIssueMock = mock(async () => ({
-  id: "1",
-  title: "Feedback",
-  url: "https://github.test/issue/1",
-}));
+const createIssueMock = mock(() =>
+  Promise.resolve({
+    id: "1",
+    title: "Feedback",
+    url: "https://github.test/issue/1",
+  })
+);
 const createGitHubAdapterMock = mock((_options: unknown) => ({
   createIssue: createIssueMock,
 }));
@@ -39,9 +41,11 @@ beforeEach(() => {
 
 describe("handleFeedbackRequest", () => {
   test("returns capabilities for GET requests without rate limiting", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: true,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: true,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback", {
       method: "GET",
     });
@@ -57,9 +61,11 @@ describe("handleFeedbackRequest", () => {
   });
 
   test("rate limits feedback by Cloudflare IP", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: true,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: true,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback", {
       headers: {
         "cf-connecting-ip": "203.0.113.10",
@@ -114,9 +120,11 @@ describe("handleFeedbackRequest", () => {
   });
 
   test("creates session and sets cookie for anonymous feedback", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: true,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: true,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback", {
       headers: {
         "cf-connecting-ip": "203.0.113.10",
@@ -137,9 +145,11 @@ describe("handleFeedbackRequest", () => {
   });
 
   test("returns 429 when feedback rate limit is exceeded", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: false,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: false,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback", {
       headers: {
         "cf-connecting-ip": "203.0.113.10",
@@ -157,9 +167,11 @@ describe("handleFeedbackRequest", () => {
   });
 
   test("excludes legacy contact email while preserving non-sensitive context", async () => {
-    const limitMock = mock(async (_options: { key: string }) => ({
-      success: true,
-    }));
+    const limitMock = mock((_options: { key: string }) =>
+      Promise.resolve({
+        success: true,
+      })
+    );
     const request = new Request("https://radio.test/api/feedback", {
       headers: {
         "cf-connecting-ip": "203.0.113.10",
@@ -217,7 +229,7 @@ describe("handleFeedbackRequest", () => {
 
     await handleFeedbackRequest(request, {
       GIT_FEEDBACK_GITHUB_TOKEN: "token",
-      "proxy-rate-limit": { limit: async () => ({ success: true }) },
+      "proxy-rate-limit": { limit: () => Promise.resolve({ success: true }) },
     });
 
     const endpointOptions = createFeedbackEndpointMock.mock.calls[0]?.[0] as {

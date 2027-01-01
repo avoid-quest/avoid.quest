@@ -168,10 +168,12 @@ describe("renewalOf", () => {
   };
 
   test("gives the radio at its platform's fresh address", async () => {
-    const resolveStream = mock(async () => ({
-      streamFormat: "progressive" as const,
-      streamUrl: "https://media.example/new.m4a",
-    }));
+    const resolveStream = mock(() =>
+      Promise.resolve({
+        streamFormat: "progressive" as const,
+        streamUrl: "https://media.example/new.m4a",
+      })
+    );
     expect(await renew(resolveStream)).toEqual({
       ...youtube,
       streamFormat: "progressive",
@@ -184,7 +186,7 @@ describe("renewalOf", () => {
 
   test("fails in the platform's words when there is none", async () => {
     const message = "YouTube doesn't give it out any more. Load it again.";
-    await expect(renew(async () => null)).rejects.toMatchObject({
+    await expect(renew(() => Promise.resolve(null))).rejects.toMatchObject({
       isUnanswered: false,
       message,
     });
@@ -212,10 +214,12 @@ describe("renewalOf", () => {
 
 describe("radioOnTrack", () => {
   test("resolves a yt: track and keeps its URL on the track", async () => {
-    const resolveStream = mock(async () => ({
-      streamFormat: "progressive" as const,
-      streamUrl: "https://media.example/two.m4a",
-    }));
+    const resolveStream = mock(() =>
+      Promise.resolve({
+        streamFormat: "progressive" as const,
+        streamUrl: "https://media.example/two.m4a",
+      })
+    );
     const next = await radioOnTrack(playlist, "yt:two", resolveStream);
     expect(resolveStream).toHaveBeenCalledWith(
       expect.objectContaining({ videoId: "two" })
@@ -229,11 +233,13 @@ describe("radioOnTrack", () => {
   });
 
   test("matches a spotify:track: track and keeps its match on the track", async () => {
-    const resolveStream = mock(async () => ({
-      streamFormat: "progressive" as const,
-      streamUrl: "https://media.example/aero.webm",
-      youtubeVideoId: "L93-7vRfxNs",
-    }));
+    const resolveStream = mock(() =>
+      Promise.resolve({
+        streamFormat: "progressive" as const,
+        streamUrl: "https://media.example/aero.webm",
+        youtubeVideoId: "L93-7vRfxNs",
+      })
+    );
     const next = await radioOnTrack(
       spotifyAlbum,
       "spotify:track:1NeLwFETswx8Fzxl2AFl91",
@@ -267,13 +273,13 @@ describe("radioOnTrack", () => {
     const next = await radioOnTrack(
       spotifyAlbum,
       "spotify:track:1NeLwFETswx8Fzxl2AFl91",
-      mock(async () => null)
+      mock(() => Promise.resolve(null))
     );
     expect(next).toBeNull();
   });
 
   test("a direct track plays as it is", async () => {
-    const resolveStream = mock(async () => null);
+    const resolveStream = mock(() => Promise.resolve(null));
     const next = await radioOnTrack(
       playlist,
       "https://media.example/one.m4a",
@@ -304,11 +310,13 @@ test("duplicate Spotify occurrences advance past the later occurrence", async ()
       ],
     },
   };
-  const resolveStream = mock(async () => ({
-    streamFormat: "progressive" as const,
-    streamUrl: "https://media.example/repeat.webm",
-    youtubeVideoId: "repeat",
-  }));
+  const resolveStream = mock(() =>
+    Promise.resolve({
+      streamFormat: "progressive" as const,
+      streamUrl: "https://media.example/repeat.webm",
+      youtubeVideoId: "repeat",
+    })
+  );
   const next = await radioOnTrack(radio, repeated.streamUrl, resolveStream);
   expect(nextOf(next)?.streamUrl).toBe(repeated.streamUrl);
   const nextTrack = nextOf(next);
@@ -338,10 +346,12 @@ test("a later Spotify occurrence picked first goes on from there", async () => {
   const picked = await radioOnTrack(
     atTrack(radio, 3),
     repeated.streamUrl,
-    mock(async () => ({
-      streamFormat: "progressive" as const,
-      streamUrl: "https://media.example/repeat.webm",
-    }))
+    mock(() =>
+      Promise.resolve({
+        streamFormat: "progressive" as const,
+        streamUrl: "https://media.example/repeat.webm",
+      })
+    )
   );
   expect(nextOf(picked)?.streamUrl).toBe(last.streamUrl);
 });
@@ -435,7 +445,7 @@ describe("a long list, whose tracks are known by their pages", () => {
     }
   });
 
-  test("a page that Radio doesn't load is no track", async () => {
+  test("a page that Radio doesn't load is no track", () => {
     expect(lazyTrackRequest("page:https://example.com/a")).toBeNull();
     expect(lazyTrackRequest("page:")).toBeNull();
   });

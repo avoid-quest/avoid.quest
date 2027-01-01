@@ -87,11 +87,13 @@ describe("preparePlatformItem", () => {
   });
 
   test("accepts exactly one byte without Content-Length when CORS hides Content-Range", async () => {
-    const fetchImpl = async () =>
-      new Response(new Uint8Array([0]), {
-        headers: { "Content-Type": "audio/mpeg" },
-        status: 206,
-      });
+    const fetchImpl = () =>
+      Promise.resolve(
+        new Response(new Uint8Array([0]), {
+          headers: { "Content-Type": "audio/mpeg" },
+          status: 206,
+        })
+      );
 
     await expect(
       selectBandcampRelayBaseUrl(BANDCAMP_STREAM, { fetchImpl })
@@ -103,14 +105,16 @@ describe("preparePlatformItem", () => {
     async (length) => {
       await expect(
         selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
-          fetchImpl: async () =>
-            new Response(new Uint8Array([0]), {
-              headers: {
-                "Content-Length": length,
-                "Content-Type": "audio/mpeg",
-              },
-              status: 206,
-            }),
+          fetchImpl: () =>
+            Promise.resolve(
+              new Response(new Uint8Array([0]), {
+                headers: {
+                  "Content-Length": length,
+                  "Content-Type": "audio/mpeg",
+                },
+                status: 206,
+              })
+            ),
         })
       ).rejects.toThrow("No public Bandcamp relay is currently available");
     }
@@ -136,11 +140,13 @@ describe("preparePlatformItem", () => {
       });
       await expect(
         selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
-          fetchImpl: async () =>
-            new Response(body, {
-              headers: { "Content-Type": "audio/mpeg" },
-              status: 206,
-            }),
+          fetchImpl: () =>
+            Promise.resolve(
+              new Response(body, {
+                headers: { "Content-Type": "audio/mpeg" },
+                status: 206,
+              })
+            ),
         })
       ).rejects.toThrow("No public Bandcamp relay is currently available");
       expect(cancelled).toBe(true);
@@ -150,11 +156,13 @@ describe("preparePlatformItem", () => {
   test("accepts a one-byte Content-Length when Content-Range is hidden", async () => {
     await expect(
       selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
-        fetchImpl: async () =>
-          new Response(new Uint8Array([0]), {
-            headers: { "Content-Length": "1", "Content-Type": "audio/mpeg" },
-            status: 206,
-          }),
+        fetchImpl: () =>
+          Promise.resolve(
+            new Response(new Uint8Array([0]), {
+              headers: { "Content-Length": "1", "Content-Type": "audio/mpeg" },
+              status: 206,
+            })
+          ),
       })
     ).resolves.toBe(BANDCAMP_RELAY_BASE_URLS[0]);
   });
@@ -172,11 +180,16 @@ describe("preparePlatformItem", () => {
       });
       await expect(
         selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
-          fetchImpl: async () =>
-            new Response(body, {
-              headers: { "Content-Length": "1", "Content-Type": "audio/mpeg" },
-              status: 206,
-            }),
+          fetchImpl: () =>
+            Promise.resolve(
+              new Response(body, {
+                headers: {
+                  "Content-Length": "1",
+                  "Content-Type": "audio/mpeg",
+                },
+                status: 206,
+              })
+            ),
         })
       ).rejects.toThrow("No public Bandcamp relay is currently available");
     }
@@ -185,7 +198,7 @@ describe("preparePlatformItem", () => {
   test("fails when seep returns ranged headers without a byte", async () => {
     await expect(
       selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
-        fetchImpl: async () => rangedAudioResponse(null),
+        fetchImpl: () => Promise.resolve(rangedAudioResponse(null)),
       })
     ).rejects.toThrow("No public Bandcamp relay is currently available");
   });
@@ -396,8 +409,8 @@ describe("preparePlatformItem", () => {
 
     expect(
       await preparePlatformItem(requestUrl, publicItem, {
-        fetchImpl: mock(async () => rangedAudioResponse()),
-        resolveHostname: async () => ["93.184.216.34"],
+        fetchImpl: mock(() => Promise.resolve(rangedAudioResponse())),
+        resolveHostname: () => Promise.resolve(["93.184.216.34"]),
       })
     ).toBe(publicItem);
 
@@ -431,7 +444,7 @@ describe("preparePlatformItem", () => {
 
     await expect(
       preparePlatformItem(requestUrl, item, {
-        resolveHostname: async () => ["10.0.0.8"],
+        resolveHostname: () => Promise.resolve(["10.0.0.8"]),
       })
     ).rejects.toThrow("Radio Garden returned an unsafe media URL");
   });
@@ -451,7 +464,7 @@ describe("preparePlatformItem", () => {
     await expect(
       preparePlatformItem(requestUrl, item, {
         fetchImpl: mock(() => Promise.reject(new TypeError("CORS blocked"))),
-        resolveHostname: async () => ["93.184.216.34"],
+        resolveHostname: () => Promise.resolve(["93.184.216.34"]),
       })
     ).rejects.toThrow("unplayable media URL");
   });

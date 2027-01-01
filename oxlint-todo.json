@@ -534,17 +534,6 @@
     "apps/radio/src/worker-routes.test.ts",
     "packages/error/src/in-page.test.ts"
   ],
-  "typescript/require-await": [
-    "apps/radio/src/components/radio/node/use-node-radio-management.test.tsx",
-    "apps/radio/src/lib/external-platform-search-workflow.test.ts",
-    "apps/radio/src/lib/feedback/endpoint.test.ts",
-    "apps/radio/src/lib/mode-lifecycle-manager.test.ts",
-    "apps/radio/src/lib/mode-lifecycle-requests.test.ts",
-    "apps/radio/src/lib/node-source-loaders.test.ts",
-    "apps/radio/src/lib/platform-client.test.ts",
-    "apps/radio/src/lib/platform-stream-refresh.test.ts",
-    "apps/radio/src/lib/source-search-workflow.test.ts"
-  ],
   "typescript/unbound-method": [
     "apps/radio/src/components/audio/effect-chain-order.test.tsx",
     "apps/radio/src/components/radio/node/react-compiler.test.ts",

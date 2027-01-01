@@ -111,11 +111,7 @@ const openPage = async (savedMode: PlayerMode) => {
   return { act, press, setPlayerMode, view, waitFor };
 };
 
-const openInAnotherProcess = async (
-  playerMode: PlayerMode,
-  way: string,
-  file: string
-) => {
+const failureOf = async (playerMode: PlayerMode, way: string, file: string) => {
   const child = Bun.spawn([process.execPath, "test", import.meta.path], {
     env: {
       ...process.env,
@@ -131,7 +127,7 @@ const openInAnotherProcess = async (
     new Response(child.stderr).text(),
     child.exited,
   ]);
-  return exitCode === 0 ? [] : [`${playerMode}: ${stderr}`];
+  return exitCode === 0 ? "" : stderr;
 };
 
 if (isPlayerMode(mode)) {
@@ -281,15 +277,14 @@ if (isPlayerMode(mode)) {
     ["another tab", "player", BESIDE_SINGLE],
     ["never needed", "player", ["dj"]],
   ] as const;
-  test.each(cases)(
-    "a mode starts whole or says that it can't load: %s without its %s",
-    async (way, part, playerModes) => {
-      const failures = await Promise.all(
-        playerModes.map((each) =>
-          openInAnotherProcess(each, way, PARTS[each][part])
-        )
-      );
-      expect(failures.flat()).toEqual([]);
+  test.each(
+    cases.flatMap(([way, part, playerModes]) =>
+      playerModes.map((each) => [each, way, part] as const)
+    )
+  )(
+    "a mode starts whole or says that it can't load: %s, %s without its %s",
+    async (each, way, part) => {
+      expect(await failureOf(each, way, PARTS[each][part])).toBe("");
     }
   );
 }

@@ -19,6 +19,7 @@ import {
   settingsCollection,
 } from "@/lib/collections/settings";
 import { modeLifecycleRequests } from "@/lib/mode-lifecycle-requests";
+import { standIn } from "@/lib/test-values";
 
 import { installSettingsTestDom } from "./settings-test-dom";
 
@@ -90,7 +91,7 @@ afterEach(async () => {
   await radiosCollection.stateWhenReady();
   for (const collection of [radiosCollection, settingsCollection] as const) {
     for (const id of collection.state.keys()) {
-      collection.delete(id as never);
+      collection.delete(id);
     }
   }
 });
@@ -339,13 +340,12 @@ test("tooltips delay hover, share the skip delay, and show keyboard descriptions
 });
 
 test("browser chrome follows resolved light/dark/system theme changes", async () => {
-  const style = spyOn(globalThis, "getComputedStyle").mockImplementation(
-    () =>
-      ({
-        backgroundColor: document.documentElement.classList.contains("dark")
-          ? "rgb(7, 7, 9)"
-          : "rgb(251, 251, 252)",
-      }) as CSSStyleDeclaration
+  const style = spyOn(globalThis, "getComputedStyle").mockImplementation(() =>
+    standIn<CSSStyleDeclaration>({
+      backgroundColor: document.documentElement.classList.contains("dark")
+        ? "rgb(7, 7, 9)"
+        : "rgb(251, 251, 252)",
+    })
   );
   let setTheme: ReturnType<typeof useTheme>["setTheme"] = () => undefined;
   const Choice = () => {

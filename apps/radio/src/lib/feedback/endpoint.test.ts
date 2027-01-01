@@ -8,6 +8,8 @@ import {
   test,
 } from "bun:test";
 
+import { asFetch } from "@/lib/metadata/test-network";
+
 import { handleFeedbackRequest } from "./endpoint";
 
 const VALID_SESSION_ID =
@@ -41,9 +43,7 @@ beforeEach(() => {
       { status: 201 }
     );
   };
-  github = spyOn(globalThis, "fetch").mockImplementation(
-    Object.assign(answer, { preconnect: () => undefined })
-  );
+  github = spyOn(globalThis, "fetch").mockImplementation(asFetch(answer));
 });
 afterEach(() => github.mockRestore());
 

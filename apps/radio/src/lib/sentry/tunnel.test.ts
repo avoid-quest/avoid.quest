@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { asFetch } from "@/lib/metadata/test-network";
+
 import {
   getProjectIdFromDsn,
   isAllowedEnvelopeDsn,
@@ -117,11 +119,10 @@ describe("readClientSentryDsn", () => {
   test("the production default forwards matching envelopes through the existing tunnel", async () => {
     const tunnel = await buildTunnelModule({ production: true });
     const dsn = tunnel.readClientSentryDsn("radio.avoid.quest");
-    const fetchImpl = Object.assign(
+    const fetchImpl = asFetch(
       mock((..._args: Parameters<typeof fetch>) =>
         Promise.resolve(new Response(null, { status: 202 }))
-      ),
-      { preconnect: () => undefined }
+      )
     );
     const request = new Request("https://radio.test/tunnel", {
       body: new TextEncoder().encode(`{"dsn":"${dsn}"}\n{"type":"event"}\n{}`),

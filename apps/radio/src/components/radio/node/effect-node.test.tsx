@@ -15,7 +15,7 @@ import type { EffectConfig } from "@/lib/audio";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { numberOf } from "@/lib/audio/effects/values";
 import type { NodeBypasses } from "@/lib/node-playback";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -387,20 +387,22 @@ describe("EffectNode on the canvas", () => {
       })
     );
     const onNodesChange = mock((_changes: Iterable<unknown>) => undefined);
-    const actions = {
-      fillSource: noop,
-      fillStation: noop,
-      fillStationFromUrl: () => Promise.resolve(null),
-      handleDeleteRadio: noop,
-      handleEditRadio: noop,
-      handleSaveSessionRadio: noop,
-      handleToggleRadio: noop,
-      radios: [],
-      removeNode: noop,
-      saveDiscoveredStation: noop,
-      selectDiscoveredForStation: noop,
-      swapEffect: noop,
-    } as unknown as Parameters<typeof NodeActionsProvider>[0]["value"];
+    const actions = standIn<Parameters<typeof NodeActionsProvider>[0]["value"]>(
+      {
+        fillSource: noop,
+        fillStation: noop,
+        fillStationFromUrl: () => Promise.resolve(null),
+        handleDeleteRadio: noop,
+        handleEditRadio: noop,
+        handleSaveSessionRadio: noop,
+        handleToggleRadio: noop,
+        radios: [],
+        removeNode: noop,
+        saveDiscoveredStation: noop,
+        selectDiscoveredForStation: noop,
+        swapEffect: noop,
+      }
+    );
 
     function Canvas() {
       const graph = nodeStoreModule.useNodeGraph();

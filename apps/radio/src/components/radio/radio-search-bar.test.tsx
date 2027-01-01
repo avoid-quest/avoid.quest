@@ -302,9 +302,9 @@ describe("RadioSearchBar and past shows", () => {
 describe("RadioSearchBar pasted links", () => {
   test("a newer query aborts the pending link and ignores its outcome", async () => {
     const load = deferred<string | null>();
-    let signal: AbortSignal | null = null;
+    const signals: AbortSignal[] = [];
     const onSubmitUrl = mock((_url: string, next: AbortSignal) => {
-      signal = next;
+      signals.push(next);
       return load.promise;
     });
     const { search, type, view } = renderSearch({ onSubmitUrl });
@@ -312,10 +312,10 @@ describe("RadioSearchBar pasted links", () => {
     type(LINK);
     fireEvent.keyDown(search, { key: "Enter" });
     expect(onSubmitUrl).toHaveBeenCalledWith(LINK, expect.anything());
-    expect((signal as AbortSignal | null)?.aborted).toBe(false);
+    expect(signals[0]?.aborted).toBe(false);
 
     type("KEX");
-    expect((signal as AbortSignal | null)?.aborted).toBe(true);
+    expect(signals[0]?.aborted).toBe(true);
     await act(async () => {
       load.resolve("Couldn't load that link");
       await load.promise;
@@ -328,12 +328,12 @@ describe("RadioSearchBar pasted links", () => {
 
   test("searching again to pick a result aborts a link still loading", async () => {
     const load = deferred<string | null>();
-    let signal: AbortSignal | null = null;
+    const signals: AbortSignal[] = [];
     const onSelectLocal = mock((_radio: Radio) => undefined);
     const { search, type, view } = renderSearch({
       onSelectLocal,
       onSubmitUrl: (_url, next) => {
-        signal = next;
+        signals.push(next);
         return load.promise;
       },
     });
@@ -346,7 +346,7 @@ describe("RadioSearchBar pasted links", () => {
     );
 
     expect(onSelectLocal).toHaveBeenCalledWith(kexp);
-    expect((signal as AbortSignal | null)?.aborted).toBe(true);
+    expect(signals[0]?.aborted).toBe(true);
     await act(async () => {
       load.resolve(null);
       await load.promise;
@@ -355,19 +355,19 @@ describe("RadioSearchBar pasted links", () => {
 
   test("unmounting aborts a link still loading", async () => {
     const load = deferred<string | null>();
-    let signal: AbortSignal | null = null;
+    const signals: AbortSignal[] = [];
     const { search, type, view } = renderSearch({
       onSubmitUrl: (_url, next) => {
-        signal = next;
+        signals.push(next);
         return load.promise;
       },
     });
 
     type(LINK);
     fireEvent.keyDown(search, { key: "Enter" });
-    expect((signal as AbortSignal | null)?.aborted).toBe(false);
+    expect(signals[0]?.aborted).toBe(false);
     view.unmount();
-    expect((signal as AbortSignal | null)?.aborted).toBe(true);
+    expect(signals[0]?.aborted).toBe(true);
     await act(async () => {
       load.resolve(null);
       await load.promise;

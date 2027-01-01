@@ -7,6 +7,7 @@ import { createElement } from "react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
+import { standIn } from "@/lib/test-values";
 
 import { EffectChain } from "./effect-chain";
 
@@ -64,10 +65,12 @@ test("an optimistic drag waits for acknowledgement, then follows external reorde
     const view = render(chain([gate, maximizer], onReorder));
     const initial = order(view.container);
     act(() =>
-      dragEnd?.({
-        active: { id: "gate" },
-        over: { id: "Maximizer" },
-      } as dnd.DragEndEvent)
+      dragEnd?.(
+        standIn<dnd.DragEndEvent>({
+          active: { id: "gate" },
+          over: { id: "Maximizer" },
+        })
+      )
     );
     expect(onReorder).toHaveBeenCalledWith(["Maximizer", "gate"]);
     expect(order(view.container)).toEqual(initial.toReversed());

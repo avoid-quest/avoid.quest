@@ -158,9 +158,7 @@ describe("EffectParams MIDI targets", () => {
 
   test("a container's branches are node:<nodeId>:chain:<chainId>:…", () => {
     const split = offEffect("AudioEffectComposite", "split", 0);
-    const chainIds = (split as { chains: { id: string }[] }).chains.map(
-      (chain) => chain.id
-    );
+    const chainIds = split.chains.map((chain) => chain.id);
     const targets = midiTargets(split, { midiTargetPrefix: "node:split" });
 
     expect(chainIds.length).toBeGreaterThan(0);
@@ -184,7 +182,7 @@ describe("EffectParams MIDI targets", () => {
     ).toBe(true);
 
     const split = offEffect("AudioEffectComposite", "split", 0);
-    const [chain] = (split as { chains: { id: string }[] }).chains;
+    const [chain] = split.chains;
     expect(
       midiTargets(split, { deckId: "deck-b", effectId: "split" })
     ).toContain(`deck-b:effect:split:chain:${chain?.id}:gain`);
@@ -195,10 +193,10 @@ describe("EffectParams MIDI targets", () => {
 });
 
 test("a band writes its values without a space, as its column has room for seven characters", () => {
-  const effect = {
+  const effect: EffectConfig = {
     ...offEffect("Revamp", "eq", 0),
     "highShelf.gain": -24,
-  } as EffectConfig;
+  };
   const { container } = render(
     <EffectParams effect={effect} onUpdate={() => undefined} />
   );
@@ -214,9 +212,7 @@ test("a band writes its values without a space, as its column has room for seven
 test("shows a knob for what a saved effect lacks, where openDAW starts it", () => {
   // As every Crusher saved before Radio had openDAW's own Mix.
   const { mix: _, ...saved } = offEffect("Crusher", "fx");
-  const view = render(
-    <EffectParams effect={saved as EffectConfig} onUpdate={noop} />
-  );
+  const view = render(<EffectParams effect={saved} onUpdate={noop} />);
   const [mix] = view.getAllByRole("slider", { name: "Mix" });
   expect(mix?.getAttribute("aria-valuenow")).toBe("1");
   expect(view.getAllByRole("slider", { name: "Mix" })).toHaveLength(2);
@@ -273,7 +269,7 @@ describe("EffectParams selects", () => {
 type Composite = ContainerEffectConfig;
 
 function composite(id: string, effects: EffectConfig[]): Composite {
-  const effect = offEffect("AudioEffectComposite", id, 0) as Composite;
+  const effect: Composite = offEffect("AudioEffectComposite", id, 0);
   return {
     ...effect,
     chains: effect.chains.map((chain, index) => ({

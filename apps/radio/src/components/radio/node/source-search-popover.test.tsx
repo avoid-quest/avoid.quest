@@ -18,7 +18,7 @@ import {
   createStationIntake,
   stationIntake,
 } from "@/lib/stations/external-station-workflow";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -115,11 +115,13 @@ function searchStub() {
       callbacks: { onSuccess: (items: SourceSearchResult[]) => void }
     ) => callbacks.onSuccess(results)
   );
-  spyOn(searchHook, "useExternalSearch").mockReturnValue({
-    isPending: false,
-    mutate,
-    reset,
-  } as unknown as ReturnType<typeof searchHook.useExternalSearch>);
+  spyOn(searchHook, "useExternalSearch").mockReturnValue(
+    standIn<ReturnType<typeof searchHook.useExternalSearch>>({
+      isPending: false,
+      mutate,
+      reset,
+    })
+  );
 }
 function submit(view: ReturnType<typeof render>, query: string) {
   const input = view.getByRole("searchbox");

@@ -18,49 +18,49 @@ describe("getTrackPlayUrl", () => {
   });
 
   test("returns concrete stream URL when present", () => {
-    const track = {
+    const track: PlatformTrack = {
       name: "Track 1",
       streamUrl: "https://radio.example/stream.mp3",
-    } as PlatformTrack;
+    };
 
     expect(getTrackPlayUrl(track)).toBe("https://radio.example/stream.mp3");
   });
 
   test("falls back to yt:{videoId} when stream URL is empty", () => {
-    const track = {
+    const track: PlatformTrack = {
       name: "Track 2",
       streamUrl: "",
       videoId: "dQw4w9WgXcQ",
-    } as PlatformTrack;
+    };
 
     expect(getTrackPlayUrl(track)).toBe("yt:dQw4w9WgXcQ");
   });
 
   test("returns empty string when no playable URL exists", () => {
-    const track = {
+    const track: PlatformTrack = {
       name: "Track 3",
       streamUrl: "",
-    } as PlatformTrack;
+    };
 
     expect(getTrackPlayUrl(track)).toBe("");
   });
 
   test("returns empty string for reserved deck-side tokens", () => {
-    const track = {
+    const track: PlatformTrack = {
       name: "Track 4",
       streamUrl: "right",
-    } as PlatformTrack;
+    };
 
     expect(getTrackPlayUrl(track)).toBe("");
   });
 });
 
 describe("findPlayableIndexInDirection", () => {
-  const tracks = [
+  const tracks: PlatformTrack[] = [
     { name: "Track 1", streamUrl: "https://radio.example/1.mp3" },
     { name: "Track 2", streamUrl: "right" },
     { name: "Track 3", streamUrl: "https://radio.example/3.mp3" },
-  ] as PlatformTrack[];
+  ];
 
   test("skips invalid next entries and returns the next playable track", () => {
     expect(findPlayableIndexInDirection(tracks, 0, 1)).toBe(2);

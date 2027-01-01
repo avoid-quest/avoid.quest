@@ -23,7 +23,7 @@ import {
   radioMetadataKeys,
   radioMetadataRefreshInterval,
 } from "@/lib/hooks/use-radio-metadata";
-import { urlOf } from "@/lib/metadata/test-network";
+import { asFetch, urlOf } from "@/lib/metadata/test-network";
 import type { RadioNowPlaying as RadioNowPlayingMetadata } from "@/lib/metadata/types";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -164,13 +164,10 @@ test("gates preview requests and refreshes metadata when polling starts", async 
   const client = new QueryClient();
   const originalFetch = globalThis.fetch;
   const requests: string[] = [];
-  globalThis.fetch = Object.assign(
-    (input: Parameters<typeof fetch>[0]) => {
-      requests.push(urlOf(input));
-      return Promise.resolve(Response.json({ data: metadata, ok: true }));
-    },
-    { preconnect: originalFetch.preconnect }
-  );
+  globalThis.fetch = asFetch((input: Parameters<typeof fetch>[0]) => {
+    requests.push(urlOf(input));
+    return Promise.resolve(Response.json({ data: metadata, ok: true }));
+  });
 
   try {
     const view = renderHook(
@@ -221,13 +218,10 @@ test("keeps a fresh preview through playback and refreshes after its deadline", 
     ok: true,
     refreshAfterMs: 60_000,
   };
-  globalThis.fetch = Object.assign(
-    (input: Parameters<typeof fetch>[0]) => {
-      requests.push(urlOf(input));
-      return Promise.resolve(Response.json(response));
-    },
-    { preconnect: originalFetch.preconnect }
-  );
+  globalThis.fetch = asFetch((input: Parameters<typeof fetch>[0]) => {
+    requests.push(urlOf(input));
+    return Promise.resolve(Response.json(response));
+  });
 
   /** To the tab, which asks for what is old a moment later. */
   const comeBack = () =>
@@ -279,19 +273,16 @@ test.each([
     const originalFetch = globalThis.fetch;
     const wasServer = environmentManager.isServer();
     let requests = 0;
-    globalThis.fetch = Object.assign(
-      () => {
-        requests += 1;
-        return Promise.resolve(
-          Response.json({
-            data: { ...metadata, title: `Song ${requests}` },
-            ok: true,
-            refreshAfterMs: 200_000,
-          })
-        );
-      },
-      { preconnect: originalFetch.preconnect }
-    );
+    globalThis.fetch = asFetch(() => {
+      requests += 1;
+      return Promise.resolve(
+        Response.json({
+          data: { ...metadata, title: `Song ${requests}` },
+          ok: true,
+          refreshAfterMs: 200_000,
+        })
+      );
+    });
     // Query loaded before this file's window, and a server doesn't poll.
     environmentManager.setIsServer(() => false);
 
@@ -870,14 +861,13 @@ test("offscreen previews retain cached metadata, stop scheduled refreshes, and r
   const client = new QueryClient();
   const originalFetch = globalThis.fetch;
   const requests: RequestInit[] = [];
-  globalThis.fetch = Object.assign(
+  globalThis.fetch = asFetch(
     (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       requests.push(init ?? {});
       return Promise.resolve(
         Response.json({ data: metadata, ok: true, refreshAfterMs: 0 })
       );
-    },
-    { preconnect: originalFetch.preconnect }
+    }
   );
   try {
     const view = renderHook(
@@ -921,7 +911,7 @@ test("unmounting a metadata request aborts its network signal", async () => {
   const originalFetch = globalThis.fetch;
   let signal: AbortSignal | null | undefined;
   const client = new QueryClient();
-  globalThis.fetch = Object.assign(
+  globalThis.fetch = asFetch(
     (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       signal = init?.signal;
       return new Promise<Response>((_resolve, reject) =>
@@ -931,8 +921,7 @@ test("unmounting a metadata request aborts its network signal", async () => {
           { once: true }
         )
       );
-    },
-    { preconnect: originalFetch.preconnect }
+    }
   );
   try {
     const view = renderHook(() => useRadioMetadata({ poll: true, radio }), {

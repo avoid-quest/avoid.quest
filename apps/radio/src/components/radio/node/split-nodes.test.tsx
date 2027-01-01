@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
-import { instanceOf } from "@/lib/test-values";
+import { instanceOf, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -347,10 +347,12 @@ describe("split ports", () => {
     const previous = nodeStoreModule.nodeStore.state;
     nodeStoreModule.loadNodeGraph(graph);
     try {
-      const actions = {
+      const actions = standIn<
+        Parameters<typeof NodeActionsProvider>[0]["value"]
+      >({
         inspectNode: noop,
         removeNode: noop,
-      } as unknown as Parameters<typeof NodeActionsProvider>[0]["value"];
+      });
       const view = render(
         <NodeActionsProvider value={actions}>
           <SplitNode
@@ -402,7 +404,7 @@ describe("split ports", () => {
   test("draw only on the canvas, and re-measure when a branch port comes or goes", () => {
     const { FlowPortsProvider, ModulePorts } = moduleFrame;
     const updateNodeInternals = mock((_id: string | string[]) => undefined);
-    const ports = {
+    const ports = standIn<import("./module-frame").FlowPorts>({
       Port: ({ port, label }: import("./module-frame").NodePortProps) => (
         <span
           data-handle={`${port.direction}:${port.kind}:${port.id}`}
@@ -411,7 +413,7 @@ describe("split ports", () => {
       ),
       Position: { Bottom: "bottom", Left: "left", Right: "right", Top: "top" },
       updateNodeInternals,
-    } as unknown as import("./module-frame").FlowPorts;
+    });
     const split = (outputIds: string[]) => (
       <ModulePorts
         nodeId="split"

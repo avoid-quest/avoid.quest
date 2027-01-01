@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, jest, mock, test } from "bun:test";
 
+import { standIn } from "@/lib/test-values";
+
 import { installSettingsTestDom } from "./settings-test-dom";
 
 if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
@@ -58,7 +60,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   });
 
   test("a speaker that is chosen and isn't there has a name, not a number", async () => {
-    modes.player = {} as NonNullable<typeof modes.player>;
+    modes.player = standIn<NonNullable<typeof modes.player>>({});
     const shows = async () => {
       const view = render(<AudioSettings />);
       await settle();
@@ -91,7 +93,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     const plain = ["System default", "Hall"];
     saveOutputSettings({ cueOutputId: "hall", mainOutputId: "phones" });
     expect(await options()).toEqual(plain);
-    modes.player = {} as NonNullable<typeof modes.player>;
+    modes.player = standIn<NonNullable<typeof modes.player>>({});
     expect(await options()).toEqual([...plain, "Unplugged"]);
     isAllowed = false;
     expect(await options()).toEqual(["System default", "Output hall"]);
@@ -117,7 +119,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   });
 
   test("a letter on the closed list picks a speaker, as the mouse does", async () => {
-    modes.player = {} as NonNullable<typeof modes.player>;
+    modes.player = standIn<NonNullable<typeof modes.player>>({});
     saveOutputSettings({ cueOutputId: "hall", mainOutputId: "default" });
     speakers = [hall, speakerOf("phones", "Phones")];
     const view = render(<AudioSettings />);
@@ -130,7 +132,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
   });
 
   test("one that is unplugged right after it was picked stays chosen, as the player goes back to it", async () => {
-    modes.player = {} as NonNullable<typeof modes.player>;
+    modes.player = standIn<NonNullable<typeof modes.player>>({});
     saveOutputSettings({ cueOutputId: "hall", mainOutputId: "default" });
     speakers = [hall, speakerOf("phones", "Phones")];
     const view = render(<AudioSettings />);

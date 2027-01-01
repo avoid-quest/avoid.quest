@@ -21,7 +21,7 @@ import {
   resetPlaybackChannelRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 
@@ -62,19 +62,21 @@ beforeEach(() => {
   resetPlaybackChannelRuntime("deck-b");
   loading = Promise.withResolvers();
   spies.push(
-    spyOn(searching, "useExternalSearch").mockReturnValue({
-      isPending: false,
-      mutate: (
-        params: { onProgress: typeof found.progress },
-        on: { onError: (error: Error) => void }
-      ) => {
-        found = {
-          fail: (message) => on.onError(new Error(message)),
-          progress: params.onProgress,
-        };
-      },
-      reset: () => undefined,
-    } as unknown as ReturnType<typeof searching.useExternalSearch>),
+    spyOn(searching, "useExternalSearch").mockReturnValue(
+      standIn<ReturnType<typeof searching.useExternalSearch>>({
+        isPending: false,
+        mutate: (
+          params: { onProgress: typeof found.progress },
+          on: { onError: (error: Error) => void }
+        ) => {
+          found = {
+            fail: (message) => on.onError(new Error(message)),
+            progress: params.onProgress,
+          };
+        },
+        reset: () => undefined,
+      })
+    ),
     spyOn(items, "loadPlatformItem").mockImplementation(() => loading.promise)
   );
   jest.useFakeTimers();

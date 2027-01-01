@@ -13,7 +13,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
 
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -223,7 +223,7 @@ function mountGraph(
   props: CanvasProps = {}
 ) {
   nodeStoreModule.loadNodeGraph(graph);
-  const actions = {
+  const actions = standIn<Parameters<typeof NodeActionsProvider>[0]["value"]>({
     fillSource: noop,
     fillStation: noop,
     fillStationFromUrl: () => Promise.resolve(null),
@@ -237,7 +237,7 @@ function mountGraph(
     saveDiscoveredStation: noop,
     selectDiscoveredForStation: noop,
     swapEffect: noop,
-  } as unknown as Parameters<typeof NodeActionsProvider>[0]["value"];
+  });
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false } },
   });

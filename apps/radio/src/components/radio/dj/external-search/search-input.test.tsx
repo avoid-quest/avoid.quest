@@ -2,6 +2,8 @@ import { afterEach, beforeAll, expect, mock, spyOn, test } from "bun:test";
 
 import { JSDOM } from "jsdom";
 
+import { present, standIn } from "@/lib/test-values";
+
 const searchHook = await import("@/lib/hooks/use-external-search");
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
@@ -36,13 +38,12 @@ test("submitting a pending search again does not launch another request", () => 
   const search = mock(() => undefined);
   const reset = mock(() => undefined);
   let pending = false;
-  spyOn(searchHook, "useExternalSearch").mockImplementation(
-    () =>
-      ({
-        isPending: pending,
-        mutate: search,
-        reset,
-      }) as unknown as ReturnType<typeof searchHook.useExternalSearch>
+  spyOn(searchHook, "useExternalSearch").mockImplementation(() =>
+    standIn<ReturnType<typeof searchHook.useExternalSearch>>({
+      isPending: pending,
+      mutate: search,
+      reset,
+    })
   );
   const props = {
     bandcampFilter: "" as const,
@@ -74,12 +75,22 @@ test("submitting a pending search again does not launch another request", () => 
 });
 
 test("editing a query invalidates late results, progress and errors from the previous search", () => {
-  const search = mock(() => undefined);
-  spyOn(searchHook, "useExternalSearch").mockReturnValue({
-    isPending: false,
-    mutate: search,
-    reset: mock(() => undefined),
-  } as unknown as ReturnType<typeof searchHook.useExternalSearch>);
+  const search = mock(
+    (
+      _params: { onProgress: (results: []) => void },
+      _callbacks: {
+        onError: (error: Error) => void;
+        onSuccess: (results: []) => void;
+      }
+    ) => undefined
+  );
+  spyOn(searchHook, "useExternalSearch").mockReturnValue(
+    standIn<ReturnType<typeof searchHook.useExternalSearch>>({
+      isPending: false,
+      mutate: search,
+      reset: mock(() => undefined),
+    })
+  );
   const noop = () => undefined;
   const onResults = mock(() => undefined);
   const onError = mock(() => undefined);
@@ -105,10 +116,7 @@ test("editing a query invalidates late results, progress and errors from the pre
     throw new Error("Missing form");
   }
   fireEvent.submit(form);
-  const [params, callbacks] = search.mock.calls[0] as unknown as [
-    { onProgress: (results: []) => void },
-    { onSuccess: (results: []) => void; onError: (error: Error) => void },
-  ];
+  const [params, callbacks] = present(search.mock.calls[0]);
   fireEvent.change(input, { target: { value: "new" } });
   params.onProgress([]);
   callbacks.onSuccess([]);
@@ -119,11 +127,13 @@ test("editing a query invalidates late results, progress and errors from the pre
 
 test("keeps platform and filter selects out of the search form and provides an enabled submit button", () => {
   const search = mock(() => undefined);
-  spyOn(searchHook, "useExternalSearch").mockReturnValue({
-    isPending: false,
-    mutate: search,
-    reset: mock(() => undefined),
-  } as unknown as ReturnType<typeof searchHook.useExternalSearch>);
+  spyOn(searchHook, "useExternalSearch").mockReturnValue(
+    standIn<ReturnType<typeof searchHook.useExternalSearch>>({
+      isPending: false,
+      mutate: search,
+      reset: mock(() => undefined),
+    })
+  );
   const noop = () => undefined;
   const view = render(
     <SearchInput

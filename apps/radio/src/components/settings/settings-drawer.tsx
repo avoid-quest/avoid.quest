@@ -63,7 +63,7 @@ export function SettingsDrawer({
         initialFocus
       >
         <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col">
-          <DrawerHeader className="pb-2">
+          <DrawerHeader className="mb-2">
             <DrawerTitle>Settings</DrawerTitle>
             <DrawerDescription className="sr-only">
               Manage your radio stations and player settings.
@@ -73,7 +73,9 @@ export function SettingsDrawer({
             <LazyBoundary className="min-h-0 flex-1" label="settings">
               <Suspense
                 fallback={
-                  <LateSpinner className="text-muted-foreground m-auto size-5" />
+                  <div className="text-muted-foreground m-auto">
+                    <LateSpinner className="size-5" />
+                  </div>
                 }
               >
                 <SettingsForm defaultTab={defaultTab} />

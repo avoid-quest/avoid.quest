@@ -11,9 +11,6 @@ import {
   AlertTitle,
   Button,
   cn,
-  Field,
-  FieldLabel,
-  FieldTitle,
   Select,
   SelectContent,
   SelectItem,
@@ -35,9 +32,7 @@ import { usePlayerMode } from "@/lib/hooks/use-settings";
 import { getMidiControl, MIDI_PRESETS } from "@/lib/midi";
 import type { MidiActionDescriptor, MidiMapping } from "@/lib/midi";
 
-/** Same row layout as the Playback tab's AudioSettingRow. */
-const SETTING_ROW_CLASS =
-  "py-3 sm:grid sm:grid-cols-(--setting-columns) sm:items-center";
+import { SettingRow } from "./setting-row";
 
 function formatMapping(mapping: MidiMapping | undefined): string {
   if (!mapping) {
@@ -337,17 +332,15 @@ export function MidiSettings() {
       )}
 
       <div className="divide-y border-y">
-        <Field className={SETTING_ROW_CLASS} orientation="horizontal">
-          <FieldLabel htmlFor="midi-enabled">Enable MIDI</FieldLabel>
+        <SettingRow controlId="midi-enabled" isWide title="Enable MIDI">
           <Switch
             checked={enabled}
             id="midi-enabled"
             onCheckedChange={handleEnabledChange}
           />
-        </Field>
+        </SettingRow>
 
-        <Field className={SETTING_ROW_CLASS} orientation="horizontal">
-          <FieldTitle>Connected devices</FieldTitle>
+        <SettingRow isWide title="Connected devices">
           <div className="flex min-w-0 items-start gap-2">
             {connectedDevices.length === 0 ? (
               <p className="text-muted-foreground min-w-0 flex-1 text-xs">
@@ -389,10 +382,9 @@ export function MidiSettings() {
               </Button>
             ) : null}
           </div>
-        </Field>
+        </SettingRow>
 
-        <Field className={SETTING_ROW_CLASS} orientation="horizontal">
-          <FieldLabel htmlFor="midi-preset">Preset</FieldLabel>
+        <SettingRow controlId="midi-preset" isWide title="Preset">
           <Select onValueChange={handlePresetChange} value={activePresetId}>
             <SelectTrigger className="w-full" id="midi-preset">
               <SelectValue placeholder="Select a preset…" />
@@ -408,7 +400,7 @@ export function MidiSettings() {
               ))}
             </SelectContent>
           </Select>
-        </Field>
+        </SettingRow>
       </div>
 
       {/* Mapping table */}

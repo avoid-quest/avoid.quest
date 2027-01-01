@@ -338,7 +338,7 @@ export function NodeRack({
       {graph.nodes.every(
         (node) => getNodeDefinition(node.type).category === "output"
       ) ? (
-        <EmptyHint className="py-10">Search to add a station</EmptyHint>
+        <EmptyHint className="max-md:my-4">Search to add a station</EmptyHint>
       ) : null}
       {groups.map((group) => (
         <RackSection

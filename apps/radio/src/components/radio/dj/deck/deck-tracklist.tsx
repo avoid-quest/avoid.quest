@@ -185,23 +185,26 @@ export function TracklistView({
         onPlay={playTrack}
         tracks={tracks}
       />
-      <ScrollArea className="border-border-subtle h-40 rounded-md border">
-        <div className="space-y-0.5 p-1">
-          {tracks.map((track, index) => (
-            <TrackRow
-              index={index}
-              isCurrent={index === currentTrackIndex}
-              isPending={
-                !!pendingTrackUrl && getTrackPlayUrl(track) === pendingTrackUrl
-              }
-              // oxlint-disable-next-line react/no-array-index-key -- A playlist can hold the same track twice.
-              key={`${index}:${getTrackKey(track)}`}
-              onPlay={playTrack}
-              track={track}
-            />
-          ))}
-        </div>
-      </ScrollArea>
+      <div className="border-border-subtle h-40 rounded-md border">
+        <ScrollArea className="h-full">
+          <div className="space-y-0.5 p-1">
+            {tracks.map((track, index) => (
+              <TrackRow
+                index={index}
+                isCurrent={index === currentTrackIndex}
+                isPending={
+                  !!pendingTrackUrl &&
+                  getTrackPlayUrl(track) === pendingTrackUrl
+                }
+                // oxlint-disable-next-line react/no-array-index-key -- A playlist can hold the same track twice.
+                key={`${index}:${getTrackKey(track)}`}
+                onPlay={playTrack}
+                track={track}
+              />
+            ))}
+          </div>
+        </ScrollArea>
+      </div>
     </div>
   );
 }

@@ -132,10 +132,7 @@ export function MidiControlWrapper({
 
               <ContextMenuSeparator />
 
-              <ContextMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={removeMapping}
-              >
+              <ContextMenuItem onClick={removeMapping} variant="destructive">
                 Clear mapping
               </ContextMenuItem>
             </>

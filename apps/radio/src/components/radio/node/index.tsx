@@ -266,43 +266,42 @@ export function NodeRadios({ radios }: { radios?: Radio[] }) {
         {isPhone ? (
           <div className="min-h-0 flex-1">{canvas}</div>
         ) : (
-          <ResizablePanelGroup
-            className="border-border min-h-0 flex-1 border-t"
-            {...paneLayout}
-          >
-            <ResizablePanel id="canvas" minSize="50">
-              {canvas}
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel
-              collapsedSize={0}
-              collapsible
-              defaultSize={360}
-              id="rack"
-              maxSize="40"
-              minSize={240}
-              panelRef={inspectorPanel}
-            >
-              <ScrollArea className="h-full">
-                {/* The selected FX's settings take the Rack's place. */}
-                {inspector.nodeId ? (
-                  <div className="w-0 min-w-full px-1.5 py-3">
-                    <NodeInspector
-                      nodeId={inspector.nodeId}
-                      onClose={inspector.close}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex w-0 min-w-full flex-col gap-2 px-1.5 py-3">
-                    <h2 className="text-muted-foreground px-2.5 text-xs font-medium">
-                      Rack
-                    </h2>
-                    {rack}
-                  </div>
-                )}
-              </ScrollArea>
-            </ResizablePanel>
-          </ResizablePanelGroup>
+          <div className="border-border min-h-0 flex-1 border-t">
+            <ResizablePanelGroup {...paneLayout}>
+              <ResizablePanel id="canvas" minSize="50">
+                {canvas}
+              </ResizablePanel>
+              <ResizableHandle />
+              <ResizablePanel
+                collapsedSize={0}
+                collapsible
+                defaultSize={360}
+                id="rack"
+                maxSize="40"
+                minSize={240}
+                panelRef={inspectorPanel}
+              >
+                <ScrollArea className="h-full">
+                  {/* The selected FX's settings take the Rack's place. */}
+                  {inspector.nodeId ? (
+                    <div className="w-0 min-w-full px-1.5 py-3">
+                      <NodeInspector
+                        nodeId={inspector.nodeId}
+                        onClose={inspector.close}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex w-0 min-w-full flex-col gap-2 px-1.5 py-3">
+                      <h2 className="text-muted-foreground px-2.5 text-xs font-medium">
+                        Rack
+                      </h2>
+                      {rack}
+                    </div>
+                  )}
+                </ScrollArea>
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          </div>
         )}
 
         <NodePalette

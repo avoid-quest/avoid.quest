@@ -55,11 +55,14 @@ export function ControlEdge(props: FlowEdgeProps<ControlFlowEdge>) {
               {unapplied ? ` · ${unappliedTag(unapplied)}` : null}
             </PopoverTrigger>
             <PopoverContent
-              className="w-64 p-3"
+              className="w-64"
+              flush
               onKeyDown={keepControlKeys}
               side="top"
             >
-              <ModulationCableControls edgeId={props.id} />
+              <div className="p-3">
+                <ModulationCableControls edgeId={props.id} />
+              </div>
             </PopoverContent>
           </Popover>
         </div>

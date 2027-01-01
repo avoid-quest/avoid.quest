@@ -9,9 +9,6 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-  Field,
-  FieldLabel,
-  FieldTitle,
   Select,
   SelectContent,
   SelectItem,
@@ -29,9 +26,7 @@ import {
   RefreshCwIcon,
   Volume2Icon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { FoldButton } from "@/components/fold-button";
@@ -48,40 +43,7 @@ import {
 } from "@/lib/dj-actions";
 import { playerStore } from "@/lib/player/current";
 
-function AudioSettingRow({
-  title,
-  icon: Icon,
-  controlId,
-  children,
-}: {
-  title: string;
-  icon: LucideIcon;
-  /** The labelled control's id, so the title is its accessible name. */
-  controlId?: string;
-  children: ReactNode;
-}) {
-  const heading = (
-    <>
-      <Icon className="text-muted-foreground size-3.5" />
-      {title}
-    </>
-  );
-  return (
-    <Field
-      className="py-3 sm:grid sm:grid-cols-(--setting-columns) sm:items-center"
-      orientation="horizontal"
-    >
-      {controlId ? (
-        <FieldLabel className="items-center font-medium" htmlFor={controlId}>
-          {heading}
-        </FieldLabel>
-      ) : (
-        <FieldTitle>{heading}</FieldTitle>
-      )}
-      {children}
-    </Field>
-  );
-}
+import { SettingRow } from "./setting-row";
 
 /**
  * Audio settings panel for the main settings form.
@@ -258,7 +220,8 @@ export function AudioSettings() {
       )}
 
       <div className="divide-y">
-        <AudioSettingRow
+        <SettingRow
+          isWide
           controlId={sinkIdSupported ? "main-output" : undefined}
           icon={Volume2Icon}
           title="Main output"
@@ -299,9 +262,9 @@ export function AudioSettings() {
           ) : (
             <p className="text-muted-foreground text-sm">System default</p>
           )}
-        </AudioSettingRow>
+        </SettingRow>
 
-        <AudioSettingRow icon={ClockIcon} title="Main delay">
+        <SettingRow icon={ClockIcon} isWide title="Main delay">
           <div className="flex min-w-0 items-center gap-3">
             <Slider
               aria-label="Main delay"
@@ -327,9 +290,10 @@ export function AudioSettings() {
               Auto
             </Button>
           </div>
-        </AudioSettingRow>
+        </SettingRow>
 
-        <AudioSettingRow
+        <SettingRow
+          isWide
           controlId={sinkIdSupported ? "cue-output" : undefined}
           icon={HeadphonesIcon}
           title="CUE output"
@@ -358,10 +322,10 @@ export function AudioSettings() {
               CUE output requires Chrome or Edge for output device selection.
             </p>
           )}
-        </AudioSettingRow>
+        </SettingRow>
 
         {Boolean(cueOutputId) && (
-          <AudioSettingRow icon={ClockIcon} title="CUE delay">
+          <SettingRow icon={ClockIcon} isWide title="CUE delay">
             <div className="flex min-w-0 items-center gap-3">
               <Slider
                 aria-label="CUE delay"
@@ -379,7 +343,7 @@ export function AudioSettings() {
                 {cueDelayMs} ms
               </span>
             </div>
-          </AudioSettingRow>
+          </SettingRow>
         )}
       </div>
 

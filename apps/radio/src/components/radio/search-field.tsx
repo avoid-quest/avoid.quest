@@ -20,7 +20,6 @@ export function SearchField({
       aria-label={ariaLabel ?? placeholder.replace("…", "")}
       className={className}
       inputClassName={cn(
-        "[&::-webkit-search-cancel-button]:opacity-60 [&::-webkit-search-cancel-button]:grayscale",
         isSearching && "[&::-webkit-search-cancel-button]:hidden",
         inputClassName
       )}

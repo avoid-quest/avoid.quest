@@ -75,7 +75,6 @@ function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
       <DialogContent
         aria-describedby={viewModel.statusId}
         aria-labelledby={viewModel.titleId}
-        className="gap-0 p-0"
         size="md"
       >
         {children}
@@ -86,7 +85,7 @@ function FeedbackDialog({ children, viewModel }: FeedbackDialogSlotProps) {
 
 function FeedbackForm({ children, viewModel }: FeedbackFormSlotProps) {
   return (
-    <form className="grid gap-4 p-4" onSubmit={viewModel.submit}>
+    <form className="grid gap-4" onSubmit={viewModel.submit}>
       {children}
     </form>
   );
@@ -114,7 +113,7 @@ function FeedbackMessageField({ viewModel }: FeedbackMessageFieldSlotProps) {
     <div className="grid gap-2">
       <Label htmlFor={viewModel.bodyId}>{viewModel.copy.messageLabel}</Label>
       <Textarea
-        className="bg-background/60 min-h-32 resize-none"
+        className="min-h-32 resize-none"
         disabled={viewModel.isSubmitting}
         id={viewModel.bodyId}
         onChange={handleBodyChange}

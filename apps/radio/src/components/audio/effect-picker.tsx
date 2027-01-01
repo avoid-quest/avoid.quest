@@ -148,7 +148,6 @@ export function PickerList<TItem extends PickerItem>({
           </InputGroupAddon>
           <AutocompleteInput
             aria-label={placeholder.replace("…", "")}
-            className="[&::-webkit-search-cancel-button]:opacity-60 [&::-webkit-search-cancel-button]:grayscale"
             // The group draws its focus ring for this slot.
             data-slot="input-group-control"
             maxLength={200}
@@ -158,38 +157,42 @@ export function PickerList<TItem extends PickerItem>({
             variant="flush"
           />
         </InputGroup>
-        <AutocompleteEmpty className="text-xs">{emptyText}</AutocompleteEmpty>
+        <AutocompleteEmpty>
+          <span className="block text-xs">{emptyText}</span>
+        </AutocompleteEmpty>
         <AutocompleteList
           aria-label="Search results"
-          className="mt-4 max-h-128 min-h-0 flex-1 space-y-4 p-0 data-empty:hidden"
+          // oxlint-disable-next-line shadcn/no-restyle -- kit: an AutocompleteList is a menu with room around its rows; cards end where the search field does. A flush list would replace this.
+          className="mt-4 max-h-128 min-h-0 flex-1 p-0 data-empty:hidden"
         >
           {(section: PickerSection<TItem>) => (
             <AutocompleteGroup
-              className="space-y-2"
+              className="not-first:mt-4"
               items={section.items}
               key={section.title ?? "items"}
             >
               {section.title ? (
+                // oxlint-disable-next-line shadcn/no-restyle -- kit: an AutocompleteGroupLabel stands over the rows of a menu; this one is a heading over cards, flush with them.
                 <AutocompleteGroupLabel className="p-0 font-medium">
                   {section.title}
                 </AutocompleteGroupLabel>
               ) : null}
               {toRows(section.items, columns).map((row) => (
-                <AutocompleteRow
-                  className="grid grid-cols-1 gap-2 sm:grid-cols-2"
-                  key={row[0]?.id}
-                >
-                  {row.map((item) => (
-                    <AutocompleteItem
-                      className="hover:bg-muted/40 data-highlighted:bg-muted/40 data-highlighted:border-ring data-highlighted:text-card-foreground cursor-pointer flex-row items-start gap-3 p-3 transition-colors"
-                      key={item.id}
-                      onClick={() => onSelect(item)}
-                      render={<Card size="sm" />}
-                      value={item}
-                    >
-                      <PickerCard item={item} />
-                    </AutocompleteItem>
-                  ))}
+                <AutocompleteRow className="not-first:mt-2" key={row[0]?.id}>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {row.map((item) => (
+                      <AutocompleteItem
+                        // oxlint-disable-next-line shadcn/no-restyle -- kit: an AutocompleteItem is a row of a menu; in columns each is a Card that lights up by its edge. An item that is a card would replace this.
+                        className="hover:bg-muted/40 data-highlighted:bg-muted/40 data-highlighted:border-ring data-highlighted:text-card-foreground cursor-pointer flex-row items-start gap-3 p-3 transition-colors"
+                        key={item.id}
+                        onClick={() => onSelect(item)}
+                        render={<Card size="sm" />}
+                        value={item}
+                      >
+                        <PickerCard item={item} />
+                      </AutocompleteItem>
+                    ))}
+                  </div>
                 </AutocompleteRow>
               ))}
             </AutocompleteGroup>

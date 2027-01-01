@@ -15,9 +15,6 @@ import {
   Button,
   buttonVariants,
   DrawerClose,
-  Field,
-  FieldLabel,
-  FieldTitle,
   Switch,
   Tabs,
   TabsContent,
@@ -50,6 +47,7 @@ import { useSettings } from "@/lib/hooks/use-settings";
 import { resetAllSettings } from "@/lib/settings";
 
 import { LoadingFallback, RadioManagement } from "./radio-management";
+import { SettingRow } from "./setting-row";
 
 const ImportExport = lazyWithRetry(() =>
   import("./import-export").then((mod) => ({ default: mod.ImportExport }))
@@ -128,39 +126,6 @@ function getInitialDataPanel(defaultTab?: string): DataPanel {
   return defaultTab === "import" ? "import" : "export";
 }
 
-function SettingRow({
-  title,
-  control,
-  controlId,
-  icon: Icon,
-}: {
-  title: string;
-  control: React.ReactNode;
-  /** The control's id, so the title is its accessible name. Without one the
-   * control must name itself. */
-  controlId?: string;
-  icon?: LucideIcon;
-}) {
-  const content = (
-    <>
-      {Icon ? <Icon className="text-muted-foreground size-3.5" /> : null}
-      {title}
-    </>
-  );
-  return (
-    <Field className="py-3" orientation="horizontal">
-      {controlId ? (
-        <FieldLabel className="items-center font-medium" htmlFor={controlId}>
-          {content}
-        </FieldLabel>
-      ) : (
-        <FieldTitle>{content}</FieldTitle>
-      )}
-      {control}
-    </Field>
-  );
-}
-
 const handleRestoreStateToggle = (checked: boolean) => {
   try {
     setRestoreStateOnLoad(checked);
@@ -180,45 +145,35 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
   };
   return (
     <div className="divide-y">
-      <SettingRow
-        control={
-          <ToggleGroup
-            aria-label="Theme"
-            onValueChange={handleThemeChange}
-            size="sm"
-            spacing={0}
-            value={[theme ?? "system"]}
-            variant="outline"
-          >
-            {THEMES.map(({ icon: Icon, label, value }) => (
-              <ToggleGroupItem className="gap-1.5" key={value} value={value}>
-                <Icon className="size-3.5" />
-                {label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        }
-        title="Theme"
-      />
-      <SettingRow
-        control={
-          <Switch
-            checked={settings.player.restoreStateOnLoad !== false}
-            id="restore-state"
-            onCheckedChange={handleRestoreStateToggle}
-          />
-        }
-        controlId="restore-state"
-        title="Restore playback state"
-      />
-      <SettingRow
-        control={
-          <span className="text-muted-foreground font-mono text-xs">
-            v{__APP_VERSION__}
-          </span>
-        }
-        title="Version"
-      />
+      <SettingRow title="Theme">
+        <ToggleGroup
+          aria-label="Theme"
+          onValueChange={handleThemeChange}
+          size="sm"
+          spacing={0}
+          value={[theme ?? "system"]}
+          variant="outline"
+        >
+          {THEMES.map(({ icon: Icon, label, value }) => (
+            <ToggleGroupItem className="gap-1.5" key={value} value={value}>
+              <Icon className="size-3.5" />
+              {label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </SettingRow>
+      <SettingRow controlId="restore-state" title="Restore playback state">
+        <Switch
+          checked={settings.player.restoreStateOnLoad !== false}
+          id="restore-state"
+          onCheckedChange={handleRestoreStateToggle}
+        />
+      </SettingRow>
+      <SettingRow title="Version">
+        <span className="text-muted-foreground font-mono text-xs">
+          v{__APP_VERSION__}
+        </span>
+      </SettingRow>
       <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 py-3 text-xs">
         <a
           aria-label="avoid.quest on GitHub"

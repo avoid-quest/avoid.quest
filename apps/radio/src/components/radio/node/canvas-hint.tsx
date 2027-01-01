@@ -49,7 +49,7 @@ export function NodeCanvasHint({ graph }: { graph: NodeGraph | null }) {
   }
   if (!hasFilledSource(graph)) {
     return (
-      <EmptyHint className="pointer-events-none absolute inset-x-0 bottom-0 z-10 py-4 md:py-4">
+      <EmptyHint className="pointer-events-none absolute inset-x-0 -bottom-2 z-10">
         <FirstStep graph={graph} />
       </EmptyHint>
     );

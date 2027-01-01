@@ -17,6 +17,7 @@ import {
 } from "@avoid.quest/ui";
 import { ArrowUpRightIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { ComponentProps } from "react";
 
 import type { Radio } from "@/lib/audio";
 import { isLiveRadioSource } from "@/lib/audio/playback/radio-source-kind";
@@ -81,6 +82,23 @@ function Artwork({
       priority={place !== "card"}
       src={pictureOf(metadata, place)}
       title={radio.name}
+    />
+  );
+}
+
+/** The picture as what opens Details, for the `render` of a `DialogTrigger`. */
+function ArtworkButton({
+  isFeatured,
+  ...props
+}: Omit<ComponentProps<"button">, "className"> & { isFeatured: boolean }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "focus-visible:ring-ring/50 block shrink-0 rounded-md transition-opacity outline-none hover:opacity-90 focus-visible:ring-3",
+        isFeatured && "rounded-xl lg:rounded-2xl"
+      )}
     />
   );
 }
@@ -204,8 +222,8 @@ function NowPlayingDetailsContent({
   return (
     <>
       <div className="border-border-subtle flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
-        <DialogDescription className="text-xs font-medium">
-          {aboutLabel}
+        <DialogDescription>
+          <span className="block text-xs font-medium">{aboutLabel}</span>
         </DialogDescription>
         <DialogClose
           render={
@@ -233,11 +251,10 @@ function NowPlayingDetailsContent({
               {hasNowPlaying ? (
                 <p className="text-muted-foreground text-xs">{radio.name}</p>
               ) : null}
-              <DialogTitle
-                className="text-2xl leading-tight tracking-tight break-words sm:text-3xl"
-                dir="auto"
-              >
-                {title}
+              <DialogTitle dir="auto">
+                <span className="block text-2xl leading-tight tracking-tight break-words sm:text-3xl">
+                  {title}
+                </span>
               </DialogTitle>
               {subtitle ? (
                 <p
@@ -299,7 +316,8 @@ function NowPlayingDetailsContent({
 function NowPlayingDetails(props: NowPlayingDetailsProps) {
   return (
     <DialogContent
-      className="flex flex-col gap-0 overflow-hidden p-0"
+      className="flex flex-col overflow-hidden"
+      flush
       size="3xl"
       showCloseButton={false}
     >
@@ -536,14 +554,10 @@ function StationNowPlaying({
           <div className="relative shrink-0">
             <DialogTrigger
               render={
-                <button
+                <ArtworkButton
                   aria-label={`Details for ${identity.title}`}
-                  className={cn(
-                    "focus-visible:ring-ring/50 block shrink-0 rounded-md transition-opacity outline-none hover:opacity-90 focus-visible:ring-3",
-                    featured && "rounded-xl lg:rounded-2xl"
-                  )}
+                  isFeatured={featured}
                   title={`View details for ${identity.title}`}
-                  type="button"
                 />
               }
             >

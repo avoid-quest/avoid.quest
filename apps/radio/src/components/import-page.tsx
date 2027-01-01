@@ -134,34 +134,36 @@ export function ImportPage() {
         <CardHeader>
           <CardTitle>Preview</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 text-sm tabular-nums">
-            <div>
-              <span className="text-muted-foreground">New:</span>
-              <span className="ml-2 font-medium">
-                {importPreview.newRadios}
-              </span>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4 text-sm tabular-nums">
+              <div>
+                <span className="text-muted-foreground">New:</span>
+                <span className="ml-2 font-medium">
+                  {importPreview.newRadios}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Updated:</span>
+                <span className="ml-2 font-medium">
+                  {importPreview.updatedRadios}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Unchanged:</span>
+                <span className="ml-2 font-medium">
+                  {importPreview.unchangedRadios}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Settings:</span>
+                <span className="ml-2 font-medium">
+                  {importPreview.settingsChanged ? "Changed" : "No change"}
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="text-muted-foreground">Updated:</span>
-              <span className="ml-2 font-medium">
-                {importPreview.updatedRadios}
-              </span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Unchanged:</span>
-              <span className="ml-2 font-medium">
-                {importPreview.unchangedRadios}
-              </span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Settings:</span>
-              <span className="ml-2 font-medium">
-                {importPreview.settingsChanged ? "Changed" : "No change"}
-              </span>
-            </div>
+            <ImportPatchPreview patch={importPreview.nodePatch} />
           </div>
-          <ImportPatchPreview patch={importPreview.nodePatch} />
         </CardContent>
       </Card>
 
@@ -172,52 +174,57 @@ export function ImportPage() {
             Choose how you want to import this configuration:
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <RadioGroup onValueChange={handleImportModeChange} value={importMode}>
-            <div className="space-y-3">
-              <div className="flex items-start space-x-3 rounded-lg border p-3">
-                <RadioGroupItem className="mt-1" id="merge" value="merge" />
-                <div className="space-y-1">
-                  <Label className="font-medium" htmlFor="merge">
-                    Merge
-                  </Label>
-                  <p className="text-muted-foreground text-sm">
-                    Update matching stations, add new ones hidden.
-                  </p>
+        <CardContent>
+          <div className="space-y-4">
+            <RadioGroup
+              onValueChange={handleImportModeChange}
+              value={importMode}
+            >
+              <div className="space-y-3">
+                <div className="flex items-start space-x-3 rounded-lg border p-3">
+                  <RadioGroupItem className="mt-1" id="merge" value="merge" />
+                  <div className="space-y-1">
+                    <Label htmlFor="merge">Merge</Label>
+                    <p className="text-muted-foreground text-sm">
+                      Update matching stations, add new ones hidden.
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-start space-x-3 rounded-lg border p-3">
-                <RadioGroupItem className="mt-1" id="replace" value="replace" />
-                <div className="space-y-1">
-                  <Label className="font-medium" htmlFor="replace">
-                    Replace
-                  </Label>
-                  <p className="text-muted-foreground text-sm">
-                    Overwrite the station list.
-                  </p>
+                <div className="flex items-start space-x-3 rounded-lg border p-3">
+                  <RadioGroupItem
+                    className="mt-1"
+                    id="replace"
+                    value="replace"
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="replace">Replace</Label>
+                    <p className="text-muted-foreground text-sm">
+                      Overwrite the station list.
+                    </p>
+                  </div>
                 </div>
               </div>
+            </RadioGroup>
+
+            <Separator />
+
+            <div className="flex gap-3">
+              <Button
+                className="flex-1"
+                disabled={isImporting}
+                onClick={handleApplyImport}
+              >
+                {isImporting ? "Importing…" : "Apply import"}
+              </Button>
+              <Button
+                disabled={isImporting}
+                onClick={handleCancel}
+                variant="outline"
+              >
+                Cancel
+              </Button>
             </div>
-          </RadioGroup>
-
-          <Separator />
-
-          <div className="flex gap-3">
-            <Button
-              className="flex-1"
-              disabled={isImporting}
-              onClick={handleApplyImport}
-            >
-              {isImporting ? "Importing…" : "Apply import"}
-            </Button>
-            <Button
-              disabled={isImporting}
-              onClick={handleCancel}
-              variant="outline"
-            >
-              Cancel
-            </Button>
           </div>
         </CardContent>
       </Card>

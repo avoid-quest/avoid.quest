@@ -52,6 +52,14 @@
   }
 }
 
+@layer base {
+  /* The browser's own cross is blue. */
+  ::-webkit-search-cancel-button {
+    filter: grayscale(100%);
+    opacity: 0.6;
+  }
+}
+
 /* They have no look here, and are named for the linter, which knows the classes of this file only: what
    React Flow leaves alone, and the ports that node-mode.css draws once Node mode loads. */
 .react-flow,

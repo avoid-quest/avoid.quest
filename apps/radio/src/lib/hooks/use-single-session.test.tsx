@@ -14,6 +14,7 @@ import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+import { standIn } from "@/lib/test-values";
 
 import { useSingleSession } from "./use-single-session";
 
@@ -52,10 +53,10 @@ afterEach(() => {
 
 test("tells the player of the station only after the screen has been drawn", async () => {
   const rebindStation = mock(() => Promise.resolve());
-  modes.single = {
+  modes.single = standIn<NonNullable<typeof modes.single>>({
     rebindStation,
     releaseStation: rebindStation,
-  } as unknown as NonNullable<typeof modes.single>;
+  });
   const gone = renderHook(useSingleSession);
   gone.unmount();
   renderHook(useSingleSession);
@@ -65,10 +66,10 @@ test("tells the player of the station only after the screen has been drawn", asy
 });
 
 test("shows what this page plays, also once a reset has taken what was saved", () => {
-  modes.single = {
+  modes.single = standIn<NonNullable<typeof modes.single>>({
     rebindStation: nothing,
     releaseStation: nothing,
-  } as unknown as NonNullable<typeof modes.single>;
+  });
   const { result } = renderHook(useSingleSession);
   expect(result.current).toMatchObject({ currentRadio: { id: "theirs" } });
   const ours = { currentRadio: { id: "ours" }, isPlaying: true, volume: 0.7 };

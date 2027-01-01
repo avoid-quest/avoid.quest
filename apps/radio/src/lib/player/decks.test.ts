@@ -30,19 +30,22 @@ import {
 import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import { PLATFORM_ITEMS } from "@/lib/dj-library-sources";
 import { getDeckA, getMixer } from "@/lib/hooks/use-dj-state";
+import type { OutputRoutingSettings } from "@/lib/output-routing";
 import { PlatformUnreachableError } from "@/lib/platform-stream-refresh";
+import type { PlatformMetadata } from "@/lib/platform-types";
 import { djDesk } from "@/lib/stores/dj-desk-store";
 import { getDjError, setDjError } from "@/lib/stores/dj-runtime-store";
 import { getPlaybackChannelRuntime } from "@/lib/stores/playback-runtime-store";
+import { standIn } from "@/lib/test-values";
 
 import { createDecks } from "./decks";
 import type { DecksOptions } from "./decks";
 import { DESK_KEY, forgetDesk } from "./desk-key";
 import { CHROME, openFake, pretendBrowser } from "./fake-player";
 
-const SPEAKERS = {
+const SPEAKERS: OutputRoutingSettings = {
   cueDelayMs: 0,
-  cueOutputId: null as string | null,
+  cueOutputId: null,
   mainDelayMs: 0,
   mainOutputId: "default",
 };
@@ -262,9 +265,9 @@ describe("what a deck plays", () => {
     const { a, decks } = openDecks({
       loadItem: (_url, options) => {
         signals.push(options?.signal);
-        return new Promise((resolve) => {
-          answers.push(resolve);
-        });
+        const answer = Promise.withResolvers<LoadedItem>();
+        answers.push(answer.resolve);
+        return answer.promise;
       },
     });
     const url = "https://radio.example/file.mp3";
@@ -343,11 +346,11 @@ describe("an album", () => {
     await a.load({
       autoPlay: true,
       radio: {
-        ...(now as Radio),
-        platformMetadata: {
+        ...now,
+        platformMetadata: standIn<PlatformMetadata>({
           ...now.platformMetadata,
           currentTrackIndex: 2,
-        } as Radio["platformMetadata"],
+        }),
       },
       streamUrl: "yt:three",
       type: "track-url",
@@ -805,17 +808,18 @@ describe("a microphone or a shared tab", () => {
   });
 });
 
-describe("files", () => {
-  const file = (name: string) => new File([], `${name}.mp3`);
-  const loadFile = (given: File) =>
-    given.name.startsWith("broken")
-      ? Promise.reject(new Error("Failed to load audio file: broken"))
-      : Promise.resolve(fileNamed(given.name.replace(".mp3", "")));
+const file = (name: string) => new File([], `${name}.mp3`);
 
+const loadAny = (given: File) =>
+  given.name.startsWith("broken")
+    ? Promise.reject(new Error("Failed to load audio file: broken"))
+    : Promise.resolve(fileNamed(given.name.replace(".mp3", "")));
+
+describe("files", () => {
   test("are on their deck again when DJ mode comes back, until something else is", async () => {
     const releaseFileUrl = mock((_url: string) => undefined);
     const { a, close, keep, open, player, say } = openDecks({
-      loadFile,
+      loadFile: loadAny,
       releaseFileUrl,
     });
     const comeBack = () => {
@@ -844,7 +848,7 @@ describe("files", () => {
 
   test("that gave way to another one don't wait for DJ mode to come back", async () => {
     const releaseFileUrl = mock((_url: string) => undefined);
-    const { a, close, say } = openDecks({ loadFile, releaseFileUrl });
+    const { a, close, say } = openDecks({ loadFile: loadAny, releaseFileUrl });
     await a.load({ file: file("one"), type: "file" });
     say("deck-a", { status: "playing" });
     await a.load({ file: file("two"), type: "file" });
@@ -855,7 +859,7 @@ describe("files", () => {
 
   test("keep their address until no deck plays them", async () => {
     const releaseFileUrl = mock((_url: string) => undefined);
-    const { a, say } = openDecks({ loadFile, releaseFileUrl });
+    const { a, say } = openDecks({ loadFile: loadAny, releaseFileUrl });
     await a.load({ file: file("one"), type: "file" });
     say("deck-a", { status: "playing" });
     await a.load({ file: file("two"), type: "file" });
@@ -868,7 +872,7 @@ describe("files", () => {
   });
 
   test("tell their form what is wrong with them, and the deck stays as it is", async () => {
-    const { a } = openDecks({ loadFile });
+    const { a } = openDecks({ loadFile: loadAny });
     await a.load({ radio: station("one"), type: "library" });
     expect(await a.load({ file: file("broken"), type: "file" })).toEqual({
       message: "Failed to load audio file: broken",
@@ -908,7 +912,7 @@ describe("files", () => {
   });
 
   test("are off the deck after a reload, as their address is gone", async () => {
-    const first = openDecks({ loadFile });
+    const first = openDecks({ loadFile: loadAny });
     await first.a.load({ file: file("one"), type: "file" });
     first.a.change({ enabled: true, type: "repeat" });
     first.a.change({ pan: 0.5, type: "pan" });
@@ -916,14 +920,14 @@ describe("files", () => {
     updatePlaybackChannel("dj", "deck-a", (deck) => {
       deck.position = 33;
     });
-    openDecks({ loadFile });
+    openDecks({ loadFile: loadAny });
     expect(saved()).toMatchObject({ pan: 0.5, radio: null, repeat: false });
     expect(saved()?.position).toBeUndefined();
     expect(runtime().soundId).toBeNull();
   });
 
   test("a folder plays from its first file, and goes on", async () => {
-    const { a, player } = openDecks({ loadFile });
+    const { a, player } = openDecks({ loadFile: loadAny });
     a.change({ enabled: false, type: "autoplay" });
     await a.load({ files: [file("b"), file("a")], type: "files" });
     const { playOn, queue } = player.mix.channels["deck-a"] ?? {};
@@ -935,26 +939,38 @@ describe("files", () => {
   });
 });
 
-describe("two tabs", () => {
-  /** This tab loads a station, and leaves the page. Then the other one does something. */
-  const leave = async (theirs: Partial<Radio> | null) => {
-    const { a, close, keep, player } = openDecks();
-    await a.load({ radio: station("mine"), type: "library" });
-    a.change({ pan: 0.5, type: "pan" });
-    player.set("crossfader", 0.1);
-    keep();
-    close();
-    updatePlaybackSession("dj", (draft) => {
-      draft.crossfadePosition = 1;
-    });
-    updatePlaybackChannel("dj", "deck-a", (draft) => {
-      draft.pan = 0;
-      draft.radio = theirs && { ...station("theirs"), ...theirs };
-    });
-  };
-  const onDeck = ({ player }: ReturnType<typeof openDecks>) =>
-    current(player.mix.channels["deck-a"]?.queue ?? emptyQueue)?.radio.id;
+/** This tab loads a station, and leaves the page. Then the other one does something. */
+const leave = async (theirs: Partial<Radio> | null) => {
+  const { a, close, keep, player } = openDecks();
+  await a.load({ radio: station("mine"), type: "library" });
+  a.change({ pan: 0.5, type: "pan" });
+  player.set("crossfader", 0.1);
+  keep();
+  close();
+  updatePlaybackSession("dj", (draft) => {
+    draft.crossfadePosition = 1;
+  });
+  updatePlaybackChannel("dj", "deck-a", (draft) => {
+    draft.pan = 0;
+    draft.radio = theirs && { ...station("theirs"), ...theirs };
+  });
+};
 
+const onDeck = ({ player }: ReturnType<typeof openDecks>) =>
+  current(player.mix.channels["deck-a"]?.queue ?? emptyQueue)?.radio.id;
+
+const loadMine = () => Promise.resolve(fileNamed("mine"));
+
+const reset = () =>
+  updatePlaybackSession("dj", (draft) => {
+    // Another one than before, as it began at another time.
+    draft.startedAt = (draft.startedAt ?? 0) + 1;
+    for (const deck of draft.channels) {
+      deck.radio = null;
+    }
+  });
+
+describe("two tabs", () => {
   test.each([
     ["emptied it", null],
     ["put something else there", {}],
@@ -979,26 +995,16 @@ describe("two tabs", () => {
 
   test("a file that went with the page doesn't take the other tab's song along", async () => {
     using _storage = withStorage(undefined, "sessionStorage");
-    const loadFile = () => Promise.resolve(fileNamed("mine"));
-    const { a, close, keep } = openDecks({ loadFile });
+    const { a, close, keep } = openDecks({ loadFile: loadMine });
     await a.load({ file: new File([], "mine.mp3"), type: "file" });
     keep();
     close();
     updatePlaybackChannel("dj", "deck-a", (draft) => {
       draft.radio = station("theirs");
     });
-    expect(onDeck(openDecks({ loadFile }))).toBeUndefined();
+    expect(onDeck(openDecks({ loadFile: loadMine }))).toBeUndefined();
     expect(saved()?.radio?.id).toBe("theirs");
   });
-
-  const reset = () =>
-    updatePlaybackSession("dj", (draft) => {
-      // Another one than before, as it began at another time.
-      draft.startedAt = (draft.startedAt ?? 0) + 1;
-      for (const deck of draft.channels) {
-        deck.radio = null;
-      }
-    });
 
   test("a Reset while DJ mode is on here empties the decks for when it comes back", async () => {
     using _storage = withStorage(undefined, "sessionStorage");
@@ -1064,6 +1070,11 @@ describe("two tabs", () => {
       expect(onDeck(openDecks())).toBe("theirs");
     }
   );
+});
+
+const failed = (code: "DEVICE_FAILED" | "USER_GESTURE_REQUIRED") => ({
+  error: new AudioRoutingError({ code, message: "The speaker is busy" }),
+  state: "failed" as const,
 });
 
 describe("what the screen shows", () => {
@@ -1330,10 +1341,6 @@ describe("what the screen shows", () => {
     expect(getDjError()).toContain("headphones were unplugged");
     sayOutputs({ cue: { state: "running" }, main: { state: "running" } });
     expect(getDjError()).toBeNull();
-    const failed = (code: "DEVICE_FAILED" | "USER_GESTURE_REQUIRED") => ({
-      error: new AudioRoutingError({ code, message: "The speaker is busy" }),
-      state: "failed" as const,
-    });
     // The next tap opens it.
     sayOutputs({ main: failed("USER_GESTURE_REQUIRED") });
     expect(getDjError()).toBeNull();

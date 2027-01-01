@@ -112,7 +112,7 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     const cue = view.getByRole("combobox", { name: "CUE output" });
     expect(cue.textContent).not.toContain("Unplugged");
     act(() => {
-      modes.player = {} as NonNullable<typeof modes.player>;
+      modes.player = standIn<NonNullable<typeof modes.player>>({});
     });
     expect(cue.textContent).toContain("Unplugged");
     act(() => {

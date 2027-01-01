@@ -6,6 +6,7 @@ import type {
   EffectType,
   FrequencySplitConfig,
 } from "@/lib/audio/effects/types";
+import { standIn } from "@/lib/test-values";
 
 import {
   branchBaseGain,
@@ -29,12 +30,12 @@ import type { NodeGraph, NodeGraphInput } from "./schema";
 type NodeInput = NodeGraphInput["nodes"][number];
 
 function split(id: string, type: EffectType): NodeInput {
-  return {
+  return standIn<NodeInput>({
     data: { effect: createNodeEffectConfig(type, id) },
     id,
     position: { x: 0, y: 0 },
     type,
-  } as NodeInput;
+  });
 }
 
 function out(source: string, port: string, target = "speakers") {
@@ -67,7 +68,11 @@ function nodeOf(graph: NodeGraph, id: string): SplitNode {
 }
 
 function bandsOf(graph: NodeGraph, id: string): FrequencySplitConfig {
-  return nodeOf(graph, id).data.effect as FrequencySplitConfig;
+  const { effect } = nodeOf(graph, id).data;
+  if (effect.type !== "FrequencySplit") {
+    throw new Error("Expected a Band Split");
+  }
+  return effect;
 }
 
 describe("branch base gain", () => {

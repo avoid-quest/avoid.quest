@@ -22,7 +22,7 @@ export function testNetwork(
   } = {}
 ) {
   const calls: string[] = [];
-  const fetchImpl = Object.assign(
+  const fetchImpl = asFetch(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = urlOf(input);
       const { hostname, searchParams } = new URL(url);
@@ -36,8 +36,7 @@ export function testNetwork(
           ? { Answer: [{ TTL: 300, data: address, type: 1 }], Status: 0 }
           : { Authority: [{ TTL: 300, type: 6 }], Status: 0 }
       );
-    },
-    { preconnect: () => undefined }
+    }
   );
   return { calls, fetchImpl };
 }

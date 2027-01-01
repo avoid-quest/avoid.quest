@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { asFetch } from "@/lib/metadata/test-network";
+
 import { handleEpisodeRequest, relayEpisode } from "./episode-relay";
 import {
   openList,
@@ -48,9 +50,7 @@ function sites(answers: Record<string, (url: URL, init: Request) => Response>) {
         : new Response("gone", { status: 404 })
     );
   };
-  const runtime = makeMetadataRuntime(
-    Object.assign(answer, { preconnect: () => undefined })
-  );
+  const runtime = makeMetadataRuntime(asFetch(answer));
   return { asked, run: runtime.runPromise };
 }
 

@@ -26,6 +26,7 @@ import { useSettings } from "@/lib/hooks/use-settings";
 
 // Unknown on the server, so nothing renders as new before hydration.
 const getServerSeenAt = (): ChangelogSeenAt => undefined;
+const importEntries = () => import("virtual:changelog");
 
 function formatEntryDate(iso: string) {
   const date = new Date(iso);
@@ -69,7 +70,7 @@ export function WhatsNew() {
       return;
     }
     setLoadError(false);
-    import("virtual:changelog")
+    importEntries()
       .then((module) => setEntries(module.default))
       .catch(() => setLoadError(true));
   };

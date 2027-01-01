@@ -100,6 +100,22 @@ if (process.env.AVOID_QUEST_AUDIO_SETTINGS) {
     expect(await options()).toEqual(plain);
   });
 
+  test("one that is gone gets its name once a mode is on, with the settings open since before", async () => {
+    saveOutputSettings({ cueOutputId: "phones", mainOutputId: "hall" });
+    const view = render(<AudioSettings />);
+    await settle();
+    const cue = view.getByRole("combobox", { name: "CUE output" });
+    expect(cue.textContent).not.toContain("Unplugged");
+    act(() => {
+      modes.player = {} as NonNullable<typeof modes.player>;
+    });
+    expect(cue.textContent).toContain("Unplugged");
+    act(() => {
+      modes.player = undefined;
+    });
+    expect(cue.textContent).not.toContain("Unplugged");
+  });
+
   test("a letter on the closed list picks a speaker, as the mouse does", async () => {
     modes.player = {} as NonNullable<typeof modes.player>;
     saveOutputSettings({ cueOutputId: "hall", mainOutputId: "default" });

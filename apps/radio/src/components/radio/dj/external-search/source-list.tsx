@@ -83,9 +83,10 @@ export function SourceList({
     isFetchingNextPage,
     isPending,
     items,
-    title = list.title,
+    title: foundTitle,
     total,
   } = useSourceList(list.url);
+  const title = foundTitle ?? list.title;
   const count = total ?? (hasNextPage ? undefined : items.length);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">

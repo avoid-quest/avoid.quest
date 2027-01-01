@@ -154,9 +154,8 @@ export function SettingsForm({
       toast.success("Stations and playback reset");
     } catch {
       toast.error("Couldn't reset");
-    } finally {
-      setIsResetting(false);
     }
+    setIsResetting(false);
   };
   // The section list is a column from md up: arrow keys follow its layout.
   const isMobile = useIsMobile();

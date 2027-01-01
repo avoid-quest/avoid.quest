@@ -39,8 +39,10 @@ export function DeckNextLine({
     if (hasFocus.current && (isInLine ? saysSomethingElse : isLost)) {
       line.current?.closest<HTMLElement>('[role="group"]')?.focus();
     }
-    hasFocus.current &&=
-      line.current?.contains(document.activeElement) ?? false;
+    if (hasFocus.current) {
+      hasFocus.current =
+        line.current?.contains(document.activeElement) ?? false;
+    }
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- "Load" goes away when the deck plays, maybe with the focus
   }, [state, canLoad]);
 

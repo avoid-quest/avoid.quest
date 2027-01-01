@@ -203,9 +203,8 @@ export function RadioManagement() {
       await updateRadio(String(radio.id), { enabled });
     } catch (error) {
       toast.error(whyNotSaved(error, "Couldn't update station"));
-    } finally {
-      setIsUpdating(false);
     }
+    setIsUpdating(false);
   };
 
   const handleReorder = (reorderedRadios: Radio[]) => {
@@ -219,9 +218,8 @@ export function RadioManagement() {
       reorderRadios(orderedIds);
     } catch {
       toast.error("Couldn't reorder stations");
-    } finally {
-      setIsUpdating(false);
     }
+    setIsUpdating(false);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -267,10 +265,9 @@ export function RadioManagement() {
       toast.success(`Deleted "${deleteConfirm.name}"`);
     } catch (error) {
       toast.error(whyNotSaved(error, "Couldn't delete station"));
-    } finally {
-      setIsUpdating(false);
-      setDeleteConfirm(null);
     }
+    setIsUpdating(false);
+    setDeleteConfirm(null);
   };
   const handleCancelDelete = () => {
     setDeleteConfirm(null);

@@ -208,6 +208,7 @@ export function SyncDialog({
       return;
     }
     setIsApplying(true);
+    let isSaved = false;
     try {
       const filteredChanges: SyncChanges = {
         additions: changes.additions.filter((a) =>
@@ -220,17 +221,18 @@ export function SyncDialog({
         ),
       };
       await onApply(filteredChanges);
+      isSaved = true;
     } catch (error) {
       toast.error(
         whyNotSaved(error, "Couldn't update stations. Please try again.")
       );
-      return;
-    } finally {
-      setIsApplying(false);
     }
+    setIsApplying(false);
     // Only dismiss unselected additions after the library was saved.
-    dismissSkipped(selectedAdditions, selectedUpdates);
-    onOpenChange(false);
+    if (isSaved) {
+      dismissSkipped(selectedAdditions, selectedUpdates);
+      onOpenChange(false);
+    }
   };
 
   const handleSkip = () => {

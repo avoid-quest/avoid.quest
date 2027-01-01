@@ -23,6 +23,8 @@ const SyncDialog = lazyWithRetry(() =>
   }))
 );
 
+const importRootBootstrap = () => import("@/lib/root/root-bootstrap");
+
 function RootPending() {
   return <RadioLoadingSkeleton phase="database" />;
 }
@@ -130,8 +132,7 @@ function RootContent() {
 
   const handleApplySyncChanges = async (changes: SyncChanges) => {
     try {
-      const { applyRootSyncChanges } =
-        await import("@/lib/root/root-bootstrap");
+      const { applyRootSyncChanges } = await importRootBootstrap();
       await applyRootSyncChanges(changes);
     } catch (error) {
       captureError(error, {

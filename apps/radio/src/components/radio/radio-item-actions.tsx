@@ -88,16 +88,18 @@ export function RadioItemActions({
 
   const show = async (enabled: boolean): Promise<boolean> => {
     setIsUpdating(true);
+    let isDone = false;
     try {
       await updateRadio(String(radio.id), { enabled });
-      onToggle?.(radio, enabled);
-      return true;
+      if (onToggle) {
+        onToggle(radio, enabled);
+      }
+      isDone = true;
     } catch (error) {
       toast.error(whyNotSaved(error, "Couldn't update station"));
-      return false;
-    } finally {
-      setIsUpdating(false);
     }
+    setIsUpdating(false);
+    return isDone;
   };
 
   const handleToggle = async (event: React.MouseEvent) => {

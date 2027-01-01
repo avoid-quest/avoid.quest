@@ -29,6 +29,8 @@ type RadioFromUrlTabProps = {
   onSuccess: () => void;
 };
 
+const firstStreamUrl = ({ streams }: StationPage) => streams[0]?.url ?? "";
+
 function missingFields({ description, logoUrl, name, streams }: StationPage) {
   return [
     !name && "Name",
@@ -228,22 +230,20 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
 
     try {
       const result = await stationPage({ data: { url: url.trim() } });
-      if (!result.ok) {
+      if (result.ok) {
+        setFetchedSource(url);
+        setScrapedData(result.data);
+        setName(result.data.name);
+        setStreamUrl(firstStreamUrl(result.data));
+        setLogoUrl(result.data.logoUrl);
+        setDescription(result.data.description);
+      } else {
         setError("Couldn't reach that site");
-        return;
       }
-
-      setFetchedSource(url);
-      setScrapedData(result.data);
-      setName(result.data.name);
-      setStreamUrl(result.data.streams[0]?.url ?? "");
-      setLogoUrl(result.data.logoUrl);
-      setDescription(result.data.description);
     } catch {
       setError("Couldn't reach that site");
-    } finally {
-      setIsLoading(false);
     }
+    setIsLoading(false);
   };
 
   const handleAdd = async () => {
@@ -268,22 +268,20 @@ export function RadioFromUrlTab({ onSuccess }: RadioFromUrlTabProps) {
         origin: "website",
       });
 
-      if (!result.ok) {
+      if (result.ok) {
+        notifyStationSave(result.data, `Added "${name.trim()}"`);
+        onSuccess();
+      } else {
         toast.error(result.error.message);
-        return;
       }
-
-      notifyStationSave(result.data, `Added "${name.trim()}"`);
-      onSuccess();
     } catch (saveError) {
       captureError(saveError, {
         operation: "radio-from-url.add",
         surface: "ui",
       });
       toast.error("Couldn't add station");
-    } finally {
-      setIsAdding(false);
     }
+    setIsAdding(false);
   };
 
   const handleUrlChange = (event: React.ChangeEvent<HTMLInputElement>) => {

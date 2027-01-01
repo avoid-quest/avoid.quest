@@ -60,14 +60,8 @@ export function StationRowSkeletons() {
 }
 
 export function SingleRadioLoadingSkeleton({
-  search = <Skeleton className="h-8 w-full" />,
-  stations = (
-    <div className="flex flex-col gap-1 px-1.5">
-      {ROWS.map((row) => (
-        <StationRowSkeleton key={row} />
-      ))}
-    </div>
-  ),
+  search,
+  stations,
 }: {
   search?: React.ReactNode;
   stations?: React.ReactNode;
@@ -93,8 +87,22 @@ export function SingleRadioLoadingSkeleton({
           </div>
         </section>
         <section className="border-border-subtle flex min-h-0 w-full min-w-0 flex-1 flex-col lg:w-80 lg:flex-none lg:shrink-0 lg:border-r xl:w-96">
-          <div className="px-3 py-2">{search}</div>
-          {stations}
+          <div className="px-3 py-2">
+            {search === undefined ? (
+              <Skeleton className="h-8 w-full" />
+            ) : (
+              search
+            )}
+          </div>
+          {stations === undefined ? (
+            <div className="flex flex-col gap-1 px-1.5">
+              {ROWS.map((row) => (
+                <StationRowSkeleton key={row} />
+              ))}
+            </div>
+          ) : (
+            stations
+          )}
         </section>
         <section className="hidden min-h-0 flex-1 items-center justify-center p-6 lg:flex">
           <div className="flex w-full max-w-lg flex-col items-center gap-5">

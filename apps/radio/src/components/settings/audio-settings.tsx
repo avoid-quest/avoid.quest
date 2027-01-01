@@ -19,6 +19,7 @@ import {
   SelectValue,
   AudioSlider as Slider,
 } from "@avoid.quest/ui";
+import { useSelector } from "@tanstack/react-store";
 import {
   ChevronDownIcon,
   ClockIcon,
@@ -44,7 +45,7 @@ import {
   setCueOutputDelay,
   setMainOutputDelay,
 } from "@/lib/dj-actions";
-import { modes } from "@/lib/player/current";
+import { playerStore } from "@/lib/player/current";
 
 /**
  * Audio settings panel for the main settings form.
@@ -60,6 +61,8 @@ export function AudioSettings() {
     requestPermission,
     refreshDevices,
   } = useAudioDevices();
+
+  const isModeOn = useSelector(playerStore, (player) => player !== undefined);
 
   // Get current settings
   const audioSettings = getAudioSettings();
@@ -83,7 +86,7 @@ export function AudioSettings() {
     ...outputDevices
       .filter(({ deviceId }) => deviceId && deviceId !== taken)
       .map(({ deviceId, label }) => ({ label, value: deviceId })),
-    ...(modes.player &&
+    ...(isModeOn &&
     permissionState === "granted" &&
     chosen !== null &&
     chosen !== "default" &&
@@ -185,9 +188,8 @@ export function AudioSettings() {
       toast.success("Audio diagnostic ready to copy");
     } catch {
       toast.error("Couldn't capture audio diagnostic");
-    } finally {
-      setIsCapturingDiagnostic(false);
     }
+    setIsCapturingDiagnostic(false);
   };
   let diagnosticLabel = "Capture audio diagnostic";
   if (isCapturingDiagnostic) {

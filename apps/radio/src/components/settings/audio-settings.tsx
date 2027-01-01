@@ -34,6 +34,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
+import { FoldButton } from "@/components/fold-button";
 import { useAudioDevices } from "@/lib/audio";
 import { captureAudioDiagnostic } from "@/lib/audio/audio-diagnostic";
 import { isSinkIdSupported } from "@/lib/audio/utils";
@@ -383,20 +384,24 @@ export function AudioSettings() {
       </div>
 
       <Collapsible>
-        <CollapsibleTrigger className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex items-center gap-1.5 rounded text-xs outline-none focus-visible:ring-3">
-          <ChevronDownIcon className="size-3.5 transition-transform group-data-panel-open:rotate-180" />
-          Troubleshooting
+        <CollapsibleTrigger render={<FoldButton className="group" />}>
+          <span className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs">
+            <ChevronDownIcon className="size-3.5 transition-transform group-data-panel-open:rotate-180" />
+            Troubleshooting
+          </span>
         </CollapsibleTrigger>
-        <CollapsibleContent className="pt-3">
-          <Button
-            disabled={isCapturingDiagnostic}
-            onClick={handleDiagnostic}
-            size="sm"
-            variant="outline"
-          >
-            <CopyIcon className="size-3.5" />
-            {diagnosticLabel}
-          </Button>
+        <CollapsibleContent>
+          <div className="pt-3">
+            <Button
+              disabled={isCapturingDiagnostic}
+              onClick={handleDiagnostic}
+              size="sm"
+              variant="outline"
+            >
+              <CopyIcon className="size-3.5" />
+              {diagnosticLabel}
+            </Button>
+          </div>
         </CollapsibleContent>
       </Collapsible>
     </div>

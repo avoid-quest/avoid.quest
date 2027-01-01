@@ -67,7 +67,6 @@ export function LoadedDeckContent({
               <DeckChannelStrip />
             </div>
             <Accordion
-              className="space-y-1"
               defaultValue={effects.length > 0 ? ["effects"] : []}
               multiple
             >
@@ -96,11 +95,7 @@ export function LoadedDeckContent({
     <div className="flex h-full min-h-0 flex-col gap-2">
       <DeckTransport nowPlaying={metadata} />
       <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
-        <Accordion
-          className="w-full min-w-0 space-y-1"
-          defaultValue={["effects"]}
-          multiple
-        >
+        <Accordion className="min-w-0" defaultValue={["effects"]} multiple>
           {hasTracklist && tracks ? (
             <AccordionSection
               title={`Tracks (${currentTrackIndex + 1}/${tracks.length})`}

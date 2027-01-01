@@ -222,11 +222,11 @@ export function DjConsoleMobile({
 
       {/* Deck tabs */}
       <Tabs onValueChange={handleDeckTabChange} value={mobileTab}>
-        <TabsList className="grid w-full shrink-0 grid-cols-2">
-          <TabsTrigger
-            className="min-w-0 justify-start gap-1.5 text-xs"
-            value="left"
-          >
+        <TabsList
+          className="data-horizontal:h-control grid w-full shrink-0 grid-cols-2"
+          size="xs"
+        >
+          <TabsTrigger className="min-w-0 justify-start" value="left">
             <span className="font-mono font-bold">A</span>
             <span className="truncate">
               {(arrivingOnA ?? deckA)?.radio?.name ?? "Empty"}
@@ -236,10 +236,7 @@ export function DjConsoleMobile({
               <DeckTabState deckId="deck-a" isOpen={mobileTab === "left"} />
             </span>
           </TabsTrigger>
-          <TabsTrigger
-            className="min-w-0 justify-start gap-1.5 text-xs"
-            value="right"
-          >
+          <TabsTrigger className="min-w-0 justify-start" value="right">
             <span className="font-mono font-bold">B</span>
             <span className="truncate">
               {(arrivingOnB ?? deckB)?.radio?.name ?? "Empty"}

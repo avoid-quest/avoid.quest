@@ -327,14 +327,10 @@ function SectionContent({
   return (
     <div className="space-y-3">
       <Tabs onValueChange={handleDataPanelChange} value={dataPanel}>
-        <TabsList>
+        <TabsList className="data-horizontal:h-control" size="xs">
           {DATA_PANELS.map((panel) => (
-            <TabsTrigger
-              className="px-3 text-xs"
-              key={panel.value}
-              value={panel.value}
-            >
-              {panel.label}
+            <TabsTrigger key={panel.value} value={panel.value}>
+              <span className="px-1.5">{panel.label}</span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -416,33 +412,37 @@ export function SettingsForm({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <Tabs
-        className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row"
+        className="min-h-0 flex-1 flex-col md:flex-row"
         onValueChange={handleSectionChange}
         orientation={isMobile ? "horizontal" : "vertical"}
         value={active}
       >
         <div className="flex shrink-0 flex-col md:w-40">
           <TabsList
-            className="grid h-auto w-full auto-cols-fr grid-flow-col md:flex md:w-full md:flex-col md:items-stretch md:p-0"
+            // A line has no edge: what the list keeps free around its tabs would only push them in.
+            className="data-horizontal:h-control grid w-full auto-cols-fr grid-flow-col md:-m-0.75 md:flex md:w-auto md:flex-col md:items-stretch"
+            size="xs"
             variant={isMobile ? "default" : "line"}
           >
             {sections.map((section) => {
               const Icon = section.icon;
               return (
                 <TabsTrigger
-                  className="min-w-0 gap-1.5 px-1 text-xs md:px-3 md:py-1.5"
+                  className="min-w-0"
                   key={section.key}
                   value={section.key}
                 >
-                  <Icon className="hidden size-3.5 shrink-0 md:block" />
-                  <span className="truncate">{section.label}</span>
+                  <span className="-mx-0.5 flex min-w-0 items-center gap-1.5 md:mx-1.5 md:my-1">
+                    <Icon className="hidden size-3.5 shrink-0 md:block" />
+                    <span className="truncate">{section.label}</span>
+                  </span>
                 </TabsTrigger>
               );
             })}
           </TabsList>
         </div>
 
-        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto border-t px-1 pt-3 md:mx-0 md:border-t-0 md:border-l md:pt-0 md:pr-1 md:pl-4">
+        <div className="-mx-1 mt-1 min-h-0 flex-1 overflow-y-auto border-t px-1 pt-3 md:mt-0 md:mr-0 md:ml-1 md:border-t-0 md:border-l md:pt-0 md:pr-1 md:pl-4">
           {sections
             .filter((section) => section.key !== active)
             .map((section) => (

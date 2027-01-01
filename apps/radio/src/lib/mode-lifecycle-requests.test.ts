@@ -127,9 +127,11 @@ beforeEach(async () => {
   await resetSettings();
   jest.useFakeTimers();
 });
-afterEach(() => {
+afterEach(async () => {
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
+  await resetPlaybackSessions();
+  await resetSettings();
 });
 
 describe("mode lifecycle requests", () => {

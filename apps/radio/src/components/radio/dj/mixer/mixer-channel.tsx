@@ -24,28 +24,6 @@ type MixerChannelProps = {
 
 const MAX_VOLUME = 1.585;
 
-/**
- * One mixer channel, laid out like a desk: knobs for the set-and-forget
- * controls on top, a long fader with its meter for the level you ride.
- */
-export function MixerChannel(props: MixerChannelProps) {
-  return props.deckId === "deck-a" ? (
-    <MixerChannelA {...props} />
-  ) : (
-    <MixerChannelB {...props} />
-  );
-}
-
-function MixerChannelA(props: MixerChannelProps) {
-  const deck = useDeckAState();
-  return <ChannelBody deck={deck} {...props} />;
-}
-
-function MixerChannelB(props: MixerChannelProps) {
-  const deck = useDeckBState();
-  return <ChannelBody deck={deck} {...props} />;
-}
-
 function ChannelBody({
   deckId,
   deck,
@@ -180,5 +158,27 @@ function ChannelBody({
         cue
       </Button>
     </div>
+  );
+}
+
+function MixerChannelA(props: MixerChannelProps) {
+  const deck = useDeckAState();
+  return <ChannelBody deck={deck} {...props} />;
+}
+
+function MixerChannelB(props: MixerChannelProps) {
+  const deck = useDeckBState();
+  return <ChannelBody deck={deck} {...props} />;
+}
+
+/**
+ * One mixer channel, laid out like a desk: knobs for the set-and-forget
+ * controls on top, a long fader with its meter for the level you ride.
+ */
+export function MixerChannel(props: MixerChannelProps) {
+  return props.deckId === "deck-a" ? (
+    <MixerChannelA {...props} />
+  ) : (
+    <MixerChannelB {...props} />
   );
 }

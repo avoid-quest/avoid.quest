@@ -109,6 +109,19 @@ function formatRadioFeedbackIssueBody(item: FeedbackItem): string {
   ].join("\n");
 }
 
+function reportFeedbackFailure(code: string): void {
+  // Provider exceptions can embed the submitted text and credentials.
+  captureError(
+    new AppError({
+      category: "infrastructure",
+      code,
+      expected: false,
+      safeMessage: "Failed to submit feedback",
+    }),
+    { operation: "submitFeedback", surface: "api-route" }
+  );
+}
+
 function createRadioFeedbackEndpoint(token: string) {
   const octokit = new Octokit({ auth: token });
 
@@ -141,19 +154,6 @@ function createRadioFeedbackEndpoint(token: string) {
       reportFeedbackFailure("FEEDBACK_CREATE_FAILED");
     },
   });
-}
-
-function reportFeedbackFailure(code: string): void {
-  // Provider exceptions can embed the submitted text and credentials.
-  captureError(
-    new AppError({
-      category: "infrastructure",
-      code,
-      expected: false,
-      safeMessage: "Failed to submit feedback",
-    }),
-    { operation: "submitFeedback", surface: "api-route" }
-  );
 }
 
 export async function handleFeedbackRequest(

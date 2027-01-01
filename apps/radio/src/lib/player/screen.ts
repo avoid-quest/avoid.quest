@@ -98,6 +98,20 @@ function save(now: SavedMix, before: SavedMix): void {
 }
 const isEmpty = (fields: object): boolean => Object.keys(fields).length === 0;
 
+const tellEffects = (
+  deckId: DeckId,
+  player: Player<DeckTrack>,
+  state: DeckState
+): void => {
+  const { isLoading, isPlaying } = playStateOf(state);
+  const isHeard = isPlaying && !isLoading;
+  const why = isHeard ? (whyDry(state) ?? whyPast(player, deckId)) : null;
+  const place = `${deckId}:effects`;
+  if (getDjError(place) !== (why ?? null)) {
+    setDjError(why ?? null, place);
+  }
+};
+
 /**
  * What Radio's screens and its saved session get to know of the player: both are the ones that DJ
  * mode always had.
@@ -124,19 +138,6 @@ export function createScreen(
     }
   });
 
-  const tellEffects = (
-    deckId: DeckId,
-    player: Player<DeckTrack>,
-    state: DeckState
-  ): void => {
-    const { isLoading, isPlaying } = playStateOf(state);
-    const isHeard = isPlaying && !isLoading;
-    const why = isHeard ? (whyDry(state) ?? whyPast(player, deckId)) : null;
-    const place = `${deckId}:effects`;
-    if (getDjError(place) !== (why ?? null)) {
-      setDjError(why ?? null, place);
-    }
-  };
   const tellError = (deckId: DeckId, state: DeckState): void => {
     const trouble = troubles[deckId](state);
     if (trouble === undefined) {

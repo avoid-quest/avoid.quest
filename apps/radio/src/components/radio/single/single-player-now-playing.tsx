@@ -61,25 +61,6 @@ function ShowProgress({
   );
 }
 
-export function NowPlayingPanel(props: SharedPanelProps) {
-  return <PlayerPanel {...props} />;
-}
-
-export function MobileNowPlayingPanel({
-  radio,
-  ...playerProps
-}: SharedPanelProps) {
-  if (!radio) {
-    return null;
-  }
-
-  return (
-    <div className="border-border-subtle relative shrink-0 border-b px-4 py-4 sm:px-5 sm:py-5 lg:hidden [@media(max-height:600px)]:py-3 sm:[@media(max-height:600px)]:w-1/2 sm:[@media(max-height:600px)]:overflow-y-auto sm:[@media(max-height:600px)]:border-r sm:[@media(max-height:600px)]:border-b-0">
-      <PlayerPanel {...playerProps} radio={radio} />
-    </div>
-  );
-}
-
 function PlayerPanel({
   radio,
   isPlaying,
@@ -155,6 +136,25 @@ function PlayerPanel({
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+export function NowPlayingPanel(props: SharedPanelProps) {
+  return <PlayerPanel {...props} />;
+}
+
+export function MobileNowPlayingPanel({
+  radio,
+  ...playerProps
+}: SharedPanelProps) {
+  if (!radio) {
+    return null;
+  }
+
+  return (
+    <div className="border-border-subtle relative shrink-0 border-b px-4 py-4 sm:px-5 sm:py-5 lg:hidden [@media(max-height:600px)]:py-3 sm:[@media(max-height:600px)]:w-1/2 sm:[@media(max-height:600px)]:overflow-y-auto sm:[@media(max-height:600px)]:border-r sm:[@media(max-height:600px)]:border-b-0">
+      <PlayerPanel {...playerProps} radio={radio} />
     </div>
   );
 }

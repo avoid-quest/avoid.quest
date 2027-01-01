@@ -85,8 +85,6 @@ function Artwork({
   );
 }
 
-type Identity = ReturnType<typeof getIdentity>;
-
 function getIdentity(radio: Radio, metadata: LiveStatus | null | undefined) {
   const title = metadata?.title || metadata?.artist || radio.name;
   const hasNowPlaying = Boolean(metadata?.title || metadata?.artist);
@@ -99,6 +97,220 @@ function getIdentity(radio: Radio, metadata: LiveStatus | null | undefined) {
   const about = isLiveRadioSource(radio) ? null : radio.description;
   const subtitle = artist || (hasNowPlaying ? null : location || about || null);
   return { hasNowPlaying, location, subtitle, title };
+}
+
+type Identity = ReturnType<typeof getIdentity>;
+
+function StationInformation({
+  radio,
+  hasNowPlaying,
+  location,
+}: Pick<RadioNowPlayingProps, "radio"> & {
+  hasNowPlaying: boolean;
+  location: string;
+}) {
+  const description = radio.description?.trim();
+  const websiteUrl = parseHttpUrl(radio.websiteUrl ?? "")?.href;
+  if (!(description || websiteUrl || (hasNowPlaying && location))) {
+    return null;
+  }
+
+  return (
+    <section className="border-border-subtle space-y-3 border-t pt-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h3 className="text-sm font-medium">
+            {hasNowPlaying || !isLiveRadioSource(radio)
+              ? radio.name
+              : "About the station"}
+          </h3>
+          {hasNowPlaying && location ? (
+            <p className="text-muted-foreground text-xs">{location}</p>
+          ) : null}
+        </div>
+        {websiteUrl ? (
+          <a
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-sm text-xs underline underline-offset-4 outline-none focus-visible:ring-3"
+            href={websiteUrl}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {isLiveRadioSource(radio) ? "Station website" : "Open source page"}
+            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+          </a>
+        ) : null}
+      </div>
+      {description ? (
+        <p
+          className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line"
+          dir="auto"
+        >
+          {description}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function StreamInformation({
+  metadata,
+  radio,
+}: Pick<NowPlayingDetailsProps, "metadata" | "radio">) {
+  const streamInfo = [
+    ["Stream", radio.streamUrl],
+    ["Format", radio.streamFormat?.toUpperCase()],
+    ["Bitrate", metadata?.bitrate ? `${metadata.bitrate} kbps` : null],
+    ["Station name", metadata?.channelName],
+    ["Metadata source", metadata?.metadataSource],
+    ["Channel URL", metadata?.channelUrl],
+    [
+      "Last checked",
+      metadata ? new Date(metadata.sampledAt).toLocaleString() : null,
+    ],
+  ].filter(([, value]) => value);
+  return (
+    <details className="group border-border-subtle border-t pt-5">
+      <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-xs outline-none focus-visible:ring-3 [&::-webkit-details-marker]:hidden">
+        Stream information
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="size-4 transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <dl className="mt-4 space-y-3 text-xs">
+        {streamInfo.map(([label, value]) => (
+          <div
+            className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4"
+            key={label}
+          >
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 leading-relaxed [overflow-wrap:anywhere] break-words">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+function NowPlayingDetailsContent({
+  radio,
+  metadata,
+  identity: { title, subtitle, hasNowPlaying, location },
+}: NowPlayingDetailsProps) {
+  const description = metadata?.description?.trim();
+  const stationDescription = radio.description?.trim();
+  const hasSeparateDescription = Boolean(
+    description && description !== stationDescription
+  );
+  const stationLabel = isLiveRadioSource(radio) ? "Station details" : "Details";
+  const aboutLabel = hasNowPlaying ? "Show & station" : stationLabel;
+  return (
+    <>
+      <div className="border-border-subtle flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
+        <DialogDescription className="text-xs font-medium">
+          {aboutLabel}
+        </DialogDescription>
+        <DialogClose
+          render={
+            <Button
+              aria-label="Close"
+              className="text-muted-foreground"
+              size="icon-sm"
+              variant="ghost"
+            />
+          }
+        >
+          <XIcon aria-hidden="true" className="size-4" />
+        </DialogClose>
+      </div>
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-8 sm:p-8">
+        <div className="grid min-w-0 items-center gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
+          <Artwork
+            className="mx-auto size-56 max-w-full rounded-xl md:size-60"
+            metadata={metadata}
+            place="details"
+            radio={radio}
+          />
+          <div className="min-w-0 space-y-5 text-center md:text-left">
+            <div className="space-y-2">
+              {hasNowPlaying ? (
+                <p className="text-muted-foreground text-xs">{radio.name}</p>
+              ) : null}
+              <DialogTitle
+                className="text-2xl leading-tight tracking-tight break-words sm:text-3xl"
+                dir="auto"
+              >
+                {title}
+              </DialogTitle>
+              {subtitle ? (
+                <p
+                  className="text-muted-foreground text-base break-words"
+                  dir="auto"
+                >
+                  {subtitle}
+                </p>
+              ) : null}
+            </div>
+            {metadata?.album ? (
+              <dl className="space-y-1 text-sm">
+                <dt className="text-muted-foreground text-xs">
+                  Album / series
+                </dt>
+                <dd className="break-words">{metadata.album}</dd>
+              </dl>
+            ) : null}
+            <GenreBadges
+              className="justify-center md:justify-start"
+              genre={metadata?.genre}
+            />
+            {metadata?.itemUrl ? (
+              <a
+                className={buttonVariants({ size: "sm", variant: "outline" })}
+                href={metadata.itemUrl}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Open source page
+                <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+              </a>
+            ) : null}
+          </div>
+        </div>
+        {hasSeparateDescription ? (
+          <section className="space-y-2">
+            <h3 className="text-sm font-medium">Description</h3>
+            <p
+              className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line"
+              dir="auto"
+            >
+              {description}
+            </p>
+          </section>
+        ) : null}
+        <StationInformation
+          hasNowPlaying={hasNowPlaying}
+          location={location}
+          radio={radio}
+        />
+        <StreamInformation metadata={metadata} radio={radio} />
+      </div>
+    </>
+  );
+}
+
+/** Every row has one, so what is in it is made only once somebody opens it. */
+function NowPlayingDetails(props: NowPlayingDetailsProps) {
+  return (
+    <DialogContent
+      className="flex flex-col gap-0 overflow-hidden p-0"
+      size="3xl"
+      showCloseButton={false}
+    >
+      <NowPlayingDetailsContent {...props} />
+    </DialogContent>
+  );
 }
 
 /** All that is known of what is on, for a row's menu. */
@@ -216,11 +428,6 @@ function NotedLine({
       ) : null}
     </div>
   );
-}
-
-/** Another station shows at once. On the same one, the next show waits for its picture. */
-export function RadioNowPlaying(props: RadioNowPlayingProps) {
-  return <StationNowPlaying key={stationKey(props.radio)} {...props} />;
 }
 
 /**
@@ -376,219 +583,12 @@ function StationNowPlaying({
   );
 }
 
-function StationInformation({
-  radio,
-  hasNowPlaying,
-  location,
-}: Pick<RadioNowPlayingProps, "radio"> & {
-  hasNowPlaying: boolean;
-  location: string;
-}) {
-  const description = radio.description?.trim();
-  const websiteUrl = parseHttpUrl(radio.websiteUrl ?? "")?.href;
-  if (!(description || websiteUrl || (hasNowPlaying && location))) {
-    return null;
-  }
-
-  return (
-    <section className="border-border-subtle space-y-3 border-t pt-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h3 className="text-sm font-medium">
-            {hasNowPlaying || !isLiveRadioSource(radio)
-              ? radio.name
-              : "About the station"}
-          </h3>
-          {hasNowPlaying && location ? (
-            <p className="text-muted-foreground text-xs">{location}</p>
-          ) : null}
-        </div>
-        {websiteUrl ? (
-          <a
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-sm text-xs underline underline-offset-4 outline-none focus-visible:ring-3"
-            href={websiteUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {isLiveRadioSource(radio) ? "Station website" : "Open source page"}
-            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-          </a>
-        ) : null}
-      </div>
-      {description ? (
-        <p
-          className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line"
-          dir="auto"
-        >
-          {description}
-        </p>
-      ) : null}
-    </section>
-  );
+/** Another station shows at once. On the same one, the next show waits for its picture. */
+export function RadioNowPlaying(props: RadioNowPlayingProps) {
+  return <StationNowPlaying key={stationKey(props.radio)} {...props} />;
 }
 
 type NowPlayingDetailsProps = Pick<
   RadioNowPlayingProps,
   "radio" | "metadata"
 > & { identity: ReturnType<typeof getIdentity> };
-
-/** Every row has one, so what is in it is made only once somebody opens it. */
-function NowPlayingDetails(props: NowPlayingDetailsProps) {
-  return (
-    <DialogContent
-      className="flex flex-col gap-0 overflow-hidden p-0"
-      size="3xl"
-      showCloseButton={false}
-    >
-      <NowPlayingDetailsContent {...props} />
-    </DialogContent>
-  );
-}
-
-function StreamInformation({
-  metadata,
-  radio,
-}: Pick<NowPlayingDetailsProps, "metadata" | "radio">) {
-  const streamInfo = [
-    ["Stream", radio.streamUrl],
-    ["Format", radio.streamFormat?.toUpperCase()],
-    ["Bitrate", metadata?.bitrate ? `${metadata.bitrate} kbps` : null],
-    ["Station name", metadata?.channelName],
-    ["Metadata source", metadata?.metadataSource],
-    ["Channel URL", metadata?.channelUrl],
-    [
-      "Last checked",
-      metadata ? new Date(metadata.sampledAt).toLocaleString() : null,
-    ],
-  ].filter(([, value]) => value);
-  return (
-    <details className="group border-border-subtle border-t pt-5">
-      <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-xs outline-none focus-visible:ring-3 [&::-webkit-details-marker]:hidden">
-        Stream information
-        <ChevronDownIcon
-          aria-hidden="true"
-          className="size-4 transition-transform group-open:rotate-180"
-        />
-      </summary>
-      <dl className="mt-4 space-y-3 text-xs">
-        {streamInfo.map(([label, value]) => (
-          <div
-            className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4"
-            key={label}
-          >
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 leading-relaxed [overflow-wrap:anywhere] break-words">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </details>
-  );
-}
-
-function NowPlayingDetailsContent({
-  radio,
-  metadata,
-  identity: { title, subtitle, hasNowPlaying, location },
-}: NowPlayingDetailsProps) {
-  const description = metadata?.description?.trim();
-  const stationDescription = radio.description?.trim();
-  const hasSeparateDescription = Boolean(
-    description && description !== stationDescription
-  );
-  const stationLabel = isLiveRadioSource(radio) ? "Station details" : "Details";
-  const aboutLabel = hasNowPlaying ? "Show & station" : stationLabel;
-  return (
-    <>
-      <div className="border-border-subtle flex shrink-0 items-center justify-between border-b px-5 py-3 sm:px-8">
-        <DialogDescription className="text-xs font-medium">
-          {aboutLabel}
-        </DialogDescription>
-        <DialogClose
-          render={
-            <Button
-              aria-label="Close"
-              className="text-muted-foreground"
-              size="icon-sm"
-              variant="ghost"
-            />
-          }
-        >
-          <XIcon aria-hidden="true" className="size-4" />
-        </DialogClose>
-      </div>
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:space-y-8 sm:p-8">
-        <div className="grid min-w-0 items-center gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
-          <Artwork
-            className="mx-auto size-56 max-w-full rounded-xl md:size-60"
-            metadata={metadata}
-            place="details"
-            radio={radio}
-          />
-          <div className="min-w-0 space-y-5 text-center md:text-left">
-            <div className="space-y-2">
-              {hasNowPlaying ? (
-                <p className="text-muted-foreground text-xs">{radio.name}</p>
-              ) : null}
-              <DialogTitle
-                className="text-2xl leading-tight tracking-tight break-words sm:text-3xl"
-                dir="auto"
-              >
-                {title}
-              </DialogTitle>
-              {subtitle ? (
-                <p
-                  className="text-muted-foreground text-base break-words"
-                  dir="auto"
-                >
-                  {subtitle}
-                </p>
-              ) : null}
-            </div>
-            {metadata?.album ? (
-              <dl className="space-y-1 text-sm">
-                <dt className="text-muted-foreground text-xs">
-                  Album / series
-                </dt>
-                <dd className="break-words">{metadata.album}</dd>
-              </dl>
-            ) : null}
-            <GenreBadges
-              className="justify-center md:justify-start"
-              genre={metadata?.genre}
-            />
-            {metadata?.itemUrl ? (
-              <a
-                className={buttonVariants({ size: "sm", variant: "outline" })}
-                href={metadata.itemUrl}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Open source page
-                <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-              </a>
-            ) : null}
-          </div>
-        </div>
-        {hasSeparateDescription ? (
-          <section className="space-y-2">
-            <h3 className="text-sm font-medium">Description</h3>
-            <p
-              className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line"
-              dir="auto"
-            >
-              {description}
-            </p>
-          </section>
-        ) : null}
-        <StationInformation
-          hasNowPlaying={hasNowPlaying}
-          location={location}
-          radio={radio}
-        />
-        <StreamInformation metadata={metadata} radio={radio} />
-      </div>
-    </>
-  );
-}

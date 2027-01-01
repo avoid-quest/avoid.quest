@@ -33,13 +33,16 @@ export function startFirstScreen(
       return [];
     }
   };
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- the page carries this function as text, so what it uses is in it
   const text = (value: unknown) =>
     typeof value === "string" ? value : undefined;
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- as above
   const field = (value: unknown, name: string): unknown =>
     typeof value === "object" && value !== null
       ? Reflect.get(value, name)
       : undefined;
   // Equal numbers go by id, as in the app's own list.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- as above
   const byNumber = (key: string) => (a: Stored, b: Stored) =>
     (Number(a[key]) || 0) - (Number(b[key]) || 0) ||
     (String(a.id) < String(b.id) ? -1 : 1);
@@ -58,6 +61,16 @@ export function startFirstScreen(
   const { document } = window;
   const files =
     openingFiles[mode === "dj" || mode === "node" ? mode : "single"];
+  /** Only what can be seen: the app gets the others when somebody scrolls. */
+  function drawPictures() {
+    const { bottom } = list?.getBoundingClientRect() ?? { bottom: 0 };
+    for (const picture of pictures) {
+      if (picture.row.getBoundingClientRect().top < bottom) {
+        drawPicture(picture);
+      }
+    }
+  }
+
   // After the first paint, which so many links would hold up. Safari before 17 knows no such links, and
   // the app would take the files for asked for: there it looks for them itself, as it always did.
   window.setTimeout(() => {
@@ -106,16 +119,6 @@ export function startFirstScreen(
       () => undefined
     );
   };
-
-  /** Only what can be seen: the app gets the others when somebody scrolls. */
-  function drawPictures() {
-    const { bottom } = list?.getBoundingClientRect() ?? { bottom: 0 };
-    for (const picture of pictures) {
-      if (picture.row.getBoundingClientRect().top < bottom) {
-        drawPicture(picture);
-      }
-    }
-  }
 
   const drawRow = (station: Stored) => {
     const row = document.importNode(template, true);

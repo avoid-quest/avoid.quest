@@ -137,6 +137,15 @@ function readEntryTexts(commit: Commit, types: string[]) {
   return subjectText ? [subjectText] : [];
 }
 
+function git(cwd: string, args: string[]) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf-8",
+    maxBuffer: 16 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+}
+
 /**
  * Hashes of commits replaced by a newer `Changelog-Since:` note that is
  * itself listed. Resolve its boundary against unfiltered ancestry, since a
@@ -239,15 +248,6 @@ function parseGitChangelog(
     }
   }
   return entries;
-}
-
-function git(cwd: string, args: string[]) {
-  return execFileSync("git", args, {
-    cwd,
-    encoding: "utf-8",
-    maxBuffer: 16 * 1024 * 1024,
-    stdio: ["ignore", "pipe", "ignore"],
-  });
 }
 
 type GitChangelogSource = GitChangelogOptions & {

@@ -7,17 +7,6 @@ import { nodeSessionRecord } from "./session-record";
 import { buildNodeGraphFromTemplate } from "./templates";
 import type { NodeTemplateId, NodeTemplateSources } from "./templates";
 
-/** The `"node"` playback session for a template, lane channels included. */
-export function buildNodeSessionFromTemplate(
-  template: NodeTemplateId,
-  sources: NodeTemplateSources = {}
-): PlaybackSessionRecord {
-  return buildNodeSessionFromGraph(
-    buildNodeGraphFromTemplate(template, sources),
-    sources.masterVolume
-  );
-}
-
 /** The `"node"` playback session holding `graph`, lane channels included. */
 export function buildNodeSessionFromGraph(
   graph: NodeGraph,
@@ -27,5 +16,16 @@ export function buildNodeSessionFromGraph(
     graph,
     deriveNodeChannels(compile(graph)),
     masterVolume
+  );
+}
+
+/** The `"node"` playback session for a template, lane channels included. */
+export function buildNodeSessionFromTemplate(
+  template: NodeTemplateId,
+  sources: NodeTemplateSources = {}
+): PlaybackSessionRecord {
+  return buildNodeSessionFromGraph(
+    buildNodeGraphFromTemplate(template, sources),
+    sources.masterVolume
   );
 }

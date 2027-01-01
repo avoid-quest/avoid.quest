@@ -413,52 +413,6 @@ export type NodeInspectorProps = {
   store?: NodeStore;
 };
 
-/** The inspector for `nodeId`: inline on desktop, a Drawer on a phone. */
-export function NodeInspector({
-  nodeId,
-  open = true,
-  onClose,
-  isPhone = false,
-  store = nodeStore,
-}: NodeInspectorProps) {
-  const node = useSelector(store, (state) => findNode(state, nodeId));
-  const inspected = isInspectable(node) ? node : undefined;
-
-  if (isPhone) {
-    const title = inspected ? inspectorTitle(inspected) : "";
-    return (
-      <Drawer
-        onOpenChange={(next) => {
-          if (!next) {
-            onClose();
-          }
-        }}
-        open={open && inspected !== undefined}
-        showSwipeHandle
-      >
-        <DrawerContent data-node-inspector>
-          <DrawerHeader className="sr-only">
-            <DrawerTitle>{title} settings</DrawerTitle>
-            <DrawerDescription>Every setting of this node.</DrawerDescription>
-          </DrawerHeader>
-          {inspected ? (
-            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-6">
-              <div className="flex h-8 items-center gap-1.5">
-                <InspectorTitle node={inspected} store={store} />
-              </div>
-              <InspectorParams node={inspected} store={store} />
-            </div>
-          ) : null}
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
-  return inspected ? (
-    <InspectorPanel node={inspected} onClose={onClose} store={store} />
-  ) : null;
-}
-
 /** The chip in the Rack that opens `nodeId`, if the Rack shows one. */
 function findRackChip(nodeId: string): HTMLElement | undefined {
   return [
@@ -522,4 +476,50 @@ function InspectorPanel({
       </div>
     </section>
   );
+}
+
+/** The inspector for `nodeId`: inline on desktop, a Drawer on a phone. */
+export function NodeInspector({
+  nodeId,
+  open = true,
+  onClose,
+  isPhone = false,
+  store = nodeStore,
+}: NodeInspectorProps) {
+  const node = useSelector(store, (state) => findNode(state, nodeId));
+  const inspected = isInspectable(node) ? node : undefined;
+
+  if (isPhone) {
+    const title = inspected ? inspectorTitle(inspected) : "";
+    return (
+      <Drawer
+        onOpenChange={(next) => {
+          if (!next) {
+            onClose();
+          }
+        }}
+        open={open && inspected !== undefined}
+        showSwipeHandle
+      >
+        <DrawerContent data-node-inspector>
+          <DrawerHeader className="sr-only">
+            <DrawerTitle>{title} settings</DrawerTitle>
+            <DrawerDescription>Every setting of this node.</DrawerDescription>
+          </DrawerHeader>
+          {inspected ? (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-6">
+              <div className="flex h-8 items-center gap-1.5">
+                <InspectorTitle node={inspected} store={store} />
+              </div>
+              <InspectorParams node={inspected} store={store} />
+            </div>
+          ) : null}
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  return inspected ? (
+    <InspectorPanel node={inspected} onClose={onClose} store={store} />
+  ) : null;
 }

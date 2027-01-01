@@ -91,6 +91,11 @@ const isOneStation = (
 ): one is Radio =>
   Boolean(one && (isSameRadio(one, other) || isSameStation(one, other)));
 
+const savedOf = (mix: SingleMix) => {
+  const { muted = false, source, volume = 1 } = mix.channels[SINGLE] ?? {};
+  return { muted, radio: source?.radio ?? null, volume };
+};
+
 /**
  * Single mode on `createPlayer` of `@avoid.quest/media`. The mix says what should sound; what Radio
  * saves, and what its screens read, follows from that and from what the player says of it.
@@ -113,10 +118,6 @@ export function createSinglePlayback({
   /** What Unmute goes back to after the slider was dragged down to zero. */
   let audible = 1;
 
-  const savedOf = (mix: SingleMix) => {
-    const { muted = false, source, volume = 1 } = mix.channels[SINGLE] ?? {};
-    return { muted, radio: source?.radio ?? null, volume };
-  };
   const save = (mix: SingleMix): void => {
     const now = savedOf(mix);
     const fields = newIn(now, saved ?? now);

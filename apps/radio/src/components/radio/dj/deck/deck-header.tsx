@@ -34,6 +34,10 @@ type DeckMenuProps = {
   className?: string;
 };
 
+const handleStopPropagation = (event: React.MouseEvent) => {
+  event.stopPropagation();
+};
+
 /**
  * Desktop options sit in the header; the tabbed layout places them in the
  * deck's first card so they scroll with the deck.
@@ -44,9 +48,6 @@ export function DeckMenu({ deckId, radio, onReset, className }: DeckMenuProps) {
   const [isListOpen, setIsListOpen] = useState(false);
   const [isListLoading, startOpening] = useTransition();
 
-  const handleStopPropagation = (event: React.MouseEvent) => {
-    event.stopPropagation();
-  };
   const handleCopyStreamLink = (event: React.MouseEvent) => {
     event.stopPropagation();
     if (radio) {

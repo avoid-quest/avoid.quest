@@ -551,6 +551,45 @@ function useCables(
   };
 }
 
+const handleEdgesChange = (changes: FlowEdgeChangeset) => {
+  const current = nodeStore.state.selection;
+  const selected = new Set(current.edges);
+  const removed: string[] = [];
+  for (const change of changes) {
+    if (change.type === "select") {
+      if (change.selected) {
+        selected.add(change.id);
+      } else {
+        selected.delete(change.id);
+      }
+    } else if (change.type === "remove") {
+      removed.push(change.id);
+    }
+  }
+  if (removed.length > 0) {
+    commitNodeGraph(
+      (latest) => removeEdges(latest, removed),
+      nodeStore,
+      "snapshot"
+    );
+  }
+  const selectedEdges = [...selected].filter((id) => !removed.includes(id));
+  if (!sameIds(selectedEdges, current.edges)) {
+    setNodeSelection({
+      edges: selectedEdges,
+      nodes: nodeStore.state.selection.nodes,
+    });
+  }
+};
+
+const handleConnect = (connection: Connection) => {
+  commitNodeGraph(
+    (current) => connectNodes(current, connection),
+    nodeStore,
+    "snapshot"
+  );
+};
+
 function Canvas({
   graph,
   reveal,
@@ -743,37 +782,6 @@ function Canvas({
     }
   };
 
-  const handleEdgesChange = (changes: FlowEdgeChangeset) => {
-    const current = nodeStore.state.selection;
-    const selected = new Set(current.edges);
-    const removed: string[] = [];
-    for (const change of changes) {
-      if (change.type === "select") {
-        if (change.selected) {
-          selected.add(change.id);
-        } else {
-          selected.delete(change.id);
-        }
-      } else if (change.type === "remove") {
-        removed.push(change.id);
-      }
-    }
-    if (removed.length > 0) {
-      commitNodeGraph(
-        (latest) => removeEdges(latest, removed),
-        nodeStore,
-        "snapshot"
-      );
-    }
-    const selectedEdges = [...selected].filter((id) => !removed.includes(id));
-    if (!sameIds(selectedEdges, current.edges)) {
-      setNodeSelection({
-        edges: selectedEdges,
-        nodes: nodeStore.state.selection.nodes,
-      });
-    }
-  };
-
   // The drag's verdicts, taken when it started; React Flow asks on every
   // pointer move near a port.
   const isValidConnection = (connection: FlowConnection | FlowEdge) => {
@@ -806,14 +814,6 @@ function Canvas({
         graph.edges.find((edge) => edge.id === rewiring()?.edge)
       );
     }
-  };
-
-  const handleConnect = (connection: Connection) => {
-    commitNodeGraph(
-      (current) => connectNodes(current, connection),
-      nodeStore,
-      "snapshot"
-    );
   };
 
   const saveView = useDebouncedCallback(

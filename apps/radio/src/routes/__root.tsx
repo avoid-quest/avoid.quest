@@ -29,6 +29,67 @@ function RootPending() {
   return <RadioLoadingSkeleton phase="database" />;
 }
 
+const handleApplySyncChanges = async (changes: SyncChanges) => {
+  try {
+    const { applyRootSyncChanges } = await importRootBootstrap();
+    await applyRootSyncChanges(changes);
+  } catch (error) {
+    captureError(error, {
+      operation: "applyRadioSyncChanges",
+      surface: "ui",
+    });
+    throw error;
+  }
+};
+
+function RootContent() {
+  const initialSyncChanges = Route.useLoaderData();
+  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
+  const [syncChanges] = useState<SyncChanges | null>(initialSyncChanges);
+  const [showSyncDialog, setShowSyncDialog] = useState(
+    Boolean(initialSyncChanges)
+  );
+
+  return (
+    <>
+      <Outlet />
+      {syncChanges ? (
+        <LazyBoundary
+          className="min-h-0"
+          renderFrame={(failed) =>
+            showSyncDialog ? (
+              // The dialog chunk is what failed, so the notice stays inline.
+              <div className="bg-popover text-popover-foreground fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border pb-3 shadow-lg">
+                {failed}
+                <div className="flex justify-center">
+                  <Button
+                    onClick={() => setShowSyncDialog(false)}
+                    size="sm"
+                    type="button"
+                    variant="ghost"
+                  >
+                    Not now
+                  </Button>
+                </div>
+              </div>
+            ) : null
+          }
+          label="station updates"
+        >
+          <Suspense fallback={null}>
+            <SyncDialog
+              changes={syncChanges}
+              onApply={handleApplySyncChanges}
+              onOpenChange={setShowSyncDialog}
+              open={showSyncDialog}
+            />
+          </Suspense>
+        </LazyBoundary>
+      ) : null}
+    </>
+  );
+}
+
 export const Route = createRootRoute({
   component: RootContent,
   errorComponent: RootErrorView,
@@ -121,64 +182,3 @@ export const Route = createRootRoute({
   // Read once: a Back that closes a dialog is no reason to read the stations again.
   staleTime: Number.POSITIVE_INFINITY,
 });
-
-function RootContent() {
-  const initialSyncChanges = Route.useLoaderData();
-  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
-  const [syncChanges] = useState<SyncChanges | null>(initialSyncChanges);
-  const [showSyncDialog, setShowSyncDialog] = useState(
-    Boolean(initialSyncChanges)
-  );
-
-  const handleApplySyncChanges = async (changes: SyncChanges) => {
-    try {
-      const { applyRootSyncChanges } = await importRootBootstrap();
-      await applyRootSyncChanges(changes);
-    } catch (error) {
-      captureError(error, {
-        operation: "applyRadioSyncChanges",
-        surface: "ui",
-      });
-      throw error;
-    }
-  };
-
-  return (
-    <>
-      <Outlet />
-      {syncChanges ? (
-        <LazyBoundary
-          className="min-h-0"
-          renderFrame={(failed) =>
-            showSyncDialog ? (
-              // The dialog chunk is what failed, so the notice stays inline.
-              <div className="bg-popover text-popover-foreground fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-lg border pb-3 shadow-lg">
-                {failed}
-                <div className="flex justify-center">
-                  <Button
-                    onClick={() => setShowSyncDialog(false)}
-                    size="sm"
-                    type="button"
-                    variant="ghost"
-                  >
-                    Not now
-                  </Button>
-                </div>
-              </div>
-            ) : null
-          }
-          label="station updates"
-        >
-          <Suspense fallback={null}>
-            <SyncDialog
-              changes={syncChanges}
-              onApply={handleApplySyncChanges}
-              onOpenChange={setShowSyncDialog}
-              open={showSyncDialog}
-            />
-          </Suspense>
-        </LazyBoundary>
-      ) : null}
-    </>
-  );
-}

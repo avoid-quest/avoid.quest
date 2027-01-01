@@ -461,6 +461,391 @@ export type RegionInput = {
   sinks: ReadonlySet<string>;
 };
 
+const plays = (solo: boolean, soloed: readonly boolean[]) =>
+  isEffectChainActive({ muted: false, solo }, soloed.includes(true));
+
+/** Lowers one segment's series and the regions inside it into one tree. */
+class SegmentLowerer {
+  readonly nodes: string[] = [];
+  pan = 0;
+  panSource?: string;
+  filterSource?: string;
+  filter: NativeFilterPlan | null = null;
+  private readonly regions: RegionLowerer;
+  /** Crossfades whose fader the region that is being lowered goes through as a whole. */
+  private readonly faded = new Set<string>();
+  private readonly ids: FreshIds;
+  private readonly owner: string;
+
+  constructor(regions: RegionLowerer, ids: FreshIds, owner: string) {
+    this.owner = owner;
+    this.regions = regions;
+    this.ids = ids;
+  }
+
+  /**
+   * Walks a series from `start` until `stop` (a node closing the region)
+   * or the segment's end at a point. `start` itself is lowered first.
+   */
+  lowerSeries(
+    start: string,
+    entry: Trim,
+    stop: string | null,
+    level = 0
+  ): SeriesResult {
+    const walk: Walk = {
+      current: start,
+      effects: [],
+      trim: entry,
+    };
+    let result: SeriesResult | null = null;
+    while (result === null) {
+      result = this.step(walk, stop, level);
+    }
+    return result;
+  }
+
+  /** Lowers the current node and moves on; returns once the series ends. */
+  private step(
+    walk: Walk,
+    stop: string | null,
+    level: number
+  ): SeriesResult | null {
+    const { regions } = this;
+    const { current, effects } = walk;
+    walk.trim = this.lowerNode(current, walk.trim, effects);
+    const outs = regions.outsOf(current);
+    const meeting = regions.meetingOf(current);
+    if (meeting !== null) {
+      const fade = this.faded.has(meeting)
+        ? undefined
+        : regions.regionFade(current, meeting);
+      if (fade) {
+        this.faded.add(meeting);
+      }
+      const placed = placeTrim(
+        effects,
+        this.lowerRegion(current, meeting, level + 1, effects.length),
+        walk.trim,
+        regions.trims,
+        this.owner
+      );
+      effects.push(placed.effect);
+      walk.trim = placed.trim;
+      if (fade) {
+        this.faded.delete(meeting);
+        walk.trim = addFade(placed.trim, fade);
+      }
+      if (meeting === stop) {
+        return { effects, exits: [], trim: walk.trim };
+      }
+      if (regions.isCutBefore(meeting)) {
+        // The region sums straight into a point: one cable for its branches.
+        const ids = regions
+          .insOf(meeting)
+          .filter(({ edge }) => this.nodes.includes(edge.source))
+          .map(({ edge }) => edge.id);
+        return {
+          effects,
+          exits: [{ ids, target: meeting, trim: walk.trim }],
+          trim: walk.trim,
+        };
+      }
+      walk.current = meeting;
+      return null;
+    }
+    if (regions.isCutAfter(current) || outs.length !== 1) {
+      return {
+        effects,
+        exits: regions.exitsOf(current, walk.trim),
+        trim: walk.trim,
+      };
+    }
+    const next = outs.at(0);
+    if (!next) {
+      return { effects, exits: [], trim: walk.trim };
+    }
+    const through = this.through(walk.trim, next.edge);
+    const { trim } = through;
+    if (next.edge.target === stop) {
+      return { effects, exits: [], trim };
+    }
+    if (regions.isCutBefore(next.edge.target)) {
+      return {
+        effects,
+        exits: [{ ids: [next.edge.id], target: next.edge.target, ...through }],
+        trim,
+      };
+    }
+    walk.trim = trim;
+    walk.current = next.edge.target;
+    return null;
+  }
+
+  private through(trim: Trim, edge: GraphEdge) {
+    return this.faded.has(edge.target)
+      ? { trim: addTrim(trim, edge) }
+      : this.regions.through(trim, edge);
+  }
+
+  /** Lowers one node in series; returns the trim still pending after it. */
+  private lowerNode(id: string, trim: Trim, effects: EffectConfig[]): Trim {
+    const node = this.regions.node(id);
+    this.nodes.push(id);
+    let config = effectOf(node);
+    switch (node.type) {
+      case "gain": {
+        return {
+          ...trim,
+          gain: trim.gain * dbToGain(node.data.gainDb),
+          sources: [...(trim.sources ?? []), id],
+        };
+      }
+      case "pan": {
+        // Any other Pan is a module, a point no segment runs through.
+        this.lowerNative(node);
+        return trim;
+      }
+      case "filter": {
+        if (this.regions.isLeading(id)) {
+          this.lowerNative(node);
+          return trim;
+        }
+        // Between FX: Revamp's pass filter does the same.
+        config = revampFilter(node, effects.length);
+        break;
+      }
+      default: {
+        break;
+      }
+    }
+    if (!config || isEffectContainer(config)) {
+      // Sources and Merges pass through; containers lower as a region.
+      return trim;
+    }
+    // The key cable is the only source of truth for a sidechain.
+    const { sidechain: _, ...effect } = config;
+    const placed = placeTrim(
+      effects,
+      { ...effect, id, order: effects.length },
+      trim,
+      this.regions.trims,
+      this.owner
+    );
+    effects.push(placed.effect);
+    return placed.trim;
+  }
+
+  /** Filter and Pan map onto the native strip, before any lane FX. */
+  private lowerNative(
+    node: Extract<GraphNode, { type: "filter" | "pan" }>
+  ): void {
+    if (node.type === "filter") {
+      const { Q, frequency, type } = node.data;
+      this.filter = { frequency, Q, type };
+      this.filterSource = node.id;
+    } else {
+      this.pan = node.data.pan;
+      this.panSource = node.id;
+    }
+  }
+
+  private lowerBranch(edge: GraphEdge, meeting: string, level: number): Branch {
+    // The branch cable is the chain's own gain and mute, per the proposal.
+    const { trim } = this.through(UNITY, edge);
+    if (edge.target === meeting) {
+      return { effects: [], trim };
+    }
+    const series = this.lowerSeries(edge.target, UNITY, meeting, level);
+    return {
+      effects: series.effects,
+      trim: {
+        gain: trim.gain * series.trim.gain,
+        muted: trim.muted || series.trim.muted,
+        sources: series.trim.sources,
+      },
+    };
+  }
+
+  /** A Split (explicit or implicit) up to the node where it meets again. */
+  private lowerRegion(
+    split: string,
+    meeting: string,
+    level: number,
+    order: number
+  ): EffectConfig {
+    const base = effectOf(this.regions.node(split));
+    const outs = this.regions.outsOf(split);
+    if (!(base && isEffectContainer(base))) {
+      return this.lowerFanOut(`${split}:fan-out`, outs, meeting, level, {
+        branchParams: false,
+        order,
+      });
+    }
+    this.checkDepth(split, level);
+    const ports = splitPortsOf(split, base, outs, this.ids);
+    // A Split drops an unused branch, so that one solos nothing.
+    const solos = ports.map(
+      ({ cables, chain }) =>
+        !(cables.length === 0 && base.type === "AudioEffectComposite") &&
+        (chain.solo || cables.some(({ edge }) => edge.solo === true))
+    );
+    this.leaveOutSoloed(base, ports, solos);
+    const chains = ports.flatMap(({ cables, chain }, index) => {
+      if (cables.length === 0) {
+        // A Split drops an unused branch; a stereo or band split mutes it.
+        return base.type === "AudioEffectComposite"
+          ? []
+          : [{ ...chain, effects: [], muted: true, order: index }];
+      }
+      const cable = cables.length === 1 ? cables[0]?.edge : undefined;
+      const branch = cable
+        ? this.lowerBranch(cable, meeting, level)
+        : {
+            effects: [
+              this.lowerFanOut(
+                `${chain.id}:fan-out`,
+                cables,
+                meeting,
+                level + 1,
+                {
+                  branchParams: true,
+                  order: 0,
+                }
+              ),
+            ],
+            trim: UNITY,
+          };
+      if (branch.trim.sources?.length) {
+        this.regions.trims.push({
+          sources: branch.trim.sources,
+          target: {
+            chainId: chain.id,
+            effectId: split,
+            field: "gain",
+            kind: "chain",
+            laneId: this.owner,
+          },
+          value: chain.gain * branch.trim.gain,
+        });
+      }
+      return [
+        {
+          ...chain,
+          effects: branch.effects,
+          gain: chain.gain * branch.trim.gain,
+          muted: chain.muted || branch.trim.muted,
+          order: index,
+          // The branch cable carries the chain's pan and solo, on top of
+          // what the container holds (a MIDI-learned chain pan). With
+          // several cables on the port each keeps its own in the nested
+          // fan-out, and a soloed one also solos its branch over the rest.
+          pan: clampPan(chain.pan + (cable?.pan ?? 0)),
+          solo: solos[index] === true,
+        },
+      ];
+    });
+    this.regions.meetings.set(split, meeting);
+    const { sidechain: _, ...container } = base;
+    return {
+      ...container,
+      chains,
+      id: split,
+      order,
+    };
+  }
+
+  private checkDepth(nodeId: string, level: number): void {
+    // Derived channels must pass the saved session's effect-tree schema.
+    if (level > MAX_EFFECT_TREE_DEPTH) {
+      throw new LoweringError(
+        nodeId,
+        "split-depth",
+        `Effects nest at most ${MAX_EFFECT_TREE_DEPTH} deep so the patch can be saved`
+      );
+    }
+  }
+
+  /**
+   * Notes the branch cables a closed Split's solo leaves out, by the rule
+   * its chains run with: once a branch is soloed only the soloed ones play,
+   * and among several cables on one port only the soloed cables do. A
+   * switched-off Split runs no chains, so it leaves nothing out.
+   */
+  private leaveOutSoloed(
+    base: EffectConfig,
+    ports: readonly SplitPort[],
+    solos: readonly boolean[]
+  ): void {
+    if (!base.enabled) {
+      return;
+    }
+    for (const [index, { cables }] of ports.entries()) {
+      const siblings = cables.map(({ edge }) => edge.solo === true);
+      for (const { edge } of cables) {
+        if (!(
+          plays(solos[index] === true, solos) &&
+          (siblings.length < 2 || plays(edge.solo === true, siblings))
+        )) {
+          this.regions.soloedOut.add(edge.id);
+        }
+      }
+    }
+  }
+
+  /**
+   * One output cabled to several places that meet again: an implicit Split.
+   * Only cables out of a split port take their pan and solo
+   * (`branchParams`), as only those draw branch controls to change them.
+   */
+  private lowerFanOut(
+    base: string,
+    cables: readonly WiredEdge[],
+    meeting: string,
+    level: number,
+    { branchParams, order }: { branchParams: boolean; order: number }
+  ): OpenDawEffectOfType<"AudioEffectComposite"> {
+    this.checkDepth(cables[0]?.edge.source ?? base, level);
+    const id = this.ids.fresh(base);
+    return {
+      chains: cables.map(({ edge }, index) => {
+        const chainId = this.ids.fresh(`${id}:${edge.id}`);
+        const branch = this.lowerBranch(edge, meeting, level);
+        if (branch.trim.sources?.length) {
+          this.regions.trims.push({
+            sources: branch.trim.sources,
+            target: {
+              chainId,
+              effectId: id,
+              field: "gain",
+              kind: "chain",
+              laneId: this.owner,
+            },
+            value: branch.trim.gain,
+          });
+        }
+        return {
+          effects: branch.effects,
+          gain: branch.trim.gain,
+          id: chainId,
+          muted: branch.trim.muted,
+          name: `Branch ${index + 1}`,
+          order: index,
+          pan: branchParams ? (edge.pan ?? 0) : 0,
+          solo: branchParams && edge.solo === true,
+        };
+      }),
+      dryWet: 1,
+      enabled: true,
+      id,
+      inputGain: 1,
+      order,
+      outputGain: 1,
+      type: "AudioEffectComposite",
+    };
+  }
+}
+
 /**
  * The live audio graph between the sources and the outputs, cut into
  * segments. Only nodes a source feeds and that reach an output take part;
@@ -1024,389 +1409,5 @@ export class RegionLowerer {
 
   isLeading(id: string): boolean {
     return this.leading.has(id);
-  }
-}
-
-/** Lowers one segment's series and the regions inside it into one tree. */
-class SegmentLowerer {
-  readonly nodes: string[] = [];
-  pan = 0;
-  panSource?: string;
-  filterSource?: string;
-  filter: NativeFilterPlan | null = null;
-  private readonly regions: RegionLowerer;
-  /** Crossfades whose fader the region that is being lowered goes through as a whole. */
-  private readonly faded = new Set<string>();
-  private readonly ids: FreshIds;
-  private readonly owner: string;
-
-  constructor(regions: RegionLowerer, ids: FreshIds, owner: string) {
-    this.owner = owner;
-    this.regions = regions;
-    this.ids = ids;
-  }
-
-  /**
-   * Walks a series from `start` until `stop` (a node closing the region)
-   * or the segment's end at a point. `start` itself is lowered first.
-   */
-  lowerSeries(
-    start: string,
-    entry: Trim,
-    stop: string | null,
-    level = 0
-  ): SeriesResult {
-    const walk: Walk = {
-      current: start,
-      effects: [],
-      trim: entry,
-    };
-    let result: SeriesResult | null = null;
-    while (result === null) {
-      result = this.step(walk, stop, level);
-    }
-    return result;
-  }
-
-  /** Lowers the current node and moves on; returns once the series ends. */
-  private step(
-    walk: Walk,
-    stop: string | null,
-    level: number
-  ): SeriesResult | null {
-    const { regions } = this;
-    const { current, effects } = walk;
-    walk.trim = this.lowerNode(current, walk.trim, effects);
-    const outs = regions.outsOf(current);
-    const meeting = regions.meetingOf(current);
-    if (meeting !== null) {
-      const fade = this.faded.has(meeting)
-        ? undefined
-        : regions.regionFade(current, meeting);
-      if (fade) {
-        this.faded.add(meeting);
-      }
-      const placed = placeTrim(
-        effects,
-        this.lowerRegion(current, meeting, level + 1, effects.length),
-        walk.trim,
-        regions.trims,
-        this.owner
-      );
-      effects.push(placed.effect);
-      walk.trim = placed.trim;
-      if (fade) {
-        this.faded.delete(meeting);
-        walk.trim = addFade(placed.trim, fade);
-      }
-      if (meeting === stop) {
-        return { effects, exits: [], trim: walk.trim };
-      }
-      if (regions.isCutBefore(meeting)) {
-        // The region sums straight into a point: one cable for its branches.
-        const ids = regions
-          .insOf(meeting)
-          .filter(({ edge }) => this.nodes.includes(edge.source))
-          .map(({ edge }) => edge.id);
-        return {
-          effects,
-          exits: [{ ids, target: meeting, trim: walk.trim }],
-          trim: walk.trim,
-        };
-      }
-      walk.current = meeting;
-      return null;
-    }
-    if (regions.isCutAfter(current) || outs.length !== 1) {
-      return {
-        effects,
-        exits: regions.exitsOf(current, walk.trim),
-        trim: walk.trim,
-      };
-    }
-    const next = outs.at(0);
-    if (!next) {
-      return { effects, exits: [], trim: walk.trim };
-    }
-    const through = this.through(walk.trim, next.edge);
-    const { trim } = through;
-    if (next.edge.target === stop) {
-      return { effects, exits: [], trim };
-    }
-    if (regions.isCutBefore(next.edge.target)) {
-      return {
-        effects,
-        exits: [{ ids: [next.edge.id], target: next.edge.target, ...through }],
-        trim,
-      };
-    }
-    walk.trim = trim;
-    walk.current = next.edge.target;
-    return null;
-  }
-
-  private through(trim: Trim, edge: GraphEdge) {
-    return this.faded.has(edge.target)
-      ? { trim: addTrim(trim, edge) }
-      : this.regions.through(trim, edge);
-  }
-
-  /** Lowers one node in series; returns the trim still pending after it. */
-  private lowerNode(id: string, trim: Trim, effects: EffectConfig[]): Trim {
-    const node = this.regions.node(id);
-    this.nodes.push(id);
-    let config = effectOf(node);
-    switch (node.type) {
-      case "gain": {
-        return {
-          ...trim,
-          gain: trim.gain * dbToGain(node.data.gainDb),
-          sources: [...(trim.sources ?? []), id],
-        };
-      }
-      case "pan": {
-        // Any other Pan is a module, a point no segment runs through.
-        this.lowerNative(node);
-        return trim;
-      }
-      case "filter": {
-        if (this.regions.isLeading(id)) {
-          this.lowerNative(node);
-          return trim;
-        }
-        // Between FX: Revamp's pass filter does the same.
-        config = revampFilter(node, effects.length);
-        break;
-      }
-      default: {
-        break;
-      }
-    }
-    if (!config || isEffectContainer(config)) {
-      // Sources and Merges pass through; containers lower as a region.
-      return trim;
-    }
-    // The key cable is the only source of truth for a sidechain.
-    const { sidechain: _, ...effect } = config;
-    const placed = placeTrim(
-      effects,
-      { ...effect, id, order: effects.length },
-      trim,
-      this.regions.trims,
-      this.owner
-    );
-    effects.push(placed.effect);
-    return placed.trim;
-  }
-
-  /** Filter and Pan map onto the native strip, before any lane FX. */
-  private lowerNative(
-    node: Extract<GraphNode, { type: "filter" | "pan" }>
-  ): void {
-    if (node.type === "filter") {
-      const { Q, frequency, type } = node.data;
-      this.filter = { frequency, Q, type };
-      this.filterSource = node.id;
-    } else {
-      this.pan = node.data.pan;
-      this.panSource = node.id;
-    }
-  }
-
-  private lowerBranch(edge: GraphEdge, meeting: string, level: number): Branch {
-    // The branch cable is the chain's own gain and mute, per the proposal.
-    const { trim } = this.through(UNITY, edge);
-    if (edge.target === meeting) {
-      return { effects: [], trim };
-    }
-    const series = this.lowerSeries(edge.target, UNITY, meeting, level);
-    return {
-      effects: series.effects,
-      trim: {
-        gain: trim.gain * series.trim.gain,
-        muted: trim.muted || series.trim.muted,
-        sources: series.trim.sources,
-      },
-    };
-  }
-
-  /** A Split (explicit or implicit) up to the node where it meets again. */
-  private lowerRegion(
-    split: string,
-    meeting: string,
-    level: number,
-    order: number
-  ): EffectConfig {
-    const base = effectOf(this.regions.node(split));
-    const outs = this.regions.outsOf(split);
-    if (!(base && isEffectContainer(base))) {
-      return this.lowerFanOut(`${split}:fan-out`, outs, meeting, level, {
-        branchParams: false,
-        order,
-      });
-    }
-    this.checkDepth(split, level);
-    const ports = splitPortsOf(split, base, outs, this.ids);
-    // A Split drops an unused branch, so that one solos nothing.
-    const solos = ports.map(
-      ({ cables, chain }) =>
-        !(cables.length === 0 && base.type === "AudioEffectComposite") &&
-        (chain.solo || cables.some(({ edge }) => edge.solo === true))
-    );
-    this.leaveOutSoloed(base, ports, solos);
-    const chains = ports.flatMap(({ cables, chain }, index) => {
-      if (cables.length === 0) {
-        // A Split drops an unused branch; a stereo or band split mutes it.
-        return base.type === "AudioEffectComposite"
-          ? []
-          : [{ ...chain, effects: [], muted: true, order: index }];
-      }
-      const cable = cables.length === 1 ? cables[0]?.edge : undefined;
-      const branch = cable
-        ? this.lowerBranch(cable, meeting, level)
-        : {
-            effects: [
-              this.lowerFanOut(
-                `${chain.id}:fan-out`,
-                cables,
-                meeting,
-                level + 1,
-                {
-                  branchParams: true,
-                  order: 0,
-                }
-              ),
-            ],
-            trim: UNITY,
-          };
-      if (branch.trim.sources?.length) {
-        this.regions.trims.push({
-          sources: branch.trim.sources,
-          target: {
-            chainId: chain.id,
-            effectId: split,
-            field: "gain",
-            kind: "chain",
-            laneId: this.owner,
-          },
-          value: chain.gain * branch.trim.gain,
-        });
-      }
-      return [
-        {
-          ...chain,
-          effects: branch.effects,
-          gain: chain.gain * branch.trim.gain,
-          muted: chain.muted || branch.trim.muted,
-          order: index,
-          // The branch cable carries the chain's pan and solo, on top of
-          // what the container holds (a MIDI-learned chain pan). With
-          // several cables on the port each keeps its own in the nested
-          // fan-out, and a soloed one also solos its branch over the rest.
-          pan: clampPan(chain.pan + (cable?.pan ?? 0)),
-          solo: solos[index] === true,
-        },
-      ];
-    });
-    this.regions.meetings.set(split, meeting);
-    const { sidechain: _, ...container } = base;
-    return {
-      ...container,
-      chains,
-      id: split,
-      order,
-    };
-  }
-
-  private checkDepth(nodeId: string, level: number): void {
-    // Derived channels must pass the saved session's effect-tree schema.
-    if (level > MAX_EFFECT_TREE_DEPTH) {
-      throw new LoweringError(
-        nodeId,
-        "split-depth",
-        `Effects nest at most ${MAX_EFFECT_TREE_DEPTH} deep so the patch can be saved`
-      );
-    }
-  }
-
-  /**
-   * Notes the branch cables a closed Split's solo leaves out, by the rule
-   * its chains run with: once a branch is soloed only the soloed ones play,
-   * and among several cables on one port only the soloed cables do. A
-   * switched-off Split runs no chains, so it leaves nothing out.
-   */
-  private leaveOutSoloed(
-    base: EffectConfig,
-    ports: readonly SplitPort[],
-    solos: readonly boolean[]
-  ): void {
-    if (!base.enabled) {
-      return;
-    }
-    const plays = (solo: boolean, soloed: readonly boolean[]) =>
-      isEffectChainActive({ muted: false, solo }, soloed.includes(true));
-    for (const [index, { cables }] of ports.entries()) {
-      const siblings = cables.map(({ edge }) => edge.solo === true);
-      for (const { edge } of cables) {
-        if (!(
-          plays(solos[index] === true, solos) &&
-          (siblings.length < 2 || plays(edge.solo === true, siblings))
-        )) {
-          this.regions.soloedOut.add(edge.id);
-        }
-      }
-    }
-  }
-
-  /**
-   * One output cabled to several places that meet again: an implicit Split.
-   * Only cables out of a split port take their pan and solo
-   * (`branchParams`), as only those draw branch controls to change them.
-   */
-  private lowerFanOut(
-    base: string,
-    cables: readonly WiredEdge[],
-    meeting: string,
-    level: number,
-    { branchParams, order }: { branchParams: boolean; order: number }
-  ): OpenDawEffectOfType<"AudioEffectComposite"> {
-    this.checkDepth(cables[0]?.edge.source ?? base, level);
-    const id = this.ids.fresh(base);
-    return {
-      chains: cables.map(({ edge }, index) => {
-        const chainId = this.ids.fresh(`${id}:${edge.id}`);
-        const branch = this.lowerBranch(edge, meeting, level);
-        if (branch.trim.sources?.length) {
-          this.regions.trims.push({
-            sources: branch.trim.sources,
-            target: {
-              chainId,
-              effectId: id,
-              field: "gain",
-              kind: "chain",
-              laneId: this.owner,
-            },
-            value: branch.trim.gain,
-          });
-        }
-        return {
-          effects: branch.effects,
-          gain: branch.trim.gain,
-          id: chainId,
-          muted: branch.trim.muted,
-          name: `Branch ${index + 1}`,
-          order: index,
-          pan: branchParams ? (edge.pan ?? 0) : 0,
-          solo: branchParams && edge.solo === true,
-        };
-      }),
-      dryWet: 1,
-      enabled: true,
-      id,
-      inputGain: 1,
-      order,
-      outputGain: 1,
-      type: "AudioEffectComposite",
-    };
   }
 }

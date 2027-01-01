@@ -222,34 +222,6 @@ const DATA_COLLECTION = {
   userInfo: false,
 } satisfies Sentry.ExhaustiveDataCollection;
 
-export function makeSentryOptions(config: {
-  dsn: string;
-  environment: string;
-  release: string;
-}) {
-  currentApp = parseAppName(config.release);
-
-  return {
-    // v11 attaches synthetic stack traces to messages by default; v10 did not.
-    attachStacktrace: false,
-    beforeBreadcrumb(breadcrumb: Sentry.Breadcrumb) {
-      return breadcrumb.category === "console" || breadcrumb.type === "http"
-        ? null
-        : breadcrumb;
-    },
-    beforeSend: filterSentryEvent,
-    beforeSendLog: () => null,
-    beforeSendMetric: () => null,
-    dataCollection: DATA_COLLECTION,
-    dsn: config.dsn,
-    environment: config.environment,
-    maxBreadcrumbs: 50,
-    release: config.release,
-    sampleRate: 1,
-    tracesSampleRate: 0,
-  } as const satisfies Sentry.Options;
-}
-
 export function shouldDropKnownBrowserApiNoise(
   event: Sentry.ErrorEvent | Sentry.Event
 ): boolean {
@@ -282,6 +254,19 @@ function withoutWords<TEvent extends Sentry.Event>(
   return event;
 }
 
+/** Recognize raw SDK aborts; handled errors retain their caller's policy. */
+export function isAbortPlaybackError(
+  error: unknown,
+  _message?: string
+): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    error.name === "AbortError"
+  );
+}
+
 export function filterSentryEvent(
   event: Sentry.ErrorEvent,
   hint: Sentry.EventHint
@@ -307,6 +292,34 @@ export function filterSentryEvent(
     event.request.url = event.request.url.split("#", 1)[0];
   }
   return shouldDropKnownBrowserApiNoise(event) ? null : event;
+}
+
+export function makeSentryOptions(config: {
+  dsn: string;
+  environment: string;
+  release: string;
+}) {
+  currentApp = parseAppName(config.release);
+
+  return {
+    // v11 attaches synthetic stack traces to messages by default; v10 did not.
+    attachStacktrace: false,
+    beforeBreadcrumb(breadcrumb: Sentry.Breadcrumb) {
+      return breadcrumb.category === "console" || breadcrumb.type === "http"
+        ? null
+        : breadcrumb;
+    },
+    beforeSend: filterSentryEvent,
+    beforeSendLog: () => null,
+    beforeSendMetric: () => null,
+    dataCollection: DATA_COLLECTION,
+    dsn: config.dsn,
+    environment: config.environment,
+    maxBreadcrumbs: 50,
+    release: config.release,
+    sampleRate: 1,
+    tracesSampleRate: 0,
+  } as const satisfies Sentry.Options;
 }
 
 export function createRequestId(request: Request): string {
@@ -630,19 +643,6 @@ export type PlaybackTelemetryPayload = {
   errorMessage: string;
   retryPhase?: RetryPhase;
 };
-
-/** Recognize raw SDK aborts; handled errors retain their caller's policy. */
-export function isAbortPlaybackError(
-  error: unknown,
-  _message?: string
-): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "name" in error &&
-    error.name === "AbortError"
-  );
-}
 
 export function capturePlaybackError(
   error: unknown,

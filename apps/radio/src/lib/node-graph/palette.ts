@@ -243,6 +243,24 @@ const NEW_BAND_COUNT = 3;
 /** The id a probe node takes while its ports are tried. */
 const PROBE_ID = "palette-probe";
 
+function createEffect(type: EffectNodeType, id: string): EffectConfig {
+  const effect = createNodeEffectConfig(type, id);
+  if (effect.type === "AudioEffectComposite") {
+    // Named as the canvas names its branches, so MIDI lists "Branch 1 gain".
+    return {
+      ...effect,
+      chains: effect.chains.map((chain, index) => ({
+        ...chain,
+        name: `Branch ${index + 1}`,
+      })),
+    };
+  }
+  // Band crossovers start from the defaults for three bands.
+  return effect.type === "FrequencySplit"
+    ? withBandCount({ ...effect, crossoverFrequencies: [] }, NEW_BAND_COUNT)
+    : effect;
+}
+
 /** A node of `type` with its default data, or null if it can't be built yet. */
 export function createPaletteNode(
   type: NodeType,
@@ -296,24 +314,6 @@ export function createPaletteNode(
   }
   const parsed = graphNodeSchema.safeParse({ data, id, position, type });
   return parsed.success ? parsed.data : null;
-}
-
-function createEffect(type: EffectNodeType, id: string): EffectConfig {
-  const effect = createNodeEffectConfig(type, id);
-  if (effect.type === "AudioEffectComposite") {
-    // Named as the canvas names its branches, so MIDI lists "Branch 1 gain".
-    return {
-      ...effect,
-      chains: effect.chains.map((chain, index) => ({
-        ...chain,
-        name: `Branch ${index + 1}`,
-      })),
-    };
-  }
-  // Band crossovers start from the defaults for three bands.
-  return effect.type === "FrequencySplit"
-    ? withBandCount({ ...effect, crossoverFrequencies: [] }, NEW_BAND_COUNT)
-    : effect;
 }
 
 /**
@@ -436,6 +436,30 @@ function speakersPresent(graph: NodeGraph): boolean {
   return graph.nodes.some((node) => node.type === "speakers");
 }
 
+const strip = (definition: NodeDefinition) =>
+  definition.native
+    ? NATIVE_NODE_TYPES.indexOf(definition.native)
+    : NATIVE_NODE_TYPES.length;
+
+const place = (definition: NodeDefinition) =>
+  PLACE_ORDER.includes(definition.type)
+    ? PLACE_ORDER.indexOf(definition.type)
+    : PLACE_ORDER.length;
+
+/**
+ * The native strip (Filter, Pan, Gain) leads FX; effects go by name.
+ * Other sections keep `PLACE_ORDER`.
+ */
+function byStripThenName(left: NodeDefinition, right: NodeDefinition) {
+  return (
+    strip(left) - strip(right) ||
+    place(left) - place(right) ||
+    (left.category === "fx" && right.category === "fx"
+      ? left.name.localeCompare(right.name)
+      : 0)
+  );
+}
+
 /**
  * Shipped Sources, FX, Routing and Outputs, in section order; Speakers only
  * while the patch has none.
@@ -455,28 +479,6 @@ function nodeTypesOnOffer(
       .filter((definition) => SECTION_OF[definition.category] === section)
       .toSorted(byStripThenName)
       .map((definition) => definition.type)
-  );
-}
-
-/**
- * The native strip (Filter, Pan, Gain) leads FX; effects go by name.
- * Other sections keep `PLACE_ORDER`.
- */
-function byStripThenName(left: NodeDefinition, right: NodeDefinition) {
-  const strip = (definition: NodeDefinition) =>
-    definition.native
-      ? NATIVE_NODE_TYPES.indexOf(definition.native)
-      : NATIVE_NODE_TYPES.length;
-  const place = (definition: NodeDefinition) =>
-    PLACE_ORDER.includes(definition.type)
-      ? PLACE_ORDER.indexOf(definition.type)
-      : PLACE_ORDER.length;
-  return (
-    strip(left) - strip(right) ||
-    place(left) - place(right) ||
-    (left.category === "fx" && right.category === "fx"
-      ? left.name.localeCompare(right.name)
-      : 0)
   );
 }
 
@@ -594,94 +596,6 @@ function paletteAnalysis(graph: NodeGraph, options: PaletteOptions) {
   };
 }
 
-/**
- * The palette's entries, in section order. With `from`, only nodes that can
- * take the dropped cable; with `into`, only nodes that can go into that
- * cable; with `swap`, only the other effects that FX can become. None of
- * those lists templates.
- */
-export function paletteEntries(
-  graph: NodeGraph,
-  {
-    availableEntries,
-    radios = [],
-    devices = { inputs: [], outputs: [] },
-    sinkSelection = false,
-    displayCapture = canShareTabAudio(),
-    from = null,
-    into = null,
-    swap = null,
-    ...options
-  }: PaletteOptions = {}
-): PaletteEntry[] {
-  if (swap) {
-    return swapEntries(graph, swap, options.release);
-  }
-  const entries: PaletteEntry[] = [];
-  const { analysis, available, insertion } = paletteAnalysis(graph, {
-    ...options,
-    availableEntries,
-    from,
-    into,
-  });
-  for (const type of nodeTypesOnOffer(graph, options.release)) {
-    const definition = getNodeDefinition(type);
-    const section = SECTION_OF[definition.category];
-    if (
-      (type === "deviceOut" && !sinkSelection) ||
-      !fits(
-        graph,
-        type,
-        { ...options, from, into },
-        analysis,
-        insertion,
-        available
-      )
-    ) {
-      continue;
-    }
-    if (type === "deviceOut") {
-      entries.push(...outputDeviceEntries(devices.outputs));
-      continue;
-    }
-    entries.push(
-      { id: type, kind: "node", name: definition.name, section, type },
-      ...(type === "platform" ? trackChipEntries() : []),
-      ...(type === "deviceIn"
-        ? [
-            ...inputDeviceEntries(devices.inputs),
-            ...(displayCapture ? [BROWSER_TAB_ENTRY] : []),
-          ]
-        : [])
-    );
-  }
-  addStations(entries, radios);
-  return from || into ? entries : [...entries, ...PALETTE_TEMPLATES];
-}
-
-const BROWSER_TAB_ENTRY: PaletteNodeEntry = {
-  device: {
-    capture: "display",
-    deviceId: "display",
-    label: BROWSER_AUDIO_NAME,
-    sourceUrl: "",
-  },
-  id: "capture:browser-audio",
-  kind: "node",
-  name: BROWSER_AUDIO_NAME,
-  section: "sources",
-  type: "deviceIn",
-};
-
-/** Saved stations close Sources, so a long list can't bury the inputs. */
-function addStations(entries: PaletteEntry[], radios: readonly Radio[]): void {
-  const station = entries.findIndex((entry) => entry.id === "station");
-  if (station !== -1) {
-    const sources = entries.filter((entry) => entry.section === "sources");
-    entries.splice(station + sources.length, 0, ...stationEntries(radios));
-  }
-}
-
 /** A Station per saved station, filled with it; hidden ones left out. */
 function stationEntries(radios: readonly Radio[]): PaletteNodeEntry[] {
   // A session station saved under the same id is listed once.
@@ -703,6 +617,15 @@ function stationEntries(radios: readonly Radio[]): PaletteNodeEntry[] {
     });
   }
   return entries;
+}
+
+/** Saved stations close Sources, so a long list can't bury the inputs. */
+function addStations(entries: PaletteEntry[], radios: readonly Radio[]): void {
+  const station = entries.findIndex((entry) => entry.id === "station");
+  if (station !== -1) {
+    const sources = entries.filter((entry) => entry.section === "sources");
+    entries.splice(station + sources.length, 0, ...stationEntries(radios));
+  }
 }
 
 /**
@@ -805,6 +728,85 @@ function swapEntries(
     }));
 }
 
+/**
+ * The palette's entries, in section order. With `from`, only nodes that can
+ * take the dropped cable; with `into`, only nodes that can go into that
+ * cable; with `swap`, only the other effects that FX can become. None of
+ * those lists templates.
+ */
+export function paletteEntries(
+  graph: NodeGraph,
+  {
+    availableEntries,
+    radios = [],
+    devices = { inputs: [], outputs: [] },
+    sinkSelection = false,
+    displayCapture = canShareTabAudio(),
+    from = null,
+    into = null,
+    swap = null,
+    ...options
+  }: PaletteOptions = {}
+): PaletteEntry[] {
+  if (swap) {
+    return swapEntries(graph, swap, options.release);
+  }
+  const entries: PaletteEntry[] = [];
+  const { analysis, available, insertion } = paletteAnalysis(graph, {
+    ...options,
+    availableEntries,
+    from,
+    into,
+  });
+  for (const type of nodeTypesOnOffer(graph, options.release)) {
+    const definition = getNodeDefinition(type);
+    const section = SECTION_OF[definition.category];
+    if (
+      (type === "deviceOut" && !sinkSelection) ||
+      !fits(
+        graph,
+        type,
+        { ...options, from, into },
+        analysis,
+        insertion,
+        available
+      )
+    ) {
+      continue;
+    }
+    if (type === "deviceOut") {
+      entries.push(...outputDeviceEntries(devices.outputs));
+      continue;
+    }
+    entries.push(
+      { id: type, kind: "node", name: definition.name, section, type },
+      ...(type === "platform" ? trackChipEntries() : []),
+      ...(type === "deviceIn"
+        ? [
+            ...inputDeviceEntries(devices.inputs),
+            ...(displayCapture ? [BROWSER_TAB_ENTRY] : []),
+          ]
+        : [])
+    );
+  }
+  addStations(entries, radios);
+  return from || into ? entries : [...entries, ...PALETTE_TEMPLATES];
+}
+
+const BROWSER_TAB_ENTRY: PaletteNodeEntry = {
+  device: {
+    capture: "display",
+    deviceId: "display",
+    label: BROWSER_AUDIO_NAME,
+    sourceUrl: "",
+  },
+  id: "capture:browser-audio",
+  kind: "node",
+  name: BROWSER_AUDIO_NAME,
+  section: "sources",
+  type: "deviceIn",
+};
+
 /** Right of the rightmost node, for a node with nowhere better to go. */
 function besideEverything(graph: NodeGraph): Position {
   if (graph.nodes.length === 0) {
@@ -814,6 +816,14 @@ function besideEverything(graph: NodeGraph): Position {
     x: Math.max(...graph.nodes.map((node) => node.position.x)) + 280,
     y: Math.min(...graph.nodes.map((node) => node.position.y)),
   };
+}
+
+function isOutputType(type: NodeType): boolean {
+  return OUTPUT_NODE_TYPES.some((output) => output === type);
+}
+
+function isRadioSourceType(type: NodeType): boolean {
+  return RADIO_SOURCE_NODE_TYPES.some((source) => source === type);
 }
 
 /**
@@ -839,14 +849,6 @@ function isFxColumnType(type: NodeType): boolean {
     type === "deviceIn" ||
     isOutputType(type)
   );
-}
-
-function isOutputType(type: NodeType): boolean {
-  return OUTPUT_NODE_TYPES.some((output) => output === type);
-}
-
-function isRadioSourceType(type: NodeType): boolean {
-  return RADIO_SOURCE_NODE_TYPES.some((source) => source === type);
 }
 
 function nodeIdFor(graph: NodeGraph, type: NodeType): string {
@@ -973,6 +975,39 @@ export function autoConnection(
 type Refusal = Extract<Verdict, { ok: false }>;
 
 /**
+ * A node with no port for the cable: said only when that is a rule of the
+ * node, a source taking no audio in or an output giving none out.
+ */
+function noPortRefusal(
+  graph: NodeGraph,
+  from: PaletteFrom,
+  node: GraphNode,
+  kind: PortKind,
+  options?: ValidateOptions,
+  baseline?: ReadonlySet<string>
+): string | null {
+  const facing = from.type === "source" ? "in" : "out";
+  // A key cable leaves an audio output.
+  const facingKind = facing === "out" && kind === "sidechain" ? "audio" : kind;
+  const verdict = connectionVerdict(
+    graph,
+    cableBetween(from, node.id, {
+      direction: facing,
+      id: "main",
+      kind: facingKind,
+      label: "",
+      max: 1,
+    }),
+    options,
+    baseline
+  );
+  return !verdict.ok &&
+    (verdict.code === "no-audio-in" || verdict.code === "no-out")
+    ? verdict.message
+    : null;
+}
+
+/**
  * Why a cable dropped on `nodeId`'s body didn't connect, as a toast says
  * it: e.g. a second station into a Merge, or a second key into a lane.
  * Every port the cable's kind may patch into counts, so a key cable (audio
@@ -1020,39 +1055,6 @@ export function dropRefusal(
     (refusals.find((refusal) => refusal.code !== "port-max") ?? refusals[0])
       ?.message ?? null
   );
-}
-
-/**
- * A node with no port for the cable: said only when that is a rule of the
- * node, a source taking no audio in or an output giving none out.
- */
-function noPortRefusal(
-  graph: NodeGraph,
-  from: PaletteFrom,
-  node: GraphNode,
-  kind: PortKind,
-  options?: ValidateOptions,
-  baseline?: ReadonlySet<string>
-): string | null {
-  const facing = from.type === "source" ? "in" : "out";
-  // A key cable leaves an audio output.
-  const facingKind = facing === "out" && kind === "sidechain" ? "audio" : kind;
-  const verdict = connectionVerdict(
-    graph,
-    cableBetween(from, node.id, {
-      direction: facing,
-      id: "main",
-      kind: facingKind,
-      label: "",
-      max: 1,
-    }),
-    options,
-    baseline
-  );
-  return !verdict.ok &&
-    (verdict.code === "no-audio-in" || verdict.code === "no-out")
-    ? verdict.message
-    : null;
 }
 
 /** What a cable let go over a node does: connect, or say why it can't. */

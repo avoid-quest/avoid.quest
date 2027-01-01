@@ -111,13 +111,14 @@ const level = (value: unknown): number => Math.min(40, number(value, 0));
 const either = (...values: unknown[]): unknown =>
   values.find((value) => value !== undefined);
 
+const lengthOf = (fraction: string): number => {
+  const [part = 1, of = 4] = fraction.split("/").map(Number);
+  return 2 * (part / of);
+};
+
 /** At 120 beats a minute, whose length comes nearest to `hertz`. */
 function nearestFraction(hertz: number): string {
   const seconds = 1 / Math.max(0.001, hertz);
-  const lengthOf = (fraction: string): number => {
-    const [part = 1, of = 4] = fraction.split("/").map(Number);
-    return 2 * (part / of);
-  };
   const away = (fraction: string) => Math.abs(lengthOf(fraction) - seconds);
   let best = "1/4";
   for (const fraction of TIDAL_FRACTIONS) {

@@ -194,6 +194,12 @@ export function lazyTrackRequest(streamUrl: string): LazyTrackRequest | null {
     : null;
 }
 
+/** No server of the platform could be reached, which may only be the listener's connection. */
+export class PlatformUnreachableError extends Schema.TaggedError<PlatformUnreachableError>()(
+  "PlatformUnreachableError",
+  { cause: Schema.Unknown }
+) {}
+
 /** Loaded once a stream expires, or a song of a platform plays: it brings every platform's client. */
 export const askPlatform = async (
   input: PlatformStreamResolutionInput,
@@ -207,11 +213,6 @@ export const askPlatform = async (
   return resolveDjPlatformStreamUrl(input);
 };
 
-/** No server of the platform could be reached, which may only be the listener's connection. */
-export class PlatformUnreachableError extends Schema.TaggedError<PlatformUnreachableError>()(
-  "PlatformUnreachableError",
-  { cause: Schema.Unknown }
-) {}
 export const isUnreachable = Schema.is(PlatformUnreachableError);
 
 /** The platform gave no address that plays, worded for the listener. */
@@ -224,37 +225,6 @@ export class StreamRefreshError extends Schema.TaggedError<StreamRefreshError>()
     message: Schema.String,
   }
 ) {}
-
-/**
- * Gives `radio` at a fresh address of its platform. Undefined for a live
- * stream or a file, which have only the one they came with.
- */
-export function renewalOf(
-  radio: Radio,
-  resolveStream: ResolvePlatformStream = askPlatform
-): Effect.Effect<Radio, StreamRefreshError> | undefined {
-  const request = getRefreshRequest(radio);
-  if (!request) {
-    return undefined;
-  }
-  const failed = (cause?: unknown): StreamRefreshError =>
-    new StreamRefreshError({
-      cause,
-      isUnanswered: isUnreachable(cause),
-      message: request.failureMessage,
-    });
-  return Effect.tryPromise({
-    catch: failed,
-    try: (signal) => resolveStream({ ...request.resolution, signal }),
-  }).pipe(
-    Effect.flatMap((resolved) => {
-      const renewed =
-        resolved &&
-        withStream(withTrackStream(radio, radio.streamUrl, resolved), resolved);
-      return renewed ? Effect.succeed(renewed) : Effect.fail(failed());
-    })
-  );
-}
 
 type TrackStream = { format?: PlatformStreamFormat; streamUrl: string };
 
@@ -292,6 +262,51 @@ export function withTrackStream(
       streamUrl: resolved.streamUrl,
     }),
   };
+}
+
+function withStream(
+  radio: Radio,
+  resolved: PlatformStreamResolution
+): Radio | null {
+  const validation = validatePlaybackStreamUrl(resolved.streamUrl);
+  return validation.ok
+    ? {
+        ...radio,
+        streamFormat: resolved.streamFormat,
+        streamUrl: validation.normalizedUrl,
+      }
+    : null;
+}
+
+/**
+ * Gives `radio` at a fresh address of its platform. Undefined for a live
+ * stream or a file, which have only the one they came with.
+ */
+export function renewalOf(
+  radio: Radio,
+  resolveStream: ResolvePlatformStream = askPlatform
+): Effect.Effect<Radio, StreamRefreshError> | undefined {
+  const request = getRefreshRequest(radio);
+  if (!request) {
+    return undefined;
+  }
+  const failed = (cause?: unknown): StreamRefreshError =>
+    new StreamRefreshError({
+      cause,
+      isUnanswered: isUnreachable(cause),
+      message: request.failureMessage,
+    });
+  return Effect.tryPromise({
+    catch: failed,
+    try: (signal) => resolveStream({ ...request.resolution, signal }),
+  }).pipe(
+    Effect.flatMap((resolved) => {
+      const renewed =
+        resolved &&
+        withStream(withTrackStream(radio, radio.streamUrl, resolved), resolved);
+      return renewed ? Effect.succeed(renewed) : Effect.fail(failed());
+    })
+  );
 }
 
 /**
@@ -340,18 +355,4 @@ export async function radioOnTrack(
       inferStreamFormat(streamUrl),
     streamUrl,
   });
-}
-
-function withStream(
-  radio: Radio,
-  resolved: PlatformStreamResolution
-): Radio | null {
-  const validation = validatePlaybackStreamUrl(resolved.streamUrl);
-  return validation.ok
-    ? {
-        ...radio,
-        streamFormat: resolved.streamFormat,
-        streamUrl: validation.normalizedUrl,
-      }
-    : null;
 }

@@ -128,6 +128,246 @@ function getInitialDataPanel(defaultTab?: string): DataPanel {
   return defaultTab === "import" ? "import" : "export";
 }
 
+function SettingRow({
+  title,
+  control,
+  controlId,
+  icon: Icon,
+}: {
+  title: string;
+  control: React.ReactNode;
+  /** The control's id, so the title is its accessible name. Without one the
+   * control must name itself. */
+  controlId?: string;
+  icon?: LucideIcon;
+}) {
+  const content = (
+    <>
+      {Icon ? <Icon className="text-muted-foreground size-3.5" /> : null}
+      {title}
+    </>
+  );
+  return (
+    <Field className="py-3" orientation="horizontal">
+      {controlId ? (
+        <FieldLabel className="items-center font-medium" htmlFor={controlId}>
+          {content}
+        </FieldLabel>
+      ) : (
+        <FieldTitle>{content}</FieldTitle>
+      )}
+      {control}
+    </Field>
+  );
+}
+
+const handleRestoreStateToggle = (checked: boolean) => {
+  try {
+    setRestoreStateOnLoad(checked);
+  } catch {
+    toast.error("Couldn't save setting");
+  }
+};
+
+function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
+  const { theme, setTheme } = useTheme();
+  const handleThemeChange = (values: string[]) => {
+    // Pressing the selected item again would otherwise clear the choice.
+    const [value] = values;
+    if (value) {
+      setTheme(value);
+    }
+  };
+  return (
+    <div className="divide-y">
+      <SettingRow
+        control={
+          <ToggleGroup
+            aria-label="Theme"
+            onValueChange={handleThemeChange}
+            size="sm"
+            spacing={0}
+            value={[theme ?? "system"]}
+            variant="outline"
+          >
+            {THEMES.map(({ icon: Icon, label, value }) => (
+              <ToggleGroupItem className="gap-1.5" key={value} value={value}>
+                <Icon className="size-3.5" />
+                {label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        }
+        title="Theme"
+      />
+      <SettingRow
+        control={
+          <Switch
+            checked={settings.player.restoreStateOnLoad !== false}
+            id="restore-state"
+            onCheckedChange={handleRestoreStateToggle}
+          />
+        }
+        controlId="restore-state"
+        title="Restore playback state"
+      />
+      <SettingRow
+        control={
+          <span className="text-muted-foreground font-mono text-xs">
+            v{__APP_VERSION__}
+          </span>
+        }
+        title="Version"
+      />
+      <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 py-3 text-xs">
+        <a
+          aria-label="avoid.quest on GitHub"
+          className={buttonVariants({
+            className: "-ml-1.5",
+            size: "icon-sm",
+            variant: "ghost",
+          })}
+          href="https://github.com/avoid-quest/avoid.quest"
+          title="GitHub"
+        >
+          <GitHubIcon className="size-4" />
+        </a>
+        <a
+          className="focus-visible:ring-ring/50 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3"
+          href="/legal/"
+        >
+          Source and licenses
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function ResetSettings({
+  isResetting,
+  showResetDialog,
+  onResetDialogChange,
+  onReset,
+}: Pick<
+  SectionContentProps,
+  "isResetting" | "showResetDialog" | "onResetDialogChange" | "onReset"
+>) {
+  return (
+    <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+      <span className="text-sm">
+        Reset stations and playback settings to defaults
+      </span>
+      <AlertDialog onOpenChange={onResetDialogChange} open={showResetDialog}>
+        <AlertDialogTrigger render={<Button size="sm" variant="destructive" />}>
+          <RotateCcwIcon /> Reset
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset stations and playback?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Stations, playback settings, and saved sessions will return to
+              their defaults. MIDI mappings are kept. This can&apos;t be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isResetting} size="sm">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isResetting}
+              onClick={onReset}
+              size="sm"
+              variant="destructive"
+            >
+              {isResetting ? "Resetting…" : "Reset"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function SectionContent({
+  section,
+  dataPanel,
+  onDataPanelChange,
+  ...props
+}: SectionContentProps) {
+  if (section === "general") {
+    return <GeneralSettings settings={props.settings} />;
+  }
+  if (section === "radios") {
+    return <RadioManagement />;
+  }
+  if (section === "playback") {
+    return (
+      <LazyBoundary key="playback" label="playback settings">
+        <Suspense fallback={<LoadingFallback />}>
+          <AudioSettings />
+        </Suspense>
+      </LazyBoundary>
+    );
+  }
+  if (section === "midi") {
+    return (
+      <LazyBoundary key="midi" label="MIDI settings">
+        <Suspense fallback={<LoadingFallback />}>
+          <MidiSettings />
+        </Suspense>
+      </LazyBoundary>
+    );
+  }
+  const handleDataPanelChange = (value: string) => {
+    if (value === "export" || value === "import" || value === "reset") {
+      onDataPanelChange(value);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <Tabs onValueChange={handleDataPanelChange} value={dataPanel}>
+        <TabsList>
+          {DATA_PANELS.map((panel) => (
+            <TabsTrigger
+              className="px-3 text-xs"
+              key={panel.value}
+              value={panel.value}
+            >
+              {panel.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {DATA_PANELS.filter((panel) => panel.value !== dataPanel).map(
+          (panel) => (
+            <TabsContent
+              hidden
+              keepMounted
+              key={panel.value}
+              value={panel.value}
+            />
+          )
+        )}
+        <TabsContent value={dataPanel}>
+          {DATA_PANEL_GUIDANCE[dataPanel] ? (
+            <p className="text-muted-foreground text-xs">
+              {DATA_PANEL_GUIDANCE[dataPanel]}
+            </p>
+          ) : null}
+          <LazyBoundary label="data settings">
+            <Suspense fallback={<LoadingFallback />}>
+              <ImportExport
+                activePanel={dataPanel}
+                resetContent={<ResetSettings {...props} />}
+              />
+            </Suspense>
+          </LazyBoundary>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
 export function SettingsForm({
   settings: passedSettings,
   defaultTab,
@@ -255,243 +495,3 @@ type SectionContentProps = {
   onReset: () => Promise<void>;
   onDataPanelChange: (panel: DataPanel) => void;
 };
-
-function SectionContent({
-  section,
-  dataPanel,
-  onDataPanelChange,
-  ...props
-}: SectionContentProps) {
-  if (section === "general") {
-    return <GeneralSettings settings={props.settings} />;
-  }
-  if (section === "radios") {
-    return <RadioManagement />;
-  }
-  if (section === "playback") {
-    return (
-      <LazyBoundary key="playback" label="playback settings">
-        <Suspense fallback={<LoadingFallback />}>
-          <AudioSettings />
-        </Suspense>
-      </LazyBoundary>
-    );
-  }
-  if (section === "midi") {
-    return (
-      <LazyBoundary key="midi" label="MIDI settings">
-        <Suspense fallback={<LoadingFallback />}>
-          <MidiSettings />
-        </Suspense>
-      </LazyBoundary>
-    );
-  }
-  const handleDataPanelChange = (value: string) => {
-    if (value === "export" || value === "import" || value === "reset") {
-      onDataPanelChange(value);
-    }
-  };
-
-  return (
-    <div className="space-y-3">
-      <Tabs onValueChange={handleDataPanelChange} value={dataPanel}>
-        <TabsList>
-          {DATA_PANELS.map((panel) => (
-            <TabsTrigger
-              className="px-3 text-xs"
-              key={panel.value}
-              value={panel.value}
-            >
-              {panel.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {DATA_PANELS.filter((panel) => panel.value !== dataPanel).map(
-          (panel) => (
-            <TabsContent
-              hidden
-              keepMounted
-              key={panel.value}
-              value={panel.value}
-            />
-          )
-        )}
-        <TabsContent value={dataPanel}>
-          {DATA_PANEL_GUIDANCE[dataPanel] ? (
-            <p className="text-muted-foreground text-xs">
-              {DATA_PANEL_GUIDANCE[dataPanel]}
-            </p>
-          ) : null}
-          <LazyBoundary label="data settings">
-            <Suspense fallback={<LoadingFallback />}>
-              <ImportExport
-                activePanel={dataPanel}
-                resetContent={<ResetSettings {...props} />}
-              />
-            </Suspense>
-          </LazyBoundary>
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-}
-
-function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
-  const { theme, setTheme } = useTheme();
-  const handleThemeChange = (values: string[]) => {
-    // Pressing the selected item again would otherwise clear the choice.
-    const [value] = values;
-    if (value) {
-      setTheme(value);
-    }
-  };
-  const handleRestoreStateToggle = (checked: boolean) => {
-    try {
-      setRestoreStateOnLoad(checked);
-    } catch {
-      toast.error("Couldn't save setting");
-    }
-  };
-
-  return (
-    <div className="divide-y">
-      <SettingRow
-        control={
-          <ToggleGroup
-            aria-label="Theme"
-            onValueChange={handleThemeChange}
-            size="sm"
-            spacing={0}
-            value={[theme ?? "system"]}
-            variant="outline"
-          >
-            {THEMES.map(({ icon: Icon, label, value }) => (
-              <ToggleGroupItem className="gap-1.5" key={value} value={value}>
-                <Icon className="size-3.5" />
-                {label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        }
-        title="Theme"
-      />
-      <SettingRow
-        control={
-          <Switch
-            checked={settings.player.restoreStateOnLoad !== false}
-            id="restore-state"
-            onCheckedChange={handleRestoreStateToggle}
-          />
-        }
-        controlId="restore-state"
-        title="Restore playback state"
-      />
-      <SettingRow
-        control={
-          <span className="text-muted-foreground font-mono text-xs">
-            v{__APP_VERSION__}
-          </span>
-        }
-        title="Version"
-      />
-      <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 py-3 text-xs">
-        <a
-          aria-label="avoid.quest on GitHub"
-          className={buttonVariants({
-            className: "-ml-1.5",
-            size: "icon-sm",
-            variant: "ghost",
-          })}
-          href="https://github.com/avoid-quest/avoid.quest"
-          title="GitHub"
-        >
-          <GitHubIcon className="size-4" />
-        </a>
-        <a
-          className="focus-visible:ring-ring/50 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3"
-          href="/legal/"
-        >
-          Source and licenses
-        </a>
-      </div>
-    </div>
-  );
-}
-
-function SettingRow({
-  title,
-  control,
-  controlId,
-  icon: Icon,
-}: {
-  title: string;
-  control: React.ReactNode;
-  /** The control's id, so the title is its accessible name. Without one the
-   * control must name itself. */
-  controlId?: string;
-  icon?: LucideIcon;
-}) {
-  const content = (
-    <>
-      {Icon ? <Icon className="text-muted-foreground size-3.5" /> : null}
-      {title}
-    </>
-  );
-  return (
-    <Field className="py-3" orientation="horizontal">
-      {controlId ? (
-        <FieldLabel className="items-center font-medium" htmlFor={controlId}>
-          {content}
-        </FieldLabel>
-      ) : (
-        <FieldTitle>{content}</FieldTitle>
-      )}
-      {control}
-    </Field>
-  );
-}
-
-function ResetSettings({
-  isResetting,
-  showResetDialog,
-  onResetDialogChange,
-  onReset,
-}: Pick<
-  SectionContentProps,
-  "isResetting" | "showResetDialog" | "onResetDialogChange" | "onReset"
->) {
-  return (
-    <div className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-      <span className="text-sm">
-        Reset stations and playback settings to defaults
-      </span>
-      <AlertDialog onOpenChange={onResetDialogChange} open={showResetDialog}>
-        <AlertDialogTrigger render={<Button size="sm" variant="destructive" />}>
-          <RotateCcwIcon /> Reset
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Reset stations and playback?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Stations, playback settings, and saved sessions will return to
-              their defaults. MIDI mappings are kept. This can&apos;t be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isResetting} size="sm">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isResetting}
-              onClick={onReset}
-              size="sm"
-              variant="destructive"
-            >
-              {isResetting ? "Resetting…" : "Reset"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  );
-}

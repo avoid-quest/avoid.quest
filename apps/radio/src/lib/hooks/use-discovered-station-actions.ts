@@ -10,6 +10,19 @@ const showFailure =
     toast.error(error instanceof Error ? error.message : otherwise);
   };
 
+const saveDiscoveredStation = (radio: Radio) => {
+  stationIntake
+    .save({ origin: "discovery", radio })
+    .then((result) => {
+      if (!result.ok) {
+        toast.error(result.error.message);
+        return;
+      }
+      notifyStationSave(result.data, `Saved "${result.data.radio.name}"`);
+    })
+    .catch(showFailure("Couldn't save station"));
+};
+
 export function createDiscoveredStationActions(
   onSelected: (radio: Radio) => void | Promise<void>
 ) {
@@ -28,19 +41,6 @@ export function createDiscoveredStationActions(
         return onPicked(result.data.radio);
       })
       .catch(showFailure("Couldn't open station"));
-  };
-
-  const saveDiscoveredStation = (radio: Radio) => {
-    stationIntake
-      .save({ origin: "discovery", radio })
-      .then((result) => {
-        if (!result.ok) {
-          toast.error(result.error.message);
-          return;
-        }
-        notifyStationSave(result.data, `Saved "${result.data.radio.name}"`);
-      })
-      .catch(showFailure("Couldn't save station"));
   };
 
   return { saveDiscoveredStation, selectDiscoveredStation };

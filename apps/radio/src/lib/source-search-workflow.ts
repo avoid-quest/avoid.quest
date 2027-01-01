@@ -160,9 +160,9 @@ export function createSourceSearchWorkflow({
           // oxlint-disable-next-line promise/avoid-new -- the directories tell what they find by calls, more than once
           new Promise<void>((resolve, reject) => {
             const discovery = createDiscovery(params.platform);
-            let cancel: () => void = () => undefined;
+            let cancel: (() => void) | null = null;
             const abort = () => {
-              cancel();
+              cancel?.();
               reject(abortReason(signal));
             };
             signal.addEventListener("abort", abort, { once: true });

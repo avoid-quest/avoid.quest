@@ -21,33 +21,6 @@ let sdk: Sdk | undefined;
 let loading: Promise<void> | undefined;
 let kept: (Report | ErrorEvent | PromiseRejectionEvent)[] = [];
 
-function keep(what: (typeof kept)[number]): void {
-  if (kept.length < MOST_KEPT) {
-    kept.push(what);
-  }
-  // It asks again with the next error if nobody answers.
-  loadSentry().catch(() => undefined);
-}
-
-/**
- * Keeps what goes wrong on this page until Sentry has loaded, as Sentry's own
- * loader script does. An error brings it at once.
- */
-export function keepErrors(
-  config: PageSentryConfig,
-  load: LoadSdk = () => import("./sdk")
-): void {
-  if (!config.dsn || begin) {
-    return;
-  }
-  begin = async () => {
-    const loaded = await load();
-    return loaded.startSentry(config);
-  };
-  window.addEventListener("error", keep);
-  window.addEventListener("unhandledrejection", keep);
-}
-
 /** Tells Sentry of what it would have heard by itself, marked as it does that. */
 function handOver(to: Sdk, what: ErrorEvent | PromiseRejectionEvent): void {
   const isRejection = "reason" in what;
@@ -58,6 +31,15 @@ function handOver(to: Sdk, what: ErrorEvent | PromiseRejectionEvent): void {
   to.captureException(error, {
     mechanism: { handled: false, type: `auto.browser.global_handlers.${from}` },
   });
+}
+
+function keep(what: (typeof kept)[number]): void {
+  if (kept.length < MOST_KEPT) {
+    kept.push(what);
+  }
+  // It asks again with the next error if nobody answers.
+  // oxlint-disable-next-line no-use-before-define -- the two need each other: loading Sentry stops this one
+  loadSentry().catch(() => undefined);
 }
 
 async function startReporting(load: () => Promise<Sdk>): Promise<void> {
@@ -88,6 +70,25 @@ export function loadSentry(): Promise<void> {
   }
   loading ??= startReporting(begin);
   return loading;
+}
+
+/**
+ * Keeps what goes wrong on this page until Sentry has loaded, as Sentry's own
+ * loader script does. An error brings it at once.
+ */
+export function keepErrors(
+  config: PageSentryConfig,
+  load: LoadSdk = () => import("./sdk")
+): void {
+  if (!config.dsn || begin) {
+    return;
+  }
+  begin = async () => {
+    const loaded = await load();
+    return loaded.startSentry(config);
+  };
+  window.addEventListener("error", keep);
+  window.addEventListener("unhandledrejection", keep);
 }
 
 /** What `index.ts` uses of `@sentry/core`, in a page: see "imports" in package.json. */

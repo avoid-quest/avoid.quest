@@ -144,6 +144,13 @@ function manualClientVendorChunks(id: string): string | undefined {
   return group;
 }
 
+function manualWorkerVendorChunks(id: string): string | undefined {
+  return (
+    manualVendorChunks(id) ??
+    (id.includes("node_modules") ? "vendor" : undefined)
+  );
+}
+
 /** Give content-hashed client output its own cache namespace. */
 function clientChunkBoundariesPlugin(): Plugin {
   return {
@@ -203,13 +210,6 @@ function clientChunkBoundariesPlugin(): Plugin {
     },
     name: "client-chunk-boundaries",
   };
-}
-
-function manualWorkerVendorChunks(id: string): string | undefined {
-  return (
-    manualVendorChunks(id) ??
-    (id.includes("node_modules") ? "vendor" : undefined)
-  );
 }
 
 export default defineConfig({

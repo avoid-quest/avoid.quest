@@ -109,6 +109,9 @@ function scheduleAudioProbe<T>(
   probe: () => Promise<T>,
   signal: AbortSignal
 ): Promise<T> {
+  // Also one that throws at once gives its place back.
+  const running = async () => await probe();
+
   // oxlint-disable-next-line promise/avoid-new -- a probe waits in a queue, and starts when another one calls it
   return new Promise<T>((resolve, reject) => {
     let settled = false;
@@ -127,8 +130,6 @@ function scheduleAudioProbe<T>(
       started = true;
       signal.removeEventListener("abort", abort);
       activeAudioProbeCount += 1;
-      // Also one that throws at once gives its place back.
-      const running = async () => await probe();
       const pending = running();
       runUntilAbort(() => pending, signal).then(resolve, reject);
       const releasePhysicalSlot = () => {
@@ -377,6 +378,9 @@ export function createStationDiscovery(
       publish(snapshot([...localResults, ...staleRemoteResults], true, query));
       const controller = new AbortController();
       activeController = controller;
+      const isCurrent = () =>
+        !controller.signal.aborted && requestGeneration === generation;
+
       debounce = setTimeout(() => {
         let pendingProviderCount = 2;
         const failedSources: Exclude<StationDiscoverySource, "local">[] = [];
@@ -384,9 +388,6 @@ export function createStationDiscovery(
           Exclude<StationDiscoverySource, "local">,
           StationDiscoveryResult[]
         > = { "radio-browser": [], "radio-garden": [] };
-
-        const isCurrent = () =>
-          !controller.signal.aborted && requestGeneration === generation;
 
         const publishCurrent = () => {
           const fresh = [

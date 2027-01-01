@@ -93,6 +93,8 @@ export const pretendPlays = (soundId: string, deckId = "deck-a") => {
   };
 };
 
+const playsAtOnce = () => Effect.void;
+
 /** Kit's player as far as a mode sees it: the mix is kit's own, and the test says what sounds. */
 export function openFake() {
   const states: Record<string, ChannelState<DeckTrack>> = {};
@@ -102,8 +104,8 @@ export function openFake() {
     lead: undefined,
     outputs,
   };
-  let answer: (id: string) => ReturnType<Player<DeckTrack>["play"]> = () =>
-    Effect.void;
+  let answer: (id: string) => ReturnType<Player<DeckTrack>["play"]> =
+    playsAtOnce;
   let options: PlayerOptions<DeckTrack> = {};
   let mix: Player<DeckTrack>["mix"] = { channels: {} };
   const closed = mock(() => undefined);

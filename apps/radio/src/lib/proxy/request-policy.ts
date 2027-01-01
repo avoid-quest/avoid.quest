@@ -61,31 +61,31 @@ function withSessionCookie(response: Response, sessionId: string): Response {
   });
 }
 
+const problem = (error: AppError, origin: string, requestId: string) =>
+  problemResponse(error, {
+    headers: getCorsHeaders(origin),
+    requestId,
+  });
+
+const options = (request: Request) => {
+  const requestId = createRequestId(request);
+  const headers = new Headers(
+    getCorsOptionsHeaders(resolveProxyOrigin(request))
+  );
+  headers.set("x-request-id", requestId);
+
+  return new Response(null, {
+    headers,
+    status: 200,
+  });
+};
+
+const errorHeaders = (request: Request): CorsHeaders =>
+  getCorsHeaders(resolveProxyOrigin(request));
+
 export function createProxyRequestPolicy({
   validateAuthAndRateLimit: validate = validateAuthAndRateLimit,
 }: Partial<ProxyPolicyDependencies> = {}) {
-  const problem = (error: AppError, origin: string, requestId: string) =>
-    problemResponse(error, {
-      headers: getCorsHeaders(origin),
-      requestId,
-    });
-
-  const options = (request: Request) => {
-    const requestId = createRequestId(request);
-    const headers = new Headers(
-      getCorsOptionsHeaders(resolveProxyOrigin(request))
-    );
-    headers.set("x-request-id", requestId);
-
-    return new Response(null, {
-      headers,
-      status: 200,
-    });
-  };
-
-  const errorHeaders = (request: Request): CorsHeaders =>
-    getCorsHeaders(resolveProxyOrigin(request));
-
   const run = (config: ProxyRouteConfig): Promise<Response> =>
     runApiRoute({
       errorHeaders: ({ request }) => errorHeaders(request),

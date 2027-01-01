@@ -107,33 +107,19 @@ function getNewestChangelogDate(): string | undefined {
     : undefined;
 }
 
-/**
- * Initialize settings with defaults if empty
- */
-export async function initializeSettings(): Promise<void> {
-  // Wait for collection to load from localStorage first
-  const existing = await settingsCollection.stateWhenReady();
-
-  if (!existing.has(SETTINGS_ID)) {
-    // A first visit has nothing new to catch up on. Marked before the insert
-    // so anything waiting for settings already sees the mark. A reset keeps
-    // the mark it finds, so unread changes stay unread. The mark is the
-    // newest entry's date, not this browser's clock, which can be off.
-    if (getChangelogSeenAt(CHANGELOG_STORAGE_KEY) === null) {
-      markChangelogSeen(CHANGELOG_STORAGE_KEY, getNewestChangelogDate());
-    }
-    await insertStartupSettings([startupSettings()]);
-  }
-
-  migrateLegacyPlayerMode();
-}
-
 /** Insert the settings the app starts with, in memory if they cannot be saved. */
 function insertStartupSettings(rows: SettingsRecord[]): Promise<void> {
   return settingsStorage.persistOrKeepInMemory(
     () => settingsCollection.insert(rows).when("settled"),
     "settings"
   );
+}
+
+/**
+ * Get current settings (singleton)
+ */
+export function getSettings(): SettingsRecord | undefined {
+  return settingsCollection.state.get(SETTINGS_ID);
 }
 
 /**
@@ -167,16 +153,30 @@ export function migrateLegacyPlayerMode(): void {
   }
 }
 
+/**
+ * Initialize settings with defaults if empty
+ */
+export async function initializeSettings(): Promise<void> {
+  // Wait for collection to load from localStorage first
+  const existing = await settingsCollection.stateWhenReady();
+
+  if (!existing.has(SETTINGS_ID)) {
+    // A first visit has nothing new to catch up on. Marked before the insert
+    // so anything waiting for settings already sees the mark. A reset keeps
+    // the mark it finds, so unread changes stay unread. The mark is the
+    // newest entry's date, not this browser's clock, which can be off.
+    if (getChangelogSeenAt(CHANGELOG_STORAGE_KEY) === null) {
+      markChangelogSeen(CHANGELOG_STORAGE_KEY, getNewestChangelogDate());
+    }
+    await insertStartupSettings([startupSettings()]);
+  }
+
+  migrateLegacyPlayerMode();
+}
+
 /** The mode `migrateLegacyPlayerMode` first replaced, for the backup. */
 export function getReplacedPlayerMode(): string | undefined {
   return replacedPlayerMode;
-}
-
-/**
- * Get current settings (singleton)
- */
-export function getSettings(): SettingsRecord | undefined {
-  return settingsCollection.state.get(SETTINGS_ID);
 }
 
 /** On a first visit the settings arrive a moment after the page. */

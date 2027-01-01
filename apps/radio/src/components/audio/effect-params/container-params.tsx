@@ -92,6 +92,10 @@ export function resizeFrequencyCrossovers(
   return result;
 }
 
+function createId(prefix: string): string {
+  return `${prefix}-${crypto.randomUUID()}`;
+}
+
 export function resizeFrequencyChains(
   chains: readonly EffectChainConfig[],
   bandCount: 2 | 3 | 4,
@@ -123,10 +127,6 @@ export function resizeFrequencyChains(
   }));
 }
 
-function createId(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID()}`;
-}
-
 export function getChainMidiTargetPrefix(
   deckId: "deck-a" | "deck-b" | undefined,
   effectId: string,
@@ -152,78 +152,6 @@ function nestedMidiTargetPrefix(
     parentPrefix
   );
   return prefix ? `${prefix}:effect:${childId}` : undefined;
-}
-
-function NestedEffect({
-  effect,
-  deckId,
-  depth,
-  onRemove,
-  onUpdate,
-  midiTargetPrefix,
-}: {
-  effect: EffectConfig;
-  deckId?: "deck-a" | "deck-b";
-  depth: number;
-  onRemove: () => void;
-  onUpdate: (config: Partial<EffectConfig>) => void;
-  midiTargetPrefix?: string;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const effectName = describeEffect(effect.type).name;
-  function toggleExpanded() {
-    setExpanded((value) => !value);
-  }
-
-  function updateEnabled(enabled: boolean) {
-    onUpdate({ enabled });
-  }
-
-  return (
-    <div className="bg-background/70 rounded-md border">
-      <div className="flex items-center gap-2 p-2">
-        <Button
-          aria-expanded={expanded}
-          className="flex-1 justify-start px-2"
-          onClick={toggleExpanded}
-          size="sm"
-          variant="ghost"
-        >
-          {expanded ? (
-            <ChevronDownIcon className="size-3.5" />
-          ) : (
-            <ChevronRightIcon className="size-3.5" />
-          )}
-          {effectName}
-        </Button>
-        <Switch
-          aria-label={`${effectName} enabled`}
-          checked={effect.enabled}
-          onCheckedChange={updateEnabled}
-        />
-        <Button
-          aria-label={`Remove ${effectName}`}
-          onClick={onRemove}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <XIcon className="size-3.5" />
-        </Button>
-      </div>
-      {expanded ? (
-        <div className="space-y-4 border-t p-3">
-          <EffectParams
-            deckId={deckId}
-            depth={depth}
-            effect={effect}
-            effectId={effect.id}
-            midiTargetPrefix={midiTargetPrefix}
-            onUpdate={onUpdate}
-          />
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 function CrossoverSlider({
@@ -293,6 +221,7 @@ function NestedEffectRow({
   }
 
   return (
+    // oxlint-disable-next-line no-use-before-define -- the two hold each other, as an effect can hold effects
     <NestedEffect
       deckId={deckId}
       depth={depth + 1}
@@ -629,5 +558,77 @@ export function EffectParams({ effect, ...props }: EffectParamsProps) {
       midiTargetPrefix={props.midiTargetPrefix}
       onUpdate={props.onUpdate}
     />
+  );
+}
+
+function NestedEffect({
+  effect,
+  deckId,
+  depth,
+  onRemove,
+  onUpdate,
+  midiTargetPrefix,
+}: {
+  effect: EffectConfig;
+  deckId?: "deck-a" | "deck-b";
+  depth: number;
+  onRemove: () => void;
+  onUpdate: (config: Partial<EffectConfig>) => void;
+  midiTargetPrefix?: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const effectName = describeEffect(effect.type).name;
+  function toggleExpanded() {
+    setExpanded((value) => !value);
+  }
+
+  function updateEnabled(enabled: boolean) {
+    onUpdate({ enabled });
+  }
+
+  return (
+    <div className="bg-background/70 rounded-md border">
+      <div className="flex items-center gap-2 p-2">
+        <Button
+          aria-expanded={expanded}
+          className="flex-1 justify-start px-2"
+          onClick={toggleExpanded}
+          size="sm"
+          variant="ghost"
+        >
+          {expanded ? (
+            <ChevronDownIcon className="size-3.5" />
+          ) : (
+            <ChevronRightIcon className="size-3.5" />
+          )}
+          {effectName}
+        </Button>
+        <Switch
+          aria-label={`${effectName} enabled`}
+          checked={effect.enabled}
+          onCheckedChange={updateEnabled}
+        />
+        <Button
+          aria-label={`Remove ${effectName}`}
+          onClick={onRemove}
+          size="icon-sm"
+          variant="ghost"
+        >
+          <XIcon className="size-3.5" />
+        </Button>
+      </div>
+      {expanded ? (
+        <div className="space-y-4 border-t p-3">
+          <EffectParams
+            deckId={deckId}
+            depth={depth}
+            effect={effect}
+            effectId={effect.id}
+            midiTargetPrefix={midiTargetPrefix}
+            onUpdate={onUpdate}
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }

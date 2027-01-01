@@ -81,9 +81,10 @@ export function DeckNextLine({
             {next ? (
               <Button
                 aria-label={`Take ${next.name} off`}
-                className="text-muted-foreground hover:text-foreground shrink-0"
+                className="shrink-0"
                 onClick={() => undoSong(deckId)}
                 size="icon-sm"
+                tone="muted"
                 variant="ghost"
               >
                 <XIcon aria-hidden="true" className="size-3.5" />

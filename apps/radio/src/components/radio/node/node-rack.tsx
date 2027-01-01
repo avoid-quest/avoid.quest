@@ -213,6 +213,7 @@ function LaneChain({
         const keyedBy = keyers.get(node.id);
         return (
           <Badge
+            // oxlint-disable-next-line shadcn/no-restyle -- kit: a Badge lights up under the pointer where it is a link, and this one is a button. A Badge that does so, too, would replace this.
             className="hover:bg-accent hover:text-accent-foreground"
             key={node.id}
             render={
@@ -251,11 +252,12 @@ function TracksButton({ nodeId, name }: { nodeId: string; name: string }) {
   return (
     <Button
       aria-label={`Tracks of ${name}`}
-      className="text-muted-foreground shrink-0"
+      className="shrink-0"
       data-inspect-node={nodeId}
       onClick={() => actions.inspectNode(nodeId)}
       size="icon-sm"
       title="Tracks"
+      tone="muted"
       variant="ghost"
     >
       <ListMusicIcon className="size-3.5" />

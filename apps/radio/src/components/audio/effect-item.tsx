@@ -144,19 +144,19 @@ export function EffectItem({
           />
           <Button
             aria-label={`Reset ${effectName}`}
-            className="text-muted-foreground"
             onClick={handleReset}
             size="icon-sm"
             title="Reset to defaults"
+            tone="muted"
             variant="ghost"
           >
             <RotateCcwIcon className="size-3.5" />
           </Button>
           <RemoveButton
             aria-label={`Remove ${effectName}`}
-            className="text-muted-foreground"
             onClick={onRemove}
             size="icon-sm"
+            tone="muted"
           >
             <XIcon className="size-3.5" />
           </RemoveButton>

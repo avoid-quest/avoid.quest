@@ -125,9 +125,10 @@ export function MidiTransformEditor({
 
       {/* Reset */}
       <Button
-        className="text-muted-foreground w-full"
+        className="w-full"
         onClick={resetTransform}
         size="sm"
+        tone="muted"
         variant="outline"
       >
         Reset transform

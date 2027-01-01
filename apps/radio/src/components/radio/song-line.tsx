@@ -213,9 +213,10 @@ export function SongLine({
       {question ? (
         <Button
           aria-label={"attempt" in question ? "Stop listening" : "Close"}
-          className="text-muted-foreground hover:text-foreground shrink-0"
+          className="shrink-0"
           onClick={() => closeSongQuestion(place, true)}
           size="icon-sm"
+          tone="muted"
           variant="ghost"
         >
           <XIcon aria-hidden="true" className="size-3.5" />

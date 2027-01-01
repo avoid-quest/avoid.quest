@@ -147,10 +147,14 @@ export function StripMeter({
   );
 }
 
+// oxlint-disable-next-line shadcn/no-restyle -- kit: a small Button or Toggle keeps 10 px at its ends; four of them share a narrow row. Tighter ends would replace this.
 const TIGHT = "px-2";
 
-const STRIP_TOGGLE =
-  "px-0 font-medium text-2xs text-muted-foreground data-pressed:text-foreground";
+/* oxlint-disable shadcn/no-restyle -- kit: a Toggle that is pressed has one look; on a channel strip Mute is red and Solo amber, and Solo has an amber ring while another one silences it. Colours for a pressed Toggle would replace this. */
+const MUTED = "data-pressed:bg-destructive/15";
+const SOLO = "data-pressed:bg-warning/20";
+const SOLOED_OUT = "ring-warning/40 ring-1 ring-inset";
+/* oxlint-enable shadcn/no-restyle */
 
 /** M and S: the source's mute, and its solo on the lane. */
 export function StripMuteSolo({
@@ -177,29 +181,27 @@ export function StripMuteSolo({
       {showMute ? (
         <Toggle
           aria-label={`Mute channel ${target}`}
-          className={cn(STRIP_TOGGLE, "data-pressed:bg-destructive/15")}
+          className={cn("w-6", MUTED)}
           onPressedChange={onToggleMute}
           pressed={muted}
           size="xs"
           title="Mute"
+          tone="muted"
         >
-          M
+          <span className="text-2xs">M</span>
         </Toggle>
       ) : null}
       <Toggle
         aria-label={`Solo ${target}`}
-        className={cn(
-          STRIP_TOGGLE,
-          "data-pressed:bg-warning/20",
-          soloedOut && "ring-warning/40 ring-1 ring-inset"
-        )}
+        className={cn("w-6", SOLO, soloedOut && SOLOED_OUT)}
         data-soloed-out={soloedOut || undefined}
         onPressedChange={onToggleSolo}
         pressed={solo}
         size="xs"
         title={soloedOut ? SOLOED_OUT_HINT : SOLO_HINT}
+        tone="muted"
       >
-        S
+        <span className="text-2xs">S</span>
       </Toggle>
     </div>
   );
@@ -627,6 +629,7 @@ export function SourceStrip({
             />
             <Toggle
               aria-label={`Key lock ${target}`}
+              // oxlint-disable-next-line shadcn/no-restyle -- kit: the smallest Toggle has words of 12 px; this one stands below a knob, whose own are 10 px. A smaller size would replace this.
               className="text-2xs px-1.5"
               onPressedChange={(keyLock) => onStripChange({ keyLock })}
               pressed={speed.keyLock}

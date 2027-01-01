@@ -132,9 +132,9 @@ export function TrackCard({
                 render={
                   <Button
                     aria-label={`Options for ${radio.name}`}
-                    className="text-muted-foreground"
                     ref={trigger}
                     size="icon-sm"
+                    tone="muted"
                     variant="ghost"
                   />
                 }

@@ -167,11 +167,12 @@ export function DeviceSelect({
       </Select>
       <Button
         aria-label="Refresh devices"
-        className="text-muted-foreground shrink-0"
+        className="shrink-0"
         disabled={isLoading}
         onClick={onRefresh}
         size="icon-sm"
         title="Refresh devices"
+        tone="muted"
         variant="ghost"
       >
         <RefreshCwIcon className={isLoading ? "animate-spin" : undefined} />

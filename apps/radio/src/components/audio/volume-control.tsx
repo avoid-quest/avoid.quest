@@ -44,9 +44,9 @@ export function VolumeControl({
     <div className={cn("flex min-w-0 items-center gap-2", className)}>
       <Button
         aria-label={`${isMuted ? "Unmute" : "Mute"}${suffix}`}
-        className="text-muted-foreground"
         onClick={onToggleMute}
         size="icon-sm"
+        tone="muted"
         variant="ghost"
       >
         <VolumeIcon isMuted={isMuted} volume={volume} />

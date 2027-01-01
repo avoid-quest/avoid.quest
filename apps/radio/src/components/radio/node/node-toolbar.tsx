@@ -189,11 +189,11 @@ export function NodeToolbar({
         <Button
           aria-keyshortcuts="Meta+Z Control+Z"
           aria-label="Undo"
-          className="text-muted-foreground"
           disabled={!canUndo}
           onClick={() => undoNodeGraph(store)}
           size="icon"
           title="Undo (⌘Z)"
+          tone="muted"
           variant="ghost"
         >
           <Undo2Icon />
@@ -203,11 +203,11 @@ export function NodeToolbar({
         <Button
           aria-keyshortcuts="Shift+Meta+Z Shift+Control+Z"
           aria-label="Redo"
-          className="text-muted-foreground"
           disabled={!canRedo}
           onClick={() => redoNodeGraph(store)}
           size="icon"
           title="Redo (⇧⌘Z)"
+          tone="muted"
           variant="ghost"
         >
           <Redo2Icon />

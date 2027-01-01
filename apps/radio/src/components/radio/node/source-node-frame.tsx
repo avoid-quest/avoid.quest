@@ -68,9 +68,9 @@ export function EmptySourceFrame({
           >
             <Button
               aria-label={removeLabel}
-              className="text-muted-foreground"
               onClick={onRemove}
               size="icon-sm"
+              tone="muted"
               variant="ghost"
             >
               <XIcon className="size-3.5" />

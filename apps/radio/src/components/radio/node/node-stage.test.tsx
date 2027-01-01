@@ -133,6 +133,10 @@ function renderStage() {
   return { controls, view };
 }
 
+const noop = () => undefined;
+
+const asyncNoop = () => Promise.resolve();
+
 describe("NodeStage", () => {
   test("shows the master and every source with play and volume", async () => {
     playbackSessionsCollection.insert(
@@ -327,8 +331,6 @@ describe("NodeStage", () => {
       )
     );
     const revealNode = mock((_nodeId: string) => undefined);
-    const noop = () => undefined;
-    const asyncNoop = () => Promise.resolve();
     const client = new QueryClient({
       defaultOptions: { queries: { enabled: false, retry: false } },
     });

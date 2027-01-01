@@ -310,6 +310,24 @@ describe("TrackNodeBody", () => {
   });
 });
 
+function renderFile(
+  radio: Radio | null,
+  onLoadFile = mock(() => Promise.resolve(null))
+) {
+  return {
+    onLoadFile,
+    view: render(
+      <FileNodeBody
+        data={{ muted: false, radio, strip: DEFAULT_MEDIA_STRIP, volume: 1 }}
+        error={null}
+        onLoadFile={onLoadFile}
+        onLoadUrl={() => Promise.resolve(null)}
+        {...transport}
+      />
+    ),
+  };
+}
+
 describe("FileNodeBody", () => {
   const picked: Radio = {
     id: "local-file-file-1",
@@ -327,24 +345,6 @@ describe("FileNodeBody", () => {
     },
     streamUrl: "blob:https://radio.test/demo",
   };
-
-  function renderFile(
-    radio: Radio | null,
-    onLoadFile = mock(() => Promise.resolve(null))
-  ) {
-    return {
-      onLoadFile,
-      view: render(
-        <FileNodeBody
-          data={{ muted: false, radio, strip: DEFAULT_MEDIA_STRIP, volume: 1 }}
-          error={null}
-          onLoadFile={onLoadFile}
-          onLoadUrl={() => Promise.resolve(null)}
-          {...transport}
-        />
-      ),
-    };
-  }
 
   test("an empty File is DJ's file form, and a picked file loads", async () => {
     const { onLoadFile, view } = renderFile(null);

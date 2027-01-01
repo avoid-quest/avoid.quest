@@ -16,6 +16,7 @@ import { DisplayAudioError } from "@/lib/audio/playback/display-audio";
 import type { Radio } from "@/lib/audio/playback/types";
 import { validatePlaybackStreamUrl } from "@/lib/audio/playback/url-validation";
 import { changeEffectTree } from "@/lib/channel-effects";
+import type { ChannelEffectsChange } from "@/lib/channel-effects";
 import { updatePlaybackChannel } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import type {
@@ -435,6 +436,28 @@ export function createDecks({
     }
   };
 
+  const changeEffects = (
+    deckId: DeckId,
+    wanted: ChannelEffectsChange
+  ): void => {
+    if (wanted.type === "set-dry-wet") {
+      player().set(`${deckId}:wet`, wanted.value);
+      return;
+    }
+    editDeck(deckId, (channel) => {
+      const exact = channel.effects?.slice(
+        0,
+        channel.effects.length - effectsOf(channel).length
+      );
+      return {
+        effects: [
+          ...(exact ?? []),
+          ...changeEffectTree(effectsOf(channel), wanted),
+        ],
+      };
+    });
+  };
+
   const change = (deckId: DeckId, input: DjDeckChange): void => {
     const { mix, set } = player();
     switch (input.type) {
@@ -459,23 +482,7 @@ export function createDecks({
         break;
       }
       case "effect": {
-        const wanted = input.change;
-        if (wanted.type === "set-dry-wet") {
-          set(`${deckId}:wet`, wanted.value);
-        } else {
-          editDeck(deckId, (channel) => {
-            const exact = channel.effects?.slice(
-              0,
-              channel.effects.length - effectsOf(channel).length
-            );
-            return {
-              effects: [
-                ...(exact ?? []),
-                ...changeEffectTree(effectsOf(channel), wanted),
-              ],
-            };
-          });
-        }
+        changeEffects(deckId, input.change);
         break;
       }
       case "effects-dry-wet": {

@@ -191,7 +191,7 @@ type UnitPlan = {
  * the stereo sum of key cables keyed effects bind their sidechain to; or a
  * tap, the same sum handed to a follower (control, next layer).
  */
-type ModulePlan = { id: string; realtime: boolean } & (
+export type ModulePlan = { id: string; realtime: boolean } & (
   | { kind: "sum" }
   | { kind: "filter"; filter: NativeFilterPlan }
   | { kind: "pan"; pan: number }

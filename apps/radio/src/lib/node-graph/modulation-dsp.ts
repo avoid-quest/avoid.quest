@@ -163,28 +163,7 @@ export class ModulationDsp {
             triggered: false,
             value: 0,
           };
-    if (
-      spec.type === "slew" &&
-      (previous?.spec.type !== "slew" ||
-        previous.spec.data.time !== spec.data.time)
-    ) {
-      voice.smooth = new Smooth(spec.data.time, this.sampleRate);
-      voice.smooth.value = voice.value;
-    }
-    if (spec.type === "follower") {
-      if (
-        previous?.spec.type !== "follower" ||
-        previous.spec.data.attack !== spec.data.attack
-      ) {
-        voice.attack = new Smooth(spec.data.attack, this.sampleRate);
-      }
-      if (
-        previous?.spec.type !== "follower" ||
-        previous.spec.data.release !== spec.data.release
-      ) {
-        voice.release = new Smooth(spec.data.release, this.sampleRate);
-      }
-    }
+    this.configureSmoothing(voice, spec, previous?.spec);
     if (
       spec.type === "clock" &&
       (previous?.spec.type !== "clock" ||
@@ -217,6 +196,35 @@ export class ModulationDsp {
       voice.tidal.set(1, spec.data.slope, spec.data.symmetry);
     }
     return voice;
+  }
+
+  /** A new time starts a new filter, so one that stayed the same goes on from where it is. */
+  private configureSmoothing(
+    voice: Voice,
+    spec: ModulationSpec,
+    before: ModulationSpec | undefined
+  ): void {
+    if (
+      spec.type === "slew" &&
+      (before?.type !== "slew" || before.data.time !== spec.data.time)
+    ) {
+      voice.smooth = new Smooth(spec.data.time, this.sampleRate);
+      voice.smooth.value = voice.value;
+    }
+    if (spec.type === "follower") {
+      if (
+        before?.type !== "follower" ||
+        before.data.attack !== spec.data.attack
+      ) {
+        voice.attack = new Smooth(spec.data.attack, this.sampleRate);
+      }
+      if (
+        before?.type !== "follower" ||
+        before.data.release !== spec.data.release
+      ) {
+        voice.release = new Smooth(spec.data.release, this.sampleRate);
+      }
+    }
   }
 
   private configureControls(voice: Voice, spec: ModulationSpec): void {

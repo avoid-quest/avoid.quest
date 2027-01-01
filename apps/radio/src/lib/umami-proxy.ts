@@ -106,6 +106,23 @@ async function prepareEventBody(
   });
 }
 
+/** Only what the page needs of the answer: no cookie and no other header of Umami's comes along. */
+function responseHeadersOf(upstream: Response, isScript: boolean): Headers {
+  const headers = new Headers({
+    "Cache-Control":
+      isScript && upstream.ok ? "public, max-age=3600" : "no-store",
+    "Content-Type":
+      upstream.headers.get("Content-Type") ??
+      (isScript ? "application/javascript; charset=utf-8" : "application/json"),
+    "X-Content-Type-Options": "nosniff",
+  });
+  const retryAfter = upstream.headers.get("Retry-After");
+  if (retryAfter) {
+    headers.set("Retry-After", retryAfter);
+  }
+  return headers;
+}
+
 export async function handleUmamiRequest(
   request: Request,
   fetchImpl: FetchLike = fetch
@@ -152,23 +169,8 @@ export async function handleUmamiRequest(
       await upstream.body?.cancel();
       throw new Error("Unexpected upstream redirect");
     }
-    const responseHeaders = new Headers({
-      "Cache-Control":
-        isScript && upstream.ok ? "public, max-age=3600" : "no-store",
-      "Content-Type":
-        upstream.headers.get("Content-Type") ??
-        (isScript
-          ? "application/javascript; charset=utf-8"
-          : "application/json"),
-      "X-Content-Type-Options": "nosniff",
-    });
-    const retryAfter = upstream.headers.get("Retry-After");
-    if (retryAfter) {
-      responseHeaders.set("Retry-After", retryAfter);
-    }
-
     return new Response(request.method === "HEAD" ? null : upstream.body, {
-      headers: responseHeaders,
+      headers: responseHeadersOf(upstream, isScript),
       status: upstream.status,
     });
   } catch {

@@ -655,12 +655,7 @@ export function paletteEntries(
         : [])
     );
   }
-  // Saved stations close Sources, so a long list can't bury the inputs.
-  const station = entries.findIndex((entry) => entry.id === "station");
-  if (station !== -1) {
-    const sources = entries.filter((entry) => entry.section === "sources");
-    entries.splice(station + sources.length, 0, ...stationEntries(radios));
-  }
+  addStations(entries, radios);
   return from || into ? entries : [...entries, ...PALETTE_TEMPLATES];
 }
 
@@ -677,6 +672,15 @@ const BROWSER_TAB_ENTRY: PaletteNodeEntry = {
   section: "sources",
   type: "deviceIn",
 };
+
+/** Saved stations close Sources, so a long list can't bury the inputs. */
+function addStations(entries: PaletteEntry[], radios: readonly Radio[]): void {
+  const station = entries.findIndex((entry) => entry.id === "station");
+  if (station !== -1) {
+    const sources = entries.filter((entry) => entry.section === "sources");
+    entries.splice(station + sources.length, 0, ...stationEntries(radios));
+  }
+}
 
 /** A Station per saved station, filled with it; hidden ones left out. */
 function stationEntries(radios: readonly Radio[]): PaletteNodeEntry[] {

@@ -18,6 +18,8 @@ import type {
   CablePlan,
   Endpoint,
   EnginePlan,
+  LanePlan,
+  ModulePlan,
   NativeFilterPlan,
   SinkPlan,
 } from "@/lib/node-graph/compile";
@@ -185,114 +187,130 @@ const outputsOf = ({
   };
 };
 
-/**
- * A compiled patch as what should sound: each source, shared chain and sum is a channel, and each
- * cable says how much of one goes to another. `before` is the last one.
- */
-export function nodeMixOf(input: NodeMixInput, before?: NodeMix): NodeMix {
-  const { held, plan, queues } = input;
-  const overlays = [...input.overlays];
-  const of = (id: string) =>
-    overlays.filter(({ target }) => "laneId" in target && target.laneId === id);
-  const valueOf = (
-    moved: readonly Overlay[],
-    is: (target: EngineParamTarget) => boolean,
-    rest: number
-  ) => moved.find(({ target }) => is(target))?.value ?? rest;
-  const filterOf = (filter: NativeFilterPlan, moved: readonly Overlay[]) =>
-    filterEffect({
-      ...filter,
-      frequency: valueOf(
-        moved,
-        (target) => target.kind === "filter" && target.field === "frequency",
-        filter.frequency
-      ),
-      Q: valueOf(
-        moved,
-        (target) => target.kind === "filter" && target.field === "Q",
-        filter.Q
-      ),
-    });
-  const panOf = (pan: number, moved: readonly Overlay[]) =>
-    valueOf(moved, ({ kind }) => kind === "pan", pan);
+const valueOf = (
+  moved: readonly Overlay[],
+  is: (target: EngineParamTarget) => boolean,
+  rest: number
+): number => moved.find(({ target }) => is(target))?.value ?? rest;
 
-  const channels: Record<string, NodeChannel> = {};
-  /** From where to where, and how loud: all cables between the same two points are one. */
-  const sends = new Map<string, Map<string, number>>();
-  const send = (from: string, to: string, level: number): void => {
-    const all = sends.get(from) ?? new Map<string, number>();
-    sends.set(from, all.set(to, (all.get(to) ?? 0) + level));
+const filterOf = (filter: NativeFilterPlan, moved: readonly Overlay[]) =>
+  filterEffect({
+    ...filter,
+    frequency: valueOf(
+      moved,
+      (target) => target.kind === "filter" && target.field === "frequency",
+      filter.frequency
+    ),
+    Q: valueOf(
+      moved,
+      (target) => target.kind === "filter" && target.field === "Q",
+      filter.Q
+    ),
+  });
+
+const panOf = (pan: number, moved: readonly Overlay[]): number =>
+  valueOf(moved, ({ kind }) => kind === "pan", pan);
+
+/** The channels so far, and what goes from where to where, and how loud. */
+interface Drawn {
+  readonly channels: Record<string, NodeChannel>;
+  readonly sends: Map<string, Map<string, number>>;
+}
+
+/** All cables between the same two points are one. */
+const send = (
+  { sends }: Drawn,
+  from: string,
+  to: string,
+  level: number
+): void => {
+  const all = sends.get(from) ?? new Map<string, number>();
+  sends.set(from, all.set(to, (all.get(to) ?? 0) + level));
+};
+
+const laneChannel = (
+  lane: LanePlan,
+  queue: Queue<DeckTrack> | undefined,
+  moved: readonly Overlay[]
+): NodeChannel => {
+  const { cueListen, effects, filter, muted, transport, volume } = lane;
+  return {
+    cue: cueListen,
+    effects: [
+      ...(filter ? [filterOf(filter, moved)] : []),
+      ...withOverlays(
+        effects,
+        moved.filter(({ target }) => "effectId" in target)
+      ),
+    ],
+    keyLock: transport?.keyLock,
+    loop: transport?.loop,
+    muted,
+    pan: panOf(lane.pan, moved),
+    queue,
+    speed: transport?.speed,
+    volume,
   };
+};
 
-  for (const lane of plan.lanes.values()) {
-    const moved = of(lane.id);
-    const { cueListen, effects, filter, muted, transport, volume } = lane;
-    channels[lane.channelId] = {
-      cue: cueListen,
-      effects: [
-        ...(filter ? [filterOf(filter, moved)] : []),
-        ...withOverlays(
-          effects,
-          moved.filter(({ target }) => "effectId" in target)
-        ),
-      ],
-      keyLock: transport?.keyLock,
-      loop: transport?.loop,
-      muted,
-      pan: panOf(lane.pan, moved),
-      queue: queues.get(lane.id),
-      speed: transport?.speed,
-      volume,
-    };
+/** A filter, a pan or a sum that several ways share, or a split, which has a channel for each port too. */
+const addModule = (
+  drawn: Drawn,
+  module: ModulePlan,
+  moved: readonly Overlay[]
+): void => {
+  const { channels } = drawn;
+  const channelId = channelOf(module);
+  if (module.kind === "filter") {
+    channels[channelId] = { effects: [filterOf(module.filter, moved)] };
+  } else if (module.kind === "pan") {
+    channels[channelId] = { pan: panOf(module.pan, moved) };
+  } else {
+    channels[channelId] = {};
   }
-  for (const { effects, id } of plan.units.values()) {
-    channels[channelOf({ id, kind: "unit" })] = {
-      effects: withOverlays(effects, of(id)),
-    };
-  }
-  for (const module of plan.modules.values()) {
-    const channelId = channelOf(module);
-    const moved = of(module.id);
-    if (module.kind === "filter") {
-      channels[channelId] = { effects: [filterOf(module.filter, moved)] };
-    } else if (module.kind === "pan") {
-      channels[channelId] = { pan: panOf(module.pan, moved) };
-    } else {
-      channels[channelId] = {};
-    }
-    if (module.kind === "split") {
-      const { cabled, effect } = module.split;
-      for (const port of cabled) {
-        const part: SplitEffectPart = {
-          enabled: true,
-          id: "part",
-          port,
-          split: effect,
-          type: "nodeSplit",
-        };
-        const portId = channelOf({ ...module, port });
-        channels[portId] = { effects: [part] };
-        send(channelId, portId, 1);
-      }
+  if (module.kind === "split") {
+    const { cabled, effect } = module.split;
+    for (const port of cabled) {
+      const part: SplitEffectPart = {
+        enabled: true,
+        id: "part",
+        port,
+        split: effect,
+        type: "nodeSplit",
+      };
+      const portId = channelOf({ ...module, port });
+      channels[portId] = { effects: [part] };
+      send(drawn, channelId, portId, 1);
     }
   }
-  for (const cable of plan.cables.values()) {
-    const level = cable.muted
-      ? 0
-      : valueOf(
-          overlays,
-          (target) => target.kind === "send" && target.edgeId === cable.id,
-          cable.gain
-        );
-    let from = channelOf(cable.from);
-    if (cable.balance) {
-      const helper = `cable:${cable.id}`;
-      channels[helper] = { effects: [balanceEffect(cable.balance)] };
-      send(from, helper, 1);
-      from = helper;
-    }
-    send(from, endOf(cable, input), level);
+};
+
+const addCable = (
+  drawn: Drawn,
+  cable: CablePlan,
+  to: string,
+  overlays: readonly Overlay[]
+): void => {
+  const level = cable.muted
+    ? 0
+    : valueOf(
+        overlays,
+        (target) => target.kind === "send" && target.edgeId === cable.id,
+        cable.gain
+      );
+  let from = channelOf(cable.from);
+  if (cable.balance) {
+    const helper = `cable:${cable.id}`;
+    drawn.channels[helper] = { effects: [balanceEffect(cable.balance)] };
+    send(drawn, from, helper, 1);
+    from = helper;
   }
+  send(drawn, from, to, level);
+};
+
+/** Takes what is louder than one send can be through channels that each add as much. */
+const addBoosters = (drawn: Drawn, before: NodeMix | undefined): void => {
+  const { channels, sends } = drawn;
   for (const [first, all] of [...sends]) {
     for (const [to, level] of [...all]) {
       let from = first;
@@ -305,13 +323,46 @@ export function nodeMixOf(input: NodeMixInput, before?: NodeMix): NodeMix {
         }
         sends.get(from)?.delete(to);
         channels[helper] = {};
-        send(from, helper, LOUDEST_SEND);
+        send(drawn, from, helper, LOUDEST_SEND);
         rest /= LOUDEST_SEND;
-        send(helper, to, rest);
+        send(drawn, helper, to, rest);
         from = helper;
       }
     }
   }
+};
+
+/**
+ * A compiled patch as what should sound: each source, shared chain and sum is a channel, and each
+ * cable says how much of one goes to another. `before` is the last one.
+ */
+export function nodeMixOf(input: NodeMixInput, before?: NodeMix): NodeMix {
+  const { held, plan, queues } = input;
+  const overlays = [...input.overlays];
+  const of = (id: string) =>
+    overlays.filter(({ target }) => "laneId" in target && target.laneId === id);
+  const drawn: Drawn = { channels: {}, sends: new Map() };
+  const { channels, sends } = drawn;
+
+  for (const lane of plan.lanes.values()) {
+    channels[lane.channelId] = laneChannel(
+      lane,
+      queues.get(lane.id),
+      of(lane.id)
+    );
+  }
+  for (const { effects, id } of plan.units.values()) {
+    channels[channelOf({ id, kind: "unit" })] = {
+      effects: withOverlays(effects, of(id)),
+    };
+  }
+  for (const module of plan.modules.values()) {
+    addModule(drawn, module, of(module.id));
+  }
+  for (const cable of plan.cables.values()) {
+    addCable(drawn, cable, endOf(cable, input), overlays);
+  }
+  addBoosters(drawn, before);
   for (const [id, channel] of Object.entries(channels)) {
     channels[id] = {
       ...channel,

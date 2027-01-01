@@ -99,23 +99,25 @@ function createDeckStateResult(
   actions: DeckStateActions,
   pendingPlatform: Platform | undefined
 ): DeckStateResult {
+  // Decks load as they were saved, so an old one can lack a field that came later.
+  const deck: Partial<DeckState> = deckState ?? {};
   return {
-    autoplay: deckState?.autoplay ?? true,
-    channelFilter: deckState?.channelFilter ?? 0,
-    effects: deckState?.effects ?? [],
-    effectsDryWet: deckState?.effectsDryWet ?? 1,
-    filter: deckState?.filter ?? DEFAULT_FILTER,
-    isBuffering: deckState?.isBuffering ?? false,
-    isLoading: deckState?.isLoading ?? false,
-    isPlaying: deckState?.isPlaying ?? false,
-    muted: deckState?.muted ?? false,
-    pan: deckState?.pan ?? 0,
+    autoplay: deck.autoplay ?? true,
+    channelFilter: deck.channelFilter ?? 0,
+    effects: deck.effects ?? [],
+    effectsDryWet: deck.effectsDryWet ?? 1,
+    filter: deck.filter ?? DEFAULT_FILTER,
+    isBuffering: deck.isBuffering ?? false,
+    isLoading: deck.isLoading ?? false,
+    isPlaying: deck.isPlaying ?? false,
+    muted: deck.muted ?? false,
+    pan: deck.pan ?? 0,
     pendingPlatform,
-    radio: deckState?.radio ?? null,
-    repeat: deckState?.repeat ?? false,
-    soundId: deckState?.soundId ?? null,
-    speed: deckState?.speed ?? 1,
-    volume: deckState?.volume ?? 1,
+    radio: deck.radio ?? null,
+    repeat: deck.repeat ?? false,
+    soundId: deck.soundId ?? null,
+    speed: deck.speed ?? 1,
+    volume: deck.volume ?? 1,
     ...actions,
   };
 }

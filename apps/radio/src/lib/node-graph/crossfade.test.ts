@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
+import { z } from "zod";
+
 import type { OutputRoutingSettings } from "@/lib/output-routing.js";
 import { nodeMixOf } from "@/lib/player/node-mix";
 import type { NodeMix, Overlay } from "@/lib/player/node-mix";
-import { recordOf } from "@/lib/test-values";
+import { partOf, recordOf } from "@/lib/test-values";
 
 import { createNodeEffectConfig } from "./catalogue";
 import { compile } from "./compile";
@@ -161,6 +163,10 @@ const banded = (
   );
 };
 
+const chainsSchema = z.array(
+  z.object({ effects: z.array(z.unknown()), gain: z.number() })
+);
+
 describe("Crossfade", () => {
   test("opens B as it closes A, both 3 dB down halfway and never louder together", () => {
     expect(crossfadeGain("a", 0)).toBe(1);
@@ -285,9 +291,7 @@ describe("Crossfade", () => {
       { frequency: 300 },
     ]);
     const [heardBy] = mix.channels["n:two"]?.effects ?? [];
-    const { channelId } = Reflect.get(heardBy ?? {}, "sidechain") as {
-      channelId: string;
-    };
+    const channelId = String(partOf(heardBy, "sidechain", "channelId"));
     expect(mix.channels["sum:x"]?.to).toEqual({
       "filter:cut": 1,
       [channelId]: 1,
@@ -307,9 +311,7 @@ describe("Crossfade", () => {
       )
     );
     const [blend] = plan.lanes.get("one")?.effects ?? [];
-    const { chains } = blend as unknown as {
-      chains: { effects: unknown[]; gain: number }[];
-    };
+    const chains = chainsSchema.parse(partOf(blend, "chains"));
     expect(chains.map(({ effects }) => effects.length)).toEqual([0, 1]);
     expect(chains[0]?.gain).toBeCloseTo(0.9239, 4);
     expect(chains[1]?.gain).toBeCloseTo(0.3827, 4);
@@ -441,14 +443,10 @@ describe("Crossfade", () => {
       )
     );
     const [blend] = plan.lanes.get("one")?.effects ?? [];
-    const { chains } = blend as unknown as {
-      chains: { effects: { chains: { gain: number }[] }[]; gain: number }[];
-    };
-    const [bands, plain] = chains;
+    const [bands, plain] = chainsSchema.parse(partOf(blend, "chains"));
     expect(bands?.gain).toBeCloseTo(0.9239, 4);
-    expect(bands?.effects[0]?.chains.map(({ gain }) => gain)).toEqual([
-      1, 1, 1,
-    ]);
+    const inside = chainsSchema.parse(partOf(bands, "effects", 0, "chains"));
+    expect(inside.map(({ gain }) => gain)).toEqual([1, 1, 1]);
     expect(plain?.effects).toEqual([]);
     expect(plain?.gain).toBeCloseTo(0.3827, 4);
   });

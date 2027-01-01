@@ -24,7 +24,7 @@ describe("NODE_DEFINITIONS", () => {
       NODE_TYPES.toSorted()
     );
     for (const [type, definition] of Object.entries(NODE_DEFINITIONS)) {
-      expect(definition.type).toBe(type as NodeType);
+      expect<string>(definition.type).toBe(type);
     }
   });
 
@@ -46,7 +46,7 @@ describe("NODE_DEFINITIONS", () => {
       if (!effectType) {
         continue;
       }
-      expect(effectType).toBe(definition.type as typeof effectType);
+      expect<string>(effectType).toBe(definition.type);
       expect(createNodeEffectConfig(effectType, "node-1")).toEqual(
         newEffect(effectType, "node-1")
       );
@@ -72,22 +72,21 @@ describe("NODE_DEFINITIONS", () => {
       )
       .map((definition) => definition.type)
       .toSorted();
-    expect(v1).toEqual(
-      [
-        ...MODULATION_NODE_TYPES,
-        "crossfade",
-        "deviceIn",
-        "deviceOut",
-        "file",
-        "filter",
-        "gain",
-        "merge",
-        "pan",
-        "platform",
-        "speakers",
-        "station",
-      ].toSorted() as NodeType[]
-    );
+    const expected: NodeType[] = [
+      ...MODULATION_NODE_TYPES,
+      "crossfade",
+      "deviceIn",
+      "deviceOut",
+      "file",
+      "filter",
+      "gain",
+      "merge",
+      "pan",
+      "platform",
+      "speakers",
+      "station",
+    ];
+    expect(v1).toEqual(expected.toSorted());
   });
 
   test("only the effects that openDAW gives a sidechain take a key", () => {

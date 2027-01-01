@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { standIn } from "@/lib/test-values";
+
 import { edgeLabel, portName } from "./describe";
 import type { NodeGraph } from "./schema";
 import { DEFAULT_STATION_STRIP } from "./schema";
@@ -40,12 +42,12 @@ describe("edgeLabel", () => {
           position: { x: 0, y: 0 },
           type: "station",
         },
-        {
+        standIn<NodeGraph["nodes"][number]>({
           data: {},
           id: "comp",
           position: { x: 0, y: 0 },
           type: "Compressor",
-        } as NodeGraph["nodes"][number],
+        }),
       ],
     };
 

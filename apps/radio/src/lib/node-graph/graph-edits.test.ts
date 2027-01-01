@@ -1,13 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
 import { isEffectContainer } from "@avoid.quest/media/opendaw";
+import { z } from "zod";
 
 import {
   MAX_CONTROL_COLUMNS,
   moduleWidth,
 } from "@/components/radio/node/module-frame";
+import type { EffectConfig } from "@/lib/audio";
 import type { Radio } from "@/lib/audio/playback/types";
-import { present, standIn } from "@/lib/test-values";
+import { partOf, present, standIn } from "@/lib/test-values";
 
 import { isSplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
@@ -260,10 +262,10 @@ describe("where a new node lands", () => {
       type: "file",
     } as const;
     const start = patch(radio("a"));
-    const graph = {
+    const graph = standIn<NodeGraph>({
       ...start,
       nodes: [...start.nodes, file],
-    } as NodeGraph;
+    });
 
     expect(nextStationPosition(graph)).toEqual({
       x: 0,
@@ -848,9 +850,9 @@ describe("syncStationSnapshots", () => {
     const synced = syncStationSnapshots(start, () => renamed);
     expect(findStationNode(synced, renamed)?.data.radio?.name).toBe("Renamed");
 
-    const reordered = Object.fromEntries(
-      Object.entries(renamed).toReversed()
-    ) as Radio;
+    const reordered = standIn<Radio>(
+      Object.fromEntries(Object.entries(renamed).toReversed())
+    );
     expect(syncStationSnapshots(synced, () => reordered)).toBe(synced);
 
     const hidden = syncStationSnapshots(synced, () => ({
@@ -878,10 +880,11 @@ describe("setEffectParams", () => {
   const compId = present(nodeId);
 
   test("merges a param into the effect and keeps its id", () => {
-    const graph = setEffectParams(withComp, compId, {
-      id: "other",
-      threshold: -24,
-    } as never);
+    const graph = setEffectParams(
+      withComp,
+      compId,
+      standIn<Partial<EffectConfig>>({ id: "other", threshold: -24 })
+    );
 
     expect(graph.nodes.find((node) => node.id === compId)).toMatchObject({
       data: { effect: { id: compId, threshold: -24 } },
@@ -908,20 +911,24 @@ describe("connectNodes: key cables", () => {
   const withFx = (type: "Vocoder" | "Compressor") =>
     withLoose(start, type).graph;
   const effectOf = (graph: ReturnType<typeof withFx>, id: string) =>
-    graph.nodes.find((node) => node.id === id)?.data as {
-      effect: Record<string, unknown>;
-    };
+    present(
+      partOf(
+        graph.nodes.find((node) => node.id === id),
+        "data",
+        "effect"
+      )
+    );
 
   test("a key into a Vocoder preserves its authored modulator", () => {
     const vocoder = withFx("Vocoder");
-    expect(effectOf(vocoder, "Vocoder").effect.modulatorSource).toBe(
+    expect(partOf(effectOf(vocoder, "Vocoder"), "modulatorSource")).toBe(
       "noise-pink"
     );
 
     const keyed = connectNodes(vocoder, keyFrom("Vocoder"));
 
     expect(keyed.nodes).toBe(vocoder.nodes);
-    expect(effectOf(keyed, "Vocoder").effect.modulatorSource).toBe(
+    expect(partOf(effectOf(keyed, "Vocoder"), "modulatorSource")).toBe(
       "noise-pink"
     );
     expect(keyed.edges.at(-1)).toMatchObject({
@@ -935,9 +942,7 @@ describe("connectNodes: key cables", () => {
     const keyed = connectNodes(compressor, keyFrom("Compressor"));
 
     expect(keyed.nodes).toBe(compressor.nodes);
-    expect(effectOf(keyed, "Compressor").effect).not.toHaveProperty(
-      "modulatorSource"
-    );
+    expect(effectOf(keyed, "Compressor")).not.toHaveProperty("modulatorSource");
   });
 });
 
@@ -967,10 +972,9 @@ describe("setNativeParams", () => {
 
 function effectIn(graph: NodeGraph, id: string): Record<string, unknown> {
   const node = graph.nodes.find((entry) => entry.id === id);
-  return (
-    (node?.data as { effect?: Record<string, unknown> } | undefined)?.effect ??
-    {}
-  );
+  return z
+    .record(z.string(), z.unknown())
+    .parse(partOf(node, "data", "effect"));
 }
 
 function cables(graph: NodeGraph) {
@@ -1168,13 +1172,8 @@ describe("removeNodesHealed", () => {
       "src-a",
       SPEAKERS_NODE_ID,
     ]);
-    expect(healed.edges).toEqual([
-      {
-        ...start.edges[0],
-        gain: 2,
-        muted: true,
-      } as NodeGraph["edges"][number],
-    ]);
+    const edges: object[] = healed.edges;
+    expect(edges).toEqual([{ ...start.edges[0], gain: 2, muted: true }]);
     expect(validate(healed)).toEqual([]);
   });
 
@@ -1416,12 +1415,13 @@ describe("removeNodesHealed", () => {
     const withChainPan = (graph: NodeGraph, pan: number) => ({
       ...graph,
       nodes: graph.nodes.map((node) => {
-        if (node.id !== splitId || !("effect" in node.data)) {
+        if (node.id !== splitId || !isSplitNode(node)) {
           return node;
         }
-        const effect = node.data.effect as {
-          chains: { order: number; pan?: number }[];
-        };
+        const { effect } = node.data;
+        if (!isEffectContainer(effect)) {
+          return node;
+        }
         return standIn<typeof node>({
           ...node,
           data: {
@@ -1542,12 +1542,13 @@ describe("removeNodesHealed", () => {
     const configured = {
       ...split.graph,
       nodes: split.graph.nodes.map((node) => {
-        if (node.id !== splitNode?.id || !("effect" in node.data)) {
+        if (node.id !== splitNode?.id || !isSplitNode(node)) {
           return node;
         }
-        const effect = node.data.effect as {
-          chains: { order: number; gain: number; muted: boolean }[];
-        };
+        const { effect } = node.data;
+        if (!isEffectContainer(effect)) {
+          return node;
+        }
         return standIn<typeof node>({
           ...node,
           data: {
@@ -1632,7 +1633,7 @@ describe("swapEffect", () => {
       dryWet: 0.4,
       enabled: false,
       threshold: -30,
-    } as never);
+    });
 
     const swapped = swapEffect(tuned, "Compressor", "Delay");
 
@@ -1770,7 +1771,10 @@ describe("setDeviceParams", () => {
 });
 
 const chains = (effect: Record<string, unknown>) =>
-  (effect.chains as { id: string }[]).map((chain) => chain.id);
+  z
+    .array(z.object({ id: z.string() }))
+    .parse(effect.chains)
+    .map((chain) => chain.id);
 
 describe("duplicateNodes", () => {
   test("copies get new ids, offsets, and the cables between them", () => {

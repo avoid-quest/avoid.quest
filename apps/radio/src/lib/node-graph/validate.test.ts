@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { EffectType } from "@/lib/audio/effects/types";
+import { standIn } from "@/lib/test-values";
 
 import { withBandCount } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
@@ -49,7 +50,7 @@ function node(
   type: Exclude<NodeType, EffectType | "station">,
   data: Record<string, unknown> = {}
 ): NodeInput {
-  return { data, id, position, type } as NodeInput;
+  return standIn<NodeInput>({ data, id, position, type });
 }
 
 const speakers = node("speakers", "speakers");

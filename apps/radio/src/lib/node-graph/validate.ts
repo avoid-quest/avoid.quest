@@ -73,27 +73,28 @@ export type ParsedHandle = {
   name: string;
 };
 
-const PORT_KINDS: ReadonlySet<string> = new Set([
+const PORT_KINDS: readonly PortKind[] = [
   "audio",
   "sidechain",
   "control",
   "midi",
-]);
+];
 
 /** Parses a handle id `"<dir>:<kind>:<name>"`, e.g. `in:sidechain:key`. */
 export function parseHandleId(
   handle: string | null | undefined
 ): ParsedHandle | null {
-  const [direction, kind, name, ...rest] = (handle ?? "").split(":");
+  const [direction, kindName, name, ...rest] = (handle ?? "").split(":");
+  const kind = PORT_KINDS.find((known) => known === kindName);
   if (
     (direction !== "in" && direction !== "out") ||
-    !(kind && PORT_KINDS.has(kind)) ||
+    !kind ||
     !name ||
     rest.length > 0
   ) {
     return null;
   }
-  return { direction, kind: kind as PortKind, name };
+  return { direction, kind, name };
 }
 
 /** A cable that passed the port checks, with both ends resolved. */

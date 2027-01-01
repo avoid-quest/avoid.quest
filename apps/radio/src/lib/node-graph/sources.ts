@@ -93,8 +93,8 @@ export function isTrackRadio(radio: RadioLike | null | undefined): boolean {
   return radio ? sourceTypeForRadio(radio) !== "station" : false;
 }
 
-function isLocalFileRadio(radio: RadioLike | null | undefined): boolean {
-  return localAudioUrls(radio as Radio | null).length > 0;
+function isLocalFileRadio(radio: Radio | null | undefined): boolean {
+  return localAudioUrls(radio).length > 0;
 }
 
 const pickedFileUrls = new Set<string>();
@@ -107,7 +107,7 @@ export function releaseUnusedLocalFileUrls(): void {
   for (const graph of getRetainedNodeGraphs()) {
     for (const node of graph.nodes) {
       if (isRadioSourceNode(node) && node.data.radio) {
-        for (const url of localAudioUrls(node.data.radio as Radio)) {
+        for (const url of localAudioUrls(node.data.radio)) {
           retained.add(url);
         }
       }
@@ -174,10 +174,10 @@ export function keepLocalFileUrl(url: string): void {
  * Whether a local file's object URL died with an earlier page, so its File
  * must be picked again. Any other radio is never gone.
  */
-export function isLocalFileGone(radio: RadioLike | null | undefined): boolean {
+export function isLocalFileGone(radio: Radio | null | undefined): boolean {
   return (
     isLocalFileRadio(radio) &&
-    localAudioUrls(radio as Radio).some((url) => !pickedFileUrls.has(url))
+    localAudioUrls(radio).some((url) => !pickedFileUrls.has(url))
   );
 }
 

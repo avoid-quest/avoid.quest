@@ -1,10 +1,12 @@
 import { knobsOf, scaleMapping } from "@avoid.quest/media/opendaw";
 import type { KnobMapping, ParamScale } from "@avoid.quest/media/opendaw";
 
-import type { EffectConfig } from "@/lib/audio/effects/types";
-
-import { isEffectNodeType } from "./catalogue";
-import { graphNodeSchema, isModulationNode, isStripSource } from "./schema";
+import {
+  graphNodeSchema,
+  isEffectNode,
+  isModulationNode,
+  isStripSource,
+} from "./schema";
 import type { GraphEdge, GraphNode, NativeNodeType, NodeGraph } from "./schema";
 import type { Connection } from "./validate";
 
@@ -79,13 +81,12 @@ export function modulationParameters(node: GraphNode): ModulationParameter[] {
       { key: "trimDb", label: "Trim", max: 12, min: -24, step: 0.1 },
     ];
   }
-  if (!isEffectNodeType(node.type)) {
+  if (!isEffectNode(node)) {
     return [];
   }
-  const { effect } = node.data as { effect: EffectConfig };
-  const values = effect as unknown as Record<string, unknown>;
+  const { effect } = node.data;
   return knobsOf(effect.type)
-    .filter(({ key }) => typeof values[key] === "number")
+    .filter(({ key }) => typeof Reflect.get(effect, key) === "number")
     .map(({ key, mapping, max, min, name, step }) => ({
       key,
       label: name,

@@ -422,16 +422,16 @@ function keyEffects(
       const channelId = keys.get(keyIdOf(effect.id));
       let next = effect;
       if (channelId !== undefined) {
-        next = { ...effect, sidechain: { channelId } } as EffectConfig;
+        next = { ...effect, sidechain: { channelId } };
       }
       return isEffectContainer(next)
-        ? ({
+        ? {
             ...next,
             chains: next.chains.map((chain) => ({
               ...chain,
               effects: visit(chain.effects),
             })),
-          } as EffectConfig)
+          }
         : next;
     });
   return visit(effects);

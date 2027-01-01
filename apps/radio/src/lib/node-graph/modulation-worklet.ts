@@ -5,7 +5,7 @@ class NodeModulationProcessor extends AudioWorkletProcessor {
   private readonly dsp = new ModulationDsp(sampleRate);
   private frames = 0;
   private awaitingAck = false;
-  private running = true as boolean;
+  private running: boolean = true;
 
   constructor() {
     super();

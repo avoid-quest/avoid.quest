@@ -303,9 +303,30 @@ function createSource(
     }
   }
 }
-function enumName(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
+type NativeData<TType extends NativeModulationSpec["type"]> = Extract<
+  NativeModulationSpec,
+  { type: TType }
+>["data"];
+
+const LFO_SHAPES: Record<NativeData<"lfo">["shape"], LfoShape> = {
+  sawDown: LfoShape.SawDown,
+  sawUp: LfoShape.SawUp,
+  sine: LfoShape.Sine,
+  square: LfoShape.Square,
+  triangle: LfoShape.Triangle,
+};
+
+const STEPS_DIRECTIONS: Record<
+  NativeData<"steps">["direction"],
+  StepsDirection
+> = {
+  alternate: StepsDirection.Alternate,
+  backward: StepsDirection.Backward,
+  forward: StepsDirection.Forward,
+  pingPong: StepsDirection.PingPong,
+  random: StepsDirection.Random,
+};
+
 function hasAmountEnvelope(spec: NativeModulationSpec): boolean {
   return spec.type === "lfo" && (spec.data.delay > 0 || spec.data.fade > 0);
 }
@@ -338,9 +359,7 @@ function updateSource(
           lfo.rateAbsolute.setValue(modulationFrequency(spec.data));
           lfo.phase.setValue(spec.data.phase);
           lfo.exponent.setValue(spec.data.bend);
-          lfo.shape.setValue(
-            LfoShape[enumName(spec.data.shape) as keyof typeof LfoShape]
-          );
+          lfo.shape.setValue(LFO_SHAPES[spec.data.shape]);
         },
       });
       break;
@@ -353,11 +372,7 @@ function updateSource(
           steps.phase.setValue(spec.data.phase);
           steps.smooth.setValue(spec.data.smooth);
           steps.count.setValue(spec.data.values.length);
-          steps.direction.setValue(
-            StepsDirection[
-              enumName(spec.data.direction) as keyof typeof StepsDirection
-            ]
-          );
+          steps.direction.setValue(STEPS_DIRECTIONS[spec.data.direction]);
           for (const [index, field] of steps.steps.fields().entries()) {
             field.setValue(spec.data.values[index] ?? 0);
           }

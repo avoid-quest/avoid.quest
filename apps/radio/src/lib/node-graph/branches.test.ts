@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
 import { effect as openDawEffect } from "@avoid.quest/media/opendaw";
-import type { ContainerEffectConfig } from "@avoid.quest/media/opendaw";
 
 import type {
   EffectType,
@@ -24,7 +23,7 @@ import {
 } from "./branches";
 import type { SplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
-import { nodeGraphSchema } from "./schema";
+import { nodeGraphSchema, withEffect } from "./schema";
 import type { NodeGraph, NodeGraphInput } from "./schema";
 
 type NodeInput = NodeGraphInput["nodes"][number];
@@ -82,21 +81,11 @@ describe("branch base gain", () => {
     expect(branchBaseGain(node, "out:audio:branch-1")).toBe(first?.gain);
     expect(branchBaseGain(node, "out:audio:branch-3")).toBe(first?.gain);
     expect(branchBaseGain(nodeOf(graph, "lr"), "out:audio:left")).toBe(1);
-    const effect = node.data.effect as ContainerEffectConfig;
-    const configured = {
-      ...node,
-      data: {
-        effect: {
-          ...effect,
-          chains: effect.chains
-            .map((chain) => ({
-              ...chain,
-              gain: chain.order === 0 ? 0.5 : 0.25,
-            }))
-            .toReversed(),
-        },
-      },
-    };
+    const configured = withEffect(node, {
+      chains: node.data.effect.chains
+        .map((chain) => ({ ...chain, gain: chain.order === 0 ? 0.5 : 0.25 }))
+        .toReversed(),
+    });
     expect(branchBaseGain(configured, "out:audio:branch-1")).toBe(0.5);
     expect(branchBaseGain(configured, "out:audio:branch-2")).toBe(0.25);
   });
@@ -107,19 +96,12 @@ describe("branch base pan", () => {
     const graph = patch([split("s", "AudioEffectComposite")]);
     const node = nodeOf(graph, "s");
     expect(branchBasePan(node, "out:audio:branch-1")).toBe(0);
-    const effect = node.data.effect as ContainerEffectConfig;
-    const configured = {
-      ...node,
-      data: {
-        effect: {
-          ...effect,
-          chains: effect.chains.map((chain) => ({
-            ...chain,
-            pan: chain.order === 0 ? -0.5 : 0.25,
-          })),
-        },
-      },
-    };
+    const configured = withEffect(node, {
+      chains: node.data.effect.chains.map((chain) => ({
+        ...chain,
+        pan: chain.order === 0 ? -0.5 : 0.25,
+      })),
+    });
     expect(branchBasePan(configured, "out:audio:branch-1")).toBe(-0.5);
     expect(branchBasePan(configured, "out:audio:branch-2")).toBe(0.25);
     expect(branchBasePan(configured, "out:audio:branch-4")).toBe(0);

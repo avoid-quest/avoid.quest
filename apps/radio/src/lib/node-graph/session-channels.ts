@@ -40,7 +40,7 @@ export function deriveNodeChannels(
       muted: lane.muted,
       order,
       pan: lane.pan,
-      radio: lane.radio as PlaybackChannelRecord["radio"],
+      radio: lane.radio,
       repeat: lane.transport?.loop ?? false,
       role: "node",
       speed: lane.transport?.speed ?? 1,

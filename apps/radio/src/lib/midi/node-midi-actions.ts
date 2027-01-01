@@ -22,7 +22,6 @@ import {
   isEffectNodeType,
 } from "@/lib/node-graph/catalogue";
 import { setEffectParams, setNativeParams } from "@/lib/node-graph/graph-edits";
-import type { NativeParams } from "@/lib/node-graph/graph-edits";
 import { modulationFields } from "@/lib/node-graph/modulation-fields";
 import {
   NATIVE_PARAM_RANGES,
@@ -31,7 +30,11 @@ import {
 import { isModulationType } from "@/lib/node-graph/modulation-schema";
 import { commitNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
 import type { NodeCommitHistory } from "@/lib/node-graph/node-store";
-import { isModulationNode, isNativeNode } from "@/lib/node-graph/schema";
+import {
+  isEffectNode,
+  isModulationNode,
+  isNativeNode,
+} from "@/lib/node-graph/schema";
 import type { GraphNode, NativeNode, NodeGraph } from "@/lib/node-graph/schema";
 
 import { findChain, formerTarget, readNumber } from "./effect-params";
@@ -43,11 +46,11 @@ export type NodeMidiCommit = (
   history?: NodeCommitHistory
 ) => void;
 
-/** The data of a node as it is when a knob moves. */
-type NodeDataNow = () => GraphNode["data"] | undefined;
+/** A node as it is when a knob moves. */
+type NodeNow = () => GraphNode | undefined;
 
-const effectIn = (data: ReturnType<NodeDataNow>) =>
-  (data as { effect?: EffectConfig } | undefined)?.effect;
+const effectIn = (node: GraphNode | undefined) =>
+  isEffectNode(node) ? node.data.effect : undefined;
 
 const CHAIN_PARAMS = [
   ["gain", "gain", 0, 4, 0.01],
@@ -64,16 +67,16 @@ function effectActions(
   effect: EffectConfig,
   group: string,
   commit: NodeMidiCommit,
-  now: NodeDataNow
+  now: NodeNow
 ): MidiAction[] {
   const prefix = nodeMidiTargetPrefix(nodeId);
   const actions: MidiAction[] = [
     {
       dispatch: () =>
         commit((graph) => {
-          const node = graph.nodes.find((entry) => entry.id === nodeId);
-          const current = (node?.data as { effect?: EffectConfig } | undefined)
-            ?.effect;
+          const current = effectIn(
+            graph.nodes.find((entry) => entry.id === nodeId)
+          );
           return current
             ? setEffectParams(graph, nodeId, { enabled: !current.enabled })
             : graph;
@@ -91,9 +94,7 @@ function effectActions(
       ...formerTarget(prefix, effect.type, param.key),
       dispatch: (value) =>
         commit((graph) =>
-          setEffectParams(graph, nodeId, {
-            [param.key]: mapping.y(value),
-          } as Partial<EffectConfig>)
+          setEffectParams(graph, nodeId, { [param.key]: mapping.y(value) })
         ),
       group,
       knob: { mapping, now: () => readNumber(effectIn(now()), param.key) },
@@ -128,10 +129,9 @@ function effectActions(
       actions.push({
         dispatch: (value) =>
           commit((graph) => {
-            const node = graph.nodes.find((entry) => entry.id === nodeId);
-            const current = (
-              node?.data as { effect?: EffectConfig } | undefined
-            )?.effect;
+            const current = effectIn(
+              graph.nodes.find((entry) => entry.id === nodeId)
+            );
             if (!(current && isEffectContainer(current))) {
               return graph;
             }
@@ -141,7 +141,7 @@ function effectActions(
                   ? { ...entry, [key]: mapping.y(value) }
                   : entry
               ),
-            } as Partial<EffectConfig>);
+            });
           }),
         group,
         knob: {
@@ -162,7 +162,7 @@ function nativeActions(
   node: NativeNode,
   group: string,
   commit: NodeMidiCommit,
-  now: NodeDataNow
+  now: NodeNow
 ): MidiAction[] {
   const prefix = nodeMidiTargetPrefix(node.id);
   return NATIVE_PARAM_RANGES[node.type].map((range) => {
@@ -170,12 +170,10 @@ function nativeActions(
     return {
       dispatch: (value: number) =>
         commit((graph) =>
-          setNativeParams(graph, node.id, {
-            [range.key]: mapping.y(value),
-          } as NativeParams)
+          setNativeParams(graph, node.id, { [range.key]: mapping.y(value) })
         ),
       group,
-      knob: { mapping, now: () => readNumber(now(), range.key) },
+      knob: { mapping, now: () => readNumber(now()?.data, range.key) },
       label: range.label,
       range: { max: range.max, min: range.min, step: range.step },
       targetId: `${prefix}:${range.key}`,
@@ -220,7 +218,7 @@ export function nodeMidiSignature(graph: NodeGraph): string {
       if (!group) {
         return [];
       }
-      const { effect } = node.data as { effect?: EffectConfig };
+      const effect = effectIn(node);
       const chains =
         effect && isEffectContainer(effect)
           ? effect.chains.map((chain) => `${chain.id}=${chain.name}`)
@@ -258,8 +256,8 @@ export function createNodeMidiActions(
     if (!group) {
       return [];
     }
-    const now: NodeDataNow = () =>
-      graphNow()?.nodes.find(({ id }) => id === node.id)?.data;
+    const now: NodeNow = () =>
+      graphNow()?.nodes.find(({ id }) => id === node.id);
     if (isNativeNode(node)) {
       return nativeActions(node, group, commit, now);
     }
@@ -279,7 +277,7 @@ export function createNodeMidiActions(
                 })
               ),
             group,
-            knob: { mapping, now: () => readNumber(now(), field.key) },
+            knob: { mapping, now: () => readNumber(now()?.data, field.key) },
             label: field.label,
             range: { max: field.max, min: field.min, step: field.step },
             targetId: `${nodeMidiTargetPrefix(node.id)}:${field.key}`,
@@ -288,7 +286,8 @@ export function createNodeMidiActions(
         ];
       });
     }
-    const { effect } = node.data as { effect: EffectConfig };
-    return effectActions(node.id, effect, group, commit, now);
+    return isEffectNode(node)
+      ? effectActions(node.id, node.data.effect, group, commit, now)
+      : [];
   });
 }

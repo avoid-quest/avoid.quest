@@ -41,9 +41,13 @@ const originalWorklet = globalThis.AudioWorkletNode;
 const runtimes: ReturnType<typeof createModulationRuntime>[] = [];
 /** What a patch plays in, for `getContext`. */
 export function installModulationAudio(): () => Promise<AudioContext> {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- a stand-in with only what a patch's modulation calls
   const context = new Context() as unknown as AudioContext;
-  globalThis.AudioWorkletNode =
-    TestModulationWorklet as unknown as typeof AudioWorkletNode;
+  Object.defineProperty(globalThis, "AudioWorkletNode", {
+    configurable: true,
+    value: TestModulationWorklet,
+    writable: true,
+  });
   return () => Promise.resolve(context);
 }
 export function ownModulation(

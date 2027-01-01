@@ -439,11 +439,12 @@ const OTHER_DEFINITIONS: Record<
   },
 };
 
+// oxlint-disable-next-line typescript/consistent-type-assertions -- a type is either an effect's or in the list above, whose own type asks for all others
 export const NODE_DEFINITIONS = {
   ...Object.fromEntries(
     Object.entries(OTHER_DEFINITIONS).map(([type, definition]) => [
       type,
-      { ...definition, type: type as NonEffectNodeType },
+      { ...definition, type },
     ])
   ),
   ...Object.fromEntries(

@@ -55,7 +55,11 @@ import {
   nodeStore,
 } from "@/lib/node-graph/node-store";
 import type { NodeStore } from "@/lib/node-graph/node-store";
-import { isRadioSourceNode } from "@/lib/node-graph/schema";
+import {
+  isRadioSourceNode,
+  isStripSource,
+  withNodeData,
+} from "@/lib/node-graph/schema";
 import type { GraphNode, NodeGraph } from "@/lib/node-graph/schema";
 import { deriveNodeChannels } from "@/lib/node-graph/session-channels";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
@@ -450,16 +454,9 @@ export function createNodePlayback({
           if (node.id !== nodeId) {
             return node;
           }
-          if (isRadioSourceNode(node)) {
-            return {
-              ...node,
-              data: { ...node.data, ...update(node.data) },
-            } as GraphNode;
-          }
-          if (node.type === "deviceIn") {
-            return { ...node, data: { ...node.data, ...update(node.data) } };
-          }
-          return node;
+          return isStripSource(node)
+            ? withNodeData(node, update(node.data))
+            : node;
         }),
       }),
       store

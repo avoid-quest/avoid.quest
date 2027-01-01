@@ -11,7 +11,7 @@ import { isEffectNodeType } from "./catalogue";
 import type { EnginePlan } from "./compile";
 import { crossfadeGain } from "./crossfade";
 import { modulationParameters } from "./modulation-parameters";
-import { isStripSource } from "./schema";
+import { isEffectNode, isStripSource } from "./schema";
 import type { GraphNode, NodeGraph } from "./schema";
 
 /** How much of a signal is let through at a control's value. */
@@ -36,8 +36,8 @@ function parameterValue(node: GraphNode, key: string): number | undefined {
   let owner: object = node.data;
   if (isStripSource(node)) {
     owner = node.data.strip;
-  } else if (isEffectNodeType(node.type)) {
-    owner = (node.data as { effect: object }).effect;
+  } else if (isEffectNode(node)) {
+    owner = node.data.effect;
   }
   const value: unknown = Reflect.get(owner, key);
   return typeof value === "number" && Number.isFinite(value)
@@ -136,10 +136,11 @@ function effectBinding(
     kind: "effect" as const,
     laneId,
   };
-  let base: unknown = Reflect.get(effect, field);
-  if (typeof base !== "number") {
+  const stored: unknown = Reflect.get(effect, field);
+  if (typeof stored !== "number") {
     return;
   }
+  let base = stored;
   // A zero linear base stores its multiplier so the control can open again.
   if (authored === 0 && kind === "value") {
     base =
@@ -154,7 +155,7 @@ function effectBinding(
   }
   return {
     authored,
-    base: base as number,
+    base,
     coupled:
       (node.type === "filter" && key === "Q") || isCoupledParameter(target),
     kind,

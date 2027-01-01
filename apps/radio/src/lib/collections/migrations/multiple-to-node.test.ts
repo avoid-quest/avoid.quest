@@ -18,6 +18,7 @@ import {
   buildNodeSessionFromGraph,
   buildNodeSessionFromTemplate,
 } from "@/lib/node-graph/template-sessions";
+import { empty, recordOf, standIn } from "@/lib/test-values";
 
 import {
   createDefaultChannel,
@@ -40,7 +41,6 @@ import {
   MULTIPLE_BACKUP_STORAGE_KEY,
   writeLegacyRecord,
 } from "./legacy-records";
-import type { MultipleBackup } from "./legacy-records";
 import {
   buildNodeGraphFromMultipleRecord,
   buildNodeSessionFromMultipleRecord,
@@ -218,16 +218,10 @@ async function reset() {
     settingsCollection.stateWhenReady(),
     sessionRadiosCollection.stateWhenReady(),
   ]);
-  for (const collection of [
-    playbackSessionsCollection,
-    radiosCollection,
-    settingsCollection,
-    sessionRadiosCollection,
-  ] as const) {
-    for (const key of [...collection.state.keys()]) {
-      collection.delete(key as never);
-    }
-  }
+  empty(playbackSessionsCollection);
+  empty(radiosCollection);
+  empty(settingsCollection);
+  empty(sessionRadiosCollection);
 }
 
 beforeEach(async () => {
@@ -239,6 +233,25 @@ afterEach(async () => {
   jest.useRealTimers();
   await reset();
 });
+
+/**
+ * The session collection, except that a Node insert lands in memory and
+ * its write to storage settles with `persisted`.
+ */
+function sessionsPersistingOn(persisted: Promise<void>) {
+  return standIn<typeof playbackSessionsCollection>({
+    delete: (id: never) => playbackSessionsCollection.delete(id),
+    insert: (
+      record: Parameters<typeof playbackSessionsCollection.insert>[0]
+    ) => {
+      playbackSessionsCollection.insert(record);
+      return { when: () => persisted };
+    },
+    get state() {
+      return playbackSessionsCollection.state;
+    },
+  });
+}
 
 describe("migrateMultipleSession", () => {
   test("drops a channel whose session radio left sessionStorage", async () => {
@@ -367,9 +380,7 @@ describe("migrateMultipleSession", () => {
     migrateMultipleSession(collections, storage);
 
     expect(storage.setItem).toHaveBeenCalledTimes(1);
-    const backup = JSON.parse(
-      storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY) ?? "null"
-    ) as MultipleBackup;
+    const backup = recordOf(storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY));
     expect(backup.mode).toBe("multiple");
     // The record as stored, without the collection's virtual `$` fields.
     expect(backup.session).toEqual(raw);
@@ -451,7 +462,7 @@ describe("migrateMultipleSession", () => {
 
     expect(hasMultiple()).toBe(false);
     const raw = storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY);
-    expect((JSON.parse(raw ?? "{}") as MultipleBackup).session).toEqual(record);
+    expect(recordOf(raw).session).toEqual(record);
   });
 
   test("reads a legacy record leniently", () => {
@@ -549,13 +560,13 @@ describe("migrateMultipleSession", () => {
   test("still deletes multiple when the node insert fails", () => {
     const told = spyOn(errorSdk, "captureError").mockReturnValue(undefined);
     const deleted: string[] = [];
-    const sessions = {
+    const sessions = standIn<typeof playbackSessionsCollection>({
       delete: (id: string) => deleted.push(id),
       insert: () => {
         throw new Error("SchemaValidationError");
       },
       state: new Map([["multiple", { channels: [], id: "multiple" }]]),
-    } as unknown as typeof playbackSessionsCollection;
+    });
     const storage = createMemoryStorage();
 
     try {
@@ -583,51 +594,37 @@ describe("migrateMultipleSession", () => {
   test.each(Object.entries(unusableStorages))(
     "keeps multiple when the node insert fails with %s",
     (_, createStorage) => {
-      const originalWarn = console.warn;
-      console.warn = mock(() => undefined);
       const deleted: string[] = [];
-      const sessions = {
+      const sessions = standIn<typeof playbackSessionsCollection>({
         delete: (id: string) => deleted.push(id),
         insert: () => {
           throw new Error("SchemaValidationError");
         },
         state: new Map([["multiple", { channels: [], id: "multiple" }]]),
-      } as unknown as typeof playbackSessionsCollection;
+      });
 
-      try {
-        migrateMultipleSession({ ...collections, sessions }, createStorage());
-      } finally {
-        console.warn = originalWarn;
-      }
+      migrateMultipleSession({ ...collections, sessions }, createStorage());
 
       expect(deleted).toEqual([]);
     }
   );
 
   test("replaces a corrupt backup before giving up the record", () => {
-    const originalWarn = console.warn;
-    console.warn = mock(() => undefined);
     const deleted: string[] = [];
     const record = { channels: [], id: "multiple" };
-    const sessions = {
+    const sessions = standIn<typeof playbackSessionsCollection>({
       delete: (id: string) => deleted.push(id),
       insert: () => {
         throw new Error("SchemaValidationError");
       },
       state: new Map([["multiple", record]]),
-    } as unknown as typeof playbackSessionsCollection;
+    });
     const storage = createMemoryStorage();
     storage.setItem(MULTIPLE_BACKUP_STORAGE_KEY, "{not json");
 
-    try {
-      migrateMultipleSession({ ...collections, sessions }, storage);
-    } finally {
-      console.warn = originalWarn;
-    }
+    migrateMultipleSession({ ...collections, sessions }, storage);
 
-    const backup = JSON.parse(
-      storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY) ?? "{}"
-    ) as MultipleBackup;
+    const backup = recordOf(storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY));
     expect(backup.session).toEqual(record);
     expect(deleted).toEqual(["multiple"]);
   });
@@ -645,7 +642,7 @@ describe("migrateMultipleSession", () => {
 
     expect(hasMultiple()).toBe(false);
     const raw = storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY);
-    expect((JSON.parse(raw ?? "{}") as MultipleBackup).session).toEqual(record);
+    expect(recordOf(raw).session).toEqual(record);
   });
 
   test("keeps multiple beside node when its backup cannot be read back", async () => {
@@ -664,22 +661,16 @@ describe("migrateMultipleSession", () => {
   });
 
   test("a kept record migrates once the backup can be written", async () => {
-    const originalWarn = console.warn;
-    console.warn = mock(() => undefined);
     // Node came from the Starter patch after a failed run.
     playbackSessionsCollection.insert(buildNodeSessionFromTemplate("starter"));
     await insertMultiple([{ radio: radio("kexp") }]);
 
-    try {
-      migrateMultipleSession(collections, {
-        getItem: () => null,
-        setItem: () => {
-          throw new Error("QuotaExceededError");
-        },
-      });
-    } finally {
-      console.warn = originalWarn;
-    }
+    migrateMultipleSession(collections, {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    });
     expect(hasMultiple()).toBe(true);
 
     const storage = createMemoryStorage();
@@ -687,25 +678,6 @@ describe("migrateMultipleSession", () => {
     expect(hasMultiple()).toBe(false);
     expect(storage.getItem(MULTIPLE_BACKUP_STORAGE_KEY)).not.toBeNull();
   });
-
-  /**
-   * The session collection, except that a Node insert lands in memory and
-   * its write to storage settles with `persisted`.
-   */
-  function sessionsPersistingOn(persisted: Promise<void>) {
-    return {
-      delete: (id: never) => playbackSessionsCollection.delete(id),
-      insert: (
-        record: Parameters<typeof playbackSessionsCollection.insert>[0]
-      ) => {
-        playbackSessionsCollection.insert(record);
-        return { when: () => persisted };
-      },
-      get state() {
-        return playbackSessionsCollection.state;
-      },
-    } as unknown as typeof playbackSessionsCollection;
-  }
 
   /** A storage too full for the backup. */
   const fullStorage = {
@@ -719,46 +691,33 @@ describe("migrateMultipleSession", () => {
     ["goes once Node is stored", true],
     ["stays when Node cannot be stored", false],
   ] as const)("without a backup, multiple %s", async (_, stored) => {
-    const originalWarn = console.warn;
-    console.warn = mock(() => undefined);
     await insertMultiple([{ radio: radio("kexp") }]);
     const persisted = Promise.withResolvers<void>();
     const sessions = sessionsPersistingOn(persisted.promise);
 
-    try {
-      migrateMultipleSession({ ...collections, sessions }, fullStorage);
-      expect(hasMultiple()).toBe(true);
+    migrateMultipleSession({ ...collections, sessions }, fullStorage);
+    expect(hasMultiple()).toBe(true);
 
-      if (stored) {
-        persisted.resolve();
-      } else {
-        persisted.reject(new Error("QuotaExceededError"));
-      }
-      await settle();
-    } finally {
-      console.warn = originalWarn;
+    if (stored) {
+      persisted.resolve();
+    } else {
+      persisted.reject(new Error("QuotaExceededError"));
     }
+    await settle();
     expect(hasMultiple()).toBe(!stored);
   });
 
   test("without a backup, a newer multiple written meanwhile stays", async () => {
-    const originalWarn = console.warn;
-    console.warn = mock(() => undefined);
     await insertMultiple([{ radio: radio("kexp") }]);
     const persisted = Promise.withResolvers<void>();
     const sessions = sessionsPersistingOn(persisted.promise);
-    let newer: ReturnType<typeof multipleRecord>;
 
-    try {
-      migrateMultipleSession({ ...collections, sessions }, fullStorage);
-      // A tab still on Multiple stores a newer session before Node is
-      // stored. Node was built from the older one, and no backup holds it.
-      newer = await insertMultiple([{ radio: radio("nts") }], 0.4);
-      persisted.resolve();
-      await settle();
-    } finally {
-      console.warn = originalWarn;
-    }
+    migrateMultipleSession({ ...collections, sessions }, fullStorage);
+    // A tab still on Multiple stores a newer session before Node is
+    // stored. Node was built from the older one, and no backup holds it.
+    const newer = await insertMultiple([{ radio: radio("nts") }], 0.4);
+    persisted.resolve();
+    await settle();
     expect(
       playbackSessionsCollection.state.get(LEGACY_MULTIPLE_SESSION_ID)
     ).toMatchObject(newer);
@@ -812,9 +771,7 @@ describe("initializePlaybackSessions", () => {
       expect(getPlaybackSession("node")).toEqual(node);
       // Backed up to localStorage before it went.
       const backup = otherTab.localStorage.getItem(MULTIPLE_BACKUP_STORAGE_KEY);
-      expect((JSON.parse(backup ?? "{}") as MultipleBackup).session).toEqual(
-        record
-      );
+      expect(recordOf(backup).session).toEqual(record);
     } finally {
       stopLegacyMultipleListeners();
       otherTab.restore();

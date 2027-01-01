@@ -511,9 +511,6 @@ export const generateShareUrl = (): string => {
   }
 };
 
-/**
- * Copy share URL to clipboard
- */
 export const copyShareUrlToClipboard = async (): Promise<void> => {
   // Check if we're in browser environment
   if (typeof window === "undefined") {

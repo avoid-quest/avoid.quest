@@ -1,14 +1,8 @@
 /**
- * Offline Graph
- *
- * A tiny offline Web Audio for tests, where Bun has none: enough of
- * AudioContext to build a graph of gains, IIR filters, channel splitters
- * and mergers and delays, then render a stereo buffer through it, sample
- * exact. Params hold their last scheduled value, so it renders the steady
- * state a graph ramps to, or, for gains, a point along their last ramp or
- * approach, taken as linear (`progress`). Channel counts follow Web
- * Audio's speaker rules where these nodes meet: a mono input to a stereo
- * node plays on both sides, a merger input takes the mono down-mix.
+ * A tiny offline Web Audio for tests, where Bun has none, sample exact. Params
+ * hold their last scheduled value, so it renders the steady state a graph ramps
+ * to, or, for gains, a point along their last ramp or approach, taken as linear
+ * (`progress`). Channels mix by Web Audio's speaker rules where nodes meet.
  */
 
 type Signal = Float32Array[];

@@ -33,21 +33,8 @@ import { InputChannelSelect, InputLiveButton } from "./audio-input-controls";
 import { useNodeVisibility } from "./use-node-visibility";
 
 /**
- * Source Strip
- *
  * The channel strip every Node source has, built from props so the canvas
- * node, the Rack row and the inspector share it, and so DJ's deck strip
- * renders its pan and speed knobs from the same pieces.
- *
- * - Compact (node body, Rack row): meter, M and S, and a pan knob, beside
- *   the source's own VolumeControl.
- * - Full (inspector): trim, pan, M and S and the meter for every kind; a
- *   Track or File adds speed with key lock, a seek bar, loop, cue and cue
- *   listen; a Station its buffering, stream format, bitrate and codec; an
- *   Audio input Monitor (Go live), its channels and echo cancellation.
- *
- * A kind gets only the controls it can use (`STRIP_CONTROLS`): live radio
- * can't seek, and an input has no speed, so theirs are not rendered.
+ * node, the Rack row, the inspector and DJ's deck strip share its pieces.
  *
  * The meter taps the sound after its fader, so it follows the fader, not
  * the trim or solo, which act later on the lane's cables.
@@ -87,7 +74,10 @@ const MEDIA_CONTROLS = [
   "cueListen",
 ] as const;
 
-/** What each kind of source can set or show on its strip. */
+/**
+ * What each kind of source can set or show on its strip: live radio can't
+ * seek, and an input has no speed.
+ */
 export const STRIP_CONTROLS: Record<StripKind, readonly StripControl[]> = {
   deviceIn: [...COMMON_CONTROLS, "monitor", "channels", "echoCancellation"],
   file: MEDIA_CONTROLS,
@@ -540,7 +530,6 @@ export type SourceStripProps = {
   onStripChange: (patch: Partial<MediaStrip & InputStrip>) => void;
   /** Set for a Track or File. */
   media?: MediaTransportProps;
-  /** Set for a Station. */
   station?: StationDetails;
   /** Set for an Audio input. */
   input?: InputControls;

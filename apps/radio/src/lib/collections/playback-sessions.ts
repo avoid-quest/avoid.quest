@@ -305,16 +305,13 @@ function collectGraphSessionRadioIds(
 
 /**
  * Registers every session radio a Station in `graph` holds back into this
- * tab's session radios. The patch stores the whole radio, so a station
- * picked from search and never saved keeps playing in a new tab, as it
- * does after a reload; without this its Station stayed filled with no
- * lane behind it.
+ * tab's session radios. Without this, a station picked from search and never
+ * saved stays filled in a new tab, with no lane behind it.
  *
  * One this tab removed on purpose, or let go to make room for newer ones,
- * stays out while the patch keeps holding it. A Station that comes back
- * with this write (Undo after deleting it in Node, say) registers its radio
- * again; `previous` is the patch the write replaces, and `onlyReturning`
- * limits registration to those.
+ * stays out, unless its Station comes back with this write (Undo after
+ * deleting it in Node, say): `previous` is the patch the write replaces, and
+ * `onlyReturning` limits registration to those.
  */
 function registerNodeSessionRadios(
   graph: NodeGraph,

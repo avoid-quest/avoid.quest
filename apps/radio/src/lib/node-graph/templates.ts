@@ -1,16 +1,6 @@
 /**
- * Node Templates
- *
- * Pure builders for the patches a node session can start from:
- *
- * - "starter": the default, one empty search slot wired to Speakers;
- * - "start-from-multiple": every enabled saved station, then the session
- *   stations, in Multiple's order, each wired to Speakers at its volume;
- * - "duck": a talk station keys a Compressor on a music station, so the
- *   music dips whenever the talk speaks;
- * - "blank": Speakers only.
- *
- * Session compilation lives in template-sessions.ts, loaded only with Node.
+ * Pure builders for the patches a node session can start from. Session
+ * compilation lives in template-sessions.ts, loaded only with Node.
  */
 
 import type { Radio } from "@/lib/audio/playback/types";

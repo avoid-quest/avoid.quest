@@ -1,16 +1,8 @@
 /**
- * Multiple → Node Migration (session step)
- *
- * Node replaced Multiple. A stored `"multiple"` playback session becomes a
- * `"node"` patch: one Station per kept channel, in Multiple's order and at
- * its volume, each wired to a Speakers node whose gain is the old master.
- *
- * Stored records load unvalidated, while any update of a stale one throws, so
- * this runs first in `initializePlaybackSessions`, before anything updates
- * the collection, and again whenever another tab writes a `"multiple"`
- * record back. It is idempotent: once `"node"` exists it only deletes
- * `"multiple"`, and never before Node or a readable backup holds it. The
- * settings step is `migrateLegacyPlayerMode` in `collections/settings.ts`.
+ * Turns a stored `"multiple"` session into a `"node"` patch. Stored records
+ * load unvalidated, while any update of a stale one throws, so this runs before
+ * anything updates the collection, and again when another tab writes one back.
+ * The settings step is `migrateLegacyPlayerMode` in `collections/settings.ts`.
  */
 
 import { isStored } from "@/lib/audio/effects/old-names";

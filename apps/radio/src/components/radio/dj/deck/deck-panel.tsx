@@ -115,10 +115,6 @@ function useSourceForm(source: {
   return { openForm, setOpenForm };
 }
 
-// ============================================================================
-// DeckPanelInner — the main deck logic container
-// ============================================================================
-
 type DeckPanelInnerProps = {
   className?: string;
   deckId: "deck-a" | "deck-b";
@@ -447,10 +443,6 @@ function DeckPanelInner({
     </div>
   );
 }
-
-// ============================================================================
-// Entry point: DeckPanel renders A or B
-// ============================================================================
 
 type DeckPanelProps = {
   className?: string;

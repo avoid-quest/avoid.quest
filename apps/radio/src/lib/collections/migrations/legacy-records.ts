@@ -1,15 +1,8 @@
 /**
- * Legacy Records
- *
- * Multiple is gone, so the schemas no longer list the `"multiple"` session
- * id, its channel role or its player mode. A record another release stored
- * with them still loads, because stored records load unvalidated, and the
- * migrations read and delete it by the retired key below.
- *
- * Writing such a record goes the same way a load does: through the
- * collection's sync, so the schema is not consulted and the record reaches
- * storage exactly as given. The reverse migration writes records for an
- * older release like this, and tests seed the records an older release left.
+ * The schemas no longer list Multiple's session id, channel role and player
+ * mode. A record another release stored with them still loads, as stored ones
+ * load unvalidated; the migrations read and delete it by the key below.
+ * `writeLegacyRecord` writes one the same way, for an older release or a test.
  */
 
 import type { PendingMutation } from "@tanstack/react-db";

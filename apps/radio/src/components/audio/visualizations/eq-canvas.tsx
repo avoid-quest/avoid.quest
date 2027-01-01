@@ -38,7 +38,6 @@ const FREQ_GRID_LINES = [100, 1000, 10_000];
 // Grid line gains (in dB)
 const DB_GRID_LINES = [-24, -12, 0, 12, 24];
 
-// Band colors
 const BAND_COLORS = {
   highBell: "rgba(59, 130, 246, 0.4)",
   highPass: "rgba(239, 68, 68, 0.4)",

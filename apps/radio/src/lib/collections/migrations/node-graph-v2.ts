@@ -1,17 +1,12 @@
 /**
- * Node Graph v2 Migration (session step)
+ * Upgrades a stored Node patch. The session schema pins the graph version, and
+ * stored records load unvalidated while any update of a stale one throws, so
+ * this runs before anything updates the collection.
  *
- * v2 gave every source a channel strip. The session schema pins the graph
- * version (`graph: nodeGraphSchema.optional()`), and stored records load
- * unvalidated while any update of a stale one throws, so a node session a
- * v1 release stored is upgraded here first, in `initializePlaybackSessions`
- * before anything updates the collection, as `migrateMultipleSession` does.
- *
- * It is idempotent: a normalized current graph, or none, is left alone.
- * A graph from a newer release stays as stored, read-only to this one. A graph that can't
- * be read is copied to localStorage `radio-app-node-graph-backup` and then
- * dropped, so Node starts from the Starter patch rather than every session
- * update failing on it. When the copy can't be stored the graph stays.
+ * A graph from a newer release stays as stored, read-only to this one. One that
+ * can't be read is copied to localStorage and then dropped, so Node starts from
+ * the Starter patch rather than every session update failing on it. When the
+ * copy can't be stored the graph stays.
  */
 
 import { getBrowserStorage } from "@/lib/browser-storage";

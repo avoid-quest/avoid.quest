@@ -1,20 +1,8 @@
 /**
- * Graph Edits
- *
- * Pure edits the canvas commits to the node store: cables in and out, nodes
- * moved or removed, FX and native strip params, the viewport, and the
- * Source edits behind search. Filling a Station, Track or File with a radio
- * of another kind turns the node into the one that plays it. The search bar adds
- * a Station wired to Speakers, an empty Station slot is filled in place, and
- * saved-station snapshots follow their records (a rename, a new stream, a
- * hide). Each returns the same graph when nothing changes, so a no-op
- * commits nothing.
- *
- * Cable surgery, Pure Data style: a node dropped on a cable goes into it, a
- * deleted node heals the path it sat on, an FX swaps its type in place, and
- * a selection bypasses or duplicates. A copied cable that would not compile
- * is left out; an insert that would not compile, or a deletion that would
- * disconnect an existing audio path, is refused with the reason.
+ * Pure edits the canvas commits to the node store. Each returns the same graph
+ * when nothing changes, so a no-op commits nothing. A copied cable that would
+ * not compile is left out; an insert that would not compile, or a deletion that
+ * would disconnect an existing audio path, is refused with the reason.
  */
 
 import {
@@ -710,17 +698,13 @@ function healedBranch(
 }
 
 /**
- * Removes one node and heals the path through it: each cable in joins each
- * cable out when the node's two ports are the same kind, so A → X → B
- * becomes A → B, but a key into X never turns into audio. The healed cable
- * keeps the incoming one's id, its gain is both cables' gains, it is muted
- * if either was, and a deleted split's branch folds in too, so the mix
- * keeps its level: its chain gain and mute, its pan when the cable in
- * comes out of a split that can show it, and its solo as a mute on each
- * branch it silenced. A heal that would not validate or compile is left
- * out; so is one louder than a cable can be, which `loud` reports, and a
- * panned branch whose cable in can't pan, which `panned` reports, unless
- * an end of it goes too.
+ * Removes one node and heals the path through it, so A → X → B becomes A → B,
+ * but a key into X never turns into audio. The healed cable keeps the incoming
+ * one's id, and the mix its level: a deleted split's branch folds in too, its
+ * solo as a mute on each branch it silenced. A heal that would not validate or
+ * compile is left out; so is one louder than a cable can be, which `loud`
+ * reports, and a panned branch whose cable in can't pan, which `panned`
+ * reports, unless an end of it goes too.
  */
 function removeNodeHealed(
   graph: NodeGraph,
@@ -1466,16 +1450,13 @@ function fedCopies(
 }
 
 /**
- * `Cmd+D`: copies nodes with new ids, offset down and right. An FX or
- * other module copy gets an id no node ever had, so MIDI learned on a
- * deleted copy stays dormant. Cables between
- * the copied nodes come along, and so does each cable out of a copy that
- * has sound to send, where it still fits: a copied Station comes wired to
- * Speakers like its original (a Doppelgänger), but a copy can't take an
+ * `Cmd+D`: copies nodes. An FX or other module copy gets an id no node ever
+ * had, so MIDI learned on a deleted copy stays dormant. Each cable out of a
+ * copy that has sound to send comes along where it still fits: a copied
+ * Station comes wired to Speakers like its original, but a copy can't take an
  * FX's only input. A lone FX copy comes loose, so it can be dropped into a
- * cable. Speakers is one per patch and stays. Returns the copies' ids, or
- * the same graph with the reason when the copies or the cables between
- * them would not compile.
+ * cable. Returns the copies' ids, or the same graph with the reason when the
+ * copies or the cables between them would not compile.
  */
 export function duplicateNodes(
   graph: NodeGraph,

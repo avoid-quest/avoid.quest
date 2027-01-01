@@ -44,16 +44,10 @@ import {
 import { useNodeActions } from "./node-actions";
 
 /**
- * Split Nodes
- *
- * Split, Stereo Split and Band Split: one input, a port per branch. A Split
- * grows a spare port as each branch is cabled, a Stereo Split has
- * left and right, and a Band Split one port per band, low to high. The
- * branch cables carry each branch's gain, pan, mute and solo; the compiler
- * lowers the split and the node where its branches meet again into one
- * container, or, when they go different places, runs it as a split stage
- * whose ports route on their own. A Band Split's body is its band count and
- * crossovers.
+ * Split, Stereo Split and Band Split: one input, and a port per branch, whose
+ * cable carries its gain, pan, mute and solo. The compiler lowers a split
+ * whose branches meet again into one container; when they go different places,
+ * it runs as a split stage whose ports route on their own.
  */
 
 type BandSplitNode = Extract<SplitGraphNode, { type: "FrequencySplit" }>;

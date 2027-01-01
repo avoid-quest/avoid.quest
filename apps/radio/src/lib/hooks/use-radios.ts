@@ -60,9 +60,6 @@ export function deleteRadio(id: string): void {
   radiosCollection.delete(id);
 }
 
-/**
- * Reorder radios
- */
 export function reorderRadios(orderedIds: string[]): void {
   persistRadioOrder(orderedIds).catch(tellNotReordered);
 }

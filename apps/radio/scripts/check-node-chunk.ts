@@ -1,21 +1,8 @@
 /**
- * Node chunk check, run after `vite build`.
- *
- * React Flow is browser-only and about 60 kB gzip, so Node mode keeps it in a
- * lazy client chunk. This fails the build when:
- *
- * - any `@xyflow` code reaches the Worker/SSR bundle (dist/server);
- * - no client chunk holds React Flow;
- * - a React Flow chunk is loaded eagerly: reachable through static imports
- *   from the route entries and preloads in the TanStack Start manifest;
- * - no client chunk imports it lazily;
- * - it and another chunk import each other.
- *
- * It also fails when the page doesn't name the files that each mode opens with
- * (opening-files.ts), when a file that the page starts with and another import each
- * other, when a vendor used only by lazy features (see
- * LAZY_VENDORS) loads eagerly with the page, and when openDAW's files have no
- * hash, as browsers keep them for a year (public/_headers).
+ * Runs after `vite build`. React Flow is browser-only and about 60 kB gzip, so
+ * Node mode keeps it in a lazy client chunk. This fails the build when it gets
+ * into the Worker or loads with the page; the messages below say what else
+ * does.
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -142,6 +129,7 @@ const chunks = new Map(
       readFileSync(path.join(CLIENT_ASSETS, name), "utf-8"),
     ])
 );
+// Browsers keep them for a year (public/_headers).
 if (!files.some((file) => HASHED_OPENDAW_FILE.test(file))) {
   failures.push("openDAW's files have no hash: kit's media or ui is too old");
 }
@@ -150,6 +138,7 @@ for (const [name, source] of chunks) {
     failures.push(`Node-only sources reached client chunk ${name}`);
   }
 }
+// See `opening-files.ts`.
 const page = readFileSync(path.join(DIST, "client", "index.html"), "utf-8");
 for (const mode of ["dj", "node", "single"]) {
   if (!page.includes(`"${mode}":["/assets/`)) {

@@ -352,7 +352,6 @@ export type OpenedList = {
   url: string;
 };
 
-// Device input metadata
 export type DeviceInputMetadata = {
   capture?: "display";
   sourceUrl?: string;

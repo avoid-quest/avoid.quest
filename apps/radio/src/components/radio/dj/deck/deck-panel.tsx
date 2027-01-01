@@ -1,16 +1,11 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
-import { Button, cn } from "@avoid.quest/ui";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { cn } from "@avoid.quest/ui";
+import { useLayoutEffect, useRef, useState } from "react";
 
-import type {
-  ChannelSelection,
-  EffectConfig,
-  EffectType,
-  Radio,
-} from "@/lib/audio";
-import { isAudioFile } from "@/lib/audio/file-metadata";
+import type { EffectConfig, EffectType, Radio } from "@/lib/audio";
 import { setDjTempo } from "@/lib/dj-actions";
 import { createDjDeckEffectChange, getDjDeckModule } from "@/lib/dj-deck";
+import type { DeckId } from "@/lib/dj-deck";
 import {
   atTrack,
   getCurrentTrackIndex,
@@ -24,17 +19,13 @@ import {
   isFileMetadata,
   isStaticAudioMetadata,
 } from "@/lib/platform-types";
+import type { DeviceInputMetadata } from "@/lib/platform-types";
 import { reportFailureOf } from "@/lib/report-failure";
-import { showArrivalOn, useArrival } from "@/lib/stores/deck-arrival-store";
+import { useArrival } from "@/lib/stores/deck-arrival-store";
 import { setDjError, useDjError } from "@/lib/stores/dj-runtime-store";
 import { usePlaybackChannelRuntimeView } from "@/lib/stores/playback-runtime-store";
 
-import { BrowserAudioForm } from "../../browser-audio-form";
 import { InlineError } from "../../inline-error";
-import { DeviceForm } from "../device-form";
-import { DjRadioList } from "../dj-radio-list";
-import { ExternalSearch } from "../external-search";
-import { FileForm } from "../file-form";
 import { describeFileLoadFailure } from "../file-load-failure";
 import { DeckProvider } from "./deck-context";
 import type { DeckContextValue } from "./deck-context";
@@ -49,6 +40,14 @@ import {
   isStreamingMetadata,
   resolveDeckPanelContentKind,
 } from "./deck-panel-helpers";
+import {
+  deckLoads,
+  fittingForm,
+  PendingSourceForm,
+  SourceChangeForm,
+} from "./deck-source-forms";
+import type { SourceForm } from "./deck-source-forms";
+import { useFileDrop } from "./use-file-drop";
 
 // ============================================================================
 // Entry point: DeckPanel renders A or B
@@ -129,7 +128,112 @@ type DeckPanelInnerProps = {
   visible: boolean;
 };
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: deck component handles multiple render states (empty, loading, device input, streaming, platform forms)
+function effectActionsOf(deckId: DeckId) {
+  const deck = getDjDeckModule().deck(deckId);
+  return {
+    addEffect: (type: EffectType) =>
+      deck.change(createDjDeckEffectChange(type)),
+    removeEffect: (effectId: string) =>
+      changeDjEffectWithUndo(deckId, { effectId, type: "remove" }),
+    reorderEffects: (effectIds: string[]) =>
+      deck.change({
+        change: { effectIds, type: "reorder" },
+        type: "effect",
+      }),
+    resetEffect: (effectId: string, patch: Partial<EffectConfig>) =>
+      changeDjEffectWithUndo(deckId, { effectId, patch, type: "update" }, true),
+    updateEffect: (effectId: string, patch: Partial<EffectConfig>) => {
+      const change = { effectId, patch, type: "update" } as const;
+      if ("chains" in patch) {
+        changeDjEffectWithUndo(deckId, change);
+      } else {
+        deck.change({ change, type: "effect" });
+      }
+    },
+  };
+}
+
+/** What kind of source is on the deck, and where it is in its tracks. */
+function sourceOf(radio: Radio | null, isStation: boolean | undefined) {
+  const metadata = radio?.platformMetadata;
+  return {
+    currentTrackIndex: radio?.streamUrl
+      ? getCurrentTrackIndex(metadata, radio.streamUrl)
+      : 0,
+    hasTracklist: calculateHasTracklist(metadata),
+    isFileSource:
+      isFileMetadata(metadata) ||
+      (isStaticAudioMetadata(metadata) && !isStation),
+    metadata,
+    tracks: isStreamingMetadata(metadata) ? metadata.tracks : undefined,
+  };
+}
+
+/** The form that changes the source, which closes when another one arrives. */
+function useSourceForm(source: {
+  id: Radio["id"];
+  soundId: string | null;
+  streamUrl: string | undefined;
+}) {
+  const [openForm, setOpenForm] = useState<SourceForm | null>(null);
+  // Every fader hands the deck a new `radio` object, so that isn't it. A device or shared tab
+  // keeps the deck's id and has no stream URL, but every load that commits plays on a new sound.
+  const [lastSource, setLastSource] = useState(source);
+  if (
+    source.id !== lastSource.id ||
+    source.streamUrl !== lastSource.streamUrl ||
+    source.soundId !== lastSource.soundId
+  ) {
+    setLastSource(source);
+    // The picker is done with any of them. The other forms stay while the
+    // deck moves to the next track of the same item.
+    if (source.id !== lastSource.id || openForm === "picker") {
+      setOpenForm(null);
+    }
+  }
+  return { openForm, setOpenForm };
+}
+
+function InputDeck({
+  deckId,
+  deckState: { isLoading, isPlaying, pause, play, radio },
+  metadata,
+  onChangeSource,
+  onClear,
+}: Pick<DeckPanelInnerProps, "deckId" | "deckState"> & {
+  metadata: DeviceInputMetadata;
+  onChangeSource: (form: SourceForm) => void;
+  onClear: () => void;
+}) {
+  const handleToggleMute = () => {
+    if (isPlaying) {
+      pause();
+    } else {
+      void play();
+    }
+  };
+  return (
+    <DeviceInputContent
+      channelCount={metadata.channelCount ?? 2}
+      channelSelection={metadata.channelSelection ?? { left: 0, right: 1 }}
+      deckId={deckId}
+      deviceLabel={metadata.deviceLabel ?? radio?.name}
+      isLoading={isLoading}
+      isPlaying={isPlaying}
+      onChangeDevice={() =>
+        onChangeSource(metadata.capture === "display" ? "picker" : "device")
+      }
+      onChannelSelectionChange={(selection) =>
+        getDjDeckModule()
+          .deck(deckId)
+          .change({ selection, type: "device-channel-selection" })
+      }
+      onClear={onClear}
+      onToggleMute={handleToggleMute}
+    />
+  );
+}
+
 function DeckPanelInner({
   className,
   deckId,
@@ -168,14 +272,9 @@ function DeckPanelInner({
   } = deckState;
   const sessionRadios = useSessionRadios();
   const searchRadios = [...radios, ...sessionRadios];
-  const deck = getDjDeckModule().deck(deckId);
   const deckError = useDjError(deckId);
   const arrival = useArrival(deckId);
   const effectsTempo = useDjTempo();
-
-  const currentTrackIndex = radio?.streamUrl
-    ? getCurrentTrackIndex(radio.platformMetadata, radio.streamUrl)
-    : 0;
 
   // Throttle channel strip setters
   const throttledSetPan = useThrottledParam(setPan);
@@ -184,124 +283,29 @@ function DeckPanelInner({
   const throttledSetEffectsDryWet = useThrottledParam(setEffectsDryWet);
   const throttledSetVolume = useThrottledParam(setVolume);
 
-  // Effect actions
-  const addEffect = (type: EffectType) =>
-    deck.change(createDjDeckEffectChange(type));
-  const updateEffect = (effectId: string, patch: Partial<EffectConfig>) => {
-    const change = { effectId, patch, type: "update" } as const;
-    if ("chains" in patch) {
-      changeDjEffectWithUndo(deckId, change);
-    } else {
-      deck.change({ change, type: "effect" });
-    }
-  };
-  const resetEffect = (effectId: string, patch: Partial<EffectConfig>) =>
-    changeDjEffectWithUndo(deckId, { effectId, patch, type: "update" }, true);
-  const removeEffect = (effectId: string) =>
-    changeDjEffectWithUndo(deckId, { effectId, type: "remove" });
-  const reorderEffects = (effectIds: string[]) =>
-    deck.change({
-      change: { effectIds, type: "reorder" },
-      type: "effect",
-    });
-  const setChannelSelection = (selection: ChannelSelection) =>
-    deck.change({ selection, type: "device-channel-selection" });
-
+  const effectActions = effectActionsOf(deckId);
   const deckSide = deckId === "deck-a" ? "left" : "right";
-  const [isChangingUrl, setIsChangingUrl] = useState(false);
-  const [isPickingSource, setIsPickingSource] = useState(false);
-  const [isChangingDevice, setIsChangingDevice] = useState(false);
-  const [isChangingFile, setIsChangingFile] = useState(false);
-
-  const isDeviceInput = radio?.platformMetadata?.platform === "device-input";
   const { isStation } = usePlaybackChannelRuntimeView(deckId);
-  const isFileSource =
-    isFileMetadata(radio?.platformMetadata) ||
-    (isStaticAudioMetadata(radio?.platformMetadata) && !isStation);
-  const changeSourceSearchPlatform = getChangeSourceSearchPlatform(
-    radio?.platformMetadata
-  );
-  const metadata = radio?.platformMetadata;
-  const hasTracklist = calculateHasTracklist(metadata);
-  const streamingMeta = isStreamingMetadata(metadata) ? metadata : null;
-  const tracks = streamingMeta?.tracks;
+  const { currentTrackIndex, hasTracklist, isFileSource, metadata, tracks } =
+    sourceOf(radio, isStation);
+  const { openForm, setOpenForm } = useSourceForm({
+    id: radio?.id,
+    soundId,
+    streamUrl: radio?.streamUrl,
+  });
 
-  // File drag-and-drop
-  const [isFileDragOver, setIsFileDragOver] = useState(false);
-  const fileDragCounter = useRef(0);
-
-  /** Load a file or remote file; resolves to why it failed, or null. */
-  const loadFile = async (
-    intent:
-      | { file: File; type: "file" }
-      | { files: readonly File[]; type: "files" }
-      | { type: "static-audio-url"; url: string }
-  ): Promise<string | null> => {
-    const result = await loadSource(intent);
-    return result.type === "failed" ? result.message : null;
-  };
-  const handleLoadFile = (file: File) => loadFile({ file, type: "file" });
-  const handleLoadFiles = (files: readonly File[]) =>
-    loadFile({ files, type: "files" });
-  const handleLoadRemoteUrl = (url: string) =>
-    loadFile({ type: "static-audio-url", url });
-
-  // A file dropped on the deck has no form to report to, so the mixer does.
-  const handleFileDrop = useCallback(
-    (file: File) => {
-      loadSource({ file, type: "file" })
-        .then((result) => {
-          if (result.type === "failed") {
-            setDjError(describeFileLoadFailure(result.message), deckId);
-          }
-        })
-        .catch(reportFailureOf("loadDeckSource"));
-    },
-    [deckId, loadSource]
-  );
-
-  // Native drag handlers
-  const handleNativeDragOver = useCallback((e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes("Files")) {
-      return;
-    }
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "copy";
-  }, []);
-
-  const handleNativeDragEnter = useCallback((e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes("Files")) {
-      return;
-    }
-    e.preventDefault();
-    fileDragCounter.current += 1;
-    setIsFileDragOver(true);
-  }, []);
-
-  const handleNativeDragLeave = useCallback((e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes("Files")) {
-      return;
-    }
-    e.preventDefault();
-    fileDragCounter.current -= 1;
-    if (fileDragCounter.current <= 0) {
-      fileDragCounter.current = 0;
-      setIsFileDragOver(false);
-    }
-  }, []);
-
-  const handleNativeDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      fileDragCounter.current = 0;
-      setIsFileDragOver(false);
-      const [file] = e.dataTransfer.files;
-      if (file && isAudioFile(file)) {
-        handleFileDrop(file);
-      }
-    },
-    [handleFileDrop]
-  );
+  const loads = deckLoads(loadSource);
+  const drop = useFileDrop((file) => {
+    loads
+      .file(file)
+      .then((failure) => {
+        // A dropped file has no form to report to, so the mixer does.
+        if (failure !== null) {
+          setDjError(describeFileLoadFailure(failure), deckId);
+        }
+      })
+      .catch(reportFailureOf("loadDeckSource"));
+  });
 
   const handleClear = () => {
     loadSource({ autoPlay: false, radio: null, type: "track" }).catch(
@@ -321,80 +325,13 @@ function DeckPanelInner({
     });
   };
 
-  const handleLoadPlatformItem = async (newRadio: Radio) => {
-    await loadSource({ autoPlay: false, radio: newRadio, type: "track" });
-  };
-
-  const handleLoadDeviceInput = async (
-    deviceId: string,
-    deviceLabel: string
-  ) => {
-    await loadSource({ deviceId, deviceLabel, type: "device-input" });
-    setIsChangingDevice(false);
-  };
-
-  const handleUrlChanged = async (newRadio: Radio) => {
-    await handleLoadPlatformItem(newRadio);
-    setIsChangingUrl(false);
-  };
-  const handleCancelFileChange = () => setIsChangingFile(false);
-  // Keep the change form open until the new file loads, so a failure shows
-  // in the form with what the user typed still there.
-  const closeFileChangeOnLoad = async (
-    loading: Promise<string | null>
-  ): Promise<string | null> => {
-    const failure = await loading;
-    if (!failure) {
-      setIsChangingFile(false);
-    }
-    return failure;
-  };
-  const handleFileChanged = (file: File) =>
-    closeFileChangeOnLoad(handleLoadFile(file));
-  const handleRemoteUrlChanged = (url: string) =>
-    closeFileChangeOnLoad(handleLoadRemoteUrl(url));
-  const handleCancelUrlChange = () => setIsChangingUrl(false);
-  const handleCancelDeviceChange = () => setIsChangingDevice(false);
-  const handleChangeDevice = () => setIsChangingDevice(true);
-  const handleToggleMute = () => {
-    if (isPlaying) {
-      pause();
-    } else {
-      void play();
-    }
-  };
   const handleChangeSource = () => {
     if (isFileSource) {
-      setIsChangingFile(true);
-    } else if (changeSourceSearchPlatform) {
-      setIsChangingUrl(true);
+      setOpenForm("file");
     } else {
-      setIsPickingSource(true);
+      setOpenForm(getChangeSourceSearchPlatform(metadata) ? "url" : "picker");
     }
   };
-  const handleCancelPickSource = () => setIsPickingSource(false);
-
-  // A new source arrived (from the picker or a drop): close the picker. Every fader hands the
-  // deck a new `radio` object, so that isn't it. A device or shared tab keeps the deck's id and
-  // has no stream URL, but every load that commits plays on a new sound.
-  const source = { id: radio?.id, soundId, streamUrl: radio?.streamUrl };
-  const [lastSource, setLastSource] = useState(source);
-  if (
-    source.id !== lastSource.id ||
-    source.streamUrl !== lastSource.streamUrl ||
-    source.soundId !== lastSource.soundId
-  ) {
-    setLastSource(source);
-    setIsPickingSource(false);
-    // A different source replaced the one being changed (a dropped file, say):
-    // close the change forms too. Moving to the next track of the same item
-    // keeps the source, and the form, as they are.
-    if (source.id !== lastSource.id) {
-      setIsChangingUrl(false);
-      setIsChangingFile(false);
-      setIsChangingDevice(false);
-    }
-  }
 
   // Beside Play it says why the deck doesn't play. While it does, it is about something else, like
   // the next track, and the seek bar stays.
@@ -413,7 +350,7 @@ function DeckPanelInner({
 
   // Build the DeckContext value for child components
   const contextValue: DeckContextValue = {
-    addEffect,
+    ...effectActions,
     autoplay,
     channelFilter,
     currentTrackIndex,
@@ -434,11 +371,8 @@ function DeckPanelInner({
     pause,
     play,
     radio,
-    removeEffect,
-    reorderEffects,
     repeat,
     reset,
-    resetEffect,
     seek,
     setAutoplay,
     setChannelFilter: throttledSetChannelFilter,
@@ -451,161 +385,69 @@ function DeckPanelInner({
     soundId,
     speed,
     tracks,
-    updateEffect,
     visible,
     volume,
   };
 
-  // Determine which content to render
+  const kind = resolveDeckPanelContentKind(!!radio, pendingPlatform);
+  const form = fittingForm(openForm, metadata, isFileSource);
   let content: React.ReactNode;
   // A loaded track or station says it beside its own Play.
   let isErrorInside = false;
-  const contentKind = resolveDeckPanelContentKind(!!radio, pendingPlatform);
-
-  if (contentKind === "pending-browser") {
-    content = (
-      <BrowserAudioForm
-        onCancel={cancelPendingSource}
-        onLoad={async (sourceUrl, deviceLabel) => {
-          await loadSource({
-            capture: "display",
-            deviceId: "display",
-            deviceLabel,
-            sourceUrl,
-            type: "device-input",
-          });
-        }}
-      />
-    );
-  } else if (contentKind === "pending-device") {
-    content = (
-      <DeviceForm
-        onCancel={cancelPendingSource}
-        onLoad={handleLoadDeviceInput}
-      />
-    );
-  } else if (contentKind === "pending-file") {
-    content = (
-      <FileForm
-        onCancel={cancelPendingSource}
-        onLoad={handleLoadFile}
-        onLoadFiles={handleLoadFiles}
-        onLoadUrl={handleLoadRemoteUrl}
-      />
-    );
-  } else if (contentKind === "pending-external" && pendingPlatform) {
-    const searchPlatform =
-      pendingPlatform === "bandcamp" ||
-      pendingPlatform === "mixcloud" ||
-      pendingPlatform === "radio-shows" ||
-      pendingPlatform === "soundcloud" ||
-      pendingPlatform === "youtube" ||
-      pendingPlatform === "radiogarden"
-        ? pendingPlatform
-        : "all";
-    content = (
-      <ExternalSearch
-        initialPlatform={searchPlatform}
-        key={searchPlatform}
-        onArriving={showArrivalOn(deckId)}
-        onCancel={cancelPendingSource}
-        onLoad={handleLoadPlatformItem}
-        radios={searchRadios}
-      />
-    );
-  } else if (contentKind === "loaded" && radio) {
-    if (isChangingFile && isFileSource) {
-      content = (
-        <FileForm
-          onCancel={handleCancelFileChange}
-          onLoad={handleFileChanged}
-          onLoadFiles={(files) => closeFileChangeOnLoad(handleLoadFiles(files))}
-          onLoadUrl={handleRemoteUrlChanged}
-        />
-      );
-    } else if (isPickingSource) {
-      content = (
-        <div className="flex h-full min-h-0 flex-col gap-2">
-          <div className="flex min-h-0 flex-1 flex-col">
-            <DjRadioList
-              deckId={deckId}
-              onSongLoaded={handleCancelPickSource}
-              radios={radios}
-            />
-          </div>
-          <div className="border-border-subtle flex justify-end border-t pt-2">
-            <Button onClick={handleCancelPickSource} size="sm" variant="ghost">
-              Cancel
-            </Button>
-          </div>
-        </div>
-      );
-    } else if (isChangingUrl && changeSourceSearchPlatform) {
-      content = (
-        <ExternalSearch
-          initialPlatform={changeSourceSearchPlatform}
-          key={changeSourceSearchPlatform}
-          onArriving={showArrivalOn(deckId)}
-          onCancel={handleCancelUrlChange}
-          onLoad={handleUrlChanged}
-          radios={searchRadios}
-        />
-      );
-    } else if (isChangingDevice && isDeviceInput) {
-      content = (
-        <DeviceForm
-          onCancel={handleCancelDeviceChange}
-          onLoad={handleLoadDeviceInput}
-        />
-      );
-    } else if (isDeviceInputMetadata(radio?.platformMetadata)) {
-      const deviceMeta = radio.platformMetadata;
-      content = (
-        <DeckProvider value={contextValue}>
-          <DeviceInputContent
-            channelCount={deviceMeta.channelCount ?? 2}
-            channelSelection={
-              deviceMeta.channelSelection ?? { left: 0, right: 1 }
-            }
-            deckId={deckId}
-            deviceLabel={deviceMeta.deviceLabel ?? radio.name}
-            isLoading={isLoading}
-            isPlaying={isPlaying}
-            onChangeDevice={
-              deviceMeta.capture === "display"
-                ? () => setIsPickingSource(true)
-                : handleChangeDevice
-            }
-            onChannelSelectionChange={setChannelSelection}
-            onClear={handleClear}
-            onToggleMute={handleToggleMute}
-          />
-        </DeckProvider>
-      );
-    } else {
-      // Normal deck (streaming/file)
-      isErrorInside = true;
-      content = (
-        <DeckProvider value={contextValue}>
-          <LoadedDeckContent
-            onChangeUrl={handleChangeSource}
-            onClear={handleClear}
-          />
-        </DeckProvider>
-      );
-    }
-  } else {
+  if (kind === "empty") {
     content = (
       <DeckEmpty
-        addEffect={addEffect}
+        {...effectActions}
         deckId={deckId}
         effects={effects}
         radios={radios}
-        removeEffect={removeEffect}
-        reorderEffects={reorderEffects}
-        resetEffect={resetEffect}
-        updateEffect={updateEffect}
       />
+    );
+  } else if (kind !== "loaded") {
+    content = (
+      <PendingSourceForm
+        deckId={deckId}
+        kind={kind}
+        loads={loads}
+        onCancel={cancelPendingSource}
+        platform={pendingPlatform}
+        searchRadios={searchRadios}
+      />
+    );
+  } else if (form) {
+    content = (
+      <SourceChangeForm
+        deckId={deckId}
+        form={form}
+        loads={loads}
+        metadata={metadata}
+        onClose={() => setOpenForm(null)}
+        radios={radios}
+        searchRadios={searchRadios}
+      />
+    );
+  } else if (isDeviceInputMetadata(metadata)) {
+    content = (
+      <DeckProvider value={contextValue}>
+        <InputDeck
+          deckState={deckState}
+          deckId={deckId}
+          metadata={metadata}
+          onChangeSource={setOpenForm}
+          onClear={handleClear}
+        />
+      </DeckProvider>
+    );
+  } else {
+    // Normal deck (streaming/file)
+    isErrorInside = true;
+    content = (
+      <DeckProvider value={contextValue}>
+        <LoadedDeckContent
+          onChangeUrl={handleChangeSource}
+          onClear={handleClear}
+        />
+      </DeckProvider>
     );
   }
 
@@ -615,13 +457,10 @@ function DeckPanelInner({
     <div
       className={cn(
         "border-border-subtle relative flex h-full min-h-0 w-full flex-col transition-colors",
-        isFileDragOver ? "bg-primary/5 ring-primary/50 ring-2" : "",
+        drop.isOver ? "bg-primary/5 ring-primary/50 ring-2" : "",
         className
       )}
-      onDragEnter={handleNativeDragEnter}
-      onDragLeave={handleNativeDragLeave}
-      onDragOver={handleNativeDragOver}
-      onDrop={handleNativeDrop}
+      {...drop.zone}
     >
       <DeckHeader deckId={deckId} onReset={reset} radio={radio} />
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- only follows the focus of what is in it */}

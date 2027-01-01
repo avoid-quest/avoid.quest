@@ -92,10 +92,6 @@
     "apps/radio/src/lib/hooks/use-external-search.test.ts"
   ],
   "complexity": [
-    "apps/radio/src/components/radio/dj/deck/deck-panel.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-transport.tsx",
-    "apps/radio/src/components/radio/dj/dj-console-mobile.tsx",
-    "apps/radio/src/components/radio/dj/external-search/index.tsx",
     "apps/radio/src/components/radio/node/node-canvas.tsx",
     "apps/radio/src/components/radio/node/node-source-row.tsx",
     "apps/radio/src/components/radio/radio-mode-loader.test.ts",

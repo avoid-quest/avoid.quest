@@ -34,11 +34,13 @@ export function AccordionSection({
   const isMobile = useIsMobile(1024);
   return (
     <AccordionItem
-      className="border-border-subtle bg-muted/30 rounded-md border"
+      // oxlint-disable-next-line shadcn/no-restyle -- kit: an Accordion is a list of lines; a deck's sections are boxes, like its channel strip above them. An Accordion of boxes would replace this and the trigger's.
+      className="border-border-subtle bg-muted/30 rounded-md border not-first:mt-1"
       value={value}
     >
       <div className="relative">
-        <AccordionTrigger className="px-2 py-2 text-xs font-medium hover:no-underline">
+        {/* oxlint-disable-next-line shadcn/no-restyle -- kit: a trigger reaches from edge to edge and is underlined under the pointer; in a box its words stand clear of the edge. */}
+        <AccordionTrigger className="px-2 py-2 text-xs hover:no-underline">
           {title}
         </AccordionTrigger>
         {note ? (
@@ -47,11 +49,8 @@ export function AccordionSection({
           </div>
         ) : null}
       </div>
-      <AccordionContent
-        className="px-2 pb-2"
-        onAnimationEnd={isMobile ? revealSection : undefined}
-      >
-        {children}
+      <AccordionContent onAnimationEnd={isMobile ? revealSection : undefined}>
+        <div className="-mb-0.5 px-2">{children}</div>
       </AccordionContent>
     </AccordionItem>
   );

@@ -209,16 +209,13 @@ export function DjRadioList({
         onValueChange={setActiveTab}
         value={activeTab}
       >
-        <TabsList className="mb-2 w-full shrink-0">
-          <TabsTrigger className="text-xs" value="stations">
-            Stations
-          </TabsTrigger>
-          <TabsTrigger className="text-xs" value="songs">
-            Found songs
-          </TabsTrigger>
-          <TabsTrigger className="text-xs" value="sources">
-            Other sources
-          </TabsTrigger>
+        <TabsList
+          className="data-horizontal:h-control mb-2 w-full shrink-0"
+          size="xs"
+        >
+          <TabsTrigger value="stations">Stations</TabsTrigger>
+          <TabsTrigger value="songs">Found songs</TabsTrigger>
+          <TabsTrigger value="sources">Other sources</TabsTrigger>
         </TabsList>
         <TabsContent
           className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden"

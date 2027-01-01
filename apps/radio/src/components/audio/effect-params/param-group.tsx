@@ -7,6 +7,8 @@ import {
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 
+import { FoldButton } from "@/components/fold-button";
+
 type ParamGroupProps = {
   title?: string;
   children: React.ReactNode;
@@ -32,27 +34,29 @@ export function ParamGroup({
 
   if (collapsible && title?.trim()) {
     return (
-      <Collapsible
+      <div
         className={cn(
           "border-border-subtle basis-full border-t pt-2",
           className
         )}
-        onOpenChange={setOpen}
-        open={open}
       >
-        <CollapsibleTrigger className="focus-visible:ring-ring/50 flex w-full items-center justify-between rounded outline-none focus-visible:ring-3">
-          <span className={titleClassName}>{title}</span>
-          <ChevronDownIcon
-            className={cn(
-              "text-muted-foreground size-3.5 transition-transform",
-              open && "rotate-180"
-            )}
-          />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className={cn(rowClassName, "pt-2")}>{children}</div>
-        </CollapsibleContent>
-      </Collapsible>
+        <Collapsible onOpenChange={setOpen} open={open}>
+          <CollapsibleTrigger
+            render={<FoldButton className="w-full justify-between" />}
+          >
+            <span className={titleClassName}>{title}</span>
+            <ChevronDownIcon
+              className={cn(
+                "text-muted-foreground size-3.5 transition-transform",
+                open && "rotate-180"
+              )}
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className={cn(rowClassName, "pt-2")}>{children}</div>
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
     );
   }
 

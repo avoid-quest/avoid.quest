@@ -137,99 +137,103 @@ export function FileForm({
       {error ? <InlineError>{error}</InlineError> : null}
 
       <Tabs onValueChange={handleTabChange} value={activeTab}>
-        <TabsList className="w-full">
-          <TabsTrigger className="text-xs" value="file">
+        <TabsList className="data-horizontal:h-control w-full" size="xs">
+          <TabsTrigger value="file">
             <FileAudioIcon />
             Local file
           </TabsTrigger>
-          <TabsTrigger className="text-xs" value="url">
+          <TabsTrigger value="url">
             <GlobeIcon />
             Remote URL
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent className="space-y-2" tabIndex={-1} value="file">
-          <input
-            accept="audio/*"
-            className="hidden"
-            multiple={!!onLoadFiles}
-            onChange={handleFileChange}
-            ref={inputRef}
-            type="file"
-          />
-          <Button
-            className="w-full"
-            disabled={isLoading}
-            onClick={handleBrowse}
-            size="sm"
-            variant="outline"
-          >
-            {isLoading ? <Spinner /> : <FileAudioIcon />}
-            {isLoading ? "Loading…" : "Browse files"}
-          </Button>
-          {onLoadFiles ? (
-            <>
-              <input
-                className="hidden"
-                multiple
-                onChange={(event) => {
-                  const files = [...(event.target.files ?? [])];
-                  event.target.value = "";
-                  if (files.length) {
-                    load(onLoadFiles(files));
-                  }
-                }}
-                ref={(element) => {
-                  folderRef.current = element;
-                  if (element) {
-                    element.webkitdirectory = true;
-                  }
-                }}
-                type="file"
-              />
-              <Button
-                className="w-full"
-                disabled={isLoading}
-                onClick={() => folderRef.current?.click()}
-                size="sm"
-                variant="outline"
-              >
-                <FolderOpenIcon /> Browse folder
-              </Button>
-              <p className="text-muted-foreground text-center text-xs">
-                Includes subfolders. Playable files become a playlist in
-                filename order. Pick again after reloading.
-              </p>
-            </>
-          ) : null}
-          <p className="text-muted-foreground text-center text-xs">
-            MP3, WAV, FLAC, OGG, AAC, M4A, WebM
-          </p>
+        <TabsContent tabIndex={-1} value="file">
+          <div className="space-y-2">
+            <input
+              accept="audio/*"
+              className="hidden"
+              multiple={!!onLoadFiles}
+              onChange={handleFileChange}
+              ref={inputRef}
+              type="file"
+            />
+            <Button
+              className="w-full"
+              disabled={isLoading}
+              onClick={handleBrowse}
+              size="sm"
+              variant="outline"
+            >
+              {isLoading ? <Spinner /> : <FileAudioIcon />}
+              {isLoading ? "Loading…" : "Browse files"}
+            </Button>
+            {onLoadFiles ? (
+              <>
+                <input
+                  className="hidden"
+                  multiple
+                  onChange={(event) => {
+                    const files = [...(event.target.files ?? [])];
+                    event.target.value = "";
+                    if (files.length) {
+                      load(onLoadFiles(files));
+                    }
+                  }}
+                  ref={(element) => {
+                    folderRef.current = element;
+                    if (element) {
+                      element.webkitdirectory = true;
+                    }
+                  }}
+                  type="file"
+                />
+                <Button
+                  className="w-full"
+                  disabled={isLoading}
+                  onClick={() => folderRef.current?.click()}
+                  size="sm"
+                  variant="outline"
+                >
+                  <FolderOpenIcon /> Browse folder
+                </Button>
+                <p className="text-muted-foreground text-center text-xs">
+                  Includes subfolders. Playable files become a playlist in
+                  filename order. Pick again after reloading.
+                </p>
+              </>
+            ) : null}
+            <p className="text-muted-foreground text-center text-xs">
+              MP3, WAV, FLAC, OGG, AAC, M4A, WebM
+            </p>
+          </div>
         </TabsContent>
 
-        <TabsContent className="space-y-2" tabIndex={-1} value="url">
-          <Input
-            aria-label="Audio file URL"
-            className="h-8"
-            disabled={isLoading}
-            onChange={handleUrlChange}
-            onKeyDown={handleKeyDown}
-            placeholder="https://example.com/track.mp3"
-            value={urlInput}
-          />
-          <Button
-            className="w-full"
-            disabled={isLoading || !urlInput.trim()}
-            onClick={handleUrlSubmit}
-            size="sm"
-            variant="outline"
-          >
-            {isLoading ? <Spinner /> : <GlobeIcon />}
-            {isLoading ? "Loading…" : "Load URL"}
-          </Button>
-          <p className="text-muted-foreground text-center text-xs">
-            MP3, WAV, OGG, FLAC, M4A + M3U/PLS playlists
-          </p>
+        <TabsContent tabIndex={-1} value="url">
+          <div className="space-y-2">
+            <Input
+              aria-label="Audio file URL"
+              className="h-8"
+              disabled={isLoading}
+              onChange={handleUrlChange}
+              onKeyDown={handleKeyDown}
+              placeholder="https://example.com/track.mp3"
+              value={urlInput}
+            />
+            <Button
+              className="w-full"
+              disabled={isLoading || !urlInput.trim()}
+              onClick={handleUrlSubmit}
+              size="sm"
+              variant="outline"
+            >
+              {isLoading ? <Spinner /> : <GlobeIcon />}
+              {isLoading ? "Loading…" : "Load URL"}
+            </Button>
+            <p className="text-muted-foreground text-center text-xs">
+              MP3, WAV, OGG, FLAC, M4A + M3U/PLS playlists
+            </p>
+          </div>
         </TabsContent>
       </Tabs>
 

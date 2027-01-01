@@ -194,6 +194,7 @@ export function SearchInput({
     <Select onValueChange={handlePlatformChange} value={platform}>
       <SelectTrigger
         aria-label="Platform"
+        // oxlint-disable-next-line shadcn/no-restyle -- kit: a small SelectTrigger has words of 14 px; this one stands beside a search, as quiet as the words below it. `text-xs` at this height would replace this.
         className="w-full shrink-0 text-xs"
         size="sm"
       >

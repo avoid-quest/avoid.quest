@@ -63,11 +63,10 @@ function TransportPlayButton({
   onPlayPause: () => void;
 }) {
   return (
-    <span className="relative shrink-0 rounded-full">
+    <div className="relative shrink-0 rounded-full">
       <SourcePlayButton
-        className="size-9 rounded-full"
+        className="size-9"
         iconClassName="size-3.5"
-        inline
         isLoading={isLoading}
         isPlaying={isPlaying}
         label={label}
@@ -77,12 +76,11 @@ function TransportPlayButton({
       {isBuffering && isPlaying ? (
         <span className="ring-muted-foreground/40 pointer-events-none absolute inset-0 animate-pulse rounded-full ring-2" />
       ) : null}
-    </span>
+    </div>
   );
 }
 
-const transportToggleClassName =
-  "size-7 min-w-7 p-0 text-muted-foreground [@media(pointer:coarse)]:size-9";
+const transportToggleClassName = "size-7 [@media(pointer:coarse)]:size-9";
 
 function TransportToggles({
   autoplay,
@@ -106,7 +104,7 @@ function TransportToggles({
   }
 
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className="text-muted-foreground flex shrink-0 items-center gap-0.5">
       {isSeekable ? (
         <Toggle
           aria-label="Repeat"

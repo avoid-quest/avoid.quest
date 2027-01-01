@@ -104,7 +104,7 @@ export function ModeSelect({ className }: { className?: string }) {
             <ToggleGroupItem
               aria-busy={pendingMode === mode.value || undefined}
               aria-label={mode.label}
-              className="min-w-0 flex-1 gap-1.5"
+              className="min-w-0 flex-1"
               disabled={isLocked}
               onPointerDown={() => prefetchMode(mode.value)}
               render={<TooltipTrigger />}
@@ -115,7 +115,7 @@ export function ModeSelect({ className }: { className?: string }) {
               ) : (
                 icon
               )}
-              <span className="text-2xs hidden font-mono tracking-wider uppercase sm:block">
+              <span className="text-2xs ml-0.5 hidden font-mono tracking-wider uppercase sm:block">
                 {mode.label}
               </span>
             </ToggleGroupItem>

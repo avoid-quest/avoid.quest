@@ -591,6 +591,7 @@ function NestedEffect({
       <div className="flex items-center gap-2 p-2">
         <Button
           aria-expanded={expanded}
+          // oxlint-disable-next-line shadcn/no-restyle -- kit: a small Button keeps 10 px at its ends; this one is a heading, as far from its box as the switch beside it. Tighter ends would replace this.
           className="flex-1 justify-start px-2"
           onClick={toggleExpanded}
           size="sm"

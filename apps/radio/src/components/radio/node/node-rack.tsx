@@ -205,19 +205,15 @@ function LaneChain({
         // A Merge has nothing to set, so it stays a plain tag.
         if (!isInspectable(node)) {
           return (
-            <Badge
-              className="text-2xs font-normal"
-              key={node.id}
-              variant="outline"
-            >
-              {name}
+            <Badge key={node.id} variant="outline">
+              <span className="text-2xs font-normal">{name}</span>
             </Badge>
           );
         }
         const keyedBy = keyers.get(node.id);
         return (
           <Badge
-            className="hover:bg-accent hover:text-accent-foreground text-2xs font-normal"
+            className="hover:bg-accent hover:text-accent-foreground"
             key={node.id}
             render={
               <button
@@ -234,9 +230,9 @@ function LaneChain({
             }
             variant="outline"
           >
-            {name}
+            <span className="text-2xs font-normal">{name}</span>
             {keyedBy ? (
-              <span className="text-muted-foreground flex min-w-0 items-center gap-0.5">
+              <span className="text-muted-foreground text-2xs flex min-w-0 items-center gap-0.5 font-normal">
                 <KeyRoundIcon aria-hidden className="size-2.5" />
                 <span className="max-w-24 truncate">{keyedBy}</span>
               </span>

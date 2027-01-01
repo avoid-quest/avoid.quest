@@ -167,14 +167,16 @@ export function OutputDeviceNodeBody({
           {title}
         </span>
         <div
-          className={cn("flex shrink-0 items-center gap-0.5", INTERACTIVE)}
+          className={cn(
+            "text-muted-foreground flex shrink-0 items-center gap-0.5",
+            INTERACTIVE
+          )}
           onKeyDown={keepControlKeys}
           role="presentation"
         >
           <Button
             aria-label={`${muteAction} ${title}`}
             aria-pressed={data.muted}
-            className="text-muted-foreground"
             onClick={onToggleMute}
             size="icon-xs"
             title={muteAction}
@@ -187,7 +189,6 @@ export function OutputDeviceNodeBody({
               render={
                 <Button
                   aria-label={`Options for ${title}`}
-                  className="text-muted-foreground"
                   size="icon-xs"
                   variant="ghost"
                 />

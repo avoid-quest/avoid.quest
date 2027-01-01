@@ -1,12 +1,12 @@
 /** biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers */
-import { Button, cn, AudioSlider as Slider } from "@avoid.quest/ui";
-import { HeadphonesIcon } from "lucide-react";
+import { AudioSlider as Slider } from "@avoid.quest/ui";
 
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import { useDeckAState, useDeckBState } from "@/lib/hooks/use-deck-state";
 import { useThrottledParam } from "@/lib/hooks/use-throttled-param";
 
 import { ChannelSlider } from "../shared/channel-slider";
+import { CueButton } from "../shared/cue-button";
 import { DeckMeter } from "../shared/deck-meter";
 import {
   formatChannelFilter,
@@ -138,25 +138,19 @@ function ChannelBody({
           <DeckMeter className="h-full" deckId={deckId} />
         </div>
       </div>
-      <Button
-        aria-pressed={cueEnabled}
-        className={cn(
-          "text-2xs w-full self-end font-mono tracking-wider uppercase",
-          cueEnabled &&
-            "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
-        )}
+      <CueButton
+        className="w-full self-end"
         disabled={!isCueActive}
+        isOn={cueEnabled}
         onClick={handleCue}
         title={
           isCueActive
             ? `Cue ${label} in headphones (${deckId === "deck-a" ? "Q" : "W"})`
             : "Set a cue output in audio settings"
         }
-        variant={cueEnabled ? "default" : "outline"}
       >
-        <HeadphonesIcon className="size-3.5" />
         cue
-      </Button>
+      </CueButton>
     </div>
   );
 }

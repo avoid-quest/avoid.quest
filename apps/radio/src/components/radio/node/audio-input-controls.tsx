@@ -78,10 +78,7 @@ export function InputLiveBadge({
   const settled = isLive ? "Live" : "Paused";
   const label = isLoading ? "Starting" : settled;
   return (
-    <Badge
-      className="text-2xs shrink-0 px-1.5 py-0"
-      variant={isLive ? "default" : "secondary"}
-    >
+    <Badge className="h-5" size="sm" variant={isLive ? "default" : "secondary"}>
       {label}
     </Badge>
   );

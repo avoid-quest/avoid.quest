@@ -27,6 +27,7 @@ export function openSentry() {
     async finish() {
       await Sentry.close();
       Sentry.getCurrentScope().clearBreadcrumbs();
+      Sentry.getIsolationScope().clearBreadcrumbs();
       Sentry.getCurrentScope().setClient(undefined);
       return { events, text };
     },

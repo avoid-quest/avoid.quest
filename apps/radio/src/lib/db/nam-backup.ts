@@ -1,4 +1,3 @@
-import { PrivateError } from "@avoid.quest/error";
 import {
   createLocalNamModelId,
   deleteNamModel,
@@ -180,9 +179,7 @@ export function validateNamModelBackup(
   for (const model of localModels(graph)) {
     const id = model.modelId;
     if (!(model.modelData || models[id] || absent.has(id))) {
-      throw new PrivateError(
-        `Missing local NAM model: ${model.modelName ?? id}`
-      );
+      throw new Error(`Missing local NAM model: ${model.modelName ?? id}`);
     }
   }
   return raw === undefined ? undefined : models;
@@ -212,9 +209,7 @@ export async function prepareImportedNamModels(
         if (absent.has(id)) {
           return null;
         }
-        throw new PrivateError(
-          `Missing local NAM model: ${model.modelName ?? id}`
-        );
+        throw new Error(`Missing local NAM model: ${model.modelName ?? id}`);
       }
       return [
         id,

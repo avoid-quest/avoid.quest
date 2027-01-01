@@ -35,8 +35,11 @@ function wasTold(what: string, toldHere: Set<string>): boolean {
     }
   }
   for (const area of areas) {
+    if (!area) {
+      continue;
+    }
     try {
-      area?.setItem(key, release);
+      area.setItem(key, release);
       break;
     } catch {
       // It is full, and the other one may have room.

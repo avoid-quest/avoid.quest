@@ -17,7 +17,8 @@ import { installFlushListeners, PACE, writers } from "./session-writes";
 export function createPlaybackSessionPersistence(
   sessionId: PlaybackSessionId,
   onError: (error: unknown) => void = reportFirstFailureOf(
-    "persistPlaybackSession"
+    "persistPlaybackSession",
+    { mode: sessionId }
   )
 ) {
   const throttler = new Throttler((commit: () => unknown) => commit(), PACE);

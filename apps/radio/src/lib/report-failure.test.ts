@@ -71,6 +71,7 @@ test("damaged rows are told once and without what is in them", async () => {
 test.each([
   ["with room for a note", openStorage(), openStorage()],
   ["full, but for the tab's own storage", openStorage(true), openStorage()],
+  ["blocked, but for the tab's own storage", undefined, openStorage()],
 ])(
   "the same damage is told at the first start only: %s",
   async (_, saved, ofTheTab) => {

@@ -138,7 +138,7 @@ export function createSinglePlayback({
       });
     } catch (error) {
       // What was there is damaged, and it plays all the same.
-      reportFirstFailureOf("persistPlaybackSession")(error);
+      reportFirstFailureOf("persistPlaybackSession", { mode: "single" })(error);
     }
   };
 

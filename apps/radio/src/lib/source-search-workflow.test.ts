@@ -124,13 +124,8 @@ test("a directory filter searches only that directory", async () => {
 
 test("aborting a search suppresses late platform results and stops directory work", async () => {
   const fixture = setup();
-  let finish!: (results: []) => void;
-  fixture.searchPlatform.mockImplementation(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      })
-  );
+  const late = Promise.withResolvers<[]>();
+  fixture.searchPlatform.mockImplementation(() => late.promise);
   const controller = new AbortController();
   const progress = mock(() => undefined);
   const pending = fixture.workflow.search(
@@ -138,7 +133,7 @@ test("aborting a search suppresses late platform results and stops directory wor
     controller.signal
   );
   controller.abort();
-  finish([]);
+  late.resolve([]);
   await expect(pending).rejects.toBeDefined();
   expect(progress).not.toHaveBeenCalled();
   expect(fixture.radioBrowser.search).not.toHaveBeenCalled();

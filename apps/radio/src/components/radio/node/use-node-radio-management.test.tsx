@@ -487,12 +487,9 @@ describe("useNodeRadioManagement", () => {
     const slotId =
       store.state.graph?.nodes.find((node) => node.id === STARTER_STATION_ID)
         ?.id ?? "";
-    let finishLoad: () => void = () => undefined;
-    const loaded = new Promise<void>((resolve) => {
-      finishLoad = resolve;
-    });
+    const loaded = Promise.withResolvers<void>();
     loaders.createSession.mockImplementationOnce(async () => {
-      await loaded;
+      await loaded.promise;
       return {
         data: {
           radio: {
@@ -513,7 +510,7 @@ describe("useNodeRadioManagement", () => {
           failure = result;
         });
       await hook.current().fillSource(slotId, kexp);
-      finishLoad();
+      loaded.resolve();
       await pasted;
     });
 
@@ -527,12 +524,9 @@ describe("useNodeRadioManagement", () => {
     const slotId =
       store.state.graph?.nodes.find((node) => node.id === STARTER_STATION_ID)
         ?.id ?? "";
-    let finishLoad: () => void = () => undefined;
-    const loaded = new Promise<void>((resolve) => {
-      finishLoad = resolve;
-    });
+    const loaded = Promise.withResolvers<void>();
     loaders.createSession.mockImplementationOnce(async () => {
-      await loaded;
+      await loaded.promise;
       return {
         data: {
           radio: {
@@ -556,7 +550,7 @@ describe("useNodeRadioManagement", () => {
         );
       const pickRequest = beginSourceRequest(slotId, undefined, store);
       await hook.current().fillSource(slotId, discovered, pickRequest);
-      finishLoad();
+      loaded.resolve();
       await pasted;
     });
 

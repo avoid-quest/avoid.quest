@@ -179,15 +179,12 @@ if (scenario) {
 
     if (scenario === "concurrent") {
       const ready = sessions.playbackSessionsCollection.stateWhenReady();
-      let release: () => void = () => undefined;
-      const gate = new Promise<void>((resolve) => {
-        release = resolve;
-      });
+      const gate = Promise.withResolvers<void>();
       const read = spyOn(
         sessions.playbackSessionsCollection,
         "stateWhenReady"
       ).mockImplementation(async () => {
-        await gate;
+        await gate.promise;
         return ready;
       });
       try {
@@ -203,12 +200,12 @@ if (scenario) {
         await jest.advanceTimersByTimeAsync(0);
         expect(resolved).toBe(false);
         expect(read).toHaveBeenCalledTimes(1);
-        release();
+        gate.resolve();
         await pending;
         expect(sessions.playbackSessionsCollection.state.size).toBe(3);
         expect(read).toHaveBeenCalledTimes(1);
       } finally {
-        release();
+        gate.resolve();
         read.mockRestore();
       }
       return;

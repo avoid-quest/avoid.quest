@@ -102,14 +102,6 @@ const ABANDONED_PICK_CONTEXTS = [
   },
 ];
 
-function deferredLoad() {
-  let resolve = (_value: LoadPlatformItemResult): void => undefined;
-  const promise = new Promise<LoadPlatformItemResult>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
-  return { promise, resolve };
-}
-
 let queryClient: QueryClient;
 let platformItemLoader: typeof import("@/lib/platform-item-loader");
 let loadPlatformItemMock: ReturnType<
@@ -246,8 +238,8 @@ describe("SearchResults", () => {
   test.each(ABANDONED_PICK_CONTEXTS)(
     "unlocks results after $name abandons a pending pick",
     async (context) => {
-      const abandoned = deferredLoad();
-      const next = deferredLoad();
+      const abandoned = Promise.withResolvers<LoadPlatformItemResult>();
+      const next = Promise.withResolvers<LoadPlatformItemResult>();
       loadPlatformItemMock
         .mockImplementationOnce(() => abandoned.promise)
         .mockImplementationOnce(() => next.promise);

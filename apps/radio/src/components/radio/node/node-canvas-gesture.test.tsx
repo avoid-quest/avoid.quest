@@ -30,14 +30,14 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 });
 
 class ResizeObserverStub {
-  private readonly callback: ResizeObserverCallback;
+  private readonly tell: ResizeObserverCallback;
 
-  constructor(callback: ResizeObserverCallback) {
-    this.callback = callback;
+  constructor(tell: ResizeObserverCallback) {
+    this.tell = tell;
   }
 
   observe(target: Element) {
-    this.callback(
+    this.tell(
       [
         standIn<ResizeObserverEntry>({
           contentRect: target.getBoundingClientRect(),

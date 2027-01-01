@@ -227,8 +227,8 @@ class FakeBrowser implements MidiBrowserAdapter {
     return Promise.resolve(this.access);
   }
 
-  requestFrame(callback: () => void): number {
-    this.frame = callback;
+  requestFrame(dispatch: () => void): number {
+    this.frame = dispatch;
     return 1;
   }
 
@@ -313,7 +313,9 @@ class DeferredBrowser implements MidiBrowserAdapter {
   }
 
   requestAccess(): Promise<MidiBrowserAccess> {
-    return new Promise((resolve) => this.accessResolvers.push(resolve));
+    const { promise, resolve } = Promise.withResolvers<MidiBrowserAccess>();
+    this.accessResolvers.push(resolve);
+    return promise;
   }
 
   requestFrame(): number {

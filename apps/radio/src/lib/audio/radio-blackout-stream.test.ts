@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { unanswered } from "@/lib/metadata/test-network";
+
 import { handleRadioBlackoutStreamRequest } from "./radio-blackout-stream";
 
 describe("handleRadioBlackoutStreamRequest", () => {
@@ -13,7 +15,7 @@ describe("handleRadioBlackoutStreamRequest", () => {
         requests.push(request);
         signals.set(request.url, init?.signal);
         if (request.url === "http://s.streampunk.cc/blackout.mp3") {
-          return new Promise(() => undefined);
+          return unanswered();
         }
         return Promise.resolve(
           new Response(new Uint8Array([1, 2, 3]), {
@@ -96,13 +98,7 @@ describe("handleRadioBlackoutStreamRequest", () => {
         if (
           request.url === "http://zeppelin.streampunk.cc/_stream/blackout.mp3"
         ) {
-          return new Promise<Response>((_, reject) => {
-            init?.signal?.addEventListener(
-              "abort",
-              () => reject(new Error("aborted")),
-              { once: true }
-            );
-          });
+          return unanswered(init?.signal);
         }
         return Promise.resolve(new Response(new Uint8Array([7, 8])));
       },

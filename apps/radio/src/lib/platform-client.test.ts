@@ -2,8 +2,7 @@ import { describe, expect, mock, test } from "bun:test";
 
 import { AppError } from "@avoid.quest/error";
 
-import { abortReason } from "@/lib/abort";
-import { asFetch, urlOf } from "@/lib/metadata/test-network";
+import { asFetch, unanswered, urlOf } from "@/lib/metadata/test-network";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 import {
@@ -204,17 +203,8 @@ describe("preparePlatformItem", () => {
   });
 
   test("bounds a stalled seep probe by the shared deadline", async () => {
-    const fetchImpl = mock(
-      (_input: RequestInfo | URL, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          const signal = init?.signal;
-          const rejectAbort = () => signal && reject(abortReason(signal));
-          if (signal?.aborted) {
-            rejectAbort();
-          } else {
-            signal?.addEventListener("abort", rejectAbort, { once: true });
-          }
-        })
+    const fetchImpl = mock((_input: RequestInfo | URL, init?: RequestInit) =>
+      unanswered(init?.signal)
     );
 
     const selection = selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
@@ -483,7 +473,7 @@ describe("preparePlatformItem", () => {
 
     await expect(
       preparePlatformItem(requestUrl, item, {
-        resolveHostname: () => new Promise(() => undefined),
+        resolveHostname: () => unanswered(),
         timeoutMs: 1,
       })
     ).rejects.toThrow("unplayable media URL");

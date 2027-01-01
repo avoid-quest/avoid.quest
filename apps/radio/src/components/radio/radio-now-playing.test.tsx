@@ -17,13 +17,12 @@ import {
 } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 
-import { abortReason } from "@/lib/abort";
 import type { Radio } from "@/lib/audio";
 import {
   radioMetadataKeys,
   radioMetadataRefreshInterval,
 } from "@/lib/hooks/use-radio-metadata";
-import { asFetch, urlOf } from "@/lib/metadata/test-network";
+import { asFetch, unanswered, urlOf } from "@/lib/metadata/test-network";
 import type { RadioNowPlaying as RadioNowPlayingMetadata } from "@/lib/metadata/types";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -914,13 +913,7 @@ test("unmounting a metadata request aborts its network signal", async () => {
   globalThis.fetch = asFetch(
     (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       signal = init?.signal;
-      return new Promise<Response>((_resolve, reject) =>
-        signal?.addEventListener(
-          "abort",
-          () => signal && reject(abortReason(signal)),
-          { once: true }
-        )
-      );
+      return unanswered(signal);
     }
   );
   try {
@@ -1111,8 +1104,8 @@ test("viewport tracking keeps the entry latch while reporting current visibility
   Object.defineProperty(globalThis, "IntersectionObserver", {
     configurable: true,
     value: class {
-      constructor(callback: typeof notify) {
-        notify = callback;
+      constructor(tell: typeof notify) {
+        notify = tell;
       }
       observe() {
         /* JSDOM has no layout. */

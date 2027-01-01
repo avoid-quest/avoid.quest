@@ -248,8 +248,8 @@ function nativeHost() {
           subscriptions.get(id)?.([0, value * box.amount.getValue()]);
         }
       },
-      subscribeFloats: (id: string, callback: (values: number[]) => void) => {
-        subscriptions.set(id, callback);
+      subscribeFloats: (id: string, tell: (values: number[]) => void) => {
+        subscriptions.set(id, tell);
         return {
           terminate: () => {
             subscriptions.delete(id);

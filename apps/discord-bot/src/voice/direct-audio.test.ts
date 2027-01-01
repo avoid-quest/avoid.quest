@@ -141,22 +141,18 @@ describe("fetchDirectAudioStream", () => {
 
   test("times out direct audio fetches before response headers arrive", async () => {
     const initialUrl = "https://audio.example/live.mp3";
-    const fetchImpl = mock(
-      async (_url: string, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          const signal = init?.signal;
-          if (!signal) {
-            reject(new Error("Missing abort signal"));
-            return;
-          }
-
-          signal.addEventListener(
-            "abort",
-            () => reject(new DOMException("Aborted", "AbortError")),
-            { once: true }
-          );
-        })
-    );
+    const fetchImpl = mock((_url: string, init?: RequestInit) => {
+      const { promise, reject } = Promise.withResolvers<Response>();
+      if (!init?.signal) {
+        throw new Error("Missing abort signal");
+      }
+      init.signal.addEventListener(
+        "abort",
+        () => reject(new DOMException("Aborted", "AbortError")),
+        { once: true }
+      );
+      return promise;
+    });
 
     const answer = expect(
       fetchDirectAudioStream(initialUrl, {

@@ -16,6 +16,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { JSDOM } from "jsdom";
 
 import type { Radio } from "@/lib/audio";
+import { unanswered } from "@/lib/metadata/test-network";
 import type {
   StationDirectoryAdapter,
   StationDiscoveryCandidate,
@@ -125,14 +126,6 @@ const kexp: Radio = {
 };
 const noop = () => undefined;
 const LINK = "https://stream.example/live";
-
-function deferred<T>() {
-  let resolve: (value: T) => void = noop;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 
 function renderSearch({
   onSelectLocal = noop,
@@ -301,7 +294,7 @@ describe("RadioSearchBar and past shows", () => {
 
 describe("RadioSearchBar pasted links", () => {
   test("a newer query aborts the pending link and ignores its outcome", async () => {
-    const load = deferred<string | null>();
+    const load = Promise.withResolvers<string | null>();
     const signals: AbortSignal[] = [];
     const onSubmitUrl = mock((_url: string, next: AbortSignal) => {
       signals.push(next);
@@ -327,7 +320,7 @@ describe("RadioSearchBar pasted links", () => {
   });
 
   test("searching again to pick a result aborts a link still loading", async () => {
-    const load = deferred<string | null>();
+    const load = Promise.withResolvers<string | null>();
     const signals: AbortSignal[] = [];
     const onSelectLocal = mock((_radio: Radio) => undefined);
     const { search, type, view } = renderSearch({
@@ -354,7 +347,7 @@ describe("RadioSearchBar pasted links", () => {
   });
 
   test("unmounting aborts a link still loading", async () => {
-    const load = deferred<string | null>();
+    const load = Promise.withResolvers<string | null>();
     const signals: AbortSignal[] = [];
     const { search, type, view } = renderSearch({
       onSubmitUrl: (_url, next) => {
@@ -426,7 +419,7 @@ test("IME Enter and legacy composition keycodes preserve the query without playi
 });
 
 test("a late directory result preserves the keyboard-selected station identity", async () => {
-  const browser = deferred<StationDiscoveryCandidate[]>();
+  const browser = Promise.withResolvers<StationDiscoveryCandidate[]>();
   const garden = directoryCandidate("radio-garden", "Radio Garden");
   browserSearch = () => browser.promise;
   gardenSearch = () => Promise.resolve([garden]);
@@ -490,8 +483,8 @@ test("the first result stays the active one when the same one is first for a new
   const { search, type, view } = renderSearch({ radios: [] });
   type("radio");
   await view.findByRole("button", { name: "Listen to Radio Garden" });
-  const browser = deferred<StationDiscoveryCandidate[]>();
-  const asked = deferred<undefined>();
+  const browser = Promise.withResolvers<StationDiscoveryCandidate[]>();
+  const asked = Promise.withResolvers<undefined>();
   browserSearch = () => {
     asked.resolve(undefined);
     return browser.promise;
@@ -595,7 +588,7 @@ test("closing search aborts pending directory requests", async () => {
   let signal: AbortSignal | undefined;
   browserSearch = (_query, options) => {
     ({ signal } = options);
-    return new Promise(() => undefined);
+    return unanswered(signal);
   };
   const { type, view } = renderSearch({});
   type("radio");

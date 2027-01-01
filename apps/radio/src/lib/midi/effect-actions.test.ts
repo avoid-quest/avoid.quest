@@ -8,7 +8,6 @@ import {
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import type { EffectConfig } from "@/lib/audio/effects/types";
-import type { ChannelEffectsChange } from "@/lib/channel-effects";
 
 import { createEffectMidiActions } from "./effect-actions.fixture";
 import type { EffectChangeFactory } from "./effect-actions.fixture";
@@ -21,10 +20,10 @@ function patchFor(
   value: number,
   effect: EffectConfig = eq
 ): Record<string, unknown> {
-  let change: ChannelEffectsChange | null = null;
+  const changes: ReturnType<EffectChangeFactory>[] = [];
   const actions = createEffectMidiActions({
     change: (factory: EffectChangeFactory) => {
-      change = factory([effect]);
+      changes.push(factory([effect]));
     },
     deckId: "deck-a",
     tree: [effect],
@@ -32,7 +31,8 @@ function patchFor(
   actions
     .find((action) => action.targetId === `deck-a:effect:${effect.id}:${param}`)
     ?.dispatch(value);
-  return (change as { patch?: Record<string, unknown> } | null)?.patch ?? {};
+  const change = changes.at(-1);
+  return change && "patch" in change ? { ...change.patch } : {};
 }
 
 describe("deck effect MIDI actions", () => {
@@ -44,7 +44,8 @@ describe("deck effect MIDI actions", () => {
           const change = factory(tree);
           tree = tree.map((effect) => {
             if (change?.type === "update") {
-              return { ...effect, ...change.patch } as EffectConfig;
+              const next = { ...effect };
+              return Object.assign(next, change.patch);
             }
             return change?.type === "update-chain" && isEffectContainer(effect)
               ? {

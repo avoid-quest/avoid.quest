@@ -28,6 +28,7 @@ import {
   keepLocalFileUrl,
   releaseUnusedLocalFileUrls,
 } from "@/lib/node-graph/sources";
+import type { PlatformMetadata } from "@/lib/platform-types";
 import {
   getPlaybackChannelRuntime,
   playbackRuntimeStore,
@@ -389,7 +390,8 @@ describe("a patch on the player", () => {
     expect(words()).toBe("Effects don't reach this station here.");
     expect(badges.state.e).toBe(words() ?? "");
     const { error } = getPlaybackChannelRuntime("n:a");
-    say("n:a", { ...past, effects: "failed", muted: true } as typeof past);
+    const again = { ...past, effects: "failed", muted: true } as const;
+    say("n:a", again);
     // The same words don't draw the station anew.
     expect(getPlaybackChannelRuntime("n:a").error).toBe(error);
     say("n:a", {
@@ -445,7 +447,7 @@ describe("a patch on the player", () => {
     keepLocalFileUrl(url);
     try {
       const file = radio("file", {
-        platformMetadata: {
+        platformMetadata: standIn<PlatformMetadata>({
           displayName: "file",
           duration: 1,
           fileName: "file",
@@ -455,7 +457,7 @@ describe("a patch on the player", () => {
           objectUrl: url,
           platform: "local-file",
           url: "",
-        } as NonNullable<Radio["platformMetadata"]>,
+        }),
         streamUrl: url,
       });
       engine.apply(alone(file, {}, "file"));

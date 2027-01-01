@@ -127,7 +127,10 @@ beforeEach(() => {
     "search"
   ).mockImplementation(async ({ platform, query, youtubeFilter }) => {
     expect(query).toBe(typed);
-    const { [platform as Platform]: all, videos = all } = uploads;
+    const all = Object.entries(uploads).find(
+      ([name]) => name === platform
+    )?.[1];
+    const { videos = all } = uploads;
     const isVideo = youtubeFilter === "videos";
     const found = (await (isVideo ? videos : all)) ?? [];
     if (found instanceof Error) {

@@ -1,13 +1,15 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 
+import { z } from "zod";
+
 import { NODE_GRAPH_VERSION, nodeGraphSchema } from "@/lib/node-graph/schema";
+import { standIn } from "@/lib/test-values";
 
 import type { playbackSessionsCollection } from "../playback-sessions";
 import {
   migrateNodeGraphSession,
   NODE_GRAPH_BACKUP_STORAGE_KEY,
 } from "./node-graph-v2";
-import type { NodeGraphBackup } from "./node-graph-v2";
 
 /** A v1 patch this release cannot read: its node list is not a list. */
 const unreadable = { edges: [], nodes: "garbage", version: 1 };
@@ -19,10 +21,10 @@ function createSessions(graph: unknown) {
       updater(record);
     }
   );
-  const sessions = {
+  const sessions = standIn<typeof playbackSessionsCollection>({
     state: new Map([["node", record]]),
     update,
-  } as unknown as typeof playbackSessionsCollection;
+  });
   return { record, sessions, update };
 }
 
@@ -36,10 +38,14 @@ function createMemoryStorage() {
   };
 }
 
+const backupsSchema = z.array(
+  z.object({ createdAt: z.number(), error: z.string(), graph: z.unknown() })
+);
+
 function readBackups(storage: { getItem: (key: string) => string | null }) {
-  return JSON.parse(
-    storage.getItem(NODE_GRAPH_BACKUP_STORAGE_KEY) ?? "[]"
-  ) as NodeGraphBackup[];
+  return backupsSchema.parse(
+    JSON.parse(storage.getItem(NODE_GRAPH_BACKUP_STORAGE_KEY) ?? "[]")
+  );
 }
 
 describe("migrateNodeGraphSession", () => {

@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import { platformMetadataSchema } from "./schemas";
 
+const read = (metadata: object): object | undefined =>
+  platformMetadataSchema.parse(metadata);
+
 describe("platformMetadataSchema", () => {
   test("keeps a saved Spotify album and Mixcloud show", () => {
     const spotify = {
@@ -23,8 +26,8 @@ describe("platformMetadataSchema", () => {
       platform: "mixcloud",
       url: "https://www.mixcloud.com/dholbach/cryptkeeper/",
     };
-    expect(platformMetadataSchema.parse(spotify) as unknown).toEqual(spotify);
-    expect(platformMetadataSchema.parse(mixcloud) as unknown).toEqual(mixcloud);
+    expect(read(spotify)).toEqual(spotify);
+    expect(read(mixcloud)).toEqual(mixcloud);
   });
 
   test("still reads a tab-sharing Spotify source saved before", () => {
@@ -39,7 +42,7 @@ describe("platformMetadataSchema", () => {
       sourceUrl: "https://open.spotify.com/track/2Foc5Q5nqNiosCNqttzHof",
       url: "",
     };
-    expect(platformMetadataSchema.parse(shared) as unknown).toEqual(shared);
+    expect(read(shared)).toEqual(shared);
   });
 
   test("rejects a Spotify item without its id", () => {

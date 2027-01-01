@@ -13,7 +13,8 @@ import {
 } from "@/lib/collections/playback-sessions";
 import type { PlaybackSessionRecord } from "@/lib/collections/playback-sessions";
 import type { OutputRoutingSettings } from "@/lib/output-routing";
-import { recordOf } from "@/lib/test-values";
+import type { PlatformMetadata } from "@/lib/platform-types";
+import { recordOf, standIn } from "@/lib/test-values";
 
 import { effectsOf, mixOf, radioOn, savedOf, withOutputs } from "./mix";
 import type { DjMix } from "./mix";
@@ -59,12 +60,12 @@ const deck = (more: Record<string, unknown> = {}) => ({
 });
 const sessionWith = (
   deckA: Record<string, unknown>,
-  more: Record<string, unknown> = {}
+  more: Record<string, unknown> & { deckB?: object } = {}
 ): PlaybackSessionRecord =>
   parsePlaybackSessionRecord({
     channels: [
       deck(deckA),
-      deck({ id: "deck-b", role: "deck-b", ...(more.deckB as object) }),
+      deck({ id: "deck-b", role: "deck-b", ...more.deckB }),
     ],
     id: "dj",
     ...more,
@@ -72,7 +73,7 @@ const sessionWith = (
 const radioWith = (platformMetadata: object, streamUrl = ""): Radio => ({
   id: "picked",
   name: "Picked",
-  platformMetadata: platformMetadata as Radio["platformMetadata"],
+  platformMetadata: standIn<PlatformMetadata>(platformMetadata),
   streamUrl,
 });
 const album = (currentTrackIndex?: number): Radio =>

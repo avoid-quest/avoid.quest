@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
 import { asFetch } from "@/lib/metadata/test-network";
+import { recordOf } from "@/lib/test-values";
 import { makeMetadataRuntime } from "@/lib/worker-runtime";
 
 import { handleStationSoundRequest } from "./station-sound";
@@ -63,8 +64,8 @@ const sound = (body: BodyInit | null, type = "audio/mpeg", status = 200) =>
   new Response(body, { headers: { "content-type": type }, status });
 
 async function codeOf(response: Response) {
-  const { code } = (await response.json()) as { code: string };
-  return `${response.status} ${code}`;
+  const { code } = recordOf(await response.text());
+  return `${response.status} ${String(code)}`;
 }
 
 const moved = (location: string) =>

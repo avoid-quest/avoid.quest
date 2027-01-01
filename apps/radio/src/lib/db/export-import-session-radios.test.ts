@@ -14,7 +14,7 @@ import {
 import { loadNodeGraph, nodeStore } from "@/lib/node-graph/node-store";
 import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
-import { recordOf } from "@/lib/test-values";
+import { empty, recordOf } from "@/lib/test-values";
 import type { DatabaseExport } from "@/lib/types";
 
 import { mergeImportedData, replaceImportedData } from "./export-import";
@@ -83,16 +83,10 @@ async function resetCollections() {
     settingsCollection.stateWhenReady(),
     playbackSessionsCollection.stateWhenReady(),
   ]);
-  for (const collection of [
-    radiosCollection,
-    sessionRadiosCollection,
-    settingsCollection,
-    playbackSessionsCollection,
-  ] as const) {
-    for (const key of [...collection.state.keys()]) {
-      collection.delete(key as never);
-    }
-  }
+  empty(radiosCollection);
+  empty(sessionRadiosCollection);
+  empty(settingsCollection);
+  empty(playbackSessionsCollection);
   loadNodeGraph(null);
   await settle();
 }

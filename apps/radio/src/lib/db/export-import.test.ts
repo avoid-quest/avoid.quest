@@ -58,7 +58,7 @@ import { buildNodeSessionFromGraph } from "@/lib/node-graph/template-sessions";
 import { buildNodeGraphFromTemplate } from "@/lib/node-graph/templates";
 import { modes } from "@/lib/player/current";
 import { openFake } from "@/lib/player/fake-player";
-import { instanceOf, present, recordOf } from "@/lib/test-values";
+import { empty, instanceOf, present, recordOf } from "@/lib/test-values";
 import type { DatabaseExport } from "@/lib/types";
 
 import {
@@ -82,17 +82,11 @@ async function resetCollections() {
     sessionRadiosCollection.stateWhenReady(),
     settingsCollection.stateWhenReady(),
   ]);
-  for (const collection of [
-    foundSongsCollection,
-    playbackSessionsCollection,
-    radiosCollection,
-    sessionRadiosCollection,
-    settingsCollection,
-  ] as const) {
-    for (const key of [...collection.state.keys()]) {
-      collection.delete(key as never);
-    }
-  }
+  empty(foundSongsCollection);
+  empty(playbackSessionsCollection);
+  empty(radiosCollection);
+  empty(sessionRadiosCollection);
+  empty(settingsCollection);
   loadNodeGraph(null);
 }
 
@@ -283,7 +277,7 @@ describe("validateImportData", () => {
       rawBackup({ settings: { player: { mode } } })
     );
 
-    expect(imported.settings.player.mode).toBe(expected as "node" | "single");
+    expect<string>(imported.settings.player.mode).toBe(expected);
   });
 
   test("preserves omitted restoreStateOnLoad so merge imports can keep local value", () => {
@@ -1698,12 +1692,9 @@ describe("local NAM file backups", () => {
       const local = seedLocalPatch();
       loadNodeGraph(local);
       const modelId = createLocalNamModelId();
-      const stagedId = createLocalNamModelId();
-      const uuid = spyOn(crypto, "randomUUID").mockReturnValueOnce(
-        stagedId.slice("local-nam:".length) as ReturnType<
-          typeof crypto.randomUUID
-        >
-      );
+      const staged = crypto.randomUUID();
+      const stagedId = `local-nam:${staged}`;
+      const uuid = spyOn(crypto, "randomUUID").mockReturnValueOnce(staged);
       const library = dataSnapshot([...radiosCollection.state.values()]);
       const settings = dataSnapshot(getSettings());
       const session = dataSnapshot(getPlaybackSession("node"));

@@ -25,6 +25,7 @@ import {
   getPlaybackChannelRuntime,
   resetAllPlaybackRuntime,
 } from "@/lib/stores/playback-runtime-store";
+import { present } from "@/lib/test-values";
 
 import { modes } from "./current";
 import { openFake } from "./fake-player";
@@ -106,8 +107,17 @@ afterEach(() => {
 test("importing it is what puts Single on the player", () => {
   expect(getSinglePlayback).toThrow("isn't loaded yet");
   modes.single = singleOfThePage;
-  expect(getSinglePlayback()).toBe(singleOfThePage as never);
+  expect(getSinglePlayback()).toBe(present(singleOfThePage));
 });
+
+const setSound = (mainOutputId: string, mainDelayMs: number) =>
+  settingsCollection.update("app-settings", (draft) => {
+    draft.audio = {
+      cueOutputId: null,
+      delay: { cueDelayMs: 0, mainDelayMs },
+      mainOutputId,
+    };
+  });
 
 describe("what was saved", () => {
   test("opens as it was, plays nothing by itself, and asks for nothing that needs Web Audio", async () => {
@@ -142,7 +152,7 @@ describe("what was saved", () => {
   test("a platform's track from before stays there, and Play says why it doesn't play", async () => {
     updatePlaybackSession("single", (draft) => {
       for (const each of draft.channels) {
-        each.radio = tube as never;
+        each.radio = tube;
       }
     });
     const { played, single } = openSingle();
@@ -172,7 +182,7 @@ describe("what was saved", () => {
     await single.activate();
     updatePlaybackSession("single", (draft) => {
       for (const each of draft.channels) {
-        each.radio = station("other tab") as never;
+        each.radio = station("other tab");
       }
     });
     single.setVolume(0.6);
@@ -261,14 +271,6 @@ describe("what was saved", () => {
   test("the chosen speaker and delay count, also when somebody sets them while it plays", async () => {
     const { player, single } = openSingle();
     await single.activate();
-    const setSound = (mainOutputId: string, mainDelayMs: number) =>
-      settingsCollection.update("app-settings", (draft) => {
-        draft.audio = {
-          cueOutputId: null,
-          delay: { cueDelayMs: 0, mainDelayMs },
-          mainOutputId,
-        };
-      });
     setSound("kitchen", 40);
     const kitchen = { delayMs: 40, deviceId: "kitchen", volume: 0.75 };
     expect(player.mix.outputs).toEqual({ main: kitchen });
@@ -427,7 +429,7 @@ describe("the station's record", () => {
     const chooseElsewhere = (id: string) =>
       updatePlaybackSession("single", (draft) => {
         for (const each of draft.channels) {
-          each.radio = station(id) as never;
+          each.radio = station(id);
         }
       });
     chooseElsewhere("other tab");

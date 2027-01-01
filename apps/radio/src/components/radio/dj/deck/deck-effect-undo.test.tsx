@@ -34,6 +34,7 @@ import { DEFAULT_TRANSFORM } from "@/lib/midi/types";
 import type { MidiMapping } from "@/lib/midi/types";
 import { pretendDecks } from "@/lib/player/fake-decks";
 import { getDjDeck } from "@/lib/stores/dj-desk-store";
+import { standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 import { changeDjEffectWithUndo } from "./deck-effect-undo";
@@ -169,7 +170,7 @@ function undo() {
   if (!(action && typeof action === "object" && "onClick" in action)) {
     throw new Error("Expected an Undo action");
   }
-  action.onClick({} as Parameters<typeof action.onClick>[0]);
+  action.onClick(standIn({}));
 }
 function edit(change: import("@/lib/channel-effects").ChannelEffectsChange) {
   getDjDeckModule().deck("deck-a").change({ change, type: "effect" });
@@ -262,14 +263,14 @@ test("a nested removal restores into the nearest surviving chain after structura
   }
   changeDjEffectWithUndo("deck-a", {
     effectId: "rack",
-    patch: {
+    patch: standIn<Partial<EffectConfig>>({
       chains: rack.chains.map((chain) => ({ ...chain, effects: [] })),
-    } as Partial<EffectConfig>,
+    }),
     type: "update",
   });
   edit({
     effectId: "rack",
-    patch: { chains: [] } as Partial<EffectConfig>,
+    patch: standIn<Partial<EffectConfig>>({ chains: [] }),
     type: "update",
   });
   undo();
@@ -282,13 +283,16 @@ test("a nested removal restores into the nearest surviving chain after structura
   expect(effect("nested")).toEqual({ ...saved, order: 2 });
 });
 
+const remove = (effectId: string) =>
+  changeDjEffectWithUndo("deck-a", { effectId, type: "remove" });
+
+const resetEffect = (effectId: string, patch: Partial<EffectConfig>) =>
+  changeDjEffectWithUndo("deck-a", { effectId, patch, type: "update" }, true);
+
+const ignore = () => undefined;
+
 test("effect reset and remove buttons expose the same recovery for configured containers", () => {
   const saved = structuredClone(effect("rack"));
-  const remove = (effectId: string) =>
-    changeDjEffectWithUndo("deck-a", { effectId, type: "remove" });
-  const reset = (effectId: string, patch: Partial<EffectConfig>) =>
-    changeDjEffectWithUndo("deck-a", { effectId, patch, type: "update" }, true);
-  const ignore = () => undefined;
   const view = render(
     <EffectChain
       deckId="deck-a"
@@ -296,7 +300,7 @@ test("effect reset and remove buttons expose the same recovery for configured co
       onAddEffect={ignore}
       onRemoveEffect={remove}
       onReorderEffects={ignore}
-      onResetEffect={reset}
+      onResetEffect={resetEffect}
       onUpdateEffect={ignore}
     />
   );
@@ -373,11 +377,11 @@ test.each(["crossover", "bands", "two-band layout"])(
     }
     edit({
       effectId: split.id,
-      patch: {
+      patch: standIn<Partial<EffectConfig>>({
         chains,
         crossoverFrequencies,
         dryWet: 0.23,
-      } as Partial<EffectConfig>,
+      }),
       type: "update",
     });
     edit({ effectId: "before", patch: { enabled: false }, type: "update" });

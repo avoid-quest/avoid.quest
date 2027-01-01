@@ -23,6 +23,7 @@ import { settingsCollection } from "@/lib/collections/settings";
 // biome-ignore lint/performance/noNamespaceImport: swap only what a controller moves.
 import * as midi from "@/lib/midi";
 import type { MidiAction } from "@/lib/midi/types";
+import { standIn } from "@/lib/test-values";
 
 import { modes } from "./current";
 import { forgetDesk } from "./desk-key";
@@ -122,9 +123,11 @@ test("a controller moves the decks and their effects from when DJ mode is on, wh
   const update = mock((actions: readonly MidiAction[]) => {
     targets = actions.map(({ targetId }) => targetId);
   });
-  const getControl = spyOn(midi, "getMidiControl").mockReturnValue({
-    bindActions: () => ({ dispose, update }),
-  } as unknown as ReturnType<typeof midi.getMidiControl>);
+  const getControl = spyOn(midi, "getMidiControl").mockReturnValue(
+    standIn<ReturnType<typeof midi.getMidiControl>>({
+      bindActions: () => ({ dispose, update }),
+    })
+  );
   try {
     const workflow = createDjModeLifecycleWorkflow();
     await workflow.activate();

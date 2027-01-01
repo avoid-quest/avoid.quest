@@ -84,14 +84,6 @@
   "no-console": [
     "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts"
   ],
-  "no-use-before-define": [
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx"
-  ],
-  "promise/avoid-new": [
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
-    "apps/radio/src/components/radio/found-songs.test.tsx",
-    "apps/radio/src/lib/player/decks.test.ts"
-  ],
   "shadcn/no-arbitrary-values": [
     "apps/radio/src/components/audio/effect-chain.tsx",
     "apps/radio/src/components/audio/effect-item.tsx",
@@ -220,30 +212,13 @@
     "apps/radio/src/components/radio/radio-logo.tsx"
   ],
   "typescript/consistent-type-assertions": [
-    "apps/radio/src/components/radio/dj/deck/deck-effect-undo.test.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
-    "apps/radio/src/components/radio/found-songs.test.tsx",
-    "apps/radio/src/components/settings/audio-settings.test.tsx",
     "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",
     "apps/radio/src/lib/collections/migrations/node-to-multiple.test.ts",
-    "apps/radio/src/lib/collections/playback-sessions.test.ts",
-    "apps/radio/src/lib/hooks/use-single-session.test.tsx",
-    "apps/radio/src/lib/node-graph/branches.test.ts",
-    "apps/radio/src/lib/player/decks.test.ts",
-    "apps/radio/src/lib/player/dj.test.ts",
-    "apps/radio/src/lib/player/single.test.ts"
-  ],
-  "typescript/no-unsafe-argument": [
-    "apps/radio/src/lib/metadata/last-on-air.test.ts"
+    "apps/radio/src/lib/collections/playback-sessions.test.ts"
   ],
   "unicorn/consistent-function-scoping": [
-    "apps/radio/src/components/radio/dj/deck/deck-effect-undo.test.tsx",
-    "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
-    "apps/radio/src/components/radio/found-songs.test.tsx",
     "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts",
-    "apps/radio/src/lib/collections/playback-sessions.test.ts",
-    "apps/radio/src/lib/player/decks.test.ts",
-    "apps/radio/src/lib/player/single.test.ts"
+    "apps/radio/src/lib/collections/playback-sessions.test.ts"
   ],
   "unicorn/prefer-structured-clone": [
     "apps/radio/src/lib/collections/playback-sessions.test.ts"

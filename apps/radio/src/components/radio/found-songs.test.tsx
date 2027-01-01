@@ -23,13 +23,13 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { toast } from "sonner";
-import type { Action } from "sonner";
 
 import { foundSongsCollection } from "@/lib/collections/found-songs";
 import { playbackSessionsCollection } from "@/lib/collections/playback-sessions";
 import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import * as decks from "@/lib/dj-deck";
 import * as finder from "@/lib/found-songs/find-versions";
+import { unanswered } from "@/lib/metadata/test-network";
 import * as loaders from "@/lib/node-source-loaders";
 import { useArrival } from "@/lib/stores/deck-arrival-store";
 import {
@@ -39,6 +39,7 @@ import {
 import type { ChannelRuntimeState } from "@/lib/stores/playback-runtime-store";
 import { undoSong } from "@/lib/stores/song-deck-store";
 import type { SongResult } from "@/lib/stores/song-deck-store";
+import { present, standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "./dj/shared/animation-test-utils";
 
@@ -131,8 +132,9 @@ test("lists the songs newest first, with artist and station", () => {
   expect(rows(view)).toEqual(["Xtal | Aphex Twin · NTS 1", "Naima | FIP"]);
 });
 
+const when = (time: number) => foundWhen(time, NOW);
+
 test("the time says the day only when it isn't today", () => {
-  const when = (time: number) => foundWhen(time, NOW);
   expect(when(at(23, 22, 41))).toMatch(/^\D{0,3}\d\d:41/u);
   expect(when(at(22, 21, 58))).toMatch(/Tue.*58/u);
   expect(when(at(17, 23, 30))).toMatch(/Thu.*30/u);
@@ -175,9 +177,11 @@ test("a song that was removed comes back with Undo, in its place", async () => {
   expect(rows(view)).toEqual(["Xtal | Aphex Twin · NTS 1"]);
   const [words, options] = said.mock.calls[0] ?? [];
   expect(words).toBe('Removed "Naima"');
-  const action = options?.action as Action;
-  const undo = () =>
-    act(() => action.onClick({} as Parameters<Action["onClick"]>[0]));
+  const action = options?.action;
+  if (!(action && typeof action === "object" && "onClick" in action)) {
+    throw new Error("Expected an Undo action");
+  }
+  const undo = () => act(() => action.onClick(standIn({})));
   undo();
   // Pressed twice, it is there once.
   undo();
@@ -253,7 +257,7 @@ test("only the latest press loads, and none once the song is closed", async () =
       [version("1", "soundcloud"), version("2", "bandcamp")],
       (_, signal) => {
         signals.push(signal);
-        return new Promise(() => {});
+        return unanswered(signal);
       }
     )
   );
@@ -290,7 +294,7 @@ test("Single's menu opens the list, once there is a song in it", async () => {
     await settle();
     return view.queryByRole("menuitem", { name: "Found songs" });
   };
-  fireEvent.click((await open()) as HTMLElement);
+  fireEvent.click(present(await open()));
   await settle();
   // It loads with the first press.
   const list = await view.findByRole("group", { name: "Found songs" });
@@ -316,9 +320,11 @@ const oneVersion = () => {
 const deckA = (state: Partial<ChannelRuntimeState> = {}) => {
   const load = mock((_: unknown) => Promise.resolve({ type: "loaded" }));
   spies.push(
-    spyOn(decks, "getDjDeckModule").mockReturnValue({
-      deck: () => ({ load }),
-    } as unknown as ReturnType<typeof decks.getDjDeckModule>)
+    spyOn(decks, "getDjDeckModule").mockReturnValue(
+      standIn<ReturnType<typeof decks.getDjDeckModule>>({
+        deck: () => ({ load }),
+      })
+    )
   );
   setPlaybackChannelRuntime("deck-a", () => ({ soundId: "a", ...state }));
   return load;
@@ -420,19 +426,20 @@ test("the answer's list names the deck a song goes to", async () => {
   expect(sent).toEqual(["closed"]);
 });
 
+function Deck() {
+  const arrival = useArrival("deck-a");
+  return (
+    <button data-testid="deck" onClick={arrival?.stop} type="button">
+      {arrival?.radio.name ?? ""}
+    </button>
+  );
+}
+
 test("a version is on its deck from the press on, and can be stopped", async () => {
   oneVersion();
   const opening = Promise.withResolvers<null>();
   spies.push(spyOn(finder, "openVersion").mockReturnValue(opening.promise));
   resetPlaybackChannelRuntime("deck-a");
-  function Deck() {
-    const arrival = useArrival("deck-a");
-    return (
-      <button data-testid="deck" onClick={arrival?.stop} type="button">
-        {arrival?.radio.name ?? ""}
-      </button>
-    );
-  }
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
       <DjRadioList deckId="deck-a" radios={[]} />

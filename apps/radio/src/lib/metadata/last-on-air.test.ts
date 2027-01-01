@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 
+import { recordOf } from "@/lib/test-values";
+
 import type { RadioNowPlaying } from "./types";
 
 const A = "https://radio.example/a";
@@ -79,7 +81,7 @@ test("keeps nothing that doesn't say when it ends, and drops what is over", asyn
   keepOnAir(A, show({ endsAt: 2000 }));
   setSystemTime(3000);
   keepOnAir(B, show({ endsAt: 4000 }));
-  expect(Object.keys(JSON.parse(rows.get(LAST_ON_AIR_KEY) ?? ""))).toEqual([B]);
+  expect(Object.keys(recordOf(rows.get(LAST_ON_AIR_KEY)))).toEqual([B]);
 });
 
 test("a damaged show is left out, and the others stay", async () => {

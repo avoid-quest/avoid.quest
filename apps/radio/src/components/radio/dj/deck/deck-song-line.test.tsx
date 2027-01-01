@@ -28,6 +28,7 @@ import {
 import { flushPlaybackSessionWrites } from "@/lib/collections/session-writes";
 import * as decks from "@/lib/dj-deck";
 import * as versions from "@/lib/found-songs/find-versions";
+import { unanswered } from "@/lib/metadata/test-network";
 import * as recognizer from "@/lib/recognize/identify-sound";
 import {
   resetPlaybackChannelRuntime,
@@ -38,6 +39,7 @@ import {
   closeSongQuestion,
   SONG_TROUBLE_MS,
 } from "@/lib/stores/song-question-store";
+import { partOf, present, standIn } from "@/lib/test-values";
 
 import { installAnimationTestEnvironment } from "../shared/animation-test-utils";
 
@@ -68,6 +70,7 @@ const SONG = {
 } as const;
 const radioOn = (deckId: string) =>
   getPlaybackChannel("dj", deckId)?.radio ?? null;
+const noop = () => undefined;
 /** What a deck has after a load: a sound that waits. */
 const put = (deckId: string, radio: Radio | null) => {
   resetPlaybackChannelRuntime(deckId);
@@ -160,19 +163,21 @@ beforeEach(async () => {
       mine.promise.then(settled, settled);
       return mine.promise;
     }),
-    spyOn(decks, "getDjDeckModule").mockReturnValue({
-      deck: (deckId: string) => ({
-        load: mock((intent: { autoPlay: boolean; radio: Radio | null }) => {
-          loads.push(
-            `${deckId} ${intent.radio?.id ?? "nothing"}${intent.autoPlay ? " and plays" : ""}`
-          );
-          if (!isDeckBroken) {
-            put(deckId, intent.radio);
-          }
-          return Promise.resolve({ type: "loaded" });
+    spyOn(decks, "getDjDeckModule").mockReturnValue(
+      standIn<ReturnType<typeof decks.getDjDeckModule>>({
+        deck: (deckId: string) => ({
+          load: mock((intent: { autoPlay: boolean; radio: Radio | null }) => {
+            loads.push(
+              `${deckId} ${intent.radio?.id ?? "nothing"}${intent.autoPlay ? " and plays" : ""}`
+            );
+            if (!isDeckBroken) {
+              put(deckId, intent.radio);
+            }
+            return Promise.resolve({ type: "loaded" });
+          }),
         }),
-      }),
-    } as unknown as ReturnType<typeof decks.getDjDeckModule>)
+      })
+    )
   );
   jest.useFakeTimers();
 });
@@ -189,6 +194,17 @@ afterEach(async () => {
   }
   environments.pop()?.restore();
 });
+
+/** What Deck B shows of a song on its way. */
+function Arriving() {
+  const arriving = useArrival("deck-b");
+  const artist = partOf(arriving, "radio", "platformMetadata", "artist");
+  return (
+    <button data-slot="arriving" onClick={arriving?.stop} type="button">
+      {arriving ? `${arriving.radio.name} ${String(artist)}` : ""}
+    </button>
+  );
+}
 
 type View = ReturnType<typeof render>;
 /** As deck-panel.tsx has it: its lines give the focus back to this role. */
@@ -250,16 +266,6 @@ const lineOn = (view: View, name: string) =>
 const reads = (view: View) => lineOn(view, "Deck A");
 /** What Deck B says is next, or what it had before. */
 const readsB = (view: View) => lineOn(view, "Deck B");
-/** What Deck B shows of a song on its way. */
-function Arriving() {
-  const arriving = useArrival("deck-b");
-  const metadata = arriving?.radio.platformMetadata as { artist?: string };
-  return (
-    <button data-slot="arriving" onClick={arriving?.stop} type="button">
-      {arriving ? `${arriving.radio.name} ${metadata.artist}` : ""}
-    </button>
-  );
-}
 const arrives = (view: View) =>
   view.container.querySelector<HTMLElement>('[data-slot="arriving"]');
 const says = (view: View) =>
@@ -297,7 +303,7 @@ test("the song waits on the free deck, paused, and one press brings back what wa
   // The button that was pressed is still there, and has the keyboard.
   expect(document.activeElement?.textContent).toBe("Deck B");
   await act(async () => {
-    fireEvent.click(document.activeElement as HTMLElement);
+    fireEvent.click(present(document.activeElement));
     await jest.advanceTimersByTimeAsync(5);
   });
   expect(reads(view)).toBe("Xtal Kept in Found songs [Deck B] [Close]");
@@ -453,9 +459,7 @@ test("the newest song is the next one", async () => {
 });
 
 test("a second press frees the other deck at once, however long the search takes to end", async () => {
-  spies.push(
-    spyOn(versions, "loadBestVersion").mockReturnValue(new Promise(() => {}))
-  );
+  spies.push(spyOn(versions, "loadBestVersion").mockReturnValue(unanswered()));
   const view = await ask();
   await press(view, "Load it on Deck B");
   expect(arrives(view)?.textContent).toBe("Xtal Aphex Twin");
@@ -521,7 +525,7 @@ test("nothing takes the place of a file or a microphone by itself, for want of a
   for (const platformMetadata of [FILE, MICROPHONE]) {
     loads.length = 0;
     answer = Promise.withResolvers();
-    put("deck-b", { ...track("mine"), platformMetadata } as unknown as Radio);
+    put("deck-b", standIn<Radio>({ ...track("mine"), platformMetadata }));
     // biome-ignore lint/performance/noAwaitInLoops: one deck after the other
     const view = await ask();
     await press(view, "Load it on Deck B");
@@ -590,14 +594,15 @@ test("nothing comes to a deck that nobody looks at, and the song is next there",
 
 test("says on both decks when it can't, and for a moment only", async () => {
   const { setTimeout: later } = globalThis;
-  let passTime = () => {};
-  globalThis.setTimeout = ((run: () => void, ms?: number) => {
+  let passTime: () => void = noop;
+  const held = (run: () => void, ms?: number) => {
     if (ms === SONG_TROUBLE_MS) {
       passTime = run;
       return 0;
     }
     return later(run, ms);
-  }) as typeof setTimeout;
+  };
+  globalThis.setTimeout = Object.assign(held, later);
   try {
     const view = await ask();
     await press(view, "Load it on Deck B");
@@ -714,10 +719,7 @@ test("a button that stays keeps the keyboard when the one beside it goes", async
 });
 
 test("a file that made room doesn't come back broken", async () => {
-  put("deck-b", {
-    ...track("mine"),
-    platformMetadata: FILE,
-  } as unknown as Radio);
+  put("deck-b", standIn<Radio>({ ...track("mine"), platformMetadata: FILE }));
   const view = await ask();
   await press(view, "Load it on Deck B");
   await settle(track("xtal"));

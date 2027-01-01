@@ -1,7 +1,6 @@
 import { afterEach, beforeAll, expect, mock, test } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 
@@ -23,6 +22,10 @@ for (const [key, value] of Object.entries({
     writable: true,
   });
 }
+
+// React DOM checks for input events when it loads, so it loads after the DOM.
+const { act, cleanup, render, waitFor } =
+  await import("@testing-library/react");
 
 type ServerFnCall = { query: string; signal?: AbortSignal };
 const calls: ServerFnCall[] = [];

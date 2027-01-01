@@ -81,10 +81,6 @@
     "apps/radio/src/lib/player/node-engine.ts",
     "apps/radio/src/lib/rate-limit.ts"
   ],
-  "avoid/no-mock-soup-in-tests": [
-    "apps/radio/src/components/radio/dj/dj-console-mobile.test.tsx",
-    "apps/radio/src/components/settings/mode-load-recovery.test.tsx"
-  ],
   "complexity": [
     "apps/radio/src/components/radio/radio-mode-loader.test.ts"
   ],
@@ -283,7 +279,6 @@
     "apps/radio/src/components/radio/dj/deck/deck-panel.test.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-song-line.test.tsx",
     "apps/radio/src/components/radio/dj/deck/deck-tracklist.test.ts",
-    "apps/radio/src/components/radio/dj/dj-console-mobile.test.tsx",
     "apps/radio/src/components/radio/dj/external-search/arrivals.test.tsx",
     "apps/radio/src/components/radio/dj/external-search/search-input.test.tsx",
     "apps/radio/src/components/radio/dj/external-search/search-results.test.tsx",

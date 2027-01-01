@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, jest, mock, test } from "bun:test";
 
 import { abortReason } from "@/lib/abort";
 import { urlOf } from "@/lib/metadata/test-network";
@@ -22,6 +22,10 @@ function pendingUntilAborted(init?: RequestInit): Promise<Response> {
 }
 
 describe("curated YouTube client", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   test("asks kit's default YouTube providers, the slowest last", () => {
     expect(CURATED_YOUTUBE_PROVIDERS).toEqual([
       {
@@ -150,6 +154,7 @@ describe("curated YouTube client", () => {
   });
 
   test("bounds the complete failover operation", async () => {
+    jest.useFakeTimers();
     const fetchImpl = mock((_input: RequestInfo | URL, init?: RequestInit) =>
       pendingUntilAborted(init)
     );
@@ -166,13 +171,16 @@ describe("curated YouTube client", () => {
       }
     );
 
-    await expect(client.search("ambient", "songs")).rejects.toThrow(
+    const answer = expect(client.search("ambient", "songs")).rejects.toThrow(
       "YouTube provider pool timed out"
     );
+    await jest.advanceTimersByTimeAsync(10);
+    await answer;
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   test("gives every provider a turn during two-stage resolution", async () => {
+    jest.useFakeTimers();
     const requests: string[] = [];
     const providers = [1, 2, 3, 4, 5].map((index) => ({
       baseUrl: `https://api.provider-${index}.example`,
@@ -213,9 +221,12 @@ describe("curated YouTube client", () => {
       timeoutMs: 10,
     });
 
-    await expect(client.resolveStream("abcdefghijk")).rejects.toThrow(
+    const answer = expect(client.resolveStream("abcdefghijk")).rejects.toThrow(
       "Every configured YouTube provider failed"
     );
+    // Ten for each of the five.
+    await jest.advanceTimersByTimeAsync(50);
+    await answer;
     expect(requests.filter((url) => url.includes("/streams/"))).toHaveLength(5);
     expect(
       requests.filter((url) => url.includes("media.provider-"))
@@ -223,16 +234,21 @@ describe("curated YouTube client", () => {
   });
 
   test("asks every server once, and is done when none answers in time", async () => {
+    jest.useFakeTimers();
     const client = createCuratedYouTubeClient(undefined, {
       fetchImpl: mock((_input: string | URL | Request, init?: RequestInit) =>
         pendingUntilAborted(init)
       ) as unknown as typeof fetch,
       timeoutMs: 10,
     });
-    await expect(client.resolveStream("abcdefghijk")).rejects.toMatchObject({
+    const answer = expect(
+      client.resolveStream("abcdefghijk")
+    ).rejects.toMatchObject({
       errors: CURATED_YOUTUBE_PROVIDERS.map(() => ({ code: "timeout" })),
       isUnreachable: false,
     });
+    await jest.advanceTimersByTimeAsync(10 * CURATED_YOUTUBE_PROVIDERS.length);
+    await answer;
   });
 
   test.each([

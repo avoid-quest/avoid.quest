@@ -1,6 +1,5 @@
 import {
   afterEach,
-  beforeAll,
   beforeEach,
   expect,
   jest,
@@ -9,13 +8,6 @@ import {
   test,
 } from "bun:test";
 
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  waitFor,
-} from "@testing-library/react";
 import { Profiler } from "react";
 
 import { installAnimationTestEnvironment } from "@/components/radio/dj/shared/animation-test-utils";
@@ -23,12 +15,18 @@ import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { getMidiControl } from "@/lib/midi";
 import { createEffectMidiActions } from "@/lib/midi/effect-actions.fixture";
 
-let MidiControlWrapper: (typeof import("./midi-control-wrapper"))["MidiControlWrapper"];
-beforeAll(async () => {
-  const environment = installAnimationTestEnvironment();
-  ({ MidiControlWrapper } = await import("./midi-control-wrapper"));
-  environment.restore();
-});
+const importing = installAnimationTestEnvironment();
+// React DOM checks for input events when it loads, so it loads after the DOM.
+const { act, cleanup, fireEvent, render, waitFor } =
+  await import("@testing-library/react");
+const { MidiControlWrapper } = await import("./midi-control-wrapper");
+const { MixerCrossfader } =
+  await import("@/components/radio/dj/mixer/mixer-crossfader");
+const { MixerMaster } =
+  await import("@/components/radio/dj/mixer/mixer-master");
+const { ChannelSlider } =
+  await import("@/components/radio/dj/shared/channel-slider");
+importing.restore();
 
 let clock: ReturnType<typeof installAnimationTestEnvironment>;
 beforeEach(() => {
@@ -74,14 +72,7 @@ test("effect parameter edits and another target's learning leave wrapped control
   expect(commits.mock.calls.length).toBeGreaterThan(baseline);
 });
 
-test("a fader and a knob show where a MIDI knob stands that hasn't met their value", async () => {
-  // Not above: they load the wrapper, which needs the environment of beforeAll.
-  const [{ MixerCrossfader }, { MixerMaster }, { ChannelSlider }] =
-    await Promise.all([
-      import("@/components/radio/dj/mixer/mixer-crossfader"),
-      import("@/components/radio/dj/mixer/mixer-master"),
-      import("@/components/radio/dj/shared/channel-slider"),
-    ]);
+test("a fader and a knob show where a MIDI knob stands that hasn't met their value", () => {
   const control = getMidiControl();
   const snapshots = spyOn(control, "getTargetSnapshot");
   const marksAt = (ghostValue?: number) => {

@@ -1,7 +1,6 @@
 import {
   afterAll,
   afterEach,
-  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -133,23 +132,7 @@ const STATION: Radio = {
   streamUrl: "https://radio.test/a.mp3",
 };
 
-let DeckPanel: (typeof import("./deck-panel"))["DeckPanel"];
-let realUseSessionRadios: (typeof import("@/lib/hooks/use-session-radios"))["useSessionRadios"];
-let restoreSessionHook: () => void = () => undefined;
-
-beforeAll(async () => {
-  // The Node-management suite replaces the session hook globally. Keep the
-  // real collection-backed hook available without adding another module mock.
-  ({ useSessionRadios: realUseSessionRadios } = (await import(
-    `../../../../lib/hooks/use-session-radios.ts?${"deck-real-sessions"}`
-  )) as typeof import("@/lib/hooks/use-session-radios"));
-  // The mobile console test replaces this module with mock.module, which
-  // leaks across files in one `bun test` process. The query suffix loads a
-  // real instance.
-  ({ DeckPanel } = (await import(
-    `./deck-panel.tsx?${"unmocked"}`
-  )) as typeof import("./deck-panel"));
-});
+const { DeckPanel } = await import("./deck-panel");
 
 function setDeckRadio(channelId: string, radio: Radio | null) {
   updatePlaybackChannel("dj", channelId, (draft) => {
@@ -228,12 +211,6 @@ describe("DeckPanel source picker", () => {
   let decks: ReturnType<typeof pretendDecks>;
 
   beforeEach(async () => {
-    const sessionHooks = await import("@/lib/hooks/use-session-radios");
-    const sessionHook = spyOn(
-      sessionHooks,
-      "useSessionRadios"
-    ).mockImplementation(realUseSessionRadios);
-    restoreSessionHook = () => sessionHook.mockRestore();
     await initializePlaybackSessions();
     volumesBefore = new Map(
       [DECK_A_CHANNEL_ID, DECK_B_CHANNEL_ID].map((channelId) => [
@@ -253,7 +230,6 @@ describe("DeckPanel source picker", () => {
     jest.runOnlyPendingTimers();
     jest.useRealTimers();
     getMidiControl().cleanup();
-    restoreSessionHook();
     resetPlaybackChannelRuntime(DECK_A_CHANNEL_ID);
     setDeckRadio(DECK_A_CHANNEL_ID, null);
     decks.stop();

@@ -547,13 +547,13 @@ describe("a patch whose Limiter, Distortion or Pitch Shifter moved to openDAW", 
 
     test("keeps both ears of a panned branch, also on top of a learned pan", () => {
       openDawRuns(false);
-      const split = fx("fxComposite", "split");
-      const { effect } = split.data as {
-        effect: { chains: { pan: number }[] };
-      };
-      for (const chain of effect.chains) {
-        chain.pan = 0.25;
-      }
+      const { chains } = createNodeEffectConfig(
+        "AudioEffectComposite",
+        "split"
+      );
+      const split = fx("fxComposite", "split", {
+        chains: chains.map((chain) => ({ ...chain, pan: 0.25 })),
+      });
       const { edges } = open({
         edges: [
           cable("src", "split"),

@@ -15,7 +15,7 @@ import { JSDOM } from "jsdom";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import type { Places } from "@/lib/player/modulated-effects";
 import { createSessionsOn } from "@/lib/player/modulation";
-import { present } from "@/lib/test-values";
+import { instanceOf, partOf, present, standIn } from "@/lib/test-values";
 
 import { modulationFrequency } from "./modulation-frequency";
 import { createNativeModulationSession } from "./modulation-native";
@@ -79,7 +79,7 @@ async function harness() {
   // openDAW's effects are plugins, whose fields the served catalogue describes.
   adapters.PluginCatalogue.install(catalogue);
   const project = core.Project.fromSkeleton(
-    {
+    standIn<Parameters<typeof core.Project.fromSkeleton>[0]>({
       audioContext: {
         createChannelMerger: node,
         createChannelSplitter: node,
@@ -95,7 +95,7 @@ async function harness() {
           uuid,
         }),
       },
-    } as never,
+    }),
     adapters.ProjectSkeleton.empty({
       createDefaultUser: false,
       createOutputMaximizer: false,
@@ -190,11 +190,11 @@ function spec(
   type: NativeModulationSpec["type"],
   data: Record<string, unknown> = {}
 ): NativeModulationSpec {
-  return {
+  return standIn<NativeModulationSpec>({
     data: MODULATION_DATA_SCHEMAS[type].parse(data),
     id: type,
     type,
-  } as NativeModulationSpec;
+  });
 }
 
 test("Steps and Random write their native pattern, repetition and timing fields", async () => {
@@ -335,9 +335,8 @@ test("bridge frames preserve final emitted values, leave undo empty and release 
       .boxes()
       .find((box) => box instanceof h.boxes.MacroModulatorBox)
   );
-  (
-    h.project.editing as typeof h.project.editing & { clear: () => void }
-  ).clear();
+  const { editing } = h.project;
+  Reflect.apply(instanceOf(Function, partOf(editing, "clear")), editing, []);
   for (let frame = 0; frame < 1000; frame += 1) {
     h.native.frame({ macro: (frame % 100) / 100 });
   }

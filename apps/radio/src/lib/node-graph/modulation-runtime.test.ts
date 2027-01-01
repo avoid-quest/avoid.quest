@@ -4,7 +4,7 @@ import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
-import { standIn } from "@/lib/test-values";
+import { partOf, standIn } from "@/lib/test-values";
 
 import {
   FakeAudioContext,
@@ -119,9 +119,7 @@ function harness(
   const tap = new FakeGainNode(context);
   const inputs: number[] = [];
   tap.connect = (_destination, _output = 0, input = 0) => {
-    if (
-      input >= (_destination as unknown as ModulationWorklet).numberOfInputs
-    ) {
+    if (input >= Number(partOf(_destination, "numberOfInputs"))) {
       throw new Error("IndexSizeError");
     }
     if (context.rejectInput === input) {

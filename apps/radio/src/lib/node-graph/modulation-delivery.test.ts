@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import { paramKey } from "@/lib/node-engine/param-target";
 import type { EngineParamTarget } from "@/lib/node-engine/param-target";
-import { recordOf } from "@/lib/test-values";
+import { recordOf, standIn } from "@/lib/test-values";
 
 import { compile } from "./compile";
 import { connectNodes } from "./graph-edits";
@@ -624,11 +624,13 @@ describe("resolved modulation delivery", () => {
       });
       const wire = (edges: Partial<NodeGraph["edges"][number]>[]) => ({
         ...graph,
-        edges: [...edges, control("lfo", "x", "position", 1)].map((edge) => ({
-          gain: 1,
-          muted: false,
-          ...edge,
-        })) as NodeGraph["edges"],
+        edges: [...edges, control("lfo", "x", "position", 1)].map((edge) =>
+          standIn<NodeGraph["edges"][number]>({
+            gain: 1,
+            muted: false,
+            ...edge,
+          })
+        ),
       });
       const loose = nodeGraphSchema.parse({
         ...wire([]),

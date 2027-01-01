@@ -5,15 +5,12 @@ import {
   normalizeEffectTree,
   visitEffectTree,
 } from "@avoid.quest/media/opendaw";
+import { z } from "zod";
 
-import type {
-  EffectConfig,
-  EffectType,
-  FrequencySplitConfig,
-} from "@/lib/audio/effects/types";
+import type { EffectConfig, EffectType } from "@/lib/audio/effects/types";
 import { numberOf } from "@/lib/audio/effects/values";
 import { parsePlaybackSessionRecord } from "@/lib/collections/playback-sessions";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 import { setBandCount, setCrossover } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
@@ -75,14 +72,14 @@ function fx(
   type: EffectType,
   overrides: Partial<EffectConfig> = {}
 ): NodeInput {
-  return {
+  return standIn<NodeInput>({
     data: {
       effect: { ...createNodeEffectConfig(type, id), ...overrides },
     },
     id,
     position,
     type,
-  } as NodeInput;
+  });
 }
 
 function node(
@@ -90,7 +87,7 @@ function node(
   type: Exclude<NodeType, EffectType | "station">,
   data: Record<string, unknown> = {}
 ): NodeInput {
-  return { data, id, position, type } as NodeInput;
+  return standIn<NodeInput>({ data, id, position, type });
 }
 
 const speakers = node("speakers", "speakers");
@@ -183,26 +180,25 @@ function lanePlans(
       .map((edge) => [edge.target, laneChannelId(edge.source)])
   );
   const asMain = (effects: readonly EffectConfig[]): EffectConfig[] =>
-    effects.map(
-      (effect) =>
-        ({
-          ...effect,
-          ...(effect.sidechain
-            ? { sidechain: { channelId: keyedBy.get(effect.id) } }
-            : {}),
-          // Kit has a keyed Vocoder listen to its key; main's plan did.
-          ...(effect.sidechain && effect.type === "Vocoder"
-            ? { modulatorSource: "external" }
-            : {}),
-          ...(isEffectContainer(effect)
-            ? {
-                chains: effect.chains.map((chain) => ({
-                  ...chain,
-                  effects: asMain(chain.effects),
-                })),
-              }
-            : {}),
-        }) as EffectConfig
+    effects.map((effect) =>
+      standIn<EffectConfig>({
+        ...effect,
+        ...(effect.sidechain
+          ? { sidechain: { channelId: keyedBy.get(effect.id) } }
+          : {}),
+        // Kit has a keyed Vocoder listen to its key; main's plan did.
+        ...(effect.sidechain && effect.type === "Vocoder"
+          ? { modulatorSource: "external" }
+          : {}),
+        ...(isEffectContainer(effect)
+          ? {
+              chains: effect.chains.map((chain) => ({
+                ...chain,
+                effects: asMain(chain.effects),
+              })),
+            }
+          : {}),
+      })
     );
   return fingerprint({
     edges: [...plan.cables.values()]
@@ -457,7 +453,7 @@ function sourceNode(
   type: "platform" | "file",
   radio: Record<string, unknown> | null
 ): NodeInput {
-  return { data: { radio }, id, position, type } as NodeInput;
+  return standIn<NodeInput>({ data: { radio }, id, position, type });
 }
 
 describe("compile: Track and File sources", () => {
@@ -535,10 +531,10 @@ describe("compile: Track and File sources", () => {
 });
 
 function withStrip(input: NodeInput, strip: Record<string, unknown>) {
-  return {
+  return standIn<NodeInput>({
     ...input,
-    data: { ...(input.data as object), strip },
-  } as NodeInput;
+    data: { ...(typeof input.data === "object" ? input.data : {}), strip },
+  });
 }
 
 const soloActive = (nodes: NodeInput[]) => isSoloActive(graph(nodes, []).nodes);
@@ -2206,7 +2202,10 @@ describe("compile: series-parallel regions", () => {
     if (bands?.type !== "FrequencySplit") {
       throw new Error("Expected a band split");
     }
-    const effect = bands.data.effect as FrequencySplitConfig;
+    const { effect } = bands.data;
+    if (effect.type !== "FrequencySplit") {
+      throw new Error("Expected a band split");
+    }
     const [chain] = effect.chains;
     if (!chain) {
       throw new Error("Expected a chain");
@@ -3323,15 +3322,17 @@ describe("compile: patches main accepted", () => {
   // compiler (fedbdfb7) accepted, and main's plan: each lane's insert and
   // strip, and its cables to the outputs. The patches are as they were saved
   // then; the plans have openDAW's names for the effects.
-  const fixtures = mainFixtures as unknown as Record<
-    string,
-    {
-      graph: unknown;
-      plan: string;
-      /** Local files picked in the page as main compiled it. */
-      picked?: string[];
-    }
-  >;
+  const fixtures = z
+    .record(
+      z.string(),
+      z.object({
+        graph: z.unknown(),
+        /** Local files picked in the page as main compiled it. */
+        picked: z.array(z.string()).optional(),
+        plan: z.string(),
+      })
+    )
+    .parse(mainFixtures);
   /**
    * Patches whose plan changes on purpose: each turns its plan back into
    * main's, undoing just that change.

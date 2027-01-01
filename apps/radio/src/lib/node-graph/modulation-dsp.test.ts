@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { Adsr, Smooth } from "@opendaw/lib-dsp";
 import { Curve } from "@opendaw/lib-std";
 
+import { standIn } from "@/lib/test-values";
+
 import { curveAt } from "./modulation-curve";
 import { ModulationDsp } from "./modulation-dsp";
 import { MODULATION_DATA_SCHEMAS } from "./modulation-schema";
@@ -13,11 +15,11 @@ function source(
   data: Record<string, unknown> = {},
   id = type
 ): ModulationSpec {
-  return {
+  return standIn<ModulationSpec>({
     data: MODULATION_DATA_SCHEMAS[type].parse(data),
     id,
     type,
-  } as ModulationSpec;
+  });
 }
 
 function dsp(...nodes: ModulationSpec[]) {

@@ -84,11 +84,11 @@ export function useDjMediaDeck(channelId: string) {
 }
 
 export function useDeckA(): DeckState | null {
-  return useChannelState("dj", DECK_A_CHANNEL_ID) as DeckState | null;
+  return useChannelState("dj", DECK_A_CHANNEL_ID);
 }
 
 export function useDeckB(): DeckState | null {
-  return useChannelState("dj", DECK_B_CHANNEL_ID) as DeckState | null;
+  return useChannelState("dj", DECK_B_CHANNEL_ID);
 }
 
 export { useDjError } from "@/lib/stores/dj-runtime-store";

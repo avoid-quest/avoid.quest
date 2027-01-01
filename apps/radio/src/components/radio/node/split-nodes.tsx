@@ -4,7 +4,6 @@ import { useSelector } from "@tanstack/react-store";
 import { paramFormatters } from "@/components/audio/effect-params/param-definitions";
 import { UniversalParams } from "@/components/audio/effect-params/universal-params";
 import type { EffectConfig } from "@/lib/audio";
-import type { FrequencySplitConfig } from "@/lib/audio/effects/types";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import {
   BAND_COUNTS,
@@ -20,10 +19,7 @@ import {
   setCrossover,
   splitPortIds,
 } from "@/lib/node-graph/branches";
-import type {
-  BandCount,
-  SplitNode as SplitGraphNode,
-} from "@/lib/node-graph/branches";
+import type { SplitNode as SplitGraphNode } from "@/lib/node-graph/branches";
 import { getNodeDefinition, portHandleId } from "@/lib/node-graph/catalogue";
 import { nodeLabel } from "@/lib/node-graph/describe";
 import { setEffectParams } from "@/lib/node-graph/graph-edits";
@@ -60,7 +56,7 @@ import { useNodeActions } from "./node-actions";
  * crossovers.
  */
 
-type BandSplitNode = SplitGraphNode & { type: "FrequencySplit" };
+type BandSplitNode = Extract<SplitGraphNode, { type: "FrequencySplit" }>;
 
 const BAND_OPTIONS = BAND_COUNTS.map((count) => ({
   label: `${count} bands`,
@@ -76,7 +72,7 @@ export function BandControls({
   node: BandSplitNode;
   store?: NodeStore;
 }) {
-  const effect = node.data.effect as FrequencySplitConfig;
+  const { effect } = node.data;
   const title = getNodeDefinition(node.type).name;
   return (
     <>
@@ -84,16 +80,14 @@ export function BandControls({
         label="Bands"
         name={controlName(title, "Bands")}
         onChange={(value) => {
-          commitNodeGraph(
-            (graph) =>
-              setBandCount(
-                graph,
-                node.id,
-                Number.parseInt(value, 10) as BandCount
-              ),
-            store,
-            "snapshot"
-          );
+          const count = BAND_COUNTS.find((bands) => String(bands) === value);
+          if (count) {
+            commitNodeGraph(
+              (graph) => setBandCount(graph, node.id, count),
+              store,
+              "snapshot"
+            );
+          }
         }}
         options={BAND_OPTIONS}
         value={String(bandCountOf(effect))}
@@ -144,6 +138,7 @@ export function SplitNode({
 }: FlowNodeProps<EffectFlowNode>) {
   const actions = useNodeActions();
   const bypassed = useSelector(nodeBypasses, (state) => state[id]);
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- the canvas hands over the id, type and data of one node of the patch
   const node = { data, id, type } as SplitGraphNode;
   const outputs = usePortIds(node);
   const commit = (patch: Partial<EffectConfig>, step: boolean) => {
@@ -156,10 +151,8 @@ export function SplitNode({
   const bands =
     node.type === "FrequencySplit"
       ? {
-          columns:
-            1 +
-            (data.effect as FrequencySplitConfig).crossoverFrequencies.length,
-          node: <BandControls node={node as BandSplitNode} />,
+          columns: 1 + node.data.effect.crossoverFrequencies.length,
+          node: <BandControls node={node} />,
         }
       : undefined;
   return (
@@ -200,7 +193,7 @@ export function SplitInspectorParams({
   store?: NodeStore;
 }) {
   const graph = useSelector(store, (state) => state.graph);
-  const effect = node.data.effect as EffectConfig;
+  const { effect } = node.data;
   const cables = graph ? branchCables(graph, node.id) : [];
   const nodes = new Map(graph?.nodes.map((entry) => [entry.id, entry]));
   return (
@@ -217,7 +210,7 @@ export function SplitInspectorParams({
       />
       {node.type === "FrequencySplit" ? (
         <div className="flex flex-wrap items-start gap-x-2 gap-y-3">
-          <BandControls node={node as BandSplitNode} store={store} />
+          <BandControls node={node} store={store} />
         </div>
       ) : null}
       <section aria-label="Branches" className="space-y-2">

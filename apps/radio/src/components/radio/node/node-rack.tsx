@@ -321,7 +321,7 @@ export function NodeRack({
   const keyedBy = keyingStations(graph, plan, badges);
   const hidden = graph.nodes.flatMap((node) =>
     node.type === "station" && node.data.radio?.enabled === false
-      ? [{ id: node.id, radio: node.data.radio as Radio }]
+      ? [{ id: node.id, radio: node.data.radio }]
       : []
   );
   const repick = repickFiles(graph);
@@ -351,7 +351,7 @@ export function NodeRack({
           title={group.title}
         >
           {group.lanes.map((lane) => {
-            const radio = lane.radio as Radio;
+            const radio: Radio = lane.radio;
             // An Audio input, Track or File is no saved station: it has no
             // station menu. An album or playlist opens its tracklist.
             const isInput = isDeviceInputMetadata(radio.platformMetadata);

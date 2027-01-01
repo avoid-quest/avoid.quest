@@ -100,6 +100,7 @@ export function dropTargetOf(
     return below;
   }
   const { target } = event;
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- what can look for a parent is an element, in a frame's document too, where `instanceof` says no
   return target && "closest" in target ? (target as Element) : null;
 }
 

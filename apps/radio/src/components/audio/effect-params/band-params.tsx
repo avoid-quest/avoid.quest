@@ -67,7 +67,7 @@ export function BandParams({
                   checked={enabled}
                   key={parameter.key}
                   onCheckedChange={(checked) =>
-                    onUpdate({ [enabledKey]: checked } as Partial<EffectConfig>)
+                    onUpdate({ [enabledKey]: checked })
                   }
                   size="sm"
                 />

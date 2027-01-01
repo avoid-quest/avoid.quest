@@ -24,6 +24,11 @@ export type ChannelEffectsChange =
   | { type: "replace"; tree: readonly EffectConfig[] }
   | { type: "set-dry-wet"; value: number };
 
+export const patchEffect = <TEffect extends EffectConfig>(
+  effect: TEffect,
+  patch: Partial<TEffect>
+): TEffect => ({ ...effect, ...patch });
+
 /** The tree with `change` made to it. A change of an effect that isn't there leaves it as it is. */
 export function changeEffectTree(
   tree: EffectConfig[],
@@ -36,10 +41,8 @@ export function changeEffectTree(
     case "update": {
       return findEffectInTree(tree, change.effectId)
         ? normalizeEffectTree(
-            updateEffectInTree(
-              tree,
-              change.effectId,
-              (effect) => ({ ...effect, ...change.patch }) as EffectConfig
+            updateEffectInTree(tree, change.effectId, (effect) =>
+              patchEffect(effect, change.patch)
             )
           )
         : tree;

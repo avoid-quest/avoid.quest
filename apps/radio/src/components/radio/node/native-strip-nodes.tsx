@@ -12,7 +12,7 @@ import {
   nodeStore,
   snapshotNodeGraph,
 } from "@/lib/node-graph/node-store";
-import { graphNodeSchema } from "@/lib/node-graph/schema";
+import { graphNodeSchema, isNativeNode } from "@/lib/node-graph/schema";
 import type { NativeNode, NativeNodeType } from "@/lib/node-graph/schema";
 
 import type { FlowNode, FlowNodeProps } from "./flow-adapter";
@@ -50,12 +50,13 @@ const FILTER_TYPES = [
 ] as const;
 
 function defaultsOf(type: NativeNodeType): NativeParams {
-  return graphNodeSchema.parse({
+  const node = graphNodeSchema.parse({
     data: {},
     id: "defaults",
     position: { x: 0, y: 0 },
     type,
-  }).data as NativeParams;
+  });
+  return isNativeNode(node) ? node.data : {};
 }
 
 type Controls = {
@@ -103,14 +104,19 @@ export function NativeControls({ node, title, onChange, onStep }: Controls) {
       />
     );
   }
-  const data = node.data as Record<string, unknown>;
+  const valueOf = (key: NativeParamRange["key"]): number => {
+    const value: unknown = Reflect.get(node.data, key);
+    return typeof value === "number" ? value : DEFAULTS[key];
+  };
   return (
     <>
       {node.type === "filter" ? (
         <ModuleSelect
           label="Type"
           name={name("Type")}
-          onChange={(type) => onStep({ type: type as "lowpass" | "highpass" })}
+          onChange={(type) =>
+            onStep({ type: type === "highpass" ? "highpass" : "lowpass" })
+          }
           options={FILTER_TYPES}
           value={node.data.type}
         />
@@ -129,7 +135,7 @@ export function NativeControls({ node, title, onChange, onStep }: Controls) {
           onChange={(value) => onChange({ [range.key]: value })}
           scale={range.scale}
           step={range.step}
-          value={data[range.key] as number}
+          value={valueOf(range.key)}
         />
       ))}
     </>
@@ -198,6 +204,7 @@ export function NativeStripNode({
   selected,
 }: FlowNodeProps<NativeFlowNode>) {
   const actions = useNodeActions();
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- the canvas hands over the id, type and data of one node of the patch
   const node = { data, id, type } as NativeNode;
   const commit = (patch: NativeParams, step: boolean) => {
     commitNodeGraph(

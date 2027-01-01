@@ -43,8 +43,7 @@ export function ParameterControl({
   const { description, key } = parameter;
   // An effect saved before openDAW had this one plays it where it starts.
   const value: unknown = Reflect.get(effect, key) ?? parameter.rest;
-  const update = (next: unknown) =>
-    onUpdate({ [key]: next } as Partial<EffectConfig>);
+  const update = (next: unknown) => onUpdate({ [key]: next });
 
   if (parameter.kind === "choice") {
     // A Vocoder's key takes the place of its modulator: picking another lets go of it.
@@ -57,7 +56,7 @@ export function ParameterControl({
           onUpdate({
             [key]: optionValue(parameter, next),
             ...(isKeyed && { sidechain: undefined }),
-          } as Partial<EffectConfig>)
+          })
         }
         options={parameter.options.map((option) => ({
           label: option.name,

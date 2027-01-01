@@ -241,7 +241,11 @@ export function CurveEditor({
           dragging.current = null;
         }}
         onPointerDown={(event) => {
-          const point = (event.target as SVGElement).getAttribute("data-point");
+          const { target } = event;
+          const point =
+            target instanceof Element
+              ? target.getAttribute("data-point")
+              : null;
           if (point === null) {
             return;
           }

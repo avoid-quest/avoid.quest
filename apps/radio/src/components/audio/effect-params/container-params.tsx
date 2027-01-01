@@ -19,6 +19,7 @@ import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import { MidiControlWrapper } from "@/components/audio/midi-control-wrapper";
 import type { EffectChainConfig, EffectConfig } from "@/lib/audio";
 import { newEffect } from "@/lib/audio/effects/new-effect";
+import { patchEffect } from "@/lib/channel-effects";
 
 import { EffectPicker } from "../effect-picker";
 import { ParamSelect } from "./param-select";
@@ -45,6 +46,7 @@ type ContainerParamsProps = EffectParamsProps & {
 };
 
 const DEFAULT_CROSSOVER_FREQUENCIES = [200, 1000, 5000] as const;
+const BAND_COUNTS = [2, 3, 4] as const;
 const FREQUENCY_BAND_LABELS = {
   2: ["Low", "High"],
   3: ["Low", "Mid", "High"],
@@ -240,7 +242,7 @@ function CrossoverSlider({
   function updateFrequency(value: number) {
     const crossoverFrequencies = [...effect.crossoverFrequencies];
     crossoverFrequencies[index] = value;
-    onUpdate({ crossoverFrequencies } as Partial<EffectConfig>);
+    onUpdate({ crossoverFrequencies });
   }
 
   return (
@@ -285,7 +287,7 @@ function NestedEffectRow({
   function update(config: Partial<EffectConfig>) {
     updateChain(chain.id, {
       effects: chain.effects.map((item) =>
-        item.id === child.id ? ({ ...item, ...config } as EffectConfig) : item
+        item.id === child.id ? patchEffect(item, config) : item
       ),
     });
   }
@@ -507,7 +509,7 @@ function ContainerParams({
   const [pickerChainId, setPickerChainId] = useState<string | null>(null);
 
   function updateChains(chains: EffectChainConfig[]) {
-    onUpdate({ chains } as Partial<EffectConfig>);
+    onUpdate({ chains });
   }
 
   function updateChain(chainId: string, update: Partial<EffectChainConfig>) {
@@ -536,17 +538,17 @@ function ContainerParams({
   }
 
   function updateFrequencyBandCount(value: string) {
-    if (effect.type !== "FrequencySplit") {
+    const bandCount = BAND_COUNTS.find((count) => String(count) === value);
+    if (effect.type !== "FrequencySplit" || !bandCount) {
       return;
     }
-    const bandCount = Number.parseInt(value, 10) as 2 | 3 | 4;
     onUpdate({
       chains: resizeFrequencyChains(effect.chains, bandCount),
       crossoverFrequencies: resizeFrequencyCrossovers(
         effect.crossoverFrequencies,
         bandCount
       ),
-    } as Partial<EffectConfig>);
+    });
   }
 
   return (

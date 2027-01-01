@@ -16,7 +16,7 @@ import { flushSync } from "react-dom";
 
 import { EffectParams } from "@/components/audio/effect-params/container-params";
 import { EffectVisualization } from "@/components/audio/visualizations/effect-visualization";
-import type { EffectConfig, Radio } from "@/lib/audio";
+import type { Radio } from "@/lib/audio";
 import { getCurrentTrackIndex } from "@/lib/external-url/metadata-helpers";
 import { nodeMidiTargetPrefix } from "@/lib/midi/node-midi-actions";
 import { isSplitNode } from "@/lib/node-graph/branches";
@@ -35,6 +35,7 @@ import {
 } from "@/lib/node-graph/node-store";
 import type { NodeStore, NodeStoreState } from "@/lib/node-graph/node-store";
 import {
+  isEffectNode,
   isModulationNode,
   isNativeNode,
   isRadioSourceNode,
@@ -84,9 +85,7 @@ import { TrackNodeContent } from "./track-content";
 export function sourceTracklist(
   node: GraphNode | undefined
 ): { tracks: PlatformTrack[]; currentTrackIndex: number } | null {
-  const radio = isRadioSourceNode(node)
-    ? (node.data.radio as Radio | null)
-    : null;
+  const radio: Radio | null = isRadioSourceNode(node) ? node.data.radio : null;
   const metadata = radio?.platformMetadata;
   // A folder picked on an earlier page has no playable tracks until repicked.
   if (!(
@@ -100,7 +99,7 @@ export function sourceTracklist(
   }
   return {
     currentTrackIndex: getCurrentTrackIndex(metadata, radio.streamUrl),
-    tracks: (metadata.tracks ?? []) as PlatformTrack[],
+    tracks: metadata.tracks ?? [],
   };
 }
 
@@ -299,8 +298,8 @@ function InspectorParams({
   } else if (isSplitNode(node)) {
     // Branches are cables here, so the rack's nested chains don't apply.
     params = <SplitInspectorParams node={node} store={store} />;
-  } else if (isEffectNodeType(node.type)) {
-    const { effect } = node.data as { effect: EffectConfig };
+  } else if (isEffectNode(node)) {
+    const { effect } = node.data;
     params = (
       <>
         <EffectVisualization effect={effect} />
@@ -359,9 +358,7 @@ function InspectorTitle({
 }) {
   const Icon = nodeIcon(node.type);
   const title = inspectorTitle(node);
-  const effect = isEffectNodeType(node.type)
-    ? (node.data as { effect: EffectConfig }).effect
-    : null;
+  const effect = isEffectNode(node) ? node.data.effect : null;
   const on = effect?.enabled ?? false;
   return (
     <>

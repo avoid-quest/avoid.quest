@@ -43,7 +43,7 @@ export function createEffectResetPatch(
   return {
     ...newEffect(effect.type, effect.id, effect.order),
     sidechain: undefined,
-  } as Partial<EffectConfig>;
+  };
 }
 
 function stopPropagation(event: SyntheticEvent) {

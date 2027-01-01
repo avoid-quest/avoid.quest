@@ -23,6 +23,8 @@ import { standIn } from "@/lib/test-values";
 
 import { installSettingsTestDom } from "./settings-test-dom";
 
+const noop = () => undefined;
+
 const dom = installSettingsTestDom();
 class ResizeObserverStub {
   observe = mock(() => undefined);
@@ -163,13 +165,14 @@ test("every settings tab controls a labelled panel and Data retains its draft", 
   }
 });
 
+const tabs = () => {
+  const view = renderForm("general");
+  const names = view.getAllByRole("tab").map((tab) => tab.textContent);
+  view.unmount();
+  return names;
+};
+
 test("an iPad, where no browser has MIDI, gets no tab for it", () => {
-  const tabs = () => {
-    const view = renderForm("general");
-    const names = view.getAllByRole("tab").map((tab) => tab.textContent);
-    view.unmount();
-    return names;
-  };
   expect(tabs()).toContain("MIDI");
   const { navigator } = globalThis;
   Object.defineProperty(globalThis, "navigator", {
@@ -286,6 +289,9 @@ test.each(["linear", "log"] as const)(
   }
 );
 
+const tooltipContent = () =>
+  document.querySelector('[data-slot="tooltip-content"]');
+
 test("tooltips delay hover, share the skip delay, and show keyboard descriptions promptly", async () => {
   const { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } =
     await import("@avoid.quest/ui");
@@ -301,8 +307,6 @@ test("tooltips delay hover, share the skip delay, and show keyboard descriptions
       </Tooltip>
     </TooltipProvider>
   );
-  const tooltipContent = () =>
-    document.querySelector('[data-slot="tooltip-content"]');
   const first = view.getByRole("button", { name: "First" });
   const second = view.getByRole("button", { name: "Second" });
   fireEvent.pointerEnter(first, { pointerType: "mouse" });
@@ -347,7 +351,7 @@ test("browser chrome follows resolved light/dark/system theme changes", async ()
         : "rgb(251, 251, 252)",
     })
   );
-  let setTheme: ReturnType<typeof useTheme>["setTheme"] = () => undefined;
+  let setTheme: ReturnType<typeof useTheme>["setTheme"] = noop;
   const Choice = () => {
     ({ setTheme } = useTheme());
     return null;

@@ -92,6 +92,13 @@ test("the real SDK reports terminal failures and framework exceptions, with nati
   }
 });
 
+function providerFailure(): Error {
+  const error = new Error("Original provider failure");
+  error.stack =
+    "Error: Original provider failure\n    at providerFailure (https://radio.example/provider.js:17:3)";
+  return error;
+}
+
 test("outer classification controls cause capture while retaining cause stacks and native dedupe", async () => {
   const events: Sentry.Event[] = [];
   Sentry.init({
@@ -113,12 +120,6 @@ test("outer classification controls cause capture while retaining cause stacks a
     }),
   });
   try {
-    function providerFailure(): Error {
-      const error = new Error("Original provider failure");
-      error.stack =
-        "Error: Original provider failure\n    at providerFailure (https://radio.example/provider.js:17:3)";
-      return error;
-    }
     const cause = new AppError({
       category: "validation",
       cause: providerFailure(),

@@ -37,6 +37,27 @@ const stored = (rows: Record<string, unknown>[]) =>
     rows.map((data) => [`s:${String(data.id)}`, { data, versionKey: "v" }])
   );
 
+/** jsdom lays nothing out: here the list has room for seven rows, one under another. */
+function getBoundingClientRect(this: HTMLElement) {
+  const index = [...(this.parentElement?.children ?? [])].indexOf(this);
+  return this.matches("[data-stations]")
+    ? { bottom: 420 }
+    : { top: index * 60 };
+}
+
+function decode(this: HTMLImageElement) {
+  return this.src.includes("broken")
+    ? Promise.reject(new Error("broken"))
+    : Promise.resolve();
+}
+
+const save = (storage: Storage, key: string, value?: object | string) =>
+  value !== undefined &&
+  storage.setItem(
+    key,
+    typeof value === "string" ? value : JSON.stringify(value)
+  );
+
 /** Runs the page's script as a browser does: from its text, on its own. */
 function open(
   { kept, local, onAir, session, settings }: Partial<Stores> = {},
@@ -48,32 +69,11 @@ function open(
       url: "https://radio.test",
     }
   );
-  // jsdom knows none.
-  // jsdom lays nothing out: here the list has room for seven rows, one under another.
-  const getBoundingClientRect = function getBoundingClientRect(
-    this: HTMLElement
-  ) {
-    const index = [...(this.parentElement?.children ?? [])].indexOf(this);
-    return this.matches("[data-stations]")
-      ? { bottom: 420 }
-      : { top: index * 60 };
-  };
   Object.assign(window.HTMLElement.prototype, { getBoundingClientRect });
-  window.HTMLImageElement.prototype.decode = function decode(
-    this: HTMLImageElement
-  ) {
-    return this.src.includes("broken")
-      ? Promise.reject(new Error("broken"))
-      : Promise.resolve();
-  };
+  window.HTMLImageElement.prototype.decode = decode;
+  // jsdom knows none.
   window.DOMTokenList.prototype.supports = (token: string) =>
     token === "modulepreload" && knowsModulepreload;
-  const save = (storage: Storage, key: string, value?: object | string) =>
-    value !== undefined &&
-    storage.setItem(
-      key,
-      typeof value === "string" ? value : JSON.stringify(value)
-    );
   save(window.localStorage, "radio-app-radios", local);
   save(window.localStorage, "radio-app-settings", settings);
   save(window.localStorage, LAST_ON_AIR_KEY, onAir);
@@ -367,15 +367,31 @@ describe("the first screen's script", () => {
   );
 });
 
+const station = (id: string) => ({
+  enabled: true,
+  id,
+  logoUrl: `https://radio.test/${id}-logo.png`,
+  name: id,
+  placeTitle: "Torino",
+  streamUrl: `https://radio.test/${id}`,
+});
+
+const rowsOf = async (onAir: object | string, ids: string[]) => {
+  const page = open({ local: stored(ids.map(station)), onAir });
+  await jest.advanceTimersByTimeAsync(20);
+  // The app's files come first.
+  expect(page.document.querySelector("[data-stations] img")).toBeNull();
+  page.load();
+  await jest.advanceTimersByTimeAsync(20);
+  return page.buttons().map((button) => ({
+    line: button.querySelectorAll("p")[1]?.textContent,
+    pictures: [...button.querySelectorAll("img")].map(({ src }) =>
+      src.replace("https://radio.test/", "")
+    ),
+  }));
+};
+
 describe("what is on, before the app is there", () => {
-  const station = (id: string) => ({
-    enabled: true,
-    id,
-    logoUrl: `https://radio.test/${id}-logo.png`,
-    name: id,
-    placeTitle: "Torino",
-    streamUrl: `https://radio.test/${id}`,
-  });
   const now = Date.parse("2026-10-23T22:00:00Z");
   beforeEach(() => {
     jest.setSystemTime(now);
@@ -385,24 +401,10 @@ describe("what is on, before the app is there", () => {
     line: "Night · Jack",
     picture: `https://radio.test/${id}-show.jpg`,
   });
-  const rows = async (onAir: object | string, ids: string[]) => {
-    const page = open({ local: stored(ids.map(station)), onAir });
-    await jest.advanceTimersByTimeAsync(20);
-    // The app's files come first.
-    expect(page.document.querySelector("[data-stations] img")).toBeNull();
-    page.load();
-    await jest.advanceTimersByTimeAsync(20);
-    return page.buttons().map((button) => ({
-      line: button.querySelectorAll("p")[1]?.textContent,
-      pictures: [...button.querySelectorAll("img")].map(({ src }) =>
-        src.replace("https://radio.test/", "")
-      ),
-    }));
-  };
 
   test("is the show of the last visit while it lasts, else the logo", async () => {
     expect(
-      await rows(
+      await rowsOf(
         {
           "https://radio.test/a": show("a", 60_000),
           "https://radio.test/b": show("b", -1),
@@ -435,13 +437,13 @@ describe("what is on, before the app is there", () => {
 
   test("leaves the sign where a picture is broken, and reads nothing damaged", async () => {
     const sign = { line: "Torino", pictures: [] };
-    expect(await rows("{", ["broken"])).toEqual([sign]);
-    expect(await rows("null", ["broken"])).toEqual([sign]);
+    expect(await rowsOf("{", ["broken"])).toEqual([sign]);
+    expect(await rowsOf("null", ["broken"])).toEqual([sign]);
   });
 
   test("gets pictures only for the rows that can be seen", async () => {
     const ids = Array.from({ length: 30 }, (_, index) => `s${index}`);
-    const drawn = await rows({}, ids);
+    const drawn = await rowsOf({}, ids);
     expect(drawn.filter(({ pictures }) => pictures.length > 0)).toHaveLength(7);
   });
 });

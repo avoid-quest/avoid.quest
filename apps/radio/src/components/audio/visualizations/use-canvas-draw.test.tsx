@@ -3,6 +3,8 @@ import { expect, mock, test } from "bun:test";
 
 import { installSettingsTestDom } from "../../settings/settings-test-dom";
 
+const noop = () => undefined;
+
 if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {
   installSettingsTestDom();
   const { act, render } = await import("@testing-library/react");
@@ -28,7 +30,7 @@ if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {
   };
   let resize: (
     entries: { contentRect: { width: number; height: number } }[]
-  ) => void = () => undefined;
+  ) => void = noop;
   const observe = mock(() => undefined);
   const disconnect = mock(() => undefined);
   const construct = mock(() => undefined);
@@ -44,7 +46,7 @@ if (process.env.AVOID_QUEST_CANVAS_REGRESSION) {
     configurable: true,
     value: ResizeObserverStub,
   });
-  let resolutionChanged: () => void = () => undefined;
+  let resolutionChanged: () => void = noop;
   const removeListener = mock(() => undefined);
   Object.defineProperty(window, "matchMedia", {
     configurable: true,

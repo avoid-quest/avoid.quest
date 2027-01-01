@@ -59,8 +59,9 @@ test("hands on what the live site has under the old names", async () => {
   expect(warnings).toEqual([]);
 });
 
+const missing = () => new Response("no", { status: 404 });
+
 test("asks twice for a file, then goes on without it", async () => {
-  const missing = () => new Response("no", { status: 404 });
   let tries = 0;
   answers["/opendaw/nam.wasm"] = () =>
     (tries += 1) === 1 ? missing() : new Response("second");

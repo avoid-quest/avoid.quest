@@ -42,18 +42,19 @@ describe("Container nesting depth", () => {
   });
 });
 
+const chain = (id: string, order: number) => ({
+  effects: [offEffect("Maximizer", `${id}-effect`, 0)],
+  gain: 1,
+  id,
+  muted: false,
+  name: id,
+  order,
+  pan: 0,
+  solo: false,
+});
+
 describe("Frequency Split band resizing", () => {
   test("preserves low and high endpoint chains when adding or removing bands", () => {
-    const chain = (id: string, order: number) => ({
-      effects: [offEffect("Maximizer", `${id}-effect`, 0)],
-      gain: 1,
-      id,
-      muted: false,
-      name: id,
-      order,
-      pan: 0,
-      solo: false,
-    });
     const twoBands = [chain("low", 0), chain("high", 1)];
     const expanded = resizeFrequencyChains(twoBands, 3, () => "new-mid");
 

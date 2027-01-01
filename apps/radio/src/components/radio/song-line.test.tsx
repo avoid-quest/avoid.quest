@@ -412,14 +412,15 @@ test("nobody asks for a song that nobody waits for", async () => {
   expect(said(again)).toBeNull();
 });
 
+const node = (panel: boolean) => (
+  <>
+    {line()}
+    {panel ? line() : null}
+  </>
+);
+
 test("Node goes on listening when the panel beside the canvas shows something else", async () => {
   answer.body = { match: SONG };
-  const node = (panel: boolean) => (
-    <>
-      {line()}
-      {panel ? line() : null}
-    </>
-  );
   const view = render(node(true));
   await ask(view);
   view.rerender(node(false));

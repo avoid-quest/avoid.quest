@@ -41,6 +41,8 @@ import {
 import { undoSong } from "@/lib/stores/song-deck-store";
 import { present } from "@/lib/test-values";
 
+const noop = () => undefined;
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
   url: "https://radio.test",
@@ -206,6 +208,29 @@ function openSourcePicker(view: ReturnType<typeof renderDeckA>) {
   expect(isPickerOpen(view)).toBeTrue();
 }
 
+const cover = (size: number) => `https://i1.sndcdn.com/a-t${size}x${size}.jpg`;
+
+const play = (isPlaying: boolean) =>
+  setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({ isPlaying }));
+
+const openEffects = () => {
+  const trigger = renderDeckA().getByRole("button", { name: /^Effects/u });
+  if (trigger.getAttribute("aria-expanded") === "false") {
+    fireEvent.click(trigger);
+  }
+  const section = trigger.closest('[data-slot="accordion-item"]');
+  const panel = section?.querySelector('[data-slot="accordion-content"]');
+  if (!(section && panel?.firstElementChild)) {
+    throw new Error("no Effects");
+  }
+  return { inside: panel.firstElementChild, panel, section };
+};
+
+const song = (title: string) => ({
+  streamUrl: `https://radio.test/${title}.mp3`,
+  title,
+});
+
 describe("DeckPanel source picker", () => {
   // The DJ session outlives each test, so what a test writes is put back.
   let volumesBefore = new Map<string, number>();
@@ -274,7 +299,7 @@ describe("DeckPanel source picker", () => {
     const view = renderDeckA();
     openSourcePicker(view);
     const stop = mock(() => undefined);
-    let end = () => {};
+    let end: () => void = noop;
     act(() => {
       end = showArrivalOn("deck-a")(
         arrivingRadio({ artist: "Aphex Twin", title: "Xtal" }),
@@ -296,7 +321,7 @@ describe("DeckPanel source picker", () => {
     const view = renderDeckA();
     openSourcePicker(view);
     const arrive = () => {
-      let end = () => {};
+      let end: () => void = noop;
       act(() => {
         end = showArrivalOn("deck-a")(
           arrivingRadio({ title: "Xtal" }),
@@ -320,7 +345,7 @@ describe("DeckPanel source picker", () => {
 
   test("what a deck got in the meantime is what it shows", () => {
     const view = renderDeckA();
-    let end = () => {};
+    let end: () => void = noop;
     act(() => {
       end = showArrivalOn("deck-a")(
         arrivingRadio({ title: "Xtal" }),
@@ -334,11 +359,9 @@ describe("DeckPanel source picker", () => {
   });
 
   test("a track that arrives keeps the cover its row had", () => {
-    const cover = (size: number) =>
-      `https://i1.sndcdn.com/a-t${size}x${size}.jpg`;
     const shown = () => view.container.querySelector("img")?.src;
     const view = renderDeckA();
-    let end = () => {};
+    let end: () => void = noop;
     act(() => {
       end = showArrivalOn("deck-a")(
         arrivingRadio({ artwork: cover(200), title: "Xtal" }),
@@ -394,7 +417,7 @@ describe("DeckPanel source picker", () => {
     expect(view.queryByText(words)).toBeNull();
 
     act(() => setDjError(words, "deck-a"));
-    let end = () => {};
+    let end: () => void = noop;
     act(() => {
       end = showArrivalOn("deck-a")(
         arrivingRadio({ title: "Xtal" }),
@@ -417,8 +440,6 @@ describe("DeckPanel source picker", () => {
         url: "",
       },
     });
-    const play = (isPlaying: boolean) =>
-      setPlaybackChannelRuntime(DECK_A_CHANNEL_ID, () => ({ isPlaying }));
     play(true);
     const view = renderDeckA();
     act(() => setDjError(words, "deck-a"));
@@ -457,18 +478,6 @@ describe("DeckPanel source picker", () => {
     ) {
       shown.push(this);
     };
-    const openEffects = () => {
-      const trigger = renderDeckA().getByRole("button", { name: /^Effects/u });
-      if (trigger.getAttribute("aria-expanded") === "false") {
-        fireEvent.click(trigger);
-      }
-      const section = trigger.closest('[data-slot="accordion-item"]');
-      const panel = section?.querySelector('[data-slot="accordion-content"]');
-      if (!(section && panel?.firstElementChild)) {
-        throw new Error("no Effects");
-      }
-      return { inside: panel.firstElementChild, panel, section };
-    };
     // Without `AnimationEvent`, as in jsdom, React waits for WebKit's old name.
     const end = (element: Element) =>
       fireEvent(
@@ -489,10 +498,6 @@ describe("DeckPanel source picker", () => {
   });
 
   test("a click on a repeated song loads it at its place in the list", () => {
-    const song = (title: string) => ({
-      streamUrl: `https://radio.test/${title}.mp3`,
-      title,
-    });
     setDeckRadio(DECK_A_CHANNEL_ID, {
       id: "repeats",
       name: "Repeats",

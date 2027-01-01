@@ -100,6 +100,21 @@ function requireElement(container: HTMLElement, selector: string) {
 
 const SLIDER_SELECTOR = '[role="slider"], input[type="range"]';
 
+function Fader() {
+  const [value, setValue] = useState(1);
+  return (
+    <Slider
+      defaultValue={[1]}
+      max={1.585}
+      min={0}
+      onValueChange={([next]) => setValue(next ?? 1)}
+      snapToDefault
+      step={0.01}
+      value={[value]}
+    />
+  );
+}
+
 describe("fine control wheel changes", () => {
   test("knob steps smoothly on wheel despite a coarse drag step, logarithmic sweep and default snap", () => {
     const changes: number[] = [];
@@ -274,20 +289,6 @@ describe("fine control wheel changes", () => {
   });
 
   test("keyboard steps escape a snapping fader's reset value", () => {
-    function Fader() {
-      const [value, setValue] = useState(1);
-      return (
-        <Slider
-          defaultValue={[1]}
-          max={1.585}
-          min={0}
-          onValueChange={([next]) => setValue(next ?? 1)}
-          snapToDefault
-          step={0.01}
-          value={[value]}
-        />
-      );
-    }
     const view = render(<Fader />);
     const thumb = requireElement(view.container, SLIDER_SELECTOR);
     pressKey(thumb, "ArrowUp");

@@ -16,7 +16,9 @@ const scenarios = [
   "legacy-during-model-load",
   "quota-inline-model",
 ] as const;
-const scenario = process.env.AVOID_QUEST_MODE_BOOT_SCENARIO;
+const scenario = scenarios.find(
+  (name) => name === process.env.AVOID_QUEST_MODE_BOOT_SCENARIO
+);
 
 if (scenario) {
   const dom = new JSDOM("", { url: "https://radio.test" });
@@ -39,11 +41,6 @@ if (scenario) {
     await import("@/lib/node-graph/template-sessions");
   const { loadSingleRadio, loadNodeRadios, loadDjPlayer } =
     await import("./radio-mode-loader");
-  const loaders = {
-    dj: loadDjPlayer,
-    node: loadNodeRadios,
-    single: loadSingleRadio,
-  };
   const station = {
     id: "selected",
     name: "In-session station",
@@ -83,238 +80,245 @@ if (scenario) {
         sessions.parsePlaybackSessionRecord
       );
 
-    if (scenario === "quota-inline-model") {
-      if (effect.type !== "NeuralAmp") {
-        throw new Error("Expected neural amp config");
-      }
-      effect.modelData = JSON.stringify({ model: "x".repeat(10_000) });
-      await sessions.playbackSessionsCollection
-        .insert(seedSingle)
-        .when("settled");
-      const stored = localStorage.getItem(
-        sessions.PLAYBACK_SESSIONS_STORAGE_KEY
-      );
-      if (!stored) {
-        throw new Error("Missing seeded session");
-      }
-      const quota = stored.length + 64;
-      const setItem = localStorage.setItem.bind(localStorage);
-      const write = spyOn(
-        dom.window.Storage.prototype,
-        "setItem"
-      ).mockImplementation((key, value) => {
-        if (
-          key === sessions.PLAYBACK_SESSIONS_STORAGE_KEY &&
-          value.length > quota
-        ) {
-          throw new Error("storage quota exceeded");
-        }
-        setItem(key, value);
-      });
-      try {
-        await loadSingleRadio();
-        expect(sessions.playbackSessionsCollection.state.size).toBe(3);
-        expect(
-          sessions.getPlaybackSession("single")?.channels[0].effects[0]
-        ).toMatchObject({
-          modelData: null,
-          modelId,
-        });
-        expect(getCachedNamModel(modelId)).toBe(effect.modelData);
-      } finally {
-        write.mockRestore();
-      }
-      return;
-    }
-
-    if (scenario === "legacy-during-model-load") {
-      if (effect.type !== "NeuralAmp") {
-        throw new Error("Expected neural amp config");
-      }
-      effect.modelData = '{"model":"inline"}';
+    const comesBack = async (isRestored: boolean) => {
       await sessions.playbackSessionsCollection.insert(seeds).when("settled");
-      const store = await import("@avoid.quest/media/opendaw");
-      const { writeLegacyRecord, LEGACY_MULTIPLE_SESSION_ID } =
-        await import("@/lib/collections/migrations/legacy-records");
-      const started = Promise.withResolvers<void>();
-      const gate = Promise.withResolvers<void>();
-      const save = spyOn(store, "saveNamModel").mockImplementation(async () => {
-        started.resolve();
-        await gate.promise;
-      });
-      const pending = preparePlaybackSessions();
-      try {
-        await started.promise;
-        await writeLegacyRecord(sessions.playbackSessionsCollection, {
-          ...seedNode,
-          id: "multiple",
-        });
-        dom.window.dispatchEvent(
-          new dom.window.StorageEvent("storage", {
-            key: sessions.PLAYBACK_SESSIONS_STORAGE_KEY,
-            storageArea: localStorage,
-          })
-        );
-        await jest.advanceTimersByTimeAsync(0);
-        expect(
-          sessions.playbackSessionsCollection.state.has(
-            LEGACY_MULTIPLE_SESSION_ID
-          )
-        ).toBe(false);
-      } finally {
-        gate.resolve();
-        await pending;
-        save.mockRestore();
-      }
-      return;
-    }
-
-    if (
-      scenario === "restore" ||
-      scenario === "reset-on-boot" ||
-      scenario === "storage-retry"
-    ) {
-      await sessions.playbackSessionsCollection.insert(seeds).when("settled");
-    }
-
-    if (scenario === "concurrent") {
-      const ready = sessions.playbackSessionsCollection.stateWhenReady();
-      const gate = Promise.withResolvers<void>();
-      const read = spyOn(
-        sessions.playbackSessionsCollection,
-        "stateWhenReady"
-      ).mockImplementation(async () => {
-        await gate.promise;
-        return ready;
-      });
-      try {
-        let resolved = false;
-        const pending = Promise.all([
-          loadSingleRadio(),
-          loadNodeRadios(),
-          loadDjPlayer(),
-        ]).then(() => {
-          resolved = true;
-        });
-        expect(preparePlaybackSessions()).toBe(preparePlaybackSessions());
-        await jest.advanceTimersByTimeAsync(0);
-        expect(resolved).toBe(false);
-        expect(read).toHaveBeenCalledTimes(1);
-        gate.resolve();
-        await pending;
-        expect(sessions.playbackSessionsCollection.state.size).toBe(3);
-        expect(read).toHaveBeenCalledTimes(1);
-      } finally {
-        gate.resolve();
-        read.mockRestore();
-      }
-      return;
-    }
-
-    if (scenario === "readiness-retry") {
-      const read = spyOn(
-        sessions.playbackSessionsCollection,
-        "stateWhenReady"
-      ).mockRejectedValueOnce(new Error("read failed"));
-      await expect(
-        Promise.all([loadSingleRadio(), loadDjPlayer()])
-      ).rejects.toThrow("read failed");
-      read.mockRestore();
-      expect(sessions.playbackSessionsCollection.state.size).toBe(0);
-      await Promise.all([loadSingleRadio(), loadNodeRadios(), loadDjPlayer()]);
-      expect(sessions.playbackSessionsCollection.state.size).toBe(3);
-      return;
-    }
-
-    if (scenario === "storage-retry") {
-      const before = snapshot();
-      const stored = localStorage.getItem(
-        sessions.PLAYBACK_SESSIONS_STORAGE_KEY
-      );
-      const setItem = localStorage.setItem.bind(localStorage);
-      const log = spyOn(console, "error").mockImplementation(() => undefined);
-      const write = spyOn(
-        dom.window.Storage.prototype,
-        "setItem"
-      ).mockImplementation((key, value) => {
-        if (key === sessions.PLAYBACK_SESSIONS_STORAGE_KEY) {
-          throw new Error("storage full");
-        }
-        setItem(key, value);
-      });
-      try {
-        await expect(
-          Promise.all([loadSingleRadio(), loadDjPlayer()])
-        ).rejects.toThrow("storage full");
-        expect(snapshot()).toEqual(before);
-        expect(
-          localStorage.getItem(sessions.PLAYBACK_SESSIONS_STORAGE_KEY)
-        ).toBe(stored);
-        expect(getCachedNamModel(modelId)).not.toBeNull();
-      } finally {
-        write.mockRestore();
-        log.mockRestore();
-      }
-      await Promise.all([loadSingleRadio(), loadDjPlayer(), loadNodeRadios()]);
-      expect(
-        sessions.getPlaybackSession("single")?.channels[0].radio
-      ).toBeNull();
-      expect(sessions.getPlaybackSession("dj")?.channels[0].radio).toBeNull();
-      return;
-    }
-
-    if (scenario === "restore" || scenario === "reset-on-boot") {
       await initializeCollections();
       await Promise.all([loadSingleRadio(), loadNodeRadios(), loadDjPlayer()]);
       for (const id of ["single", "dj"] as const) {
         const restored = sessions.getPlaybackSession(id);
         expect(restored?.channels[0].radio).toEqual(
-          scenario === "restore" ? station : null
+          isRestored ? station : null
         );
         const activeChannel = id === "single" ? "single-a" : "deck-a";
         expect(restored?.activeChannelId).toBe(
-          scenario === "restore" ? activeChannel : null
+          isRestored ? activeChannel : null
         );
         expect(restored?.channels[0].effects).toEqual(
-          scenario === "restore" ? [effect] : []
+          isRestored ? [effect] : []
         );
       }
       // Authored Node patches survive either page-load preference.
       expect(sessions.getPlaybackSession("node")?.graph).toEqual(
         seedNode.graph
       );
-      expect(getCachedNamModel(modelId) === null).toBe(scenario !== "restore");
-      return;
-    }
+      expect(getCachedNamModel(modelId) === null).toBe(!isRestored);
+    };
 
-    const orders = {
-      "dj-first": ["dj", "single", "node"],
-      "node-first": ["node", "dj", "single"],
-      "single-first": ["single", "node", "dj"],
-    } as const;
-    const order = orders[scenario as keyof typeof orders];
-    await loaders[order[0]]();
-    for (const seed of seeds) {
-      sessions.updatePlaybackSession(seed.id, (draft) => {
-        Object.assign(draft, seed);
-      });
-    }
-    const edited = snapshot();
-    await loaders[order[1]]();
-    expect(snapshot()).toEqual(edited);
-    await loaders[order[2]]();
-    await initializeCollections();
-    expect(snapshot()).toEqual(edited);
-    expect(getCachedNamModel(modelId)).not.toBeNull();
+    const staysAsEdited = async (
+      first: () => Promise<unknown>,
+      second: () => Promise<unknown>,
+      third: () => Promise<unknown>
+    ) => {
+      await first();
+      for (const seed of seeds) {
+        sessions.updatePlaybackSession(seed.id, (draft) => {
+          Object.assign(draft, seed);
+        });
+      }
+      const edited = snapshot();
+      await second();
+      expect(snapshot()).toEqual(edited);
+      await third();
+      await initializeCollections();
+      expect(snapshot()).toEqual(edited);
+      expect(getCachedNamModel(modelId)).not.toBeNull();
 
-    // The once-per-page guard must not suppress an explicit Settings Reset.
-    await resetAllSettings();
-    expect(sessions.getPlaybackSession("single")?.channels[0].radio).toBeNull();
-    expect(sessions.getPlaybackSession("dj")?.channels[0].radio).toBeNull();
-    expect(sessions.getPlaybackSession("single")?.channels[0].effects).toEqual(
-      []
-    );
-    expect(getCachedNamModel(modelId)).toBeNull();
+      // The once-per-page guard must not suppress an explicit Settings Reset.
+      await resetAllSettings();
+      expect(
+        sessions.getPlaybackSession("single")?.channels[0].radio
+      ).toBeNull();
+      expect(sessions.getPlaybackSession("dj")?.channels[0].radio).toBeNull();
+      expect(
+        sessions.getPlaybackSession("single")?.channels[0].effects
+      ).toEqual([]);
+      expect(getCachedNamModel(modelId)).toBeNull();
+    };
+
+    const boots: Record<(typeof scenarios)[number], () => Promise<void>> = {
+      concurrent: async () => {
+        const ready = sessions.playbackSessionsCollection.stateWhenReady();
+        const gate = Promise.withResolvers<void>();
+        const read = spyOn(
+          sessions.playbackSessionsCollection,
+          "stateWhenReady"
+        ).mockImplementation(async () => {
+          await gate.promise;
+          return ready;
+        });
+        try {
+          let resolved = false;
+          const pending = Promise.all([
+            loadSingleRadio(),
+            loadNodeRadios(),
+            loadDjPlayer(),
+          ]).then(() => {
+            resolved = true;
+          });
+          expect(preparePlaybackSessions()).toBe(preparePlaybackSessions());
+          await jest.advanceTimersByTimeAsync(0);
+          expect(resolved).toBe(false);
+          expect(read).toHaveBeenCalledTimes(1);
+          gate.resolve();
+          await pending;
+          expect(sessions.playbackSessionsCollection.state.size).toBe(3);
+          expect(read).toHaveBeenCalledTimes(1);
+        } finally {
+          gate.resolve();
+          read.mockRestore();
+        }
+      },
+      "dj-first": () =>
+        staysAsEdited(loadDjPlayer, loadSingleRadio, loadNodeRadios),
+      "legacy-during-model-load": async () => {
+        if (effect.type !== "NeuralAmp") {
+          throw new Error("Expected neural amp config");
+        }
+        effect.modelData = '{"model":"inline"}';
+        await sessions.playbackSessionsCollection.insert(seeds).when("settled");
+        const store = await import("@avoid.quest/media/opendaw");
+        const { writeLegacyRecord, LEGACY_MULTIPLE_SESSION_ID } =
+          await import("@/lib/collections/migrations/legacy-records");
+        const started = Promise.withResolvers<void>();
+        const gate = Promise.withResolvers<void>();
+        const save = spyOn(store, "saveNamModel").mockImplementation(
+          async () => {
+            started.resolve();
+            await gate.promise;
+          }
+        );
+        const pending = preparePlaybackSessions();
+        try {
+          await started.promise;
+          await writeLegacyRecord(sessions.playbackSessionsCollection, {
+            ...seedNode,
+            id: "multiple",
+          });
+          dom.window.dispatchEvent(
+            new dom.window.StorageEvent("storage", {
+              key: sessions.PLAYBACK_SESSIONS_STORAGE_KEY,
+              storageArea: localStorage,
+            })
+          );
+          await jest.advanceTimersByTimeAsync(0);
+          expect(
+            sessions.playbackSessionsCollection.state.has(
+              LEGACY_MULTIPLE_SESSION_ID
+            )
+          ).toBe(false);
+        } finally {
+          gate.resolve();
+          await pending;
+          save.mockRestore();
+        }
+      },
+      "node-first": () =>
+        staysAsEdited(loadNodeRadios, loadDjPlayer, loadSingleRadio),
+      "quota-inline-model": async () => {
+        if (effect.type !== "NeuralAmp") {
+          throw new Error("Expected neural amp config");
+        }
+        effect.modelData = JSON.stringify({ model: "x".repeat(10_000) });
+        await sessions.playbackSessionsCollection
+          .insert(seedSingle)
+          .when("settled");
+        const stored = localStorage.getItem(
+          sessions.PLAYBACK_SESSIONS_STORAGE_KEY
+        );
+        if (!stored) {
+          throw new Error("Missing seeded session");
+        }
+        const quota = stored.length + 64;
+        const setItem = localStorage.setItem.bind(localStorage);
+        const write = spyOn(
+          dom.window.Storage.prototype,
+          "setItem"
+        ).mockImplementation((key, value) => {
+          if (
+            key === sessions.PLAYBACK_SESSIONS_STORAGE_KEY &&
+            value.length > quota
+          ) {
+            throw new Error("storage quota exceeded");
+          }
+          setItem(key, value);
+        });
+        try {
+          await loadSingleRadio();
+          expect(sessions.playbackSessionsCollection.state.size).toBe(3);
+          expect(
+            sessions.getPlaybackSession("single")?.channels[0].effects[0]
+          ).toMatchObject({
+            modelData: null,
+            modelId,
+          });
+          expect(getCachedNamModel(modelId)).toBe(effect.modelData);
+        } finally {
+          write.mockRestore();
+        }
+      },
+      "readiness-retry": async () => {
+        const read = spyOn(
+          sessions.playbackSessionsCollection,
+          "stateWhenReady"
+        ).mockRejectedValueOnce(new Error("read failed"));
+        await expect(
+          Promise.all([loadSingleRadio(), loadDjPlayer()])
+        ).rejects.toThrow("read failed");
+        read.mockRestore();
+        expect(sessions.playbackSessionsCollection.state.size).toBe(0);
+        await Promise.all([
+          loadSingleRadio(),
+          loadNodeRadios(),
+          loadDjPlayer(),
+        ]);
+        expect(sessions.playbackSessionsCollection.state.size).toBe(3);
+      },
+      "reset-on-boot": () => comesBack(false),
+      restore: () => comesBack(true),
+      "single-first": () =>
+        staysAsEdited(loadSingleRadio, loadNodeRadios, loadDjPlayer),
+      "storage-retry": async () => {
+        await sessions.playbackSessionsCollection.insert(seeds).when("settled");
+        const before = snapshot();
+        const stored = localStorage.getItem(
+          sessions.PLAYBACK_SESSIONS_STORAGE_KEY
+        );
+        const setItem = localStorage.setItem.bind(localStorage);
+        const log = spyOn(console, "error").mockImplementation(() => undefined);
+        const write = spyOn(
+          dom.window.Storage.prototype,
+          "setItem"
+        ).mockImplementation((key, value) => {
+          if (key === sessions.PLAYBACK_SESSIONS_STORAGE_KEY) {
+            throw new Error("storage full");
+          }
+          setItem(key, value);
+        });
+        try {
+          await expect(
+            Promise.all([loadSingleRadio(), loadDjPlayer()])
+          ).rejects.toThrow("storage full");
+          expect(snapshot()).toEqual(before);
+          expect(
+            localStorage.getItem(sessions.PLAYBACK_SESSIONS_STORAGE_KEY)
+          ).toBe(stored);
+          expect(getCachedNamModel(modelId)).not.toBeNull();
+        } finally {
+          write.mockRestore();
+          log.mockRestore();
+        }
+        await Promise.all([
+          loadSingleRadio(),
+          loadDjPlayer(),
+          loadNodeRadios(),
+        ]);
+        expect(
+          sessions.getPlaybackSession("single")?.channels[0].radio
+        ).toBeNull();
+        expect(sessions.getPlaybackSession("dj")?.channels[0].radio).toBeNull();
+      },
+    };
+    await boots[scenario]();
   });
 } else {
   test.each(scenarios)("mode boot: %s", async (pageScenario) => {

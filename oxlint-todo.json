@@ -81,9 +81,6 @@
     "apps/radio/src/lib/player/node-engine.ts",
     "apps/radio/src/lib/rate-limit.ts"
   ],
-  "complexity": [
-    "apps/radio/src/components/radio/radio-mode-loader.test.ts"
-  ],
   "no-console": [
     "apps/radio/src/lib/collections/migrations/multiple-to-node.test.ts"
   ],
@@ -245,7 +242,6 @@
     "apps/radio/src/components/radio/node/react-compiler.test.ts",
     "apps/radio/src/components/radio/node/source-strip.test.tsx",
     "apps/radio/src/components/radio/node/split-nodes.test.tsx",
-    "apps/radio/src/components/radio/radio-mode-loader.test.ts",
     "apps/radio/src/components/radio/song-line.test.tsx",
     "apps/radio/src/components/root/toast-layers.test.tsx",
     "apps/radio/src/components/settings/audio-settings.test.tsx",

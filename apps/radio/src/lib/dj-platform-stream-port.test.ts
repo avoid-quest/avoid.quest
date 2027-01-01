@@ -55,6 +55,29 @@ const spotifyPlaylist: Radio = {
   streamUrl: "https://media.example/first.webm",
 };
 
+const askFailing = (category: "dependency" | "network") =>
+  resolveDjPlatformStreamUrl(
+    {
+      canonicalUrl: "https://soundcloud.com/artist/track",
+      platform: "soundcloud",
+      radio: { name: "Track", streamUrl: "https://media.example/old.mp3" },
+    },
+    {
+      resolvePlatformItem: () =>
+        Promise.reject(
+          fromProblemError({
+            category,
+            code: "SOUNDCLOUD_ITEM_LOAD_FAILED",
+            message: "HTTP request failed",
+            requestId: "request",
+            status: 502,
+          })
+        ),
+    }
+  );
+
+const pageOf = (name: string) => `https://soundcloud.com/artist/${name}`;
+
 describe("DJ platform stream port", () => {
   test("resolves lazy YouTube IDs through the browser client", async () => {
     const resolveStream = mock(() =>
@@ -305,30 +328,10 @@ describe("DJ platform stream port", () => {
   });
 
   test("a platform that Radio's server can't reach may still have the track, one that says no hasn't", async () => {
-    const ask = (category: "dependency" | "network") =>
-      resolveDjPlatformStreamUrl(
-        {
-          canonicalUrl: "https://soundcloud.com/artist/track",
-          platform: "soundcloud",
-          radio: { name: "Track", streamUrl: "https://media.example/old.mp3" },
-        },
-        {
-          resolvePlatformItem: () =>
-            Promise.reject(
-              fromProblemError({
-                category,
-                code: "SOUNDCLOUD_ITEM_LOAD_FAILED",
-                message: "HTTP request failed",
-                requestId: "request",
-                status: 502,
-              })
-            ),
-        }
-      );
-    await expect(ask("network")).rejects.toBeInstanceOf(
+    await expect(askFailing("network")).rejects.toBeInstanceOf(
       PlatformUnreachableError
     );
-    expect(await ask("dependency")).toBeNull();
+    expect(await askFailing("dependency")).toBeNull();
   });
 
   test("fails canonical refresh closed when platform resolution fails", async () => {
@@ -368,7 +371,6 @@ describe("DJ platform stream port", () => {
       },
       streamUrl: "https://media.example/second.mp3",
     });
-    const pageOf = (name: string) => `https://soundcloud.com/artist/${name}`;
     const refresh = async (deck: Radio, names: string[]) => {
       const tracks = names.map((name, index) => {
         // A second song of that name has a page of its own.

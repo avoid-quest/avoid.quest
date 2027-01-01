@@ -153,44 +153,44 @@ describe("seriesToParallel (P)", () => {
   });
 });
 
-describe("seriesToParallel (P): large patches", () => {
-  /** The series patch with filler stations cabled to Speakers and two outputs. */
-  function withCables(total: number): NodeGraph {
-    const targets = ["speakers", "out-1", "out-2"];
-    const fillers = Array.from(
-      { length: total - series.edges.length },
-      (_, index) => ({
-        source: `s${Math.floor(index / targets.length)}`,
-        target: targets[index % targets.length] ?? "speakers",
-      })
-    );
-    const stations = [...new Set(fillers.map(({ source }) => source))];
-    return nodeGraphSchema.parse({
-      ...series,
-      edges: [
-        ...series.edges,
-        ...fillers.map(({ source, target }) => audio(source, target)),
-      ],
-      nodes: [
-        ...series.nodes,
-        ...stations.map((id, index) => ({
-          data: {
-            radio: { id, name: id, streamUrl: `https://${id}.test` },
-          },
-          id,
-          position: { x: 0, y: 200 * (index + 1) },
-          type: "station",
-        })),
-        ...["out-1", "out-2"].map((id) => ({
-          data: { deviceId: id, deviceLabel: id },
-          id,
-          position: { x: 1600, y: 200 },
-          type: "deviceOut",
-        })),
-      ],
-    });
-  }
+/** The series patch with filler stations cabled to Speakers and two outputs. */
+function withCables(total: number): NodeGraph {
+  const targets = ["speakers", "out-1", "out-2"];
+  const fillers = Array.from(
+    { length: total - series.edges.length },
+    (_, index) => ({
+      source: `s${Math.floor(index / targets.length)}`,
+      target: targets[index % targets.length] ?? "speakers",
+    })
+  );
+  const stations = [...new Set(fillers.map(({ source }) => source))];
+  return nodeGraphSchema.parse({
+    ...series,
+    edges: [
+      ...series.edges,
+      ...fillers.map(({ source, target }) => audio(source, target)),
+    ],
+    nodes: [
+      ...series.nodes,
+      ...stations.map((id, index) => ({
+        data: {
+          radio: { id, name: id, streamUrl: `https://${id}.test` },
+        },
+        id,
+        position: { x: 0, y: 200 * (index + 1) },
+        type: "station",
+      })),
+      ...["out-1", "out-2"].map((id) => ({
+        data: { deviceId: id, deviceLabel: id },
+        id,
+        position: { x: 1600, y: 200 },
+        type: "deviceOut",
+      })),
+    ],
+  });
+}
 
+describe("seriesToParallel (P): large patches", () => {
   test("adds three cables past the former 64-cable cap", () => {
     const result = seriesToParallel(withCables(64), both);
     expect(result.ok).toBe(true);

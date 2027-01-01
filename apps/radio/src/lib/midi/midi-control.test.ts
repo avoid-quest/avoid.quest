@@ -335,6 +335,13 @@ test("MIDI learn publishes a held note's release to Node modulation", async () =
   }
 });
 
+const savedOn = (control: number, targetId: string) => ({
+  channel: 0,
+  control,
+  targetId,
+  type: "cc" as const,
+});
+
 describe("MidiControl", () => {
   test("synchronizes mapping transforms with target lookup and persistence", () => {
     const persistence = new MemoryPersistence({
@@ -995,12 +1002,6 @@ describe("MidiControl", () => {
   });
 
   test("a mapping saved while a knob had another name follows it, once the effect is there", () => {
-    const savedOn = (control: number, targetId: string) => ({
-      channel: 0,
-      control,
-      targetId,
-      type: "cc" as const,
-    });
     const persistence = new MemoryPersistence({
       state: {
         activePresetId: null,

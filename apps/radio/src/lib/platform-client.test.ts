@@ -31,6 +31,14 @@ function rangedAudioResponse(body: BodyInit | null = new Uint8Array([0])) {
   });
 }
 
+const oneByte = () =>
+  Promise.resolve(
+    new Response(new Uint8Array([0]), {
+      headers: { "Content-Type": "audio/mpeg" },
+      status: 206,
+    })
+  );
+
 describe("preparePlatformItem", () => {
   test("keeps only the live Bandcamp relay", () => {
     expect(BANDCAMP_RELAY_BASE_URLS).toEqual(["https://seep.eu.org/"]);
@@ -86,16 +94,8 @@ describe("preparePlatformItem", () => {
   });
 
   test("accepts exactly one byte without Content-Length when CORS hides Content-Range", async () => {
-    const fetchImpl = () =>
-      Promise.resolve(
-        new Response(new Uint8Array([0]), {
-          headers: { "Content-Type": "audio/mpeg" },
-          status: 206,
-        })
-      );
-
     await expect(
-      selectBandcampRelayBaseUrl(BANDCAMP_STREAM, { fetchImpl })
+      selectBandcampRelayBaseUrl(BANDCAMP_STREAM, { fetchImpl: oneByte })
     ).resolves.toBe(BANDCAMP_RELAY_BASE_URLS[0]);
   });
 

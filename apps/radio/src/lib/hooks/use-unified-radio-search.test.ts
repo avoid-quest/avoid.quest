@@ -126,11 +126,12 @@ test("buffering changes update the probe policy without restarting discovery", a
   expect(cancel).not.toHaveBeenCalled();
 });
 
+function Surface({ enabled }: { enabled: boolean }) {
+  useUnifiedRadioSearch("rome", [], enabled);
+  return null;
+}
+
 test("closing the surface cancels the current lifecycle and reopening starts a fresh search", async () => {
-  function Surface({ enabled }: { enabled: boolean }) {
-    useUnifiedRadioSearch("rome", [], enabled);
-    return null;
-  }
   const view = render(createElement(Surface, { enabled: true }));
   await act(async () => {});
   view.rerender(createElement(Surface, { enabled: false }));

@@ -109,6 +109,13 @@ test("in DJ mode the title names both decks", () => {
   expect(document.title).toBe(`KEXP${RADIO_DOCUMENT_TITLE_SUFFIX}`);
 });
 
+const show = (title: string) => ({
+  expiresAt: 1,
+  isLive: true,
+  sampledAt: 0,
+  title,
+});
+
 describe("what is on", () => {
   const radio: Radio = {
     id: "kexp",
@@ -116,12 +123,6 @@ describe("what is on", () => {
     name: "KEXP",
     streamUrl: "https://radio.example/kexp.mp3",
   };
-  const show = (title: string) => ({
-    expiresAt: 1,
-    isLive: true,
-    sampledAt: 0,
-    title,
-  });
 
   afterEach(() => {
     modes.tellOnAir = undefined;

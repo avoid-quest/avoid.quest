@@ -54,6 +54,11 @@ describe("loadRootSyncChanges", () => {
   });
 });
 
+// Another test may have left a mode in the settings whose session is gone.
+const startNothing = () => Promise.resolve();
+
+const there = () => Promise.resolve();
+
 describe("initializeRootCollections", () => {
   afterEach(() => {
     jest.useRealTimers();
@@ -65,16 +70,16 @@ describe("initializeRootCollections", () => {
       screen = Promise.withResolvers();
       return screen.promise;
     });
-    // Another test may have left a mode in the settings whose session is gone.
-    const start = () => Promise.resolve();
-    await initializeRootCollections(false, loadScreen, start);
+    await initializeRootCollections(false, loadScreen, startNothing);
     expect(loadScreen).toHaveBeenCalledTimes(1);
 
     jest.useFakeTimers();
     let isDone = false;
-    const home = initializeRootCollections(true, loadScreen, start).then(() => {
-      isDone = true;
-    });
+    const home = initializeRootCollections(true, loadScreen, startNothing).then(
+      () => {
+        isDone = true;
+      }
+    );
     await jest.advanceTimersByTimeAsync(20);
     expect(loadScreen).toHaveBeenCalledTimes(2);
     expect(isDone).toBe(false);
@@ -88,7 +93,6 @@ describe("initializeRootCollections", () => {
     await settingsCollection.stateWhenReady();
     const before = getSettings()?.player.mode ?? "single";
     const start = mock((_mode: string) => Promise.resolve());
-    const there = () => Promise.resolve();
     try {
       setPlayerMode("dj");
       await initializeRootCollections(true, there, start);

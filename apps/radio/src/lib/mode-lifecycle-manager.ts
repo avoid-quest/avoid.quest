@@ -83,12 +83,13 @@ function createLifecycle(
   load: () => Promise<Pick<ModeLifecycle, "activate" | "deactivate">>
 ): ModeLifecycle {
   let phase: ModePhase = "inactive";
+  let playback: Pick<ModeLifecycle, "activate" | "deactivate"> | undefined;
 
   return {
     async activate() {
       phase = "activating";
       try {
-        const playback = await load();
+        playback = await load();
         await playback.activate();
         phase = "active";
       } catch (error) {
@@ -97,9 +98,11 @@ function createLifecycle(
       }
     },
     async deactivate() {
+      if (!playback) {
+        return;
+      }
       phase = "deactivating";
       try {
-        const playback = await load();
         await playback.deactivate();
         phase = "inactive";
       } catch (error) {

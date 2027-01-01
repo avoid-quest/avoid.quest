@@ -4,7 +4,7 @@ import { applySyncChanges } from "@/lib/collections/radios";
 import type { SyncChanges } from "@/lib/collections/radios";
 import { getSettings } from "@/lib/collections/settings";
 import { delay } from "@/lib/delay";
-import { startMode } from "@/lib/mode-lifecycle-boot";
+import { followSavedMode } from "@/lib/mode-lifecycle-boot";
 import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 
 export { createRootQueryClient } from "./root-query-client";
@@ -12,7 +12,7 @@ export { createRootQueryClient } from "./root-query-client";
 export async function initializeRootCollections(
   isHome = true,
   loadScreen: (mode: unknown) => Promise<unknown> = preloadRadioMode,
-  start = startMode
+  start = followSavedMode
 ): Promise<SyncChanges | null> {
   let screen: Promise<boolean> | undefined;
   const syncChanges = await initializeCriticalCollections(() => {

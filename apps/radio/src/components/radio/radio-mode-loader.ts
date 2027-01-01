@@ -1,3 +1,5 @@
+import { Store } from "@tanstack/react-store";
+
 import type { Radio } from "@/lib/audio";
 import { preparePlaybackSessions } from "@/lib/collections/initialize";
 import { loadOnce } from "@/lib/load-once";
@@ -6,27 +8,25 @@ import { normalizePlayerMode } from "@/lib/normalize-player-mode";
 import type { PlayerMode } from "@/lib/normalize-player-mode";
 
 type ModeScreen = React.ComponentType<{ radios?: Radio[] }>;
-export type LoadedMode = {
-  default: ModeScreen;
-  requests: ModeLifecycleRequests;
-};
 
-export const loadedModes: Partial<Record<PlayerMode, ModeScreen>> = {};
+export const modeScreensStore = new Store<
+  Partial<Record<PlayerMode, ModeScreen>>
+>({});
 
 const loadMode = (
   mode: PlayerMode,
   importScreen: () => Promise<ModeScreen>,
   importPlayer: () => Promise<unknown>
 ) =>
-  loadOnce(async (): Promise<LoadedMode> => {
+  loadOnce(async (): Promise<ModeLifecycleRequests> => {
     const [screen, { modeLifecycleRequests }] = await Promise.all([
       importScreen(),
       import("@/lib/mode-lifecycle-requests"),
       importPlayer(),
       preparePlaybackSessions(),
     ]);
-    loadedModes[mode] = screen;
-    return { default: screen, requests: modeLifecycleRequests };
+    modeScreensStore.setState((screens) => ({ ...screens, [mode]: screen }));
+    return modeLifecycleRequests;
   });
 
 const preloadCanvasUnlessOnPhone = () => {
@@ -40,7 +40,7 @@ const preloadCanvasUnlessOnPhone = () => {
   }
 };
 
-const loaders: Record<PlayerMode, () => Promise<LoadedMode>> = {
+const loaders: Record<PlayerMode, () => Promise<ModeLifecycleRequests>> = {
   dj: loadMode(
     "dj",
     () => import("./dj/dj-player").then((module) => module.DjPlayer),
@@ -61,5 +61,6 @@ const loaders: Record<PlayerMode, () => Promise<LoadedMode>> = {
   ),
 };
 
-export const preloadRadioMode = (mode: unknown): Promise<LoadedMode> =>
-  loaders[normalizePlayerMode(mode)]();
+export const preloadRadioMode = (
+  mode: unknown
+): Promise<ModeLifecycleRequests> => loaders[normalizePlayerMode(mode)]();

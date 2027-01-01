@@ -262,7 +262,10 @@ if (scenario) {
         ).mockRejectedValueOnce(new Error("read failed"));
         await expect(
           Promise.all([loadSingleRadio(), loadDjPlayer()])
-        ).rejects.toThrow("read failed");
+        ).rejects.toMatchObject({
+          cause: new Error("read failed"),
+          safeMessage: "What was saved in this browser couldn't be read",
+        });
         read.mockRestore();
         expect(sessions.playbackSessionsCollection.state.size).toBe(0);
         await Promise.all([
@@ -296,7 +299,11 @@ if (scenario) {
         try {
           await expect(
             Promise.all([loadSingleRadio(), loadDjPlayer()])
-          ).rejects.toThrow("storage full");
+          ).rejects.toMatchObject({
+            cause: expect.objectContaining({
+              message: expect.stringContaining("storage full"),
+            }),
+          });
           expect(snapshot()).toEqual(before);
           expect(
             localStorage.getItem(sessions.PLAYBACK_SESSIONS_STORAGE_KEY)

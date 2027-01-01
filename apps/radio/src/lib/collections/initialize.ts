@@ -1,3 +1,6 @@
+import { AppError } from "@avoid.quest/error";
+
+import { whyNotSaved } from "@/lib/browser-storage";
 import { loadOnce } from "@/lib/load-once";
 
 import { initializeRadios, radiosCollection } from "./radios";
@@ -30,9 +33,19 @@ let radiosInitialization: Promise<unknown> | undefined;
 
 /** Apply page-load restoration once, shared by independently loaded views. */
 export const preparePlaybackSessions = loadOnce(async (): Promise<void> => {
-  const [{ initializePlaybackSessions }] = await Promise.all([
-    import("./playback-sessions"),
-    radiosInitialization,
-  ]);
-  await initializePlaybackSessions();
+  const { initializePlaybackSessions } = await import("./playback-sessions");
+  try {
+    await radiosInitialization;
+    await initializePlaybackSessions();
+  } catch (cause) {
+    throw new AppError({
+      category: "unknown",
+      cause,
+      code: "SAVED_SESSIONS",
+      safeMessage: whyNotSaved(
+        cause,
+        "What was saved in this browser couldn't be read"
+      ),
+    });
+  }
 });

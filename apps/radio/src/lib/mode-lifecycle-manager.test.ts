@@ -155,12 +155,20 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  const { dj, node, single } = createModeLifecycleRegistry();
-  await Promise.all([dj, node, single].map((mode) => mode.deactivate()));
+  await Promise.all(
+    Object.values(opened ?? {}).map((mode) => mode.deactivate())
+  );
+  opened = undefined;
   await resetPlaybackSessions();
   await resetSettings();
   resetAllPlaybackRuntime();
 });
+
+let opened: ReturnType<typeof createModeLifecycleRegistry> | undefined;
+const realModes = () => {
+  opened = createModeLifecycleRegistry();
+  return opened;
+};
 
 const lifecycle = (): ModeLifecycle => ({
   activate: mock(() => Promise.resolve()),
@@ -270,7 +278,7 @@ describe("mode lifecycle manager", () => {
       const manager = createModeManager({
         commitMode,
         initialMode: entry === "startup" ? null : "single",
-        lifecycles: createModeLifecycleRegistry(),
+        lifecycles: realModes(),
       });
       if (entry === "startup") {
         insertSettings("dj");
@@ -306,7 +314,7 @@ describe("mode lifecycle manager", () => {
     const manager = createModeManager({
       commitMode,
       initialMode: "single",
-      lifecycles: createModeLifecycleRegistry(),
+      lifecycles: realModes(),
     });
     await manager.switchTo("node");
     expect(onChannels()).toContain("n:station-1");
@@ -341,7 +349,7 @@ describe("mode lifecycle manager", () => {
     const manager = createModeManager({
       commitMode,
       initialMode: "single",
-      lifecycles: createModeLifecycleRegistry(),
+      lifecycles: realModes(),
     });
 
     await expect(manager.switchTo("node")).rejects.toThrow(

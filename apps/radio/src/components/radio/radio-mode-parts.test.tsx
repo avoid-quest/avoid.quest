@@ -135,13 +135,16 @@ const openInAnotherProcess = async (
 };
 
 if (isPlayerMode(mode)) {
-  let isMissing = true;
+  const isNeverNeeded = entry === "never needed";
+  let isMissing = !isNeverNeeded;
+  let timesAsked = 0;
   Bun.plugin({
     name: "a file that can't be had",
     setup(build) {
       build.onLoad(
         { filter: new RegExp(`${RegExp.escape(missing)}$`, "u") },
         ({ path }) => {
+          timesAsked += 1;
           if (isMissing) {
             throw new TypeError("Failed to fetch dynamically imported module");
           }
@@ -162,9 +165,29 @@ if (isPlayerMode(mode)) {
   );
 
   test(`${mode} ${entry} without ${missing}`, async () => {
-    const { modes, modeTransitionStore } = await import("@/lib/player/current");
+    const { modes, modeTransitionStore, pausePlayer } =
+      await import("@/lib/player/current");
     const running = () => modeTransitionStore.state;
     const nothingIsOn = { currentMode: null, error: null, phase: "inactive" };
+
+    if (isNeverNeeded) {
+      await waitFor(() => expect(running()).toEqual(isOn("single")));
+      press("Node");
+      await waitFor(() => expect(running()).toEqual(isOn("node")));
+      await waitFor(() =>
+        expect(
+          view.getByRole("button", { name: "Single" }).hasAttribute("disabled")
+        ).toBe(false)
+      );
+      press("Single");
+      await waitFor(() => expect(running()).toEqual(isOn("single")));
+      pausePlayer();
+      const { createModeLifecycleRegistry } =
+        await import("@/lib/mode-lifecycle-manager");
+      await createModeLifecycleRegistry()[mode].deactivate();
+      expect(timesAsked).toBe(0);
+      return;
+    }
 
     if (isOpening) {
       await view.findByText(`Couldn't load ${label} mode.`);
@@ -254,6 +277,7 @@ if (isPlayerMode(mode)) {
     ["switching", "screen", BESIDE_SINGLE],
     ["switching", "player", BESIDE_SINGLE],
     ["another tab", "player", BESIDE_SINGLE],
+    ["never needed", "player", ["dj"]],
   ] as const;
   test.each(cases)(
     "a mode starts whole or says that it can't load: %s without its %s",

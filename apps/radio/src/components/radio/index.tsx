@@ -1,58 +1,52 @@
-import { Suspense, useEffect, useState } from "react";
+import { useSelector } from "@tanstack/react-store";
+import { useEffect } from "react";
 
-import { LazyBoundary, lazyWithRetry } from "@/components/lazy-recovery";
-import type { Radio } from "@/lib/audio";
+import { LoadFailed } from "@/components/lazy-recovery";
 import { useEnabledRadios } from "@/lib/hooks/use-radios";
 import { usePlayerModeState } from "@/lib/hooks/use-settings";
 import {
   followSavedMode,
   modeLabels,
-  startMode,
+  modeWishStore,
+  retryMode,
 } from "@/lib/mode-lifecycle-boot";
-import type { PlayerMode } from "@/lib/normalize-player-mode";
 import { useModeTransitionSnapshot } from "@/lib/use-mode-transition-snapshot";
 
 import { RadioLoadingSkeleton } from "./radio-loading-skeleton";
-import { loadedModes, preloadRadioMode } from "./radio-mode-loader";
-
-const radioModeComponents = {
-  dj: lazyWithRetry(() => preloadRadioMode("dj")),
-  node: lazyWithRetry(() => preloadRadioMode("node")),
-  single: lazyWithRetry(() => preloadRadioMode("single")),
-};
-
-const afterDrawing = (start: () => Promise<void>) => {
-  const turn = setTimeout(() => void start(), 0);
-  return () => clearTimeout(turn);
-};
-
-function RadioMode({ mode, radios }: { mode: PlayerMode; radios: Radio[] }) {
-  // oxlint-disable-next-line react/hook-use-state -- It's made once and never set.
-  const [Component] = useState(
-    () => loadedModes[mode] ?? radioModeComponents[mode]
-  );
-
-  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player of the mode whose screen is there now, also after Retry
-  useEffect(() => afterDrawing(() => startMode(mode)), [mode]);
-
-  return <Component radios={radios} />;
-}
+import { modeScreensStore } from "./radio-mode-loader";
 
 export function Radios() {
   const radiosQuery = useEnabledRadios();
   const { mode, isReady, hasSettings } = usePlayerModeState();
   const transition = useModeTransitionSnapshot();
-  const runningMode =
-    transition.currentMode ?? transition.requestedMode ?? mode;
+  const wish = useSelector(modeWishStore);
+  const shownMode =
+    transition.currentMode ?? transition.requestedMode ?? wish.mode ?? mode;
+  const screens = useSelector(modeScreensStore);
+  const Screen = screens[shownMode];
 
-  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player, which follows a mode that another tab or a backup has set
-  useEffect(
-    () => (hasSettings ? afterDrawing(() => followSavedMode(mode)) : undefined),
-    [mode, hasSettings]
-  );
+  // oxlint-disable-next-line avoid/no-unreasoned-state-sync -- the player, which starts the mode that is saved, after its screen is drawn
+  useEffect(() => {
+    if (!hasSettings) {
+      return;
+    }
+    const turn = setTimeout(() => void followSavedMode(mode), 0);
+    return () => clearTimeout(turn);
+  }, [mode, hasSettings]);
 
   if (!(radiosQuery.isReady && isReady)) {
     return <RadioLoadingSkeleton mode={mode} phase="database" />;
+  }
+
+  if (wish.failure && !wish.isPending) {
+    return (
+      <LoadFailed
+        hint={wish.failure.hint}
+        label={modeLabels[shownMode]}
+        onRetry={() => void retryMode()}
+        retried={wish.failure.tries > 1}
+      />
+    );
   }
 
   if (transition.error && transition.currentMode === null) {
@@ -63,15 +57,9 @@ export function Radios() {
     );
   }
 
-  const enabledRadios = radiosQuery.data ?? [];
-
-  return (
-    <LazyBoundary key={runningMode} label={modeLabels[runningMode]}>
-      <Suspense
-        fallback={<RadioLoadingSkeleton mode={runningMode} phase="mode" />}
-      >
-        <RadioMode mode={runningMode} radios={enabledRadios} />
-      </Suspense>
-    </LazyBoundary>
+  return Screen ? (
+    <Screen radios={radiosQuery.data ?? []} />
+  ) : (
+    <RadioLoadingSkeleton mode={shownMode} phase="mode" />
   );
 }

@@ -943,9 +943,7 @@ describe("from raw localStorage", () => {
       restoreStateOnLoad: true,
     });
 
-    expect(result.errors).toContain(
-      "QuotaExceededError: The quota has been exceeded."
-    );
+    expect(result.errors).toContain("AppError: This browser's storage is full");
     expect(result.refusedSessionWrites).toBeLessThan(20);
     expect(result.storedSessionIds).toEqual(["multiple"]);
     expect(result.backup).toBeNull();

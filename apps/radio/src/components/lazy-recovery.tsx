@@ -82,6 +82,7 @@ type LoadFailedProps = {
   retried?: boolean;
   variant?: LoadFailedVariant;
   className?: string;
+  hint?: string;
 };
 
 // oxlint-disable-next-line shadcn/no-restyle -- kit: a small Button keeps 10 px at its ends; these two stand in one line with a sentence. Tighter ends would replace this.
@@ -90,20 +91,23 @@ const TIGHT = "px-2";
 // A reload stops playback, so it is only ever the listener's choice.
 const reload = () => window.location.reload();
 
-function LoadFailed({
+export function LoadFailed({
   label,
   onRetry,
   retried = false,
   variant = "panel",
   className,
+  hint: givenHint,
 }: LoadFailedProps) {
   const popoverId = useId();
   const message = retried
     ? `Couldn't load ${label}, even after retrying.`
     : `Couldn't load ${label}.`;
-  const hint = retried
-    ? "Reload to try again. Reloading stops playback."
-    : "Check your connection, then retry. Reloading stops playback.";
+  const hint =
+    givenHint ??
+    (retried
+      ? "Reload to try again. Reloading stops playback."
+      : "Check your connection, then retry. Reloading stops playback.");
 
   if (variant === "icon") {
     // A native popover opens centred in the top layer with no positioning

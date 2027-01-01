@@ -8,14 +8,16 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@avoid.quest/ui";
+import { useSelector } from "@tanstack/react-store";
 import { CableIcon, ListMusicIcon, SwordsIcon } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
 
 import { preloadRadioMode } from "@/components/radio/radio-mode-loader";
-import { waitForSettings } from "@/lib/collections/settings";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { loadModeOrTell } from "@/lib/mode-lifecycle-boot";
+import {
+  chooseMode,
+  isModeLocked,
+  modeWishStore,
+} from "@/lib/mode-lifecycle-boot";
 import { isPlayerMode, normalizePlayerMode } from "@/lib/normalize-player-mode";
 import { playerModes } from "@/lib/types";
 import { useModeTransitionSnapshot } from "@/lib/use-mode-transition-snapshot";
@@ -33,38 +35,9 @@ const prefetchMode = (mode: string) => {
 export function ModeSelect({ className }: { className?: string }) {
   const { data: settings, isReady } = useSettings();
   const modeTransition = useModeTransitionSnapshot();
-  const isTransitioning =
-    modeTransition.phase === "activating" ||
-    modeTransition.phase === "deactivating";
-
-  const [requestedMode, setRequestedMode] = useState<string | null>(null);
-  const isLocked =
-    requestedMode !== null ||
-    (isTransitioning && modeTransition.currentMode !== null);
-  const pendingMode =
-    requestedMode ?? (isTransitioning ? modeTransition.requestedMode : null);
-
-  const handleModeChange = async (values: string[]) => {
-    const [value] = values;
-    if (!isPlayerMode(value) || isLocked) {
-      return;
-    }
-
-    setRequestedMode(value);
-    const requests = await loadModeOrTell(
-      value,
-      () => void handleModeChange(values)
-    );
-    try {
-      if (requests && !settings) {
-        await waitForSettings();
-      }
-      await requests?.requestMode(value);
-    } catch {
-      toast.error("Couldn't switch mode");
-    }
-    setRequestedMode(null);
-  };
+  const wish = useSelector(modeWishStore);
+  const isLocked = isModeLocked(wish, modeTransition);
+  const pendingMode = wish.isPending ? wish.mode : null;
 
   if (!isReady) {
     return <Skeleton className={cn("h-7 w-full max-w-xs", className)} />;
@@ -79,7 +52,11 @@ export function ModeSelect({ className }: { className?: string }) {
     <ToggleGroup
       aria-label="Playback mode"
       className={cn("w-full max-w-xs", className)}
-      onValueChange={handleModeChange}
+      onValueChange={([value]: string[]) => {
+        if (isPlayerMode(value)) {
+          void chooseMode(value);
+        }
+      }}
       size="sm"
       spacing={0}
       value={activeMode ? [activeMode] : []}

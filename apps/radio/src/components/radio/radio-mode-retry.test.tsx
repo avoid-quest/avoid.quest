@@ -28,15 +28,18 @@ if (process.env.AVOID_QUEST_RENDER_RETRY_MODE) {
   let canLoad = false;
   const { modeLifecycleRequests } =
     await import("@/lib/mode-lifecycle-requests");
-  const load = mock((_mode: unknown) =>
-    canLoad
-      ? Promise.resolve({
-          default: () => <div>Mode ready</div>,
-          requests: modeLifecycleRequests,
-        })
-      : Promise.reject(new Error("Temporary preparation failure"))
-  );
   const loader = await import("./radio-mode-loader");
+  const show = (text: string) =>
+    loader.modeScreensStore.setState(() => ({
+      [mode]: () => <div>{text}</div>,
+    }));
+  const load = mock((_mode: unknown) => {
+    if (!canLoad) {
+      return Promise.reject(new Error("Temporary preparation failure"));
+    }
+    show("Mode ready");
+    return Promise.resolve(modeLifecycleRequests);
+  });
   spyOn(loader, "preloadRadioMode").mockImplementation(load);
   const start = spyOn(
     modeLifecycleRequests,
@@ -59,13 +62,13 @@ if (process.env.AVOID_QUEST_RENDER_RETRY_MODE) {
   const settle = () => act(() => jest.advanceTimersByTimeAsync(50));
 
   test(`${mode} draws at once what is there already`, () => {
-    loader.loadedModes[mode] = () => <div>Mode there</div>;
+    show("Mode there");
     try {
       const view = render(<Radios />);
       expect(view.container.textContent).toBe("Mode there");
       expect(load).not.toHaveBeenCalled();
     } finally {
-      delete loader.loadedModes[mode];
+      loader.modeScreensStore.setState(() => ({}));
       cleanup();
     }
   });
@@ -102,6 +105,7 @@ if (process.env.AVOID_QUEST_RENDER_RETRY_MODE) {
       expect(await view.findByText("Mode ready")).toBeDefined();
       expect(view.queryByRole("alert")).toBeNull();
       await settle();
+      expect(load).toHaveBeenCalledTimes(3);
       expect(start.mock.calls).toEqual([[mode]]);
       expect(captureError).toHaveBeenCalledTimes(2);
     } finally {

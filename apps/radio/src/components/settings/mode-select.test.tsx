@@ -64,12 +64,13 @@ const storeMode = async (mode: string | null) => {
 const loader = await import("@/components/radio/radio-mode-loader");
 const { modeLifecycleRequests } = await import("@/lib/mode-lifecycle-requests");
 const { modeTransitionStore } = await import("@/lib/player/current");
+const { modeWishStore } = await import("@/lib/mode-lifecycle-boot");
+const noWish = modeWishStore.state;
 const preload = spyOn(loader, "preloadRadioMode");
-const screen = { default: () => null, requests: modeLifecycleRequests };
 let ModeSelect: (typeof import("./mode-select"))["ModeSelect"];
 
 beforeAll(async () => {
-  preload.mockResolvedValue(screen);
+  preload.mockResolvedValue(modeLifecycleRequests);
   ({ ModeSelect } = await import("./mode-select"));
 });
 afterAll(() => preload.mockRestore());
@@ -82,10 +83,11 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  modeWishStore.setState(() => noWish);
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
   preload.mockReset();
-  preload.mockResolvedValue(screen);
+  preload.mockResolvedValue(modeLifecycleRequests);
   if (getSettings()) {
     settingsCollection.delete(SETTINGS_ID);
   }
@@ -167,10 +169,15 @@ test("a mode loads from the touch on, and isn't asked for before all of it is th
     modeLifecycleRequests,
     "requestMode"
   ).mockResolvedValue();
+  const synchronizeMode = spyOn(
+    modeLifecycleRequests,
+    "synchronizeMode"
+  ).mockResolvedValue();
   const report = spyOn(errorSdk, "captureError").mockReturnValue(undefined);
   const tell = spyOn(toast, "error").mockReturnValue("");
+  const dismiss = spyOn(toast, "dismiss").mockReturnValue("");
   await storeMode("single");
-  const loading = Promise.withResolvers<typeof screen>();
+  const loading = Promise.withResolvers<typeof modeLifecycleRequests>();
   preload.mockReturnValue(loading.promise);
   const view = render(<ModeSelect />);
   const dj = view.getByRole("button", { name: "DJ" });
@@ -181,6 +188,7 @@ test("a mode loads from the touch on, and isn't asked for before all of it is th
   await settle();
   expect(requestMode).not.toHaveBeenCalled();
   expect(dj.getAttribute("aria-busy")).toBe("true");
+  preload.mockResolvedValue(modeLifecycleRequests);
   loading.reject(new TypeError("Failed to fetch"));
   await settle();
   expect(requestMode).not.toHaveBeenCalled();
@@ -188,12 +196,13 @@ test("a mode loads from the touch on, and isn't asked for before all of it is th
   expect(report).toHaveBeenCalledTimes(1);
   expect(tell).toHaveBeenCalledTimes(1);
 
-  preload.mockResolvedValue(screen);
   fireEvent.click(dj);
   await settle();
   expect(requestMode.mock.calls).toEqual([["dj"]]);
   expect(tell).toHaveBeenCalledTimes(1);
   requestMode.mockRestore();
+  synchronizeMode.mockRestore();
   report.mockRestore();
   tell.mockRestore();
+  dismiss.mockRestore();
 });

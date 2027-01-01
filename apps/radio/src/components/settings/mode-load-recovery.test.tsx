@@ -64,8 +64,9 @@ if (scenario) {
   lifecycles.dj.activate.mockImplementation(() =>
     Promise.reject(new Error("The audio engine could not start"))
   );
+  const isSinglePlaying = scenario === "switch" || scenario === "moved on";
   const manager = createModeManager({
-    initialMode: scenario === "switch" ? "single" : null,
+    initialMode: isSinglePlaying ? "single" : null,
     lifecycles,
   });
   const showWhatRuns = () => modeTransitionStore.setState(manager.getSnapshot);
@@ -73,15 +74,24 @@ if (scenario) {
   showWhatRuns();
   const requests = createModeLifecycleRequests({ manager });
   await initializeSettings();
-  setPlayerMode(scenario === "switch" ? "single" : "dj");
+  setPlayerMode(isSinglePlaying ? "single" : "dj");
   const loader = await import("../radio/radio-mode-loader");
   const names = { dj: "DJ", node: "Node", single: "Single" };
-  const load = spyOn(loader, "preloadRadioMode").mockImplementation((mode) =>
-    Promise.resolve({
-      default: () => <p>{names[normalizePlayerMode(mode)]} player</p>,
-      requests,
-    })
-  );
+  const missing = new Set<unknown>();
+  const load = (mode: unknown) => {
+    if (missing.has(mode)) {
+      return Promise.reject(new TypeError("Failed to fetch"));
+    }
+    const loaded = normalizePlayerMode(mode);
+    loader.modeScreensStore.setState((screens) => ({
+      ...screens,
+      [loaded]: () => <p>{names[loaded]} player</p>,
+    }));
+    return Promise.resolve(requests);
+  };
+  spyOn(loader, "preloadRadioMode").mockImplementation(load);
+  const { initializeRootCollections } =
+    await import("@/lib/root/root-bootstrap");
   const { ModeSelect } = await import("./mode-select");
   const { Radios } = await import("../radio");
   const notices = spyOn(toast, "error");
@@ -90,7 +100,7 @@ if (scenario) {
 
   const openPage = async () => {
     await playbackSessionsCollection.stateWhenReady();
-    for (const id of ["dj", "single"] as const) {
+    for (const id of ["dj", "node", "single"] as const) {
       playbackSessionsCollection.insert({
         activeChannelId: null,
         channels: [],
@@ -100,6 +110,7 @@ if (scenario) {
         masterVolume: 1,
       });
     }
+    await initializeRootCollections();
     const view = render(
       <>
         <ModeSelect />
@@ -131,6 +142,10 @@ if (scenario) {
       });
       expect(lifecycles.dj.activate).toHaveBeenCalledTimes(1);
       expect(notices).not.toHaveBeenCalled();
+      expect(reports).toHaveBeenCalledTimes(1);
+
+      await act(() => Bun.sleep(50));
+      expect(lifecycles.dj.activate).toHaveBeenCalledTimes(1);
       expect(reports).toHaveBeenCalledTimes(1);
 
       const activation = Promise.withResolvers<void>();
@@ -170,17 +185,54 @@ if (scenario) {
       expect(reports).toHaveBeenCalledTimes(1);
       cleanup();
     });
+  } else if (scenario === "moved on") {
+    test("there is one message at a time, and it goes, as does its Try again, when one moves on", async () => {
+      const { modeGroup, view } = await openPage();
+      await view.findByText("Single player");
+      const dj = modeGroup.getByRole("button", { name: "DJ" });
+      missing.add("dj");
+      const messages = () => view.queryAllByText("Couldn't load DJ mode");
+
+      fireEvent.click(dj);
+      await waitFor(() => expect(messages()).toHaveLength(1));
+      fireEvent.click(dj);
+      await waitFor(() => expect(notices).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(messages()).toHaveLength(1));
+      expect(reports).toHaveBeenCalledTimes(2);
+
+      const starting = Promise.withResolvers<void>();
+      lifecycles.node.activate.mockImplementation(() => starting.promise);
+      const tryAgain = view.getByRole("button", { name: "Try again" });
+      fireEvent.click(modeGroup.getByRole("button", { name: "Node" }));
+      await waitFor(() =>
+        expect(manager.getSnapshot().requestedMode).toBe("node")
+      );
+      missing.delete("dj");
+      fireEvent.click(tryAgain);
+      await waitFor(() => expect(messages()).toHaveLength(0));
+      starting.resolve();
+      await waitFor(() =>
+        expect(manager.getSnapshot()).toEqual({
+          currentMode: "node",
+          error: null,
+          phase: "active",
+          requestedMode: null,
+        })
+      );
+      await view.findByText("Node player");
+      expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
+      expect(lifecycles.dj.activate).not.toHaveBeenCalled();
+      expect(notices).toHaveBeenCalledTimes(2);
+      expect(reports).toHaveBeenCalledTimes(2);
+      cleanup();
+    });
   } else {
     test("a mode that can't be loaded leaves the one that plays, its screen and its toggle alone", async () => {
       const { modeGroup, view } = await openPage();
       const player = await view.findByText("Single player");
       const dj = modeGroup.getByRole("button", { name: "DJ" });
       const single = modeGroup.getByRole("button", { name: "Single" });
-      load.mockImplementation((mode) =>
-        mode === "dj"
-          ? Promise.reject(new TypeError("Failed to fetch"))
-          : Promise.resolve({ default: () => null, requests })
-      );
+      missing.add("dj");
 
       fireEvent.click(dj);
       await view.findByText("Couldn't load DJ mode");
@@ -214,7 +266,7 @@ if (scenario) {
     });
   }
 } else {
-  test.each(["switch", "startup", "another tab"])(
+  test.each(["switch", "moved on", "startup", "another tab"])(
     "a mode that fails leaves the page usable: %s",
     async (entry) => {
       const child = Bun.spawn([process.execPath, "test", import.meta.path], {

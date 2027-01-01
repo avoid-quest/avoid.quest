@@ -9,7 +9,7 @@ export function SeekableProgress({
   position,
   onSeek,
 }: {
-  /** Keeps the bar's place while its length isn't known. */
+  /** Nobody can seek: the track isn't open yet, or nobody knows how long it is. */
   disabled?: boolean;
   duration: number;
   position: number;
@@ -18,7 +18,8 @@ export function SeekableProgress({
   return (
     <div className="w-full">
       <SeekBar
-        duration={disabled ? undefined : duration}
+        disabled={disabled}
+        duration={duration}
         label="Seek position"
         onSeek={(second) => onSeek?.(second)}
         time={() => position}

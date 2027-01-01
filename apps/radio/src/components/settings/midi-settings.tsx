@@ -99,15 +99,17 @@ function MappingRow({
         {isLearningTarget ? "Move a control…" : formatMapping(mapping)}
       </span>
       {isLearningTarget ? (
-        <Button
-          aria-label={`Cancel learning ${target}`}
-          className="w-14 animate-pulse"
-          onClick={onStopLearn}
-          size="sm"
-          variant="destructive"
-        >
-          Cancel
-        </Button>
+        <div className="flex animate-pulse">
+          <Button
+            aria-label={`Cancel learning ${target}`}
+            className="w-14"
+            onClick={onStopLearn}
+            size="sm"
+            variant="destructive"
+          >
+            Cancel
+          </Button>
+        </div>
       ) : (
         <Button
           aria-label={`Learn ${target}`}

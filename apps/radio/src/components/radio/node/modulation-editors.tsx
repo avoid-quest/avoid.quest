@@ -70,7 +70,8 @@ function usePattern<T>(value: T, onChange: (next: T) => void) {
   };
 }
 
-const FIELD = "w-14 rounded border bg-background px-1.5 py-1 md:text-xs";
+// oxlint-disable-next-line shadcn/no-restyle -- kit: an Input is as round and wide as a form wants it; these hold two figures in a node. A compact Input would replace this.
+const FIELD = "w-14 rounded bg-background px-1.5 md:text-xs";
 
 export function StepsEditor({
   values: authoredValues,

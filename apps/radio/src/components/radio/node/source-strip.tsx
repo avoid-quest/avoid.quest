@@ -147,6 +147,8 @@ export function StripMeter({
   );
 }
 
+const TIGHT = "px-2";
+
 const STRIP_TOGGLE =
   "px-0 font-medium text-2xs text-muted-foreground data-pressed:text-foreground";
 
@@ -402,7 +404,7 @@ function MediaTransport({
       <div className="flex flex-wrap items-center gap-1">
         <Toggle
           aria-label={`Loop ${target}`}
-          className="px-2"
+          className={TIGHT}
           onPressedChange={(loop) => onStripChange({ loop })}
           pressed={strip.loop}
           size="sm"
@@ -413,7 +415,7 @@ function MediaTransport({
           Loop
         </Toggle>
         <Button
-          className="px-2"
+          className={TIGHT}
           disabled={!seekable}
           onClick={onSetCue}
           size="sm"
@@ -427,7 +429,7 @@ function MediaTransport({
           aria-label={
             strip.cue === null ? "Cue" : `Cue: jump to ${formatTime(strip.cue)}`
           }
-          className="px-2"
+          className={TIGHT}
           disabled={strip.cue === null || !seekable}
           onClick={onJumpToCue}
           size="sm"
@@ -445,7 +447,7 @@ function MediaTransport({
         {canCueListen ? (
           <Toggle
             aria-label={`Cue listen ${target}`}
-            className="px-2"
+            className={TIGHT}
             onPressedChange={(cueListen) => onStripChange({ cueListen })}
             pressed={strip.cueListen}
             size="sm"

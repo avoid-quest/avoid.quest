@@ -1,7 +1,5 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: React Compiler stabilizes component handlers
 import {
-  Button,
-  cn,
   AudioSlider as Slider,
   Tabs,
   TabsList,
@@ -9,7 +7,6 @@ import {
 } from "@avoid.quest/ui";
 import {
   AudioLinesIcon,
-  HeadphonesIcon,
   SkipForwardIcon,
   TriangleAlertIcon,
   Volume2Icon,
@@ -24,6 +21,7 @@ import { deckName, useDeckSong } from "@/lib/stores/song-deck-store";
 
 import { InlineError } from "../inline-error";
 import { DeckPanel } from "./deck/deck-panel";
+import { CueButton } from "./shared/cue-button";
 import { DeckMeter } from "./shared/deck-meter";
 
 type DjConsoleMobileProps = {
@@ -79,33 +77,6 @@ function DeckTabState({
   return isPlaying ? (
     <AudioLinesIcon aria-label="Playing" className="ml-auto size-3 shrink-0" />
   ) : null;
-}
-
-function CueButton({
-  deck,
-  isOn,
-  onChange,
-}: {
-  deck: "A" | "B";
-  isOn: boolean;
-  onChange: (isOn: boolean) => void;
-}) {
-  return (
-    <Button
-      aria-label={`Cue deck ${deck}`}
-      aria-pressed={isOn}
-      className={cn(
-        "text-2xs shrink-0 gap-1 font-mono tracking-wider uppercase",
-        isOn && "ring-foreground/30 ring-offset-background ring-2 ring-offset-1"
-      )}
-      onClick={() => onChange(!isOn)}
-      size="sm"
-      variant={isOn ? "default" : "outline"}
-    >
-      <HeadphonesIcon className="size-3.5" />
-      {deck}
-    </Button>
-  );
 }
 
 export function DjConsoleMobile({
@@ -175,10 +146,14 @@ export function DjConsoleMobile({
         <div className="flex items-center gap-2 px-1">
           {isCueActive ? (
             <CueButton
-              deck="A"
+              aria-label="Cue deck A"
+              className="shrink-0"
               isOn={deckACueEnabled}
-              onChange={onDeckACueChange}
-            />
+              onClick={() => onDeckACueChange(!deckACueEnabled)}
+              size="sm"
+            >
+              A
+            </CueButton>
           ) : null}
           <div
             className="flex min-w-0 flex-1 items-center gap-2"
@@ -203,10 +178,14 @@ export function DjConsoleMobile({
           </div>
           {isCueActive ? (
             <CueButton
-              deck="B"
+              aria-label="Cue deck B"
+              className="shrink-0"
               isOn={deckBCueEnabled}
-              onChange={onDeckBCueChange}
-            />
+              onClick={() => onDeckBCueChange(!deckBCueEnabled)}
+              size="sm"
+            >
+              B
+            </CueButton>
           ) : null}
         </div>
       </div>

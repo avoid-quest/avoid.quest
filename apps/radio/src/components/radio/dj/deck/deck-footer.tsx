@@ -1,6 +1,8 @@
 import { Button } from "@avoid.quest/ui";
 import { FileAudioIcon, Link2Icon, XIcon } from "lucide-react";
 
+import { RemoveButton } from "@/components/remove-button";
+
 type DeckFooterProps = {
   isFileSource?: boolean;
   onChangeUrl?: () => void;
@@ -38,16 +40,15 @@ export function DeckFooter({
           {changeLabel}
         </Button>
       ) : null}
-      <Button
-        className="hover:bg-destructive/10 hover:text-destructive flex-1"
+      <RemoveButton
+        className="flex-1"
         onClick={onClear}
         size="sm"
         title="Remove the source. Effects and channel settings stay."
-        variant="ghost"
       >
         <XIcon className="size-3.5" />
         Eject
-      </Button>
+      </RemoveButton>
     </div>
   );
 }

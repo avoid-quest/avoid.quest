@@ -155,8 +155,8 @@ function GeneralSettings({ settings }: Pick<SectionContentProps, "settings">) {
           variant="outline"
         >
           {THEMES.map(({ icon: Icon, label, value }) => (
-            <ToggleGroupItem className="gap-1.5" key={value} value={value}>
-              <Icon className="size-3.5" />
+            <ToggleGroupItem key={value} value={value}>
+              <Icon className="mr-0.5 size-3.5" />
               {label}
             </ToggleGroupItem>
           ))}

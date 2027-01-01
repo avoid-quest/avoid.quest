@@ -1,4 +1,4 @@
-import { Badge, cn } from "@avoid.quest/ui";
+import { cn } from "@avoid.quest/ui";
 
 const PLACEHOLDER_GENRE_VALUES = new Set([
   "",
@@ -48,9 +48,6 @@ export function splitGenres(genre?: string | null): string[] {
   return [...genres.values()];
 }
 
-const badgeClassName =
-  "h-4 max-w-full border-foreground/15 bg-transparent px-1.5 py-0 font-normal text-2xs text-muted-foreground leading-none";
-
 /** Genres as small outline pills, in Details. */
 export function GenreBadges({
   genre,
@@ -68,9 +65,9 @@ export function GenreBadges({
     <ul className={cn("flex min-w-0 flex-wrap items-center gap-1", className)}>
       {genres.map((value) => (
         <li className="flex max-w-full min-w-0" key={value}>
-          <Badge className={badgeClassName} variant="outline">
+          <span className="border-foreground/15 text-muted-foreground text-2xs flex h-4 min-w-0 items-center rounded-full border px-1.5 leading-none">
             <span className="truncate">{value}</span>
-          </Badge>
+          </span>
         </li>
       ))}
     </ul>

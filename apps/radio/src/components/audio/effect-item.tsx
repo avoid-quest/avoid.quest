@@ -11,6 +11,7 @@ import type { SyntheticEvent } from "react";
 import type { EffectConfig } from "@/lib/audio";
 import { newEffect } from "@/lib/audio/effects/new-effect";
 
+import { RemoveButton } from "../remove-button";
 import { effectIcon } from "./effect-constants";
 import { EffectParams } from "./effect-params/container-params";
 import { EffectVisualization } from "./visualizations/effect-visualization";
@@ -151,15 +152,14 @@ export function EffectItem({
           >
             <RotateCcwIcon className="size-3.5" />
           </Button>
-          <Button
+          <RemoveButton
             aria-label={`Remove ${effectName}`}
-            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            className="text-muted-foreground"
             onClick={onRemove}
             size="icon-sm"
-            variant="ghost"
           >
             <XIcon className="size-3.5" />
-          </Button>
+          </RemoveButton>
         </div>
       </div>
 

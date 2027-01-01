@@ -135,7 +135,7 @@ test("a patch from a newer release stays as it is", () => {
 });
 
 describe("a session from before Radio's own engine balanced its branches", () => {
-  const page = globalThis as { crossOriginIsolated?: boolean };
+  const page: { crossOriginIsolated?: boolean } = globalThis;
   const { AudioWorkletNode } = globalThis;
 
   /** Whether openDAW runs here, as in Chromium, or not, as in Safari. */

@@ -7,7 +7,7 @@ import {
   moduleWidth,
 } from "@/components/radio/node/module-frame";
 import type { Radio } from "@/lib/audio/playback/types";
-import { present } from "@/lib/test-values";
+import { present, standIn } from "@/lib/test-values";
 
 import { isSplitNode } from "./branches";
 import { createNodeEffectConfig } from "./catalogue";
@@ -172,7 +172,7 @@ describe("freshNodeId", () => {
   test("still mints ids where crypto.randomUUID is missing", () => {
     const original = globalThis.crypto;
     // As in Safari before 15.4, or a page served over plain http.
-    globalThis.crypto = {} as Crypto;
+    globalThis.crypto = standIn<Crypto>({});
     try {
       const first = freshNodeId("Delay");
       expect(first).toStartWith("Delay-");
@@ -238,7 +238,10 @@ describe("where a new node lands", () => {
       type: "file",
     } as const;
     const start = patch(radio("a"));
-    const graph = { ...start, nodes: [...start.nodes, file] } as NodeGraph;
+    const graph = {
+      ...start,
+      nodes: [...start.nodes, file],
+    } as NodeGraph;
 
     expect(nextStationPosition(graph)).toEqual({
       x: 0,
@@ -1135,7 +1138,11 @@ describe("removeNodesHealed", () => {
       SPEAKERS_NODE_ID,
     ]);
     expect(healed.edges).toEqual([
-      { ...start.edges[0], gain: 2, muted: true } as NodeGraph["edges"][number],
+      {
+        ...start.edges[0],
+        gain: 2,
+        muted: true,
+      } as NodeGraph["edges"][number],
     ]);
     expect(validate(healed)).toEqual([]);
   });
@@ -1384,7 +1391,7 @@ describe("removeNodesHealed", () => {
         const effect = node.data.effect as {
           chains: { order: number; pan?: number }[];
         };
-        return {
+        return standIn<typeof node>({
           ...node,
           data: {
             ...node.data,
@@ -1395,7 +1402,7 @@ describe("removeNodesHealed", () => {
               ),
             },
           },
-        } as typeof node;
+        });
       }),
     });
     const refusal = {
@@ -1535,7 +1542,7 @@ describe("removeNodesHealed", () => {
         const effect = node.data.effect as {
           chains: { order: number; gain: number; muted: boolean }[];
         };
-        return {
+        return standIn<typeof node>({
           ...node,
           data: {
             ...node.data,
@@ -1548,7 +1555,7 @@ describe("removeNodesHealed", () => {
               ),
             },
           },
-        } as typeof node;
+        });
       }),
     };
     const reheal = accepted(
@@ -1970,11 +1977,7 @@ describe("cable surgery undo", () => {
       (graph) =>
         accepted(removeSelection(graph, { edges: [], nodes: ["Compressor"] })),
     ],
-    [
-      "swap",
-      start,
-      (graph) => swapEffect(graph, "Compressor", "Delay" as EffectNodeType),
-    ],
+    ["swap", start, (graph) => swapEffect(graph, "Compressor", "Delay")],
     ["bypass", start, (graph) => toggleBypass(graph, ["Compressor"])],
     [
       "duplicate",

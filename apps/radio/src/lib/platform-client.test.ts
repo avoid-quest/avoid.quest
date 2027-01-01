@@ -3,7 +3,7 @@ import { describe, expect, mock, test } from "bun:test";
 import { AppError } from "@avoid.quest/error";
 
 import { abortReason } from "@/lib/abort";
-import { urlOf } from "@/lib/metadata/test-network";
+import { asFetch, urlOf } from "@/lib/metadata/test-network";
 
 import { BANDCAMP_RELAY_BASE_URLS } from "./bandcamp-relays";
 import {
@@ -81,7 +81,7 @@ describe("preparePlatformItem", () => {
 
     await expect(
       selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl: asFetch(fetchImpl),
       })
     ).resolves.toBe(BANDCAMP_RELAY_BASE_URLS[0]);
   });
@@ -218,7 +218,7 @@ describe("preparePlatformItem", () => {
     );
 
     const selection = selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl: asFetch(fetchImpl),
       timeoutMs: 10,
     });
     await expect(selection).rejects.toThrow(
@@ -233,7 +233,7 @@ describe("preparePlatformItem", () => {
 
     await expect(
       selectBandcampRelayBaseUrl(BANDCAMP_STREAM, {
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl: asFetch(fetchImpl),
       })
     ).rejects.toThrow("No public Bandcamp relay is currently available");
     expect(fetchImpl).toHaveBeenCalledTimes(BANDCAMP_RELAY_BASE_URLS.length);

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { PlatformMetadata } from "@/lib/platform-types";
+import { standIn } from "@/lib/test-values";
 
 import {
   atTrack,
@@ -38,7 +39,7 @@ describe("isCollection", () => {
   });
 
   test("finds the clicked track inside a SoundCloud user's tracks", () => {
-    const metadata = {
+    const metadata: PlatformMetadata = {
       itemType: "user",
       platform: "soundcloud",
       tracks: [
@@ -47,7 +48,7 @@ describe("isCollection", () => {
         { name: "Three", streamUrl: "https://radio.example/3.mp3" },
       ],
       url: "https://soundcloud.com/example",
-    } as PlatformMetadata;
+    };
 
     expect(isCollection(metadata)).toBeTrue();
     expect(getCurrentTrackIndex(metadata, "https://radio.example/3.mp3")).toBe(
@@ -56,7 +57,7 @@ describe("isCollection", () => {
   });
 
   test("finds an unmatched Spotify track by its placeholder", () => {
-    const metadata = {
+    const metadata: PlatformMetadata = {
       itemType: "playlist",
       platform: "spotify",
       spotifyId: "432nsnOM9L55tkiOFnHbI2",
@@ -77,7 +78,7 @@ describe("isCollection", () => {
         },
       ],
       url: "https://open.spotify.com/playlist/432nsnOM9L55tkiOFnHbI2",
-    } as PlatformMetadata;
+    };
 
     expect(
       getCurrentTrackIndex(metadata, "spotify:track:5eXyjGDzy8wrEn1pzu13uM")
@@ -85,12 +86,12 @@ describe("isCollection", () => {
   });
 
   test("treats Bandcamp collection as collection metadata", () => {
-    const metadata = {
+    const metadata: PlatformMetadata = {
       itemType: "collection",
       platform: "bandcamp",
       tracks: [],
       url: "https://bandcamp.com/example",
-    } as PlatformMetadata;
+    };
 
     expect(isCollection(metadata)).toBeTrue();
   });
@@ -122,7 +123,7 @@ describe("getCurrentTrackIndex", () => {
   });
 
   test("resolves track index for Bandcamp collection entries", () => {
-    const metadata = {
+    const metadata: PlatformMetadata = {
       itemType: "collection",
       platform: "bandcamp",
       tracks: [
@@ -130,7 +131,7 @@ describe("getCurrentTrackIndex", () => {
         { name: "Track 2", streamUrl: "https://radio.example/2.mp3" },
       ],
       url: "https://bandcamp.com/example",
-    } as PlatformMetadata;
+    };
 
     expect(getCurrentTrackIndex(metadata, "https://radio.example/2.mp3")).toBe(
       1
@@ -170,10 +171,10 @@ describe("findTrackIndex in a playlist that repeats a song", () => {
   });
 
   test("a malformed track list counts as none", () => {
-    const damaged = {
+    const damaged = standIn<PlatformMetadata>({
       ...playlist(),
       tracks: {},
-    } as unknown as PlatformMetadata;
+    });
     expect(findTrackIndex(damaged, url("a"))).toBe(-1);
     expect(getCurrentTrackIndex(damaged, url("a"))).toBe(0);
   });

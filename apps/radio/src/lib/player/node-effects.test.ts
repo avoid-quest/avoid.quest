@@ -6,11 +6,12 @@ import { Effect, Exit, Scope } from "effect";
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
 import {
   OfflineGraph,
+  OfflineNode,
   residualDb,
   testProgram,
 } from "@/lib/audio/routing/offline-graph";
-import type { OfflineNode } from "@/lib/audio/routing/offline-graph";
 import type { SplitEffect } from "@/lib/audio/routing/split-stage";
+import { instanceOf, standIn } from "@/lib/test-values";
 
 import { modes } from "./current";
 import { nodeEffects } from "./node-effects";
@@ -28,7 +29,7 @@ const open = async (effect: MixEffect) => {
   const { insert } = await Effect.runPromise(
     nodeEffects
       .open({
-        context: graph as unknown as AudioContext,
+        context: standIn<AudioContext>(graph),
         onChange,
         onError: () => undefined,
         sound: () => undefined,
@@ -37,7 +38,7 @@ const open = async (effect: MixEffect) => {
   );
   const made = await Effect.runPromise(insert.pipe(Scope.provide(scope)));
   expect(made.status()).toBe("off");
-  graph.createSource(...input).connect(made.input as unknown as OfflineNode);
+  graph.createSource(...input).connect(instanceOf(OfflineNode, made.input));
   const set = (next: MixEffect) =>
     made.set({ effects: [next], tempo: 120, wet: 1 });
   set(effect);
@@ -45,7 +46,7 @@ const open = async (effect: MixEffect) => {
     close: () => Effect.runPromise(Scope.close(scope, Exit.void)),
     input,
     onChange,
-    render: () => graph.render(made.output as unknown as OfflineNode, FRAMES),
+    render: () => graph.render(instanceOf(OfflineNode, made.output), FRAMES),
     set,
     status: made.status,
   };
@@ -64,7 +65,7 @@ const part = (type: SplitEffect["type"], port: number): SplitEffectPart => ({
   split: {
     ...offEffect(type, "split", 0),
     enabled: true,
-  } as SplitEffect,
+  },
   type: "nodeSplit",
 });
 const scaled = (signal: Float32Array, by: number) =>

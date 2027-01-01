@@ -47,14 +47,14 @@ describe("deck effect MIDI actions", () => {
               return { ...effect, ...change.patch } as EffectConfig;
             }
             return change?.type === "update-chain" && isEffectContainer(effect)
-              ? ({
+              ? {
                   ...effect,
                   chains: effect.chains.map((chain) =>
                     chain.id === change.chainId
                       ? { ...chain, ...change.patch }
                       : chain
                   ),
-                } as EffectConfig)
+                }
               : effect;
           });
         },

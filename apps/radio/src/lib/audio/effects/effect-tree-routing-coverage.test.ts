@@ -13,6 +13,7 @@ import type {
   PitchShifterConfig,
 } from "@avoid.quest/media/opendaw";
 
+import { effectConfigSchema } from "./effect-config-schema";
 import type {
   EffectChainConfig,
   EffectConfig,
@@ -77,9 +78,9 @@ describe("recursive effect tree routing", () => {
     };
 
     const normalized = normalizeEffectTree([composite, pitch("root-first", 0)]);
-    const roundTripped = JSON.parse(
-      JSON.stringify(normalized)
-    ) as EffectConfig[];
+    const roundTripped = effectConfigSchema
+      .array()
+      .parse(JSON.parse(JSON.stringify(normalized)));
 
     expect(roundTripped).toEqual(normalized);
     expect(roundTripped.map(({ id, order }) => [id, order])).toEqual([

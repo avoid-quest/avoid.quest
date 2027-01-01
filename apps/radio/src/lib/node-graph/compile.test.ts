@@ -684,7 +684,7 @@ describe("compile: channel strips", () => {
   });
 
   test("a Track or File carries its transport; a Station and an input don't", () => {
-    const track = {
+    const track: NodeInput = {
       data: {
         radio: {
           id: "yt-1",
@@ -702,7 +702,7 @@ describe("compile: channel strips", () => {
       id: "track",
       position,
       type: "platform",
-    } as NodeInput;
+    };
     const plan = build(
       [
         track,
@@ -1347,7 +1347,7 @@ describe("compile: Splits whose branches go different places", () => {
           id: "split",
           position: { x: 0, y: 0 },
           type: "AudioEffectComposite",
-        } as NodeInput,
+        },
         fx("verb", "Reverb", { enabled: true }),
         node("desk", "deviceOut", { deviceId: "usb" }),
         speakers,
@@ -1519,7 +1519,7 @@ describe("compile: Splits whose branches go different places", () => {
             id: "bands",
             position: { x: 0, y: 0 },
             type: "FrequencySplit",
-          } as NodeInput,
+          },
           node("desk", "deviceOut", { deviceId: "usb" }),
           speakers,
         ],
@@ -1566,7 +1566,7 @@ describe("compile: Splits whose branches go different places", () => {
             id: "split",
             position: { x: 0, y: 0 },
             type: "AudioEffectComposite",
-          } as NodeInput,
+          },
           node("desk", "deviceOut", { deviceId: "usb" }),
           speakers,
         ],
@@ -2347,7 +2347,7 @@ describe("compile: key cables", () => {
         fx("voc", "Vocoder", {
           enabled: true,
           modulatorSource,
-        } as Partial<EffectConfig>),
+        }),
         speakers,
       ],
       [
@@ -2415,7 +2415,7 @@ describe("compile: key cables", () => {
     });
     const edited = setEffectParams(keyed, "voc", {
       modulatorSource: "self",
-    } as Partial<EffectConfig>);
+    });
     const store = createNodeStore(edited);
     expect(vocoderOf(edited)).toMatchObject({
       modulatorSource: "self",
@@ -2481,7 +2481,7 @@ describe("compile: key cables", () => {
         {
           ...station("music"),
           data: { ...station("music").data, strip: { solo: true } },
-        } as NodeInput,
+        },
         station("talk"),
         fx("comp", "Compressor"),
         speakers,

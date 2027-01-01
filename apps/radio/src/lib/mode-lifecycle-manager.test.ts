@@ -28,6 +28,7 @@ import {
   resetAllPlaybackRuntime,
   setPlaybackChannelRuntime,
 } from "@/lib/stores/playback-runtime-store";
+import { standIn } from "@/lib/test-values";
 
 import {
   createModeLifecycleRegistry,
@@ -559,7 +560,7 @@ describe("mode lifecycle manager", () => {
 
   test("a page that goes away pauses what plays, to go on from there when it comes back", () => {
     const pause = mock(() => undefined);
-    modes.player = { pause } as unknown as NonNullable<typeof modes.player>;
+    modes.player = standIn<NonNullable<typeof modes.player>>({ pause });
     try {
       resetPlaybackLifecycleState();
       expect(pause).toHaveBeenCalledTimes(1);

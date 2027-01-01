@@ -24,9 +24,9 @@ import { midiActionsOf } from "./midi";
 import { effectsOf } from "./mix";
 import type { DjMix } from "./mix";
 
-const split = {
+const split: Extract<EffectConfig, { type: "AudioEffectComposite" }> = {
   ...offEffect("AudioEffectComposite", "split", 1),
-} as Extract<EffectConfig, { type: "AudioEffectComposite" }>;
+};
 const inner = offEffect("Revamp", "inner", 0);
 const TREE: EffectConfig[] = [
   offEffect("Compressor", "comp", 0),

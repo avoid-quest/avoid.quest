@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 
 import type { Radio } from "@/lib/audio/playback/types";
 import { PLATFORM_SOURCE_DEFINITIONS } from "@/lib/dj-library-sources";
+import { standIn } from "@/lib/test-values";
 
 import { setSourceRadio, setTrackSearchPlatform } from "./graph-edits";
 import { addPaletteNode, paletteEntries, trackChip } from "./palette";
@@ -277,12 +278,14 @@ describe("palette Sources", () => {
       const definition = PLATFORM_SOURCE_DEFINITIONS.find(
         (entry) => entry.pendingPlatform === platform
       );
-      expect(trackChip(platform)).toEqual({
-        color: String(definition?.color),
-        description: String(definition?.radio.description),
-        icon: definition?.icon ?? "search",
-        name: String(definition?.radio.name),
-      } as ReturnType<typeof trackChip>);
+      expect(trackChip(platform)).toEqual(
+        standIn<ReturnType<typeof trackChip>>({
+          color: String(definition?.color),
+          description: String(definition?.radio.description),
+          icon: definition?.icon ?? "search",
+          name: String(definition?.radio.name),
+        })
+      );
     }
   });
 

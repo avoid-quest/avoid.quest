@@ -17,6 +17,7 @@ import { playbackSessionsCollection } from "@/lib/collections/playback-sessions"
 import type { PlaybackSessionId } from "@/lib/collections/playback-sessions";
 import { settingsCollection } from "@/lib/collections/settings";
 import type { SettingsRecord } from "@/lib/collections/settings";
+import { standIn } from "@/lib/test-values";
 
 import {
   createModeLifecycleRegistry,
@@ -308,10 +309,10 @@ describe("mode lifecycle requests", () => {
     const requests = createModeLifecycleRequests({
       // Another tab wrote "multiple" while this one plays Single.
       getCurrentSettings: () =>
-        ({
+        standIn<SettingsRecord>({
           id: "app-settings",
           player: { mode: "multiple", restoreStateOnLoad: true },
-        }) as unknown as SettingsRecord,
+        }),
       manager: {
         activateInitialMode: mock((_mode: PlaybackSessionId) =>
           Promise.resolve()
@@ -342,10 +343,10 @@ describe("mode lifecycle requests", () => {
     const requests = createModeLifecycleRequests({
       // A "multiple" the settings step could not rewrite.
       getCurrentSettings: () =>
-        ({
+        standIn<SettingsRecord>({
           id: "app-settings",
           player: { mode: "multiple", restoreStateOnLoad: true },
-        }) as unknown as SettingsRecord,
+        }),
       manager: {
         activateInitialMode,
         getSnapshot: mock(() => ({

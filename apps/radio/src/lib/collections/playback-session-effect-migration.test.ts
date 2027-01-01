@@ -103,7 +103,7 @@ describe("playback session effect migration", () => {
         order: 3,
         type: "Delay",
       },
-    ] as Record<string, unknown>[]);
+    ]);
   });
 
   test("reads a patch with a Distortion node", () => {
@@ -175,7 +175,7 @@ describe("playback session effect migration", () => {
       { cross: 0, delayMillis: 625, delayMusical: 0 },
       { rate: 1 },
       { autoattack: true, automakeup: false, autorelease: false },
-    ] as Record<string, unknown>[]);
+    ]);
   });
 
   test("migrates legacy plate pre-delay samples without re-migrating milliseconds", () => {
@@ -198,7 +198,7 @@ describe("playback session effect migration", () => {
     expect(migrated.channels[0]?.effects).toMatchObject([
       { preDelay: 100 },
       { preDelay: 125 },
-    ] as Record<string, unknown>[]);
+    ]);
   });
 
   test("round-trips nested routing, sidechains, and tempo through JSON", () => {

@@ -15,6 +15,7 @@ import { createNodeEffectConfig } from "@/lib/node-graph/catalogue";
 import { compile } from "@/lib/node-graph/compile";
 import { nodeGraphSchema } from "@/lib/node-graph/schema";
 import type { NodeGraphInput } from "@/lib/node-graph/schema";
+import { instanceOf, standIn } from "@/lib/test-values";
 
 import { nodeEffects } from "./node-effects";
 import { channelOf, nodeMixOf } from "./node-mix";
@@ -76,7 +77,7 @@ function nodes(splitNode: NodeInput): NodeInput[] {
     } as NodeInput,
     { data: { deviceId: "usb" }, id: "desk", position, type: "deviceOut" },
     { data: {}, id: "speakers", position, type: "speakers" },
-  ] as NodeInput[];
+  ];
 }
 
 /**
@@ -108,7 +109,7 @@ function play(
     },
   });
   const graph = new OfflineGraph();
-  const context = graph as unknown as AudioContext;
+  const context = standIn<AudioContext>(graph);
   const cables = Effect.runSync(
     nodeEffects
       .open({
@@ -137,8 +138,8 @@ function play(
       cables.insert.pipe(Scope.provide(Scope.makeUnsafe()))
     );
     insert.set({ effects: [effect], tempo: 120, wet: 1 });
-    from.connect(insert.input as unknown as OfflineNode);
-    return insert.output as unknown as OfflineNode;
+    from.connect(instanceOf(OfflineNode, insert.input));
+    return instanceOf(OfflineNode, insert.output);
   };
   const strip = (id: string, channel: Channel<unknown>): void => {
     // No test here has a pan, a cue or a filter of its own.
@@ -215,7 +216,7 @@ function split(
     id: "split",
     position,
     type,
-  } as NodeInput;
+  };
 }
 
 /** The input through one open branch: its gain and its balance. */

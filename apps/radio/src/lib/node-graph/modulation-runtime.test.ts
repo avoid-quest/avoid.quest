@@ -4,6 +4,7 @@ import type { ModulationHost } from "@avoid.quest/media/opendaw";
 import { ValueMapping } from "@opendaw/lib-std";
 
 import { offEffect } from "@/lib/audio/effects/effects.fixture";
+import { standIn } from "@/lib/test-values";
 
 import {
   FakeAudioContext,
@@ -114,7 +115,7 @@ function harness(
 ) {
   const context = new ModulationContext();
   globalThis.AudioWorkletNode =
-    ModulationWorklet as unknown as typeof AudioWorkletNode;
+    standIn<typeof AudioWorkletNode>(ModulationWorklet);
   const tap = new FakeGainNode(context);
   const inputs: number[] = [];
   tap.connect = (_destination, _output = 0, input = 0) => {
@@ -142,9 +143,9 @@ function harness(
       paramSoundId: () => "live-sound",
       paramUnavailable: () => (available() ? null : "unavailable"),
       setParam,
-      tap: () => tap as unknown as AudioNode,
+      tap: () => standIn<AudioNode>(tap),
     },
-    getContext: () => Promise.resolve(context as unknown as AudioContext),
+    getContext: () => Promise.resolve(standIn<AudioContext>(context)),
     getNativeHost,
     getWorkletProcessorUrl: () => "/assets/custom-dsp.js",
     ...more,
@@ -263,7 +264,7 @@ function nativeHost() {
   const host: ModulationHost = {
     field: () => undefined,
     onEndpointsChanged: () => () => undefined,
-    project: project as unknown as ModulationHost["project"],
+    project: standIn<ModulationHost["project"]>(project),
     retainOutput: () => () => undefined,
     transaction: (write) => {
       const error = state.nextWriteError;
@@ -1038,7 +1039,7 @@ test("disposal while the player's context is pending starts nothing", async () =
   h.runtime.sync(graph(palette("midiIn", "cc", { x: 0, y: 0 })));
   h.runtime.dispose();
   h.context.loaded.resolve();
-  context.resolve(h.context as unknown as AudioContext);
+  context.resolve(standIn<AudioContext>(h.context));
   await h.runtime.whenSettled();
   expect(modulationReadouts.state.status).toBe("idle");
   expect(h.context.audioWorklet.addModule).not.toHaveBeenCalled();

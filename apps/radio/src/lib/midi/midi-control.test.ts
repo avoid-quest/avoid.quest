@@ -1234,24 +1234,26 @@ describe("MidiControl", () => {
   });
 
   test("migrates version-one action IDs before exposing mappings", () => {
-    const persistence = new MemoryPersistence({
-      state: {
-        activePresetId: null,
-        enabled: true,
-        mappings: [
-          { actionId: "deck-a:play", channel: 0, control: 1, type: "note" },
-          { actionId: "deck-a:pause", channel: 0, control: 2, type: "note" },
-          {
-            actionId: "master-volume",
-            channel: 0,
-            control: 3,
-            transform: { invert: true },
-            type: "cc",
-          },
-        ],
-      },
-      version: 1,
-    } as unknown as PersistedMidiControl);
+    const persistence = new MemoryPersistence(
+      standIn<PersistedMidiControl>({
+        state: {
+          activePresetId: null,
+          enabled: true,
+          mappings: [
+            { actionId: "deck-a:play", channel: 0, control: 1, type: "note" },
+            { actionId: "deck-a:pause", channel: 0, control: 2, type: "note" },
+            {
+              actionId: "master-volume",
+              channel: 0,
+              control: 3,
+              transform: { invert: true },
+              type: "cc",
+            },
+          ],
+        },
+        version: 1,
+      })
+    );
 
     const control = createMidiControl({
       browser: unsupportedBrowser,
@@ -1280,10 +1282,12 @@ describe("MidiControl", () => {
   test("starts without mappings when version-one storage has a malformed mapping list", () => {
     const control = createMidiControl({
       browser: unsupportedBrowser,
-      persistence: new MemoryPersistence({
-        state: { activePresetId: null, enabled: true, mappings: {} },
-        version: 1,
-      } as unknown as PersistedMidiControl),
+      persistence: new MemoryPersistence(
+        standIn<PersistedMidiControl>({
+          state: { activePresetId: null, enabled: true, mappings: {} },
+          version: 1,
+        })
+      ),
       staticActions: [],
     });
 

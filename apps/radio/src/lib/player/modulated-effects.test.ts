@@ -9,9 +9,11 @@ import type {
 import type { MixEffect } from "@avoid.quest/media/player";
 import { Effect, Exit, Scope } from "effect";
 
+import { standIn } from "@/lib/test-values";
+
 import { withPlaces } from "./modulated-effects";
 
-const engine = (): ModulationHost => ({}) as ModulationHost;
+const engine = (): ModulationHost => standIn<ModulationHost>({});
 const echo = (id: string): MixEffect => ({ enabled: true, id, type: "Delay" });
 
 /** openDAW as far as it is asked here: the test says where each channel runs. */
@@ -19,7 +21,7 @@ const setUp = async () => {
   const scope = Scope.makeUnsafe();
   const around = { onChange: (): void => undefined };
   const given = mock((_effects: readonly MixEffect[]) => undefined);
-  const node = {} as AudioNode;
+  const node = standIn<AudioNode>({});
   const openDaw: OpenDawHost = {
     controls: () => ({}),
     open: ({ onChange }) => {
@@ -44,7 +46,7 @@ const setUp = async () => {
   const { insert } = await Effect.runPromise(
     host
       .open({
-        context: {} as AudioContext,
+        context: standIn<AudioContext>({}),
         onChange: told,
         onError: () => undefined,
         sound: () => undefined,

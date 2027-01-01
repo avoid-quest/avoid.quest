@@ -98,10 +98,11 @@ test("in Node the title counts what plays of the patch", () => {
 test("in DJ mode the title names both decks", () => {
   const one = { name: "KEXP", streamUrl: "https://radio.example/kexp.mp3" };
   const two = { name: "NTS 1", streamUrl: "https://radio.example/nts.mp3" };
+  const initialProps: { deckB: Radio | null } = { deckB: two };
   const view = render(
-    ({ deckB }: { deckB: Radio | null }) =>
+    ({ deckB }: typeof initialProps) =>
       useMediaSession({ deckA: one, deckB, mode: "dj" }),
-    { initialProps: { deckB: two } as { deckB: Radio | null } }
+    { initialProps }
   );
   expect(document.title).toBe(`KEXP | NTS 1${RADIO_DOCUMENT_TITLE_SUFFIX}`);
   view.rerender({ deckB: null });

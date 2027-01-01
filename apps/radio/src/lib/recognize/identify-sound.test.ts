@@ -4,6 +4,7 @@ import { AudioUnsupportedError } from "@avoid.quest/media";
 import { Effect } from "effect";
 
 import { modes } from "@/lib/player/current";
+import { standIn } from "@/lib/test-values";
 
 import { identifySound } from "./identify-sound";
 
@@ -16,14 +17,14 @@ function play(url: string | undefined) {
   const tap = mock((_channel: string) =>
     Effect.fail(new AudioUnsupportedError({ feature: "", message: "" }))
   );
-  modes.player = {
+  modes.player = standIn<NonNullable<typeof modes.player>>({
     state: {
       channels: { single: { item: { id: "sound" }, url } },
       outputs: {},
     },
     tap,
     time: () => 0,
-  } as unknown as NonNullable<typeof modes.player>;
+  });
   return tap;
 }
 const ask = () =>

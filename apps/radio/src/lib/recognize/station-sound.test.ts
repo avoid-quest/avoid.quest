@@ -1,5 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { asFetch } from "@/lib/metadata/test-network";
 import { makeMetadataRuntime } from "@/lib/worker-runtime";
 
 import { handleStationSoundRequest } from "./station-sound";
@@ -53,7 +54,7 @@ function setup(answer: () => Response, success = true) {
           limit: () => Promise.resolve({ success }),
         },
       },
-      makeMetadataRuntime(network as typeof fetch)
+      makeMetadataRuntime(asFetch(network))
     );
   return { ask, upstream };
 }

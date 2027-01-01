@@ -1,5 +1,7 @@
 import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
 
+import { standIn } from "@/lib/test-values";
+
 import { compiledPlan } from "./compiled-plan";
 import { nodeGraphSchema } from "./schema";
 import {
@@ -27,10 +29,12 @@ test("an edit and every release get their own plan", () => {
   const base = compiledPlan(graph);
   expect(compiledPlan({ ...graph })).toBe(base);
   expect(
-    compiledPlan({
-      ...graph,
-      nodes: graph.nodes.map((node) => ({ ...node, data: { ...node.data } })),
-    } as typeof graph)
+    compiledPlan(
+      standIn<typeof graph>({
+        ...graph,
+        nodes: graph.nodes.map((node) => ({ ...node, data: { ...node.data } })),
+      })
+    )
   ).not.toBe(base);
   expect(compiledPlan(graph, { release: "v2" })).not.toBe(base);
   expect(compiledPlan(graph, { release: "v1" })).not.toBe(base);

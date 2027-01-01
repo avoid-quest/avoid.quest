@@ -12,6 +12,7 @@ import type { Radio } from "@/lib/audio";
 import * as search from "@/lib/hooks/use-external-search";
 import * as loaders from "@/lib/node-source-loaders";
 import type { UnifiedSearchResult } from "@/lib/platform-types";
+import { standIn } from "@/lib/test-values";
 
 import {
   findVersions,
@@ -133,7 +134,7 @@ beforeEach(() => {
     }
     return found.map(
       ({ seconds, stream, streamable, uploader = "Aphex Twin" }, index) =>
-        ({
+        standIn<UnifiedSearchResult>({
           artist: uploader,
           duration: seconds,
           id: `${platform}-${index}`,
@@ -142,7 +143,7 @@ beforeEach(() => {
           title: uploader === "Aphex Twin" ? "Xtal" : "Aphex Twin - Xtal",
           type: "track",
           url: `${isVideo && uploads.videos ? "videos" : platform}-${index}|${stream ?? ""}`,
-        }) as UnifiedSearchResult
+        })
     );
   });
   opening.clear();
@@ -157,7 +158,7 @@ beforeEach(() => {
     }
     const isHls = streamUrl.endsWith(".m3u8");
     return Promise.resolve({
-      radio: {
+      radio: standIn<Radio>({
         name,
         platformMetadata: {
           duration: lengths[name],
@@ -165,7 +166,7 @@ beforeEach(() => {
         },
         streamFormat: isHls ? "hls" : "progressive",
         streamUrl: isHls ? `${server.url.origin}/${streamUrl}` : streamUrl,
-      } as unknown as Radio,
+      }),
     });
   });
   restore.push(

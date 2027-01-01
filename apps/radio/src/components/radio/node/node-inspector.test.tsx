@@ -616,13 +616,14 @@ function compressorKnobsPastFirstRow(): string[] {
     .flatMap(({ key, kind }) => (kind === "number" ? [key] : []));
 }
 
+const radio = (id: string) => ({
+  id,
+  name: id,
+  streamUrl: `https://radio.example/${id}.mp3`,
+});
+
 describe("isInspectable", () => {
   test("sources and outputs expose settings; a Merge has none", () => {
-    const radio = (id: string) => ({
-      id,
-      name: id,
-      streamUrl: `https://radio.example/${id}.mp3`,
-    });
     const graph = nodeGraphSchema.parse({
       edges: [],
       nodes: [
@@ -1047,50 +1048,55 @@ describe("NodeInspector", () => {
   });
 });
 
-describe("NodeInspector: a Track's tracklist", () => {
-  function albumStore(): NodeStore {
-    const { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE, SPEAKERS_NODE_ID } = templates;
-    return nodeStoreModule.createNodeStore(
-      nodeGraphSchema.parse({
-        edges: [
-          {
-            id: `album->${SPEAKERS_NODE_ID}`,
-            source: "album",
-            sourceHandle: AUDIO_OUT_HANDLE,
-            target: SPEAKERS_NODE_ID,
-            targetHandle: AUDIO_IN_HANDLE,
-          },
-        ],
-        nodes: [
-          {
-            data: {
-              radio: {
-                id: "album",
-                name: "An album",
-                platformMetadata: {
-                  itemType: "album",
-                  platform: "bandcamp",
-                  tracks: [
-                    { name: "One", streamUrl: "https://media.example/1.mp3" },
-                    { name: "Two", streamUrl: "https://media.example/2.mp3" },
-                  ],
-                  url: "https://artist.bandcamp.com/album/an-album",
-                },
-                streamUrl: "https://media.example/2.mp3",
+function albumStore(): NodeStore {
+  const { AUDIO_IN_HANDLE, AUDIO_OUT_HANDLE, SPEAKERS_NODE_ID } = templates;
+  return nodeStoreModule.createNodeStore(
+    nodeGraphSchema.parse({
+      edges: [
+        {
+          id: `album->${SPEAKERS_NODE_ID}`,
+          source: "album",
+          sourceHandle: AUDIO_OUT_HANDLE,
+          target: SPEAKERS_NODE_ID,
+          targetHandle: AUDIO_IN_HANDLE,
+        },
+      ],
+      nodes: [
+        {
+          data: {
+            radio: {
+              id: "album",
+              name: "An album",
+              platformMetadata: {
+                itemType: "album",
+                platform: "bandcamp",
+                tracks: [
+                  { name: "One", streamUrl: "https://media.example/1.mp3" },
+                  { name: "Two", streamUrl: "https://media.example/2.mp3" },
+                ],
+                url: "https://artist.bandcamp.com/album/an-album",
               },
+              streamUrl: "https://media.example/2.mp3",
             },
-            id: "album",
-            position,
-            type: "platform",
           },
-          { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
-        ],
-        version: 3,
-        viewport: { x: 0, y: 0, zoom: 1 },
-      })
-    );
-  }
+          id: "album",
+          position,
+          type: "platform",
+        },
+        { data: {}, id: SPEAKERS_NODE_ID, position, type: "speakers" },
+      ],
+      version: 3,
+      viewport: { x: 0, y: 0, zoom: 1 },
+    })
+  );
+}
 
+const song = (name: string) => ({
+  name,
+  streamUrl: `https://media.example/${name}.mp3`,
+});
+
+describe("NodeInspector: a Track's tracklist", () => {
   test("a Track's strip has speed with key lock, a seek bar, loop and cue; no stream details", () => {
     const store = albumStore();
     nodeStoreModule.setNodeSelection({ edges: [], nodes: ["album"] }, store);
@@ -1144,10 +1150,6 @@ describe("NodeInspector: a Track's tracklist", () => {
 
   test("a repeated song is marked and picked by its place in the list", async () => {
     const { TracklistView } = await import("../dj/deck/deck-tracklist");
-    const song = (name: string) => ({
-      name,
-      streamUrl: `https://media.example/${name}.mp3`,
-    });
     const onPlayTrack = mock(() => Promise.resolve());
     const view = render(
       <TracklistView

@@ -111,15 +111,16 @@ afterEach(cleanup);
 const noop = () => undefined;
 const position = { x: 0, y: 0 };
 
+const band = (port: number, target: string) => ({
+  id: `bands.band-${port}`,
+  source: "bands",
+  sourceHandle: `out:audio:band-${port}`,
+  target,
+  targetHandle: "in:audio:main",
+});
+
 /** KEXP → Band Split (3 bands) → Crusher on the lows, the rest straight on → Merge. */
 function createStore() {
-  const band = (port: number, target: string) => ({
-    id: `bands.band-${port}`,
-    source: "bands",
-    sourceHandle: `out:audio:band-${port}`,
-    target,
-    targetHandle: "in:audio:main",
-  });
   const graph = nodeGraphSchema.parse({
     edges: [
       {
@@ -328,6 +329,16 @@ describe("branch tag", () => {
   });
 });
 
+const split = (outputIds: string[]) => (
+  <moduleFrame.ModulePorts
+    nodeId="split"
+    outputIds={outputIds}
+    outputLabel={(port) => `Branch ${port.id.split("-").at(-1)}`}
+    title="Split"
+    type="AudioEffectComposite"
+  />
+);
+
 describe("split ports", () => {
   test("13 outputs give the frame more height than two, and removing cables shrinks it", () => {
     const effect = createNodeEffectConfig("AudioEffectComposite", "split");
@@ -402,7 +413,7 @@ describe("split ports", () => {
   });
 
   test("draw only on the canvas, and re-measure when a branch port comes or goes", () => {
-    const { FlowPortsProvider, ModulePorts } = moduleFrame;
+    const { FlowPortsProvider } = moduleFrame;
     const updateNodeInternals = mock((_id: string | string[]) => undefined);
     const ports = standIn<import("./module-frame").FlowPorts>({
       Port: ({ port, label }: import("./module-frame").NodePortProps) => (
@@ -414,15 +425,6 @@ describe("split ports", () => {
       Position: { Bottom: "bottom", Left: "left", Right: "right", Top: "top" },
       updateNodeInternals,
     });
-    const split = (outputIds: string[]) => (
-      <ModulePorts
-        nodeId="split"
-        outputIds={outputIds}
-        outputLabel={(port) => `Branch ${port.id.split("-").at(-1)}`}
-        title="Split"
-        type="AudioEffectComposite"
-      />
-    );
 
     // The Stage, Rack and inspector have no React Flow, so no ports.
     const bare = render(split(["branch-1", "branch-2"]));

@@ -120,9 +120,6 @@ export function StripMeter({
   );
 }
 
-// oxlint-disable-next-line shadcn/no-restyle -- kit: a small Button or Toggle keeps 10 px at its ends; four of them share a narrow row. Tighter ends would replace this.
-const TIGHT = "px-2";
-
 /* oxlint-disable shadcn/no-restyle -- kit: a Toggle that is pressed has one look; on a channel strip Mute is red and Solo amber, and Solo has an amber ring while another one silences it. Colours for a pressed Toggle would replace this. */
 const MUTED = "data-pressed:bg-destructive/15";
 const SOLO = "data-pressed:bg-warning/20";
@@ -362,7 +359,7 @@ function MediaTransport({
       <div className="flex flex-wrap items-center gap-1">
         <Toggle
           aria-label={`Loop ${target}`}
-          className={TIGHT}
+          ends="tight"
           onPressedChange={(loop) => onStripChange({ loop })}
           pressed={strip.loop}
           size="sm"
@@ -373,8 +370,8 @@ function MediaTransport({
           Loop
         </Toggle>
         <Button
-          className={TIGHT}
           disabled={!seekable}
+          ends="tight"
           onClick={onSetCue}
           size="sm"
           title="Set the cue point here"
@@ -387,8 +384,8 @@ function MediaTransport({
           aria-label={
             strip.cue === null ? "Cue" : `Cue: jump to ${formatTime(strip.cue)}`
           }
-          className={TIGHT}
           disabled={strip.cue === null || !seekable}
+          ends="tight"
           onClick={onJumpToCue}
           size="sm"
           title={strip.cue === null ? "Set a cue first" : "Jump to the cue"}
@@ -405,7 +402,7 @@ function MediaTransport({
         {canCueListen ? (
           <Toggle
             aria-label={`Cue listen ${target}`}
-            className={TIGHT}
+            ends="tight"
             onPressedChange={(cueListen) => onStripChange({ cueListen })}
             pressed={strip.cueListen}
             size="sm"

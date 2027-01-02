@@ -70,9 +70,6 @@ type LoadFailedProps = {
   hint?: string;
 };
 
-// oxlint-disable-next-line shadcn/no-restyle -- kit: a small Button keeps 10 px at its ends; these two stand in one line with a sentence. Tighter ends would replace this.
-const TIGHT = "px-2";
-
 const reload = () => window.location.reload();
 
 export function LoadFailed({
@@ -143,7 +140,7 @@ export function LoadFailed({
           {message}
         </p>
         <Button
-          className={TIGHT}
+          ends="tight"
           onClick={onRetry}
           size="sm"
           type="button"
@@ -152,7 +149,7 @@ export function LoadFailed({
           Retry
         </Button>
         <Button
-          className={TIGHT}
+          ends="tight"
           onClick={reload}
           size="sm"
           type="button"
